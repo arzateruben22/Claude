@@ -141,7 +141,9 @@ export class Traffic {
   private gatherCops() { const l = this.copList; l.length = 0; for (const c of this.cars) if (c.cop) l.push(c); }
   // a patrol car `back` metres behind you on your road, in your lane or the next; false where there's no room (the
   // road starts too close behind, or a car is in the spot)
-  spawnCop(player: PlayerView, back: number): boolean {
+  // Use the run's traffic seed for spacing as well as lane choice. A
+  // replay of a given traffic seed should meet the same patrol.
+  spawnCop(player: PlayerView, back = 45 + this.r() * 25): boolean {
     const p = player.path, s = player.s - back;
     if (s < 5) return false;
     const pl = p.laneOf(player.d), lane = clamp(pl + (this.r() < 0.5 ? 0 : this.r() < 0.5 ? -1 : 1), 0, p.lanes - 1);

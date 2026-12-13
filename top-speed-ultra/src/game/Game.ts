@@ -3073,7 +3073,7 @@ export class Game {
       if (P.t >= HEAT_STEP && P.blockHeat < P.heat && cops.length && !P.bust && this.traffic.spawnBlock(view, this.pickups.list)) {
         P.blockHeat = P.heat; P.spawnT = 5;
         this.ev.toast('Rolling roadblock in your lane', 'bad');
-      } else P.spawnT = this.traffic.spawnCop(view, 45 + Math.random() * 25) ? 5 : 1;
+      } else P.spawnT = this.traffic.spawnCop(view) ? 5 : 1;
     }
     P.block = 0;
     for (const c of cops) if (c.blockFor && c.path === view.path && c.s > view.s) {
