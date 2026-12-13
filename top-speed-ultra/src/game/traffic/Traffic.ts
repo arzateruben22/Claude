@@ -143,10 +143,10 @@ export class Traffic {
   // road starts too close behind, or a car is in the spot)
   // Use the run's traffic seed for spacing as well as lane choice. A
   // replay of a given traffic seed should meet the same patrol.
-  spawnCop(player: PlayerView, back = 45 + this.r() * 25): boolean {
+  spawnCop(player: PlayerView, back = 45 + this.r() * 25, streetLane?: number): boolean {
     const p = player.path, s = player.s - back;
     if (s < 5) return false;
-    const pl = p.laneOf(player.d), lane = clamp(pl + (this.r() < 0.5 ? 0 : this.r() < 0.5 ? -1 : 1), 0, p.lanes - 1);
+    const pl = p.laneOf(player.d), lane = streetLane ?? clamp(pl + (this.r() < 0.5 ? 0 : this.r() < 0.5 ? -1 : 1), 0, p.lanes - 1);
     return this.addUnit(p, s, lane, Math.max(0, player.v * 0.97), 0);
   }
 
