@@ -6,8 +6,8 @@
 import type { Person } from '../../../../../src/onfoot/people';
 import type { ClipLayer } from '../../../../../src/onfoot/engine/sim/clips';
 
-interface Seat { id: number; x: number; z: number; y: number; face: number; kind: string; at: string; ax: number; az: number }
-interface P { x: number; y: number; z: number; heading: number; speed: number; seat: Seat | null }
+interface Seat { booth?: import('../../../../../src/onfoot/people/booth').Booth; id: number; x: number; z: number; y: number; face: number; kind: string; at: string; ax: number; az: number }
+interface P { previousStep: import('../../../../../src/onfoot/lot57/player').Player['previousStep']; x: number; y: number; z: number; heading: number; speed: number; seat: Seat | null }
 export interface Npc { x: number; y: number; z: number; heading: number; path: [number, number][] | null; pi: number; speedK: number; seat: Seat | null; goalSeat: Seat | null; talk: boolean }
 const WALK = 1.25;
 
@@ -18,6 +18,8 @@ export function avatar(p: Person, player: P, dt: number) {
   p.group.rotation.y = player.heading;
   const sp = player.speed;
   p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
+  p.group.userData.previousStep = player.previousStep;
+  p.group.userData.booth = player.seat?.booth;
   p.group.userData.floor = 0;
   p.update(dt);
 }
@@ -42,5 +44,6 @@ export function npcDraw(p: Person, n: Npc, dt: number, clips: ClipLayer) {
   p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading;
   p.play(n.path ? 'walk' : n.seat ? 'sit' : n.talk ? 'talk' : 'idle');
   p.group.userData.floor = 0;
+  p.group.userData.booth = n.seat?.booth;
   p.update(dt); clips.apply(p, dt);
 }

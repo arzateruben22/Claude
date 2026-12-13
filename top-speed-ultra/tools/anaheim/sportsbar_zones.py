@@ -66,7 +66,7 @@ def front_u(v, d_in):                 # a point d_in metres in from the front wa
 
 ZONES = {                             # name: (u0, u1, v0, v1), layout.ts ZONES
     'darts': (8.75, 13.4, 11.5, 15.8), 'pool': (8.9, 17.4, 4.3, 9.5), 'shuffleboard': (3.2, 9.9, 1.15, 1.75),
-    'bar': (27.15, 29.8, 3.6, 15.9), 'pass': (27.15, 29.8, 2.6, 3.6), 'booths': (18.4, 27.05, 0.75, 2.35),   # (2026-12-09: the four booths one run)
+    'bar': (27.15, 29.8, 3.6, 15.9), 'pass': (27.15, 29.8, 2.6, 3.6), 'booths': (18.2, 26.85, 0.75, 2.35),   # (2026-12-09: the four booths one run)
     'standing floor': (21.5, 25.0, 4.2, 8.6), 'high-tops a': (13.6, 24.0, 13.3, 15.75), 'high-tops b': (14.4, 24.2, 10.0, 12.6),
     'high-tops c': (18.0, 20.6, 5.3, 7.9), 'water station': (24.95, 25.65, 15.55, 16.0), 'jukebox': (14.6, 15.4, 0.55, 1.25),
     'host stand': (11.95, 12.45, 3.2, 3.7),   # (2026-12-09, the mirror: the main door at u 10.0 to 11.8)
@@ -95,11 +95,11 @@ for v in (2.9, 3.95, 5.0, 6.05, 10.6, 11.65, 12.7, 13.75):
 for t, (cu, cv) in enumerate(HT_IN):
     for du, dv in ((0.7, 0), (-0.7, 0), (0, 0.7), (0, -0.7)):
         SLOTS.append((f'high-top {t + 1}', ht_zone(t), f'ht{t}', cu + du, cv + dv, SEAT, (cu + 1.3 * du / 0.7, cv + 1.3 * dv / 0.7)))
-BOOTH_US = [18.4, 22.75, 24.9, 20.55]  # (2026-12-09, the mirror: the 4th in the old door's gap) (2026-12-08, the storefront) layout.ts BOOTH_US: round the main door's way in, the 4th where the old door was
+BOOTH_US = [18.2, 22.55, 24.7, 20.35]  # (2026-12-09, the mirror: the 4th in the old door's gap) (2026-12-08, the storefront) layout.ts BOOTH_US: round the main door's way in, the 4th where the old door was
 for b, u0 in enumerate(BOOTH_US):     # a bench each side of the table, 2 seats a bench
     bz = 'booths'
     for side, su in (('east', u0 + 0.35), ('west', u0 + 1.8)):
-        for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', bz, 'booth run', su, sv, SEAT, (su, 2.85)))
+        for sv in (1.15, 1.95): SLOTS.append((f'booth {b + 1} {side}', bz, 'booth run', su + (0.16 if side == 'east' else -0.16), sv, SEAT, (su, 2.85)))
 SLOTS += [('shuffleboard thrower', 'shuffleboard', None, 2.7, 1.45, STAND, (2.7, 1.45)),
           ('shuffleboard side 1', 'shuffleboard', None, 5.0, 2.1, STAND, (5.0, 2.1)),
           ('shuffleboard side 2', 'shuffleboard', None, 7.0, 2.1, STAND, (7.0, 2.1)),

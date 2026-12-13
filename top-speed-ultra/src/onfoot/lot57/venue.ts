@@ -20,7 +20,7 @@ export const HEX = {
 
 export type SeatKind = 'bench' | 'stool' | 'hightop' | 'picnic' | 'lawn';
 /** a place to sit: where the body sits (x, z, seat height y), which way it faces, and where you stand to sit down */
-export interface Seat { id: number; x: number; z: number; y: number; face: number; kind: SeatKind; at: string; ax: number; az: number }
+export interface Seat { id: number; x: number; z: number; y: number; face: number; kind: SeatKind; at: string; ax: number; az: number; booth?: import('../people/booth').Booth }
 /** a place to do something (order at the bar or a truck window, play a lawn game) */
 export interface Spot { kind: 'bar' | 'truck' | 'game'; x: number; z: number; face: number; label: string }
 /**

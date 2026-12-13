@@ -18,6 +18,8 @@
 // Nothing here is live and nobody is a real person: the crowd is simulated (a steady room while open) from seeds.
 import * as THREE from 'three';
 import { buildPerson } from '../../people';
+import { boothDuration } from '../../people/booth';
+import type { Seat } from '../../engine/venue-types';
 import { crowdPerson, castOf, CROWD_CAST } from '../../cast';
 import type { Person, PersonOptions } from '../../people';
 import type { P2, VisState } from '../../engine/venue-def';
@@ -99,7 +101,7 @@ export interface Npc {
   wx: number; wz: number;
   teamMomentAt?: number; teamLostAt?: number;
   draw: DrawMode; caster: number; dist: number; speedK: number; mood: number; label: string; emotion: Emotion;
-  seatedSince: number; walkedM: number;
+  seatedSince: number; walkedM: number; exitingRow?: number;
   /** S3b: the talking group they're in (social.ts), and a game's walk: the way to face and what to do on arrival */
   grp: SGroup | null; faceYaw: number | null; onArrive: (() => void) | null;
 }
@@ -391,6 +393,28 @@ export class Crowd {
     this.dueQ = this.dueQ.filter((x) => x !== n);
   }
   private releaseAll(n: Npc) { this.life.res.releaseAll(n.key); }
+  // Keep the open end free while the inside sitter passes. An ordinary tap to
+  // sit has no reservation in the action queue, so account for the walk too.
+  private passages = new Map<number, { by: string; left: number }>();
+  private blockedBooth(seat: Seat, by?: string): boolean {
+    if (!seat.booth) return false;
+    const near = seat.booth.near;
+    const row = near ?? seat.id, moving = this.passages.get(row);
+    if (moving && moving.by !== by) return true;
+    const p = this.c.player;
+    if (by !== 'you') {
+      for (const s of [p.pathGoal?.seat, p.passingSeat, p.seat]) {
+        if (s?.booth && (s.booth.near ?? s.id) === row) return true;
+      }
+    }
+    if (near === undefined) return false;
+    const id = this.seatSlot.get(near)!;
+    const owner = this.life.res.holder(id);
+    return this.fillers.has(id) || (!!owner && owner !== by);
+  }
+  private pass(n: Npc, seat: Seat) {
+    if (seat.booth) this.passages.set(seat.booth.near ?? seat.id, { by: n.key, left: boothDuration(seat.booth) });
+  }
   /** a slot's taker, if any: a live or held guest (by reservation), a filler, or you */
   slotTaken(id: string, by?: string) {
     if (this.fillers.has(id)) return true;
@@ -399,12 +423,13 @@ export class Crowd {
     // and where you stand only
     const s = this.slots.get(id) ?? this.life.slot(id); if (!s) return true;
     const pl = this.c.player;
+    if (s.seatId !== undefined && this.blockedBooth(this.c.venue.seats[s.seatId], by)) return true;
     if (s.seatId !== undefined && pl.seat && pl.seat.id === s.seatId) return by !== 'you';
     if (s.seatId === undefined && !pl.seat && Math.hypot(s.x - pl.x, s.z - pl.z) < 0.55 && by !== 'you') return true;
     return false;
   }
   /** a seat is taken (the page's own Sit and tap to sit ask this, so you never sit on someone) */
-  seatTaken(seatId: number) { const id = this.seatSlot.get(seatId); if (!id) return false; const h = this.life.res.holder(id); return this.fillers.has(id) || (!!h && h !== 'you'); }
+  seatTaken(seatId: number) { const id = this.seatSlot.get(seatId); return !!id && this.slotTaken(id, 'you'); }
   private seatSlot = new Map<number, string>();
   /** free for this guest: nobody else's, no filler; a table only with nobody from another party at it */
   private freeFor(id: string, n: Npc) {
@@ -497,6 +522,7 @@ export class Crowd {
   // ------------------------------------------------------------------------------------------------ settling and seeds
   /** seed(n): the crowd's and the regulars' seed; the room settles again from nothing */
   seed(n: number, first = false) {
+    this.passages.clear();
     this.seedN = n; this.r = mulberry(hash32('crowd', n));
     this.pool = regularsPool(n);
     for (const x of [...this.npcs]) this.removeNpc(x);
@@ -646,6 +672,10 @@ export class Crowd {
     if (!c.open) { if (this.npcs.length) { for (const x of [...this.npcs]) this.removeNpc(x); this.fillers.clear(); } this.applyStaff(); this.stepStaff(dS, dtReal); this.stepMs = performance.now() - t0; return; }
     // the staff plan follows the share (checked once a sim minute)
     this.capT += dS; if (this.capT >= 60) { this.capT = 0; this.applyStaff(); }
+    for (const [row, move] of this.passages) {
+      move.left -= dtReal || dS;
+      if (move.left <= 0 || !this.byKey.has(move.by)) this.passages.delete(row);
+    }
     this.arrivals(dS);
     const now = this.T;
     for (let i = this.npcs.length - 1; i >= 0; i--) {
@@ -791,12 +821,13 @@ export class Crowd {
     // walking
     const speed = WALK * n.speedK;
     // (2026-12-09) talking with you: they stop and face you (social.ts heldByYou), and walk on after
-    if (n.path && this.social.heldByYou(n)) n.stuckT = 0;
+    if (n.path && (this.social.heldByYou(n) || (n.exitingRow !== undefined &&
+      this.passages.get(n.exitingRow)?.by === n.key))) n.stuckT = 0;
     else if (n.path) {
       let left = speed * dS;
       while (left > 0 && n.path) {
         const tg = n.path[n.pi], dx = tg[0] - n.x, dz = tg[1] - n.z, d = Math.hypot(dx, dz);
-        if (d <= left) { n.x = tg[0]; n.z = tg[1]; left -= d; n.walkedM += d; n.pi++; if (n.pi >= n.path.length) { n.path = null; this.arrived(n); } }
+        if (d <= left) { n.x = tg[0]; n.z = tg[1]; left -= d; n.walkedM += d; n.pi++; if (n.pi >= n.path.length) { n.path = null; this.arrived(n); left = 0; } }
         else { n.x += (dx / d) * left; n.z += (dz / d) * left; n.walkedM += left; n.heading = Math.atan2(dx, dz); left = 0; }
       }
       // (an arrival has already placed them on their seat or spot, at its height)
@@ -873,6 +904,17 @@ export class Crowd {
     const from = this.startLeg(n), end = this.endLeg(to);
     const a = from ?? [n.x, n.z], p = this.c.grid.path(a[0], a[1], end[0], end[1]);
     n.path = p && p.length ? [...(from ? [from] : []), ...p, ...(end !== to ? [end] : []), to] : from ? [from, to] : [to]; n.pi = 0; n.goal = to; n.lastX = n.x; n.lastZ = n.z;
+    // Start the next walk in the aisle. The rendered body and the camera
+    // traverse the bench in real seconds, even as the venue clock speeds up.
+    n.exitingRow = undefined;
+    if (from) {
+      const seat = this.c.venue.seats.find(s => s.booth && s.x === n.x && s.z === n.z);
+      if (seat?.booth) {
+        n.x = seat.ax; n.z = seat.az; n.y = this.c.grid.height(n.x, n.z);
+        n.exitingRow = seat.booth.near ?? seat.id;
+        this.pass(n, seat);
+      }
+    }
     // standing up from a seat
     if (n.slot && n.slot !== n.home) { this.life.res.release(n.slot, n.key); }
     n.slot = null;
@@ -885,6 +927,17 @@ export class Crowd {
     if (a && (a.action === 'interact' || a.action === 'game')) { this.social.arrived(n); return; }
     if (!a || !a.slot) { if (a) this.finish(n, 'arrived'); return; }
     const s = this.slots.get(a.slot)!;
+    if (s.seatId !== undefined) {
+      const seat = this.c.venue.seats[s.seatId];
+      if (seat.booth) {
+        const row = seat.booth.near ?? seat.id;
+        if (this.passages.has(row)) {
+          n.path = [[seat.ax, seat.az]]; n.pi = 0;
+          return;
+        }
+        this.pass(n, seat);
+      }
+    }
     this.placeAt(n, s); n.slot = s.id; this.life.res.use(s.id, n.key); n.seatedSince = this.T;
     if (a.action === 'arrive') { n.act = this.restAct(n, s); n.decideAt = this.T + 5 + this.r() * 15; if (this.host?.on && Math.hypot(this.host.x - n.x, this.host.z - n.z) < 12) this.host.greet(n.x, n.z); return; }
     a.stage = 'do'; a.t0 = this.T;
@@ -1616,7 +1669,8 @@ export class Crowd {
     // pending reaction clips start at their staggered time
     for (let i = this.pendingClips.length - 1; i >= 0; i--) { const pc = this.pendingClips[i]; if (now >= pc.at + pc.seconds) { this.pendingClips.splice(i, 1); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, missed: true }); continue; } if (now >= pc.at) { this.pendingClips.splice(i, 1); if (pc.n.p && (pc.n.draw === 'lod1' || pc.n.draw === 'lod2')) { const seated = !!pc.n.slot && this.slots.get(pc.n.slot)?.seatId !== undefined; this.life.clips.play(pc.n.p, pc.clip, { upper: seated, seconds: pc.seconds, jump: pc.jump }); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, lod: pc.n.p.stats().lod, draw: pc.n.draw }); } } }
     for (const n of this.npcs) {
-      const seated = !!n.slot && !n.path && this.slots.get(n.slot)?.seatId !== undefined;
+      const seatId = n.slot && !n.path ? this.slots.get(n.slot)?.seatId : undefined;
+      const seated = seatId !== undefined;
       if (n.p) this.applyBody(n.p, n.draw, n.caster, n.key);
       if (n.draw === 'off') continue;
       const tint = this.indoorAt(n.x, n.z) ? 0.95 : 1 - 0.5 * night;
@@ -1628,8 +1682,10 @@ export class Crowd {
       }
       const p = n.p!; p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading; this.setFill(p, n.x, n.z);
       const held = !!n.path && this.social.heldByYou(n);
-      p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : 'idle');
+      const atCounter = n.slot?.startsWith('bar gap ') && !n.hand.drink && !n.hand.food && !this.life.clips.playing(p);
+      p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : atCounter ? 'counter' : 'idle');
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
+      p.group.userData.booth = seatId !== undefined ? this.c.venue.seats[seatId].booth : undefined;
       p.update(dt); this.life.clips.apply(p, dt);
       this.posture(n);
       C.blob(n.x, floor, n.z, seated ? 0.9 : 0.75);

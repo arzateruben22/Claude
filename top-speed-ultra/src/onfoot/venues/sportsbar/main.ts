@@ -844,6 +844,8 @@ async function main() {
     p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
     // (the animator times its own steps from how the body moves over the ground; the floor is for a seated body's feet)
     p.group.userData.floor = grid.height(player.x, player.z);
+    p.group.userData.previousStep = player.previousStep;
+    p.group.userData.booth = player.seat?.booth;
     p.update(dt);
     // S4: your avatar's own fill, as the crowd's (the room's light inside while open, a little at night outside)
     { const kq = quality === 'low' ? 1 : 0.55; if (indoorAt(player.x, player.z) && open) avFill.value.setRGB(0.34 * kq, 0.29 * kq, 0.24 * kq); else avFill.value.setRGB(0.12 * night, 0.11 * night, 0.1 * night); }

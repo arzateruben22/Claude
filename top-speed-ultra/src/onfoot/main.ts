@@ -599,6 +599,7 @@ async function main() {
     p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
     // (the animator times its own steps from how the body moves over the ground; the floor is for a seated body's feet)
     p.group.userData.floor = grid.height(player.x, player.z);
+    p.group.userData.previousStep = player.previousStep;
     p.update(dt);
     // holding something: the right hand comes up with it (the shadow shows it in first person too)
     doings.poseAvatar(p, player.heading, player.view === 'third' || !!fixedCam);

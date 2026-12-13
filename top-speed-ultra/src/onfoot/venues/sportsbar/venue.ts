@@ -17,6 +17,7 @@ import { HEX } from './brand';
 import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, STORE_ASPECT } from './tex';
 import { lod } from './lod';
 import { sprayFountain } from './leaves';
+import { FOOTREST } from '../../people/booth';
 import {
   UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
@@ -517,6 +518,9 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   for (let b = 0; b < BOOTHS; b++) {
     const u0 = BOOTH_US[b], v0 = 0.75, v1 = 2.35;
     for (const [s0, s1, back] of [[u0 + 0.08, u0 + 0.62, u0], [u0 + 1.53, u0 + 2.07, u0 + 2.03]] as [number, number, number][]) {
+      // A low tread under the table for the short-legged figures. Same batch as the kickboard.
+      const front = s0 < u0 + 1 ? s1 + 0.01 : s0 - 0.37;
+      fbox(paint, front, front + 0.36, v0 + 0.05, v1 - 0.05, FL, FL + FOOTREST, 0x2a2238);
       fbox(vinyl, s0, s1, v0 + 0.05, v1 - 0.05, FL, 0.62, HEX.coral);                          // the seat
       fbox(vinyl, back, back + 0.12, v0, v1, FL, 1.25, 0xe85a3c);                             // the backrest
       fbox(paint, s0, s1, v0 + 0.05, v1 - 0.05, FL, FL + 0.1, 0x2a2238);
@@ -1124,8 +1128,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const [x, z] = L(s.at[0], s.at[1]), [sx, sz] = L(s.stand[0], s.stand[1]);
     const o: BarVenue['slots'][number] = { ...s, x, z, sx, sz };
     if (s.kind === 'seat') { o.seatId = seats.length; seats.push({ id: seats.length, x, z, y: s.y, face: F.yawFromFrame(s.face[0], s.face[1]), kind: s.seat!, at: s.zone || 'window rail', ax: sx, az: sz }); }
+    if (s.zone === 'booths' && o.seatId !== undefined) {
+      const [ex, ez] = L(s.at[0], 2.30);
+      seats[o.seatId].booth = { x: ex, z: ez };
+    }
     return o;
   });
+  for (const seat of seats) if (seat.booth) {
+    const next = seats.find(s => s.booth && s.ax === seat.ax && s.az === seat.az &&
+      Math.hypot(s.x - s.ax, s.z - s.az) < Math.hypot(seat.x - seat.ax, seat.z - seat.az));
+    if (next) seat.booth.near = next.id;
+  }
 
   // ---------------------------------------------------------------- the walk region's pieces
   const interior = insetConvex(room.inner, -0.5);                 // the region over the walls, 0.5 m past their inner faces
