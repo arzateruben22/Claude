@@ -1120,6 +1120,11 @@ await group('boot', async (use) => {
       JSON.stringify({ ...r, obstructions: scan.found.slice(0, 6) }));
     return `${[r.south, r.north, r.main].map(v => fmt(v)).join('/')} m gaps, peak grade ${fmt(100 * r.grade)}%, ${scan.tris.toLocaleString()} triangles clear`;
   });
+  await check('no neighbouring surface, wall or structure intrudes on the thirteen loop ramps', async () => {
+    const scan = await game(page, LANES_SCAN, [151, 207, 221, 233, 282, 298, 608, 703, 705, 751, 794, 801, 860]);
+    expect(scan.built > 0 && !scan.found.length, JSON.stringify(scan.found.slice(0, 6)));
+    return `${scan.built} chunks and bridges, ${scan.tris.toLocaleString()} triangles clear`;
+  });
   await check('cloverleaf returns clear the lower lane on their own path', async () => {
     // LANES_SCAN handles triangles from other paths. These thirteen crossings
     // have two stations on one path, so explicitly project onto the upper turn.
