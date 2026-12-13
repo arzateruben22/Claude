@@ -852,6 +852,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - The owner wants ChatGPT (Codex) to edit and render the game too. Answer: connect GitHub in Codex and create a cloud environment for `arzateruben22/Claude`; added `top-speed-ultra/AGENTS.md` (Codex reads it) pointing at CLAUDE.md, with its own-branch rule (`codex/<topic>`, PRs into `claude/pursuit-one`) so the two don't overwrite each other.
 
+- 2026-12-13: Owner sent a screenshot of Codex's "Create a cloud environment" dialog (repo picker), saved as `owner-refs/images/codex-setup-2026-12-13/create-environment.png`. Answer: tick only `arzateruben22/Claude`, then Get started; setup per CODEX_HANDOFF.md.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
