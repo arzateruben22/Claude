@@ -1386,6 +1386,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud:is([data-road-new], [data-wake]) .hud-road, .app.hud-min:not(.hud-idle):is([data-hud="pp"], [data-hud="pl"]) .hud-road {
   opacity: 1; visibility: visible; transition: opacity 260ms var(--ease-out), visibility 0s linear 0s; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname { justify-content: center; width: 100%; height: 22px; gap: 6px; padding: 0 6px 0 3px; font-size: 11px; letter-spacing: 0.1em; border-width: 1.5px; border-radius: 5px; box-shadow: 0 4px 12px var(--shadow); }
+/* Keep the street sign below the map. Only the phone face abbreviates. */
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-road:has([data-street]) { width: 132px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street] { font-size: 0; letter-spacing: 0; text-transform: none; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { content: attr(data-street); font-size: 11px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname .shield { min-width: 20px; height: 16px; font-size: 11px; }
 /* the ability (FOCUS TIME, CLEAR PATH, LOCKED IN) and THRUST on a phone: keys of the control row, in the pedals' own
    widths. Upright, the ability over BRAKE and THRUST over GAS, 10 px above each (the right thumb's reach), stepped as the

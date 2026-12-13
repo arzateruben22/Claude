@@ -181,7 +181,17 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       const rm = /^(I|CA)-(\d+)\s*(\w+)?/.exec(h.road);
       if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
       put(road.current, 'road', rm ? (rm[3] ?? '') : h.road);
-      if (h.road !== s.road) { s.road = h.road; s.roadAt = now; }
+      if (h.road !== s.road) {
+        s.road = h.road; s.roadAt = now;
+        const el = road.current;
+        if (el) {
+          el.setAttribute('aria-label', h.road);
+          if (rm || !h.road) delete el.dataset.street;
+          else el.dataset.street = h.road.replace(/^(North|East|South|West) /, d => d[0] + ' ')
+            .replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St')
+            .replace(/ Road$/, ' Rd').replace(/ Drive$/, ' Dr').replace(/ Parkway$/, ' Pkwy');
+        }
+      }
       attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);
       // with a route the navigation line says what's next; with none, a story errand's exit and how far its sign is
       const navOn = !!h.next;
