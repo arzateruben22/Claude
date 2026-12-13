@@ -1,6 +1,7 @@
-// node tests/anaheim-pursuit.mjs path/to/top-speed-ultra.html after [--matrix]
+// node tests/anaheim-pursuit.mjs path/to/top-speed-ultra.html after [--matrix|--balance]
 // Drive from the menu to both end cards. The optional matrix repeats the
-// drive in each lane at two speeds. No warps, clock edits or traffic edits.
+// drive in each lane at two speeds. Balance tests each difficulty at 24 m/s
+// with an independent seed. No warps, clock edits or traffic edits.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
@@ -12,7 +13,7 @@ mkdirSync(dir, {recursive:true});
 
 // Sample the driver's controls at 20 Hz. Each call to fastForward steps the
 // game's ordinary 120 Hz physics six times, leaving the lights to the assist.
-async function drive({speed,lane,seconds,label,seed}) {
+async function drive({speed,lane,seconds,label,seed,difficulty='medium'}) {
   const g = window.__game, interval = 0.05, random = Math.random;
   try {
     if (label) {
@@ -21,13 +22,14 @@ async function drive({speed,lane,seconds,label,seed}) {
       g.setCam('cockpit');
       let n = seed;
       Math.random = () => ((n = Math.imul(n,1664525)+1013904223 >>> 0) / 4294967296);
-      await g.start('survival','Anaheim: '+label,'medium',{explicitStart:true});
+      await g.start('survival','Anaheim: '+label,difficulty,{explicitStart:true});
       g.hold(true);
       g.skipIntro();
     }
     const p = g.phys, graph = g.city.graph, laps = [];
     const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
     let speedLoss=0, minGap=999, slow=0, waited=0, pressure=0, peak=0;
+    let exposed=0, rising=0, peakBust=0;
     for (let t=0; t<seconds/interval && !g.over; t++) {
       if (laps.at(-1)?.id !== g.path.id) {
         laps.push({id:g.path.id, d:+p.d.toFixed(1), time:+g.pur.t.toFixed(2),
@@ -68,28 +70,39 @@ async function drive({speed,lane,seconds,label,seed}) {
       if (g.streetChase.waiting) waited += interval;
       if (g.pur.near>=0 && g.pur.near<25) pressure += interval;
       if (p.vx<1) slow += interval;
-      const prev = p.vx;
+      const prev = p.vx, meter = g.pur.bust, waiting = g.streetChase.waiting;
+      if (!waiting && g.pur.t>8 && g.pur.near>=0 && g.pur.near<16) exposed += interval;
       g.fastForward(interval-1e-7,{steer,throttle,brake});
+      if (g.pur.bust>meter) {
+        if (waiting && g.streetChase.waiting) throw Error('Bust meter rose during signal grace');
+        rising += interval;
+      }
+      peakBust = Math.max(peakBust,g.pur.bust);
       speedLoss = Math.max(speedLoss,prev-p.vx);
       peak = Math.max(peak,p.vx);
     }
     return {label,speed,lane,seed,finish:g.over,t:+g.pur.t.toFixed(2),distance:+g.distance.toFixed(1),
       bust:g.pur.bust,collisions:g.collisions,minGap:+minGap.toFixed(2),peak:+peak.toFixed(1),
       stepLoss:+speedLoss.toFixed(2),slow:+slow.toFixed(1),waited:+waited.toFixed(1),
-      pressure:+pressure.toFixed(1),laps};
+      pressure:+pressure.toFixed(1),difficulty,exposed:+exposed.toFixed(2),
+      rising:+rising.toFixed(2),peakBust:+peakBust.toFixed(3),laps};
   } finally { Math.random = random; }
 }
 
-async function matrix(page) {
+async function matrix(page,balance) {
   await page.evaluate(()=>window.__game.hold(true));
   const runs = [];
-  for (const [,label] of routes) for (const lane of [0,1,2]) for (const speed of [24,37]) {
-    const run = await page.evaluate(drive,{label,speed,lane,seconds:220,seed:7});
+  const cases = balance
+    ? ['easy','medium','extreme'].map(difficulty=>({difficulty,speed:24,seed:405}))
+    : [24,37].map(speed=>({difficulty:'medium',speed,seed:7}));
+  for (const [,label] of routes) for (const lane of [0,1,2]) for (const trial of cases) {
+    const run = await page.evaluate(drive,{label,lane,seconds:220,...trial});
     runs.push(run);
     console.log(JSON.stringify(run));
   }
-  writeFileSync(dir+'/'+tag+'-matrix.json',JSON.stringify(runs,null,2)+'\n');
+  writeFileSync(dir+'/'+tag+(balance ? '-balance.json' : '-matrix.json'),JSON.stringify(runs,null,2)+'\n');
   assert(runs.every(r=>r.finish),'at least one run did not finish in 220 s');
+  return runs.length;
 }
 
 async function throughMenu(page) {
@@ -146,8 +159,8 @@ try {
   const {page,errors} = await open({game,dpr:1,settings});
   page.setDefaultTimeout(90_000);
   await page.setViewportSize({width:375,height:812});
-  if (option==='--matrix') await matrix(page);
-  else await throughMenu(page);
+  const count = option==='--matrix' || option==='--balance' ? await matrix(page,option==='--balance') : 0;
+  if (!count) await throughMenu(page);
   assert.deepEqual(errors,[]);
-  console.log(option==='--matrix' ? 'PASS 12 complete street chases' : 'PASS 2 street escapes, both unranked, no abrupt stops');
+  console.log(count ? 'PASS '+count+' complete street chases' : 'PASS 2 street escapes, both unranked, no abrupt stops');
 } finally { await close(); }
