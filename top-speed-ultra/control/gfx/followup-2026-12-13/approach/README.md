@@ -1,6 +1,6 @@
 # Entering Anaheim in Free Drive
 
-A car crossing I-5 ramp 124 used to see a yellow end wall and a hill where the local street would appear. The local window now streams while the car is still on the ramp. A plane through the crossing keeps the two paved surfaces apart. The street simulation owns the same drivers and clock on both sides. Freeway drivers behind the car coast until the rear strip retires nine metres inside the district. Explicit navigation back to a freeway still places the car.
+A car crossing I-5 ramp 124 used to see a yellow end wall and a hill where the local street would appear. The local window now streams while the car is still on the ramp. A plane through the crossing keeps the two paved surfaces apart. The street simulation owns the same drivers and clock on both sides. On Ultra, nearby trailing vehicles coast and the last piece of ramp stays visible to the chase camera for nine metres. Other tiers release the old scenery on entry, so the nearest guardrail and shoulder still change at the bottom of the frame. Explicit navigation back to a freeway still places the car.
 
 The left and right columns use identical camera placement, traffic seed and daylight or night settings. The rows under the first shot are 4 cm apart. These are original Low Standard game frames from Playwright Chromium with SwiftShader.
 
@@ -18,10 +18,10 @@ The table counts pixels whose mean absolute RGB change reached 24 out of 255. It
 
 | Ramp | Light | Earlier | New |
 | --- | --- | ---: | ---: |
-| 124 | Day | 37.58% | 0.43% |
-| 124 | Night | 19.76% | 0.24% |
-| 209 | Day | 41.69% | 1.05% |
-| 149 | Day | 51.64% | 3.42% |
+| 124 | Day | 37.58% | 10.18% |
+| 124 | Night | 19.76% | 6.26% |
+| 209 | Day | 41.69% | 10.67% |
+| 149 | Day | 51.64% | 12.59% |
 
 A separate Retro Low test drove a real physics tick at each of the 15 continuous entries. All 376 preview drivers retained their identities, including all 252 on the render lists. The signal clock advanced by 1/120 second. Maximum vertical travel was 4.94 mm or less. This also checks cleanup on backing away, routed trips, Pursuit and the two excluded CA-22 transfers.
 
@@ -29,13 +29,13 @@ The district starts appearing as far as 100 m before the crossing when enough of
 
 ## Reproduce from the game directory
 
-Use separate copies of the two builds. The script writes the full captures under `tests/out/followup/`. The original was `2fdea01`, and the new Low captures were saved as `third` after the planting correction.
+Use separate copies of the two builds. The script writes the full captures under `tests/out/followup/`. The original was `2fdea01`. Final Low captures use the `now` prefix. An intermediate build kept nine extra metres on every tier. See the performance comparison below for why this is now an Ultra effect.
 
 ```sh
 p=control/gfx/followup-2026-12-13/approach
 node "$p/pair.mjs" before.html before
-node "$p/pair.mjs" after.html third
-node "$p/change.mjs" before third
+node "$p/pair.mjs" after.html now
+node "$p/change.mjs" before now
 node tests/anaheim-approach.mjs after.html
 node tests/anaheim-overlap-budget.mjs after.html
 node "$p/pair.mjs" before.html before high after.html

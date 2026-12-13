@@ -324,8 +324,13 @@ export class Game {
     const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined, p);
     const entry = city.graph.entry?.path();
     let start;
-    if (preview) this.traffic.cars = preview.handoff(this.traffic.cars);
-    else {
+    if (preview) {
+      // The old stretch behind the chase camera needs another set of
+      // clipped draws. Keep it only on Ultra. Every tier retains the city.
+      const tail = (this.benchQ ?? this.settings.quality) === 'ultra';
+      this.traffic.cars = preview.handoff(this.traffic.cars,tail,this.roads,this.terrain.group);
+      if (!tail) this.clearApproach();
+    } else {
       this.scene.add(city.group);
       this.roads.clear(); this.terrain.clear();
       this.traffic.cars.length = 0;

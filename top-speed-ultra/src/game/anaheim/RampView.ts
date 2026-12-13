@@ -3,7 +3,7 @@
 // change of road. Both use the same sky, lights, camera and depth buffer.
 import * as THREE from 'three';
 import type { TrafficCar } from '../traffic/Traffic';
-import { CHUNK } from '../world/Roads';
+import { CHUNK, type Roads } from '../world/Roads';
 import { TILE } from '../world/Terrain';
 import { ORIGIN, type Path } from '../world/Path';
 import { District } from './District';
@@ -15,6 +15,7 @@ export class RampView {
   private readonly toward = new THREE.Plane();
   private readonly back = new THREE.Plane();
   private readonly materials = new Set<THREE.Material>();
+  private readonly casters: THREE.Object3D[] = [];
   private readonly hidden: THREE.Object3D[] = [];
   private readonly visibleCars: TrafficCar[] = [];
   private highway: TrafficCar[] | null = null;
@@ -39,6 +40,11 @@ export class RampView {
   private cut(root:THREE.Object3D,plane:THREE.Plane) {
     const mask = [plane];
     root.traverseVisible(node => {
+      // Three's shadow pass otherwise sees whole buildings and bridges
+      // across the cut, leaving shadows with no visible caster on the street.
+      if (plane === this.back && node.castShadow) {
+        this.casters.push(node); node.castShadow = false;
+      }
       const mat = (node as THREE.Mesh).material;
       if (!mat) return;
       for (const m of Array.isArray(mat) ? mat : [mat]) {
@@ -94,8 +100,16 @@ export class RampView {
       }
     }
   }
-  handoff(highway:TrafficCar[]) {
-    this.highway = highway.filter(c=>this.distance(c.x,c.z)<0 && Math.hypot(c.x-this.anchor.x,c.z-this.anchor.z)<330);
+  handoff(highway:TrafficCar[], tail:boolean, roads:Roads, terrain:THREE.Group) {
+    if (!tail) { this.highway = []; return this.cars; }
+    // After the wheels cross, only the last piece of ramp and the ground
+    // under the chase camera can still appear in the forward view. These
+    // groups are cleared when the camera has travelled past the cut.
+    roads.keepRampTail(this.ramp,this.station);
+    terrain.traverseVisible(node=>{
+      if ((node as THREE.InstancedMesh).isInstancedMesh) node.visible=false;
+    });
+    this.highway = highway.filter(c=>this.distance(c.x,c.z)<0 && Math.hypot(c.x-this.anchor.x,c.z-this.anchor.z)<55);
     return this.cars;
   }
   forRender(active:TrafficCar[]) {
@@ -113,6 +127,7 @@ export class RampView {
         if (m.clippingPlanes) m.clippingPlanes.length = 0;
         m.clippingPlanes = null;
       }
+      for (const o of this.casters) o.castShadow=true;
       for (const o of this.hidden) o.visible=true;
       renderer.localClippingEnabled = this.wasClipping;
     }

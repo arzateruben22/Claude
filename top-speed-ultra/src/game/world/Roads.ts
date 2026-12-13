@@ -284,6 +284,12 @@ export class Roads {
     return n;
   }
 
+  // Final metres of a mapped exit. Called only after committing to the city.
+  keepRampTail(ramp:Path, station:number) {
+    for (const {group,desc} of this.built.values()) {
+      if (desc.path !== ramp || (desc.k+1)*CHUNK < station-16 || desc.k*CHUNK > station) group.visible=false;
+    }
+  }
   rebase() { for (const b of this.built.values()) b.group.position.set(b.ox - ORIGIN.x, 0, b.oz - ORIGIN.z); this.glow.position.set(this.glowAt.x - ORIGIN.x, 0, this.glowAt.z - ORIGIN.z); }
   clear() { for (const b of this.built.values()) this.drop(b); this.built.clear(); this.glow.count = 0; this.lampsDirty = false; }
 

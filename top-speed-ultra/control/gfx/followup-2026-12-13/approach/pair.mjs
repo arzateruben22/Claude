@@ -27,7 +27,7 @@ async function measure(page) {
 try {
   const runs=[await load(game)];
   if (compare) runs.push(await load(compare));
-  const shots=quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day'],[124,12,'day']] :
+  const shots=quality==='ultra' ? [[124,-.02,'day'],[124,.02,'day'],[124,12,'day']] : quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day'],[124,12,'day']] :
     [[124,-75,'day'],[124,-40,'day'],[124,-16,'day'],[124,-.02,'day'],[124,.02,'day'],[124,12,'day'],
       [124,-.02,'night'],[124,.02,'night'],[209,-.02,'day'],[209,.02,'day'],[149,-.02,'day'],[149,.02,'day']];
   for(const [id,delta,time] of shots){
