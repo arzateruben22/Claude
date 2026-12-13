@@ -24,7 +24,7 @@ function bundle(entry, file) {
   return import(pathToFileURL(file).href + `?t=${Date.now()}`);
 }
 const curEntry = join(out, 'dynamics.entry.mjs');
-writeFileSync(curEntry, `export * from '../../src/game/vehicle/Physics.ts';\nexport { CARS, applyCar } from '../../src/game/cars.ts';\nexport { Path } from '../../src/game/world/Path.ts';\nexport { sweptContact } from '../../src/game/traffic/contact.ts';\n`);
+writeFileSync(curEntry, `export * from '../../src/game/vehicle/Physics.ts';\nexport { CARS, applyCar, tuneFor } from '../../src/game/cars.ts';\nexport { Path } from '../../src/game/world/Path.ts';\nexport { sweptContact } from '../../src/game/traffic/contact.ts';\n`);
 const CUR = await bundle(curEntry, join(out, 'dynamics.bundle.mjs'));
 // the parent commit's physics, for the control column
 let PAR = null;
@@ -40,20 +40,22 @@ try {
 } catch (e) { log(`control column unavailable (${e.message.split('\n')[0]})`); }
 
 const { MPH, DEG } = LIB;
-let cars = [...CUR.CARS, LIB.TUNES.unleashed, LIB.TUNES.race];
-if (CARS_ARG !== 'all') cars = cars.filter((c) => CARS_ARG.split(',').includes(c.id));
-// the Founder Edition hypercar is not earnable: it is left out of the earnable ordering, and the checks that assume a
-// rear-drive car (power-over and held-drift entries, the ABS-off lock time) are reported for it, not bound: its
-// all-wheel drive, torque vectoring and stiffer tyres are built to stop exactly those slides (PROJECT_OC_HYPERCAR.md §5)
-const FOUNDER = new Set(CUR.CARS.filter((c) => c.founder).map((c) => c.id));
-const EARNABLE = CUR.CARS.filter((c) => !c.founder).map((c) => c.id);
-const short = (id) => ({ 'rossini-gt': 'GT', 'rossini-brio': 'Brio', 'rossini-corsa': 'Corsa', 'vela-e': 'Vela E', unleashed: 'Unleashed-like', race: 'Race-tune-like' })[id] ?? id;
+// Measure the car as scored for ordering, including each actual race tune. Keep both
+// Unleashed cars in every matrix too. A --cars=id run exercises both modes for that id.
+const scored = CUR.CARS.map((c) => CUR.tuneFor(c, 'survival'));
+const free = CUR.CARS.filter((c) => c.race).map((c) => ({ ...CUR.tuneFor(c, 'free'), id: c.id + '/free' }));
+let cars = [...scored, ...free, LIB.TUNES.unleashed, LIB.TUNES.race];
+if (CARS_ARG !== 'all') cars = cars.filter((c) => CARS_ARG.split(',').includes(c.id.split('/')[0]));
+// The RWD car's power-over, drift and wheel lock tests bind every scored car. In Free Drive the
+// two AWD machines must match the independent Unleashed spec with its driven front axle and vectoring.
+const awd = { ...LIB.TUNES.unleashed, driveFront: 0.4, vector: 0.6 };
+const unleashed = (car) => car.id.endsWith('/free');
+const SCORED = scored.map((c) => c.id);
+const short = (id) => ({ 'rossini-gt': 'GT', 'rossini-brio': 'Brio', 'rossini-corsa': 'Corsa', 'vela-e': 'Vela E', 'oc-hyper': 'OC Hypercar (scored)', 'rossini-scarlatta': 'Rovente (scored)', unleashed: 'Unleashed-like', race: 'Race-tune-like' })[id] ?? id;
 const profile = (h) => (h <= 0.35 ? 'arcade' : h <= 0.5 ? 'sport' : 'sim');
 const f = (x, d = 2) => (x === undefined || x === null || Number.isNaN(x) ? '-' : typeof x === 'number' ? (x < 0 && d > 0 && x > -0.5 * 10 ** -d ? (0).toFixed(d) : x.toFixed(d)) : String(x));
 const checks = [], advisories = [];
 const check = (group, name, pass, detail) => {
-  const founderOnly = [...FOUNDER].some((id) => group.includes(id)) && /power-over|held drift|ABS off/.test(name);
-  if (founderOnly) { advisories.push({ group, name, pass: !!pass, detail: 'reported for the Founder car, not bound: ' + detail }); return pass; }
   checks.push({ group, name, pass: !!pass, detail }); if (!pass) log(`  FAIL ${group}: ${name} — ${detail}`); return pass;
 };
 const traces = [];
@@ -94,21 +96,28 @@ if (ONLY.includes('perf') || ONLY.includes('dt')) {
     log(`${short(car.id).padEnd(15)} h=${h} | 0-60 ${f(r.t60)} 0-100 ${f(r.t100)} 1/4 ${f(r.tq)}@${f(r.vq, 0)} top ${f(r.top, 0)} | 100-0 ${f(r.b100, 1)} (no ABS ${f(r.b100noAbs, 1)}) | g ${f(r.g25)} ${f(r.g40)} ${f(r.g80)} | catch ${f(r.catch.tEntry)}/${f(r.catch.peak, 0)}/${f(r.catch.caught)}${r.catch.spun ? ' SPUN' : ''}` + (r.hb05 ? ` | hb+pedal ${f(r.hb05.tEntry)} s κR ${f(r.hb05.kMin)} | rev κF ${f(r.rev.kMean, 3)}/${f(r.rev.kTarget, 3)} | GO ${f(r.go.t60)} s crept ${f(r.go.crept, 3)}` : '') + (p ? `   (parent 0-60 ${f(p.t60)} 0-100 ${f(p.t100)} 100-0 ${f(p.b100, 1)} g ${f(p.g25)} ${f(p.g40)} ${f(p.g80)})` : ''));
     if (ONLY.includes('perf')) {
       const g = `perf ${short(car.id)} h=${h}`, pf = profile(h);
+      if (unleashed(car)) {
+        const ref = LIB.accel(CUR, road, awd, h, HZ);
+        check(g, 'Unleashed acceleration and top speed match spec (without Thrust)', r.t60 === ref.t60 && r.t100 === ref.t100 && r.tq === ref.tq && r.top === ref.top, `top ${f(r.top)} mph (spec ${f(ref.top)})`);
+      }
       check(g, 'finite, monotone', Number.isFinite(r.t60) && r.t60 > 0 && r.t100 > r.t60 && r.tq > 0 && r.top > 0 && Number.isFinite(r.b100), `0-60 ${f(r.t60)} 0-100 ${f(r.t100)} 1/4 ${f(r.tq)} top ${f(r.top, 0)} 100-0 ${f(r.b100, 1)}`);
       check(g, 'catch no spin', !r.catch.spun, `peak ${f(r.catch.peak, 0)}`);
       check(g, 'catch entry 0.4-0.6 s', r.catch.entered && r.catch.tEntry >= 0.4 && r.catch.tEntry <= 0.6, `${f(r.catch.tEntry)} s`);
       check(g, `caught within ${TOL.caught(h)} s`, r.catch.caught > 0 && r.catch.caught <= TOL.caught(h), `${f(r.catch.caught)} s`);
       check(g, 'ABS holds the front near its target (±0.03)', Math.abs(r.kMean - r.kTarget) <= 0.03, `mean kF ${f(r.kMean, 3)} target ${f(r.kTarget, 3)}`);
       check(g, 'lateral sideslip accepted', r.g25 > 0 && r.g40 > 0 && r.g80 > 0, `g ${f(r.g25)} ${f(r.g40)} ${f(r.g80)}`);
-      if (pf === 'sim') check(g, 'ABS off: 5-20% longer, front locks within 0.3 s', r.b100noAbs > r.b100 * 1.05 && r.b100noAbs < r.b100 * 1.2 && r.tLock > 0 && r.tLock <= 0.3, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m (${f((r.b100noAbs / r.b100 - 1) * 100, 1)}%), lock at ${f(r.tLock, 3)} s`);
+      if (unleashed(car)) {
+        const ref = LIB.brake(CUR, road, awd, h, HZ, { abs: false });
+        check(g, 'AWD ABS off: longer stop, front locks exactly as in the Unleashed spec', r.b100noAbs > r.b100 && r.tLock > 0 && r.tLock === ref.tLock && r.b100noAbs === ref.dist, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m, lock at ${f(r.tLock, 3)} s (spec ${f(ref.tLock, 3)})`);
+      } else if (pf === 'sim') check(g, 'ABS off: 5-20% longer, front locks within 0.3 s', r.b100noAbs > r.b100 * 1.05 && r.b100noAbs < r.b100 * 1.2 && r.tLock > 0 && r.tLock <= 0.3, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m (${f((r.b100noAbs / r.b100 - 1) * 100, 1)}%), lock at ${f(r.tLock, 3)} s`);
       else check(g, 'ABS off: longer, front locks within 0.3 s', r.b100noAbs > r.b100 && r.tLock > 0 && r.tLock <= 0.3, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m, lock at ${f(r.tLock, 3)} s`);
       const tcOn = LIB.tcCheck(CUR, road, car, h, HZ, true), tcOff = LIB.tcCheck(CUR, road, car, h, HZ, false); r.tcOn = tcOn; r.tcOff = tcOff;
       if (pf === 'arcade') check(g, 'TC: peak kR <= kTc + 0.05', tcOn.kPeak <= tcOn.kTc + 0.05, `peak ${f(tcOn.kPeak, 3)} kTc ${f(tcOn.kTc, 3)}`);
       else if (pf === 'sport') check(g, 'TC: peak kR <= kTc + 0.15', tcOn.kPeak <= tcOn.kTc + 0.15, `peak ${f(tcOn.kPeak, 3)} kTc ${f(tcOn.kTc, 3)}`);
       check(g, 'TC off: peak kR > 0.3 (the Brio\'s 1st-gear redline caps the wheel at 20 m/s, so a 5 m/s roll cannot reach 1)', tcOff.kPeak > 0.3, `peak ${f(tcOff.kPeak, 2)}`);
-      // the control-table tolerances bind the four earnable cars; the two test tunes are reported (the hypercar plan's
+      // the control-table tolerances bind all scored cars and their Free Drive tunes; the two test tunes are reported (the hypercar plan's
       // §7.8 re-measures them on its own branch) and bound only by the two-tune ordering below
-      if (p && EARNABLE.includes(car.id)) {
+      if (p && (SCORED.includes(car.id) || unleashed(car))) {
         check(g, `0-60 within +${TOL.accel60(h)} s of parent`, r.t60 <= p.t60 + TOL.accel60(h), `${f(r.t60)} vs ${f(p.t60)}`);
         check(g, `0-100 within +${TOL.accel100(h)} s of parent`, r.t100 <= p.t100 + TOL.accel100(h), `${f(r.t100)} vs ${f(p.t100)}`);
         check(g, `1/4 mile within +${TOL.quarter(h)} s, trap within -${TOL.trap} mph`, r.tq <= p.tq + TOL.quarter(h) && r.vq >= p.vq - TOL.trap, `${f(r.tq)}@${f(r.vq, 0)} vs ${f(p.tq)}@${f(p.vq, 0)}`);
@@ -133,10 +142,14 @@ if (ONLY.includes('perf') || ONLY.includes('dt')) {
     const at = (id) => perf.cur.find((r) => r.car === id && r.h === h);
     const corsa = at('rossini-corsa'), brio = at('rossini-brio'), race = at('race');
     if (!corsa) continue;
-    const others = EARNABLE.filter((id) => id !== 'rossini-corsa').map(at).filter(Boolean);
+    const others = SCORED.filter((id) => id !== 'rossini-corsa').map(at).filter(Boolean);
     // the ordering is bound at every h, h = 1 included: the slider reaches 1.0 in 0.05 steps (src/ui/App.tsx) and a
     // scored mode can be driven there
-    check(`ordering h=${h}`, 'Corsa fastest earnable: top, 0-100, 1/4 mile', others.every((o) => corsa.top >= o.top - 0.01 && corsa.t100 <= o.t100 + 0.005 && corsa.tq <= o.tq + 0.005), `Corsa ${f(corsa.top, 0)} mph ${f(corsa.t100)} s ${f(corsa.tq)} s; others ${others.map((o) => `${short(o.car)} ${f(o.top, 0)}/${f(o.t100)}/${f(o.tq)}`).join(', ')}`);
+    check(`ordering h=${h}`, 'Corsa fastest earnable including scored opponents: top, 0-100, 1/4 mile', others.every((o) => corsa.top >= o.top - 0.01 && corsa.t100 <= o.t100 + 0.005 && corsa.tq <= o.tq + 0.005), `Corsa ${f(corsa.top, 0)} mph ${f(corsa.t100)} s ${f(corsa.tq)} s; others ${others.map((o) => `${short(o.car)} ${f(o.top, 0)}/${f(o.t100)}/${f(o.tq)}`).join(', ')}`);
+    for (const car of scored.filter((c) => c.race && at(c.id))) {
+      const r = at(car.id), keys = ['t60', 't100', 'tq', 'vq', 'top', 'b100', 'g25', 'g40', 'g80'];
+      check(`ordering h=${h}`, `${short(car.id)} matches the Tempesta exactly, with no ability (rule 3a)`, !car.ability && keys.every((k) => r[k] === corsa[k]), keys.map((k) => `${k} ${f(r[k], 4)}/${f(corsa[k], 4)}`).join(', '));
+    }
     // the parent itself has the Brio 6.5% over the Corsa at 80 m/s (the Corsa's downforce-loaded tyres pay load sensitivity), so 7%
     if (brio) check(`ordering h=${h}`, "Brio's lateral g within 5% above the Corsa's at 25/40 m/s, 10% at 80 m/s (the parent is at 7.8% there: the Corsa's downforce-loaded tyres pay load sensitivity)", brio.g25 <= corsa.g25 * 1.05 + 1e-9 && brio.g40 <= corsa.g40 * 1.05 + 1e-9 && brio.g80 <= corsa.g80 * 1.1 + 1e-9, `Brio ${f(brio.g25)}/${f(brio.g40)}/${f(brio.g80)} Corsa ${f(corsa.g25)}/${f(corsa.g40)}/${f(corsa.g80)}`);
     // torque vectoring on the Unleashed-like: with `vector` 1 the car must turn in harder, never less (§4.5)
@@ -186,7 +199,10 @@ function driftMatrix(M, hz, store, withChecks) {
       keep(`power-over ${short(car.id)} h=${h} ${mph} mph`, lines);
       if (!withChecks) continue;
       check(g, `power-over ${mph} mph: finite`, r.finite, `peak ${f(r.peak, 0)}°`);
-      if (pf === 'arcade') check(g, `power-over ${mph} mph: slip < 10° (TC holds)`, r.peak < 10, `peak ${f(r.peak, 1)}° kR peak ${f(r.kPeak, 2)}`);
+      if (unleashed(car)) {
+        const ref = LIB.powerOver(M, road, awd, h, hz, v0);
+        check(g, `AWD power-over ${mph} mph: TC and vectoring keep slip under 10° and match the Unleashed spec`, r.peak < 10 && r.peak === ref.peak && r.kPeak === ref.kPeak && r.caught === ref.caught, `peak ${f(r.peak, 2)}° (spec ${f(ref.peak, 2)}°), kR peak ${f(r.kPeak, 2)}`);
+      } else if (pf === 'arcade') check(g, `power-over ${mph} mph: slip < 10° (TC holds)`, r.peak < 10, `peak ${f(r.peak, 1)}° kR peak ${f(r.kPeak, 2)}`);
       else if (pf === 'sport') check(g, `power-over ${mph} mph: slip > 12° within 1.5 s and caught within 2 s, or the rear never spun (peak kR < 0.3: not the torque for it in this gear)`, (r.t12 >= 0 && r.caught > 0 && r.caught <= 2) || (r.t12 < 0 && r.kPeak < 0.3), `>12° at ${f(r.t12)} s, peak ${f(r.peak, 0)}°, caught ${f(r.caught)} s, kR peak ${f(r.kPeak, 2)}`);
       else check(g, `power-over ${mph} mph: slip > 20°, caught within 3 s or a finite spin that stops rotating`, r.t20 >= 0 && ((r.caught > 0 && r.caught <= 3) || (r.finite && r.rEnd < 0.6 * r.rPeak)), `>20° at ${f(r.t20)} s, peak ${f(r.peak, 0)}°, caught ${f(r.caught)} s, yaw at 3 s ${f(r.rEnd, 0)}°/s (peak ${f(r.rPeak, 0)}), angle at 3 s ${f(r.angEnd, 0)}°`);
     }
@@ -204,7 +220,10 @@ function driftMatrix(M, hz, store, withChecks) {
     if (withChecks) {
       const hr = LIB.heldRule(M, road, car, h, hz); hd.rule = hr;
       check(g, 'held-drift rule: in a 20° slide with full counter-steer and 0.8 throttle the rear spins past the plain TC target and the TC does not cut (tcM ≥ 0.9 while it is over)', hr.kPeak > hr.kTc + 0.04 && hr.over > 0 && hr.minM >= 0.9, `kR peak ${f(hr.kPeak, 2)} while sliding, plain TC target ${f(hr.kTc, 3)}, lowest tcM over the target ${f(hr.minM, 2)} (${hr.over} steps)`);
-      check(g, `held drift (scripted driver): finite, no spin, drift.time reaches ${pf === 'arcade' ? 0.5 : 0.9} s`, !hd.spun && hd.held >= (pf === 'arcade' ? 0.5 : 0.9), `drift.time ${f(hd.held)} s, mean angle ${f(hd.meanAngle, 0)}°, kR while holding ${f(hd.kMean, 2)}${hd.spun ? ' SPUN' : ''}`);
+      if (unleashed(car)) {
+        const ref = LIB.heldDrift(M, road, awd, h, hz);
+        check(g, 'AWD held drift: finite, no spin, duration, angle and rear slip match the Unleashed spec', !hd.spun && hd.held > 0 && hd.held === ref.held && hd.kMean === ref.kMean && hd.meanAngle === ref.meanAngle, `drift.time ${f(hd.held)} s (spec ${f(ref.held)}), mean angle ${f(hd.meanAngle)}°`);
+      } else check(g, `held drift (scripted driver): finite, no spin, drift.time reaches ${pf === 'arcade' ? 0.5 : 0.9} s`, !hd.spun && hd.held >= (pf === 'arcade' ? 0.5 : 0.9), `drift.time ${f(hd.held)} s, mean angle ${f(hd.meanAngle, 0)}°, kR while holding ${f(hd.kMean, 2)}${hd.spun ? ' SPUN' : ''}`);
     }
     if (withChecks) log(`${short(car.id).padEnd(15)} h=${h} drift: ` + store.catch.slice(-3).map((r) => `${r.mph}mph ${r.entered ? `${f(r.tEntry)}/${f(r.peak, 0)}/${f(r.caught)}${r.spun ? 'S' : ''}` : 'no entry'}`).join(' ') + ` | power ${store.power.slice(-2).map((r) => `${f(r.peak, 0)}°/${f(r.caught)}`).join(' ')} | lift ${store.lift.slice(-3).map((r) => f(r.worst, 1)).join(' ')} | held kR ${f(hd.kMean, 2)} ${f(hd.held, 1)} s`);
   }
@@ -323,9 +342,9 @@ const md = [];
 md.push(`# Vehicle dynamics report`, '', `Tree \`${head}\`${dirty}, control \`${BASE}\`${PAR ? '' : ' (unavailable)'}, ${HZ} Hz, ${new Date().toISOString()}, ${((Date.now() - T0) / 1000).toFixed(1)} s. **${passes} checks passed, ${fails.length} failed.**`, '');
 md.push('Method (PROJECT_OC_DYNAMICS.md §0): a straight 4-lane Path 30 km long, no walls, every figure one deterministic run. 0-60 / 0-100 / quarter mile / top speed from a full-throttle start (top: |dv| per step under 0.0002 m/s for 3 s). 100-0: full pedal from 44.7 m/s after a 0.2 s settle, to 0.5 m/s. Lateral g: a 16-point steering sweep refined around the best, 4 s with a speed hold, mean |ay| over the last 2 s with sideslip under 0.12 rad and speed within 8%. Catch: full left steer with the handbrake from 40 mph to 25° of body slip, then throttle 0.15 and a scripted counter-steer (front wheels along the front axle\'s travel, within steerLock); caught when |angle| < 5°. The ordering (Corsa fastest earnable; the Brio\'s lateral g within 5 %/10 % above it) is bound at every h, 1.0 included (the slider reaches it).', '');
 if (fails.length) { md.push('## Failed checks', ''); for (const c of fails) md.push(`- **${c.group}** — ${c.name}: ${c.detail}`); md.push(''); }
-if (advisories.length) { md.push('## Advisory (not counted): the two-tune rule on the plan\'s race-tune-like CarDef', '', 'The race tune is set on claude/hypercar (M3); PROJECT_OC_DYNAMICS.md §7.8 hands it these numbers. The Corsa is rev-limited in 7th and its top speed fell with the drive slip; the race-tune-like CarDef is drag-limited and did not.', ''); for (const a of advisories) md.push(`- ${a}`); md.push(''); }
+if (advisories.length) { md.push('## Advisory (not counted): the two-tune rule on the plan\'s race-tune-like CarDef', '', 'This historical prototype is kept for comparison. Live scored cars are checked against the Tempesta above. The Corsa is rev-limited in 7th and its top speed fell with the drive slip; the race-tune-like CarDef is drag-limited and did not.', ''); for (const a of advisories) md.push(`- ${a}`); md.push(''); }
 if (perf.cur.length) {
-  md.push('## Control table: parent → finished model', '', 'Parent = commit ' + BASE + ' measured live by this harness with the same method; → the current tree. Bounds applied to the four earnable cars (PROJECT_OC_DYNAMICS.md §7.7 as re-derived in its Deviations section): 0-60 +0.25 s (h ≤ 0.35) / +0.6 (0.5) / +0.9 (≥ 0.9); 0-100 +0.7 / +1.0 / +1.5 s; ¼ mile +0.45 / +0.7 / +1.1 s, trap −8 mph; top speed within ±1 mph of the parent\'s less the drive slip at that speed; 100-0 never more than +3 m (≤ 0.5) / +5 m; lateral g within g·(0.04 + 0.045·g²) of the parent\'s; catch entry 0.4–0.6 s, caught ≤ 1.0 / 1.5 / 2.0 s, no spin. The two tunes are reported, not bound (the hypercar plan re-measures them).', '');
+  md.push('## Control table: parent → finished model', '', 'Parent = commit ' + BASE + ' measured live by this harness with the same method; → the current tree. Bounds applied to all scored cars and their Free Drive tunes (PROJECT_OC_DYNAMICS.md §7.7 as re-derived in its Deviations section): 0-60 +0.25 s (h ≤ 0.35) / +0.6 (0.5) / +0.9 (≥ 0.9); 0-100 +0.7 / +1.0 / +1.5 s; ¼ mile +0.45 / +0.7 / +1.1 s, trap −8 mph; top speed within ±1 mph of the parent\'s less the drive slip at that speed; 100-0 never more than +3 m (≤ 0.5) / +5 m; lateral g within g·(0.04 + 0.045·g²) of the parent\'s; catch entry 0.4–0.6 s, caught ≤ 1.0 / 1.5 / 2.0 s, no spin. The two tunes are reported, not bound (the hypercar plan re-measures them).', '');
   md.push('| Car | h | 0-60 s | 0-100 s | ¼ mile | Top mph | 100-0 m | Lat g @25 | @40 | @80 | Catch: entry s / peak ° / caught s |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const r of perf.cur) {
     const p = perf.par.find((q) => q.car === r.car && q.h === r.h);
