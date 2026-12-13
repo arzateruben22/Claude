@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
         if (fixed >= 25 || b.status !== "held" || b.date < today || b.dur_min % 30) continue;
         const ids: string[] = b.services ?? [];
         if (!ids.length || ids.some((id) => !CATALOG[id])) continue;
-        const real = Math.max(15, ids.reduce((a, id) => a + CATALOG[id].dur_min, 0));
+        const real = Math.ceil(Math.max(15, ids.reduce((a, id) => a + CATALOG[id].dur_min, 0)) / 30) * 30;   // half hours until the database check is loosened
         if (!(real < b.dur_min)) continue;
         const { error } = await db.from("bookings").update({ dur_min: real }).eq("id", b.id).eq("status", "held");
         if (error) { console.error("length fix", b.id, error.message); continue; }
@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
       const list = (ids: string[]) => ids.reduce((a, id) => a + (CATALOG[id]?.price_cents ?? 0), 0);
       const sameSvc = services.length === (b.services ?? []).length && services.every((id, i) => id === b.services[i]);
       const settings = await loadServiceSettings(db);
-      const dur = sameSvc ? b.dur_min : Math.max(15, services.reduce((a, id) => a + (CATALOG[id]?.dur_min ?? 0), 0));
+      const dur = sameSvc ? b.dur_min : Math.ceil(Math.max(15, services.reduce((a, id) => a + (CATALOG[id]?.dur_min ?? 0), 0)) / 30) * 30;   // half hours until the database check is loosened
       const buf = sameSvc ? { pre: b.pre_min, post: b.post_min } : buffersFor(settings, services);
       const timeChanged = date !== b.date || start !== b.start_min || dur !== b.dur_min || buf.pre !== b.pre_min || buf.post !== b.post_min;
       const patch: Record<string, unknown> = {
