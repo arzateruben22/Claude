@@ -10,7 +10,7 @@ import { WalkGrid, CELL, RADIUS } from './walkgrid';
 import { inShed } from './coords';
 import type { P2 } from './geom';
 import type { Seat } from './venue';
-import { isStool, mountPose, MOUNT_SECONDS } from '../people/furniture';
+import { BENCH_SECONDS, benchPose, isStool, mountPose, MOUNT_SECONDS } from '../people/furniture';
 import { boothDuration, boothPose } from '../people/booth';
 import type { Person } from '../people';
 
@@ -77,7 +77,8 @@ export class Player {
     const g = this.gl; g.x = x - this.x; g.y = y - this.headY(); g.z = z - this.z; g.yaw = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw));
     this.glideSeat = seat;
     g.t = 0; g.sit = sit;
-    g.d = seat.booth ? boothDuration(seat.booth) : isStool(seat.kind) ? MOUNT_SECONDS : sit ? Math.max(1, Math.min(2, 0.95 + 0.55 * d)) : Math.max(0.9, Math.min(1.8, 0.85 + 0.5 * d));
+    g.d = seat.booth ? boothDuration(seat.booth) : isStool(seat.kind) ? MOUNT_SECONDS : seat.stepOver ? BENCH_SECONDS
+      : sit ? Math.max(1, Math.min(2, 0.95 + 0.55 * d)) : Math.max(0.9, Math.min(1.8, 0.85 + 0.5 * d));
   }
   /** true while the camera is still on its way to a seat or off one */
   get gliding() { return this.gl.t < this.gl.d; }
@@ -90,6 +91,14 @@ export class Player {
     const kh = g.sit ? 1 - sm(u / 0.55) : 1 - sm((u - 0.3) / 0.7), kv = g.sit ? 1 - sm((u - 0.38) / 0.62) : 1 - sm(u / 0.5), ky = g.sit ? 1 - sm(u / 0.47) : kh;
     const s = this.glSave; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw;
     const seat = this.glideSeat;
+    if (seat?.stepOver) {
+      const p = benchPose(g.sit ? u : 1 - u);
+      this.x += g.x * (g.sit ? 1 - p.step : p.step);
+      this.z += g.z * (g.sit ? 1 - p.step : p.step);
+      this.y += g.y * (g.sit ? 1 - p.sit : p.sit) + p.rise;
+      this.yaw += g.yaw * (g.sit ? 1 - p.turn : p.turn);
+      return;
+    }
     if (seat && (seat.booth || isStool(seat.kind))) {
       const ax = g.sit ? this.x + g.x : this.x, az = g.sit ? this.z + g.z : this.z;
       const p = seat.booth
@@ -142,7 +151,7 @@ export class Player {
     const dt = STEP, prev = this.previousStep;
     prev.x = this.x; prev.y = this.y; prev.z = this.z; prev.heading = this.heading; prev.tick++;
     if (this.gl.t < this.gl.d) this.gl.t = Math.min(this.gl.d, this.gl.t + dt);
-    if (this.seat || this.passingSeat?.booth || isStool(this.passingSeat?.kind)) { this.vx = this.vz = 0; return; }
+    if (this.seat || this.passingSeat?.booth || this.passingSeat?.stepOver || isStool(this.passingSeat?.kind)) { this.vx = this.vz = 0; return; }
     let sx = stick.x, sy = stick.y;
     // tap to go: steer along the path (any stick input cancels it)
     if (Math.hypot(sx, sy) > 0.15) { this.path = null; this.pathGoal = null; }
