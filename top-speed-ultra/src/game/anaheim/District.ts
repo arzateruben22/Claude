@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
 import { StreetGraph, TILE } from './StreetGraph';
+import { StreetLights, type Approach } from './Signals';
 import { tile } from './StreetMesh';
 
 import exits from '../../data/anaheim/drive-exits.json';
@@ -11,6 +12,12 @@ export interface Start { x:number; z:number; h:number; }
 export class District {
   readonly group = new THREE.Group();
   readonly graph = new StreetGraph();
+  private readonly lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
+  readonly junctions = new Map<number,Approach[]>();
+  time = 0;
+  constructor() {
+    if (this.lights) this.group.add(this.lights.group);
+  }
   private readonly mat = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide });
   private readonly active = new Map<number,THREE.Mesh>();
   private readonly wanted = new Set<number>();
@@ -47,16 +54,20 @@ export class District {
         for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
       }
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
-        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id);
+        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id);
       }
     }
-    if (this.wanted.size === this.active.size) return;
+    if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
-      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat);
+      const signals:Approach[] = [];
+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals);
+      this.junctions.set(id,signals);
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;
     }
+    this.lights?.update(this.junctions);
+    this.lights?.animate(this.time);
   }
 
   map(g:CanvasRenderingContext2D, tx:(x:number,z:number)=>[number,number], dpr:number, current:Path) {
@@ -75,6 +86,6 @@ export class District {
   dispose() {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
-    this.active.clear(); this.mat.dispose();
+    this.active.clear(); this.mat.dispose(); this.lights?.dispose();
   }
 }

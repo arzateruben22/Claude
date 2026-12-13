@@ -2844,6 +2844,7 @@ export class Game {
     p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : c, this.path, this.city?.graph ?? this.net);
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
+      this.city.time += dt * this.worldScale;
       if (!p.airborne) {
         const q = this.city.graph.locate(p.x,p.z,p.psi,this.path);
         this.path = q.path; p.s = q.s; p.d = q.d;
