@@ -35,13 +35,14 @@ export class District {
   private readonly lights: StreetLights | null;
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
-  constructor(ramp?: Path, anchor?: Anchor) {
+  lift = 0;
+  constructor(ramp?: Path, anchor?: Anchor, paths?:Path[]) {
     // The CA-22 approaches end south of the extract. Keep their signed
     // transfers to The City Drive, never manufacture half a kilometre of map.
     const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
-    this.graph = new StreetGraph(join ? anchor : undefined,join);
+    this.graph = new StreetGraph(join ? anchor : undefined,join,paths);
     this.traffic = new LocalTraffic(this.graph);
-    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps) : null;
     this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
@@ -77,7 +78,7 @@ export class District {
   stream(x:number,z:number,budget:number) {
     // y is relative to the ground in the tile, signal and walker meshes. Apply
     // the same grade as Link.path in one transform, keeping poles upright.
-    this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base, 0,0,1,-ORIGIN.z, 0,0,0,1);
+    this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base+this.lift, 0,0,1,-ORIGIN.z, 0,0,0,1);
     this.group.matrixWorldNeedsUpdate = true;
     const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
     if (cx !== this.cx || cz !== this.cz) {
@@ -113,7 +114,7 @@ export class District {
         if (j === 2) g.moveTo(x,y); else g.lineTo(x,y);
       }
       g.lineWidth = (road.width > 4 ? 2.6 : 1.5) * dpr;
-      g.strokeStyle = current.label === road.label ? '#f5c518' : '#abb2bc';
+      g.strokeStyle = current.label === road.label ? '#f5c518' : road.departure ? '#54e1ab' : '#abb2bc';
       g.stroke();
     }
   }

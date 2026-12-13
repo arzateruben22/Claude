@@ -547,7 +547,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'nav': return {
         cls: 'wide', body: <>
           <h2>Go to</h2>
-          {game.current?.inAnaheim && <p className="fine">Choosing a destination here puts you on a nearby freeway entrance. To stay on the streets, drive to a venue and tap Park.</p>}
+          {game.current?.inAnaheim && <p className="fine">Follow a green ramp on the map to drive onto the freeway. Choosing a destination here puts you on a nearby freeway entrance. To stay on the streets, drive to a venue and tap Park.</p>}
           <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>
           <h3>Places</h3>
           {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}

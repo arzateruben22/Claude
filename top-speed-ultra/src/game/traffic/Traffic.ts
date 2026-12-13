@@ -47,7 +47,7 @@ export class Traffic {
   readonly group = new THREE.Group();
   readonly classes: CarClass[] = buildClasses();
   cars: TrafficCar[] = [];
-  rampView?: { forRender(active: TrafficCar[]): TrafficCar[] };
+  rampView?: { forRender(active: TrafficCar[]): TrafficCar[]; heightOffset(c:TrafficCar):number };
   brakeLevel = 3.2;                  // a braking car's tail lamps against its running lamps' 1 (the instance colour; through the bloom on High and Ultra)
   private meshes: { body: THREE.InstancedMesh; glass: THREE.InstancedMesh; tail: THREE.InstancedMesh; head: THREE.InstancedMesh; wheels: THREE.InstancedMesh; blink: THREE.InstancedMesh; trim: THREE.InstancedMesh | null }[] = [];
   /** The interpolated instances used for the current frame, in rebased world coordinates. */
@@ -549,7 +549,7 @@ export class Traffic {
       this.sc.setScalar(s < 0 ? 0 : 1);                           // (drawn back past the start of its road: not drawn)
       this.e.set(Math.atan(slope), at.h + Math.PI + yaw, 0);
       this.q.setFromEuler(this.e);
-      this.p3.set(at.x - ORIGIN.x, at.y, at.z - ORIGIN.z);
+      this.p3.set(at.x - ORIGIN.x, at.y + (this.rampView?.heightOffset(c) ?? 0), at.z - ORIGIN.z);
       this.m4.compose(this.p3, this.q, this.sc);
       m.body.setMatrixAt(i, this.m4); m.glass.setMatrixAt(i, this.m4); m.tail.setMatrixAt(i, this.m4); m.head.setMatrixAt(i, this.m4); m.trim?.setMatrixAt(i, this.m4);
       m.body.setColorAt(i, c.color);

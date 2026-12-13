@@ -118,7 +118,7 @@ export class LocalTraffic {
     for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
       for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
     }
-    const roads = [...ids].filter(e=>e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
+    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
     const limit = Math.min(32,Math.round(density*6.5));
     for (let i=0;i<120 && roads.length && cars.length<limit;i++) {
       const road = roads[Math.floor(this.random()*roads.length)];

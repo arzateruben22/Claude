@@ -244,8 +244,8 @@ export class Roads {
   get lampCount() { return this.glow.visible ? this.glow.count : 0; }
 
   // build what's within the draw distance (nearest and in front first), drop what's well beyond it
-  update(x: number, z: number, hx: number, hz: number, budget = 1) {
-    const R = this.q.drawDistance;
+  update(x: number, z: number, hx: number, hz: number, budget = 1, radius = this.q.drawDistance) {
+    const R = radius;
     for (const [k, b] of this.built) {
       const d = b.desc;
       if (Math.hypot(d.x - x, d.z - z) - d.r > R + 250) { this.drop(b); this.built.delete(k); if (b.lamps) this.lampsDirty = true; }

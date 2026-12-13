@@ -1,4 +1,5 @@
 // Keep the offline layer as text until the first Anaheim drive. Coordinates are x east, z south.
+import entrances from '../../data/anaheim/drive-entrances.json';
 import raw from '../../data/anaheim/drive.json?raw';
 import { Path, LANE_W } from '../world/Path';
 import type { Wall } from '../world/Network';
@@ -19,6 +20,7 @@ const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
 export interface Anchor { x:number; y:number; z:number }
 
 export class Link {
+  departure?: { ramp:Path; station:number; rise:number };
   readonly twoWay: boolean;
   readonly width: number;
   readonly lanes: number;
@@ -60,7 +62,8 @@ export class StreetGraph {
   readonly cells = new Map<number, Link[]>();
   readonly nodes = new Map<number, Link[]>();
   readonly lots = new Map<number, number[][]>();
-  constructor(anchor?: Anchor, entry?: number[]) {
+  readonly ramps:Link[] = [];
+  constructor(anchor?: Anchor, entry?: number[], paths?:Path[]) {
     this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
     if (entry) {
       // A through street can have been chained across the exit. Restore the
@@ -80,9 +83,24 @@ export class StreetGraph {
     }
     this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base));
     if (entry) this.entry = this.links[this.links.length-1];
+    // Reuse the baked freeway centreline, including any real fork curvature.
+    // A few metres of overlap let the tyre sweep cross the cut without an end wall.
+    if (paths) for (const [id,[x,z]] of Object.entries(entrances)) {
+      const ramp = paths[+id], station = Math.min(70,ramp.end-8);
+      const d = [0,ramp.lanes,x,z];
+      for (let s=4;s<station+8;s+=4) {
+        const q = ramp.sample(s);
+        d.push(Math.round(q.x*10),Math.round(q.z*10));
+      }
+      const a = ramp.sample(station);
+      const link = new Link(this.links.length,d,ramp.label,this.base);
+      link.departure = {ramp,station,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
+      this.links.push(link); this.ramps.push(link);
+    }
     for (const link of this.links) {
       const d = link.data;
-      for (const id of [link.from,link.to]) {
+      // Leave the local AI on its street network. Ramp traffic belongs to Traffic.
+      if (!link.departure) for (const id of [link.from,link.to]) {
         if (!this.nodes.has(id)) this.nodes.set(id, []);
         this.nodes.get(id)!.push(link);
       }

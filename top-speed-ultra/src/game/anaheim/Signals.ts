@@ -60,14 +60,14 @@ export class StreetLights {
   private readonly color = new THREE.Color();
   private readonly active: {x:number;z:number;h:number}[] = [];
 
-  constructor(names:string[]) {
+  constructor(names:string[], private ramps:Link[] = []) {
     const canvas = document.createElement('canvas');
     canvas.width = 1024; canvas.height = 1024;
     const c = canvas.getContext('2d')!;
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
     c.font = 'bold 27px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = '#fafdf9'; c.strokeStyle = '#fafdf9'; c.lineWidth = 2;
-    for (const name of names) if (name && this.signs.size < 100) {
+    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 100) {
       const i = this.signs.size, x = (i%4)*256, y = Math.floor(i/4)*40;
       this.signs.set(name,i);
       c.strokeRect(x+3,y+3,250,34);
@@ -95,6 +95,19 @@ export class StreetLights {
         const pt = p.at(s-0.18,p.edgeR+(right ? 1.16 : -1.84));
         pos.push(pt.x, bottom ? 3.75 : 4.24, pt.z);
         uv.push(u + (right ? 0.249 : 0.001),v - (bottom ? 39 : 1)/1024);
+      }
+    }
+    // Freeway destinations occupy spare slots on the street-name texture.
+    for (const ramp of this.ramps) {
+      const p=ramp.path(), centre=p.sample(29);
+      const slot=this.signs.get(ramp.label+'  ↑');
+      if (slot===undefined || !apps.has(key(centre.x,centre.z))) continue;
+      const u=(slot%4)/4, v=1-Math.floor(slot/4)*40/1024;
+      for (const i of [0,1,2,0,2,3]) {
+        const right=i===1 || i===2, bottom=i>1;
+        const pt=p.at(28.84,right ? 3.6 : -3.6);
+        pos.push(pt.x,bottom ? 5.05 : 6.2,pt.z);
+        uv.push(u+(right ? 0.249 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
     }
     // The privately designed Lot 57 marquee faces the aisle, sharing the same atlas.

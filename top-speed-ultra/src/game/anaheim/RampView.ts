@@ -22,12 +22,15 @@ export class RampView {
   private enabled = false;
   private wasClipping = false;
 
-  constructor(readonly ramp:Path, readonly station:number) {
+  // In reverse the local district already exists. Keep it alive on abort,
+  // and transfer ownership to this view only once the car has crossed.
+  constructor(readonly ramp:Path, readonly station:number, paths:Path[], readonly outbound?:District) {
     const a = this.anchor = ramp.at(station,0);
-    this.city = new District(ramp,a);
+    this.city = outbound ?? new District(ramp,a,paths);
     const sx=Math.sin(a.h), cz=Math.cos(a.h);
     this.toward.normal.set(sx,0,cz);
-    this.city.graph.plantingEdge = (x,z)=>(x-a.x)*sx+(z-a.z)*cz;
+    if (outbound) this.toward.normal.negate();
+    else this.city.graph.plantingEdge = (x,z)=>(x-a.x)*sx+(z-a.z)*cz;
   }
   get joined() { return this.highway !== null; }
   get visible() { return this.enabled; }
@@ -87,12 +90,14 @@ export class RampView {
   // The preview has its own drivers. The freeway simulation must never
   // advance them, grant passes on them, or steer them via freeway junctions.
   step(dt:number,density:number) {
-    if (!this.highway) {
+    if (this.outbound && this.joined) return;
+    const coast = this.outbound ? this.cars : this.highway;
+    if (!coast) {
       this.city.time += dt;
       this.city.traffic.step(dt,this.city.time,this.cars,this.anchor.x,this.anchor.z,density);
     } else {
-      // Outgoing vehicles only remain in the rear view for a few metres.
-      for (const c of this.highway) {
+      // Freeway drivers coast while the player is still using local physics.
+      for (const c of coast) {
         c.ps = c.s; c.pd = c.d;
         c.s = Math.min(c.path.len,c.s+c.v*dt);
         c.spin += c.v*dt/0.34;
@@ -112,11 +117,23 @@ export class RampView {
     this.highway = highway.filter(c=>this.distance(c.x,c.z)<0 && Math.hypot(c.x-this.anchor.x,c.z-this.anchor.z)<55);
     return this.cars;
   }
+  depart(local:TrafficCar[]) {
+    this.highway=this.cars;
+    this.local=local;
+    return this.cars;
+  }
+  private local?:TrafficCar[];
+  roadLift = 0;
+  heightOffset(c:TrafficCar) {
+    return c.path.id<0 ? this.city.lift : this.roadLift;
+  }
   forRender(active:TrafficCar[]) {
     const list=this.visibleCars;
     list.length=0;
-    for(const c of this.highway ?? active) if (this.distance(c.x,c.z)<0) list.push(c);
-    for(const c of this.highway ? active : this.cars) if (this.distance(c.x,c.z)>=0) list.push(c);
+    const freeway = this.outbound ? (this.joined ? active : this.cars) : this.highway ?? active;
+    const streets = this.outbound ? this.local ?? active : (this.joined ? active : this.cars);
+    for(const c of freeway) if (this.distance(c.x,c.z)<0) list.push(c);
+    for(const c of streets) if (this.distance(c.x,c.z)>=0) list.push(c);
     return list;
   }
   release(renderer:THREE.WebGLRenderer) {
@@ -131,6 +148,6 @@ export class RampView {
       for (const o of this.hidden) o.visible=true;
       renderer.localClippingEnabled = this.wasClipping;
     }
-    if (!this.joined) this.city.dispose();
+    if (this.outbound ? this.joined : !this.joined) this.city.dispose();
   }
 }

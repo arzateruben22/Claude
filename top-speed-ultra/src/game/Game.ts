@@ -321,7 +321,7 @@ export class Game {
     const v = this.approach;
     const preview = v?.visible && v.ramp === this.path && ramp === v.ramp.id ? v : null;
     if (!preview) this.clearApproach();
-    const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined, p);
+    const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined,p,this.mode==='free' ? this.net.paths : undefined);
     const entry = city.graph.entry?.path();
     let start;
     if (preview) {
@@ -351,7 +351,75 @@ export class Game {
     if (ramp) this.ev.toast('Anaheim · ' + (entry ? start.path.label : 'Map gap skipped'), 'info');
     return start;
   }
+  private departure?: RampView;
+  private clearDeparture() {
+    const v = this.departure;
+    if (!v) return;
+    v.release(this.renderer);
+    this.traffic.rampView = this.departure = undefined;
+    this.roads.group.position.y = this.terrain.group.position.y = 0;
+    this.roads.group.visible = this.terrain.group.visible = true;
+    if (!v.joined) { this.roads.clear(); this.terrain.clear(); }
+  }
+
+  // The local grade is anchored to whichever off-ramp brought us here.
+  // Ease out that datum difference along the entrance. The entire district
+  // (including walkers and local traffic) stays fixed relative to the tyres.
+  private updateDeparture() {
+    const city=this.city!, p=this.phys;
+    const link=city.graph.links[(-this.path.id-1)>>1]?.departure;
+    if (this.departure && this.departure.ramp !== link?.ramp) this.clearDeparture();
+    city.lift=0;
+    if (!link) return;
+    const {ramp,station,rise}=link;
+    const q=ramp.project(p.x,p.z,p.s);
+    const u=clamp(q.s/station,0,1);
+    city.lift=rise*u*u*(3-2*u);
+    p.y=this.path.height(p.s)+city.lift;
+    if (q.s<station || Math.abs(q.d)>ramp.edgeR+0.6 || p.vx<=0.5 || Math.cos(p.psi-ramp.heading(station))<0.5) return;
+    const v=this.departure;
+    this.path=ramp; p.s=q.s; p.d=q.d; p.y=ramp.height(q.s);
+    this.lastMain=null; this.city=null;
+    if (v?.visible) {
+      this.traffic.cars=v.depart(this.traffic.cars);
+      v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=0;
+      city.stream(p.x,p.z,1);
+    } else {
+      this.clearDeparture(); city.dispose();
+      this.stream(60); this.traffic.fill(this.view());
+    }
+    this.ev.toast('Joining · '+ramp.label,'info');
+  }
+
+  private streamDeparture(budget:number) {
+    const city=this.city!, p=this.phys;
+    const link=city.graph.links[(-this.path.id-1)>>1]?.departure;
+    if (!link || p.s<3 || this.approach) {
+      if (this.departure) this.clearDeparture();
+      return;
+    }
+    const {ramp,station,rise}=link;
+    const v=this.departure ??= new RampView(ramp,station,this.net.paths,city);
+    v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=city.lift-rise;
+    if (v.visible) { v.rebase(); return; }
+    const a=v.anchor, left=station-p.s;
+    // A short, fog-bounded preview. Build the nearest pieces first, hidden
+    // until both surfaces can be cut together. Reuse them on the freeway.
+    const n=left<20 ? 80 : budget*2;
+    const roads=this.roads.update(a.x,a.z,Math.sin(a.h),Math.cos(a.h),n,330);
+    const tiles=this.terrain.update(a.x,a.z,n,330);
+    const ready=left<20 || (roads<n && tiles<n);
+    this.roads.group.visible=this.terrain.group.visible=ready;
+    if (!ready) return;
+    v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
+    const local=this.traffic.cars;
+    this.traffic.fill(this.view());
+    v.cars.push(...this.traffic.cars);
+    this.traffic.cars=local; this.traffic.rampView=v;
+  }
+
   private leaveCity() {
+    this.clearDeparture();
     this.clearApproach();
     if (!this.city) return;
     this.city.dispose(); this.city = null; this.lastMain = null;
@@ -1919,6 +1987,7 @@ export class Game {
 
   // ----------------------------------------------------------------------------------------- graphics quality
   private applyQuality(rebuild = false) {
+    this.clearDeparture();
     this.clearApproach();
     const q = this.preset();
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
@@ -2774,7 +2843,7 @@ export class Game {
   setCovered(on: boolean) { if (on !== this.covered) { this.covered = on; this.coverClean = false; } }
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
-    const streets = this.city ?? (this.approach?.visible ? this.approach.city : null);
+    const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
       if (this.scene.fog instanceof THREE.Fog) {
@@ -2948,7 +3017,13 @@ export class Game {
         if (Math.hypot(p.x-a.x,p.z-a.z)>9) this.clearApproach();
         else this.approach.rebase();
       }
+      if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
+    }
+    if (this.departure) {
+      const v=this.departure;
+      if (Math.hypot(p.x-v.anchor.x,p.z-v.anchor.z)<10) { v.rebase(); return; }
+      this.clearDeparture();
     }
     const ramp = this.path;
     const exit = !ramp.main && this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[ramp.id];
@@ -2972,7 +3047,7 @@ export class Game {
     }
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
     if (canPreview) {
-      const v = this.approach ??= new RampView(ramp,station);
+      const v = this.approach ??= new RampView(ramp,station,this.net.paths);
       const left = station-p.s;
       v.city.stream(v.anchor.x,v.anchor.z,left < 45 ? 25 : budget*2);
       if (v.city.ready && left<=100) {
@@ -3005,6 +3080,7 @@ export class Game {
         const stop = this.streetChase?.stopAt ?? -1;
         if (stop >= 0 && q.path === this.path && q.s > stop) p.placeAt(q.path, stop, q.d, 0);
         else { this.path = q.path; p.s = q.s; p.d = q.d; }
+        if (this.city.graph.ramps.length) this.updateDeparture();
       }
     } else {
       if (!p.airborne) this.trackPath();
@@ -3051,6 +3127,7 @@ export class Game {
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
     this.ghostOutStep(dt);
+    if (this.departure?.visible) this.departure.step(dt*this.worldScale,this.traffic.level.perKmLane);
     if (this.approach?.visible) this.approach.step(dt*this.worldScale,this.traffic.level.perKmLane);
     if (this.city) {
       // Include the tick on which trackPath handed off the approach.

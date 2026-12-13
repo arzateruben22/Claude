@@ -44,7 +44,7 @@ export class Batch {
     const mouth = entry && (road.from === entry.to || road.to === entry.to)
       ? graph.nodes.get(entry.to)?.filter(other => other !== road && (other === entry || road === entry))
       : undefined;
-    const start = (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
+    const start = road.departure ? 13 : (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
     const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
@@ -117,6 +117,15 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
   for (const road of graph.cells.get(id) ?? []) {
     b.road(road,id,graph);
+    if (road.departure) {
+      const p = road.path(), q = p.sample(29);
+      if (key(q.x,q.z) === id) {
+        const pole = p.at(29,road.width+1);
+        b.box(pole.x,3,pole.z,0.2,6.2,0.2,q.h,0x777e80);
+        b.box(q.x,5.62,q.z,7.28,1.21,0.18,q.h,0x4d5858);
+      }
+      continue;
+    }
     streetside(b,road,id,graph);
     for (const a of approaches(graph,road)) {
       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);

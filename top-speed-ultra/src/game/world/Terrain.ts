@@ -35,8 +35,8 @@ export class Terrain {
   get count() { return this.tiles.size; }
   left = 0;                          // tiles still wanted after the last update (the loading bar's progress)
 
-  update(x: number, z: number, budget = 1) {
-    const R = this.q.drawDistance + 300;
+  update(x: number, z: number, budget = 1, radius = this.q.drawDistance + 300) {
+    const R = radius;
     const t0x = Math.floor((x - R) / TILE), t1x = Math.floor((x + R) / TILE), t0z = Math.floor((z - R) / TILE), t1z = Math.floor((z + R) / TILE);
     for (const [k, t] of this.tiles) {
       const cx = (t.tx + 0.5) * TILE, cz = (t.tz + 0.5) * TILE, d = Math.hypot(cx - x, cz - z) - TILE * 0.71;
