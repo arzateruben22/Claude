@@ -57,6 +57,9 @@ export class District {
   private readonly mat = streetMaterial(this.night);
   private readonly active = new Map<number,THREE.Mesh>();
   private readonly wanted = new Set<number>();
+  // The stadium is visible beyond the ordinary tile window. Carry it in one
+  // resident batch, moving it only when that batch leaves the window.
+  private bowlTile?:number;
   private cx = Infinity;
   private cz = Infinity;
 
@@ -95,6 +98,7 @@ export class District {
         for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
       }
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
+        if (id===this.bowlTile) this.bowlTile=undefined;
         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id);
       }
     }
@@ -103,7 +107,9 @@ export class District {
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
       const signals:Approach[] = [];
-      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals);
+      if (this.bowlTile===undefined &&
+          Math.hypot(x+4866.85,z+8874.55)<1120) this.bowlTile=id;
+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id);
       this.junctions.set(id,signals);
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;

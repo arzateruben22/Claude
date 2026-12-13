@@ -315,10 +315,6 @@ export function blocks(b:Batch,id:number,graph:StreetGraph) {
       b.box(x,3.69,z,0.67,0.28,length/steps+0.42,angle,0xd6cab2);
     }
   }
-  // The footprint is in the middle of the parking lots. Carry it on the
-  // approaches from the west and south, or on Katella's side to the north.
-  // These rows are five tiles apart. Only one can be in the 5×5 window.
-  if (id === key(-5141,-8710) || id === key(-4867,-9530)) stadium(b);
 }
 
 // Open stadium, 236 × 220 m. Eight light bridges above a folded canopy.

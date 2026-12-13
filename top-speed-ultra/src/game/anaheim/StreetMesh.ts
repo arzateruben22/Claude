@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { blocks, rampGarden, streetside } from './Blocks';
+import { blocks, rampGarden, stadium, streetside } from './Blocks';
 import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
@@ -13,6 +13,9 @@ export class Batch {
   private rgb: number[] = [];
   private light: number[] = [];
   readonly lamps: {x:number;z:number}[] = [];
+  // Position along the road and signed lane coordinate. Packed into
+  // four bytes per corner. Zero denotes ordinary architecture.
+  private readonly paving:number[]=[];
   private col = new THREE.Color();
   // Share corners within a panel. Adjacent panels retain their hard
   // creases, individual paint colours and per-corner illumination.
@@ -31,6 +34,7 @@ export class Batch {
     this.col.setHex(Math.abs(c));
     for (let i=0;i<v.length;i+=3) {
       this.pos.push(v[i],v[i+1],v[i+2]);
+      this.paving.push(0,0);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
       this.light.push(c < 0 ? 255 : 0);
     }
@@ -178,6 +182,11 @@ export class Batch {
       }
     }
   }
+  addStadium() {
+    const start=this.paving.length;
+    stadium(this);
+    for(let i=start;i<this.paving.length;i+=2) this.paving[i]=-32768;
+  }
   mesh(mat:THREE.Material) {
     // Bake the lamps into the same byte as the lit windows. The night uniform
     // fades both in, with no additional lights, shadow passes or draw calls.
@@ -194,7 +203,10 @@ export class Batch {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
-    geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
+    const colors=new Uint16Array(this.rgb.length);
+    for(let i=0;i<colors.length;i++) colors[i]=Math.round(Math.min(1,this.rgb[i])*65535);
+    geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
+    geo.setAttribute('paving',new THREE.Int16BufferAttribute(this.paving,2));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
     geo.setIndex(this.indices);
     geo.computeVertexNormals();
@@ -209,12 +221,16 @@ export class Batch {
         normal.setXYZ(i,x/length,y/length,z/length);
       }
     }
+    // Faces have hard edges. Quantise only after rounding the barrier caps.
+    const packed=new Int8Array(normal.array.length);
+    for(let i=0;i<packed.length;i++) packed[i]=Math.round(normal.array[i]*127);
+    geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;
     return mesh;
   }
 }
-export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[]) {
+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false) {
   const id = key(x+1,z+1), b = new Batch();
   b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
   for (const road of graph.cells.get(id) ?? []) {
@@ -243,6 +259,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
     }
   }
   blocks(b,id,graph);
+  if (bowl) b.addStadium();
   return b.mesh(mat);
 }
 
@@ -252,8 +269,12 @@ export function streetMaterial(night:{value:number}) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   mat.onBeforeCompile = shader => {
     shader.uniforms.urbanNight = night;
-    shader.vertexShader = 'attribute float streetLamp; varying vec4 street;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(position,streetLamp);');
+    shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(position,streetLamp);').replace(
+      '#include <fog_vertex>', `#include <fog_vertex>
+      #ifdef USE_FOG
+        if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
+      #endif`);
     shader.fragmentShader = 'uniform float urbanNight; varying vec4 street;\n' + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       if (abs(street.y) < 0.01) {
