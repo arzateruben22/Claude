@@ -3185,7 +3185,20 @@ export class Game {
     const highlights = this.pur.on
       ? { pursuit: { heat: this.pur.heat, time: this.pur.t, goals: hi.goals, combo: hi.combo, evaded: hi.evaded, goal: hi.next() } }
       : { bestClean: hi.bestClean };
-    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...highlights, ...(cont ? { adContinued: true } : {}), ...this.runCar() }), 1200);
+    // Freeze this run before the result animation. A restart or a return
+    // to the menu during the delay must not open an old card in a new run.
+    const id = this.starts;
+    const result: Result = {
+      mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top,
+      reason, road: run.road, best: Math.max(best, score), newBest, time: this.time,
+      nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions,
+      board, jobs, bests,
+      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() },
+      ...highlights, ...(cont ? { adContinued: true } : {}), ...this.runCar(),
+    };
+    setTimeout(() => {
+      if (this.starts === id && this.over && !this.attract) this.ev.over(result);
+    }, 1200);
   }
 
   // ------------------------------------------------------------------------------------------ the run's scores (bests.ts)

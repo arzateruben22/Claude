@@ -24,19 +24,27 @@ try {
     g.simulate(1 / 120);
     const clean = g.overtakes - n - contact;
     t.step = step; t.collide = collide;
+    // An immediate mode change during the 1.2 s result transition must
+    // never deliver the previous run's card over a live Free Drive.
+    const cards = [], over = g.ev.over;
+    g.ev.over = card => cards.push(card.mode);
+    g.endRun('Busted');
     await g.start('free', 'Anaheim: Lot 57', null, { explicitStart: true });
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    g.ev.over = over;
     const entered = g.inAnaheim, local = g.path.label, logged = g.visited.has(local);
     const grants = [], add = g.profile.add;
     g.profile.add = function (v) { if (v.interchange) grants.push(v); return add.call(this, v); };
     g.navigateTo('I-5 North');
     g.enterPath(g.findMain('I-5 North'), 100, 0);
     g.profile.add = add;
-    return { contact, clean, entered, local, logged, grants, returned: !g.inAnaheim };
+    return { contact, clean, cards, entered, local, logged, grants, returned: !g.inAnaheim };
   });
   console.log(JSON.stringify({ ...info, errors }));
   assert.deepEqual(errors, []);
   assert.equal(info.contact, 0, 'contact must invalidate the pass in this tick');
   assert.equal(info.clean, 1, 'a clean car can score exactly once');
+  assert.deepEqual(info.cards, [], 'a delayed end card belongs to its own run');
   assert.ok(info.entered && info.returned);
   assert.equal(info.logged, false, 'a city street is not a freeway');
   assert.deepEqual(info.grants, [], 'a return from a city is not a freeway interchange');
