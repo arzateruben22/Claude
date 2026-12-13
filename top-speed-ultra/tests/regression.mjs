@@ -1471,18 +1471,28 @@ await group('survival', async (use) => {
       g.fastForward(20, {}, 52);
       // take a car that just scored, drop back behind it, then pass it again
       const p = g.phys, mine = g.traffic.cars.filter((c) => c.touched === -1 && c.path === g.path && c.s < p.s).sort((a, b) => b.s - a.s)[0];
-      let back = false, by = false;
+      let back = false, by = false, bumped;
       if (mine) {
+        const copy = { ...mine };
+        T.bump(copy, 1, 5);
+        bumped = copy.touched;
         for (let t = 0; t < 40 && !back; t += 0.5) { g.fastForward(0.5, {}, 12); back = mine.s - p.s > 25; }
+        // Stage the return leg alongside the same scored car. Left to itself the autopilot may be four lanes
+        // away (14.64 m) when it passes, beyond Traffic's 7.5 m pass window. Still drive both crossings.
+        if (back) {
+          const lane = mine.lane > 0 ? mine.lane - 1 : 1;
+          g.placeCar(g.path, p.s, lane, 52); g.apLane = lane;
+        }
         for (let t = 0; t < 40 && back && !by; t += 0.5) { g.fastForward(0.5, {}, 52); by = p.s - mine.s > 15; }
       }
       g.fastForward(1 / 120, {}, 52);
       T.step = step;
-      return { passes: g.overtakes - before, scored, repasses, back, by, mine: mine?.touched, over: g.over };
+      return { passes: g.overtakes - before, scored, repasses, back, by, bumped, mine: mine?.touched, over: g.over };
     });
     expect(!r.over, 'the run ended');
     expect(r.passes >= 1, 'no passes to check');
     expect(r.back && r.by && r.repasses >= 1, `no re-pass to check (fell back ${r.back}, passed again ${r.by}, ${r.repasses} re-passes)`);
+    expect(r.bumped === -1 && r.mine === -1, 'a bump or a second pass erased the scored marker');
     expect(r.passes === r.scored, `${r.passes} passes counted for ${r.scored} newly scored cars`);
     return `${r.passes} passes = ${r.scored} newly scored cars; ${r.repasses} passes of already-scored cars, none counted`;
   });

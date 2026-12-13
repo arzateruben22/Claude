@@ -424,7 +424,9 @@ export class Traffic {
 
   bump(c: TrafficCar, dv: number, time: number) {
     c.v = Math.max(0, c.v + dv);
-    c.hitT = 3; c.touched = time;
+    c.hitT = 3;
+    // A bump delays the first clean pass, but must never make an already counted car pay again.
+    if (c.touched !== -1) c.touched = time;
     if (Math.abs(dv) > 4) c.stopT = 8;
   }
 
