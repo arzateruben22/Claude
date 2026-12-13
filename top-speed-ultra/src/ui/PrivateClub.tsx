@@ -126,7 +126,7 @@ export default function PrivateClub() {
     </>}
     {page === 'Times' && <>
       <p>Test standings · 405 mile in the GT. Only verified test results appear here.</p>
-      {club.mile && <ClubMile mile={club.mile}/>}
+      {club.mile && <><ClubMile mile={club.mile}/><p><strong>Other drivers</strong></p></>}
       {lists.board.map((p,i)=>row(p,'#'+(i+1)+' · '+ghostTime(p.ms)))}
       {!lists.board.length && <p>No results yet.</p>}
     </>}
