@@ -1,3 +1,4 @@
+import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
@@ -289,6 +290,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph) {
   }
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph) {
+  if (id === CLAUDINA) cantina(b);
   if (id === key(-5141,-8388)) {
     lot57(b,graph.cells.get(id)?.find(road => road.label === 'Lot 57')?.path());
     b.box(-5141,4.1,-8394,10.3,1.86,0.38,0,0x222d2c);
@@ -297,6 +299,8 @@ export function blocks(b:Batch,id:number,graph:StreetGraph) {
   for (const data of graph.lots.get(id) ?? []) {
     // The Shed replaces the warehouse beside the Lot 57 driveway.
     if (data[0] === -51147 && data[1] === -83511) continue;
+    // Actual outline of building 61 replaces its coarse bounding box.
+    if (data[0] === -66456 && data[1] === -93770) continue;
     building(b,graph,data);
   }
   for (const wall of graph.data.walls) for (let i=0;i<wall.length;i+=2) {
