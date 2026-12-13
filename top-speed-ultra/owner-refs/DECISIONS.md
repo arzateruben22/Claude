@@ -856,6 +856,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner sent a screenshot of Codex's "Cloud environment setup" running onboarding on environment OC Ultra (repo arzateruben22/Claude, package managers on, private), saved as `owner-refs/images/codex-setup-2026-12-13/onboarding-running.png`. Answer: let it finish; tell it the game is in `top-speed-ultra/` and the repo root is the Los Güeros site (don't change it).
 
+- 2026-12-13: Owner sent Codex's "Cloud environment setup is complete" result (`owner-refs/images/codex-setup-2026-12-13/onboarding-done-main.png`). Codex set up `main` (the Los Güeros sites and their Capacitor app), not the game, which is only on `claude/pursuit-one`. Answer: before publishing the environment, replace its setup script with the game one (checkout claude/pursuit-one, npm install in top-speed-ultra, Playwright chromium).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
