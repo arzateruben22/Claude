@@ -1,0 +1,52 @@
+check-before.log
+20/20 passed
+
+check-after.log
+20/20 passed
+
+web-share-before.log
+PASS photo, driver and run PNG file payloads through a simulated Web Share API
+PASS user cancellation returns declined without downloading
+PASS browser download fallback for unsupported
+PASS browser download fallback for reject
+
+web-share-after.log
+PASS photo, driver and run PNG file payloads through a simulated Web Share API
+PASS user cancellation returns declined without downloading
+PASS browser download fallback for unsupported
+PASS browser download fallback for reject
+
+native-share.log
+PASS static Xcode source, origin, main frame, sheet completion and cleanup checks
+PASS four PNGs and one JSON payload, three invalid files, cancellation, native error, unknown reply, Web Share and unsupported iOS
+PASS no synthetic downloads or page errors
+
+compare-share.log
+{ before: true, response: 'saved', sent: 0, clicked: 1, bytes: 88356 }
+{
+  before: false,
+  response: 'shared',
+  sent: 1,
+  clicked: 0,
+  bytes: 88356
+}
+
+device-before.log
+PASS static Debug guard, opt-in and teardown checks
+PASS synthetic sessions, unplugged battery, thermal maximum, host footprint, pause, gaps and malformed records
+locator.click: Timeout 600000ms exceeded.
+- <b>Allow</b> from <div id="ads-root">…</div> subtree intercepts pointer events
+
+recheck-device-before.log
+PASS static Debug guard, opt-in and teardown checks
+PASS synthetic sessions, unplugged battery, thermal maximum, host footprint, pause, gaps and malformed records
+Sampler ready at main menu
+Free Drive started
+PASS iOS HTML menu, Free Drive, pause and sample fields on SwiftShader {"scene":"freeway","mode":"free","quality":"retro","fps":0.1,"low1":0,"frameMs":2116.6,"workMs":67.4}
+
+recheck-device-after.log
+PASS static Debug guard, opt-in and teardown checks
+PASS synthetic sessions, unplugged battery, thermal maximum, host footprint, pause, gaps and malformed records
+Sampler ready at main menu
+Free Drive started
+PASS iOS HTML menu, Free Drive, pause and sample fields on SwiftShader {"scene":"freeway","mode":"free","quality":"retro","fps":0.2,"low1":0,"frameMs":83.2,"workMs":20.9}

@@ -1,0 +1,38 @@
+{
+  "files": [
+    "AppDelegate.swift",
+    "SceneDelegate.swift",
+    "OCFileShare.swift"
+  ],
+  "builds": [
+    {
+      "file": "webBefore",
+      "bytes": 13547002,
+      "sha256": "9cbab9d7a554aefded7510b3fbf3d1b95e290ad9c8819735b203951fd2573b0d",
+      "share": false,
+      "trace": false
+    },
+    {
+      "file": "iosBefore",
+      "bytes": 13565282,
+      "sha256": "e638cbf7ccc8af4da573560f31bf5e4b8efe1b87bbf4fc8a6e0a43cb88e50615",
+      "share": false,
+      "trace": false
+    },
+    {
+      "file": "webAfter",
+      "bytes": 13547003,
+      "sha256": "c47dbff66bb9836c311d629dfcedc6eebf26394814a349c0a50b2c09d2577945",
+      "share": false,
+      "trace": false
+    },
+    {
+      "file": "iosAfter",
+      "bytes": 13565518,
+      "sha256": "6c4167d286e65d4acf74f9013e69bcade5a6fefeb3ae6800fc2bbe73cb5f26a7",
+      "share": true,
+      "trace": false
+    }
+  ],
+  "synced": true
+}
