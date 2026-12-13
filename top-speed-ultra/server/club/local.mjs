@@ -1,0 +1,134 @@
+// Private, loopback-only test fixture. The runner provisions synthetic accounts
+// and verified score fixtures directly. No HTTP route can create or alter either.
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { ALIASES } from '../../src/game/clubProfile.ts';
+import { RateLimit, sanitise, mask } from '../../src/net/filter.ts';
+import { ROOM, CAP, RADIUS, PHRASES, REASONS, BAYS } from '../../src/net/clubRules.ts';
+
+export async function startClub(html, now = Date.now) {
+  const accounts = new Map(), tickets = new Map(), sessions = new Map(), reports = new Map();
+  const active = account => account?.allowed13Plus === true && !account.suspended;
+  const blocked = (a,b) => a.blocked.has(b) || b.blocked.has(a);
+  const near = (a,b) => {
+    const p = BAYS[a.bay], q = BAYS[b.bay];
+    return Math.hypot(p.x - q.x, p.z - q.z) <= RADIUS;
+  };
+  function provision({ code, alias, allowed13Plus, verifiedMileMs }) {
+    if (!Number.isInteger(alias) || !ALIASES[alias] || !/^[A-Z0-9-]{4,32}$/.test(code)) throw Error('Bad fixture');
+    const key = randomUUID();
+    accounts.set(key, { id:randomUUID(), code, alias, allowed13Plus, verifiedMileMs,
+      requested:new Set(), blocked:new Set(), rate:new RateLimit(now) });
+    return key;
+  }
+  function snapshot(s) {
+    const rows = [], present = [], hidden = [], a = s.account;
+    for (const b of accounts.values()) {
+      if (a === b || b.code !== a.code) continue;
+      if (!active(b) || blocked(a,b)) {
+        if (s.ids.has(b)) hidden.push(s.ids.get(b));
+        continue;
+      }
+      const outgoing = a.requested.has(b), incoming = b.requested.has(a);
+      const peer = sessions.get(b.session);
+      if (!peer && !incoming && !outgoing && !b.verifiedMileMs) continue;
+      // Even a reconnecting friend gets a new opaque identifier for each viewer session.
+      if (!s.ids.has(b)) s.ids.set(b, randomUUID());
+      const sid = s.ids.get(b), alias = b.alias;
+      rows.push({ sid, alias, incoming, outgoing, mutual:incoming && outgoing, mileMs:b.verifiedMileMs });
+      if (peer) present.push({ sid, alias, bay:peer.bay });
+    }
+    const lines = [];
+    for (const {sender,text} of s.inbox.splice(0)) {
+      if (sessions.get(sender.account.session) === sender && near(s,sender) && !blocked(a,sender.account))
+        lines.push({ sid:s.ids.get(sender.account), text });
+    }
+    return { rows, present, hidden, lines };
+  }
+
+  function act(action, key, body) {
+    const t = now();
+    for (const [k,s] of sessions) if (s.expires <= t || !active(s.account)) sessions.delete(k);
+    for (const [k,v] of tickets) if (v.expires <= t) tickets.delete(k);
+    if (action === 'join') {
+      const a = accounts.get(key);
+      if (!active(a) || body.code !== a.code || body.venue !== ROOM) return;
+      tickets.delete(a.ticket);
+      a.ticket = randomUUID();
+      tickets.set(a.ticket, {account:a, expires:t+60000});
+      return { ticket:a.ticket };
+    }
+    if (action === 'open') {
+      const a = tickets.get(key)?.account;
+      tickets.delete(key);
+      if (!active(a)) return;
+      sessions.delete(a.session);
+      if ([...sessions.values()].filter(p=>p.account.code === a.code).length >= CAP) return;
+      a.session = randomUUID();
+      sessions.set(a.session, {account:a, expires:t+30000, bay:0, ids:new Map(), inbox:[]});
+      return { session:a.session, id:randomUUID(), alias:a.alias };
+    }
+    const s = sessions.get(key);
+    if (!s) return;
+    const a = s.account;
+    s.expires = t+30000;
+    if (action === 'leave') { sessions.delete(key); return {}; }
+    if (action === 'sync') {
+      if (!Number.isInteger(body.bay) || !BAYS[body.bay]) return;
+      s.bay = body.bay;
+      return snapshot(s);
+    }
+    if (action === 'text') {
+      const text = body.text;
+      if (!PHRASES.includes(text) || sanitise(text).text !== text || mask(text,10) !== text || a.rate.take()) return;
+      for (const peer of sessions.values()) {
+        const b = peer.account;
+        if (a === b || a.code !== b.code || blocked(a,b) || !near(s,peer)) continue;
+        peer.inbox.push({sender:s,text});
+        if (peer.inbox.length > 24) peer.inbox.shift();
+      }
+      return {};
+    }
+    const b = [...s.ids].find(([,sid])=>sid === body.sid)?.[0];
+    if (!b) return;
+    if (action === 'report' && REASONS.includes(body.why)) {
+      reports.set(a.id+b.id+body.why, { by:a.id, subject:b.id, why:body.why, at:t });
+    } else if (action === 'remove' || action === 'block') {
+      a.requested.delete(b);
+      b.requested.delete(a);
+      if (action === 'block') a.blocked.add(b);
+    } else if (action === 'request' && active(b) && !blocked(a,b)) {
+      a.requested.add(b);
+    } else return;
+    return {};
+  }
+
+  const server = createServer(async (req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    const deny = () => { res.writeHead(403); res.end(); };
+    if ('http://'+req.headers.host !== origin) return deny();
+    if (req.method === 'GET' && req.url === '/') {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      return res.end(html);
+    }
+    const key = req.headers.authorization?.match(/^Bearer ([a-f0-9-]{36})$/)?.[1];
+    if (req.headers.origin !== origin || req.method !== 'POST' || req.headers['content-type'] !== 'application/json'
+      || !req.url.startsWith('/__club/') || !key) return deny();
+    try {
+      let data = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        data += chunk;
+        if (data.length > 512) return deny();
+      }
+      const result = act(req.url.slice('/__club/'.length),key,JSON.parse(data));
+      if (!result) return deny();
+      res.writeHead(200,{'Content-Type':'application/json'});
+      res.end(JSON.stringify(result));
+    } catch { deny(); }
+  });
+  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  const origin = 'http://127.0.0.1:'+server.address().port;
+  return {origin, provision, reports, suspend:key=>{ accounts.get(key).suspended = true; },
+    close:()=>new Promise(resolve=>server.close(resolve))};
+}
