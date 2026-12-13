@@ -269,12 +269,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // ---- the arms in the bind pose: blocks along the upper arm and the forearm, their backs to the hand's back
   /** a block from a to b (car frame, bind), w across, d front to back, its back (+z) toward `up`; `cut` (m): its sides
    *  cut across at about that spacing along its length */
-  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0) => {
+  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0, taper?: [number, number]) => {
     const dir = b.clone().sub(a), len = dir.length(); dir.divideScalar(len);
     const z = up.clone().sub(dir.clone().multiplyScalar(up.dot(dir))).normalize(), x = new THREE.Vector3().crossVectors(dir, z);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, dir, z));
     const c = a.clone().add(b).multiplyScalar(0.5);
-    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, div: cut > 0 ? [0, cut, 0] : undefined });
+    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, taperX: taper, taperZ: taper, div: cut > 0 ? [0, cut, 0] : undefined });
   };
   // (the forearm about 16 % slimmer than step 4's 0.064 x 0.06, the upper arm 8 %: the owner's go-ahead, 2026-12-06, on
   // "the forearms read as long pale planks and cover more of the GT's dials")
@@ -282,6 +282,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
   // suite's wheel-centre check reads the arms' vertices over the centre; uncut, the block had none between its ends)
   const foreCut = 0.03 * k;
+  // Keep jacket volume at the elbow but follow the narrower wrist at the round
+  // tach. A straight sleeve crosses the needle and the outer display at lock.
+  const taper: [number, number] | undefined = o.roundTach ? [1, 0.83] : undefined;
+  const sleeveW = foreW + 0.008, sleeveD = foreD + 0.008;
+  const cuffW = sleeveW * (taper?.[1] ?? 1), cuffD = sleeveD * (taper?.[1] ?? 1);
+  // Leave the shirt inside the sleeve and the bomber ribbing proud of the taper.
+  const inset = taper ? 0.002 : 0.006, ribInset = taper ? -0.002 : 0.004;
   for (const s of sides) {
     const sideL = s.side === 1, fb = s.side * 3 + 1, ub = s.side * 3;
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
@@ -290,9 +297,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const armSkin = 0xffffff;                    // (white: the skin mesh's material carries the tone, or the gloves')
     // the forearm: the sleeve to the wrist, or skin
     if (sl.kind === 'long') {
-      limb(clothM, fb, E1, at(lenF - 0.006 * k), foreW + 0.008, foreD + 0.008, s.up, sl.color, 0.011 * k, 0.72, foreCut);
-      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), foreW + 0.002, foreD + 0.002, s.up, sl.cuff, 0.008 * k);
-      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), foreW + 0.004, foreD + 0.004, s.up, sl.rib, 0.009 * k, 0.9);
+      limb(clothM, fb, E1, at(lenF - 0.006 * k), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper);
+      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
+      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
       limb(skinM, fb, at(lenF - 0.03 * k), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
     } else limb(skinM, fb, E1, W1, foreW, foreD, s.up, armSkin, 0.01 * k, 0.72, foreCut);
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
@@ -312,7 +319,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes), sized
     // over what is under them: on a long sleeve the band was the sleeve's own size, its faces in the sleeve's planes, and
     // the two fought in the depth buffer (owner, 2026-12-06, a gold watch on a white sleeve: "fix the flicker")
-    const wristW = sl.kind === 'long' ? foreW + 0.008 : foreW, wristD = sl.kind === 'long' ? foreD + 0.008 : foreD;
+    const wristW = sl.kind === 'long' ? cuffW : foreW, wristD = sl.kind === 'long' ? cuffD : foreD;
     const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
     if (mine(look.watch)) {
       const w = look.watch!;

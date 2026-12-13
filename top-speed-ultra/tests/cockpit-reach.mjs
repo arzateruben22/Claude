@@ -79,10 +79,10 @@ for (const id of Object.keys(LOOKS)) {
       const before=coverage(reference,a), after=coverage(revised,a);
       console.log(JSON.stringify({id,quality,a,before,after}));
       assert(before.dial>0 && after.dial<before.dial, 'dial coverage');
-      assert(after.hub<before.hub && after.hub<=125, 'needle hub');
+      assert(after.hub<before.hub && after.hub===0, 'needle hub');
       assert.equal(after.pivot,0,'needle pivot');
       assert(after.top<=before.top,'top speed');
-      assert(after.turn<=before.turn,'turn distance');
+      assert.equal(after.turn,0,'turn distance');
       worst=Math.max(worst,after.hub);
       n++;
     }
