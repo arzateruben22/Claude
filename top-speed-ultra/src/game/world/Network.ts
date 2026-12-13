@@ -35,7 +35,7 @@ export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'Ea
 const CELL = 50;
 // the version of the height passes: bump it when bridgeSags(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 8;
+export const LEVELS = 9;
 interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -288,7 +288,10 @@ export class Network {
     fit(north, [
       [34200, north.height(34200), 0.055], [34400, 359.3, 0], [34600, 354, -0.055],
       [36000, 276.5, -0.055], [37000, 222, -0.048], [37500, 211.5, -0.024],
-      [38200, 179.5, -0.05], [39000, 141, -0.047], [39500, 120.5, -0.03],
+      [38200, 179.5, -0.05], [39000, 141, -0.047], [39500, 117, -0.037],
+      // Reach the 91 West deck before the lanes overlap. An uninterrupted
+      // descent here dipped under its pavement in the left lane.
+      [39610, 113, 0],
       [north.len, north.height(north.len), -0.005],
     ]);
     const follow = (p: Path, origin: number, weight: (s: number) => number) => {
