@@ -25,7 +25,13 @@ function check(at,ramp) {
   let bytes = 0, faces = 0;
   for (const mesh of city.group.children) {
     for (const a of Object.values(mesh.geometry.attributes)) bytes += a.array.byteLength;
-    faces += mesh.geometry.attributes.position.count/3;
+    const {index,attributes}=mesh.geometry;
+    bytes+=index?.array.byteLength ?? 0;
+    faces+=(index?.count ?? attributes.position.count)/3;
+    if (index) {
+      assert(index.count%3===0);
+      assert(index.array.every(i=>i<attributes.position.count),'bad street triangle index');
+    }
   }
   maxBytes = Math.max(bytes,maxBytes); maxFaces = Math.max(faces,maxFaces);
   console.log(at.label || ramp, path.label, p.x.toFixed(1),p.z.toFixed(1), 'heading',p.h.toFixed(2));

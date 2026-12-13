@@ -8,17 +8,28 @@ import { Link, StreetGraph, TILE, key } from './StreetGraph';
 // and the group is translated by the floating origin when it changes.
 export class Batch {
   private pos: number[] = [];
+  private indices: number[] = [];
   private concrete: number[] = [];
   private rgb: number[] = [];
   private light: number[] = [];
   readonly lamps: {x:number;z:number}[] = [];
   private col = new THREE.Color();
-  triangle(c:number,...v:number[]) { this.face(c,v,[0,3,6]); }
-  quad(c:number,...v:number[]) { this.face(c,v,[0,3,6,0,6,9]); }
-  private face(c:number, v:number[], order:number[]) {
+  // Share corners within a panel. Adjacent panels retain their hard
+  // creases, individual paint colours and per-corner illumination.
+  triangle(c:number,...v:number[]) {
+    const first=this.light.length;
+    this.indices.push(first,first+1,first+2);
+    this.face(c,v);
+  }
+  quad(c:number,...v:number[]) {
+    const first=this.light.length;
+    this.indices.push(first,first+1,first+2,first,first+2,first+3);
+    this.face(c,v);
+  }
+  private face(c:number, v:number[]) {
     // Negative palette entries are the lit windows, lamp faces and floodlights.
     this.col.setHex(Math.abs(c));
-    for (const i of order) {
+    for (let i=0;i<v.length;i+=3) {
       this.pos.push(v[i],v[i+1],v[i+2]);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
       this.light.push(c < 0 ? 255 : 0);
@@ -36,17 +47,18 @@ export class Batch {
     this.quad(color,xx[0],hi,zz[0],xx[1],hi,zz[1],xx[2],hi,zz[2],xx[3],hi,zz[3]);
   }
   // Blend the two ends of a strip using the batch's existing vertex colours.
-  // Indices 0,3,5 belong to its first station, the others to the second.
+  // Corners 0 and 3 belong to the first station, 1 and 2 to the second.
   private shade(first:number,last:number) {
-    for (let i=0; i<6; i++) {
-      const scale=i===0 || i===3 || i===5 ? first : last;
-      const j=this.rgb.length-18+i*3;
+    for (let i=0; i<4; i++) {
+      const scale=i===0 || i===3 ? first : last;
+      const j=this.rgb.length-12+i*3;
       this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=scale;
     }
   }
-  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number) {
+  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link) {
     const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
+    if (blend) this.shade(this.grade(blend,a),this.grade(blend,b));
   }
   // The bevel shares the lighter shoulder tone with the freeway, even when
   // rounding a bend. Ease to the darker street mix over the next two slabs.
@@ -85,8 +97,8 @@ export class Batch {
         this.concrete.push(this.pos.length/3);
         this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
         // The concrete foot picks up road grime. Leave the cap sunlit.
-        for (const i of [0,1,3]) {
-          const j=this.rgb.length-18+i*3;
+        for (const i of [0,1]) {
+          const j=this.rgb.length-12+i*3;
           this.rgb[j]*=0.58; this.rgb[j+1]*=0.60; this.rgb[j+2]*=0.63;
         }
         this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
@@ -134,10 +146,8 @@ export class Batch {
       // continuous at tile boundaries, including the edges of the medians.
       // Separate the blended ramp apron from a cross street by 6 mm.
       const y=join ? 0.006 : 0;
-      this.strip(p,a,b,-w,0,y,0x494c51);
-      if (join) this.shade(this.grade(road,a),this.grade(road,b));
-      this.strip(p,a,b,0,w,y,0x494c51);
-      if (join) this.shade(this.grade(road,a),this.grade(road,b));
+      this.strip(p,a,b,-w,0,y,0x494c51,join && road);
+      this.strip(p,a,b,0,w,y,0x494c51,join && road);
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       for (const side of [-1,1]) {
@@ -174,12 +184,13 @@ export class Batch {
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
+    geo.setIndex(this.indices);
     geo.computeVertexNormals();
     // Round the road-facing concrete toward its top without another bevel
     // strip. Neighbouring triangles then catch the same sky light.
     const normal=geo.getAttribute('normal');
     for (const start of this.concrete) {
-      for (let i=start;i<start+6;i++) {
+      for (let i=start;i<start+4;i++) {
         const sign=normal.getY(i)<0 ? -1 : 1;
         const x=normal.getX(i), z=normal.getZ(i), y=normal.getY(i)+1.5*sign;
         const length=Math.hypot(x,y,z);
