@@ -1,0 +1,9 @@
+e64bc86
+{"pose":[0.27740894503945657,13.837493441713509,0.7729840903701946],"time":"day","quality":"low","character":"jas-cruz","frame":[387,1222341]}
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }
+
+4f2a6ad
+{"pose":[0.27742526555462727,13.837491950796679,0.7729926795235602],"time":"day","quality":"low","character":"jas-cruz","frame":[387,1222341]}
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }
