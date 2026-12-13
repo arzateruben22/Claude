@@ -2993,10 +2993,13 @@ export class Game {
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
-    const assist = this.streetChase?.brake(this.path, p.s, p.vx) ?? 0;
+    const assist = this.streetChase?.brake(this.path, p.s, p.vx, dt) ?? 0;
     if (assist) p.hold = true; // assisted braking must never engage reverse
     p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
-    if (assist) p.hold = false;
+    if (assist) {
+      p.hold = false;
+      if (!this.over && !p.airborne) p.vx = Math.min(p.vx, this.streetChase!.stopSpeed);
+    }
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
       if (!p.airborne) {

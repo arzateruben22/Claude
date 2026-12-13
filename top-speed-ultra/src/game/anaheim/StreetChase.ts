@@ -16,6 +16,7 @@ export class StreetChase {
   private brakingFor = -1;
   private clearAt = 0;
   stopAt = -1;
+  stopSpeed = Infinity;
   waiting = false;
 
   constructor(readonly district:District, readonly route:typeof STREET_CHASES[number]) {}
@@ -50,15 +51,17 @@ export class StreetChase {
     }
   }
 
-  brake(path:Path, s:number, v:number) {
+  brake(path:Path, s:number, v:number, dt=1/120) {
     if (this.path !== path) this.readSignal(path);
     const {time} = this.district;
     this.stopAt = this.brakingFor = -1;
+    this.stopSpeed = Infinity;
     this.waiting = time < this.clearAt;
     for (const {line,heading} of this.signals) {
       const gap = line-s;
       if (gap < 0) continue;
-      if (!canDrive(heading,time)) {
+      const closed = !canDrive(heading,time);
+      if (closed) {
         // Only the current road can own the last-resort stop. A preview
         // can still slow the approach and protect a queue across a split.
         if (line < path.len) this.stopAt = line;
@@ -76,6 +79,15 @@ export class StreetChase {
       const target = Math.sqrt(10 * Math.max(0,gap-0.5));
       const brake = gap < 0.6 ? 1 : Math.min(1,Math.max(0,(v-target)*0.65));
       if (brake > 0) this.brakingFor = line;
+      // Spread the last-resort correction over the distance left at a
+      // confirmed stop. Only at full pedal and >1 g required. The tyres
+      // still act first. Cap this assist at 0.175 m/s per 120 Hz step
+      // and keep the line guard for an even later entry.
+      if (closed && brake === 1 && gap < 90) {
+        // Aim 15 cm shy of the guard so routine stops (~40 cm shy) stay on tyres alone.
+        const needed = v*v / (2*Math.max(0.05,gap-0.15));
+        if (needed > 9.81) this.stopSpeed = Math.max(0,v-dt*Math.min(21,needed));
+      }
       return brake;
     }
     return 0;
