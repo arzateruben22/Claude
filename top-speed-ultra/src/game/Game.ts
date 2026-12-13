@@ -9,6 +9,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { VehicleShadows } from './render/vehicleShadows';
+import { ProbeDetails } from './render/probeDetails';
 import { ReflectionProbe } from './render/probe';
 import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor } from './settings';
 import type { Difficulty } from './settings';
@@ -366,6 +368,22 @@ export class Game {
     if (this.lampsOff || !this.composer || this.style) return 0;
     return !this.dev.phone && this.live.ao ? 4 : 2;
   }
+  private shadows?: VehicleShadows;
+  private reflected?: ProbeDetails;
+  private probeDetails = (centre: THREE.Vector3, refresh: boolean) => {
+    const d = this.reflected ??= new ProbeDetails();
+    if (refresh) d.update(centre, this.traffic, this.probeHide, this.env.daylight);
+    return d.group;
+  };
+  private probeMaterials() {
+    const list = this.car.outsideMaterials(this.probeSet);
+    if (this.live.ao) {
+      this.traffic.probeMaterials(list);
+      this.car.trimMaterials(list);
+    }
+    this.probe.setMaterials(list);
+    list.clear();
+  }
   private probeArgs() {
     const e = this.env, far = Math.min(PROBE_FAR, this.camera.far);
     // what the map leaves out: the car itself and what rides with it; the traffic (its instanced meshes are never
@@ -374,6 +392,7 @@ export class Game {
     // ground and the buildings stay.
     const hide = this.probeHide; hide.length = 0;
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
+    if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
       const im = o as THREE.InstancedMesh;
@@ -382,7 +401,7 @@ export class Game {
       ud.probeTris ??= ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * im.count;
       if (ud.probeTris > PROBE_HEAVY) hide.push(im);
     }
-    return { far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
+    return { details: this.live.ao ? this.probeDetails : undefined, far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
       key: `${this.settings.time}|${this.settings.weather}|${e.daylight.toFixed(2)}|${this.driving}` };
   }
   private probeTick(dt: number) {
@@ -393,7 +412,7 @@ export class Game {
     this.probeBackdrop(true);
     pr.update(this.renderer, this.scene, this.car.root.position, this.carVel.set(Math.sin(p.psi) * p.vx, 0, Math.cos(p.psi) * p.vx), p.psi, { ...this.probeArgs(), every, dt });
     this.probeBackdrop(false);
-    if (pr.stats.cycles !== this.probeCycle) { this.probeCycle = pr.stats.cycles; pr.setMaterials(this.car.outsideMaterials(this.probeSet)); this.probeSet.clear(); }
+    if (pr.stats.cycles !== this.probeCycle) { this.probeCycle = pr.stats.cycles; this.probeMaterials(); }
   }
   private probeBackdrop(on: boolean) {
     for (const o of [this.env.lampRing, this.env.mapSky]) { if (on) o.position.copy(this.car.root.position); else o.position.set(0, 0, 0); o.updateMatrixWorld(true); }
@@ -407,7 +426,7 @@ export class Game {
     this.probeBackdrop(true);
     this.probe.flush(this.renderer, this.scene, this.car.root.position, this.phys.psi, this.probeArgs());
     this.probeBackdrop(false);
-    this.probeCycle = this.probe.stats.cycles; this.probe.setMaterials(this.car.outsideMaterials(this.probeSet)); this.probeSet.clear();
+    this.probeCycle = this.probe.stats.cycles; this.probeMaterials();
     return true;
   }
   private fpsN = 0; private fpsT = 0; private fps = 60;
@@ -2655,6 +2674,10 @@ export class Game {
       this.perfCalls = 0; this.perfTris = 0;
       return;
     }
+    if (this.live.ao && !this.style) {
+      if (!this.shadows) { this.shadows = new VehicleShadows(); this.scene.add(this.shadows.mesh); }
+      this.shadows.update(this.env, this.roads, this.traffic, this.car.root, 2 * SPEC.halfW, 2 * SPEC.halfL, this.phys.airborne);
+    } else if (this.shadows) this.shadows.mesh.visible = false;
     this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
     this.car.setOutsideView(!seat);
@@ -3974,6 +3997,8 @@ export class Game {
     cv.removeEventListener('webglcontextrestored', this.onContextRestore);
     this.restorers.clear();
     this.style?.detach(); this.style = null;
+    this.shadows?.dispose();
+    this.reflected?.dispose();
     this.renderer.dispose();
   }
 }

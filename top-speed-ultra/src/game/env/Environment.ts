@@ -515,6 +515,12 @@ export class Environment {
     }
   }
 
+  /** Signed distance to the sun map border in projected metres. Negative inside. */
+  shadowEdge(at: THREE.Vector3) {
+    const v = this.tmpV.copy(at).sub(this.sun.target.position);
+    return Math.max(Math.abs(v.dot(this.snapX)), Math.abs(v.dot(this.snapY))) - this.sun.shadow.camera.right;
+  }
+
   // keep the sun's shadow box centred on the car (snapped to whole texels), the sky layers round the camera,
   // and the rain falling around you
   follow(target: THREE.Vector3, camera: THREE.Camera, time: number, dt = 0, carVel?: THREE.Vector3) {

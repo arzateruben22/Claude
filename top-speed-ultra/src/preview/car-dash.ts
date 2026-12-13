@@ -373,9 +373,8 @@ export function velaDash(q: 'phone' | 'high'): DashPainter {
 // tach's digital window whole; of the left side display only x 380..470, y 80..300 of its 512 x 320 (the rim's lower
 // edge covers its top, the left hand's fingers and thumb its left, the tach's bezel the last 40 px), of the right one
 // x 42..155, y 80..285 (the rim above, the right hand's fingers and thumb beyond, the dash's lower panel under its left
-// corner). So each fact sits there, right-aligned on the left and left-aligned on the right, as big as the width allows,
-// and the small labels are as few as reading needs: TRIP and TOP stay (a number alone could be anything), their units
-// go in the label. The clock moves into the tach window's free strip under the speed, which nothing covers.
+// corner). Give each strip one large figure. Keep trip, assists, destination and temperature on the
+// outer portions of the displays for a turned wheel or a free look. The clock stays under the speed.
 // The tachometer's digital window (live gear and speed, the clock), 256 x 224 (128 x 112 on phones, drawn at half
 // scale: the window is under 100 device pixels across there), laid over the printed window: a dark rounded glass
 // (transparent outside its corners)
@@ -436,41 +435,41 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
       return p;
     };
     const left = side((g, r, low, shown) => {
-      // the seen part (x 380..470, y 80..300), right-aligned: the profile, TCS and ABS, the trip and the top speed
       const prof = profileWord(r.profile);
-      text(g, prof, 470, 100, 32, accent, 800, 'right', 90);
-      chip(g, 380, 122, 44, 30, 'TCS', r.tcs, accent, 18, low); chip(g, 426, 122, 44, 30, 'ABS', r.abs, accent, 18, low);
-      text(g, 'TRIP mi', 470, 178, 22, RO.DIM, 700, 'right', 90);
-      text(g, r.tripMi.toFixed(1), 470, 208, 40, RO.TXT, 700, 'right', 90);
-      text(g, 'TOP mph', 470, 246, 22, RO.DIM, 700, 'right', 90);
-      text(g, String(Math.round(r.topMph)), 470, 276, 40, RO.TXT, 700, 'right', 90);
-      // outer (left) part: the G-meter
-      text(g, 'G', 24, 40, 22, RO.DIM, 600, 'left');
-      gMeter(g, 140, 190, 78, r.gx, r.gy, RO.FAINT, accent, low);
+      text(g, 'TOP', 425, 118, 36, accent, 800, 'center', 92);
+      text(g, String(Math.round(r.topMph)), 425, 178, 58, RO.TXT, 700, 'center', 94, 44);
+      text(g, 'MPH', 425, 229, 34, RO.TXT, 700, 'center', 92);
+      g.fillStyle = accent; g.fillRect(385, 260, 80, 5);
+      text(g, prof, 24, 48, 32, accent, 800, 'left', 164);
+      chip(g, 194, 24, 76, 44, 'TCS', r.tcs, accent, 26, low);
+      chip(g, 280, 24, 76, 44, 'ABS', r.abs, accent, 26, low);
+      gMeter(g, 106, 192, 75, r.gx, r.gy, RO.FAINT, accent, low);
+      text(g, 'G', 24, 112, 22, RO.DIM);
+      text(g, 'TRIP mi', 340, 155, 25, RO.DIM, 700, 'right');
+      text(g, r.tripMi.toFixed(1), 340, 205, 44, RO.TXT, 700, 'right', 138);
       shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
     }, (r, k, low) => { k[0] = r.profile; k[1] = ON(r.tcs); k[2] = ON(r.abs); k[3] = Math.round(r.tripMi * 10); k[4] = Math.round(r.topMph); k[5] = low ? 0 : Math.round(r.gx * 10); k[6] = low ? 0 : Math.round(r.gy * 10); }, 7);
     const right = side((g, r, _low, shown) => {
-      // the seen part (x 42..155, y 80..285), left-aligned: the next turn's arrow and distance, the destination and its
-      // distance (with no route, NO ROUTE and the road you're on), and the simulated temperature, labelled so
       let navLine = '';
       if (r.dest) {
-        turnArrow(g, 62, 100, 40, r.turn, accent);
+        turnArrow(g, 98, 124, 82, r.turn, accent);
         navLine = miles(r.nextMi);
-        const sp = navLine.indexOf(' ');
-        // the figure big, its unit beside it smaller
-        g.font = `700 40px ${FONT}`;
-        const fw = Math.min(g.measureText(navLine.slice(0, sp)).width, 80);
-        text(g, navLine.slice(0, sp), 44, 142, 40, RO.TXT, 700, 'left', 80);
-        text(g, navLine.slice(sp + 1), 49 + fw, 148, 22, RO.DIM, 700, 'left', 112 - fw);
-        name2(g, r.dest, 44, 168, 23, RO.TXT, 112, 24);
-        text(g, miles(r.destMi), 44, 224, 32, accent, 700, 'left', 112);
-        // outer part: where the next manoeuvre leads
-        if (r.navTo) text(g, r.navTo, 250, 128, 24, RO.DIM, 600, 'left', 240, 16);
+        const [number, unit] = navLine.split(' ');
+        text(g, number, 98, 205, 60, RO.TXT, 700, 'center', 110, 43);
+        text(g, unit, 98, 255, 36, accent, 700, 'center');
+        if (r.navTo) text(g, r.navTo, 207, 56, 28, RO.DIM, 600, 'left', 280, 18);
+        name2(g, r.dest, 207, 108, 32, RO.TXT, 272, 38);
+        text(g, miles(r.destMi), 207, 197, 34, accent, 700, 'left', 270);
       } else {
-        text(g, 'NO ROUTE', 44, 104, 24, RO.DIM, 700, 'left', 112);
-        if (r.road) name2(g, r.road, 44, 136, 28, RO.TXT, 112, 32);
+        const freeway = /^(I|CA|US)[- ](\d+)\s+(North|South|East|West)$/i.exec(r.road);
+        if (freeway) {
+          text(g, freeway[1], 98, 112, 36, accent, 800, 'center');
+          text(g, freeway[2], 98, 178, 60, RO.TXT, 700, 'center', 110, 43);
+          text(g, freeway[3][0].toUpperCase(), 98, 245, 42, accent, 700, 'center');
+        } else if (r.road) name2(g, r.road, 44, 139, 38, RO.TXT, 112, 52);
+        text(g, 'NO ROUTE', 207, 110, 30, RO.DIM, 700, 'left');
       }
-      text(g, `${Math.round(r.tempF)}°F sim`, 44, 258, 26, RO.DIM, 700, 'left', 112);
+      text(g, `${Math.round(r.tempF)}°F sim`, 207, 262, 28, RO.DIM, 700, 'left');
       shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.temp = `${Math.round(r.tempF)}`;
     }, (r, k) => { k[0] = r.dest ? r.turn : ''; k[1] = navQ(r); k[2] = r.dest; k[3] = r.dest ? qMi(r.destMi) : 0; k[4] = r.dest ? r.navTo : r.road; k[5] = Math.round(r.tempF); }, 6);
     const d0 = Object.assign(dashReadout(), { mph: 64, gear: '6' });

@@ -239,6 +239,12 @@ export class PlayerCar {
     return out;
   }
 
+  /** Select only polished cabin trim. The windscreen and dials keep their calibrated lighting. */
+  trimMaterials(out: Set<THREE.Material>) {
+    const mats = this.interior?.group.userData.materials as Record<string, THREE.Material> | undefined;
+    if (mats) for (const key of ['alu', 'chrome', 'hubBezel', 'anod', 'gloss']) if (mats[key]) out.add(mats[key]);
+  }
+
   // build what changed
   configure(c: CarConfig) {
     const o = this.cfg;
