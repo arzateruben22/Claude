@@ -872,11 +872,12 @@ export class Crowd {
       n.p.group.position.set(n.x + n.ox, n.y, n.z + n.oz); n.p.group.rotation.y = n.heading;
     }
     const t2 = performance.now(); P.move = t2 - t1;
-    // animate: 30 Hz near, 10 Hz to 40 m, 5 Hz beyond (bodies in view; everyone when the page steps unrendered)
+    // Animate nearby bodies at 30 Hz, then 10 Hz to 40 m and 5 Hz beyond. Ultra also draws moving
+    // bodies out to 75 m. Keep those walkers at 30 Hz so each foot keeps up with its moving root.
     let k = 0;
     for (const n of this.npcs) {
       if (!n.shown) continue;
-      const hz = n.dist < 15 ? 30 : n.dist < 40 ? 10 : 5;
+      const hz = n.dist < 15 || (this.ultra && n.anim === 'walk') ? 30 : n.dist < 40 ? 10 : 5;
       n.acc += dt;
       if ((isBody(n.rep) || !camera) && n.acc >= 1 / hz - 1e-4) { this.animate(n); k++; }
     }
