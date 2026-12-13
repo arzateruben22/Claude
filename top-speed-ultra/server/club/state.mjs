@@ -15,6 +15,9 @@ export function openState(file = ':memory:') {
       nonce TEXT PRIMARY KEY, account TEXT NOT NULL, seen INTEGER NOT NULL, until INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS admissions_seen ON admissions(account,seen);
+    CREATE TABLE IF NOT EXISTS revocations (
+      account TEXT PRIMARY KEY, through INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS contacts (
       actor TEXT NOT NULL, peer TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('request','block')),
       PRIMARY KEY(actor,peer), CHECK(actor <> peer)
@@ -55,16 +58,23 @@ export function openState(file = ':memory:') {
       if (now < nextPrune) return;
       transaction(()=>{
         sql('DELETE FROM admissions WHERE until<=?').run(now);
+        // A signed grant is valid for at most five minutes.
+        sql('DELETE FROM revocations WHERE through<=?').run(now-300000);
         sql("UPDATE cases SET evidence='[]' WHERE at<=? AND evidence<>'[]'").run(now-90*DAY);
         sql('DELETE FROM cases WHERE at<=?').run(now-365*DAY);
         sql('DELETE FROM restrictions WHERE suspended=0 AND mutedUntil<=?').run(now);
       });
       nextPrune = now + 60000;
     },
-    consume({subject,nonce,until}, now) {
+    revoke(account,now) {
+      sql(`INSERT INTO revocations(account,through) VALUES(?,?)
+        ON CONFLICT(account) DO UPDATE SET through=max(through,excluded.through)`).run(account,now);
+    },
+    consume({subject,nonce,issued,until}, now) {
       const row = sql(`INSERT INTO admissions(nonce,account,seen,until)
         SELECT ?,?,?,? WHERE (SELECT count(*) FROM admissions WHERE account=? AND seen>?)<6
-        ON CONFLICT(nonce) DO NOTHING`).run(nonce,subject,now,Math.max(until,now+60000),subject,now-60000);
+        AND NOT EXISTS (SELECT 1 FROM revocations WHERE account=? AND through>=?)
+        ON CONFLICT(nonce) DO NOTHING`).run(nonce,subject,now,Math.max(until,now+60000),subject,now-60000,subject,issued);
       return row.changes === 1;
     },
     finish(account,course,ticks) {

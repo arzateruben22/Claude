@@ -26,7 +26,7 @@ export function admissions(issuer, publicKey) {
           typeof claim.jti !== 'string' || !UUID.test(claim.jti) ||
           !Number.isSafeInteger(claim.iat) || !Number.isSafeInteger(claim.exp) ||
           claim.iat > now || claim.exp <= now || claim.exp - claim.iat > 300000) return;
-      return { subject:this.subject(claim.sub), nonce:id(issuer,claim.jti), until:claim.exp };
+      return { subject:this.subject(claim.sub), nonce:id(issuer,claim.jti), issued:claim.iat, until:claim.exp };
     },
   };
 }

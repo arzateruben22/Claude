@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { openPrivateClub, type Invitation } from '../net/privateClub';
 import { BAYS, PHRASES, REASONS, type Report } from '../net/clubRules';
+import { ClubMile } from './ClubMile';
 import { ghostTime } from '../game/ghostFile';
 
 type Session = NonNullable<Awaited<ReturnType<typeof openPrivateClub>>>;
@@ -125,6 +126,7 @@ export default function PrivateClub() {
     </>}
     {page === 'Times' && <>
       <p>Test standings · 405 mile in the GT. Only verified test results appear here.</p>
+      {club.mile && <ClubMile mile={club.mile}/>}
       {lists.board.map((p,i)=>row(p,'#'+(i+1)+' · '+ghostTime(p.ms)))}
       {!lists.board.length && <p>No results yet.</p>}
     </>}

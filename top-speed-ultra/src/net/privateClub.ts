@@ -5,10 +5,14 @@ import { joinClub, type ClubTransport, type Directory } from './clubRoom';
 import { BAYS, type Snapshot } from './clubRules';
 import type { Presence, TransportEvents } from './transport';
 
+export type MileView = {mph:number; left:number; road:number[]; ahead:number};
+export type MileReply = {tick:number; view:MileView} | {tick:number; ms:number};
+export type Move = [number,number,number];
 export type Invitation = { token: string; code: string; allowed13Plus: boolean };
 export async function openPrivateClub(auth: Invitation, failed: () => void) {
   if (location.hostname !== '127.0.0.1' || location.protocol !== 'http:') return null;
   let session = '', id = '', alias = '', bay = 0, confirmedBay = -1, sequence = 0;
+  let timedMile = false;
   let peers: Presence[] = [], rows: Snapshot['rows'] = [];
   const events: Partial<TransportEvents> = {};
   async function post(key: string, action: string, data: object = {}) {
@@ -42,6 +46,7 @@ export async function openPrivateClub(auth: Invitation, failed: () => void) {
     async open({token,code,venue}) {
       const {ticket} = await post(token,'join',{code,venue});
       const result = await post(ticket,'open');
+      timedMile = result.timedMile === true;
       session = result.session; id = result.id; alias = ALIASES[result.alias];
       return '';
     },
@@ -68,6 +73,11 @@ export async function openPrivateClub(auth: Invitation, failed: () => void) {
   const club = await joinClub(auth,()=>({...BAYS[bay],h:0}),()=>({room,directory}));
   if (!club) return null;
   return {
+    mile:timedMile ? {
+      start:async (): Promise<string> => (await post(session,'mile-start',{display:true})).run,
+      input:(run:string,first:number,moves:Move[]): Promise<MileReply> => post(session,'mile-input',{run,first,moves}),
+      cancel:(run:string)=>post(session,'mile-cancel',{run}).catch(()=>{ /* Expired or already complete. */ }),
+    } : null,
     ...club, alias, refresh, inPlace:()=>confirmedBay === bay,
     move(index: number) { if (BAYS[index]) bay = index; },
   };
