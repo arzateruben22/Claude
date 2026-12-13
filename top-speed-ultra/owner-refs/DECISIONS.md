@@ -866,6 +866,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner opened a new Codex chat ("im in a new chat, what do i do"); it shows "Default environment" (`owner-refs/images/codex-setup-2026-12-13/new-chat-default-env.png`). Answer: click it, pick the environment saved for the game (named Claude in settings), then ask the branch check.
 
+- 2026-12-13: Codex branch check came back: branch `work` made from `main`, no top-speed-ultra folder (`owner-refs/images/codex-setup-2026-12-13/branch-check-work.png`). The install script's checkout didn't take. Answer: pick the branch `claude/pursuit-one` in the new-chat composer's branch chip; fallback is asking Codex to fetch and check it out. Not merging the game into `main` (that's the live Los Güeros site) without the owner's say.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
