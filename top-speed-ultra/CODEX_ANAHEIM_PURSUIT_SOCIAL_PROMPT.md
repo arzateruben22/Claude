@@ -36,8 +36,8 @@ repo (Claude built it 2026-12-13), so Codex needs no extra network access.
 >   Overture has no lane counts: pick lanes by class. Theme-park interiors are already emptied: show a generic walled
 >   resort area there. Never use Google Maps, Street View or any other proprietary source; never trace screenshots.
 >   Credit the data the way the freeway data is credited.
-> - **Look:** real street layout and widths, medians, sidewalks, signals at real intersections, street-name signs (not the brand-like ones: Disney Way, Disneyland Dr, Magic Way stay unsigned until I decide)
->   (street names are fine), palms and the light-industrial / hotel / stadium-district feel. Buildings are generic,
+> - **Look:** real street layout and widths, medians, sidewalks, signals at real intersections, street-name signs (real names
+>   are fine, except Disney Way, Disneyland Dr and Magic Way: leave those unsigned until I decide), palms and the light-industrial / hotel / stadium-district feel. Buildings are generic,
 >   our own designs. **No real brands:** no Disney, Angels, Ducks or any other trademark, logo, sign, character or
 >   recognisable attraction; the theme-park area is a walled resort district with generic hotels and parking
 >   structures. The game's own venues (Vega & Vinnie's) can live there.
