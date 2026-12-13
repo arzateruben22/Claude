@@ -3,13 +3,13 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const result = await build({
-  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export * from './src/game/anaheim/StreetChase'; export { Traffic } from './src/game/traffic/Traffic'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export * from './src/game/anaheim/StreetChase'; export { Traffic } from './src/game/traffic/Traffic'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) {
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const { District, Traffic, StreetChase, STREET_CHASES, CITY_STARTS, STOP, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { District, CarPhysics, Traffic, StreetChase, STREET_CHASES, CITY_STARTS, STOP, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const district = new District();
 const traffic = new Traffic({},48);
 const { graph } = district;
@@ -105,5 +105,33 @@ traffic.cars.length=0;
 chase.patrol(traffic,leader,2,true);
 assert.equal(traffic.cops.length,1);
 assert.equal(traffic.cops[0].blockFor,0);
-district.dispose();
 console.log('Passed signal grace, stop line, safe replacement and stale HUD checks.');
+
+// Apply the same brake request to the real tyre and drivetrain model. The last
+// case deliberately enters too fast to stop by tyre grip alone.
+for (const speed of [12,16,21,32]) {
+  const p = new CarPhysics();
+  const light = new StreetChase(district,STREET_CHASES[0]);
+  let guards = 0;
+  p.placeAt(path,line-35,path.laneCenter(1),speed);
+  for (let i=0;i<=19.5*120;i++) {
+    district.time = 18 + i/120;
+    const brake = light.brake(path,p.s,p.vx);
+    p.hold = !!brake;
+    p.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},path,graph);
+    p.hold = false;
+    const q = graph.locate(p.x,p.z,p.psi,path);
+    assert.equal(q.path,path);
+    if (light.stopAt >= 0 && q.s > light.stopAt) {
+      p.placeAt(path,light.stopAt,q.d,0);
+      guards++;
+    } else { p.s = q.s; p.d = q.d; }
+    if (i===11*120) {
+      console.log(speed,'m/s approach, stopped',(line-p.s).toFixed(3),'m short, guard uses',guards);
+      assert(line-p.s >= -0.01 && line-p.s < 1 && Math.abs(p.vx)<0.1);
+      if (speed<=21) assert.equal(guards,0);
+    }
+  }
+  assert(p.s>line && p.vx>1 && p.gear>0, 'must move off on green');
+}
+district.dispose();
