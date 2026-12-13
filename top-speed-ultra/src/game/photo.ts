@@ -10,6 +10,7 @@ export class PhotoRig {
   readonly restore: () => void;
 
   constructor(camera: PerspectiveCamera) {
+    if (camera.aspect < .95) this.distance = 9.8;
     const p = camera.position.clone(), q = camera.quaternion.clone(), fov = camera.fov;
     this.restore = () => {
       camera.position.copy(p); camera.quaternion.copy(q);
