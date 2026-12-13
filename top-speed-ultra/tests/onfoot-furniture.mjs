@@ -59,6 +59,7 @@ for (const [kind, floor, approach, barTable] of [
     const vertices = [...unique.values()].map(({ b, v }) => ({ bone: sk.bones[b], v }))
       .filter(({ bone }) => /^(hips|thigh|shin|foot|arm|fore|hand|fing|chest|spine)/.test(bone.name));
     const point = new Vector3(), leave = 2.5 * fps;
+    const planted = [0, 0, 0, 0]; // each shoe crossing the boards on entry and exit
     for (let frame = -fps / 5; frame < 2 * leave; frame++) {
       if (frame === 0) {
         group.position.set(0, seatY - 0.47, 0);
@@ -71,12 +72,16 @@ for (const [kind, floor, approach, barTable] of [
       }
       anim.update(1 / fps, sk.bones, sk.rest, () => {}, group);
       group.updateMatrixWorld(true);
-      let left = Infinity, right = Infinity, thigh = Infinity;
+      let left = Infinity, right = Infinity, thigh = Infinity, onBoard = 0;
       for (const { bone, v } of vertices) {
         const { x, y, z } = point.copy(v).applyMatrix4(bone.matrixWorld);
         const edge = bench ? (kind === 'bench' ? 0.1525 : 0.15) - Math.abs(z) : seatR - Math.hypot(x, z);
         if (edge > 0) {
           cushion = Math.max(cushion, Math.min(edge, seatY - y, y - seatY + (bench ? 0.04 : 0.07)));
+          if (bench && Math.abs(y - seatY) < 0.001) {
+            if (bone.name === 'footL') onBoard |= 1;
+            if (bone.name === 'footR') onBoard |= 2;
+          }
           if (bone.name.startsWith('thigh')) thigh = Math.min(thigh, y);
         }
         if (Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2) {
@@ -96,12 +101,15 @@ for (const [kind, floor, approach, barTable] of [
         }
         if (kind === 'stool') counter = Math.max(counter, Math.min(z - 0.45, floor + 1.07 - y, y - floor - 1.01));
       }
+      if (onBoard & 1) planted[frame < leave ? 0 : 2]++;
+      if (onBoard & 2) planted[frame < leave ? 1 : 3]++;
       if (frame === leave - 1) {
         assert.equal(anim.gait.sit, 1, id);
         error = Math.max(error, Math.abs(left - top), Math.abs(right - top));
         miss = Math.max(miss, Math.abs(thigh - seatY));
       }
     }
+    if (bench) assert.ok(Math.min(...planted) >= fps * 0.10, [kind, id, fps, planted].join(' '));
     assert.equal(anim.gait.sit, 0, id);
     cycles++;
   }

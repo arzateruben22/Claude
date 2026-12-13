@@ -524,9 +524,10 @@ export class Animator {
         // Stagger the feet by 0.45 s. Lift over the boards, plant on the timber
         // rail and draw the heel in as the hips settle (or reverse on exit).
         const t = mountT - 0.23 * i;
-        const step = sm((t - 0.02) / 0.21), plant = sm((t - 0.44) / 0.20);
-        const height = step * mix(0.493, BENCH_TREAD, plant);
-        const z = -0.46 + 0.77 * sm((t - 0.19) / 0.28) - 0.075 * sm((t - 0.52) / 0.13);
+        const step = sm((t - 0.02) / 0.21), plant = sm((t - 0.525) / 0.16);
+        const contact = sm((t - 0.24) / 0.09) * (1 - sm((t - 0.41) / 0.06));
+        const height = step * mix(0.493 - 0.023 * contact, BENCH_TREAD, plant);
+        const z = -0.46 + 0.46 * sm((t - 0.18) / 0.15) + 0.31 * sm((t - 0.42) / 0.13) - 0.075 * sm((t - 0.59) / 0.10);
         const seatZ = this.trans === 2 ? this.lz + this.oz : this.lz;
         const seatX = this.trans === 2 ? this.lx + this.ox : this.lx;
         const targetZ = z + c * (seatZ - this.vz) + s * (seatX - this.vx);
