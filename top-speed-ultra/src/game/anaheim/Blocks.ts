@@ -305,19 +305,72 @@ export function blocks(b:Batch,id:number,graph:StreetGraph) {
       b.box(x,3.69,z,0.67,0.28,length/steps+0.42,angle,0xd6cab2);
     }
   }
-  // A generic open bowl on the stadium footprint. No sign, team colours or real architecture.
-  const x = -4866.85, z = -8874.55;
-  if (id === key(x,z)) {
-    for (let i=0;i<32;i++) {
-      const a = Math.PI*i/16, u = Math.sin(a), v = Math.cos(a);
-      b.box(x+102*u,10.9,z+94*v,23,22,24,a,0xb6aa95);
-      b.box(x+115*u,11,z+107*v,2.7,22,2.4,a,0x948475);
-      b.box(x+108*u,19.4,z+100*v,23,2.1,13,a,0x415760);
-      b.box(x+102*u,22,z+94*v,24,0.8,32,a,0xdad8cd);
-      if (i%4===0) {
-        b.box(x+105*u,30,z+97*v,1.2,17,1.2,a,0x69727a);
-        b.box(x+105*u,39,z+97*v,13,3.1,1,a,-0xf4efde);
-      }
+  // The footprint is in the middle of the parking lots. Carry it on the
+  // approaches from the west and south, or on Katella's side to the north.
+  // These rows are five tiles apart. Only one can be in the 5×5 window.
+  if (id === key(-5141,-8710) || id === key(-4867,-9530)) stadium(b);
+}
+
+// Open stadium, 236 × 220 m. Eight light bridges above a folded canopy.
+// Keep every face in the street batch, including the individual light panels.
+export function stadium(b:Batch) {
+  const x = -4866.85, z = -8874.55, eave = [27,23,20,23];
+  const point = (bay:number, r:number, y:number) => {
+    const a = bay*Math.PI/16;
+    return [x+(102+r)*Math.sin(a), y, z+(94+r)*Math.cos(a)];
+  };
+  for (let i=0; i<32; i++) {
+    const band = (colour:number, r:number, y:number, r2:number, y2:number) =>
+      b.quad(colour,...point(i,r,y),...point(i+1,r,y),...point(i+1,r2,y2),...point(i,r2,y2));
+    // Recessed gates under two projecting decks. The inset glass catches
+    // alternate pools of warm light from the concourse after dark.
+    band(0x344452,0,-0.1,0,6);
+    b.quad(i%2 ? -0xab9173 : 0x172934,...point(i+0.21,0.3,0),...point(i+0.79,0.3,0),
+      ...point(i+0.79,0.3,4.2),...point(i+0.21,0.3,4.2));
+    band(0x604f46,0,6,7,7.5);
+    band(0xe4d6bd,7,7.5,7,9.2);
+    band(i%4===2 ? -0x507177 : 0x194257,7,9.2,6,13);
+    band(0x584f4a,6,13,11,14);
+    band(0xbe8961,11,14,11,15.9);
+    // The roof rises and falls from one truss to the next. A shadowed
+    // underside and a bright edge keep the folds readable at road height.
+    const h = eave[i%4], k = eave[(i+1)%4];
+    b.quad(i%2 ? 0x427184 : 0x2c5469,...point(i,11,15.9),...point(i+1,11,15.9),
+      ...point(i+1,9,k-2),...point(i,9,h-2));
+    b.quad(0x403e45,...point(i,9,h-2),...point(i+1,9,k-2),...point(i+1,16,k),...point(i,16,h));
+    b.quad(0xf3e8d2,...point(i,16,h),...point(i+1,16,k),...point(i+1,16,k+1.6),...point(i,16,h+1.6));
+    b.quad(i%4<2 ? 0xcad0cf : 0xece1cf,...point(i,16,h+1.6),...point(i+1,16,k+1.6),
+      ...point(i+1,-13,22),...point(i,-13,22));
+    // Inside the open ring the stands step back towards the roof.
+    band(0x4a5a64,-13,22,-7,17);
+    band(0x967056,-7,17,-12,11);
+    band(0x3c5661,-12,11,-16,-0.1);
+    // Paired raking ribs carry the roof above the recessed gates.
+    const side = i%2 ? -1 : 1, foot = i+0.5-0.39*side, cap = i+0.5+0.36*side;
+    const top = h+(k-h)*(cap-i);
+    b.quad(0xe0d6c6,...point(foot-0.08,10,0),...point(foot+0.08,10,0),
+      ...point(cap+0.065,14,top),...point(cap-0.065,14,top));
+    for (const edge of [-1,1]) {
+      const f = foot+edge*0.08, t = cap+edge*0.065;
+      b.quad(0x8f7967,...point(f,5-5*edge,0),...point(t,11.5-2.5*edge,top),
+        ...point(t,11.5+2.5*edge,top),...point(f,5+5*edge,0));
+    }
+    if (i%4) continue;
+    // Each light bridge rests on a split steel frame. Break up the lit
+    // face with unlit rails. No dynamic lighting or extra shadow passes.
+    const a = i*Math.PI/16, u = Math.sin(a), v = Math.cos(a);
+    const panel = (c:number,left:number,right:number,base:number,top:number,shift=0) => {
+      const X=x+108*u, Z=z+100*v;
+      b.quad(c,X+left*v,base,Z-left*u,X+right*v,base,Z-right*u,
+        X+(right+shift)*v,top,Z-(right+shift)*u,X+(left+shift)*v,top,Z-(left+shift)*u);
+    };
+    panel(0x43525b,-6,-4,24,36,3);
+    panel(0x657784,4,6,24,36,-3);
+    panel(0x526370,-4,4,31,32.2);
+    b.box(x+107*u,37.8,z+99*v,19,5.5,1.6,a,0x2c3944);
+    for (let column=0; column<4; column++) for (let row=0; row<2; row++) {
+      const left = -8.7+column*4.55, base = 35.55+row*2.55;
+      panel(-0xf4efde,left,left+3.75,base,base+1.95);
     }
   }
 }
