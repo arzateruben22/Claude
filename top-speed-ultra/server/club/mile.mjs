@@ -39,9 +39,21 @@ async function prepare() {
     p.placeAt(road,start,road.laneCenter(1),0);
     return p;
   }
-  function begin(now) {
+  function begin(now, display) {
     const p = car(), run = randomUUID();
     let tick = 0;
+    // Only this driver sees the view. Centreline offsets in metres relative
+    // to the GT's heading, every 20 m, and a one-second steering reference.
+    // Neither the course nor the simulation accepts telemetry from a client.
+    function view() {
+      const cos = Math.cos(p.psi), sin = Math.sin(p.psi);
+      function offset(m) {
+        const q = road.at(p.s+m,0);
+        return Math.round(100*((q.z-p.z)*sin-(q.x-p.x)*cos))/100;
+      }
+      return {mph:Math.round(p.vx*2.23694), left:Math.ceil(MILE-(p.s-start)),
+        road:Array.from({length:7},(_,i)=>offset(i*20)), ahead:offset(Math.max(12,p.vx))};
+    }
     return {
       run, due:now+121500,
       advance(body,at) {
@@ -69,7 +81,7 @@ async function prepare() {
             if (tick >= 14400) return;
           }
         }
-        return {tick};
+        return display ? {tick,view:view()} : {tick};
       },
     };
   }

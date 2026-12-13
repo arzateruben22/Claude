@@ -93,7 +93,7 @@ async function listen(html, now, auth, members, database, mile) {
       if ([...sessions.values()].filter(p=>p.account.code === a.code).length >= CAP) return;
       a.session = randomUUID();
       sessions.set(a.session, {account:a, until:ticket.until, expires:Math.min(ticket.until,t+30000), bay:0, ids:new Map(), inbox:[]});
-      return { session:a.session, id:randomUUID(), alias:a.alias };
+      return { session:a.session, id:randomUUID(), alias:a.alias, ...(mile && {timedMile:true}) };
     }
     const s = sessions.get(key);
     if (!s) return;
@@ -106,11 +106,17 @@ async function listen(html, now, auth, members, database, mile) {
       return snapshot(s);
     }
     if (mile && action === 'mile-start') {
-      if (!body || Array.isArray(body) || typeof body !== 'object' || Object.keys(body).length ||
+      const display = body?.display === true;
+      if (!body || Array.isArray(body) || typeof body !== 'object' || Object.keys(body).length !== (display ? 1 : 0) ||
           (s.race && t < s.race.due) || t < a.nextStart) return;
       a.nextStart = t+2000;
-      s.race = mile.begin(t);
+      s.race = mile.begin(t,display);
       return {run:s.race.run, version:mile.version, tick:0};
+    }
+    if (mile && action === 'mile-cancel') {
+      if (!s.race || body?.run !== s.race.run || Object.keys(body).length !== 1) return;
+      s.race = null;
+      return {};
     }
     if (mile && action === 'mile-input') {
       if (!s.race || body?.run !== s.race.run) return;
