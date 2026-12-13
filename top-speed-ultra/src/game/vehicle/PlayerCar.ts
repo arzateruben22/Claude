@@ -634,7 +634,17 @@ export class PlayerCar {
     this.prev.x = this.cur.x; this.prev.y = this.cur.y; this.prev.z = this.cur.z; this.prev.psi = this.cur.psi; this.cur.x = p.x; this.cur.y = p.y; this.cur.z = p.z; this.cur.psi = p.psi;
     this.stepSignals(p, dt, road);
   }
-  teleport(p: CarPhysics) { this.snapshot(p); this.snapshot(p); Object.assign(this.sig, { d: p.d, s: p.s, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, why: '', turnArm: 0 }); }
+  teleport(p: CarPhysics, resetSprings = false) {
+    this.snapshot(p); this.snapshot(p);
+    Object.assign(this.sig, { d: p.d, s: p.s, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, why: '', turnArm: 0 });
+    // A new placement starts level without a phantom expansion joint.
+    // The moving intro uses teleport every frame and keeps its suspension.
+    if (resetSprings) {
+      const s = this.sus;
+      s.p = s.pv = s.r = s.rv = s.h = s.hv = 0;
+      this.lastJoint = Math.floor(p.s / 15);
+    }
+  }
 
   // The turn signals, with the physics: the car's sideways speed along the road (from its offset d; a jump of
   // more than a metre in one step is a change of road, not a move) smoothed over about 0.25 s, so a tap of a key
@@ -730,8 +740,10 @@ export class PlayerCar {
     const n = Math.min(24, Math.max(1, Math.ceil(dt * 120))), h = dt / n;
     const pt = clamp(p.ax * 0.0042, -0.05, 0.045), rt = clamp(-p.ay * 0.0034, -0.045, 0.045);
     for (let i = 0; i < n; i++) {
-      s.pv += (95 * (pt - s.p) - 13 * s.pv) * h; s.p += s.pv * h;
-      s.rv += (110 * (rt - s.r) - 14 * s.rv) * h; s.r += s.rv * h;
+      // The physics already filters load transfer. Let the body follow it
+      // promptly, with a damping ratio near 0.74 to limit the rebound.
+      s.pv += (150 * (pt - s.p) - 18 * s.pv) * h; s.p += s.pv * h;
+      s.rv += (180 * (rt - s.r) - 20 * s.rv) * h; s.r += s.rv * h;
       s.hv += (260 * ((p.airborne ? 0.035 : 0) - s.h) - 18 * s.hv) * h; s.h += s.hv * h;   // the wheels hang in the air
     }
     s.p = clamp(s.p, -0.08, 0.08); s.r = clamp(s.r, -0.07, 0.07); s.h = clamp(s.h, -0.06, 0.06);
@@ -740,7 +752,9 @@ export class PlayerCar {
     // the engine and road buzz: a smooth vibration from incommensurate sines on the game clock (was fresh Math.random()
     // every frame: the cockpit camera rides on the body, so the whole view outside jittered, and it kept going on the
     // pause screen, where the clock stops and the speed stays set; owner, 2026-11-22)
-    const buzz = (p.rpm / 8000) * 0.00035 + v * 0.000012, tb = now;
+    // At 30 fps anything over 15 Hz aliases into a slow wobble. The
+    // fastest body component is now 12.6 Hz, with the same displacement.
+    const buzz = (p.rpm / 8000) * 0.00035 + v * 0.000012, tb = now * 0.5;
     const n1 = Math.sin(tb * 71.3) * 0.5 + Math.sin(tb * 109.7 + 1.1) * 0.3 + Math.sin(tb * 157.9 + 2.3) * 0.2;
     const n2 = Math.sin(tb * 67.1 + 0.4) * 0.5 + Math.sin(tb * 113.3 + 2.9) * 0.3 + Math.sin(tb * 149.1 + 1.7) * 0.2;
     const n3 = Math.sin(tb * 79.9 + 2.2) * 0.5 + Math.sin(tb * 101.3 + 0.6) * 0.5;

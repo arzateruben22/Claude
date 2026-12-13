@@ -9999,7 +9999,7 @@ mkdirSync(SCAR_OUT, { recursive: true });
 // [mass, power, torque, redline, CdA, ClA, grip, final], the hypercar's race tune [mass, power, torque, final, CdA, ClA,
 // grip], each one's own six paints and two wheels. Names: the owner's of 2026-12-01 (every car its own name,
 // owner-refs/briefs/car-names-2026-12-01.md): the Rossini Brio is the Folata and the Rossini Corsa the Tempesta, a
-// deliberate change; everything else in these rows is as it was
+// deliberate change. Rule 3a now also puts the Hypercar on the Tempesta's numbers in scored play.
 const CARS_BEFORE = {
   'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 530000, 770, 8000, 0.62, 0.5, 1, 4.44], race: null, ability: null,
     paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
@@ -10009,7 +10009,7 @@ const CARS_BEFORE = {
     paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
   'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 760000, 1400, 9000, 0.6, 0.45, 1.0, 4.7], race: null, ability: null,
     paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
-  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 1500000, 2000, 9000, 0.62, 2.2, 1.3, 3.0], race: [1500, 620000, 1000, 4.0, 0.8, 1.0, 1.04], ability: 'hyper',
+  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 1500000, 2000, 9000, 0.62, 2.2, 1.3, 3.0], race: [1410, 611000, 820, 4.3, 0.68, 1.0, 1.04], ability: 'hyper',
     paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Titanium', 0x7d828a], ['Midnight', 0x111a33], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
 };
 // in the page: the garage card of a car, as text
@@ -10026,7 +10026,7 @@ const scarTop = (page) => game(page, () => { document.querySelector('.car-rail')
 
 await group('scarlatta', async (use) => {
   const { page } = await use({ phone: true, settings: { time: 'day' } });
-  await check('scarlatta: the five other cars are as they were (ids, names, machines, paints, wheels); the Scarlatta is the sixth, the pack\'s: the OC Hypercar\'s Unleashed machine in Free Drive, the Corsa\'s as its race tune, no ability', async () => {
+  await check('scarlatta: the original five match spec (ids, names, machines, paints, wheels, rule 3a); the Scarlatta is the sixth, the pack\'s: the OC Hypercar\'s Unleashed machine in Free Drive, the Corsa\'s as its race tune, no ability', async () => {
     const info = await game(page, () => window.__game.garageInfo);
     const ids = info.map((c) => c.id), want = [...Object.keys(CARS_BEFORE), SCAR];
     expect(ids.join() === want.join(), `the cars: ${ids.join(', ')}`);
@@ -10046,7 +10046,7 @@ await group('scarlatta', async (use) => {
     const cs = corsa.spec, corsaAsRace = [cs[0], cs[1], cs[2], cs[7], cs[4], cs[5], cs[6]];
     expect(JSON.stringify(s.race) === JSON.stringify(corsaAsRace), `the race tune: ${JSON.stringify(s.race)}; the Corsa's ${JSON.stringify(corsaAsRace)}`);
     expect(s.paints[0][0] === 'Rovente Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
-    return `${ids.join(', ')}; the five unchanged; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
+    return `${ids.join(', ')}; the five match spec; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
   });
   await check('scarlatta: the store\'s pack card says where the car is now (in the garage, locked); still coming soon, 18+, nothing to press', async () => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
@@ -10382,7 +10382,9 @@ await group('scarlatta', async (use) => {
       const c = r[`rossini-corsa/${mode}`], h = r[`oc-hyper/${mode}`], s = r[`${SCAR}/${mode}`];
       expect(c.car === 'rossini-corsa' && h.car === 'oc-hyper' && s.car === SCAR && c.t60 > 0 && c.t100 > c.t60 && c.mph > 200 && c.hits === 0 && s.hits === 0 && h.hits === 0, `${mode}: ${JSON.stringify({ c, h, s })}`);
       expect(!s.hyper, `${mode}: the Scarlatta has the hypercar's ability live: ${JSON.stringify(s)}`);
-      if (mode === 'survival') expect(s.t60 === c.t60 && s.t100 === c.t100 && s.mph === c.mph && s.grip === c.grip, `Pursuit: the Scarlatta ${JSON.stringify(s)}, the Corsa ${JSON.stringify(c)}`);
+      if (mode === 'survival') {
+        for (const car of [s, h]) expect(!car.hyper && car.t60 === c.t60 && car.t100 === c.t100 && car.mph === c.mph && car.grip === c.grip, `Pursuit: ${JSON.stringify(car)}, the Corsa ${JSON.stringify(c)}`);
+      }
       // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-01: the same top speed
       // (334.3 mph, within 1%) on the same grip, and a launch between the two (0-60 2.26 s against the hypercar's 1.34 s
       // and the Corsa's 3.24 s): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way

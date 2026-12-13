@@ -805,7 +805,8 @@ export class Game {
     this.phys.auto = true; this.manualUntil = 0;     // automatic for everyone (a shift holds the gear for a moment: actions())
     this.phys.handling = this.settings.handling;
     { const a = assistsFor(this.settings); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
-    this.car.teleport(this.phys);
+    this.shake = 0; this.dip.t = 1; this.head.set(0, 0, 0);
+    this.car.teleport(this.phys, true);
     this.recentre();
   }
   private recentre() {
@@ -2584,7 +2585,7 @@ export class Game {
     }
     const alpha = this.paused ? 1 : this.acc / DT;
     this.stream(1);
-    this.car.update(dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
+    this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
     this.car.updateCockpit(dt, {
       delta: this.phys.delta, rpm: this.phys.rpm, gear: this.phys.gear, auto: this.phys.auto, limiter: this.phys.limiter,
       speed: Math.abs(this.phys.vx), throttle: this.input.c.throttle, brake: this.input.c.brake, paused: this.paused,
@@ -2818,7 +2819,7 @@ export class Game {
         // the landing: the springs compress, the camera dips, a thump and a chirp from the tyres; never a crash
         this.car.land(im.speed);
         this.dip.a = Math.min(0.12, 0.016 * im.speed); this.dip.t = 0;
-        // (the shake's random jolt capped at the old 1.5 m hop's: the bigger hop lands at up to 8 m/s down, and its
+        // (the shake's impulse capped at the old 1.5 m hop's: the bigger hop lands at up to 8 m/s down, and its
         // settle is the dip and the springs, not more jitter)
         this.shake = Math.max(this.shake, Math.min(0.4, im.speed / 14));
         if (!this.attract) this.audio.land(im.speed, Math.abs(p.vx));
@@ -3115,7 +3116,9 @@ export class Game {
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   private updateCamera(dt: number) {
     const c = this.input.c, p = this.phys, portrait = this.camera.aspect < 0.95, view = this.view3();
-    const speedK = clamp(Math.abs(p.vx) / 90, 0, 1);
+    // Give the middle of the speed range more movement and ease into the
+    // existing field-of-view stops at rest and at 90 m/s.
+    const speedK = this.attract ? clamp(Math.abs(p.vx) / 90, 0, 1) : smoothstep(0, 90, Math.abs(p.vx));
     let fov = 60;
     this.car.root.updateMatrixWorld(true);
     const lookBack = c.lookBack && !this.attract;
@@ -3193,24 +3196,30 @@ export class Game {
       fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6;
     }
     if (this.intro) fov = this.introCamera(fov);
-    // Ultra Realism's road shake at speed: a smooth vibration from three incommensurate sines on the game clock (was
-    // fresh Math.random() every frame, which read as the whole view jittering and kept going on the pause screen, where
-    // the speed stays set: owner, 2026-11-22, "why does it shake like the outside of the car when paused and driving").
-    // The clock stops while paused, so the view holds still there.
-    if (this.ultraOn() && this.settings.ultraShake && !lookBack && !REDUCED_MOTION && !this.paused) {
+    // Seat-relative road vibration so a bend never changes its apparent
+    // direction. Keep all components below 12 Hz even on a 30 fps phone.
+    if (this.ultraOn() && this.settings.ultraShake && !lookBack && !REDUCED_MOTION) {
       const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.0032, t = this.time;
-      this.wantP.x += (Math.sin(t * 57.1) * 0.5 + Math.sin(t * 83.3 + 1.3) * 0.3 + Math.sin(t * 131.7 + 2.1) * 0.2) * b * 0.5;
-      this.wantP.y += (Math.sin(t * 61.9 + 0.7) * 0.5 + Math.sin(t * 97.1 + 2.6) * 0.3 + Math.sin(t * 143.3 + 0.4) * 0.2) * b * 0.7 + Math.sin(t * 23) * b * 0.4;
+      const x = Math.sin(t * 36.1) * 0.5 + Math.sin(t * 51.3 + 1.3) * 0.3 + Math.sin(t * 67.7 + 2.1) * 0.2;
+      const y = Math.sin(t * 39.9 + 0.7) * 0.5 + Math.sin(t * 56.1 + 2.6) * 0.3 + Math.sin(t * 71.3 + 0.4) * 0.2;
+      this.tmpV.set(x * b * 0.5, (y * 0.7 + Math.sin(t * 23) * 0.4) * b, 0).applyQuaternion(this.wantQ);
+      this.wantP.add(this.tmpV);
     }
     if (this.dip.t < 0.8) {
-      // a hop's landing: the view drops with the body and comes back (peak at 80 ms, gone in about half a second)
+      // A hop landing compresses the springs and drops the view for a moment.
+      if (!this.paused) this.dip.t += dt;
       const x = this.dip.t / 0.08;
-      this.wantP.y -= this.dip.a * x * Math.exp(1 - x) * (lookBack ? 0.5 : 1);
-      this.dip.t += dt;
+      if (!REDUCED_MOTION) this.wantP.y -= this.dip.a * x * Math.exp(1 - x) * (lookBack ? 0.5 : 1);
     }
-    if (this.shake > 0 && !this.paused) {   // an impact's jolt waits out the pause screen too
-      this.wantP.x += (Math.random() - 0.5) * this.shake * 0.06; this.wantP.y += (Math.random() - 0.5) * this.shake * 0.05;
-      this.shake = Math.max(0, this.shake - dt * 2.5);
+    if (this.shake > 0) {
+      // One damped rebound per impact. The remaining amplitude sets the
+      // phase, so the same collision follows the same path at any frame rate.
+      if (!this.paused) this.shake = Math.max(0, this.shake - dt * 2.5);
+      if (!REDUCED_MOTION) {
+        const a = this.shake, phase = (1 - a) * 2 * Math.PI;
+        this.tmpV.set(0.022 * a * Math.sin(phase * 2.1), 0.018 * a * Math.sin(phase * 2.8), 0).applyQuaternion(this.wantQ);
+        this.wantP.add(this.tmpV);
+      }
     }
     if (this.camBlend < 1) {
       this.camBlend = Math.min(1, this.camBlend + dt / 0.5);
@@ -3218,7 +3227,7 @@ export class Game {
       this.camera.position.lerpVectors(this.camFrom.p, this.wantP, t);
       this.camera.quaternion.slerpQuaternions(this.camFrom.q, this.wantQ, t);
     } else { this.camera.position.copy(this.wantP); this.camera.quaternion.copy(this.wantQ); }
-    if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
+    if (Math.abs(this.camera.fov - fov) > 0.005) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
     this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
   }
 

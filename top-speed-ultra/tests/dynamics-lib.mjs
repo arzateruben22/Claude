@@ -78,6 +78,27 @@ export function accel(M, road, car, h, hz, maxT = 160) {
   return { t60, t100, tq, vq: vq * MPH, top: vmax * MPH, kPeak, kTop: kTopN ? kTopSum / kTopN : 0 };
 }
 
+// A full touch stop at 60 mph and braking into an 80% lock turn at 40 m/s.
+export function pedals(M, road, car, h, hz) {
+  const p = setup(M, car, h), a = new M.Input(), dt = 1 / hz;
+  p.placeAt(road, 1000, 0, 26.8224);
+  a.touch.active = a.touch.brake = true;
+  let full = 0, frame = 0;
+  for (let i = 0; i < hz * 6 && p.vx > 0.5; i++) {
+    if (i * dt + 1e-9 >= frame / 60) { a.update(1 / 60, p.vx); frame++; }
+    if (!full && a.c.brake > 0.9999) full = frame / 60;
+    p.step(dt, a.c, road, net);
+  }
+  const distance = p.vx <= 0.5 ? p.s - 1000 : Infinity;
+  p.placeAt(road, 1000, 0, 40);
+  const c = ctl(); c.steer = -0.8;
+  for (let i = 0; i < hz / 2; i++) p.step(dt, c, road, net);
+  const start = p.vx;
+  let peak = 0; c.brake = 1;
+  for (let i = 0; i < hz; i++) { p.step(dt, c, road, net); peak = Math.max(peak, Math.abs(p.drift.angle)); }
+  return { distance, full, peak, slow: start - p.vx };
+}
+
 // 100-0: a 0.2 s settle at 44.7 m/s, then the full pedal to 0.5 m/s; the mean front slip ratio over the stop against
 // the ABS target, and (ABS off) the time for the front to reach kappa < -0.9
 export function brake(M, road, car, h, hz, opts = {}) {
@@ -147,16 +168,18 @@ export function catchTest(M, road, car, h, hz, v0 = 17.88, entry = 25, log = nul
   while (t < 1.0 && !entered) { p.step(dt, c, road, net); t += dt; trace(log, t, p, c, 0.1, st); if (tick(t, st)) entered = Math.abs(driftAngle(p)) >= entry; }
   const tEntry = t, angleEntry = driftAngle(p);
   c.handbrake = false; c.throttle = 0.15; c.brake = 0; st.ctl = 0;
-  let tc = 0, caught = -1, maxR = 0, spun = false;
+  let tc = 0, caught = -1, maxR = 0, lowYaw = 0, spun = false;
   while (tc < 4) {
     if (tick(tc, st)) c.steer = counterSteer(M, p);
+    const r0 = p.r, v0 = p.vx;
     p.step(dt, c, road, net); tc += dt; trace(log, t + tc, p, c, 0.1, st);
+    if (Math.abs(v0) < 8) lowYaw = Math.max(lowYaw, Math.abs(p.r - r0) * DEG / dt);
     const ang = Math.abs(driftAngle(p));
     peak = Math.max(peak, ang); maxR = Math.max(maxR, Math.abs(p.r) * DEG);
     if (ang > 80 || p.vx < 3 || !Number.isFinite(p.vx)) { spun = true; break; }
     if (caught < 0 && ang < 5) caught = tc;
   }
-  return { entered, tEntry, angleEntry, peak, caught, maxR, spun, vEnd: p.vx };
+  return { entered, tEntry, angleEntry, peak, caught, maxR, lowYaw, spun, vEnd: p.vx };
 }
 
 // power-over: 2nd gear held, steer 0.5 left, full throttle for 1.5 s with TC as the profile has it; then the catch

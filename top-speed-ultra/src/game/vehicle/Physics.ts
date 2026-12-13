@@ -339,7 +339,12 @@ export class CarPhysics {
     // the ABS target follows the road speed's sign: braking in reverse is a positive slip ratio, and the pressure
     // that lands the wheel there comes out with the sign of the wheel's speed (the brake torque opposes it)
     const sgnF = vF < 0 ? -1 : 1, sgnR = vR < 0 ? -1 : 1;
-    const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF, kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR;
+    // Under combined braking and cornering, the unloaded rear starts to slide
+    // first. Ease its ABS target as the tail steps out, leaving lateral grip
+    // for the catch. Straight stops, full Sim and handbrake entries stay direct.
+    const reserve = absOn && !c.handbrake && this.vx > 5
+      ? 0.18 * assist * smoothstep(5, 10, v) * smoothstep(0.02, 0.08, beta) * smoothstep(0.03, 0.09, Math.abs(aR)) : 0;
+    const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF, kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR * (1 - reserve);
     const TdF0 = Tdrive * SPEC.driveFront, TdR0 = Tdrive * (1 - SPEC.driveFront);
     let wF = this.wF, wR = this.wR, Pf = this.absP.f, Pr = this.absP.r, M = 1;
     let fxF = 0, fyF = 0, fxR = 0, fyR = 0;
@@ -403,9 +408,17 @@ export class CarPhysics {
     const rdt = this.r * dt, cr = Math.cos(rdt), sr = Math.sin(rdt), vx0 = this.vx, vy0 = this.vy;
     this.vx = vx0 * cr + vy0 * sr + ax * dt;
     this.vy = vy0 * cr - vx0 * sr + ay * dt;
+    const r0 = this.r;
     this.r += (Mz / SPEC.Iz) * dt;
-    const rKin = (this.vx * Math.tan(delta)) / L;
-    this.r = lerp(rKin, this.r, Math.pow(lowSpeed, dt * 120));
+    // At walking pace a sideways slide can still carry a lot of yaw. Begin the
+    // transition a little earlier in a big slide so the tyres have time to catch it.
+    // Bound the change by the moment the two loaded axles can actually generate.
+    const yawBlend = v < 8 && beta > 0.6 ? smoothstep(1.5, 6 + 2 * smoothstep(0.6, 1, beta), v) : lowSpeed;
+    if (yawBlend < 1) {
+      const rKin = (this.vx * Math.tan(delta)) / L;
+      const dr = ((SPEC.a * muF * Fzf + SPEC.b * muR * Fzr) / SPEC.Iz) * dt;
+      this.r = r0 + clamp(lerp(rKin, this.r, Math.pow(yawBlend, dt * 120)) - r0, -dr, dr);
+    }
     // When the tyres fade into parking steering, the rear axle rolls straight along
     // the body, so the centre of mass moves sideways at b * yaw rate. Damping vy
     // to zero made the rear skate out of even a slow turn. Project onto the rolling
