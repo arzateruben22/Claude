@@ -61,7 +61,32 @@ while (stack.length) {
   kept.add(edge);
   stack.push(...at.get(edge.slice(2, 4).join()), ...at.get(edge.slice(-2).join()));
 }
-const roads = edges.filter(e => kept.has(e));
+// Connectors into driveways and local streets that aren't drivable here mustn't cut
+// a stop line off its approach. Join matching arterial pieces across those nodes.
+function chain(start) {
+  const road = [...start];
+  kept.delete(start);
+  for (const before of [false, true]) {
+    let count = 0;
+    while (++count < 16) {
+      const node = (before ? road.slice(2,4) : road.slice(-2)).join();
+      const next = at.get(node);
+      if (next.length !== 2) break;
+      const peer = next.find(e => kept.has(e));
+      if (!peer || peer[0] !== road[0] || peer[1] !== road[1]) break;
+      const flip = (before ? peer.slice(-2) : peer.slice(2,4)).join() !== node;
+      if (flip && peer[1] > 0) break;
+      const coords = peer.slice(2);
+      if (flip) { coords.reverse(); for (let i=0;i<coords.length;i+=2) [coords[i],coords[i+1]]=[coords[i+1],coords[i]]; }
+      if (before) road.splice(2,0,...coords.slice(0,-2)); else road.push(...coords.slice(2));
+      kept.delete(peer);
+      if (Math.hypot(road[2]-road.at(-2),road[3]-road.at(-1)) > 2100) break;
+    }
+  }
+  return road;
+}
+const roads = [];
+for (const e of edges) if (kept.has(e)) roads.push(chain(e));
 for (const road of ['Harbor','Anaheim Blvd','Lincoln','Katella','Orangewood','State College','Gene Autry','Ball Road','City Drive']) {
   assert(roads.some(e => names[e[0]].replace('Boulevard','Blvd').includes(road)), 'Disconnected ' + road);
 }

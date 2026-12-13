@@ -2841,7 +2841,9 @@ export class Game {
     const c = this.input.c;
     p.grip = this.env.grip * this.gripBoost * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
-    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : c, this.path, this.city?.graph ?? this.net);
+    // Finer pedal travel around town. Full gas still reaches the car's own tune.
+    const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
+    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : controls, this.path, this.city?.graph ?? this.net);
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
       this.city.time += dt * this.worldScale;
@@ -2893,6 +2895,7 @@ export class Game {
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
     this.ghostOutStep(dt);
+    this.city?.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane);
     const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
     for (let ci = 0; ci < nContacts; ci++) {

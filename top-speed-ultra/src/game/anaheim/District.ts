@@ -3,6 +3,8 @@ import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
 import { StreetGraph, TILE } from './StreetGraph';
 import { StreetLights, type Approach } from './Signals';
+import { LocalTraffic } from './LocalTraffic';
+import { Crosswalks } from './Crosswalks';
 import { tile } from './StreetMesh';
 
 import exits from '../../data/anaheim/drive-exits.json';
@@ -12,11 +14,13 @@ export interface Start { x:number; z:number; h:number; }
 export class District {
   readonly group = new THREE.Group();
   readonly graph = new StreetGraph();
+  readonly traffic = new LocalTraffic(this.graph);
+  private readonly walkers = new Crosswalks();
   private readonly lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
   constructor() {
-    if (this.lights) this.group.add(this.lights.group);
+    if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
   private readonly mat = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide });
   private readonly active = new Map<number,THREE.Mesh>();
@@ -57,6 +61,7 @@ export class District {
         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id);
       }
     }
+    this.walkers.update(this.junctions,this.time,x,z);
     if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
@@ -86,6 +91,6 @@ export class District {
   dispose() {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
-    this.active.clear(); this.mat.dispose(); this.lights?.dispose();
+    this.active.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
   }
 }
