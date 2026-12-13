@@ -23,7 +23,7 @@ export function Club({game, drive}: ClubProps) {
     try {
       const run = file.size <= GHOST_LIMIT && parseGhost(await file.text());
       if (!run) { say('Choose an OC Ultra mile ghost under 32 KB.'); return; }
-      setFriend(run); say('Friend loaded for this race only.');
+      setFriend(run); say('Friend loaded until Main menu.');
     } catch { say('Could not read this file.'); } finally { setBusy(false); }
   };
   const share = async () => {
@@ -42,7 +42,7 @@ export function Club({game, drive}: ClubProps) {
       <p>Free Drive · Unranked · Your traffic and weather</p>
       <p className="mile-times">Personal best <b>{best ? ghostTime(best.ms) : '—'}</b></p>
       {friend && <p className="mile-times">Friend <b>{ghostTime(friend.ms)}</b></p>}
-      <button type="button" className="club-go" disabled={!gt || busy} onClick={()=>drive({start:MILE_START,ghost:friend ?? best})}>
+      <button type="button" className="club-go" disabled={!gt || busy} onClick={()=>drive({start:MILE_START, get ghost() { return friend ?? bestGhost(); }})}>
         {friend ? 'Race friend' : best ? 'Race ghost' : 'Run the mile'}
       </button>
       {!gt && <p>Choose the Rossini GT in the garage to start.</p>}

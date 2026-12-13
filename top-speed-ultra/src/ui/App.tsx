@@ -401,7 +401,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => removeEventListener('pointerdown', f, true);
   }, [moreOpen]);
 
-  const drive = (t: Tile = tile, club?: ClubDrive) => {
+  // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
+  const clubTrip = useRef<ClubDrive>();
+  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current) => {
+    clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
     if (club) game.current?.setErrand(null);
@@ -421,7 +424,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   };
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);

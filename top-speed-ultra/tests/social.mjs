@@ -1,4 +1,4 @@
-// node tests/social.mjs [path to frozen top-speed-ultra.html] [before|photo|after]
+// node tests/social.mjs [path to frozen top-speed-ultra.html] [before|photo|after] [--retry]
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ try {
   const errors = [];
   p.setDefaultTimeout(300000);
   p.on('pageerror',e=>errors.push(String(e)));
+  p.on('websocket',()=>errors.push('Unexpected WebSocket in offline Club'));
   await p.addInitScript(()=>localStorage.setItem('tsu.settings',JSON.stringify({quality:'low',style:'standard',qualityChosen:true,v:6,adaptive:false,time:'day',weather:'clear',density:'light',start:'I-405 North'})));
   await p.goto(pathToFileURL(process.argv[2] || 'dist/top-speed-ultra.html').href, {waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
@@ -55,7 +56,20 @@ try {
   }
   await p.evaluate(()=>window.__game.endDrive());
   await p.waitForSelector('.panel.result'); await shot('result');
+  await p.evaluate(()=>{
+    window.__game.profile.rename('PRIVATE NAME');
+    window.__cardText=[];
+    const proto=CanvasRenderingContext2D.prototype, draw=proto.fillText;
+    proto.fillText=function(...args) {
+      if(this.canvas.width===1080)window.__cardText.push(args[0]);
+      return draw.apply(this,args);
+    };
+  });
   await download('.panel.result button:text("Share run")','png');
+  if(tag==='after') {
+    const words=await p.evaluate(()=>window.__cardText);
+    assert.ok(words.includes('Slipstream')&&!words.includes('PRIVATE NAME'));
+  }
   await click('.panel.result button:text("Main menu")');
   async function profile() {
     await p.waitForSelector('.overlay.menu');
@@ -80,6 +94,8 @@ try {
     await shot('driver');
     const data = await download('.driver-card button:text("Share driver card")','png');
     assert.equal(data.readUInt32BE(16),1080); assert.equal(data.readUInt32BE(20),720);
+    const text=await p.evaluate(()=>window.__cardText);
+    assert.ok(text.includes('[APX] Sunflare')&&!text.includes('PRIVATE NAME'));
   }
   if (tag==='mile'||tag==='after') {
     const club=async()=>{
@@ -118,6 +134,21 @@ try {
     });
     console.log('Race',replay);assert.ok(replay.visible && replay.triangles>0);await shot('race');
     assert.equal(await p.evaluate(()=>{const g=window.__game;g.resetCar();return g.ghostRun===null}),true);
+    if (process.argv.includes('--retry')) {
+      const rival=()=>p.evaluate(()=>window.__game.ghostRun?.ghost?.ms);
+      const ms=JSON.parse(data.toString())[1];
+      await p.evaluate(()=>window.__game.setPaused(true));
+      await click('.panel.paused button:text("Restart")'); await ready();
+      assert.equal(await rival(),ms);
+      await p.evaluate(()=>window.__game.endDrive()); await p.waitForSelector('.panel.result');
+      await click('.panel.result button:text("Drive again")'); await ready();
+      assert.equal(await rival(),ms);
+      await p.evaluate(()=>window.__game.endDrive()); await p.waitForSelector('.panel.result');
+      await click('.panel.result button:text("Main menu")');
+      await click('button.go'); await ready();
+      assert.equal(await p.evaluate(()=>window.__game.ghostRun),null);
+      console.log('PASS: restarts retain the selected ghost and Main menu clears the challenge');
+    }
   }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}
