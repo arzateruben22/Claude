@@ -38,9 +38,12 @@ const figures = CROWD_CAST.map(({ id }) => {
   return { id, opts, rig, unique };
 });
 
-for (const [kind, floor, approach] of [['stool', 0.15, 0.60], ['hightop', 0, 0.52], ['bench', 0, 0.60], ['picnic', 0, 0.62]]) {
+for (const [kind, floor, approach, barTable] of [
+  ['stool', 0.15, 0.60], ['hightop', 0, 0.52], ['bench', 0, 0.60], ['picnic', 0, 0.62],
+  ['hightop', 0.15, 0.60, 'round'], ['hightop', 0.15, 0.55, 'patio'],
+]) {
   const bench = kind === 'bench' || kind === 'picnic';
-  const seatY = floor + (bench ? 0.47 : 0.78), seatR = kind === 'stool' ? 0.19 : 0.18;
+  const seatY = floor + (bench ? 0.47 : 0.78), seatR = kind === 'stool' || barTable ? 0.19 : 0.18;
   let box;
   if (bench) benchTread({ box: (...args) => box = args }, 0, 0, 0, 1.5);
   else stoolTread({ box: (...args) => box = args }, 0, floor, 0, 0, 0);
@@ -82,6 +85,15 @@ for (const [kind, floor, approach] of [['stool', 0.15, 0.60], ['hightop', 0, 0.5
           if (bone.name === 'footR') right = Math.min(right, y);
         }
         if (bench) counter = Math.max(counter, Math.min(z - 0.35, 0.7725 - y, y - 0.7275));
+        // Lot 57's round top extends 42 cm towards a stool 68 cm from its centre.
+        if (kind === 'hightop' && !barTable) counter = Math.max(counter, Math.min(0.42 - Math.hypot(x, z - 0.68), 1.09 - y, y - 1.04));
+        // The bar's two top heights. Track the forearm, hands and fingers
+        // separately here because the square patio top also overhangs the knees.
+        if (barTable && /^(arm|fore|hand|fing)/.test(bone.name)) {
+          const edge = barTable === 'round' ? 0.38 - Math.hypot(x, z - 0.70) : Math.min(0.40 - Math.abs(x), z - 0.15, 0.95 - z);
+          const bottom = barTable === 'round' ? 1.12 : 1.085, top = barTable === 'round' ? 1.17 : 1.10;
+          counter = Math.max(counter, Math.min(edge, top - y, y - bottom));
+        }
         if (kind === 'stool') counter = Math.max(counter, Math.min(z - 0.45, floor + 1.07 - y, y - floor - 1.01));
       }
       if (frame === leave - 1) {
@@ -94,7 +106,7 @@ for (const [kind, floor, approach] of [['stool', 0.15, 0.60], ['hightop', 0, 0.5
     cycles++;
   }
   const mm = v => (v * 1000).toFixed(2);
-  console.log(kind, cycles, 'cycles, max mm', { sole: mm(error), thigh: mm(miss), cushion: mm(cushion),
+  console.log(barTable ?? kind, cycles, 'cycles, max mm', { sole: mm(error), thigh: mm(miss), cushion: mm(cushion),
     plate: mm(plate), counter: mm(counter) });
   assert.equal(cycles, 14);
   assert.ok(error < 0.001 && miss < 0.01);
