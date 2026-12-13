@@ -1473,6 +1473,42 @@ await group('interchanges', async (use) => {
     expect(r.feet > 50 && gaps.length <= 2, `${r.feet} feet, exposed: ${JSON.stringify(gaps)}`);
     return `${gaps.length} exposed beside the crossing, down from 10`;
   });
+  await check('cut starts, shallow merges and the I-5 loop approach meet the ground without filling the crossing', async () => {
+    const ids = await game(page, () => {
+      const { roads } = window.__game;
+      return [[9, 0], [841, 0], [17, 17840], [1021, 352]].map(([id, s]) =>
+        roads.descs.findIndex(d => d.path?.id === id && d.k === Math.floor(s / 160)));
+    });
+    let feet = 0;
+    const gaps = [];
+    for (const i of ids) {
+      expect(i >= 0, 'missing wall survey chunk');
+      const part = await page.evaluate(`(${BACKS_SCAN.toString()})(${i}, ${i + 1}, 1, 1.2)`);
+      feet += part.feet;
+      gaps.push(...part.hang.filter(([id, s]) => id !== 1021 || s < 357));
+    }
+    // The lower leg of ramp 1021 runs under its own upper leg. Measure the
+    // upper Jersey directly so a deep slab through the lower lane fails too.
+    const depth = await game(page, i => {
+      const { roads } = window.__game, desc = roads.descs[i], p = desc.path;
+      const b = roads.buildChunk(desc), target = p.at(360, p.wallL - 0.6);
+      let depth = 0;
+      for (const o of b.group.children) if (o.material === roads.m.jersey) {
+        const a = o.geometry.attributes.position;
+        for (let j = 0; j < a.count; j++) {
+          if (Math.hypot(a.getX(j) + b.ox - target.x, a.getZ(j) + b.oz - target.z) < 0.03)
+            depth = Math.max(depth, target.y - a.getY(j));
+        }
+      }
+      roads.drop(b);
+      for (const o of window.__tiles.values()) window.__game.terrain.drop(o.t);
+      window.__tiles = undefined;
+      return depth;
+    }, ids[3]);
+    expect(feet > 100 && !gaps.length, `${feet} feet, exposed: ${JSON.stringify(gaps)}`);
+    expect(depth > 0 && depth < 1.5, `upper barrier projects ${depth} m below ramp 1021`);
+    return `${feet} feet inspected, starts and approaches grounded, crossing depth ${fmt(depth)} m`;
+  });
   await check('CA-91 West starts on an abutment spanning the elevated deck', async () => {
     const r = await game(page, () => {
       const g = window.__game, p = g.findMain('CA-91 West');

@@ -422,6 +422,22 @@ export class Roads {
       }
       return best;
     };
+    // near() keeps one projection per 400 m of road. A tight loop can hide
+    // the lower leg pulling down this terrain cell. At a blocked ramp or a
+    // closing wall, recover that leg from its closest 8 m sample.
+    const includeReturn = (hits: Hit[], s: number, x: number, y: number, z: number) => {
+      if (p.main) return;
+      for (const h of hits) if (h.path === p && Math.abs(h.s - s) >= 60) return;
+      let at = -1, best = (p.paveR + 18) ** 2;
+      for (let i = 0; i < p.n; i += 4) {
+        if (Math.abs(i * STEP - s) < 60 || p.ys[i] >= y - 0.05) continue;
+        const dx = p.xs[i] - x, dz = p.zs[i] - z, r2 = dx * dx + dz * dz;
+        if (r2 < best) { at = i; best = r2; }
+      }
+      if (at < 0) return;
+      const pr = p.project(x, z, at * STEP, PRS);
+      hits.push({ path: p, s: pr.s, d: pr.d, dist: Math.abs(pr.d) });
+    };
     // (clean edges) How far under a barrier's back at (row, d) the ground can be: the lowest the terrain may put any
     // corner of the triangle under that point (Terrain.build: the map's ground less its noise, or a road's height where
     // one within reach pulls the ground to it). A bound, not the ground itself (Roads doesn't know which tile, at
@@ -429,14 +445,17 @@ export class Roads {
     // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
     // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
     let room = STEP;
-    const fillDepth = (row: Row, d: number, sg: number, refine = false) => {
+    const fillDepth = (row: Row, d: number, sg: number, shallow = 0) => {
+      const refine = shallow > 0;
       room = STEP;
       if (row.y - net.ground(row.ax, row.az) > 4.5) return refine ? 0 : FILL_MIN;
       const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
       let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
       // Reuse the terrain search for clearance. Include the far leg of a loop even when it is this path.
       let pavement = -Infinity;
-      for (const h of net.near(x, z, 48, FILL_HITS)) {
+      const hits = net.near(x, z, 48, FILL_HITS);
+      if (refine) includeReturn(hits, row.s, x, y, z);
+      for (const h of hits) {
         const q = h.path;
         if (q === p && Math.abs(h.s - row.s) < 60) continue;
         const yq = q.height(clamp(h.s, 0, q.len));
@@ -446,9 +465,15 @@ export class Roads {
         // matters. A fixed 2.2 m setback left whole stretches of median open.
         const end = refine ? STEP + 0.2 : 0.6;
         if (yq > y - 0.05 || h.s < -end || h.s > q.len + end) continue;
-        const margin = refine ? 0.08 + end * Math.abs(Math.sin(a.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)])) : end;
+        const across = refine ? Math.abs(Math.sin(a.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)])) : 0;
+        const margin = refine ? 0.08 + end * across : end;
         if (h.d < q.paveL - margin || h.d > q.paveR + margin) continue;
         const gap = Math.max(q.paveL - h.d, h.d - q.paveR, -h.s, h.s - q.len);
+        // At a parallel merge the road may run a few centimetres outside
+        // the back, already higher than its shallow foot. Filling below the
+        // foot is clear of that shoulder. Still check every lower crossing.
+        if (refine && across < 0.25 && y - yq <= Math.min(shallow, 0.5) &&
+            (h.d < q.paveL || h.d > q.paveR)) continue;
         if (refine && gap > 0.08) room = Math.min(room, (gap - 0.05) * 0.95);
         else pavement = Math.max(pavement, yq);
       }
@@ -879,7 +904,7 @@ export class Roads {
               // A blocked look or a cut-back Jersey can have its neighbours
               // clear. Check the actual row before leaving a short back.
               const f = look[a] && look[b] ? (i === a ? look[a] : Math.max(look[a], look[b]))
-                : fillDepth(rowsOf[i], w + 0.6 * sg, sg, true);
+                : fillDepth(rowsOf[i], w + 0.6 * sg, sg, bd[i]);
               if (f <= bd[i]) continue;
               if ((!look[a] || !look[b]) && room < STEP) ends.push([i, room, bd[i]]);
               bd[i] = f;
@@ -1050,12 +1075,27 @@ export class Roads {
       }
     }
 
-    // (clean edges) how far a closing wall's foot goes under the road at s, from d0 to d1 across: FILL_MIN into the
-    // ground, or nothing where another road's pavement is under it within 9 m (ramp 895 starts 5.7 m over the I-5 North:
-    // its wall's foot hung 4.3 m over those lanes)
+    // The closing wall also retains the ground at a cut start. The terrain falls away
+    // between its 12 m samples here just as it does at the barrier alongside. Survey
+    // the full width, including the box's 60 cm thickness and any returning loop.
     const closeFoot = (s: number, d0: number, d1: number) => {
-      for (let d = d0; d <= d1 + 0.01; d += Math.max(0.5, (d1 - d0) / Math.ceil(d1 - d0))) { const a = p.at(s, d, AT); if (net.pavedAt(a.x, a.z, a.y - 9, a.y - 0.3, p, 1)) return 0.05; }
-      return FILL_MIN;
+      const n = Math.max(1, Math.ceil(d1 - d0));
+      let clear = true;
+      for (let j = 0; j <= n; j++) {
+        const a = p.at(s, d0 + (d1 - d0) * j / n, AT);
+        const hits = net.near(a.x, a.z, 2, FILL_HITS);
+        includeReturn(hits, s, a.x, a.y, a.z);
+        for (const h of hits) {
+          const q = h.path;
+          if (q === p && Math.abs(h.s - s) < 60) continue;
+          if (h.s < -1.2 || h.s > q.len + 1.2 || h.d < q.paveL - 1.2 || h.d > q.paveR + 1.2) continue;
+          const gap = a.y - q.height(clamp(h.s, 0, q.len));
+          if (gap >= 0.3 && gap <= 9) return 0.05;
+          if (gap > 0 && gap < 8.5 + CLEAR + 0.2) clear = false;
+        }
+      }
+      if (s !== 0 || !clear) return FILL_MIN;
+      return Math.min(8.5, Math.max(FILL_MIN, fillDepth(rows[0], d0, -1), fillDepth(rows[0], d1, 1)));
     };
     // -------------------------------------------------------------- a crash cushion where a road just stops
     const span = s1 >= p.end - 0.1 ? net.endSpan(p) : null;
