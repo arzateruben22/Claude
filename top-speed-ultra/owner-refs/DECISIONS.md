@@ -872,6 +872,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner: "give me a master prompt to have chat keep rendering the graphics and make any improvements necessary with the hud menu, actual gameplay, driving dynamics, freeway graphics, etc. everythig and anything you hoestly feel chatgpt can do better with it highest operating model". Answer: `CODEX_MASTER_PROMPT.md` (priorities: freeway, dynamics, gameplay, HUD/menus, on foot; before/after proof, targeted tests, phone budget, rules, PR into claude/pursuit-one, no publishing).
 
+- 2026-12-13: Owner: "Also give me a master prompt to have ChatGPT focus on actual streets in Anaheim like platinum triangle, harbor blvd, near Disney, etc, when on the free drive mode both offline and offline. Also improve any aspects of the pursuit game mode to make the game very engaging with players playing and keep entertaining them. Also any additional social aspects to implement". Answer: `CODEX_ANAHEIM_PURSUIT_SOCIAL_PROMPT.md`, three tracks (A Anaheim streets from Overture/OSM only, no Disney or other brands; B Pursuit; C social, offline now, online behind an off flag as Coming soon).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
