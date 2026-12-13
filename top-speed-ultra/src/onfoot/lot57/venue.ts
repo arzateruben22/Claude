@@ -12,6 +12,7 @@ import { PLAN } from './coords';
 import { ATLAS } from './tex';
 import type { Mats } from './mats';
 import { dressVenue, fireTable } from './dress';
+import { stoolTread } from '../people/furniture';
 
 export const HEX = {
   teal: 0x12333a, cream: 0xf3e6c4, red: 0xc8462f, patina: 0x4f7f6a, brick: 0x8e4a36,
@@ -383,7 +384,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     // 20 stools along the counter
     for (let i = 0; i < 20; i++) {
       const z = BZ0 + 0.4 + i * (BZ1 - BZ0 - 0.8) / 19, x = cx1 + 0.55;
-      stool(x, z, 0.76, 0.19);
+      stool(x, z, 0.76, 0.19, faceTo(-1, 0));
       seats.push({ id: seats.length, x, z, y: 0.78, face: faceTo(-1, 0), kind: 'stool', at: 'bar', ax: x + 0.55, az: z });
     }
     // pendant lamps over the bar and the high-tops
@@ -403,7 +404,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       blob(x, z, 1.4, 1.4);
       for (let k = 0; k < 4; k++) {
         const a = k * Math.PI / 2 + 0.4, sx = x + Math.sin(a) * 0.68, sz = z + Math.cos(a) * 0.68;
-        stool(sx, sz, 0.76, 0.18);
+        stool(sx, sz, 0.76, 0.18, faceTo(x - sx, z - sz));
         seats.push({ id: seats.length, x: sx, z: sz, y: 0.78, face: faceTo(x - sx, z - sz), kind: 'hightop', at: 'hightop', ax: x + Math.sin(a) * 1.2, az: z + Math.cos(a) * 1.2 });
       }
       pendant(x, z, 3.6);
@@ -450,9 +451,9 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     col.push(circ(x, z, 0.47, 'table'));
     blob(x, z, 1.2, 1.2);
   }
-  function stool(x: number, z: number, h: number, rr: number) {
+  function stool(x: number, z: number, h: number, rr: number, face: number) {
     steel.cyl(x, 0, z, 0.2, 0.17, 0.03, 8, 0x1c1c1c);
-    steel.tube([x - 0.15, 0.3, z], [x + 0.15, 0.3, z], 0.012, 4, 0x1c1c1c);
+    stoolTread(steel, x, 0, z, face, 0x1c1c1c);
     // a round seat (16 sides on High and Ultra: it's seen up close at the bar), a little narrower underneath
     hqSteel.cyl(x, 0.03, z, 0.03, 0.03, h - 0.05, 8, 0x1c1c1c); phSteel.cyl(x, 0.03, z, 0.03, 0.03, h - 0.05, 5, 0x1c1c1c);
     hqWood.cyl(x, h - 0.04, z, rr * 0.92, rr, 0.06, 16, 0x6a4a30); phWood.cyl(x, h - 0.04, z, rr * 0.92, rr, 0.06, 8, 0x6a4a30);

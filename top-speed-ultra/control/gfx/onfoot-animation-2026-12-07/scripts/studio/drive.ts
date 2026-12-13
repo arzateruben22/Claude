@@ -19,6 +19,7 @@ export function avatar(p: Person, player: P, dt: number) {
   const sp = player.speed;
   p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
   p.group.userData.previousStep = player.previousStep;
+  p.group.userData.seatKind = player.seat?.kind;
   p.group.userData.booth = player.seat?.booth;
   p.group.userData.floor = 0;
   p.update(dt);
@@ -44,6 +45,7 @@ export function npcDraw(p: Person, n: Npc, dt: number, clips: ClipLayer) {
   p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading;
   p.play(n.path ? 'walk' : n.seat ? 'sit' : n.talk ? 'talk' : 'idle');
   p.group.userData.floor = 0;
+  p.group.userData.seatKind = n.seat?.kind;
   p.group.userData.booth = n.seat?.booth;
   p.update(dt); clips.apply(p, dt);
 }

@@ -1685,7 +1685,9 @@ export class Crowd {
       const atCounter = n.slot?.startsWith('bar gap ') && !n.hand.drink && !n.hand.food && !this.life.clips.playing(p);
       p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : atCounter ? 'counter' : 'idle');
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
-      p.group.userData.booth = seatId !== undefined ? this.c.venue.seats[seatId].booth : undefined;
+      const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;
+      p.group.userData.seatKind = chair?.kind;
+      p.group.userData.booth = chair?.booth;
       p.update(dt); this.life.clips.apply(p, dt);
       this.posture(n);
       C.blob(n.x, floor, n.z, seated ? 0.9 : 0.75);
