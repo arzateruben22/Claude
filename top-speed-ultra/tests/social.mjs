@@ -64,6 +64,23 @@ try {
   }
   await profile(); await shot('profile');
   console.log('Profile',await p.evaluate(()=>[...document.querySelectorAll('.panel.profile .seg button')].map(b=>b.textContent)));
+  if(tag==='after'){
+    await click('.club-tab'); await p.waitForSelector('.driver-card');
+    await p.locator('.driver-card select').first().selectOption('1');
+    await p.locator('.driver-card select').last().selectOption('2');
+    await click('.club-colours button:nth-child(4)');
+    await p.locator('.driver-card').scrollIntoViewIfNeeded();
+    assert.equal(await p.locator('.driver-card h3').textContent(),'[APX] Sunflare');
+    assert.equal(await p.locator('.club-roadmap h3').textContent(),'Coming soon');
+    const sizing=await p.evaluate(()=>[...document.querySelectorAll('.club button,.club select,.club-tabs button')].map(b=>{
+      const r=b.getBoundingClientRect();return [b.ariaLabel||b.innerText.slice(0,14),r.width,r.height,r.left,r.right];
+    }));
+    console.log('Controls',sizing);
+    assert.ok(sizing.every(([,w,h,left,right])=>w>=44&&h>=44&&left>=0&&right<=375));
+    await shot('driver');
+    const data = await download('.driver-card button:text("Share driver card")','png');
+    assert.equal(data.readUInt32BE(16),1080); assert.equal(data.readUInt32BE(20),720);
+  }
   if (tag==='mile'||tag==='after') {
     const club=async()=>{
       await click('.club-tab');

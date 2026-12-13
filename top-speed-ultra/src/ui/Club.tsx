@@ -3,7 +3,12 @@ import type { Game } from '../game/Game';
 import { bestGhost, encodeGhost, ghostTime, GHOST_LIMIT, parseGhost, type Ghost } from '../game/ghostFile';
 import { MILE_CAR, MILE_START } from '../game/mileRun';
 import { shareFile } from './runCard';
+import { DriverCard } from './DriverCard';
+import * as settings from '../game/settings';
 import './club.css';
+
+// The Anaheim district is a Free Drive start only on builds with city streets.
+const lot = (settings as { CITY_STARTS?: {label:string}[] }).CITY_STARTS?.find(s=>s.label === 'Anaheim: Lot 57');
 
 export type ClubDrive = { start: string; ghost?: Ghost | null };
 export type ClubProps = { game: Game; drive: (trip: ClubDrive) => void };
@@ -30,6 +35,7 @@ export function Club({game, drive}: ClubProps) {
     } catch { say('Could not share this ghost.'); } finally { setBusy(false); }
   };
   return <section className="club" aria-label="Driver club">
+    <DriverCard game={game}/>
     <div className="mile">
       <h3>The 405 mile</h3>
       <p>Start from rest in the Rossini GT. Stay on I-405 North for one mile in under two minutes. Auto-drive, a reset or an exit ends the attempt.</p>
@@ -49,6 +55,15 @@ export function Club({game, drive}: ClubProps) {
       </div>
       {friend && <button type="button" onClick={()=>{ setFriend(null); say('Friend removed.'); }}>Remove friend ghost</button>}
       <p role="status">{note || 'Share a time and racing line only. Imported ghosts never replace your best.'}</p>
+    </div>
+    {lot && <div className="club-lot">
+      <h3>Platinum Triangle</h3>
+      <p>Start a solo drive in the Lot 57 parking aisle. Park for a club photo.</p>
+      <button type="button" onClick={()=>drive({start:lot.label})}>Drive at Lot 57</button>
+    </div>}
+    <div className="club-roadmap">
+      <h3>Coming soon</h3>
+      <p>Friends, shared leaderboards, live meet-ups and proximity chat are planned. Club runs are offline.</p>
     </div>
   </section>;
 }

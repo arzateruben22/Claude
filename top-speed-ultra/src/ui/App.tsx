@@ -14,6 +14,7 @@ import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { PhotoMode } from './PhotoMode';
 import { Club, type ClubDrive } from './Club';
+import { raceAlias } from '../game/clubProfile';
 import { formatReport, copyText } from './feedback';
 import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
@@ -403,6 +404,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const drive = (t: Tile = tile, club?: ClubDrive) => {
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
+    if (club) game.current?.setErrand(null);
     void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, clubStart: !!club, ghost: club?.ghost });
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
@@ -908,7 +910,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />
             <div className="row">
               <button className="btn primary" onClick={() => drive(result.bests?.diff ?? 'free')}>Drive again</button>
-              <button className="btn" onClick={() => void shareRunCard(result, game.current?.profile.p.username ?? 'Driver').then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>
+              <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>
               <button className="btn" onClick={toMenu}>Main menu</button>
             </div>
           </div>
