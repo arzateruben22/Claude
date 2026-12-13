@@ -2,6 +2,8 @@
 
 The single-file build at `3ed4b80` is the reference unless a section identifies a later commit. Pairs use the same station, camera relative to the road, clear daytime light and 844 × 390 viewport. The older frame is on the left. The camera moves vertically with the driving surface. All frames use headless Chromium through Playwright with SwiftShader. These are software-rendered checks.
 
+[Anaheim](anaheim/README.md) · [Pursuit](pursuit/README.md) · [Driving and controls](drive/README.md) · [Cockpit and light](lighting/README.md) · [Phone](phone/README.md) · [Club safety](rooms/README.md) · [Vega & Vinnie’s](motion/README.md)
+
 ## I-5 at the 55
 
 The West Main parapet crossed both lanes. At the next crossing the I-5 North deck descended through a southbound shoulder. The two southbound ramps then overlapped as the upper road came down. All three road surfaces now clear the crossings before descending.
@@ -39,6 +41,10 @@ The [first wall survey](backs/README.md) located 13 low crossings on the lower l
 
 The first loop build showed two issues in a separate survey of neighbouring structures. A CA-55 sound wall appeared at the upper merge of ramp 751. The same nearest-road ambiguity affected the CA-91 edge beside ramp 860. A pre-existing 12 cm CA-73 lip remained at the end of ramp 794. The measurements above refer to the crossings, away from those joins.
 
+The lookup now keeps the two legs of a tight loop distinct. The yellow line and joining lane remain clear. The combined test found zero intrusions in 430,182 triangles across 144 chunks and bridges on the 13 loops. The [CA-73 approach](merge794/README.md) now matches the freeway to 0.97 cm over the last stretch and peaks at 6.21% grade.
+
+![The sound wall blocking the CA-55 merge, then the same station without it](merge751.webp)
+
 ## Reproduce the road checks
 
 From the game folder, build each revision separately. Give each frozen copy a new name. Retain these scripts when checking out a revision that predates them.
@@ -52,6 +58,7 @@ npm run build && cp -r dist "$z/$tag"
 GAME_HTML="$z/$tag/top-speed-ultra.html" npm test -- --only=boot,interchanges
 node "$d/shot.mjs" "$tag" views
 node "$d/shot.mjs" "$tag" return
+node "$d/shot.mjs" "$tag" mergeview
 node "$d/backs/clearance.mjs" "$z/$tag"
 survey=control/gfx/freeway-clean-edges-2026-12-07/scripts
 node "$survey/scan.mjs" "$z/$tag/top-speed-ultra.html" "$z/$tag-scan.json"
