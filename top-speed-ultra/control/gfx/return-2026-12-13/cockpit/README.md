@@ -20,6 +20,8 @@ The [capture script](locks.mjs) holds Jessica in the Retro Low GT, 28 m/s, I-405
 
 Both [frozen captures](frames.txt) passed. Each reported 387 calls and 1,222,341 triangles. The display showed 175 mph and the correct turn in 350 ft without redrawing at rest in both directions. An extra comparison for bit-identical camera coordinates failed. The two camera positions settled 0.0185 mm apart and the clouds varied. The saved-lens test uses a single fixed matrix for both revisions, excluding the scenery.
 
+The targeted [phone checks](phone.txt) passed 4/4 on the frozen cabin build with no page errors. The GT arm had 152.5 mm minimum axial clearance over the wheel centre at both crossed-hand stress angles of ±2.2 rad. This checks wheel geometry separately from the projected tachometer overlap.
+
 ## Ultra shadows
 
 Each of the three existing rows now accounts for the offset of the standard from the road centreline. On a sloping bend, the distance along the road corresponding to that row changes across the lanes. Projecting the lateral offset onto the local tangent gives a height correction using the grade from the same sample. Vehicles keep their previous fit. The projected geometry keeps its six vertices, four triangles per part, one batch and 35 mm clearance.
