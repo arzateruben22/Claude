@@ -8234,7 +8234,7 @@ await group('store-live', async () => {
 
 // The venues (PROJECT_OC_ON_FOOT.md Phase 3a, PROJECT_OC_SPORTS_BAR.md J1): Lot 57 and Stoppage Time from the driving
 // game. For each: Free Drive on the carriageway its default exit leaves, navigateTo the venue, Auto-drive (fastForward)
-// down to the exit; arriving parks you (the parked panel says street driving isn't built yet); Get out mounts the venue's own
+// down to the exit; arriving parks you (the parked panel says automatic parking from the exit); Get out mounts the venue's own
 // page (window.__onfoot) over the paused game, with the venue's own Drive on offer where you stand; a short walk and
 // one action; then Car walks you back and the venue's own Drive (tapped, not __game.drive()) puts you on an on-ramp at
 // 0 mph with the venue gone. Then three Lot 57 round trips with the memory read after each, and the phone layout of Get out.
@@ -8333,8 +8333,8 @@ await group('venues', async (use) => {
       expect(r.nav && r.auto && r.dest === venue && r.route.at(-1) === rampId, `route ${JSON.stringify(r)}`);
       expect(r.venue && r.venue.phase === 'parked' && r.venue.name === venue && r.venue.ramp === rampId, `not parked: ${JSON.stringify(r)}`);
       expect(Math.abs(r.v) < 0.01 && !r.autoOn, `still moving or Auto-drive on: ${JSON.stringify(r)}`);
-      expect(/^Drove .+ to .+ · street driving isn't built yet\. Auto-drive off: you have control$/.test(r.toast), r.toast);
-      await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /street driving isn't built yet/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
+      expect(/^Drove .+ to .+ · automatic parking from the exit\. Auto-drive off: you have control$/.test(r.toast), r.toast);
+      await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /automatic parking from the exit/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
       const ui = await game(page, () => ({ pedals: !!document.querySelector('.touch-pedals'), focus: document.activeElement?.textContent }));
       expect(ui.focus === 'Get out', `focus on ${ui.focus}`);
       return `${r.t} s of Auto-drive on ${r.route.length} hand-offs; parked on ramp ${r.venue.ramp} at ${r.s} m; "${r.toast}"`;
@@ -8879,7 +8879,7 @@ await group('economy-venue', async (use) => {
     expect(gate.arrived && gate.member && /members only/.test(gate.text) && /1,200 cash/.test(gate.text) && gate.join === true && /200 more cash/.test(gate.text), JSON.stringify(gate));
     await page.waitForTimeout(3000);
     // the arrival words are on screen once (the parked panel's note), not again as a toast stacked over the membership panel
-    const said = await game(page, () => ({ toasts: [...document.querySelectorAll('.toast')].filter((t) => /street driving isn't built yet/.test(t.textContent)).length, notes: [...document.querySelectorAll('.venue-note')].filter((t) => /street driving isn't built yet/.test(t.textContent)).length, all: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
+    const said = await game(page, () => ({ toasts: [...document.querySelectorAll('.toast')].filter((t) => /automatic parking from the exit/.test(t.textContent)).length, notes: [...document.querySelectorAll('.venue-note')].filter((t) => /automatic parking from the exit/.test(t.textContent)).length, all: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
     expect(said.toasts === 0 && said.notes === 1, `the arrival note is not shown once: ${JSON.stringify(said)}`);
     await ECON_VIEW(page, 'econ-membership-1280x720.png');
     const refused = await page.evaluate(() => window.__game.getOut());

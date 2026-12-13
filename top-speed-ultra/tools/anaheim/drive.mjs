@@ -65,13 +65,32 @@ const roads = edges.filter(e => kept.has(e));
 for (const road of ['Harbor','Anaheim Blvd','Lincoln','Katella','Orangewood','State College','Gene Autry','Ball Road','City Drive']) {
   assert(roads.some(e => names[e[0]].replace('Boulevard','Blvd').includes(road)), 'Disconnected ' + road);
 }
+const freeway = JSON.parse(readFileSync(new URL('../../src/data/oc-network.json', import.meta.url)));
 const exits = {};
+// A signed ramp can continue back onto a freeway after crossing an arterial. Find the
+// actual crossing along the chain rather than assuming its final path ends at the street.
+function nearest(ramps,x,z) {
+  let best = Infinity, id, station;
+  for (const ramp of ramps) {
+    const p = freeway.paths[ramp].p;
+    for (let i=0, a=0, b=0, s=0; i<p.length; i+=3) {
+      a += p[i]; b += p[i+1];
+      if (i) s += Math.hypot(p[i],p[i+1]);
+      const d = Math.hypot(a-x,b-z);
+      if (d < best) { best = d; id = ramp; station = Math.round(s/10); }
+    }
+  }
+  assert(best < 250, 'Missing ramp connection');
+  return [id, station];
+}
 for (const name of ['freeway-link','sportsbar-freeway-link']) for (const { ramp_paths, terminal } of read(name).exits) {
-  exits[ramp_paths.at(-1)] = [Math.round(terminal.x * 10), Math.round(terminal.z * 10)];
+  const x = Math.round(terminal.x * 10), z = Math.round(terminal.z * 10);
+  const [id, s] = nearest(ramp_paths,x,z);
+  exits[id] = [x,z,s];
 }
 // SR-22 reaches The City Drive south of the clipped map. Transfer at its two signed exits
 // to the actual, northern continuation, leaving the unmapped section out of the game.
-for (const id of [339, 1016]) exits[id] = [-56027, -71450];
+for (const id of [339, 1016]) exits[id] = [-56027, -71450, 10000];
 
 for (const [id, [x, z]] of Object.entries(exits)) {
   assert(roads.some(e => e.some((v, i) => i >= 2 && i % 2 === 0 && v === x && e[i+1] === z)), 'Unreachable exit ' + id);
@@ -98,6 +117,7 @@ for (const src of [stadium, resort, read('sportsbar-slice'), read('downtown-slic
   buildings.push([x,z,Math.round(w*0.86),Math.round(d*0.86),Math.round(10*(b.h || 6)),Math.round(1000*heading)]);
 }
 const walls = resort.landuse.filter(s => resort.dict.lu[s.c] === 'theme_park').map(s => unpack(s.p).flat());
-const output = JSON.stringify({ attribution: city.attribution, names, roads, exits, buildings, walls });
+const output = JSON.stringify({ attribution: city.attribution, names, roads, buildings, walls });
+writeFileSync(file('drive-exits'), JSON.stringify(exits) + '\n');
 writeFileSync(file('drive'), output + '\n');
 console.log(roads.length, 'links,', Object.keys(exits).length, 'exit ramps,', buildings.length, 'footprints,', walls.length, 'walled sites,', output.length, 'bytes');

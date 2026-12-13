@@ -9,7 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { ReflectionProbe } from './render/probe';
-import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor } from './settings';
+import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor } from './settings';
 import type { Difficulty } from './settings';
 import { MinuteMeter, DriftTracker, bestOf, bestsFor, recordBest, recordDrift, driftBest, driftBests, migrateBests, shareLine, round1 } from './bests';
 import type { Board, Kind, Placed } from './bests';
@@ -25,6 +25,7 @@ import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './worl
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
+import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
@@ -165,7 +166,7 @@ export interface Hud {
   // the venues (Phase 3a): on one of a venue's exit ramps, its name for the prompt (tap to park there); parked at a
   // venue, its name (Get out replaces the pedals); '' otherwise
   venuePrompt: string; parked: string;
-  // parked: what happened, plainly ("Drove Orangewood Ave to Lot 57 · street driving isn't built yet"), kept on screen
+  // parked: what happened, plainly ("Drove Orangewood Ave to Lot 57 · automatic parking from the exit"), kept on screen
   parkedNote: string;
   // the OC Hypercar: which tune runs ('' for another car), and its own systems (live only on the Unleashed tune in
   // Free Drive): the tank (0..1, the jump's gas and Ground Lock's), the fans, and the hop's state in a word or two
@@ -293,6 +294,24 @@ export class Game {
   private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
+  private city: District | null = null;
+  private enterCity(at: StreetStart, ramp?: number) {
+    const city = this.city = new District();
+    const start = city.start(at, ramp);
+    this.scene.add(city.group);
+    this.roads.clear(); this.terrain.clear();
+    this.traffic.cars.length = 0;
+    this.setRoute(null);
+    this.placeCar(start.path, start.s, start.lane, ramp ? Math.min(12, Math.abs(this.phys.vx)) : 0);
+    this.stream(25);
+    if (ramp) this.ev.toast('Anaheim · ' + start.path.label, 'info');
+    return start;
+  }
+  private leaveCity() {
+    if (!this.city) return;
+    this.city.dispose(); this.city = null;
+    this.traffic.cars.length = 0;
+  }
   private roads!: Roads;
   private terrain!: Terrain;
   private traffic!: Traffic;
@@ -606,6 +625,7 @@ export class Game {
   // from..to as the chunks and tiles in reach are built (what is left is counted at each yield: Roads.pending, Terrain.left)
   private async prebuild(text: string, from = 0, to = 1) {
     this.ev.loading(true, text, from);
+    if (this.city) { this.stream(25); return; }
     const p = this.phys, h = p.psi;
     let done = 0;
     for (let i = 0; i < 600; i++) {
@@ -820,6 +840,7 @@ export class Game {
   }
 
   private startAttract() {
+    this.leaveCity();
     this.soundtrack?.stop(); this.soundtrack?.free();
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
@@ -853,7 +874,7 @@ export class Game {
     this.bankRun();                    // a run left by Restart keeps what it scored (Free Drive's Best drift, a timed run's Fastest Minute)
     this.runDiff = mode === 'survival' ? (diff ?? 'medium') : null;   // a timed run always has a difficulty: Medium's normal rule when none is named
     this.applyDensity();
-    this.leaveVenue();
+    this.leaveVenue(); this.leaveCity();
     this.applyCarChoice(mode);
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
     // tune in Speed Survival does not
@@ -871,14 +892,16 @@ export class Game {
     const st = STARTS.find((x) => x.label === startLabel) ?? STARTS[0];
     // "start at your exit": on that exit's carriageway, 450 m before its sign, so the first thing you see is your exit
     const exit = this.resolveExit(this.settings.exit);
-    const m = exit ? exit.path : this.findMain(st.label);
-    const s0 = exit ? clamp(exit.s - 450, 40, Math.max(40, m.len - 200)) : m.len * st.at;
-    this.placeCar(m, s0, Math.min(1, m.lanes - 1), mode === 'survival' ? 30 : 0);
-    if (mode === 'free') this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
-    this.earned(this.profile.add({ freeway: m.label }));
+    const district = mode === 'free' && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined;
+    const street = district && this.enterCity(district);
+    const m = street ? street.path : exit ? exit.path : this.findMain(st.label);
+    const s0 = street ? street.s : exit ? clamp(exit.s - 450, 40, Math.max(40, m.len - 200)) : m.len * st.at;
+    if (!street) this.placeCar(m, s0, Math.min(1, m.lanes - 1), mode === 'survival' ? 30 : 0);
+    if (mode === 'free' && !street) this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
+    if (!street) this.earned(this.profile.add({ freeway: m.label }));
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
-    this.traffic.fill(this.view());
+    if (!street) this.traffic.fill(this.view());
     this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0 };
     if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
@@ -892,7 +915,7 @@ export class Game {
     const run = this.starts, intro = this.introPlan(mode, !!opts.intro);
     this.introPrewarm(intro);
     const warm = this.warmNeeded();
-    await this.prebuild('Merging onto ' + m.label, 0, warm ? 0.5 : 1);
+    await this.prebuild(district ? district.label : 'Merging onto ' + m.label, 0, warm ? 0.5 : 1);
     await this.warmUp(`Preparing ${presetFor(this.settings).label}`, 0.5, 1);   // High and Ultra: every camera ready before you drive
     this.setPaused(false);
     this.ev.loading(false);
@@ -1688,6 +1711,19 @@ export class Game {
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
     if (this.venueState) return false;                          // parked or on foot: you're there
+    if (this.city) {
+      // Go to starts on a real nearby on-ramp, preferring the requested direction.
+      let best: Path | undefined, distance = Infinity;
+      for (const path of this.net.paths) {
+        if (path.main || path.prev || path.inc.length) continue;
+        const lead = this.net.leadsTo(path);
+        if (!lead) continue;
+        const d = Math.hypot(path.xs[0] - this.phys.x, path.zs[0] - this.phys.z) + (label === lead ? 0 : 3000);
+        if (d < distance) { distance = d; best = path; }
+      }
+      if (!best) return false;
+      this.leaveCity(); this.placeCar(best,4,0,0); this.stream(100); this.traffic.fill(this.view());
+    }
     // a venue (Lot 57, Stoppage Time): the route ends on its default exit ramp (another of its exits if that one can't
     // be reached from here), and Auto-drive and the guidance carry on down the ramp to where the fade parks you
     const v = venueByName(label);
@@ -1806,7 +1842,7 @@ export class Game {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
       const p = this.phys;
-      for (let i = 0; i < 200 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* rebuild what's in view */ }
+      for (let i = 0; !this.city && i < 200 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* rebuild what's in view */ }
     }
     if (q.post) {
       const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -2782,6 +2818,10 @@ export class Game {
   private tileOwed = false;
   private stream(budget: number) {
     const p = this.phys, h = p.psi, sx = Math.sin(h), cz = Math.cos(h);
+    if (this.city) {
+      if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
+      this.city.stream(p.x,p.z,budget); return;
+    }
     if (this.tileOwed) {
       const t = this.terrain.update(p.x, p.z, budget);
       this.roads.update(p.x, p.z, sx, cz, t > 0 ? 0 : budget);
@@ -2801,13 +2841,26 @@ export class Game {
     const c = this.input.c;
     p.grip = this.env.grip * this.gripBoost * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
-    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : c, this.path, this.net);
+    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : c, this.path, this.city?.graph ?? this.net);
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
-    if (!p.airborne) this.trackPath();                            // a hop always lands on the road it left
-    // a venue's exit ramp, ARRIVE_M before it meets the street: the fade parks you there (street driving isn't built)
-    if (this.venueAllowed) { const vr = this.vramps().get(this.path); if (vr && toStreet(this.vramps(), vr, p.s) <= ARRIVE_M) { this.arriveVenue(vr); return; } }
-    // the end of the road: turned around or put back on, and the route planned again from there
-    if (!this.path.next && p.s > this.path.end - 30 && p.vx > 0.5) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
+    if (this.city) {
+      if (!p.airborne) {
+        const q = this.city.graph.locate(p.x,p.z,p.psi,this.path);
+        this.path = q.path; p.s = q.s; p.d = q.d;
+      }
+    } else {
+      if (!p.airborne) this.trackPath();
+      // A routed visit parks as before. Pass the optional Park prompt to drive the street.
+      const district = this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[this.path.id];
+      if (this.venueAllowed && (this.routeVenue || !district)) {
+        const vr = this.vramps().get(this.path);
+        if (vr && toStreet(this.vramps(), vr, p.s) <= ARRIVE_M) { this.arriveVenue(vr); return; }
+      }
+      if (p.s > (district ? Math.min(district[2], this.path.end) : this.path.end) - 30 && p.vx > 0.5) {
+        if (district) this.enterCity({ x:p.x,z:p.z,h:p.psi },this.path.id);
+        else if (!this.path.next) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
+      }
+    }
     // a missed hand-off on this road: plan again from here (four times a second)
     if (!this.attract && !this.over && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
     this.car.snapshot(p, dt, this.path);                          // (the road: the turn signals look for the lane line ahead)
@@ -2839,7 +2892,7 @@ export class Game {
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
     this.ghostOutStep(dt);
-    const passes = this.traffic.step(dt * this.worldScale, view, this.time);
+    const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
     for (let ci = 0; ci < nContacts; ci++) {
       const contact = this.traffic.contacts[ci];
@@ -3376,7 +3429,7 @@ export class Game {
     const dpr = Math.min(2, window.devicePixelRatio || 1), size = this.cornerRect().size;
     if (cv.width !== Math.round(size * dpr)) { cv.width = cv.height = Math.round(size * dpr); }
     const g = cv.getContext('2d'); if (!g) return;
-    const W = cv.width, R = this.mapRange(), k = (W / 2) / R;
+    const W = cv.width, R = this.city ? 210 : this.mapRange(), k = (W / 2) / R;
     const p = this.phys, ch = Math.cos(p.psi), sh = Math.sin(p.psi);
     const tx = (x: number, z: number): [number, number] => {
       const dx = x - p.x, dz = z - p.z;
@@ -3398,6 +3451,8 @@ export class Game {
       }
       g.stroke();
     };
+    if (this.city) this.city.map(g, tx, dpr, this.path);
+    else {
     for (const q of this.net.paths) if (!q.main && Math.abs(q.xs[0] - p.x) < 900 && Math.abs(q.zs[0] - p.z) < 900) draw(q, 'rgba(160,170,180,0.45)', 1, 3);
     for (const q of this.net.mains) draw(q, 'rgba(225,228,232,0.85)', 2.2, 10);
     // with a route, what's left of it; without one, the road you're on in yellow, as the map always drew it
@@ -3424,6 +3479,7 @@ export class Game {
       g.fillText(q.route!.replace(/^(I|SR)-/, ''), mx, my + 0.5);
     }
     if (this.routeTarget) this.drawManoeuvre(g, W, k, dpr);
+    }
     g.fillStyle = '#d0141e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
     const cy = W * 0.62;
     g.beginPath(); g.moveTo(W / 2, cy - 7 * dpr); g.lineTo(W / 2 + 5 * dpr, cy + 5 * dpr); g.lineTo(W / 2, cy + 2 * dpr); g.lineTo(W / 2 - 5 * dpr, cy + 5 * dpr); g.closePath(); g.fill(); g.stroke();
@@ -3626,7 +3682,7 @@ export class Game {
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
       venuePrompt: !this.venueState && this.venueAllowed ? this.vramps().get(this.path)?.venue.name ?? '' : '',
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
-      parkedNote: this.venueState?.phase === 'parked' ? `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · street driving isn't built yet` : '',
+      parkedNote: this.venueState?.phase === 'parked' ? `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
       errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
       tune: hasRaceTune(this.driving) && !this.attract ? (this.mode === 'free' ? 'Unleashed' : 'Race tune') : '',
       thrustLive: this.hyper.live && !this.over, tank: this.hyper.tank, groundLock: this.hyper.fan > 0.3,
@@ -3712,7 +3768,7 @@ export class Game {
   // ----------------------------------------------------------------------------------------- the venues (Phase 3a)
   // Lot 57 and Stoppage Time (venues.ts). On one of a venue's exit ramps in Free Drive, ARRIVE_M before the street (or
   // on a tap of the venue's prompt), the screen fades and the car is parked at the venue: the game stops driving and
-  // says plainly that street driving isn't built yet. Get out mounts the venue's own page over the paused game (its
+  // explains the automatic parking from the exit. Get out mounts the venue's own page over the paused game (its
   // loop, sound and renderer stop: no frames drawn, no hidden GPU work); its Drive (or Drive on, from the car) fades
   // back to the cockpit on the nearest on-ramp to the freeway, the venue disposed completely.
   private vr: Map<Path, VenueRamp> | null = null;
@@ -3734,9 +3790,9 @@ export class Game {
     this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0);
     this.navNow();
     // (Auto-drive hands back on arrival as at any destination, in the same toast)
-    const text = `Drove ${vr.exit.street} to ${vr.venue.name} · street driving isn't built yet` + (auto ? '. Auto-drive off: you have control' : '');
+    const text = `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
     this.lastVenueToast = text;
-    // (the parked panel states "Drove <road> to <venue> · street driving isn't built yet" itself and keeps it up, so a toast of the
+    // (the parked panel states "Drove <road> to <venue> · automatic parking from the exit" itself and keeps it up, so a toast of the
     // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
     void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
     return true;
@@ -3888,7 +3944,7 @@ export class Game {
     if (fromFoot) this.hold(false);
     this.audio.start();
     this.navNow();
-    this.ev.toast(`${ramp ? `On the ramp to ${this.net.leadsTo(ramp)}` : `Back on ${this.path.label}`} · street driving isn't built yet`, 'info');
+    this.ev.toast(ramp ? `On the ramp to ${this.net.leadsTo(ramp)}` : `Back on ${this.path.label}`, 'info');
     await fade(false, 420);
     return true;
   }
@@ -3914,6 +3970,7 @@ export class Game {
   }
 
   dispose() {
+    this.leaveCity();
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);
