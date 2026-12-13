@@ -82,3 +82,11 @@ The scripts used for these captures held the animation loop during the scan.
 
 On 743 and 188, 320 and 42 m respectively fell to zero. Ramp 221 went from 22 to 26 m.
 The view through the crossing is now clear. Filling straight across that opening would close it again.
+
+## Menu pictures at run start
+
+Run `node control/gfx/freeway-polish-2026-12-12/showroom.mjs tests/out/polish/menu/top-speed-ultra.html`
+from the game directory. This test starts a drive with a car picture in progress and at least one more
+in the queue. It checks that starting drops the queue, the active stage is released exactly once and
+the menu can render and cache the missing picture when asked again. The number already queued varies with
+the time it takes to open the menu.

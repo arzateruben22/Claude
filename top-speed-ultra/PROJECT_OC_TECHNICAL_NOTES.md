@@ -464,6 +464,10 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
   mip chain at generateMipmap, renderbuffers times their samples, buffers, deletes; plus the drawing buffer at the
   canvas's size: colour + depth, x4 samples and a resolve when antialiased, and the compositor's copy). It is a model:
   drivers round up and keep caches, and iOS also counts the canvases the textures were painted from.
+  - A fast start can leave car pictures queued behind the main menu. `Game.start` clears the requests and
+    releases any unfinished showroom stage as soon as its shaders finish compiling. Otherwise the drive's
+    camera warm-up can build a whole showroom, with its own environment map, between two road views.
+    Finished 2D pictures stay cached. Mounting a card again requests any missing picture.
   - Measured at 393x852 CSS px, DPR 3 (SwiftShader, the model's MB), Retro Low -> drive -> Ultra mid-drive: v31 604 MB
     peak, v32 616 MB (then 681 and 741 on the 2nd and 3rd round trips; Retro Low after each 353, 415, 474 MB from 146);
     start on Ultra 644 MB. Where it went: the composer's two 4x MSAA half-float targets with depth (112 bytes a pixel at

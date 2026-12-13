@@ -846,6 +846,7 @@ export class Game {
     mode = modeOf(mode);
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
+    this.cancelMenuStills();
     // a graphics check still running on the menu ends here, and the player's preset is back before the warm-up prepares
     // it (the check would otherwise put it back mid-drive, a new composer and its targets on a driven frame)
     if (this.stopBench()) this.applyQuality();
@@ -1393,6 +1394,18 @@ export class Game {
   private stillHold = 0;
   /** the garage's carousel is moving: no showroom still is built for `ms` */
   holdStills(ms = 900) { this.stillHold = Math.max(this.stillHold, performance.now() + ms); }
+  // A quick start can leave the menu's car pictures queued. Each would build a showroom
+  // and an environment map during the drive, even in the middle of Ultra's camera warm-up.
+  // Keep the finished canvases. Remounting a card requests its missing picture again.
+  private cancelMenuStills() {
+    this.stillQueue.length = 0;
+    const job = this.stillJob;
+    if (!job) return;
+    if (job.compiled) job.stage.dispose();
+    else this.revealDead.add(job.stage); // compileAsync still owns the programs
+    this.stillJob = null;
+  }
+
   private renderStills() {
     if (this.benchQ) return;   // (never during the graphics check: a car built on the main thread would be counted in its frames)
     if (performance.now() < this.stillHold && !this.stillJob?.compiled) return;
@@ -1406,7 +1419,10 @@ export class Game {
       this.dressStage(stage, next);
       const job = { stage, show: next, compiled: false, blank: 0 };
       this.stillJob = job;
-      this.renderer.compileAsync(stage.scene, stage.camera).catch(() => undefined).then(() => { job.compiled = true; });
+      this.renderer.compileAsync(stage.scene, stage.camera).catch(() => undefined).then(() => {
+        if (this.revealDead.delete(stage)) stage.dispose();
+        else job.compiled = true;
+      });
       return;
     }
     const job = this.stillJob;
