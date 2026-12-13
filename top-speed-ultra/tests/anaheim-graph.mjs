@@ -3,13 +3,13 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const result = await build({
-  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'", resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) {
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const { District, CITY_STARTS, ANAHEIM_EXITS } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { District, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const city = new District();
 const {graph} = city;
 function check(at,ramp) {
@@ -33,12 +33,17 @@ for (const start of CITY_STARTS) {
   assert.ok(Math.hypot(p.x-start.x,p.z-start.z)<15, start.label);
 }
 assert.deepEqual(graph.data.names.filter(s => /Disney|Magic Way|Angels|Ducks/i.test(s)),[]);
-let km = 0;
+for (let t = 0; t < 72; t+=0.5) assert(!(canDrive(0,t) && canDrive(Math.PI/2,t)));
+assert(canDrive(0,0) && canDrive(Math.PI/2,18));
+let km = 0, signals = 0;
 for (const road of graph.links) {
   const p = road.path();
   assert.ok(p.len > 0 && Number.isFinite(p.len));
   km += p.len/1000;
+  signals += approaches(graph,road).length;
   assert.ok(graph.near(p.xs[0],p.zs[0]).includes(road));
 }
+assert(signals > 100);
+console.log(signals,'signal approaches');
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
 city.dispose();

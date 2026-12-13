@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Path, LANE_W } from '../world/Path';
+import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
@@ -14,6 +15,17 @@ export class Batch {
       this.pos.push(v[i],v[i+1],v[i+2]);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
     }
+  }
+  box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number) {
+    const u = Math.cos(angle)*w/2, v = -Math.sin(angle)*w/2;
+    const a = Math.sin(angle)*d/2, b = Math.cos(angle)*d/2;
+    const xx = [x-u-a,x-u+a,x+u+a,x+u-a], zz = [z-v-b,z-v+b,z+v+b,z+v-b];
+    const lo = y-h/2, hi = y+h/2;
+    for (let i=0; i<4; i++) {
+      const j = (i+1)%4;
+      this.quad(color,xx[i],lo,zz[i],xx[j],lo,zz[j],xx[j],hi,zz[j],xx[i],hi,zz[i]);
+    }
+    this.quad(color,xx[0],hi,zz[0],xx[1],hi,zz[1],xx[2],hi,zz[2],xx[3],hi,zz[3]);
   }
   strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number) {
     const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
@@ -52,9 +64,16 @@ export class Batch {
     return mesh;
   }
 }
-export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material) {
+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[]) {
   const id = key(x+1,z+1), b = new Batch();
   b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
-  for (const road of graph.cells.get(id) ?? []) b.road(road,id,graph);
+  for (const road of graph.cells.get(id) ?? []) {
+    b.road(road,id,graph);
+    for (const a of approaches(graph,road)) {
+      const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
+      if (key(pt.x,pt.z) !== id) continue;
+      signals.push(a); junctionMesh(b,a);
+    }
+  }
   return b.mesh(mat);
 }
