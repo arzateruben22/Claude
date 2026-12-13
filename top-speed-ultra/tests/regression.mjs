@@ -1148,6 +1148,25 @@ await group('boot', async (use) => {
     expect(!r.missed.length && r.gap >= 7, JSON.stringify(r));
     return `13 returns, ${r.samples} points, ${fmt(r.gap)} m minimum separation`;
   });
+  await check('CA-73 North ramp 794 settles onto the freeway before the lanes meet', async () => {
+    const r = await game(page, () => {
+      const p = window.__game.net.paths[794], q = p.next, j = p.out.find(j => j.to === q);
+      let grade = 0, mismatch = 0, crest = 0;
+      for (let s = 660; s <= p.len; s += 2) {
+        const y = p.height(s);
+        grade = Math.max(grade, Math.abs(y - p.height(s - 10)) / 10);
+        if (s + 10 < p.len) crest = Math.max(crest, (2 * y - p.height(s - 10) - p.height(s + 10)) / 100);
+        if (s < 912) continue;
+        const a = p.at(s, 0), b = q.project(a.x, a.z, j.toS + s - p.len);
+        mismatch = Math.max(mismatch, Math.abs(q.height(b.s) - y));
+      }
+      return { grade, mismatch, crestSpeed: Math.sqrt(9.81 / crest), junction: Math.abs(p.height(p.len) - q.height(j.toS)) };
+    });
+    const scan = await game(page, LANES_SCAN, [794]);
+    expect(r.grade < 0.07 && r.mismatch < 0.02 && r.crestSpeed >= 50 && r.junction < 0.03 && scan.built > 0 && !scan.found.length,
+      JSON.stringify({ ...r, obstructions: scan.found.slice(0, 6) }));
+    return `peak grade ${fmt(100 * r.grade)}%, maximum merge difference ${fmt(100 * r.mismatch)} cm, ${scan.tris.toLocaleString()} triangles clear`;
+  });
   await check('CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear', async () => {
     const r = await game(page, () => {
       const net = window.__game.net, n = net.paths[16], south = net.paths[17], c = net.paths[140];
