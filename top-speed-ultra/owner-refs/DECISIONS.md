@@ -848,6 +848,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Priority now: the game live on its own public website (LAUNCH_90 F4: its own GitHub Pages site away from the client site, or Cloudflare Pages), then Apple Developer Program enrollment (APP_STORE B1). The site also hosts the privacy policy, support page and later app-ads.txt that the App Store and AdMob need.
 
+### 2026-12-13 PT: "I want ChatGPT to make edits and keep rendering this game, how do I give it access ?"
+
+- The owner wants ChatGPT (Codex) to edit and render the game too. Answer: connect GitHub in Codex and create a cloud environment for `arzateruben22/Claude`; added `top-speed-ultra/AGENTS.md` (Codex reads it) pointing at CLAUDE.md, with its own-branch rule (`codex/<topic>`, PRs into `claude/pursuit-one`) so the two don't overwrite each other.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
