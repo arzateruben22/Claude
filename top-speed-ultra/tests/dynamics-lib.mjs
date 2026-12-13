@@ -147,16 +147,18 @@ export function catchTest(M, road, car, h, hz, v0 = 17.88, entry = 25, log = nul
   while (t < 1.0 && !entered) { p.step(dt, c, road, net); t += dt; trace(log, t, p, c, 0.1, st); if (tick(t, st)) entered = Math.abs(driftAngle(p)) >= entry; }
   const tEntry = t, angleEntry = driftAngle(p);
   c.handbrake = false; c.throttle = 0.15; c.brake = 0; st.ctl = 0;
-  let tc = 0, caught = -1, maxR = 0, spun = false;
+  let tc = 0, caught = -1, maxR = 0, lowYaw = 0, spun = false;
   while (tc < 4) {
     if (tick(tc, st)) c.steer = counterSteer(M, p);
+    const r0 = p.r, v0 = p.vx;
     p.step(dt, c, road, net); tc += dt; trace(log, t + tc, p, c, 0.1, st);
+    if (Math.abs(v0) < 8) lowYaw = Math.max(lowYaw, Math.abs(p.r - r0) * DEG / dt);
     const ang = Math.abs(driftAngle(p));
     peak = Math.max(peak, ang); maxR = Math.max(maxR, Math.abs(p.r) * DEG);
     if (ang > 80 || p.vx < 3 || !Number.isFinite(p.vx)) { spun = true; break; }
     if (caught < 0 && ang < 5) caught = tc;
   }
-  return { entered, tEntry, angleEntry, peak, caught, maxR, spun, vEnd: p.vx };
+  return { entered, tEntry, angleEntry, peak, caught, maxR, lowYaw, spun, vEnd: p.vx };
 }
 
 // power-over: 2nd gear held, steer 0.5 left, full throttle for 1.5 s with TC as the profile has it; then the catch

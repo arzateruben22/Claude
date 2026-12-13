@@ -403,9 +403,17 @@ export class CarPhysics {
     const rdt = this.r * dt, cr = Math.cos(rdt), sr = Math.sin(rdt), vx0 = this.vx, vy0 = this.vy;
     this.vx = vx0 * cr + vy0 * sr + ax * dt;
     this.vy = vy0 * cr - vx0 * sr + ay * dt;
+    const r0 = this.r;
     this.r += (Mz / SPEC.Iz) * dt;
-    const rKin = (this.vx * Math.tan(delta)) / L;
-    this.r = lerp(rKin, this.r, Math.pow(lowSpeed, dt * 120));
+    // At walking pace a sideways slide can still carry a lot of yaw. Begin the
+    // transition a little earlier in a big slide so the tyres have time to catch it.
+    // Bound the change by the moment the two loaded axles can actually generate.
+    const yawBlend = v < 8 && beta > 0.6 ? smoothstep(1.5, 6 + 2 * smoothstep(0.6, 1, beta), v) : lowSpeed;
+    if (yawBlend < 1) {
+      const rKin = (this.vx * Math.tan(delta)) / L;
+      const dr = ((SPEC.a * muF * Fzf + SPEC.b * muR * Fzr) / SPEC.Iz) * dt;
+      this.r = r0 + clamp(lerp(rKin, this.r, Math.pow(yawBlend, dt * 120)) - r0, -dr, dr);
+    }
     // When the tyres fade into parking steering, the rear axle rolls straight along
     // the body, so the centre of mass moves sideways at b * yaw rate. Damping vy
     // to zero made the rear skate out of even a slow turn. Project onto the rolling

@@ -186,6 +186,13 @@ function driftMatrix(M, hz, store, withChecks) {
     for (const [mph, v0, entry] of [[40, 17.88, 25], [70, 31.29, 25], [120, 53.64, 12]]) {
       const lines = withChecks ? [] : null, r = LIB.catchTest(M, road, car, h, hz, v0, entry, lines); r.mph = mph; r.car = car.id; r.h = h; store.catch.push(r);
       keep(`catch ${short(car.id)} h=${h} ${mph} mph`, lines);
+      // A conservative moment ceiling at walking pace: all load at the longer lever,
+      // 10% for load sensitivity and the small amount of aero load at 8 m/s.
+      if (r.entered) {
+        const s = M.SPEC, mu = (1.12 + 0.3 * (1 - h)) * car.grip;
+        const maxYaw = 1.1 * mu * 9.81 * s.mass * Math.max(s.a, s.b) * DEG / s.Iz;
+        check(g, `catch ${mph} mph at ${hz} Hz: no low-speed yaw snap`, r.lowYaw <= maxYaw, `${f(r.lowYaw, 1)} ≤ ${f(maxYaw, 1)}°/s²`);
+      }
       if (!withChecks) continue;
       if (!r.entered) { check(g, `catch ${mph} mph: entry (no entry is recorded, not a failure, at 120 mph)`, mph === 120, `no entry within 1 s (${f(r.angleEntry, 1)}°)`); continue; }
       check(g, `catch ${mph} mph: never spun`, !r.spun, `peak ${f(r.peak, 0)}°`);
