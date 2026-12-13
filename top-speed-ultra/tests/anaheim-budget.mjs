@@ -35,6 +35,7 @@ function busiest() {
     cell.bytes = 0;
     for (const mesh of city.group.children) {
       for (const a of Object.values(mesh.geometry.attributes)) cell.bytes += a.array.byteLength;
+      cell.bytes += mesh.geometry.index?.array.byteLength ?? 0;
     }
   }
   city.dispose();
