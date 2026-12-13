@@ -8,6 +8,7 @@ import { Link, StreetGraph, TILE, key } from './StreetGraph';
 // and the group is translated by the floating origin when it changes.
 export class Batch {
   private pos: number[] = [];
+  private concrete: number[] = [];
   private rgb: number[] = [];
   private light: number[] = [];
   readonly lamps: {x:number;z:number}[] = [];
@@ -56,11 +57,16 @@ export class Batch {
         const m=p.sample((s+t)/2);
         if (key(m.x,m.z)!==id) continue;
         const h=Math.min(1,1-a/end), k=Math.min(1,1-b/end);
-        const left=p.at(s,edge), right=p.at(t,edge);
-        const ta=p.at(s,edge+side*0.35), tb=p.at(t,edge+side*0.35);
-        const ba=p.at(s,edge+side*0.56), bb=p.at(t,edge+side*0.56);
-        this.strip(p,s,t,side*road.width,edge,0,0x494c51);
+        // Overlap the chords of the street mesh just below the surface.
+        // Taper the exposed asphalt and the concrete profile together.
+        const apron=side*road.width, inner=apron-side*0.4;
+        const l=apron+(edge-apron)*h, r=apron+(edge-apron)*k;
+        const left=p.at(s,l), right=p.at(t,r), A=p.at(s,inner), B=p.at(t,inner);
+        this.quad(0x494c51,A.x,-0.004,A.z,B.x,-0.004,B.z,right.x,-0.004,right.z,left.x,-0.004,left.z);
         if (side<0 ? road.openLeft : road.openRight) continue;
+        const ta=p.at(s,l+side*0.35*h), tb=p.at(t,r+side*0.35*k);
+        const ba=p.at(s,l+side*0.56*h), bb=p.at(t,r+side*0.56*k);
+        this.concrete.push(this.pos.length/3);
         this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
         this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
         this.quad(0x989a96,ba.x,h*0.82,ba.z,bb.x,k*0.82,bb.z,bb.x,-0.1,bb.z,ba.x,-0.1,ba.z);
@@ -137,6 +143,17 @@ export class Batch {
     geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
     geo.computeVertexNormals();
+    // Round the road-facing concrete toward its top without another bevel
+    // strip. Neighbouring triangles then catch the same sky light.
+    const normal=geo.getAttribute('normal');
+    for (const start of this.concrete) {
+      for (let i=start;i<start+6;i++) {
+        const sign=normal.getY(i)<0 ? -1 : 1;
+        const x=normal.getX(i), z=normal.getZ(i), y=normal.getY(i)+1.5*sign;
+        const length=Math.hypot(x,y,z);
+        normal.setXYZ(i,x/length,y/length,z/length);
+      }
+    }
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;
     return mesh;
