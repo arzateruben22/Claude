@@ -118,7 +118,9 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     list += s.price_cents; dur += s.dur_min; deposit += depositCents(settings, id);
     if (excluded(id)) { procellDeposit += depositCents(settings, id); procellCents += s.price_cents; }   // ProCell and the medium-depth peels keep their deposit and price for members
   }
-  dur = Math.max(15, Math.round(dur));   // her real minutes, added up (Dec 11 2026: rounding up to half hours hid real openings)
+  // her real minutes, added up, then up to the next half hour: the database still only takes half-hour lengths
+  // (bookings_dur_min_check). Drop the rounding once that check is loosened to dur_min > 0 (schema.sql).
+  dur = Math.ceil(Math.max(15, Math.round(dur)) / 30) * 30;
   const buf = buffersFor(settings, services);   // her prep and clean-up time around it (not part of the visit, never shown)
 
   // a member's facial: only when they're signed in, so nobody spends someone else's
