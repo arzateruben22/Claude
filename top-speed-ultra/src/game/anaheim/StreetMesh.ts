@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { Path, LANE_W } from '../world/Path';
+import { Link, StreetGraph, TILE, key } from './StreetGraph';
+
+// One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
+// and the group is translated by the floating origin when it changes.
+export class Batch {
+  private pos: number[] = [];
+  private rgb: number[] = [];
+  private col = new THREE.Color();
+  quad(c: number, ...v: number[]) {
+    this.col.setHex(c);
+    for (const i of [0,3,6,0,6,9]) {
+      this.pos.push(v[i],v[i+1],v[i+2]);
+      this.rgb.push(this.col.r,this.col.g,this.col.b);
+    }
+  }
+  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number) {
+    const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
+    this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
+  }
+  road(road:Link, id:number, graph:StreetGraph) {
+    const p = road.path(), w = road.width;
+    const start = (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
+    const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
+    for (let a = 0; a < p.len; a += 8) {
+      const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
+      if (key(m.x,m.z) !== id) continue;
+      this.strip(p,a,b,-w-2.8,w+2.8,-0.05,0xb6afa1);
+      this.strip(p,a,b,-w,w,0,0x494c51);
+      if (b <= start || a >= end || road.label === 'Lot 57') continue;
+      const u = Math.max(a,start), v = Math.min(b,end);
+      for (const side of [-1,1]) {
+        const line = side * (w - 0.38);
+        this.strip(p,u,v,line-0.065,line+0.065,0.014,side === -1 && !road.twoWay ? 0xe2b041 : 0xe8e5d9);
+      }
+      for (let lane=1;lane<p.lanes;lane++) {
+        const offset = p.edgeL + lane * LANE_W;
+        if (road.twoWay && lane*2 === road.lanes) {
+          for (const j of [-0.15,0.15]) this.strip(p,u,v,j-0.07,j+0.07,0.014,0xefbc4e);
+        } else this.strip(p,u,Math.min(v,u+3),offset-0.075,offset+0.075,0.014,0xe9e5da);
+      }
+    }
+  }
+  mesh(mat:THREE.Material) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo,mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+}
+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material) {
+  const id = key(x+1,z+1), b = new Batch();
+  b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
+  for (const road of graph.cells.get(id) ?? []) b.road(road,id,graph);
+  return b.mesh(mat);
+}
