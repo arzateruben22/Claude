@@ -2734,3 +2734,26 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @media (max-width: 999px), (max-height: 599px) {
   .overlay.menu:is([data-panel="garage"], [data-panel="board"]) :is(.mp-who, .mp-sep-who) { display: none; }
 }
+
+/* Keep the selected check beside the label at 120% type, and let longer cards grow inside the existing scroller. */
+@media (max-width: 700px), (max-width: 999px) and (max-height: 599px) {
+  :root[data-theme="dark"] .overlay.menu[data-panel="home"] .mp-bar { background: var(--cell); }
+  .mp-home .mp-car { min-width: max-content; }
+  .mp-home .mp-car b { gap: 2px; }
+  .mp-home .mp-car.on b { letter-spacing: -0.025em; }
+}
+@media (max-width: 700px) {
+  /* Keep the backdrop under the words as the sheet scrolls over the car. */
+  .mp-home { background: linear-gradient(180deg, var(--scrim-0) 16px, var(--scrim) 36px, var(--scrim-2) 150px 234px, var(--scrim-0) 320px); }
+  :root[data-theme="light"] .mp-home .mp-credit { color: var(--ink); }
+}
+/* A sideways phone keeps its side column clear of Start even with the notch on either side. */
+@media (min-width: 701px) and (max-width: 999px) and (max-height: 599px) {
+  .overlay.menu[data-panel="home"] { background: linear-gradient(90deg, var(--scrim-3), var(--scrim-2) 55%, var(--scrim-0) 78%); }
+  .mp-home .mp-car { width: calc((100% - 28px) / 3); }
+  .overlay.menu[data-panel="home"] .mp-bar .mp-link { padding-inline: 10px; letter-spacing: 0.16em; }
+  .mp-home .mp-side { left: calc(56vw + 16px); flex-direction: column; align-items: stretch; gap: 8px; }
+  .mp-home .mp-pb { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding-inline: 12px; }
+  .mp-home .mp-pb, .mp-slot .pg.hyper { background: var(--glass-2); }
+  .mp-slot .pg.hyper .pg-row { flex-wrap: wrap; gap: 4px 8px; }
+}
