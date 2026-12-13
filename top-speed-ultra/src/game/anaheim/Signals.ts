@@ -35,17 +35,66 @@ export function approaches(graph:StreetGraph, road:Link) {
   return approaches;
 }
 
+// Offsets from the kerb. Keep all the parts on the same cross section, even on
+// bends where moving the lens along the path would move it out of its housing.
+const HEAD = -3.63, LEFT = -3.08, RIGHT = 0.48;
+const FRONT = [0,2,1,0,3,2]; // top left, bottom right, top right. Never mirror text behind a sign.
+
 export function junctionMesh(b:Batch,a:Approach) {
   const p = a.path, h = p.heading(p.len-11);
   b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
   for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
     b.strip(p,p.len-16,p.len-13,d,Math.min(d+0.52,p.edgeR),0.022,0xf0efe7);
   }
-  const pole = p.at(p.len-11,p.edgeR+1.25), lens = p.at(p.len-11,p.edgeR-2.4);
-  b.box(pole.x,2.9,pole.z,0.19,6,0.19,h,0x616269);
-  const arm = p.at(p.len-11,p.edgeR-1);
-  b.box(arm.x,5.8,arm.z,4.65,0.13,0.13,h,0x696d70);
-  b.box(lens.x,5.1,lens.z,0.6,1.4,0.4,h,0x252c2f);
+  const pole = p.at(p.len-11,p.edgeR+1.25), lens = p.at(p.len-11,p.edgeR+HEAD);
+  b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);
+  const arm = p.at(p.len-11,p.edgeR-1.5);
+  b.box(arm.x,5.8,arm.z,5.65,0.15,0.16,h,0x818b8c);
+  b.box(lens.x,5.1,lens.z,0.64,1.52,0.34,h,0x252c2f);
+  if (a.cross) {
+    const l = p.at(p.len-11,p.edgeR+LEFT), r = p.at(p.len-11,p.edgeR+RIGHT);
+    b.quad(0x687674,l.x,5.79,l.z,r.x,5.79,r.z,r.x,5.01,r.z,l.x,5.01,l.z);
+  }
+}
+
+// Parse the suffix first. In "West Street" West is the name, while in
+// "South West Street" South is the direction. The source supplies both.
+const suffix:Record<string,string> = {Boulevard:'Blvd',Avenue:'Ave',Street:'St',Drive:'Dr',Road:'Rd',Circle:'Cir',Way:'Way'};
+function label(c:CanvasRenderingContext2D,name:string,x:number,y:number) {
+  c.fillStyle = '#004e42'; c.fillRect(x,y,256,40);
+  c.strokeStyle = '#e3f1eb'; c.lineWidth = 2;
+  c.beginPath(); c.roundRect(x+4,y+3,248,34,5); c.stroke();
+  c.fillStyle = '#ffffff'; c.textBaseline = 'alphabetic';
+  const parts = /^(?:(North|South|East|West) )?(.+?) (Boulevard|Avenue|Street|Drive|Road|Circle|Way)(?: (North|South|East|West))?$/.exec(name);
+  const prefix = parts?.[1]?.[0] ?? '', body = parts?.[2] ?? name;
+  const end = parts ? suffix[parts[3]] + (parts[4] ? ' '+parts[4][0] : '') : '';
+  c.font = 'bold 22px Arial, sans-serif';
+  const pre = prefix ? c.measureText(prefix).width+8 : 0, post = end ? c.measureText(end).width+8 : 0;
+  c.font = 'bold 29px Arial, sans-serif';
+  const width = Math.min(234-pre-post,c.measureText(body).width);
+  const start = x+(256-pre-width-post)/2;
+  const baseline = y+(/[gjpqy]/.test(body) ? 28 : 30);
+  c.fillText(body,start+pre,baseline,width);
+  c.font = 'bold 22px Arial, sans-serif';
+  if (prefix) c.fillText(prefix,start,baseline);
+  if (end) c.fillText(end,start+pre+width+8,baseline);
+}
+
+// The final 64 pixels of the atlas hold a single sideways signal face.
+// The three inset rings stay visible when their corresponding light is off.
+function signalFace(c:CanvasRenderingContext2D) {
+  c.save();
+  c.translate(0,1024); c.rotate(-Math.PI/2);
+  c.fillStyle='#151c22'; c.fillRect(0,0,64,152);
+  c.strokeStyle='#96a1a5'; c.lineWidth=2;
+  c.beginPath(); c.roundRect(2,2,60,148,5); c.stroke();
+  for (const y of [34,76,118]) {
+    c.fillStyle='#05080c'; c.strokeStyle='#49535b';
+    c.beginPath(); c.arc(32,y,20,0,Math.PI*2); c.fill(); c.stroke();
+    c.fillStyle='#222d33';
+    c.beginPath(); c.arc(32,y+1,16,0,Math.PI); c.fill();
+  }
+  c.restore();
 }
 
 // All names share one canvas texture. Only the active street lamps and boards survive
@@ -53,28 +102,26 @@ export function junctionMesh(b:Batch,a:Approach) {
 export class StreetLights {
   readonly group = new THREE.Group();
   private readonly plates: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18,8,6), new THREE.MeshBasicMaterial({toneMapped:false}),128);
+  private readonly bulbs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.18,16), new THREE.MeshBasicMaterial({toneMapped:false}),128);
   private readonly signs = new Map<string,number>();
   private readonly atlas: THREE.CanvasTexture;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
-  private readonly active: {x:number;z:number;h:number}[] = [];
+  private readonly active:number[] = [];
 
   constructor(names:string[], private ramps:Link[] = []) {
     const canvas = document.createElement('canvas');
     canvas.width = 1024; canvas.height = 1024;
     const c = canvas.getContext('2d')!;
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
-    c.font = 'bold 27px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#fafdf9'; c.strokeStyle = '#fafdf9'; c.lineWidth = 2;
-    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 100) {
-      const i = this.signs.size, x = (i%4)*256, y = Math.floor(i/4)*40;
+    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 96) {
+      const i = this.signs.size;
       this.signs.set(name,i);
-      c.strokeRect(x+3,y+3,250,34);
-      c.fillText(name.replace(/^(North|South|East|West) /,'').replace('Boulevard','Blvd').replace('Avenue','Ave').replace('Street','St'),x+128,y+21,236);
+      label(c,name,(i%4)*256,Math.floor(i/4)*40);
     }
+    signalFace(c);
     this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
-    this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas,side:THREE.DoubleSide}));
+    this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
     this.bulbs.frustumCulled = false;
     this.group.add(this.bulbs,this.plates);
   }
@@ -84,16 +131,27 @@ export class StreetLights {
     const pos:number[] = [], uv:number[] = [];
     for (const [id,group] of apps) for (const a of group) {
       const p = a.path, s = p.len-11;
-      const lens = p.at(s-0.24,p.edgeR-2.4);
-      if (key(lens.x,lens.z) !== id || this.active.length >= 128) continue;
-      this.active.push({x:lens.x,z:lens.z,h:a.phaseHeading});
+      // Tile ownership must match StreetMesh.tile, independent of the mast span.
+      const anchor = p.at(s-0.24,p.edgeR-2.4);
+      if (key(anchor.x,anchor.z) !== id || this.active.length >= 128) continue;
+      const lens = p.at(s,p.edgeR+HEAD), sn = Math.sin(lens.h), cs = Math.cos(lens.h);
+      this.matrix.makeRotationY(lens.h+Math.PI);
+      this.matrix.setPosition(lens.x-0.20*sn,5.1,lens.z-0.20*cs);
+      this.bulbs.setMatrixAt(this.active.length,this.matrix);
+      this.active.push(a.phaseHeading);
+      for (const i of FRONT) {
+        const right = i===1 || i===2, bottom = i>1;
+        const pt = p.at(s,p.edgeR+HEAD+(right ? 0.32 : -0.32));
+        pos.push(pt.x-0.18*sn,bottom ? 4.34 : 5.86,pt.z-0.18*cs);
+        uv.push((bottom ? 151 : 1)/1024,(right ? 63 : 1)/1024);
+      }
       const slot = this.signs.get(a.cross);
       if (slot === undefined) continue;
       const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;
-      for (const i of [0,1,2,0,2,3]) {
+      for (const i of FRONT) {
         const right = i === 1 || i === 2, bottom = i > 1;
-        const pt = p.at(s-0.18,p.edgeR+(right ? 1.16 : -1.84));
-        pos.push(pt.x, bottom ? 3.75 : 4.24, pt.z);
+        const pt = p.at(s,p.edgeR+(right ? RIGHT : LEFT));
+        pos.push(pt.x-0.03*sn, bottom ? 5.01 : 5.73, pt.z-0.03*cs);
         uv.push(u + (right ? 0.249 : 0.001),v - (bottom ? 39 : 1)/1024);
       }
     }
@@ -104,7 +162,7 @@ export class StreetLights {
       const slot=this.signs.get(ramp.label+'  ↑');
       if (slot===undefined || !apps.has(key(centre.x,centre.z))) continue;
       const u=(slot%4)/4, v=1-Math.floor(slot/4)*40/1024;
-      for (const i of [0,1,2,0,2,3]) {
+      for (const i of FRONT) {
         const right=i===1 || i===2, bottom=i>1;
         const pt=p.at(ramp.sign.s,(right ? 1 : -1)*(Math.abs(ramp.sign.offset)-0.05));
         pos.push(pt.x-0.14*Math.sin(centre.h),bottom ? 5.07 : 6.53,pt.z-0.14*Math.cos(centre.h));
@@ -115,7 +173,7 @@ export class StreetLights {
     const slot = this.signs.get('Lot 57');
     if (slot !== undefined && apps.has(key(-5141,-8388))) {
       const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;
-      for (const i of [0,1,2,0,2,3]) {
+      for (const i of FRONT) {
         const right = i === 1 || i === 2, bottom = i>1;
         pos.push(right ? -5136 : -5146,bottom ? 3.3 : 4.9,-8393.7);
         uv.push(u+(right ? 0.249 : 0.001),v-(bottom ? 39 : 1)/1024);
@@ -130,8 +188,9 @@ export class StreetLights {
   }
   animate(time:number) {
     for (let i=0;i<this.active.length;i++) {
-      const pt = this.active[i], t = signalPhase(pt.h,time);
-      this.bulbs.setMatrixAt(i,this.matrix.makeTranslation(pt.x,t < 14 ? 4.68 : t < 17 ? 5.1 : 5.52,pt.z));
+      const t = signalPhase(this.active[i],time);
+      // Only the translation's Y changes. Facing and lateral offset stay fixed.
+      this.bulbs.instanceMatrix.array[16*i+13] = t < 14 ? 4.68 : t < 17 ? 5.1 : 5.52;
       this.bulbs.setColorAt(i,this.color.setHex(t < 14 ? 0x13ff81 : t < 17 ? 0xffbb00 : 0xff2118));
     }
     this.bulbs.instanceMatrix.needsUpdate = true;
