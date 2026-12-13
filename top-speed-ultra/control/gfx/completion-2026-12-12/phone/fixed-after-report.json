@@ -1,0 +1,288 @@
+[
+  {
+    "name": "home-portrait-dark",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": 123,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 23,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Top Speed",
+      "size": "10px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 132,
+      "min": 6.559123930711224,
+      "p01": 6.559123930711224
+    },
+    "low": []
+  },
+  {
+    "name": "home-portrait-dark-120",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": 108,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 22,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Top Speed",
+      "size": "12px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 197,
+      "min": 6.559123930711224,
+      "p01": 6.60438776857233
+    },
+    "low": []
+  },
+  {
+    "name": "home-portrait-dark-120-end",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": 202,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 24,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "Top Speed",
+      "size": "12px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 197,
+      "min": 6.559123930711224,
+      "p01": 6.60438776857233
+    },
+    "low": []
+  },
+  {
+    "name": "home-portrait-light",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": 123,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 23,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "18 days left",
+      "size": "9.5px",
+      "colour": "rgb(10, 54, 204)",
+      "n": 156,
+      "min": 5.939497338452803,
+      "p01": 5.939497338452803
+    },
+    "low": []
+  },
+  {
+    "name": "home-portrait-light-120",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": 108,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 22,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "18 days left",
+      "size": "11.4px",
+      "colour": "rgb(10, 54, 204)",
+      "n": 254,
+      "min": 6.052754699715198,
+      "p01": 6.052754699715198
+    },
+    "low": []
+  },
+  {
+    "name": "home-portrait-light-120-end",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": 202,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 24,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "18 days left",
+      "size": "11.4px",
+      "colour": "rgb(10, 54, 204)",
+      "n": 254,
+      "min": 6.095364023003216,
+      "p01": 6.095364023003216
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-dark",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": null,
+    "targets": 17,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Vela E",
+      "size": "14px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 150,
+      "min": 9.533989498876593,
+      "p01": 9.533989498876593
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-dark-120",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": null,
+    "targets": 17,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405",
+      "Founders' Road"
+    ],
+    "lowest": {
+      "name": "300 mi",
+      "size": "12px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 134,
+      "min": 9.555517513872486,
+      "p01": 9.555517513872486
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-dark-120-end",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": null,
+    "targets": 20,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 22,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "300 mi",
+      "size": "12px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 133,
+      "min": 8.65592339392998,
+      "p01": 8.65592339392998
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-light",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": null,
+    "targets": 17,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Free Drive",
+      "size": "26px",
+      "colour": "rgb(255, 255, 255)",
+      "n": 931,
+      "min": 6.392541609065877,
+      "p01": 6.392541609065877
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-light-120",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": null,
+    "targets": 17,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405",
+      "Founders' Road"
+    ],
+    "lowest": {
+      "name": "Free Drive",
+      "size": "31.2px",
+      "colour": "rgb(255, 255, 255)",
+      "n": 633,
+      "min": 6.392541609065877,
+      "p01": 6.392541609065877
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-light-120-end",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": null,
+    "targets": 20,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 22,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "Free Drive",
+      "size": "31.2px",
+      "colour": "rgb(255, 255, 255)",
+      "n": 1345,
+      "min": 6.392541609065877,
+      "p01": 6.392541609065877
+    },
+    "low": []
+  }
+]
