@@ -56,16 +56,21 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => {
+    // Use the app-build.mjs returning-player fixture. The first-launch ad
+    // consent prompt otherwise covers Free Drive in the empty browser profile.
+    localStorage.setItem('ocu.ads.consent', JSON.stringify({ tracking: 'unavailable', personalized: false, umpRequired: false }));
     localStorage.setItem('tsu.settings',JSON.stringify({ v:7, quality:'low', style:'retro', qualityChosen:true, look:'ultra', adaptive:false, time:'day', weather:'clear' }));
     localStorage.setItem('tsu.bench',JSON.stringify({ v:1, quality:'low', scale:1, target:60, skipped:true, at:'2026-11-24', rounds:[] }));
   });
   await page.goto(pathToFileURL(html).href);
-  await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
+  await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'));
   const menu = await page.evaluate(sample);
   assert.equal(menu.scene, 'menu');
+  console.log('Sampler ready at main menu');
   await page.getByRole('radio',{name:/Free Drive/}).click();
   await page.getByRole('button',{name:'Start run',exact:true}).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar') && window.__game.perf.fps > 0);
+  console.log('Free Drive started');
   const drive = await page.evaluate(sample);
   assert.deepEqual([drive.scene,drive.mode,drive.quality],['freeway','free','retro']);
   assert(drive.fps > 0 && drive.frameMs > 0);
