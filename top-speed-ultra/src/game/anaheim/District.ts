@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Network } from '../world/Network';
 import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
 import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
@@ -36,14 +37,16 @@ export class District {
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
   lift = 0;
-  constructor(ramp?: Path, anchor?: Anchor, paths?:Path[]) {
+  constructor(ramp?: Path, anchor?: Anchor, net?:Network) {
     // The CA-22 approaches end south of the extract. Keep their signed
     // transfers to The City Drive, never manufacture half a kilometre of map.
     const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
-    this.graph = new StreetGraph(join ? anchor : undefined,join,paths);
+    this.graph = new StreetGraph(join ? anchor : undefined,join,net);
     if (this.graph.entry && ramp && anchor) {
       const p=this.graph.entry.path();
-      this.graph.entry.arrival={ramp,station:p.project(anchor.x,anchor.z,p.len/2).s};
+      const station=p.project(anchor.x,anchor.z,p.len/2).s;
+      this.graph.entry.arrival={ramp,station};
+      if (net) this.graph.entry.checkMerge(net,ramp,ramp.project(anchor.x,anchor.z,ramp.end-30).s);
     }
     this.traffic = new LocalTraffic(this.graph);
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps) : null;

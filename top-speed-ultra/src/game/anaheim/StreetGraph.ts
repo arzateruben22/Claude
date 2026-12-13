@@ -2,7 +2,7 @@
 import entrances from '../../data/anaheim/drive-entrances.json';
 import raw from '../../data/anaheim/drive.json?raw';
 import { Path, LANE_W } from '../world/Path';
-import type { Wall } from '../world/Network';
+import type { Network, Wall } from '../world/Network';
 import { clamp } from '../util';
 
 interface Data {
@@ -36,6 +36,24 @@ export class Link {
     this.from = junction(data[2]/10, data[3]/10);
     this.to = junction(data[data.length-2]/10, data[data.length-1]/10);
   }
+  // The neighbouring lane may belong to a different ramp or an off-ramp.
+  // Check at deck height so a grade-separated road cannot open a barrier.
+  openLeft = false;
+  openRight = false;
+  checkMerge(net:Network,ramp:Path,station:number) {
+    const occupied = (offset:number) => {
+      for (let s=station-12;s<=station+9;s+=3) {
+        const a=ramp.at(s,offset);
+        for (const h of net.near(a.x,a.z,15)) {
+          if (h.path===ramp || h.s < -3 || h.s>h.path.end+3) continue;
+          if (Math.abs(h.d)<h.path.edgeR+3 && Math.abs(h.path.height(h.s)-a.y)<1.5) return true;
+        }
+      }
+      return false;
+    };
+    this.openLeft=occupied(ramp.wallL);
+    this.openRight=occupied(ramp.wallR);
+  }
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
     if (cached) return cached;
@@ -64,7 +82,7 @@ export class StreetGraph {
   readonly nodes = new Map<number, Link[]>();
   readonly lots = new Map<number, number[][]>();
   readonly ramps:Link[] = [];
-  constructor(anchor?: Anchor, entry?: number[], paths?:Path[]) {
+  constructor(anchor?: Anchor, entry?: number[], net?:Network) {
     this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
     if (entry) {
       // A through street can have been chained across the exit. Restore the
@@ -86,8 +104,8 @@ export class StreetGraph {
     if (entry) this.entry = this.links[this.links.length-1];
     // Reuse the baked freeway centreline, including any real fork curvature.
     // A few metres of overlap let the tyre sweep cross the cut without an end wall.
-    if (paths) for (const [id,[x,z]] of Object.entries(entrances)) {
-      const ramp = paths[+id], station = Math.min(70,ramp.end-8);
+    if (net) for (const [id,[x,z]] of Object.entries(entrances)) {
+      const ramp = net.paths[+id], station = Math.min(70,ramp.end-8);
       const d = [0,ramp.lanes,x,z];
       for (let s=4;s<station+8;s+=4) {
         const q = ramp.sample(s);
@@ -96,6 +114,7 @@ export class StreetGraph {
       const a = ramp.sample(station);
       const link = new Link(this.links.length,d,ramp.label,this.base);
       link.departure = {ramp,station,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
+      link.checkMerge(net,ramp,station);
       this.links.push(link); this.ramps.push(link);
     }
     for (const link of this.links) {

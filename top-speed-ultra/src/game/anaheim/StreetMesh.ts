@@ -60,6 +60,7 @@ export class Batch {
         const ta=p.at(s,edge+side*0.35), tb=p.at(t,edge+side*0.35);
         const ba=p.at(s,edge+side*0.56), bb=p.at(t,edge+side*0.56);
         this.strip(p,s,t,side*road.width,edge,0,0x494c51);
+        if (side<0 ? road.openLeft : road.openRight) continue;
         this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
         this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
         this.quad(0x989a96,ba.x,h*0.82,ba.z,bb.x,k*0.82,bb.z,bb.x,-0.1,bb.z,ba.x,-0.1,ba.z);

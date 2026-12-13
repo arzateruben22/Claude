@@ -3,6 +3,7 @@
 // change of road. Both use the same sky, lights, camera and depth buffer.
 import * as THREE from 'three';
 import type { TrafficCar } from '../traffic/Traffic';
+import type { Network } from '../world/Network';
 import { CHUNK, type Roads } from '../world/Roads';
 import { TILE } from '../world/Terrain';
 import { ORIGIN, type Path } from '../world/Path';
@@ -24,9 +25,9 @@ export class RampView {
 
   // In reverse the local district already exists. Keep it alive on abort,
   // and transfer ownership to this view only once the car has crossed.
-  constructor(readonly ramp:Path, readonly station:number, paths:Path[], readonly outbound?:District) {
+  constructor(readonly ramp:Path, readonly station:number, net:Network, readonly outbound?:District) {
     const a = this.anchor = ramp.at(station,0);
-    this.city = outbound ?? new District(ramp,a,paths);
+    this.city = outbound ?? new District(ramp,a,net);
     const sx=Math.sin(a.h), cz=Math.cos(a.h);
     this.toward.normal.set(sx,0,cz);
     if (outbound) this.toward.normal.negate();

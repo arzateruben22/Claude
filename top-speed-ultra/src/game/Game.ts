@@ -321,7 +321,7 @@ export class Game {
     const v = this.approach;
     const preview = v?.visible && v.ramp === this.path && ramp === v.ramp.id ? v : null;
     if (!preview) this.clearApproach();
-    const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined,p,this.mode==='free' ? this.net.paths : undefined);
+    const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined,p,this.mode==='free' ? this.net : undefined);
     const entry = city.graph.entry?.path();
     let start;
     if (preview) {
@@ -399,7 +399,7 @@ export class Game {
       return;
     }
     const {ramp,station,rise}=link;
-    const v=this.departure ??= new RampView(ramp,station,this.net.paths,city);
+    const v=this.departure ??= new RampView(ramp,station,this.net,city);
     v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=city.lift-rise;
     if (v.visible) { v.rebase(); return; }
     const a=v.anchor, left=station-p.s;
@@ -3047,7 +3047,7 @@ export class Game {
     }
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
     if (canPreview) {
-      const v = this.approach ??= new RampView(ramp,station,this.net.paths);
+      const v = this.approach ??= new RampView(ramp,station,this.net);
       const left = station-p.s;
       v.city.stream(v.anchor.x,v.anchor.z,left < 45 ? 25 : budget*2);
       if (v.city.ready && left<=100) {

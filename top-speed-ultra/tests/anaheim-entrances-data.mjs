@@ -69,3 +69,11 @@ for (const {path,chain,road,destination} of evidence) {
 assert(gap<0.51 && yaw<80 && rise<8);
 console.log(evidence.length,'entrances,',joins,'ramp hops,',new Set(evidence.map(e=>e.destination)).size,'directed destinations');
 console.log('Maximum approach differences',gap.toFixed(4),'m horizontal,',rise.toFixed(4),'m before height correction,',yaw.toFixed(1),'degrees');
+
+// The paired ramps share asphalt before the junction in the freeway graph.
+// The local tile must not add another concrete divider across either lane.
+const playable = new StreetGraph(undefined,undefined,net);
+const openings=playable.ramps.flatMap(r=>[...(r.openLeft ? [-r.departure.ramp.id] : []), ...(r.openRight ? [r.departure.ramp.id] : [])]);
+console.log('Open shoulders (negative left, positive right)',openings.join(','));
+for (const side of [-102,-355,472,-895,899,-1083,-1145]) assert(openings.includes(side));
+assert(playable.ramps.some(r=>!r.openLeft && !r.openRight));
