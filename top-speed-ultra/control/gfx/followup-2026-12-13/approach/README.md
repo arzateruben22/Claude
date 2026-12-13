@@ -2,7 +2,7 @@
 
 A car crossing I-5 ramp 124 used to see a yellow end wall and a hill where the local street would appear. The local window now streams while the car is still on the ramp. A plane through the crossing keeps the two paved surfaces apart. The street simulation owns the same drivers and clock on both sides. On Ultra, nearby trailing vehicles coast and the last piece of ramp stays visible to the chase camera for nine metres. Other tiers release the old scenery on entry, so the nearest guardrail and shoulder still change at the bottom of the frame. Explicit navigation back to a freeway still places the car.
 
-The left and right columns use identical camera placement, traffic seed and daylight or night settings. The rows under the first shot are 4 cm apart. These are original Low Standard game frames from Playwright Chromium with SwiftShader.
+The left and right columns use identical camera placement, traffic seed and daylight or night settings. Each day or night pair at the crossing is 4 cm apart. These are original Low Standard game frames from Playwright Chromium with SwiftShader.
 
 | Position | Frozen original | New approach |
 | --- | --- | --- |
@@ -50,11 +50,41 @@ Tested with a 393 × 852 touch viewport at DPR 3, moderate traffic, ramp 124 at 
 | Original without street preview | 124.0 MB | 365.4 MB | 137.5 MB |
 | First integrated overlap | 122.1 MB | 377.5 MB | 140.8 MB |
 | With phone signs and last-use disposal | 116.4 MB | 323.7 MB | 116.4 MB |
+| Final build with trimmed outgoing scenery | 112.3 MB | 319.7 MB | 112.3 MB |
 
-The baseline run used the same drive and preset sequence without requiring a preview the old game lacked. Both earlier runs exceeded the 350 MB ceiling and the 12 MB recovery allowance. The last run passed both limits and kept 25 tiles and 29 local drivers through both switches, with zero context losses. On phones, each green sign uses a 512 × 256 canvas instead of 1024 × 512. The paint layout and mip filtering stay the same. The last copy of each sign leaving the road releases its GPU texture. The canvas can be reused.
+The baseline run used the same drive and preset sequence without requiring a preview the old game lacked. Both earlier runs exceeded the 350 MB ceiling and the 12 MB recovery allowance. Both revised runs passed both limits and kept 25 tiles and 29 local drivers through both switches, with zero context losses. On phones, each green sign uses a 512 × 256 canvas instead of 1024 × 512. The paint layout and mip filtering stay the same. The last copy of each sign leaving the road releases its GPU texture. The canvas can be reused.
 
 Run `node control/gfx/followup-2026-12-13/approach/panels.mjs game.html after` for the disposal check and matched camera. Ten panels shared seven maps at the interchange. Before, none were released when the road was cleared. After, all seven were released once. The camera looks straight at the Chapman Avenue sign from 19 m away.
 
 | Earlier | New phone signs |
 | --- | --- |
 | ![Original Chapman sign](before-gantry.png) | ![Phone Chapman sign](after-gantry.png) |
+
+
+## High and Ultra
+
+On the first High run, retaining the whole clipped freeway in the rear view changed the median draw immediately after the crossing from 917 to 1,284 ms on SwiftShader. The second attempt kept the last ramp and removed the shadows of buildings and bridges behind the cut. The same position still took 953 ms against 905.5 ms. The final cut keeps that short rear strip on Ultra alone. On the other tiers the guardrail near the chase camera disappears at the crossing. All tiers preserve the streets, cars and signals ahead.
+
+| Ultra just before the crossing | Ultra just after the crossing |
+| --- | --- |
+| ![Ultra two centimetres before](now-ultra-124-day--0.02.png) | ![Ultra two centimetres after](now-ultra-124-day-0.02.png) |
+
+The same `pair.mjs` command with `after.html now ultra` captures these frames. The last time comparison uses the original build and the final one in both orders, with six measured frames per order and position after two warm-up pairs. Each timing includes a WebGL pixel readback. These are comparative software rendering costs on this machine. They do not predict device fps.
+
+The first two passes on the final build averaged 33.50% less time over the four positions with equal weight. At 12 m the median was 3.30% slower and the mean 0.37% slower. A longer check added 32 pairs at that position. The original 12 pairs remain in the results below. Both builds drew 204 calls there with 551,582 triangles before and 533,602 after. The player and cameras are matched. The local population can differ because drivers now enter with the ramp.
+
+| Metres relative to crossing | Pairs | Median before → after (ms) | Mean before → after (ms) |
+| ---: | ---: | ---: | ---: |
+| −16 | 12 | 3,676 → 2,459.5 | 3,771 → 2,509.92 |
+| −0.02 | 12 | 2,860 → 1,326 | 2,901.75 → 1,323.17 |
+| +0.02 | 12 | 926.5 → 895.5 | 928.58 → 901.67 |
+| +12 | 44 | 1,004.5 → 993.5 | 1,223.73 → 1,219.80 |
+
+The 12 m view was essentially even. Its single longest frame rose from 3,276 to 3,430 ms. Across all 80 pairs the mean fell 23.83%, median 5.23%, and maximum from 4,394 to 3,430 ms. The longer check weights the 12 m view more heavily. [Raw timings and draw counts](timing.json) include both earlier attempts. The `ms` field is the first draw. The `warmMs` arrays hold the paired measurements used here.
+
+```sh
+p=control/gfx/followup-2026-12-13/approach
+node "$p/pair.mjs" before.html before high after.html
+node "$p/pair.mjs" after.html revised high before.html
+node "$p/pair.mjs" before.html before high after.html settled
+```

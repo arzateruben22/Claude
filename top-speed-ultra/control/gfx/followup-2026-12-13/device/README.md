@@ -1,6 +1,6 @@
 # iPhone device checks · December 13, 2026 Pacific
 
-The iPhone tasks now have an opt-in sampler, a console report and a local file share sheet. These measurements cover the shell and JavaScript in this checkout. No iPhone, Apple SDK or Xcode was available. The outstanding native procedures are in [PERF.md](../../../ios-app/PERF.md#physical-device-pass--december-13-2026-pt) and [the shell README](../../../ios-app/README.md#device-tracing-and-native-file-sharing).
+The iPhone tasks now have an opt-in sampler, a console report and a local file share sheet. These measurements cover the shell and JavaScript in this checkout. No iPhone, Apple SDK or Xcode was available. The outstanding native procedures are in [PERF.md](../../../../ios-app/PERF.md#physical-device-pass--december-13-2026-pt) and [the shell README](../../../../ios-app/README.md#device-tracing-and-native-file-sharing).
 
 ## Frozen builds
 

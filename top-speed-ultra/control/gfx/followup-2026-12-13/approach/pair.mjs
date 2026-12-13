@@ -1,8 +1,8 @@
-// node control/gfx/followup-2026-12-13/approach/pair.mjs frozen.html before [high after.html]
+// node control/gfx/followup-2026-12-13/approach/pair.mjs frozen.html before [high after.html [settled]]
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open, close } from '../../freeway-pass4/scripts/lib.mjs';
-const [game, tag, quality='low', compare] = process.argv.slice(2);
+const [game, tag, quality='low', compare, focus] = process.argv.slice(2);
 const out = 'tests/out/followup';
 mkdirSync(out,{recursive:true});
 const exits = JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
@@ -27,7 +27,8 @@ async function measure(page) {
 try {
   const runs=[await load(game)];
   if (compare) runs.push(await load(compare));
-  const shots=quality==='ultra' ? [[124,-.02,'day'],[124,.02,'day'],[124,12,'day']] : quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day'],[124,12,'day']] :
+  const settled = focus==='settled' && quality==='high';
+  const shots=settled ? [[124,12,'day']] : quality==='ultra' ? [[124,-.02,'day'],[124,.02,'day'],[124,12,'day']] : quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day'],[124,12,'day']] :
     [[124,-75,'day'],[124,-40,'day'],[124,-16,'day'],[124,-.02,'day'],[124,.02,'day'],[124,12,'day'],
       [124,-.02,'night'],[124,.02,'night'],[209,-.02,'day'],[209,.02,'day'],[149,-.02,'day'],[149,.02,'day']];
   for(const [id,delta,time] of shots){
@@ -65,7 +66,7 @@ try {
     }
     if (compare) {
       const ms=[[],[]];
-      for (let i=0;i<8;i++) {
+      for (let i=0;i<(settled ? 34 : 8);i++) {
         for (const j of [i%2,1-i%2]) {
           const value=await measure(runs[j].page);
           if (i>=2) ms[j].push(value);

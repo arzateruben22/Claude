@@ -7,46 +7,47 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
 
-[PR #12](https://github.com/arzateruben22/Claude/pull/12) combines all five Anaheim slices and both polish passes.
-Base is `claude/pursuit-one` at `489b286`. Keep #13–#17 as historical review slices. Do not apply their patches
-again. See the [second comparison gallery](control/gfx/completion-2026-12-12/README.md) and
-[progress log](PROJECT_OC_PROGRESS.md). The December 12 queues below are historical.
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` at `489b286`. It includes
+the five historical Anaheim slices, the two previous polish passes and this follow-up. Start with the
+[latest results](PROJECT_OC_PROGRESS.md) and [evidence](control/gfx/followup-2026-12-13/README.md).
+Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads in test mode.
 
-### What still needs a device, a decision or a larger change
-
-1. **Device sign-off.** In Xcode on the oldest target iPhone, measure process memory, thermal state and High
-   frame times for the same CA-241 and I-5 cameras, a full chase and South Olive Street in Anaheim. Use real
-   audio and two Retro Low → Ultra → Low switches. Check native Dynamic Type, landscape steering with two
-   thumbs, 120 Hz impacts and the share sheet for photos, driver cards and run cards. The WebGL memory model
-   and simulated Web Share checks cannot establish those results. No iOS submission or service deployment.
-2. **Roads.** The last open edge at I-5 ramp 970 is closed. The 25 remaining raw wall flags are classified
-   in [the survey](control/gfx/completion-2026-12-12/backs/combined.json). Extending them through the lower
-   road would block traffic. Preserve the 1.2 m margin. Recheck the grade, openings and real triangles
-   together when geometry changes. The isolated CA-241 South autopilot test starts two legs early when
-   selected by itself. Use the entire `interchanges` group to run the ordered route. An independent fixture
-   could drive the first two legs as setup while retaining the same assertions and timeout.
-3. **Anaheim.** CA-22 ramps 339 and 1016 need about 764 and 537 m of additional licensed road data to remove
-   the transfers to The City Drive. Check the endpoints against a future approved extract before baking.
-   Preserve the three unsigned streets. The 15 mapped switches conserve the car pose, while traffic and scenery
-   still switch sets. A continuous view needs a shared strip of visible roads, traffic ownership across the
-   boundary, double-draw suppression and a separate device memory test. Keep explicit freeway navigation as
-   a placement until there is a continuous entrance graph. Local heights follow a regional slope. Lane counts
-   and phases are estimates.
-4. **Visual checks and handling.** The Rossini forearm still covers part of the central tach at full lock,
-   with both side displays remaining visible. Repositioning the arms needs a full hand-contact and wheel fit
-   pass across cabins. Inspect the tangent shadow on crests and the moving probe during lane changes on hardware.
-   Buildings keep the sun map. Compare brake rotation at the limit with human drivers before widening the change.
-5. **Pursuit.** Get full human runs on both street challenges and repeat the six freeway seeds with new players.
-   Keep the late-stop guard until a longer-range model handles arrivals such as 32 m/s at 35 m from the line.
-   The escape-card fixture starts a metre before the goal. Very short connected roads can delay a replacement
-   patrol. City goals remain unranked and have no rolling block or pickups. Full replay and new challenge types
-   need separate design and budget decisions. Preserve the existing single rewarded continue and board exclusion.
-6. **Club and venues.** Online stays off in regular builds. The private two-client fixture has synthetic accounts
-   and times. Live use would require server-owned identity, age eligibility, verified results, abuse handling and
-   separate deployment authorization. See [the room checks](control/gfx/completion-2026-12-12/rooms/README.md).
-   Check booths during a busy staffed service on a device. The footrest belongs to the upholstered booths.
-   Stools, picnic benches and lawn furniture have distinct poses. The gait comparison measures agreement at
-   30 and 60 Hz, while the dance test separately measures travel of the supporting shoe.
+1. **Physical iPhone.** Follow [the device procedure](ios-app/PERF.md) on the oldest target iPhone. Use the
+   opt-in Debug trace for unplugged runs, then profile Release separately with Instruments. Record WebContent,
+   GPU and app footprints, sustained High timing, thermal state and battery change with audio, two preset
+   cycles, an Anaheim entry and a full chase. Repeat for 120 Hz, safe areas, Dynamic Type and two-thumb steering.
+   The trace reports host memory only. A SwiftShader test cannot sign off hardware.
+2. **CA-22.** The two short transfer notices stay until approved streets actually join the ramps to the local
+   network. Use [the bounds and offline checker](control/gfx/followup-2026-12-13/ca22/README.md) with a
+   licensed, directed extract covering 339 and 1016 through the overlap. Verify attribution, both directions,
+   real connector IDs, heights, grade and all entries before removing the transfer exceptions. No inferred roads.
+3. **Street transitions.** Review every short approach and the rear camera on device. Look for skyline changes
+   when the window first opens, the changing shoulder, the Ultra-only rear strip and repeated preset switches.
+   A true reverse trip still needs mapped on-ramps and joins. Build one verified entrance first. Carry the same
+   drivers back across it, test with traffic both ways and budget the two layers before expanding. Explicit
+   freeway navigation still places the player. Preserve the previously classified 25 freeway wall flags and the
+   lower-road clearance margin. Run the ordered interchanges suite when changing those roads.
+4. **Cockpit and shadows.** Check grip, wrists, near wheel and tach markings in every cabin on device. The
+   Rossini pivot is clear at both stops. Some dial area is still naturally behind a hand. Inspect the eight
+   residual lamp-shaft samples below the surface in the alternate sun sweep and the moving probe on banks.
+   Keep static buildings on the sun map. Preserve the single projected draw.
+5. **Pursuit.** Run the two street challenges with human drivers plus the six freeway seeds. Compare new and
+   returning players, escapes, curb-lane busts, early brake feel and the next patrol after short links.
+   The 32 m/s, 35 m late-start fixture still needs the emergency guard. Retain signal grace, board exclusions
+   and the one rewarded continue. The scripted runs establish repeatability. Human difficulty remains open.
+6. **On foot.** Inspect the new seat transitions in a busy staffed bar and at Lot 57 on touch hardware,
+   including interrupted approaches, table edges, simultaneous patrons and the first-person camera. Keep the
+   separate booth, bar, tall table, bench, picnic and lawn poses. Review any remaining loose-furniture or
+   multi-person interaction as its own animation. A simplified angled window ledge still showed up to 20 mm
+   of hand overlap. Recheck the actual edge, patio knees, drinks and cheering before extending these poses.
+7. **Sharing.** Build and sign in Xcode, then use the [native checklist](ios-app/README.md) on a physical
+   iPhone. Share, cancel, re-open and verify the exported photo, driver card, run card and ghost in a receiving
+   app. Check backgrounding, cleanup and low-memory handling. The Swift implementation has no Apple build here.
+8. **Club.** The signed private service is a single local host. Follow [the service notes](control/chat/club-rooms.md).
+   Connect the real server auth client, a trusted eligibility policy and short-lived renewal. Wire a human race
+   to the server input protocol. Add persistent shared storage, moderator access and appeals, retention operations,
+   network/load and anti-bot testing, secure hosting and an approved release plan before considering deployment.
+   Never derive eligibility from the writable store profile or accept an uploaded time as a verified score.
 
 ## Integrated playtest · December 12, 2026 PT · `codex/polish-freeway`
 

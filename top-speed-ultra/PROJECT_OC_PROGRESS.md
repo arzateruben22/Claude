@@ -4,6 +4,105 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 9:58 AM PT · Eight-item follow-up · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) into `claude/pursuit-one` (`489b286`, 2026-12-13
+02:04:42 +0000). [Review captures and scripts](control/gfx/followup-2026-12-13/README.md).
+Frozen web baseline `2fdea01` and successive builds are in `tests/out/followup/`, copied before the next
+build emptied `dist/`. Below, `crew(NAME)` means `tests/out/crew/NAME/top-speed-ultra/tests/out/followup/`.
+Browser comparisons use Playwright headless Chromium and SwiftShader. No live accounts, deployment or purchase.
+
+### What changed and how to check it
+
+1. **iPhone measurement.** Opt-in Debug logging and a local report now capture sampled frame statistics, battery,
+   thermal state and host footprint. See `crew(dynamics)/recheck-device-{before,after}.log` and
+   [device evidence](control/gfx/followup-2026-12-13/device/README.md). Synthetic inputs and the iOS HTML
+   cover the sampler. No Apple SDK build, physical readings, WebContent or GPU process data here.
+2. **CA-22.** The offline audit checked 19,388 supplied segments. Both gaps remain (763.59 and 536.76 m).
+   Transfers now explain the gap on one line. Original 375 px assertions failed on wrapping at 38.59 px.
+   Three cases passed at 24.30 px after, including the unchanged I-5 label.
+   See `crew(anaheim)/{before,after}-ramp-{339,1016,124}.png`. The existing extract failed the new
+   connector eligibility check as expected. No road was inferred. The CA-22 tests passed 3/3 groups.
+3. **Anaheim.** Free Drive streams two layers around the crossing. All 15 continuous exits retained all 376
+   preview drivers, including 252 on the render lists, and advanced the signal clock one tick. Both transfers
+   stayed separate. The first cut lost the street transform, the next held the initial clock tick and a palm
+   needed crown clearance. Final change over 4 cm at exit 124 fell from 37.58% to 10.18% by day and 19.76% to
+   6.26% at night. Exits 209 and 149 fell from 41.69% and 51.64% to 10.67% and 12.59%. These count pixels changing
+   at least 24 RGB levels on average. See `tests/out/followup/{before,now}-low-124-{day,night}-{-0.02,0.02}.png`
+   and `tests/out/anaheim/followup-exit-375-day.png`. Skyline loads, a shoulder seam and explicit return placement
+   remain. Only Ultra carries the old road nine metres into the rear view. Other tiers let the near guardrail go
+   at the line. `anaheim-graph`, `anaheim-approach`, all 17 `anaheim-entries`,
+   `anaheim` and `transitions` passed.
+4. **Wheel and light.** At the actual stops the Rossini pivot was clear for all 32 cases, with zero grip
+   displacement. For Mateo the covered center fell from 424 pixels to zero. Some dial area remains behind the
+   hand. The first phone selection passed 3/4. A ±2.2 rad stress angle exposed the overextended tuck. It now
+   eases back as the arm descends. The same selection passed 4/4 before and 4/4 after the correction. See
+   `crew(visuals)/{before,crown}-low-{cabin,left,right}.png` and `{cab,fit}-ultra-traffic.png`.
+   On crests, RMS height error in mm fell from 1.33 to 0.40 for cars, 18.28 to 1.45 for lamp posts and 34.26
+   to 0.72 for lamp arms. Zero of 101,538 points per part were below the deck at the main angle. Other angles
+   left eight post samples out of 507,690. In the matched Ultra frame 41 parts added 82 triangles at the same
+   1,572 calls. Projection geometry, crest sweep, moving probe and cockpit reach tests passed.
+5. **Anaheim Pursuit.** Earlier signal braking and a closing speed that tapers near the player reduced forced
+   stops from 17 to zero over 24 approaches and 98 to zero in the overlapping 230-case timing sweep.
+   At 32 m/s only 35 m from a red, the last guard still engaged once. Each of three builds completed 12/12
+   scripted drives with eight escapes and four busts. Patrols closed within 25 m in six escapes, up from four.
+   Baseline menu runs reached both goals but failed the new smoothness limit at 32.56 and 22.58 m/s lost
+   over 50 ms. Final runs passed both at ≤0.65 m/s. See `crew(pursuit)/{before,after}-{platinum,harbor}-{start,finish}.png`.
+   `street-chase` passed. `node tests/dynamics.mjs` passed 2,984 with zero failures. No car tune, spec,
+   commercial feature or ranking rule changed. Difficulty still needs human drivers.
+6. **On foot.** The stool, bench, picnic and tall-table motions now find supports with the feet and adjust
+   the first-person view. Both shoes plant on a bench slat. The 25 mm round-top hand and 18.83 mm patio
+   forearm overlaps fell to zero in the sampled fixtures. See `crew(motion)/{before,after}-stool-54.png`,
+   `{slat-before,slat}-bench-70.png` and `{patio-before,patio-after}-hightop-50.png`.
+   Furniture cycles 84/84, booths 28/28, directions 21/21, walkers 10/10, bar simulation 32/32 and
+   `sportsbar --only=seats` 3/3 across all 89 seats passed. The original and two intermediate Lot 57
+   `actions-phone` runs passed 4/6. An invisible question with active replies also left the joined scene
+   out of the budget sample. Showing the question immediately with the replies passed 6/6. See
+   `crew(motion)/caption-check/tests/out/onfoot/onfoot-390x844-act-joined-caption.png`. A simplified angled
+   window seat still showed up to 20 mm of hand overlap. Patio knees and busy service need review.
+7. **Sharing.** The Swift bridge presents one local photo, driver card, run card or standing-mile file,
+   with completion and cancellation handling. Both iOS builds in the device comparison passed 20/20 shell
+   and 3/3 sampler checks. The first empty-profile browser run timed out behind the ads prompt.
+   Both reruns used the existing returning-player fixture. Web sharing 4/4 and 13 simulated iOS outcomes passed.
+   The integrated iOS HTML sampler passed 3/3 and `app-build --only=app,store` passed 16/16. The real
+   receiving app, native sheet and native compile remain unverified.
+8. **Club.** The private service now verifies short-lived signed admissions, persists review decisions and
+   calculates a standing mile at 120 Hz from controls. The existing baseline passed ten groups. The revised
+   local service passed 22/22 across nine scripts. Three test drives finished in 25.408, 28.192 and 32.258 s.
+   A signed 375 px browser test confirmed suspension removed the best result. See
+   `crew(social)/signed-{before,after}.png`. This is a private loopback implementation. Provider and
+   eligibility decisions used test doubles. Human competitive input, shared production storage, moderation
+   operations, network testing and hosting remain open.
+
+### Integration and budgets
+
+- Both `npm run build` and `npm run build:ios` passed, as did `npm run typecheck`. The first combined
+  packaging helper used brace expansion under sh and failed at the checksum step after both builds.
+  SHA-256 generation succeeded separately and on the final rebuild. The merged web HTML starts with
+  `784556492b07`, iOS with `7e6add7dec1e`. Large Vite chunks remain. The 23 distinct scripts in the
+  [local check list](control/gfx/followup-2026-12-13/checks.txt) returned zero, including repeated checks.
+- Targeted `npm test -- --only=pursuit,modes` passed 19/20. A Speed Survival menu click timed out in
+  the concurrent run. Its unchanged selection passed 2/2 on the combined build before the rear-view change, including the crash.
+- At ramp 124 the original model peaked at 365.4 MB and the first overlap at 377.5 MB. Both also missed
+  the 12 MB recovery allowance. Phone guide signs now use 512 × 256 textures. Clearing ten panels
+  released seven distinct textures once each, up from none. The same 393 × 852, DPR 3 test passed
+  with 116.4 → 323.7 → 116.4 MB and zero lost contexts. Compare `tests/out/followup/{before,after}-gantry.png`
+  and the [allocation breakdown](control/gfx/followup-2026-12-13/approach/allocation.json).
+- The targeted render and performance selection passed 16/16. The standard phone GPU selection passed
+  2/2 on each build. Two Ultra peaks were 316.3 and 316.6 MB before the texture fix, 291.4 and 291.7 MB
+  after. Neither run lost its WebGL context. [Commands and hashes](control/gfx/followup-2026-12-13/checks.txt).
+- Final reruns of `anaheim-approach`, `anaheim-entries`, `transitions`, the Low and Ultra camera checks and
+  the phone overlap test passed after trimming the outgoing scene. The final overlap run measured
+  112.3 → 319.7 → 112.3 MB with 25 tiles, 29 local drivers and no lost context. The final web rebuild matched
+  the frozen file byte for byte. The broader targeted suites above ran on their respective item builds.
+- **High frame time.** The first two versions raised the median just after the cut by 40.02% and 5.25%.
+  Reserving the nine-metre rear strip for Ultra brought that position to 926.5 → 895.5 ms in the paired,
+  reversed-order SwiftShader run. The four positions averaged 33.50% less time. At +12 m the first 12 pairs
+  had a 3.30% slower median. Adding 32 more pairs there brought that median to 1,004.5 → 993.5 ms, essentially
+  even. The slowest sample there rose from 3,276 to 3,430 ms. Across all 80 pairs, mean time fell 23.83%
+  and median 5.23%. These include pixel readback. See the [raw data](control/gfx/followup-2026-12-13/approach/timing.json)
+  and `tests/out/followup/now-ultra-124-day-{-0.02,0.02}.png`. No physical device performance claim.
+
 ## 2026-12-13 1:22 AM PT · Road clearance, Anaheim chases and phone playtest · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) still targets `claude/pursuit-one`. The fetched base
