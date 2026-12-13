@@ -118,33 +118,51 @@ assert.equal(traffic.cops[0].blockFor,0);
 assert.equal(traffic.cops[0].v,0,'a replacement respects a stationary player');
 console.log('Passed signal grace, stop line, safe replacement and stale HUD checks.');
 
-// Apply the same brake request to the real tyre and drivetrain model. The last
-// case deliberately enters too fast to stop by tyre grip alone.
-for (const speed of [12,16,21,32]) {
+// Apply the pedal to the real tyre and drivetrain model before the same
+// emergency limit as Game.simulate. The two fastest entries exceed tyre grip.
+for (const speed of [12,16,21,32,38]) {
   const p = new CarPhysics();
   const light = new StreetChase(district,STREET_CHASES[0]);
-  let guards = 0;
+  let guards = 0, loss = 0;
   p.placeAt(path,line-35,path.laneCenter(1),speed);
   for (let i=0;i<=19.5*120;i++) {
     district.time = 18 + i/120;
-    const brake = light.brake(path,p.s,p.vx);
+    const vx = p.vx, brake = light.brake(path,p.s,p.vx);
     p.hold = !!brake;
     p.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},path,graph);
     p.hold = false;
+    if (brake) p.vx = Math.min(p.vx,light.stopSpeed);
     const q = graph.locate(p.x,p.z,p.psi,path);
     assert.equal(q.path,path);
     if (light.stopAt >= 0 && q.s > light.stopAt) {
       p.placeAt(path,light.stopAt,q.d,0);
       guards++;
     } else { p.s = q.s; p.d = q.d; }
+    loss = Math.max(loss,vx-p.vx);
+    if (district.time<36) assert(p.s<=line);
     if (i===11*120) {
-      console.log(speed,'m/s approach, stopped',(line-p.s).toFixed(3),'m short, guard uses',guards);
+      console.log(speed,'m/s approach, stopped',(line-p.s).toFixed(3),'m short, guard uses',guards,'peak loss',loss.toFixed(3));
       assert(line-p.s >= -0.01 && line-p.s < 1 && Math.abs(p.vx)<0.1);
-      if (speed<=21) assert.equal(guards,0);
+      assert.equal(guards,0);
+      assert(loss<0.18);
     }
   }
   assert(p.s>line && p.vx>1 && p.gear>0, 'must move off on green');
 }
+
+// A late red may request a correction. Reversing or a green preview must not.
+const emergency = new StreetChase(district,STREET_CHASES[0]);
+district.time=18;
+assert.equal(emergency.brake(path,line-10,32),1);
+assert.equal(emergency.stopSpeed,32-21/120);
+assert.equal(emergency.brake(path,line-10,-2),0);
+assert.equal(emergency.stopSpeed,Infinity);
+const preview = new StreetChase(district,STREET_CHASES[0]);
+district.time=13.95;
+assert.equal(preview.brake(path,line-10,32),1);
+assert.equal(preview.stopSpeed,Infinity,'no emergency correction on green');
+assert.equal(preview.waiting,false);
+assert.equal(preview.stopAt,-1);
 
 // Two seconds of green remain, but the driver's current speed puts the
 // intersection beyond that. The assist may slow the car without activating
@@ -189,6 +207,7 @@ for (const street of ['Katella','Harbor']) for (const phase of [12,18]) {
       car.hold=!!brake;
       car.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},road,graph);
       car.hold=false;
+      assert.equal(light.stopSpeed,Infinity,'ordinary approach must use tyres alone');
       const q = graph.locate(car.x,car.z,car.psi,road);
       assert(light.stopAt<0 || q.path!==road || q.s<=light.stopAt,'assist required the emergency guard');
       road=q.path; car.s=q.s; car.d=q.d;
