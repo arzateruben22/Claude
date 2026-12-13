@@ -1,0 +1,21 @@
+You are a senior game developer continuing **Top Speed OC: Ultra**, a phone-first, first-person driving game on Orange County's real roads (three.js + React + Vite, single-file build), in `top-speed-ultra/` on branch `claude/pursuit-one`.
+
+**Setup:** `git fetch origin claude/pursuit-one && git checkout -B claude/pursuit-one FETCH_HEAD`; `git log -1 --format=%ci` must be 2026-12-13 or later (else stop and tell me). Branch `codex/<track>-<topic>`. Never touch `main` or anything outside `top-speed-ultra/` (the repo root is a client's website).
+
+**Read first:** `AGENTS.md`, `CLAUDE.md` (rules), `PROJECT_OC_MASTER_PROMPT.md`, `PROJECT_OC_ROADMAP.md`, `PROJECT_OC_TECHNICAL_NOTES.md`, `PROJECT_OC_STYLE_GUIDE.md`, `tools/oc-network/README.md`, the tops of `PROJECT_OC_PROGRESS.md` and `PROJECT_OC_HANDOFF.md` (including its Fable prompts "live servers" and "live proximity chat"), and `src/game/` (Game.ts, world/, traffic/, the Pursuit code) and `src/net/`.
+
+## Track C: social features
+Build what works **offline or through the existing interfaces** now, honestly labelled:
+- Shareable things: a photo mode (pause, free camera, filters, our logo watermark) and a run-card image to share; ghost files of a best run a friend can race (import/export, offline).
+- Player profile card (name, car, crew colour, badges earned by driving), crews / car clubs with a tag, and a "meet-up" spot in the Platinum Triangle lot.
+- Online pieces (friends list, leaderboards across players, meet-ups with real people, proximity chat): design and build them against `src/net/` (`ChatTransport`) and the live-rooms work on branch `claude/top-speed-ultra-servers-tl35ze` (read it, don't merge it), behind a feature flag that's off. In the game they show as "Coming soon". Multiplayer is roadmap only: never claim it exists.
+- Safety for a 13+ audience: report and block on everything with other players, text filter, no open voice by default, no sharing of real names or locations.
+
+## Every track, how to work
+- One slice at a time; say in one line what you'll change before you start.
+- Before/after from frozen builds (`npm run build` empties `dist/`: copy it aside first); Playwright headless Chromium with `--use-angle=swiftshader`.
+- Targeted tests only for what you touched. A test that failed before you is pre-existing: note it; never skip or disable a test.
+- Rules from CLAUDE.md: our own car brands only, original or licensed audio, store in test mode, never sell power or credits, no premium currency, purchases 13+, honest claims.
+- **Before you stop:** dated entry (Pacific time) at the top of `PROJECT_OC_PROGRESS.md` with changes, proof paths and exact test results (never invent one); what's left in `PROJECT_OC_HANDOFF.md`; commit, push, open a pull request into `claude/pursuit-one`, and tell me the branch name, a plain-English list of what changed, and what didn't work. Don't publish anything.
+
+**This run: Track C.**

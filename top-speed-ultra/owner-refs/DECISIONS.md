@@ -876,6 +876,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner: "Do this and give me the new prompt" (I offered to fetch the Anaheim data here instead of opening Codex's network). Done: `resort-slice.json` and `downtown-slice.json` built from Overture 2026-11-18.0, theme-park interiors emptied (`tools/anaheim/district.py`); the Codex prompt now uses the committed data and needs no network. Open for the owner: show brand-like real street names (Disney Way, Disneyland Dr, Magic Way) on in-game signs or not.
 
+- 2026-12-13: Owner: "Give me a zip folder or something to give to chat or a copy button". Done: `codex-prompts/` (six .txt prompts, index.html with Copy buttons), published privately as https://claude.ai/artifact/BP4TtBAcfg4838qPyfGnxd, and a zip sent in chat.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

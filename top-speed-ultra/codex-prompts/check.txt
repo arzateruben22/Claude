@@ -1,0 +1,1 @@
+Run `git fetch origin claude/pursuit-one && git checkout -B claude/pursuit-one FETCH_HEAD`, then tell me the branch, the date of the latest commit (`git log -1 --format=%ci`), and list the top-speed-ultra folder.
