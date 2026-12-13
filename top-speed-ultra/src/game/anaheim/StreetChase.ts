@@ -12,37 +12,78 @@ export const STREET_CHASES = [
 // roadblocks and score tables have no role on the surface streets.
 export class StreetChase {
   private path?: Path;
-  private phaseHeading?: number;
+  private readonly signals: {heading:number; line:number}[] = [];
+  private brakingFor = -1;
   private clearAt = 0;
   stopAt = -1;
   waiting = false;
 
   constructor(readonly district:District, readonly route:typeof STREET_CHASES[number]) {}
 
-  // Help brake for an amber or red signal. Crosswalks open four seconds after
-  // amber. Once committed to the junction, keep moving to clear the crossing.
-  brake(path:Path, s:number, v:number) {
-    const {graph,time} = this.district;
-    if (this.path !== path) {
-      this.path = path;
+  // A signal can be on the next piece of the same road. The first Harbor
+  // approach, for example, has only 28 m after the lane split. Cache the next
+  // two stops in path coordinates. At Wright Circle we can pass one light on
+  // green and need to be braking for the next before we reach the first.
+  private readSignal(path:Path) {
+    const {graph} = this.district;
+    this.path = path;
+    this.signals.length = 0;
+    const limit = path.len + 150;
+    let length = 0;
+    for (let count=0; count<4; count++) {
       const link = graph.links[Math.floor((-path.id-1)/2)];
       const signal = approaches(graph,link).find(a=>a.path === path);
-      this.phaseHeading = signal?.phaseHeading;
+      length += path.len;
+      if (signal) this.signals.push({heading:signal.phaseHeading, line:length-STOP-2.5});
+      if (length >= limit || this.signals.length >= 2 || !link.label || link.label === 'Lot 57') return;
+      const node = path.id%2 === 0 ? link.from : link.to;
+      let next: Path | undefined;
+      for (const road of graph.nodes.get(node) ?? []) {
+        if (road === link || road.label !== link.label || (road.from !== node && !road.twoWay)) continue;
+        const p = road.path(road.from !== node);
+        if (Math.cos(p.heading(0)-path.heading(path.len)) < 0.9) continue;
+        if (next) return; // ambiguous fork, let the driver choose
+        next = p;
+      }
+      if (!next) return;
+      path = next;
     }
-    const line = path.len - STOP - 2.5, gap = line-s;
-    this.stopAt = -1;
-    if (this.phaseHeading !== undefined && gap >= 0 && !canDrive(this.phaseHeading,time)) {
-      this.stopAt = line;
-      if (gap < 90) this.clearAt = time + 5; // include the queue pulling away
-    }
+  }
+
+  brake(path:Path, s:number, v:number) {
+    if (this.path !== path) this.readSignal(path);
+    const {time} = this.district;
+    this.stopAt = this.brakingFor = -1;
     this.waiting = time < this.clearAt;
-    if (this.stopAt < 0 || v < 0) return 0;
-    const target = Math.sqrt(10 * Math.max(0,gap-0.5));
-    return gap < 0.6 ? 1 : Math.min(1,Math.max(0,(v-target)*0.65));
+    for (const {line,heading} of this.signals) {
+      const gap = line-s;
+      if (gap < 0) continue;
+      if (!canDrive(heading,time)) {
+        // Only the current road can own the last-resort stop. A preview
+        // can still slow the approach and protect a queue across a split.
+        if (line < path.len) this.stopAt = line;
+        if (gap < 90) {
+          this.brakingFor = line;
+          this.clearAt = time + 5; // include the queue pulling away
+          this.waiting = true;
+        }
+      } else {
+        // A green that will change before arrival can request the pedal,
+        // never the hard guard or a free pass on the bust timer.
+        if (v < 8 || canDrive(heading,time+Math.min(3.5,gap/v))) continue;
+      }
+      if (v < 0) return 0;
+      const target = Math.sqrt(10 * Math.max(0,gap-0.5));
+      const brake = gap < 0.6 ? 1 : Math.min(1,Math.max(0,(v-target)*0.65));
+      if (brake > 0) this.brakingFor = line;
+      return brake;
+    }
+    return 0;
   }
 
   goal(distance:number, s:number) {
     if (this.stopAt >= 0 && this.stopAt-s < 90) return this.stopAt-s < 2 ? "Wait for green" : "Signal · " + Math.ceil(this.stopAt-s) + " m";
+    if (this.brakingFor >= 0) return "Signal · " + Math.ceil(this.brakingFor-s) + " m";
     return Math.max(0,Math.ceil(this.route.metres-distance)) + " m left";
   }
 

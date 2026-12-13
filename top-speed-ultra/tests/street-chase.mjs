@@ -134,4 +134,61 @@ for (const speed of [12,16,21,32]) {
   }
   assert(p.s>line && p.vx>1 && p.gear>0, 'must move off on green');
 }
+
+// Two seconds of green remain, but the driver's current speed puts the
+// intersection beyond that. The assist may slow the car without activating
+// the red guard. Reaching the line before amber and backing up stay manual.
+const change = new StreetChase(district,STREET_CHASES[0]);
+district.time=12;
+assert(change.brake(path,line-95,32)>0);
+assert.equal(change.stopAt,-1);
+assert.equal(change.waiting,false);
+assert.match(change.goal(0,line-95),/Signal/);
+assert.equal(change.brake(path,line-35,32),0);
+assert.equal(change.brake(path,line-5,-2),0);
+assert.equal(change.brake(path,line-2,0),0);
+
+// Two same-phase signals 78 m apart. Clear the first and brake for the
+// next at Wright Circle, even before the path's id changes.
+const wright = graph.links[655].path();
+assert.match(wright.label,/State College/);
+district.time=13.2;
+assert(change.brake(wright,wright.len-30,35)>0);
+assert.equal(change.stopAt,-1);
+
+// Hold the gas for each entire approach. No speed assignment after launch.
+// Harbor's painted line is 28 m into link 34, beyond a short lane split.
+const reports=[];
+for (const street of ['Katella','Harbor']) for (const phase of [12,18]) {
+  for (const [speed,grip] of [[18,1],[24,1],[28,1],[32,1],[38,1],[32,0.65]]) {
+    const car = new CarPhysics(), harbor=street==='Harbor';
+    const light = new StreetChase(district,STREET_CHASES[harbor ? 1 : 0]);
+    const end = harbor ? graph.links[34].path() : path;
+    const stop = end.len-STOP-2.5;
+    let road = harbor ? graph.links[33].path() : end;
+    if (harbor) assert.match(road.label,/Harbor/);
+    car.grip = grip;
+    car.placeAt(road,stop+(harbor ? road.len : 0)-105,road.laneCenter(1),speed);
+    let began=0, loss=0;
+    for (let i=0;i<=120*13;i++) {
+      district.time=phase+i/120;
+      const vx=car.vx, brake=light.brake(road,car.s,vx);
+      if (brake && !began) began=stop+(road===end ? 0 : road.len)-car.s;
+      if (road!==end) assert.equal(light.stopAt,-1,'a preview must not clamp position');
+      car.hold=!!brake;
+      car.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},road,graph);
+      car.hold=false;
+      const q = graph.locate(car.x,car.z,car.psi,road);
+      assert(light.stopAt<0 || q.path!==road || q.s<=light.stopAt,'assist required the emergency guard');
+      road=q.path; car.s=q.s; car.d=q.d;
+      loss=Math.max(loss,vx-car.vx);
+      assert.equal(car.impacts.length,0);
+    }
+    assert.equal(road,end);
+    assert(began>60 && loss<0.22 && stop-car.s>0 && stop-car.s<1 && Math.abs(car.vx)<0.1);
+    assert(light.waiting);
+    reports.push({street,phase,speed,grip,began:+began.toFixed(2),loss:+loss.toFixed(3),gap:+(stop-car.s).toFixed(3)});
+  }
+}
+console.log(reports.length,'approaches on dry and reduced grip, no guard. Worst 120 Hz speed loss',Math.max(...reports.map(r=>r.loss)),'m/s');
 district.dispose();
