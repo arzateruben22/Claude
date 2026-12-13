@@ -66,3 +66,19 @@ the builds after two warm-up draws per view. Reading one pixel waits for the GPU
 The printed arrays give eight times in milliseconds per build, before then after. They
 measure a held view with no physics or streaming. A real iPhone driving run is still needed
 to judge frame pacing on hardware.
+
+## Barrier survey
+
+[Starting scan](backs-before.json) and [final scan](backs-final.json) use the December 7
+[terrain scan](../freeway-clean-edges-2026-12-07/scripts/backs.mjs) with all 9,144 chunks.
+The script groups feet up to 12 m apart into a run, so lengths include short gaps.
+The scripts used for these captures held the animation loop during the scan.
+
+| Frozen build | Exposed samples / all feet | Runs | Length | On mainlines | Road triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Base | 1,675 / 1,112,952 | 473 | 3,676 m | 1,718 m | 26,206,720 |
+| Crossing walls only | 1,474 / 1,112,952 | 455 | 3,116 m | 1,282 m | 26,206,720 |
+| Final | 1,286 / 1,113,841 | 446 | 2,746 m | 1,274 m | 26,197,366 |
+
+On 743 and 188, 320 and 42 m respectively fell to zero. Ramp 221 went from 22 to 26 m.
+The view through the crossing is now clear. Filling straight across that opening would close it again.
