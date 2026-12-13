@@ -25,6 +25,20 @@ Heights are the minimum over the sampled plan overlap. The lane survey also chec
 
 ![View through the last opening from inside the former deck](under.webp)
 
+## Cloverleaf crossings
+
+The [first wall survey](backs/README.md) located 13 low crossings on the lower leg of the same ramp. A guardrail could not be extended safely there. The returns now have a shallow approach cut that preserves the connected end. The new check projects 332 positions across the lower travel lanes onto the upper road. The minimum sampled gap grew from 1.20 m to 7.68 m. The separate triangle survey distinguishes a crossing from a 1.3 m barrier closing the very end of a dead-end path.
+
+![I-405 North loop 221 approaching its underpass](loop-221.webp)
+
+![CA-73 South loop 298](loop-298.webp)
+
+![CA-73 North loop 794](loop-794.webp)
+
+![The end of ramp 282](loop-282.webp)
+
+The first loop build showed two issues in a separate survey of neighbouring structures. A CA-55 sound wall appeared at the upper merge of ramp 751. The same nearest-road ambiguity affected the CA-91 edge beside ramp 860. A pre-existing 12 cm CA-73 lip remained at the end of ramp 794. The measurements above refer to the crossings, away from those joins.
+
 ## Reproduce the road checks
 
 From the game folder, build each revision separately. Give each frozen copy a new name. Retain these scripts when checking out a revision that predates them.
@@ -37,6 +51,8 @@ tag=base # then join for the I-5 pass, returns for the loop pass
 npm run build && cp -r dist "$z/$tag"
 GAME_HTML="$z/$tag/top-speed-ultra.html" npm test -- --only=boot,interchanges
 node "$d/shot.mjs" "$tag" views
+node "$d/shot.mjs" "$tag" return
+node "$d/backs/clearance.mjs" "$z/$tag"
 survey=control/gfx/freeway-clean-edges-2026-12-07/scripts
 node "$survey/scan.mjs" "$z/$tag/top-speed-ultra.html" "$z/$tag-scan.json"
 node "$survey/backs.mjs" "$z/$tag/top-speed-ultra.html" "$z/$tag-backs.json"
