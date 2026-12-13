@@ -1990,7 +1990,6 @@ export class Game {
 
   // ----------------------------------------------------------------------------------------- graphics quality
   private applyQuality(rebuild = false) {
-    this.clearDeparture();
     this.clearApproach();
     const q = this.preset();
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
@@ -2000,7 +1999,10 @@ export class Game {
     // GPU memory is never alive at once (it was: about 616 MB at 393x852 DPR 3, Retro Low's still in place under Ultra's)
     this.disposeComposer();
     if (this.style && !(retroOn(this.settings) && !this.benchQ)) { this.style.detach(); this.style = null; }
+    // The return preview owns the only visible freeway tiles while in town.
+    // Include their atlas textures in the old preset before removing the tiles.
     const before = rebuild ? this.sceneTextures() : null;
+    this.clearDeparture();
     this.syncLive();
     this.startScale = this.pickStart();
     this.govScale = this.startScale; this.renderScale = q.renderScale * this.govScale;
