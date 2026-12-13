@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { blocks, streetside } from './Blocks';
 import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
@@ -8,12 +9,15 @@ import { Link, StreetGraph, TILE, key } from './StreetGraph';
 export class Batch {
   private pos: number[] = [];
   private rgb: number[] = [];
+  private light: number[] = [];
   private col = new THREE.Color();
   quad(c: number, ...v: number[]) {
-    this.col.setHex(c);
+    // Negative palette entries are the lit windows, lamp faces and floodlights.
+    this.col.setHex(Math.abs(c));
     for (const i of [0,3,6,0,6,9]) {
       this.pos.push(v[i],v[i+1],v[i+2]);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
+      this.light.push(c < 0 ? 1 : 0);
     }
   }
   box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number) {
@@ -39,6 +43,10 @@ export class Batch {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
       this.strip(p,a,b,-w-2.8,w+2.8,-0.05,0xb6afa1);
+      if (road.label === 'Lot 57' && a >= 24) {
+        this.strip(p,a,b,-w-2.4,w+2.4,0.002,0x5c6064);
+        for (const side of [-1,1]) for (let i=a;i<b;i+=2.75) this.strip(p,i,i+0.12,side*4,side*9.4,0.016,0xe3e3cb);
+      }
       this.strip(p,a,b,-w,w,0,0x494c51);
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
@@ -58,6 +66,7 @@ export class Batch {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
+    geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1));
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;
@@ -69,11 +78,35 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
   for (const road of graph.cells.get(id) ?? []) {
     b.road(road,id,graph);
+    streetside(b,road,id,graph);
     for (const a of approaches(graph,road)) {
       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
       if (key(pt.x,pt.z) !== id) continue;
       signals.push(a); junctionMesh(b,a);
     }
   }
+  blocks(b,id,graph);
   return b.mesh(mat);
+}
+
+// Procedural pavement grain is anchored in map metres. Use only the existing colour pass,
+// with a single uniform for the emissive night windows, keeping the per-tile draw count.
+export function streetMaterial(night:{value:number}) {
+  const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.urbanNight = night;
+    shader.vertexShader = 'attribute float streetLamp; varying vec4 street;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(position,streetLamp);');
+    shader.fragmentShader = 'uniform float urbanNight; varying vec4 street;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      if (abs(street.y) < 0.01) {
+        vec2 cell = floor(street.xz * 14.0);
+        vec3 p = fract(cell.xyx * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        diffuseColor.rgb *= 0.9 + 0.2 * fract((p.x + p.y) * p.z);
+      }`).replace('#include <opaque_fragment>', `
+      outgoingLight += urbanNight * street.w * vec3(0.65,0.43,0.22);
+      #include <opaque_fragment>`);
+  };
+  return mat;
 }

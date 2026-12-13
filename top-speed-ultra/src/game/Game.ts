@@ -2672,6 +2672,13 @@ export class Game {
   setCovered(on: boolean) { if (on !== this.covered) { this.covered = on; this.coverClean = false; } }
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
+    if (this.city) {
+      this.city.night.value = 1 - this.env.daylight;
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.near = Math.min(this.scene.fog.near,115);
+        this.scene.fog.far = Math.min(this.scene.fog.far,320);
+      }
+    }
     if (this.covered) {
       this.stageDrew = false;
       this.probe.apply(false);
@@ -3684,9 +3691,9 @@ export class Game {
       view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
-      venuePrompt: !this.venueState && this.venueAllowed ? this.vramps().get(this.path)?.venue.name ?? '' : '',
+      venuePrompt: !this.venueState && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
-      parkedNote: this.venueState?.phase === 'parked' ? `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
+      parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
       errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
       tune: hasRaceTune(this.driving) && !this.attract ? (this.mode === 'free' ? 'Unleashed' : 'Race tune') : '',
       thrustLive: this.hyper.live && !this.over, tank: this.hyper.tank, groundLock: this.hyper.fan > 0.3,
@@ -3714,6 +3721,7 @@ export class Game {
     return h.tank >= hopNeedAt(Math.abs(p.vx)) ? 'Hop ready' : h.charging ? 'Hop: charging' : 'Hop: tank low';
   }
 
+  get inAnaheim() { return !!this.city; }
   get inAttract() { return this.attract; }
   // for the Feedback panel: the device and this drive, as numbers a player can paste to us. Nothing personal.
   report(): Report {
@@ -3785,7 +3793,13 @@ export class Game {
   venue() { const v = this.venueState; return v ? { id: v.vr.venue.id, name: v.vr.venue.name, phase: v.phase, ramp: v.vr.path.id, street: v.vr.exit.street, from: v.vr.exit.from } : null; }
   get venues() { return VENUES.map((v) => v.name); }
   /** park at the venue whose ramp you're on (the trigger, or a tap on the prompt) */
-  arriveVenue(vr = this.vramps().get(this.path)) {
+  private localVenue() {
+    if (!this.city) return this.vramps().get(this.path);
+    const p = this.phys;
+    const ramp = Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 : Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
+    return ramp ? this.vramps().get(this.net.paths[ramp]) : undefined;
+  }
+  arriveVenue(vr = this.localVenue()) {
     if (!vr || this.venueState || !this.venueAllowed || this.paused) return false;
     const auto = this.autoDrive;
     this.venueState = { vr, phase: 'parked' };
@@ -3794,7 +3808,7 @@ export class Game {
     this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0);
     this.navNow();
     // (Auto-drive hands back on arrival as at any destination, in the same toast)
-    const text = `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
+    const text = this.city ? 'Parked in Anaheim' : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
     this.lastVenueToast = text;
     // (the parked panel states "Drove <road> to <venue> · automatic parking from the exit" itself and keeps it up, so a toast of the
     // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
@@ -3937,6 +3951,12 @@ export class Game {
     vs.phase = 'returning'; this.navNow();
     await fade(true);
     if (fromFoot) this.leaveFoot();
+    if (this.city) {
+      this.venueState = null;
+      this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
+      if (fromFoot) this.hold(false);
+      this.audio.start(); this.navNow(); await fade(false,420); return true;
+    }
     const ramp = this.onRampNear(vs.vr.exit);
     if (ramp) this.placeCar(ramp, 4, 0, 0);
     else { const m = this.lastMain ?? this.net.mains[0], pr = m.project(vs.vr.exit.x, vs.vr.exit.z, 0); this.placeCar(m, clamp(pr.s, 5, m.len - 5), 1, 0); }

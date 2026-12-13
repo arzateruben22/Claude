@@ -8,6 +8,9 @@ const out = 'tests/out/anaheim';
 mkdirSync(out, { recursive: true });
 try {
   const { page, errors } = await open({ game, dpr: 1, settings: { quality: 'low', style: 'standard' } });
+  page.on('console', msg => {
+    if (msg.type() === 'error' && /THREE.WebGLProgram|shader error|GL_INVALID|context lost/i.test(msg.text())) errors.push(msg.text());
+  });
   await page.evaluate(() => {
     const g = window.__game;
     g.hold(true);
@@ -19,8 +22,8 @@ try {
     g.placeCar(r, r.end - 46, 0, 10);
     for (let i = 0; i < 10; i++) g.stream(500);
   });
-  const snap = async (name, city) => {
-    for (const width of [375, 1440]) {
+  const snap = async (name, city, widths = [375,1440]) => {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 810 });
       for (const time of ['day', 'night']) {
         const { img, ...proof } = await page.evaluate(({ time, city }) => {
@@ -32,7 +35,7 @@ try {
           const sn = Math.sin(p.psi), cs = Math.cos(p.psi);
           g.car.update(0, 1, p, false, 0, g.path);
           g.traffic.render(1, 0, g.car.root.position, false);
-          const c = g.camera, x = p.x - Math.round(p.x), z = p.z - Math.round(p.z);
+          const c = g.camera, x = city ? g.car.root.position.x : p.x - Math.round(p.x), z = city ? g.car.root.position.z : p.z - Math.round(p.z);
           c.position.set(x - sn * 8, p.y + 3.5, z - cs * 8);
           c.up.set(0, 1, 0);
           c.lookAt(x + sn * 33, p.y + 0.5, z + cs * 33);
@@ -61,6 +64,29 @@ try {
     g.setPaused(true);
     return [g.path.id, g.path.label, g.phys.x, g.phys.z, !!g.city];
   }));
-  if (tag !== 'before') await snap('katella', true);
+  if (tag !== 'before') {
+    await snap('katella', true);
+    for (const [name,label] of [['harbor','Harbor Blvd'], ['platinum','Platinum Triangle'], ['lot','Lot 57']]) {
+      const start = await page.evaluate(async label => {
+        const g = window.__game;
+        await g.start('free','Anaheim: ' + label);
+        g.fastForward(0.25); g.setPaused(true);
+        return { label:g.path.label, x:g.phys.x, z:g.phys.z, parked:g.localVenue()?.venue.name,
+          cars:g.traffic.cars.length, tiles:g.city?.active.size };
+      }, label);
+      console.log('Spawn',label,start);
+      assert.equal(start.tiles,25);
+      assert(start.cars>0);
+      if (name === 'lot') assert.equal(start.parked,'Lot 57');
+      await snap(name,true,[375]);
+    }
+    const back = await page.evaluate(() => {
+      const g = window.__game;
+      const ok = g.navigateTo('I-5 North');
+      return { ok, street:g.inAnaheim, ramp:g.path.id, leads:g.net.leadsTo(g.path), route:g.routeName };
+    });
+    console.log('Return', back);
+    assert(back.ok && !back.street && back.ramp >= 0 && back.leads === 'I-5 North');
+  }
   assert.deepEqual(errors, []);
 } finally { await close(); }

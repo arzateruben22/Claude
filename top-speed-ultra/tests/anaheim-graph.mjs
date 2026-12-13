@@ -3,15 +3,16 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const result = await build({
-  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) {
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const { District, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const city = new District();
 const {graph} = city;
+let maxBytes = 0, maxFaces = 0;
 function check(at,ramp) {
   const {path,s,lane} = city.start(at,ramp);
   const p = path.at(s,path.laneCenter(lane));
@@ -21,6 +22,12 @@ function check(at,ramp) {
   city.stream(p.x,p.z,30);
   assert.equal(city.group.children.length,25);
   assert.ok(city.group.children.every(mesh => mesh.geometry.attributes.position.count > 0));
+  let bytes = 0, faces = 0;
+  for (const mesh of city.group.children) {
+    for (const a of Object.values(mesh.geometry.attributes)) bytes += a.array.byteLength;
+    faces += mesh.geometry.attributes.position.count/3;
+  }
+  maxBytes = Math.max(bytes,maxBytes); maxFaces = Math.max(faces,maxFaces);
   console.log(at.label || ramp, path.label, p.x.toFixed(1),p.z.toFixed(1), 'heading',p.h.toFixed(2));
   return p;
 }
@@ -35,6 +42,23 @@ for (const start of CITY_STARTS) {
 assert.deepEqual(graph.data.names.filter(s => /Disney|Magic Way|Angels|Ducks/i.test(s)),[]);
 for (let t = 0; t < 72; t+=0.5) assert(!(canDrive(0,t) && canDrive(Math.PI/2,t)));
 assert(canDrive(0,0) && canDrive(Math.PI/2,18));
+console.log('Peak across starts and exit terminals:',maxBytes,'geometry bytes,',maxFaces,'triangles');
+assert(maxBytes < 12 * 1024 * 1024);
+const car = new CarPhysics();
+for (const at of CITY_STARTS.slice(0,2)) {
+  let {path,s,lane} = city.start(at);
+  const distance = new Set();
+  car.placeAt(path,s,path.laneCenter(lane),10);
+  for (let i=0;i<120*12;i++) {
+    car.step(1/120,{steer:0,throttle:0.16,brake:0,handbrake:false},path,graph);
+    const q = graph.locate(car.x,car.z,car.psi,path);
+    path = q.path; car.s = q.s; car.d = q.d; distance.add(path.id);
+    assert.ok(Number.isFinite(car.x + car.z) && graph.near(car.x,car.z).length);
+  }
+  const travel = Math.hypot(car.x-at.x,car.z-at.z);
+  console.log(at.label,'12 s travel',travel.toFixed(2),'m',distance.size,'links');
+  assert(travel > 95);
+}
 let km = 0, signals = 0;
 for (const road of graph.links) {
   const p = road.path();

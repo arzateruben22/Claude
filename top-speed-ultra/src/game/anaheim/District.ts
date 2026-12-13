@@ -5,7 +5,7 @@ import { StreetGraph, TILE } from './StreetGraph';
 import { StreetLights, type Approach } from './Signals';
 import { LocalTraffic } from './LocalTraffic';
 import { Crosswalks } from './Crosswalks';
-import { tile } from './StreetMesh';
+import { tile, streetMaterial } from './StreetMesh';
 
 import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
@@ -22,7 +22,8 @@ export class District {
   constructor() {
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
-  private readonly mat = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide });
+  readonly night = { value:0 };
+  private readonly mat = streetMaterial(this.night);
   private readonly active = new Map<number,THREE.Mesh>();
   private readonly wanted = new Set<number>();
   private cx = Infinity;
