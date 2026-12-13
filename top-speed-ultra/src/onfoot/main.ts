@@ -600,6 +600,7 @@ async function main() {
     // (the animator times its own steps from how the body moves over the ground; the floor is for a seated body's feet)
     p.group.userData.floor = grid.height(player.x, player.z);
     p.group.userData.seatKind = player.seat?.stepOver ? 'stepOver' : player.seat?.kind;
+    p.group.userData.tableY = player.seat?.tableY;
     p.group.userData.previousStep = player.previousStep;
     p.update(dt);
     // holding something: the right hand comes up with it (the shadow shows it in first person too)

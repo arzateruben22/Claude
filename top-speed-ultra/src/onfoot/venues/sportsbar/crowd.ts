@@ -1687,6 +1687,7 @@ export class Crowd {
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;
       p.group.userData.seatKind = chair?.kind;
+      p.group.userData.tableY = chair?.tableY;
       p.group.userData.booth = chair?.booth;
       p.update(dt); this.life.clips.apply(p, dt);
       this.posture(n);
@@ -1714,7 +1715,9 @@ export class Crowd {
     if (n.label !== 'Low' || !n.p) return;
     let b = this.boneCache.get(n.p);
     if (!b) { let sk: THREE.Skeleton | null = null; n.p.group.traverse((o) => { if (!sk && (o as THREE.SkinnedMesh).isSkinnedMesh) sk = (o as THREE.SkinnedMesh).skeleton; }); const s2 = sk as THREE.Skeleton | null; b = { chest: s2?.getBoneByName('chest') ?? null, head: s2?.getBoneByName('head') ?? null }; this.boneCache.set(n.p, b); }
-    if (b.chest) b.chest.rotateX(0.12); if (b.head) b.head.rotateX(0.1);
+    // A second chest turn here would push both planted hands into the wood.
+    if (b.chest && n.p.group.userData.tableY === undefined) b.chest.rotateX(0.12);
+    if (b.head) b.head.rotateX(0.1);
   }
   /** what people hold, for the item meshes: only people drawn as bodies (a card shows none); the empties; the plates at
    *  the pass */

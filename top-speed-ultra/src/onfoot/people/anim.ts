@@ -105,6 +105,7 @@ export class Animator {
   private ox = 0; private oy = 0; private oz = 0; private oyaw = 0;
   private booth?: Booth;
   private highSeat = false;
+  private tableY = 0;
   private stepOver = false;
   private benchRise = 0;
   private mountSide = 1;
@@ -191,6 +192,9 @@ export class Animator {
     if (sitNow || (!this.wasSit && !this.trans)) {
       this.booth = sitNow ? g.userData.booth : undefined;
       this.highSeat = sitNow && this.blocky && isStool(g.userData.seatKind);
+      // The venue gives the top in world metres. Older stool previews use
+      // the window or patio dimensions, with the seat 47 cm above the root.
+      if (this.highSeat) this.tableY = g.userData.tableY ?? ty + 0.47 + (g.userData.seatKind === 'stool' ? 0.32 : 0.28);
       this.stepOver = sitNow && this.blocky && g.userData.seatKind === 'stepOver';
     }
     const fl = g.userData.floor as number | undefined;
@@ -421,6 +425,7 @@ export class Animator {
     this.rotPost(B.neck, [0, 1, 0], this.yaw * 0.35); this.rotPost(B.head, [0, 1, 0], this.yaw * (this.lookTarget ? 0.6 : 0.45));
     this.rotPost(B.neck, [1, 0, 0], -this.pitch * 0.3); this.rotPost(B.head, [1, 0, 0], -this.pitch * 0.6);
     this.legs(rest);
+    if (this.highSeat && (this.sitW || this.trans)) this.restHands(rest);
     for (let i = 0; i < BONES.length; i++) bones[i].quaternion.copy(this.cur.q[i]);
     // the drawn body's place, as an offset on the root bone (zero unless a sit, a stand or a turn is in progress)
     const gy = group.rotation.y, c = Math.cos(gy), s = Math.sin(gy), ex = this.vx - group.position.x, ez = this.vz - group.position.z;
@@ -460,6 +465,8 @@ export class Animator {
     const lean = this.forward * tilt;
     if (this.lateral) R(B.spine, [0, 0, 1], -this.lateral * tilt * 0.55);
     R(B.spine, [1, 0, 0], lean * 0.6); R(B.chest, [1, 0, 0], lean * 0.4); R(B.neck, [1, 0, 0], -lean * 0.35); R(B.head, [1, 0, 0], -lean * 0.3);
+    // On a stool the elbows follow the reach, even while the feet are stepping.
+    if (this.highSeat && this.trans) return;
     // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
     // bent and drive
     const amp = mix(24 * Math.pow(spdK, 0.7), 44, run) * DEG, post = 1 - 0.4 * this.body.posture;
@@ -546,9 +553,11 @@ export class Animator {
         if (gap < 0) { sy2 = floor + this.ankleH; sz = kz + Math.min(0.12, -gap * 0.8); sp2 = 0; }
         else if (gap < 0.16) sp2 = Math.asin(Math.min(0.5, gap / (this.ballFwd * 1.1)));
         if (this.highSeat) {
-          sy2 = floor + STOOL_TREAD + this.ankleH + (lead ? 0.07 * (1 - sm((mountT - 0.42) / 0.12)) : 0.12 * (1 - sit));
-          if (lead) sx -= this.mountSide * 0.17 * (1 - sm((mountT - 0.59) / 0.22)) * sm((mountT - 0.4) / 0.14);
-          sz = 0.195;
+          sy2 = floor + STOOL_TREAD + this.ankleH + (lead ? 0.07 * (1 - sm((mountT - 0.40) / 0.12)) : 0.12 * (1 - sit));
+          if (lead) sx -= this.mountSide * 0.14 * (1 - sm((mountT - 0.59) / 0.22)) * sm((mountT - 0.4) / 0.14);
+          // Leave room beside the cushion. Draw the longer shoes back a
+          // little as they land so even the square shins clear the trim.
+          sz = 0.195 - 0.028 * sm((rig.H - 1.75) / 0.13) * sm((mountT - 0.47) / 0.09);
           sp2 = 0;
         } else if (this.blocky && this.booth) {
           // The flat shoe rests on the tread beyond the cushion's front. The
@@ -634,6 +643,47 @@ export class Animator {
     }
   }
   private tgt = [{ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, splay: 0 }];
+
+  // Block figures rest their open hands on the wood. Follow the seated sway
+  // from shoulder to elbow, then pitch the forearm to keep the fingertips down.
+  private restHands(rest: THREE.Vector3[]) {
+    const { q, root } = this.cur, { dims, armAngle } = this.rig;
+    const t = !this.trans ? 1 : this.trans === 1 ? this.tT / this.tD : 1 - this.tT / this.tD;
+    const weight = sm(t / 0.18), turn = sm((t - 0.4) / 0.28);
+    // The block rig has a 4 mm gap between the arm and torso. Fingers
+    // are 80% of the arm width. The lowest corner touches first.
+    const tilt = 12 * DEG;
+    const armWidth = 2 * (dims.shoulderX - dims.chestHalf - 0.004);
+    const wrist = this.tableY - this.vy + 0.40 * armWidth * Math.cos(tilt) + dims.handLen * Math.sin(tilt) + 0.0015;
+    _h.copy(root).add(rest[B.hips]);
+    _qh.copy(q[B.hips]);
+    _h.add(_v.copy(rest[B.spine]).applyQuaternion(_qh)); _qh.multiply(q[B.spine]);
+    _h.add(_v.copy(rest[B.chest]).applyQuaternion(_qh)); _qh.multiply(q[B.chest]);
+    for (let i = 0; i < 2; i++) {
+      const side = i ? -1 : 1, clav = i ? B.clavR : B.clavL, arm = i ? B.armR : B.armL;
+      const fore = i ? B.foreR : B.foreL, hand = i ? B.handR : B.handL, fingers = i ? B.fingR : B.fingL;
+      const lead = this.mountSide !== side;
+      const reach = sm((t - (lead ? 0.43 : 0.62)) / 0.35);
+      const down = sm((t - (lead ? 0.51 : 0.58)) / (lead ? 0.23 : 0.29));
+      _a.copy(_h).add(_v.copy(rest[clav]).applyQuaternion(_qh));
+      _qt.copy(_qh).multiply(q[clav]);
+      _a.add(_v.copy(rest[arm]).applyQuaternion(_qt));
+      _qt.multiply(q[arm]);
+      const elbow = _a.y + _v.copy(rest[fore]).applyQuaternion(_qt).y;
+      // Turn the palm down before crossing the edge. Undo the bind pose's
+      // arm spread, then convert the two absolute angles to local rotations.
+      const pitch = mix((lead ? -34 : -32) * DEG, Math.asin(clamp((elbow - wrist) / dims.foreArm, -0.8, 0.8)), down);
+      const yaw = -side * mix(6, lead ? 31 : 23, reach) * DEG;
+      _ax.set(0, 0, 1);
+      _qs.setFromAxisAngle(Y, yaw).multiply(_q.setFromAxisAngle(X, pitch - Math.PI / 2))
+        .multiply(_q.setFromAxisAngle(Y, -side * mix(53, 90, turn) * DEG)).multiply(_q.setFromAxisAngle(_ax, -side * armAngle));
+      _qf.setFromAxisAngle(Y, yaw).multiply(_q.setFromAxisAngle(X, mix(-21 * DEG, tilt, down) - Math.PI / 2))
+        .multiply(_q.setFromAxisAngle(Y, -side * mix(62, 90, turn) * DEG)).multiply(_q.setFromAxisAngle(_ax, -side * armAngle));
+      q[fore].slerp(_qt.invert().multiply(_qs), weight);
+      q[hand].slerp(_qs.invert().multiply(_qf), weight);
+      q[fingers].slerp(_q.identity(), weight);
+    }
+  }
 
   private pose(n: AnimName, P: Pose) {
     for (const q of P.q) q.identity();
@@ -751,16 +801,14 @@ export class Animator {
     if (n === 'sit') {
       // seated: upright with a small lean, the hands resting on the thighs (there may be no table), a slow shift
       R(B.spine, [1, 0, 0], 3 * DEG); R(B.chest, [1, 0, 0], 4 * DEG); R(B.head, [1, 0, 0], -3 * DEG);
-      // Tuck the hands while passing the seat, then let them settle over the lap.
+      // Draw the elbows back while crossing the edge, then reach in turn.
       const overSeat = this.trans === 2 ? 1 - this.tT / this.tD : this.tT / this.tD;
-      const tuck = this.highSeat && this.trans ? 1 - sm((overSeat - 0.74) / 0.25) : 0;
-      // Pull the elbows back while crossing the edge. The angled window
-      // shelf sits 30 cm ahead of its stool. Taller guests need less flex
-      // to settle their hands just above it (cast heights 1.60 to 1.88 m).
-      const arm = (this.booth ? 20 : this.highSeat ? mix(1, -8, tuck) : this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
-      R(B.armL, [1, 0, 0], -arm); R(B.armR, [1, 0, 0], -arm);
-      const rest = mix(82, 69, clamp((this.rig.H - 1.60) / 0.28));
-      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG;
+      const arm = (this.booth ? 20 : this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
+      const lead = this.trans ? mix(-34, 12, sm((overSeat - 0.43) / 0.35)) : 12;
+      const trail = this.trans ? mix(-35, 6, sm((overSeat - 0.62) / 0.35)) : 6;
+      R(B.armL, X, this.highSeat ? -(this.mountSide === 1 ? trail : lead) * DEG : -arm);
+      R(B.armR, X, this.highSeat ? -(this.mountSide === 1 ? lead : trail) * DEG : -arm);
+      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.blocky ? 42 : 72) * DEG;
       R(B.foreL, this.armFlexL, -forearm); R(B.foreR, this.armFlexR, -forearm);
       if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
       const ws = Math.sin(t * 0.5 + ph[3]);
