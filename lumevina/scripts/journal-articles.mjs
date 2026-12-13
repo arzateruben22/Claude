@@ -422,11 +422,11 @@ export const ARTICLES = [
     short: "Sunscreen for acne-prone skin",
     description: "How much sunscreen acne-prone skin needs, when to reapply, when I choose mineral, and which of the three SPF 50s in my routines are mineral.",
     dek: "How much to put on, when to reapply and when I choose mineral: my sunscreen rules for acne-prone skin, and which of the three SPF 50s I use are mineral.",
-    lede: "My sunscreen rule for acne-prone skin doesn't change with the weather: broad spectrum, SPF 30 or higher, every morning, rain or shine. Use about two finger-lengths for your face and neck as the last step of your routine, and reapply every 2 to 3 hours outside. I choose mineral for skin that is sensitive, acne-prone or freshly treated.",
+    lede: "My sunscreen rule for acne-prone skin doesn't change with the weather: broad spectrum, SPF 30 or higher, every morning, rain or shine. Use about two finger-lengths for your face and neck as the last step of your routine, and reapply every two hours outside. I choose mineral for skin that is sensitive, acne-prone or freshly treated.",
     takeaways: [
       "Broad spectrum, SPF 30 or higher, every morning, rain or shine. It goes on last, after moisturizer.",
       "Two finger-lengths covers face and neck. If a 2 oz tube lasts much longer than a month, you may be using too little.",
-      "Outside, reapply every 2 to 3 hours and after swimming or sweating. A room with windows counts: UVA passes through glass.",
+      "Outside, reapply every two hours and after swimming or sweating. A room with windows counts: UVA passes through glass.",
       "I choose mineral for sensitive, acne-prone or freshly treated skin. Two of the three SPF 50s I use are labeled mineral.",
     ],
     products: ["fr-powdermineral-spf-50", "fr-brilliant-defense-50", "mx-spf-50-mineral-spf"],
@@ -450,7 +450,7 @@ export const ARTICLES = [
 <h2>When to put it on, and when to reapply</h2>
 <ul>
   <li><strong>Every morning, last.</strong> Cleanser, toner, serum, eye gel, moisturizer, then SPF. Cloudy days count.</li>
-  <li><strong>Outside.</strong> Reapply every 2 to 3 hours, and after swimming or sweating. The FDA's own direction is at least every two hours,<sup class="jr-cite"><a href="#src-3">3</a></sup> so don't go past three. In strong sun, wear a hat too.</li>
+  <li><strong>Outside.</strong> Reapply every two hours, and after swimming or sweating. That is the FDA's direction too.<sup class="jr-cite"><a href="#src-3">3</a></sup> In strong sun, wear a hat as well.</li>
   <li><strong>In a room with windows.</strong> Reapply there as well. Window glass blocks UVB, the burning rays, but UVA passes through.<sup class="jr-cite"><a href="#src-2">2</a></sup></li>
   <li><strong>At night.</strong> Take it off properly before bed. If you wore SPF or makeup, that means a <a href="journal/face-feels-tight-after-washing/">double cleanse</a>.</li>
 </ul>
