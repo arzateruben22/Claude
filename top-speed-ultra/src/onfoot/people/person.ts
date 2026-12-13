@@ -30,6 +30,7 @@ export interface Person {
   lookAt(target: THREE.Vector3 | null): void;
   play(anim: AnimName): void;
   update(dt: number): void;
+  dance(shift: number, dip: number, lift: number): void;
   setLod(n: 0 | 1 | 2): void;
   /** world position of a point between the eyes (for cameras) */
   eyes(out?: THREE.Vector3): THREE.Vector3;
@@ -944,6 +945,7 @@ export function buildPerson(o: PersonOptions): Person {
     say(line, seconds) { face.say(line, seconds); },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
+    dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },
     update(dt) {
       const aim = anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       face.update(dt, anim.lookTarget ? aim : null);

@@ -101,6 +101,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
+    dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); },
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);

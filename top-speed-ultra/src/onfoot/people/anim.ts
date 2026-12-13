@@ -48,6 +48,7 @@ import { DEG, clamp, rng } from './math';
 export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn';
 
 interface Pose { q: THREE.Quaternion[]; root: THREE.Vector3 }
+const LEG_BONES = [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR];
 const newPose = (): Pose => ({ q: BONES.map(() => new THREE.Quaternion()), root: new THREE.Vector3() });
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -238,7 +239,11 @@ export class Animator {
     // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
     const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg;
     if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
-    const stanceLen = spd * duty * Tc, lead = this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
+    // On a tight walking turn the inside leg can pull the pelvis down in a single frame.
+    // Place the shoe closer to the hip and let the planted foot step off sooner, at the same walking speed.
+    const turn = this.blocky ? sm((Math.abs(this.yawRate) - 0.5) / 2.5) * (1 - this.runW) : 0;
+    const stanceLen = (1 - 0.3 * turn) * spd * duty * Tc;
+    const lead = this.blocky ? 0.5 * stanceLen : Math.min(0.5 * stanceLen, mix(0.46, 0.4, this.runW) * Lg);
     this.duty = duty; this.Tc = Tc; this.stanceLen = stanceLen; this.lead = lead;
     const vhx = spd > 1e-4 ? this.velX / spd : Math.sin(this.vyaw), vhz = spd > 1e-4 ? this.velZ / spd : Math.cos(this.vyaw);
     const F = this.feet;
@@ -397,7 +402,7 @@ export class Animator {
   /** the pelvis's height and the legs, solved to the feet (and, seated, to where the feet hang) */
   private legs(rest: THREE.Vector3[]) {
     const rig = this.rig, J = rig.joints, P = this.cur, F = this.feet, sit = this.sitW, st = 1 - sit;
-    const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw), Lmax = this.legL * 0.996;
+    const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
     const heavy = clamp((this.body.fat - 0.55) / 0.45);
     // ---- the pelvis: side to side over the standing foot, its height from the legs' reach, a bounce when running
     const oneDown = F[0].down !== F[1].down, stand = F[0].down ? 0 : 1;
@@ -455,7 +460,31 @@ export class Animator {
     // ---- the pelvis: its wanted height eased, then no higher than both legs can reach from (the walk's bob comes
     // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
     if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(0.05);
-    y = this.py;
+    this.solveLegs(rest, this.py);
+  }
+
+  /** After a dance rotates the hips, reuse the ankle targets from this frame's update.
+   *  Lift the unweighted foot on a two-step. A positive lift means weight on the left.
+   *  Don't advance the gait or feed a dance's bounce back into the next idle pose. */
+  dance(bones: THREE.Bone[], rest: THREE.Vector3[], heading: number, shift: number, dip: number, lift: number) {
+    const P = this.cur, y = P.root.y, yaw = this.vyaw - heading;
+    P.q[B.hips].copy(bones[B.hips].quaternion);
+    P.root.x += shift;
+    if (lift) {
+      const foot = this.tgt[lift > 0 ? 1 : 0];
+      foot.y += Math.abs(lift);
+      // A small kick once the sole has cleared the floor, back over its mark to land.
+      foot.z += 0.045 * sm((Math.abs(lift) - 0.035) / 0.04);
+    }
+    this.solveLegs(rest, y - dip);
+    const r = bones[B.root].position;
+    r.x += shift * Math.cos(yaw); r.z -= shift * Math.sin(yaw); r.y += P.root.y - y;
+    for (const i of LEG_BONES) bones[i].quaternion.copy(P.q[i]);
+  }
+
+  private solveLegs(rest: THREE.Vector3[], y: number) {
+    const J = this.rig.joints, hj = J[B.hips], P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * 0.996;
+    _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
     if (st > 0.02) {
       let lim = Infinity;
       for (let i = 0; i < 2; i++) {
