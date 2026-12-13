@@ -55,6 +55,8 @@ export class StreetGraph {
   readonly base: number;
   readonly links: Link[];
   readonly entry?: Link;
+  // Keep complete crowns on the same side as their trunks at a ramp join.
+  plantingEdge?: (x:number,z:number) => number;
   readonly cells = new Map<number, Link[]>();
   readonly nodes = new Map<number, Link[]>();
   readonly lots = new Map<number, number[][]>();

@@ -1,0 +1,64 @@
+// node control/gfx/followup-2026-12-13/approach/pair.mjs frozen.html before [high]
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { open, close } from '../../freeway-pass4/scripts/lib.mjs';
+const [game, tag, quality='low'] = process.argv.slice(2);
+const out = 'tests/out/followup';
+mkdirSync(out,{recursive:true});
+const exits = JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
+try {
+  const { page, errors } = await open({game, landscape:true, dpr:1,
+    settings:{quality,style:'standard',adaptive:false,qualityChosen:true,density:'moderate',time:'day',weather:'clear'}});
+  const rows = await page.evaluate(exits=>{
+    const g=window.__game;
+    g.hold(true); g.attract=false; g.mode='free'; g.setPaused(true);
+    const rows=[];
+    for(const [id,[x,z,t]] of Object.entries(exits)) {
+      const r=g.net.paths[id], s=Math.min(t,r.end)-30;
+      const pt=r.at(s,0);
+      const dy=[];
+      for(const d of [-120,-80,-40,-28,-16,0,12,28]) {
+        const a=r.at(Math.max(0,s+d),0);
+        dy.push(+((a.y-pt.y)-(a.x-pt.x)*.00276+(a.z-pt.z)*.00234).toFixed(2));
+      }
+      rows.push({id,s:+s.toFixed(2),end:r.end,len:r.len,lanes:r.lanes,dy,to:Math.hypot(pt.x-x/10,pt.z-z/10)});
+    }
+    return rows;
+  },exits);
+  console.log(JSON.stringify(rows));
+  const shots=quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day']] :
+    [[124,-75,'day'],[124,-40,'day'],[124,-16,'day'],[124,-.02,'day'],[124,.02,'day'],[124,12,'day'],
+      [124,-.02,'night'],[124,.02,'night'],[209,-.02,'day'],[209,.02,'day'],[149,-.02,'day'],[149,.02,'day']];
+  for(const [id,delta,time] of shots){
+    const {image,...result} = await page.evaluate(({id,t,delta,time})=>{
+      const g=window.__game, p=g.phys, r=g.net.paths[id], s=Math.min(t,r.end)-30;
+      g.leaveCity(); g.setCam('chase');
+      g.env.set(time,'clear',true);
+      g.placeCar(r,Math.max(0,s-130),0,10); g.traffic.reseed(7); g.traffic.fill(g.view());
+      for(let i=0;i<5;i++)g.stream(600);
+      for(let d=-126;d<Math.min(0,delta);d+=4) {
+        if(s+d<0) continue;
+        g.placeCar(r,s+d,0,10); g.stream(2);
+      }
+      g.placeCar(r,s+delta,0,10); g.stream(300);
+      if(delta>0)g.enterCity({x:p.x,z:p.z,h:p.psi},id);
+      if(g.city)g.city.traffic.step(0,g.city.time,g.traffic.cars,p.x,p.z,g.traffic.level.perKmLane);
+      g.stream(300);g.env.set(time,'clear',true);g.env.flushEnv();
+      g.car.update(0,1,p,false,0,g.path);
+      g.traffic.render(1,0,g.car.root.position,false);
+      const c=g.camera, pos=g.car.root.position, sn=Math.sin(p.psi),cs=Math.cos(p.psi);
+      c.position.set(pos.x-6*sn,p.y+2.8,pos.z-6*cs);
+      c.up.set(0,1,0); c.lookAt(pos.x+sn*32,p.y+0.6,pos.z+cs*32);
+      c.fov=58;c.updateProjectionMatrix();
+      g.env.follow(pos,c,0,0,g.carVel.set(0,0,0));
+      const gl=g.renderer.getContext(),t0=performance.now(); g.draw(1000,0);
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+      if(gl.isContextLost())throw Error('Lost WebGL context');
+      return {id,delta,time,x:p.x,y:p.y,z:p.z,city:!!g.city, traffic:g.traffic.cars.length, preview:g.approach?.cars?.length,
+        calls:g.perfCalls,tri:g.perfTris,ms:Math.round(performance.now()-t0), image:gl.canvas.toDataURL('image/png')};
+    },{id,t:exits[id][2],delta,time});
+    console.log(JSON.stringify(result));
+    writeFileSync(out+'/'+tag+'-'+quality+'-'+id+'-'+time+'-'+delta+'.png',Buffer.from(image.split(',')[1],'base64'));
+  }
+  assert.deepEqual(errors,[]);
+}finally{await close();}

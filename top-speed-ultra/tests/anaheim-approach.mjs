@@ -1,0 +1,71 @@
+// Confirm a real 120 Hz switch, including the drivers on screen and cancellation.
+// node tests/anaheim-approach.mjs path/to/frozen/top-speed-ultra.html [--measure]
+import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const game = process.argv[2] ?? 'dist/top-speed-ultra.html';
+const exits = JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
+try {
+  const {page,errors} = await open({game,dpr:1,settings:{quality:'low',style:'retro',density:'moderate'}});
+  const result = await page.evaluate(exits => {
+    const g = window.__game;
+    g.hold(true); g.attract=false; g.setPaused(true); g.mode='free';
+    const rows = [];
+    for (const [id,[,,end]] of Object.entries(exits)) {
+      const r = g.net.paths[id], s = Math.min(r.end,end)-30;
+      g.leaveCity();
+      g.traffic.clear();
+      g.placeCar(r,Math.max(0,s-12),0,12);
+      g.stream(2); g.stream(2);
+      const area = g.approach?.city;
+      if (+id===339 || +id===1016) {
+        if (area) throw Error('Preview beyond the map');
+        continue;
+      }
+      const local = g.approach?.cars.slice() ?? [];
+      const world = g.approach?.city.group;
+      g.placeCar(r,s-0.04,0,12); g.stream(2);
+      g.traffic.render(1,0,g.car.root.position,false);
+      const onScreen = new Set(g.traffic.renderOrder);
+      const origin = world ? Math.hypot(world.matrix.elements[12]+Math.round(g.phys.x),
+        world.matrix.elements[14]+Math.round(g.phys.z)) : null;
+      const p = g.phys, a={x:p.x,y:p.y,z:p.z,v:p.vx};
+      const beforeTime = area?.time ?? 0;
+      g.simulate(1/120);
+      g.stream(2);
+      g.traffic.render(1,0,g.car.root.position,false);
+      const retained = local.filter(c=>g.traffic.cars.includes(c)).length;
+      const seen = g.traffic.renderOrder.filter(c=>onScreen.has(c)).length;
+      rows.push({id,loaded:!!area,joined:g.inAnaheim,same:!!area && g.city === area,
+        clock:g.city?.time-beforeTime,tiles:g.city?.active.size,local:local.length,retained,origin,
+        visible:onScreen.size,seen,travel:Math.hypot(p.x-a.x,p.z-a.z),dv:p.vx-a.v,dy:p.y-a.y});
+      g.leaveCity();
+      if (g.renderer.localClippingEnabled || g.approach || g.traffic.rampView || world?.parent)
+        throw Error('Overlap retained after leaving '+id);
+    }
+    const r=g.net.paths[124];
+    g.placeCar(r,r.end-55,0,10); g.stream(30);
+    const open=!!g.approach?.visible;
+    const pending=g.approach?.city.group;
+    g.placeCar(r,r.end-195,0,10); g.stream(2);
+    const restored=!pending?.parent && !g.approach && !g.traffic.rampView && !g.renderer.localClippingEnabled;
+    g.mode='survival'; g.placeCar(r,r.end-45,0,12); g.stream(30);
+    const pursuit=!g.approach;
+    g.mode='free'; g.routeTarget=r; g.stream(30); g.routeTarget=null;
+    return {rows,open,restored,pursuit,routed:!g.approach};
+  },exits);
+  console.log(JSON.stringify(result,null,2));
+  assert.deepEqual(errors,[]);
+  if(!process.argv.includes('--measure')) {
+    const {rows,open,restored,pursuit,routed}=result;
+    assert.equal(rows.length,15);
+    for(const row of rows) {
+      assert(row.loaded && row.joined && row.same && row.tiles===25, JSON.stringify(row));
+      assert(row.local>0 && row.retained===row.local && row.visible===row.seen, JSON.stringify(row));
+      assert(row.origin<0.01 && row.travel>0.08 && row.travel<0.12 && Math.abs(row.dv)<0.1 && Math.abs(row.dy)<0.01, JSON.stringify(row));
+      assert(Math.abs(row.clock-1/120)<1e-6, JSON.stringify(row));
+    }
+    assert(open && restored && pursuit && routed, JSON.stringify({open,restored,pursuit,routed}));
+    console.log('PASS 15 handoffs, both transfers excluded, backing out, Pursuit and route isolation');
+  }
+} finally { await close(); }

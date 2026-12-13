@@ -32,6 +32,7 @@ import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
+import { RampView } from './anaheim/RampView';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
@@ -306,14 +307,29 @@ export class Game {
   net!: Network;
   private streetChase?: StreetChase;
   private city: District | null = null;
+  private approach?: RampView;
+  private clearApproach() {
+    const v = this.approach;
+    if (!v) return;
+    v.release(this.renderer);
+    this.traffic.rampView = this.approach = undefined;
+    if (v.joined) { this.roads.clear(); this.terrain.clear(); }
+  }
+
   private enterCity(at: StreetStart, ramp?: number) {
     const p = this.phys;
-    const city = this.city = new District(ramp ? this.path : undefined, p);
+    const v = this.approach;
+    const preview = v?.visible && v.ramp === this.path && ramp === v.ramp.id ? v : null;
+    if (!preview) this.clearApproach();
+    const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined, p);
     const entry = city.graph.entry?.path();
     let start;
-    this.scene.add(city.group);
-    this.roads.clear(); this.terrain.clear();
-    this.traffic.cars.length = 0;
+    if (preview) this.traffic.cars = preview.handoff(this.traffic.cars);
+    else {
+      this.scene.add(city.group);
+      this.roads.clear(); this.terrain.clear();
+      this.traffic.cars.length = 0;
+    }
     this.setRoute(null);
     if (entry) {
       // Same driving session and world pose. Only the path-relative coordinates
@@ -331,6 +347,7 @@ export class Game {
     return start;
   }
   private leaveCity() {
+    this.clearApproach();
     if (!this.city) return;
     this.city.dispose(); this.city = null; this.lastMain = null;
     this.traffic.cars.length = 0;
@@ -1897,6 +1914,7 @@ export class Game {
 
   // ----------------------------------------------------------------------------------------- graphics quality
   private applyQuality(rebuild = false) {
+    this.clearApproach();
     const q = this.preset();
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
     // composer with every pass's own targets (EffectComposer.dispose frees only its two buffers: the bloom chain and
@@ -2751,8 +2769,9 @@ export class Game {
   setCovered(on: boolean) { if (on !== this.covered) { this.covered = on; this.coverClean = false; } }
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
-    if (this.city) {
-      this.city.night.value = 1 - this.env.daylight;
+    const streets = this.city ?? (this.approach?.visible ? this.approach.city : null);
+    if (streets) {
+      streets.night.value = 1 - this.env.daylight;
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.near = Math.min(this.scene.fog.near,115);
         this.scene.fog.far = Math.min(this.scene.fog.far,320);
@@ -2918,7 +2937,24 @@ export class Game {
     const p = this.phys, h = p.psi, sx = Math.sin(h), cz = Math.cos(h);
     if (this.city) {
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
-      this.city.stream(p.x,p.z,budget); return;
+      this.city.stream(p.x,p.z,budget);
+      if (this.approach) {
+        const a = this.approach.anchor;
+        if (Math.hypot(p.x-a.x,p.z-a.z)>9) this.clearApproach();
+        else this.approach.rebase();
+      }
+      return;
+    }
+    const ramp = this.path;
+    const exit = !ramp.main && this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[ramp.id];
+    const station = exit ? Math.min(ramp.end,exit[2])-30 : Infinity;
+    const canPreview = exit && ramp.id !== 339 && ramp.id !== 1016 && station-p.s <= 125;
+    if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
+    if (this.approach?.visible) {
+      const v = this.approach;
+      v.city.stream(v.anchor.x,v.anchor.z,budget);
+      v.rebase();
+      return;
     }
     if (this.tileOwed) {
       const t = this.terrain.update(p.x, p.z, budget);
@@ -2930,6 +2966,17 @@ export class Game {
       this.tileOwed = r > 0 && this.terrain.left > 0;
     }
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
+    if (canPreview) {
+      const v = this.approach ??= new RampView(ramp,station);
+      const left = station-p.s;
+      v.city.stream(v.anchor.x,v.anchor.z,left < 45 ? 25 : budget*2);
+      if (v.city.ready && left<=100) {
+        this.style?.restyle(v.city.group);
+        v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
+        v.step(0,this.traffic.level.perKmLane);
+        this.traffic.rampView = v;
+      }
+    }
   }
 
   private simulate(dt: number) {
@@ -2947,7 +2994,6 @@ export class Game {
     if (assist) p.hold = false;
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
-      this.city.time += dt * this.worldScale;
       if (!p.airborne) {
         const q = this.city.graph.locate(p.x,p.z,p.psi,this.path);
         // Last guard for a late amber when even full braking would cross the line.
@@ -3000,7 +3046,12 @@ export class Game {
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
     this.ghostOutStep(dt);
-    this.city?.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane);
+    if (this.approach?.visible) this.approach.step(dt*this.worldScale,this.traffic.level.perKmLane);
+    if (this.city) {
+      // Include the tick on which trackPath handed off the approach.
+      this.city.time += dt*this.worldScale;
+      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane);
+    }
     const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
     for (let ci = 0; ci < nContacts; ci++) {

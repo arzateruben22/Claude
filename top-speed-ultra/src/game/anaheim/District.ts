@@ -72,6 +72,8 @@ export class District {
     return { path, s:clamp(s, Math.min(1,path.len/2), path.len), lane:path.label === 'Lot 57' ? 1 : Math.floor(path.lanes/2) };
   }
 
+  get ready() { return this.active.size === 25; }
+
   stream(x:number,z:number,budget:number) {
     // y is relative to the ground in the tile, signal and walker meshes. Apply
     // the same grade as Link.path in one transform, keeping poles upright.

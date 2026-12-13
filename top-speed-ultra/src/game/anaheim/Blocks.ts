@@ -80,6 +80,7 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
+  if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
   b.box(pt.x,h/2-0.1,pt.z,0.34,h,0.37,q.h,0x695239);
   // Two staggered rings round off the silhouette. Vary the crown and turn it on
   // each successive tree, with darker undersides and a paler top in the sun.
@@ -110,6 +111,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph) {
       if (!road.twoWay) verge(b,graph,road,id,-1,s,i+road.id+3);
       if (key(pt.x,pt.z) !== id) continue;
       if (i%3 !== 1) {
+        if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
         palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i);
       } else {
         const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
