@@ -1054,9 +1054,19 @@ export class Roads {
         if (!clear && !isNaN(from)) {
           const to = d0 + ((d1 - d0) * (k - 1)) / n;
           if (to - from >= LANE_W) {
-            const ft = closeFoot(0, from, to);
-            const w = new THREE.BoxGeometry(to - from, CLOSE_H + ft, 0.6), c = p.at(0, (from + to) / 2);
-            w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * 0.3 - oz);
+            // At an exposed bridge start (CA-91 West), the closing wall doubles as the abutment.
+            // Only extend a full-width wall, within closeFoot's 9 m clearance survey.
+            let ft = closeFoot(0, from, to), thickness = 0.6;
+            if (ft === FILL_MIN && from === d0 && k === n + 1 && e.y - net.ground(e.x, e.z) > 4.5 &&
+                net.near(e.x, e.z, W + 4).every(h => h.path === p)) {
+              thickness = 4; // enclose the projecting pier caps at s = 0
+              for (let j = 0; j <= n; j++) {
+                const a = p.at(0, from + (to - from) * j / n, AT);
+                ft = Math.max(ft, Math.min(8.5, a.y - net.ground(a.x, a.z) + 2));
+              }
+            }
+            const w = new THREE.BoxGeometry(to - from, CLOSE_H + ft, thickness), c = p.at(0, (from + to) / 2);
+            w.rotateY(e.h); w.translate(c.x - fx * thickness / 2 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * thickness / 2 - oz);
             const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
           }
           from = NaN;

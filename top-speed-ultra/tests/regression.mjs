@@ -1382,6 +1382,22 @@ await group('interchanges', async (use) => {
     expect(r.feet > 50 && gaps.length <= 2, `${r.feet} feet, exposed: ${JSON.stringify(gaps)}`);
     return `${gaps.length} exposed beside the crossing, down from 10`;
   });
+  await check('CA-91 West starts on an abutment spanning the elevated deck', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, p = g.findMain('CA-91 West');
+      const b = g.roads.buildChunk(g.roads.descs.find(d => d.path === p && d.k === 0));
+      const walls = b.group.children.filter(o => o.userData.closure === 'start');
+      const c = p.at(0, 0), ground = g.net.ground(c.x, c.z);
+      const out = walls.map(o => {
+        o.geometry.computeBoundingBox();
+        return { width: o.geometry.parameters.width, bottom: o.geometry.boundingBox.min.y };
+      });
+      g.roads.drop(b);
+      return { out, ground, width: p.wallR - p.wallL + 1.2 };
+    });
+    expect(r.out.length === 1 && Math.abs(r.out[0].width - r.width) < 0.01 && r.out[0].bottom < r.ground - 1.3, JSON.stringify(r));
+    return `${fmt(r.width)} m wide, ${fmt(r.ground - r.out[0].bottom)} m below nominal ground`;
+  });
   // and a road that just stops is closed off: a wall across behind its crash cushion; a road that starts from nothing
   // (a street's on-ramp, the map's edge) has one across its start
   await check('every dead end is closed by a wall across it, and roads that start from nothing by one across their start', async () => {
