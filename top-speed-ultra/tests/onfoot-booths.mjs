@@ -139,3 +139,36 @@ for (const { id } of CROWD_CAST) {
 console.log(`${checks} sit/stand cycles, maximum sole error ${(1000 * soleError).toFixed(2)} mm, cushion depth ${(1000 * cushion).toFixed(2)} mm, table penetration ${(1000 * table).toFixed(2)} mm`);
 assert.equal(checks, 28);
 assert.ok(soleError < 0.001 && cushion < 0.01 && table < 0.003);
+
+// The two bar gaps are 35 cm from the oak top. Compare a plain idle and the
+// new waiting pose using exactly the same bodies and time after blending in.
+const gaps = slots().filter(s => s.id.startsWith('bar gap '));
+assert.equal(gaps.length, 2);
+const depth = { idle: 0, counter: 0 };
+for (const { id } of CROWD_CAST) {
+  const look = LOOKS[id], dims = layout(look), rig = blockyRig(look, dims), opts = castPerson(id);
+  const { position, skinIndex } = buildFigure(look, dims, 1, null).build().attributes;
+  for (const pose of ['idle', 'counter']) {
+    const sk = makeSkeleton(rig), anim = new Animator(rig, opts.body, opts.seed), group = new Group();
+    group.add(sk.root);
+    const verts = [], point = new Vector3();
+    for (let i = 0; i < position.count; i++) {
+      const b = skinIndex.getX(i), bone = sk.bones[b];
+      if (/^(arm|fore|hand|fing|spine|chest)/.test(bone.name)) {
+        verts.push({ bone, v: new Vector3().fromBufferAttribute(position, i).sub(new Vector3(...rig.joints[b])) });
+      }
+    }
+    for (let frame = 0; frame < 180; frame++) {
+      if (frame === 12) anim.play(pose);
+      anim.update(dt, sk.bones, sk.rest, () => {}, group);
+      group.updateMatrixWorld(true);
+      if (frame < 36) continue;
+      for (const { bone, v } of verts) {
+        const { y, z } = point.copy(v).applyMatrix4(bone.matrixWorld);
+        depth[pose] = Math.max(depth[pose], Math.min(1.07 - y, y - 1.01, z - 0.35), Math.min(z - 0.47, 1.01 - y));
+      }
+    }
+  }
+}
+console.log(`Bar clearance across seven bodies: idle intrusion ${(1000 * depth.idle).toFixed(2)} mm, waiting intrusion ${(1000 * depth.counter).toFixed(2)} mm`);
+assert.ok(depth.counter < 0.001);

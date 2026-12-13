@@ -46,7 +46,7 @@ import { BodyShape } from './params';
 import { DEG, clamp, rng } from './math';
 import { boothDuration, boothPose, FOOTREST, type Booth } from './booth';
 
-export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn';
+export type AnimName = 'idle' | 'talk' | 'walk' | 'sit' | 'laugh' | 'turn' | 'counter';
 
 interface Pose { q: THREE.Quaternion[]; root: THREE.Vector3 }
 const LEG_BONES = [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR];
@@ -687,6 +687,15 @@ export class Animator {
       R(B.clavL, [0, 0, 1], 2.5 * DEG * bounce); R(B.clavR, [0, 0, 1], -2.5 * DEG * bounce);
       // one hand comes up toward the chest
       R(B.armR, [1, 0, 0], -22 * DEG); R(B.armR, [0, 0, 1], 12 * DEG); R(B.foreR, this.armFlexR, -70 * DEG); R(B.foreR, [0, 1, 0], 50 * DEG);
+    }
+    if (n === 'counter') {
+      // At the oak bar the edge is only 35 cm ahead. Listen to the server
+      // with the left elbow bent, keeping the hands below the overhang and
+      // clear of the cabinet. The ordinary idle gestures reach into the top.
+      const lean = (7 + Math.sin(1.2 * t + ph[5])) * DEG;
+      R(B.spine, [1, 0, 0], lean); R(B.head, [1, 0, 0], -0.8 * lean);
+      R(B.head, [0, 1, 0], 6 * DEG * Math.sin(0.8 * t + ph[2]));
+      R(B.armL, [1, 0, 0], -4 * DEG); R(B.foreL, this.armFlexL, -15 * DEG);
     }
     if (n === 'sit') {
       // seated: upright with a small lean, the hands resting on the thighs (there may be no table), a slow shift

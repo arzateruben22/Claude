@@ -1682,7 +1682,8 @@ export class Crowd {
       }
       const p = n.p!; p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading; this.setFill(p, n.x, n.z);
       const held = !!n.path && this.social.heldByYou(n);
-      p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : 'idle');
+      const atCounter = n.slot?.startsWith('bar gap ') && !n.hand.drink && !n.hand.food && !this.life.clips.playing(p);
+      p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : atCounter ? 'counter' : 'idle');
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       p.group.userData.booth = seatId !== undefined ? this.c.venue.seats[seatId].booth : undefined;
       p.update(dt); this.life.clips.apply(p, dt);
