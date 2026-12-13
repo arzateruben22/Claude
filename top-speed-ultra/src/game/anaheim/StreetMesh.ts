@@ -35,9 +35,24 @@ export class Batch {
     }
     this.quad(color,xx[0],hi,zz[0],xx[1],hi,zz[1],xx[2],hi,zz[2],xx[3],hi,zz[3]);
   }
+  // Blend the two ends of a strip using the batch's existing vertex colours.
+  // Indices 0,3,5 belong to its first station, the others to the second.
+  private shade(first:number,last:number) {
+    for (let i=0; i<6; i++) {
+      const scale=i===0 || i===3 || i===5 ? first : last;
+      const j=this.rgb.length-18+i*3;
+      this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=scale;
+    }
+  }
   strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number) {
     const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
+  }
+  // The bevel shares the lighter shoulder tone with the freeway, even when
+  // rounding a bend. Ease to the darker street mix over the next two slabs.
+  private grade(road:Link,s:number) {
+    const d=road.arrival ? s-road.arrival.station : road.departure!.station-s;
+    return 1+0.95*Math.max(0,Math.min(1,(18-d)/14));
   }
   // Continue the existing shoulder through the camera cut. Fade the barrier
   // to street level before the junction, in the same batch as the asphalt.
@@ -63,18 +78,25 @@ export class Batch {
         const l=apron+(edge-apron)*h, r=apron+(edge-apron)*k;
         const left=p.at(s,l), right=p.at(t,r), A=p.at(s,inner), B=p.at(t,inner);
         this.quad(0x494c51,A.x,-0.004,A.z,B.x,-0.004,B.z,right.x,-0.004,right.z,left.x,-0.004,left.z);
+        this.shade(this.grade(road,s),this.grade(road,t));
         if (side<0 ? road.openLeft : road.openRight) continue;
         const ta=p.at(s,l+side*0.35*h), tb=p.at(t,r+side*0.35*k);
         const ba=p.at(s,l+side*0.56*h), bb=p.at(t,r+side*0.56*k);
         this.concrete.push(this.pos.length/3);
         this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
+        // The concrete foot picks up road grime. Leave the cap sunlit.
+        for (const i of [0,1,3]) {
+          const j=this.rgb.length-18+i*3;
+          this.rgb[j]*=0.58; this.rgb[j+1]*=0.60; this.rgb[j+2]*=0.63;
+        }
         this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
         this.quad(0x989a96,ba.x,h*0.82,ba.z,bb.x,k*0.82,bb.z,bb.x,-0.1,bb.z,ba.x,-0.1,ba.z);
       }
     }
   }
   road(road:Link, id:number, graph:StreetGraph) {
-    if (road.arrival || road.departure) this.shoulder(road,id);
+    const join = road.arrival ?? road.departure;
+    if (join) this.shoulder(road,id);
     const p = road.path(), w = road.width;
     const entry = graph.entry;
     const mouth = entry && (road.from === entry.to || road.to === entry.to)
@@ -93,11 +115,15 @@ export class Batch {
       // Give the lamp pools a centre sample and keep the normal road surface
       // continuous at tile boundaries, including the edges of the medians.
       this.strip(p,a,b,-w,0,0,0x494c51);
+      if (join) this.shade(this.grade(road,a),this.grade(road,b));
       this.strip(p,a,b,0,w,0,0x494c51);
+      if (join) this.shade(this.grade(road,a),this.grade(road,b));
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       for (const side of [-1,1]) {
-        const line = side * (w - 0.38);
+        // Match Roads.markings at the seam. In particular, the wider
+        // white stripe must not move sideways under a crossing car.
+        const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(w-0.38);
         // At a shallow merge the two inner edges meet well before the normal
         // intersection cut. End each stripe where it enters the other pavement.
         let from = u, to = v;
@@ -114,7 +140,9 @@ export class Batch {
             else if (right < 0) to -= (to-from)*right/(right-left);
           }
         }
-        if (to-from>0.05) this.strip(p,from,to,line-0.065,line+0.065,0.014,side === -1 && !road.twoWay ? 0xe2b041 : 0xe8e5d9);
+        const half = join ? side<0 ? 0.09 : 0.10 : 0.065;
+        const paint = join ? side<0 ? 0xffdd68 : 0xfffdf4 : side<0 && !road.twoWay ? 0xe2b041 : 0xe8e5d9;
+        if (to-from>0.05) this.strip(p,from,to,line-half,line+half,0.014,paint);
       }
       for (let lane=1;lane<p.lanes;lane++) {
         const offset = p.edgeL + lane * LANE_W;

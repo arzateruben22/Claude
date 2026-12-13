@@ -154,7 +154,7 @@ city.dispose();
 class Edges extends Batch {
   lines = [];
   strip(p,a,b,l,r,y) {
-    if (y!==0.014 || Math.abs(r-l-0.13)>0.002) return;
+    if (y!==0.014 || ![0.13,0.18,0.20].some(w=>Math.abs(r-l-w)<0.002)) return;
     this.lines.push({path:p,u:p.at(a,(l+r)/2),v:p.at(b,(l+r)/2)});
   }
 }
