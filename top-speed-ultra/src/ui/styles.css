@@ -2227,18 +2227,21 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 
 /* Pursuit (2026-11-29): the heat's five pips and the unit count under the score meter; the Busted bar while a stop
    counts down; the siren's red and blue wash at the screen's edges while a unit is within 60 m */
-.hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; width: 262px; padding: 6px 12px; color: var(--ink); background: var(--scan), var(--hud); font: 600 11px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
+.hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; width: 262px; padding: 6px 12px; color: var(--ink); background: var(--scan), rgba(8, 13, 24, 0.94); font: 600 11px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
 .hud-heat[hidden] { display: none; }
-.hud-heat b { color: #ff6a5c; }
+.hud-heat b { color: #ff9e84; }
 .heat-pips { display: flex; gap: 4px; }
 .heat-pips i { width: 16px; height: 8px; background: var(--line-2); transform: skew(var(--skew)); }
 .heat-pips i.on { background: linear-gradient(90deg, #ff3b2f, #ff8a3d); box-shadow: 0 0 8px rgba(255, 59, 47, 0.6); }
 .hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse 0.6s steps(2) infinite; }
 @keyframes heat-pulse { 50% { opacity: 0.45; } }
-.hud-heat em { color: var(--dim); font-style: normal; }
+.hud-heat em { color: #e4efff; font-style: normal; letter-spacing: 0; white-space: nowrap; }
+.hud-heat[data-block] em { color: #ffbf8b; }
+.hud-heat[data-clear] .heat-bust small { color: #99edce; }
+.hud-heat[data-clear] .heat-bust s { background: #99edce; }
 .heat-bust { grid-column: 1 / -1; display: none; align-items: center; gap: 8px; }
 .hud-heat[data-bust] .heat-bust { display: flex; }
-.heat-bust small { color: #ff6a5c; font: inherit; font-weight: 700; }
+.heat-bust small { color: #ff9e84; font: inherit; font-weight: 700; }
 .heat-bust i { flex: 1; height: 4px; background: var(--line-2); }
 .heat-bust s { display: block; height: 100%; background: #ff3b2f; transform-origin: left; transform: scaleX(0); }
 /* (a phone's heat box is narrow: the label takes a line and the meter the next, so the bar is never squeezed out) */
@@ -2252,7 +2255,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    stays what it was */
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat { left: auto; right: calc(var(--sa-r) + var(--edge)); transform: none; width: var(--map); min-width: 112px; padding: 5px 8px 6px; top: calc(var(--sa-t) + 8px + var(--map) + 8px + 34px); grid-template-columns: auto auto; gap: 4px 6px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat em { grid-column: 1 / -1; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips i { width: 10px; height: 7px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips { gap: 3px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips i { width: 9px; height: 7px; }
 .app[data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); top: calc(var(--sa-t) + 92px); width: 144px; }
 .app:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) .hud-bests { display: none; }
 /* the menu's two modes (2026-11-29): Free Drive and Pursuit side by side at every width; Pursuit's starting heat is

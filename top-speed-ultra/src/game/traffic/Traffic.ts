@@ -22,7 +22,7 @@ export interface TrafficCar {
   // Pursuit's patrol cars (owner, 2026-11-29: "chased by the cops until you crash"): our own Coast Patrol, never a real
   // agency. A cop follows you onto any road you take, closes from behind, boxes you in from the next lane and now and
   // then noses into your bumper (ram: seconds of it left; ramT: seconds to the next try)
-  cop?: boolean; ram?: number; ramT?: number;
+  cop?: boolean; ram?: number; ramT?: number; blockFor?: number;   // rolling roadblock, seconds left
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
 }
 export interface PlayerView {
@@ -139,12 +139,34 @@ export class Traffic {
     const p = player.path, s = player.s - back;
     if (s < 5) return false;
     const pl = p.laneOf(player.d), lane = clamp(pl + (this.r() < 0.5 ? 0 : this.r() < 0.5 ? -1 : 1), 0, p.lanes - 1);
+    return this.addUnit(p, s, lane, Math.max(0, player.v * 0.97), 0);
+  }
+
+  // A rolling roadblock uses one of this heat's units. Hold the player's lane at a steady 45 mph, leaving
+  // both the other lanes and a full five seconds' sight distance even if traffic ahead brings the unit to a stop.
+  // Skip short roads, junctions, occupied spots and pickups. No moving a car that's already in the player's view.
+  spawnBlock(player: PlayerView, pickups: readonly { path: Path; s: number }[]) {
+    const p = player.path, lane = p.laneOf(player.d);
+    if (!p.main || p.lanes < 4 || player.v < 30 || player.d < p.edgeL || player.d > p.edgeR) return false;
+    const start = Math.max(185, 5 * player.v), stop = Math.min(this.viewAhead * 0.85, start + 120);
+    for (let ahead = start; ahead <= stop; ahead += 40) {
+      const s = player.s + ahead;
+      if (s + 350 > p.end) return false;
+      if (p.out.some(j => j.s > s - 100 && j.s < s + 350) || p.inc.some(j => j.toS > s - 100 && j.toS < s + 350)) continue;
+      if (pickups.some(k => k.path === p && k.s > s - 100 && k.s < s + 350)) continue;
+      if (this.cars.some(c => c.path === p && Math.abs(c.s - s) < 45 && (c.lane === lane || c.to === lane))) continue;
+      if (this.addUnit(p, s, lane, 20, 14)) return true;
+    }
+    return false;
+  }
+
+  private addUnit(p: Path, s: number, lane: number, v: number, blockFor: number) {
     const c = this.classes[0];
     for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
-    const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane), v = Math.max(0, player.v * 0.97);
+    const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane);
     this.cars.push({ cls: 0, path: p, s, d, v, v0: v, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: 0, decide: 0.5, hitT: 0, stopT: 0, color: new THREE.Color(COP_PAINT), side: 1, touched: -99, id: this.nextId++,
-      bold: true, x: at.x, z: at.z, y: at.y, h: at.h, cop: true, ram: 0, ramT: this.cop.ramEvery * (0.5 + this.r()) });
+      bold: true, x: at.x, z: at.z, y: at.y, h: at.h, cop: true, blockFor, ram: 0, ramT: this.cop.ramEvery * (0.5 + this.r()) });
     this.copList.push(this.cars[this.cars.length - 1]);
     return true;
   }
@@ -280,7 +302,7 @@ export class Traffic {
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
-        if (c.cop && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
+        if (c.cop && !c.blockFor && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
           const lc = this.classes[lead.cls];
           for (let k = 1; k >= -1; k -= 2) {
             const to = lead.lane + k;
@@ -295,7 +317,10 @@ export class Traffic {
         }
         if (c.stopT > 0) c.stopT -= dt;
         let v0 = c.stopT > 0 ? 0 : c.v0 * this.pace;
-        if (c.cop) {
+        // The blocker drives like a regular lead car until passed. Release on a fork or a timeout so slowing
+        // down can't strand a unit. Delay its first lane change and bumper tap until the player is clear.
+        if (c.blockFor) c.blockFor = playerHere && c.s + 6 > player.s ? Math.max(0, c.blockFor - dt) : 0;
+        if (c.cop && !c.blockFor) {
           // the chase: well over your speed while behind, your speed (a little over, ramming) once on your bumper
           // (owner, 2026-12-01: "make it where the cop catches up to you": the last 40 m were closed at 1.2 m/s, half a
           // minute of hanging back in the mirror; from 40 m to 12 m a unit now closes at 4 m/s or more)
@@ -325,6 +350,8 @@ export class Traffic {
             c.d = path.laneCenter(c.from) + (path.laneCenter(c.to) - path.laneCenter(c.from)) * smoothstep(0, 1, c.t);
             if (c.t >= 1) { c.lane = c.to; c.from = c.to; c.t = -1; c.sig = 0; c.d = path.laneCenter(c.lane); }
           }
+        } else if (c.blockFor) {
+          c.decide = 1.25;
         } else if (c.stopT <= 0 && c.cop) {
           // a cop's lane: yours while it closes (around a slow car ahead); the next one beside you to box you in once
           // close; yours again for a bumper tap when its turn comes
@@ -424,7 +451,9 @@ export class Traffic {
 
   bump(c: TrafficCar, dv: number, time: number) {
     c.v = Math.max(0, c.v + dv);
-    c.hitT = 3; c.touched = time;
+    c.hitT = 3;
+    // A bump delays the first clean pass, but must never make an already counted car pay again.
+    if (c.touched !== -1) c.touched = time;
     if (Math.abs(dv) > 4) c.stopT = 8;
   }
 

@@ -889,8 +889,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <dl className="stats">
               <div><dt>Distance</dt><dd>{(result.distance / 1609.344).toFixed(2)} mi</dd></div>
               <div><dt>Top speed</dt><dd>{Math.round(result.top * 2.236936)} mph</dd></div>
+              {result.mode === 'free' && result.bestClean !== undefined && <div><dt>Longest clean drive</dt><dd>{(Math.floor(result.bestClean * 100) / 100).toFixed(2)} mi</dd></div>}
               {result.mode === 'survival' && <>
                 {result.pursuit && <div><dt>Escaped</dt><dd>{Math.floor(result.pursuit.time / 60)}:{String(Math.floor(result.pursuit.time % 60)).padStart(2, '0')} at Heat {result.pursuit.heat}</dd></div>}
+                {result.pursuit && <>
+                  <div><dt>Run goals</dt><dd>{result.pursuit.goals}/3</dd></div>
+                  <div><dt>Peak combo</dt><dd>×{result.pursuit.combo}</dd></div>
+                  <div><dt>Tails lost</dt><dd>{result.pursuit.evaded}</dd></div>
+                  {result.pursuit.goals < 3 && <div><dt>Next target</dt><dd>{result.pursuit.goal}</dd></div>}
+                </>}
                 <div><dt>Near misses</dt><dd>{result.nearMisses}</dd></div>
                 <div><dt>Clean passes</dt><dd>{result.overtakes}</dd></div>
                 <div><dt>Collisions</dt><dd>{result.collisions}</dd></div>

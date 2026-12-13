@@ -2,6 +2,7 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import * as THREE from 'three';
+import { RunHighlights } from './runHighlights';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -155,7 +156,7 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
+  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; block: number; lane: number; tail: number; goal: string; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -181,6 +182,7 @@ export interface Hud {
 export interface BestsHud {
   kind: Kind | ''; board: Board; diff: Difficulty | '';
   avg: number; t: number; full: boolean; runBest: number;          // Fastest Minute: the live average, seconds in the window, whether it is a full 60 s, the run's best
+  cleanMiles: number;
   angle: number; chain: number; chainT: number; chainBest: number; // Drift: the slip angle, the running chain's points and seconds, the run's best chain
   best: number;                                                    // this device's best on the board (before this run)
   counts: boolean;                                                 // false once Adaptive quality eased the traffic: the run no longer counts
@@ -242,7 +244,8 @@ export interface Result {
   jobs?: { from: string; job: string; credits: number }[];   // story jobs this run completed (story.ts), already paid
   // what the run added to the miles, Road Points and cash (progress.ts), and where Founders' Road stands
   progress?: { miles: number; points: number; cash: number; founders: string; badges: string[] };
-  pursuit?: { heat: number; time: number };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
+  bestClean?: number;
+  pursuit?: { heat: number; time: number; goals: number; combo: number; evaded: number; goal: string };      // a Pursuit run: the heat it reached and how long you stayed ahead (s)
   adContinued?: boolean;                         // the app build: continued with an ad after a bust (no board, no bests)
 }
 export interface GameEvents {
@@ -425,7 +428,8 @@ export class Game {
   // quicker to ram; a real crash ends it (Speed Survival's rule, Easy forgiving two), and so does being Busted (under
   // the heat's pace, PACE_MPH, with a cop within BUST_M for BUST_S)
   // tail: metres back to the nearest patrol car behind you on your road within 150 m (-1: none), which opens the rear view
-  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0 };
+  private highlights = new RunHighlights();
+  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0 };
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
   rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
   private get density(): Density { return this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
@@ -571,7 +575,8 @@ export class Game {
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : PACE_MPH[P.heat] / MPH);
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
-        P.bust = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
+        this.highlights.cancelGap();
+        P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
         this.audio.resume(); this.last = performance.now(); this.acc = 0;
         this.ev.toast('Chase continued · this run is off the leaderboard', 'info');
       },
@@ -880,7 +885,8 @@ export class Game {
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     this.traffic.fill(this.view());
-    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0 };
+    this.highlights = new RunHighlights();
+    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0 };
     if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
     this.progress.runStart();
@@ -2916,10 +2922,16 @@ export class Game {
       if (this.mode === 'survival') {
         if (p.vx > FAST && !this.wrongWay) { this.streak += dt; this.bestStreak = Math.max(this.bestStreak, this.streak); }
         else this.streak = 0;
+        const goal = this.highlights.chase(this.overtakes, this.streak, this.combo);
+        if (goal && !this.over) this.ev.toast(goal, 'good');
         const band = p.vx > FAST ? 1 + (p.vx - FAST) / 22 : 0.2;
         this.score += fwd * 0.1 * band * (1 + Math.min(this.streak, 60) / 30);
       }
-      if (this.mode === 'free') this.errandTick(dt);
+      if (this.mode === 'free') {
+        this.errandTick(dt);
+        const clean = this.highlights.cruise(fwd, this.collisions, this.wrongWay);
+        if (clean && !this.errand) this.ev.toast(clean === 1 ? 'One clean mile' : `${clean} clean miles`, 'good');
+      }
     }
   }
 
@@ -2935,11 +2947,27 @@ export class Game {
     if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(`Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
     const cops = this.traffic.cops;
     P.spawnT -= dt;
-    if (cops.length < P.heat && P.spawnT <= 0) P.spawnT = this.traffic.spawnCop(view, 45 + Math.random() * 25) ? 5 : 1;
+    // From the second wave, one new unit can form a rolling roadblock. If the stretch isn't suitable, send
+    // the usual tail instead. Never increase the unit count or defer a wave waiting for a roadblock.
+    if (cops.length < P.heat && P.spawnT <= 0) {
+      if (P.t >= HEAT_STEP && P.blockHeat < P.heat && cops.length && !P.bust && this.traffic.spawnBlock(view, this.pickups.list)) {
+        P.blockHeat = P.heat; P.spawnT = 5;
+        this.ev.toast('Rolling roadblock in your lane', 'bad');
+      } else P.spawnT = this.traffic.spawnCop(view, 45 + Math.random() * 25) ? 5 : 1;
+    }
+    P.block = 0;
+    for (const c of cops) if (c.blockFor && c.path === view.path && c.s > view.s) {
+      P.block = c.s - view.s; P.lane = c.lane + 1;
+    }
     // (a unit on your road and level: one on the other carriageway or a deck above or below is not on you)
     let near = 1e9;
     for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;
+    if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
+      // A short breather before reinforcements. Existing units still drive normally.
+      P.spawnT = Math.max(P.spawnT, 6);
+      this.ev.toast('Lost the tail', 'good');
+    }
     // the nearest unit on your tail (behind you on your road, within 150 m): it opens the rear view (renderRearView)
     let tail = 1e9;
     for (const c of cops) if (c.path === view.path && c.s < view.s && Math.abs(c.y - (view.y - view.altitude)) < 3) tail = Math.min(tail, view.s - c.s);
@@ -2952,8 +2980,13 @@ export class Game {
     P.warnT -= dt;
     if (slow) {
       if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(`Too slow: a unit is on you. Over ${PACE_MPH[P.heat]} mph or you're busted`, 'bad'); }
-      P.bust += dt * (1 + (pace - v) / pace);
-    } else P.bust = Math.max(0, P.bust - dt * 1.5);
+      const rate = 1 + (pace - v) / pace;
+      P.bust += dt * rate;
+      P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed
+    } else {
+      P.left = 0;
+      P.bust = Math.max(0, P.bust - dt * 1.5);
+    }
     if (P.bust >= BUST_S) {
       P.bust = BUST_S;
       // the app build: the opt-in continue card, once per run (src/ads/AdLayer.tsx); the game holds until it is answered
@@ -3025,7 +3058,11 @@ export class Game {
     this.errand = null;
     this.progress.save();
     const pd = this.progress.runDelta(), fnd = this.progress.founders();
-    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...(this.pur.on ? { pursuit: { heat: this.pur.heat, time: this.pur.t } } : {}), ...(cont ? { adContinued: true } : {}), ...this.runCar() }), 1200);
+    const hi = this.highlights;
+    const highlights = this.pur.on
+      ? { pursuit: { heat: this.pur.heat, time: this.pur.t, goals: hi.goals, combo: hi.combo, evaded: hi.evaded, goal: hi.next() } }
+      : { bestClean: hi.bestClean };
+    setTimeout(() => this.ev.over({ mode: this.mode, score, distance: this.distance, overtakes: this.overtakes, top: this.top, reason, road: run.road, best: Math.max(best, score), newBest, time: this.time, nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions, board, jobs, bests, progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() }, ...highlights, ...(cont ? { adContinued: true } : {}), ...this.runCar() }), 1200);
   }
 
   // ------------------------------------------------------------------------------------------ the run's scores (bests.ts)
@@ -3597,6 +3634,7 @@ export class Game {
     const b = this.bests, m = b.minute, d = b.drift, on = !this.attract && !this.over;
     return {
       kind: on ? (b.diff ? 'minute' : 'drift') : '', board: b.board, diff: b.diff ?? '', avg: m.avg, t: m.t, full: m.full, runBest: m.best,
+      cleanMiles: this.highlights.cleanMiles,
       angle: d.angle, chain: d.points, chainT: d.chainT, chainBest: d.best, best: b.stored, counts: !b.eased,
     };
   }
@@ -3642,7 +3680,7 @@ export class Game {
       hop: this.hopState(),
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
-      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, time: this.pur.t, pace: PACE_MPH[this.pur.heat] } : null,
+      pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, goal: this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: PACE_MPH[this.pur.heat] } : null,
     };
     this.ev.hud(h);
     // the car's own cluster shows the same facts (cockpit.ts / car-dash.ts): one object, filled in place
