@@ -858,6 +858,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner sent Codex's "Cloud environment setup is complete" result (`owner-refs/images/codex-setup-2026-12-13/onboarding-done-main.png`). Codex set up `main` (the Los Güeros sites and their Capacitor app), not the game, which is only on `claude/pursuit-one`. Answer: before publishing the environment, replace its setup script with the game one (checkout claude/pursuit-one, npm install in top-speed-ultra, Playwright chromium).
 
+- 2026-12-13: Owner sent Codex's Cloud environment settings (`owner-refs/images/codex-setup-2026-12-13/environment-settings.png`): repo branch `main`, install script `cd /workspace/Claude/app && npm ci`, a Start skill, package managers on. Answer: set the branch to `claude/pursuit-one` and replace the install script and Start skill with the game ones, then Save for future chats.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
