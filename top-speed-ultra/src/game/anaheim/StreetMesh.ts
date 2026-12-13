@@ -46,7 +46,7 @@ export class Batch {
     const a=Math.sin(angle)*d/2, b=Math.cos(angle)*d/2, y=-0.084;
     this.quad(color,x-u-a,y,z-v-b,x-u+a,y,z-v+b,x+u+a,y,z+v+b,x+u-a,y,z+v-b);
   }
-  box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number) {
+  box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number,emission=255) {
     const u = Math.cos(angle)*w/2, v = -Math.sin(angle)*w/2;
     const a = Math.sin(angle)*d/2, b = Math.cos(angle)*d/2;
     const xx = [x-u-a,x-u+a,x+u+a,x+u-a], zz = [z-v-b,z-v+b,z+v+b,z+v-b];
@@ -56,6 +56,7 @@ export class Batch {
       this.quad(color,xx[i],lo,zz[i],xx[j],lo,zz[j],xx[j],hi,zz[j],xx[i],hi,zz[i]);
     }
     this.quad(color,xx[0],hi,zz[0],xx[1],hi,zz[1],xx[2],hi,zz[2],xx[3],hi,zz[3]);
+    if (emission!==255) this.light.fill(emission,this.light.length-20);
   }
   // Blend the two ends of a strip using the batch's existing vertex colours.
   // Corners 0 and 3 belong to the first station, 1 and 2 to the second.

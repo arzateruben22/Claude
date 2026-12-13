@@ -27,6 +27,19 @@ export function cantina(b:Batch) {
   b.quad(0x5a5756,-6666,-0.092,-9405,-6666,-0.092,-9373,-6601.5,-0.092,-9366.7,-6601.5,-0.092,-9405);
   b.quad(0x635e5a,-6666,-0.092,-9374,-6616.3,-0.092,-9333.6,-6603.8,-0.092,-9359,-6601.5,-0.092,-9366.7);
   b.quad(0x635e5a,-6616.4,-0.092,-9333.7,-6614.1,-0.092,-9322.7,-6603.8,-0.092,-9359,-6615.5,-0.092,-9351.5);
+  // The dark apron meets the outside edge of the sidewalk at both drives.
+  b.quad(0x64615f,-6603.8,-0.091,-9359,-6614.1,-0.091,-9322.7,-6600.9,-0.091,-9322.7,-6599,-0.091,-9359);
+  b.quad(0x64615f,-6601.5,-0.091,-9402,-6601.5,-0.091,-9366.7,-6599,-0.091,-9366.7,-6599,-0.091,-9402);
+  // The arcade turns into the parking court along the diagonal wall.
+  const heading=Math.atan2(22,-49.7);
+  for (let i=0;i<7;i++) {
+    const x=-6615.5-(i+0.5)*7.1,z=-9351.5-(i+0.5)*22/7;
+    b.box(x+0.11,1.65,z-0.25,6.1,3.42,0.67,heading,-0x62808b,i%3===0?42:13);
+    b.box(x+0.28,3.49,z-0.63,6.87,0.42,1.57,heading,trim);
+    b.box(x+0.27,3.21,z-0.6,2.6,0.11,0.49,heading,-0xffd689);
+    b.box(x+0.34,1.65,z-0.76,0.15,3.43,0.26,heading,trim);
+    b.box(x+3.29,1.67,z+0.95,0.72,3.53,1.31,heading,stone);
+  }
   // Walkway and alternating parking bays. The blue row adjoins the accessible entrance.
   b.box(-6619.5,0,-9384.8,33,0.16,1.8,0,0xcbbfa8);
   for (let i=0;i<17;i++) {
@@ -40,24 +53,40 @@ export function cantina(b:Batch) {
     b.box(x,3.55,-9403.8,7.1,0.37,1.16,0,trim);
     b.box(x+3.49,1.24,-9403.97,0.73,2.5,1.2,0,stone);
   }
-  const f=(s:number,d:number,y:number,w:number,h:number,depth:number,colour:number)=>{
+  const f=(s:number,d:number,y:number,w:number,h:number,depth:number,colour:number,glow=255)=>{
     const [x,z]=front(s,d);
-    b.box(x,y,z,w,h,depth,angle,colour);
+    b.box(x,y,z,w,h,depth,angle,colour,glow);
   };
   f(8.86,0.12,4.41,17.94,2.02,0.7,black);
   f(8.86,0.18,5.45,18,0.13,0.73,trim);
-  f(8.85,0.12,1.92,17.7,2.83,0.29,0x27363c);
+  f(8.85,0.12,1.92,17.7,2.83,0.29,-0x849dab,28);
   f(8.85,0.18,0.39,17.7,0.91,0.53,stone);
   for(const s of [0.2,2.8,5.6,8.4,11,13.2,15.5,17.45]) f(s,0.29,1.78,0.17,3.55,0.3,black);
   for(const s of [12.12,14.34]) {
     f(s,0.36,1.54,2.11,3.02,0.18,black);
-    f(s,0.47,1.64,1.79,2.54,0.09,-0x493b2e);
+    f(s,0.47,1.64,1.79,2.54,0.09,-0x8a9fa7,45);
+    f(s,0.53,2.44,1.8,0.082,0.09,black);
+    f(s,0.54,0.59,1.84,0.48,0.08,trim);
     f(s+0.68,0.53,1.31,0.08,0.55,0.07,0xedc784);
   }
+  f(8.8,1.49,0.005,18.1,0.18,3.2,-0xc4b69e,18);
+  f(8.8,3.14,0.04,18.1,0.13,0.14,0xe9dcca);
   f(5,1.25,0.03,10,0.22,2.6,0x938675);
   f(5,1.25,3.31,10.3,0.29,2.91,black);
-  f(5,2.3,0.55,10,1.04,0.48,0x693a2d);
-  f(5,2.3,1.2,10,0.63,0.59,0x536137);
+  f(5,2.3,0.55,10,1.04,0.48,-0xb56842,12);
+  f(5,2.3,1.2,10,0.63,0.59,-0x728047,9);
+  f(5,2.6,1.48,10,0.091,0.14,-0xfad299,32);
+  for(const s of [1.4,3.7,6.3,8.6]) {
+    f(s,0.97,2.62,0.58,0.14,0.35,-0xffce70);
+    f(s,0.97,2.92,0.06,0.49,0.06,trim);
+  }
+  for(const s of [10.05,16.82]) {
+    f(s,0.78,2.68,0.36,0.68,0.29,black);
+    f(s,0.96,2.68,0.25,0.48,0.15,-0xffdc87);
+    f(s,1.55,0.5,0.91,0.88,0.83,-0xb96342,15);
+    f(s,1.55,0.92,0.99,0.15,0.91,0xe49c72);
+    for(const j of [-1,0,1]) f(s+0.35*j,1.58,1.17,0.41,j?0.77:1.18,0.66,-0x808847,10);
+  }
   for (const s of [0.2,5,9.8]) f(s,2.33,1.9,0.16,2.75,0.15,black);
   for(let i=0;i<=12;i++) f(0.27+i*0.79,2.48,3.07-0.17*Math.abs(Math.sin(i*Math.PI/6)),0.117,0.15,0.12,-0xffbc5b);
   for(const s of [11,15.5]) f(s,1.46,0.48,0.12,1.11,0.12,0xae3c22);
@@ -74,11 +103,15 @@ export function cantina(b:Batch) {
   b.box(-6587.5,1.08,-9338.8,0.46,2.35,75.5,0,0xc1aa8d);
   b.box(-6587.5,2.28,-9338.8,0.6,0.14,75.5,0,0xeadabd);
   for(let i=0;i<13;i++) {
+    b.box(-6587.5,1.15,-9375+i*6,0.79,2.57,0.76,0,0xdac4ab);
     const x=-6584.2,z=-9373+i*5.61,h=7.1+(i*5%7)*0.62;
     for(let j=0;j<5;j++) {
       const a=j*Math.PI*0.4,c=a+Math.PI*0.4;
-      b.triangle(j%2 ? 0x33432a : 0x415832,x+1.6*Math.sin(a),0,z+1.6*Math.cos(a),
-        x+1.6*Math.sin(c),0,z+1.6*Math.cos(c),x,h,z);
+      const u=x+Math.sin(a),v=z+Math.cos(a),r=x+Math.sin(c),s=z+Math.cos(c);
+      const y=h*0.69;
+      b.quad(j%2 ? 0x475c31 : 0x394c31,x+1.38*Math.sin(a),0,z+1.38*Math.cos(a),
+        x+1.38*Math.sin(c),0,z+1.38*Math.cos(c),r,y,s,u,y,v);
+      b.triangle(j%2 ? 0x607844 : 0x4d6334,u,y,v,r,y,s,x+0.18,h,z);
     }
   }
 }
