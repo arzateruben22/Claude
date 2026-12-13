@@ -864,6 +864,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner asked "wdym?" about the branch check in a new Codex chat. Answer: explained it in plain steps.
 
+- 2026-12-13: Owner opened a new Codex chat ("im in a new chat, what do i do"); it shows "Default environment" (`owner-refs/images/codex-setup-2026-12-13/new-chat-default-env.png`). Answer: click it, pick the environment saved for the game (named Claude in settings), then ask the branch check.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
