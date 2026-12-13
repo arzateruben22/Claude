@@ -40,7 +40,7 @@ traffic code.
     - `continue`: end-to-start.
   - `next` is where the travel lanes carry on past the end, if anywhere. `prev` is the reverse.
   - Junction positions are control points, so they're exact on both paths.
-- **Heights at load.** Two passes change the map's heights after the grid is built, before anything uses them. The
+- **Heights at load.** Three passes change the map's heights after the grid is built, before anything uses them. The
   build runs them once (`scripts/levels.mjs`, the first step of `npm run build`, or `npm run levels`) and bakes the
   result into `src/data/oc-levels.json`: each moved road's offsets from its map heights in millimetres, as gzipped
   int16 steps (about 85 KB). `Network.load()` applies that file (about 20 ms) when its `version` is `LEVELS` and its
@@ -52,6 +52,10 @@ traffic code.
     taken straight across, from the top of the climb on one side to the top on the other. Only ramp 1203 (a loop over
     the I-5 by the CA-55, 117% grades, its surface 2 m over the I-5 North's left lanes) matches today. Only samples
     within 60 m of an 8% grade are looked at, every other one (the narrowest pavement is 7 m across).
+  - `levelTollLanes()` (LEVELS 5) projects each CA-241 sample on ramps 743 and 188 onto the carriageway the
+    ramp leaves and rejoins. Ramp 638 uses the opposing 765 between stations 500 and 1,600 m, easing both ends
+    over 300 m. Both cases check heading and distance. The original map profile remains the reference for the
+    grade limits below. Check those IDs and the new boot test when replacing the map.
   - `levelOverlaps()`: where a road's pavement lies along a better-ranked road's (within about 25°) with the two
     within `GIVE_WAY`, it takes that road's heights, eased back to its own over 100 m or at 4% added grade, smoothed
     over ±20 m. Mains go first in rank order, so a ramp follows a freeway's final heights. Then, at every junction node
@@ -141,9 +145,13 @@ traffic code.
     tile's own heights; the ground hides the rest. Not on a bridge (over 4.5 m up), not where the back is cut short or
     thinned over another road, not where pavement is under it. No triangles added. `control/gfx/freeway-clean-edges-2026-12-07/`
     has the scans (`scripts/backs.mjs` measures it against the built terrain).
+    At transitions between clear and blocked 8 m samples, check each 2 m row with 2.2 m clearance. The same
+    terrain query also checks the path's own distant leg where it loops over itself.
   - **Closing walls.** A road that just stops has a concrete wall across behind its crash cushion; a ramp no road runs
     into, and each part of a carriageway's start that no road runs into, has one across its start (`userData.closure`).
     Drawn only, no collision. A wall's foot stays out of the air over another road (`closeFoot`).
+    At an isolated elevated start such as CA-91 West, extend the full-width box 4 m back over the pier caps
+    and down to the ground, at most 8.5 m. This uses the existing closing mesh and material.
   - This one rule produces gaps where ramps split off, gore noses, merges, and Y junctions where one freeway ends in
     another. It's computed lazily per sample and cached, a window of ±32 samples at a time.
   - A ramp that starts at another road has no barrier for its first three samples. They're set outright, because the
@@ -523,6 +531,9 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
     normalised slip with a falloff past the peak that grows with the handling slider), and a wheel-speed state per
     axle (`wF`, `wR`; slip ratios `kF`, `kR`) updated by a linearised backward-Euler step in two substeps. The body
     receives the force the implicit step solved for, so the wheel and the body exchange the same impulse.
+  - At parking speeds, rear axle lateral velocity is `vy - SPEC.b * r`. Ease the velocity vector towards
+    rolling along the steered arc, removing the perpendicular component. The correction fades out by 6 m/s
+    and is off with the handbrake. The drift tests integrate a second of rear scrub in both directions.
   - ABS (`absP.f/r`) and traction control (`tcM`) are dead-beat slip-ratio controllers on those states: each substep
     they set the brake pressure / drive torque that lands the axle on a target slip given in normalised slip (so it
     follows the road's grip and the axle's load); ABS dumps at once and re-applies at 8/s. A value under 0.95 is the
