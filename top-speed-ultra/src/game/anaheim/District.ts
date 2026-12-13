@@ -1,3 +1,4 @@
+import type { Banner } from './Banners';
 import * as THREE from 'three';
 import type { Network } from '../world/Network';
 import { Path, ORIGIN } from '../world/Path';
@@ -34,6 +35,7 @@ export class District {
   readonly traffic: LocalTraffic;
   private readonly walkers = new Crosswalks();
   private readonly lights: StreetLights | null;
+  private readonly banners = new Map<number,Banner[]>();
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
   lift = 0;
@@ -100,22 +102,23 @@ export class District {
       }
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
         if (id===this.bowlTile) this.bowlTile=undefined;
-        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id);
+        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
       }
     }
     this.walkers.update(this.junctions,this.time,x,z);
     if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
-      const signals:Approach[] = [];
+      const signals:Approach[] = [], banners:Banner[] = [];
       if (this.bowlTile===undefined &&
           Math.hypot(x+4866.85,z+8874.55)<1120) this.bowlTile=id;
-      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id);
+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
+      if(banners.length) this.banners.set(id,banners);
       this.junctions.set(id,signals);
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;
     }
-    this.lights?.update(this.junctions);
+    this.lights?.update(this.junctions,this.banners);
     this.lights?.animate(this.time);
   }
 
@@ -135,6 +138,6 @@ export class District {
   dispose() {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
-    this.active.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
+    this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
   }
 }

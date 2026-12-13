@@ -1,3 +1,4 @@
+import { bannerPanels, paintBanners, type Banner } from './Banners';
 import { cantinaSigns, CLAUDINA, paintCantina } from './Claudina';
 import * as THREE from 'three';
 import { Path } from '../world/Path';
@@ -115,20 +116,21 @@ export class StreetLights {
     canvas.width = 1024; canvas.height = 1024;
     const c = canvas.getContext('2d')!;
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
-    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 94) {
+    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 88) {
       const i = this.signs.size;
       this.signs.set(name,i);
       label(c,name,(i%4)*256,Math.floor(i/4)*40);
     }
     signalFace(c);
     paintCantina(c);
+    paintBanners(c);
     this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
     this.bulbs.frustumCulled = false;
     this.group.add(this.bulbs,this.plates);
   }
 
-  update(apps:Map<number,Approach[]>) {
+  update(apps:Map<number,Approach[]>,banners:Map<number,Banner[]>) {
     this.active.length = 0;
     const pos:number[] = [], uv:number[] = [];
     for (const [id,group] of apps) for (const a of group) {
@@ -171,6 +173,7 @@ export class StreetLights {
         uv.push(u+(right ? 0.249 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
     }
+    for(const row of banners.values()) bannerPanels(row,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
     // The privately designed Lot 57 marquee faces the aisle, sharing the same atlas.
     const slot = this.signs.get('Lot 57');

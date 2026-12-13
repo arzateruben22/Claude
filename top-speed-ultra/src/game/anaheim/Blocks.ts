@@ -1,3 +1,4 @@
+import type { Banner } from './Banners';
 import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
@@ -250,7 +251,7 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
   }
 }
 
-export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph) {
+export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
   const p = road.path(), w = road.width;
   if (p.label === 'Lot 57') return;
   for (const side of road.twoWay ? [-1,1] : [1]) {
@@ -265,6 +266,13 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph) {
         if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) continue;
         palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i);
       } else {
+        // The existing mast carries a fabric panel on the main resort
+        // streets and stadium approaches. Leave minor roads unadorned.
+        const resort=pt.x>-8760 && pt.x<-7040 && pt.z>-10970 && pt.z<-8380 &&
+          (/Harbor|Katella|Clementine/.test(road.label) || (!road.label && pt.z>-9680 && pt.z<-9460));
+        const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
+          /Katella|Gene Autry|State College|Orangewood/.test(road.label);
+        if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
         const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
         b.box(pt.x,3.86,pt.z,0.13,7.9,0.13,pt.h,0x596368);
         b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);

@@ -1,3 +1,4 @@
+import type { Banner } from './Banners';
 import * as THREE from 'three';
 import { blocks, rampGarden, stadium, streetside } from './Blocks';
 import { Path, LANE_W } from '../world/Path';
@@ -240,7 +241,7 @@ export class Batch {
     return mesh;
   }
 }
-export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false) {
+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
   const id = key(x+1,z+1), b = new Batch();
   b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
   for (const road of graph.cells.get(id) ?? []) {
@@ -261,7 +262,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
       }
       continue;
     }
-    streetside(b,road,id,graph);
+    streetside(b,road,id,graph,banners);
     for (const a of approaches(graph,road)) {
       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
       if (key(pt.x,pt.z) !== id) continue;
