@@ -327,7 +327,7 @@ export class Game {
       this.placeCar(start.path, start.s, start.lane, ramp ? Math.min(12, Math.abs(p.vx)) : 0);
     }
     this.stream(25);
-    if (ramp) this.ev.toast('Anaheim · ' + start.path.label, 'info');
+    if (ramp) this.ev.toast('Anaheim · ' + (entry ? start.path.label : 'Map gap skipped'), 'info');
     return start;
   }
   private leaveCity() {
