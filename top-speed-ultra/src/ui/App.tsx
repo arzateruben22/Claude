@@ -762,7 +762,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <button type="button" className="btn" onClick={skipBench}>Skip</button>
         </div>
       )}
-      <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for the quick menu: Camera, Go to, Radio, Garage</div>}</div>
+      <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for Camera, Go to, Radio and Garage</div>}</div>
       {/* a venue's exit ramp: its prompt (tap to park there now); parked at the venue, Get out replaces the pedals */}
       {playing && venueUi.prompt && !venueUi.parked && (
         <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>

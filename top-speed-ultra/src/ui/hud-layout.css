@@ -67,6 +67,24 @@
 .app[data-skin][data-hud="pl"] .hud-road { top: calc(var(--sa-t) + 66px); right: calc(var(--sa-r) + 14px + var(--map) + 10px + 44px + 10px); }
 .app[data-skin][data-hud="pp"] .toasts { top: calc(var(--sa-t) + 178px); }
 
+/* Keep the first-drive hint next to the instruments, out of the windscreen.
+   Navigation and the car's jump readout get that space first. */
+.app[data-skin][data-hud="pp"] .toasts:has(.tbar-hint:only-child) {
+  top: calc(var(--sa-t) + 100px); left: calc(var(--sa-l) + 13px);
+  max-width: calc(100vw - var(--sa-l) - var(--sa-r) - var(--map) - 90px);
+}
+.app[data-skin][data-hud="pl"] .toasts:has(.tbar-hint:only-child) {
+  top: calc(var(--sa-t) + 12px); max-width: min(190px, calc(100vw - var(--sa-l) - var(--sa-r) - 520px));
+}
+.app[data-skin] .toast.tbar-hint { padding: 6px 9px; opacity: 1; color: #f6fbff;
+  font: 600 12px/1.25 var(--f-ui); letter-spacing: 0.02em; text-align: left; text-wrap: balance; }
+.app[data-skin] .toast.tbar-hint::before { transform: none; border-radius: 6px; background: #0d1828; }
+.app[data-skin] .toasts .tbar-hint:not(:only-child),
+.app[data-skin][data-hud="pp"]:has(.hud-plate :is(.hud-nav, .hud-next, .hud-thr):not([hidden])) .tbar-hint { display: none; }
+@media (max-width: 700px) {
+  .app[data-skin][data-hud="pl"] .toasts:has(.tbar-hint:only-child) { left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 100px); transform: none; max-width: 180px; }
+}
+
 /* ---------------------------------------------------------------- the controls (every layout that shows them) */
 .app[data-skin] .touch-steer { left: calc(var(--sa-l) + 14px); bottom: var(--ctl-b); height: var(--nh-steer-h);
   width: min(220px, calc(100vw - var(--sa-l) - var(--sa-r) - 14px - 20px - var(--nh-pedals) - 10px)); background: none; display: block; overflow: hidden; }

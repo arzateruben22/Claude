@@ -5600,6 +5600,24 @@ await group('phone', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'phone-menu.png') });
     expect(await noSideScroll(), 'the page scrolls sideways');
   });
+  await check('375 px menu gives the full progress card a 44 px or larger Goals target', async () => {
+    const original = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const r = await game(page, () => {
+        const button = document.querySelector('.mp-slot [data-pg="open-goals"]');
+        const box = button.getBoundingClientRect(), card = button.parentElement.getBoundingClientRect();
+        const start = document.querySelector('.btn.go').getBoundingClientRect();
+        const tabs = document.querySelector('.mp-tabs').getBoundingClientRect();
+        return { w: box.width, h: box.height, missing: card.width - box.width,
+          startGap: tabs.top - start.bottom, doc: document.documentElement.scrollWidth,
+          fonts: document.fonts.size };
+      });
+      expect(r.w >= 44 && r.h >= 44 && r.missing <= 4 && r.startGap >= 4 && r.doc === 375, JSON.stringify(r));
+      return `${Math.round(r.w)} × ${Math.round(r.h)} px Goals button, Start ends ${Math.round(r.startGap)} px above tabs`;
+    } finally { await page.setViewportSize(original); }
+  });
   // START RUN is the menu's one big action: on the first view (nothing scrolled) it ends above the tab bar for every tile, in both
   // themes (owner review, 2026-11-23: it was hidden under RACE / GARAGE / BESTS with only its top edge showing)
   await check('menu: START RUN is fully above the tab bar on the first view, for every tile, in the dark and the light theme', async () => {

@@ -910,6 +910,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .result h2 { font-size: 34px; }
 /* the end card is a little wider than the other narrow cards, so its three buttons share one row and its numbers sit three across */
 .panel.narrow.result { width: min(560px, 100%); }
+.result .stats dd { text-wrap: balance; overflow-wrap: normal; }
 .result .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .result .bests-card { gap: 8px; }
 .result .big { display: flex; align-items: baseline; gap: 12px; font: 700 76px/0.9 var(--f-mono); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -2665,7 +2666,19 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .mp-home .mp-side { display: none; }
   .mp-home .mp-side:has(.mp-slot:not(:empty)) { display: flex; }
   .mp-home .mp-pb { display: none; }   /* the Bests tab has it */
-  .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note, .mp-slot .pg-open { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+  /* Keep the progress strip compact. Its whole area opens Goals and passport.
+     The native button keeps its accessible name and keyboard focus ring. */
+  .mp-slot .pg.hyper { position: relative; }
+  .mp-slot .pg.hyper .pg-row:first-child { padding-right: 24px; gap: 10px; }
+  .mp-slot .pg.hyper h3 { font-size: clamp(12px, 3.7vw, 15px); letter-spacing: 0.17em; }
+  .mp-slot .pg.hyper .pg-big { font-size: clamp(15px, 4.6vw, 19px); }
+  .mp-slot .pg.hyper .pg-open { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; padding: 0;
+    background: transparent; box-shadow: none; font-size: 0; letter-spacing: 0; }
+  .mp-slot .pg.hyper .pg-open i { position: absolute; top: 5px; right: 5px; font: 600 24px/1 var(--f-ui); color: var(--ice-text); }
+  .mp-slot .pg.hyper .pg-open:focus-visible { outline: 2px solid var(--ice-text); }
+  .mp-home .mp-car small { font-size: 11px; letter-spacing: 0.04em; }
+  .mp-home .mp-credit { color: var(--dim); font-size: 11px; line-height: 1.35; }
+  .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
 }
 @media (max-width: 360px) {
   .mp-home .mode-text b { font-size: 19px; }
