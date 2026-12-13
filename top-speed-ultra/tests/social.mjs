@@ -1,19 +1,22 @@
 // node tests/social.mjs [path to frozen top-speed-ultra.html] [before|photo|after] [--retry]
+// node tests/social.mjs [integrated build] --lot    Club shortcut and return only
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const tag = process.argv[3] || 'after', out = 'tests/out/social';
+const lotOnly = process.argv.includes('--lot');
+const args = process.argv.slice(2).filter(s=>!s.startsWith('--'));
+const tag = lotOnly ? 'lot' : args[1] || 'after', out = 'tests/out/social';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-try {
+async function check() {
   const p = await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const errors = [];
   p.setDefaultTimeout(300000);
   p.on('pageerror',e=>errors.push(String(e)));
   p.on('websocket',()=>errors.push('Unexpected WebSocket in offline Club'));
   await p.addInitScript(()=>localStorage.setItem('tsu.settings',JSON.stringify({quality:'low',style:'standard',qualityChosen:true,v:6,adaptive:false,time:'day',weather:'clear',density:'light',start:'I-405 North'})));
-  await p.goto(pathToFileURL(process.argv[2] || 'dist/top-speed-ultra.html').href, {waitUntil:'domcontentloaded'});
+  await p.goto(pathToFileURL(args[0] || 'dist/top-speed-ultra.html').href, {waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
   console.log('Menu');
   const shot = name=>p.screenshot({path:out+'/'+tag+'-'+name+'.png',animations:'disabled'});
@@ -33,6 +36,39 @@ try {
     return data;
   };
   const ready = async()=>p.waitForFunction(()=>!window.__game.inAttract && !document.querySelector('.loadbar'));
+  if (lotOnly) {
+    const saved = await p.evaluate(()=>{ const g=window.__game; g.hold(true); return [g.settings.start,g.settings.exit]; });
+    await profile();
+    await click('.club-tab');
+    const button = p.locator('.club-lot button');
+    await button.waitFor({timeout:15000});
+    await button.scrollIntoViewIfNeeded();
+    await shot('button');
+    const r=await button.boundingBox();
+    assert.ok(r && r.width>=44 && r.height>=44 && r.x>=0 && r.x+r.width<=375);
+    await button.tap();
+    await ready();
+    const actual=await p.evaluate(()=>{
+      const g=window.__game;
+      g.fastForward(.25);
+      g.car.update(0,1,g.phys,false,g.time,g.path); g.updateCamera(.5); g.draw(1000,0);
+      return {mode:g.mode,x:g.phys.x,z:g.phys.z,city:!!g.city,venue:g.localVenue()?.venue.name,ghost:!!g.ghostRun};
+    });
+    console.log('Club start',actual);
+    await shot('start');
+    assert.equal(actual.mode,'free'); assert.ok(actual.city && !actual.ghost);
+    assert.equal(actual.venue,'Lot 57');
+    assert.ok(Math.hypot(actual.x+5143,actual.z+8340)<20);
+    await p.evaluate(()=>window.__game.setPaused(true));
+    await click('.panel.paused button:text("End drive")');
+    await click('.panel.result button:text("Main menu")');
+    await p.waitForFunction(()=>window.__game.inAttract && document.querySelector('.overlay.menu'));
+    const back=await p.evaluate(()=>{ const g=window.__game; return {city:!!g.city, saved:[g.settings.start,g.settings.exit]}; });
+    assert.equal(back.city,false); assert.deepEqual(back.saved,saved);
+    await shot('menu'); assert.deepEqual(errors,[]);
+    console.log('PASS: Club opens Lot 57, Main menu unloads the district and preserves the saved start',saved);
+    return;
+  }
   await p.evaluate(()=>{window.__game.hold(true); document.querySelector('button.go').click()});
   await ready();
   await p.evaluate(()=>{const g=window.__game;g.setPaused(true);g.fastForward(5,{},30);g.car.update(0,1,g.phys,false,g.time,g.path);g.updateCamera(.5);g.draw(1000,0)});
@@ -151,4 +187,5 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
-}finally{await browser.close()}
+}
+try { await check(); } finally { await browser.close(); }
