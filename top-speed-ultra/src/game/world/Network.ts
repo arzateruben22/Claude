@@ -33,9 +33,9 @@ export const ROUTE_LABEL: Record<string, string> = {
 export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'East', W: 'West' };
 
 const CELL = 50;
-// the version of the height passes: bump it when bridgeSags(), levelOverlaps() or limitProfile() change what they do, so
+// the version of the height passes: bump it when bridgeSags(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 4;
+export const LEVELS = 5;
 interface Baked { version: number; sig: number; runs: [number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -78,7 +78,7 @@ export class Network {
   // the widest paved half-width of any path: how much further than r a centreline can be from (x, z) when the path's
   // pavement is still within r (near() adds half the grid's 8 m sample spacing on top)
   private reach = 0;
-  // the map's own heights of each road bridgeSags() changed, for levelOverlaps() to measure against (dropped once loaded)
+  // the map's own heights of each road changed before levelOverlaps(), for levelOverlaps() to measure against (dropped once loaded)
   private mapYs: Map<Path, Float32Array> | null = new Map();
   // how long the two height passes took at load, ms
   readonly loadMs = { sags: 0, level: 0, baked: 0, trim: 0 };
@@ -159,7 +159,7 @@ export class Network {
     return net;
   }
 
-  // The map's heights changed at load: bridgeSags() and levelOverlaps(), or their result as `npm run build` baked it into
+  // The map's heights changed at load: bridgeSags(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
   // src/data/oc-levels.json (scripts/levels.mjs), which is used when it was made from this data with this version of the
   // passes. The passes took 0.2 to 0.5 s of a desktop's boot here (four or five times that on a phone); the baked heights
   // take a few milliseconds.
@@ -183,6 +183,7 @@ export class Network {
       this.loadMs.baked = performance.now() - t0;
     } else {
       this.bridgeSags();
+      this.levelTollLanes();
       this.loadMs.sags = performance.now() - t0;
       const t1 = performance.now();
       this.levelOverlaps();
@@ -256,6 +257,31 @@ export class Network {
       for (let c = 0; c < t.nx; c++) { acc += d[r * t.nx + c]; h[r * t.nx + c] = acc * t.q; }
     }
     this.heights = h;
+  }
+
+  // The CA-241 toll lanes were sampled up the ridge beside the freeway. Two leave and rejoin
+  // the same carriageway, climbing as much as 86 m above it. Use the carriageway's station
+  // directly abreast of each sample, preserving the map as the reference for limitProfile.
+  private levelTollLanes() {
+    ramps: for (const id of [743, 188, 638]) {
+      const p = this.paths[id];
+      if (!p || p.main || !p.label.startsWith('CA-241 ')) continue;
+      // 638 is a separate pair with 765 running the opposite way, 13 m away. Only the
+      // middle of the bend diverges vertically. Blend back where their grades agree.
+      const pair = id === 638, q = pair ? this.paths[765] : p.inc[0]?.to;
+      if (!q || (!pair && (!q.main || q !== p.next || q.label !== p.label))) continue;
+      const dy = new Float32Array(p.n), pr = { s: pair ? q.len : p.inc[0].toS, d: 0 };
+      for (let i = 0; i < p.n; i++) {
+        const s = i * STEP;
+        if (pair && s >= 1600) break;
+        q.project(p.xs[i], p.zs[i], pr.s, pr);
+        if (Math.abs(pr.d) > 45 || Math.cos(p.hs[i] - q.heading(pr.s)) * (pair ? -1 : 1) < Math.cos(Math.PI / 7)) continue ramps;
+        const t = pair ? clamp(Math.min((s - 500) / 300, (1600 - s) / 300), 0, 1) : 1;
+        dy[i] = (q.height(pr.s) - p.ys[i]) * t * t * (3 - 2 * t);
+      }
+      if (!this.mapYs!.has(p)) this.mapYs!.set(p, p.ys.slice());
+      p.lift(dy);
+    }
   }
 
   // A bridge whose middle the map brought down to the road it crosses: a road more than 25 degrees off another, within 4 m

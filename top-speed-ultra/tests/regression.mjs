@@ -1062,6 +1062,25 @@ await group('boot', async (use) => {
   // the map brought down to the road under it is spanned), and every road meeting at a junction has to stay level with
   // the others there: the first version left ramp pieces up to 2.8 m above or below the piece they carry on from, a step
   // across the lanes. The map's own heights at its 1,256 junctions are within 0.3 m.
+  await check('CA-241 parallel ramps stay close to the adjacent grade through the ridge', async () => {
+    const results = await game(page, () => {
+      const paths = window.__game.net.paths;
+      return [[743, 17], [188, 16], [638, 765]].map(([id, ref]) => {
+        const p = paths[id], q = paths[ref], pair = id === 638;
+        const pr = { s: pair ? q.len : p.inc[0].toS, d: 0 };
+        let gap = 0, grade = 0;
+        for (let i = 0; i < p.n; i++) {
+          q.project(p.xs[i], p.zs[i], pr.s, pr);
+          if (pair && (i * 2 < 600 || i * 2 > 1550)) continue;
+          gap = Math.max(gap, Math.abs(q.height(pr.s) - p.ys[i]));
+          if (i >= 5) grade = Math.max(grade, Math.abs(p.ys[i] - p.ys[i - 5]) / 10);
+        }
+        return { id, gap, grade };
+      });
+    });
+    for (const r of results) expect(r.gap < (r.id === 638 ? 2.5 : 0.1) && r.grade < 0.09, JSON.stringify(r));
+    return results.map(r => `${r.id}: ${fmt(r.gap)} m max difference, ${fmt(r.grade * 100)}% max grade`).join(', ');
+  });
   await check('roads meet level at every junction', async () => {
     const r = await game(page, () => {
       const net = window.__game.net, ex = [];
