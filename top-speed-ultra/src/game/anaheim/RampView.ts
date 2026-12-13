@@ -133,7 +133,13 @@ export class RampView {
     list.length=0;
     const freeway = this.outbound ? (this.joined ? active : this.cars) : this.highway ?? active;
     const streets = this.outbound ? this.local ?? active : (this.joined ? active : this.cars);
-    for(const c of freeway) if (this.distance(c.x,c.z)<0) list.push(c);
+    // The district fog ends at 320 m. Match the road preview, leaving
+    // room for the approach, wide cameras and cars crossing the perimeter.
+    // Keep the full driver list for the simulation and the eventual handoff.
+    for (const c of freeway) {
+      const dx=c.x-this.anchor.x, dz=c.z-this.anchor.z;
+      if (dx*dx+dz*dz < 560*560 && this.distance(c.x,c.z)<0) list.push(c);
+    }
     for(const c of streets) if (this.distance(c.x,c.z)>=0) list.push(c);
     return list;
   }
