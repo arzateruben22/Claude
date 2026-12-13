@@ -27,6 +27,9 @@ export type View = 'first' | 'third';
 export class Player {
   x = 0; z = 0; y = 0;
   vx = 0; vz = 0;
+  // At 30 Hz the renderer sees every other fixed step. Retain the intermediate
+  // one so the gait can plant a shoe before a turn, even on the slower draw.
+  readonly previousStep = { x: 0, y: 0, z: 0, heading: 0, tick: 0 };
   heading = 0;                       // which way the body faces (radians, atan2(dx, dz))
   yaw = 0; pitch = -0.05;            // the look
   view: View = 'first';
@@ -133,7 +136,8 @@ export class Player {
 
   /** one fixed step of the simulation */
   step(stick: Stick) {
-    const dt = STEP;
+    const dt = STEP, prev = this.previousStep;
+    prev.x = this.x; prev.y = this.y; prev.z = this.z; prev.heading = this.heading; prev.tick++;
     if (this.gl.t < this.gl.d) this.gl.t = Math.min(this.gl.d, this.gl.t + dt);
     if (this.seat || this.passingSeat?.booth) { this.vx = this.vz = 0; return; }
     let sx = stick.x, sy = stick.y;
@@ -227,7 +231,18 @@ export class Player {
     this.y += (gy - this.y) * Math.min(1, dt * 14);
     // the body turns to face where it's going (or where you look, in first person)
     const sp = this.speed;
-    if (sp > 0.1) this.turnTo(Math.atan2(this.vx, this.vz), dt * 9);
+    if (sp > 0.1) {
+      // Walking manually, keep sight of what you backed away from. Let the
+      // shoulders open a little on a sidestep. Running and pathfinding still
+      // face the direction of travel, with no change to velocity.
+      let target = Math.atan2(this.vx, this.vz);
+      if (!this.path && !stick.run && Math.hypot(stick.x, stick.y) <= 0.92 && sy < 0.7) {
+        const weight = Math.max(0, Math.min(1, (0.7 - sy) / 0.65));
+        const d = this.yaw - 0.33 * sx - target;
+        target += weight * Math.atan2(Math.sin(d), Math.cos(d));
+      }
+      this.turnTo(target, dt * 9);
+    }
     else this.turnTo(this.yaw, dt * 6);          // standing: the body turns to face where you look
     if (sp > 0.1 && !this.reducedMotion) this.bobPhase += dt * Math.PI * 2 * (1.7 + 0.3 * sp);
   }

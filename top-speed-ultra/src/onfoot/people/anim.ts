@@ -177,8 +177,11 @@ export class Animator {
   }
   private liftOff(f: Foot, dur: number, lift: number) { f.down = false; f.s = 0; f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.dur = dur; f.lift = lift; f.pitch0 = f.pitch; }
 
-  private locomote(dt: number, g: THREE.Object3D) {
-    const tx = g.position.x, ty = g.position.y, tz = g.position.z, tyaw = g.rotation.y;
+  private lastStep = 0;
+  private forward = 1; private lateral = 0;
+  private locomote(dt: number, g: THREE.Object3D, mid?: { x: number; y: number; z: number; heading: number }) {
+    const tx = mid ? mid.x : g.position.x, ty = mid ? mid.y : g.position.y;
+    const tz = mid ? mid.z : g.position.z, tyaw = mid ? mid.heading : g.rotation.y;
     const sitNow = this.anim === 'sit';
     if (sitNow || (!this.wasSit && !this.trans)) this.booth = sitNow ? g.userData.booth : undefined;
     const fl = g.userData.floor as number | undefined;
@@ -259,7 +262,15 @@ export class Animator {
     let Tc = 2 / ((1.25 + 0.75 * sC - 0.055 * sC * sC) * Math.sqrt(0.58 / Lg));
     // (a blocky figure: a shorter stance, centred under the hip, so quicker steps and each leg about 25 degrees either
     // side of straight down; a realistic body keeps its long stride, landing ahead and pushing off well behind)
-    const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg;
+    // Shorter steps as travel moves across the body or behind the heel.
+    this.forward = 1; this.lateral = 0;
+    if (this.blocky && g.userData.previousStep && spd > 0.1) {
+      const c = Math.cos(this.vyaw), s = Math.sin(this.vyaw);
+      this.forward = (this.velX * s + this.velZ * c) / spd;
+      this.lateral = (this.velX * c - this.velZ * s) / spd;
+    }
+    const stride = 1 - 0.46 * this.lateral ** 2 - 0.22 * Math.max(0, -this.forward);
+    const maxLen = (this.blocky ? mix(0.92, 0.9, this.runW) : mix(1.08, 1.25, this.runW)) * Lg * stride;
     if (spd * duty * Tc > maxLen) Tc = maxLen / (spd * duty);
     // On a tight walking turn the inside leg can pull the pelvis down in a single frame.
     // Place the shoe closer to the hip and let the planted foot step off sooner, at the same walking speed.
@@ -312,7 +323,7 @@ export class Animator {
           f.x = f.fx + (Lx - f.fx) * e; f.z = f.fz + (Lz - f.fz) * e;
           f.yaw = f.fyaw + wrap(this.vyaw - f.fyaw) * e;
           f.h = f.lift * Math.sin(Math.PI * Math.pow(f.s, 0.85));
-          f.pitch = mix(f.pitch0, -(this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
+          f.pitch = mix(f.pitch0, -this.forward * (this.blocky ? 6 : 16) * DEG * (1 - this.runW) * Math.min(1, spd / 1.0), sm(f.s * 1.15));
           if (f.s >= 1) { f.down = true; f.h = 0; f.x = Lx; f.z = Lz; f.yaw = this.vyaw; }
         }
       } else if (!f.down) {
@@ -342,7 +353,14 @@ export class Animator {
   /** advance and write the pose into the bones; returns the head's aim (yaw, pitch) for the eyes */
   update(dt: number, bones: THREE.Bone[], rest: THREE.Vector3[], headWorld: (out: THREE.Vector3) => THREE.Vector3, group: THREE.Object3D) {
     this.t += dt; this.dt = dt;
-    this.locomote(dt, group);
+    // Both fixed steps inform the plant and swing decisions. Pose and skin the
+    // body once, independent of how many times the simulation just advanced.
+    const prev = group.userData.previousStep;
+    const paired = prev && prev.tick === this.lastStep + 2 && this.inited && !this.wasSit &&
+      !this.trans && (this.anim === 'walk' || (this.moving && this.anim === 'idle')) && dt > 0 && dt < 0.1;
+    if (paired) this.locomote(dt / 2, group, prev);
+    this.locomote(paired ? dt / 2 : dt, group);
+    if (prev) this.lastStep = prev.tick;
     this.blend = Math.min(1, this.blend + dt / 0.35);
     const w = this.blend * this.blend * (3 - 2 * this.blend);
     this.pose(this.anim, this.a);
@@ -411,7 +429,9 @@ export class Animator {
       R(B.hips, [0, 0, 1], 2.2 * DEG * clamp((F[1].h - F[0].h) / 0.06, -1, 1) * g);
     }
     // the lean: into the speed, and into a start or out of a stop
-    const lean = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
+    const tilt = (g * (1.2 + 1.5 * Math.min(this.spd, 1.6)) + run * 7.5 + clamp(this.accel * 1.6, -5, 7) * Math.min(1, this.wg * 2)) * DEG;
+    const lean = this.forward * tilt;
+    if (this.lateral) R(B.spine, [0, 0, 1], -this.lateral * tilt * 0.55);
     R(B.spine, [1, 0, 0], lean * 0.6); R(B.chest, [1, 0, 0], lean * 0.4); R(B.neck, [1, 0, 0], -lean * 0.35); R(B.head, [1, 0, 0], -lean * 0.3);
     // the arms swing against the legs from the shoulder, the elbow bending on the way forward; running, they are
     // bent and drive
@@ -459,6 +479,9 @@ export class Animator {
         // (a blocky figure's block shoe: the toes up 6 degrees, the heel up 22 at most; 16 and 58 stood it on its toe)
         const toeUp = this.blocky ? 6 : 16, heelUp = this.blocky ? 22 : 58;
         pitch = (-toeUp * DEG * (1 - this.runW) * Math.min(1, this.spd) * sm((d - 0.45 * this.lead) / Math.max(0.03, 0.55 * this.lead)) + heelUp * DEG * sm((-d - 0.07) / (rear - 0.07))) * Math.min(1, this.wg * 1.5);
+        // A sidestep lands flat. Backing up reverses the roll, with a smaller
+        // angle as the toe rather than the heel comes off the floor.
+        pitch *= this.forward >= 0 ? this.forward : 0.45 * this.forward;
         f.pitch = pitch;
       }
       const pz = pitch >= 0 ? this.ballFwd : -this.heelBack, cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -491,6 +514,9 @@ export class Animator {
     // from here; the reach is a hard limit, so a planted foot is never pulled off its spot)
     if (!this.pyInit) { this.py = y; this.pyInit = true; } else this.py += (y - this.py) * this.ease(0.05);
     this.solveLegs(rest, this.py);
+    // Ease back up from the reachable height. Otherwise the first frame after
+    // lifting a trailing shoe can rebound by the entire dip in one go.
+    if (this.blocky && this.lastStep && !this.trans && !sit && (this.forward < 0.85 || this.spd < 0.4)) this.py = P.root.y;
   }
 
   /** After a dance rotates the hips, reuse the ankle targets from this frame's update.
