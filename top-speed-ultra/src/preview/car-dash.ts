@@ -373,8 +373,9 @@ export function velaDash(q: 'phone' | 'high'): DashPainter {
 // tach's digital window whole; of the left side display only x 380..470, y 80..300 of its 512 x 320 (the rim's lower
 // edge covers its top, the left hand's fingers and thumb its left, the tach's bezel the last 40 px), of the right one
 // x 42..155, y 80..285 (the rim above, the right hand's fingers and thumb beyond, the dash's lower panel under its left
-// corner). Give each strip one large figure. Keep trip, assists, destination and temperature on the
-// outer portions of the displays for a turned wheel or a free look. The clock stays under the speed.
+// corner). With the larger hands only the lower inner corners are clear. At y 230 the gap is
+// roughly 55 atlas units wide, growing to 96 at y 274. Keep the numbers in that wider gap, with
+// labels and the turn arrow in the narrow space above them. The clock stays under the speed.
 // The tachometer's digital window (live gear and speed, the clock), 256 x 224 (128 x 112 on phones, drawn at half
 // scale: the window is under 100 device pixels across there), laid over the printed window: a dark rounded glass
 // (transparent outside its corners)
@@ -436,10 +437,9 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
     };
     const left = side((g, r, low, shown) => {
       const prof = profileWord(r.profile);
-      text(g, 'TOP', 425, 118, 36, accent, 800, 'center', 92);
-      text(g, String(Math.round(r.topMph)), 425, 178, 58, RO.TXT, 700, 'center', 94, 44);
-      text(g, 'MPH', 425, 229, 34, RO.TXT, 700, 'center', 92);
-      g.fillStyle = accent; g.fillRect(385, 260, 80, 5);
+      text(g, 'TOP', 444, 230, 30, accent, 800, 'center', 54);
+      text(g, String(Math.round(r.topMph)), 425, 274, 54, RO.TXT, 700, 'center', 94, 44);
+      text(g, 'MPH', 426, 128, 32, RO.DIM, 700, 'center', 92);
       text(g, prof, 24, 48, 32, accent, 800, 'left', 164);
       chip(g, 194, 24, 76, 44, 'TCS', r.tcs, accent, 26, low);
       chip(g, 280, 24, 76, 44, 'ABS', r.abs, accent, 26, low);
@@ -452,21 +452,21 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
     const right = side((g, r, _low, shown) => {
       let navLine = '';
       if (r.dest) {
-        turnArrow(g, 98, 124, 82, r.turn, accent);
+        turnArrow(g, 57, 224, 39, r.turn, accent);
         navLine = miles(r.nextMi);
         const [number, unit] = navLine.split(' ');
-        text(g, number, 98, 205, 60, RO.TXT, 700, 'center', 110, 43);
-        text(g, unit, 98, 255, 36, accent, 700, 'center');
+        text(g, number, 90, 274, 54, RO.TXT, 700, 'center', 94, 42);
+        text(g, unit, 89, 236, 28, accent, 700, 'center', 32);
         if (r.navTo) text(g, r.navTo, 207, 56, 28, RO.DIM, 600, 'left', 280, 18);
         name2(g, r.dest, 207, 108, 32, RO.TXT, 272, 38);
         text(g, miles(r.destMi), 207, 197, 34, accent, 700, 'left', 270);
       } else {
         const freeway = /^(I|CA|US)[- ](\d+)\s+(North|South|East|West)$/i.exec(r.road);
         if (freeway) {
-          text(g, freeway[1], 98, 112, 36, accent, 800, 'center');
-          text(g, freeway[2], 98, 178, 60, RO.TXT, 700, 'center', 110, 43);
-          text(g, freeway[3][0].toUpperCase(), 98, 245, 42, accent, 700, 'center');
-        } else if (r.road) name2(g, r.road, 44, 139, 38, RO.TXT, 112, 52);
+          text(g, freeway[1], 90, 128, 32, RO.DIM, 700, 'center');
+          text(g, freeway[2], 90, 274, 54, RO.TXT, 700, 'center', 94, 42);
+          text(g, freeway[3][0].toUpperCase(), 68, 229, 35, accent, 700, 'center');
+        } else if (r.road) name2(g, r.road, 44, 228, 34, RO.TXT, 94, 45);
         text(g, 'NO ROUTE', 207, 110, 30, RO.DIM, 700, 'left');
       }
       text(g, `${Math.round(r.tempF)}°F sim`, 207, 262, 28, RO.DIM, 700, 'left');
