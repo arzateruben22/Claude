@@ -40,7 +40,7 @@ create table if not exists bookings (
   consent jsonb,                   -- { signature, signedAt } from the booking form
   date date not null,
   start_min int not null check (start_min between 0 and 1439),  -- her hours, plus after-hours visits
-  dur_min int not null check (dur_min > 0 and dur_min % 30 = 0),
+  dur_min int not null check (dur_min > 0),   -- her real minutes (Dec 11 2026), not half hours
   services jsonb not null,         -- ["brazilian-wax", "lumevina-custom-facial"]
   total_cents int not null,
   deposit_cents int not null,      -- 50% of total (after any flash discount)
@@ -88,6 +88,10 @@ alter table bookings add column if not exists post_min int not null default 30 c
 -- "Book anyway" (Dec 11 2026): Evelyn can knowingly double-book from Studio → Book for a client. That booking
 -- is left out of the guard (overlap_ok); the website still treats its time as taken (functions/_shared/taken.ts).
 alter table bookings add column if not exists overlap_ok boolean not null default false;
+-- real treatment minutes (Dec 11 2026): the old half-hour rule refused 45, 70 and 80 minute visits
+alter table bookings drop constraint if exists bookings_dur_min_check;
+alter table bookings add constraint bookings_dur_min_check check (dur_min > 0);
+
 alter table bookings drop constraint if exists no_overlap;
 alter table bookings add constraint no_overlap
   exclude using gist (
