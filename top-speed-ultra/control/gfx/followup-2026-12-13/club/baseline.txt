@@ -1,0 +1,15 @@
+PASS: disabled flag, eligibility gates, alias allowlist, muted presence, radius, phrase/rate filter, mutual friends, ranked board, reports, two-way blocks and teardown
+PASS: best replay, faster/slower splits, disposal, auto/route/timeout cancellation, 14 malformed inputs rejected
+PASS admission, age, origin, room boundary, ticket expiry and replay, server aliases and scores, no voice
+PASS phrase allowlist, sender identity, throttle, delivery at 20 m and suppression at 40 m on send and receive
+PASS mutual approval, removal, account blocks across reconnect, queued messages, deduplicated reports, private case review and ticket revocation
+PASS private 16-person cap, leave and idle expiry
+PASS default, public, iOS and live-payment tabs stay offline even with an invite
+PASS two invited contexts, no requests before join, mutual acceptance and moderation beside drivers and friends
+PASS proximity, verified fixture time, report and block on lines and standings, queued text and friend removal
+PASS blocked reconnect, suspension and refusal, leave, no browser errors or offsite requests, 375 px and 44 px controls
+Before {
+  signedAuthority: 'undefined',
+  defaultReviewCount: 0,
+  runnerMethods: [ 'origin', 'provision', 'reports', 'review', 'close' ]
+}
