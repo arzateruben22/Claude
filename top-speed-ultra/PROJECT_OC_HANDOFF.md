@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
+
+Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still
+v58. Next: the owner's go to publish; the phone/cast/sportsbar groups before a publish; Anaheim's look (buildings,
+ground, dressing) is the obvious next Codex task; the brand-like street-name signs wait on the owner.
+
 ## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` at `489b286`. It includes

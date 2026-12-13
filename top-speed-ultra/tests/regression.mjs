@@ -2606,8 +2606,10 @@ await group('modes', async (use) => {
     expect(r.broken1 === 0, `a forgiven crash still breaks the 60 s: ${r.broken1} s left in the window`);
     expect(!r.e1[0] && r.e1[1] === 1 && r.same[1] === 1 && !r.e2[0] && r.e2[1] === 2 && r.e3[0], `Easy: ${JSON.stringify(r)}`);
     expect(r.med === true && r.ext === true, `Medium ended ${r.med}, Extreme ended ${r.ext}`);
+    // the hook quit to the menu above; since 2026-12-13 (Codex's end-card fix) an ended run's card no longer opens
+    // after a return to the menu, so the menu is already up
     await page.waitForTimeout(2500);
-    await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
+    expect(await page.locator('.result').count() === 0, 'an old end card opened after the return to the menu');
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     return `Easy: crash 1 forgiven (${r.e1[1]} used), the same collision not counted twice, crash 2 forgiven, crash 3 ended the run; Medium and Extreme ended on the first`;
   });
@@ -5044,9 +5046,11 @@ await group('render', async (use) => {
     if (!(h.pedal >= 3 * 24)) fails.push(`the hypercar's pedals: ${h.pedal} aluminium vertices in the footwell`);
     if (!(h.mirror >= 8 && !h.live)) fails.push(`the hypercar's mirror: ${h.mirror} glass vertices under the roof, live ${h.live}`);
     for (const [k, n] of Object.entries(h.amb)) if (!(n >= 8)) fails.push(`the hypercar's ambient light: ${n} vertices at the ${k}`);
+    // the white leather and the ambient light stay the hypercar's own; plain alloy pedals are in every cabin since
+    // 2026-12-13 (Codex 7ae3881, "fit alloy pedals to the other cabins")
     for (const car of ['rossini-gt', 'rossini-corsa', 'rossini-brio', 'vela-e']) {
       const r = res[car], w = r.white.dash + r.white.door + r.white.seat, a = Object.values(r.amb).reduce((x, y) => x + y, 0);
-      if (w || a || r.pedal) fails.push(`${car}: white ${w}, ambient ${a}, pedal ${r.pedal} vertices`);
+      if (w || a) fails.push(`${car}: white ${w}, ambient ${a} vertices`);
     }
     expect(!fails.length, fails.join('; '));
     return `the hypercar: white ${JSON.stringify(h.white)} (dash, door, seat vertices; lightness ${h.white.lum.toFixed(2)}), door cards ${h.doorMat}, pedals ${h.pedal}, mirror ${h.mirror} (live ${h.live}), ambient ${JSON.stringify(h.amb)}; the other four none`;

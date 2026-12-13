@@ -4,6 +4,25 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
+
+- Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review
+  against CLAUDE.md: no brand names or logos added; store, ads and catalog untouched; the new Club/online pieces are
+  off by flag (`VITE_CLUB_ROOMS`, `FREE_DRIVE_ONLINE.available: false`) and say "planned"; every change is inside
+  `top-speed-ultra/`. Build 13.56 MB (v58 was 12.84 MB), typecheck clean.
+- `npm test -- --only=boot,render,perf,modes,pursuit,venues` on the Codex build: 143 pass, 3 fail.
+  - "blocky arms: the watch band and bangle..." fails the same on the pre-merge build: pre-existing, not Codex's.
+  - "Easy forgives the first two real crashes" passed its rules; it failed at its cleanup, which clicked an end card
+    that opened after the hook's return to the menu. Codex fixed that stale-card bug (Game.ts: the card opens only if
+    the same run is still over). Test updated to expect no card there.
+  - "the OC Hypercar's cabin..." failed only on "pedal 72 vertices" in the other cars: Codex 7ae3881 deliberately
+    fits alloy pedals to every cabin. Test updated: the white leather and ambient light stay hypercar-only.
+  - Both rerun on the Codex build: pass (and pass on the pre-merge build).
+- Not run here: the phone, cast and sportsbar groups (Codex reports phone GPU selection 2/2 and its own checks in its
+  entries below). Not published; the owner decides.
+- Seen in Codex's frames (`control/gfx/completion-2026-12-12/anaheim/final-join-*.png`): the Anaheim streets drive and
+  connect, but the district still looks early (flat ground, simple box buildings, sparse dressing).
+
 ## 2026-12-13 12:42 PM PT · Driving back from Anaheim · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) into `claude/pursuit-one` (`489b286`,
