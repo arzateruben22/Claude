@@ -3,13 +3,13 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const result = await build({
-  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/anaheim/District'; export { Network } from './src/game/world/Network'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) {
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const { District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { Network, District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const city = new District();
 const {graph} = city;
 let maxBytes = 0, maxFaces = 0;
@@ -120,3 +120,45 @@ for (let i=0; i<120*90; i++) {
 console.log('90 s:',city.traffic.turns,'turns,',stopped.size,'red-light stops,',departed.size,'restarts,',parked.size,'parked');
 assert(city.traffic.turns && stopped.size && departed.size && parked.size);
 city.dispose();
+
+// The two signed CA-22 transfers cross the extract boundary. On all other
+// exits the switch must land on a connected, graded strip under every lane.
+const net = await Network.load();
+let joins = 0, transfers = 0, worstGap = 0, worstHeading = 0, worstStep = 0;
+for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
+  const ramp = net.paths[id], s = Math.min(ramp.end,end)-30;
+  const district = new District(ramp,ramp.at(s,0)), g = district.graph;
+  const link = g.entry;
+  if (+id===339 || +id===1016) {
+    assert.equal(link,undefined);
+    assert.equal(district.start(ramp.at(s,0),+id).path.label,'The City Drive South');
+    transfers++; district.dispose(); continue;
+  }
+  assert(link && link.lanes === ramp.lanes, id);
+  const entry = link.path();
+  assert(g.nodes.get(link.to).some(other => other!==link && (other.from===link.to || other.twoWay)), id);
+  const terminal = entry.sample(entry.len);
+  assert(Math.hypot(terminal.x-x/10,terminal.z-z/10)<0.5, id);
+  for (let lane=0; lane<ramp.lanes; lane++) {
+    const car = new CarPhysics();
+    car.placeAt(ramp,s,ramp.laneCenter(lane),12);
+    const q = entry.project(car.x,car.z,entry.len/2), point = entry.at(q.s,q.d);
+    worstGap = Math.max(worstGap,Math.hypot(point.x-car.x,point.z-car.z));
+    worstHeading = Math.max(worstHeading,Math.acos(Math.cos(point.h-car.psi))*180/Math.PI);
+    car.s = q.s; car.d = q.d;
+    let path = entry;
+    for (let step=0; step<30; step++) {
+      const y = car.y;
+      car.step(1/120,{steer:0,throttle:0,brake:0,handbrake:false},path,g);
+      const hit = g.locate(car.x,car.z,car.psi,path);
+      path = hit.path; car.s = hit.s; car.d = hit.d;
+      worstStep = Math.max(worstStep,Math.abs(y-car.y));
+    }
+    assert(car.vx>11, 'curb across exit '+id);
+  }
+  joins++; district.dispose();
+}
+console.log(joins,'continuous entries,',transfers,'transfers, worst projected gap',worstGap.toFixed(4),
+  'm, yaw',worstHeading.toFixed(2),'degrees, vertical step',worstStep.toFixed(4),'m');
+assert.equal(joins,15); assert.equal(transfers,2);
+assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);

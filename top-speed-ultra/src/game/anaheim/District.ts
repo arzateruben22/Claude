@@ -11,6 +11,22 @@ import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
 export interface Start { x:number; z:number; h:number; }
 
+// Keep enough of the approach for the chase camera behind the car. The ramp
+// station is approximate: project the exact mapped terminal before sampling
+// so we don't double back on a tight loop or run beyond a T junction.
+function approach(ramp:Path) {
+  const [x,z,station] = ANAHEIM_EXITS[ramp.id];
+  const at = Math.min(station,ramp.end)-30;
+  const end = Math.min(ramp.len,ramp.project(x/10,z/10,at+30).s);
+  const data = [0,ramp.lanes];
+  for (let s=Math.max(0,at-28); s<end-2; s+=4) {
+    const q = ramp.sample(s);
+    data.push(Math.round(10*q.x),Math.round(10*q.z));
+  }
+  data.push(x,z);
+  return data;
+}
+
 export class District {
   readonly group = new THREE.Group();
   readonly graph: StreetGraph;
@@ -19,8 +35,11 @@ export class District {
   private readonly lights: StreetLights | null;
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
-  constructor(anchor?: Anchor) {
-    this.graph = new StreetGraph(anchor);
+  constructor(ramp?: Path, anchor?: Anchor) {
+    // The CA-22 approaches end south of the extract. Keep their signed
+    // transfers to The City Drive, never manufacture half a kilometre of map.
+    const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
+    this.graph = new StreetGraph(join ? anchor : undefined,join);
     this.traffic = new LocalTraffic(this.graph);
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
     this.group.matrixAutoUpdate = false;

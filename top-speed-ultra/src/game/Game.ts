@@ -304,13 +304,25 @@ export class Game {
   net!: Network;
   private city: District | null = null;
   private enterCity(at: StreetStart, ramp?: number) {
-    const city = this.city = new District();
-    const start = city.start(at, ramp);
+    const p = this.phys;
+    const city = this.city = new District(ramp ? this.path : undefined, p);
+    const entry = city.graph.entry?.path();
+    let start;
     this.scene.add(city.group);
     this.roads.clear(); this.terrain.clear();
     this.traffic.cars.length = 0;
     this.setRoute(null);
-    this.placeCar(start.path, start.s, start.lane, ramp ? Math.min(12, Math.abs(this.phys.vx)) : 0);
+    if (entry) {
+      // Same driving session and world pose. Only the path-relative coordinates
+      // change. A placement here would reset steering, speed and camera history.
+      const q = entry.project(p.x,p.z,entry.len/2);
+      this.path = entry; p.s = q.s; p.d = q.d;
+      this.lastMain = null; this.stopMile();
+      start = { path:entry, s:q.s, lane:entry.laneOf(q.d) };
+    } else {
+      start = city.start(at,ramp);
+      this.placeCar(start.path, start.s, start.lane, ramp ? Math.min(12, Math.abs(p.vx)) : 0);
+    }
     this.stream(25);
     if (ramp) this.ev.toast('Anaheim · ' + start.path.label, 'info');
     return start;

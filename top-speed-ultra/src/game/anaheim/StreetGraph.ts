@@ -54,12 +54,30 @@ export class StreetGraph {
   readonly data: Data = JSON.parse(raw);
   readonly base: number;
   readonly links: Link[];
+  readonly entry?: Link;
   readonly cells = new Map<number, Link[]>();
   readonly nodes = new Map<number, Link[]>();
   readonly lots = new Map<number, number[][]>();
-  constructor(anchor?: Anchor) {
+  constructor(anchor?: Anchor, entry?: number[]) {
     this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
+    if (entry) {
+      // A through street can have been chained across the exit. Restore the
+      // real junction so lights, local turns and the curb all see the same node.
+      const x = entry[entry.length-2], z = entry[entry.length-1];
+      search: for (const road of this.data.roads) {
+        for (let i=2; i<road.length; i+=2) if (road[i] === x && road[i+1] === z) {
+          entry[0] = road[0];
+          if (i>2 && i<road.length-2) {
+            this.data.roads.push([road[0],road[1],...road.slice(i)]);
+            road.length = i+2;
+          }
+          break search;
+        }
+      }
+      this.data.roads.push(entry);
+    }
     this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base));
+    if (entry) this.entry = this.links[this.links.length-1];
     for (const link of this.links) {
       const d = link.data;
       for (const id of [link.from,link.to]) {
