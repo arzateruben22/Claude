@@ -48,11 +48,11 @@ try {
         if(g.city)g.city.traffic.step(0,g.city.time,g.traffic.cars,p.x,p.z,g.traffic.level.perKmLane);
         g.stream(300);g.env.set(time,'clear',true);g.env.flushEnv();
         g.car.update(0,1,p,false,0,g.path);
-        g.traffic.render(1,0,g.car.root.position,false);
         const c=g.camera, pos=g.car.root.position, sn=Math.sin(p.psi),cs=Math.cos(p.psi);
         c.position.set(pos.x-6*sn,p.y+2.8,pos.z-6*cs);
         c.up.set(0,1,0); c.lookAt(pos.x+sn*32,p.y+0.6,pos.z+cs*32);
         c.fov=58;c.updateProjectionMatrix();
+        g.traffic.render(1,0,g.car.root.position,g.aoTrafficNear,g.trafficCamera);
         g.env.follow(pos,c,0,0,g.carVel.set(0,0,0));
         const gl=g.renderer.getContext(),t0=performance.now(); g.draw(1000,0);
         gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));

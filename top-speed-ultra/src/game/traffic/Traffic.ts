@@ -519,7 +519,8 @@ export class Traffic {
   }
 
   // near: a point in the scene (your car); the cars within nearR of it go first in each class (see nearCount)
-  render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60) {
+  private readonly forward = new THREE.Vector3();
+  render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60, eye?:THREE.Camera) {
     const counts = this.meshes.map(() => 0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
     let nb = 0;
@@ -530,7 +531,14 @@ export class Traffic {
       const r2 = nearR * nearR, isNear = (c: TrafficCar) => { const dx = c.x - ORIGIN.x - near.x, dz = c.z - ORIGIN.z - near.z; return dx * dx + dz * dz <= r2; };
       for (const c of cars) if (isNear(c)) order.push(c);
       nNear = order.length;
-      for (const c of cars) if (!isNear(c)) order.push(c);
+      // Instanced batches span the whole district. Keep a generous margin
+      // for shadow casters and interpolation, even when looking backwards.
+      if (eye) eye.getWorldDirection(this.forward);
+      for (const c of cars) if (!isNear(c)) {
+        if (eye && (c.x-ORIGIN.x-eye.position.x)*this.forward.x
+          + (c.z-ORIGIN.z-eye.position.z)*this.forward.z < -70) continue;
+        order.push(c);
+      }
     } else for (const c of cars) order.push(c);
     const ghost = this.ghost, rw = this.rewind;
     if (ghost) order.push(ghost);

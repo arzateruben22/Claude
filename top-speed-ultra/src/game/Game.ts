@@ -2764,6 +2764,13 @@ export class Game {
 
 
   // ----------------------------------------------------------------------------------------- the loop
+  // Only a single player camera uses these city traffic instances. Pursuit
+  // has a separate rear view, and Ultra uses the cars for reflection detail.
+  private get trafficCamera() {
+    return this.city && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
+      ? this.camera : undefined;
+  }
+
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     if (this.warming > 0) return;                                  // the warm-up draws its own hidden frames behind the loading screen
@@ -2808,8 +2815,10 @@ export class Game {
       this.jets.update(this.paused ? 0 : dt, h.live ? this.car.nozzleWorld() : null, fx, fz, fx * p.vx + fz * p.vy, fz * p.vx - fx * p.vy, this.env.daylight);
     }
     if (!this.paused) this.soundtrack.update(dt);
-    this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear);
-    this.updateCamera(dt);
+    const eye = this.trafficCamera;
+    if (eye) this.updateCamera(dt);
+    this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear, eye);
+    if (!eye) this.updateCamera(dt);
     this.ghostRun?.frame(this.phys.s, this.phys.d);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
