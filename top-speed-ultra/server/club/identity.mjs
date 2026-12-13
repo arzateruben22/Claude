@@ -8,7 +8,6 @@ const id = (issuer, value) => createHash('sha256').update(JSON.stringify([issuer
 export function admissions(issuer, publicKey) {
   if (typeof issuer !== 'string' || !issuer || publicKey?.type !== 'public' || publicKey.asymmetricKeyType !== 'ed25519')
     throw Error('A Club issuer and its pinned Ed25519 public key are required');
-  const used = new Map();
   return {
     subject(uid) {
       if (typeof uid !== 'string' || !UUID.test(uid)) throw Error('Bad Club subject');
@@ -28,12 +27,6 @@ export function admissions(issuer, publicKey) {
           !Number.isSafeInteger(claim.iat) || !Number.isSafeInteger(claim.exp) ||
           claim.iat > now || claim.exp <= now || claim.exp - claim.iat > 300000) return;
       return { subject:this.subject(claim.sub), nonce:id(issuer,claim.jti), until:claim.exp };
-    },
-    consume(grant, now) {
-      for (const [nonce,until] of used) if (until <= now) used.delete(nonce);
-      if (used.has(grant.nonce)) return false;
-      used.set(grant.nonce,grant.until);
-      return true;
     },
   };
 }

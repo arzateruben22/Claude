@@ -1,5 +1,6 @@
 // Private, loopback-only test fixture. The runner provisions synthetic accounts
 // and verified score fixtures directly. No HTTP route can create or alter either.
+import { openState } from './state.mjs';
 import { admissions } from './identity.mjs';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -13,15 +14,15 @@ export async function startClub(html, now = Date.now) {
 
 // Never mix synthetic provision() credentials or preassigned scores into a
 // signed room. Membership, aliases and invite codes are private server data.
-export async function startVerifiedClub(html, { issuer, publicKey, members, now = Date.now }) {
+export async function startVerifiedClub(html, { issuer, publicKey, members, database, now = Date.now }) {
   const auth = admissions(issuer,publicKey);
-  return listen(html,now,auth,members);
+  return listen(html,now,auth,members,database);
 }
 
-async function listen(html, now, auth, members) {
-  const accounts = new Map(), tickets = new Map(), sessions = new Map(), reports = new Map();
-  const active = account => account?.allowed13Plus === true && !account.suspended;
-  const blocked = (a,b) => a.blocked.has(b) || b.blocked.has(a);
+async function listen(html, now, auth, members, database) {
+  const accounts = new Map(), tickets = new Map(), sessions = new Map();
+  const active = account => account?.allowed13Plus === true && !state.suspended(account.id);
+  const blocked = (a,b) => state.blocked(a.id,b.id);
   const near = (a,b) => {
     const p = BAYS[a.bay], q = BAYS[b.bay];
     return Math.hypot(p.x - q.x, p.z - q.z) <= RADIUS;
@@ -31,7 +32,7 @@ async function listen(html, now, auth, members) {
     const key = subject ?? randomUUID();
     if (accounts.has(key)) throw Error('Duplicate Club member');
     accounts.set(key, { id:subject ?? randomUUID(), code, alias, allowed13Plus, verifiedMileMs,
-      requested:new Set(), blocked:new Set(), rate:new RateLimit(now) });
+      phrases:[], rate:new RateLimit(now) });
     return key;
   }
   if (auth) {
@@ -39,6 +40,8 @@ async function listen(html, now, auth, members) {
       provision({code,alias,allowed13Plus:true},auth.subject(subject));
     }
   }
+  const state = openState(database);
+  state.prune(now());
   function snapshot(s) {
     const rows = [], present = [], hidden = [], a = s.account;
     for (const b of accounts.values()) {
@@ -47,7 +50,7 @@ async function listen(html, now, auth, members) {
         if (s.ids.has(b)) hidden.push(s.ids.get(b));
         continue;
       }
-      const outgoing = a.requested.has(b), incoming = b.requested.has(a);
+      const outgoing = state.requested(a.id,b.id), incoming = state.requested(b.id,a.id);
       const peer = sessions.get(b.session);
       if (!peer && !incoming && !outgoing && !b.verifiedMileMs) continue;
       // Even a reconnecting friend gets a new opaque identifier for each viewer session.
@@ -58,7 +61,7 @@ async function listen(html, now, auth, members) {
     }
     const lines = [];
     for (const {sender,text} of s.inbox.splice(0)) {
-      if (sessions.get(sender.account.session) === sender && near(s,sender) && !blocked(a,sender.account))
+      if (sessions.get(sender.account.session) === sender && !state.muted(sender.account.id,now()) && near(s,sender) && !blocked(a,sender.account))
         lines.push({ sid:s.ids.get(sender.account), text });
     }
     return { rows, present, hidden, lines };
@@ -66,13 +69,14 @@ async function listen(html, now, auth, members) {
 
   function act(action, key, body) {
     const t = now();
+    state.prune(t);
     for (const [k,s] of sessions) if (s.expires <= t || !active(s.account)) sessions.delete(k);
     for (const [k,v] of tickets) if (v.expires <= t) tickets.delete(k);
     if (action === 'join') {
       const grant = auth?.read(key,t);
       const a = accounts.get(auth ? grant?.subject : key);
       if (!active(a) || body.code !== a.code || body.venue !== ROOM) return;
-      if (auth && !auth.consume(grant,t)) return;
+      if (auth && !state.consume(grant,t)) return;
       const until = grant?.until ?? Infinity;
       tickets.delete(a.ticket);
       a.ticket = randomUUID();
@@ -101,7 +105,9 @@ async function listen(html, now, auth, members) {
     }
     if (action === 'text') {
       const text = body.text;
-      if (!PHRASES.includes(text) || sanitise(text).text !== text || mask(text,10) !== text || a.rate.take()) return;
+      if (state.muted(a.id,t) || !PHRASES.includes(text) || sanitise(text).text !== text || mask(text,10) !== text || a.rate.take()) return;
+      a.phrases.push({at:t,phrase:PHRASES.indexOf(text)});
+      if (a.phrases.length > 5) a.phrases.shift();
       for (const peer of sessions.values()) {
         const b = peer.account;
         if (a === b || a.code !== b.code || blocked(a,b) || !near(s,peer)) continue;
@@ -113,30 +119,24 @@ async function listen(html, now, auth, members) {
     const b = [...s.ids].find(([,sid])=>sid === body.sid)?.[0];
     if (!b) return;
     if (action === 'report' && REASONS.includes(body.why)) {
-      const duplicate = [...reports.values()].some(r=>r.status === 'open' &&
-        r.by === a.id && r.subject === b.id && r.why === body.why);
-      if (!duplicate) reports.set(randomUUID(), { by:a.id, subject:b.id, why:body.why, at:t, status:'open' });
-    } else if (action === 'remove' || action === 'block') {
-      a.requested.delete(b);
-      b.requested.delete(a);
-      if (action === 'block') a.blocked.add(b);
-    } else if (action === 'request' && active(b) && !blocked(a,b)) {
-      a.requested.add(b);
+      state.report(a.id,b.id,body.why,t,b.phrases.filter(p=>p.at >= t-300000));
+    } else if (action === 'remove' || action === 'block' || (action === 'request' && active(b) && !blocked(a,b))) {
+      state.contact(action,a.id,b.id);
     } else return;
     return {};
   }
 
-  // Runner-only review. The case, never a player's sign-in token, identifies the subject.
-  function review(caseId, decision) {
-    const r = reports.get(caseId);
-    if (!r || r.status !== 'open' || !['dismiss','suspend'].includes(decision)) return false;
+  // Only the runner holds this function. A case ID never doubles as a credential.
+  function review(caseId,decision) {
+    const id = state.review(caseId,decision,now());
+    if (!id) return false;
     if (decision === 'suspend') {
-      const subject = [...accounts.values()].find(a=>a.id === r.subject);
-      subject.suspended = true;
-      sessions.delete(subject.session);
-      tickets.delete(subject.ticket);
+      const subject = [...accounts.values()].find(a=>a.id === id);
+      if (subject) {
+        tickets.delete(subject.ticket);
+        sessions.delete(subject.session);
+      }
     }
-    r.status = decision === 'suspend' ? 'suspended' : 'dismissed';
     return true;
   }
 
@@ -152,11 +152,12 @@ async function listen(html, now, auth, members) {
     if (req.headers.origin !== origin || req.method !== 'POST' || req.headers['content-type'] !== 'application/json'
       || !req.url.startsWith('/__club/') || !key) return deny();
     try {
-      let data = '';
+      let data = '', size = 0;
       req.setEncoding('utf8');
       for await (const chunk of req) {
+        size += Buffer.byteLength(chunk);
+        if (size > 512) return deny();
         data += chunk;
-        if (data.length > 512) return deny();
       }
       const result = act(req.url.slice('/__club/'.length),key,JSON.parse(data));
       if (!result) return deny();
@@ -164,8 +165,10 @@ async function listen(html, now, auth, members) {
       res.end(JSON.stringify(result));
     } catch { deny(); }
   });
-  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  try { await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve)); }
+  catch (e) { state.close(); throw e; }
   const origin = 'http://127.0.0.1:'+server.address().port;
-  return {origin, ...(auth ? {} : {provision:fixture=>provision(fixture)}), reports, review,
-    close:()=>new Promise(resolve=>server.close(resolve))};
+  return {origin, ...(auth ? {} : {provision:fixture=>provision(fixture)}), review,
+    get reports() { state.prune(now()); return state.reports(); },
+    close:()=>new Promise(resolve=>server.close(()=>{ state.close(); resolve(); }))};
 }
