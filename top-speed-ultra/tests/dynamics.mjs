@@ -24,7 +24,7 @@ function bundle(entry, file) {
   return import(pathToFileURL(file).href + `?t=${Date.now()}`);
 }
 const curEntry = join(out, 'dynamics.entry.mjs');
-writeFileSync(curEntry, `export * from '../../src/game/vehicle/Physics.ts';\nexport { CARS, applyCar, tuneFor } from '../../src/game/cars.ts';\nexport { Path } from '../../src/game/world/Path.ts';\nexport { sweptContact } from '../../src/game/traffic/contact.ts';\n`);
+writeFileSync(curEntry, `export * from '../../src/game/vehicle/Physics.ts';\nexport { CARS, applyCar, tuneFor } from '../../src/game/cars.ts';\nexport { Input } from '../../src/game/input.ts';\nexport { Path } from '../../src/game/world/Path.ts';\nexport { sweptContact } from '../../src/game/traffic/contact.ts';\n`);
 const CUR = await bundle(curEntry, join(out, 'dynamics.bundle.mjs'));
 // the parent commit's physics, for the control column
 let PAR = null;
@@ -90,12 +90,33 @@ const TOL = {
 };
 if (ONLY.includes('perf') || ONLY.includes('dt')) {
   const road = LIB.makeStraight(CUR.Path, 30), roadP = PAR ? LIB.makeStraight(PAR.Path, 30) : null;
+  if (ONLY.includes('perf')) for (const id of ['oc-hyper', 'rossini-scarlatta']) {
+    const race = scored.find((c) => c.id === id), drive = free.find((c) => c.id === id + '/free');
+    check('lineup', `${id} has both tunes, AWD only in Free Drive, Thrust only on the Free Drive Hypercar`,
+      race?.race && !race.driveFront && !race.ability && drive?.driveFront === awd.driveFront && drive.vector === awd.vector && drive.ability === (id === 'oc-hyper' ? 'hyper' : undefined),
+      `front fraction ${race?.driveFront ?? 0}/${drive?.driveFront}, ability ${race?.ability ?? 'none'}/${drive?.ability ?? 'none'}`);
+  }
+  // One thumb sweep in each direction, with the same real Input.update that handles the HUD.
+  if (ONLY.includes('perf')) for (const hz of [30, 60, 120]) for (const sign of [-1, 1]) {
+    const a = new CUR.Input();
+    a.touch.active = true;
+    function steer(x, v, seconds) {
+      a.touch.steer = sign * x;
+      for (let i = 0; i < Math.round(seconds * hz); i++) a.update(1 / hz, v);
+      return sign * a.c.steer;
+    }
+    const near = steer(0.1, 5, 0.2), fast = steer(0.1, 60, 0.2), lock = steer(1, 60, 0.15), centre = steer(0, 60, 0.15);
+    check('touch', `7 px correction, full lock and release at ${hz} Hz, side ${sign}`, near === 0.1 && fast > 0.05 && fast < 0.08 && lock === 1 && centre === 0 && !a.steerAsked, `parking ${near}, speed ${fast}, lock ${lock}, release ${centre}`);
+  }
   for (const car of cars) for (const h of PROFILES) {
     const r = perfRow(CUR, road, car, h, HZ); perf.cur.push(r);
     const p = PAR ? perfRow(PAR, roadP, car, h, HZ) : null; if (p) perf.par.push(p);
     log(`${short(car.id).padEnd(15)} h=${h} | 0-60 ${f(r.t60)} 0-100 ${f(r.t100)} 1/4 ${f(r.tq)}@${f(r.vq, 0)} top ${f(r.top, 0)} | 100-0 ${f(r.b100, 1)} (no ABS ${f(r.b100noAbs, 1)}) | g ${f(r.g25)} ${f(r.g40)} ${f(r.g80)} | catch ${f(r.catch.tEntry)}/${f(r.catch.peak, 0)}/${f(r.catch.caught)}${r.catch.spun ? ' SPUN' : ''}` + (r.hb05 ? ` | hb+pedal ${f(r.hb05.tEntry)} s κR ${f(r.hb05.kMin)} | rev κF ${f(r.rev.kMean, 3)}/${f(r.rev.kTarget, 3)} | GO ${f(r.go.t60)} s crept ${f(r.go.crept, 3)}` : '') + (p ? `   (parent 0-60 ${f(p.t60)} 0-100 ${f(p.t100)} 100-0 ${f(p.b100, 1)} g ${f(p.g25)} ${f(p.g40)} ${f(p.g80)})` : ''));
     if (ONLY.includes('perf')) {
       const g = `perf ${short(car.id)} h=${h}`, pf = profile(h);
+      const b = r.pedals = LIB.pedals(CUR, road, car, h, HZ);
+      check(g, 'touch brake from 60 mph: full pressure by 0.18 s and stopped within 42 m', b.full > 0 && b.full <= 0.18 && b.distance > 0 && b.distance < 42, `${f(b.full, 3)} s, ${f(b.distance, 2)} m`);
+      check(g, 'one second on the brakes in a hard turn at 40 m/s: stays under 15° slip and sheds at least 7 m/s', b.peak < 15 && b.slow > 7, `${f(b.peak, 2)}°, ${f(b.slow, 2)} m/s`);
       if (unleashed(car)) {
         const ref = LIB.accel(CUR, road, awd, h, HZ);
         check(g, 'Unleashed acceleration and top speed match spec (without Thrust)', r.t60 === ref.t60 && r.t100 === ref.t100 && r.tq === ref.tq && r.top === ref.top, `top ${f(r.top)} mph (spec ${f(ref.top)})`);
@@ -108,7 +129,8 @@ if (ONLY.includes('perf') || ONLY.includes('dt')) {
       check(g, 'lateral sideslip accepted', r.g25 > 0 && r.g40 > 0 && r.g80 > 0, `g ${f(r.g25)} ${f(r.g40)} ${f(r.g80)}`);
       if (unleashed(car)) {
         const ref = LIB.brake(CUR, road, awd, h, HZ, { abs: false });
-        check(g, 'AWD ABS off: longer stop, front locks exactly as in the Unleashed spec', r.b100noAbs > r.b100 && r.tLock > 0 && r.tLock === ref.tLock && r.b100noAbs === ref.dist, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m, lock at ${f(r.tLock, 3)} s (spec ${f(ref.tLock, 3)})`);
+        const ratio = r.b100noAbs / r.b100;
+        check(g, 'AWD ABS off: longer stop, front locks exactly as in the Unleashed spec', ratio > 1 && (pf !== 'sim' || (ratio > 1.05 && ratio < 1.2)) && r.tLock > 0 && r.tLock === ref.tLock && r.b100noAbs === ref.dist, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m, lock at ${f(r.tLock, 3)} s (spec ${f(ref.tLock, 3)})`);
       } else if (pf === 'sim') check(g, 'ABS off: 5-20% longer, front locks within 0.3 s', r.b100noAbs > r.b100 * 1.05 && r.b100noAbs < r.b100 * 1.2 && r.tLock > 0 && r.tLock <= 0.3, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m (${f((r.b100noAbs / r.b100 - 1) * 100, 1)}%), lock at ${f(r.tLock, 3)} s`);
       else check(g, 'ABS off: longer, front locks within 0.3 s', r.b100noAbs > r.b100 && r.tLock > 0 && r.tLock <= 0.3, `${f(r.b100noAbs, 1)} vs ${f(r.b100, 1)} m, lock at ${f(r.tLock, 3)} s`);
       const tcOn = LIB.tcCheck(CUR, road, car, h, HZ, true), tcOff = LIB.tcCheck(CUR, road, car, h, HZ, false); r.tcOn = tcOn; r.tcOff = tcOff;
@@ -229,7 +251,7 @@ function driftMatrix(M, hz, store, withChecks) {
       check(g, 'held-drift rule: in a 20° slide with full counter-steer and 0.8 throttle the rear spins past the plain TC target and the TC does not cut (tcM ≥ 0.9 while it is over)', hr.kPeak > hr.kTc + 0.04 && hr.over > 0 && hr.minM >= 0.9, `kR peak ${f(hr.kPeak, 2)} while sliding, plain TC target ${f(hr.kTc, 3)}, lowest tcM over the target ${f(hr.minM, 2)} (${hr.over} steps)`);
       if (unleashed(car)) {
         const ref = LIB.heldDrift(M, road, awd, h, hz);
-        check(g, 'AWD held drift: finite, no spin, duration, angle and rear slip match the Unleashed spec', !hd.spun && hd.held > 0 && hd.held === ref.held && hd.kMean === ref.kMean && hd.meanAngle === ref.meanAngle, `drift.time ${f(hd.held)} s (spec ${f(ref.held)}), mean angle ${f(hd.meanAngle)}°`);
+        check(g, 'AWD held drift: finite, no spin, duration, angle and rear slip match the Unleashed spec', !hd.spun && hd.held >= (pf === 'sim' ? 0.9 : 0.5) && hd.held === ref.held && hd.kMean === ref.kMean && hd.meanAngle === ref.meanAngle, `drift.time ${f(hd.held)} s (spec ${f(ref.held)}), mean angle ${f(hd.meanAngle)}°`);
       } else check(g, `held drift (scripted driver): finite, no spin, drift.time reaches ${pf === 'arcade' ? 0.5 : 0.9} s`, !hd.spun && hd.held >= (pf === 'arcade' ? 0.5 : 0.9), `drift.time ${f(hd.held)} s, mean angle ${f(hd.meanAngle, 0)}°, kR while holding ${f(hd.kMean, 2)}${hd.spun ? ' SPUN' : ''}`);
     }
     if (withChecks) log(`${short(car.id).padEnd(15)} h=${h} drift: ` + store.catch.slice(-3).map((r) => `${r.mph}mph ${r.entered ? `${f(r.tEntry)}/${f(r.peak, 0)}/${f(r.caught)}${r.spun ? 'S' : ''}` : 'no entry'}`).join(' ') + ` | power ${store.power.slice(-2).map((r) => `${f(r.peak, 0)}°/${f(r.caught)}`).join(' ')} | lift ${store.lift.slice(-3).map((r) => f(r.worst, 1)).join(' ')} | held kR ${f(hd.kMean, 2)} ${f(hd.held, 1)} s`);
@@ -358,6 +380,11 @@ if (perf.cur.length) {
     const pair = (a, b, d = 2) => (p ? `${f(a, d)} → ${f(b, d)}` : f(b, d));
     const cc = (c) => `${f(c.tEntry)} / ${f(c.peak, 0)} / ${c.spun ? 'SPUN' : f(c.caught)}`;
     md.push(`| ${short(r.car)} | ${r.h} | ${pair(p?.t60, r.t60)} | ${pair(p?.t100, r.t100)} | ${p ? `${f(p.tq)}@${f(p.vq, 0)} → ` : ''}${f(r.tq)}@${f(r.vq, 0)} | ${pair(p?.top, r.top, 0)} | ${pair(p?.b100, r.b100, 1)} | ${pair(p?.g25, r.g25)} | ${pair(p?.g40, r.g40)} | ${pair(p?.g80, r.g80)} | ${p ? cc(p.catch) + ' → ' : ''}${cc(r.catch)} |`);
+  }
+  if (perf.cur.some((r) => r.pedals)) {
+    md.push('', '## Touch stops and combined braking', '', 'Touch input runs at 60 Hz. The straight stop ends at 0.5 m/s. The corner test holds 80% steering at 40 m/s for half a second, then brakes for one second.', '',
+      '| Car | h | Full pedal ms | 60 mph stop m | Peak corner slip ° | Corner speed shed m/s |', '| --- | --- | --- | --- | --- | --- |');
+    for (const { car, h, pedals: b } of perf.cur) if (b) md.push(`| ${short(car)} | ${h} | ${f(1000 * b.full, 0)} | ${f(b.distance)} | ${f(b.peak)} | ${f(b.slow)} |`);
   }
   md.push('', '## Brakes and traction control', '', 'ABS: the mean front slip ratio over the stop against the controller\'s target (−sAbs·μF/kx, computed from the same state); the lowest front pressure multiplier. ABS off: the stop with the front locked (κ < −0.9 at the time shown). TC: full throttle from 5 m/s in 1st for 2 s, the peak rear slip ratio against the target (sTc·μR/kx), and with TC off.', '');
   md.push('| Car | h | 100-0 ABS m | mean κF | target κF | min P | 100-0 no ABS m | Δ | lock at s | TC peak κR | kTc | TC off peak κR |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');

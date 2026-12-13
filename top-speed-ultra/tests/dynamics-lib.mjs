@@ -78,6 +78,27 @@ export function accel(M, road, car, h, hz, maxT = 160) {
   return { t60, t100, tq, vq: vq * MPH, top: vmax * MPH, kPeak, kTop: kTopN ? kTopSum / kTopN : 0 };
 }
 
+// A full touch stop at 60 mph and braking into an 80% lock turn at 40 m/s.
+export function pedals(M, road, car, h, hz) {
+  const p = setup(M, car, h), a = new M.Input(), dt = 1 / hz;
+  p.placeAt(road, 1000, 0, 26.8224);
+  a.touch.active = a.touch.brake = true;
+  let full = 0, frame = 0;
+  for (let i = 0; i < hz * 6 && p.vx > 0.5; i++) {
+    if (i * dt + 1e-9 >= frame / 60) { a.update(1 / 60, p.vx); frame++; }
+    if (!full && a.c.brake > 0.9999) full = frame / 60;
+    p.step(dt, a.c, road, net);
+  }
+  const distance = p.vx <= 0.5 ? p.s - 1000 : Infinity;
+  p.placeAt(road, 1000, 0, 40);
+  const c = ctl(); c.steer = -0.8;
+  for (let i = 0; i < hz / 2; i++) p.step(dt, c, road, net);
+  const start = p.vx;
+  let peak = 0; c.brake = 1;
+  for (let i = 0; i < hz; i++) { p.step(dt, c, road, net); peak = Math.max(peak, Math.abs(p.drift.angle)); }
+  return { distance, full, peak, slow: start - p.vx };
+}
+
 // 100-0: a 0.2 s settle at 44.7 m/s, then the full pedal to 0.5 m/s; the mean front slip ratio over the stop against
 // the ABS target, and (ABS off) the time for the front to reach kappa < -0.9
 export function brake(M, road, car, h, hz, opts = {}) {

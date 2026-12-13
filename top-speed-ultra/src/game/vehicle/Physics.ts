@@ -339,7 +339,12 @@ export class CarPhysics {
     // the ABS target follows the road speed's sign: braking in reverse is a positive slip ratio, and the pressure
     // that lands the wheel there comes out with the sign of the wheel's speed (the brake torque opposes it)
     const sgnF = vF < 0 ? -1 : 1, sgnR = vR < 0 ? -1 : 1;
-    const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF, kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR;
+    // Under combined braking and cornering, the unloaded rear starts to slide
+    // first. Ease its ABS target as the tail steps out, leaving lateral grip
+    // for the catch. Straight stops, full Sim and handbrake entries stay direct.
+    const reserve = absOn && !c.handbrake && this.vx > 5
+      ? 0.18 * assist * smoothstep(5, 10, v) * smoothstep(0.02, 0.08, beta) * smoothstep(0.03, 0.09, Math.abs(aR)) : 0;
+    const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF, kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR * (1 - reserve);
     const TdF0 = Tdrive * SPEC.driveFront, TdR0 = Tdrive * (1 - SPEC.driveFront);
     let wF = this.wF, wR = this.wR, Pf = this.absP.f, Pr = this.absP.r, M = 1;
     let fxF = 0, fyF = 0, fxR = 0, fyR = 0;

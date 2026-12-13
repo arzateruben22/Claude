@@ -1,7 +1,7 @@
 // Keyboard, gamepad, mouse and touch, folded into one smooth analog input.
 // Keys give targets; the game eases throttle, brake and steering toward them so a tap is a nudge and a hold is full lock.
 
-import { clamp } from './util';
+import { clamp, smoothstep } from './util';
 
 export type Action =
   | 'shiftUp' | 'shiftDown' | 'camera' | 'reset' | 'pause' | 'hud' | 'corner' | 'ability' | 'radio' | 'hop';
@@ -175,7 +175,12 @@ export class Input {
     // touch
     if (this.touch.active) {
       if (this.touch.gas || this.touch.brake || this.touch.steer !== 0) c.analog = true;
-      if (this.touch.steer !== 0) analogSteer = this.touch.steer;
+      if (this.touch.steer !== 0) {
+        // More travel for fine lane corrections at speed. Keep all 70 px of
+        // lock, full counter-steer and the linear pad response for parking.
+        const x = this.touch.steer;
+        analogSteer = x * (1 - 0.32 * smoothstep(10, 50, speed) * (1 - x * x));
+      } else if (!padOn && c.analog) analogSteer = 0;  // thumb up: unwind at the same rate it turned in
       if (this.touch.gas) thrT = 1;
       if (this.touch.brake) brkT = 1;
       if (this.touch.handbrake) { hb = true; this.hbHold = TOUCH_HB_HOLD; }
@@ -190,7 +195,12 @@ export class Input {
     if (analogThr !== null) c.throttle = Math.max(analogThr, thrT);
     else c.throttle = approach(c.throttle, thrT, thrT > c.throttle ? 3.2 : 6, dt);
     if (analogBrk !== null) c.brake = Math.max(analogBrk, brkT);
-    else c.brake = approach(c.brake, brkT, brkT > c.brake ? 4.5 : 7, dt);
+    else {
+      // Touch needs to reach emergency pressure in a sixth of a second. Keep
+      // the pedal progressive for small taps and the slide-up handbrake.
+      const rise = this.touch.active && this.touch.brake ? 6 : 4.5;
+      c.brake = approach(c.brake, brkT, brkT > c.brake ? rise : 7, dt);
+    }
     if (analogSteer !== null && steerT === 0) c.steer = approach(c.steer, analogSteer, 8, dt);
     else {
       const toward = steerT !== 0 && Math.sign(steerT) === Math.sign(c.steer || steerT);
