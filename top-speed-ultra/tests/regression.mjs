@@ -5999,6 +5999,34 @@ await group('phone', async (use) => {
   // input layer (hyperHelpers' run), the car held at 30 m/s on I-405's straight, Sport handling, the wheel dragged a third
   // of the way right, coasting, so what differs between the runs is the one touch under test. The suite's look (standard
   // Low: the Ultra skin); the Retro check repeats the touches.
+  await check('two fingers on a phone control keep the first drag until its own release or cancel', async () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
+    const r = await game(page, () => {
+      const t = window.__game.input.touch;
+      const send = (sel, type, id, x = 0, y = 0) => {
+        const el = document.querySelector(sel), b = el.getBoundingClientRect();
+        el.dispatchEvent(new PointerEvent('pointer' + type, { bubbles: true, pointerId: id, pointerType: 'touch',
+          clientX: b.x + b.width / 2 + x, clientY: b.y + b.height / 2 + y }));
+      };
+      const s = '.touch-steer', g = '.pedal.gas', b = '.pedal.brake';
+      send(s, 'down', 61); send(s, 'move', 61, 35); send(g, 'down', 62);
+      send(s, 'down', 63); send(s, 'up', 63); send(g, 'down', 64); send(g, 'cancel', 64);
+      const held = { ...t };
+      send(s, 'move', 61, -14); send(g, 'up', 62);
+      const turn = { ...t };
+      send(s, 'cancel', 61);
+      send(b, 'down', 65); send(b, 'down', 66); send(b, 'up', 66);
+      const braking = { ...t };
+      send(b, 'move', 65, 0, -40); send(b, 'cancel', 66);
+      const slide = { ...t };
+      send(b, 'cancel', 65);
+      return { held, turn, braking, slide, end: { ...t } };
+    });
+    expect(Math.abs(r.held.steer - 0.5) < 0.01 && r.held.gas && Math.abs(r.turn.steer + 0.2) < 0.01 && !r.turn.gas &&
+      r.braking.brake && !r.braking.steer && r.slide.handbrake && !r.slide.brake &&
+      !r.end.brake && !r.end.handbrake && !r.end.gas && !r.end.steer, JSON.stringify(r));
+    return 'steer, gas, brake and slide stay independent and release cleanly';
+  });
   await check('phone handbrake on BRAKE: press brakes; a 12 px slide up, a slide down and a sideways drag pull nothing; a slide up past 28 px pulls Controls.handbrake (brake off) and drifts while held, back down brakes, lift lets go after 0.22 s; a quick flick pulls for the hold; the emblem and its arc; no HANDBRAKE button; the one-time hint', async () => {
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     await game(page, hyperHelpers);
