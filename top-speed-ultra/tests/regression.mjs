@@ -1927,6 +1927,9 @@ await group('pursuit', async (use) => {
     expect(r.mode === 'free' && !r.on && r.placed === 0 && r.list === 0 && r.held === null && !r.used && r.hidden && r.drawn === 0, JSON.stringify(r));
     return `Free Drive 120 s: ${r.placed} placed, none drawn, nothing in hand, the key hidden, F refused`;
   });
+  // All remaining checks use their own fresh contexts. Stop drawing this
+  // group's finished game while the next one boots on the same GPU.
+  await game(page, () => window.__game.hold(true));
   // ---- Pursuit's intro (owner, 2026-12-07; owner-refs/briefs/pursuit-intro-2026-12-07.md; src/game/pursuitIntro.ts).
   // Its own page: a session's first Pursuit run started from the menu, as a player starts it.
   {
@@ -7216,6 +7219,9 @@ await group('phone', async (use) => {
   // heuristic ceiling on a 6 GB iPhone; v32 asked for 616 MB here, then 681 MB on the second switch) and Retro Low must
   // come back to its first figure (v32 kept 206 MB more after each round trip: the post passes' targets and the
   // textures only Ultra used). A model, not the phone's own number: the real check is the owner's iPhone.
+  // All remaining checks use their own fresh contexts. Stop drawing this
+  // group's finished game while the next one boots on the same GPU.
+  await game(page, () => window.__game.hold(true));
   await check('phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline', async () => {
     const PHONE_GPU_MB = 350, BACK_MB = 12;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
