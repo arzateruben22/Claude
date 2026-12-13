@@ -92,7 +92,9 @@ export async function startClub(html, now = Date.now) {
     const b = [...s.ids].find(([,sid])=>sid === body.sid)?.[0];
     if (!b) return;
     if (action === 'report' && REASONS.includes(body.why)) {
-      reports.set(a.id+b.id+body.why, { by:a.id, subject:b.id, why:body.why, at:t });
+      const duplicate = [...reports.values()].some(r=>r.status === 'open' &&
+        r.by === a.id && r.subject === b.id && r.why === body.why);
+      if (!duplicate) reports.set(randomUUID(), { by:a.id, subject:b.id, why:body.why, at:t, status:'open' });
     } else if (action === 'remove' || action === 'block') {
       a.requested.delete(b);
       b.requested.delete(a);
@@ -101,6 +103,20 @@ export async function startClub(html, now = Date.now) {
       a.requested.add(b);
     } else return;
     return {};
+  }
+
+  // Runner-only review. The case, never a player's sign-in token, identifies the subject.
+  function review(caseId, decision) {
+    const r = reports.get(caseId);
+    if (!r || r.status !== 'open' || !['dismiss','suspend'].includes(decision)) return false;
+    if (decision === 'suspend') {
+      const subject = [...accounts.values()].find(a=>a.id === r.subject);
+      subject.suspended = true;
+      sessions.delete(subject.session);
+      tickets.delete(subject.ticket);
+    }
+    r.status = decision === 'suspend' ? 'suspended' : 'dismissed';
+    return true;
   }
 
   const server = createServer(async (req,res)=>{
@@ -129,6 +145,6 @@ export async function startClub(html, now = Date.now) {
   });
   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
   const origin = 'http://127.0.0.1:'+server.address().port;
-  return {origin, provision, reports, suspend:key=>{ accounts.get(key).suspended = true; },
+  return {origin, provision, reports, review,
     close:()=>new Promise(resolve=>server.close(resolve))};
 }

@@ -77,7 +77,7 @@ try {
   assert.ok(await call(again,'remove',{sid:friend.sid}));
   assert.equal((await sync(B)).rows[0].incoming,false);
   assert.equal(await call(B,'report',{sid:back.sid,why:'other'}),false);
-  for (let i=0;i<2;i++) assert.ok(await call(B,'report',{sid:back.sid,why:'safety'}));
+  for (let i=0;i<2;i++) assert.ok(await call(again,'report',{sid:friend.sid,why:'safety'}));
   assert.equal(club.reports.size,1);
   clock+=2000;
   await call(B,'text',{text:'Hello!'});
@@ -89,10 +89,17 @@ try {
   assert.deepEqual((await sync(rejoined)).rows,[]);
   assert.deepEqual((await sync(again)).present,[]);
   assert.deepEqual((await sync(again)).rows,[]);
-  club.suspend(b);
+  const {ticket:outstanding} = await call(b,'join',claims);
+  const [caseId] = club.reports.keys();
+  assert.equal(await call(rejoined,'review',{caseId,decision:'dismiss'}),false);
+  assert.equal(club.review(randomUUID(),'suspend'),false);
+  assert.ok(club.review(caseId,'suspend'));
+  assert.equal(club.review(caseId,'dismiss'),false);
+  assert.equal(club.reports.get(caseId).status,'suspended');
+  assert.equal(await call(outstanding,'open'),false);
   assert.equal(await sync(rejoined),false);
   assert.equal(await call(b,'join',claims),false);
-  console.log('PASS mutual approval, removal, account blocks across reconnect, queued messages, deduplicated reports, suspension');
+  console.log('PASS mutual approval, removal, account blocks across reconnect, queued messages, deduplicated reports, private case review and ticket revocation');
 
   const crowd = await Promise.all(Array.from({length:16},(_,i)=>enter(account(i%8))));
   assert.equal(crowd.filter(Boolean).length,15);
