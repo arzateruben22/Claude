@@ -2,6 +2,7 @@
 // auth client implements Supabase Auth's server getUser(token) contract. The
 // independent policy must come from a trusted source, never a player profile.
 import { randomUUID, sign } from 'node:crypto';
+import { isUuid } from './identity.mjs';
 
 export function clubIssuer({ issuer, privateKey, auth, policy, now = Date.now }) {
   if (typeof issuer !== 'string' || !issuer || privateKey?.type !== 'private' ||
@@ -16,9 +17,8 @@ export function clubIssuer({ issuer, privateKey, auth, policy, now = Date.now })
       const iat = now();
       const {data,error} = await auth.getUser(accessToken);
       const user = data?.user;
-      if (error || user?.is_anonymous !== false || typeof user.id !== 'string' ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(user.id)) return null;
-      const decision = await policy(user.id);
+      if (error || user?.is_anonymous !== false || !isUuid(user.id)) return null;
+      const decision = await policy(user.id,data.verifiedSession);
       const checked = now();
       if (decision?.subject !== user.id || decision?.allowed13Plus !== true ||
           decision?.lot57 !== true || decision?.suspended !== false ||
