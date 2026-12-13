@@ -5,6 +5,54 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Integrated playtest · December 12, 2026 PT · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` and contains the five Anaheim
+review slices (#13–#17) plus the freeway, lighting, handling, Pursuit, Club and motion work. Those drafts compare
+adjacent steps on a fixed snapshot. Integrate the combined branch once. The earlier entry below describes the first
+pass. [Matched views and scripts](control/gfx/finish-2026-12-12/README.md) and the [progress log](PROJECT_OC_PROGRESS.md) have the evidence. Nothing was deployed.
+
+### Remaining work, in priority order
+
+1. **Freeways.** Refit I-5 South ramps 970 and 349 together, from their approaches through the region where their
+   lane footprints overlap. At station 345 on 970 the other deck is about 2.52 m higher. Extending the next wall row
+   would put concrete in the other travel lane. Preserve both junctions, check every 2 m sample against the other
+   road, then repeat the full open-edge, grade and lane surveys. Inspect the 64 remaining short runs of raised wall
+   backs around crossing margins, cut ends and loop approaches. Separate bridge decks from retaining walls before
+   adding supports, starting at 1021, 558 and 705. Use the actual mesh survey with 1.2 m pavement margin. Avoid
+   globally increasing depth or closing collision openings. The bank correction targets CA-241. Check other steep
+   cuts independently.
+2. **Rendering.** Ultra projects vehicle shadows beyond the sun map and under a nearby lamp. Static scenery keeps the
+   existing shadow map. Check shadow contact on banked/rising roads and the cadence of reflections at real driving
+   speed before expanding to buildings or a second cascade. Check Rossini side readouts at full lock, the small
+   direction units and the dotted right paddle. A turned wheel can still obscure the cluster. Verify temperature, GPU
+   time, memory pressure and preset switching on an older physical iPhone. Repeat in the densest Anaheim tiles.
+   Measure in Xcode with real audio and sharing. The software renderer and WebGL allocation model do not cover iOS
+   process memory.
+3. **Driving and Pursuit.** Keep scored tunes at parity. Review thumb corrections, release, the tradeoff between
+   corner braking and grip, 120 Hz impact peaks and controls on a phone. The three recorded seed outcomes differ
+   widely. Test more repeatable 2–3 minute routes with new players before adjusting heat. Keep a rolling block out of
+   exits, pickups and narrow lanes. Anaheim remains Free Drive. Before routing a chase there, give officers a graph
+   route, enforce intersection and crossing clearance, and verify spawn visibility, rejoin logic and available escape
+   lanes. Keep the current single rewarded continue and leaderboard exclusion. Weekly challenges, air support, spike
+   strips and a full chase replay remain design options.
+4. **Phone and Club.** Check all themes, notches, font scaling, navigation with the hint, and landscape physical
+   controls. Repeat the photo, driver and run-card flows through the native share sheet. Time trials and driver cards
+   are local. Keep live rooms disabled. [Room requirements](control/chat/club-rooms.md) include authenticated age
+   eligibility, server-owned identity, moderation, blocks, friend approval and verified times. Present report and
+   block beside each player surface before any live trial. Use mock services until the owner separately authorizes
+   deployment.
+5. **Vega & Vinnie’s.** Seated shoes still hover 1.8–7.3 cm. Moving the hips straight down clips the bench. Keep the
+   walk target at the aisle (v = 2.85 m), enter at the exposed end (v = 2.30), lower onto the seat and scoot to v =
+   1.95 or 1.15. Reverse to stand. Reserve the nearer seat during passage. Use the measured 0.27 m seat-front offset,
+   table underside near 0.90 m and reachable floor or footrest. Check both seats with all seven bodies and adjacent
+   occupancy. Then address frame-rate phase on sharp turns, backward and strafe blends, and remaining interaction
+   poses. Repeat the full crowd exercise separately from GPU-heavy tests.
+6. **Anaheim.** The local surface is flat, with a transfer at the ramp boundary. Blend altitude, position and yaw
+   with bounded grades before making the joins continuous. Preserve the two southern CA-22 transfers to The City
+   Drive while the extract ends short. Review estimated lanes and signal phases, particularly close driveway links.
+   Keep the three reserved streets unsigned and the district unbranded.
+
 ## Freeway geometry and parking turns · December 12, 2026 PT · `codex/polish-freeway`
 
 The owner asked for a measured polish pass in priority order. The supplied
