@@ -81,7 +81,16 @@ export class VehicleShadows {
     this.shape.setXYZW(n, w * 0.48, l * 0.46, x, z);
     const mid = offset + 0.5 * (x * this.axisX + z * this.axisZ);
     const span = (l * 0.46 + Math.abs(z) * 0.5 + 0.4) * this.axisZ;
-    this.lift.setXYZ(n, this.correction(mid - span), this.correction(mid), this.correction(mid + span));
+    let first = this.correction(mid - span), centre = this.correction(mid), last = this.correction(mid + span);
+    if (Math.abs(span) > 4) {
+      // A long shaft can still cut through a crest between rows. A parabolic arc's
+      // average height above the chord is 2/3 of the midpoint gap. Favour the
+      // higher of the two fits at the shared row, keeping half the 35 mm clearance.
+      const a = Math.max(-0.0175, (2 * this.correction(mid - span * 0.5) - first - centre) / 3);
+      const b = Math.max(-0.0175, (2 * this.correction(mid + span * 0.5) - last - centre) / 3);
+      first += a; centre += Math.max(a, b); last += b;
+    }
+    this.lift.setXYZ(n, first, centre, last);
     this.alpha.setX(n, amount);
     this.mesh.count++;
   }
