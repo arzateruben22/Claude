@@ -3,13 +3,13 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const result = await build({
-  stdin: { contents: "export * from './src/game/anaheim/District'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/anaheim/District'; export { Network } from './src/game/world/Network'; export { Batch } from './src/game/anaheim/StreetMesh'; export * from './src/game/settings'; export * from './src/game/anaheim/Signals'; export { CarPhysics } from './src/game/vehicle/Physics'", resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) {
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const { District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const { Network, Batch, District, CarPhysics, CITY_STARTS, ANAHEIM_EXITS, canDrive, approaches } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const city = new District();
 const {graph} = city;
 let maxBytes = 0, maxFaces = 0;
@@ -59,16 +59,51 @@ for (const at of CITY_STARTS.slice(0,2)) {
   console.log(at.label,'12 s travel',travel.toFixed(2),'m',distance.size,'links');
   assert(travel > 95);
 }
+const heights = [];
+let maxGrade = 0;
+const groups = new Map();
 let km = 0, signals = 0;
 for (const road of graph.links) {
   const p = road.path();
   assert.ok(p.len > 0 && Number.isFinite(p.len));
+  for (let i=0; i<p.n; i++) {
+    heights.push(p.ys[i]);
+    maxGrade = Math.max(maxGrade,Math.abs(p.ss[i]));
+    const y = city.group.matrix.elements;
+    const meshY = y[1]*p.xs[i]+y[9]*p.zs[i]+y[13];
+    assert(Math.abs(p.ys[i]-meshY)<0.001, 'road/tile grade disagreement');
+  }
   km += p.len/1000;
-  signals += approaches(graph,road).length;
+  for (const approach of approaches(graph,road)) {
+    const {path,stopLeft} = approach;
+    assert(path.len>=25 && road.label!=='Lot 57','driveway or short signal');
+    assert.equal(stopLeft,road.twoWay ? 0 : path.edgeL);
+    const node = path.id%2===0 ? road.from : road.to;
+    if (!groups.has(node)) groups.set(node,[]);
+    groups.get(node).push(approach);
+    signals++;
+  }
   assert.ok(graph.near(p.xs[0],p.zs[0]).includes(road));
 }
+const low = heights.reduce((a,b)=>Math.min(a,b)), high = heights.reduce((a,b)=>Math.max(a,b));
+assert(high-low>10 && maxGrade < 0.005);
+console.log('Street elevations',low.toFixed(2),'to',high.toFixed(2),'m, maximum grade', (maxGrade*100).toFixed(3)+'%');
 assert(signals > 100);
-console.log(signals,'signal approaches');
+let crossPairs = 0, throughPairs = 0;
+function checkPhases(apps) {
+  for (const [i,a] of apps.entries()) for (const b of apps.slice(i+1)) {
+    const angle = a.path.heading(a.path.len-11) - b.path.heading(b.path.len-11);
+    const same = canDrive(a.phaseHeading,0)===canDrive(b.phaseHeading,0);
+    if (Math.abs(Math.cos(angle))<0.57) {
+      assert(!same,'overlapping cross greens on '+a.path.label); crossPairs++;
+    } else if (Math.abs(Math.cos(angle))>0.9) {
+      assert(same,'split phases on '+a.path.label); throughPairs++;
+    }
+  }
+}
+for (const apps of groups.values()) checkPhases(apps);
+console.log(signals,'signal approaches,',crossPairs,'cross pairs,',throughPairs,'through pairs');
+assert(crossPairs>100 && throughPairs>10);
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
 // Traverse every legal direction from each menu start. An undirected graph can
 // appear connected while leaving a player trapped beside an outbound carriageway.
@@ -99,7 +134,12 @@ for (let i=0; i<120*90; i++) {
   assert(roads.length<=32);
   if (!(i%12)) for (const c of roads) {
     assert([c.x,c.z,c.v,c.h,c.d,c.s].every(Number.isFinite));
-    if (c.v0 === 0) parked.add(c.id);
+    assert(Math.abs(c.y-c.path.height(c.s))<0.001, 'traffic floating off its lane');
+    if (c.v0 === 0) {
+      const link = graph.links[Math.floor((-c.path.id-1)/2)];
+      assert((link.twoWay ? link.lanes/2 : link.lanes)>=2,'parked in only through lane');
+      parked.add(c.id);
+    }
     if (c.v0 > 0 && c.v < 0.2 && Math.abs(c.path.len-c.s-20.5)<0.9 && !canDrive(c.h,time)) stopped.add(c.id);
     if (c.v > 1 && stopped.has(c.id)) departed.add(c.id);
   }
@@ -107,3 +147,66 @@ for (let i=0; i<120*90; i++) {
 console.log('90 s:',city.traffic.turns,'turns,',stopped.size,'red-light stops,',departed.size,'restarts,',parked.size,'parked');
 assert(city.traffic.turns && stopped.size && departed.size && parked.size);
 city.dispose();
+
+// The two signed CA-22 transfers cross the extract boundary. On all other
+// exits the switch must land on a connected, graded strip under every lane.
+// Collect just the rendered edge stripes, not the dashed lane dividers.
+class Edges extends Batch {
+  lines = [];
+  strip(p,a,b,l,r,y) {
+    if (y!==0.014 || Math.abs(r-l-0.13)>0.002) return;
+    this.lines.push({path:p,u:p.at(a,(l+r)/2),v:p.at(b,(l+r)/2)});
+  }
+}
+const side = (p,a,b) => (a.x-p.x)*(b.z-p.z)-(b.x-p.x)*(a.z-p.z);
+const crosses = (a,b) => side(a.u,b.u,b.v)*side(a.v,b.u,b.v)<0 && side(b.u,a.u,a.v)*side(b.v,a.u,a.v)<0;
+const net = await Network.load();
+crossPairs = throughPairs = 0;
+let joins = 0, transfers = 0, worstGap = 0, worstHeading = 0, worstStep = 0;
+for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
+  const ramp = net.paths[id], s = Math.min(ramp.end,end)-30;
+  const district = new District(ramp,ramp.at(s,0)), g = district.graph;
+  const link = g.entry;
+  if (+id===339 || +id===1016) {
+    assert.equal(link,undefined);
+    assert.equal(district.start(ramp.at(s,0),+id).path.label,'The City Drive South');
+    transfers++; district.dispose(); continue;
+  }
+  assert(link && link.lanes === ramp.lanes, id);
+  const entry = link.path();
+  assert(g.nodes.get(link.to).some(other => other!==link && (other.from===link.to || other.twoWay)), id);
+  checkPhases(g.nodes.get(link.to).flatMap(road => approaches(g,road)
+    .filter(a => (a.path.id%2===0 ? road.from : road.to) === link.to)));
+  const edges = new Edges();
+  for (const road of g.nodes.get(link.to)) for (const [tile,links] of g.cells) {
+    if (links.includes(road)) edges.road(road,tile,g);
+  }
+  const stripes = edges.lines.filter(line=>line.path===entry);
+  const street = edges.lines.filter(line=>line.path!==entry);
+  assert(stripes.length && street.length && !stripes.some(a=>street.some(b=>crosses(a,b))), 'crossed stripes on '+id);
+  const terminal = entry.sample(entry.len);
+  assert(Math.hypot(terminal.x-x/10,terminal.z-z/10)<0.5, id);
+  for (let lane=0; lane<ramp.lanes; lane++) {
+    const car = new CarPhysics();
+    car.placeAt(ramp,s,ramp.laneCenter(lane),12);
+    const q = entry.project(car.x,car.z,entry.len/2), point = entry.at(q.s,q.d);
+    worstGap = Math.max(worstGap,Math.hypot(point.x-car.x,point.z-car.z));
+    worstHeading = Math.max(worstHeading,Math.acos(Math.cos(point.h-car.psi))*180/Math.PI);
+    car.s = q.s; car.d = q.d;
+    let path = entry;
+    for (let step=0; step<30; step++) {
+      const y = car.y;
+      car.step(1/120,{steer:0,throttle:0,brake:0,handbrake:false},path,g);
+      const hit = g.locate(car.x,car.z,car.psi,path);
+      path = hit.path; car.s = hit.s; car.d = hit.d;
+      worstStep = Math.max(worstStep,Math.abs(y-car.y));
+    }
+    assert(car.vx>11, 'curb across exit '+id);
+  }
+  joins++; district.dispose();
+}
+console.log(joins,'continuous entries,',transfers,'transfers, worst projected gap',worstGap.toFixed(4),
+  'm, yaw',worstHeading.toFixed(2),'degrees, vertical step',worstStep.toFixed(4),'m');
+console.log('Active entry terminals:',crossPairs,'cross pairs,',throughPairs,'through pairs');
+assert.equal(joins,15); assert.equal(transfers,2);
+assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);

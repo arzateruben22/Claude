@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
-import { StreetGraph, TILE } from './StreetGraph';
+import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
 import { StreetLights, type Approach } from './Signals';
 import { LocalTraffic } from './LocalTraffic';
 import { Crosswalks } from './Crosswalks';
@@ -11,15 +11,38 @@ import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
 export interface Start { x:number; z:number; h:number; }
 
+// Keep enough of the approach for the chase camera behind the car. The ramp
+// station is approximate: project the exact mapped terminal before sampling
+// so we don't double back on a tight loop or run beyond a T junction.
+function approach(ramp:Path) {
+  const [x,z,station] = ANAHEIM_EXITS[ramp.id];
+  const at = Math.min(station,ramp.end)-30;
+  const end = Math.min(ramp.len,ramp.project(x/10,z/10,at+30).s);
+  const data = [0,ramp.lanes];
+  for (let s=Math.max(0,at-28); s<end-2; s+=4) {
+    const q = ramp.sample(s);
+    data.push(Math.round(10*q.x),Math.round(10*q.z));
+  }
+  data.push(x,z);
+  return data;
+}
+
 export class District {
   readonly group = new THREE.Group();
-  readonly graph = new StreetGraph();
-  readonly traffic = new LocalTraffic(this.graph);
+  readonly graph: StreetGraph;
+  readonly traffic: LocalTraffic;
   private readonly walkers = new Crosswalks();
-  private readonly lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
+  private readonly lights: StreetLights | null;
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
-  constructor() {
+  constructor(ramp?: Path, anchor?: Anchor) {
+    // The CA-22 approaches end south of the extract. Keep their signed
+    // transfers to The City Drive, never manufacture half a kilometre of map.
+    const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
+    this.graph = new StreetGraph(join ? anchor : undefined,join);
+    this.traffic = new LocalTraffic(this.graph);
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
+    this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
   readonly night = { value:0 };
@@ -50,7 +73,10 @@ export class District {
   }
 
   stream(x:number,z:number,budget:number) {
-    this.group.position.set(-ORIGIN.x,0,-ORIGIN.z);
+    // y is relative to the ground in the tile, signal and walker meshes. Apply
+    // the same grade as Link.path in one transform, keeping poles upright.
+    this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base, 0,0,1,-ORIGIN.z, 0,0,0,1);
+    this.group.matrixWorldNeedsUpdate = true;
     const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
     if (cx !== this.cx || cz !== this.cz) {
       this.cx = cx; this.cz = cz;

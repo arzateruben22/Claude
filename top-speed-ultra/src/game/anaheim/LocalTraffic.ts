@@ -7,7 +7,7 @@ import { STOP, approaches, canDrive } from './Signals';
 
 interface Driver {
   street: Link;
-  stop: boolean;
+  phaseHeading?: number;
   turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number };
   crossing?: boolean;
 }
@@ -29,7 +29,7 @@ export class LocalTraffic {
   private plan(c:TrafficCar, street:Link) {
     const path = c.path, node = path.id % 2 === 0 ? street.from : street.to;
     const h = path.heading(path.len);
-    const driver:Driver = { street, stop:approaches(this.graph,street).some(a=>a.path === path) };
+    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === path)?.phaseHeading };
     this.drivers.set(c,driver);
     const choices = [];
     for (const edge of this.graph.nodes.get(node) ?? []) {
@@ -52,8 +52,8 @@ export class LocalTraffic {
       const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
       if (lead > 0.15) {
         c.path = new Path(-1,'m',1,new Float64Array([
-          a.x,a.z,0, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,0,
-          b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,0, b.x,b.z,0,
+          a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
+          b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
         ]));
         c.ps = c.s = Math.max(0,c.s-q.begin); c.pd = c.d = 0; driver.crossing = true;
         if (Math.abs(q.angle)>0.65) this.turns++;
@@ -71,12 +71,13 @@ export class LocalTraffic {
     for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
       for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
     }
-    const roads = [...ids].filter(e=>e.path().len>47 && e.label !== 'Lot 57');
+    const roads = [...ids].filter(e=>e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
     const limit = Math.min(32,Math.round(density*6.5));
     for (let i=0;i<120 && roads.length && cars.length<limit;i++) {
       const road = roads[Math.floor(this.random()*roads.length)];
       const p = road.path(road.twoWay && this.random()>0.5), s = 12 + (p.len-37)*this.random();
-      const parked = p.lanes >= 2 && this.random() < 0.23;
+      // A two-way local with one lane each way has no spare curb lane.
+      const parked = (road.twoWay ? p.lanes/2 : p.lanes) >= 2 && this.random() < 0.23;
       const lane = parked ? p.lanes - 1 : inLane(road);
       const d = parked ? p.edgeR - 0.65 : p.laneCenter(lane);
       const pt = p.at(s,d), dist = Math.hypot(pt.x-x,pt.z-z);
@@ -113,7 +114,7 @@ export class LocalTraffic {
         }
         // 2.5 m between the car centre and its stop line. Once past, clear the box.
         const dist = left - STOP - 2.5;
-        if (!driver.crossing && driver.stop && dist > -0.6 && !canDrive(c.path.heading(c.path.len-11),time)) {
+        if (!driver.crossing && driver.phaseHeading !== undefined && dist > -0.6 && !canDrive(driver.phaseHeading,time)) {
           target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
         }
         const sn = Math.sin(c.h), cs = Math.cos(c.h);
@@ -129,12 +130,12 @@ export class LocalTraffic {
       }
       c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/0.34;
       const line = c.path.len-STOP-2.5;
-      if (!driver.crossing && driver.stop && c.ps <= line && c.s > line && !canDrive(c.path.heading(c.path.len-11),time)) {
+      if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time)) {
         c.s = line; c.v = 0;
       }
       if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }
       const pt = c.path.at(c.s,c.d);
-      c.h = pt.h; c.x = pt.x; c.z = pt.z;
+      c.h = pt.h; c.x = pt.x; c.z = pt.z; c.y = pt.y;
     }
   }
 }

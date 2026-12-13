@@ -6,28 +6,39 @@ import type { Batch } from './StreetMesh';
 export const STOP = 18;
 export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
 export const canDrive = (h:number, time:number) => signalPhase(h,time) < 14;
-export interface Approach { path:Path; cross:string; }
+export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
   if (road.path().len < STOP + 7 || road.label === 'Lot 57') return approaches;
   for (const back of road.twoWay ? [false,true] : [false]) {
-    const joins = graph.nodes.get(back ? road.from : road.to)!;
+    const node = back ? road.from : road.to;
+    const joins = graph.nodes.get(node)!;
     if (joins.length < 3) continue;
     const p = road.path(back), h = p.heading(p.len);
     // Collinear splits and lane transitions aren't crossings. A pair of divided roads
     // can share four connectors. Only long approaches get a light, never the short links inside.
     const cross = joins.find(other => other !== road && other.label !== 'Lot 57' &&
-      Math.abs(Math.sin(other.path().heading(other.from === (back ? road.from : road.to) ? 0 : other.path().len) - h)) > 0.57);
-    if (cross) approaches.push({path:p,cross:cross.label});
+      Math.abs(Math.sin(other.path().heading(other.from === node ? 0 : other.path().len) - h)) > 0.57);
+    if (!cross) continue;
+    // Opposing approaches on the same through road share the same phase
+    // even when a bend straddles the diagonal (Manchester Avenue).
+    let phaseHeading = p.heading(p.len-11);
+    if (road.label) for (const other of joins) {
+      if (other === road) break;
+      if (other.label !== road.label || (!other.twoWay && other.from === node) || other.path().len < STOP+7) continue;
+      const axis = other.path(other.from === node);
+      const angle = axis.heading(axis.len-11);
+      if (Math.abs(Math.cos(angle-phaseHeading))>0.9) { phaseHeading = angle; break; }
+    }
+    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL});
   }
   return approaches;
 }
 
 export function junctionMesh(b:Batch,a:Approach) {
   const p = a.path, h = p.heading(p.len-11);
-  const left = p.lanes === 1 ? p.edgeL : -p.edgeR;
-  b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,p.id % 2 === 0 ? 0 : left,p.edgeR,0.021,0xf4f1e6);
-  for (let d=left; d<p.edgeR-0.15; d+=0.96) {
+  b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
+  for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
     b.strip(p,p.len-16,p.len-13,d,Math.min(d+0.52,p.edgeR),0.022,0xf0efe7);
   }
   const pole = p.at(p.len-11,p.edgeR+1.25), lens = p.at(p.len-11,p.edgeR-2.4);
@@ -75,7 +86,7 @@ export class StreetLights {
       const p = a.path, s = p.len-11;
       const lens = p.at(s-0.24,p.edgeR-2.4);
       if (key(lens.x,lens.z) !== id || this.active.length >= 128) continue;
-      this.active.push(lens);
+      this.active.push({x:lens.x,z:lens.z,h:a.phaseHeading});
       const slot = this.signs.get(a.cross);
       if (slot === undefined) continue;
       const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;
