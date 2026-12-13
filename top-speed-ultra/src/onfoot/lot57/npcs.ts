@@ -887,7 +887,7 @@ export class Crowd {
   private animate(n: Npc) {
     const step = Math.min(n.acc, 0.25);
     this.aim(n, step);
-    n.p.group.userData.seatKind = n.seat?.kind;
+    n.p.group.userData.seatKind = n.seat?.stepOver ? 'stepOver' : n.seat?.kind;
     if (n.pose === 'sit') n.p.group.userData.floor = this.ctx ? this.ctx.height(n.x, n.z) : 0;
     n.p.update(step);
     n.acc0 = step; n.acc = 0; n.posedT = this.simT;
