@@ -425,6 +425,8 @@ Overture / OpenStreetMap extracts. This step works offline. Run
 residency, signal timing, local traffic and the vehicle physics. For a built
 game, `node tests/anaheim.mjs dist/top-speed-ultra.html after` exercises the
 I-5 exit, visits each spawn and returns to the freeway.
+`node tests/anaheim-entries.mjs dist/top-speed-ultra.html` samples the switch
+at every exit and checks for a position, speed, height or heading reset.
 
 * The connected roads include arterials and selected local streets. A road
   record holds the street-name index, lane count and absolute x,z points in
@@ -437,12 +439,18 @@ I-5 exit, visits each spawn and returns to the freeway.
   ramp end. The two CA-22 exits for The City Drive use the first mapped
   northbound point at the slice boundary because the extract stops short of
   the freeway there.
-* Continuing past the optional venue prompt transfers a manual Free Drive to
-  street level. A routed venue visit still parks automatically. In the city,
-  **Go to** starts freeway guidance from a nearby real entrance. The street
-  district is flat, streamed as a five-by-five window of 160 m tiles. It
-  shares the game's vehicles, physics and floating origin with the freeway
-  layer. The change between the two layers is a transfer.
+* Continuing past the optional venue prompt takes a manual Free Drive into
+  the street district. At the 15 mapped exits the final approach uses the
+  freeway alignment through to the street node. The layers change with the
+  player's position, yaw and speed intact. The two clipped CA-22 exits still
+  transfer. A routed venue visit still parks automatically. In the city,
+  **Go to** starts freeway guidance from a nearby real entrance.
+* The street district streams a five-by-five window of 160 m tiles. Streets
+  share an approximate plane fitted to the existing OC terrain. It rises
+  2.76 m/km east and 2.34 m/km north. At a mapped exit its elevation is
+  anchored at the ramp switch. This keeps the roads, local traffic, lights
+  and pedestrians together across tiles. Individual overpasses and grades
+  within blocks are not represented in the street layer.
 * The visual layer uses simplified footprint boxes, stylised buildings and
   the perimeter of the emptied resort. Signals use the mapped intersection
   topology with a simulated cycle. Street furniture, traffic volumes, parked
