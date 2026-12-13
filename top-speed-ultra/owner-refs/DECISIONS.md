@@ -870,6 +870,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner asked "did it find it ?" (`owner-refs/images/codex-setup-2026-12-13/codex-found-servers-branch.png`). Codex found the game, but on `claude/top-speed-ultra-servers-tl35ze` (the live-rooms branch, last 2026-12-09), not `claude/pursuit-one`. Answer: tell Codex to use claude/pursuit-one.
 
+- 2026-12-13: Owner: "give me a master prompt to have chat keep rendering the graphics and make any improvements necessary with the hud menu, actual gameplay, driving dynamics, freeway graphics, etc. everythig and anything you hoestly feel chatgpt can do better with it highest operating model". Answer: `CODEX_MASTER_PROMPT.md` (priorities: freeway, dynamics, gameplay, HUD/menus, on foot; before/after proof, targeted tests, phone budget, rules, PR into claude/pursuit-one, no publishing).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
