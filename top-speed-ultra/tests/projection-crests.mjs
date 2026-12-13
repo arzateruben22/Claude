@@ -16,7 +16,7 @@ const sunDir = new THREE.Vector3();
 const env = { sunDir, sun: { intensity: 1.8 }, daylight: 0, shadowEdge: () => 10 };
 const light = { position: new THREE.Vector3(), visible: true, intensity: 150 };
 const roads = { activeLamps: [light], lampChunks: [] };
-const totals = ['car', 'post', 'arm'].map(part => ({ part, points: 0, tangentSq: 0, rowsSq: 0, buriedBefore: 0, buriedAfter: 0 }));
+const totals = ['car', 'post', 'arm', 'post (other light angles)', 'arm (other light angles)'].map(part => ({ part, points: 0, tangentSq: 0, rowsSq: 0, buriedBefore: 0, buriedAfter: 0 }));
 function check(path, s, index, stat) {
   const { mesh } = shadows, { footprint, lift } = mesh.geometry.attributes;
   mesh.getMatrixAt(index, matrix);
@@ -54,10 +54,13 @@ for (const path of net.mains) {
     const pitch = -Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
     roads.lampChunks = [{ desc: { path }, lamps: [pool.x, pool.y + 0.03, pool.z, r.h, pitch, 1], lampStations: [s] }];
     env.daylight = 1;
-    sunDir.set(-0.4*z - 0.8*x, 0.5, 0.4*x - 0.8*z).normalize();
-    shadows.update(env, roads, traffic, player, 2, 5, false, path, s, 0);
-    assert.ok(shadows.mesh.count > 0);
-    for (let i = 0; i < shadows.mesh.count; i++) check(path, s, i, totals[i + 1]);
+    for (const along of [0.8, -0.8]) for (const up of [0.2, 0.5, 0.8]) {
+      sunDir.set(-0.4*z - along*x, up, 0.4*x - along*z).normalize();
+      shadows.update(env, roads, traffic, player, 2, 5, false, path, s, 0);
+      assert.ok(shadows.mesh.count > 0);
+      const firstPart = along === 0.8 && up === 0.5 ? 1 : 3;
+      for (let i = 0; i < shadows.mesh.count; i++) check(path, s, i, totals[i + firstPart]);
+    }
   }
 }
 assert.equal(shadows.mesh.geometry.attributes.position.count, 6);
@@ -67,6 +70,7 @@ const rms = (sum, n) => (1000 * Math.sqrt(sum / n)).toFixed(2);
 for (const {part, points, tangentSq, rowsSq, buriedBefore, buriedAfter} of totals) {
   console.log(part, points, 'samples, rms mm', rms(tangentSq, points), '->', rms(rowsSq, points), 'under deck', buriedBefore, '->', buriedAfter);
   assert.ok(points > 90000);
+  if (part === 'post') assert.equal(buriedAfter, 0, 'long crest spans');
   assert.ok(rowsSq < tangentSq * 0.2, part + ' rms error');
   assert.ok(buriedAfter < points / 1000 && buriedAfter < buriedBefore, part + ' below road');
 }
