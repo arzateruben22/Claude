@@ -1,3 +1,4 @@
+import { ballparkLots } from './BallparkLots';
 import type { Banner } from './Banners';
 import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
@@ -298,6 +299,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   }
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph) {
+  ballparkLots(b,id);
   if (id === CLAUDINA) cantina(b);
   if (id === key(-5141,-8388)) {
     lot57(b,graph.cells.get(id)?.find(road => road.label === 'Lot 57')?.path());
