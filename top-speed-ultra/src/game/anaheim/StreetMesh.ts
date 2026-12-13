@@ -69,6 +69,16 @@ export class Batch {
     const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
     if (blend) this.shade(this.grade(blend,a),this.grade(blend,b));
+    // Signed station in eighths of a metre. For a walk, the second value
+    // spans both outside edges. On asphalt it measures the actual lanes.
+    if(y===-0.05 || y===0 || y===0.006) {
+      const walk=y<0, scale=walk ? -8 : 8;
+      for(let i=0;i<4;i++) {
+        const j=this.paving.length-8+i*2, d=i<2 ? l : r;
+        this.paving[j]=Math.round((1+(i===0||i===3 ? a : b))*scale);
+        this.paving[j+1]=Math.round(1024*(walk ? d/r : (d-p.edgeL)/LANE_W));
+      }
+    }
   }
   // The bevel shares the lighter shoulder tone with the freeway, even when
   // rounding a bend. Ease to the darker street mix over the next two slabs.
@@ -197,9 +207,9 @@ export class Batch {
       let glow = 0;
       for (const lamp of this.lamps) {
         const d2 = (lamp.x-x)**2 + (lamp.z-z)**2;
-        if (d2 < 225) glow = Math.max(glow,1-d2/225);
+        if (d2 < 324) glow = Math.max(glow,1-d2/324);
       }
-      this.light[i] = Math.round(36*glow*glow*glow);
+      this.light[i] = Math.round(41*glow*glow*glow);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
@@ -263,27 +273,45 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   return b.mesh(mat);
 }
 
-// Procedural pavement grain is anchored in map metres. Use only the existing colour pass,
-// with a single uniform for the emissive night windows, keeping the per-tile draw count.
-export function streetMaterial(night:{value:number}) {
+// The lane and slab coordinates turn with the road and stay put as the origin moves.
+// Keep the draw budget and the colour pass shared with the buildings.
+export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   mat.onBeforeCompile = shader => {
     shader.uniforms.urbanNight = night;
+    shader.uniforms.urbanDetail = ultra;
     shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(position,streetLamp);').replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(paving.x * 0.125,paving.y * 0.0009765625,position.y,streetLamp);').replace(
       '#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
-    shader.fragmentShader = 'uniform float urbanNight; varying vec4 street;\n' + shader.fragmentShader.replace(
+    shader.fragmentShader = 'uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;\n' + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
-      if (abs(street.y) < 0.01) {
-        vec2 cell = floor(street.xz * 14.0);
-        vec3 p = fract(cell.xyx * 0.1031);
-        p += dot(p, p.yzx + 33.33);
-        diffuseColor.rgb *= 0.9 + 0.2 * fract((p.x + p.y) * p.z);
+      if (street.x > 0.) {
+        // Vary the two polished paths in each lane without changing the paint.
+        float wheel = abs(fract(street.y)-0.5);
+        float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
+        diffuseColor.rgb *= 0.88 + 0.15 * tracks;
+        if (urbanDetail) {
+          vec2 cell = floor(street.xy * vec2(19.,70.));
+          vec3 p = fract(cell.xyx * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          float grain = fract((p.x + p.y) * p.z);
+          float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
+          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32;
+        }
+      } else if (street.x < 0. && street.x > -4095.) {
+        // Cast concrete joints, pale lip and a narrow dark score behind the curb.
+        float edge = 1. - abs(street.y);
+        float joint = abs(fract(street.x*0.625)-0.5);
+        float aa = max(0.006,fwidth(street.x)*0.45);
+        float seam = (1.-smoothstep(0.,aa+0.007,joint)) * min(1.,0.028/aa);
+        float score = 1.-smoothstep(0.001,0.007,abs(edge-0.026));
+        diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
       }`).replace('#include <opaque_fragment>', `
-      outgoingLight += urbanNight * street.w * vec3(0.65,0.43,0.22);
+      outgoingLight += urbanNight * (street.w * vec3(0.65,0.43,0.22)
+        + diffuseColor.rgb * vec3(0.014,0.019,0.032));
       #include <opaque_fragment>`);
   };
   return mat;
