@@ -96,7 +96,8 @@ for (const [kind, floor, approach, barTable] of [
         // separately here because the square patio top also overhangs the knees.
         if (barTable && /^(arm|fore|hand|fing)/.test(bone.name)) {
           const edge = barTable === 'round' ? 0.38 - Math.hypot(x, z - 0.70) : Math.min(0.40 - Math.abs(x), z - 0.15, 0.95 - z);
-          const bottom = barTable === 'round' ? 1.12 : 1.085, top = barTable === 'round' ? 1.17 : 1.10;
+          // The square top includes a 15 mm trim below a 60 mm slab.
+          const bottom = barTable === 'round' ? 1.12 : 1.085, top = barTable === 'round' ? 1.17 : 1.16;
           counter = Math.max(counter, Math.min(edge, top - y, y - bottom));
         }
         if (kind === 'stool') counter = Math.max(counter, Math.min(z - 0.45, floor + 1.07 - y, y - floor - 1.01));
