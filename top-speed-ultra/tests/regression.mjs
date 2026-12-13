@@ -1459,12 +1459,17 @@ await group('survival', async (use) => {
     const r = await game(page, () => {
       const g = window.__game, T = g.traffic, step = T.step;
       // watch every pass: a car scores when the game marks it (touched = -1) right after its pass event
-      let watch = [], scored = 0, repasses = 0;
+      let watch = [], scored = 0, repasses = 0, target, passedTarget = false;
       T.step = function (...a) {
         for (const c of watch) if (c.touched === -1) scored++;
         watch = [];
         const ps = step.apply(this, a);
-        for (const p of ps) { if (p.car.touched === -1) repasses++; else watch.push(p.car); }
+        for (const p of ps) {
+          if (p.car.touched === -1) {
+            repasses++;
+            if (p.car === target) passedTarget = true;
+          } else watch.push(p.car);
+        }
         return ps;
       };
       const before = g.overtakes;
@@ -1473,6 +1478,7 @@ await group('survival', async (use) => {
       const p = g.phys, mine = g.traffic.cars.filter((c) => c.touched === -1 && c.path === g.path && c.s < p.s).sort((a, b) => b.s - a.s)[0];
       let back = false, by = false, bumped;
       if (mine) {
+        target = mine;
         const copy = { ...mine };
         T.bump(copy, 1, 5);
         bumped = copy.touched;
@@ -1481,17 +1487,19 @@ await group('survival', async (use) => {
         // away (14.64 m) when it passes, beyond Traffic's 7.5 m pass window. Still drive both crossings.
         if (back) {
           const lane = mine.lane > 0 ? mine.lane - 1 : 1;
-          g.placeCar(g.path, p.s, lane, 52); g.apLane = lane;
+          // Give the player a 10 m run-up. From 25 m back it can complete another lane change before the pass.
+          g.placeCar(g.path, mine.s - 10, lane, 52); g.apLane = lane;
         }
         for (let t = 0; t < 40 && back && !by; t += 0.5) { g.fastForward(0.5, {}, 52); by = p.s - mine.s > 15; }
       }
       g.fastForward(1 / 120, {}, 52);
       T.step = step;
-      return { passes: g.overtakes - before, scored, repasses, back, by, bumped, mine: mine?.touched, over: g.over };
+      return { passes: g.overtakes - before, scored, repasses, passedTarget, back, by, bumped, mine: mine?.touched, over: g.over };
     });
     expect(!r.over, 'the run ended');
     expect(r.passes >= 1, 'no passes to check');
     expect(r.back && r.by && r.repasses >= 1, `no re-pass to check (fell back ${r.back}, passed again ${r.by}, ${r.repasses} re-passes)`);
+    expect(r.passedTarget, 'the selected car was not passed a second time');
     expect(r.bumped === -1 && r.mine === -1, 'a bump or a second pass erased the scored marker');
     expect(r.passes === r.scored, `${r.passes} passes counted for ${r.scored} newly scored cars`);
     return `${r.passes} passes = ${r.scored} newly scored cars; ${r.repasses} passes of already-scored cars, none counted`;
