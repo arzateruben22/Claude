@@ -78,15 +78,23 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   const length = n%3 ? 16 : 12;
   b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
   b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
-  if (n%3===0) return;
+  if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   b.box(pt.x,h/2-0.1,pt.z,0.34,h,0.37,q.h,0x695239);
-  for (let j=0;j<7;j++) {
-    const a = 2*Math.PI*j/7, r = 2.35+(n%4)*0.23;
-    const x = pt.x+r*Math.cos(a), z = pt.z+r*Math.sin(a);
-    const u = pt.x+r*Math.cos(a+2*Math.PI/7), v = pt.z+r*Math.sin(a+2*Math.PI/7);
-    const tone = [0x496134,0x60743c,0x384e32][(n+j)%3];
-    b.quad(tone,x,h,z,pt.x,h+2.3,pt.z,u,h,v,pt.x,h-1.6,pt.z);
+  // Two staggered rings round off the silhouette. Vary the crown and turn it on
+  // each successive tree, with darker undersides and a paler top in the sun.
+  const r = 1.9+(n%7)*0.14;
+  const ring = (j:number, upper:boolean) => {
+    const angle = n*1.52 + (j+(upper?0.5:0))*Math.PI*0.4;
+    const scale = r*(0.93 + 0.11*Math.sin(3*angle));
+    return [pt.x+Math.cos(angle)*scale,h+(upper?1.1:-0.76)+Math.sin(angle)*0.23,pt.z+Math.sin(angle)*scale];
+  };
+  for (let j=0; j<5; j++) {
+    const a = ring(j,false), btm = ring(j+1,false);
+    const u = ring(j,true), v = ring(j+1,true);
+    b.quad(n%3 ? 0x546d36 : 0x415935,...a,...btm,...v,...u);
+    b.triangle(0x6a8040,...u,...v,pt.x+0.32,h+1.85,pt.z);
+    b.triangle(0x3e512e,...btm,...a,pt.x,h-1.43,pt.z);
   }
 }
 

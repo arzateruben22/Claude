@@ -12,10 +12,12 @@ export class Batch {
   private light: number[] = [];
   readonly lamps: {x:number;z:number}[] = [];
   private col = new THREE.Color();
-  quad(c: number, ...v: number[]) {
+  triangle(c:number,...v:number[]) { this.face(c,v,[0,3,6]); }
+  quad(c:number,...v:number[]) { this.face(c,v,[0,3,6,0,6,9]); }
+  private face(c:number, v:number[], order:number[]) {
     // Negative palette entries are the lit windows, lamp faces and floodlights.
     this.col.setHex(Math.abs(c));
-    for (const i of [0,3,6,0,6,9]) {
+    for (const i of order) {
       this.pos.push(v[i],v[i+1],v[i+2]);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
       this.light.push(c < 0 ? 255 : 0);
