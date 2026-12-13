@@ -27,7 +27,16 @@ The original survey compares actual barrier vertices with triangles of the near 
 
 [Before](network-before.json) uses the full browser survey on the frozen HTML. [After](geometry-after.json) uses the same geometry scan under Node with real road chunks and terrain, omitting sign meshes and scenery. Triangle counts between those two reports are not comparable. Every raw flag after the change is inside the 59 original affected chunks. The per-vertex after report adds the closure tag and station to the nearest millimetre at the end of each row.
 
-[The targeted frozen HTML scan](affected-after.json) reports 6,754 feet, 161,346 triangles and the same 119 flags across the 59 chunks. Its `details` entries correspond in order to the raw `hang` rows. A loop entry gives the other station, vertical difference and signed separation from its paved footprint. Station values in this check use the original survey’s rounded metre.
+The paired frozen HTML scan covered just those 59 chunks in headless Chromium with SwiftShader. Neither run reported a page error.
+
+| Measure | [Before](affected-before.json) | [After](affected-after.json) |
+| --- | ---: | ---: |
+| Feet sampled | 6,753 | 6,754 |
+| Triangles built | 161,496 | 161,346 |
+| Raw survey flags | 163 | 119 |
+| Flags without a returning lane, deck or projection match | 35 | 0 |
+
+The `details` entries correspond in order to the raw `hang` rows. A loop entry gives the other station, vertical difference and signed separation from its paved footprint. Station values in this check use the original survey’s rounded metre.
 
 The new `interchanges` check ran directly against both geometry bundles. Before the change it caught CA-57 South and ramp 841 starts, CA-241 South beside ramp 664, and the approach to ramp 1021. The same check passed after the change and independently measured the shallow back at the loop crossing. The game build passed, with Vite's existing large-chunk warning. This geometry pass changes no collision openings, car settings or material programs.
 
