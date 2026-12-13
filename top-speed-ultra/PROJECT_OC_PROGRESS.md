@@ -4,6 +4,16 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-12 ~6:15 PM PT: Anaheim driving-district data for Free Drive (owner: "Do this and give me the new prompt")
+
+- Built `src/data/anaheim/resort-slice.json` (1.97 MB; 4,649 segment pieces, 4,651 buildings) and
+  `downtown-slice.json` (0.49 MB; 1,215 pieces, 3,830 buildings) with `tools/anaheim/` from Overture `2026-11-18.0`
+  (2026-09-23.1 is offline; `ana.py` now reads `OVERTURE_RELEASE`). New `tools/anaheim/district.py` empties the theme
+  parks: 1,138 buildings, 2,098 segments, 123 water, 3,455 infrastructure shapes, 4,430 points removed.
+- Checked: overview renders `tests/out/anaheim-districts/resort.png` and `downtown.png` looked at (I-5, Harbor,
+  Katella, Ball Rd and the emptied park where they belong). Not wired into the game; that's the Codex prompt's Track A.
+- Not done: freeway links for the two districts (`link.py` is venue-based); lane counts (Overture has none).
+
 ## 2026-12-09 ~5:45 PM PT: the public website kit: `npm run site`, the deploy script, privacy and support pages (branch claude/pursuit-one; nothing hosted yet)
 
 Owner, DECISIONS "launch on a website now, then Apple enrollment"; LAUNCH_90 F4 and B9's second host and rollback.

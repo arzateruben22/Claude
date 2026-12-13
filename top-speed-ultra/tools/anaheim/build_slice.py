@@ -278,10 +278,17 @@ if SITE: v_bld, v_lot = SITE[0], SITE[1].get('lot_infra')
 # ------------------------------------------------------------------ write
 WHAT = {'lot57': 'Anaheim stadium-district slice for the on-foot mode: streets, footways, buildings, land use, water, infrastructure.',
         'sportsbar': 'Anaheim slice (1.2 km box) round our own sports bar\'s spot on South Claudina Way, for the on-foot mode: '
-                     'streets, footways, buildings, land use, water, infrastructure.'}[V['key']]
+                     'streets, footways, buildings, land use, water, infrastructure.',
+        'resort': 'Anaheim resort-district slice for Free Drive (Harbor Blvd, Katella Ave, Disney Way, Ball Rd to the I-5): '
+                  'streets, footways, buildings, land use, water, infrastructure.',
+        'downtown': 'Downtown Anaheim slice for Free Drive (Lincoln Ave, Anaheim Blvd, Harbor Blvd, Center Street): '
+                    'streets, footways, buildings, land use, water, infrastructure.'}[V['key']]
 NOTE = {'lot57': 'Our own fictional hangout. The spot was located in Overture places (see tools/anaheim/README.md); no real name, sign or trade dress is used.',
         'sportsbar': 'Our own fictional sports bar. The spot was located in Overture places (see tools/anaheim/README.md); no real '
-                     'name, logo, sign, menu or trade dress is used.'}[V['key']]
+                     'name, logo, sign, menu or trade dress is used.',
+        'resort': 'A district, not a venue: the point is the box centre. Buildings inside theme-park land use are removed '
+                  '(district.py); the game shows a walled resort area with generic buildings. No brand, logo or attraction.',
+        'downtown': 'A district, not a venue: the point is the box centre. No business names, logos or signs.'}[V['key']]
 out = {
     'v': 1,
     'what': WHAT,

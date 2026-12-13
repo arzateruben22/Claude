@@ -5,8 +5,8 @@ drive mode both [online] and offline. Also improve any aspects of the pursuit ga
 ... Also any additional social aspects to implement."
 
 Paste the quote block into a new Codex chat on the game's environment, highest model and effort. Put the track you
-want in the last line (A, B or C); run one track at a time. The Anaheim data step needs internet access to
-`overturemaps-us-west-2.s3.amazonaws.com` and `s3.amazonaws.com` in the Codex environment (or Claude fetches the data).
+want in the last line (A, B or C); run one track at a time. The Anaheim street and building data is already in the
+repo (Claude built it 2026-12-13), so Codex needs no extra network access.
 
 > You are a senior game developer continuing **Top Speed OC: Ultra**, a phone-first, first-person driving game on
 > Orange County's real roads (three.js + React + Vite, single-file build), in `top-speed-ultra/` on branch
@@ -26,11 +26,17 @@ want in the last line (A, B or C); run one track at a time. The Anaheim data ste
 > Anaheim: the Platinum Triangle (Katella Ave, State College Blvd, Orangewood Ave, Gene Autry Way, around the stadium
 > and arena area), Harbor Blvd and Katella Ave through the resort district, Disney Way, Ball Rd, Anaheim Blvd and
 > Lincoln Ave downtown, joined to I-5, CA-57 and CA-22 at their real interchanges.
-> - **Data:** only Overture Maps / OpenStreetMap (ODbL, credit it the way the freeway data is credited) and the
->   existing elevation tiles. Extend `tools/oc-network/` (a `fetch_streets` bounding box for Anaheim: primary,
->   secondary, tertiary and residential roads, lane counts, signals where tagged). Never Google Maps, Street View or
->   any other proprietary source; never trace from screenshots.
-> - **Look:** real street layout and widths, medians, sidewalks, signals at real intersections, street-name signs
+> - **Data (already built, in the repo; don't download anything):** `src/data/anaheim/` holds real street and
+>   building data from Overture Maps / OpenStreetMap (ODbL): `resort-slice.json` (Harbor Blvd, Katella, Disney Way,
+>   Ball Rd, West St to the I-5), `downtown-slice.json` (Lincoln Ave, Anaheim Blvd), `slice.json` and
+>   `sportsbar-slice.json` (the Platinum Triangle: Katella, State College, Orangewood, Gene Autry Way, the stadium
+>   and arena area), `streets-city.json` (every street in Anaheim, for joining the districts) and the
+>   `*freeway-link.json` files (real exits from the game's freeways to the streets). The format is documented in
+>   `tools/anaheim/README.md` (decimetres, delta-coded, game coordinates that line up with `oc-network.json`).
+>   Overture has no lane counts: pick lanes by class. Theme-park interiors are already emptied: show a generic walled
+>   resort area there. Never use Google Maps, Street View or any other proprietary source; never trace screenshots.
+>   Credit the data the way the freeway data is credited.
+> - **Look:** real street layout and widths, medians, sidewalks, signals at real intersections, street-name signs (not the brand-like ones: Disney Way, Disneyland Dr, Magic Way stay unsigned until I decide)
 >   (street names are fine), palms and the light-industrial / hotel / stadium-district feel. Buildings are generic,
 >   our own designs. **No real brands:** no Disney, Angels, Ducks or any other trademark, logo, sign, character or
 >   recognisable attraction; the theme-park area is a walled resort district with generic hotels and parking

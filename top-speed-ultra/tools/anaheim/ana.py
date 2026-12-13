@@ -14,7 +14,8 @@ RangeFile, S = _r.RangeFile, _r.S  # HTTP range reads
 DATA = os.path.join(HERE, 'data')
 os.makedirs(DATA, exist_ok=True)
 OUT = os.path.join(HERE, '..', '..', 'src', 'data', 'anaheim')
-RELEASE = '2026-09-23.1'
+# Overture keeps only its last two releases online; set OVERTURE_RELEASE for a newer one (the districts use 2026-11-18.0).
+RELEASE = os.environ.get('OVERTURE_RELEASE', '2026-09-23.1')
 B = 'https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com'
 def prefix(theme, typ): return f'release/{RELEASE}/theme={theme}/type={typ}/'
 # Search box for the whole city of Anaheim (lon0, lon1, lat0, lat1), a little larger than the city limits.
@@ -93,6 +94,14 @@ VENUES = {
     # east of the I-5.
     'sportsbar': {'box': (600, 600, 600, 600), 'addr': ('1759', 'claudina'), 'prefix': 'sportsbar-',
                   'venue_json': 'sportsbar-venue.json', 'site': True, 'route_city': True, 'freeways': ('I-5',)},
+    # Driving districts (owner, 2026-12-13: Free Drive on Anaheim's real streets). No venue: the point is a fixed
+    # district centre (district.py writes it), addr matches nothing, so no place is dropped.
+    # The resort district: Harbor Blvd, Katella Ave, Disney Way, Ball Rd, West St/Disneyland Dr to the I-5.
+    'resort': {'box': (1500, 1500, 1300, 1700), 'addr': ('\x00', '\x00'), 'prefix': 'resort-',
+               'venue_json': 'resort-venue.json', 'district': (-117.9135, 33.8075)},
+    # Downtown Anaheim: Lincoln Ave and Anaheim Blvd, Harbor Blvd north of Ball Rd, Center Street.
+    'downtown': {'box': (900, 900, 900, 900), 'addr': ('\x00', '\x00'), 'prefix': 'downtown-',
+                 'venue_json': 'downtown-venue.json', 'district': (-117.912, 33.8355)},
 }
 def venue(argv=None):
     """the venue named by the first command-line argument (default lot57), with its file paths filled in."""
