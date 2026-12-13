@@ -2,7 +2,7 @@
 
 The single-file build at `3ed4b80` is the reference unless a section identifies a later commit. Pairs use the same station, camera relative to the road, clear daytime light and 844 × 390 viewport. The older frame is on the left. The camera moves vertically with the driving surface. All frames use headless Chromium through Playwright with SwiftShader. These are software-rendered checks.
 
-[Anaheim](anaheim/README.md) · [Pursuit](pursuit/README.md) · [Driving and controls](drive/README.md) · [Cockpit and light](lighting/README.md) · [Phone](phone/README.md) · [Club safety](rooms/README.md) · [Vega & Vinnie’s](motion/README.md)
+[Test results and commands](checks.md) · [Anaheim](anaheim/README.md) · [Pursuit](pursuit/README.md) · [Driving and controls](drive/README.md) · [Cockpit and light](lighting/README.md) · [Phone](phone/README.md) · [Club safety](rooms/README.md) · [Vega & Vinnie’s](motion/README.md)
 
 ## I-5 at the 55
 

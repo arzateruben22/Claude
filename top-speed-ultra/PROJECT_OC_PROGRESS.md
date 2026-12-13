@@ -4,6 +4,146 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 1:22 AM PT · Road clearance, Anaheim chases and phone playtest · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) still targets `claude/pursuit-one`. The fetched base
+was `489b286` dated `2026-12-13 02:04:42 +0000`. The second pass starts with a frozen production build at
+`3ed4b80`. Each comparison keeps its own copy of `dist/` before rebuilding. Playwright ran headless Chromium with
+`--use-angle=swiftshader`. See the [paired frames and scripts](control/gfx/completion-2026-12-12/README.md).
+Local paths below are relative to `tests/out/completion/`. For the isolated comparisons, `crew(NAME)/` means
+`tests/out/crew/NAME/top-speed-ultra/tests/out/`. The tracked galleries preserve the evidence outside ignored test output.
+
+### Freeways, light and cockpit
+
+- **I-5 at CA-55.** Regraded both southbound approaches and their northbound crossing. On 349 and 970 the lane
+  survey found nine obstructions before, four with the descent alone and zero after clearing West Main and I-5
+  North. Peak 10 m grade on the two upper roads fell from 27.15% to 7.84%. The last exposed 2 m edge on 970
+  closed. See `{base,join}-low-{driver,street,north,under}.png` and `crew(dynamics)/second/{before,after}-low-{57,r841,241,loop}.png`.
+- **Loops.** Thirteen lower approaches gained clearance from 1.20 m minimum to 7.68 m. The first cut revealed a
+  wall in the CA-55 merge. Finer ramp searches now separate both legs of the loop. CA-73 North ramp 794 lost a
+  12 cm lip, with peak grade down from 14.37% to 6.21%. Final survey found zero lane intrusions across 430,182
+  triangles in 144 chunks. Compare `{join,returns}-low-loop-{221,298,794,282,608}.png`,
+  `{thumbs,guards}-low-join-751.png` and `crew(dynamics)/merge794/{before,after}-{approach,profile,merge}.png`.
+- **Network.** `final-scan.json` covered 40,351,820 samples on 1,129 tiles. Ground, scenery and open-drop hits
+  all finished at zero. Across 1,124,979 barrier feet in 9,144 chunks, 64 flagged runs fell to 25 and 14 mainline
+  runs fell to zero. The [mesh survey](control/gfx/completion-2026-12-12/backs/combined.json) retains the 119 raw
+  flags. Of those, 113 sit over or beside a lower loop, five are bridge edges and one is a misprojected face.
+- **Ultra.** Corrected motion in the reflection probe and projected distant lamp shadows onto the road grade. At
+  28 m/s on I-405, mean location error for 11 traffic samples fell from 5.592 m to 0.0078 m. The largest face
+  still used 102 calls, adding 24 triangles. Both Rossini side displays stayed readable at full lock. The square
+  paddle trial left a bright edge, so the final backs taper. The right blade went from 74–383 bright pixels
+  to zero in five fixed lights. See `crew(visuals)/second/{before,after}-ultra-traffic.png`,
+  `{before,final}-low-{cabin,left,right}.png` and `{before,square,final}-paddle-*.png` in the same folder.
+
+### Driving and routes
+
+- **Controls.** A second touch used to steal the first steering or pedal drag. The 375 px test failed on the frozen
+  original and passed on the new build, including reversal and cancellation. A separate simultaneous steering and
+  throttle check released both on pause. Compare `{base,thumbs}-controls.png` and `{base,post}-thumbs.log`.
+- **Braking and camera.** In 360 corner-braking cases mean peak slip fell from 8.479° to 8.447° and speed shed rose
+  from 11.483 to 11.494 m/s. Six cars braking from 40 m/s gave up 1.4% rotation. A stronger front bias cost as
+  much as 9.8% and was dropped. At 120 Hz the largest scrape step fell from 10.41 to 2.82 mm and road vibration
+  from 1.84 to 0.81 mm. See `drive-{before,after}/braking.json` and `drive-{control,after}/{cockpit.png,motion.json}`.
+  Both runs of `node tests/dynamics.mjs` passed 2,984 with zero failures. Performance times and top speeds matched
+  across all 50 rows. The two tunes, store and ads retain their rules.
+- **Anaheim.** Fifteen exits now preserve position, elevation, heading and speed. The worst changes before the switch
+  fix were 35.05 m horizontally, 51.17 m vertically, 140.29° and 10 m/s respectively. Both CA-22 exits still use
+  The City Drive, where the extract ends short. Aligned signals, fixed crossed stripes and kept parked cars out of
+  single through lanes. All 17 switch assertions passed in `combined-entries.log`. Paired day and night views at
+  375 and 1440 px are in `crew(anaheim)/second/{before,final}-join-*.png`. The timed drive, three starts and return
+  use `crew(anaheim)/anaheim/{original,revised}-*.png`. The first camera looked through a palm and was reset on both builds.
+- **Pursuit.** Platinum Triangle and Harbor now offer unranked distance challenges. A patrol follows legal turns
+  and the bust timer grants a breather at signals. At 16 m/s from 35 m out the car stopped 0.417 m short and
+  restarted on green. At 32 m/s the signal guard had to stop the car. An idle Harbor run ended in a bust at 9.50 s.
+  The escape card used a simulated final metre. Both preserved records and the saved freeway. See
+  `crew(pursuit)/second/{before,after}-picker.png` and `after-{platinum,harbor,signal,result,escape}.png`.
+
+The I-405 North test driver started at 30 m/s and aimed for 52 m/s. Median time across the six distinct seeds
+was 115.15 s. Heat timing below uses simulation seconds. The repeat differs by 1.29 s, so the traffic seed alone
+does not guarantee an identical run.
+
+| Seed | Seconds in heats 1 / 2 / 3 / 4 / 5 | End |
+| --- | --- | --- |
+| 23 | 30 / 30 / 30 / 10.14 / 0 | Busted at 100.14 s |
+| 29 | 30 / 30 / 30 / 30 / 29.05 | Crashed at 149.05 s |
+| 31 | 30 / 30 / 30 / 30 / 10.16 | Busted at 130.16 s |
+| 37 | 30 / 13.32 / 0 / 0 / 0 | Busted at 43.32 s |
+| 41 | 30 / 30 / 30 / 30 / 30 | Reached the 150 s cap |
+| 43 | 30 / 30 / 6.62 / 0 / 0 | Busted at 66.62 s |
+| 23 repeat | 30 / 30 / 30 / 11.43 / 0 | Busted at 101.43 s |
+
+### Phone, Club and on foot
+
+- **Main menu.** Both themes and orientations at 375 px with regular and enlarged text passed all 12 states.
+  Before, 41 of 248 sampled text colours missed 4.5 to 1. After, all 246 samples passed, with 5.94 to 1 minimum.
+  No measured target below 44 px, overlapping Start, clipped car label or control inside a side inset remained.
+  See `crew(social)/second/fixed-{before,after}-home-*.png`. A camera check found a 1.21° field-of-view difference in
+  an earlier pair. Both final builds use 76° with all three car images ready. The gradient logo and SVG shield
+  are outside the automated text sample.
+- **Club.** The normal build keeps online rooms disabled. Private loopback tests with synthetic accounts exercise
+  proximity, friend approval, preset phrases, standing-mile results, reporting, blocking across reconnects and
+  suspensions. See `crew(social)/second/panel-*.png`. The first browser capture timed out at 15 s. The longer
+  run succeeded. Simulated Web Share accepted all three PNGs, cancellation did nothing and both unsupported and
+  rejected sharing offered a download. No files were shared externally.
+- **Vega & Vinnie’s.** Entering a booth now uses the open end, a scoot and a 13 cm footrest. All 28 sit/stand
+  cycles across seven bodies passed with 0.00 mm maximum sole gap to two decimals and 4.29 mm cushion compression.
+  The first layout still left two staff approaches up to 1.67 and 2.46 m out of reach. Moving the booths 20 cm
+  let every one of 99 points pass all 25 grid offsets. Turn ankle differences between 30 and 60 Hz fell from
+  41.20 to 0.36 cm at p95. Standing guests cleared the bar. See `crew(motion)/second/{before,after}-{66,144}.png`
+  and the [motion measurements](control/gfx/completion-2026-12-12/motion/README.md).
+
+### Verification on the integrated branch
+
+Test files and logs are under `tests/out/completion/` unless otherwise indicated. These are targeted runs, with
+full groups identified below. The [test record](control/gfx/completion-2026-12-12/checks.md) includes selectors,
+frozen file sizes and the before/after timing samples.
+
+- **Builds.** `npm run build`, `npm run build:ios`, the on-foot and sports bar Vite builds and the motion studio
+  build passed. Vite warned about large chunks. The repeated web output matched the 13,547,002-byte combined file
+  byte for byte. Both the web and iOS files passed the check excluding the opt-in room controls, service path,
+  fixtures and lazy module. `node tests/app-build.mjs … --only=app,store` passed 16/16 on the iOS HTML.
+- **Boot and routes.** `npm test -- --only=boot,interchanges` passed 37/37 at the loop stage. On the combined build
+  the geometry selection passed 16/17, including the 1,256 junctions and 139,092 sampled 10 m grades. Filtering
+  for CA-241 alone starts the third drive on I-405 North. One hand-off remained at 700 s on both the base
+  (1/2 including the page error check) and combined run. Running the full interchange group in order passed
+  12/12. The identical final web rebuild passed the full boot group 27/27 (`final-boot.log`).
+  The CA-241 South leg from CA-91 East took 250 s. See `returns-boot.log`, `base-solo.log`,
+  `combined-{geometry,interchanges}.log`.
+- **Rendering.** The selected `render,perf` run passed 17/18. The one failure with other browsers active was the
+  1,307-chunk benchmark at 7.0 ms median and 26.5 ms p95 (`combined-render.log`). Isolated reruns passed
+  2/2 each with the same limits. Median stayed at 2.8 ms and p95 moved from 9.6 to 8.2 ms
+  (`{base,combined}-chunks.log`).
+- **High.** `perf/{before,after}-high-{241-south,241-north,5-south}.png` and `high.log`. On three fixed views the
+  pooled 24-sample median was 2,640.5 → 2,577 ms, mean 2,825 → 2,690.5 ms. I-5 used one additional call and the
+  worst I-5 frame went from 2,718 to 2,785 ms. The other two views kept their draw counts. Each median fell.
+- **Phone.** The two `phone` selections passed 6/6 and 2/2. The tour cleared the safe areas at 393 × 852 and
+  852 × 393. At DPR 3 the freeway test began at 114 MB, peaked at 320.0 and 320.3 MB against 350 MB, and
+  returned to 119.1 and 117.7 MB on Retro Low. See `combined-{budget,safe}.log`.
+- **City budget.** The direct `Game.start` experiment left the menu mounted. It missed the 12 MB recovery
+  allowance on the base (91 → 137.8 MB) and combined build (91 → 132.5 MB). `node tests/anaheim-budget.mjs`
+  uses the menu button and checks the menu has closed. Both builds passed both switches at the heaviest of 663
+  sampled tile windows on South Olive Street. Base was 131.5 → 271.3 → 135.3 → 271.3 → 135.3 MB. Combined was
+  121.2 → 261.1 → 125 → 261.1 → 125 MB. No lost contexts. See `{base,combined}-city-budget.log`. Initial
+  texture counts vary with the state of menu loading. This is a recovery check within each drive.
+- **Runs.** The selected `pursuit,modes` checks passed 20/20 (`combined-routes.log`). `node tests/transitions.mjs`
+  passed with one clean pass, zero grants for contact or the district and no stale card. `node tests/anaheim.mjs`
+  passed all three starts, the 124 drive and I-5 North return via 472. See `tests/out/anaheim/combined-*.png`
+  for the 14 frames. Both `node tests/social.mjs` runs passed, covering PNGs, ghost retry and Lot 57.
+  `node tests/share-files.mjs` passed all four simulated share cases.
+- **Venues.** `node tests/onfoot.mjs --only=walks,names` passed 6/6. The full `--only=crowd` rerun passed
+  17/17 including all ten checks interrupted earlier (`crew(motion)/second/crowd-final.log`). High CPU median
+  was 0.8 ms, p90 1.4 ms and worst 15.2 ms. The post-Ultra sweep reached 24/24 allowed crowd calls.
+  `node tests/sportsbar.mjs --only=seats,walks,data` stopped after two passes when Python could not import
+  Shapely. With the local dependency available the same selection passed 29/29, including all 89 seats and
+  1,000 random walks. See `combined-{walks,seats,seats-recheck}.log`. The separate studio passed 42/42 dance
+  and 14/14 turn cases on each build. Walkers passed 10/10.
+- **Focused tests.** All 11 entries in `unit-results.log` exited zero. These run `tests/anaheim-graph.mjs`,
+  `street-chase`, `projection-geometry`, `probe-motion`, `onfoot-booths`, `onfoot-directions` (21/21),
+  `sportsbar-sim` (32/32), `social-data`, `club-room`, `club-service` and `club-browser`.
+
+Physical iPhone performance, process memory, thermals and native sharing are unmeasured. No app or service was
+published. See [the handoff](PROJECT_OC_HANDOFF.md) for the outstanding device, source-data and design work.
+
 ## 2026-12-12 9:22 PM PT · Freeway and gameplay pass, Anaheim, Club and footwork · `codex/polish-freeway`
 
 The fetched `claude/pursuit-one` revision was `489b286`, dated `2026-12-13 02:04:42 +0000`. The first pass

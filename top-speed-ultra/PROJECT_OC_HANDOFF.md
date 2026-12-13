@@ -5,6 +5,49 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) combines all five Anaheim slices and both polish passes.
+Base is `claude/pursuit-one` at `489b286`. Keep #13–#17 as historical review slices. Do not apply their patches
+again. See the [second comparison gallery](control/gfx/completion-2026-12-12/README.md) and
+[progress log](PROJECT_OC_PROGRESS.md). The December 12 queues below are historical.
+
+### What still needs a device, a decision or a larger change
+
+1. **Device sign-off.** In Xcode on the oldest target iPhone, measure process memory, thermal state and High
+   frame times for the same CA-241 and I-5 cameras, a full chase and South Olive Street in Anaheim. Use real
+   audio and two Retro Low → Ultra → Low switches. Check native Dynamic Type, landscape steering with two
+   thumbs, 120 Hz impacts and the share sheet for photos, driver cards and run cards. The WebGL memory model
+   and simulated Web Share checks cannot establish those results. No iOS submission or service deployment.
+2. **Roads.** The last open edge at I-5 ramp 970 is closed. The 25 remaining raw wall flags are classified
+   in [the survey](control/gfx/completion-2026-12-12/backs/combined.json). Extending them through the lower
+   road would block traffic. Preserve the 1.2 m margin. Recheck the grade, openings and real triangles
+   together when geometry changes. The isolated CA-241 South autopilot test starts two legs early when
+   selected by itself. Use the entire `interchanges` group to run the ordered route. An independent fixture
+   could drive the first two legs as setup while retaining the same assertions and timeout.
+3. **Anaheim.** CA-22 ramps 339 and 1016 need about 764 and 537 m of additional licensed road data to remove
+   the transfers to The City Drive. Check the endpoints against a future approved extract before baking.
+   Preserve the three unsigned streets. The 15 mapped switches conserve the car pose, while traffic and scenery
+   still switch sets. A continuous view needs a shared strip of visible roads, traffic ownership across the
+   boundary, double-draw suppression and a separate device memory test. Keep explicit freeway navigation as
+   a placement until there is a continuous entrance graph. Local heights follow a regional slope. Lane counts
+   and phases are estimates.
+4. **Visual checks and handling.** The Rossini forearm still covers part of the central tach at full lock,
+   with both side displays remaining visible. Repositioning the arms needs a full hand-contact and wheel fit
+   pass across cabins. Inspect the tangent shadow on crests and the moving probe during lane changes on hardware.
+   Buildings keep the sun map. Compare brake rotation at the limit with human drivers before widening the change.
+5. **Pursuit.** Get full human runs on both street challenges and repeat the six freeway seeds with new players.
+   Keep the late-stop guard until a longer-range model handles arrivals such as 32 m/s at 35 m from the line.
+   The escape-card fixture starts a metre before the goal. Very short connected roads can delay a replacement
+   patrol. City goals remain unranked and have no rolling block or pickups. Full replay and new challenge types
+   need separate design and budget decisions. Preserve the existing single rewarded continue and board exclusion.
+6. **Club and venues.** Online stays off in regular builds. The private two-client fixture has synthetic accounts
+   and times. Live use would require server-owned identity, age eligibility, verified results, abuse handling and
+   separate deployment authorization. See [the room checks](control/gfx/completion-2026-12-12/rooms/README.md).
+   Check booths during a busy staffed service on a device. The footrest belongs to the upholstered booths.
+   Stools, picnic benches and lawn furniture have distinct poses. The gait comparison measures agreement at
+   30 and 60 Hz, while the dance test separately measures travel of the supporting shoe.
+
 ## Integrated playtest · December 12, 2026 PT · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` and contains the five Anaheim
@@ -12,7 +55,7 @@ review slices (#13–#17) plus the freeway, lighting, handling, Pursuit, Club an
 adjacent steps on a fixed snapshot. Integrate the combined branch once. The earlier entry below describes the first
 pass. [Matched views and scripts](control/gfx/finish-2026-12-12/README.md) and the [progress log](PROJECT_OC_PROGRESS.md) have the evidence. Nothing was deployed.
 
-### Remaining work, in priority order
+### December 12 queue · superseded by the December 13 entry
 
 1. **Freeways.** Refit I-5 South ramps 970 and 349 together, from their approaches through the region where their
    lane footprints overlap. At station 345 on 970 the other deck is about 2.52 m higher. Extending the next wall row
