@@ -99,14 +99,15 @@ export class StreetLights {
     }
     // Freeway destinations occupy spare slots on the street-name texture.
     for (const ramp of this.ramps) {
-      const p=ramp.path(), centre=p.sample(29);
+      if (!ramp.sign) continue;
+      const p=ramp.path(), centre=p.sample(ramp.sign.s);
       const slot=this.signs.get(ramp.label+'  ↑');
       if (slot===undefined || !apps.has(key(centre.x,centre.z))) continue;
       const u=(slot%4)/4, v=1-Math.floor(slot/4)*40/1024;
       for (const i of [0,1,2,0,2,3]) {
         const right=i===1 || i===2, bottom=i>1;
-        const pt=p.at(28.84,right ? 3.6 : -3.6);
-        pos.push(pt.x,bottom ? 5.05 : 6.2,pt.z);
+        const pt=p.at(ramp.sign.s,(right ? 1 : -1)*(Math.abs(ramp.sign.offset)-0.05));
+        pos.push(pt.x-0.14*Math.sin(centre.h),bottom ? 5.07 : 6.53,pt.z-0.14*Math.cos(centre.h));
         uv.push(u+(right ? 0.249 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
     }

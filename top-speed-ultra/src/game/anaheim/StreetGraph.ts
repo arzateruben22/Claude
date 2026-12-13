@@ -22,6 +22,7 @@ export interface Anchor { x:number; y:number; z:number }
 export class Link {
   arrival?: { ramp:Path; station:number };
   departure?: { ramp:Path; station:number; rise:number };
+  sign?: {s:number; offset:number};
   readonly twoWay: boolean;
   readonly width: number;
   readonly lanes: number;
@@ -53,6 +54,11 @@ export class Link {
     };
     this.openLeft=occupied(ramp.wallL);
     this.openRight=occupied(ramp.wallR);
+  }
+  // Signed distance to the same strip and round end caps used by wallsNear.
+  gap(x:number,z:number) {
+    const p=this.path(), q=p.project(x,z,p.len/2);
+    return Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.width;
   }
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
@@ -135,6 +141,18 @@ export class StreetGraph {
       for (const id of cells) {
         if (!this.cells.has(id)) this.cells.set(id, []);
         this.cells.get(id)!.push(link);
+      }
+    }
+    // A ramp can cross another carriageway before it separates. Keep the
+    // gantry support off both roads. The board and its lettering must follow
+    // the same station, including when the clear shoulder is on the left.
+    for (const road of this.ramps) {
+      const p=road.path();
+      find: for (let s=41; s>=19; s-=2) for (const offset of [4.75,-4.75]) {
+        const pt=p.at(s,offset);
+        if (this.near(pt.x,pt.z).some(other=>other!==road && other.gap(pt.x,pt.z)<1.5)) continue;
+        road.sign={s,offset};
+        break find;
       }
     }
     for (const b of this.data.buildings) {

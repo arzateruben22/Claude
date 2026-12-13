@@ -77,7 +77,7 @@ export class Batch {
         const apron=side*road.width, inner=apron-side*0.4;
         const l=apron+(edge-apron)*h, r=apron+(edge-apron)*k;
         const left=p.at(s,l), right=p.at(t,r), A=p.at(s,inner), B=p.at(t,inner);
-        this.quad(0x494c51,A.x,-0.004,A.z,B.x,-0.004,B.z,right.x,-0.004,right.z,left.x,-0.004,left.z);
+        this.quad(0x494c51,A.x,0.003,A.z,B.x,0.003,B.z,right.x,0.003,right.z,left.x,0.003,left.z);
         this.shade(this.grade(road,s),this.grade(road,t));
         if (side<0 ? road.openLeft : road.openRight) continue;
         const ta=p.at(s,l+side*0.35*h), tb=p.at(t,r+side*0.35*k);
@@ -94,14 +94,32 @@ export class Batch {
       }
     }
   }
+  // End the stripes where two road surfaces overlap. Check the midpoint
+  // too: an entire narrow ramp can be inside one 8 m street segment.
+  private paint(p:Path,a:number,b:number,line:number,half:number,color:number,others:Link[]) {
+    for (const other of others) {
+      const q=other.path(), margin=other.width+5;
+      const mid=p.at((a+b)/2,line);
+      if (mid.x<q.minX-margin || mid.x>q.maxX+margin || mid.z<q.minZ-margin || mid.z>q.maxZ+margin) continue;
+      const gap=(s:number)=>{
+        const pt=p.at(s,line);
+        return other.gap(pt.x,pt.z)-half;
+      };
+      const first=gap(a), last=gap(b);
+      if (first<=0 && last<=0) return;
+      if (first<0) a+=(b-a)*first/(first-last);
+      else if (last<0) b-=(b-a)*last/(last-first);
+      else if (other.gap(mid.x,mid.z)<half) return;
+      if (b-a<=0.05) return;
+    }
+    this.strip(p,a,b,line-half,line+half,0.014,color);
+  }
   road(road:Link, id:number, graph:StreetGraph) {
     const join = road.arrival ?? road.departure;
     if (join) this.shoulder(road,id);
     const p = road.path(), w = road.width;
-    const entry = graph.entry;
-    const mouth = entry && (road.from === entry.to || road.to === entry.to)
-      ? graph.nodes.get(entry.to)?.filter(other => other !== road && (other === entry || road === entry))
-      : undefined;
+    const crossing=(graph.cells.get(id) ?? []).filter(other=>other!==road &&
+      (join || other.arrival || other.departure));
     const start = road.departure ? 13 : (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
     const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
     for (let a = 0; a < p.len; a += 8) {
@@ -114,9 +132,11 @@ export class Batch {
       }
       // Give the lamp pools a centre sample and keep the normal road surface
       // continuous at tile boundaries, including the edges of the medians.
-      this.strip(p,a,b,-w,0,0,0x494c51);
+      // Separate the blended ramp apron from a cross street by 6 mm.
+      const y=join ? 0.006 : 0;
+      this.strip(p,a,b,-w,0,y,0x494c51);
       if (join) this.shade(this.grade(road,a),this.grade(road,b));
-      this.strip(p,a,b,0,w,0,0x494c51);
+      this.strip(p,a,b,0,w,y,0x494c51);
       if (join) this.shade(this.grade(road,a),this.grade(road,b));
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
@@ -124,31 +144,15 @@ export class Batch {
         // Match Roads.markings at the seam. In particular, the wider
         // white stripe must not move sideways under a crossing car.
         const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(w-0.38);
-        // At a shallow merge the two inner edges meet well before the normal
-        // intersection cut. End each stripe where it enters the other pavement.
-        let from = u, to = v;
-        if (entry && mouth && (road.from === entry.to ? u : p.len-v) < 70) {
-          for (const other of mouth) {
-            const path = other.path();
-            const gap = (s:number) => {
-              const pt = p.at(s,line), q = path.project(pt.x,pt.z,other.from === entry.to ? 0 : path.len);
-              return Math.hypot(q.d,Math.max(0,-q.s,q.s-path.len)) - other.width;
-            };
-            const left = gap(from), right = gap(to);
-            if (left <= 0 && right <= 0) { to = from; break; }
-            if (left < 0) from += (to-from)*left/(left-right);
-            else if (right < 0) to -= (to-from)*right/(right-left);
-          }
-        }
         const half = join ? side<0 ? 0.09 : 0.10 : 0.065;
         const paint = join ? side<0 ? 0xffdd68 : 0xfffdf4 : side<0 && !road.twoWay ? 0xe2b041 : 0xe8e5d9;
-        if (to-from>0.05) this.strip(p,from,to,line-half,line+half,0.014,paint);
+        this.paint(p,u,v,line,half,paint,crossing);
       }
       for (let lane=1;lane<p.lanes;lane++) {
         const offset = p.edgeL + lane * LANE_W;
         if (road.twoWay && lane*2 === road.lanes) {
-          for (const j of [-0.15,0.15]) this.strip(p,u,v,j-0.07,j+0.07,0.014,0xefbc4e);
-        } else this.strip(p,u,Math.min(v,u+3),offset-0.075,offset+0.075,0.014,0xe9e5da);
+          for (const j of [-0.15,0.15]) this.paint(p,u,v,j,0.07,0xefbc4e,crossing);
+        } else this.paint(p,u,Math.min(v,u+3),offset,0.075,0xe9e5da,crossing);
       }
     }
   }
@@ -193,11 +197,13 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   for (const road of graph.cells.get(id) ?? []) {
     b.road(road,id,graph);
     if (road.departure) {
-      const p = road.path(), q = p.sample(29);
+      if (!road.sign) continue;
+      const {s,offset}=road.sign;
+      const p = road.path(), q = p.sample(s);
       if (key(q.x,q.z) === id) {
-        const pole = p.at(29,road.width+1);
+        const pole=p.at(s,offset);
         b.box(pole.x,3,pole.z,0.2,6.2,0.2,q.h,0x777e80);
-        b.box(q.x,5.62,q.z,7.28,1.21,0.18,q.h,0x4d5858);
+        b.box(q.x,5.8,q.z,Math.abs(offset)*2,1.56,0.18,q.h,0x4d5858);
       }
       continue;
     }
