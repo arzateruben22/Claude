@@ -151,16 +151,29 @@ async function listen(html, now, auth, members, database, mile) {
     return {};
   }
 
+  function disconnect(account) {
+    tickets.delete(account.ticket);
+    sessions.delete(account.session);
+    account.ticket = account.session = undefined;
+  }
+
+  // Trusted provider sign-out, never a player route. Commit the cutoff
+  // before invalidating the live ticket, session and any unfinished run.
+  function revoke(subject) {
+    const account = accounts.get(auth.subject(subject));
+    if (!account) return false;
+    state.revoke(account.id,now());
+    disconnect(account);
+    return true;
+  }
+
   // Only the runner holds this function. A case ID never doubles as a credential.
   function review(caseId,decision) {
     const id = state.review(caseId,decision,now());
     if (!id) return false;
     if (decision === 'suspend') {
       const subject = [...accounts.values()].find(a=>a.id === id);
-      if (subject) {
-        tickets.delete(subject.ticket);
-        sessions.delete(subject.session);
-      }
+      if (subject) disconnect(subject);
     }
     return true;
   }
@@ -193,7 +206,7 @@ async function listen(html, now, auth, members, database, mile) {
   try { await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve)); }
   catch (e) { state.close(); throw e; }
   const origin = 'http://127.0.0.1:'+server.address().port;
-  return {origin, ...(auth ? {} : {provision:fixture=>provision(fixture)}), review,
+  return {origin, ...(auth ? {revoke} : {provision:fixture=>provision(fixture)}), review,
     get reports() { state.prune(now()); return state.reports(); },
     close:()=>new Promise(resolve=>server.close(()=>{ state.close(); resolve(); }))};
 }
