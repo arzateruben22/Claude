@@ -45,6 +45,8 @@ The lookup now keeps the two legs of a tight loop distinct. The yellow line and 
 
 ![The sound wall blocking the CA-55 merge, then the same station without it](merge751.webp)
 
+The combined build's full terrain scan covered 40,351,820 points on 1,129 tiles with zero ground, scenery or open-drop hits. The [actual barrier scan](backs/combined.json) checked 1,124,979 feet across 9,144 chunks. None of the 25 flagged runs were on a main road. At the 1.2 m pavement margin, 113 sampled points were over or beside the lower leg of the same loop, five on bridge sides and one on a face misprojected as a foot. The diagnostic intentionally keeps these raw flags.
+
 ## Reproduce the road checks
 
 From the game folder, build each revision separately. Give each frozen copy a new name. Retain these scripts when checking out a revision that predates them.
