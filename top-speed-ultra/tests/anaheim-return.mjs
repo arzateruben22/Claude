@@ -8,7 +8,17 @@ try {
   const result=await page.evaluate(ids=>{
     const g=window.__game, p=g.phys;
     g.hold(true);g.attract=false;g.mode='free';g.setPaused(true);
+    // Leave attract-mode inputs behind. Measure the actual handoff inside the
+    // 120 Hz tick separately from the car's response to the pedals.
+    Object.assign(g.input.c,{throttle:0,brake:0,steer:0});
     const rows=[];
+    const update=g.updateDeparture.bind(g);
+    let transfer;
+    g.updateDeparture=()=>{
+      const x=p.x,z=p.z,v=p.vx,h=p.psi;
+      update();
+      if(!g.city) transfer=Math.abs(p.x-x)+Math.abs(p.z-z)+Math.abs(p.vx-v)+Math.abs(p.psi-h);
+    };
     function clean(id) {
       if(g.renderer.localClippingEnabled || g.departure || g.traffic.rampView ||
         !g.roads.group.visible || !g.terrain.group.visible || g.terrain.group.position.y || g.roads.group.position.y)
@@ -39,10 +49,12 @@ try {
         place(s-9);g.stream(100);
       }
       const preview=g.departure, drivers=preview.cars.slice();
-      place(s-0.04);g.stream(2);
+      // Travel the last nine metres with the normal one-tile frame budget.
+      for(let t=s-8;t<s-0.04;t+=1) { place(t); g.stream(1); }
+      place(s-0.04);g.stream(2); transfer=undefined;
       const a={x:p.x,y:p.y,z:p.z,v:p.vx,h:p.psi};
       g.simulate(1/120);g.stream(1);
-      rows.push({id,joined:!g.city && g.path===r,tiles:city.active.size,drivers:drivers.length,
+      rows.push({id,transfer,joined:!g.city && g.path===r,tiles:city.active.size,drivers:drivers.length,
         kept:drivers.filter(c=>g.traffic.cars.includes(c)).length,preview:preview.visible,
         travel:Math.hypot(p.x-a.x,p.z-a.z),dy:Math.abs(p.y-a.y),dv:Math.abs(p.vx-a.v),yaw:Math.abs(p.psi-a.h),worst});
       g.leaveCity();clean(id);
@@ -56,7 +68,7 @@ try {
   assert.deepEqual(errors,[]);
   assert.equal(result.length,22);
   for(const row of result) {
-    assert(row.joined && row.preview && row.tiles===25 && row.drivers && row.kept===row.drivers,JSON.stringify(row));
+    assert(row.transfer===0 && row.joined && row.preview && row.tiles===25 && row.drivers && row.kept===row.drivers,JSON.stringify(row));
     assert(row.travel>0.098 && row.travel<0.102 && row.dy<0.01 && row.dv<0.03 && row.yaw<0.002 && row.worst<0.08,JSON.stringify(row));
   }
   console.log('PASS',result.length,'entrances,',result.reduce((s,r)=>s+r.kept,0),'retained drivers, abort and Pursuit isolation');
