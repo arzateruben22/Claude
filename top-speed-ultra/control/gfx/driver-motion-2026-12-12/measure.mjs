@@ -59,11 +59,11 @@ try {
     const random = Math.random;
     let seed = 0x5e7;
     Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-    for (const hz of [30, 60, 120]) {
-      g.time = 1; g.shake = 1;
+    for (const amplitude of [1, 0.4]) for (const hz of [30, 60, 120]) {
+      g.time = 1; g.shake = amplitude;
       const pts = [];
       for (let i = 1; i <= hz * 0.5; i++) { g.time += 1 / hz; g.updateCamera(1 / hz); pts.push(g.camera.position.clone()); }
-      result['impact' + hz] = stats(pts);
+      result[(amplitude === 1 ? 'impact' : 'scrape') + hz] = stats(pts);
     }
     Math.random = random;
     g.settings.ultra = true; g.profile.p.xp = 3200; g.settings.ultraShake = true; p.vx = 90;

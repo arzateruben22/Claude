@@ -371,6 +371,7 @@ export class Game {
   private cineT = 0; private cineShot = 0;   // the cinematic camera's clock and its current shot
   private head = new THREE.Vector3();
   private shake = 0;
+  private shakeTime = 0;
   private renderScale = 1;           // the preset's render scale times the governor's share of it (stats.scale)
   // ------------------------------------------------------------------ the frame-time governor (SMOOTH)
   // the preset in force, as a live copy the world reads (Roads, Terrain hold it): the governor's draw distance and
@@ -873,7 +874,7 @@ export class Game {
     this.phys.auto = true; this.manualUntil = 0;     // automatic for everyone (a shift holds the gear for a moment: actions())
     this.phys.handling = this.settings.handling;
     { const a = assistsFor(this.settings); this.phys.abs = a.abs; this.phys.tc = a.tc; }   // ABS always, TCS by the handling (settings.ts assistsFor)
-    this.shake = 0; this.dip.t = 1; this.head.set(0, 0, 0);
+    this.shake = this.shakeTime = 0; this.dip.t = 1; this.head.set(0, 0, 0);
     this.car.teleport(this.phys, true);
     this.recentre();
   }
@@ -3422,9 +3423,10 @@ export class Game {
     // Seat-relative road vibration so a bend never changes its apparent
     // direction. Keep all components below 12 Hz even on a 30 fps phone.
     if (this.ultraOn() && this.settings.ultraShake && !lookBack && !REDUCED_MOTION) {
-      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.0032, t = this.time;
-      const x = Math.sin(t * 36.1) * 0.5 + Math.sin(t * 51.3 + 1.3) * 0.3 + Math.sin(t * 67.7 + 2.1) * 0.2;
-      const y = Math.sin(t * 39.9 + 0.7) * 0.5 + Math.sin(t * 56.1 + 2.6) * 0.3 + Math.sin(t * 71.3 + 0.4) * 0.2;
+      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.003, t = this.time;
+      // Start at rest. Oppose the high harmonic on each axis to spread the peaks.
+      const x = Math.sin(t * 36.1) * 0.5 + Math.sin(t * 51.3) * 0.3 - Math.sin(t * 67.7) * 0.2;
+      const y = Math.sin(t * 39.9) * 0.5 - Math.sin(t * 56.1) * 0.3 + Math.sin(t * 71.3) * 0.2;
       this.tmpV.set(x * b * 0.5, (y * 0.7 + Math.sin(t * 23) * 0.4) * b, 0).applyQuaternion(this.wantQ);
       this.wantP.add(this.tmpV);
     }
@@ -3435,12 +3437,15 @@ export class Game {
       if (!REDUCED_MOTION) this.wantP.y -= this.dip.a * x * Math.exp(1 - x) * (lookBack ? 0.5 : 1);
     }
     if (this.shake > 0) {
-      // One damped rebound per impact. The remaining amplitude sets the
-      // phase, so the same collision follows the same path at any frame rate.
-      if (!this.paused) this.shake = Math.max(0, this.shake - dt * 2.5);
+      // Strength controls the envelope, elapsed time the phase. A light
+      // impact starts at centre too. Further hits reinforce the same motion.
+      if (!this.paused) {
+        this.shake = Math.max(0, this.shake - dt * 2.5);
+        this.shakeTime = this.shake > 0 ? this.shakeTime + dt : 0;
+      }
       if (!REDUCED_MOTION) {
-        const a = this.shake, phase = (1 - a) * 2 * Math.PI;
-        this.tmpV.set(0.022 * a * Math.sin(phase * 2.1), 0.018 * a * Math.sin(phase * 2.8), 0).applyQuaternion(this.wantQ);
+        const a = this.shake, phase = this.shakeTime * 2 * Math.PI;
+        this.tmpV.set(0.022 * a * Math.sin(phase * 4.75), 0.018 * a * Math.sin(phase * 5.5), 0).applyQuaternion(this.wantQ);
         this.wantP.add(this.tmpV);
       }
     }
