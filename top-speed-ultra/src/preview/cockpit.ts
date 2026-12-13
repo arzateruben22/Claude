@@ -244,6 +244,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     mats.consoleScreen = once('m.scrCS' + q, () => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: DS.hyperConsole(q, 'red').tex, emissiveIntensity: 0.95, roughness: 0.12 }));
     mats.bronze = scarlattaWheelMats(q).bronze; mats.scarMark = scarlattaWheelMats(q).scarMark; mats.scarBlade = scarlattaWheelMats(q).scarBlade;
   }
+  // Retro's sun used to turn the printed dial grey. Its self-lit numerals keep their own luminance.
+  mats.tach.userData.retroAlbedo = 0.32;
   const scrK = scar ? 'screenS' : hyper ? 'screenH' : 'screenV';
   mats.cluster = mats[scrK];   // the driver's display, built as its own mesh (one draw call more) so it can be found by name
   // the wheel's badge. The OC mark's enamel is near black, so the white mark and silver ring light a touch from their
@@ -1236,6 +1238,26 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const toe = hyper ? new THREE.PlaneGeometry(1.74, 0.42, 12, 3) : new THREE.PlaneGeometry(1.74, 0.42); toe.rotateX(-0.85); toe.translate(0, 0.27 + floorY, -1.12); kit.add('carpet', toe);
   }
 
+  // The other cars' footwells. Three alloy faces with raised black rubber grips in existing batches.
+  // Leave the hypercar family's own drilled pedals and floor lighting alone.
+  if (!hyper) {
+    const pedal = (x: number, y: number, z: number, w: number, h: number, slots: number) => {
+      const m = mat(wheelAt.x + x, y + floorY, z, -0.72);
+      kit.add('alu', new THREE.BoxGeometry(w, h, 0.007), m, 0.05);
+      for (let i = 1; i <= slots; i++) {
+        const grip = new THREE.PlaneGeometry(0.006, h * 0.74);
+        grip.translate(w * (i / (slots + 1) - 0.5), 0, 0.0045);
+        kit.add('gloss', grip, m, 0.05);
+      }
+    };
+    pedal(-0.135, 0.184, -0.954, 0.06, 0.17, 3);
+    pedal(-0.036, 0.234, -0.936, 0.086, 0.064, 5);
+    pedal(0.092, 0.184, -0.936, 0.05, 0.17, 3);
+    const arm = new THREE.CylinderGeometry(0.007, 0.009, 1, 4, 1, true);
+    arm.applyMatrix4(between(v3(wheelAt.x - 0.036, 0.234 + floorY, -0.938), v3(wheelAt.x - 0.036, 0.344 + floorY, -1.05)));
+    kit.add('gloss', arm, null, 0.05);
+  }
+
   // ---------------------------------------------------------------- the hypercar's footwell, console light, roof console
   // (after the owner's interior reference, 2026-11-23): drilled aluminium pedals on the dark floor (a tall footrest, a
   // short wide brake hung from under the dash, a tall floor-hinged throttle, each a brushed plate with dark slots), an
@@ -1623,6 +1645,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // seat at night). Not on the outside's materials (the paint, the lamps, the glass), the cabin's carbon excepted
   group.userData.cabinFillAt = eye.clone().add(v3(0.15, -0.2, -0.65));
   group.userData.cabinFill = CABIN_FILL_NIGHT;
+  group.userData.cabinTint = CABIN_FILL_NIGHT.color.clone().lerp(new THREE.Color(T.disp), 0.25);
   if (scar) group.userData.cabinOcc = 0;   // (the Rovente's bronze mirrors its own picture of the cabin, scarlatta-cabin.ts: no cut on top of it)
   if (hyper) group.userData.cabinDayK = scar ? 0.5 : 0.6;   // (the hypercar's white panels and the Rovente's oxblood leather read at the start: under the wheel 26 and 60 where the Rossinis' was 3)
   group.userData.cabinDay = CABIN_DAY_LEVEL;   // (the cabin's daylight levels, for the probes and the render check)
