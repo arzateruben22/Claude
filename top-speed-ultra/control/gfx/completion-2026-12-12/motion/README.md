@@ -50,3 +50,9 @@ node tests/sportsbar.mjs --only=seats
 - `tests/onfoot-booths.mjs` passed the layout, access and first-person checks, 28 seated cycles and the seven-body bar clearance test. `tests/onfoot-directions.mjs` passed 21/21. `tests/onfoot-walkers.mjs` passed 10/10 and `tests/sportsbar-sim.mjs` passed 32/32.
 - The headless sports bar seats group passed 3/3 at both `3ed4b80` and `9fc96ce`. The tap route reached all 89 seats, and the longest path measured 21.88 m on each.
 - The headless studio motion test passed 42/42 dance cases with 0.00 cm worst supporting-foot travel and 14/14 turn cases on both builds. Peak vertical hip speed fell from 1.94 m/s on the baseline to 1.83 m/s at `8d4aaae`.
+
+### Complete crowd rerun · December 13 Pacific
+
+`node tests/onfoot.mjs --only=crowd` passed 17 of 17 in a dedicated process after the earlier attempt finished seven checks and reported ten closed-browser errors. All ten affected checks completed on the rerun. High measured at most 23 crowd calls in 22 views and 24 calls on the 12 views after Ultra. Measured and counted calls agreed. The 150-frame High crowd CPU sample had a median of 0.8 ms, p90 of 1.4 ms and worst of 15.2 ms on the shared host. Local evidence is in `tests/out/crew/motion/top-speed-ultra/tests/out/second/crowd-final.log`.
+
+On the combined venue build, `node tests/sportsbar.mjs --only=seats,walks,data` passed 29 of 29. The initial invocation stopped after two passes because Python could not import Shapely. The rerun used the local Shapely package. It reached all 89 seats, walked 1,000 random routes and recorded zero crossings of 21 wall, window and fence lines over 32,411 steps in nine simulated hours. See `tests/out/completion/combined-seats-recheck.log`.

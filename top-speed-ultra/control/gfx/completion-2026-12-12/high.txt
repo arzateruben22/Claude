@@ -1,0 +1,9 @@
+tests/out/completion/perf/before-high-241-south.png { quality: 'high', calls: 487, triangles: 994278 }
+tests/out/completion/perf/after-high-241-south.png { quality: 'high', calls: 487, triangles: 993718 }
+241-south [[3164,2794,3153,2627,3063,3537,4150,3591],[2892,2614,2796,2536,2819,3082,3911,3197]]
+tests/out/completion/perf/before-high-241-north.png { quality: 'high', calls: 481, triangles: 1479732 }
+tests/out/completion/perf/after-high-241-north.png { quality: 'high', calls: 481, triangles: 1479172 }
+241-north [[2558,2734,2609,2570,2592,2485,2600,2496],[2513,2582,2453,2619,2481,2603,2445,2547]]
+tests/out/completion/perf/before-high-5-south.png { quality: 'high', calls: 635, triangles: 1002580 }
+tests/out/completion/perf/after-high-5-south.png { quality: 'high', calls: 636, triangles: 1006472 }
+5-south [[2671,2718,2654,2590,2618,2626,2655,2545],[2552,2633,2572,2557,2466,2785,2477,2440]]

@@ -68,3 +68,18 @@ node "$survey/backs.mjs" "$z/$tag/top-speed-ultra.html" "$z/$tag-backs.json"
 ```
 
 For the long geometry scans we held the render loop after opening the game. The scan's fixed 1.4 m slit estimate omits the wall extensions. Use the mesh survey for wall contact. Both tests count every sample, including bridge approaches.
+
+## High frame time
+
+Reproduce with `node control/gfx/completion-2026-12-12/compare.mjs tests/out/completion/base/top-speed-ultra.html tests/out/completion/combined/top-speed-ultra.html high`. The two web files have SHA-256 prefixes `455fab0b73a1` and `9cbab9d7a554`. The timed run had exclusive use of the test browser queue.
+
+Each pair uses the same road-relative camera, clear daylight, stationary car, no traffic and 844 × 390 at DPR 1. Each draw includes a synchronous pixel readback. After two warm-ups the order alternates for eight pairs per view. See [all 48 timings](high.txt) and the local frames in `tests/out/completion/perf/{before,after}-high-{241-south,241-north,5-south}.png`. These measure SwiftShader on the same runner. Device GPU timing needs hardware.
+
+| View | Median ms before → after | Mean ms before → after | Worst ms before → after | Draw calls before → after |
+| --- | ---: | ---: | ---: | ---: |
+| CA-241 South | 3,158.5 → 2,855.5 | 3,259.88 → 2,980.88 | 4,150 → 3,911 | 487 → 487 |
+| CA-241 North | 2,581 → 2,530 | 2,580.50 → 2,530.38 | 2,734 → 2,619 | 481 → 481 |
+| I-5 South ramp 970 | 2,640 → 2,554.5 | 2,634.62 → 2,560.25 | 2,718 → 2,785 | 635 → 636 |
+| All samples | 2,640.5 → 2,577 | 2,825 → 2,690.5 | 4,150 → 3,911 | |
+
+The pooled median fell 2.40% and the pooled mean fell 4.76%. At the rebuilt I-5 crossing the visible geometry increased by 3,892 triangles and the slowest draw took 67 ms longer. Both CA-241 views drew 560 fewer triangles.
