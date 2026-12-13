@@ -40,3 +40,21 @@ node tests/anaheim-approach.mjs after.html
 node tests/anaheim-overlap-budget.mjs after.html
 node "$p/pair.mjs" before.html before high after.html
 ```
+
+## Fitting the two layers on a phone
+
+Tested with a 393 × 852 touch viewport at DPR 3, moderate traffic, ramp 124 at 55 m before the road end. [WebGL allocation samples](allocation.json) use the same model as the phone suite. They include texture uploads, buffers, render targets and the drawing buffer. They do not measure physical iPhone memory or the JavaScript heap.
+
+| Frozen build | Starting Retro Low | Ultra peak | Back on Retro Low |
+| --- | ---: | ---: | ---: |
+| Original without street preview | 124.0 MB | 365.4 MB | 137.5 MB |
+| First integrated overlap | 122.1 MB | 377.5 MB | 140.8 MB |
+| With phone signs and last-use disposal | 116.4 MB | 323.7 MB | 116.4 MB |
+
+The baseline run used the same drive and preset sequence without requiring a preview the old game lacked. Both earlier runs exceeded the 350 MB ceiling and the 12 MB recovery allowance. The last run passed both limits and kept 25 tiles and 29 local drivers through both switches, with zero context losses. On phones, each green sign uses a 512 × 256 canvas instead of 1024 × 512. The paint layout and mip filtering stay the same. The last copy of each sign leaving the road releases its GPU texture. The canvas can be reused.
+
+Run `node control/gfx/followup-2026-12-13/approach/panels.mjs game.html after` for the disposal check and matched camera. Ten panels shared seven maps at the interchange. Before, none were released when the road was cleared. After, all seven were released once. The camera looks straight at the Chapman Avenue sign from 19 m away.
+
+| Earlier | New phone signs |
+| --- | --- |
+| ![Original Chapman sign](before-gantry.png) | ![Phone Chapman sign](after-gantry.png) |

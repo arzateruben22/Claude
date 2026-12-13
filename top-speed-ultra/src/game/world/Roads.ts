@@ -34,6 +34,7 @@ export class Roads {
   private built = new Map<number, Built>();
   private m: Record<string, THREE.Material>;
   private signsBy = new Map<number, Sign[]>();
+  private readonly signUses = new Map<THREE.Texture, number>();
   // The light standards' light at night (freeway pass 1): each lamp's pool on the road and a glow at its head, every
   // built chunk's in ONE instanced mesh (one draw call, hidden by day), filled again whenever a chunk is built or
   // dropped. Added light, not a lamp: no shadow, no cost in the lit materials.
@@ -1349,6 +1350,15 @@ export class Roads {
     for (const pn of panels) {
       const x = pn.d;
       const face = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8), signMaterial(pn.tex));
+      // A through panel can be shared by many gantries. The last departing
+      // face frees its GPU allocation. The painted canvas stays reusable.
+      const map = pn.tex;
+      this.signUses.set(map,(this.signUses.get(map) ?? 0)+1);
+      face.geometry.addEventListener('dispose', () => {
+        const n = this.signUses.get(map);
+        if (n === 1) { this.signUses.delete(map); map.dispose(); }
+        else if (n) this.signUses.set(map,n-1);
+      });
       face.position.set(x, PY, PZ + 0.07); face.castShadow = true; face.userData.own = true; face.userData.ownMat = true;
       holder.add(face);
       box(backs, 7.76, 3.96, 0.1, x, PY, PZ);

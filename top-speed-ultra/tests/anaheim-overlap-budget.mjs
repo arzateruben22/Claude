@@ -46,7 +46,7 @@ try {
     await frames(page, 4);
     const snap = await page.evaluate(() => {
       const g = window.__game;
-      return { ...window.__gpuMem.snap(), quality: g.settings.quality, style: g.settings.style,
+      return { ...window.__gpuMem.snap(16), quality: g.settings.quality, style: g.settings.style,
         joined: g.approach?.visible, tiles: g.approach?.city.active.size,
         menu: !!document.querySelector('.overlay.menu'), cars: g.approach?.cars.length, ratio: g.renderer.getPixelRatio() };
     });

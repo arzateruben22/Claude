@@ -851,8 +851,13 @@ export function stitch(): THREE.Texture {
 
 // a Caltrans-style guide sign
 export function sign(lines: { route?: string; name: string; sub: string; exit?: string }): THREE.Texture {
-  return once('sign' + JSON.stringify(lines), () => {
-    const w = 1024, h = 512, [c, g] = mk(w, h);
+  // One 1024 x 512 mip chain per unique board can fill the phone's
+  // budget around several interchanges. Paint at the first mip on phones
+  // while keeping the same type layout, aspect and filtering at distance.
+  const scale = LEAN ? 0.5 : 1;
+  return once('sign' + scale + JSON.stringify(lines), () => {
+    const w = 1024, h = 512, [c, g] = mk(w*scale, h*scale);
+    g.scale(scale,scale);
     g.fillStyle = '#0a6a3a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#f4f4ee'; g.lineWidth = 12; roundRect(g, 16, 16, w - 32, h - 32, 26); g.stroke();
     g.fillStyle = '#f4f4ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
