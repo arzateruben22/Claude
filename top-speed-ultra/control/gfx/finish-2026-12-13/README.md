@@ -83,3 +83,24 @@ At the later release, the share of visibly changing pixels was 0.42% on 124 by d
 | 8.98 m into Anaheim | 9.02 m into Anaheim |
 | --- | --- |
 | ![Last overlap frame](after/124-day-8.98.png) | ![First frame with only city tiles](after/124-day-9.02.png) |
+
+### High timing on the camera revision
+
+The [raw timings](high.json) compare `6fca625ac084` to `080032c2ee94`. At each position the harness warmed each build twice, alternated the first draw and waited for a pixel readback. The first set of 24 pairs was slower by 2.53% at the median. The next 48 pairs started with the revised build and ran 3.63% faster. Another 24 with the control loaded first ran 4.78% faster. The table includes all runs. SwiftShader is a software renderer. These times include readback, scheduling and rendering. They cannot predict iPhone frame rate.
+
+| Position | Draw calls | Triangles | Median ms | Mean ms |
+| --- | ---: | ---: | ---: | ---: |
+| -16 m | 368 → 357 | 925,776 → 794,046 | 2,294.00 → 2,534.00 (+10.46%) | 2,593.50 → 2,590.25 (-0.13%) |
+| -0.02 m | 353 → 342 | 915,620 → 777,946 | 1,298.50 → 1,235.00 (-4.89%) | 1,332.67 → 1,263.75 (-5.17%) |
+| +0.02 m | 203 → 211 | 459,902 → 444,006 | 1,025.50 → 1,062.00 (+3.56%) | 1,059.96 → 1,088.38 (+2.68%) |
+| +12 m | 202 → 202 | 457,328 → 449,258 | 957.50 → 968.00 (+1.10%) | 969.96 → 974.92 (+0.51%) |
+| All 96 pairs | | | 1,239.50 → 1,196.50 (-3.47%) | 1,489.02 → 1,479.32 (-0.65%) |
+
+Both aggregate measures improved. Three individual medians rose. The first view over the line has eight extra calls for the ramp in Chase. The run at −16 m is noisy, with a slower median but a slightly faster mean. The longest individual draw went from 5,774 to 4,655 ms. This leaves local performance open, particularly at the camera overlap.
+
+To obtain the second and third sets after the first command above, keep the two frozen files and run these commands. The third set writes the same comparison camera files again.
+
+```sh
+node "$d/approach.mjs" "$out/continuity/top-speed-ultra.html" revised high "$out/base/top-speed-ultra.html" reverse
+node "$d/approach.mjs" "$out/base/top-speed-ultra.html" extra high "$out/continuity/top-speed-ultra.html"
+```

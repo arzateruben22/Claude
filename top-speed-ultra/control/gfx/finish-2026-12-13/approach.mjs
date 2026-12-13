@@ -1,4 +1,4 @@
-// node control/gfx/finish-2026-12-13/approach.mjs frozen.html before [high after.html [settled]]
+// node control/gfx/finish-2026-12-13/approach.mjs frozen.html before [high after.html [settled|reverse]]
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open, close } from '../freeway-pass4/scripts/lib.mjs';
@@ -69,12 +69,12 @@ try {
           calls:g.perfCalls,tri:g.perfTris,ms:Math.round(performance.now()-t0), image:gl.canvas.toDataURL('image/png')};
       },{id,t:exits[id][2],delta,time,release});
       console.log(JSON.stringify(result));
-      const prefix=page===runs[0].page ? tag : 'after';
+      const prefix=page===runs[0].page ? tag : focus==='reverse' ? 'original-repeat' : 'after';
       writeFileSync(out+'/'+prefix+'-'+quality+'-'+id+'-'+time+'-'+delta+'.png',Buffer.from(image.split(',')[1],'base64'));
     }
     if (runs.length===2) {
       const ms=[[],[]];
-      for (let i=0;i<(settled ? 34 : 8);i++) {
+      for (let i=0;i<(settled ? 34 : focus==='reverse' ? 14 : 8);i++) {
         for (const j of [i%2,1-i%2]) {
           const value=await measure(runs[j].page);
           if (i>=2) ms[j].push(value);

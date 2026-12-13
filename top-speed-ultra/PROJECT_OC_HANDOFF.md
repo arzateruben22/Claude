@@ -8,8 +8,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
 ## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` at `489b286`. It includes
-the historical Anaheim work, the earlier polish passes and the signed on-ramps. Start with the
-[latest results](PROJECT_OC_PROGRESS.md) and [matched evidence](control/gfx/return-2026-12-13/README.md).
+the signed on-ramps, revised street surfaces, chase camera and the private Club issuer. Start with the
+[latest results](PROJECT_OC_PROGRESS.md) and [matched evidence](control/gfx/finish-2026-12-13/README.md).
 Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads in test mode.
 
 1. **Physical iPhone.** Follow [the device procedure](ios-app/PERF.md) on the oldest target iPhone. Use the
@@ -20,33 +20,42 @@ Treat older queues below as historical. Do not reapply #13–#17. Keep Club off,
 2. **CA-22.** The two short transfer notices stay until approved streets actually join the ramps to the local
    network. Use [the bounds and offline checker](control/gfx/followup-2026-12-13/ca22/README.md) with a
    licensed, directed extract covering 339 and 1016 through the overlap. Verify attribution, both directions,
-   real connector IDs, heights, grade and all entries before removing the transfer exceptions. No inferred roads.
+   real connector IDs, heights, grade and all entries before removing the transfer exceptions. The last
+   Overture S3 retry returned HTTP 403. The two closest raw lines were 770 m and 563 m away.
 3. **Street transitions.** Free Drive includes 22 signed on-ramps back to five directed freeways or
    carriageways. Follow a green spur, for instance from The City Drive toward I-5. The explicit destination
    shortcut still places the player. Review every turn at normal speed, especially short ramps 102 and 899,
-   paired ramps 355 and 472, and the tile boundary on 1055. Check camera occlusion by the gantries and
-   repeat preset changes in both directions. The terrain, skyline, shoulder tones and traffic behind the car
-   can still change when the short overlap ends. A shared scenery layer and intersection-by-intersection
-   validation are separate work. Audit the remaining nine candidates against classified one-way links before
+   paired ramps 355 and 472, and the tile boundary on 1055. Verify the 472 board at a distance and its
+   contrast after dark. Check the 321 fork in motion. The paint test is clear but one visual review still
+   read it as crossing. Recheck the nine-metre chase-camera overlap while reversing, using free look and
+   switching cameras. To retain distant scenery across these movements, first prototype one shared horizon
+   and a single owner for cross-boundary traffic on 124. Compare both directions against current GPU
+   peaks and High timings before generalising. Audit the nine unclassified entrance candidates before
    adding them. Preserve the freeway clearance survey and keep street Pursuit isolated.
 4. **Cockpit and shadows.** The tested Rossini hub and turn distance are clear at full lock. Hands still
-   cover part of the dial. Inspect other fields of view and the stylised grips on device. Sweep banked
+   cover part of the dial. Inspect the lower thumb, elbow at High and other fields of view on device.
+   Preserve the tested 70% visibility floor for the Hypercar hand, now 71.9% at 0.65 rad. Sweep banked
    roads in motion under the nearest lamp and reflection probe. Neither shadow diagonal failed in the
    revised sweep. Preserve the single projected draw and the existing sun map for buildings.
 5. **Pursuit.** Run [the human playtest](control/gfx/return-2026-12-13/pursuit/README.md) on the two
    streets and the six freeway seeds. Keep the current difficulty values until drivers can judge lane
    choice, curb-lane busts, and pressure. The 35 m assisted stops passed. At 10–20 m the last guard
-   still intervened 12 times. Review earlier warnings and phase prediction before changing braking
-   or limits. Keep signal grace, leaderboard exclusions, the two tunes and the one rewarded continue.
+   still intervened 12 times in 40 forced starts. Earlier phase prediction cleared 378 normal approaches
+   from 105 m. Next, review actual entries into a red-light braking zone, distinguishing an impossible
+   injected start from an approach the game can avoid. Preserve the brake cap, signal grace,
+   leaderboard exclusions, two tunes and one rewarded continue.
 6. **On foot.** All tested body rigs cleared the window and patio surfaces. Check slight hand hover,
-   relaxed wrist posture, seat interruptions, raised drinks, cheering, simultaneous patrons, staff
-   and first-person views at both venues. Studio measurements cover seats with surrounding space.
+   Marcus’s apparent unsupported foot at frame 79, Jas’s side-on seat contact, interruptions, raised
+   drinks, cheering, neighbours and first-person views. The ledge dismount now keeps the mood lean off
+   until the hands lift. Sampled vertex checks cover isolated furniture.
 7. **Sharing.** Build and sign in Xcode, then use the [native checklist](ios-app/README.md) on a physical
    iPhone. Share, cancel, re-open and verify the exported photo, driver card, run card and ghost in a receiving
    app. Check backgrounding, cleanup and low-memory handling. The Swift implementation has no Apple build here.
 8. **Club.** The signed private service is a single local host. Follow [the service notes](control/chat/club-rooms.md).
    The [local instrument trial](control/gfx/return-2026-12-13/club/README.md) accepts touch input and the
-   host clocks the run. Connect the real issuer, trusted eligibility and revocation hooks. Validate the actual
+   host clocks the run. An offline Supabase ES256 verifier accepts pinned public keys. Connect provider
+   key rotation, active session and 13+ eligibility records, sign-out delivery and grant renewal on the
+   server. Validate actual provider and moderator access in a private staging environment. Test the
    in-car race on real networks. Add shared storage, moderator access and appeals, retention operations,
    network/load and anti-bot testing, secure hosting and an approved release plan before considering deployment.
    Never derive eligibility from the writable store profile or accept an uploaded time as a verified score.
