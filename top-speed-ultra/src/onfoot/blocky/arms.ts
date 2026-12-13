@@ -66,6 +66,8 @@ export interface BlockyArmsOptions {
   room?: number;
   /** the rim the hands close round: the shared one (spec.ts rimAt, every car but one) or the Rovente's own */
   rim?: 'shared' | 'scarlatta';
+  /** Pull the raised elbow down beside the Rossini's analogue cluster. */
+  roundTach?: boolean;
 }
 
 // ------------------------------------------------------------------------------------------------ the rim's frame
@@ -140,7 +142,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const m = (v: THREE.Vector3) => (side ? v.set(-v.x, v.y, v.z) : v);
     const wristW = m(bend(...WRIST_B).p), gripW = m(bend(0, A0 * 0.2, 0).p), knW = m(bend(0, xi + tO * 0.5, zi * 0.4).p);
     const back = m(bend(0, 0, 1, [0, 0, 1]).n!.clone()).applyQuaternion(qTilt);
-    return { wristW, grip: wheelToCar(gripW), knuckles: wheelToCar(knW), wristC: wheelToCar(wristW), back };
+    // At the top of the wheel the forearm meets the heel of the palm, towards
+    // the little finger. Both contact points are on the back of the same fist.
+    const heel = o.roundTach ? m(bend(-0.028 * k, WRIST_B[1], WRIST_B[2]).p) : wristW;
+    return { wristW, heel, grip: wheelToCar(gripW), knuckles: wheelToCar(knW), wristC: wheelToCar(wristW), back };
   };
   const HF = [handFrame(0), handFrame(1)];
 
@@ -229,7 +234,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       s.hand.position.copy(WHEEL_AT).lerp(of.pos, kk); s.hand.quaternion.copy(wq).slerp(of.quat, kk);
       if (of.wave && kk > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(of.axis, Math.sin(wavePhase) * 0.35 * kk));
       dq.copy(s.hand.quaternion).multiply(qTiltInv);
-      const wrist = wristV.copy(s.wristW).applyQuaternion(s.hand.quaternion).add(s.hand.position);
+      // As one hand reaches twelve o'clock, tuck that elbow under its shoulder and
+      // let the wrist take more of the turn. Never move the fist relative to the rim.
+      const side = s.side ? -1 : 1;
+      const raised = o.roundTach ? Math.max(0, Math.min(1, (side * angle - 0.55) / 0.5)) : 0;
+      const tuck = raised * raised * (3 - 2 * raised) * (1 - kk);
+      s.pole[0] = side * 0.45 * (1 - tuck);
+      const wrist = wristV.copy(s.wristW).lerp(HF[s.side].heel, tuck).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       wristA[0] = wrist.x; wristA[1] = wrist.y; wristA[2] = wrist.z;
       reach(bind ? s.shoulder0 : s.shoulderR, wristA, L1, L2, s.pole, 0.94, ik);
       const S = Sv.set(ik.shoulder[0], ik.shoulder[1], ik.shoulder[2]), E = Ev.set(ik.elbow[0], ik.elbow[1], ik.elbow[2]);
@@ -242,7 +253,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       }
       const swing = tmpQ.setFromUnitVectors(s.bindForeDir, fdir);
       const tw = 2 * Math.atan2(dq.x * fdir.x + dq.y * fdir.y + dq.z * fdir.z, dq.w);
-      const twist = twistQ.setFromAxisAngle(fdir, tw * 0.5);
+      const twist = twistQ.setFromAxisAngle(fdir, tw * (0.5 - 0.35 * tuck));
       s.fore.position.copy(E); s.fore.quaternion.copy(twist).multiply(swing).multiply(s.bindFore);
       s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
       const o3 = s.side * 3;

@@ -11,6 +11,11 @@ import type { Roads } from '../world/Roads';
 const LIMIT = 128, FAR = 210;
 export class VehicleShadows {
   private readonly shape = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT * 4), 4);
+  private readonly lift = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT * 3), 3);
+  private path?: Path;
+  private station = 0;
+  private axisX = 0;
+  private axisZ = 1;
   private readonly alpha = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT), 1);
   private readonly base = new THREE.Matrix4();
   private readonly counts: number[] = [];
@@ -19,15 +24,17 @@ export class VehicleShadows {
   readonly mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
   constructor() {
-    const g = new THREE.PlaneGeometry().rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(1, 1, 1, 2).rotateX(-Math.PI / 2);
     g.setAttribute('footprint', this.shape);
     g.setAttribute('coverage', this.alpha);
+    g.setAttribute('lift', this.lift);
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.MultiplyBlending,
       polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5,
       vertexShader: `
         attribute vec4 footprint;
         attribute float coverage;
+        attribute vec3 lift;
         varying vec2 p, ext;
         varying vec3 cut;
         varying float level;
@@ -38,7 +45,9 @@ export class VehicleShadows {
           cut = vec3(n, dot(abs(n), footprint.xy));
           p = position.xz * (2.0 * ext + 0.8);
           level = coverage;
-          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p.x + 0.5 * shift.x, 0.035, p.y + 0.5 * shift.y, 1.0);
+          vec4 world = instanceMatrix * vec4(p.x + 0.5 * shift.x, 0.035, p.y + 0.5 * shift.y, 1.0);
+          world.y += position.z < -0.25 ? lift.x : (position.z > 0.25 ? lift.z : lift.y);
+          gl_Position = projectionMatrix * modelViewMatrix * world;
         }`,
       fragmentShader: `
         varying vec2 p, ext;
@@ -58,11 +67,21 @@ export class VehicleShadows {
     this.mesh.visible = false;
   }
 
-  private add(w: number, l: number, dx: number, dz: number, amount: number) {
+  // Bend the three rows to the deck. Only add the departure from the tangent so
+  // each row keeps its lateral slope, including when the vehicle is in a slide.
+  private correction(t: number) {
+    return this.path ? this.path.height(this.station + t) - this.road.y - this.road.slope * t : 0;
+  }
+
+  private add(w: number, l: number, dx: number, dz: number, amount: number, offset = 0) {
     const n = this.mesh.count, e = this.base.elements;
     if (amount < 0.007 || n >= LIMIT) return;
     this.mesh.setMatrixAt(n, this.base);
-    this.shape.setXYZW(n, w * 0.48, l * 0.46, dx * e[0] + dz * e[2], dx * e[8] + dz * e[10]);
+    const x = dx * e[0] + dz * e[2], z = dx * e[8] + dz * e[10];
+    this.shape.setXYZW(n, w * 0.48, l * 0.46, x, z);
+    const mid = offset + 0.5 * (x * this.axisX + z * this.axisZ);
+    const span = (l * 0.46 + Math.abs(z) * 0.5 + 0.4) * this.axisZ;
+    this.lift.setXYZ(n, this.correction(mid - span), this.correction(mid), this.correction(mid + span));
     this.alpha.setX(n, amount);
     this.mesh.count++;
   }
@@ -86,10 +105,14 @@ export class VehicleShadows {
   // both footprint axes. Outer lanes travel farther for the same change in altitude.
   private onRoad(path: Path, s: number, d: number) {
     const r = path.sample(s, this.road), e = this.base.elements;
-    const slope = r.slope / Math.max(0.5, 1 + r.k * d);
-    const x = Math.sin(r.h) * slope, z = Math.cos(r.h) * slope;
-    e[1] = x * e[0] + z * e[2];
-    e[9] = x * e[8] + z * e[10];
+    this.path = path;
+    this.station = s;
+    const scale = 1 / Math.max(0.5, 1 + r.k * d);
+    const x = Math.sin(r.h) * scale, z = Math.cos(r.h) * scale;
+    this.axisX = x * e[0] + z * e[2];
+    this.axisZ = x * e[8] + z * e[10];
+    e[1] = r.slope * this.axisX;
+    e[9] = r.slope * this.axisZ;
   }
 
   // Use the two ends of the same soft footprint for a standard's shaft and arm.
@@ -119,14 +142,21 @@ export class VehicleShadows {
         const alpha = sunlight * smoothstep(-7, 2, edge) * (1 - smoothstep(140, FAR, Math.sqrt(d2)));
         const z = along * reach / across;
         // The light is 3.45 m in from the pole and the barrier is 0.9 m in.
+        // The quality benchmark can run Ultra on a High world without stations.
+        this.path = chunk.lampStations ? path : undefined;
+        this.station = chunk.lampStations?.[i / 6] ?? 0;
+        this.axisX = 0;
+        this.axisZ = 1;
+        this.road.y = point.y;
+        this.road.slope = grade;
         const dx = side * e[0], dz = side * e[2];
         base.setPosition(point.x - dx * 2.45 + e[8] * z, point.y + grade * z, point.z - dz * 2.45 + e[10] * z);
-        this.add(0.31, 0.31, (dx + e[8] * z) * (end - 1), (dz + e[10] * z) * (end - 1), alpha);
+        this.add(0.31, 0.31, (dx + e[8] * z) * (end - 1), (dz + e[10] * z) * (end - 1), alpha, z);
         const arm = Math.min(3.45, path.wallR - path.wallL + 0.6 - end);
         if (arm <= 0) continue;
         base.setPosition(point.x + dx * (end - 3.45) + e[8] * z * end, point.y + grade * z * end,
           point.z + dz * (end - 3.45) + e[10] * z * end);
-        this.add(0.22, 0.22, dx * arm, dz * arm, alpha * 0.8);
+        this.add(0.22, 0.22, dx * arm, dz * arm, alpha * 0.8, z * end);
       }
     }
   }
@@ -168,7 +198,7 @@ export class VehicleShadows {
     }
     if (sunlight > 0.01 && mesh.count < LIMIT) this.standards(roads, env, at, sunlight);
     mesh.visible = mesh.count > 0;
-    if (mesh.visible) this.shape.needsUpdate = this.alpha.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.visible) this.shape.needsUpdate = this.lift.needsUpdate = this.alpha.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose() { this.mesh.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }

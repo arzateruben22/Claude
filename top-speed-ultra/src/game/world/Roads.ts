@@ -17,7 +17,11 @@ const DASH = 3.66, GAP = 10.97, PERIOD = DASH + GAP;
 const TOLL = new Set(['SR-73', 'SR-133', 'SR-241', 'SR-261']);
 
 interface Desc { key: number; path: Path | null; k: number; over: Overpass | null; x: number; z: number; r: number }
-interface Built { desc: Desc; group: THREE.Group; ox: number; oz: number; lamps?: number[] }   // lamps: x, y, z, heading of each light standard's pool on the road
+interface Built {
+  desc: Desc; group: THREE.Group; ox: number; oz: number;
+  lamps?: number[];
+  lampStations?: number[]; // Ultra only, distance along the road for each pool
+}
 interface Row { x: number; y: number; z: number; h: number; s: number; ax: number; az: number }
 
 const DCELL = 400;
@@ -1039,7 +1043,7 @@ export class Roads {
     }
 
     // -------------------------------------------------------------- light standards on the outside, every 66 m
-    let lamps: number[] | undefined;
+    let lamps: number[] | undefined, lampStations: number[] | undefined;
     if (p.main) {
       const poles: THREE.Matrix4[] = [];
       for (let s = Math.ceil(s0 / 66) * 66; s < s1; s += 66) {
@@ -1058,6 +1062,8 @@ export class Roads {
         const along = Math.sign((f1.x - fx) * Math.sin(a.h) + (f1.z - fz) * Math.cos(a.h)) || 1;
         const pitch = -along * Math.atan2(f1.y - fy, Math.hypot(f1.x - fx, f1.z - fz) || 1);
         (lamps ??= []).push(bx, by + 0.03, bz, a.h, pitch, side);
+        // Ultra can temporarily shed AO while streaming and restore it later.
+        if (this.q.ao || this.q.grade) (lampStations ??= []).push(s);
       }
       if (poles.length) {
         const im = new THREE.InstancedMesh(P.lightPoleSingle(), P.mats.poleMetal(), poles.length);
@@ -1176,7 +1182,7 @@ export class Roads {
     }
 
     this.group.add(group);
-    return { desc, group, ox, oz, lamps };
+    return { desc, group, ox, oz, lamps, lampStations };
   }
 
   // a run of quads across the road, rows along it; keep(i, j) can drop a quad, and lift(i, dy) move a point's height off
