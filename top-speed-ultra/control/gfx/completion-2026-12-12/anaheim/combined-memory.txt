@@ -1,0 +1,17 @@
+Tile windows 663 {
+  x: -7393.285790541548,
+  z: -12767.297805757844,
+  i: -47,
+  j: -80,
+  id: 213,
+  label: 'South Olive Street',
+  margin: 32.70219424215611,
+  s: 87,
+  bytes: 7123092
+}
+{"tex":88.2,"rb":7,"buf":10.7,"fb":15.3,"total":121.2,"peak":132.6,"peakAt":"bufferData","nTex":81,"nRb":2,"nBuf":933,"lost":0,"quality":"low","style":"retro","i":-47,"j":-80,"tiles":25,"menu":false,"cars":13,"ratio":2}
+{"tex":176.5,"rb":57.9,"buf":18,"fb":8.6,"total":261.1,"peak":261.1,"peakAt":"bufferData","nTex":118,"nRb":11,"nBuf":1040,"lost":0,"quality":"ultra","style":"standard","i":-47,"j":-80,"tiles":25,"menu":false,"cars":13,"ratio":1.5}
+{"tex":88.4,"rb":7,"buf":14.3,"fb":15.3,"total":125,"peak":261.1,"peakAt":"reset","nTex":68,"nRb":2,"nBuf":859,"lost":0,"quality":"low","style":"retro","i":-47,"j":-80,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"tex":176.5,"rb":57.9,"buf":18,"fb":8.6,"total":261.1,"peak":261.1,"peakAt":"bufferData","nTex":118,"nRb":11,"nBuf":1048,"lost":0,"quality":"ultra","style":"standard","i":-47,"j":-80,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"tex":88.4,"rb":7,"buf":14.3,"fb":15.3,"total":125,"peak":261.1,"peakAt":"reset","nTex":68,"nRb":2,"nBuf":867,"lost":0,"quality":"low","style":"retro","i":-47,"j":-80,"tiles":25,"menu":false,"cars":14,"ratio":2}
+PASS Anaheim preset switch and recovery

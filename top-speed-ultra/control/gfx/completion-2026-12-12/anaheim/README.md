@@ -113,3 +113,16 @@ approximately 0.5–0.8 km and remains a transfer. Explicit freeway navigation
 still places the car on an entrance. Lane counts and light schedules are
 simulated. The graph memory figure measures geometry arrays and does not
 establish physical-device GPU or frame-time performance.
+
+## Dense district GPU budget · December 13 Pacific
+
+`node tests/anaheim-budget.mjs tests/out/completion/combined/top-speed-ultra.html` samples lane zero at 5 m intervals, visits the 663 distinct tile windows and totals their geometry arrays on the current graph. The largest sampled 25-tile window centred on South Olive Street held 7,123,092 bytes. The test then uses that same location in each frozen web build. It enters Free Drive through the main menu at 393 × 852, DPR 3, daylight and light traffic. It moves the car to the sample, seeds local traffic, and keeps 25 tiles active. The model counts WebGL allocations.
+
+| Test | Initial Retro Low | First Ultra peak | First return | Second Ultra peak | Second return |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Base](base-memory.txt) | 131.5 MB | 271.3 MB | 135.3 MB | 271.3 MB | 135.3 MB |
+| [Combined](combined-memory.txt) | 121.2 MB | 261.1 MB | 125.0 MB | 261.1 MB | 125.0 MB |
+
+Both passed the same 350 MB cap and 12 MB recovery allowance as the freeway check. The return was 3.8 MB above each run's initial value. There were 13–14 vehicles, zero context losses, no reloads and no browser errors. Initial texture counts vary with the menu loading state. Compare recovery within each run.
+
+An earlier experiment called `Game.start` from the menu without closing the React screen. It sampled 91 MB on Low and 137.8 MB after recovery on the base, 91 MB and 132.5 MB on the combined game. Both exceeded the recovery allowance. That path bypasses the player's screen transition. The final check clicks Free Drive and Start run and asserts that the menu is absent for every sample. No game code or budget changed in response. See local `tests/out/completion/dense{,-base,-diagnose,-menu}.log`.
