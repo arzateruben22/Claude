@@ -59,14 +59,26 @@ for (const at of CITY_STARTS.slice(0,2)) {
   console.log(at.label,'12 s travel',travel.toFixed(2),'m',distance.size,'links');
   assert(travel > 95);
 }
+const heights = [];
+let maxGrade = 0;
 let km = 0, signals = 0;
 for (const road of graph.links) {
   const p = road.path();
   assert.ok(p.len > 0 && Number.isFinite(p.len));
+  for (let i=0; i<p.n; i++) {
+    heights.push(p.ys[i]);
+    maxGrade = Math.max(maxGrade,Math.abs(p.ss[i]));
+    const y = city.group.matrix.elements;
+    const meshY = y[1]*p.xs[i]+y[9]*p.zs[i]+y[13];
+    assert(Math.abs(p.ys[i]-meshY)<0.001, 'road/tile grade disagreement');
+  }
   km += p.len/1000;
   signals += approaches(graph,road).length;
   assert.ok(graph.near(p.xs[0],p.zs[0]).includes(road));
 }
+const low = heights.reduce((a,b)=>Math.min(a,b)), high = heights.reduce((a,b)=>Math.max(a,b));
+assert(high-low>10 && maxGrade < 0.005);
+console.log('Street elevations',low.toFixed(2),'to',high.toFixed(2),'m, maximum grade', (maxGrade*100).toFixed(3)+'%');
 assert(signals > 100);
 console.log(signals,'signal approaches');
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
@@ -99,6 +111,7 @@ for (let i=0; i<120*90; i++) {
   assert(roads.length<=32);
   if (!(i%12)) for (const c of roads) {
     assert([c.x,c.z,c.v,c.h,c.d,c.s].every(Number.isFinite));
+    assert(Math.abs(c.y-c.path.height(c.s))<0.001, 'traffic floating off its lane');
     if (c.v0 === 0) parked.add(c.id);
     if (c.v0 > 0 && c.v < 0.2 && Math.abs(c.path.len-c.s-20.5)<0.9 && !canDrive(c.h,time)) stopped.add(c.id);
     if (c.v > 1 && stopped.has(c.id)) departed.add(c.id);

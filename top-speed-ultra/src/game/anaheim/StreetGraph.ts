@@ -11,6 +11,13 @@ export const TILE = 160;
 export const key = (x: number, z: number) => Math.floor(x / TILE) + 1000 * Math.floor(z / TILE);
 export const junction = (x: number, z: number) => Math.round(x * 10) + 1000000 * Math.round(z * 10);
 
+// Least-squares grade of the baked OC terrain sampled on a 5×5 grid centred at
+// (-6400,-10600), steps 1350 east and 1500 south. A single 0.36% plane keeps all
+// crossing lanes, tile seams and street furniture together without subdividing tiles.
+export const EAST = 0.00276, SOUTH = -0.00234;
+const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
+export interface Anchor { x:number; y:number; z:number }
+
 export class Link {
   readonly twoWay: boolean;
   readonly width: number;
@@ -19,7 +26,7 @@ export class Link {
   readonly to: number;
   private forward?: Path;
   private back?: Path;
-  constructor(readonly id: number, readonly data: number[], readonly label: string) {
+  constructor(readonly id: number, readonly data: number[], readonly label: string, private readonly base = datum) {
     this.twoWay = data[1] < 0;
     this.lanes = this.twoWay ? -2 * data[1] : data[1];
     this.width = this.lanes * LANE_W / 2 + 0.6;
@@ -34,6 +41,7 @@ export class Link {
       const at = reverse ? d.length - i : i;
       points[(i - 2) * 1.5] = d[at] / 10;
       points[(i - 2) * 1.5 + 1] = d[at + 1] / 10;
+      points[(i - 2) * 1.5 + 2] = this.base + EAST * d[at] / 10 + SOUTH * d[at + 1] / 10;
     }
     const p = new Path(-2*this.id - (reverse ? 2 : 1), 'm', this.lanes, points);
     p.label = this.label || 'Anaheim';
@@ -44,11 +52,14 @@ export class Link {
 
 export class StreetGraph {
   readonly data: Data = JSON.parse(raw);
-  readonly links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]]));
+  readonly base: number;
+  readonly links: Link[];
   readonly cells = new Map<number, Link[]>();
   readonly nodes = new Map<number, Link[]>();
   readonly lots = new Map<number, number[][]>();
-  constructor() {
+  constructor(anchor?: Anchor) {
+    this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
+    this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base));
     for (const link of this.links) {
       const d = link.data;
       for (const id of [link.from,link.to]) {
@@ -113,7 +124,7 @@ export class StreetGraph {
     if (!Number.isFinite(room)) return out;
     const w = this.wall, a = x - nx * Math.max(-0.25,room), b = z - nz * Math.max(-0.25,room);
     w.ax = a - 5*nz; w.az = b + 5*nx; w.bx = a + 5*nz; w.bz = b - 5*nx;
-    w.nx = nx; w.nz = nz;
+    w.nx = nx; w.nz = nz; w.y = this.base + EAST*a + SOUTH*b;
     out.push(w); return out;
   }
 }

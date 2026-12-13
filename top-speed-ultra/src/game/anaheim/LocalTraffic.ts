@@ -52,8 +52,8 @@ export class LocalTraffic {
       const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
       if (lead > 0.15) {
         c.path = new Path(-1,'m',1,new Float64Array([
-          a.x,a.z,0, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,0,
-          b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,0, b.x,b.z,0,
+          a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
+          b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
         ]));
         c.ps = c.s = Math.max(0,c.s-q.begin); c.pd = c.d = 0; driver.crossing = true;
         if (Math.abs(q.angle)>0.65) this.turns++;
@@ -134,7 +134,7 @@ export class LocalTraffic {
       }
       if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }
       const pt = c.path.at(c.s,c.d);
-      c.h = pt.h; c.x = pt.x; c.z = pt.z;
+      c.h = pt.h; c.x = pt.x; c.z = pt.z; c.y = pt.y;
     }
   }
 }

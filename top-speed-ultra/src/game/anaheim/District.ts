@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
-import { StreetGraph, TILE } from './StreetGraph';
+import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
 import { StreetLights, type Approach } from './Signals';
 import { LocalTraffic } from './LocalTraffic';
 import { Crosswalks } from './Crosswalks';
@@ -13,13 +13,17 @@ export interface Start { x:number; z:number; h:number; }
 
 export class District {
   readonly group = new THREE.Group();
-  readonly graph = new StreetGraph();
-  readonly traffic = new LocalTraffic(this.graph);
+  readonly graph: StreetGraph;
+  readonly traffic: LocalTraffic;
   private readonly walkers = new Crosswalks();
-  private readonly lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
+  private readonly lights: StreetLights | null;
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
-  constructor() {
+  constructor(anchor?: Anchor) {
+    this.graph = new StreetGraph(anchor);
+    this.traffic = new LocalTraffic(this.graph);
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names) : null;
+    this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
   readonly night = { value:0 };
@@ -50,7 +54,10 @@ export class District {
   }
 
   stream(x:number,z:number,budget:number) {
-    this.group.position.set(-ORIGIN.x,0,-ORIGIN.z);
+    // y is relative to the ground in the tile, signal and walker meshes. Apply
+    // the same grade as Link.path in one transform, keeping poles upright.
+    this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base, 0,0,1,-ORIGIN.z, 0,0,0,1);
+    this.group.matrixWorldNeedsUpdate = true;
     const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
     if (cx !== this.cx || cz !== this.cz) {
       this.cx = cx; this.cz = cz;
