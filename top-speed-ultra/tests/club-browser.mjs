@@ -1,32 +1,13 @@
 // Two isolated 375 px Chromium contexts. No arguments renders the real Club tree
 // alone. Pass a frozen VITE_CLUB_ROOMS=true HTML build for the full game.
 import assert from 'node:assert/strict';
-import { build } from 'esbuild';
+import { component } from './club-component.mjs';
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { startClub } from '../server/club/local.mjs';
 
 const file = process.argv[2], out = 'tests/out/second/';
 mkdirSync(out,{recursive:true});
-async function component(flag,env={}) {
-  const {outputFiles} = await build({
-    stdin:{ contents:[
-      "import { createRoot } from 'react-dom/client';",
-      "import './src/ui/styles.css';",
-      "import { Club } from './src/ui/Club';",
-      "const game = { carId:'rossini-gt',profile:{p:{achievements:[]}} };",
-      "createRoot(document.querySelector('main')).render(<Club game={game}/>);",
-    ].join('\n'),loader:'tsx',resolveDir:process.cwd()},
-    jsx:'automatic',bundle:true,minify:true,write:false,outfile:'test.js',
-    loader:{'.webp':'dataurl','.png':'dataurl','.woff2':'dataurl'},
-    define:{'import.meta.env':JSON.stringify({VITE_CLUB_ROOMS:String(flag),VITE_PAYMENTS_LIVE:'false',VITE_PUBLIC_BUILD:'false',...env}),'__IOS_APP__':'false'},
-  });
-  const content = ext=>outputFiles.find(f=>f.path.endsWith(ext)).text;
-  return '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">' +
-    '<style>'+content('.css')+'</style><main class="panel profile" style="overflow:auto;height:100dvh"></main><script>'+
-    content('.js').replaceAll('</script>','<\\/script>')+'</script>';
-}
-
 const errors = [], code = 'LOT-57';
 const club = await startClub(file ? readFileSync(file) : await component(true));
 const browser = await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
