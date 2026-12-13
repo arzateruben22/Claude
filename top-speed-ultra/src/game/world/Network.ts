@@ -704,7 +704,7 @@ export class Network {
   }
 
   // roads near (x, z): every path whose centreline (its ends included) comes within r + its paved half-width, so whose
-  // pavement comes within about r; one hit per path (per 400 m stretch of it), with s unclamped past an end. The grid
+  // pavement comes within about r; one hit per stretch (400 m on mains, 200 m on ramps), with s unclamped past an end. The grid
   // keeps every 8th metre of each centreline, so the cells searched reach the widest pavement and half a sample spacing
   // past r: a search for what's within 2 m of a shrub has to find the freeway whose centreline is 14 m away in the next
   // cell. (It searched only r, and scenery placed "clear of the roads" came up on the outer lanes and shoulders wherever
@@ -734,7 +734,10 @@ export class Network {
         const over = pr.s < 0 ? -pr.s : pr.s > p.len ? pr.s - p.len : 0;
         const dist = over ? Math.hypot(over, pr.d) : Math.abs(pr.d);
         if (dist > r + p.paveR) continue;
-        const key = p.id * 4096 + Math.floor(pr.s / 400);
+        // Keep both legs of tight cloverleaves. At CA-55 North, ramp 751's
+        // lower start masked its upper merge at 366 m in the same 400 m
+        // stretch, putting a sound wall straight across the joining lane.
+        const key = p.id * 4096 + Math.floor(pr.s / (p.main ? 400 : 200));
         const prev = best.get(key);
         if (!prev || dist < prev.dist) best.set(key, { path: p, s: pr.s, d: pr.d, dist });
       }
