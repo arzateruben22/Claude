@@ -742,11 +742,28 @@ export class Network {
         // up to LEVEL over another road, as for its surface: 2.5 to 4 m over one, a barrier stays (with its back cut
         // short over that road, in Roads), or it left an open drop of 2.5 to 4 m (926 m of edges, 58 m of them on the
         // mains: the CA-241 North's left edge over the 91 West, the 73 and the 57 over their ramps)
-        w[k] = this.covered(at.x, at.z, at.y, p, 0.6, false, LEVEL) ? 0 : 1;
+        // The barrier occupies the 60 cm OUTSIDE its face. At a fork, a
+        // shoulder just inside that face used to leave the outside unguarded.
+        // Also check road ends at the first three rows, where a blanket opening
+        // once left 6 m of exposed edge even away from the merging traffic.
+        const start = k < 3 && (p.prev || p.inc.some(j => j.s < 1));
+        w[k] = 1;
+        for (const h of this.near(at.x, at.z, 1.6, HITS2)) {
+          const q = h.path, margin = start ? 0.6 : 0;
+          if (q === p || h.s < -margin || h.s > q.len + margin) continue;
+          const left = q.paveL - h.d, right = h.d - q.paveR, gap = Math.max(left, right);
+          if (gap > 0.6 || !onTop(at.y, q.height(clamp(h.s, 0, q.len)))) continue;
+          if (gap > 0.02) {
+            const parallel = Math.cos(at.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)]);
+            // Project the back onto the other road's outward normal. Require
+            // the full margin across a junction and enough width on a bend.
+            const away = (side === 'L') === (left > right) ? parallel : -parallel;
+            if (away > 0.85) continue;
+          }
+          w[k] = 0;
+          break;
+        }
       }
-      // no barrier across the first few metres where a ramp starts at another road (set outright: these samples
-      // may not have been worked out yet when the first look at this road was further along it)
-      if (p.prev || p.inc.some((j) => j.s < 1)) for (let k = 0; k < Math.min(p.n, 3); k++) w[k] = 0;
     }
     return w[i] === 1;
   }

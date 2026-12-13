@@ -703,6 +703,24 @@ await group('boot', async (use) => {
     expect(r.found.length === 0, `${r.found.length} spots with a barrier in a lane, such as ${r.found.slice(0, 6).join(', ')}`);
     return `${r.n.toLocaleString()} lane points clear`;
   });
+  await check('the outside of the 91 split is protected without obstructing through traffic', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, p = net.paths[1067], walls = [];
+      let rows = 0, hits = 0;
+      for (let s = 282; s <= 340; s += 2) {
+        if (!net.hasWall(p, s / 2, 'L')) continue;
+        const a = p.at(s, p.wallL);
+        if (net.wallsNear(a.x, a.z, a.y, 2, walls).some(w => Math.hypot(w.ax - a.x, w.az - a.z) < 0.05)) rows++;
+        for (const h of net.near(a.x, a.z, 2)) {
+          if (h.path !== p && Math.abs(h.path.height(h.s) - a.y) < 2.5 &&
+              h.d >= h.path.edgeL && h.d <= h.path.edgeR) hits++;
+        }
+      }
+      return { rows, hits };
+    });
+    expect(r.rows === 30 && r.hits === 0, JSON.stringify(r));
+    return '30 collision samples, all clear of through lanes';
+  });
   // barriers are worked out lazily, and the first look at a stretch used to hand back segments tens of metres long
   // (a shared buffer overwritten mid-query): the second look, from the cache, must match the first
   await check('barriers come out the same on a first look as on a second', async () => {
