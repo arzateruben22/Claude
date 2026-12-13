@@ -1,0 +1,4 @@
+PASS cloverleaf returns clear the lower lane on their own path 13 returns, 332 points, 7.68 m minimum separation
+PASS roads meet level at every junction 1,256 junctions, the roads at each within 0.30 m
+PASS levelled heights add no crest, dip or steep grade the map does not have 972 roads moved, 139,092 10 m stretches checked; where sharper than the map's own, the sharpest: mains crest 66 m/s, dip 92 m/s; ramps crest 22 m/s, dip 27 m/s; steepest grade over the map's 14.2%
+PASS the heights and ends baked at build time are what the height passes give baked heights and ends (3 roads cut back) applied in 150 ms at boot, within 0.5 mm and 0.4 mm of the passes' (which take 5671 ms here)
