@@ -13,7 +13,7 @@ import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
 import { formatReport, copyText } from './feedback';
-import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, CITY_STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -96,6 +96,7 @@ function BadgeIcon() {
 // route marker we draw ourselves, generic: an interstate's red-and-blue shield for an I- road, a green state-route
 // spade for a CA- one. No real sign artwork, only the shapes and the number.
 function RouteShield({ road }: { road: string }) {
+  if (road.startsWith('Anaheim:')) return <svg className="route-shield" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#187158" stroke="white" d="M2 2h28v28H2z"/><path fill="none" stroke="white" strokeWidth="2.5" d="M10 4v24M22 4v24M4 16h24"/></svg>;
   const m = /^(I|CA|SR)-?(\d+)/i.exec(road), inter = !m || m[1].toUpperCase() === 'I', num = m ? m[2] : '';
   const fs = num.length >= 3 ? 10.5 : 12.5;
   return inter ? (
@@ -456,7 +457,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const cornerPx = mapPx[settings.cornerSize] ?? mapPx[1];
   const appRef = useRef<HTMLDivElement>(null);
   const vis = useVisibleInsets(appRef);
-  const start = STARTS.find((s) => s.label === settings.start) ?? STARTS[0];
+  const starts = mode === 'free' ? [...CITY_STARTS, ...STARTS] : STARTS;
+  const start = starts.find((s) => s.label === settings.start) ?? STARTS[0];
   // "start at your exit": the key names the carriageway; the exit list gives its sign text
   const exitRoadOf = settings.exit.split(' @ ')[0];
   const myExit = settings.exit ? game.current?.exitsFor(exitRoadOf).find((e) => e.key === settings.exit) ?? null : null;
@@ -507,7 +509,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </> : <>
           <h2>Start on</h2>
           <div className="grid">
-            {STARTS.map((s) => (
+            {starts.map((s) => (
               <button key={s.label} className={'gcell' + (!settings.exit && s.label === settings.start ? ' on' : '')} onClick={() => { update({ start: s.label, exit: '' }); setPanel(null); }}>
                 <Shield label={s.label} /><span>{s.blurb}</span>
               </button>
@@ -525,6 +527,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'nav': return {
         cls: 'wide', body: <>
           <h2>Go to</h2>
+          {game.current?.inAnaheim && <p className="fine">Choosing a destination here puts you on a nearby freeway entrance. To stay on the streets, drive to a venue and tap Park.</p>}
           <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>
           <h3>Places</h3>
           {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}
@@ -674,7 +677,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}</div>
         </div>
       </div>
-      <p className="mp-credit fine">Freeway geometry: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code.</p>
+      <p className="mp-credit fine">Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code.</p>
     </div>
   );
   // the top bar's overflow: every screen that is not on the front page

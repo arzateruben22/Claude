@@ -196,7 +196,7 @@ export class CarPhysics {
   // slightly different car: run whole at 60 Hz, a spinning launch's 0-60 moved 2.9 % and sharing out only the wheels'
   // substeps still left 2 %. At 120 Hz and above this is the one step, exactly as before. `px/pz/ppsi` stay the pose
   // at the start of the caller's step (the traffic's swept contact reads them).
-  step(dt: number, c: Controls, road: Path, net: Network) {
+  step(dt: number, c: Controls, road: Path, net: Pick<Network, 'wallsNear'>) {
     if (!Number.isFinite(dt)) return;                                // an infinite step would never finish
     const k = Math.min(Math.ceil(dt * 120 - 1e-6), 12);              // at most 12, the game's own cap per frame
     if (k <= 1) { this.advance(dt, c, road, net); return; }
@@ -205,7 +205,7 @@ export class CarPhysics {
     this.px = px; this.pz = pz; this.ppsi = ppsi;
   }
 
-  private advance(dt: number, c: Controls, road: Path, net: Network) {
+  private advance(dt: number, c: Controls, road: Path, net: Pick<Network, 'wallsNear'>) {
     this.px = this.x; this.pz = this.z; this.ppsi = this.psi;
     if (this.airborne) { this.airStep(dt, c, road); return; }
     const assist = 1 - this.handling;

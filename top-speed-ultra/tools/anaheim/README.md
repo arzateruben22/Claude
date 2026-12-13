@@ -415,3 +415,35 @@ Ball Rd and the emptied park sit where they should). No freeway link yet for the
 Brand-like street names in these slices are real public street names (Disney Way, Disneyland Drive, Magic Way and a
 few others). Whether to show them on screen is the owner's call; until then the game shows them only on the map data,
 not on signs.
+
+## Free Drive street layer
+
+Run `node tools/anaheim/drive.mjs` from the game directory to regenerate
+`src/data/anaheim/drive.json` and `drive-exits.json` from the checked-in
+Overture / OpenStreetMap extracts. This step works offline. Run
+`node tests/anaheim-graph.mjs` to exercise all starts, street entries, tile
+residency, signal timing, local traffic and the vehicle physics. For a built
+game, `node tests/anaheim.mjs dist/top-speed-ultra.html after` exercises the
+I-5 exit, visits each spawn and returns to the freeway.
+
+* The connected roads include arterials and selected local streets. A road
+  record holds the street-name index, lane count and absolute x,z points in
+  decimetres. A negative lane count means that many lanes in each direction.
+  Widths use the game's 3.66 m lanes. The supplied map has no lane counts.
+  Adjacent pieces with the same name, width and direction join across driveway
+  nodes so stop lines fit on the approach to a junction.
+* The separate ramp index contains the map x,z in decimetres and a station in
+  metres along the freeway ramp. The driving engine caps the station at the
+  ramp end. The two CA-22 exits for The City Drive use the first mapped
+  northbound point at the slice boundary because the extract stops short of
+  the freeway there.
+* Continuing past the optional venue prompt transfers a manual Free Drive to
+  street level. A routed venue visit still parks automatically. In the city,
+  **Go to** starts freeway guidance from a nearby real entrance. The street
+  district is flat, streamed as a five-by-five window of 160 m tiles. It
+  shares the game's vehicles, physics and floating origin with the freeway
+  layer. The change between the two layers is a transfer.
+* The visual layer uses simplified footprint boxes, stylised buildings and
+  the perimeter of the emptied resort. Signals use the mapped intersection
+  topology with a simulated cycle. Street furniture, traffic volumes, parked
+  cars and pedestrians are simulated. There are no live traffic or map calls.
