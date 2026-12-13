@@ -41,6 +41,10 @@ export class District {
     // transfers to The City Drive, never manufacture half a kilometre of map.
     const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
     this.graph = new StreetGraph(join ? anchor : undefined,join,paths);
+    if (this.graph.entry && ramp && anchor) {
+      const p=this.graph.entry.path();
+      this.graph.entry.arrival={ramp,station:p.project(anchor.x,anchor.z,p.len/2).s};
+    }
     this.traffic = new LocalTraffic(this.graph);
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps) : null;
     this.group.matrixAutoUpdate = false;

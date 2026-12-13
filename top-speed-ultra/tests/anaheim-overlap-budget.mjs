@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { gpuMemInit } from './gpu-mem.mjs';
 import { launch, close, frames } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
 
+const outbound = process.argv.includes('--outbound');
 const file = process.argv[2] ?? 'dist/top-speed-ultra.html';
 try {
   const browser = await launch();
@@ -26,13 +27,21 @@ try {
   await page.getByRole('radio', { name: /Free Drive/ }).click();
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu, .loadbar'));
-  await page.evaluate(() => {
+  await page.evaluate(outbound => {
     const g=window.__game, r=g.net.paths[124];
     g.setPaused(true);
+    if (outbound) {
+      const ramp=g.net.paths[472], a=ramp.at(44,0);
+      g.traffic.reseed(7); g.enterCity(ramp.at(0,0));
+      const q=g.city.graph.locate(a.x,a.z,a.h);
+      g.placeCar(q.path,q.s,0,0);
+      g.updateDeparture(); g.stream(500);
+      return;
+    }
     g.placeCar(r,r.end-55,0,0);
     g.traffic.reseed(7); g.traffic.fill(g.view());
     for (let i=0;i<5;++i) g.stream(500);
-  });
+  },outbound);
   async function snapshot(quality, settings) {
     if (settings) {
       await page.evaluate(s => {
@@ -44,12 +53,13 @@ try {
     await page.waitForFunction(q => window.__game.settings.quality === q && !document.querySelector('.loadbar'), quality);
     await page.evaluate(() => { window.__game.stream(500); window.__game.setPaused(false); });
     await frames(page, 4);
-    const snap = await page.evaluate(() => {
+    const snap = await page.evaluate(outbound => {
       const g = window.__game;
+      const overlap=outbound ? g.departure : g.approach;
       return { ...window.__gpuMem.snap(16), quality: g.settings.quality, style: g.settings.style,
-        joined: g.approach?.visible, tiles: g.approach?.city.active.size,
-        menu: !!document.querySelector('.overlay.menu'), cars: g.approach?.cars.length, ratio: g.renderer.getPixelRatio() };
-    });
+        joined: overlap?.visible, tiles: overlap?.city.active.size,
+        menu: !!document.querySelector('.overlay.menu'), cars: overlap?.cars.length, ratio: g.renderer.getPixelRatio() };
+    },outbound);
     console.log(JSON.stringify(snap));
     assert.deepEqual([snap.joined,snap.tiles],[true,25]);
     assert.equal(snap.quality, quality);

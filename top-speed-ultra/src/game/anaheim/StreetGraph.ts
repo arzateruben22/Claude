@@ -20,6 +20,7 @@ const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
 export interface Anchor { x:number; y:number; z:number }
 
 export class Link {
+  arrival?: { ramp:Path; station:number };
   departure?: { ramp:Path; station:number; rise:number };
   readonly twoWay: boolean;
   readonly width: number;

@@ -38,7 +38,36 @@ export class Batch {
     const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
   }
+  // Continue the existing shoulder through the camera cut. Fade the barrier
+  // to street level before the junction, in the same batch as the asphalt.
+  private shoulder(road:Link, id:number) {
+    const join=road.arrival ?? road.departure;
+    if (!join) return;
+    const p=road.path(), {station,ramp}=join;
+    const direction=road.arrival ? 1 : -1;
+    const end=Math.min(9,road.arrival ? p.len-station-11 : station-32);
+    if (end<1) return;
+    for (const side of [-1,1]) {
+      const edge=side<0 ? ramp.wallL : ramp.wallR;
+      for (let a=-12;a<end;a+=3) {
+        const b=Math.min(end,a+3);
+        const s=station+direction*a, t=station+direction*b;
+        if (s<0 || t<0 || s>p.len || t>p.len) continue;
+        const m=p.sample((s+t)/2);
+        if (key(m.x,m.z)!==id) continue;
+        const h=Math.min(1,1-a/end), k=Math.min(1,1-b/end);
+        const left=p.at(s,edge), right=p.at(t,edge);
+        const ta=p.at(s,edge+side*0.35), tb=p.at(t,edge+side*0.35);
+        const ba=p.at(s,edge+side*0.56), bb=p.at(t,edge+side*0.56);
+        this.strip(p,s,t,side*road.width,edge,0,0x494c51);
+        this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
+        this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
+        this.quad(0x989a96,ba.x,h*0.82,ba.z,bb.x,k*0.82,bb.z,bb.x,-0.1,bb.z,ba.x,-0.1,ba.z);
+      }
+    }
+  }
   road(road:Link, id:number, graph:StreetGraph) {
+    if (road.arrival || road.departure) this.shoulder(road,id);
     const p = road.path(), w = road.width;
     const entry = graph.entry;
     const mouth = entry && (road.from === entry.to || road.to === entry.to)
