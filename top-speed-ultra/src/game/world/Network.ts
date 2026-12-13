@@ -33,9 +33,9 @@ export const ROUTE_LABEL: Record<string, string> = {
 export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'East', W: 'West' };
 
 const CELL = 50;
-// the version of the height passes: bump it when bridgeSags(), levelSantaAna(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
+// the version of the height passes: bump it when bridgeSags(), levelSantaAna(), levelReturns(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 10;
+export const LEVELS = 11;
 interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -159,7 +159,7 @@ export class Network {
     return net;
   }
 
-  // The map's heights changed at load: bridgeSags(), levelSantaAna(), levelRidge(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
+  // The map's heights changed at load: bridgeSags(), levelSantaAna(), levelReturns(), levelRidge(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
   // src/data/oc-levels.json (scripts/levels.mjs), which is used when it was made from this data with this version of the
   // passes. The passes took 0.2 to 0.5 s of a desktop's boot here (four or five times that on a phone); the baked heights
   // take a few milliseconds.
@@ -185,6 +185,7 @@ export class Network {
       this.bridgeSags();
       this.levelSantaAna();
       this.levelRidge();
+      this.levelReturns();
       this.levelTollLanes();
       this.loadMs.sags = performance.now() - t0;
       const t1 = performance.now();
@@ -299,6 +300,35 @@ export class Network {
       [140, north.height(140), 0.01], [330, 44.6, 0.042], [450, 47.9, 0.045],
       [580, 55.3, 0.01], [680, 52, -0.064], [860, north.height(860), -0.006],
     ]);
+  }
+
+  // A cloverleaf's two decks belong to one path. levelOverlaps can only
+  // compare distinct paths. At these crossings the sampled surface separation
+  // was 1–5 m, in places leaving a girder in the lower lane. Ease down the
+  // unconnected end or the middle of the loop, clear of every junction.
+  private levelReturns() {
+    // Path id, upper and lower stations (metres). Check that the two still
+    // meet in plan before altering a height if we regenerate the network.
+    for (const [id, high, low] of [
+      [151, 277, 9], [207, 243, 1], [221, 535, 219], [233, 300, 8],
+      [282, 237, 509], [298, 430, 65], [608, 278, 12], [703, 365, 0],
+      [705, 545, 246], [751, 367, 3], [794, 88, 411], [801, 314, 6], [860, 282, 1],
+    ]) {
+      const p = this.paths[id];
+      if (!p || p.main || p.lanes !== 1 || Math.max(high, low) > p.len) continue;
+      const a = p.at(high, 0), b = p.at(low, 0);
+      if (Math.hypot(a.x - b.x, a.z - b.z) > 7) continue;
+      const drop = 7.8 - (a.y - b.y);
+      if (drop <= 0 || drop > 8) continue;
+      // 298 also goes under the parallel 73 ramps on the way into the turn.
+      const flat = id === 298 ? 80 : 30;
+      if (p.inc.some(j => Math.abs(j.s - low) < flat + 160) ||
+          p.out.some(j => Math.abs(j.s - low) < flat + 160)) continue;
+      this.adjustGrade(p, s => {
+        const t = clamp((Math.abs(s - low) - flat) / 160, 0, 1);
+        return -drop * (1 - t * t * (3 - 2 * t));
+      });
+    }
   }
 
   // The 241 crest was sampled 1.3 km apart in the two directions, putting one deck

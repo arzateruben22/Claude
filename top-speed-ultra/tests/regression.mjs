@@ -1120,6 +1120,34 @@ await group('boot', async (use) => {
       JSON.stringify({ ...r, obstructions: scan.found.slice(0, 6) }));
     return `${[r.south, r.north, r.main].map(v => fmt(v)).join('/')} m gaps, peak grade ${fmt(100 * r.grade)}%, ${scan.tris.toLocaleString()} triangles clear`;
   });
+  await check('cloverleaf returns clear the lower lane on their own path', async () => {
+    // LANES_SCAN handles triangles from other paths. These thirteen crossings
+    // have two stations on one path, so explicitly project onto the upper turn.
+    const r = await game(page, () => {
+      const { net } = window.__game;
+      let gap = Infinity, samples = 0;
+      const missed = [];
+      for (const [id, up, low] of [
+        [151, 277, 9], [207, 243, 1], [221, 535, 219], [233, 300, 8], [282, 237, 509],
+        [298, 430, 65], [608, 278, 12], [703, 365, 0], [705, 545, 246], [751, 367, 3],
+        [794, 88, 411], [801, 314, 6], [860, 282, 1],
+      ]) {
+        const p = net.paths[id], n = samples;
+        for (let s = Math.max(0, low - 25); s <= Math.min(low + 25, p.end); s++) {
+          for (const d of [p.edgeL + 0.15, 0, p.edgeR - 0.15]) {
+            const a = p.at(s, d), b = p.project(a.x, a.z, up);
+            if (Math.abs(b.s - up) > 30 || b.d < p.wallL - 0.6 || b.d > p.wallR + 0.6) continue;
+            samples++;
+            gap = Math.min(gap, p.height(b.s) - a.y);
+          }
+        }
+        if (n === samples) missed.push(id);
+      }
+      return { samples, gap, missed };
+    });
+    expect(!r.missed.length && r.gap >= 7, JSON.stringify(r));
+    return `13 returns, ${r.samples} points, ${fmt(r.gap)} m minimum separation`;
+  });
   await check('CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear', async () => {
     const r = await game(page, () => {
       const net = window.__game.net, n = net.paths[16], south = net.paths[17], c = net.paths[140];
