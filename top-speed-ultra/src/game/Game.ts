@@ -325,9 +325,9 @@ export class Game {
     const entry = city.graph.entry?.path();
     let start;
     if (preview) {
-      // The old stretch behind the chase camera needs another set of
-      // clipped draws. Keep it only on Ultra. Every tier retains the city.
-      const tail = (this.benchQ ?? this.settings.quality) === 'ultra';
+      // When the wheels cross, the chase camera is still on the old
+      // shoulder. Keep that last piece until the camera has crossed too.
+      const tail = this.cam==='chase' || (this.benchQ ?? this.settings.quality) === 'ultra';
       this.traffic.cars = preview.handoff(this.traffic.cars,tail,this.roads,this.terrain.group);
       if (!tail) this.clearApproach();
     } else {
@@ -2767,7 +2767,7 @@ export class Game {
   // Only a single player camera uses these city traffic instances. Pursuit
   // has a separate rear view, and Ultra uses the cars for reflection detail.
   private get trafficCamera() {
-    return this.city && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
+    return (this.city || this.approach?.visible) && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
       ? this.camera : undefined;
   }
 

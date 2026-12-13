@@ -26,14 +26,16 @@ async function measure(page) {
 }
 try {
   const runs=[await load(game)];
-  if (compare) runs.push(await load(compare));
+  if (compare && compare!=='-') runs.push(await load(compare));
   const settled = focus==='settled' && quality==='high';
-  const shots=settled ? [[124,12,'day']] : quality==='ultra' ? [[124,-.02,'day'],[124,.02,'day'],[124,12,'day']] : quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day'],[124,12,'day']] :
+  const release=quality==='low' && focus==='release';
+  const shots=release ? [[124,8.98,'day'],[124,9.02,'day'],[124,8.98,'night'],[124,9.02,'night'],
+      [149,8.98,'day'],[149,9.02,'day'],[209,8.98,'day'],[209,9.02,'day']] : settled ? [[124,12,'day']] : quality==='ultra' ? [[124,-.02,'day'],[124,.02,'day'],[124,12,'day']] : quality==='high' ? [[124, -16,'day'],[124, -.02,'day'],[124,.02,'day'],[124,12,'day']] :
     [[124,-.02,'day'],[124,.02,'day'],
       [124,-.02,'night'],[124,.02,'night'],[209,-.02,'day'],[209,.02,'day'],[149,-.02,'day'],[149,.02,'day']];
   for(const [id,delta,time] of shots){
     for (const {page} of runs) {
-      const {image,...result} = await page.evaluate(({id,t,delta,time})=>{
+      const {image,...result} = await page.evaluate(({id,t,delta,time,release})=>{
         const g=window.__game, p=g.phys, r=g.net.paths[id], s=Math.min(t,r.end)-30;
         g.leaveCity(); g.setCam('chase');
         g.env.set(time,'clear',true);
@@ -43,8 +45,14 @@ try {
           if(s+d<0) continue;
           g.placeCar(r,s+d,0,10); g.stream(2);
         }
-        g.placeCar(r,s+delta,0,10); g.stream(300);
+        g.placeCar(r,s+(release ? 0.02 : delta),0,10); g.stream(300);
         if(delta>0)g.enterCity({x:p.x,z:p.z,h:p.psi},id);
+        if (release) {
+          const e=g.city.graph.entry;
+          g.placeCar(e.path(),e.arrival.station+delta,0,10);
+          g.stream(25);
+          if (!!g.approach !== (delta<9)) throw Error('Camera release mismatch '+id+' at '+delta);
+        }
         if(g.city)g.city.traffic.step(0,g.city.time,g.traffic.cars,p.x,p.z,g.traffic.level.perKmLane);
         g.stream(300);g.env.set(time,'clear',true);g.weatherTick(0);g.env.flushEnv();
         g.car.update(0,1,p,false,0,g.path);
@@ -59,12 +67,12 @@ try {
         if(gl.isContextLost())throw Error('Lost WebGL context');
         return {id,delta,time,x:p.x,y:p.y,z:p.z,city:!!g.city, traffic:g.traffic.cars.length, edges:[(g.city??g.approach?.city)?.graph.entry?.openLeft,(g.city??g.approach?.city)?.graph.entry?.openRight],preview:g.approach?.cars?.length,
           calls:g.perfCalls,tri:g.perfTris,ms:Math.round(performance.now()-t0), image:gl.canvas.toDataURL('image/png')};
-      },{id,t:exits[id][2],delta,time});
+      },{id,t:exits[id][2],delta,time,release});
       console.log(JSON.stringify(result));
       const prefix=page===runs[0].page ? tag : 'after';
       writeFileSync(out+'/'+prefix+'-'+quality+'-'+id+'-'+time+'-'+delta+'.png',Buffer.from(image.split(',')[1],'base64'));
     }
-    if (compare) {
+    if (runs.length===2) {
       const ms=[[],[]];
       for (let i=0;i<(settled ? 34 : 8);i++) {
         for (const j of [i%2,1-i%2]) {
