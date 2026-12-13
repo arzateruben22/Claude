@@ -9,11 +9,11 @@ const bundle = await build({
 const { VehicleShadows } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const player = new THREE.Object3D(), shadows = new VehicleShadows(), matrix = new THREE.Matrix4();
 const traffic = { classes: [], renderOrder: [] };
-const path = { wallR: 10, wallL: -10, sample(s, out) { return Object.assign(out, { h: 0, k: 0, slope: 0.08 }); } };
+const path = { wallR: 10, wallL: -10, height: s => 0.08 * s, sample(s, out) { return Object.assign(out, { h: 0, y: 0.08 * s, k: 0, slope: 0.08 }); } };
 const env = { sunDir: new THREE.Vector3(-0.55, 0.6, 0.2).normalize(), sun: { intensity: 0 }, daylight: 0, shadowEdge: () => 10 };
 const roads = {
   activeLamps: [{ position: new THREE.Vector3(-8, 12, -6), visible: true, intensity: 150 }],
-  lampChunks: [{ desc: { path }, lamps: [-7.45, 8.03, 100, 0, -Math.atan(0.08), 1] }],
+  lampChunks: [{ desc: { path }, lampStations: [100], lamps: [-7.45, 8.03, 100, 0, -Math.atan(0.08), 1] }],
 };
 const draw = (airborne = false) => shadows.update(env, roads, traffic, player, 2, 5, airborne, path, 10, 0);
 
