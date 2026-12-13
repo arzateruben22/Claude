@@ -1,0 +1,567 @@
+[
+  {
+    "name": "home-portrait-dark",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": 123,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 23,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Top Speed",
+      "size": "10px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 132,
+      "min": 2.175901984506719,
+      "p01": 2.191882878579109
+    },
+    "low": [
+      {
+        "name": "Top Speed",
+        "size": "10px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 132,
+        "min": 2.175901984506719,
+        "p01": 2.191882878579109
+      },
+      {
+        "name": "Rossini GT",
+        "size": "46.5px",
+        "colour": "rgb(246, 251, 255)",
+        "n": 3686,
+        "min": 2.284464761879352,
+        "p01": 2.3387427247757095
+      }
+    ]
+  },
+  {
+    "name": "home-portrait-dark-120",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": 108,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 22,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Rossini GT",
+      "size": "55.8px",
+      "colour": "rgb(246, 251, 255)",
+      "n": 5313,
+      "min": 1.1081424459972533,
+      "p01": 2.3387427247757095
+    },
+    "low": [
+      {
+        "name": "Rossini GT",
+        "size": "55.8px",
+        "colour": "rgb(246, 251, 255)",
+        "n": 5313,
+        "min": 1.1081424459972533,
+        "p01": 2.3387427247757095
+      },
+      {
+        "name": "Top Speed",
+        "size": "12px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 197,
+        "min": 2.137893281236367,
+        "p01": 2.1434364958953176
+      }
+    ]
+  },
+  {
+    "name": "home-portrait-dark-120-end",
+    "theme": "dark",
+    "startOverlap": 0,
+    "tabGap": 202,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 24,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "Rossini GT",
+      "size": "55.8px",
+      "colour": "rgb(246, 251, 255)",
+      "n": 1919,
+      "min": 1.4638754261975144,
+      "p01": 1.7608650284358256
+    },
+    "low": [
+      {
+        "name": "Rossini GT",
+        "size": "55.8px",
+        "colour": "rgb(246, 251, 255)",
+        "n": 1919,
+        "min": 1.4638754261975144,
+        "p01": 1.7608650284358256
+      },
+      {
+        "name": "Vela E",
+        "size": "18px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 241,
+        "min": 2.100996095567498,
+        "p01": 2.158280007301424
+      },
+      {
+        "name": "Top Speed",
+        "size": "12px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 197,
+        "min": 2.137893281236367,
+        "p01": 2.1434364958953176
+      },
+      {
+        "name": "Folata",
+        "size": "18px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 267,
+        "min": 2.156229585335161,
+        "p01": 2.1855925612443876
+      },
+      {
+        "name": "300 mi",
+        "size": "13.2px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 172,
+        "min": 3.2566433318002335,
+        "p01": 3.2566433318002335
+      },
+      {
+        "name": "50 mi",
+        "size": "13.2px",
+        "colour": "rgb(185, 198, 216)",
+        "n": 135,
+        "min": 3.5079345654895406,
+        "p01": 3.5616905994102717
+      },
+      {
+        "name": "Rossini GT",
+        "size": "18px",
+        "colour": "rgb(246, 251, 255)",
+        "n": 433,
+        "min": 3.6001671344893142,
+        "p01": 3.6712911698956034
+      }
+    ]
+  },
+  {
+    "name": "home-portrait-light",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": 123,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 23,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Rossini GT",
+      "size": "46.5px",
+      "colour": "rgb(11, 15, 26)",
+      "n": 3689,
+      "min": 4.158017970075407,
+      "p01": 5.706970269050524
+    },
+    "low": [
+      {
+        "name": "Rossini GT",
+        "size": "46.5px",
+        "colour": "rgb(11, 15, 26)",
+        "n": 3689,
+        "min": 4.158017970075407,
+        "p01": 5.706970269050524
+      }
+    ]
+  },
+  {
+    "name": "home-portrait-light-120",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": 108,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 22,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Rossini GT",
+      "size": "55.8px",
+      "colour": "rgb(11, 15, 26)",
+      "n": 5343,
+      "min": 4.508581262242838,
+      "p01": 5.538700266666189
+    },
+    "low": []
+  },
+  {
+    "name": "home-portrait-light-120-end",
+    "theme": "light",
+    "startOverlap": 0,
+    "tabGap": 202,
+    "targets": 18,
+    "small": [],
+    "insets": [],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 24,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "Rossini GT",
+      "size": "55.8px",
+      "colour": "rgb(11, 15, 26)",
+      "n": 1656,
+      "min": 1.0021725375410906,
+      "p01": 1.002547355297269
+    },
+    "low": [
+      {
+        "name": "Rossini GT",
+        "size": "55.8px",
+        "colour": "rgb(11, 15, 26)",
+        "n": 1656,
+        "min": 1.0021725375410906,
+        "p01": 1.002547355297269
+      }
+    ]
+  },
+  {
+    "name": "home-landscape-dark",
+    "theme": "dark",
+    "startOverlap": 1766,
+    "tabGap": null,
+    "targets": 16,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Pursuit",
+      "size": "26px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 667,
+      "min": 10.489590127286535,
+      "p01": 10.548200762542518
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-dark-120",
+    "theme": "dark",
+    "startOverlap": 2551,
+    "tabGap": null,
+    "targets": 16,
+    "small": [],
+    "insets": [
+      "button.mp-who \"Character: Tyrone. Choose a \" right 30 px"
+    ],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Pursuit",
+      "size": "31.2px",
+      "colour": "rgb(185, 198, 216)",
+      "n": 451,
+      "min": 10.479884776433538,
+      "p01": 10.479884776433538
+    },
+    "low": []
+  },
+  {
+    "name": "home-landscape-dark-120-end",
+    "theme": "dark",
+    "startOverlap": 2551,
+    "tabGap": null,
+    "targets": 20,
+    "small": [],
+    "insets": [
+      "button.mp-who \"Character: Tyrone. Choose a \" right 30 px"
+    ],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 23,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "—",
+      "size": "26.4px",
+      "colour": "rgb(246, 251, 255)",
+      "n": 48,
+      "min": 1.0316838819174263,
+      "p01": 1.0316838819174263
+    },
+    "low": [
+      {
+        "name": "—",
+        "size": "26.4px",
+        "colour": "rgb(246, 251, 255)",
+        "n": 48,
+        "min": 1.0316838819174263,
+        "p01": 1.0316838819174263
+      }
+    ]
+  },
+  {
+    "name": "home-landscape-light",
+    "theme": "light",
+    "startOverlap": 1766,
+    "tabGap": null,
+    "targets": 16,
+    "small": [],
+    "insets": [],
+    "clips": [],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Tempesta",
+      "size": "14px",
+      "colour": "rgb(52, 61, 80)",
+      "n": 182,
+      "min": 1.0000644742949252,
+      "p01": 1.0000644742949252
+    },
+    "low": [
+      {
+        "name": "Tempesta",
+        "size": "14px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 182,
+        "min": 1.0000644742949252,
+        "p01": 1.0000644742949252
+      },
+      {
+        "name": "150 mi",
+        "size": "10px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 57,
+        "min": 1.4997342458297946,
+        "p01": 1.4997342458297946
+      },
+      {
+        "name": "Vela E",
+        "size": "14px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 142,
+        "min": 1.9680992005604188,
+        "p01": 1.97016864182915
+      },
+      {
+        "name": "300 mi",
+        "size": "10px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 93,
+        "min": 2.7079382144680877,
+        "p01": 2.7079382144680877
+      },
+      {
+        "name": "Rossini GT",
+        "size": "48px",
+        "colour": "rgb(11, 15, 26)",
+        "n": 3916,
+        "min": 3.3614580070425952,
+        "p01": 3.632975690419349
+      }
+    ]
+  },
+  {
+    "name": "home-landscape-light-120",
+    "theme": "light",
+    "startOverlap": 2551,
+    "tabGap": null,
+    "targets": 16,
+    "small": [],
+    "insets": [
+      "button.mp-who \"Character: Tyrone. Choose a \" right 30 px"
+    ],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 16,
+    "unmeasured": [
+      "Ultra",
+      "405"
+    ],
+    "lowest": {
+      "name": "Tempesta",
+      "size": "16.8px",
+      "colour": "rgb(52, 61, 80)",
+      "n": 250,
+      "min": 1.3378416052350708,
+      "p01": 1.343976509988822
+    },
+    "low": [
+      {
+        "name": "Tempesta",
+        "size": "16.8px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 250,
+        "min": 1.3378416052350708,
+        "p01": 1.343976509988822
+      },
+      {
+        "name": "Rossini GT",
+        "size": "57.6px",
+        "colour": "rgb(11, 15, 26)",
+        "n": 5730,
+        "min": 1.580442494044054,
+        "p01": 1.7312212939229823
+      },
+      {
+        "name": "150 mi",
+        "size": "12px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 89,
+        "min": 2.0274992165316514,
+        "p01": 2.0274992165316514
+      },
+      {
+        "name": "Vela E",
+        "size": "16.8px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 205,
+        "min": 2.411138187687728,
+        "p01": 2.4456121883684783
+      },
+      {
+        "name": "300 mi",
+        "size": "12px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 121,
+        "min": 3.5307441927825676,
+        "p01": 3.565945183223689
+      }
+    ]
+  },
+  {
+    "name": "home-landscape-light-120-end",
+    "theme": "light",
+    "startOverlap": 2551,
+    "tabGap": null,
+    "targets": 20,
+    "small": [],
+    "insets": [
+      "button.mp-who \"Character: Tyrone. Choose a \" right 30 px"
+    ],
+    "clips": [
+      "Rossini GT"
+    ],
+    "count": 23,
+    "unmeasured": [
+      "Ultra"
+    ],
+    "lowest": {
+      "name": "Founders' Road",
+      "size": "13.2px",
+      "colour": "rgb(10, 54, 204)",
+      "n": 587,
+      "min": 1.0424212110891145,
+      "p01": 1.0424212110891145
+    },
+    "low": [
+      {
+        "name": "Founders' Road",
+        "size": "13.2px",
+        "colour": "rgb(10, 54, 204)",
+        "n": 587,
+        "min": 1.0424212110891145,
+        "p01": 1.0424212110891145
+      },
+      {
+        "name": "19 days left",
+        "size": "11.4px",
+        "colour": "rgb(10, 54, 204)",
+        "n": 254,
+        "min": 1.0424212110891145,
+        "p01": 1.0424212110891145
+      },
+      {
+        "name": "300 mi",
+        "size": "12px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 122,
+        "min": 1.0500916247921495,
+        "p01": 1.0500916247921495
+      },
+      {
+        "name": "Vela E",
+        "size": "16.8px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 204,
+        "min": 1.1355297415866161,
+        "p01": 1.148176439513834
+      },
+      {
+        "name": "Tempesta",
+        "size": "16.8px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 232,
+        "min": 1.6341247837180377,
+        "p01": 1.6498214798060333
+      },
+      {
+        "name": "150 mi",
+        "size": "12px",
+        "colour": "rgb(52, 61, 80)",
+        "n": 85,
+        "min": 1.8732575149090487,
+        "p01": 1.8732575149090487
+      },
+      {
+        "name": "0 / 500 to the OC Hype",
+        "size": "18px",
+        "colour": "rgb(11, 15, 26)",
+        "n": 1109,
+        "min": 3.5117999932662083,
+        "p01": 3.7888425243189703
+      }
+    ]
+  }
+]
