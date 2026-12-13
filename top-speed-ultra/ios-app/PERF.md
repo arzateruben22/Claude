@@ -114,3 +114,17 @@ node tests/phone-budget.mjs <scratch>/app.html
 ```
 
 Add `--graphics=high` to try another preset.
+
+## Physical device pass · December 13, 2026 PT
+
+The Debug shell has an optional local sampler. The owner can run it from Xcode on the oldest target iPhone. It is compiled out of Release builds. It prints compact `OC_DEVICE` lines to the Xcode console, with no network transmission, device identifiers, player names, locations, screenshots or stored log files. It uses the game's existing frame statistics and a five-second timer. It stops when the scene becomes inactive and restores the previous battery-monitoring setting.
+
+1. Follow the [shell setup](README.md) through running locally on a phone. Use the Debug configuration. In **Product → Scheme → Edit Scheme → Run → Arguments** add `-OCDeviceTrace` as a launch argument. Keep a separate matched baseline without the flag.
+2. Record iOS and device model, display brightness, audio level, Low Power Mode and the selected car in your local notes. Start cool at the same battery range for each run. For a battery comparison use wireless debugging, unplug the phone and keep the screen awake. A plugged-in run cannot establish discharge. Use the same route, settings and duration twice.
+3. Start on Retro Low. Repeat the phone test's two Low → Ultra → Low cycles while driving, holding each preset at least 30 seconds. Repeat in Anaheim near South Olive Street with traffic. Check a High drive on both CA-241 directions and I-5 near CA-55, then a full Pursuit with music. For a sustained test drive for 15 minutes under the same conditions on both builds. Stop early on a temperature warning, a crash or critical thermal state.
+4. Background the app once to close the last session. Copy just the `OC_DEVICE` console lines into an ignored file under `tests/out/`. From the game directory, run `node ios-app/scripts/device-report.mjs tests/out/device.log`. A session without a stop is marked incomplete. Each return to the app begins a new session. Remove the launch argument when finished.
+5. Confirm the same scenes in a separate Release profiling run with Instruments. Review the app **and** WebKit WebContent and GPU processes, device memory pressure, energy use, frame pacing and reloads during quality switches. The Debug sampler's Mach footprint covers only the host process. The 350 MB test threshold belongs to the WebGL allocation model and cannot be applied to this process reading.
+
+The report separates scene, mode and graphics preset. Menu and paused frames are excluded from driving statistics. The p95 is over sampled frame intervals. Use Instruments for every-frame timing and GPU stalls. Thermal values are iOS states (nominal, fair, serious, critical), not temperature in degrees. Battery values are whole percentage points. A null change means no reliable unplugged interval. Short runs and unchanged levels cannot establish battery life. Hardware readings have not been collected here.
+
+`node tests/ios-device.mjs ios-app/www/index.html` checks the opt-in guards, synthetic session parsing and the WebView's read-only sampling expression on the built HTML in Chromium. It does not invoke UIKit or the Mach APIs.

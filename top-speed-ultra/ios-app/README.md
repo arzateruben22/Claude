@@ -117,3 +117,28 @@ To update the app after a change to the game: `npm run sync` again, raise the Bu
   the web does not appear in the app. Joining them needs the server (Supabase) to record App Store transactions, a
   later decision for the owner.
 - **Capacitor.** Pinned at 8.6.2 (released 2026-11-12). Version 9 came out on 2026-11-30; move to it only on purpose.
+
+## Device tracing and native file sharing
+
+For opt-in Debug measurements see the [device procedure](PERF.md#physical-device-pass--december-13-2026-pt). The trace never runs in Release.
+
+The app uses `OCGameController`, a subclass of Capacitor's controller, as the root of its scene. Its local WebKit message handler `ocShare` presents one temporary file through the system share sheet. A name chosen by the game identifies a photo, driver card, completed run or mile ghost. The native handler accepts only the main frame at the default `capacitor://localhost` origin. A custom server or hostname needs a separate review. No network call, contact access, account or automatic upload is involved. Completion, cancellation and errors have distinct replies. The temporary file and directory are removed on sheet completion.
+
+### Verification on the Mac and phone
+
+After `npm run sync` inside `ios-app/`, build both configurations. A simulator build checks integration with the SDK. Use a signed physical-device run for the actual share destinations.
+
+```sh
+for configuration in Debug Release
+do
+  xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration "$configuration" \
+    -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build || exit 1
+done
+```
+
+1. In portrait, pause a drive and take a filtered photo. Cancel the sheet. Verify the game acknowledges the cancellation, saves no file, and still responds. Repeat and select **Save to Files → On My iPhone**. Confirm `oc-ultra-photo.png` opens, retains the watermark and has a long edge of at most 1,920 pixels.
+2. In landscape, use the driver card and then a completed freeway run. Verify `oc-ultra-driver.png` at 1,080 × 720 and `oc-ultra-run.png` at 1,080 × 1,350. Check both Free Drive and Pursuit. Double taps should never present two sheets.
+3. Finish a valid Rossini GT standing mile. Share the best run to Files. Import `oc-ultra-mile.json` through **Load ghost** and check the replay. No access to another account or external sharing destination is needed.
+4. Try a repeat after rotating and after returning from the background. Check the cancellation and success messages, game audio and ability to resume. Use a Debug app container to confirm temporary files disappear on completion. Verify that an unavailable sheet never produces a false saved message.
+
+The web browser continues to use Web Share, the host viewer or a download. The iOS HTML can use Web Share when the new native handler is unavailable. It reports failure if neither path works. Run `node tests/ios-share.mjs` and `node tests/share-files.mjs` from the game folder for the simulated messaging and web checks. Neither test opens an Apple share sheet.
