@@ -1,5 +1,4 @@
-// The plate belongs to the stool. Its rear edge crosses the centre post. At
-// the square patio high-top, two adjacent seats have only 55 cm to a corner.
+// The plate belongs to the stool. Its rear edge crosses the centre post.
 import type { Batch } from '../lot57/geom';
 
 export const STOOL_TREAD = 0.465;

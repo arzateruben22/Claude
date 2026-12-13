@@ -176,7 +176,9 @@ export const HEATERS: P2[] = [[29.35, -0.65], [12.95, -3.0], [13.1, -0.6]];
 /** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
 // (2026-12-09, the mirror) the high-top in the patio's west end; the planters: the corner one in the south-west corner,
 // two along the south fence (west of the gate, and by the high-top)
-export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, stools: [[27.45, -2.9], [28.55, -2.9], [28.0, -2.35], [28.0, -3.45]] as P2[] };
+// Keep 27 cm from the stool centres to the edge. Moving the stools farther
+// out to clear tall knees pinches the route to table 3, so lift the top too.
+export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, top: 1.21, stools: [[27.33, -2.9], [28.67, -2.9], [28.0, -2.23], [28.0, -3.57]] as P2[] };
 export const PATIO_PLANTERS: [number, number, number, number][] = [[29.1, 29.9, -5.4, -4.4], [15.6, 16.2, -5.45, -4.95], [26.6, 27.2, -5.45, -4.95]];
 // (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
 // pinched the walk to the back row's chairs on the shorter patio

@@ -873,10 +873,10 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     }
     // the high-top: a tall square butcher-block table on a black post and cross foot, four black stools (one a side)
     {
-      const [hu, hv] = PATIO_HIGHTOP.at;
-      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, 1.1, 1.16, 0xc08a52);
-      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, 1.085, 1.1, 0x8a5a32);
-      fcyl(pSteel, hu, hv, FL, 0.05, 0.05, 0.95, 6, STEEL, false);
+      const { at: [hu, hv], top } = PATIO_HIGHTOP;
+      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, top - 0.06, top, 0xc08a52);
+      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, top - 0.075, top - 0.06, 0x8a5a32);
+      fcyl(pSteel, hu, hv, FL, 0.05, 0.05, top - 0.06 - FL, 6, STEEL, false);
       fbox(pSteel, hu - 0.3, hu + 0.3, hv - 0.04, hv + 0.04, FL, FL + 0.05, STEEL); fbox(pSteel, hu - 0.04, hu + 0.04, hv - 0.3, hv + 0.3, FL, FL + 0.05, STEEL);
       for (const [su, sv] of PATIO_HIGHTOP.stools) stool(su, sv, hu - su, hv - sv, 0x1d1b1e, pSteel);
     }

@@ -16,6 +16,8 @@ await build({
     export { Animator } from './src/onfoot/people/anim';
     export { BENCH_TREAD, BENCH_SECONDS, benchTread, STOOL_TREAD, stoolTread, MOUNT_SECONDS } from './src/onfoot/people/furniture';
     export { Player } from './src/onfoot/lot57/player';
+    export { PATIO_HIGHTOP, slots, frontU } from './src/onfoot/venues/sportsbar/layout';
+    export { surfaces } from './src/onfoot/venues/sportsbar/objects';
     export { castPerson, CROWD_CAST } from './src/onfoot/cast';
     export { LOOKS } from './src/onfoot/blocky/spec';
     export { blockyRig, layout, buildFigure } from './src/onfoot/blocky/figure';
@@ -23,7 +25,7 @@ await build({
   format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.webp': 'empty' },
 });
 const { Group, Vector3, PerspectiveCamera, makeSkeleton, Animator, BENCH_TREAD, BENCH_SECONDS, benchTread, STOOL_TREAD, stoolTread, MOUNT_SECONDS,
-  Player, castPerson, CROWD_CAST, LOOKS, blockyRig, layout, buildFigure } = await import(pathToFileURL(out).href);
+  Player, PATIO_HIGHTOP, slots, frontU, surfaces, castPerson, CROWD_CAST, LOOKS, blockyRig, layout, buildFigure } = await import(pathToFileURL(out).href);
 
 const figures = CROWD_CAST.map(({ id }) => {
   const look = LOOKS[id], dims = layout(look), rig = blockyRig(look, dims), opts = castPerson(id);
@@ -38,10 +40,26 @@ const figures = CROWD_CAST.map(({ id }) => {
   return { id, opts, rig, unique };
 });
 
+// Transform the angled window shelf and its off-centre approach into the
+// same stool-local frame as the rig. Check the continuous strip between
+// the wall and the shelf edge, including the ends of both runs.
+const rail = slots().find(s => s.id.startsWith('rail stool'));
+const yaw = Math.atan2(...rail.face), sn = Math.sin(yaw), cs = Math.cos(yaw);
+const du = rail.stand[0] - rail.at[0], dv = rail.stand[1] - rail.at[1];
+const railX = du * cs - dv * sn, railZ = du * sn + dv * cs;
+const [hu, hv] = PATIO_HIGHTOP.at;
+const distances = PATIO_HIGHTOP.stools.map(([x, z]) => Math.hypot(x - hu, z - hv));
+const patioDist = distances[0];
+assert.ok(distances.every(d => Math.abs(d - patioDist) < 1e-6));
+const drinks = surfaces().filter(s => s.object === 'patio-high-top');
+assert.equal(drinks.length, 4);
+for (const drink of drinks) assert.ok(Math.abs(drink.y - PATIO_HIGHTOP.top - 0.01) < 1e-6);
+
 for (const [kind, floor, approach, barTable] of [
   ['stool', 0.15, 0.60], ['hightop', 0, 0.52], ['bench', 0, 0.60], ['picnic', 0, 0.62],
-  ['hightop', 0.15, 0.60, 'round'], ['hightop', 0.15, 0.55, 'patio'],
+  ['hightop', 0.15, 0.60, 'round'], ['hightop', 0.15, 0.55, 'patio'], ['stool', 0.15, -railZ, 'window'],
 ]) {
+  const windowSeat = barTable === 'window', startX = windowSeat ? railX : 0;
   const bench = kind === 'bench' || kind === 'picnic';
   const seatY = floor + (bench ? 0.47 : 0.78), seatR = kind === 'stool' || barTable ? 0.19 : 0.18;
   let box;
@@ -55,18 +73,19 @@ for (const [kind, floor, approach, barTable] of [
     const sk = makeSkeleton(rig), anim = new Animator(rig, opts.body, opts.seed), group = new Group();
     group.add(sk.root);
     group.userData.floor = floor;
-    group.position.set(0, floor, -approach);
+    group.position.set(startX, floor, -approach);
     const vertices = [...unique.values()].map(({ b, v }) => ({ bone: sk.bones[b], v }))
-      .filter(({ bone }) => /^(hips|thigh|shin|foot|arm|fore|hand|fing|chest|spine)/.test(bone.name));
-    const point = new Vector3(), leave = 2.5 * fps;
+      .filter(({ bone }) => /^(hips|thigh|shin|foot|arm|fore|hand|fing|thumb|chest|spine)/.test(bone.name));
+    // Include a full 30-second upper-body sway cycle at the window.
+    const point = new Vector3(), leave = (windowSeat ? 33 : 2.5) * fps;
     const planted = [0, 0, 0, 0]; // each shoe crossing the boards on entry and exit
-    for (let frame = -fps / 5; frame < 2 * leave; frame++) {
+    for (let frame = -fps / 5; frame < leave + 2.5 * fps; frame++) {
       if (frame === 0) {
         group.position.set(0, seatY - 0.47, 0);
         group.userData.seatKind = bench ? 'stepOver' : kind;
         anim.play('sit');
       } else if (frame === leave) {
-        group.position.set(0, floor, -approach);
+        group.position.set(startX, floor, -approach);
         group.userData.seatKind = undefined;
         anim.play('idle');
       }
@@ -92,15 +111,18 @@ for (const [kind, floor, approach, barTable] of [
         if (bench) counter = Math.max(counter, Math.min(z - 0.35, 0.7725 - y, y - 0.7275));
         // Lot 57's round top extends 42 cm towards a stool 68 cm from its centre.
         if (kind === 'hightop' && !barTable) counter = Math.max(counter, Math.min(0.42 - Math.hypot(x, z - 0.68), 1.09 - y, y - 1.04));
-        // The bar's two top heights. Track the forearm, hands and fingers
-        // separately here because the square patio top also overhangs the knees.
-        if (barTable && /^(arm|fore|hand|fing)/.test(bone.name)) {
-          const edge = barTable === 'round' ? 0.38 - Math.hypot(x, z - 0.70) : Math.min(0.40 - Math.abs(x), z - 0.15, 0.95 - z);
-          // The square top includes a 15 mm trim below a 60 mm slab.
-          const bottom = barTable === 'round' ? 1.12 : 1.085, top = barTable === 'round' ? 1.17 : 1.16;
+        if (windowSeat) {
+          const u = rail.at[0] + cs * x + sn * z, v = rail.at[1] - sn * x + cs * z;
+          const edge = Math.min(u - frontU(v, 0), frontU(v, 0.3) - u) * Math.abs(sn);
+          counter = Math.max(counter, Math.min(edge, floor + 1.10 - y, y - floor - 1.06));
+        } else if (barTable) {
+          // Include the knees and hips as they pass the patio trim.
+          const round = barTable === 'round';
+          const edge = round ? 0.38 - Math.hypot(x, z - 0.70) : 0.40 - Math.max(Math.abs(x), Math.abs(z - patioDist));
+          const top = round ? 1.17 : PATIO_HIGHTOP.top;
+          const bottom = top - (round ? 0.05 : 0.075);
           counter = Math.max(counter, Math.min(edge, top - y, y - bottom));
-        }
-        if (kind === 'stool') counter = Math.max(counter, Math.min(z - 0.45, floor + 1.07 - y, y - floor - 1.01));
+        } else if (kind === 'stool') counter = Math.max(counter, Math.min(z - 0.45, floor + 1.07 - y, y - floor - 1.01));
       }
       if (onBoard & 1) planted[frame < leave ? 0 : 2]++;
       if (onBoard & 2) planted[frame < leave ? 1 : 3]++;

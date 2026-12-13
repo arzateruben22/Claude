@@ -104,7 +104,7 @@ export class Animator {
   private trans: 0 | 1 | 2 = 0; private tT = 0; private tD = 1;
   private ox = 0; private oy = 0; private oz = 0; private oyaw = 0;
   private booth?: Booth;
-  private highSeat?: 'stool' | 'hightop';
+  private highSeat = false;
   private stepOver = false;
   private benchRise = 0;
   private mountSide = 1;
@@ -190,7 +190,7 @@ export class Animator {
     const sitNow = this.anim === 'sit';
     if (sitNow || (!this.wasSit && !this.trans)) {
       this.booth = sitNow ? g.userData.booth : undefined;
-      this.highSeat = sitNow && this.blocky && isStool(g.userData.seatKind) ? g.userData.seatKind : undefined;
+      this.highSeat = sitNow && this.blocky && isStool(g.userData.seatKind);
       this.stepOver = sitNow && this.blocky && g.userData.seatKind === 'stepOver';
     }
     const fl = g.userData.floor as number | undefined;
@@ -754,14 +754,13 @@ export class Animator {
       // Tuck the hands while passing the seat, then let them settle over the lap.
       const overSeat = this.trans === 2 ? 1 - this.tT / this.tD : this.tT / this.tD;
       const tuck = this.highSeat && this.trans ? 1 - sm((overSeat - 0.74) / 0.25) : 0;
-      // Pull the elbow back during the step to clear the thick patio top.
-      const highTable = this.highSeat === 'hightop';
-      const arm = (this.booth ? 20 : highTable ? mix(1, -8, tuck) : this.highSeat || this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
+      // Pull the elbows back while crossing the edge. The angled window
+      // shelf sits 30 cm ahead of its stool. Taller guests need less flex
+      // to settle their hands just above it (cast heights 1.60 to 1.88 m).
+      const arm = (this.booth ? 20 : this.highSeat ? mix(1, -8, tuck) : this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
       R(B.armL, [1, 0, 0], -arm); R(B.armR, [1, 0, 0], -arm);
-      // High-top edges are closer than the bar. Clear them with the hands
-      // against the chest, then lower the forearms over the tabletop.
-      const elbow = highTable ? mix(82, 134, tuck) : mix(52, 94, tuck);
-      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? elbow : this.blocky ? 42 : 72) * DEG;
+      const rest = mix(82, 69, clamp((this.rig.H - 1.60) / 0.28));
+      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG;
       R(B.foreL, this.armFlexL, -forearm); R(B.foreR, this.armFlexR, -forearm);
       if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
       const ws = Math.sin(t * 0.5 + ph[3]);
