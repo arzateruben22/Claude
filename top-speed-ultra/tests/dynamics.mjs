@@ -30,9 +30,13 @@ const CUR = await bundle(curEntry, join(out, 'dynamics.bundle.mjs'));
 let PAR = null;
 try {
   const prefix = execFileSync('git', ['rev-parse', '--show-prefix'], { cwd: root }).toString().trim();
-  for (const f of ['vehicle/Physics.ts', 'cars.ts', 'world/Path.ts', 'util.ts']) {
-    const dst = join(out, 'base', 'src', 'game', f); mkdirSync(dirname(dst), { recursive: true });
-    writeFileSync(dst, execFileSync('git', ['show', `${BASE}:${prefix}src/game/${f}`], { cwd: root }));
+  // Newer car catalogs import cosmetic constants. The original a89d4f0
+  // control predates both modules, so only extract them when present.
+  const extras = execFileSync('git', ['ls-tree', '--name-only', BASE, '--', 'src/game/founder.ts', 'src/game/progress.ts'],
+    { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  for (const f of ['src/game/vehicle/Physics.ts', 'src/game/cars.ts', 'src/game/world/Path.ts', 'src/game/util.ts', ...extras]) {
+    const dst = join(out, 'base', f); mkdirSync(dirname(dst), { recursive: true });
+    writeFileSync(dst, execFileSync('git', ['show', `${BASE}:${prefix}${f}`], { cwd: root }));
   }
   const baseEntry = join(out, 'base', 'entry.mjs');
   writeFileSync(baseEntry, `export * from './src/game/vehicle/Physics.ts';\nexport { CARS, applyCar } from './src/game/cars.ts';\nexport { Path } from './src/game/world/Path.ts';\n`);
