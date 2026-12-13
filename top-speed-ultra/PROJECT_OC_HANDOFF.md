@@ -5,6 +5,138 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` at `489b286`. It includes
+the historical Anaheim work, the earlier polish passes and the signed on-ramps. Start with the
+[latest results](PROJECT_OC_PROGRESS.md) and [matched evidence](control/gfx/return-2026-12-13/README.md).
+Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads in test mode.
+
+1. **Physical iPhone.** Follow [the device procedure](ios-app/PERF.md) on the oldest target iPhone. Use the
+   opt-in Debug trace for unplugged runs, then profile Release separately with Instruments. Record WebContent,
+   GPU and app footprints, sustained High timing, thermal state and battery change with audio, two preset
+   cycles, an Anaheim entry and a full chase. Repeat for 120 Hz, safe areas, Dynamic Type and two-thumb steering.
+   The trace reports host memory only. A SwiftShader test cannot sign off hardware.
+2. **CA-22.** The two short transfer notices stay until approved streets actually join the ramps to the local
+   network. Use [the bounds and offline checker](control/gfx/followup-2026-12-13/ca22/README.md) with a
+   licensed, directed extract covering 339 and 1016 through the overlap. Verify attribution, both directions,
+   real connector IDs, heights, grade and all entries before removing the transfer exceptions. No inferred roads.
+3. **Street transitions.** Free Drive includes 22 signed on-ramps back to five directed freeways or
+   carriageways. Follow a green spur, for instance from The City Drive toward I-5. The explicit destination
+   shortcut still places the player. Review every turn at normal speed, especially short ramps 102 and 899,
+   paired ramps 355 and 472, and the tile boundary on 1055. Check camera occlusion by the gantries and
+   repeat preset changes in both directions. The terrain, skyline, shoulder tones and traffic behind the car
+   can still change when the short overlap ends. A shared scenery layer and intersection-by-intersection
+   validation are separate work. Audit the remaining nine candidates against classified one-way links before
+   adding them. Preserve the freeway clearance survey and keep street Pursuit isolated.
+4. **Cockpit and shadows.** The tested Rossini hub and turn distance are clear at full lock. Hands still
+   cover part of the dial. Inspect other fields of view and the stylised grips on device. Sweep banked
+   roads in motion under the nearest lamp and reflection probe. Neither shadow diagonal failed in the
+   revised sweep. Preserve the single projected draw and the existing sun map for buildings.
+5. **Pursuit.** Run [the human playtest](control/gfx/return-2026-12-13/pursuit/README.md) on the two
+   streets and the six freeway seeds. Keep the current difficulty values until drivers can judge lane
+   choice, curb-lane busts, and pressure. The 35 m assisted stops passed. At 10–20 m the last guard
+   still intervened 12 times. Review earlier warnings and phase prediction before changing braking
+   or limits. Keep signal grace, leaderboard exclusions, the two tunes and the one rewarded continue.
+6. **On foot.** All tested body rigs cleared the window and patio surfaces. Check slight hand hover,
+   relaxed wrist posture, seat interruptions, raised drinks, cheering, simultaneous patrons, staff
+   and first-person views at both venues. Studio measurements cover seats with surrounding space.
+7. **Sharing.** Build and sign in Xcode, then use the [native checklist](ios-app/README.md) on a physical
+   iPhone. Share, cancel, re-open and verify the exported photo, driver card, run card and ghost in a receiving
+   app. Check backgrounding, cleanup and low-memory handling. The Swift implementation has no Apple build here.
+8. **Club.** The signed private service is a single local host. Follow [the service notes](control/chat/club-rooms.md).
+   The [local instrument trial](control/gfx/return-2026-12-13/club/README.md) accepts touch input and the
+   host clocks the run. Connect the real issuer, trusted eligibility and revocation hooks. Validate the actual
+   in-car race on real networks. Add shared storage, moderator access and appeals, retention operations,
+   network/load and anti-bot testing, secure hosting and an approved release plan before considering deployment.
+   Never derive eligibility from the writable store profile or accept an uploaded time as a verified score.
+
+## Integrated playtest · December 12, 2026 PT · `codex/polish-freeway`
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` and contains the five Anaheim
+review slices (#13–#17) plus the freeway, lighting, handling, Pursuit, Club and motion work. Those drafts compare
+adjacent steps on a fixed snapshot. Integrate the combined branch once. The earlier entry below describes the first
+pass. [Matched views and scripts](control/gfx/finish-2026-12-12/README.md) and the [progress log](PROJECT_OC_PROGRESS.md) have the evidence. Nothing was deployed.
+
+### December 12 queue · superseded by the December 13 entry
+
+1. **Freeways.** Refit I-5 South ramps 970 and 349 together, from their approaches through the region where their
+   lane footprints overlap. At station 345 on 970 the other deck is about 2.52 m higher. Extending the next wall row
+   would put concrete in the other travel lane. Preserve both junctions, check every 2 m sample against the other
+   road, then repeat the full open-edge, grade and lane surveys. Inspect the 64 remaining short runs of raised wall
+   backs around crossing margins, cut ends and loop approaches. Separate bridge decks from retaining walls before
+   adding supports, starting at 1021, 558 and 705. Use the actual mesh survey with 1.2 m pavement margin. Avoid
+   globally increasing depth or closing collision openings. The bank correction targets CA-241. Check other steep
+   cuts independently.
+2. **Rendering.** Ultra projects vehicle shadows beyond the sun map and under a nearby lamp. Static scenery keeps the
+   existing shadow map. Check shadow contact on banked/rising roads and the cadence of reflections at real driving
+   speed before expanding to buildings or a second cascade. Check Rossini side readouts at full lock, the small
+   direction units and the dotted right paddle. A turned wheel can still obscure the cluster. Verify temperature, GPU
+   time, memory pressure and preset switching on an older physical iPhone. Repeat in the densest Anaheim tiles.
+   Measure in Xcode with real audio and sharing. The software renderer and WebGL allocation model do not cover iOS
+   process memory.
+3. **Driving and Pursuit.** Keep scored tunes at parity. Review thumb corrections, release, the tradeoff between
+   corner braking and grip, 120 Hz impact peaks and controls on a phone. The three recorded seed outcomes differ
+   widely. Test more repeatable 2–3 minute routes with new players before adjusting heat. Keep a rolling block out of
+   exits, pickups and narrow lanes. Anaheim remains Free Drive. Before routing a chase there, give officers a graph
+   route, enforce intersection and crossing clearance, and verify spawn visibility, rejoin logic and available escape
+   lanes. Keep the current single rewarded continue and leaderboard exclusion. Weekly challenges, air support, spike
+   strips and a full chase replay remain design options.
+4. **Phone and Club.** Check all themes, notches, font scaling, navigation with the hint, and landscape physical
+   controls. Repeat the photo, driver and run-card flows through the native share sheet. Time trials and driver cards
+   are local. Keep live rooms disabled. [Room requirements](control/chat/club-rooms.md) include authenticated age
+   eligibility, server-owned identity, moderation, blocks, friend approval and verified times. Present report and
+   block beside each player surface before any live trial. Use mock services until the owner separately authorizes
+   deployment.
+5. **Vega & Vinnie’s.** Seated shoes still hover 1.8–7.3 cm. Moving the hips straight down clips the bench. Keep the
+   walk target at the aisle (v = 2.85 m), enter at the exposed end (v = 2.30), lower onto the seat and scoot to v =
+   1.95 or 1.15. Reverse to stand. Reserve the nearer seat during passage. Use the measured 0.27 m seat-front offset,
+   table underside near 0.90 m and reachable floor or footrest. Check both seats with all seven bodies and adjacent
+   occupancy. Then address frame-rate phase on sharp turns, backward and strafe blends, and remaining interaction
+   poses. Repeat the full crowd exercise separately from GPU-heavy tests.
+6. **Anaheim.** The local surface is flat, with a transfer at the ramp boundary. Blend altitude, position and yaw
+   with bounded grades before making the joins continuous. Preserve the two southern CA-22 transfers to The City
+   Drive while the extract ends short. Review estimated lanes and signal phases, particularly close driveway links.
+   Keep the three reserved streets unsigned and the district unbranded.
+
+## Freeway geometry and parking turns · December 12, 2026 PT · `codex/polish-freeway`
+
+The owner asked for a measured polish pass in priority order. The supplied
+[briefs](owner-refs/briefs/OC-Ultra-Codex-prompts-2026-12-12.zip) contain separate tasks.
+This branch takes the polish brief only. Base `claude/pursuit-one` at `7c442a3`.
+See [matched views and reproduction steps](control/gfx/freeway-polish-2026-12-12/README.md)
+and the December 12 progress entry for checks and limitations.
+
+- Fixed the vertical profiles of CA-241 ramps 743, 188 and 638, the wall blocking the lower
+  ramp under I-405 North and the exposed CA-91 West start. Parking turns now scrub less at
+  the rear. No change to car specs, tunes, store, ads or deployment.
+- **Next on CA-241** — Ramp 140 shares the northbound profile for about 1.5 km. The two
+  carriageways (paths 16 and 17) separate vertically by up to about 74 m here. The connector
+  still has a 72% grade over 10 m. Solve both carriageways and 140 together, pin the junctions
+  and check vertical clearance at 844 and 739 before baking. Recheck the grade, junction,
+  cut-edge and lane sweeps and shoot both directions. A local flattening of 140 risks a step
+  at the split. The steep terrain cuts and vegetation on their sides also need a separate pass.
+- **Barrier backs** — The final full scan has 446 exposed runs (2,746 m), 184 on mainlines
+  (1,274 m). Inspect I-5 South at 60,448 and 30,432 m, path 12 at 28,456 m and ramp 1021
+  at 344 m. Keep lower lanes clear. Ramp 221 has 26 m flagged, up from 22 m where the wall
+  previously crossed the roadway. Reuse the clean-edges `scripts/backs.mjs` on a frozen build.
+- **Gores** — The older 365 open edges are a different survey. Rescan with the new map heights.
+  Start with ramp 1067. Distinguish drivable overlaps from drops by sampling the adjacent
+  pavement and ground on the outside of each edge. Check the swept travel lanes, the gore nose
+  and barrier collisions before adding any guard geometry.
+- **Still queued** — Pavement repeat, far and lamp shadows, the reflection probe, other handling
+  and camera work, Pursuit and Free Drive, phone HUD and menu checks, dance feet and other
+  animation work. The separate Anaheim, social and Pursuit briefs were not started.
+- **Dynamics** — Investigate why the harness includes pack car `rossini-scarlatta` in the earnable
+  comparison. Reproduce the ABS-off, held-drift and power-over failures before changing any tuning.
+  All 11 failures also occur on the starting physics. Keep the two-tune rule in monetization §3a.
+- **Phone** — `8f76cf9` drops unfinished menu car renders at run start. The GPU switch test passed
+  at 316.7 MB worst peak after measuring 360 MB on the base. Check an early Start run tap and
+  a return to Garage on the oldest supported iPhone. The software model cannot measure WebKit's
+  total or device frame pacing. Other open test issues are the pre-existing repeat-pass check in
+  Survival and the console resource tunnel failure. Recheck the latter on a network that can load
+  the external fonts. The isolated road timing rerun passed.
+
 ## Public website (owner, DECISIONS "launch on a website now, then Apple enrollment"; kit built 2026-12-09 ~5:45 PM PT; branch `claude/pursuit-one`; nothing hosted yet)
 
 - Asked: the game live on its own public site (LAUNCH_90 F4; GitHub Pages in a PUBLIC repo away from the client site,
@@ -290,8 +422,8 @@ Left:
 2. App Store A14: screenshots at Apple's sizes from `npm run build:ios`. Then C1 to C5 need a Mac.
 3. Phone memory: stream the music instead of decoding it whole (`ios-app/PERF.md`, the first cut).
 4. Pursuit's intro: the patrol car vanishes at control; the camera passes through the car's tail; cars small upright.
-5. Freeway, left: the CA-241 ramps on walls of earth (heights), 3.7 km of barrier short of the ground, 365 open
-   edges at gores, the CA-91 West's start in mid-air (`control/gfx/freeway-clean-edges-2026-12-07/README.md`).
+5. Freeway remaining on `codex/polish-freeway` — CA-241 ramp 140 and both carriageways, 2.75 km of
+   barrier backs and the earlier gore list. See the December 12 handoff above before using the December 7 counts.
 6. Graphics, left: far shadows, the pavement's repeat (a second texture), traffic and trees in the reflection
    probe, lamp shadows, the probe in the cabins (`control/gfx/max-graphics-2-2026-12-07/README.md`).
 7. Small: the phone chat panel collapsed to a button; the animation pass's leftovers
@@ -632,6 +764,9 @@ tabs of the hosted preview (not checked: nothing was published); the online vers
 chat on foot in Vega & Vinnie's.
 
 ### Fable prompt: freeway geometry, far and lamp shadows, the probe's contents, dance feet (queued 2026-12-08 ~8:20 AM PT)
+
+**December 12 update** — For item 1 use the remaining work in the freeway handoff at the top of this file.
+The original scope below predates the fixes to 743, 188, 638, the crossing walls and the CA-91 West start.
 
 The owner said "Do everything" to Next work 4 to 7 (owner-refs/DECISIONS.md). These parts are Fable-class (rendering
 architecture, map heights, the people rigs); the routine parts are being built on Opus in `claude/pursuit-one`.

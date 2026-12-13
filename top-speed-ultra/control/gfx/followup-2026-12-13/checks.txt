@@ -1,0 +1,71 @@
+December 13, 2026 PT
+Local script exit codes, including repeats as each item was integrated.
+Final counts are in PROJECT_OC_PROGRESS.md and the item folders.
+
+exit 0   node tests/ca22.mjs
+exit 0   node tests/cockpit-reach.mjs
+exit 0   node tests/projection-geometry.mjs
+exit 0   node tests/projection-crests.mjs
+exit 0   node tests/probe-motion.mjs
+exit 0   node tests/anaheim-graph.mjs
+exit 0   node tests/street-chase.mjs
+exit 0   node tests/ios-share.mjs
+exit 0   node tests/share-files.mjs
+exit 0   node tests/social-data.mjs
+exit 0   node tests/club-room.mjs
+exit 0   node tests/club-authority.mjs
+exit 0   node tests/club-state.mjs
+exit 0   node tests/club-mile.mjs
+exit 0   node tests/club-service.mjs
+exit 0   node tests/club-browser.mjs
+exit 0   node tests/projection-crests.mjs
+exit 0   node tests/dynamics.mjs
+exit 0   node tests/street-chase.mjs
+exit 0   node tests/club-issuer.mjs
+exit 0   node tests/onfoot-furniture.mjs
+exit 0   node tests/sportsbar-sim.mjs
+exit 0   node tests/onfoot-booths.mjs
+exit 0   node tests/onfoot-directions.mjs
+exit 0   node tests/onfoot-walkers.mjs
+exit 0   node tests/onfoot-furniture.mjs
+exit 0   node tests/cockpit-reach.mjs
+exit 0   node tests/onfoot-furniture.mjs
+exit 0   node tests/projection-geometry.mjs
+
+Browser suite selections in the first combined build
+
+node tests/regression.mjs --only=pursuit,modes '--check=menu: two modes|Pursuit: patrol|Pursuit: a rolling|Pursuit: a unit|Pursuit: the pace|Pursuit: stopping|Pursuit pickups|Free Drive: no pickups|the menu offers FREE DRIVE|the hypercar: Unleashed|Speed Survival starts|Best drift on synthetic|the tiles map|copy matches the tile|a real Pursuit drive'
+  FAIL  Speed Survival starts, scores above 100 mph, and one real crash ends it  locator.click: Timeout 240000ms exceeded.
+19/20 passed. Failed:
+node tests/regression.mjs --only=phone '--check=GPU memory budget'
+2/2 passed
+node tests/regression.mjs --only=render,perf '--check=governor:|cockpit interiors:|max graphics 2:|max graphics: the shadow box'
+16/16 passed
+
+Phone sign build
+
+node tests/regression.mjs --only=phone '--check=GPU memory budget'
+2/2 passed
+
+Merged build
+
+node tests/regression.mjs --only=modes '--check=Speed Survival starts'
+2/2 passed
+
+Checksums of the frozen single-file builds (SHA-256)
+
+9cbab9d7a554aefded7510b3fbf3d1b95e290ad9c8819735b203951fd2573b0d  tests/out/followup/base/top-speed-ultra.html
+5f8b516705528bef9bc07049f976a7526742186e99cf76227497542b7c1bf869  tests/out/followup/combined/top-speed-ultra.html
+a52507080a34cb9cac74cc04327296f541a4265b75b6c9b4fceea9ee57a5765c  tests/out/followup/compact/top-speed-ultra.html
+ede0e2b7964ab8cf2a9d8aac47d66734cd28721e93004b490dc60bf868700355  tests/out/followup/final/top-speed-ultra.html
+79225aceaaf25c9309d8f37d32de6832b40a31eae76c340f0841f99421ed4c52  tests/out/followup/first/top-speed-ultra.html
+bead933831fab88687cb4c2e52dadf5f5c2a8eb01c731d1841a249d7c1c8d564  tests/out/followup/ios/top-speed-ultra.html
+735f71cc4d02e15056ff0bd3721e02f37b913ecce40d9745675c87058bde1b6f  tests/out/followup/joint/top-speed-ultra.html
+7e6add7dec1e512184fafa2d261a5bbbf4eacdc7a687ea5f17431af50631a30d  tests/out/followup/latest-ios/top-speed-ultra.html
+784556492b07c648aaaaf1de6d9c7229286428ed3d10c773dc1f3be1e05ef7b5  tests/out/followup/latest/top-speed-ultra.html
+fae8150696bab933ad23600875c3ba9bbea631cd5aa8a57eda8b113cd4824817  tests/out/followup/merged-ios/top-speed-ultra.html
+855845ff83f0024ec718eaa0f23d89c3f8f8b6ac200019c63fb88288ab227a2d  tests/out/followup/merged/top-speed-ultra.html
+fee7954895f30f887b3aeaa0ac2a1df14cd4be33d48f5d7977e5fdcc65f8f033  tests/out/followup/second/top-speed-ultra.html
+048b63a161660ff08c936e2c781a8b3df8f5963d94ecf8ef44119166c5f0639a  tests/out/followup/tail/top-speed-ultra.html
+0afb5ebe2efaad5b20fa401e59f7daa5df20529c806abcd9f034e2048a4060df  tests/out/followup/third/top-speed-ultra.html
+784556492b07c648aaaaf1de6d9c7229286428ed3d10c773dc1f3be1e05ef7b5  tests/out/followup/verified/top-speed-ultra.html

@@ -196,7 +196,7 @@ export class CarPhysics {
   // slightly different car: run whole at 60 Hz, a spinning launch's 0-60 moved 2.9 % and sharing out only the wheels'
   // substeps still left 2 %. At 120 Hz and above this is the one step, exactly as before. `px/pz/ppsi` stay the pose
   // at the start of the caller's step (the traffic's swept contact reads them).
-  step(dt: number, c: Controls, road: Path, net: Network) {
+  step(dt: number, c: Controls, road: Path, net: Pick<Network, 'wallsNear'>) {
     if (!Number.isFinite(dt)) return;                                // an infinite step would never finish
     const k = Math.min(Math.ceil(dt * 120 - 1e-6), 12);              // at most 12, the game's own cap per frame
     if (k <= 1) { this.advance(dt, c, road, net); return; }
@@ -205,7 +205,7 @@ export class CarPhysics {
     this.px = px; this.pz = pz; this.ppsi = ppsi;
   }
 
-  private advance(dt: number, c: Controls, road: Path, net: Network) {
+  private advance(dt: number, c: Controls, road: Path, net: Pick<Network, 'wallsNear'>) {
     this.px = this.x; this.pz = this.z; this.ppsi = this.psi;
     if (this.airborne) { this.airStep(dt, c, road); return; }
     const assist = 1 - this.handling;
@@ -339,7 +339,15 @@ export class CarPhysics {
     // the ABS target follows the road speed's sign: braking in reverse is a positive slip ratio, and the pressure
     // that lands the wheel there comes out with the sign of the wheel's speed (the brake torque opposes it)
     const sgnF = vF < 0 ? -1 : 1, sgnR = vR < 0 ? -1 : 1;
-    const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF, kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR;
+    // Under combined braking and cornering, the unloaded rear starts to slide
+    // first. Ease its ABS target as the tail steps out, leaving lateral grip
+    // for the catch. Straight stops, full Sim and handbrake entries stay direct.
+    const reserve = absOn && !c.handbrake && this.vx > 5
+      ? 0.17 * assist * smoothstep(5, 10, v) * smoothstep(0.02, 0.08, beta) * smoothstep(0.03, 0.09, Math.abs(aR)) : 0;
+    // As the rear releases pressure, ask the loaded front for a fraction
+    // of it. Limit the transfer to 3% of the front target to keep steering.
+    const kAbsF = ((-sAbs * muF) / SPEC.kx) * sgnF * (1 + 0.18 * reserve);
+    const kAbsR = ((-sAbs * muR) / SPEC.kx) * sgnR * (1 - reserve);
     const TdF0 = Tdrive * SPEC.driveFront, TdR0 = Tdrive * (1 - SPEC.driveFront);
     let wF = this.wF, wR = this.wR, Pf = this.absP.f, Pr = this.absP.r, M = 1;
     let fxF = 0, fyF = 0, fxR = 0, fyR = 0;
@@ -403,10 +411,31 @@ export class CarPhysics {
     const rdt = this.r * dt, cr = Math.cos(rdt), sr = Math.sin(rdt), vx0 = this.vx, vy0 = this.vy;
     this.vx = vx0 * cr + vy0 * sr + ax * dt;
     this.vy = vy0 * cr - vx0 * sr + ay * dt;
+    const r0 = this.r;
     this.r += (Mz / SPEC.Iz) * dt;
-    const rKin = (this.vx * Math.tan(delta)) / L;
-    this.r = lerp(rKin, this.r, Math.pow(lowSpeed, dt * 120));
-    this.vy *= lerp(Math.exp(-dt * 8), 1, lowSpeed);
+    // At walking pace a sideways slide can still carry a lot of yaw. Begin the
+    // transition a little earlier in a big slide so the tyres have time to catch it.
+    // Bound the change by the moment the two loaded axles can actually generate.
+    const yawBlend = v < 8 && beta > 0.6 ? smoothstep(1.5, 6 + 2 * smoothstep(0.6, 1, beta), v) : lowSpeed;
+    if (yawBlend < 1) {
+      const rKin = (this.vx * Math.tan(delta)) / L;
+      const dr = ((SPEC.a * muF * Fzf + SPEC.b * muR * Fzr) / SPEC.Iz) * dt;
+      this.r = r0 + clamp(lerp(rKin, this.r, Math.pow(yawBlend, dt * 120)) - r0, -dr, dr);
+    }
+    // When the tyres fade into parking steering, the rear axle rolls straight along
+    // the body, so the centre of mass moves sideways at b * yaw rate. Damping vy
+    // to zero made the rear skate out of even a slow turn. Project onto the rolling
+    // direction instead. Removing the perpendicular component cannot add energy.
+    if (lowSpeed < 1) {
+      // Keep the old damping for a locked rear, a sideways slide or a car coming to rest.
+      const rollGrip = c.handbrake ? 0 : smoothstep(0, 0.6, v) * (1 - smoothstep(2, 6, this.speed));
+      this.vy *= lerp(Math.exp(-dt * 8 * (1 - rollGrip)), 1, lowSpeed);
+      const k = SPEC.b * Math.tan(delta) / L;
+      const slip = (this.vy - k * this.vx) / (1 + k * k);
+      const correction = slip * (1 - Math.exp(-dt * 32 * rollGrip));
+      this.vx += k * correction;
+      this.vy -= correction;
+    }
     // stability control. Arcade: always on, pulling yaw toward what the wheels ask for and bleeding off sideways
     // slide. Sim keeps a light race-mode version that only steps in once the car is really sliding (past ~5°).
     // Both back off while the driver holds the slide. Hands straight or turned into the slide, as in a lift or a

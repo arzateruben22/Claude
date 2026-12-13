@@ -114,7 +114,9 @@ export const sbU = (u: number) => u - 3.2 + SHUFFLE_U0;
  *  the second, the fourth by the shuffleboard where the old main door was; 4 booths, 16 seats, as before */
 // (2026-12-09, the mirror) the fourth booth (u 10.3 to 12.45, where the mirrored main door's way in runs now) moved into
 // the storefront door's old gap, u 20.55 to 22.7, between booths 1 and 2: the four in one run, 16 seats as before
-export const BOOTH_US = [18.4, 22.75, 24.9, 20.55], BOOTHS = BOOTH_US.length;
+// Shift the run 20 cm toward the patio door. Otherwise the corner by the
+// partition cuts off the servers' passage on some 0.5 m walk-grid alignments.
+export const BOOTH_US = [18.2, 22.55, 24.7, 20.35], BOOTHS = BOOTH_US.length;
 
 export const ZONES: Zone[] = ([
   ['darts', DARTS.u0, DARTS.u1, 11.5, 15.8], ['pool', 8.9, 17.4, 4.3, 9.5], ['shuffleboard', SHUFFLE_U0, SHUFFLE_U0 + 6.7, 1.15, 1.75],
@@ -174,7 +176,9 @@ export const HEATERS: P2[] = [[29.35, -0.65], [12.95, -3.0], [13.1, -0.6]];
 /** the patio's high-top: a tall butcher-block table, four black stools (one a side), near the heaters at the east end */
 // (2026-12-09, the mirror) the high-top in the patio's west end; the planters: the corner one in the south-west corner,
 // two along the south fence (west of the gate, and by the high-top)
-export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, stools: [[27.45, -2.9], [28.55, -2.9], [28.0, -2.35], [28.0, -3.45]] as P2[] };
+// Keep 27 cm from the stool centres to the edge. Moving the stools farther
+// out to clear tall knees pinches the route to table 3, so lift the top too.
+export const PATIO_HIGHTOP = { at: [28.0, -2.9] as P2, top: 1.21, stools: [[27.33, -2.9], [28.67, -2.9], [28.0, -2.23], [28.0, -3.57]] as P2[] };
 export const PATIO_PLANTERS: [number, number, number, number][] = [[29.1, 29.9, -5.4, -4.4], [15.6, 16.2, -5.45, -4.95], [26.6, 27.2, -5.45, -4.95]];
 // (owner, 2026-12-08, the patio's bushes level with the rail) the two boxes beside the middle heaters gone: they
 // pinched the walk to the back row's chairs on the shorter patio
@@ -253,7 +257,7 @@ export function slots(): SlotDef[] {
   for (let b = 0; b < BOOTHS; b++) {
     const u0 = BOOTH_US[b];
     for (const [side, su, f] of [['east', u0 + 0.35, 1], ['west', u0 + 1.8, -1]] as [string, number, number][]) {
-      for (const sv of [1.15, 1.95]) out.push(S(`booth ${b + 1} ${side} ${sv}`, 'booths', 'booth run', 'bench', [su, sv], [f, 0], BENCH_Y, [su, 2.85]));
+      for (const sv of [1.15, 1.95]) out.push(S(`booth ${b + 1} ${side} ${sv}`, 'booths', 'booth run', 'bench', [su + 0.16 * f, sv], [f, 0], BENCH_Y, [su, 2.85]));
     }
   }
   out.push(P('shuffleboard thrower', 'shuffleboard', [sbU(2.7), 1.45], [1, 0]), P('shuffleboard side 1', 'shuffleboard', [sbU(5.0), 2.1], [0, -1]), P('shuffleboard side 2', 'shuffleboard', [sbU(7.0), 2.1], [0, -1]));

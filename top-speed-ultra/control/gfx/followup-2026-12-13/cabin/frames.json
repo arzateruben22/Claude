@@ -1,0 +1,197 @@
+{
+  "cabinOriginal": {
+    "pose": [
+      0.27740894503945657,
+      13.837493441713509,
+      0.7729840903701946
+    ],
+    "time": "day",
+    "quality": "low",
+    "frame": [
+      387,
+      1223221
+    ],
+    "projected": 0,
+    "poleParts": 0,
+    "paint": false,
+    "trim": false,
+    "detail": [],
+    "motionError": null,
+    "cars": 0,
+    "lead": 0,
+    "calls": [],
+    "tris": []
+  },
+  "cabinFirst": {
+    "pose": [
+      0.27740894503945657,
+      13.837493441713509,
+      0.7729840903701946
+    ],
+    "time": "day",
+    "quality": "low",
+    "frame": [
+      387,
+      1223221
+    ],
+    "projected": 0,
+    "poleParts": 0,
+    "paint": false,
+    "trim": false,
+    "detail": [],
+    "motionError": null,
+    "cars": 0,
+    "lead": 0,
+    "calls": [],
+    "tris": []
+  },
+  "cabinFinal": {
+    "pose": [
+      0.27740894503945657,
+      13.837493441713509,
+      0.7729840903701946
+    ],
+    "time": "day",
+    "quality": "low",
+    "frame": [
+      387,
+      1223221
+    ],
+    "projected": 0,
+    "poleParts": 0,
+    "paint": false,
+    "trim": false,
+    "detail": [],
+    "motionError": null,
+    "cars": 0,
+    "lead": 0,
+    "calls": [],
+    "tris": []
+  },
+  "ultraOriginal": {
+    "pose": [
+      6.0503876117121695,
+      13.339247477569753,
+      3.104504493513532
+    ],
+    "time": "day",
+    "quality": "ultra",
+    "frame": [
+      1572,
+      5620501
+    ],
+    "projected": 41,
+    "poleParts": 12,
+    "paint": true,
+    "trim": true,
+    "detail": [
+      32,
+      16
+    ],
+    "motionError": 0.007770345427758876,
+    "cars": 11,
+    "lead": 4.9,
+    "calls": [
+      66,
+      102,
+      85,
+      61,
+      102,
+      67,
+      21
+    ],
+    "tris": [
+      121918,
+      140040,
+      122904,
+      98322,
+      135012,
+      123414,
+      252
+    ]
+  },
+  "ultraFirst": {
+    "pose": [
+      6.050387660877752,
+      13.339247477569753,
+      3.1045043945890347
+    ],
+    "time": "day",
+    "quality": "ultra",
+    "frame": [
+      1572,
+      5620583
+    ],
+    "projected": 41,
+    "poleParts": 12,
+    "paint": true,
+    "trim": true,
+    "detail": [
+      32,
+      16
+    ],
+    "motionError": 0.007770345427758876,
+    "cars": 11,
+    "lead": 4.9,
+    "calls": [
+      66,
+      102,
+      85,
+      61,
+      102,
+      67,
+      21
+    ],
+    "tris": [
+      121918,
+      140040,
+      122904,
+      98322,
+      135012,
+      123414,
+      252
+    ]
+  },
+  "ultraFitted": {
+    "pose": [
+      6.050387660877752,
+      13.339247477569753,
+      3.1045043945890347
+    ],
+    "time": "day",
+    "quality": "ultra",
+    "frame": [
+      1572,
+      5620583
+    ],
+    "projected": 41,
+    "poleParts": 12,
+    "paint": true,
+    "trim": true,
+    "detail": [
+      32,
+      16
+    ],
+    "motionError": 0.007770345427758876,
+    "cars": 11,
+    "lead": 4.9,
+    "calls": [
+      66,
+      102,
+      85,
+      61,
+      102,
+      67,
+      21
+    ],
+    "tris": [
+      121918,
+      140040,
+      122904,
+      98322,
+      135012,
+      123414,
+      252
+    ]
+  }
+}

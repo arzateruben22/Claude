@@ -244,6 +244,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     mats.consoleScreen = once('m.scrCS' + q, () => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: DS.hyperConsole(q, 'red').tex, emissiveIntensity: 0.95, roughness: 0.12 }));
     mats.bronze = scarlattaWheelMats(q).bronze; mats.scarMark = scarlattaWheelMats(q).scarMark; mats.scarBlade = scarlattaWheelMats(q).scarBlade;
   }
+  // Retro's sun used to turn the printed dial grey. Its self-lit numerals keep their own luminance.
+  mats.tach.userData.retroAlbedo = 0.32;
   const scrK = scar ? 'screenS' : hyper ? 'screenH' : 'screenV';
   mats.cluster = mats[scrK];   // the driver's display, built as its own mesh (one draw call more) so it can be found by name
   // the wheel's badge. The OC mark's enamel is near black, so the white mark and silver ring light a touch from their
@@ -348,7 +350,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     color: 0x0b0c0d, roughness: 0.15, clearcoat: 1, emissive: [0x2bff6a, 0xffb21e, 0xff2a24][i], emissiveIntensity: 0,
     ...(hyper ? { transparent: true, opacity: 0, depthWrite: false } : {}) })));
   [mats.led, mats.ledA, mats.ledR] = shiftLeds;
-  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before: with the roof's cut, cabin-light.ts, the blades read as dark satin metal, not sky-blue plates; the dotted hairline along the right blade's top edge is not this and is still there)
+  mats.paddleW = hyper ? M.brushed(q, 0x9ea3aa, { key: 'paddleH', env: 0.45 }) : M.brushed(q, 0x80858c, { key: 'paddle', env: 0.18 });   // (the cockpit interiors pass: 0.4 before: with the roof's cut, cabin-light.ts, the blades read as dark satin metal)
   // the default sport wheel's spokes (wheel-sport addDefaultSpokes): brushed graphite (metal: its colour is what it
   // reflects, so a mid tone reads as satin metal against the dark dash without outshining the badge)
   mats.spokeW = M.brushed(q, 0x9097a0, { key: 'spokeW', env: 0.9 });
@@ -917,15 +919,29 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (the Scarlatta's paddles are its own: scarlatta-wheel.ts)
     if (scar) addScarlattaPaddles(kit, wheelM, { high });
     for (const sd of scar ? [] : [-1, 1]) {
-      const s = new THREE.Shape();
-      s.moveTo(0, -0.024); s.lineTo(0.098, -0.034); s.quadraticCurveTo(0.142, -0.02, 0.138, 0.012); s.quadraticCurveTo(0.13, 0.05, 0.09, 0.046); s.lineTo(0, 0.026); s.closePath();
-      const p = extrude(s, 0.006, 0.0018, 16);
+      // Mirror the stock blade's profile before extrusion so both pull faces point
+      // toward the driver. The luxury blade keeps its own bevel and separate tip.
+      const s = new THREE.Shape(), side = hyper ? 1 : sd;
+      s.moveTo(0, -0.024); s.lineTo(side * 0.098, -0.034);
+      s.quadraticCurveTo(side * 0.142, -0.02, side * 0.138, 0.012);
+      s.quadraticCurveTo(side * 0.13, 0.05, side * 0.09, 0.046);
+      s.lineTo(0, 0.026); s.closePath();
+      const p = extrude(s, 0.006, hyper ? 0.0018 : 0, 16);
+      if (!hyper) {
+        // Recess the back perimeter by about 3 mm. The exposed top edge was
+        // thinner than one pixel and caught the sun in isolated white dots.
+        const v = p.attributes.position;
+        for (let i = 0; i < v.count; i++) if (v.getZ(i) < 0.003) {
+          v.setXY(i, 0.96 * v.getX(i) + sd * 0.0028, 0.92 * v.getY(i) + 0.0004);
+        }
+        p.computeVertexNormals();
+      }
       // (the hypercar's a lighter silver and 38 % slimmer, as the owner's interior reference's: the full blades covered
       // the cluster's lower corners through the rim)
       // (the cockpit repair, 2026-11-23: the hypercar's set further out and swung up toward half past two and half past nine, so the brushed
       // blades show inside the rim beside the cluster as the reference's, not hidden behind the spokes)
       const PK = hyper ? 0.86 : 1, PY = hyper ? 0.02 : 0.028, PH = hyper ? 0.52 : 1, PX = hyper ? 0.075 : 0.045;
-      p.applyMatrix4(new THREE.Matrix4().makeScale(sd < 0 ? -PK : PK, PK * PH, 1));
+      p.applyMatrix4(new THREE.Matrix4().makeScale(hyper ? sd * PK : PK, PK * PH, 1));
       p.translate(sd * PX, PY, -0.052);
       const bu = p.attributes.uv as THREE.BufferAttribute, bp = p.attributes.position; for (let i = 0; i < bu.count; i++) bu.setXY(i, bp.getX(i) / 0.12, bp.getY(i) / 0.12);
       const pm = wheelM.clone().multiply(mat(0, 0, 0, 0, 0, sd * (hyper ? 0.36 : 0.1)));
@@ -1234,6 +1250,26 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (the hypercar's in a grid, so its edges can follow its skirts' skin: the build's last step keeps them inside)
     const floor = hyper ? new THREE.PlaneGeometry(1.74, 1.6, 12, 16) : new THREE.PlaneGeometry(1.74, 1.6); floor.rotateX(-Math.PI / 2); floor.translate(0, 0.12 + floorY, -0.25); kit.add('carpet', floor);
     const toe = hyper ? new THREE.PlaneGeometry(1.74, 0.42, 12, 3) : new THREE.PlaneGeometry(1.74, 0.42); toe.rotateX(-0.85); toe.translate(0, 0.27 + floorY, -1.12); kit.add('carpet', toe);
+  }
+
+  // The other cars' footwells. Three alloy faces with raised black rubber grips in existing batches.
+  // Leave the hypercar family's own drilled pedals and floor lighting alone.
+  if (!hyper) {
+    const pedal = (x: number, y: number, z: number, w: number, h: number, slots: number) => {
+      const m = mat(wheelAt.x + x, y + floorY, z, -0.72);
+      kit.add('alu', new THREE.BoxGeometry(w, h, 0.007), m, 0.05);
+      for (let i = 1; i <= slots; i++) {
+        const grip = new THREE.PlaneGeometry(0.006, h * 0.74);
+        grip.translate(w * (i / (slots + 1) - 0.5), 0, 0.0045);
+        kit.add('gloss', grip, m, 0.05);
+      }
+    };
+    pedal(-0.135, 0.184, -0.954, 0.06, 0.17, 3);
+    pedal(-0.036, 0.234, -0.936, 0.086, 0.064, 5);
+    pedal(0.092, 0.184, -0.936, 0.05, 0.17, 3);
+    const arm = new THREE.CylinderGeometry(0.007, 0.009, 1, 4, 1, true);
+    arm.applyMatrix4(between(v3(wheelAt.x - 0.036, 0.234 + floorY, -0.938), v3(wheelAt.x - 0.036, 0.344 + floorY, -1.05)));
+    kit.add('gloss', arm, null, 0.05);
   }
 
   // ---------------------------------------------------------------- the hypercar's footwell, console light, roof console
@@ -1597,6 +1633,13 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const update = (dt: number) => {
     flutter += dt;
     if (dials && (wd.t += dt) >= 0.1) { wd.t = 0; dials.set(dash.profile, dash.gear, dash.tcs, dash.tank, dash.mode); }
+    if (rossini) {
+      // The inside wrist crosses one screen near full lock. Move that reading
+      // into the clear outer wedge. Hysteresis avoids redraws near the threshold.
+      const angle = wheelMount.rotation.z;
+      if (Math.abs(angle) > 0.86) dash.wrist = Math.sign(angle);
+      else if (Math.abs(angle) < 0.73) dash.wrist = 0;
+    }
     const f = dash.rpmFrac, flash = f >= 0.985 && Math.sin(flutter * 50) < 0;
     dash.redline = f >= 0.88 && !flash;
     if (leds) {
@@ -1623,6 +1666,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // seat at night). Not on the outside's materials (the paint, the lamps, the glass), the cabin's carbon excepted
   group.userData.cabinFillAt = eye.clone().add(v3(0.15, -0.2, -0.65));
   group.userData.cabinFill = CABIN_FILL_NIGHT;
+  group.userData.cabinTint = CABIN_FILL_NIGHT.color.clone().lerp(new THREE.Color(T.disp), 0.25);
   if (scar) group.userData.cabinOcc = 0;   // (the Rovente's bronze mirrors its own picture of the cabin, scarlatta-cabin.ts: no cut on top of it)
   if (hyper) group.userData.cabinDayK = scar ? 0.5 : 0.6;   // (the hypercar's white panels and the Rovente's oxblood leather read at the start: under the wheel 26 and 60 where the Rossinis' was 3)
   group.userData.cabinDay = CABIN_DAY_LEVEL;   // (the cabin's daylight levels, for the probes and the render check)

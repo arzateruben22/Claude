@@ -142,9 +142,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       attr(R, 'data-live-cluster', h.liveCluster);
       if (big.current) { data(big.current, 'mode', h.mode); attr(big.current, 'data-errand', h.mode === 'free' && !!h.errand); }
       if (h.mode === 'survival') {
-        slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? `  x${h.combo.toFixed(1)}` : ''));
+        if (h.pursuit?.street) slot(k1.current, v1.current, 1, 'Distance', '', miles(h.distance));
+        else slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? ` ×${h.combo}` : ''));
         const pt = Math.floor(h.pursuit?.time ?? 0);
-        slot(k2.current, v2.current, 2, 'Ahead', 'Ahead', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`);
+        slot(k2.current, v2.current, 2, 'Ahead', '', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`);
         slot(k3.current, v3.current, 3, 'Near misses', 'Near', String(h.nearMisses));
       } else {
         slot(k1.current, v1.current, 1, 'Distance', '', miles(h.distance));
@@ -163,9 +164,16 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (pu) {
           data(heat.current, 'heat', String(pu.heat));
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          put(heatT.current, 'heatT', `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`);
+          const units = `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`;
+          const close = pu.near >= 0 && pu.near < 100;
+          const info = pu.street ? pu.goal : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
+            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `${pu.cops} • Tail ${Math.ceil(pu.tail)}m`
+            : close ? `${units} ${Math.round(pu.near)}m` : pu.goal;
+          put(heatT.current, 'heatT', info);
+          attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', pu.bust > 0.05);
-          put(bustT.current, 'bustT', `Too slow · ${pu.pace}+`);
+          attr(heat.current, 'data-clear', pu.left === 0 && pu.bust < 1);
+          put(bustT.current, 'bustT', pu.bust >= 1 ? 'Busted' : pu.left > 0 ? `${pu.pace}+ mph ${(Math.ceil(pu.left * 10) / 10).toFixed(1)}s` : 'Recovering');
           const b = pu.bust.toFixed(2); if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
         }
       }
@@ -174,7 +182,17 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       const rm = /^(I|CA)-(\d+)\s*(\w+)?/.exec(h.road);
       if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
       put(road.current, 'road', rm ? (rm[3] ?? '') : h.road);
-      if (h.road !== s.road) { s.road = h.road; s.roadAt = now; }
+      if (h.road !== s.road) {
+        s.road = h.road; s.roadAt = now;
+        const el = road.current;
+        if (el) {
+          el.setAttribute('aria-label', h.road);
+          if (rm || !h.road) delete el.dataset.street;
+          else el.dataset.street = h.road.replace(/^(North|East|South|West) /, d => d[0] + ' ')
+            .replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St')
+            .replace(/ Road$/, ' Rd').replace(/ Drive$/, ' Dr').replace(/ Parkway$/, ' Pkwy');
+        }
+      }
       attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);
       // with a route the navigation line says what's next; with none, a story errand's exit and how far its sign is
       const navOn = !!h.next;
@@ -261,6 +279,15 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             put(bmBest.current, 'bmBest', best > 0 ? `Best ${best.toFixed(1)}` : 'No best yet');
             attr(bm.current, 'data-up', m.full && best > 0 && m.avg >= best);
             const f = (m.t / 60).toFixed(3); if (bmFill.current && last.bmFill !== f) { last.bmFill = f; bmFill.current.style.transform = `scaleX(${f})`; }
+          } else if (m.cleanMiles > 0.02 && !m.chain && !m.chainBest && !h.errand) {
+            // A quiet drive has its own target. A live drift or a banked chain always takes this space back.
+            const target = Math.floor(m.cleanMiles) + 1;
+            put(bmKey.current, 'bmKey', 'Clean'); put(bmVal.current, 'bmVal', (Math.floor(m.cleanMiles * 100) / 100).toFixed(2));
+            put(bmSub.current, 'bmSub', '');
+            put(bmBest.current, 'bmBest', `Goal ${target} mi`);
+            attr(bm.current, 'data-up', target > 1);
+            const f = (m.cleanMiles % 1).toFixed(3);
+            if (bmFill.current && last.bmFill !== f) { last.bmFill = f; bmFill.current.style.transform = `scaleX(${f})`; }
           } else {
             const best = Math.max(m.best, m.chainBest, m.chain);
             put(bmKey.current, 'bmKey', 'Drift'); put(bmVal.current, 'bmVal', Math.round(m.chain).toLocaleString('en-US'));

@@ -415,3 +415,76 @@ Ball Rd and the emptied park sit where they should). No freeway link yet for the
 Brand-like street names in these slices are real public street names (Disney Way, Disneyland Drive, Magic Way and a
 few others). Whether to show them on screen is the owner's call; until then the game shows them only on the map data,
 not on signs.
+
+## Free Drive street layer
+
+Run `node tools/anaheim/drive.mjs` from the game directory to regenerate
+`src/data/anaheim/drive.json` and `drive-exits.json` from the checked-in
+Overture / OpenStreetMap extracts. This step works offline. Run
+`node tests/anaheim-graph.mjs` to exercise all starts, street entries, tile
+residency, signal timing, local traffic and the vehicle physics. For a built
+game, `node tests/anaheim.mjs dist/top-speed-ultra.html after` exercises the
+I-5 exit, visits each spawn and returns to the freeway.
+`node tests/anaheim-entries.mjs dist/top-speed-ultra.html` samples the switch
+at every exit and checks for a position, speed, height or heading reset.
+
+* The connected roads include arterials and selected local streets. A road
+  record holds the street-name index, lane count and absolute x,z points in
+  decimetres. A negative lane count means that many lanes in each direction.
+  Widths use the game's 3.66 m lanes. The supplied map has no lane counts.
+  Adjacent pieces with the same name, width and direction join across driveway
+  nodes so stop lines fit on the approach to a junction.
+* The separate ramp index contains the map x,z in decimetres and a station in
+  metres along the freeway ramp. The driving engine caps the station at the
+  ramp end. The two CA-22 exits for The City Drive use the first mapped
+  northbound point at the slice boundary because the extract stops short of
+  the freeway there.
+* Continuing past the optional venue prompt takes a manual Free Drive into
+  the street district. At the 15 mapped exits the final approach uses the
+  freeway alignment through to the street node. The layers change with the
+  player's position, yaw and speed intact. The two clipped CA-22 exits still
+  transfer. A routed venue visit still parks automatically. In the city,
+  **Go to** starts freeway guidance from a nearby real entrance.
+* The street district streams a five-by-five window of 160 m tiles. Streets
+  share an approximate plane fitted to the existing OC terrain. It rises
+  2.76 m/km east and 2.34 m/km north. At a mapped exit its elevation is
+  anchored at the ramp switch. This keeps the roads, local traffic, lights
+  and pedestrians together across tiles. Individual overpasses and grades
+  within blocks are not represented in the street layer.
+* The visual layer uses simplified footprint boxes, stylised buildings and
+  the perimeter of the emptied resort. Signals use the mapped intersection
+  topology with a simulated cycle. Street furniture, traffic volumes, parked
+  cars and pedestrians are simulated. There are no live traffic or map calls.
+
+### CA-22 source coverage
+
+`node tools/anaheim/ca22.mjs` audits the five raw street layers and checks the
+freeway bridge index. It prints distances in metres from the raw ends of ramps
+339 and 1016 to each layer's nearest line segment, including footways. These
+are conservative lower bounds on the missing centreline distances. The car
+actually changes layers 30 m before each ramp end. Its jump has a separate
+measurement in `tests/anaheim-entries.mjs`.
+
+For a future **approved local extract**, keep both directions of The City
+Drive, the approach links and their Overture transportation connectors. The
+audit prints the search box with a 300 m margin around the terminals and the
+first overlapping northbound connector. The current geographic extent, in
+west, south, east, north order, is `[-117.894228,33.774950,-117.886063,33.787466]`.
+Use the same projected, delta-coded decimetres and the `seg`, `conn`, `dict`,
+`origin`, `units`, `licences` and `attribution` fields as `slice.json`. Preserve
+the source release, one-way restrictions, bridge and tunnel levels and source
+licences. No businesses or place data are needed.
+
+```sh
+node tests/ca22.mjs
+node tools/anaheim/ca22.mjs path/to/approved-slice.json
+```
+
+The second command returns nonzero unless both terminals have a directed
+connector path into the overlap. Nodes must match by connector ID within a
+slice. Crossing lines never create a turn. Start candidates can be within
+3 m of the ramp terminal and the overlap connector can move up to 1 m between
+releases. A passing result still needs source and turn review. Check vertical
+clearance and grades, extend the clip in `drive.mjs`, split at the shared
+connector, rebuild and re-run every entry and both traffic directions before
+removing the transfers in `District.ts`. The checker never writes game data.

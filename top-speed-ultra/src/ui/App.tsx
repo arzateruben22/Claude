@@ -12,8 +12,12 @@ import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } fr
 import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
+import { PhotoMode } from './PhotoMode';
+import { STREET_CHASES } from '../game/anaheim/StreetChase';
+import { Club, type ClubDrive } from './Club';
+import { raceAlias } from '../game/clubProfile';
 import { formatReport, copyText } from './feedback';
-import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
+import { Settings, DEFAULT_CHARACTER, loadSettings, saveSettings, isFirstRun, loadBench, presetFor, ownerFromHash, ownerTestBuild, ownerAllowed, QUALITY, MODES, STARTS, CITY_STARTS, Mode, PROFILES, profileOf, DIFFICULTY, FREE_DRIVE_ONLINE, graphicsOf, graphicsPatch, retroOn } from '../game/settings';
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
@@ -96,6 +100,7 @@ function BadgeIcon() {
 // route marker we draw ourselves, generic: an interstate's red-and-blue shield for an I- road, a green state-route
 // spade for a CA- one. No real sign artwork, only the shapes and the number.
 function RouteShield({ road }: { road: string }) {
+  if (road.startsWith('Anaheim:')) return <svg className="route-shield" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#187158" stroke="white" d="M2 2h28v28H2z"/><path fill="none" stroke="white" strokeWidth="2.5" d="M10 4v24M22 4v24M4 16h24"/></svg>;
   const m = /^(I|CA|SR)-?(\d+)/i.exec(road), inter = !m || m[1].toUpperCase() === 'I', num = m ? m[2] : '';
   const fs = num.length >= 3 ? 10.5 : 12.5;
   return inter ? (
@@ -398,10 +403,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => removeEventListener('pointerdown', f, true);
   }, [moreOpen]);
 
-  const drive = (t: Tile = tile) => {
+  // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
+  const clubTrip = useRef<ClubDrive>();
+  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current) => {
+    clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
-    void game.current?.start(t === 'free' ? 'free' : 'survival', settings.start, t === 'free' ? null : t, { intro: true });
+    if (club) game.current?.setErrand(null);
+    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club, ghost: club?.ghost });
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
@@ -417,7 +426,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   };
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);
@@ -456,7 +465,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const cornerPx = mapPx[settings.cornerSize] ?? mapPx[1];
   const appRef = useRef<HTMLDivElement>(null);
   const vis = useVisibleInsets(appRef);
-  const start = STARTS.find((s) => s.label === settings.start) ?? STARTS[0];
+  const starts = mode === 'free' ? [...CITY_STARTS, ...STARTS] : STARTS;
+  const start = starts.find((s) => s.label === settings.start) ?? STARTS[0];
   // "start at your exit": the key names the carriageway; the exit list gives its sign text
   const exitRoadOf = settings.exit.split(' @ ')[0];
   const myExit = settings.exit ? game.current?.exitsFor(exitRoadOf).find((e) => e.key === settings.exit) ?? null : null;
@@ -506,8 +516,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="row"><button className="btn" onClick={() => setExitRoad(null)}>Back</button></div>
         </> : <>
           <h2>Start on</h2>
+          {mode === 'survival' && <>
+            <h3>Anaheim · Unranked</h3>
+            <p className="fine">Stay ahead of one patrol. Your car helps brake at lights and the bust meter clears while you wait.</p>
+            <div className="grid">
+              {STREET_CHASES.map(r => (
+                <button key={r.label} className="gcell" data-chase={r.name} onClick={() => drive(tile, { start: r.label })}>
+                  <b>{r.name}</b><span>Start chase · {(r.metres / 1000).toFixed(1)} km</span>
+                </button>
+              ))}
+            </div>
+            <h3>Freeways</h3>
+          </>}
           <div className="grid">
-            {STARTS.map((s) => (
+            {starts.map((s) => (
               <button key={s.label} className={'gcell' + (!settings.exit && s.label === settings.start ? ' on' : '')} onClick={() => { update({ start: s.label, exit: '' }); setPanel(null); }}>
                 <Shield label={s.label} /><span>{s.blurb}</span>
               </button>
@@ -525,6 +547,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'nav': return {
         cls: 'wide', body: <>
           <h2>Go to</h2>
+          {game.current?.inAnaheim && <p className="fine">Follow a green ramp on the map to drive onto the freeway. Choosing a destination here puts you on a nearby freeway entrance. To stay on the streets, drive to a venue and tap Park.</p>}
           <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>
           <h3>Places</h3>
           {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}
@@ -557,7 +580,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           </div>
         </>,
       };
-      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
+      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
         // a story job: set the tile (and the freeway) up on the menu, ready to Start run
         if (j.kind === 'drive' || j.kind === 'errand') update({ start: j.road, exit: '', tile: 'free' });
         else update({ tile: j.kind === 'survival' ? 'medium' : 'free' });
@@ -674,7 +697,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}</div>
         </div>
       </div>
-      <p className="mp-credit fine">Freeway geometry: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code.</p>
+      <p className="mp-credit fine">Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code.</p>
     </div>
   );
   // the top bar's overflow: every screen that is not on the front page
@@ -762,7 +785,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <button type="button" className="btn" onClick={skipBench}>Skip</button>
         </div>
       )}
-      <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for the quick menu: Camera, Go to, Radio, Garage</div>}</div>
+      <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for Camera, Go to, Radio and Garage</div>}</div>
       {/* a venue's exit ramp: its prompt (tap to park there now); parked at the venue, Get out replaces the pedals */}
       {playing && venueUi.prompt && !venueUi.parked && (
         <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>
@@ -850,6 +873,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         // is the menu's own component (SettingsPanel), over this paused drive.
         return (
           <div className="overlay center themed pause-ov">
+            {game.current && <PhotoMode game={game.current} />}
             <div className="panel narrow paused" role="dialog" aria-labelledby="pause-title">
               <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{tile === 'free' ? 'Free Drive' : DIFFICULTY[tile].label}</p></div>
               <h2 id="pause-title">Paused</h2>
@@ -882,17 +906,31 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="panel narrow result">
             <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
             <h2>{IOS_APP && result.adContinued ? `${result.reason} · continued with an ad` : result.reason}</h2>
+            {result.streetGoal ? <>
+              <div className="big">{Math.min(result.streetGoal, Math.floor(result.distance))}<small>of {result.streetGoal} m</small></div>
+              <p className="muted">Anaheim · Unranked · {result.road}</p>
+            </> : <>
             {/* the score that counts comes first (its value, rank and gap), above the points and the numbers, so the sticky button row never covers it */}
             {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>
             {result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
+            </>}
             <dl className="stats">
               <div><dt>Distance</dt><dd>{(result.distance / 1609.344).toFixed(2)} mi</dd></div>
               <div><dt>Top speed</dt><dd>{Math.round(result.top * 2.236936)} mph</dd></div>
+              {result.mode === 'free' && result.bestClean !== undefined && <div><dt>Longest clean drive</dt><dd>{(Math.floor(result.bestClean * 100) / 100).toFixed(2)} mi</dd></div>}
               {result.mode === 'survival' && <>
-                {result.pursuit && <div><dt>Escaped</dt><dd>{Math.floor(result.pursuit.time / 60)}:{String(Math.floor(result.pursuit.time % 60)).padStart(2, '0')} at Heat {result.pursuit.heat}</dd></div>}
-                <div><dt>Near misses</dt><dd>{result.nearMisses}</dd></div>
-                <div><dt>Clean passes</dt><dd>{result.overtakes}</dd></div>
+                {result.pursuit && <div><dt>{result.streetGoal ? 'Time' : 'Escaped'}</dt><dd>{Math.floor(result.pursuit.time / 60)}:{String(Math.floor(result.pursuit.time % 60)).padStart(2, '0')} at Heat {result.pursuit.heat}</dd></div>}
+                {result.pursuit && !result.streetGoal && <>
+                  <div><dt>Run goals</dt><dd>{result.pursuit.goals}/3</dd></div>
+                  <div><dt>Peak combo</dt><dd>×{result.pursuit.combo}</dd></div>
+                  <div><dt>Tails lost</dt><dd>{result.pursuit.evaded}</dd></div>
+                  {result.pursuit.goals < 3 && <div><dt>Next target</dt><dd>{result.pursuit.goal}</dd></div>}
+                </>}
+                {!result.streetGoal && <>
+                  <div><dt>Near misses</dt><dd>{result.nearMisses}</dd></div>
+                  <div><dt>Clean passes</dt><dd>{result.overtakes}</dd></div>
+                </>}
                 <div><dt>Collisions</dt><dd>{result.collisions}</dd></div>
               </>}
             </dl>
@@ -902,10 +940,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               </ul>
             )}
             <RunProgressLine result={result} />
-            <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />
+            {!result.streetGoal && <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />}
             <div className="row">
               <button className="btn primary" onClick={() => drive(result.bests?.diff ?? 'free')}>Drive again</button>
-              <button className="btn" onClick={() => void shareRunCard(result, game.current?.profile.p.username ?? 'Driver').then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>
+              {!result.streetGoal && <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>}
               <button className="btn" onClick={toMenu}>Main menu</button>
             </div>
           </div>
@@ -1503,10 +1541,10 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
 }
 
 // your profile: who you are, how far you've come, what you've driven
-function ProfilePanel({ game, onClose, onJob, onGoals }: { game: Game; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
+function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
   const book = game.profile;
   const [, bump] = useState(0);
-  const [tab, setTab] = useState<'profile' | 'messages'>('profile');
+  const [tab, setTab] = useState<'profile' | 'messages' | 'club'>('profile');
   const p = book.p, level = levelOf(p.xp), lo = xpFor(level), hi = xpFor(level + 1);
   const routes = new Set(p.freeways.map((f) => f.replace(/\s+(North|South|East|West)$/, '')));
   const av = AVATARS[p.avatar];
@@ -1529,11 +1567,12 @@ function ProfilePanel({ game, onClose, onJob, onGoals }: { game: Game; onClose: 
     </div>
     {/* the Phone's story messages and contacts, moved here when the phone left the pause screen (owner, 2026-11-22) */}
     {(() => { const fresh = unreadCount(book, level); return (
-      <div className="seg" role="group" aria-label="Profile or messages" data-n={2} style={{ '--n': 2 } as CSSProperties}>
+      <div className="seg club-tabs" role="group" aria-label="Profile, messages and club" data-n={3} style={{ '--n': 3 } as CSSProperties}>
         <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
         <button type="button" aria-pressed={tab === 'messages'} onClick={() => setTab('messages')}>Messages{fresh > 0 && <em className="msg-badge" aria-label={`${fresh} unread`}>{fresh}</em>}</button>
+        <button type="button" className="club-tab" aria-pressed={tab === 'club'} onClick={() => setTab('club')}>Club</button>
       </div>); })()}
-    {tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
+    {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>

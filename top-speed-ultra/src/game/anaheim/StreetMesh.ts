@@ -1,0 +1,207 @@
+import * as THREE from 'three';
+import { blocks, streetside } from './Blocks';
+import { Path, LANE_W } from '../world/Path';
+import { approaches, junctionMesh, type Approach } from './Signals';
+import { Link, StreetGraph, TILE, key } from './StreetGraph';
+
+// One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
+// and the group is translated by the floating origin when it changes.
+export class Batch {
+  private pos: number[] = [];
+  private concrete: number[] = [];
+  private rgb: number[] = [];
+  private light: number[] = [];
+  readonly lamps: {x:number;z:number}[] = [];
+  private col = new THREE.Color();
+  triangle(c:number,...v:number[]) { this.face(c,v,[0,3,6]); }
+  quad(c:number,...v:number[]) { this.face(c,v,[0,3,6,0,6,9]); }
+  private face(c:number, v:number[], order:number[]) {
+    // Negative palette entries are the lit windows, lamp faces and floodlights.
+    this.col.setHex(Math.abs(c));
+    for (const i of order) {
+      this.pos.push(v[i],v[i+1],v[i+2]);
+      this.rgb.push(this.col.r,this.col.g,this.col.b);
+      this.light.push(c < 0 ? 255 : 0);
+    }
+  }
+  box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number) {
+    const u = Math.cos(angle)*w/2, v = -Math.sin(angle)*w/2;
+    const a = Math.sin(angle)*d/2, b = Math.cos(angle)*d/2;
+    const xx = [x-u-a,x-u+a,x+u+a,x+u-a], zz = [z-v-b,z-v+b,z+v+b,z+v-b];
+    const lo = y-h/2, hi = y+h/2;
+    for (let i=0; i<4; i++) {
+      const j = (i+1)%4;
+      this.quad(color,xx[i],lo,zz[i],xx[j],lo,zz[j],xx[j],hi,zz[j],xx[i],hi,zz[i]);
+    }
+    this.quad(color,xx[0],hi,zz[0],xx[1],hi,zz[1],xx[2],hi,zz[2],xx[3],hi,zz[3]);
+  }
+  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number) {
+    const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
+    this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
+  }
+  // Continue the existing shoulder through the camera cut. Fade the barrier
+  // to street level before the junction, in the same batch as the asphalt.
+  private shoulder(road:Link, id:number) {
+    const join=road.arrival ?? road.departure;
+    if (!join) return;
+    const p=road.path(), {station,ramp}=join;
+    const direction=road.arrival ? 1 : -1;
+    const end=Math.min(9,road.arrival ? p.len-station-11 : station-32);
+    if (end<1) return;
+    for (const side of [-1,1]) {
+      const edge=side<0 ? ramp.wallL : ramp.wallR;
+      for (let a=-12;a<end;a+=3) {
+        const b=Math.min(end,a+3);
+        const s=station+direction*a, t=station+direction*b;
+        if (s<0 || t<0 || s>p.len || t>p.len) continue;
+        const m=p.sample((s+t)/2);
+        if (key(m.x,m.z)!==id) continue;
+        const h=Math.min(1,1-a/end), k=Math.min(1,1-b/end);
+        // Overlap the chords of the street mesh just below the surface.
+        // Taper the exposed asphalt and the concrete profile together.
+        const apron=side*road.width, inner=apron-side*0.4;
+        const l=apron+(edge-apron)*h, r=apron+(edge-apron)*k;
+        const left=p.at(s,l), right=p.at(t,r), A=p.at(s,inner), B=p.at(t,inner);
+        this.quad(0x494c51,A.x,-0.004,A.z,B.x,-0.004,B.z,right.x,-0.004,right.z,left.x,-0.004,left.z);
+        if (side<0 ? road.openLeft : road.openRight) continue;
+        const ta=p.at(s,l+side*0.35*h), tb=p.at(t,r+side*0.35*k);
+        const ba=p.at(s,l+side*0.56*h), bb=p.at(t,r+side*0.56*k);
+        this.concrete.push(this.pos.length/3);
+        this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
+        this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
+        this.quad(0x989a96,ba.x,h*0.82,ba.z,bb.x,k*0.82,bb.z,bb.x,-0.1,bb.z,ba.x,-0.1,ba.z);
+      }
+    }
+  }
+  road(road:Link, id:number, graph:StreetGraph) {
+    if (road.arrival || road.departure) this.shoulder(road,id);
+    const p = road.path(), w = road.width;
+    const entry = graph.entry;
+    const mouth = entry && (road.from === entry.to || road.to === entry.to)
+      ? graph.nodes.get(entry.to)?.filter(other => other !== road && (other === entry || road === entry))
+      : undefined;
+    const start = road.departure ? 13 : (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
+    const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
+    for (let a = 0; a < p.len; a += 8) {
+      const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
+      if (key(m.x,m.z) !== id) continue;
+      this.strip(p,a,b,-w-2.8,w+2.8,-0.05,0xb6afa1);
+      if (road.label === 'Lot 57' && a >= 24) {
+        this.strip(p,a,b,-w-2.4,w+2.4,0.002,0x5c6064);
+        for (const side of [-1,1]) for (let i=a;i<b;i+=2.75) this.strip(p,i,i+0.12,side*4,side*9.4,0.016,0xe3e3cb);
+      }
+      // Give the lamp pools a centre sample and keep the normal road surface
+      // continuous at tile boundaries, including the edges of the medians.
+      this.strip(p,a,b,-w,0,0,0x494c51);
+      this.strip(p,a,b,0,w,0,0x494c51);
+      if (b <= start || a >= end || road.label === 'Lot 57') continue;
+      const u = Math.max(a,start), v = Math.min(b,end);
+      for (const side of [-1,1]) {
+        const line = side * (w - 0.38);
+        // At a shallow merge the two inner edges meet well before the normal
+        // intersection cut. End each stripe where it enters the other pavement.
+        let from = u, to = v;
+        if (entry && mouth && (road.from === entry.to ? u : p.len-v) < 70) {
+          for (const other of mouth) {
+            const path = other.path();
+            const gap = (s:number) => {
+              const pt = p.at(s,line), q = path.project(pt.x,pt.z,other.from === entry.to ? 0 : path.len);
+              return Math.hypot(q.d,Math.max(0,-q.s,q.s-path.len)) - other.width;
+            };
+            const left = gap(from), right = gap(to);
+            if (left <= 0 && right <= 0) { to = from; break; }
+            if (left < 0) from += (to-from)*left/(left-right);
+            else if (right < 0) to -= (to-from)*right/(right-left);
+          }
+        }
+        if (to-from>0.05) this.strip(p,from,to,line-0.065,line+0.065,0.014,side === -1 && !road.twoWay ? 0xe2b041 : 0xe8e5d9);
+      }
+      for (let lane=1;lane<p.lanes;lane++) {
+        const offset = p.edgeL + lane * LANE_W;
+        if (road.twoWay && lane*2 === road.lanes) {
+          for (const j of [-0.15,0.15]) this.strip(p,u,v,j-0.07,j+0.07,0.014,0xefbc4e);
+        } else this.strip(p,u,Math.min(v,u+3),offset-0.075,offset+0.075,0.014,0xe9e5da);
+      }
+    }
+  }
+  mesh(mat:THREE.Material) {
+    // Bake the lamps into the same byte as the lit windows. The night uniform
+    // fades both in, with no additional lights, shadow passes or draw calls.
+    for (let i=0;i<this.light.length;i++) {
+      const y = this.pos[i*3+1];
+      if (y < -0.051 || y > 0.2 || this.light[i]) continue;
+      const x = this.pos[i*3], z = this.pos[i*3+2];
+      let glow = 0;
+      for (const lamp of this.lamps) {
+        const d2 = (lamp.x-x)**2 + (lamp.z-z)**2;
+        if (d2 < 225) glow = Math.max(glow,1-d2/225);
+      }
+      this.light[i] = Math.round(36*glow*glow*glow);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
+    geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
+    geo.computeVertexNormals();
+    // Round the road-facing concrete toward its top without another bevel
+    // strip. Neighbouring triangles then catch the same sky light.
+    const normal=geo.getAttribute('normal');
+    for (const start of this.concrete) {
+      for (let i=start;i<start+6;i++) {
+        const sign=normal.getY(i)<0 ? -1 : 1;
+        const x=normal.getX(i), z=normal.getZ(i), y=normal.getY(i)+1.5*sign;
+        const length=Math.hypot(x,y,z);
+        normal.setXYZ(i,x/length,y/length,z/length);
+      }
+    }
+    const mesh = new THREE.Mesh(geo,mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+}
+export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[]) {
+  const id = key(x+1,z+1), b = new Batch();
+  b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
+  for (const road of graph.cells.get(id) ?? []) {
+    b.road(road,id,graph);
+    if (road.departure) {
+      const p = road.path(), q = p.sample(29);
+      if (key(q.x,q.z) === id) {
+        const pole = p.at(29,road.width+1);
+        b.box(pole.x,3,pole.z,0.2,6.2,0.2,q.h,0x777e80);
+        b.box(q.x,5.62,q.z,7.28,1.21,0.18,q.h,0x4d5858);
+      }
+      continue;
+    }
+    streetside(b,road,id,graph);
+    for (const a of approaches(graph,road)) {
+      const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
+      if (key(pt.x,pt.z) !== id) continue;
+      signals.push(a); junctionMesh(b,a);
+    }
+  }
+  blocks(b,id,graph);
+  return b.mesh(mat);
+}
+
+// Procedural pavement grain is anchored in map metres. Use only the existing colour pass,
+// with a single uniform for the emissive night windows, keeping the per-tile draw count.
+export function streetMaterial(night:{value:number}) {
+  const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.urbanNight = night;
+    shader.vertexShader = 'attribute float streetLamp; varying vec4 street;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(position,streetLamp);');
+    shader.fragmentShader = 'uniform float urbanNight; varying vec4 street;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      if (abs(street.y) < 0.01) {
+        vec2 cell = floor(street.xz * 14.0);
+        vec3 p = fract(cell.xyx * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        diffuseColor.rgb *= 0.9 + 0.2 * fract((p.x + p.y) * p.z);
+      }`).replace('#include <opaque_fragment>', `
+      outgoingLight += urbanNight * street.w * vec3(0.65,0.43,0.22);
+      #include <opaque_fragment>`);
+  };
+  return mat;
+}

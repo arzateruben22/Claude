@@ -12,6 +12,7 @@ import { PLAN } from './coords';
 import { ATLAS } from './tex';
 import type { Mats } from './mats';
 import { dressVenue, fireTable } from './dress';
+import { benchTread, stoolTread } from '../people/furniture';
 
 export const HEX = {
   teal: 0x12333a, cream: 0xf3e6c4, red: 0xc8462f, patina: 0x4f7f6a, brick: 0x8e4a36,
@@ -20,7 +21,7 @@ export const HEX = {
 
 export type SeatKind = 'bench' | 'stool' | 'hightop' | 'picnic' | 'lawn';
 /** a place to sit: where the body sits (x, z, seat height y), which way it faces, and where you stand to sit down */
-export interface Seat { id: number; x: number; z: number; y: number; face: number; kind: SeatKind; at: string; ax: number; az: number }
+export interface Seat { id: number; x: number; z: number; y: number; face: number; kind: SeatKind; at: string; ax: number; az: number; stepOver?: boolean; booth?: import('../people/booth').Booth }
 /** a place to do something (order at the bar or a truck window, play a lawn game) */
 export interface Spot { kind: 'bar' | 'truck' | 'game'; x: number; z: number; face: number; label: string }
 /**
@@ -383,7 +384,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     // 20 stools along the counter
     for (let i = 0; i < 20; i++) {
       const z = BZ0 + 0.4 + i * (BZ1 - BZ0 - 0.8) / 19, x = cx1 + 0.55;
-      stool(x, z, 0.76, 0.19);
+      stool(x, z, 0.76, 0.19, faceTo(-1, 0));
       seats.push({ id: seats.length, x, z, y: 0.78, face: faceTo(-1, 0), kind: 'stool', at: 'bar', ax: x + 0.55, az: z });
     }
     // pendant lamps over the bar and the high-tops
@@ -403,7 +404,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       blob(x, z, 1.4, 1.4);
       for (let k = 0; k < 4; k++) {
         const a = k * Math.PI / 2 + 0.4, sx = x + Math.sin(a) * 0.68, sz = z + Math.cos(a) * 0.68;
-        stool(sx, sz, 0.76, 0.18);
+        stool(sx, sz, 0.76, 0.18, faceTo(x - sx, z - sz));
         seats.push({ id: seats.length, x: sx, z: sz, y: 0.78, face: faceTo(x - sx, z - sz), kind: 'hightop', at: 'hightop', ax: x + Math.sin(a) * 1.2, az: z + Math.cos(a) * 1.2 });
       }
       pendant(x, z, 3.6);
@@ -450,9 +451,9 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     col.push(circ(x, z, 0.47, 'table'));
     blob(x, z, 1.2, 1.2);
   }
-  function stool(x: number, z: number, h: number, rr: number) {
+  function stool(x: number, z: number, h: number, rr: number, face: number) {
     steel.cyl(x, 0, z, 0.2, 0.17, 0.03, 8, 0x1c1c1c);
-    steel.tube([x - 0.15, 0.3, z], [x + 0.15, 0.3, z], 0.012, 4, 0x1c1c1c);
+    stoolTread(steel, x, 0, z, face, 0x1c1c1c);
     // a round seat (16 sides on High and Ultra: it's seen up close at the bar), a little narrower underneath
     hqSteel.cyl(x, 0.03, z, 0.03, 0.03, h - 0.05, 8, 0x1c1c1c); phSteel.cyl(x, 0.03, z, 0.03, 0.03, h - 0.05, 5, 0x1c1c1c);
     hqWood.cyl(x, h - 0.04, z, rr * 0.92, rr, 0.06, 16, 0x6a4a30); phWood.cyl(x, h - 0.04, z, rr * 0.92, rr, 0.06, 8, 0x6a4a30);
@@ -482,8 +483,8 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     const cols = [-12, -3, 6, 15], rows = [-33, -19, -5];
     for (const cz of rows) for (const cx of cols) {
       const L = 3.2, half = L / 2;
-      // the top: five planks; two steel trestles
-      for (let k = 0; k < 5; k++) wood.box(cx - 0.36 + k * 0.18, 0.75, cz, 0.165, 0.045, L, k % 2 ? 0xb88a5c : 0xae8054);
+      // Leave 35 cm between sitter and top for the rising knee.
+      for (let k = 0; k < 5; k++) wood.box(cx - 0.32 + k * 0.16, 0.75, cz, 0.14, 0.045, L, k % 2 ? 0xb88a5c : 0xae8054);
       for (const s of [-1, 1]) {
         const zz = cz + s * (half - 0.35);
         steel.tube([cx - 0.85, 0.02, zz], [cx, 0.73, zz], 0.025, 5, HEX.black); steel.tube([cx + 0.85, 0.02, zz], [cx, 0.73, zz], 0.025, 5, HEX.black);
@@ -492,10 +493,11 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       for (const side of [-1, 1]) {
         const bx = cx + side * 0.74;
         for (let k = 0; k < 2; k++) wood.box(bx - 0.08 + k * 0.16, 0.45, cz, 0.145, 0.04, L - 0.2, 0xb88a5c);
+        benchTread(wood, bx, cz, faceTo(-side, 0), L - 0.2);
         col.push(box(bx, cz, 0.36, L - 0.2, 0, 'bench'));
         for (let i = 0; i < 4; i++) {
           const z = cz - 1.125 + i * 0.75;
-          seats.push({ id: seats.length, x: bx, z, y: 0.47, face: faceTo(-side, 0), kind: 'bench', at: `table ${rows.indexOf(cz) * 4 + cols.indexOf(cx) + 1}`, ax: bx + side * 0.6, az: z });
+          seats.push({ id: seats.length, x: bx, z, y: 0.47, face: faceTo(-side, 0), kind: 'bench', stepOver: true, at: `table ${rows.indexOf(cz) * 4 + cols.indexOf(cx) + 1}`, ax: bx + side * 0.6, az: z });
         }
       }
       col.push(box(cx, cz, 0.95, L, 0, 'table'));
@@ -654,8 +656,12 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     for (const [x, z] of [[44.6, 1.6], [44.6, 7.0]]) { paint.cyl(x, 0, z, 0.17, 0.03, 0.7, 10, 0xe2622a); paint.box(x, 0.015, z, 0.36, 0.03, 0.36, 0x222222); col.push(circ(x, z, 0.2, 'cone')); }
     // picnic tables with umbrellas (24 seats)
     for (const [x, z] of [[28.5, -9], [35.5, -9], [28.5, 2.5], [35.5, 2.5]]) {
-      for (let k = 0; k < 4; k++) wood.box(x, 0.75, z - 0.27 + k * 0.18, 2.0, 0.045, 0.16, 0x9a6a44);
-      for (const s of [-1, 1]) { wood.box(x, 0.45, z + s * 0.68, 2.0, 0.04, 0.3, 0x9a6a44); col.push(box(x, z + s * 0.68, 2.0, 0.34, 0, 'bench')); }
+      for (let k = 0; k < 4; k++) wood.box(x, 0.75, z - 0.255 + k * 0.17, 2.0, 0.045, 0.15, 0x9a6a44);
+      for (const s of [-1, 1]) {
+        wood.box(x, 0.45, z + s * 0.68, 2.0, 0.04, 0.3, 0x9a6a44);
+        benchTread(wood, x, z + s * 0.68, faceTo(0, -s), 2.0);
+        col.push(box(x, z + s * 0.68, 2.0, 0.34, 0, 'bench'));
+      }
       for (const sx of [-0.75, 0.75]) { steel.tube([x + sx, 0, z - 0.75], [x + sx, 0.73, z + 0.1], 0.025, 4, HEX.black); steel.tube([x + sx, 0, z + 0.75], [x + sx, 0.73, z - 0.1], 0.025, 4, HEX.black); }
       col.push(box(x, z, 2.0, 0.85, 0, 'table'));
       blob(x, z, 2.6, 2.4);
@@ -669,7 +675,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       }
       for (let i = 0; i < 3; i++) {
         const sx = x - 0.66 + i * 0.66;
-        for (const s of [-1, 1]) seats.push({ id: seats.length, x: sx, z: z + s * 0.68, y: 0.47, face: faceTo(0, -s), kind: 'picnic', at: 'truck tables', ax: sx, az: z + s * 1.3 });
+        for (const s of [-1, 1]) seats.push({ id: seats.length, x: sx, z: z + s * 0.68, y: 0.47, face: faceTo(0, -s), kind: 'picnic', stepOver: true, at: 'truck tables', ax: sx, az: z + s * 1.3 });
       }
     }
   }

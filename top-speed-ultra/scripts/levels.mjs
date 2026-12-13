@@ -32,9 +32,15 @@ for (const p of net.paths) {
   let i0 = -1, i1 = -1;
   for (let i = 0; i < p.n; i++) if (Math.round((p.ys[i] - y0[i]) * 1e3) !== 0) { if (i0 < 0) i0 = i; i1 = i; }
   if (i0 < 0) continue;
-  runs.push([p.id, i0, i1 - i0 + 1]);
-  let last = 0;
-  for (let i = i0; i <= i1; i++) { const v = Math.round((p.ys[i] - y0[i]) * 1e3); steps.push(v - last); last = v; }
+  // A connector can start more than 32.767 m off its map height. Keep that
+  // origin as a full integer. Only differences along the road fit in 16 bits.
+  let last = Math.round((p.ys[i0] - y0[i0]) * 1e3);
+  runs.push([p.id, i0, i1 - i0 + 1, last]);
+  for (let i = i0; i <= i1; i++) {
+    const v = Math.round((p.ys[i] - y0[i]) * 1e3);
+    if (v - last < -32768 || v - last > 32767) throw new Error(`Height step overflow at road ${p.id}, sample ${i}`);
+    steps.push(v - last); last = v;
+  }
 }
 const bin = Buffer.from(new Int16Array(steps).buffer);
 const data = gzipSync(bin, { level: 9 }).toString('base64');

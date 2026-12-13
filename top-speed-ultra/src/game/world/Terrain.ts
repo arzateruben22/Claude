@@ -35,8 +35,8 @@ export class Terrain {
   get count() { return this.tiles.size; }
   left = 0;                          // tiles still wanted after the last update (the loading bar's progress)
 
-  update(x: number, z: number, budget = 1) {
-    const R = this.q.drawDistance + 300;
+  update(x: number, z: number, budget = 1, radius = this.q.drawDistance + 300) {
+    const R = radius;
     const t0x = Math.floor((x - R) / TILE), t1x = Math.floor((x + R) / TILE), t0z = Math.floor((z - R) / TILE), t1z = Math.floor((z + R) / TILE);
     for (const [k, t] of this.tiles) {
       const cx = (t.tx + 0.5) * TILE, cz = (t.tz + 0.5) * TILE, d = Math.hypot(cx - x, cz - z) - TILE * 0.71;
@@ -137,6 +137,7 @@ export class Terrain {
       }
       if (cap[v] < 1e8) H[v] = Math.min(H[v], cap[v]);
     }
+    this.ridgeCut(H, n, sp, x0, z0);
     keepUnder(H, n, sp, x0, z0, roads);
     // mesh with colours: dry grass, green where it's watered, chaparral on the slopes, sand by the sea
     const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
@@ -166,10 +167,47 @@ export class Terrain {
     group.add(mesh);
     if (lod === 0) this.scenery(group, tx, tz, (x, z) => {
       const fi = clamp((x - x0) / sp, 0, n - 1.001), fj = clamp((z - z0) / sp, 0, n - 1.001), i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j;
-      return lerp(lerp(H[j * n + i], H[j * n + i + 1], a), lerp(H[(j + 1) * n + i], H[(j + 1) * n + i + 1], a), b);
+      // Match the rendered triangle, including the diagonal on a cut bank.
+      const k = j * n + i, h = H[k], right = H[k + 1], down = H[k + n], end = H[k + n + 1];
+      return a + b <= 1 ? h + a * (right - h) + b * (down - h)
+        : end + (1 - a) * (down - end) + (1 - b) * (right - end);
     });
     this.group.add(group);
     return { key: tKey(tx, tz), tx, tz, lod, group };
+  }
+
+  // At the 241 summit the elevation grid is up to 120 m above both
+  // carriageways. Ease that cut out into the hill instead of forcing it
+  // into the ordinary 40 m roadside strip. Sample the same envelope on
+  // either side of a tile boundary and on both LODs, with no extra faces.
+  private ridgeCut(H: Float32Array, n: number, sp: number, x0: number, z0: number) {
+    // Bounds of the deep cuts on 16/17 and their parallel ramps, in map metres.
+    const R = 240;
+    if (x0 + TILE < 10000 - R || x0 > 10600 + R || z0 + TILE < -14400 - R || z0 > -10100 + R) return;
+    for (const id of [16, 17, 140, 188, 743]) {
+      const p = this.net.paths[id];
+      if (!p) continue;
+      const width = Math.max(-p.paveL, p.paveR);
+      for (let k = 0; k < p.n; k += 6) {
+        const x = p.xs[k], z = p.zs[k], y = p.ys[k];
+        if (x < 10000 || x > 10600 || z < -14400 || z > -10100 ||
+            x < x0 - R || x > x0 + TILE + R || z < z0 - R || z > z0 + TILE + R) continue;
+        const cut = this.net.ground(x, z) - y;
+        if (cut < 12) continue;
+        const r = Math.min(R, width + 40 + 1.8 * cut);
+        const i0 = Math.max(0, Math.ceil((x - r - x0) / sp)), i1 = Math.min(n - 1, Math.floor((x + r - x0) / sp));
+        const j0 = Math.max(0, Math.ceil((z - r - z0) / sp)), j1 = Math.min(n - 1, Math.floor((z + r - z0) / sp));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          const v = j * n + i;
+          if (H[v] <= y) continue;
+          const dx = x0 + i * sp - x, dz = z0 + j * sp - z;
+          const d = Math.sqrt(dx * dx + dz * dz);
+          if (d >= r) continue;
+          const slope = y + 0.62 * Math.max(0, d - width);
+          if (slope < H[v]) H[v] = lerp(slope, H[v], smoothstep(r - 32, r, d));
+        }
+      }
+    }
   }
 
   // houses, offices, palms, trees, shrubs: clear of every road
@@ -227,6 +265,16 @@ export class Terrain {
         if (clear(x, z, 0.4 + footprint().shrub * s)) shrubs.push(mat(x, z, yawS, s));
       }
     }
+    // Cull only after the seeded placements, so the street beyond a bank
+    // doesn't change. A trunk needs a foothold, bushes tolerate steeper cuts.
+    const onBank = (m: THREE.Matrix4, grade: number) => {
+      const x = x0 + m.elements[12], z = z0 + m.elements[14];
+      const dx = heightAt(x + 1, z) - heightAt(x - 1, z), dz = heightAt(x, z + 1) - heightAt(x, z - 1);
+      return dx * dx + dz * dz > 4 * grade * grade;
+    };
+    for (let i = palmT.length - 1; i >= 0; i--) if (onBank(palmT[i], 0.5)) { palmT.splice(i, 1); palmC.splice(i, 1); }
+    for (let i = trees.length - 1; i >= 0; i--) if (onBank(trees[i], 0.55)) trees.splice(i, 1);
+    for (let i = shrubs.length - 1; i >= 0; i--) if (onBank(shrubs[i], 0.8)) shrubs.splice(i, 1);
     const inst = (geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], ms: THREE.Matrix4[], cast = true, colors?: THREE.Color[]) => {
       if (!ms.length) return;
       const im = new THREE.InstancedMesh(geo, m, ms.length);

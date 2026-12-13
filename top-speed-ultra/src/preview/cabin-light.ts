@@ -116,7 +116,8 @@ function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseC
         if ( ${F}.r + ${F}.g + ${F}.b > 0.0 ) {
           vec3 cL = ${A} - ${W};
           float cD = max( length( cL ), 1e-3 );
-          float cN = 0.5 + 0.5 * dot( inverseTransformDirection( normal, viewMatrix ), cL / cD );
+          // The broad cluster bounces some light back onto the near side of the steering rim.
+          float cN = ${P === 'Cabin' ? '0.69 + 0.31' : '0.5 + 0.5'} * dot( inverseTransformDirection( normal, viewMatrix ), cL / cD );
           float cK = cN * cN / ( 1.0 + cD * cD / ( ${F}.w * ${F}.w ) ) * ( 1.0 - smoothstep( 1.8 * ${F}.w, 2.4 * ${F}.w, cD ) );
           ${hood > 0 ? `cK *= 1.0 - ${hood.toFixed(2)} * smoothstep( 0.0, 0.45, ${W}.y - ${A}.y );` : ''}
           reflectedLight.indirectDiffuse += ${F}.rgb * cK * BRDF_Lambert( ${albedo} );
@@ -155,7 +156,8 @@ export function setCabinFill(k: number, cockpit?: THREE.Object3D | null) {
   const u = CABIN_FILL.uCabinFill.value, N = CABIN_FILL_NIGHT;
   const src = cockpit?.userData.cabinFillAt as THREE.Vector3 | undefined;
   if (!(k > 0) || !src || !cockpit) { u.set(0, 0, 0, N.reach); return; }
-  u.set(N.color.r * N.strength * k, N.color.g * N.strength * k, N.color.b * N.strength * k, N.reach);
+  const tint = (cockpit.userData.cabinTint as THREE.Color | undefined) ?? N.color;
+  u.set(tint.r * N.strength * k, tint.g * N.strength * k, tint.b * N.strength * k, N.reach);
   CABIN_FILL.uCabinFillAt.value.copy(cockpit.localToWorld(at.copy(src)));
 }
 

@@ -1,0 +1,188 @@
+// Keep the offline layer as text until the first Anaheim drive. Coordinates are x east, z south.
+import entrances from '../../data/anaheim/drive-entrances.json';
+import raw from '../../data/anaheim/drive.json?raw';
+import { Path, LANE_W } from '../world/Path';
+import type { Network, Wall } from '../world/Network';
+import { clamp } from '../util';
+
+interface Data {
+  names: string[]; roads: number[][]; buildings: number[][]; walls: number[][];
+}
+export const TILE = 160;
+export const key = (x: number, z: number) => Math.floor(x / TILE) + 1000 * Math.floor(z / TILE);
+export const junction = (x: number, z: number) => Math.round(x * 10) + 1000000 * Math.round(z * 10);
+
+// Least-squares grade of the baked OC terrain sampled on a 5×5 grid centred at
+// (-6400,-10600), steps 1350 east and 1500 south. A single 0.36% plane keeps all
+// crossing lanes, tile seams and street furniture together without subdividing tiles.
+export const EAST = 0.00276, SOUTH = -0.00234;
+const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
+export interface Anchor { x:number; y:number; z:number }
+
+export class Link {
+  arrival?: { ramp:Path; station:number };
+  departure?: { ramp:Path; station:number; rise:number };
+  readonly twoWay: boolean;
+  readonly width: number;
+  readonly lanes: number;
+  readonly from: number;
+  readonly to: number;
+  private forward?: Path;
+  private back?: Path;
+  constructor(readonly id: number, readonly data: number[], readonly label: string, private readonly base = datum) {
+    this.twoWay = data[1] < 0;
+    this.lanes = this.twoWay ? -2 * data[1] : data[1];
+    this.width = this.lanes * LANE_W / 2 + 0.6;
+    this.from = junction(data[2]/10, data[3]/10);
+    this.to = junction(data[data.length-2]/10, data[data.length-1]/10);
+  }
+  // The neighbouring lane may belong to a different ramp or an off-ramp.
+  // Check at deck height so a grade-separated road cannot open a barrier.
+  openLeft = false;
+  openRight = false;
+  checkMerge(net:Network,ramp:Path,station:number) {
+    const occupied = (offset:number) => {
+      for (let s=station-12;s<=station+9;s+=3) {
+        const a=ramp.at(s,offset);
+        for (const h of net.near(a.x,a.z,15)) {
+          if (h.path===ramp || h.s < -3 || h.s>h.path.end+3) continue;
+          if (Math.abs(h.d)<h.path.edgeR+3 && Math.abs(h.path.height(h.s)-a.y)<1.5) return true;
+        }
+      }
+      return false;
+    };
+    this.openLeft=occupied(ramp.wallL);
+    this.openRight=occupied(ramp.wallR);
+  }
+  path(reverse = false) {
+    const cached = reverse ? this.back : this.forward;
+    if (cached) return cached;
+    const d = this.data, points = new Float64Array(3 * (d.length - 2) / 2);
+    for (let i = 2; i < d.length; i += 2) {
+      const at = reverse ? d.length - i : i;
+      points[(i - 2) * 1.5] = d[at] / 10;
+      points[(i - 2) * 1.5 + 1] = d[at + 1] / 10;
+      points[(i - 2) * 1.5 + 2] = this.base + EAST * d[at] / 10 + SOUTH * d[at + 1] / 10;
+    }
+    const p = new Path(-2*this.id - (reverse ? 2 : 1), 'm', this.lanes, points);
+    p.label = this.label || 'Anaheim';
+    if (reverse) this.back = p; else this.forward = p;
+    return p;
+  }
+}
+
+export class StreetGraph {
+  readonly data: Data = JSON.parse(raw);
+  readonly base: number;
+  readonly links: Link[];
+  readonly entry?: Link;
+  // Keep complete crowns on the same side as their trunks at a ramp join.
+  plantingEdge?: (x:number,z:number) => number;
+  readonly cells = new Map<number, Link[]>();
+  readonly nodes = new Map<number, Link[]>();
+  readonly lots = new Map<number, number[][]>();
+  readonly ramps:Link[] = [];
+  constructor(anchor?: Anchor, entry?: number[], net?:Network) {
+    this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
+    if (entry) {
+      // A through street can have been chained across the exit. Restore the
+      // real junction so lights, local turns and the curb all see the same node.
+      const x = entry[entry.length-2], z = entry[entry.length-1];
+      search: for (const road of this.data.roads) {
+        for (let i=2; i<road.length; i+=2) if (road[i] === x && road[i+1] === z) {
+          entry[0] = road[0];
+          if (i>2 && i<road.length-2) {
+            this.data.roads.push([road[0],road[1],...road.slice(i)]);
+            road.length = i+2;
+          }
+          break search;
+        }
+      }
+      this.data.roads.push(entry);
+    }
+    this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base));
+    if (entry) this.entry = this.links[this.links.length-1];
+    // Reuse the baked freeway centreline, including any real fork curvature.
+    // A few metres of overlap let the tyre sweep cross the cut without an end wall.
+    if (net) for (const [id,[x,z]] of Object.entries(entrances)) {
+      const ramp = net.paths[+id], station = Math.min(70,ramp.end-8);
+      const d = [0,ramp.lanes,x,z];
+      for (let s=4;s<station+8;s+=4) {
+        const q = ramp.sample(s);
+        d.push(Math.round(q.x*10),Math.round(q.z*10));
+      }
+      const a = ramp.sample(station);
+      const link = new Link(this.links.length,d,ramp.label,this.base);
+      link.departure = {ramp,station,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
+      link.checkMerge(net,ramp,station);
+      this.links.push(link); this.ramps.push(link);
+    }
+    for (const link of this.links) {
+      const d = link.data;
+      // Leave the local AI on its street network. Ramp traffic belongs to Traffic.
+      if (!link.departure) for (const id of [link.from,link.to]) {
+        if (!this.nodes.has(id)) this.nodes.set(id, []);
+        this.nodes.get(id)!.push(link);
+      }
+      // Give cells a margin for the widest streets and intersections.
+      const cells = new Set<number>();
+      for (let j = 4; j < d.length; j += 2) {
+        const x = d[j-2]/10, z = d[j-1]/10, u = d[j]/10, v = d[j+1]/10;
+        for (let a = Math.floor((Math.min(x,u)-24)/TILE); a <= Math.floor((Math.max(x,u)+24)/TILE); a++)
+          for (let b = Math.floor((Math.min(z,v)-24)/TILE); b <= Math.floor((Math.max(z,v)+24)/TILE); b++)
+            cells.add(a + b * 1000);
+      }
+      for (const id of cells) {
+        if (!this.cells.has(id)) this.cells.set(id, []);
+        this.cells.get(id)!.push(link);
+      }
+    }
+    for (const b of this.data.buildings) {
+      const id = key(b[0]/10, b[1]/10);
+      if (!this.lots.has(id)) this.lots.set(id, []);
+      this.lots.get(id)!.push(b);
+    }
+  }
+  near(x: number,z: number) { return this.cells.get(key(x,z)) ?? []; }
+  locate(x: number, z: number, h: number, current?: Path) {
+    let score = Infinity, s = 0, d = 0, path = current;
+    for (const road of this.near(x,z)) {
+      const p = road.path(), q = p.project(x,z,p.len/2);
+      const along = clamp(q.s,0,p.len), point = p.sample(along);
+      const cos = Math.cos(h - point.h);
+      const backwards = road.twoWay && cos < 0;
+      const candidate = backwards ? road.path(true) : p;
+      const cost = Math.hypot(q.s - along, q.d) + 7 * (1 - (backwards ? -cos : cos))
+        + (current && current !== candidate ? 0.4 : 0);
+      if (cost >= score) continue;
+      score = cost; path = candidate;
+      s = backwards ? p.len - along : along;
+      d = backwards ? -q.d : q.d;
+    }
+    if (!path) throw Error('Anaheim start outside the district');
+    return { path, s, d };
+  }
+
+  // The union of paved strips and round end caps forms the drivable surface. Offer Physics
+  // a single tangent plane at its outer curb, never a wall across another street.
+  private readonly wall: Wall = { ax:0,az:0,bx:0,bz:0,nx:0,nz:0,y:0,capA:false,capB:false };
+  private readonly proj = { s:0, d:0 };
+  private readonly point = { x:0,z:0,y:0,h:0,k:0,slope:0 };
+  wallsNear(x:number, z:number, _y:number, r:number, out:Wall[]) {
+    out.length = 0;
+    let room = -Infinity, nx = 0, nz = 0;
+    for (const road of this.near(x,z)) {
+      const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
+      const p = path.sample(clamp(q.s,0,path.len),this.point);
+      const dx = p.x - x, dz = p.z - z, dist = Math.hypot(dx,dz);
+      const space = road.width - dist;
+      if (space > r || dist < 0.001) return out;
+      if (space > room) { room = space; nx = dx/dist; nz = dz/dist; }
+    }
+    if (!Number.isFinite(room)) return out;
+    const w = this.wall, a = x - nx * Math.max(-0.25,room), b = z - nz * Math.max(-0.25,room);
+    w.ax = a - 5*nz; w.az = b + 5*nx; w.bx = a + 5*nz; w.bz = b - 5*nx;
+    w.nx = nx; w.nz = nz; w.y = this.base + EAST*a + SOUTH*b;
+    out.push(w); return out;
+  }
+}

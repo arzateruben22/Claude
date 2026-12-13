@@ -703,6 +703,24 @@ await group('boot', async (use) => {
     expect(r.found.length === 0, `${r.found.length} spots with a barrier in a lane, such as ${r.found.slice(0, 6).join(', ')}`);
     return `${r.n.toLocaleString()} lane points clear`;
   });
+  await check('the outside of the 91 split is protected without obstructing through traffic', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, p = net.paths[1067], walls = [];
+      let rows = 0, hits = 0;
+      for (let s = 282; s <= 340; s += 2) {
+        if (!net.hasWall(p, s / 2, 'L')) continue;
+        const a = p.at(s, p.wallL);
+        if (net.wallsNear(a.x, a.z, a.y, 2, walls).some(w => Math.hypot(w.ax - a.x, w.az - a.z) < 0.05)) rows++;
+        for (const h of net.near(a.x, a.z, 2)) {
+          if (h.path !== p && Math.abs(h.path.height(h.s) - a.y) < 2.5 &&
+              h.d >= h.path.edgeL && h.d <= h.path.edgeR) hits++;
+        }
+      }
+      return { rows, hits };
+    });
+    expect(r.rows === 30 && r.hits === 0, JSON.stringify(r));
+    return '30 collision samples, all clear of through lanes';
+  });
   // barriers are worked out lazily, and the first look at a stretch used to hand back segments tens of metres long
   // (a shared buffer overwritten mid-query): the second look, from the cache, must match the first
   await check('barriers come out the same on a first look as on a second', async () => {
@@ -1058,6 +1076,150 @@ await group('boot', async (use) => {
     expect(r.free.length + r.ends.length === 0, `${r.free.length} free-standing sides (such as ${r.free.slice(0, 4).join('; ')}), ${r.ends.length} roads ending over a carriageway's lanes (such as ${r.ends.slice(0, 4).join('; ')})`);
     return `${r.chunks.toLocaleString()} chunks: ${r.feet.toLocaleString()} cut-side feet, every one on another road's pavement; no road ends over a carriageway's lanes (${r.trimmed} cut back off them)`;
   });
+  await check('both CA-241 South approaches climb steadily and clear the northbound deck', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, west = net.paths[1072], east = net.paths[311];
+      let rise = 0, lower = Infinity, merge = 0;
+      for (const p of [west, east]) for (let i = 5; i < p.n; i++)
+        rise = Math.max(rise, Math.abs(p.ys[i] - p.ys[i - 5]) / 10);
+      for (let s = 1600; s <= 1700; s += 2) {
+        const a = west.at(s, 0);
+        for (const h of net.near(a.x, a.z, 0)) if (h.path.id === 16)
+          lower = Math.min(lower, a.y - h.path.height(h.s));
+      }
+      for (let k = 0; k < 100; k += 2) merge = Math.max(merge, Math.abs(east.height(east.len - k) - west.height(west.len - k)));
+      return { rise, lower, merge };
+    });
+    expect(r.rise < 0.095 && Number.isFinite(r.lower) && r.lower > 6 && r.merge < 0.3, JSON.stringify(r));
+    return `peak grade ${fmt(100 * r.rise)}%, minimum crossing gap ${fmt(r.lower)} m, maximum merge difference ${fmt(r.merge)} m`;
+  });
+  await check('I-5 South connectors clear both flyovers and West Main, with the right edge protected', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, p = net.paths[970], upper = net.paths[349], north = net.paths[630];
+      const gap = (q, start, end, guess) => {
+        let distance = Infinity, samples = 0;
+        for (let s = start; s <= end; s += 2) {
+          for (const d of [p.wallL - 0.6, 0, p.wallR + 0.6]) {
+            const a = p.at(s, d), b = q.project(a.x, a.z, s + guess);
+            if (b.d < q.wallL - 0.6 || b.d > q.wallR + 0.6) continue;
+            samples++;
+            distance = Math.min(distance, q.height(b.s) - a.y);
+          }
+        }
+        return samples ? distance : 0;
+      };
+      let grade = 0, openings = 0, main = Infinity;
+      for (const q of [north, upper]) for (let s = 10; s <= q.len; s += 2)
+        grade = Math.max(grade, Math.abs(q.height(s) - q.height(s - 10)) / 10);
+      for (let s = 320; s <= 350; s += 2) if (!net.hasWall(p, s / 2, 'R')) openings++;
+      for (let s = 382; s <= 402; s += 2) main = Math.min(main, upper.height(s) - net.overpasses[80].y);
+      return { south: gap(upper, 260, 460, 414), north: gap(north, 40, 200, 262), main, grade, openings };
+    });
+    const scan = await game(page, LANES_SCAN, [349, 630, 970]);
+    expect(r.south >= 7 && r.north >= 7 && r.main >= 7 && r.grade < 0.08 && !r.openings && !scan.found.length,
+      JSON.stringify({ ...r, obstructions: scan.found.slice(0, 6) }));
+    return `${[r.south, r.north, r.main].map(v => fmt(v)).join('/')} m gaps, peak grade ${fmt(100 * r.grade)}%, ${scan.tris.toLocaleString()} triangles clear`;
+  });
+  await check('no neighbouring surface, wall or structure intrudes on the thirteen loop ramps', async () => {
+    const scan = await game(page, LANES_SCAN, [151, 207, 221, 233, 282, 298, 608, 703, 705, 751, 794, 801, 860]);
+    expect(scan.built > 0 && !scan.found.length, JSON.stringify(scan.found.slice(0, 6)));
+    return `${scan.built} chunks and bridges, ${scan.tris.toLocaleString()} triangles clear`;
+  });
+  await check('cloverleaf returns clear the lower lane on their own path', async () => {
+    // LANES_SCAN handles triangles from other paths. These thirteen crossings
+    // have two stations on one path, so explicitly project onto the upper turn.
+    const r = await game(page, () => {
+      const { net } = window.__game;
+      let gap = Infinity, samples = 0;
+      const missed = [];
+      for (const [id, up, low] of [
+        [151, 277, 9], [207, 243, 1], [221, 535, 219], [233, 300, 8], [282, 237, 509],
+        [298, 430, 65], [608, 278, 12], [703, 365, 0], [705, 545, 246], [751, 367, 3],
+        [794, 88, 411], [801, 314, 6], [860, 282, 1],
+      ]) {
+        const p = net.paths[id], n = samples;
+        for (let s = Math.max(0, low - 25); s <= Math.min(low + 25, p.end); s++) {
+          for (const d of [p.edgeL + 0.15, 0, p.edgeR - 0.15]) {
+            const a = p.at(s, d), b = p.project(a.x, a.z, up);
+            if (Math.abs(b.s - up) > 30 || b.d < p.wallL - 0.6 || b.d > p.wallR + 0.6) continue;
+            samples++;
+            gap = Math.min(gap, p.height(b.s) - a.y);
+          }
+        }
+        if (n === samples) missed.push(id);
+      }
+      return { samples, gap, missed };
+    });
+    expect(!r.missed.length && r.gap >= 7, JSON.stringify(r));
+    return `13 returns, ${r.samples} points, ${fmt(r.gap)} m minimum separation`;
+  });
+  await check('CA-73 North ramp 794 settles onto the freeway before the lanes meet', async () => {
+    const r = await game(page, () => {
+      const p = window.__game.net.paths[794], q = p.next, j = p.out.find(j => j.to === q);
+      let grade = 0, mismatch = 0, crest = 0;
+      for (let s = 660; s <= p.len; s += 2) {
+        const y = p.height(s);
+        grade = Math.max(grade, Math.abs(y - p.height(s - 10)) / 10);
+        if (s + 10 < p.len) crest = Math.max(crest, (2 * y - p.height(s - 10) - p.height(s + 10)) / 100);
+        if (s < 912) continue;
+        const a = p.at(s, 0), b = q.project(a.x, a.z, j.toS + s - p.len);
+        mismatch = Math.max(mismatch, Math.abs(q.height(b.s) - y));
+      }
+      return { grade, mismatch, crestSpeed: Math.sqrt(9.81 / crest), junction: Math.abs(p.height(p.len) - q.height(j.toS)) };
+    });
+    const scan = await game(page, LANES_SCAN, [794]);
+    expect(r.grade < 0.07 && r.mismatch < 0.02 && r.crestSpeed >= 50 && r.junction < 0.03 && scan.built > 0 && !scan.found.length,
+      JSON.stringify({ ...r, obstructions: scan.found.slice(0, 6) }));
+    return `peak grade ${fmt(100 * r.grade)}%, maximum merge difference ${fmt(100 * r.mismatch)} cm, ${scan.tris.toLocaleString()} triangles clear`;
+  });
+  await check('CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear', async () => {
+    const r = await game(page, () => {
+      const net = window.__game.net, n = net.paths[16], south = net.paths[17], c = net.paths[140];
+      function gap(p, q, from, to, station) {
+        const hit = { s: station, d: 0 };
+        let worst = 0;
+        for (let s = from; s <= to; s += 2) {
+          const a = p.at(s, 0);
+          q.project(a.x, a.z, hit.s, hit);
+          worst = Math.max(worst, Math.abs(a.y - q.height(hit.s)));
+        }
+        return worst;
+      }
+      let grade = 0;
+      const clearance = [739, 844, 1258].map(id => {
+        let min = Infinity;
+        for (let s = 2100; s <= 2550; s += 2) {
+          const a = c.at(s, 0);
+          for (const h of net.near(a.x, a.z, 0)) if (h.path.id === id && h.s >= 0 && h.s <= h.path.len)
+            min = Math.min(min, a.y - h.path.height(h.s));
+        }
+        return min;
+      });
+      for (let i = 5; i < c.n; i++) grade = Math.max(grade, Math.abs(c.ys[i] - c.ys[i - 5]) / 10);
+      return { grade, along: gap(c, n, 0, 1550, 36643), opposite: gap(n, south, 33000, 37800, 5100), clearance };
+    });
+    expect(r.grade <= 0.09 && r.along < 0.1 && r.opposite < 0.25 && r.clearance.every(x => Number.isFinite(x) && x >= 6.9), JSON.stringify(r));
+    return `ramp 140 max grade ${fmt(100 * r.grade)}%, adjacent gap ${fmt(r.along)} m, opposite ${fmt(r.opposite)} m, minimum clearance ${fmt(Math.min(...r.clearance))} m`;
+  });
+  await check('CA-241 parallel ramps stay close to the adjacent grade through the ridge', async () => {
+    const results = await game(page, () => {
+      const paths = window.__game.net.paths;
+      return [[743, 17], [188, 16], [638, 765]].map(([id, ref]) => {
+        const p = paths[id], q = paths[ref], pair = id === 638;
+        const pr = { s: pair ? q.len : p.inc[0].toS, d: 0 };
+        let gap = 0, grade = 0;
+        for (let i = 0; i < p.n; i++) {
+          q.project(p.xs[i], p.zs[i], pr.s, pr);
+          if (pair && (i * 2 < 600 || i * 2 > 1550)) continue;
+          gap = Math.max(gap, Math.abs(q.height(pr.s) - p.ys[i]));
+          if (i >= 5) grade = Math.max(grade, Math.abs(p.ys[i] - p.ys[i - 5]) / 10);
+        }
+        return { id, gap, grade };
+      });
+    });
+    for (const r of results) expect(r.gap < (r.id === 638 ? 2.5 : 0.1) && r.grade < 0.09, JSON.stringify(r));
+    return results.map(r => `${r.id}: ${fmt(r.gap)} m max difference, ${fmt(r.grade * 100)}% max grade`).join(', ');
+  });
   // the network moves roads' heights at load (a road lying on a better-ranked one along it takes its heights; a bridge
   // the map brought down to the road under it is spanned), and every road meeting at a junction has to stay level with
   // the others there: the first version left ramp pieces up to 2.8 m above or below the piece they carry on from, a step
@@ -1354,6 +1516,67 @@ await group('interchanges', async (use) => {
     expect(r.hang.length <= 150, `${r.hang.length} of ${r.feet} barrier feet hang over the ground, such as ${worst.join('; ')}`);
     return `${r.chunks} chunks, ${r.feet.toLocaleString()} barrier feet: ${r.hang.length} over the ground (at crossings and the CA-241's ramps; the limit is 150)`;
   });
+  await check('I-405 North retaining walls reach the terrain beside the crossing at 18.83 km', async () => {
+    const i = await game(page, () => window.__game.roads.descs.findIndex(d => d.path?.label === 'I-405 North' && d.k === Math.floor(18834 / 160)));
+    expect(i >= 0, 'crossing chunk not found');
+    const r = await page.evaluate(`(${BACKS_SCAN.toString()})(${i}, ${i + 1}, 1, 1.2)`);
+    await game(page, () => { for (const o of window.__tiles.values()) window.__game.terrain.drop(o.t); window.__tiles = undefined; });
+    const gaps = r.hang.filter(([, s]) => s >= 18816 && s <= 18846);
+    expect(r.feet > 50 && gaps.length <= 2, `${r.feet} feet, exposed: ${JSON.stringify(gaps)}`);
+    return `${gaps.length} exposed beside the crossing, down from 10`;
+  });
+  await check('cut starts, shallow merges and the I-5 loop approach meet the ground without filling the crossing', async () => {
+    const ids = await game(page, () => {
+      const { roads } = window.__game;
+      return [[9, 0], [841, 0], [17, 17840], [1021, 352]].map(([id, s]) =>
+        roads.descs.findIndex(d => d.path?.id === id && d.k === Math.floor(s / 160)));
+    });
+    let feet = 0;
+    const gaps = [];
+    for (const i of ids) {
+      expect(i >= 0, 'missing wall survey chunk');
+      const part = await page.evaluate(`(${BACKS_SCAN.toString()})(${i}, ${i + 1}, 1, 1.2)`);
+      feet += part.feet;
+      gaps.push(...part.hang.filter(([id, s]) => id !== 1021 || s < 357));
+    }
+    // The lower leg of ramp 1021 runs under its own upper leg. Measure the
+    // upper Jersey directly so a deep slab through the lower lane fails too.
+    const depth = await game(page, i => {
+      const { roads } = window.__game, desc = roads.descs[i], p = desc.path;
+      const b = roads.buildChunk(desc), target = p.at(360, p.wallL - 0.6);
+      let depth = 0;
+      for (const o of b.group.children) if (o.material === roads.m.jersey) {
+        const a = o.geometry.attributes.position;
+        for (let j = 0; j < a.count; j++) {
+          if (Math.hypot(a.getX(j) + b.ox - target.x, a.getZ(j) + b.oz - target.z) < 0.03)
+            depth = Math.max(depth, target.y - a.getY(j));
+        }
+      }
+      roads.drop(b);
+      for (const o of window.__tiles.values()) window.__game.terrain.drop(o.t);
+      window.__tiles = undefined;
+      return depth;
+    }, ids[3]);
+    expect(feet > 100 && !gaps.length, `${feet} feet, exposed: ${JSON.stringify(gaps)}`);
+    expect(depth > 0 && depth < 1.5, `upper barrier projects ${depth} m below ramp 1021`);
+    return `${feet} feet inspected, starts and approaches grounded, crossing depth ${fmt(depth)} m`;
+  });
+  await check('CA-91 West starts on an abutment spanning the elevated deck', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, p = g.findMain('CA-91 West');
+      const b = g.roads.buildChunk(g.roads.descs.find(d => d.path === p && d.k === 0));
+      const walls = b.group.children.filter(o => o.userData.closure === 'start');
+      const c = p.at(0, 0), ground = g.net.ground(c.x, c.z);
+      const out = walls.map(o => {
+        o.geometry.computeBoundingBox();
+        return { width: o.geometry.parameters.width, bottom: o.geometry.boundingBox.min.y };
+      });
+      g.roads.drop(b);
+      return { out, ground, width: p.wallR - p.wallL + 1.2 };
+    });
+    expect(r.out.length === 1 && Math.abs(r.out[0].width - r.width) < 0.01 && r.out[0].bottom < r.ground - 1.3, JSON.stringify(r));
+    return `${fmt(r.width)} m wide, ${fmt(r.ground - r.out[0].bottom)} m below nominal ground`;
+  });
   // and a road that just stops is closed off: a wall across behind its crash cushion; a road that starts from nothing
   // (a street's on-ramp, the map's edge) has one across its start
   await check('every dead end is closed by a wall across it, and roads that start from nothing by one across their start', async () => {
@@ -1415,30 +1638,48 @@ await group('survival', async (use) => {
     const r = await game(page, () => {
       const g = window.__game, T = g.traffic, step = T.step;
       // watch every pass: a car scores when the game marks it (touched = -1) right after its pass event
-      let watch = [], scored = 0, repasses = 0;
+      let watch = [], scored = 0, repasses = 0, target, passedTarget = false;
       T.step = function (...a) {
         for (const c of watch) if (c.touched === -1) scored++;
         watch = [];
         const ps = step.apply(this, a);
-        for (const p of ps) { if (p.car.touched === -1) repasses++; else watch.push(p.car); }
+        for (const p of ps) {
+          if (p.car.touched === -1) {
+            repasses++;
+            if (p.car === target) passedTarget = true;
+          } else watch.push(p.car);
+        }
         return ps;
       };
       const before = g.overtakes;
       g.fastForward(20, {}, 52);
       // take a car that just scored, drop back behind it, then pass it again
       const p = g.phys, mine = g.traffic.cars.filter((c) => c.touched === -1 && c.path === g.path && c.s < p.s).sort((a, b) => b.s - a.s)[0];
-      let back = false, by = false;
+      let back = false, by = false, bumped;
       if (mine) {
+        target = mine;
+        const copy = { ...mine };
+        T.bump(copy, 1, 5);
+        bumped = copy.touched;
         for (let t = 0; t < 40 && !back; t += 0.5) { g.fastForward(0.5, {}, 12); back = mine.s - p.s > 25; }
+        // Stage the return leg alongside the same scored car. Left to itself the autopilot may be four lanes
+        // away (14.64 m) when it passes, beyond Traffic's 7.5 m pass window. Still drive both crossings.
+        if (back) {
+          const lane = mine.lane > 0 ? mine.lane - 1 : 1;
+          // Give the player a 10 m run-up. From 25 m back it can complete another lane change before the pass.
+          g.placeCar(g.path, mine.s - 10, lane, 52); g.apLane = lane;
+        }
         for (let t = 0; t < 40 && back && !by; t += 0.5) { g.fastForward(0.5, {}, 52); by = p.s - mine.s > 15; }
       }
       g.fastForward(1 / 120, {}, 52);
       T.step = step;
-      return { passes: g.overtakes - before, scored, repasses, back, by, mine: mine?.touched, over: g.over };
+      return { passes: g.overtakes - before, scored, repasses, passedTarget, back, by, bumped, mine: mine?.touched, over: g.over };
     });
     expect(!r.over, 'the run ended');
     expect(r.passes >= 1, 'no passes to check');
     expect(r.back && r.by && r.repasses >= 1, `no re-pass to check (fell back ${r.back}, passed again ${r.by}, ${r.repasses} re-passes)`);
+    expect(r.passedTarget, 'the selected car was not passed a second time');
+    expect(r.bumped === -1 && r.mine === -1, 'a bump or a second pass erased the scored marker');
     expect(r.passes === r.scored, `${r.passes} passes counted for ${r.scored} newly scored cars`);
     return `${r.passes} passes = ${r.scored} newly scored cars; ${r.repasses} passes of already-scored cars, none counted`;
   });
@@ -1565,9 +1806,43 @@ await group('pursuit', async (use) => {
     expect(r.heat === 3 || r.over, `the heat didn't rise at 60 s: ${JSON.stringify(r)}`);
     return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; closest ${Math.round(r.b.near)} m at ${r.b.at} s (${r.b.cops} units, lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} at 40 s`;
   });
+  await check('Pursuit: a rolling roadblock uses the next heat slot, holds its lane, and releases after a pass', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, traffic = g.traffic, main = g.findMain('I-405 North');
+      g.setPaused(true);
+      traffic.clear();
+      // Find a real section without an exit or a merge in the unit's way.
+      let spot = 0;
+      for (let s = 300; s < main.end - 750; s += 100) {
+        g.placeCar(main, s, 1, 50);
+        if (traffic.spawnBlock(g.view(), [])) { spot = s; break; }
+      }
+      if (!spot) return { error: 'no stretch accepted' };
+      const s = traffic.cops[0].s;
+      traffic.clear();
+      const pickup = traffic.spawnBlock(g.view(), [{ path: main, s: s + 60 }]);
+      traffic.clear();
+      const v = g.view();
+      const slow = traffic.spawnBlock({ ...v, v: 5 }, []), end = traffic.spawnBlock({ ...v, s: main.end - 200 }, []);
+      traffic.clear();
+      traffic.spawnCop(v, 60);
+      Object.assign(g.pur, { t: 29.999, heat: 1, bust: 0, blockHeat: 0, spawnT: 0 });
+      g.pursuitTick(1 / 120, v);
+      const unit = traffic.cops.find(c => c.blockFor);
+      if (!unit) return { error: 'no rolling unit at heat 2' };
+      const count = traffic.cops.length, ahead = g.pur.block, lane = g.pur.lane;
+      for (let i = 0; i < 120; i++) traffic.step(1 / 120, v, i / 120);
+      const stayed = unit.blockFor > 0 && unit.lane === 1 && unit.t < 0 && unit.v > 0 && !unit.ram;
+      g.placeCar(main, unit.s + 10, 2, 50);
+      traffic.step(1 / 120, g.view(), 1);
+      return { count, ahead, lane, stayed, released: !unit.blockFor, pickup, slow, end };
+    });
+    expect(r.count === 2 && r.ahead >= 250 && r.lane === 2 && r.stayed && r.released && !r.pickup && !r.slow && !r.end, JSON.stringify(r));
+    return `one of ${r.count} units, lane ${r.lane} at ${Math.round(r.ahead)} m, back to chase after the pass`;
+  });
   await check('Pursuit: a unit on your tail opens the rear view (a strip under the top bar); with none behind it stays shut', async () => {
     // (the owner, 2026-12-01: "I want the cop cars to be displayed chasing me")
-    const r = await game(page, async () => {
+    const r = await game(page, async (timeout) => {
       const g = window.__game;
       if (g.over) await g.start('survival', g.settings.start, 'medium');
       g.setPaused(true);
@@ -1575,14 +1850,23 @@ await group('pursuit', async (use) => {
       g.traffic.clear(); Object.assign(g.pur, { t: 0, heat: 2, bust: 0, spawnT: 99 });
       const ok = g.traffic.spawnCop(g.view(), 35);
       g.fastForward(0.3, {}, 30);
-      const wait = () => new Promise((res) => setTimeout(res, 1500));
+      // Keep the full 1.5 s observation window on both sides. At very
+      // low software-renderer frame rates it can contain no frames.
+      const wait = async () => {
+        const target = g.frames + 2, start = performance.now();
+        await new Promise(res => setTimeout(res, 1500));
+        while (g.frames < target) {
+          if (performance.now() - start > timeout) throw Error('No two frames during the rear-view check');
+          await new Promise(res => setTimeout(res, 100));
+        }
+      };
       g.setPaused(false); const n0 = g.rearDraws; await wait(); g.setPaused(true);
       const q0 = g.rearRect, clear = [...document.querySelectorAll('.hud-plate, .tbtn, .hud-card, .hud-compass, .hud-road, .hud-heat')].every((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return e.hidden || e.closest('[hidden]') || cs.visibility === 'hidden' || cs.opacity === '0' || b.width < 2 || b.right <= q0.x || b.left >= q0.x + q0.w || b.bottom <= q0.top || b.top >= q0.top + q0.h; });
       const on = { tail: Math.round(g.pur.tail), draws: g.rearDraws - n0, rect: { ...g.rearRect }, vw: innerWidth, vh: innerHeight, clear };
       g.traffic.clear(); g.fastForward(0.3, {}, 30);
       g.setPaused(false); const n1 = g.rearDraws; await wait(); g.setPaused(true);
       return { ok, on, off: { tail: g.pur.tail, draws: g.rearDraws - n1 } };
-    });
+    }, FRAMES_MS);
     expect(r.ok && r.on.tail >= 0 && r.on.draws > 0, `the rear view didn't open with a unit behind: ${JSON.stringify(r)}`);
     expect(r.off.tail < 0 && r.off.draws === 0, `the rear view drew with no unit behind: ${JSON.stringify(r)}`);
     // (owner, 2026-12-07: "It shouldn't block the driver when it shows the police": a small mirror in the top band, off the road ahead)
@@ -1624,6 +1908,7 @@ await group('pursuit', async (use) => {
     return `at ${Math.round(r.fast.mph)} mph with a unit ${Math.round(r.fast.near)} m back: meter 0; at ${Math.round(r.slow.mph)} mph: ${r.slow.bust.toFixed(2)} of 3 after 2 s (HUD: pace ${r.slow.hud.pace} mph), draining to ${r.drain.to.toFixed(2)} a second after speeding up; nothing in a run's first 8 s; held slow: "${why}"`;
   });
   await check('Pursuit: stopping with a unit on you gets you busted, twice as fast as just under the pace (the end card says so)', async () => {
+    const previous = await game(page, () => window.__results.length);
     const r = await game(page, async () => {
       const g = window.__game;
       if (g.over) await g.start('survival', g.settings.start, 'medium');
@@ -1637,9 +1922,11 @@ await group('pursuit', async (use) => {
       return { ok, over: g.over, bust: g.pur.bust, near: g.pur.near, b1, over1 };
     });
     expect(r.ok && r.over && r.bust >= 3 && !r.over1 && r.b1 > 1.6 && r.b1 <= 2.05, JSON.stringify(r));
-    // (this run's card, which comes 1.2 s after the run ends: an earlier check's card can still be up until then. Read
-    // at once, the check passed or failed on which card it met: 2026-12-07, "Escaped 0:22 at Heat 1" from the run before)
-    await page.waitForFunction(() => /at Heat 2/i.test(document.querySelector('.result')?.innerText ?? ''), null, { timeout: 30000 }).catch(() => {});
+    // Match the new result event and the current run's Escaped field.
+    // A previous card or a leaderboard entry can also mention Heat 2.
+    await page.waitForFunction(n => window.__results.length > n &&
+      [...document.querySelectorAll('.result dd')].some(e => /at Heat 2/i.test(e.innerText)),
+      previous, { timeout: 30000 });
     await page.waitForSelector('.result h2', { timeout: 30000 });
     const why = await page.locator('.result h2').textContent();
     expect(/Busted/.test(why), `the end card says "${why}"`);
@@ -1767,6 +2054,9 @@ await group('pursuit', async (use) => {
     expect(r.mode === 'free' && !r.on && r.placed === 0 && r.list === 0 && r.held === null && !r.used && r.hidden && r.drawn === 0, JSON.stringify(r));
     return `Free Drive 120 s: ${r.placed} placed, none drawn, nothing in hand, the key hidden, F refused`;
   });
+  // All remaining checks use their own fresh contexts. Stop drawing this
+  // group's finished game while the next one boots on the same GPU.
+  await game(page, () => window.__game.hold(true));
   // ---- Pursuit's intro (owner, 2026-12-07; owner-refs/briefs/pursuit-intro-2026-12-07.md; src/game/pursuitIntro.ts).
   // Its own page: a session's first Pursuit run started from the menu, as a player starts it.
   {
@@ -5492,6 +5782,24 @@ await group('phone', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'phone-menu.png') });
     expect(await noSideScroll(), 'the page scrolls sideways');
   });
+  await check('375 px menu gives the full progress card a 44 px or larger Goals target', async () => {
+    const original = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const r = await game(page, () => {
+        const button = document.querySelector('.mp-slot [data-pg="open-goals"]');
+        const box = button.getBoundingClientRect(), card = button.parentElement.getBoundingClientRect();
+        const start = document.querySelector('.btn.go').getBoundingClientRect();
+        const tabs = document.querySelector('.mp-tabs').getBoundingClientRect();
+        return { w: box.width, h: box.height, missing: card.width - box.width,
+          startGap: tabs.top - start.bottom, doc: document.documentElement.scrollWidth,
+          fonts: document.fonts.size };
+      });
+      expect(r.w >= 44 && r.h >= 44 && r.missing <= 4 && r.startGap >= 4 && r.doc === 375, JSON.stringify(r));
+      return `${Math.round(r.w)} × ${Math.round(r.h)} px Goals button, Start ends ${Math.round(r.startGap)} px above tabs`;
+    } finally { await page.setViewportSize(original); }
+  });
   // START RUN is the menu's one big action: on the first view (nothing scrolled) it ends above the tab bar for every tile, in both
   // themes (owner review, 2026-11-23: it was hidden under RACE / GARAGE / BESTS with only its top edge showing)
   await check('menu: START RUN is fully above the tab bar on the first view, for every tile, in the dark and the light theme', async () => {
@@ -5715,6 +6023,34 @@ await group('phone', async (use) => {
   // input layer (hyperHelpers' run), the car held at 30 m/s on I-405's straight, Sport handling, the wheel dragged a third
   // of the way right, coasting, so what differs between the runs is the one touch under test. The suite's look (standard
   // Low: the Ultra skin); the Retro check repeats the touches.
+  await check('two fingers on a phone control keep the first drag until its own release or cancel', async () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
+    const r = await game(page, () => {
+      const t = window.__game.input.touch;
+      const send = (sel, type, id, x = 0, y = 0) => {
+        const el = document.querySelector(sel), b = el.getBoundingClientRect();
+        el.dispatchEvent(new PointerEvent('pointer' + type, { bubbles: true, pointerId: id, pointerType: 'touch',
+          clientX: b.x + b.width / 2 + x, clientY: b.y + b.height / 2 + y }));
+      };
+      const s = '.touch-steer', g = '.pedal.gas', b = '.pedal.brake';
+      send(s, 'down', 61); send(s, 'move', 61, 35); send(g, 'down', 62);
+      send(s, 'down', 63); send(s, 'up', 63); send(g, 'down', 64); send(g, 'cancel', 64);
+      const held = { ...t };
+      send(s, 'move', 61, -14); send(g, 'up', 62);
+      const turn = { ...t };
+      send(s, 'cancel', 61);
+      send(b, 'down', 65); send(b, 'down', 66); send(b, 'up', 66);
+      const braking = { ...t };
+      send(b, 'move', 65, 0, -40); send(b, 'cancel', 66);
+      const slide = { ...t };
+      send(b, 'cancel', 65);
+      return { held, turn, braking, slide, end: { ...t } };
+    });
+    expect(Math.abs(r.held.steer - 0.5) < 0.01 && r.held.gas && Math.abs(r.turn.steer + 0.2) < 0.01 && !r.turn.gas &&
+      r.braking.brake && !r.braking.steer && r.slide.handbrake && !r.slide.brake &&
+      !r.end.brake && !r.end.handbrake && !r.end.gas && !r.end.steer, JSON.stringify(r));
+    return 'steer, gas, brake and slide stay independent and release cleanly';
+  });
   await check('phone handbrake on BRAKE: press brakes; a 12 px slide up, a slide down and a sideways drag pull nothing; a slide up past 28 px pulls Controls.handbrake (brake off) and drifts while held, back down brakes, lift lets go after 0.22 s; a quick flick pulls for the hold; the emblem and its arc; no HANDBRAKE button; the one-time hint', async () => {
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     await game(page, hyperHelpers);
@@ -7038,6 +7374,9 @@ await group('phone', async (use) => {
   // heuristic ceiling on a 6 GB iPhone; v32 asked for 616 MB here, then 681 MB on the second switch) and Retro Low must
   // come back to its first figure (v32 kept 206 MB more after each round trip: the post passes' targets and the
   // textures only Ultra used). A model, not the phone's own number: the real check is the owner's iPhone.
+  // All remaining checks use their own fresh contexts. Stop drawing this
+  // group's finished game while the next one boots on the same GPU.
+  await game(page, () => window.__game.hold(true));
   await check('phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline', async () => {
     const PHONE_GPU_MB = 350, BACK_MB = 12;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
@@ -8190,7 +8529,7 @@ await group('store-live', async () => {
 
 // The venues (PROJECT_OC_ON_FOOT.md Phase 3a, PROJECT_OC_SPORTS_BAR.md J1): Lot 57 and Stoppage Time from the driving
 // game. For each: Free Drive on the carriageway its default exit leaves, navigateTo the venue, Auto-drive (fastForward)
-// down to the exit; arriving parks you (the parked panel says street driving isn't built yet); Get out mounts the venue's own
+// down to the exit; arriving parks you (the parked panel says automatic parking from the exit); Get out mounts the venue's own
 // page (window.__onfoot) over the paused game, with the venue's own Drive on offer where you stand; a short walk and
 // one action; then Car walks you back and the venue's own Drive (tapped, not __game.drive()) puts you on an on-ramp at
 // 0 mph with the venue gone. Then three Lot 57 round trips with the memory read after each, and the phone layout of Get out.
@@ -8289,8 +8628,8 @@ await group('venues', async (use) => {
       expect(r.nav && r.auto && r.dest === venue && r.route.at(-1) === rampId, `route ${JSON.stringify(r)}`);
       expect(r.venue && r.venue.phase === 'parked' && r.venue.name === venue && r.venue.ramp === rampId, `not parked: ${JSON.stringify(r)}`);
       expect(Math.abs(r.v) < 0.01 && !r.autoOn, `still moving or Auto-drive on: ${JSON.stringify(r)}`);
-      expect(/^Drove .+ to .+ · street driving isn't built yet\. Auto-drive off: you have control$/.test(r.toast), r.toast);
-      await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /street driving isn't built yet/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
+      expect(/^Drove .+ to .+ · automatic parking from the exit\. Auto-drive off: you have control$/.test(r.toast), r.toast);
+      await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /automatic parking from the exit/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
       const ui = await game(page, () => ({ pedals: !!document.querySelector('.touch-pedals'), focus: document.activeElement?.textContent }));
       expect(ui.focus === 'Get out', `focus on ${ui.focus}`);
       return `${r.t} s of Auto-drive on ${r.route.length} hand-offs; parked on ramp ${r.venue.ramp} at ${r.s} m; "${r.toast}"`;
@@ -8835,7 +9174,7 @@ await group('economy-venue', async (use) => {
     expect(gate.arrived && gate.member && /members only/.test(gate.text) && /1,200 cash/.test(gate.text) && gate.join === true && /200 more cash/.test(gate.text), JSON.stringify(gate));
     await page.waitForTimeout(3000);
     // the arrival words are on screen once (the parked panel's note), not again as a toast stacked over the membership panel
-    const said = await game(page, () => ({ toasts: [...document.querySelectorAll('.toast')].filter((t) => /street driving isn't built yet/.test(t.textContent)).length, notes: [...document.querySelectorAll('.venue-note')].filter((t) => /street driving isn't built yet/.test(t.textContent)).length, all: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
+    const said = await game(page, () => ({ toasts: [...document.querySelectorAll('.toast')].filter((t) => /automatic parking from the exit/.test(t.textContent)).length, notes: [...document.querySelectorAll('.venue-note')].filter((t) => /automatic parking from the exit/.test(t.textContent)).length, all: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
     expect(said.toasts === 0 && said.notes === 1, `the arrival note is not shown once: ${JSON.stringify(said)}`);
     await ECON_VIEW(page, 'econ-membership-1280x720.png');
     const refused = await page.evaluate(() => window.__game.getOut());
@@ -9873,7 +10212,7 @@ mkdirSync(SCAR_OUT, { recursive: true });
 // [mass, power, torque, redline, CdA, ClA, grip, final], the hypercar's race tune [mass, power, torque, final, CdA, ClA,
 // grip], each one's own six paints and two wheels. Names: the owner's of 2026-12-01 (every car its own name,
 // owner-refs/briefs/car-names-2026-12-01.md): the Rossini Brio is the Folata and the Rossini Corsa the Tempesta, a
-// deliberate change; everything else in these rows is as it was
+// deliberate change. Rule 3a now also puts the Hypercar on the Tempesta's numbers in scored play.
 const CARS_BEFORE = {
   'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 530000, 770, 8000, 0.62, 0.5, 1, 4.44], race: null, ability: null,
     paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
@@ -9883,7 +10222,7 @@ const CARS_BEFORE = {
     paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
   'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 760000, 1400, 9000, 0.6, 0.45, 1.0, 4.7], race: null, ability: null,
     paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
-  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 1500000, 2000, 9000, 0.62, 2.2, 1.3, 3.0], race: [1500, 620000, 1000, 4.0, 0.8, 1.0, 1.04], ability: 'hyper',
+  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 1500000, 2000, 9000, 0.62, 2.2, 1.3, 3.0], race: [1410, 611000, 820, 4.3, 0.68, 1.0, 1.04], ability: 'hyper',
     paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Titanium', 0x7d828a], ['Midnight', 0x111a33], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
 };
 // in the page: the garage card of a car, as text
@@ -9900,7 +10239,7 @@ const scarTop = (page) => game(page, () => { document.querySelector('.car-rail')
 
 await group('scarlatta', async (use) => {
   const { page } = await use({ phone: true, settings: { time: 'day' } });
-  await check('scarlatta: the five other cars are as they were (ids, names, machines, paints, wheels); the Scarlatta is the sixth, the pack\'s: the OC Hypercar\'s Unleashed machine in Free Drive, the Corsa\'s as its race tune, no ability', async () => {
+  await check('scarlatta: the original five match spec (ids, names, machines, paints, wheels, rule 3a); the Scarlatta is the sixth, the pack\'s: the OC Hypercar\'s Unleashed machine in Free Drive, the Corsa\'s as its race tune, no ability', async () => {
     const info = await game(page, () => window.__game.garageInfo);
     const ids = info.map((c) => c.id), want = [...Object.keys(CARS_BEFORE), SCAR];
     expect(ids.join() === want.join(), `the cars: ${ids.join(', ')}`);
@@ -9920,7 +10259,7 @@ await group('scarlatta', async (use) => {
     const cs = corsa.spec, corsaAsRace = [cs[0], cs[1], cs[2], cs[7], cs[4], cs[5], cs[6]];
     expect(JSON.stringify(s.race) === JSON.stringify(corsaAsRace), `the race tune: ${JSON.stringify(s.race)}; the Corsa's ${JSON.stringify(corsaAsRace)}`);
     expect(s.paints[0][0] === 'Rovente Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
-    return `${ids.join(', ')}; the five unchanged; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
+    return `${ids.join(', ')}; the five match spec; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
   });
   await check('scarlatta: the store\'s pack card says where the car is now (in the garage, locked); still coming soon, 18+, nothing to press', async () => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
@@ -10256,7 +10595,9 @@ await group('scarlatta', async (use) => {
       const c = r[`rossini-corsa/${mode}`], h = r[`oc-hyper/${mode}`], s = r[`${SCAR}/${mode}`];
       expect(c.car === 'rossini-corsa' && h.car === 'oc-hyper' && s.car === SCAR && c.t60 > 0 && c.t100 > c.t60 && c.mph > 200 && c.hits === 0 && s.hits === 0 && h.hits === 0, `${mode}: ${JSON.stringify({ c, h, s })}`);
       expect(!s.hyper, `${mode}: the Scarlatta has the hypercar's ability live: ${JSON.stringify(s)}`);
-      if (mode === 'survival') expect(s.t60 === c.t60 && s.t100 === c.t100 && s.mph === c.mph && s.grip === c.grip, `Pursuit: the Scarlatta ${JSON.stringify(s)}, the Corsa ${JSON.stringify(c)}`);
+      if (mode === 'survival') {
+        for (const car of [s, h]) expect(!car.hyper && car.t60 === c.t60 && car.t100 === c.t100 && car.mph === c.mph && car.grip === c.grip, `Pursuit: ${JSON.stringify(car)}, the Corsa ${JSON.stringify(c)}`);
+      }
       // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-01: the same top speed
       // (334.3 mph, within 1%) on the same grip, and a launch between the two (0-60 2.26 s against the hypercar's 1.34 s
       // and the Corsa's 3.24 s): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way

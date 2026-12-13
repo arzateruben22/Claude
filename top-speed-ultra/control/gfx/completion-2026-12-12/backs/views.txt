@@ -1,0 +1,12 @@
+before
+57 {"quality":"low","pending":0,"tiles":0,"ms":[10857],"calls":324,"tris":292591}
+r841 {"quality":"low","pending":0,"tiles":0,"ms":[6817],"calls":361,"tris":298665}
+241 {"quality":"low","pending":0,"tiles":0,"ms":[4603],"calls":307,"tris":302699}
+loop {"quality":"low","pending":0,"tiles":0,"ms":[4604],"calls":320,"tris":293829}
+[]
+after
+57 {"quality":"low","pending":0,"tiles":0,"ms":[9332],"calls":324,"tris":292591}
+r841 {"quality":"low","pending":0,"tiles":0,"ms":[9102],"calls":361,"tris":298665}
+241 {"quality":"low","pending":0,"tiles":0,"ms":[3840],"calls":307,"tris":302689}
+loop {"quality":"low","pending":0,"tiles":0,"ms":[7920],"calls":320,"tris":293839}
+[]

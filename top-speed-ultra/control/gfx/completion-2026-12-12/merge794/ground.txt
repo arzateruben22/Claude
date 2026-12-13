@@ -1,0 +1,14 @@
+baseline 794 over CA-73 { built: 3, tris: 6704, found: [] }
+baseline 794 lands { hang: [], feet: 200, chunks: 3, tris: 6704 }
+{
+  lift: 16.292054621378725,
+  deckMetres: 180,
+  maxWithinShoulders: 0.46650449736175403
+}
+updated 794 over CA-73 { built: 3, tris: 7178, found: [] }
+updated 794 lands { hang: [], feet: 138, chunks: 3, tris: 7178 }
+{
+  lift: 15.815049616495912,
+  deckMetres: 240,
+  maxWithinShoulders: 0.019649626599331782
+}

@@ -49,11 +49,17 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   const knob = useRef<HTMLDivElement>(null);
   const start = useRef<{ id: number; x: number } | null>(null);
   const brake = useRef<HTMLDivElement>(null);
+  const gasId = useRef<number | null>(null);
   // the thumb that came down on BRAKE: where, and whether it is above the line (the handbrake) now
   const slideRef = useRef<{ id: number; y: number; on: boolean } | null>(null);
   const [hint, setHint] = useState(false);
   input.touch.active = true;
-  useEffect(() => () => { input.touch.handbrake = false; }, [input]);
+  useEffect(() => () => {
+    // A pause can unmount the controls before the browser sends pointerup.
+    start.current = null; slideRef.current = null; gasId.current = null;
+    input.touch.gas = input.touch.brake = input.touch.handbrake = false;
+    input.touch.steer = 0;
+  }, [input]);
   // the one-time hint: the first time BRAKE is pressed on this device (when the drive is surely on screen and the thumb is
   // there); marked seen as it shows; it goes after HINT_MS or at the first pull
   const hintT = useRef(0);
@@ -66,8 +72,19 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     hintT.current = window.setTimeout(() => setHint(false), HINT_MS);
   };
   const steer = (v: number) => { input.touch.steer = v; if (knob.current) knob.current.style.transform = `translateX(${(v * 52).toFixed(1)}px)`; };
+  // An extra touch on the same control must neither take it over nor lift
+  // the original thumb. Keep ownership separate for steering and each pedal.
+  const steerUp = (e: React.PointerEvent) => {
+    if (start.current?.id !== e.pointerId) return;
+    start.current = null;
+    steer(0);
+  };
   const pedal = (which: 'gas' | 'brake', on: boolean) => (e: React.PointerEvent) => {
     e.preventDefault();
+    if (which === 'gas') {
+      if (on ? gasId.current !== null : gasId.current !== e.pointerId) return;
+      gasId.current = on ? e.pointerId : null;
+    }
     input.touch[which] = on;
     (e.currentTarget as HTMLElement).classList.toggle('down', on);
     if (on) try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* fine */ }
@@ -83,6 +100,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     if (on) { setHint(false); try { navigator.vibrate?.(16); } catch { /* no haptics here */ } }
   };
   const brakeDown = (e: React.PointerEvent) => {
+    if (slideRef.current) return;
     pedal('brake', true)(e);
     slideRef.current = { id: e.pointerId, y: e.clientY, on: false };
     firstBrake();
@@ -96,11 +114,10 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   };
   const brakeUp = (e: React.PointerEvent) => {
     const d = slideRef.current;
-    if (d && d.id === e.pointerId) {
-      // a quick flick: the thumb was up past the line by the lift, though no move said so (the hold carries it on)
-      if (!d.on && e.type === 'pointerup' && d.y - e.clientY >= PULL_PX) input.flickHandbrake();
-      slideRef.current = null;
-    }
+    if (d?.id !== e.pointerId) return;
+    // A quick flick can lift past the line before the next move arrives.
+    if (!d.on && e.type === 'pointerup' && d.y - e.clientY >= PULL_PX) input.flickHandbrake();
+    slideRef.current = null;
     pull(false, false);
     pedal('brake', false)(e);
     brake.current?.classList.remove('pulled');
@@ -109,9 +126,9 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   return (
     <div className="touch">
       <div className="touch-steer"
-        onPointerDown={(e) => { e.preventDefault(); start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
+        onPointerDown={(e) => { e.preventDefault(); if (start.current) return; start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
         onPointerMove={(e) => { if (start.current && e.pointerId === start.current.id) steer(Math.max(-1, Math.min(1, (e.clientX - start.current.x) / 70))); }}
-        onPointerUp={() => { start.current = null; steer(0); }} onPointerCancel={() => { start.current = null; steer(0); }}
+        onPointerUp={steerUp} onPointerCancel={steerUp} onLostPointerCapture={steerUp}
         aria-label="Steering: drag left or right">
         <span className="touch-hint">◀ steer ▶</span>
         <span className="touch-rod" aria-hidden="true" />
@@ -121,12 +138,12 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
         {manual && <div className="touch-shift"><button type="button" className="tbtn" onClick={() => onShift(-1)}>−</button><button type="button" className="tbtn" onClick={() => onShift(1)}>+</button></div>}
         <div className="brake-wrap">
           {hint && <p className="hb-hint" role="status"><span aria-hidden="true">↑</span>Slide up to drift</p>}
-          <div className="pedal brake" ref={brake} onPointerDown={brakeDown} onPointerMove={brakeMove} onPointerUp={brakeUp} onPointerCancel={brakeUp} role="button"
+          <div className="pedal brake" ref={brake} onPointerDown={brakeDown} onPointerMove={brakeMove} onPointerUp={brakeUp} onPointerCancel={brakeUp} onLostPointerCapture={brakeUp} role="button"
             style={{ '--hb-hold': `${Math.round(TOUCH_HB_HOLD * 1000)}ms` } as React.CSSProperties}
             onContextMenu={(e) => e.preventDefault()}
             aria-label="Brake. Slide up from it and hold for the handbrake, to drift"><BrakeEmblem /><span>BRAKE</span></div>
         </div>
-        <div className="pedal gas" onPointerDown={pedal('gas', true)} onPointerUp={pedal('gas', false)} onPointerCancel={pedal('gas', false)} role="button" aria-label="Accelerate"><Ico name="speed" /><span>GAS</span></div>
+        <div className="pedal gas" onPointerDown={pedal('gas', true)} onPointerUp={pedal('gas', false)} onPointerCancel={pedal('gas', false)} onLostPointerCapture={pedal('gas', false)} role="button" aria-label="Accelerate"><Ico name="speed" /><span>GAS</span></div>
       </div>
     </div>
   );

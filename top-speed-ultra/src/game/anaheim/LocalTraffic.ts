@@ -1,0 +1,191 @@
+import * as THREE from 'three';
+import { Path, STEP, type RoadPoint } from '../world/Path';
+import type { TrafficCar } from '../traffic/Traffic';
+import { rng, clamp } from '../util';
+import { StreetGraph, Link, key } from './StreetGraph';
+import { STOP, approaches, canDrive } from './Signals';
+
+// Path stores an exact endpoint even when the final sample covers less than
+// STEP. Consume that partial sample fully before the patrol rejoins its lane.
+class PatrolTurn extends Path {
+  override sample(s:number, out?:RoadPoint) {
+    const start = (this.n-2)*STEP;
+    if (s > start && this.len > start) s = start + STEP*(s-start)/(this.len-start);
+    return super.sample(s,out);
+  }
+}
+
+interface Driver {
+  street: Link;
+  phaseHeading?: number;
+  turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number };
+  crossing?: boolean;
+}
+const paints = [0xc2c6c8, 0x365268, 0x9f4740, 0x1e2531, 0xe0dac7, 0x505358];
+const inLane = (road:Link) => road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
+
+// Same instanced vehicles and swept collision as the freeway, with urban decisions.
+// Cars follow directed map links. Intersections connect the actual lane centres by a
+// short, tangent-matched arc, so even a right-angle turn has a continuous pose.
+export class LocalTraffic {
+  private random = rng(714);
+  private readonly drivers = new WeakMap<TrafficCar,Driver>();
+  private id = 0;
+  private seedAt = 0;
+  private nextDecision = 0;
+  turns = 0;
+  constructor(private readonly graph:StreetGraph) {}
+
+  private turnsFrom(path:Path, street:Link) {
+    const node = path.id % 2 === 0 ? street.from : street.to;
+    const h = path.heading(path.len);
+    const choices = [];
+    for (const edge of this.graph.nodes.get(node) ?? []) {
+      if (edge === street || edge.label === 'Lot 57' || (edge.from !== node && !edge.twoWay)) continue;
+      const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
+      const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
+      if (Math.abs(angle) > 2.2) continue; // no U-turn through opposing traffic
+      const radius = Math.abs(angle)>0.3 ? 7.8 : 3.2;
+      choices.push({ path:p, street:edge, lane:inLane(edge), begin:path.len-Math.min(radius,path.len*0.35), end:Math.min(radius,p.len*0.35), angle });
+    }
+    choices.sort((a,b)=>Math.abs(a.angle)-Math.abs(b.angle));
+    return choices;
+  }
+
+  // Search only the local chase. Each state is a directed path, so the same rules
+  // for one-way links, turns and parking lots apply at every junction in the route.
+  private target?: Path;
+  private intercept(path:Path, choices:ReturnType<LocalTraffic['turnsFrom']>) {
+    if (path === this.target || choices.length < 2) return choices[0];
+    const queue = choices.map(turn=>({turn,first:turn}));
+    const seen = new Set([path]);
+    for (let i=0; i<queue.length && i<64; i++) {
+      const {turn,first} = queue[i];
+      if (turn.path === this.target) return first;
+      if (seen.has(turn.path)) continue;
+      seen.add(turn.path);
+      for (const next of this.turnsFrom(turn.path,turn.street)) {
+        if (!seen.has(next.path)) queue.push({turn:next,first});
+      }
+    }
+    return choices[0]; // no legal intercept nearby, carry on straight
+  }
+
+  private plan(c:TrafficCar, street:Link) {
+    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
+    this.drivers.set(c,driver);
+    const choices = this.turnsFrom(c.path,street);
+    driver.turn = c.cop ? this.intercept(c.path,choices)
+      : choices.length > 1 && this.random() < 0.35 ? choices[1] : choices[0];
+  }
+
+  pursue(c:TrafficCar, target:Path) {
+    const driver = this.drivers.get(c);
+    if (driver && this.target === target) return;
+    this.target = target;
+    // Commit to the lane arc for the final eight metres. transfer plans the next
+    // turn against the latest destination once the car is out of the junction.
+    if (!driver || (!driver.crossing && c.path.len-c.s > 8)) {
+      this.plan(c,driver?.street ?? this.graph.links[Math.floor((-c.path.id-1)/2)]);
+    }
+  }
+
+  private transfer(c:TrafficCar, driver:Driver) {
+    const q = driver.turn;
+    if (!q) return false;
+    if (!driver.crossing) {
+      const a = c.path.at(q.begin,c.d), b = q.path.at(q.end,q.path.laneCenter(q.lane));
+      const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
+      if (lead > 0.15) {
+        const Turn = c.cop ? PatrolTurn : Path;
+        c.path = new Turn(-1,'m',1,new Float64Array([
+          a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
+          b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
+        ]));
+        c.ps = c.s = Math.max(0,c.s-q.begin); c.pd = c.d = 0; driver.crossing = true;
+        if (Math.abs(q.angle)>0.65) this.turns++;
+        return true;
+      }
+    }
+    c.lane = c.to = c.from = q.lane;
+    c.path = q.path; c.ps = c.s = q.end; c.pd = c.d = c.path.laneCenter(q.lane);
+    c.sig = 0; this.plan(c,q.street);
+    return true;
+  }
+
+  private seed(cars:TrafficCar[], x:number,z:number, density:number, first:boolean) {
+    const ids = new Set<Link>(), k = key(x,z);
+    for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
+      for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
+    }
+    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
+    const limit = Math.min(32,Math.round(density*6.5));
+    for (let i=0;i<120 && roads.length && cars.length<limit;i++) {
+      const road = roads[Math.floor(this.random()*roads.length)];
+      const p = road.path(road.twoWay && this.random()>0.5), s = 12 + (p.len-37)*this.random();
+      // A two-way local with one lane each way has no spare curb lane.
+      const parked = (road.twoWay ? p.lanes/2 : p.lanes) >= 2 && this.random() < 0.23;
+      const lane = parked ? p.lanes - 1 : inLane(road);
+      const d = parked ? p.edgeR - 0.65 : p.laneCenter(lane);
+      const pt = p.at(s,d), dist = Math.hypot(pt.x-x,pt.z-z);
+      if (dist > 290 || dist < (first ? 22 : 150) || cars.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<15)) continue;
+      const v0 = parked ? 0 : (10 + 5*this.random());
+      const car: TrafficCar = { cls:Math.floor(this.random()*4),path:p,s,d,v:v0*0.8,v0,lane,from:lane,to:lane,t:-1,
+        sig:0,sigT:0,acc:0,ps:s,pd:d,spin:0,decide:0,hitT:0,stopT:0,color:new THREE.Color(paints[this.id%paints.length]),
+        side:1,touched:-99,id:++this.id,bold:false,...pt };
+      cars.push(car);
+      if (!parked) this.plan(car,road);
+    }
+  }
+
+  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number) {
+    if (time >= this.seedAt) {
+      this.seed(cars,x,z,density,this.seedAt === 0);
+      this.seedAt = time+0.85;
+    }
+    const decide = time >= this.nextDecision;
+    if (decide) this.nextDecision = time + 0.1;
+    for (let i=cars.length-1;i>=0;i--) {
+      const c = cars[i], driver = this.drivers.get(c);
+      if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || (!density && !c.cop)) { cars.splice(i,1); continue; }
+      if (!driver) { c.v = 0; continue; } // parked
+      c.ps = c.s; c.pd = c.d;
+      const left = c.path.len - c.s;
+      const far = driver.turn?.begin ?? c.path.len;
+      if (decide) {
+        let target = c.v0;
+        const turn = driver.turn;
+        if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
+          c.sig = -Math.sign(turn.angle);
+          target = Math.min(target,6);
+        }
+        // 2.5 m between the car centre and its stop line. Once past, clear the box.
+        const dist = left - STOP - 2.5;
+        if (!driver.crossing && driver.phaseHeading !== undefined && dist > -0.6 && !canDrive(driver.phaseHeading,time)) {
+          target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
+        }
+        const sn = Math.sin(c.h), cs = Math.cos(c.h);
+        for (let j=-1;j<cars.length;j++) {
+          const o = cars[j];
+          if (o === c) continue;
+          const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
+          const gap = sn*dx + cs*dz - 6;
+          if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;
+          // Leave enough room to brake behind a stopped driver even at the
+          // patrol's higher cruise speed. Follow the same signals as local cars.
+          if (c.cop) target = Math.min(target,Math.sqrt(9*Math.max(0,gap)));
+          target = Math.min(target,Math.max(0,gap*0.82));
+        }
+        c.acc = clamp((target-c.v)*4,-6.5,2.2);
+      }
+      c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/0.34;
+      const line = c.path.len-STOP-2.5;
+      if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time)) {
+        c.s = line; c.v = 0;
+      }
+      if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }
+      const pt = c.path.at(c.s,c.d);
+      c.h = pt.h; c.x = pt.x; c.z = pt.z; c.y = pt.y;
+    }
+  }
+}

@@ -10,6 +10,8 @@ import { WalkGrid, CELL, RADIUS } from './walkgrid';
 import { inShed } from './coords';
 import type { P2 } from './geom';
 import type { Seat } from './venue';
+import { BENCH_SECONDS, benchPose, isStool, mountPose, MOUNT_SECONDS } from '../people/furniture';
+import { boothDuration, boothPose } from '../people/booth';
 import type { Person } from '../people';
 
 export const WALK = 1.4, JOG = 3.0, ACCEL = JOG / 0.25, DECEL = JOG / 0.15;
@@ -26,6 +28,9 @@ export type View = 'first' | 'third';
 export class Player {
   x = 0; z = 0; y = 0;
   vx = 0; vz = 0;
+  // At 30 Hz the renderer sees every other fixed step. Retain the intermediate
+  // one so the gait can plant a shoe before a turn, even on the slower draw.
+  readonly previousStep = { x: 0, y: 0, z: 0, heading: 0, tick: 0 };
   heading = 0;                       // which way the body faces (radians, atan2(dx, dz))
   yaw = 0; pitch = -0.05;            // the look
   view: View = 'first';
@@ -63,22 +68,47 @@ export class Player {
    * along it is. Timed as the animator's own sit and stand (people/anim.ts) so the two stay together.
    */
   private gl = { x: 0, y: 0, z: 0, yaw: 0, t: 1, d: 1, sit: true };
+  private glideSeat: Seat | null = null;
   private glDepth = 0; private glSave = { x: 0, y: 0, z: 0, yaw: 0 };
   private headY() { return this.y + (this.seat ? this.seat.y + 0.68 : this.eye); }
-  private glideFrom(x: number, y: number, z: number, yaw: number, sit: boolean) {
+  private glideFrom(x: number, y: number, z: number, yaw: number, sit: boolean, seat: Seat) {
     const d = Math.hypot(x - this.x, z - this.z);
     if (this.reducedMotion || d > 3.2) { this.gl.t = this.gl.d; return; }
     const g = this.gl; g.x = x - this.x; g.y = y - this.headY(); g.z = z - this.z; g.yaw = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw));
-    g.t = 0; g.sit = sit; g.d = sit ? Math.max(1, Math.min(2, 0.95 + 0.55 * d)) : Math.max(0.9, Math.min(1.8, 0.85 + 0.5 * d));
+    this.glideSeat = seat;
+    g.t = 0; g.sit = sit;
+    g.d = seat.booth ? boothDuration(seat.booth) : isStool(seat.kind) ? MOUNT_SECONDS : seat.stepOver ? BENCH_SECONDS
+      : sit ? Math.max(1, Math.min(2, 0.95 + 0.55 * d)) : Math.max(0.9, Math.min(1.8, 0.85 + 0.5 * d));
   }
   /** true while the camera is still on its way to a seat or off one */
   get gliding() { return this.gl.t < this.gl.d; }
+  /** The booth is in use until the sitter has actually cleared its open end. */
+  get passingSeat() { return this.gliding ? this.glideSeat : null; }
   /** for a camera placement: you, for a moment, where the glide has you (glideOff puts you back) */
   protected glideOn() {
     if (this.glDepth++ > 0 || this.gl.t >= this.gl.d) return;
     const g = this.gl, u = g.t / g.d, sm = (x: number) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
     const kh = g.sit ? 1 - sm(u / 0.55) : 1 - sm((u - 0.3) / 0.7), kv = g.sit ? 1 - sm((u - 0.38) / 0.62) : 1 - sm(u / 0.5), ky = g.sit ? 1 - sm(u / 0.47) : kh;
     const s = this.glSave; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw;
+    const seat = this.glideSeat;
+    if (seat?.stepOver) {
+      const p = benchPose(g.sit ? u : 1 - u);
+      this.x += g.x * (g.sit ? 1 - p.step : p.step);
+      this.z += g.z * (g.sit ? 1 - p.step : p.step);
+      this.y += g.y * (g.sit ? 1 - p.sit : p.sit) + p.rise;
+      this.yaw += g.yaw * (g.sit ? 1 - p.turn : p.turn);
+      return;
+    }
+    if (seat && (seat.booth || isStool(seat.kind))) {
+      const ax = g.sit ? this.x + g.x : this.x, az = g.sit ? this.z + g.z : this.z;
+      const p = seat.booth
+        ? boothPose(seat.booth, g.sit ? g.t : g.d - g.t, seat.x, seat.z, seat.face, ax, az)
+        : mountPose(g.sit ? u : 1 - u, seat.x, seat.z, seat.face, ax, az);
+      this.x = p.x; this.z = p.z;
+      this.y += g.y * (g.sit ? 1 - p.sit : p.sit);
+      this.yaw += g.yaw * (g.sit ? 1 - p.step : p.step);
+      return;
+    }
     this.x += g.x * kh; this.z += g.z * kh; this.y += g.y * kv; this.yaw += g.yaw * ky;
   }
   protected glideOff() {
@@ -97,6 +127,7 @@ export class Player {
   place(x: number, z: number) {
     const p = this.grid.isFree(x, z) && this.clearance(x, z) >= RADIUS - 1e-3 ? [x, z] : this.grid.nearestFree(x, z);
     if (!p) return false;
+    this.gl.t = this.gl.d;
     this.x = p[0]; this.z = p[1]; this.vx = this.vz = 0; this.seat = null; this.path = null;
     this.y = this.grid.height(this.x, this.z);
     return true;
@@ -117,9 +148,10 @@ export class Player {
 
   /** one fixed step of the simulation */
   step(stick: Stick) {
-    const dt = STEP;
+    const dt = STEP, prev = this.previousStep;
+    prev.x = this.x; prev.y = this.y; prev.z = this.z; prev.heading = this.heading; prev.tick++;
     if (this.gl.t < this.gl.d) this.gl.t = Math.min(this.gl.d, this.gl.t + dt);
-    if (this.seat) { this.vx = this.vz = 0; return; }
+    if (this.seat || this.passingSeat?.booth || this.passingSeat?.stepOver || isStool(this.passingSeat?.kind)) { this.vx = this.vz = 0; return; }
     let sx = stick.x, sy = stick.y;
     // tap to go: steer along the path (any stick input cancels it)
     if (Math.hypot(sx, sy) > 0.15) { this.path = null; this.pathGoal = null; }
@@ -211,7 +243,18 @@ export class Player {
     this.y += (gy - this.y) * Math.min(1, dt * 14);
     // the body turns to face where it's going (or where you look, in first person)
     const sp = this.speed;
-    if (sp > 0.1) this.turnTo(Math.atan2(this.vx, this.vz), dt * 9);
+    if (sp > 0.1) {
+      // Walking manually, keep sight of what you backed away from. Let the
+      // shoulders open a little on a sidestep. Running and pathfinding still
+      // face the direction of travel, with no change to velocity.
+      let target = Math.atan2(this.vx, this.vz);
+      if (!this.path && !stick.run && Math.hypot(stick.x, stick.y) <= 0.92 && sy < 0.7) {
+        const weight = Math.max(0, Math.min(1, (0.7 - sy) / 0.65));
+        const d = this.yaw - 0.33 * sx - target;
+        target += weight * Math.atan2(Math.sin(d), Math.cos(d));
+      }
+      this.turnTo(target, dt * 9);
+    }
     else this.turnTo(this.yaw, dt * 6);          // standing: the body turns to face where you look
     if (sp > 0.1 && !this.reducedMotion) this.bobPhase += dt * Math.PI * 2 * (1.7 + 0.3 * sp);
   }
@@ -242,7 +285,7 @@ export class Player {
     const x0 = this.x, y0 = this.headY(), z0 = this.z, yaw0 = this.yaw;
     this.seat = s; this.path = null; this.vx = this.vz = 0;
     this.x = s.x; this.z = s.z; this.heading = s.face; this.yaw = s.face; this.pitch = -0.08;
-    if (glide) this.glideFrom(x0, y0, z0, yaw0, true); else this.gl.t = this.gl.d;
+    if (glide) this.glideFrom(x0, y0, z0, yaw0, true, s); else this.gl.t = this.gl.d;
   }
   stand(glide = false) {
     const s = this.seat; if (!s) return;
@@ -250,7 +293,7 @@ export class Player {
     this.seat = null;
     const p = this.clearance(s.ax, s.az) >= RADIUS && this.grid.isFree(s.ax, s.az) ? [s.ax, s.az] : this.grid.nearestFree(s.ax, s.az);
     if (p) { this.x = p[0]; this.z = p[1]; }
-    if (glide) this.glideFrom(x0, y0, z0, yaw0, false); else this.gl.t = this.gl.d;
+    if (glide) this.glideFrom(x0, y0, z0, yaw0, false, s); else this.gl.t = this.gl.d;
   }
 
   /** look by a delta (radians); sitting limits the look to about 100 degrees either side of the seat's facing */

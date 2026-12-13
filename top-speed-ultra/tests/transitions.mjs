@@ -1,0 +1,52 @@
+// node tests/transitions.mjs dist/top-speed-ultra.html
+// Stage a pass and a follow-up contact inside one real simulation tick, then
+// exercise the Anaheim / freeway handoff in the same isolated browser profile.
+import assert from 'node:assert/strict';
+import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
+
+try {
+  const { page, errors } = await open({ game: process.argv[2] ?? 'dist/top-speed-ultra.html', dpr: 1, settings: { style: 'standard' } });
+  const info = await page.evaluate(async () => {
+    const g = window.__game;
+    g.hold(true);
+    await g.start('survival', 'I-405 North');
+    const t = g.traffic, step = t.step, collide = t.collide, car = { ...t.cars[0], cls: 0, touched: -99, v: 16 };
+    const pass = () => [{ car, clean: true, close: true, gap: 0.5, rel: 12 }];
+    t.step = pass;
+    // The collision phase runs after the pass report, before points are banked.
+    t.collide = () => { t.bump(car, 1, g.time); return 0; };
+    const n = g.overtakes;
+    g.simulate(1 / 120);
+    const contact = g.overtakes - n;
+    t.collide = () => 0;
+    car.touched = -99;
+    g.simulate(1 / 120);
+    g.simulate(1 / 120);
+    const clean = g.overtakes - n - contact;
+    t.step = step; t.collide = collide;
+    // An immediate mode change during the 1.2 s result transition must
+    // never deliver the previous run's card over a live Free Drive.
+    const cards = [], over = g.ev.over;
+    g.ev.over = card => cards.push(card.mode);
+    g.endRun('Busted');
+    await g.start('free', 'Anaheim: Lot 57', null, { explicitStart: true });
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    g.ev.over = over;
+    const entered = g.inAnaheim, local = g.path.label, logged = g.visited.has(local);
+    const grants = [], add = g.profile.add;
+    g.profile.add = function (v) { if (v.interchange) grants.push(v); return add.call(this, v); };
+    g.navigateTo('I-5 North');
+    g.enterPath(g.findMain('I-5 North'), 100, 0);
+    g.profile.add = add;
+    return { contact, clean, cards, entered, local, logged, grants, returned: !g.inAnaheim };
+  });
+  console.log(JSON.stringify({ ...info, errors }));
+  assert.deepEqual(errors, []);
+  assert.equal(info.contact, 0, 'contact must invalidate the pass in this tick');
+  assert.equal(info.clean, 1, 'a clean car can score exactly once');
+  assert.deepEqual(info.cards, [], 'a delayed end card belongs to its own run');
+  assert.ok(info.entered && info.returned);
+  assert.equal(info.logged, false, 'a city street is not a freeway');
+  assert.deepEqual(info.grants, [], 'a return from a city is not a freeway interchange');
+  console.log('PASS transitions');
+} finally { await close(); }

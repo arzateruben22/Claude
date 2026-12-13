@@ -68,6 +68,8 @@
   /* P1b: captions and reply chips (Join), the order sheet (Order), the order and holding chip */
   #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: 17px; line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
   #caption.on { opacity: 1; }
+  /* Show the question on the first frame that a reply can be tapped. */
+  #caption.on:has(+ #chips.on) { transition-duration: 0s; }
   #caption b { display: block; font-family: var(--cond); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd9a6; margin-bottom: 2px; }
   #chips { position: absolute; left: 50%; bottom: calc(62px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 10px; max-width: calc(100% - 220px); }
   #chips.on { display: flex; }

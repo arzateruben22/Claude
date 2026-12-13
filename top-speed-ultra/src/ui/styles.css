@@ -910,6 +910,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .result h2 { font-size: 34px; }
 /* the end card is a little wider than the other narrow cards, so its three buttons share one row and its numbers sit three across */
 .panel.narrow.result { width: min(560px, 100%); }
+.result .stats dd { text-wrap: balance; overflow-wrap: normal; }
 .result .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .result .bests-card { gap: 8px; }
 .result .big { display: flex; align-items: baseline; gap: 12px; font: 700 76px/0.9 var(--f-mono); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -1385,6 +1386,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud:is([data-road-new], [data-wake]) .hud-road, .app.hud-min:not(.hud-idle):is([data-hud="pp"], [data-hud="pl"]) .hud-road {
   opacity: 1; visibility: visible; transition: opacity 260ms var(--ease-out), visibility 0s linear 0s; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname { justify-content: center; width: 100%; height: 22px; gap: 6px; padding: 0 6px 0 3px; font-size: 11px; letter-spacing: 0.1em; border-width: 1.5px; border-radius: 5px; box-shadow: 0 4px 12px var(--shadow); }
+/* Keep the street sign below the map. Only the phone face abbreviates. */
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-road:has([data-street]) { width: 132px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street] { font-size: 0; letter-spacing: 0; text-transform: none; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { content: attr(data-street); font-size: 11px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname .shield { min-width: 20px; height: 16px; font-size: 11px; }
 /* the ability (FOCUS TIME, CLEAR PATH, LOCKED IN) and THRUST on a phone: keys of the control row, in the pedals' own
    widths. Upright, the ability over BRAKE and THRUST over GAS, 10 px above each (the right thumb's reach), stepped as the
@@ -2226,18 +2231,21 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 
 /* Pursuit (2026-11-29): the heat's five pips and the unit count under the score meter; the Busted bar while a stop
    counts down; the siren's red and blue wash at the screen's edges while a unit is within 60 m */
-.hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; width: 262px; padding: 6px 12px; color: var(--ink); background: var(--scan), var(--hud); font: 600 11px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
+.hud-heat { position: absolute; top: calc(var(--sa-t) + 112px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; width: 262px; padding: 6px 12px; color: var(--ink); background: var(--scan), rgba(8, 13, 24, 0.94); font: 600 11px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
 .hud-heat[hidden] { display: none; }
-.hud-heat b { color: #ff6a5c; }
+.hud-heat b { color: #ff9e84; }
 .heat-pips { display: flex; gap: 4px; }
 .heat-pips i { width: 16px; height: 8px; background: var(--line-2); transform: skew(var(--skew)); }
 .heat-pips i.on { background: linear-gradient(90deg, #ff3b2f, #ff8a3d); box-shadow: 0 0 8px rgba(255, 59, 47, 0.6); }
 .hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse 0.6s steps(2) infinite; }
 @keyframes heat-pulse { 50% { opacity: 0.45; } }
-.hud-heat em { color: var(--dim); font-style: normal; }
+.hud-heat em { color: #e4efff; font-style: normal; letter-spacing: 0; white-space: nowrap; }
+.hud-heat[data-block] em { color: #ffbf8b; }
+.hud-heat[data-clear] .heat-bust small { color: #99edce; }
+.hud-heat[data-clear] .heat-bust s { background: #99edce; }
 .heat-bust { grid-column: 1 / -1; display: none; align-items: center; gap: 8px; }
 .hud-heat[data-bust] .heat-bust { display: flex; }
-.heat-bust small { color: #ff6a5c; font: inherit; font-weight: 700; }
+.heat-bust small { color: #ff9e84; font: inherit; font-weight: 700; }
 .heat-bust i { flex: 1; height: 4px; background: var(--line-2); }
 .heat-bust s { display: block; height: 100%; background: #ff3b2f; transform-origin: left; transform: scaleX(0); }
 /* (a phone's heat box is narrow: the label takes a line and the meter the next, so the bar is never squeezed out) */
@@ -2251,7 +2259,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    stays what it was */
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat { left: auto; right: calc(var(--sa-r) + var(--edge)); transform: none; width: var(--map); min-width: 112px; padding: 5px 8px 6px; top: calc(var(--sa-t) + 8px + var(--map) + 8px + 34px); grid-template-columns: auto auto; gap: 4px 6px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat em { grid-column: 1 / -1; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips i { width: 10px; height: 7px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips { gap: 3px; }
+.app:is([data-hud="pp"], [data-hud="pl"]) .heat-pips i { width: 9px; height: 7px; }
 .app[data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); top: calc(var(--sa-t) + 92px); width: 144px; }
 .app:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) .hud-bests { display: none; }
 /* the menu's two modes (2026-11-29): Free Drive and Pursuit side by side at every width; Pursuit's starting heat is
@@ -2665,7 +2674,19 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .mp-home .mp-side { display: none; }
   .mp-home .mp-side:has(.mp-slot:not(:empty)) { display: flex; }
   .mp-home .mp-pb { display: none; }   /* the Bests tab has it */
-  .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note, .mp-slot .pg-open { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+  /* Keep the progress strip compact. Its whole area opens Goals and passport.
+     The native button keeps its accessible name and keyboard focus ring. */
+  .mp-slot .pg.hyper { position: relative; }
+  .mp-slot .pg.hyper .pg-row:first-child { padding-right: 24px; gap: 10px; }
+  .mp-slot .pg.hyper h3 { font-size: clamp(12px, 3.7vw, 15px); letter-spacing: 0.17em; }
+  .mp-slot .pg.hyper .pg-big { font-size: clamp(15px, 4.6vw, 19px); }
+  .mp-slot .pg.hyper .pg-open { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; padding: 0;
+    background: transparent; box-shadow: none; font-size: 0; letter-spacing: 0; }
+  .mp-slot .pg.hyper .pg-open i { position: absolute; top: 5px; right: 5px; font: 600 24px/1 var(--f-ui); color: var(--ice-text); }
+  .mp-slot .pg.hyper .pg-open:focus-visible { outline: 2px solid var(--ice-text); }
+  .mp-home .mp-car small { font-size: 11px; letter-spacing: 0.04em; }
+  .mp-home .mp-credit { color: var(--dim); font-size: 11px; line-height: 1.35; }
+  .mp-slot .pg.hyper small, .mp-slot .pg.hyper .pg-note { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
 }
 @media (max-width: 360px) {
   .mp-home .mode-text b { font-size: 19px; }
@@ -2712,4 +2733,27 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    would run under a sideways phone's side inset) */
 @media (max-width: 999px), (max-height: 599px) {
   .overlay.menu:is([data-panel="garage"], [data-panel="board"]) :is(.mp-who, .mp-sep-who) { display: none; }
+}
+
+/* Keep the selected check beside the label at 120% type, and let longer cards grow inside the existing scroller. */
+@media (max-width: 700px), (max-width: 999px) and (max-height: 599px) {
+  :root[data-theme="dark"] .overlay.menu[data-panel="home"] .mp-bar { background: var(--cell); }
+  .mp-home .mp-car { min-width: max-content; }
+  .mp-home .mp-car b { gap: 2px; }
+  .mp-home .mp-car.on b { letter-spacing: -0.025em; }
+}
+@media (max-width: 700px) {
+  /* Keep the backdrop under the words as the sheet scrolls over the car. */
+  .mp-home { background: linear-gradient(180deg, var(--scrim-0) 16px, var(--scrim) 36px, var(--scrim-2) 150px 234px, var(--scrim-0) 320px); }
+  :root[data-theme="light"] .mp-home .mp-credit { color: var(--ink); }
+}
+/* A sideways phone keeps its side column clear of Start even with the notch on either side. */
+@media (min-width: 701px) and (max-width: 999px) and (max-height: 599px) {
+  .overlay.menu[data-panel="home"] { background: linear-gradient(90deg, var(--scrim-3), var(--scrim-2) 55%, var(--scrim-0) 78%); }
+  .mp-home .mp-car { width: calc((100% - 28px) / 3); }
+  .overlay.menu[data-panel="home"] .mp-bar .mp-link { padding-inline: 10px; letter-spacing: 0.16em; }
+  .mp-home .mp-side { left: calc(56vw + 16px); flex-direction: column; align-items: stretch; gap: 8px; }
+  .mp-home .mp-pb { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding-inline: 12px; }
+  .mp-home .mp-pb, .mp-slot .pg.hyper { background: var(--glass-2); }
+  .mp-slot .pg.hyper .pg-row { flex-wrap: wrap; gap: 4px 8px; }
 }

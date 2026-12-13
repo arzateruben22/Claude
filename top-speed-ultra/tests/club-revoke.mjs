@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { fixture } from './club-authority.mjs';
+import { startClub } from '../server/club/local.mjs';
+
+mkdirSync('tests/out',{recursive:true});
+const tmp = mkdtempSync('tests/out/club-revoke-'), database = tmp+'/room.sqlite';
+const {start,enter,grant,join,call,advance,members} = fixture();
+const subject = members[0].subject;
+const poll = key=>call(key,'sync',{bay:0});
+let host = await startClub('');
+try {
+  assert.equal(host.revoke,undefined);
+  await host.close();
+  host = await start({database,timedMile:true});
+  const user = await enter(0), other = await enter(1);
+  const pending = await join(grant(0)), stale = grant(0);
+  assert.equal(await call(other,'revoke',{subject}),false);
+  assert.equal(host.revoke(randomUUID()),false);
+  const trial = await call(user,'mile-start',{display:true});
+  assert(trial.run);
+  advance(100);
+  const move = first=>call(user,'mile-input',{run:trial.run,first,moves:[[1000,0,0]]});
+  assert.equal((await move(0)).view.road.length,7);
+  assert.equal(await call(other,'mile-cancel',{run:trial.run}),false);
+  assert.equal(await call(user,'mile-cancel',{run:randomUUID()}),false);
+  assert.equal((await move(6)).tick,12);
+  assert(await call(user,'text',{text:'Good race!'}));
+  assert(host.revoke(subject));
+  const sameTime = grant(0);
+  assert.equal(await poll(user),false);
+  assert.equal(await call(pending.ticket,'open'),false);
+  advance(50);
+  assert.equal(await move(12),false);
+  assert.equal(await join(stale),false);
+  const view = await poll(other);
+  assert.deepEqual(view.lines,[]);
+  assert.deepEqual(view.rows,[]);
+  console.log('PASS trusted sign-out stops pending admission, active session, undelivered chat and unfinished mile');
+  await host.close();
+  host = await start({database,timedMile:true});
+  assert.equal(await join(stale),false);
+  assert.equal(await join(sameTime),false);
+  const fresh = await enter(0);
+  assert(await poll(fresh));
+  assert.equal(await call(fresh,'mile-start',{display:true,ms:15000}),false);
+  const {run} = await call(fresh,'mile-start',{display:true});
+  assert.equal(await call(fresh,'mile-cancel',{run,ms:15000}),false);
+  assert(await call(fresh,'mile-cancel',{run}));
+  assert.equal(await call(fresh,'mile-cancel',{run}),false);
+  const bytes = readFileSync(database);
+  for (const value of [subject,user,stale,sameTime,trial.run]) assert(!bytes.includes(value));
+  console.log('PASS cutoff persists through restart, newer verified admission succeeds, cancellation is scoped and single-use');
+} finally {
+  await host.close();
+  rmSync(tmp,{recursive:true,force:true});
+}

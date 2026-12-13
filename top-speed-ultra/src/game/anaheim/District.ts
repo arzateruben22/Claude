@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import type { Network } from '../world/Network';
+import { Path, ORIGIN } from '../world/Path';
+import { clamp } from '../util';
+import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
+import { StreetLights, type Approach } from './Signals';
+import { LocalTraffic } from './LocalTraffic';
+import { Crosswalks } from './Crosswalks';
+import { tile, streetMaterial } from './StreetMesh';
+
+import exits from '../../data/anaheim/drive-exits.json';
+export const ANAHEIM_EXITS: Record<number, number[]> = exits;
+export interface Start { x:number; z:number; h:number; }
+
+// Keep enough of the approach for the chase camera behind the car. The ramp
+// station is approximate: project the exact mapped terminal before sampling
+// so we don't double back on a tight loop or run beyond a T junction.
+function approach(ramp:Path) {
+  const [x,z,station] = ANAHEIM_EXITS[ramp.id];
+  const at = Math.min(station,ramp.end)-30;
+  const end = Math.min(ramp.len,ramp.project(x/10,z/10,at+30).s);
+  const data = [0,ramp.lanes];
+  for (let s=Math.max(0,at-28); s<end-2; s+=4) {
+    const q = ramp.sample(s);
+    data.push(Math.round(10*q.x),Math.round(10*q.z));
+  }
+  data.push(x,z);
+  return data;
+}
+
+export class District {
+  readonly group = new THREE.Group();
+  readonly graph: StreetGraph;
+  readonly traffic: LocalTraffic;
+  private readonly walkers = new Crosswalks();
+  private readonly lights: StreetLights | null;
+  readonly junctions = new Map<number,Approach[]>();
+  time = 0;
+  lift = 0;
+  constructor(ramp?: Path, anchor?: Anchor, net?:Network) {
+    // The CA-22 approaches end south of the extract. Keep their signed
+    // transfers to The City Drive, never manufacture half a kilometre of map.
+    const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
+    this.graph = new StreetGraph(join ? anchor : undefined,join,net);
+    if (this.graph.entry && ramp && anchor) {
+      const p=this.graph.entry.path();
+      const station=p.project(anchor.x,anchor.z,p.len/2).s;
+      this.graph.entry.arrival={ramp,station};
+      if (net) this.graph.entry.checkMerge(net,ramp,ramp.project(anchor.x,anchor.z,ramp.end-30).s);
+    }
+    this.traffic = new LocalTraffic(this.graph);
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps) : null;
+    this.group.matrixAutoUpdate = false;
+    if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
+  }
+  readonly night = { value:0 };
+  private readonly mat = streetMaterial(this.night);
+  private readonly active = new Map<number,THREE.Mesh>();
+  private readonly wanted = new Set<number>();
+  private cx = Infinity;
+  private cz = Infinity;
+
+  start(at:Start, ramp?:number) {
+    const p = ramp ? ANAHEIM_EXITS[ramp] : null;
+    const x = p ? p[0]/10 : at.x, z = p ? p[1]/10 : at.z;
+    const q = this.graph.locate(x,z,ramp === 339 || ramp === 1016 ? Math.PI : at.h);
+    let { path, s } = q;
+    // At an incoming edge's end, carry on along the straightest legal outgoing link.
+    if (s > path.len - 1) {
+      const h = path.heading(path.len);
+      const link = this.graph.links[Math.floor((-path.id - 1)/2)];
+      const node = path.id % 2 === 0 ? link.from : link.to;
+      let best = -2;
+      for (const next of this.graph.nodes.get(node) ?? []) {
+        if (next === link || (next.from !== node && !next.twoWay)) continue;
+        const p = next.path(next.from !== node), score = Math.cos(h - p.heading(0));
+        if (score > best) { best = score; path = p; s = 0; }
+      }
+    }
+    return { path, s:clamp(s, Math.min(1,path.len/2), path.len), lane:path.label === 'Lot 57' ? 1 : Math.floor(path.lanes/2) };
+  }
+
+  get ready() { return this.active.size === 25; }
+
+  stream(x:number,z:number,budget:number) {
+    // y is relative to the ground in the tile, signal and walker meshes. Apply
+    // the same grade as Link.path in one transform, keeping poles upright.
+    this.group.matrix.set(1,0,0,-ORIGIN.x, EAST,1,SOUTH,this.graph.base+this.lift, 0,0,1,-ORIGIN.z, 0,0,0,1);
+    this.group.matrixWorldNeedsUpdate = true;
+    const cx = Math.floor(x/TILE), cz = Math.floor(z/TILE);
+    if (cx !== this.cx || cz !== this.cz) {
+      this.cx = cx; this.cz = cz;
+      this.wanted.clear();
+      for (let radius=0; radius<=2; radius++) {
+        for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
+      }
+      for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
+        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id);
+      }
+    }
+    this.walkers.update(this.junctions,this.time,x,z);
+    if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
+    for (const id of this.wanted) if (!this.active.has(id)) {
+      const j = Math.round(id/1000), i = id - j*1000;
+      const signals:Approach[] = [];
+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals);
+      this.junctions.set(id,signals);
+      this.group.add(mesh); this.active.set(id,mesh);
+      if (--budget <= 0) break;
+    }
+    this.lights?.update(this.junctions);
+    this.lights?.animate(this.time);
+  }
+
+  map(g:CanvasRenderingContext2D, tx:(x:number,z:number)=>[number,number], dpr:number, current:Path) {
+    for (const key of this.active.keys()) for (const road of this.graph.cells.get(key) ?? []) {
+      const data = road.data;
+      g.beginPath();
+      for (let j=2;j<data.length;j+=2) {
+        const [x,y] = tx(data[j]/10,data[j+1]/10);
+        if (j === 2) g.moveTo(x,y); else g.lineTo(x,y);
+      }
+      g.lineWidth = (road.width > 4 ? 2.6 : 1.5) * dpr;
+      g.strokeStyle = current.label === road.label ? '#f5c518' : road.departure ? '#54e1ab' : '#abb2bc';
+      g.stroke();
+    }
+  }
+  dispose() {
+    this.group.removeFromParent();
+    for (const mesh of this.active.values()) mesh.geometry.dispose();
+    this.active.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
+  }
+}

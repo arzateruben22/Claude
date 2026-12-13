@@ -33,10 +33,10 @@ export const ROUTE_LABEL: Record<string, string> = {
 export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'East', W: 'West' };
 
 const CELL = 50;
-// the version of the height passes: bump it when bridgeSags(), levelOverlaps() or limitProfile() change what they do, so
+// the version of the height passes: bump it when bridgeSags(), levelSantaAna(), levelReturns(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 4;
-interface Baked { version: number; sig: number; runs: [number, number, number][]; data: string; ends?: [number, number][] }
+export const LEVELS = 12;
+interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
 // them (a barrier with its back cut short, in Roads): leaving the surface out cut holes in ramps under anyone driving
@@ -78,7 +78,7 @@ export class Network {
   // the widest paved half-width of any path: how much further than r a centreline can be from (x, z) when the path's
   // pavement is still within r (near() adds half the grid's 8 m sample spacing on top)
   private reach = 0;
-  // the map's own heights of each road bridgeSags() changed, for levelOverlaps() to measure against (dropped once loaded)
+  // the map's own heights of each road changed before levelOverlaps(), for levelOverlaps() to measure against (dropped once loaded)
   private mapYs: Map<Path, Float32Array> | null = new Map();
   // how long the two height passes took at load, ms
   readonly loadMs = { sags: 0, level: 0, baked: 0, trim: 0 };
@@ -159,7 +159,7 @@ export class Network {
     return net;
   }
 
-  // The map's heights changed at load: bridgeSags() and levelOverlaps(), or their result as `npm run build` baked it into
+  // The map's heights changed at load: bridgeSags(), levelSantaAna(), levelReturns(), levelRidge(), levelTollLanes() and levelOverlaps(), or their result as `npm run build` baked it into
   // src/data/oc-levels.json (scripts/levels.mjs), which is used when it was made from this data with this version of the
   // passes. The passes took 0.2 to 0.5 s of a desktop's boot here (four or five times that on a phone); the baked heights
   // take a few milliseconds.
@@ -172,9 +172,9 @@ export class Network {
       const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
       const d = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
       let k = 0;
-      for (const [id, i0, count] of b.runs) {
+      for (const [id, i0, count, origin] of b.runs) {
         const p = this.paths[id], dy = new Float32Array(p.n);
-        for (let i = i0, acc = 0; i < i0 + count; i++) { acc += d[k++]; dy[i] = acc / 1e3; }
+        for (let i = i0, acc = origin; i < i0 + count; i++) { acc += d[k++]; dy[i] = acc / 1e3; }
         p.lift(dy);
       }
       // and where the roads cut back off a carriageway's lanes end (trimEnds, 19 to 231 ms of a boot when it ran there)
@@ -183,6 +183,10 @@ export class Network {
       this.loadMs.baked = performance.now() - t0;
     } else {
       this.bridgeSags();
+      this.levelSantaAna();
+      this.levelRidge();
+      this.levelReturns();
+      this.levelTollLanes();
       this.loadMs.sags = performance.now() - t0;
       const t1 = performance.now();
       this.levelOverlaps();
@@ -256,6 +260,166 @@ export class Network {
       for (let c = 0; c < t.nx; c++) { acc += d[r * t.nx + c]; h[r * t.nx + c] = acc * t.q; }
     }
     this.heights = h;
+  }
+
+  private adjustGrade(path: Path, change: (s: number, i: number) => number) {
+    if (!this.mapYs!.has(path)) this.mapYs!.set(path, path.ys.slice());
+    path.lift(Float32Array.from(path.ys, (_, i) => change(i * STEP, i)));
+  }
+  // Station, elevation and tangent. Preserve the end elevations and round the
+  // crest and valley, then let limitProfile enforce the usual grade and g limits.
+  private fitGrade(p: Path, controls: [number, number, number][]) {
+    let k = 1;
+    this.adjustGrade(p, (s, i) => {
+      if (s <= controls[0][0] || s >= controls[controls.length - 1][0]) return 0;
+      while (s > controls[k][0]) k++;
+      const [a, ya, ma] = controls[k - 1], [b, yb, mb] = controls[k];
+      const t = (s - a) / (b - a), u = 1 - t;
+      return ya + (yb - ya) * t * t * (3 - 2 * t) + (b - a) * t * u * (ma * u - mb * t) - p.ys[i];
+    });
+  }
+
+  // The two connectors onto I-5 South cross, then run side by side before
+  // separating. The upper deck used to descend through the lower lanes,
+  // leaving only 2.52 m between surfaces at station 345 on the lower ramp.
+  // Cross West Main above the parapets, and delay the descent until the
+  // ramps separate. levelOverlaps grades the lower approach to the mainline.
+  // The northbound connector crosses it first. Bring its climb forward to
+  // clear both shoulders, rounding off the old 22% rise over the mainline.
+  private levelSantaAna() {
+    const upper = this.paths[349], lower = this.paths[970], north = this.paths[630];
+    if (upper?.label !== 'I-5 South' || lower?.label !== upper.label ||
+        upper.next?.id !== 241 || lower.next?.id !== 1 || north?.label !== 'I-5 North' ||
+        north.next?.id !== 0 || this.overpasses[80]?.name !== 'West Main Street') return;
+    this.fitGrade(upper, [
+      [80, upper.height(80), 0.005], [230, 47.2, 0.065], [393, 55, 0.006],
+      [535, 54.5, -0.01], [650, 49.8, -0.017], [760, 48.1, -0.012],
+      [855, 47.0, -0.018], [950, 42.2, -0.061], [1030, upper.height(1030), -0.004],
+    ]);
+    this.fitGrade(north, [
+      [140, north.height(140), 0.01], [330, 44.6, 0.042], [450, 47.9, 0.045],
+      [580, 55.3, 0.01], [680, 52, -0.064], [860, north.height(860), -0.006],
+    ]);
+  }
+
+  // A cloverleaf's two decks belong to one path. levelOverlaps can only
+  // compare distinct paths. At these crossings the sampled surface separation
+  // was 1–5 m, in places leaving a girder in the lower lane. Ease down the
+  // unconnected end or the middle of the loop, clear of every junction.
+  private levelReturns() {
+    // Path id, upper and lower stations (metres). Check that the two still
+    // meet in plan before altering a height if we regenerate the network.
+    for (const [id, high, low] of [
+      [151, 277, 9], [207, 243, 1], [221, 535, 219], [233, 300, 8],
+      [282, 237, 509], [298, 430, 65], [608, 278, 12], [703, 365, 0],
+      [705, 545, 246], [751, 367, 3], [794, 88, 411], [801, 314, 6], [860, 282, 1],
+    ]) {
+      const p = this.paths[id];
+      if (!p || p.main || p.lanes !== 1 || Math.max(high, low) > p.len) continue;
+      const a = p.at(high, 0), b = p.at(low, 0);
+      if (Math.hypot(a.x - b.x, a.z - b.z) > 7) continue;
+      const drop = 7.8 - (a.y - b.y);
+      if (drop <= 0 || drop > 8) continue;
+      // 298 also goes under the parallel 73 ramps on the way into the turn.
+      const flat = id === 298 ? 80 : 30;
+      if (p.inc.some(j => Math.abs(j.s - low) < flat + 160) ||
+          p.out.some(j => Math.abs(j.s - low) < flat + 160)) continue;
+      this.adjustGrade(p, s => {
+        const t = clamp((Math.abs(s - low) - flat) / 160, 0, 1);
+        return -drop * (1 - t * t * (3 - 2 * t));
+      });
+    }
+
+    // After its loop, the ramp onto the 73 North climbed at 14% and then
+    // crossed the mainline surface twice. Start climbing earlier. Round the
+    // crest before the shoulders meet and follow the freeway to the merge.
+    const ramp = this.paths[794], north = this.paths[12], join = ramp?.out.find(j => j.to === north);
+    if (!join || ramp.next !== north || ramp.main || north?.label !== 'CA-73 North' ||
+        ramp.label !== north.label || Math.abs(join.s - 1016.66) > 2) return;
+    const start = 912, a = ramp.at(start, 0), pr = north.project(a.x, a.z, join.toS);
+    const road = north.sample(pr.s);
+    this.fitGrade(ramp, [
+      [660, ramp.height(660), ramp.sample(660).slope], [735, 114.3, 0.01],
+      [847, 119.8, 0.051], [878, 120.72, 0], [start, road.y, road.slope],
+    ]);
+    this.adjustGrade(ramp, (s, i) => {
+      if (s < start) return 0;
+      north.project(ramp.xs[i], ramp.zs[i], pr.s, pr);
+      return north.height(pr.s) - ramp.ys[i];
+    });
+  }
+
+  // The 241 crest was sampled 1.3 km apart in the two directions, putting one deck
+  // up to 74 m above the other. The 91 East connector followed the high deck to the
+  // fork and then fell at a 72% grade. Fit one vertical alignment in northbound
+  // station metres, meeting the existing rise, southbound descent and 91 overpass.
+  private levelRidge() {
+    const north = this.paths[16], south = this.paths[17], link = this.paths[140];
+    const split = link?.inc.find(j => j.to === north);
+    if (north?.label !== 'CA-241 North' || south?.label !== 'CA-241 South' ||
+        link?.label !== 'CA-91 East' || !split || Math.abs(split.toS - 36643) > 2) return;
+    this.fitGrade(north, [
+      [34200, north.height(34200), 0.055], [34400, 359.3, 0], [34600, 354, -0.055],
+      [36000, 276.5, -0.055], [37000, 222, -0.048], [37500, 211.5, -0.024],
+      [38200, 179.5, -0.05], [39000, 141, -0.047], [39500, 117, -0.037],
+      // Reach the 91 West deck before the lanes overlap. An uninterrupted
+      // descent here dipped under its pavement in the left lane.
+      [39610, 113, 0],
+      [north.len, north.height(north.len), -0.005],
+    ]);
+    const follow = (p: Path, origin: number, weight: (s: number) => number) => {
+      const pr = { s: origin, d: 0 };
+      this.adjustGrade(p, (s, i) => {
+        const t = clamp(weight(s), 0, 1);
+        if (t === 0) return 0;
+        north.project(p.xs[i], p.zs[i], pr.s, pr);
+        return (north.height(pr.s) - p.ys[i]) * t * t * (3 - 2 * t);
+      });
+    };
+    // Leave the opposite entry from the 91 and the crossings over 844 and 739
+    // downstream of the fork at their own mapped elevations.
+    follow(south, 38190, s => Math.min(s / 400, (7200 - s) / 1800));
+    follow(link, split.toS, s => (1920 - s) / 340);
+    // The returning ramp from the 91 West rose by 63 m over the ground
+    // to cross northbound at a 94% grade. Begin its climb before crossing
+    // the 91. Meet the eastbound ramp on one curve for their last 160 m.
+    const west = this.paths[1072], east = this.paths[311];
+    if (west?.next !== south || east?.next !== south) return;
+    const merge = (p: Path): [number, number, number][] => [
+      [p.len - 160, 177.2, 0.063], [p.len - 60, 184.5, 0.079], [p.len, south.height(0), 0],
+    ];
+    this.fitGrade(west, [
+      [1000, west.height(1000), -0.001], [1100, 129.9, 0.084],
+      [1550, 166.9, 0.079], [1680, 174, 0.021], [1760, 174.5, 0.006], ...merge(west),
+    ]);
+    this.fitGrade(east, [
+      [810, east.height(810), 0.005], [960, 121.5, 0.091], [1500, 170.2, 0.088], ...merge(east),
+    ]);
+  }
+
+  // The CA-241 toll lanes were sampled up the ridge beside the freeway. Two leave and rejoin
+  // the same carriageway, climbing as much as 86 m above it. Use the carriageway's station
+  // directly abreast of each sample, preserving the map as the reference for limitProfile.
+  private levelTollLanes() {
+    ramps: for (const id of [743, 188, 638]) {
+      const p = this.paths[id];
+      if (!p || p.main || !p.label.startsWith('CA-241 ')) continue;
+      // 638 is a separate pair with 765 running the opposite way, 13 m away. Only the
+      // middle of the bend diverges vertically. Blend back where their grades agree.
+      const pair = id === 638, q = pair ? this.paths[765] : p.inc[0]?.to;
+      if (!q || (!pair && (!q.main || q !== p.next || q.label !== p.label))) continue;
+      const dy = new Float32Array(p.n), pr = { s: pair ? q.len : p.inc[0].toS, d: 0 };
+      for (let i = 0; i < p.n; i++) {
+        const s = i * STEP;
+        if (pair && s >= 1600) break;
+        q.project(p.xs[i], p.zs[i], pr.s, pr);
+        if (Math.abs(pr.d) > 45 || Math.cos(p.hs[i] - q.heading(pr.s)) * (pair ? -1 : 1) < Math.cos(Math.PI / 7)) continue ramps;
+        const t = pair ? clamp(Math.min((s - 500) / 300, (1600 - s) / 300), 0, 1) : 1;
+        dy[i] = (q.height(pr.s) - p.ys[i]) * t * t * (3 - 2 * t);
+      }
+      if (!this.mapYs!.has(p)) this.mapYs!.set(p, p.ys.slice());
+      p.lift(dy);
+    }
   }
 
   // A bridge whose middle the map brought down to the road it crosses: a road more than 25 degrees off another, within 4 m
@@ -558,7 +722,7 @@ export class Network {
   }
 
   // roads near (x, z): every path whose centreline (its ends included) comes within r + its paved half-width, so whose
-  // pavement comes within about r; one hit per path (per 400 m stretch of it), with s unclamped past an end. The grid
+  // pavement comes within about r; one hit per stretch (400 m on mains, 200 m on ramps), with s unclamped past an end. The grid
   // keeps every 8th metre of each centreline, so the cells searched reach the widest pavement and half a sample spacing
   // past r: a search for what's within 2 m of a shrub has to find the freeway whose centreline is 14 m away in the next
   // cell. (It searched only r, and scenery placed "clear of the roads" came up on the outer lanes and shoulders wherever
@@ -588,7 +752,10 @@ export class Network {
         const over = pr.s < 0 ? -pr.s : pr.s > p.len ? pr.s - p.len : 0;
         const dist = over ? Math.hypot(over, pr.d) : Math.abs(pr.d);
         if (dist > r + p.paveR) continue;
-        const key = p.id * 4096 + Math.floor(pr.s / 400);
+        // Keep both legs of tight cloverleaves. At CA-55 North, ramp 751's
+        // lower start masked its upper merge at 366 m in the same 400 m
+        // stretch, putting a sound wall straight across the joining lane.
+        const key = p.id * 4096 + Math.floor(pr.s / (p.main ? 400 : 200));
         const prev = best.get(key);
         if (!prev || dist < prev.dist) best.set(key, { path: p, s: pr.s, d: pr.d, dist });
       }
@@ -671,11 +838,28 @@ export class Network {
         // up to LEVEL over another road, as for its surface: 2.5 to 4 m over one, a barrier stays (with its back cut
         // short over that road, in Roads), or it left an open drop of 2.5 to 4 m (926 m of edges, 58 m of them on the
         // mains: the CA-241 North's left edge over the 91 West, the 73 and the 57 over their ramps)
-        w[k] = this.covered(at.x, at.z, at.y, p, 0.6, false, LEVEL) ? 0 : 1;
+        // The barrier occupies the 60 cm OUTSIDE its face. At a fork, a
+        // shoulder just inside that face used to leave the outside unguarded.
+        // Also check road ends at the first three rows, where a blanket opening
+        // once left 6 m of exposed edge even away from the merging traffic.
+        const start = k < 3 && (p.prev || p.inc.some(j => j.s < 1));
+        w[k] = 1;
+        for (const h of this.near(at.x, at.z, 1.6, HITS2)) {
+          const q = h.path, margin = start ? 0.6 : 0;
+          if (q === p || h.s < -margin || h.s > q.len + margin) continue;
+          const left = q.paveL - h.d, right = h.d - q.paveR, gap = Math.max(left, right);
+          if (gap > 0.6 || !onTop(at.y, q.height(clamp(h.s, 0, q.len)))) continue;
+          if (gap > 0.02) {
+            const parallel = Math.cos(at.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)]);
+            // Project the back onto the other road's outward normal. Require
+            // the full margin if the barrier turns across the other road.
+            const away = (side === 'L') === (left > right) ? parallel : -parallel;
+            if (away > 0.1) continue;
+          }
+          w[k] = 0;
+          break;
+        }
       }
-      // no barrier across the first few metres where a ramp starts at another road (set outright: these samples
-      // may not have been worked out yet when the first look at this road was further along it)
-      if (p.prev || p.inc.some((j) => j.s < 1)) for (let k = 0; k < Math.min(p.n, 3); k++) w[k] = 0;
     }
     return w[i] === 1;
   }

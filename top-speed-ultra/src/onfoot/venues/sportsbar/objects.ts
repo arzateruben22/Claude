@@ -72,7 +72,7 @@ export function placed(): SmartObject[] {
   out.push(O('water', 'water-station', 'The water station', ['water'], WATER, [0.6, 0.4], [0, 1.35]));
   // (2026-12-08, the building shortened) no restrooms placed: the type stays in the catalogue (the plan's 41 adverts)
   PATIO_TABLES.forEach(([u, v], k) => out.push(O(`patio-table-${k + 1}`, 'patio-table', `Patio table ${k + 1}`, PT_CHAIRS.map((c) => `patio table ${k + 1} ${c.id}`), [u, v], [1.7, 1.7], [0, 0.95])));
-  out.push(O('patio-high-top', 'patio-high-top', 'The patio high-top', PATIO_HIGHTOP.stools.map((_, k) => `patio high-top ${k + 1}`), PATIO_HIGHTOP.at, [1.7, 1.7], [0, 1.2]));
+  out.push(O('patio-high-top', 'patio-high-top', 'The patio high-top', PATIO_HIGHTOP.stools.map((_, k) => `patio high-top ${k + 1}`), PATIO_HIGHTOP.at, [1.7, 1.7], [0, PATIO_HIGHTOP.top]));
   return out;
 }
 /** the table surfaces empties and served items are set down on (frame u, v, height): the counter's customer edge, the
@@ -83,6 +83,6 @@ export function surfaces(): { at: P2; y: number; object: string }[] {
   for (let b = 0; b < BOOTHS; b++) for (const dv of [-0.18, 0.18]) out.push({ at: [BOOTH_US[b] + 1.075, 1.55 + dv], y: 0.95, object: `booth-${b + 1}` });
   HIGHTOPS.forEach(([u, v], t) => { for (const [du, dv] of [[0.12, 0.12], [-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12]]) out.push({ at: [u + du, v + dv], y: 1.17, object: `high-top-${t + 1}` }); });
   PATIO_TABLES.forEach(([u, v], k) => { for (const c of PT_CHAIRS) out.push({ at: [u + c.d[0] * 0.42, v + c.d[1] * 0.42], y: 0.93, object: `patio-table-${k + 1}` }); });
-  for (const [du, dv] of [[0.14, 0.14], [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14]]) out.push({ at: [PATIO_HIGHTOP.at[0] + du, PATIO_HIGHTOP.at[1] + dv], y: 1.17, object: 'patio-high-top' });
+  for (const [du, dv] of [[0.14, 0.14], [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14]]) out.push({ at: [PATIO_HIGHTOP.at[0] + du, PATIO_HIGHTOP.at[1] + dv], y: PATIO_HIGHTOP.top + 0.01, object: 'patio-high-top' });
   return out;
 }

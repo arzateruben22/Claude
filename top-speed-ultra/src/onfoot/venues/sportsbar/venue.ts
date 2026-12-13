@@ -17,8 +17,10 @@ import { HEX } from './brand';
 import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, STORE_ASPECT } from './tex';
 import { lod } from './lod';
 import { sprayFountain } from './leaves';
+import { FOOTREST } from '../../people/booth';
+import { stoolTread } from '../../people/furniture';
 import {
-  UNIT, FRONT, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
+  UNIT, FRONT, FN, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
   MAIN_DOOR, BACK_DOOR, northWallV, DARTS, sbU,
   HEATERS, PATIO_PLANTERS, JUKEBOX, SCREENS, PATIO_HIGHTOP, southWallV,
   BIG, BAR_STOOLS_V, WATER, BOOTHS, BOOTH_US, WALK, APRON,
@@ -503,13 +505,14 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     // the staff flap's waist-high swing gate, closed across the gap at the counter's south end
     fbox(oak, BAR.edge - 0.04, BAR.edge + 0.04, BAR.flap[0] + 0.02, BAR.flap[1] - 0.02, FL + 0.15, FL + 1.0, OAK);
     // 9 stools, every 1.05 m from the north end
-    for (const v of BAR_STOOLS_V) stool(BAR.edge - 0.45, v);
+    for (const v of BAR_STOOLS_V) stool(BAR.edge - 0.45, v, 1, 0);
     // the four bar screens on the party wall beside the big screen (in the screens batch below)
   }
-  function stool(u: number, v: number, seatHex = 0x1d1b22, sb: Batch = steel) {
+  function stool(u: number, v: number, du: number, dv: number, seatHex = 0x1d1b22, sb: Batch = steel) {
     fcyl(sb, u, v, FL, 0.2, 0.18, 0.03, 10, STEEL);
     fcyl(sb, u, v, FL + 0.03, 0.025, 0.025, 0.72, 5, STEEL, false);
-    ftube(sb, [u - 0.16, v, FL + 0.3], [u + 0.16, v, FL + 0.3], 0.012, 4, STEEL);
+    const [x, z] = L(u, v);
+    stoolTread(sb, x, FL, z, F.yawFromFrame(du, dv), STEEL);
     fcyl(vinyl, u, v, 0.86, 0.19, 0.19, 0.07, 10, seatHex);
   }
 
@@ -517,6 +520,9 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   for (let b = 0; b < BOOTHS; b++) {
     const u0 = BOOTH_US[b], v0 = 0.75, v1 = 2.35;
     for (const [s0, s1, back] of [[u0 + 0.08, u0 + 0.62, u0], [u0 + 1.53, u0 + 2.07, u0 + 2.03]] as [number, number, number][]) {
+      // A low tread under the table for the short-legged figures. Same batch as the kickboard.
+      const front = s0 < u0 + 1 ? s1 + 0.01 : s0 - 0.37;
+      fbox(paint, front, front + 0.36, v0 + 0.05, v1 - 0.05, FL, FL + FOOTREST, 0x2a2238);
       fbox(vinyl, s0, s1, v0 + 0.05, v1 - 0.05, FL, 0.62, HEX.coral);                          // the seat
       fbox(vinyl, back, back + 0.12, v0, v1, FL, 1.25, 0xe85a3c);                             // the backrest
       fbox(paint, s0, s1, v0 + 0.05, v1 - 0.05, FL, FL + 0.1, 0x2a2238);
@@ -532,7 +538,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     fcyl(oak, cu, cv, 1.12, 0.38, 0.38, 0.05, 14, OAK);
     fcyl(steel, cu, cv, FL, 0.04, 0.04, 0.97, 6, STEEL, false);
     fcyl(steel, cu, cv, FL, 0.25, 0.22, 0.03, 10, STEEL);
-    for (const [du, dv] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) stool(cu + du, cv + dv, 0x2a2238);
+    for (const [du, dv] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) stool(cu + du, cv + dv, -du, -dv, 0x2a2238);
     fcyl(paint, cu, cv, 2.55, 0.2, 0.08, 0.2, 10, 0x1e1b3a);
     fcyl(lamps, cu, cv, 2.54, 0.19, 0.19, 0.012, 10, 0xffffff);
     ftube(steel, [cu, cv, 2.75], [cu, cv, CEIL], 0.006, 3, 0x111111);
@@ -542,7 +548,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const r: P2[] = [[frontU(v0, 0), v0], [frontU(v1, 0), v1], [frontU(v1, 0.3), v1], [frontU(v0, 0.3), v0]];
     oak.cap(ring(r), 1.1 + FL, OAK); oak.cap(ring(r), 1.06 + FL, OAK, [], true); oak.walls(ring(r), 1.06 + FL, 1.1 + FL, 0xc49a6a);
   }
-  for (const v of RAIL_V) stool(frontU(v, 0.6), v);
+  for (const v of RAIL_V) stool(frontU(v, 0.6), v, FN[0], FN[1]);
 
   // ---------------------------------------------------------------- pool tables (their own meshes: Ultra's pool spots)
   const pool: BarVenue['pool'] = [];
@@ -867,12 +873,12 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     }
     // the high-top: a tall square butcher-block table on a black post and cross foot, four black stools (one a side)
     {
-      const [hu, hv] = PATIO_HIGHTOP.at;
-      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, 1.1, 1.16, 0xc08a52);
-      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, 1.085, 1.1, 0x8a5a32);
-      fcyl(pSteel, hu, hv, FL, 0.05, 0.05, 0.95, 6, STEEL, false);
+      const { at: [hu, hv], top } = PATIO_HIGHTOP;
+      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, top - 0.06, top, 0xc08a52);
+      fbox(pWood, hu - 0.4, hu + 0.4, hv - 0.4, hv + 0.4, top - 0.075, top - 0.06, 0x8a5a32);
+      fcyl(pSteel, hu, hv, FL, 0.05, 0.05, top - 0.06 - FL, 6, STEEL, false);
       fbox(pSteel, hu - 0.3, hu + 0.3, hv - 0.04, hv + 0.04, FL, FL + 0.05, STEEL); fbox(pSteel, hu - 0.04, hu + 0.04, hv - 0.3, hv + 0.3, FL, FL + 0.05, STEEL);
-      for (const [su, sv] of PATIO_HIGHTOP.stools) stool(su, sv, 0x1d1b1e, pSteel);
+      for (const [su, sv] of PATIO_HIGHTOP.stools) stool(su, sv, hu - su, hv - sv, 0x1d1b1e, pSteel);
     }
     // the heaters: two pyramid glass-tube flame heaters on wood-topped black planter pedestals, a stainless mushroom one
     // (2026-11-23: the flames in their own batch on HD and Ultra, which flicker; at Low in the lamps' batch, steady, as
@@ -1124,8 +1130,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const [x, z] = L(s.at[0], s.at[1]), [sx, sz] = L(s.stand[0], s.stand[1]);
     const o: BarVenue['slots'][number] = { ...s, x, z, sx, sz };
     if (s.kind === 'seat') { o.seatId = seats.length; seats.push({ id: seats.length, x, z, y: s.y, face: F.yawFromFrame(s.face[0], s.face[1]), kind: s.seat!, at: s.zone || 'window rail', ax: sx, az: sz }); }
+    if (s.zone === 'booths' && o.seatId !== undefined) {
+      const [ex, ez] = L(s.at[0], 2.30);
+      seats[o.seatId].booth = { x: ex, z: ez };
+    }
     return o;
   });
+  for (const seat of seats) if (seat.booth) {
+    const next = seats.find(s => s.booth && s.ax === seat.ax && s.az === seat.az &&
+      Math.hypot(s.x - s.ax, s.z - s.az) < Math.hypot(seat.x - seat.ax, seat.z - seat.az));
+    if (next) seat.booth.near = next.id;
+  }
 
   // ---------------------------------------------------------------- the walk region's pieces
   const interior = insetConvex(room.inner, -0.5);                 // the region over the walls, 0.5 m past their inner faces

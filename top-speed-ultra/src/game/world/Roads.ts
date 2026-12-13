@@ -17,7 +17,11 @@ const DASH = 3.66, GAP = 10.97, PERIOD = DASH + GAP;
 const TOLL = new Set(['SR-73', 'SR-133', 'SR-241', 'SR-261']);
 
 interface Desc { key: number; path: Path | null; k: number; over: Overpass | null; x: number; z: number; r: number }
-interface Built { desc: Desc; group: THREE.Group; ox: number; oz: number; lamps?: number[] }   // lamps: x, y, z, heading of each light standard's pool on the road
+interface Built {
+  desc: Desc; group: THREE.Group; ox: number; oz: number;
+  lamps?: number[];
+  lampStations?: number[]; // Ultra only, distance along the road for each pool
+}
 interface Row { x: number; y: number; z: number; h: number; s: number; ax: number; az: number }
 
 const DCELL = 400;
@@ -30,6 +34,7 @@ export class Roads {
   private built = new Map<number, Built>();
   private m: Record<string, THREE.Material>;
   private signsBy = new Map<number, Sign[]>();
+  private readonly signUses = new Map<THREE.Texture, number>();
   // The light standards' light at night (freeway pass 1): each lamp's pool on the road and a glow at its head, every
   // built chunk's in ONE instanced mesh (one draw call, hidden by day), filled again whenever a chunk is built or
   // dropped. Added light, not a lamp: no shadow, no cost in the lit materials.
@@ -84,7 +89,7 @@ export class Roads {
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
     // (2026-12-08, Next work 6: the pavement's repeat) every slab, or every patch of asphalt, its own tone, in the shader
-    pavementVariation(this.m.pcc, 'slab'); pavementVariation(this.m.asphalt, 'patch');
+    pavementVariation(this.m.pcc, 'slab', q.ao); pavementVariation(this.m.asphalt, 'patch', q.ao);
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
     // (freeway pass 3: at night the Retro style keeps this share of its near light on the lanes, the shoulders and the
@@ -204,6 +209,9 @@ export class Roads {
       l.intensity = this.lampLevel * on * clamp((edge - d) / LAMP_FADE, 0, 1) * (1 - smoothstep(LAMP_REACH * 0.75, LAMP_REACH, d));
     }
   }
+  /** Streamed standards, including unlit ones. Each pool stores x, y, z, heading, pitch, lane side. */
+  get lampChunks() { return this.built.values(); }
+  get activeLamps(): readonly THREE.PointLight[] { return this.lampLights; }
   /** (tests) the lamp lights now: how many are in the scene, their levels and where each is */
   get lampLightState() { return this.lampLights.filter((l) => l.visible).map((l) => ({ i: +l.intensity.toFixed(2), x: +(l.position.x + ORIGIN.x).toFixed(1), y: +l.position.y.toFixed(1), z: +(l.position.z + ORIGIN.z).toFixed(1) })); }
 
@@ -236,8 +244,8 @@ export class Roads {
   get lampCount() { return this.glow.visible ? this.glow.count : 0; }
 
   // build what's within the draw distance (nearest and in front first), drop what's well beyond it
-  update(x: number, z: number, hx: number, hz: number, budget = 1) {
-    const R = this.q.drawDistance;
+  update(x: number, z: number, hx: number, hz: number, budget = 1, radius = this.q.drawDistance) {
+    const R = radius;
     for (const [k, b] of this.built) {
       const d = b.desc;
       if (Math.hypot(d.x - x, d.z - z) - d.r > R + 250) { this.drop(b); this.built.delete(k); if (b.lamps) this.lampsDirty = true; }
@@ -276,6 +284,12 @@ export class Roads {
     return n;
   }
 
+  // Final metres of a mapped exit. Called only after committing to the city.
+  keepRampTail(ramp:Path, station:number) {
+    for (const {group,desc} of this.built.values()) {
+      if (desc.path !== ramp || (desc.k+1)*CHUNK < station-16 || desc.k*CHUNK > station) group.visible=false;
+    }
+  }
   rebase() { for (const b of this.built.values()) b.group.position.set(b.ox - ORIGIN.x, 0, b.oz - ORIGIN.z); this.glow.position.set(this.glowAt.x - ORIGIN.x, 0, this.glowAt.z - ORIGIN.z); }
   clear() { for (const b of this.built.values()) this.drop(b); this.built.clear(); this.glow.count = 0; this.lampsDirty = false; }
 
@@ -421,25 +435,65 @@ export class Roads {
       }
       return best;
     };
+    // near() keeps one projection per 400 m of road. A tight loop can hide
+    // the lower leg pulling down this terrain cell. At a blocked ramp or a
+    // closing wall, recover that leg from its closest 8 m sample.
+    const includeReturn = (hits: Hit[], s: number, x: number, y: number, z: number) => {
+      if (p.main) return;
+      for (const h of hits) if (h.path === p && Math.abs(h.s - s) >= 60) return;
+      let at = -1, best = (p.paveR + 18) ** 2;
+      for (let i = 0; i < p.n; i += 4) {
+        if (Math.abs(i * STEP - s) < 60 || p.ys[i] >= y - 0.05) continue;
+        const dx = p.xs[i] - x, dz = p.zs[i] - z, r2 = dx * dx + dz * dz;
+        if (r2 < best) { at = i; best = r2; }
+      }
+      if (at < 0) return;
+      const pr = p.project(x, z, at * STEP, PRS);
+      hits.push({ path: p, s: pr.s, d: pr.d, dist: Math.abs(pr.d) });
+    };
     // (clean edges) How far under a barrier's back at (row, d) the ground can be: the lowest the terrain may put any
     // corner of the triangle under that point (Terrain.build: the map's ground less its noise, or a road's height where
     // one within reach pulls the ground to it). A bound, not the ground itself (Roads doesn't know which tile, at
     // which detail, is under it): the back goes this far down and the ground hides what it doesn't need. 0 where
     // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
     // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
-    const fillDepth = (row: Row, d: number, sg: number) => {
-      if (row.y - net.ground(row.ax, row.az) > 4.5) return FILL_MIN;
+    let room = STEP;
+    const fillDepth = (row: Row, d: number, sg: number, shallow = 0) => {
+      const refine = shallow > 0;
+      room = STEP;
+      if (row.y - net.ground(row.ax, row.az) > 4.5) return refine ? 0 : FILL_MIN;
       const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
       let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
-      // (this road too, where it comes back round under itself: a loop ramp)
-      for (const h of net.near(x, z, 48, FILL_HITS)) {
+      // Reuse the terrain search for clearance. Include the far leg of a loop even when it is this path.
+      let pavement = -Infinity;
+      const hits = net.near(x, z, 48, FILL_HITS);
+      if (refine) includeReturn(hits, row.s, x, y, z);
+      for (const h of hits) {
         const q = h.path;
         if (q === p && Math.abs(h.s - row.s) < 60) continue;
         const yq = q.height(clamp(h.s, 0, q.len));
         if (yq - 1.6 < low) low = yq - 1.6;
+        // On a crossing allow for a complete strip segment at each end. For
+        // parallel roads only the segment's component across the shoulder
+        // matters. A fixed 2.2 m setback left whole stretches of median open.
+        const end = refine ? STEP + 0.2 : 0.6;
+        if (yq > y - 0.05 || h.s < -end || h.s > q.len + end) continue;
+        const across = refine ? Math.abs(Math.sin(a.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)])) : 0;
+        const margin = refine ? 0.08 + end * across : end;
+        if (h.d < q.paveL - margin || h.d > q.paveR + margin) continue;
+        const gap = Math.max(q.paveL - h.d, h.d - q.paveR, -h.s, h.s - q.len);
+        // At a parallel merge the road may run a few centimetres outside
+        // the back, already higher than its shallow foot. Filling below the
+        // foot is clear of that shoulder. Still check every lower crossing.
+        if (refine && across < 0.25 && y - yq <= Math.min(shallow, 0.5) &&
+            (h.d < q.paveL || h.d > q.paveR)) continue;
+        if (refine && gap > 0.08) room = Math.min(room, (gap - 0.05) * 0.95);
+        else pavement = Math.max(pavement, yq);
       }
-      const depth = clamp(y - low, FILL_MIN, FILL_MAX);
-      if (depth > FILL_MIN && crowded && net.pavedAt(x, z, y - depth - 0.5, y - 0.3, p, 0.6)) return 0;
+      // keepUnder can lower the opposite corner of a 12 m terrain cell
+      // at a downhill grade. Allow for the cell diagonal and sample spacing.
+      const depth = clamp(y - low + 3.8, 3.5, FILL_MAX);
+      if (pavement >= y - depth - CLEAR) return 0;
       return depth;
     };
     // Is (s, d) on row i, at height y, over a better-ranked carriageway's travel lanes (widened by margin) by 0.05 m to
@@ -849,26 +903,59 @@ export class Roads {
           // them, a hillside) the back's 1.4 m didn't reach it, and from the lower road the barrier hung in the sky with
           // the sky under it (the road's surface isn't drawn from below): 80 km of edges, 40 km on the carriageways.
           // Looked at every 4th row (8 m), each row taking the deeper of the looks either side.
-          if (kd !== 2) {
+          let stripRows = rowsOf;
+          {
+            const ends: [number, number, number][] = [];
             const last = rowsOf.length - 1, look = new Float32Array(rowsOf.length);
-            for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
-            if (last % 4) look[last] = fillDepth(rowsOf[last], w + 0.6 * sg, sg);
+            if (kd !== 2) {
+              for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
+              if (last % 4) look[last] = fillDepth(rowsOf[last], w + 0.6 * sg, sg);
+            }
             for (let i = 0; i <= last; i++) {
-              const a = i - (i % 4), b = Math.min(last, a + 4), f = i === a ? look[a] : Math.max(look[a], look[b]);
-              // (not where it's been thinned to clear a carriageway under it, nor where a look found a road under it)
-              if (bd[i] >= -back && look[a] > 0 && look[b] > 0 && f > bd[i]) bd[i] = f;
+              if (bd[i] < -back) continue; // thinned for headroom
+              const a = i - (i % 4), b = Math.min(last, a + 4);
+              // A blocked look or a cut-back Jersey can have its neighbours
+              // clear. Check the actual row before leaving a short back.
+              const f = look[a] && look[b] ? (i === a ? look[a] : Math.max(look[a], look[b]))
+                : fillDepth(rowsOf[i], w + 0.6 * sg, sg, bd[i]);
+              if (f <= bd[i]) continue;
+              if ((!look[a] || !look[b]) && room < STEP) ends.push([i, room, bd[i]]);
+              bd[i] = f;
+            }
+            // A crossing can be closer than one 2 m strip segment. Return
+            // the back to its shallow profile before it reaches the other
+            // pavement. The face follows the same line as the collision wall.
+            if (ends.length) {
+              const depth = bd.slice();
+              stripRows = rowsOf.slice();
+              for (let k = ends.length - 1; k >= 0; k--) {
+                const [i, safe, shallow] = ends[k], row = rowsOf[i];
+                for (const sign of [1, -1]) {
+                  const next = rowsOf[i + sign];
+                  if (!next || depth[i + sign] > FILL_MIN || Math.abs(next.s - row.s) <= safe) continue;
+                  const t = Math.min(0.95, safe / Math.abs(next.s - row.s));
+                  const lerp = (a: number, b: number) => a + (b - a) * t;
+                  const at = sign > 0 ? i + 1 : i;
+                  stripRows.splice(at, 0, {
+                    x: lerp(row.x, next.x), y: lerp(row.y, next.y), z: lerp(row.z, next.z),
+                    ax: lerp(row.ax, next.ax), az: lerp(row.az, next.az), s: lerp(row.s, next.s),
+                    h: row.h + Math.atan2(Math.sin(next.h - row.h), Math.cos(next.h - row.h)) * t,
+                  });
+                  bd.splice(at, 0, shallow);
+                }
+              }
             }
           }
           // (the textures run up the face by its height: the wall's whole 4.6 m, the barrier's 0.82 m; the back takes the top's)
           const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % 1;
-          let g = this.strip(rowsOf, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
+          let g = this.strip(stripRows, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
           // (freeway pass 4) a sound wall's ends closed: the strip was open there, and where a wall gave way to a Jersey
           // (under a road) or its run ended, its end stood as a hollow shell, the face and the back 0.6 m apart down to
           // its foot (the wall material is two-sided). Each end a block-faced cap across its profile.
           if (g && tall) {
             const caps: number[] = [], cuv: number[] = [], cidx: number[] = [];
-            for (const i of [0, rowsOf.length - 1]) {
-              const row = rowsOf[i], c = Math.cos(row.h), sn = Math.sin(row.h), base = caps.length / 3;
+            for (const i of [0, stripRows.length - 1]) {
+              const row = stripRows[i], c = Math.cos(row.h), sn = Math.sin(row.h), base = caps.length / 3;
               pr.forEach(([d, dy]) => {
                 const y = dy === back ? -bd[i] : dy;
                 caps.push(row.x - c * d, row.y + y, row.z + sn * d);
@@ -963,7 +1050,7 @@ export class Roads {
     }
 
     // -------------------------------------------------------------- light standards on the outside, every 66 m
-    let lamps: number[] | undefined;
+    let lamps: number[] | undefined, lampStations: number[] | undefined;
     if (p.main) {
       const poles: THREE.Matrix4[] = [];
       for (let s = Math.ceil(s0 / 66) * 66; s < s1; s += 66) {
@@ -982,6 +1069,8 @@ export class Roads {
         const along = Math.sign((f1.x - fx) * Math.sin(a.h) + (f1.z - fz) * Math.cos(a.h)) || 1;
         const pitch = -along * Math.atan2(f1.y - fy, Math.hypot(f1.x - fx, f1.z - fz) || 1);
         (lamps ??= []).push(bx, by + 0.03, bz, a.h, pitch, side);
+        // Ultra can temporarily shed AO while streaming and restore it later.
+        if (this.q.ao || this.q.grade) (lampStations ??= []).push(s);
       }
       if (poles.length) {
         const im = new THREE.InstancedMesh(P.lightPoleSingle(), P.mats.poleMetal(), poles.length);
@@ -1001,12 +1090,27 @@ export class Roads {
       }
     }
 
-    // (clean edges) how far a closing wall's foot goes under the road at s, from d0 to d1 across: FILL_MIN into the
-    // ground, or nothing where another road's pavement is under it within 9 m (ramp 895 starts 5.7 m over the I-5 North:
-    // its wall's foot hung 4.3 m over those lanes)
+    // The closing wall also retains the ground at a cut start. The terrain falls away
+    // between its 12 m samples here just as it does at the barrier alongside. Survey
+    // the full width, including the box's 60 cm thickness and any returning loop.
     const closeFoot = (s: number, d0: number, d1: number) => {
-      for (let d = d0; d <= d1 + 0.01; d += Math.max(0.5, (d1 - d0) / Math.ceil(d1 - d0))) { const a = p.at(s, d, AT); if (net.pavedAt(a.x, a.z, a.y - 9, a.y - 0.3, p, 1)) return 0.05; }
-      return FILL_MIN;
+      const n = Math.max(1, Math.ceil(d1 - d0));
+      let clear = true;
+      for (let j = 0; j <= n; j++) {
+        const a = p.at(s, d0 + (d1 - d0) * j / n, AT);
+        const hits = net.near(a.x, a.z, 2, FILL_HITS);
+        includeReturn(hits, s, a.x, a.y, a.z);
+        for (const h of hits) {
+          const q = h.path;
+          if (q === p && Math.abs(h.s - s) < 60) continue;
+          if (h.s < -1.2 || h.s > q.len + 1.2 || h.d < q.paveL - 1.2 || h.d > q.paveR + 1.2) continue;
+          const gap = a.y - q.height(clamp(h.s, 0, q.len));
+          if (gap >= 0.3 && gap <= 9) return 0.05;
+          if (gap > 0 && gap < 8.5 + CLEAR + 0.2) clear = false;
+        }
+      }
+      if (s !== 0 || !clear) return FILL_MIN;
+      return Math.min(8.5, Math.max(FILL_MIN, fillDepth(rows[0], d0, -1), fillDepth(rows[0], d1, 1)));
     };
     // -------------------------------------------------------------- a crash cushion where a road just stops
     const span = s1 >= p.end - 0.1 ? net.endSpan(p) : null;
@@ -1047,9 +1151,19 @@ export class Roads {
         if (!clear && !isNaN(from)) {
           const to = d0 + ((d1 - d0) * (k - 1)) / n;
           if (to - from >= LANE_W) {
-            const ft = closeFoot(0, from, to);
-            const w = new THREE.BoxGeometry(to - from, CLOSE_H + ft, 0.6), c = p.at(0, (from + to) / 2);
-            w.rotateY(e.h); w.translate(c.x - fx * 0.3 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * 0.3 - oz);
+            // At an exposed bridge start (CA-91 West), the closing wall doubles as the abutment.
+            // Only extend a full-width wall, within closeFoot's 9 m clearance survey.
+            let ft = closeFoot(0, from, to), thickness = 0.6;
+            if (ft === FILL_MIN && from === d0 && k === n + 1 && e.y - net.ground(e.x, e.z) > 4.5 &&
+                net.near(e.x, e.z, W + 4).every(h => h.path === p)) {
+              thickness = 4; // enclose the projecting pier caps at s = 0
+              for (let j = 0; j <= n; j++) {
+                const a = p.at(0, from + (to - from) * j / n, AT);
+                ft = Math.max(ft, Math.min(8.5, a.y - net.ground(a.x, a.z) + 2));
+              }
+            }
+            const w = new THREE.BoxGeometry(to - from, CLOSE_H + ft, thickness), c = p.at(0, (from + to) / 2);
+            w.rotateY(e.h); w.translate(c.x - fx * thickness / 2 - ox, c.y + (CLOSE_H - ft) / 2, c.z - fz * thickness / 2 - oz);
             const mesh = own(new THREE.Mesh(w, this.m.jersey)); mesh.castShadow = true; mesh.userData.closure = 'start';
           }
           from = NaN;
@@ -1075,7 +1189,7 @@ export class Roads {
     }
 
     this.group.add(group);
-    return { desc, group, ox, oz, lamps };
+    return { desc, group, ox, oz, lamps, lampStations };
   }
 
   // a run of quads across the road, rows along it; keep(i, j) can drop a quad, and lift(i, dy) move a point's height off
@@ -1242,6 +1356,15 @@ export class Roads {
     for (const pn of panels) {
       const x = pn.d;
       const face = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8), signMaterial(pn.tex));
+      // A through panel can be shared by many gantries. The last departing
+      // face frees its GPU allocation. The painted canvas stays reusable.
+      const map = pn.tex;
+      this.signUses.set(map,(this.signUses.get(map) ?? 0)+1);
+      face.geometry.addEventListener('dispose', () => {
+        const n = this.signUses.get(map);
+        if (n === 1) { this.signUses.delete(map); map.dispose(); }
+        else if (n) this.signUses.set(map,n-1);
+      });
       face.position.set(x, PY, PZ + 0.07); face.castShadow = true; face.userData.own = true; face.userData.ownMat = true;
       holder.add(face);
       box(backs, 7.76, 3.96, 0.1, x, PY, PZ);
@@ -1387,7 +1510,7 @@ const soundWall = (x: number, z: number) => fbm2(x * 0.0021, z * 0.0021, 2, 13) 
 // replacement slab (and one in twenty a darker, stained one), stepped at its joints as real slabs are (the transverse joint's skew, textures.ts pcc, followed).
 // Asphalt: a soft variation over two lanes by three tiles, no steps. Off on the Retro style (its toon twin runs this
 // hook, which leaves a toon shader alone: Retro's lanes stay two flat tones).
-function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch') {
+function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch', detail: boolean) {
   const hash = 'float pvH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }';
   const body = kind === 'slab'
     ? `vec2 pvC = mod( vec2( floor( vMapUv.x ), floor( vMapUv.y + 0.06 * fract( vMapUv.x ) ) ), 251.0 );
@@ -1399,10 +1522,25 @@ function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch') {
 		diffuseColor.rgb *= 1.0 + ( pvN - 0.5 ) * 0.24;`;
   m.onBeforeCompile = (sh) => {
     if (sh.fragmentShader.includes('lights_toon_pars_fragment')) return;      // the Retro style's toon twin: as it was
+    // Ultra: shift the grain, cracks and stains *along* each tile, keeping the bands down the tyre tracks.
+    // t²(1−t)² has zero value and slope at both edges, so even the skewed joints and their mip levels join.
+    // Peak shift 0.26 tile. The slope of the shifted V stays positive (at least 1 − 0.26 × 3.08).
+    const shift = detail ? `vec2 pvTile = vMapUv;
+        ${kind === 'slab' ? 'pvTile.y += 0.06 * fract( pvTile.x );' : ''}
+        vec2 pvT = fract( pvTile );
+        vec2 pvW = 4.0 * pvT * ( 1.0 - pvT );
+        float pvK = pvW.x * pvW.y;
+        vec2 pvUv = vMapUv;
+        pvUv.y += ( pvH( mod( floor( pvTile ), 251.0 ) ) - 0.5 ) * 0.52 * pvK * pvK;\n` : '';
+    // The three maps are co-registered. Leave the original UVs in the tint and tangent basis calculations.
+    const sample = (chunk: 'map_fragment' | 'normal_fragment_maps' | 'roughnessmap_fragment') =>
+      detail ? THREE.ShaderChunk[chunk].replace(/v(Map|NormalMap|RoughnessMap)Uv/g, 'pvUv') : `#include <${chunk}>`;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${hash}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\n#ifdef USE_MAP\n\t{\n\t\t${body}\n\t}\n#endif`);
+      .replace('#include <map_fragment>', `${shift}${sample('map_fragment')}\n#ifdef USE_MAP\n\t{\n\t\t${body}\n\t}\n#endif`)
+      .replace('#include <normal_fragment_maps>', sample('normal_fragment_maps'))
+      .replace('#include <roughnessmap_fragment>', sample('roughnessmap_fragment'));
   };
-  m.customProgramCacheKey = () => 'pave-' + kind;
+  m.customProgramCacheKey = () => 'pave-' + kind + (detail ? '-grain' : '');
 }
 // A guide sign's face (freeway pass 2): by day the sheeting as it was (its faint glow, 0x0b2a18); at night lit by the
 // floodlights under it, its own colours given back as light, SIGN_LIT.value of them at the foot and under half that at

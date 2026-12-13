@@ -2,7 +2,7 @@
 //   dist/top-speed-ultra.html  a full page you can open straight from disk
 //   dist/artifact.html         the same content without the document shell (for hosts that add their own)
 // The images Vite emits next to them (the OC wordmark cut-outs and its mask) go in as data URIs, so the page needs
-// no other file; the fonts stay a Google Fonts link.
+// no other file. Both versions embed the same licensed phone fonts.
 // The chunks the game's dynamic imports produce (the on-foot venues, loaded only when you get out of the car) go in
 // too, without a file or a blob URL each: every one becomes a function in a second module script, registered by name
 // and run on its first import; the entry hands its exports to the chunks that import from it (see foldChunks below).
@@ -73,9 +73,8 @@ let chunkKB = 0; for (const c of chunks.values()) chunkKB += c.length / 1024;
 const esc = (code) => code.replace(/<\/script/gi, '<\\/script');
 const safe = esc(js);
 const env = loadEnv('production', new URL('..', import.meta.url).pathname, 'VITE_');
-// The iPhone app build (npm run build:ios, src/platform.ts): the app must start with no network, so its fonts are the
-// same four families as the web's Google Fonts link, self-hosted: the woff2 files in ios-app/fonts (SIL Open Font
-// License, Latin subsets from Fontsource) go in as data URIs. A web build keeps the link, unchanged.
+// Keep the single-file game playable from disk without a connection. Reuse the app's
+// Latin subsets from Fontsource (SIL Open Font License files alongside each family).
 const iosApp = String(env.VITE_IOS_APP ?? '').trim() === 'true';
 const FONT_FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
 function appFonts() {
@@ -88,13 +87,10 @@ function appFonts() {
   if (faces.length < 12) throw new Error(`single-file: ios-app/fonts has ${faces.length} fonts, not the 12 the game uses`);
   return faces.join('\n');
 }
-const head = iosApp ? `<title>Top Speed OC: Ultra</title>
+const title = iosApp ? '<title>Top Speed OC: Ultra</title>' : `<title>OC Ultra: Top Speed</title>
+<meta name="description" content="First-person sports-car freeway driving in the browser: a live Southern California freeway at speed.">`;
+const head = `${title}
 <style>${appFonts()}</style>
-<style>${css}</style>` : `<title>OC Ultra: Top Speed</title>
-<meta name="description" content="First-person sports-car freeway driving in the browser: a live Southern California freeway at speed.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Saira+Semi+Condensed:wght@400;700;800&display=swap">
 <style>${css}</style>`;
 const body = (root) => `${root}
 <noscript>${iosApp ? 'Top Speed OC: Ultra' : 'OC Ultra: Top Speed'} is a 3D driving game and needs JavaScript and WebGL.</noscript>

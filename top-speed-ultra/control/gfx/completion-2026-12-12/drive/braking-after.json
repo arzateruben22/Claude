@@ -1,0 +1,23 @@
+{
+  "grid": {
+    "cases": 360,
+    "maxSlipDeg": 24.137099528227726,
+    "meanSlipDeg": 8.446587059756926,
+    "meanYawRad": 0.5046621539042853,
+    "meanShedMps": 11.49404640754799
+  },
+  "corner": {
+    "cases": 6,
+    "maxSlipDeg": 9.975132311928233,
+    "meanSlipDeg": 7.580029724861053,
+    "meanYawRad": 0.4047257610274697,
+    "meanShedMps": 12.572959683156485
+  },
+  "sim": {
+    "cases": 72,
+    "maxSlipDeg": 23.189804544563284,
+    "meanSlipDeg": 10.841968054432922,
+    "meanYawRad": 0.5608066066343752,
+    "meanShedMps": 9.458301233649768
+  }
+}

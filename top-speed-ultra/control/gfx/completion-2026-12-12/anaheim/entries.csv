@@ -1,0 +1,35 @@
+ramp,build,road,horizontal_jump_m,height_jump_m,yaw_change_deg,speed_change_mps,height_after_one_tick_delta_m,tiles
+124,before,Anaheim Way,30.947291,41.300932,18.820454,10,41.300932,25
+124,after,Anaheim Way,0,0,0.0,0,0.000386,25
+149,before,East Gene Autry Way,27.627827,46.487206,51.57927,10,46.487206,25
+149,after,East Gene Autry Way,0,0,0.0,0,1.8e-05,25
+195,before,West Chapman Avenue,30.849189,41.971236,34.569049,10,41.971236,25
+195,after,West Chapman Avenue,0,0,0.0,0,0.000172,25
+209,before,Anaheim,31.306961,45.172514,3.328221,10,45.172514,25
+209,after,Anaheim,0,0,0.0,0,0.000545,25
+339,before,The City Drive South,763.594869,37.751465,131.375425,10,37.751465,25
+339,after,The City Drive South,763.594869,3.515581,131.375425,10,3.515701,25
+384,before,South Harbor Boulevard,30.333113,49.60195,24.263434,10,49.60195,25
+384,after,South Harbor Boulevard,0,0,0.0,0,3.2e-05,25
+418,before,West Chapman Avenue,32.404413,42.906067,45.617044,10,42.906067,25
+418,after,West Chapman Avenue,0,0,0.0,0,7e-05,25
+492,before,East Katella Avenue,14.441378,50.891181,89.601335,10,50.891181,25
+492,after,East Katella Avenue,0,0,0.0,0,0.000429,25
+562,before,West Orangewood Avenue,27.551458,47.097054,90.090953,10,47.097054,25
+562,after,West Orangewood Avenue,0,0,0.0,0,0.00044,25
+573,before,East Katella Avenue,30.241602,43.501675,86.374808,10,43.501675,25
+573,after,Manchester Avenue,0,0,0.0,0,0.000303,25
+683,before,East Gene Autry Way,35.047634,46.490002,140.293277,10,46.490002,25
+683,after,East Gene Autry Way,0,0,0.0,0,0.000112,25
+842,before,West Chapman Avenue,31.028541,45.200001,89.96874,10,45.200001,25
+842,after,West Chapman Avenue,0,0,0.0,0,0.005402,25
+959,before,Harbor Boulevard,13.719421,48.900002,99.332491,10,48.900002,25
+959,after,Harbor Boulevard,0,0,0.0,0,0.000587,25
+972,before,East Katella Avenue,29.999542,51.169985,89.382297,10,51.169985,25
+972,after,East Katella Avenue,0,0,0.0,0,0.00035,25
+1016,before,The City Drive South,536.757729,38.799679,146.381139,10,38.799679,25
+1016,after,The City Drive South,536.757729,2.467367,146.381139,10,2.467487,25
+1142,before,East Orangewood Avenue,26.510432,48.746326,77.557281,10,48.746326,25
+1142,after,East Orangewood Avenue,0,0,0.0,0,0.00052,25
+1264,before,South State College Boulevard,29.96759,43.832408,88.86284,10,43.832408,25
+1264,after,South State College Boulevard,0,0,0.0,0,0.000369,25

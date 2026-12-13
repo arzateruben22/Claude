@@ -66,6 +66,8 @@ export interface BlockyArmsOptions {
   room?: number;
   /** the rim the hands close round: the shared one (spec.ts rimAt, every car but one) or the Rovente's own */
   rim?: 'shared' | 'scarlatta';
+  /** Pull the raised elbow down beside the Rossini's analogue cluster. */
+  roundTach?: boolean;
 }
 
 // ------------------------------------------------------------------------------------------------ the rim's frame
@@ -140,7 +142,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const m = (v: THREE.Vector3) => (side ? v.set(-v.x, v.y, v.z) : v);
     const wristW = m(bend(...WRIST_B).p), gripW = m(bend(0, A0 * 0.2, 0).p), knW = m(bend(0, xi + tO * 0.5, zi * 0.4).p);
     const back = m(bend(0, 0, 1, [0, 0, 1]).n!.clone()).applyQuaternion(qTilt);
-    return { wristW, grip: wheelToCar(gripW), knuckles: wheelToCar(knW), wristC: wheelToCar(wristW), back };
+    // At the top of the wheel the forearm meets the heel of the palm, towards
+    // the little finger. Both contact points are on the back of the same fist.
+    const heel = o.roundTach ? m(bend(-0.028 * k, WRIST_B[1], WRIST_B[2]).p) : wristW;
+    return { wristW, heel, grip: wheelToCar(gripW), knuckles: wheelToCar(knW), wristC: wheelToCar(wristW), back };
   };
   const HF = [handFrame(0), handFrame(1)];
 
@@ -229,7 +234,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       s.hand.position.copy(WHEEL_AT).lerp(of.pos, kk); s.hand.quaternion.copy(wq).slerp(of.quat, kk);
       if (of.wave && kk > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(of.axis, Math.sin(wavePhase) * 0.35 * kk));
       dq.copy(s.hand.quaternion).multiply(qTiltInv);
-      const wrist = wristV.copy(s.wristW).applyQuaternion(s.hand.quaternion).add(s.hand.position);
+      // As one hand reaches twelve o'clock, tuck that elbow under its shoulder and
+      // let the wrist take more of the turn. Never move the fist relative to the rim.
+      const side = s.side ? -1 : 1;
+      // The wrist is at the crown at 1.05 rad. If the hand travels past twelve
+      // and down the opposite side, let the elbow open again as it descends.
+      const raised = o.roundTach ? Math.max(0, 1 - Math.abs(side * angle - 1.05) / 0.5) : 0;
+      const tuck = raised * raised * (3 - 2 * raised) * (1 - kk);
+      s.pole[0] = side * 0.45 * (1 - tuck);
+      const wrist = wristV.copy(s.wristW).lerp(HF[s.side].heel, tuck).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       wristA[0] = wrist.x; wristA[1] = wrist.y; wristA[2] = wrist.z;
       reach(bind ? s.shoulder0 : s.shoulderR, wristA, L1, L2, s.pole, 0.94, ik);
       const S = Sv.set(ik.shoulder[0], ik.shoulder[1], ik.shoulder[2]), E = Ev.set(ik.elbow[0], ik.elbow[1], ik.elbow[2]);
@@ -242,7 +255,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       }
       const swing = tmpQ.setFromUnitVectors(s.bindForeDir, fdir);
       const tw = 2 * Math.atan2(dq.x * fdir.x + dq.y * fdir.y + dq.z * fdir.z, dq.w);
-      const twist = twistQ.setFromAxisAngle(fdir, tw * 0.5);
+      const twist = twistQ.setFromAxisAngle(fdir, tw * (0.5 - 0.35 * tuck));
       s.fore.position.copy(E); s.fore.quaternion.copy(twist).multiply(swing).multiply(s.bindFore);
       s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
       const o3 = s.side * 3;
@@ -256,12 +269,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // ---- the arms in the bind pose: blocks along the upper arm and the forearm, their backs to the hand's back
   /** a block from a to b (car frame, bind), w across, d front to back, its back (+z) toward `up`; `cut` (m): its sides
    *  cut across at about that spacing along its length */
-  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0) => {
+  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0, taper?: [number, number]) => {
     const dir = b.clone().sub(a), len = dir.length(); dir.divideScalar(len);
     const z = up.clone().sub(dir.clone().multiplyScalar(up.dot(dir))).normalize(), x = new THREE.Vector3().crossVectors(dir, z);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, dir, z));
     const c = a.clone().add(b).multiplyScalar(0.5);
-    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, div: cut > 0 ? [0, cut, 0] : undefined });
+    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, taperX: taper, taperZ: taper, div: cut > 0 ? [0, cut, 0] : undefined });
   };
   // (the forearm about 16 % slimmer than step 4's 0.064 x 0.06, the upper arm 8 %: the owner's go-ahead, 2026-12-06, on
   // "the forearms read as long pale planks and cover more of the GT's dials")
@@ -269,6 +282,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
   // suite's wheel-centre check reads the arms' vertices over the centre; uncut, the block had none between its ends)
   const foreCut = 0.03 * k;
+  // Keep jacket volume at the elbow but follow the narrower wrist at the round
+  // tach. A straight sleeve crosses the needle and the outer display at lock.
+  const taper: [number, number] | undefined = o.roundTach ? [1, 0.83] : undefined;
+  const sleeveW = foreW + 0.008, sleeveD = foreD + 0.008;
+  const cuffW = sleeveW * (taper?.[1] ?? 1), cuffD = sleeveD * (taper?.[1] ?? 1);
+  // Leave the shirt inside the sleeve and the bomber ribbing proud of the taper.
+  const inset = taper ? 0.002 : 0.006, ribInset = taper ? -0.002 : 0.004;
   for (const s of sides) {
     const sideL = s.side === 1, fb = s.side * 3 + 1, ub = s.side * 3;
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
@@ -277,9 +297,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const armSkin = 0xffffff;                    // (white: the skin mesh's material carries the tone, or the gloves')
     // the forearm: the sleeve to the wrist, or skin
     if (sl.kind === 'long') {
-      limb(clothM, fb, E1, at(lenF - 0.006 * k), foreW + 0.008, foreD + 0.008, s.up, sl.color, 0.011 * k, 0.72, foreCut);
-      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), foreW + 0.002, foreD + 0.002, s.up, sl.cuff, 0.008 * k);
-      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), foreW + 0.004, foreD + 0.004, s.up, sl.rib, 0.009 * k, 0.9);
+      limb(clothM, fb, E1, at(lenF - 0.006 * k), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper);
+      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
+      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
       limb(skinM, fb, at(lenF - 0.03 * k), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
     } else limb(skinM, fb, E1, W1, foreW, foreD, s.up, armSkin, 0.01 * k, 0.72, foreCut);
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
@@ -299,7 +319,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the watch and the bangle at the wrist (the watch's face on the back of the wrist, toward the driver's eyes), sized
     // over what is under them: on a long sleeve the band was the sleeve's own size, its faces in the sleeve's planes, and
     // the two fought in the depth buffer (owner, 2026-12-06, a gold watch on a white sleeve: "fix the flicker")
-    const wristW = sl.kind === 'long' ? foreW + 0.008 : foreW, wristD = sl.kind === 'long' ? foreD + 0.008 : foreD;
+    const wristW = sl.kind === 'long' ? cuffW : foreW, wristD = sl.kind === 'long' ? cuffD : foreD;
     const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
     if (mine(look.watch)) {
       const w = look.watch!;

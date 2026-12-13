@@ -1,0 +1,6 @@
+before lane scan {"built":15,"tris":57350,"found":["road surface of CA-73 North 0.12 m up in ramp 794 (CA-73 North)'s lanes at 914 m"]}
+before profile {"grade":0.1437347412109375,"mismatch":0.4769968679173928,"crestSpeed":30.28609922758424,"junction":0.02578555366082469}
+before approach {"pending":0,"tiles":0,"calls":349,"tris":283695}
+before profile {"pending":0,"tiles":0,"calls":373,"tris":307723}
+before merge {"pending":0,"tiles":0,"calls":366,"tris":288603}
+page errors []

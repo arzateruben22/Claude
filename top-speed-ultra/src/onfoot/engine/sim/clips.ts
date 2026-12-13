@@ -124,22 +124,22 @@ export class ClipLayer {
       }
       case 'sway': {
         const sw = Math.sin(beat / 2), bob = Math.abs(Math.sin(beat / 2));
-        mul('hips', 0, 0, 1, 7 * DEG * sw); mul('spine', 0, 0, 1, -4 * DEG * sw); mul('chest', 0, 0, 1, -3 * DEG * sw);
+        if (!c.upper) mul('hips', 0, 0, 1, 7 * DEG * sw);
+        mul('spine', 0, 0, 1, -4 * DEG * sw); mul('chest', 0, 0, 1, -3 * DEG * sw);
         set('armR', arm(1, 16, 30 + 6 * sw, 14)); set('armL', arm(-1, 16, 30 - 6 * sw, 14));
         set('foreR', fore(1, 72 + 8 * sw)); set('foreL', fore(-1, 72 - 8 * sw));
         mul('head', 0, 0, 1, 4 * DEG * sw); mul('head', 1, 0, 0, 4 * DEG * bob);
-        if (!c.upper) { legs(B, a, 10 * bob, 10 * bob, k); if (root) { root.position.x += 0.035 * sw * k; root.position.y -= 0.025 * bob * k; } }
+        if (!c.upper) p.dance(0.035 * sw * k, 0.025 * bob * k, 0);
         break;
       }
       case 'two-step': {
-        const st = Math.sin(beat / 2), lr = st > 0 ? 1 : 0;
+        const st = Math.sin(beat / 2);
         set('armR', arm(1, 14, 22 - 18 * st, 10)); set('armL', arm(-1, 14, 22 + 18 * st, 10));
         set('foreR', fore(1, 58)); set('foreL', fore(-1, 58));
-        mul('chest', 0, 1, 0, 6 * DEG * st); mul('hips', 0, 1, 0, -4 * DEG * st);
+        mul('chest', 0, 1, 0, 6 * DEG * st);
         if (!c.upper) {
-          legs(B, a, 22 * lr * Math.abs(st), 22 * (1 - lr) * Math.abs(st), k);
-          mul('thighL', 0, 0, 1, -6 * DEG * Math.max(0, st)); mul('thighR', 0, 0, 1, 6 * DEG * Math.max(0, -st));
-          if (root) { root.position.x += 0.11 * st * k; root.position.y -= 0.02 * Math.abs(Math.sin(beat)) * k; }
+          mul('hips', 0, 1, 0, -4 * DEG * st);
+          p.dance(0.11 * st * k, 0.02 * Math.abs(Math.sin(beat)) * k, 0.075 * st * Math.abs(st) * k);
         }
         break;
       }
@@ -191,7 +191,7 @@ export class ClipLayer {
         set('armR', arm(1, 158 - 16 * pump, 20, 0)); set('foreR', fore(1, 30 + 22 * Math.max(0, pump)));
         set('armL', arm(-1, 16, 26, 16)); set('foreL', fore(-1, 84));
         mul('head', 1, 0, 0, 7 * DEG * bob); mul('chest', 1, 0, 0, -3 * DEG * bob);
-        if (!c.upper) { legs(B, a, 12 * bob, 12 * bob, k); if (root) root.position.y -= 0.03 * bob * k; }
+        if (!c.upper) p.dance(0, 0.03 * bob * k, 0);
         break;
       }
     }
