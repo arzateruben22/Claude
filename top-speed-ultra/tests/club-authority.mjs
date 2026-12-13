@@ -6,11 +6,11 @@ import { startVerifiedClub } from '../server/club/local.mjs';
 export function fixture(size=4) {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   const issuer = 'https://accounts.example.invalid', code = 'LOT-57', venue = 'lot57';
-  const members = Array.from({length:size},(_,alias)=>({subject:randomUUID(),alias,code}));
+  const members = Array.from({length:size},(_,alias)=>({subject:randomUUID(),alias,code,allowed13Plus:true}));
   let club, time = Date.UTC(2026,11,13);
   const now = () => time;
-  async function start(options={}) {
-    club = await startVerifiedClub('',{issuer,publicKey,members,now,...options});
+  async function start(options={},html='') {
+    club = await startVerifiedClub(html,{issuer,publicKey,members,now,...options});
     return club;
   }
   function grant(i, patch={}, signingKey=privateKey) {
@@ -42,6 +42,8 @@ if (import.meta.main) {
   const {start,grant,join,call,enter,now,advance,members} = fixture();
   await assert.rejects(start({publicKey:null}),/public key/);
   await assert.rejects(start({members:[members[0],members[0]]}),/Duplicate/);
+  const deniedRoster = await start({members:[{...members[0],allowed13Plus:false}]});
+  try { assert.equal(await join(grant(0)),false); } finally { await deniedRoster.close(); }
   const club = await start();
   try {
     assert.equal('provision' in club,false);

@@ -1,5 +1,5 @@
-// Private, loopback-only test fixture. The runner provisions synthetic accounts
-// and verified score fixtures directly. No HTTP route can create or alter either.
+// Private loopback host. Synthetic fixtures and signed admission use separate
+// instances. Neither accepts account provisioning or a claimed time over HTTP.
 import { openState } from './state.mjs';
 import { admissions } from './identity.mjs';
 import { createServer } from 'node:http';
@@ -37,8 +37,8 @@ async function listen(html, now, auth, members, database, mile) {
     return key;
   }
   if (auth) {
-    for (const {subject,code,alias} of members) {
-      provision({code,alias,allowed13Plus:true},auth.subject(subject));
+    for (const {subject,code,alias,allowed13Plus} of members) {
+      provision({code,alias,allowed13Plus},auth.subject(subject));
     }
   }
   const state = openState(database);
