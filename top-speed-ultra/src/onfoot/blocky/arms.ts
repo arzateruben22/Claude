@@ -237,7 +237,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       // As one hand reaches twelve o'clock, tuck that elbow under its shoulder and
       // let the wrist take more of the turn. Never move the fist relative to the rim.
       const side = s.side ? -1 : 1;
-      const raised = o.roundTach ? Math.max(0, Math.min(1, (side * angle - 0.55) / 0.5)) : 0;
+      // The wrist is at the crown at 1.05 rad. If the hand travels past twelve
+      // and down the opposite side, let the elbow open again as it descends.
+      const raised = o.roundTach ? Math.max(0, 1 - Math.abs(side * angle - 1.05) / 0.5) : 0;
       const tuck = raised * raised * (3 - 2 * raised) * (1 - kk);
       s.pole[0] = side * 0.45 * (1 - tuck);
       const wrist = wristV.copy(s.wristW).lerp(HF[s.side].heel, tuck).applyQuaternion(s.hand.quaternion).add(s.hand.position);

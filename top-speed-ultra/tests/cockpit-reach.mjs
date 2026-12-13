@@ -63,7 +63,8 @@ for (const id of Object.keys(LOOKS)) {
     const reference=buildBlockyArms({look,quality}), revised=buildBlockyArms({look,quality,roundTach:true});
     assert.equal(reference.stats.tris,revised.stats.tris);
     assert.equal(reference.stats.calls,revised.stats.calls);
-    for (let i=-21;i<=21;i++) {
+    // Include the wheel-hub test's deliberately crossed arms beyond the drawn stop.
+    for (let i=-44;i<=44;i++) {
       const a=i/20;
       reference.setWheelAngle(a,0);
       revised.setWheelAngle(a,0);
@@ -72,7 +73,7 @@ for (const id of Object.keys(LOOKS)) {
         gripError = Math.max(gripError,grip.distanceTo(reference.sunPoints[j]));
         assert(Math.abs(elbow.distanceTo(wrist)-0.285*Math.sqrt(look.scale))<1e-6,'forearm length');
         const offset=wrist.distanceTo(reference.sunPoints[j+1]);
-        assert(offset<0.023 && (offset===0 || Math.abs(a)>0.55), 'wrist stays on the palm at lock and still near centre');
+        assert(offset<0.023 && (offset===0 || (Math.abs(a)>0.55 && Math.abs(a)<1.55)), 'wrist rolls only near twelve');
       }
       if (Math.abs(i)!==21) continue;
       const before=coverage(reference,a), after=coverage(revised,a);
