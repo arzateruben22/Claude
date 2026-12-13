@@ -1,5 +1,6 @@
 // Private, loopback-only test fixture. The runner provisions synthetic accounts
 // and verified score fixtures directly. No HTTP route can create or alter either.
+import { admissions } from './identity.mjs';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { ALIASES } from '../../src/game/clubProfile.ts';
@@ -7,6 +8,17 @@ import { RateLimit, sanitise, mask } from '../../src/net/filter.ts';
 import { ROOM, CAP, RADIUS, PHRASES, REASONS, BAYS } from '../../src/net/clubRules.ts';
 
 export async function startClub(html, now = Date.now) {
+  return listen(html,now);
+}
+
+// Never mix synthetic provision() credentials or preassigned scores into a
+// signed room. Membership, aliases and invite codes are private server data.
+export async function startVerifiedClub(html, { issuer, publicKey, members, now = Date.now }) {
+  const auth = admissions(issuer,publicKey);
+  return listen(html,now,auth,members);
+}
+
+async function listen(html, now, auth, members) {
   const accounts = new Map(), tickets = new Map(), sessions = new Map(), reports = new Map();
   const active = account => account?.allowed13Plus === true && !account.suspended;
   const blocked = (a,b) => a.blocked.has(b) || b.blocked.has(a);
@@ -14,12 +26,18 @@ export async function startClub(html, now = Date.now) {
     const p = BAYS[a.bay], q = BAYS[b.bay];
     return Math.hypot(p.x - q.x, p.z - q.z) <= RADIUS;
   };
-  function provision({ code, alias, allowed13Plus, verifiedMileMs }) {
-    if (!Number.isInteger(alias) || !ALIASES[alias] || !/^[A-Z0-9-]{4,32}$/.test(code)) throw Error('Bad fixture');
-    const key = randomUUID();
-    accounts.set(key, { id:randomUUID(), code, alias, allowed13Plus, verifiedMileMs,
+  function provision({ code, alias, allowed13Plus, verifiedMileMs }, subject) {
+    if (!Number.isInteger(alias) || !ALIASES[alias] || typeof code !== 'string' || !/^[A-Z0-9-]{4,32}$/.test(code)) throw Error('Bad fixture');
+    const key = subject ?? randomUUID();
+    if (accounts.has(key)) throw Error('Duplicate Club member');
+    accounts.set(key, { id:subject ?? randomUUID(), code, alias, allowed13Plus, verifiedMileMs,
       requested:new Set(), blocked:new Set(), rate:new RateLimit(now) });
     return key;
+  }
+  if (auth) {
+    for (const {subject,code,alias} of members) {
+      provision({code,alias,allowed13Plus:true},auth.subject(subject));
+    }
   }
   function snapshot(s) {
     const rows = [], present = [], hidden = [], a = s.account;
@@ -51,27 +69,30 @@ export async function startClub(html, now = Date.now) {
     for (const [k,s] of sessions) if (s.expires <= t || !active(s.account)) sessions.delete(k);
     for (const [k,v] of tickets) if (v.expires <= t) tickets.delete(k);
     if (action === 'join') {
-      const a = accounts.get(key);
+      const grant = auth?.read(key,t);
+      const a = accounts.get(auth ? grant?.subject : key);
       if (!active(a) || body.code !== a.code || body.venue !== ROOM) return;
+      if (auth && !auth.consume(grant,t)) return;
+      const until = grant?.until ?? Infinity;
       tickets.delete(a.ticket);
       a.ticket = randomUUID();
-      tickets.set(a.ticket, {account:a, expires:t+60000});
+      tickets.set(a.ticket, {account:a, until, expires:Math.min(until,t+60000)});
       return { ticket:a.ticket };
     }
     if (action === 'open') {
-      const a = tickets.get(key)?.account;
+      const ticket = tickets.get(key), a = ticket?.account;
       tickets.delete(key);
       if (!active(a)) return;
       sessions.delete(a.session);
       if ([...sessions.values()].filter(p=>p.account.code === a.code).length >= CAP) return;
       a.session = randomUUID();
-      sessions.set(a.session, {account:a, expires:t+30000, bay:0, ids:new Map(), inbox:[]});
+      sessions.set(a.session, {account:a, until:ticket.until, expires:Math.min(ticket.until,t+30000), bay:0, ids:new Map(), inbox:[]});
       return { session:a.session, id:randomUUID(), alias:a.alias };
     }
     const s = sessions.get(key);
     if (!s) return;
     const a = s.account;
-    s.expires = t+30000;
+    s.expires = Math.min(s.until,t+30000);
     if (action === 'leave') { sessions.delete(key); return {}; }
     if (action === 'sync') {
       if (!Number.isInteger(body.bay) || !BAYS[body.bay]) return;
@@ -127,7 +148,7 @@ export async function startClub(html, now = Date.now) {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
       return res.end(html);
     }
-    const key = req.headers.authorization?.match(/^Bearer ([a-f0-9-]{36})$/)?.[1];
+    const key = req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_.-]{1,1400})$/)?.[1];
     if (req.headers.origin !== origin || req.method !== 'POST' || req.headers['content-type'] !== 'application/json'
       || !req.url.startsWith('/__club/') || !key) return deny();
     try {
@@ -145,6 +166,6 @@ export async function startClub(html, now = Date.now) {
   });
   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
   const origin = 'http://127.0.0.1:'+server.address().port;
-  return {origin, provision, reports, review,
+  return {origin, ...(auth ? {} : {provision:fixture=>provision(fixture)}), reports, review,
     close:()=>new Promise(resolve=>server.close(resolve))};
 }
