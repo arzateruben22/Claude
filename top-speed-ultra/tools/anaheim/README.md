@@ -455,3 +455,36 @@ at every exit and checks for a position, speed, height or heading reset.
   the perimeter of the emptied resort. Signals use the mapped intersection
   topology with a simulated cycle. Street furniture, traffic volumes, parked
   cars and pedestrians are simulated. There are no live traffic or map calls.
+
+### CA-22 source coverage
+
+`node tools/anaheim/ca22.mjs` audits the five raw street layers and checks the
+freeway bridge index. It prints distances in metres from the raw ends of ramps
+339 and 1016 to each layer's nearest line segment, including footways. These
+are conservative lower bounds on the missing centreline distances. The car
+actually changes layers 30 m before each ramp end. Its jump has a separate
+measurement in `tests/anaheim-entries.mjs`.
+
+For a future **approved local extract**, keep both directions of The City
+Drive, the approach links and their Overture transportation connectors. The
+audit prints the search box with a 300 m margin around the terminals and the
+first overlapping northbound connector. The current geographic extent, in
+west, south, east, north order, is `[-117.894228,33.774950,-117.886063,33.787466]`.
+Use the same projected, delta-coded decimetres and the `seg`, `conn`, `dict`,
+`origin`, `units`, `licences` and `attribution` fields as `slice.json`. Preserve
+the source release, one-way restrictions, bridge and tunnel levels and source
+licences. No businesses or place data are needed.
+
+```sh
+node tests/ca22.mjs
+node tools/anaheim/ca22.mjs path/to/approved-slice.json
+```
+
+The second command returns nonzero unless both terminals have a directed
+connector path into the overlap. Nodes must match by connector ID within a
+slice. Crossing lines never create a turn. Start candidates can be within
+3 m of the ramp terminal and the overlap connector can move up to 1 m between
+releases. A passing result still needs source and turn review. Check vertical
+clearance and grades, extend the clip in `drive.mjs`, split at the shared
+connector, rebuild and re-run every entry and both traffic directions before
+removing the transfers in `District.ts`. The checker never writes game data.

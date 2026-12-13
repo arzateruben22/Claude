@@ -1,0 +1,93 @@
+{
+  "units": "metres in game x,z, geographic bounds in degrees",
+  "ramps": [
+    {
+      "id": 339,
+      "end": [
+        -5491.6,
+        -6376.4
+      ]
+    },
+    {
+      "id": 1016,
+      "end": [
+        -5646.8,
+        -6582.1
+      ]
+    }
+  ],
+  "target": [
+    -5608.1,
+    -7159.1
+  ],
+  "sources": [
+    {
+      "name": "slice",
+      "segments": 2891,
+      "nearest": [
+        770.08,
+        562.92
+      ]
+    },
+    {
+      "name": "streets-city",
+      "segments": 10018,
+      "nearest": [
+        1568.14,
+        1341.9
+      ]
+    },
+    {
+      "name": "sportsbar-slice",
+      "segments": 615,
+      "nearest": [
+        2433.08,
+        2199.74
+      ]
+    },
+    {
+      "name": "resort-slice",
+      "segments": 4649,
+      "nearest": [
+        1773.12,
+        1521.38
+      ]
+    },
+    {
+      "name": "downtown-slice",
+      "segments": 1215,
+      "nearest": [
+        5632.89,
+        5399.92
+      ]
+    }
+  ],
+  "streetBridges": 247,
+  "cityDriveBridges": 0,
+  "extentXZ": [
+    -5947,
+    -7460,
+    -5191,
+    -6076
+  ],
+  "bboxWestSouthEastNorth": [
+    -117.894228,
+    33.77495,
+    -117.886063,
+    33.787466
+  ],
+  "candidate": [
+    {
+      "id": 339,
+      "starts": 0,
+      "overlap": 1,
+      "connected": false
+    },
+    {
+      "id": 1016,
+      "starts": 0,
+      "overlap": 1,
+      "connected": false
+    }
+  ]
+}
