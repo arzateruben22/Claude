@@ -66,8 +66,8 @@ The supports share the existing steel and timber batches. Each stool replaces an
 - `node tests/onfoot-directions.mjs` passed 21 of 21. `node tests/onfoot-walkers.mjs` passed all 10 cases.
 - `node tests/sportsbar-sim.mjs` passed all 32 checks.
 - `npm run build`, the studio build and both standalone venue builds passed. This branch's single-file game went from 13,547,002 bytes to 13,550,518 at `11038fd`.
-- `node tests/sportsbar.mjs --only=seats` passed 3 of 3 checks before the changes, after the stool change and on the combined stool and bench build. All 89 seats were reachable.
-- `npm run typecheck` passed on the combined stool and bench build and after the first high-top adjustment.
+- `node tests/sportsbar.mjs --only=seats` passed 3 of 3 checks before the changes, after the stool change, on the combined stool and bench build and on the final patio build. All 89 seats were reachable.
+- `npm run typecheck` passed on the combined stool and bench build, after the first high-top adjustment and on the final patio build.
 
 ## Lot 57 on a phone
 
@@ -88,3 +88,8 @@ Run `node control/gfx/followup-2026-12-13/furniture/caption.mjs dist/onfoot/inde
 | --- | --- | --- | --- | --- |
 | `fe36a83` | 0% | 0% at 86 ms | 0% at 100 ms | 100% at 702 ms |
 | `80a5dd9` | 100% | 100% at 85 ms | 100% at 99 ms | 100% at 701 ms |
+| `11038fd` | 100% | 100% at 98 ms | 100% at 104 ms | 100% at 705 ms |
+
+The complete touch run on `80a5dd9` passed **6 of 6**, including [Join](phone-joined.png), Reply and Leave. The replies measured 56 px high. The drink view submitted 76 draw calls and 155,804 triangles, and the joined view submitted 79 and 187,270. Both fit the Low limits. The final patio adjustment at `11038fd` changed the arm trajectory. Its standalone caption check is included in the table above.
+
+Run `node tests/onfoot.mjs --only=actions-phone --suffix=-caption` for the same touch checks after rebuilding the standalone page. The original run wrote `tests/out/followup/reference/tests/out/onfoot/`. The fixed run used `tests/out/followup/caption-check/tests/out/onfoot/`, including `onfoot-390x844-act-joined-caption.png`, `onfoot-390x844-act-reply-caption.png` and `onfoot-390x844-act-left-caption.png`. Both isolated runners used the unchanged `tests/onfoot.mjs`.
