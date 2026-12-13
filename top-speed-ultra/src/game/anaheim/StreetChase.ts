@@ -104,7 +104,9 @@ export class StreetChase {
         if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;
         if (traffic.spawnCop(view,back,lane)) {
           const c = traffic.cops[0];
-          c.v = Math.min(c.v,14);
+          // The initial tail is already driving down the street. Later
+          // arrivals still enter at the player's pace, capped at 14 m/s.
+          c.v = this.district.time === 0 ? 10 : Math.min(c.v,14);
           break;
         }
       }
@@ -112,7 +114,11 @@ export class StreetChase {
     const unit = traffic.cops[0];
     if (unit) {
       local.pursue(unit,view.path);
-      unit.v0 = 15 + heat;
+      // Keep a distant patrol in the chase, then ease it back to its heat
+      // speed over the last 80–30 m. The ordinary signal and gap limits
+      // still apply. No catch-up when the patrol is alongside or ahead.
+      const behind = (view.x-unit.x)*Math.sin(view.psi) + (view.z-unit.z)*Math.cos(view.psi);
+      unit.v0 = 15 + heat + Math.max(0,Math.min(4,(behind-30)*0.08));
     }
   }
 }

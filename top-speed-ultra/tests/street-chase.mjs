@@ -32,9 +32,19 @@ for (const route of STREET_CHASES) {
   assert.equal(unit.path,path);
   assert.equal(s-unit.s,60);
   assert.equal(unit.lane,lane);
+  assert.equal(unit.v,10,'the first unit is already moving');
+  assert(unit.v0>16 && unit.v0<=20,'close a distant gap without exceeding the cap');
+  const near = viewAt(path,unit.s+12,lane);
+  chase.patrol(traffic,near,1,false);
+  assert.equal(unit.v0,16,'drop the catch-up pace before reaching the player');
+  chase.patrol(traffic,viewAt(path,unit.s-12,lane),3,false);
+  assert.equal(unit.v0,18,'no extra speed ahead of the player');
+  chase.patrol(traffic,player,1,false);
   assert.ok(unit.s>=30 && path.len-unit.s>=35);
   let closest=Infinity;
   for (let i=0;i<15*120;i++) {
+    city.time=i/120;
+    chase.patrol(traffic,player,1,false);
     city.traffic.step(1/120,i/120,traffic.cars,player.x,player.z,5);
     closest=Math.min(closest,Math.hypot(unit.x-player.x,unit.z-player.z));
   }
@@ -105,6 +115,7 @@ traffic.cars.length=0;
 chase.patrol(traffic,leader,2,true);
 assert.equal(traffic.cops.length,1);
 assert.equal(traffic.cops[0].blockFor,0);
+assert.equal(traffic.cops[0].v,0,'a replacement respects a stationary player');
 console.log('Passed signal grace, stop line, safe replacement and stale HUD checks.');
 
 // Apply the same brake request to the real tyre and drivetrain model. The last
