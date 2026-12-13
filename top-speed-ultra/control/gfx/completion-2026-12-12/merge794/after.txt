@@ -1,0 +1,6 @@
+after lane scan {"built":15,"tris":57268,"found":[]}
+after profile {"grade":0.062091064453125,"mismatch":0.009712466283588128,"crestSpeed":68.87041786711723,"junction":0.02578555366082469}
+after approach {"pending":0,"tiles":0,"calls":346,"tris":283389}
+after profile {"pending":0,"tiles":0,"calls":370,"tris":307417}
+after merge {"pending":0,"tiles":0,"calls":366,"tris":288477}
+page errors []
