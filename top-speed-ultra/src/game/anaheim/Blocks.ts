@@ -137,16 +137,35 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
 }
 
 function palm(b:Batch,x:number,z:number,h:number,seed:number) {
-  b.box(x,h/2-0.08,z,0.36,h,0.36,seed,0x876747);
-  b.box(x,h-0.28,z,0.78,0.8,0.76,seed,0x776044);
-  for (let i=0;i<9;i++) {
-    const a = seed+i*2.4, u = Math.cos(a), v = Math.sin(a);
-    const top = h+0.5+i%3*0.42, span = 2.1+(i%4)*0.36;
-    const mx = x+u*span*0.58, mz = z+v*span*0.58;
-    const color = [0x416333,0x6e8948,0x3c5c3c][i%3];
-    const tip = h-1.08+i%3*0.68;
-    b.quad(color,x,h,z,mx-v*0.4,top,mz+u*0.4,mx+v*0.4,top,mz-u*0.4,x+v*0.11,h,z-u*0.11);
-    b.quad(color,mx-v*0.4,top,mz+u*0.4,x+u*span,tip,z+v*span,x+u*span+v*0.13,tip,z+v*span-u*0.13,mx+v*0.4,top,mz-u*0.4);
+  // A dark soil inset in a warm stone surround, just above the -5 cm walk.
+  // The base flares into the bed. Vary the lean of the narrower shaft.
+  const u=Math.cos(seed), v=Math.sin(seed);
+  const cx=x+0.34*u, cz=z+0.34*v;
+  const ring=(px:number,y:number,pz:number,r:number) => [
+    [px+r*u,y,pz+r*v], [px+r*v,y,pz-r*u],
+    [px-r*u,y,pz-r*v], [px-r*v,y,pz+r*u],
+  ];
+  b.quad(0x938676,...ring(x,-0.037,z,0.96).flat());
+  b.quad(0x574639,...ring(x,-0.024,z,0.8).flat());
+  const foot=ring(x,-0.1,z,0.43), waist=ring(x,1.1,z,0.28), crown=ring(cx,h,cz,0.2);
+  for (let i=0;i<4;i++) {
+    const j=(i+1)%4;
+    b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
+    b.quad(seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
+  }
+  // One folded kite per frond. The two wide corners form the hinge of
+  // the arch. Dry leaves hang below the fans, then younger spears rise.
+  for (let i=0;i<17;i++) {
+    const a=seed+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
+    const k=(i-4)/12, dry=i<4;
+    const span=dry ? 0.54 : 2.04+Math.sin(k*3.7)*0.78+0.24*dz;
+    const half=dry ? 0.32 : 0.55+0.08*dx;
+    const y=h+(dry ? -0.4 : 0.32+1.43*k)+0.1*dz;
+    const tip=h+(dry ? -1.42 : -1.68+3.3*k)+0.22*dx;
+    const mx=cx+dx*span*0.65, mz=cz+dz*span*0.65;
+    const color=dry ? (i%2 ? 0x927040 : 0x735631) : k<0.3 ? 0x315b3b : k<0.7 ? 0x4e7939 : 0x839a41;
+    b.quad(color,mx-dz*half,y,mz+dx*half, cx+dx*span,tip,cz+dz*span,
+      mx+dz*half,y-0.16,mz-dx*half, cx,h,cz);
   }
 }
 
