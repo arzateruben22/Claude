@@ -1354,6 +1354,15 @@ await group('interchanges', async (use) => {
     expect(r.hang.length <= 150, `${r.hang.length} of ${r.feet} barrier feet hang over the ground, such as ${worst.join('; ')}`);
     return `${r.chunks} chunks, ${r.feet.toLocaleString()} barrier feet: ${r.hang.length} over the ground (at crossings and the CA-241's ramps; the limit is 150)`;
   });
+  await check('I-405 North retaining walls reach the terrain beside the crossing at 18.83 km', async () => {
+    const i = await game(page, () => window.__game.roads.descs.findIndex(d => d.path?.label === 'I-405 North' && d.k === Math.floor(18834 / 160)));
+    expect(i >= 0, 'crossing chunk not found');
+    const r = await page.evaluate(`(${BACKS_SCAN.toString()})(${i}, ${i + 1}, 1, 1.2)`);
+    await game(page, () => { for (const o of window.__tiles.values()) window.__game.terrain.drop(o.t); window.__tiles = undefined; });
+    const gaps = r.hang.filter(([, s]) => s >= 18816 && s <= 18846);
+    expect(r.feet > 50 && gaps.length <= 2, `${r.feet} feet, exposed: ${JSON.stringify(gaps)}`);
+    return `${gaps.length} exposed beside the crossing, down from 10`;
+  });
   // and a road that just stops is closed off: a wall across behind its crash cushion; a road that starts from nothing
   // (a street's on-ramp, the map's edge) has one across its start
   await check('every dead end is closed by a wall across it, and roads that start from nothing by one across their start', async () => {
