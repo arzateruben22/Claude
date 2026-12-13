@@ -10,14 +10,17 @@ export class Batch {
   private pos: number[] = [];
   private rgb: number[] = [];
   private light: number[] = [];
+  readonly lamps: {x:number;z:number}[] = [];
   private col = new THREE.Color();
-  quad(c: number, ...v: number[]) {
+  triangle(c:number,...v:number[]) { this.face(c,v,[0,3,6]); }
+  quad(c:number,...v:number[]) { this.face(c,v,[0,3,6,0,6,9]); }
+  private face(c:number, v:number[], order:number[]) {
     // Negative palette entries are the lit windows, lamp faces and floodlights.
     this.col.setHex(Math.abs(c));
-    for (const i of [0,3,6,0,6,9]) {
+    for (const i of order) {
       this.pos.push(v[i],v[i+1],v[i+2]);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
-      this.light.push(c < 0 ? 1 : 0);
+      this.light.push(c < 0 ? 255 : 0);
     }
   }
   box(x:number,y:number,z:number,w:number,h:number,d:number,angle:number,color:number) {
@@ -47,7 +50,10 @@ export class Batch {
         this.strip(p,a,b,-w-2.4,w+2.4,0.002,0x5c6064);
         for (const side of [-1,1]) for (let i=a;i<b;i+=2.75) this.strip(p,i,i+0.12,side*4,side*9.4,0.016,0xe3e3cb);
       }
-      this.strip(p,a,b,-w,w,0,0x494c51);
+      // Give the lamp pools a centre sample and keep the normal road surface
+      // continuous at tile boundaries, including the edges of the medians.
+      this.strip(p,a,b,-w,0,0,0x494c51);
+      this.strip(p,a,b,0,w,0,0x494c51);
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       for (const side of [-1,1]) {
@@ -63,10 +69,23 @@ export class Batch {
     }
   }
   mesh(mat:THREE.Material) {
+    // Bake the lamps into the same byte as the lit windows. The night uniform
+    // fades both in, with no additional lights, shadow passes or draw calls.
+    for (let i=0;i<this.light.length;i++) {
+      const y = this.pos[i*3+1];
+      if (y < -0.051 || y > 0.2 || this.light[i]) continue;
+      const x = this.pos[i*3], z = this.pos[i*3+2];
+      let glow = 0;
+      for (const lamp of this.lamps) {
+        const d2 = (lamp.x-x)**2 + (lamp.z-z)**2;
+        if (d2 < 225) glow = Math.max(glow,1-d2/225);
+      }
+      this.light[i] = Math.round(36*glow*glow*glow);
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(this.rgb,3));
-    geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1));
+    geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;

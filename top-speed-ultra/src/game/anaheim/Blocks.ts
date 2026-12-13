@@ -60,10 +60,41 @@ function palm(b:Batch,x:number,z:number,h:number,seed:number) {
   b.box(x,h-0.28,z,0.78,0.8,0.76,seed,0x776044);
   for (let i=0;i<9;i++) {
     const a = seed+i*2.4, u = Math.cos(a), v = Math.sin(a);
-    const top = h+0.7+i%3*0.42, span = 1.8+(i%4)*0.28;
+    const top = h+0.5+i%3*0.42, span = 2.1+(i%4)*0.36;
     const mx = x+u*span*0.58, mz = z+v*span*0.58;
     const color = [0x416333,0x6e8948,0x3c5c3c][i%3];
-    b.quad(color,x,h,z,mx-v*0.34,top,mz+u*0.34,x+u*span,h-0.74+i%3*0.48,z+v*span,mx+v*0.34,top,mz-u*0.34);
+    const tip = h-1.08+i%3*0.68;
+    b.quad(color,x,h,z,mx-v*0.4,top,mz+u*0.4,mx+v*0.4,top,mz-u*0.4,x+v*0.11,h,z-u*0.11);
+    b.quad(color,mx-v*0.4,top,mz+u*0.4,x+u*span,tip,z+v*span,x+u*span+v*0.13,tip,z+v*span-u*0.13,mx+v*0.4,top,mz-u*0.4);
+  }
+}
+
+// Low clipped planting and rounded crowns where there is room beyond the sidewalk.
+// The verge retreats from junctions and from the second half of a divided road.
+function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:number,n:number) {
+  const p = road.path(), w = road.width;
+  const q = p.at(s,side*(w+4.6));
+  if (key(q.x,q.z) !== id || !clear(graph,q.x,q.z,8.7,road)) return;
+  const length = n%3 ? 16 : 12;
+  b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
+  b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
+  if (n%2===0) return;
+  const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
+  b.box(pt.x,h/2-0.1,pt.z,0.34,h,0.37,q.h,0x695239);
+  // Two staggered rings round off the silhouette. Vary the crown and turn it on
+  // each successive tree, with darker undersides and a paler top in the sun.
+  const r = 1.9+(n%7)*0.14;
+  const ring = (j:number, upper:boolean) => {
+    const angle = n*1.52 + (j+(upper?0.5:0))*Math.PI*0.4;
+    const scale = r*(0.93 + 0.11*Math.sin(3*angle));
+    return [pt.x+Math.cos(angle)*scale,h+(upper?1.1:-0.76)+Math.sin(angle)*0.23,pt.z+Math.sin(angle)*scale];
+  };
+  for (let j=0; j<5; j++) {
+    const a = ring(j,false), btm = ring(j+1,false);
+    const u = ring(j,true), v = ring(j+1,true);
+    b.quad(n%3 ? 0x546d36 : 0x415935,...a,...btm,...v,...u);
+    b.triangle(0x6a8040,...u,...v,pt.x+0.32,h+1.85,pt.z);
+    b.triangle(0x3e512e,...btm,...a,pt.x,h-1.43,pt.z);
   }
 }
 
@@ -73,7 +104,11 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph) {
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
       const pt = p.at(s,side*(w+1.8));
-      if (key(pt.x,pt.z) !== id || !clear(graph,pt.x,pt.z,1.6,road)) continue;
+      if (!clear(graph,pt.x,pt.z,1.6,road)) continue;
+      if (i%3 === 1) b.lamps.push(p.at(s,side*(w-0.87)));
+      verge(b,graph,road,id,side,s,i+road.id);
+      if (!road.twoWay) verge(b,graph,road,id,-1,s,i+road.id+3);
+      if (key(pt.x,pt.z) !== id) continue;
       if (i%3 !== 1) {
         palm(b,pt.x,pt.z,6.5+((road.id+7*i)%9)*0.61,road.id+i);
       } else {
