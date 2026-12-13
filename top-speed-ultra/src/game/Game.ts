@@ -392,9 +392,9 @@ export class Game {
   }
   private shadows?: VehicleShadows;
   private reflected?: ProbeDetails;
-  private probeDetails = (centre: THREE.Vector3, refresh: boolean) => {
+  private probeDetails = (centre: THREE.Vector3, refresh: boolean, leadSeconds: number) => {
     const d = this.reflected ??= new ProbeDetails();
-    if (refresh) d.update(centre, this.traffic, this.probeHide, this.env.daylight);
+    if (refresh) d.update(centre, this.traffic, this.probeHide, this.env.daylight, leadSeconds);
     return d.group;
   };
   private probeMaterials() {

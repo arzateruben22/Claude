@@ -14,6 +14,7 @@ export class ProbeDetails {
   private readonly crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1), this.mat, 96);
   private readonly base = new THREE.Matrix4();
   private readonly part = new THREE.Matrix4();
+  private readonly counts: number[] = [];
   private readonly paint = new THREE.Color();
 
   constructor() {
@@ -31,22 +32,31 @@ export class ProbeDetails {
     mesh.setColorAt(mesh.count++, colour);
   }
 
-  update(at: THREE.Vector3, traffic: Traffic, hidden: THREE.Object3D[], day: number) {
+  update(at: THREE.Vector3, traffic: Traffic, hidden: THREE.Object3D[], day: number, leadSeconds: number) {
     const { cars, crowns, base } = this, e = base.elements;
     cars.count = crowns.count = 0;
     this.mat.color.setScalar(0.055 + 0.88 * day);
-    for (let k = 0; k < traffic.classes.length; k++) {
-      const im = traffic.bodyInstances(k), { wid, height, len } = traffic.classes[k];
-      for (let i = 0; i < im.count && cars.count < cars.instanceMatrix.count; i++) {
-        im.getMatrixAt(i, base);
-        const d = (e[12] - at.x) ** 2 + (e[14] - at.z) ** 2;
-        // A car crossing the predicted centre would cover a whole face from inside.
-        if (d > RANGE ** 2 || d < (len * 0.55) ** 2 || !e[5]) continue;
-        im.getColorAt(i, this.paint);
-        const tall = height > 2.5;
-        this.add(cars, this.paint, height * (tall ? 0.53 : 0.36), wid, height * (tall ? 0.94 : 0.59), len);
-        this.add(cars, ROOF, height * 0.81, wid * 0.88, height * 0.36, len * 0.62);
-      }
+    this.counts.length = traffic.classes.length;
+    this.counts.fill(0);
+    for (const c of traffic.renderOrder) {
+      if (cars.count >= cars.instanceMatrix.count) break;
+      const k = c.cls, i = this.counts[k]++, im = traffic.bodyInstances(k);
+      if (i >= im.count) continue;
+      im.getMatrixAt(i, base);
+      if (!e[5]) continue;
+      // The probe looks ahead. Advance each car to the same instant along its own
+      // forward axis (-Z), including grade and oncoming traffic. Bound extrapolation
+      // to the probe's own ten metres. A flush or a parked camera uses the actual pose.
+      const advance = Math.min(10, c.v * leadSeconds);
+      e[12] -= e[8] * advance; e[13] -= e[9] * advance; e[14] -= e[10] * advance;
+      const { wid, height, len } = traffic.classes[k];
+      const d = (e[12] - at.x) ** 2 + (e[14] - at.z) ** 2;
+      // A car crossing the predicted centre would cover a whole face from inside.
+      if (d > RANGE ** 2 || d < (len * 0.55) ** 2) continue;
+      im.getColorAt(i, this.paint);
+      const tall = height > 2.5;
+      this.add(cars, this.paint, height * (tall ? 0.53 : 0.36), wid, height * (tall ? 0.94 : 0.59), len);
+      this.add(cars, ROOF, height * 0.81, wid * 0.88, height * 0.36, len * 0.62);
     }
     // Only replace batches that exceeded the probe budget. Smaller batches, including trunks,
     // already render as real geometry. The palm matrices start at the crown, oaks at the foot.

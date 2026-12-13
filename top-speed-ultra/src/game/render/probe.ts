@@ -19,7 +19,7 @@ export interface ProbeStats {
 
 interface ProbeView {
   far: number; skyFar: number; sky: THREE.Object3D[]; hide: THREE.Object3D[]; key: string;
-  details?: (centre: THREE.Vector3, refresh: boolean) => THREE.Group;
+  details?: (centre: THREE.Vector3, refresh: boolean, leadSeconds: number) => THREE.Group;
 }
 
 const FACES = 6;
@@ -113,12 +113,13 @@ export class ReflectionProbe {
     if (!this.cube) this.make(r);
     const cube = this.cube!, rig = this.rig!, t0 = performance.now();
     const info = r.info, auto = info.autoReset;
-    let calls = 0, tris = 0;
+    let calls = 0, tris = 0, leadSeconds = 0;
     if (this.step === 0) {
       // the cycle's centre: where the car will be while this map is shown (it is finished one cycle from now and shown
       // for the next), at most 10 m on; 1.05 m over the road (door height: under it the road fills half the map)
-      const lead = Math.min(10, vel.length() * this.cycleSeconds * 1.5), v = vel.length();
-      this.centre.copy(at); if (v > 0.01) this.centre.addScaledVector(vel, lead / v);
+      const v = vel.length(), lead = Math.min(10, v * this.cycleSeconds * 1.5);
+      leadSeconds = v > 0.01 ? lead / v : 0;
+      this.centre.copy(at).addScaledVector(vel, leadSeconds);
       this.centre.y += 1.05;
       this.stats.lead = lead;
       this.order(psi);
@@ -154,7 +155,7 @@ export class ReflectionProbe {
         r.clearDepth();
         cam.far = o.far; cam.updateProjectionMatrix();
         scene.background = null;
-        const details = o.details?.(this.centre, this.step === 0);
+        const details = o.details?.(this.centre, this.step === 0, leadSeconds);
         if (details) scene.add(details);
         try { r.render(scene, cam); } finally {
           if (details) scene.remove(details);
