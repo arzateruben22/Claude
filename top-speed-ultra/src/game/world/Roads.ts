@@ -427,8 +427,8 @@ export class Roads {
     // which detail, is under it): the back goes this far down and the ground hides what it doesn't need. 0 where
     // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
     // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
-    const fillDepth = (row: Row, d: number, sg: number, margin = 0.6) => {
-      if (row.y - net.ground(row.ax, row.az) > 4.5) return FILL_MIN;
+    const fillDepth = (row: Row, d: number, sg: number, refine = false) => {
+      if (row.y - net.ground(row.ax, row.az) > 4.5) return refine ? 0 : FILL_MIN;
       const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
       let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
       // Reuse the terrain search for clearance. Include the far leg of a loop even when it is this path.
@@ -438,11 +438,19 @@ export class Roads {
         if (q === p && Math.abs(h.s - row.s) < 60) continue;
         const yq = q.height(clamp(h.s, 0, q.len));
         if (yq - 1.6 < low) low = yq - 1.6;
-        if (yq <= y - 0.3 && h.s >= -margin && h.s <= q.len + margin && h.d >= q.paveL - margin && h.d <= q.paveR + margin)
+        // On a crossing allow for a complete strip segment at each end. For
+        // parallel roads only the segment's component across the shoulder
+        // matters. A fixed 2.2 m setback left whole stretches of median open.
+        const end = refine ? STEP + 0.2 : 0.6;
+        if (yq > y - 0.05 || h.s < -end || h.s > q.len + end) continue;
+        const margin = refine ? 0.08 + end * Math.abs(Math.sin(a.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)])) : end;
+        if (h.d >= q.paveL - margin && h.d <= q.paveR + margin)
           pavement = Math.max(pavement, yq);
       }
-      const depth = clamp(y - low, FILL_MIN, FILL_MAX);
-      if (depth > FILL_MIN && pavement >= y - depth - 0.5) return 0;
+      // keepUnder can lower the opposite corner of a 12 m terrain cell
+      // at a downhill grade. Allow for the cell diagonal and sample spacing.
+      const depth = clamp(y - low + 2, FILL_MIN, FILL_MAX);
+      if (pavement >= y - depth - CLEAR) return 0;
       return depth;
     };
     // Is (s, d) on row i, at height y, over a better-ranked carriageway's travel lanes (widened by margin) by 0.05 m to
@@ -852,17 +860,19 @@ export class Roads {
           // them, a hillside) the back's 1.4 m didn't reach it, and from the lower road the barrier hung in the sky with
           // the sky under it (the road's surface isn't drawn from below): 80 km of edges, 40 km on the carriageways.
           // Looked at every 4th row (8 m), each row taking the deeper of the looks either side.
-          if (kd !== 2) {
+          {
             const last = rowsOf.length - 1, look = new Float32Array(rowsOf.length);
-            for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
-            if (last % 4) look[last] = fillDepth(rowsOf[last], w + 0.6 * sg, sg);
+            if (kd !== 2) {
+              for (let i = 0; i <= last; i += 4) look[i] = fillDepth(rowsOf[i], w + 0.6 * sg, sg);
+              if (last % 4) look[last] = fillDepth(rowsOf[last], w + 0.6 * sg, sg);
+            }
             for (let i = 0; i <= last; i++) {
               if (bd[i] < -back) continue; // thinned for headroom
               const a = i - (i % 4), b = Math.min(last, a + 4);
-              // At a crossing one blocked sample used to leave the entire 8 m span hanging.
-              // Refine only the transition, keeping a full strip segment clear of the lower road.
+              // A blocked look or a cut-back Jersey can have its neighbours
+              // clear. Check the actual row before leaving a short back.
               const f = look[a] && look[b] ? (i === a ? look[a] : Math.max(look[a], look[b]))
-                : look[a] || look[b] ? fillDepth(rowsOf[i], w + 0.6 * sg, sg, STEP + 0.2) : 0;
+                : fillDepth(rowsOf[i], w + 0.6 * sg, sg, true);
               if (f > bd[i]) bd[i] = f;
             }
           }
