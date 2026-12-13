@@ -756,9 +756,9 @@ export class Network {
           if (gap > 0.02) {
             const parallel = Math.cos(at.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)]);
             // Project the back onto the other road's outward normal. Require
-            // the full margin across a junction and enough width on a bend.
+            // the full margin if the barrier turns across the other road.
             const away = (side === 'L') === (left > right) ? parallel : -parallel;
-            if (away > 0.85) continue;
+            if (away > 0.1) continue;
           }
           w[k] = 0;
           break;
