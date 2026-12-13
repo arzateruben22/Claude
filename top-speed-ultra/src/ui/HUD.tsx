@@ -142,9 +142,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       attr(R, 'data-live-cluster', h.liveCluster);
       if (big.current) { data(big.current, 'mode', h.mode); attr(big.current, 'data-errand', h.mode === 'free' && !!h.errand); }
       if (h.mode === 'survival') {
-        slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? `  x${h.combo.toFixed(1)}` : ''));
+        slot(k1.current, v1.current, 1, 'Score', '', h.score.toLocaleString() + (h.combo > 1 ? ` ×${h.combo}` : ''));
         const pt = Math.floor(h.pursuit?.time ?? 0);
-        slot(k2.current, v2.current, 2, 'Ahead', 'Ahead', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`);
+        slot(k2.current, v2.current, 2, 'Ahead', '', `${Math.floor(pt / 60)}:${String(pt % 60).padStart(2, '0')}`);
         slot(k3.current, v3.current, 3, 'Near misses', 'Near', String(h.nearMisses));
       } else {
         slot(k1.current, v1.current, 1, 'Distance', '', miles(h.distance));
@@ -163,9 +163,16 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (pu) {
           data(heat.current, 'heat', String(pu.heat));
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          put(heatT.current, 'heatT', `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`);
+          const units = `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`;
+          const close = pu.near >= 0 && pu.near < 100;
+          const info = pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
+            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `${pu.cops} • Tail ${Math.ceil(pu.tail)}m`
+            : close ? `${units} ${Math.round(pu.near)}m` : units;
+          put(heatT.current, 'heatT', info);
+          attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', pu.bust > 0.05);
-          put(bustT.current, 'bustT', `Too slow · ${pu.pace}+`);
+          attr(heat.current, 'data-clear', pu.left === 0 && pu.bust < 1);
+          put(bustT.current, 'bustT', pu.bust >= 1 ? 'Busted' : pu.left > 0 ? `${pu.pace}+ mph ${(Math.ceil(pu.left * 10) / 10).toFixed(1)}s` : 'Recovering');
           const b = pu.bust.toFixed(2); if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
         }
       }

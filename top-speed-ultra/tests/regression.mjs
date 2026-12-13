@@ -1619,6 +1619,40 @@ await group('pursuit', async (use) => {
     expect(r.heat === 3 || r.over, `the heat didn't rise at 60 s: ${JSON.stringify(r)}`);
     return `6 s: ${r.a.cops} unit${r.a.cops === 1 ? '' : 's'}, nearest ${Math.round(r.a.near)} m; closest ${Math.round(r.b.near)} m at ${r.b.at} s (${r.b.cops} units, lanes ${r.b.lanes.join(',')}, yours ${r.b.mine})${r.b.over ? ', run ended' : ''}; heat 2 -> ${r.heat} at 40 s`;
   });
+  await check('Pursuit: a rolling roadblock uses the next heat slot, holds its lane, and releases after a pass', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, traffic = g.traffic, main = g.findMain('I-405 North');
+      g.setPaused(true);
+      traffic.clear();
+      // Find a real section without an exit or a merge in the unit's way.
+      let spot = 0;
+      for (let s = 300; s < main.end - 750; s += 100) {
+        g.placeCar(main, s, 1, 50);
+        if (traffic.spawnBlock(g.view(), [])) { spot = s; break; }
+      }
+      if (!spot) return { error: 'no stretch accepted' };
+      const s = traffic.cops[0].s;
+      traffic.clear();
+      const pickup = traffic.spawnBlock(g.view(), [{ path: main, s: s + 60 }]);
+      traffic.clear();
+      const v = g.view();
+      const slow = traffic.spawnBlock({ ...v, v: 5 }, []), end = traffic.spawnBlock({ ...v, s: main.end - 200 }, []);
+      traffic.clear();
+      traffic.spawnCop(v, 60);
+      Object.assign(g.pur, { t: 29.999, heat: 1, bust: 0, blockHeat: 0, spawnT: 0 });
+      g.pursuitTick(1 / 120, v);
+      const unit = traffic.cops.find(c => c.blockFor);
+      if (!unit) return { error: 'no rolling unit at heat 2' };
+      const count = traffic.cops.length, ahead = g.pur.block, lane = g.pur.lane;
+      for (let i = 0; i < 120; i++) traffic.step(1 / 120, v, i / 120);
+      const stayed = unit.blockFor > 0 && unit.lane === 1 && unit.t < 0 && unit.v > 0 && !unit.ram;
+      g.placeCar(main, unit.s + 10, 2, 50);
+      traffic.step(1 / 120, g.view(), 1);
+      return { count, ahead, lane, stayed, released: !unit.blockFor, pickup, slow, end };
+    });
+    expect(r.count === 2 && r.ahead >= 250 && r.lane === 2 && r.stayed && r.released && !r.pickup && !r.slow && !r.end, JSON.stringify(r));
+    return `one of ${r.count} units, lane ${r.lane} at ${Math.round(r.ahead)} m, back to chase after the pass`;
+  });
   await check('Pursuit: a unit on your tail opens the rear view (a strip under the top bar); with none behind it stays shut', async () => {
     // (the owner, 2026-12-01: "I want the cop cars to be displayed chasing me")
     const r = await game(page, async () => {
