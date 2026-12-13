@@ -409,7 +409,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
     if (club) game.current?.setErrand(null);
-    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, clubStart: !!club, ghost: club?.ghost });
+    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club, ghost: club?.ghost });
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;

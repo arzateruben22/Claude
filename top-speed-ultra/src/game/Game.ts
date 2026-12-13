@@ -317,7 +317,7 @@ export class Game {
   }
   private leaveCity() {
     if (!this.city) return;
-    this.city.dispose(); this.city = null;
+    this.city.dispose(); this.city = null; this.lastMain = null;
     this.traffic.cars.length = 0;
   }
   private roads!: Roads;
@@ -847,7 +847,10 @@ export class Game {
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
     this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
     this.path = path;
-    if (path.main) { this.lastMain = path; this.visited.add(path.label); }
+    // StreetGraph paths also use main-road geometry. Only freeway
+    // carriageways count toward visits and interchange awards.
+    if (this.city) this.lastMain = null;
+    else if (path.main) { this.lastMain = path; this.visited.add(path.label); }
     this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
     this.phys.ext.fx = 0; this.phys.ext.fz = 0;
     this.jets?.clear();
@@ -894,7 +897,7 @@ export class Game {
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
   // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
   // (introPlan). A start without it (the suite's, restart()) has none.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; clubStart?: boolean; ghost?: Ghost | null } = {}) {
+  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null } = {}) {
     mode = modeOf(mode);
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
@@ -922,8 +925,8 @@ export class Game {
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
     const st = STARTS.find((x) => x.label === startLabel) ?? STARTS[0];
     // "start at your exit": on that exit's carriageway, 450 m before its sign, so the first thing you see is your exit
-    if (opts.clubStart) this.pendingErrand = null;
-    const exit = opts.clubStart ? null : this.resolveExit(this.settings.exit);
+    if (opts.explicitStart) this.pendingErrand = null;
+    const exit = opts.explicitStart ? null : this.resolveExit(this.settings.exit);
     const district = mode === 'free' && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined;
     const street = district && this.enterCity(district);
     const m = street ? street.path : exit ? exit.path : this.findMain(st.label);
@@ -932,7 +935,7 @@ export class Game {
     if (opts.ghost !== undefined && mode === 'free' && !exit && m.label === MILE_START && this.driving === MILE_CAR) {
       this.ghostRun = new MileRun(m, s0, this.phys.d, opts.ghost, (o, on) => this.adopt(o, on));
     }
-    if (mode === 'free' && !street && !opts.clubStart) this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
+    if (mode === 'free' && !street && !opts.explicitStart) this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
     if (!street) this.earned(this.profile.add({ freeway: m.label }));
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
@@ -2923,7 +2926,7 @@ export class Game {
         const vr = this.vramps().get(this.path);
         if (vr && toStreet(this.vramps(), vr, p.s) <= ARRIVE_M) { this.arriveVenue(vr); return; }
       }
-      if (p.s > (district ? Math.min(district[2], this.path.end) : this.path.end) - 30 && p.vx > 0.5) {
+      if (!p.airborne && p.s > (district ? Math.min(district[2], this.path.end) : this.path.end) - 30 && p.vx > 0.5) {
         if (district) this.enterCity({ x:p.x,z:p.z,h:p.psi },this.path.id);
         else if (!this.path.next) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
       }
@@ -2994,7 +2997,10 @@ export class Game {
     // passes: whooshes, and points for clean passes and near misses (once per car, only past moving cars)
     for (const ps of passes) {
       if (!this.attract) this.audio.passBy(ps.rel, Math.max(0.5, ps.gap), this.traffic.classes[ps.car.cls].len > 7);
-      if (this.mode !== 'survival' || !playing || !ps.clean || ps.rel < 3 || ps.car.v < 10 || this.wrongWay || ps.car.touched === -1) continue;
+      // Traffic reports passes before the collision phase. A bump in
+      // that same tick cancels the pass, including its profile reward.
+      if (this.mode !== 'survival' || !playing || this.over || !ps.clean || ps.rel < 3 || ps.car.v < 10 ||
+          this.wrongWay || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
       ps.car.touched = -1;                         // counted: a car only scores once
       this.overtakes++;
       this.comboT = 4;
@@ -3154,6 +3160,8 @@ export class Game {
     for (const a of e.unlocked) this.ev.toast(`Achievement: ${a}`, 'good');
   }
 
+  private get runRoad() { return this.city ? this.path.label : this.lastMain?.label ?? ''; }
+
   private endRun(reason: string) {
     this.stopMile();
     this.over = true; this.autoDrive = false;
@@ -3164,7 +3172,7 @@ export class Game {
     const cont = IOS_APP ? adHooks.run.continued : false;
     const best = loadBest(this.mode), newBest = !cont && score > best;
     if (newBest) saveBest(this.mode, score);
-    const run: Run = { mode: this.mode, score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.lastMain?.label ?? '' };
+    const run: Run = { mode: this.mode, score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.runRoad };
     const rc = this.runCar(); if (rc.tune) { run.tune = rc.tune; run.car = carById(rc.car).name; }   // a two-tune car's runs carry their tune and its name (the board marks Unleashed)
     const board = cont ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
     const bests: RunBests = cont ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
@@ -3230,23 +3238,23 @@ export class Game {
     b.banked = true;
     if (b.diff) {
       const v = round1(b.minute.best);
-      if (!b.eased && v > 0) recordBest(b.board, b.diff, { v, when: Date.now(), car: this.driving, road: this.lastMain?.label ?? '', run: this.mode });
+      if (!b.eased && v > 0) recordBest(b.board, b.diff, { v, when: Date.now(), car: this.driving, road: this.runRoad, run: this.mode });
     } else if (this.mode === 'free') {
       b.drift.finish();
       const v = Math.round(b.drift.best);
-      if (v > 0) recordDrift(b.board, { v, when: Date.now(), car: this.driving, road: this.lastMain?.label ?? '', run: 'free' });
+      if (v > 0) recordDrift(b.board, { v, when: Date.now(), car: this.driving, road: this.runRoad, run: 'free' });
     }
   }
   private finishScores(): RunBests {
     const b = this.bests; b.drift.finish();
     if (!b.diff) {
-      const value = Math.round(b.drift.best), placed = value > 0 && !b.banked ? recordDrift(b.board, { v: value, when: Date.now(), car: this.driving, road: this.lastMain?.label ?? '', run: 'free' }) : null;
+      const value = Math.round(b.drift.best), placed = value > 0 && !b.banked ? recordDrift(b.board, { v: value, when: Date.now(), car: this.driving, road: this.runRoad, run: 'free' }) : null;
       b.banked = true;
       return { kind: 'drift', diff: null, board: b.board, value, counted: true, why: '', placed };
     }
     const value = round1(b.minute.best), counted = !b.eased;
     b.banked = true;
-    const placed = counted && value > 0 ? recordBest(b.board, b.diff, { v: value, when: Date.now(), car: this.driving, road: this.lastMain?.label ?? '', run: this.mode }) : null;
+    const placed = counted && value > 0 ? recordBest(b.board, b.diff, { v: value, when: Date.now(), car: this.driving, road: this.runRoad, run: this.mode }) : null;
     return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'Adaptive quality eased the traffic to hold your frame rate, so this run does not count.', placed };
   }
 
@@ -3921,7 +3929,7 @@ export class Game {
   async jumpToVenue(id: string): Promise<boolean> {
     const vr = [...this.vramps().values()].find((v) => v.venue.id === id && Number.isFinite(v.sTerm));
     if (!vr) return false;
-    await this.start('free');
+    await this.start('free', STARTS[0].label, null, { explicitStart: true });
     this.placeCar(vr.path, clamp(vr.sTerm - 3, 2, vr.path.len - 2), 0, 0);
     if (!this.arriveVenue(vr)) return false;
     return this.getOut();
