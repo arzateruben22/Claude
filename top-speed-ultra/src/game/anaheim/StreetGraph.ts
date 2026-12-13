@@ -152,7 +152,11 @@ export class StreetGraph {
     // the same station, including when the clear shoulder is on the left.
     for (const road of this.ramps) {
       const p=road.path();
-      find: for (let s=41; s>=19; s-=2) for (const offset of [4.75,-4.75]) {
+      // Prefer a readable board close to the fork, then look farther
+      // along the ramp if another street still crosses its mouth.
+      find: for (const s of [31,41,39,37,35,33,29,27,25,23,21,19]) for (const offset of [4.75,-4.75]) {
+        const centre=p.sample(s);
+        if (s===31 && this.near(centre.x,centre.z).some(other=>other!==road && other.gap(centre.x,centre.z)<0)) continue;
         const pt=p.at(s,offset);
         if (this.near(pt.x,pt.z).some(other=>other!==road && other.gap(pt.x,pt.z)<1.5)) continue;
         road.sign={s,offset};
