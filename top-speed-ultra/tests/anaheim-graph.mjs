@@ -70,6 +70,27 @@ for (const road of graph.links) {
 assert(signals > 100);
 console.log(signals,'signal approaches');
 console.log(km.toFixed(2), 'km', graph.links.length, 'links,', Object.keys(ANAHEIM_EXITS).length, 'ramps,', graph.data.buildings.length,'footprints');
+// Traverse every legal direction from each menu start. An undirected graph can
+// appear connected while leaving a player trapped beside an outbound carriageway.
+const required = ['Lincoln Avenue','Anaheim Boulevard','Harbor Boulevard','Katella Avenue',
+  'Ball Road','Gene Autry Way','State College Boulevard','Orangewood Avenue','The City Drive','Lot 57'];
+for (const start of CITY_STARTS) {
+  const {path} = city.start(start);
+  const link = graph.links[Math.floor((-path.id-1)/2)];
+  const queue = [path.id%2===0 ? link.from : link.to], seen = new Set(), roads = new Set();
+  while (queue.length) {
+    const node = queue.pop();
+    if (seen.has(node)) continue;
+    seen.add(node);
+    for (const road of graph.nodes.get(node) ?? []) {
+      if (road.from !== node && !road.twoWay) continue;
+      roads.add(road);
+      queue.push(road.from === node ? road.to : road.from);
+    }
+  }
+  for (const name of required) assert([...roads].some(r => r.label.includes(name)), start.label+' to '+name);
+  console.log(start.label,'directed access to',roads.size,'links, including all',required.length,'corridors');
+}
 const roads = [], start = CITY_STARTS[1];
 const stopped = new Set(), departed = new Set(), parked = new Set();
 for (let i=0; i<120*90; i++) {
