@@ -56,3 +56,14 @@ node "$d/compare.mjs" "$p/before/top-speed-ultra.html" "$p/after/top-speed-ultra
 For the large geometry surveys here we held the render loop with `await page.evaluate(() => window.__game.hold(true))` just after opening the game. This leaves the CPU available to the tile builders. Both surveys also work with the loop running.
 
 The High comparison alternates the drawing order and waits for a pixel readback after each draw. It records eight timings per view and build after two warm-ups, with traffic removed. Hardware frame rates, iOS memory pressure, native sharing and live player connections require separate checks.
+
+## Combined High draw timings
+
+[Raw timings](high.txt) from the same two camera poses on `3a35f99` and `8db9401`, in milliseconds on SwiftShader. Eight samples per build per view after warm-up. The pooled mean moved from 2,752.75 to 2,721.31 ms. The southbound mean was essentially flat. Its slowest sample increased from 4,239 to 4,332 ms.
+
+| CA-241 | Median before → after | Mean before → after | Calls | Triangles |
+| --- | --- | --- | --- | --- |
+| South | 2,949 → 2,846 | 3,091.50 → 3,092.13 | 506 → 487 | 1,234,696 → 994,278 |
+| North | 2,378.5 → 2,280.5 | 2,414 → 2,350.5 | 502 → 481 | 1,756,046 → 1,479,732 |
+
+[Barrier back survey](backs.json) records the remaining stations and sides after tapering at crossings. Its rows list path, rounded station, vertical gap, side, backing depth and lift. Positions and heights use metres.

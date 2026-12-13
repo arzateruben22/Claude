@@ -1,0 +1,6 @@
+tests/out/finish/perf/before-high-241-south.png { quality: 'high', calls: 506, triangles: 1234696 }
+tests/out/finish/perf/after-high-241-south.png { quality: 'high', calls: 487, triangles: 994278 }
+241-south [[2624,2783,2469,2628,3115,3595,3279,4239],[2338,2770,2360,2667,2922,3750,3598,4332]]
+tests/out/finish/perf/before-high-241-north.png { quality: 'high', calls: 502, triangles: 1756046 }
+tests/out/finish/perf/after-high-241-north.png { quality: 'high', calls: 481, triangles: 1479732 }
+241-north [[2403,2355,2402,2348,2313,2717,2446,2328],[2273,2280,2473,2275,2281,2672,2292,2258]]
