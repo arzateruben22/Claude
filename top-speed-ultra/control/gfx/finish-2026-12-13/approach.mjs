@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open, close } from '../freeway-pass4/scripts/lib.mjs';
 const [game, tag, quality='low', compare, focus] = process.argv.slice(2);
-const out = 'tests/out/finish';
+const out = process.env.CAPTURE_DIR ?? 'tests/out/finish';
 mkdirSync(out,{recursive:true});
 const exits = JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
 async function load(game) {
