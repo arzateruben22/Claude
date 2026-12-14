@@ -264,9 +264,21 @@ export class Player {
   }
 
   /** walk to (x, z) by a path round obstacles; returns the path or null when there's no way */
-  goTo(x: number, z: number, goal: Goal | null = null): P2[] | null {
+  goTo(x: number, z: number, goal: Goal | null = null, via?: P2[]): P2[] | null {
     if (this.seat) this.stand(true);
-    const p = this.grid.path(this.x, this.z, x, z);
+    // Intermediate points guide a walk through a particular door. Plan every leg on the same grid,
+    // including people and opening hours. An inaccessible waypoint falls back to the ordinary route.
+    let p: P2[] | null = null;
+    if (via?.length) {
+      p = [[this.x, this.z]];
+      for (const [bx, bz] of [...via, [x, z]]) {
+        const [ax, az] = p[p.length - 1];
+        const leg = this.grid.path(ax, az, bx, bz);
+        if (!leg) { p = null; break; }
+        p.push(...leg.slice(1));
+      }
+    }
+    p ??= this.grid.path(this.x, this.z, x, z);
     this.gaveUp = null; this.pathBlock = '';
     if (!p) { this.path = null; this.pathGoal = null; return p; }
     // already there (the goal is the cell you stand in): arrive at once, so a tapped seat still sits you down

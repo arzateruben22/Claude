@@ -13,6 +13,7 @@ import { Environment } from '../game/env/Environment';
 import { configureTextures } from '../game/textures';
 import * as Props from '../game/road/props';
 import { board as localBoard } from '../game/records';
+import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { Kit, P2, rand } from './lot57/geom';
@@ -29,7 +30,7 @@ import { Hud, loading, doneLoading } from './lot57/hud';
 import { readDriver, driverPerson, eyeHeight } from './lot57/driver';
 import { castOf } from './cast';
 import * as C from './lot57/clock';
-import { ORIGIN, EDGE, PLAN, inVenue, inShed, toLocal, toGame } from './lot57/coords';
+import { ORIGIN, EDGE, PLAN, inVenue, shedLight, toLocal, toGame } from './lot57/coords';
 import { Items, ItemId, MENUS, formOf } from './lot57/items';
 import { Crowd, StaffPost, CrowdCtx, Npc } from './lot57/npcs';
 import { Doings, ActLabel } from './lot57/doings';
@@ -74,7 +75,7 @@ const THING: Record<string, string> = {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
-async function main() {
+async function main(registerRestore?: MountOptions['onContextRestored']) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(coarse && quality === 'low'), stencil: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -125,6 +126,17 @@ async function main() {
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
   const worldMeshes = kit.finish(world, kit.emitters, true);
+  // Pay for the additional seating, doors and canopy out of the static world buffers.
+  // Keep positions, ray tests and large tiled UVs at full precision. Half floats preserve
+  // the dark gradients in the linear colours as well as values above one in the lamp bake.
+  for (const { geometry } of worldMeshes) {
+    for (const key of ['normal', 'color', 'glow']) {
+      const source = geometry.getAttribute(key);
+      const packed = new THREE.Float16BufferAttribute(source.array.length, 3);
+      for (let i = 0; i < source.array.length; i++) packed.array[i] = THREE.DataUtils.toHalfFloat(source.array[i]);
+      geometry.setAttribute(key, packed);
+    }
+  }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows
@@ -187,6 +199,7 @@ async function main() {
   for (const cw of streets.crosswalks) grid.stroke(grid.region, cw, 1.6, 1, corridor);
   for (const sw of streets.sidewalks) grid.stroke(grid.raised, sw, 1.0, 1);
   grid.rect(grid.raised, -52.4, PLAN.lotWalk.z0, 57.5, PLAN.lotWalk.z1);
+  grid.rect(grid.raised, PLAN.patio.x0, PLAN.patio.z0, PLAN.patio.x1, PLAN.patio.z1, 0);
   // the road layer (only for telling a kerb from the edge of the area): carriageways and their parkway strips
   for (const r of streets.roads) grid.stroke(grid.road, r.pts, r.w / 2 + 2.5, 1);
   // a crosswalk is walkable even where a road ribbon crosses it; a sidewalk on top of a road edge is walkable too
@@ -295,10 +308,10 @@ async function main() {
     // the impostors carry no lighting of their own: the day's light, and after dark the string lights in the yard,
     // the Shed's pendants inside, the street lamps outside (the same levels as the venue's baked night light)
     c.view.light = (x, z, out) => {
-      const inside = inShed(x, z), yard = inVenue(x, z), d = env.daylight;
+      const inside = shedLight(x, z), yard = inVenue(x, z), d = env.daylight;
       // (matched by eye against the bodies side by side, by day and at night: tests/out/onfoot/onfoot-1280x720-crowd-cal-*)
-      const lamp = open ? (inside ? 0.4 + 0.26 * night : yard ? 0.66 * night : 0.2 * night) : 0.06 * night;
-      const sky = 0.1 + 1.12 * d * (inside ? 0.5 : 1);
+      const lamp = open ? lerp((yard ? 0.66 : 0.2) * night, 0.4 + 0.26 * night, inside) : 0.06 * night;
+      const sky = 0.1 + 1.12 * d * (1 - 0.5 * inside);
       return out.setRGB(sky + lamp, sky * 0.98 + lamp * 0.72, sky * 0.95 + lamp * 0.47);
     };
     // the bodies are lit by the sky and (High, Ultra) a few real lights near you; after dark the venue's lamps add the
@@ -309,8 +322,9 @@ async function main() {
    *  (held items, people): the string lights in the yard, the Shed's pendants, the street lamps outside; less where
    *  the real lights near you (High, Ultra) already add their own */
   const lampLevel = (x: number, z: number) => {
-    const inside = inShed(x, z), yard = inVenue(x, z);
-    return (open ? (inside ? 0.16 + 0.22 * night : yard ? 0.34 * night : 0.08 * night) : 0.04 * night) * (pointLights.length ? 0.55 : 1);
+    const yard = inVenue(x, z);
+    const lit = lerp((yard ? 0.34 : 0.08) * night, 0.16 + 0.22 * night, shedLight(x, z));
+    return (open ? lit : 0.04 * night) * (pointLights.length ? 0.55 : 1);
   };
   wireCrowd(crowd);
   // Ultra: the first of each group up close (lot57/npcs.ts buildCloseUps), built now rather than mid-play
@@ -352,7 +366,7 @@ async function main() {
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
     // closed with you inside the fence: you're shown out to the lot walk by the gate
-    if (!firstTime && !open && inVenue(player.x, player.z)) { player.seat = null; player.place(-5, 13.5); hud.toast(`Diamond Boulevard is closed · opens ${C.opensAt(clock.day, clock.hour)}`); }
+    if (!firstTime && !open && inVenue(player.x, player.z)) { player.seat = null; player.place(-5, 13.5); hud.toast(`${LOT57_NAME} is closed · opens ${C.opensAt(clock.day, clock.hour)}`); }
     else if (player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) { player.place(player.x, player.z); player.rescues++; }
   };
   applyClock(true);
@@ -457,10 +471,27 @@ async function main() {
   /** what the action buttons offer here (lot57/doings.ts: Pick up, Leave, Stand, Drive, Order, Join, Sit) */
   const available = () => doings.available();
   const doAction = (which: 1 | 2): string | null => { const a = available()[which - 1]; if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; } return doings.act(a); };
+  // From the hall, walk out through the double doors, along the pavers and through the lot gate.
+  // A second tap only skips this walk. Tapping elsewhere or taking the stick gives up the route.
+  const backWalk: P2[] = [
+    [PLAN.shed.x1 - 1, PLAN.backDoor.z], [PLAN.shed.x1 + 2.5, PLAN.backDoor.z],
+    [PLAN.shed.x1 + 2.5, 4], [-5, 4], [-5, PLAN.southFence.z],
+  ];
+  const returning = () => player.path && player.pathGoal?.spot === 'car';
+  let followWalk = false;
   const walkToCar = (skip: boolean) => {
-    if (skip) { player.place(lot.door.x, lot.door.z); player.yaw = Math.PI; showPath(null); return true; }
-    const p = player.goTo(lot.door.x, lot.door.z); showPath(p);
+    if (doings.joined || doings.pending) doings.leave();
+    if (skip || returning()) {
+      player.place(lot.door.x, lot.door.z); player.yaw = Math.PI;
+      showPath(null); hud.clearToast(/to skip/i);
+      return true;
+    }
+    const via = player.indoors && open ? backWalk : undefined;
+    const p = player.goTo(lot.door.x, lot.door.z, { spot: 'car' }, via);
+    followWalk = !reduced;
+    showPath(p);
     if (!p) hud.toast('No way through to your car from here.');
+    else if (returning()) hud.toast('Walking to your car · tap Car again to skip', 3);
     return !!p;
   };
   const setView = (v?: View) => { player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
@@ -552,17 +583,18 @@ async function main() {
   const _eye = new THREE.Vector3(), _follow = new THREE.Vector3(), liveDate = new Date();
   const shownAct: [string | null, string | null] = [null, null];
   hud.setActions(null, null);
-  // a few real lights near you on High and Ultra: the nearest candidates, re-ranked only when you've moved a metre or
-  // gone in or out of the Shed (a partial insertion sort into two preallocated lists)
+  // Share the same small pool of lights across a doorway. Through the threshold a fixture
+  // on either side can contribute. Farther in, only the room's own lights count.
   const rankIdx: number[] = [], rankD: number[] = [];
-  let rankX = Infinity, rankZ = Infinity, rankIn = false, rankK = -1;
-  const rankLights = (ex: number, ez: number, inside: boolean) => {
+  let rankX = Infinity, rankZ = Infinity, rankIn = -1, rankK = -1;
+  const rankLights = (ex: number, ez: number, inside: number) => {
     const k = pointLights.length;
     if (Math.hypot(ex - rankX, ez - rankZ) < 1 && inside === rankIn && k === rankK) return;
     rankX = ex; rankZ = ez; rankIn = inside; rankK = k; rankIdx.length = 0; rankD.length = 0;
     for (let i = 0; i < lightCandidates.length && k > 0; i++) {
-      const c = lightCandidates[i]; if (c.inside !== inside) continue;
-      const d = Math.hypot(c.x - ex, c.z - ez);
+      const c = lightCandidates[i], weight = c.inside ? inside : 1 - inside;
+      if (!weight) continue;
+      const d = Math.hypot(c.x - ex, c.z - ez) + 10 * (1 - weight);
       let j = rankIdx.length;
       if (j === k) { if (d >= rankD[k - 1]) continue; j = k - 1; } else { rankIdx.push(0); rankD.push(0); }
       while (j > 0 && rankD[j - 1] > d) { rankIdx[j] = rankIdx[j - 1]; rankD[j] = rankD[j - 1]; j--; }
@@ -573,7 +605,13 @@ async function main() {
   const camQ = q.get('cam')?.split(',').map(Number);
   if (camQ && camQ.length === 6) { const [a, b] = [toLocal(camQ[0], camQ[2]), toLocal(camQ[3], camQ[5])]; fixedCam = { p: new THREE.Vector3(a[0], camQ[1], a[1]), t: new THREE.Vector3(b[0], camQ[4], b[1]) }; }
 
-  const simStep = (stick: { x: number; y: number; run: boolean }) => { player.step(stick); };
+  const simStep = (stick: { x: number; y: number; run: boolean }) => {
+    player.step(stick);
+    if (followWalk && !reduced && returning() && player.speed > 0.2) {
+      const d = Math.atan2(player.vx, player.vz) - player.yaw;
+      player.look(clamp(4 * Math.atan2(Math.sin(d), Math.cos(d)), -2.1, 2.1) * STEP, 0);
+    }
+  };
   /** the world's own time: the regulars, the staff, the order and the conversation (rendered or not) */
   const worldStep = (dt: number, cam: THREE.Camera | null) => {
     player.eyePos(crowd.you);
@@ -627,16 +665,40 @@ async function main() {
     crowd.draw(camera, stats);
     crowdMs += performance.now() - tc;
     renderer.info.reset();
+    // All doors share this scene and camera. Give the eye a few steps to adapt to the shaded hall.
+    // Environment only rewrites its outdoor exposure when the sky changes, so restore it after drawing.
+    const outdoor = renderer.toneMappingExposure;
+    renderer.toneMappingExposure = outdoor * (1 + 0.14 * env.daylight * shedLight(camera.position.x, camera.position.z));
     look.render();
+    renderer.toneMappingExposure = outdoor;
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
     env.renderFlare();
     makeRoom();
   };
+  // The mounted page has a separate canvas. A driver reset can replace either context first,
+  // or just this one. Three replaces its properties cache *after* reinitialising the renderer.
+  // Detect that change at frame start too, without a second embedded restore listener.
+  let resources = renderer.properties, restores = 0;
+  const restore = () => {
+    if (resources === renderer.properties || renderer.getContext().isContextLost()) return;
+    resources = renderer.properties;
+    renderer.info.autoReset = false;
+    env.restore();
+    env.restoreShadows();
+    look.apply(quality, renderer.getPixelRatio());
+    // The distant crowd uses a painted atlas, unlike the CPU-backed venue maps.
+    for (const n of crowd.npcs) crowd.view.paint(n);
+    crowd.view.finishMips();
+    restores++;
+  };
+  const unregister = registerRestore?.(restore);
+  if (!embed) canvas.addEventListener('webglcontextrestored', restore);
   let frozen = false;
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
-    if (frozen) { lastT = now; return; }
+    if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
+    if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     const tf = performance.now();
     const look = input.poll(dt);
@@ -645,6 +707,7 @@ async function main() {
     for (let i = 0; i < input.taps.length; i++) if (!hud.paused) tapScreen(input.taps[i].x, input.taps[i].y);
     input.taps.length = 0;
     if (!hud.paused) {
+      if (look.dyaw || look.dpitch) followWalk = false;
       player.look(look.dyaw, look.dpitch);
       const ts = performance.now();
       acc += dt;
@@ -686,15 +749,14 @@ async function main() {
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
     // real lights near you (High and Ultra), only once the strings are lit
     if (pointLights.length) {
-      // the yard's strings and heaters light up after dark; the Shed's pendants are on whenever it's open; the lights
-      // inside count only when you're inside (and the yard's only when you're out), so walls don't leak light
-      const eye = player.eyePos(_eye), inside = inShed(player.x, player.z);
+      // Strings and heaters light up after dark. The pendants are on throughout opening hours.
+      const eye = player.eyePos(_eye), inside = shedLight(player.x, player.z);
       rankLights(eye.x, eye.z, inside);
       for (let i = 0; i < pointLights.length; i++) {
         const l = pointLights[i], ci = rankIdx[i];
         if (ci === undefined) { l.intensity = 0; continue; }
         const c = lightCandidates[ci], d = Math.hypot(c.x - eye.x, c.z - eye.z);
-        const lit = !open ? 0 : c.inside ? 0.35 + 0.65 * night : night;
+        const lit = !open ? 0 : c.inside ? (0.35 + 0.65 * night) * inside : night * (1 - inside);
         l.position.set(c.x, c.y, c.z); l.color.setHex(c.c); l.intensity = lit * c.k * clamp(c.i / 10, 0.4, 2.5) * 9 * clamp(1.4 - d / 30, 0, 1);
       }
     }
@@ -718,6 +780,7 @@ async function main() {
   const G = (lx: number, lz: number) => { const [x, z] = toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
   const L = (gx: number, gz: number) => toLocal(gx, gz);
   const hooks = {
+    get contextRestores() { return restores; },
     ready: false,
     frames: 0,
     buildMs: 0,
@@ -875,7 +938,7 @@ async function main() {
      *  named spots, what you're doing, and how many things you've ordered; the stamps and the time are the game's */
     passport() {
       const x = player.x, z = player.z, inR = (r: { x0: number; x1: number; z0: number; z1: number }) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
-      const spot = inR(PLAN.shed) ? 'shed' : inR(PLAN.yard) ? 'yard' : inR(PLAN.lawn) ? 'lawn' : inR(PLAN.trucks) ? 'trucks'
+      const spot = inR(PLAN.shed) ? 'shed' : inR(PLAN.yard) || inR(PLAN.patio) ? 'yard' : inR(PLAN.lawn) ? 'lawn' : inR(PLAN.trucks) ? 'trucks'
         : z > PLAN.southFence.z && z < PLAN.lot.z1 && x > PLAN.lot.x0 && x < PLAN.lot.x1 ? 'lot' : null;
       return { spot, sitting: !!player.seat, moving: !!player.path || player.speed > 0.2, talking: !!doings.joined, orders: doings.log.filter((l) => l.startsWith('pick ')).length, paused: hud.paused, ...G(x, z) };
     },
@@ -962,7 +1025,7 @@ async function main() {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
   loading(1, 'Ready');
   hooks.buildMs = Math.round(performance.now() - t0);
@@ -1013,7 +1076,7 @@ export function mount(host: HTMLElement, o: MountOptions = {}) {
   q = optionsToParams(o, o.html ? '' : location.search);
   quality = (['low', 'hd', 'ultra'].includes(asQuality(q.get('quality')) ?? '') ? asQuality(q.get('quality')) : coarse ? 'low' : 'hd') as Quality;
   reduced = q.get('motion') === 'reduced' || sysReduced;
-  return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(); });
+  return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(o.onContextRestored); });
 }
 
 // The same script runs twice: as the page, and as the worker that builds the people's patio bodies (no document
