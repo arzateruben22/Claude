@@ -8,6 +8,8 @@ export interface ActivityView {
   metres: number;
   turn: number;
   elapsed: number;
+  waiting: boolean;
+  waited: number;
   reward: number;
   best: number | null;
   record: boolean;
@@ -34,6 +36,8 @@ export class ActivityRun {
   phase: ActivityView['phase'] = 'ready';
   index = 0;
   elapsed = 0;
+  private waiting = false;
+  private waited = 0;
   private travelled = 0;
   private eligible = true;
   private paid = false;
@@ -58,14 +62,15 @@ export class ActivityRun {
     return {
       route:this.route, phase:this.phase, index:this.index, target:label,
       turn:Math.atan2(Math.sin(relative),Math.cos(relative)), metres:Math.round(Math.hypot(dx,dz)),
-      elapsed:this.elapsed, stopped:Math.hypot(p.vx,p.vy) < 1.4,
+      elapsed:this.elapsed, waiting:this.waiting, waited:this.waited,
+      stopped:Math.hypot(p.vx,p.vy) < 1.4,
       best:this.best, record:this.record, reward:this.paid ? activityReward(this.route) : 0,
       board:!this.eligible ? 'Unranked' : this.board === 'open' ? 'Open' : 'Unleashed',
     };
   }
 
   step(dt:number, p:{x:number; z:number; vx:number; vy:number; psi:number}, throttle:number,
-       earnCap:number, eased:boolean, continued:boolean) {
+       earnCap:number, eased:boolean, continued:boolean, red=false) {
     if (this.finished || dt <= 0) return;
     if (eased || continued) this.eligible = false;
     if (this.phase === 'ready') {
@@ -73,6 +78,10 @@ export class ActivityRun {
       this.phase = 'driving';
       this.index = 1;
     }
+    // A genuine red-light stop earns neither distance nor time. Resume on
+    // green or as soon as the driver moves, even while the light is red.
+    this.waiting = red && this.route.kind === 'sprint' && p.vx*p.vx+p.vy*p.vy < .01;
+    if (this.waiting) { this.waited += dt; return; }
     this.elapsed += dt;
     this.travelled += dt * Math.max(0, Math.min(p.vx, earnCap || Infinity));
     const point = this.target, last = this.index === this.route.points.length-1;

@@ -6,6 +6,7 @@ import { StreetGraph, Link, key } from './StreetGraph';
 import { STOP, approaches, canDrive } from './Signals';
 import { SHUTTLE, Shuttles } from './Shuttles';
 import { Driveways } from './Driveways';
+import type { ActivityRoute } from './ActivityRoutes';
 
 // Path stores an exact endpoint even when the final sample covers less than
 // STEP. Consume that partial sample fully before the patrol rejoins its lane.
@@ -170,7 +171,32 @@ export class LocalTraffic {
     }
   }
 
-  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,entering?:{psi:number;vx:number}) {
+  // Opposing unprotected left turns can stop nose to nose in a small
+  // junction, permanently blocking the single-lane exit from a delivery.
+  // Near a delivery gate, send only the later driver straight if legal.
+  // Never redirect a committed turn, a shuttle or the player's car.
+  private deliveryTurns(cars:TrafficCar[], route:ActivityRoute) {
+    for (const c of cars) {
+      const d=this.drivers.get(c), left=c.path.len-c.s;
+      if (left>55 || left<STOP || !d?.street.twoWay || d.crossing || c.cop || c.cls===SHUTTLE ||
+          d.phaseHeading===undefined || !d.turn || d.turn.angle<=.65) continue;
+      const end=c.path.n-1, x=c.path.xs[end], z=c.path.zs[end];
+      if (!route.points.some(p=>Math.hypot(p.x-x,p.z-z)<30)) continue;
+      for (const o of cars) {
+        const other=this.drivers.get(o);
+        if (!other?.turn || other.turn.angle<=.65 || other.street===d.street ||
+            other.turn.path.xs[0]!==x || other.turn.path.zs[0]!==z || Math.cos(c.h-o.h)>-.6) continue;
+        const theirs=o.path.len-o.s;
+        if (!other.crossing && (theirs>left || (theirs===left && o.id>c.id))) continue;
+        const straight=this.turnsFrom(c.path,d.street)[0];
+        if (straight && Math.abs(straight.angle)<.35) { d.turn=straight; c.sig=0; }
+        break;
+      }
+    }
+  }
+
+  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,
+       entering?:{psi:number;vx:number},outing?:ActivityRoute) {
     this.density=density;
     if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0);
@@ -178,6 +204,7 @@ export class LocalTraffic {
     }
     const decide = time >= this.nextDecision;
     if (decide) this.nextDecision = time + 0.1;
+    if (decide && outing?.kind==='delivery') this.deliveryTurns(cars,outing);
     for (let i=cars.length-1;i>=0;i--) {
       const c = cars[i], driver = this.drivers.get(c);
       if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || (!density && !c.cop)) { cars.splice(i,1); continue; }

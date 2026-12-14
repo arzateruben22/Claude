@@ -3302,7 +3302,8 @@ export class Game {
     if (this.city) {
       // Include the tick on which trackPath handed off the approach.
       this.city.time += dt*this.worldScale;
-      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,true,this.departure ? p : undefined);
+      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
+        true,this.departure ? p : undefined,this.outing?.route);
     }
     const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
@@ -3386,7 +3387,8 @@ export class Game {
       const run=this.outing;
       if (!this.city || this.autoDrive) this.exitActivity();
       else {
-        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued);
+        const red=run.route.kind==='sprint' && !p.airborne && p.speed<.1 && this.city.sprintRed(this.path,p,this.traffic.cars);
+        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued,red);
         if (run.finished) this.settleActivity(run);
       }
     }

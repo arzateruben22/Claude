@@ -1,10 +1,11 @@
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import type { Network } from '../world/Network';
+import type { TrafficCar } from '../traffic/Traffic';
 import { Path, ORIGIN } from '../world/Path';
 import { clamp } from '../util';
 import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
-import { StreetLights, type Approach } from './Signals';
+import { StreetLights, approaches, redSignal, STOP, type Approach } from './Signals';
 import { LocalTraffic } from './LocalTraffic';
 import { Crosswalks } from './Crosswalks';
 import { tile, streetMaterial } from './StreetMesh';
@@ -37,6 +38,28 @@ export class District {
   private readonly lights: StreetLights | null;
   private readonly banners = new Map<number,Banner[]>();
   readonly junctions = new Map<number,Approach[]>();
+  private sprintPath?: Path;
+  private sprintLight?: Approach;
+
+  // Look up the actual directed approach, using the same clock and stop
+  // stripe as the visible signal. A longer queue needs a stopped leader.
+  sprintRed(path:Path, p:{s:number; d:number; psi:number}, cars:TrafficCar[]) {
+    const gap=path.len-STOP-p.s;
+    if (gap<1.5 || gap>32 || p.d>path.edgeR || Math.cos(p.psi-path.heading(p.s))<.9) return false;
+    if (path!==this.sprintPath) {
+      this.sprintPath=path;
+      const link=this.graph.links[(-path.id-1)>>1];
+      this.sprintLight=link && approaches(this.graph,link).find(a=>a.path===path);
+    }
+    const a=this.sprintLight;
+    if (!a || p.d<a.stopLeft || !redSignal(a.phaseHeading,this.time)) return false;
+    if (gap<=7) return true;
+    for(const c of cars) {
+      if (c.path===path && c.v0>0 && c.v<.5 && Math.abs(c.d-p.d)<2 &&
+          c.s>p.s && c.s<=p.s+Math.min(13,gap)) return true;
+    }
+    return false;
+  }
   time = 0;
   lift = 0;
   constructor(ramp?: Path, anchor?: Anchor, net?:Network) {
