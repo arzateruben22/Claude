@@ -2889,7 +2889,7 @@ export class Game {
       this.perfCalls = 0; this.perfTris = 0;
       return;
     }
-    if (this.live.ao && !this.style) {
+    if (VehicleShadows.enabled(this.live, !!this.style)) {
       if (!this.shadows) { this.shadows = new VehicleShadows(); this.scene.add(this.shadows.mesh); }
       this.shadows.update(this.env, this.roads, this.traffic, this.car.root, 2 * SPEC.halfW, 2 * SPEC.halfL, this.phys.airborne, this.path, this.phys.s, this.phys.d);
     } else if (this.shadows) this.shadows.mesh.visible = false;

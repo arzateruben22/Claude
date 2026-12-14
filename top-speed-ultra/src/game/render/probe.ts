@@ -22,6 +22,7 @@ interface ProbeView {
   details?: (centre: THREE.Vector3, refresh: boolean, leadSeconds: number) => THREE.Group;
 }
 
+export const PROBE_NEAR = 0.3;
 const FACES = 6;
 // the order the faces are drawn in: down and back first, the sides, then ahead and up last (the freshest when the map
 // is swapped in: the deck overhead and the road ahead are what the bonnet and the glass show). Indices are the cube's
@@ -90,7 +91,7 @@ export class ReflectionProbe {
   private make(r: THREE.WebGLRenderer) {
     this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.cube.texture.name = 'probe-cube';
-    this.rig = new THREE.CubeCamera(0.3, 100, this.cube);
+    this.rig = new THREE.CubeCamera(PROBE_NEAR, 100, this.cube);
     // (CubeCamera sets its six cameras up on its first update; this is that set-up without the six renders)
     const rig = this.rig as THREE.CubeCamera & { coordinateSystem: number; updateCoordinateSystem(): void };
     rig.coordinateSystem = r.coordinateSystem; rig.updateCoordinateSystem();

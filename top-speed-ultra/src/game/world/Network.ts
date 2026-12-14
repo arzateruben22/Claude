@@ -35,7 +35,7 @@ export const DIR_WORD: Record<string, string> = { N: 'North', S: 'South', E: 'Ea
 const CELL = 50;
 // the version of the height passes: bump it when bridgeSags(), levelSantaAna(), levelReturns(), levelRidge(), levelTollLanes(), levelOverlaps() or limitProfile() change what they do, so
 // a build never uses heights baked by an older version (npm test also checks the baked heights against the passes)
-export const LEVELS = 12;
+export const LEVELS = 13;
 interface Baked { version: number; sig: number; runs: [number, number, number, number][]; data: string; ends?: [number, number][] }
 // How far a road can be over another's pavement and still count as on it: from 2.5 m below to LEVEL above, its surface
 // is left out there if the other is better ranked, and it has no barrier or crash cushion there. Further up it keeps
@@ -367,24 +367,37 @@ export class Network {
       [39610, 113, 0],
       [north.len, north.height(north.len), -0.005],
     ]);
-    const follow = (p: Path, origin: number, weight: (s: number) => number) => {
+    const follow = (p: Path, road: Path, origin: number, weight: (s: number) => number) => {
       const pr = { s: origin, d: 0 };
       this.adjustGrade(p, (s, i) => {
         const t = clamp(weight(s), 0, 1);
         if (t === 0) return 0;
-        north.project(p.xs[i], p.zs[i], pr.s, pr);
-        return (north.height(pr.s) - p.ys[i]) * t * t * (3 - 2 * t);
+        road.project(p.xs[i], p.zs[i], pr.s, pr);
+        return (road.height(pr.s) - p.ys[i]) * t * t * (3 - 2 * t);
       });
     };
     // Leave the opposite entry from the 91 and the crossings over 844 and 739
     // downstream of the fork at their own mapped elevations.
-    follow(south, 38190, s => Math.min(s / 400, (7200 - s) / 1800));
-    follow(link, split.toS, s => (1920 - s) / 340);
+    follow(south, north, 38190, s => Math.min(s / 400, (7200 - s) / 1800));
+    follow(link, north, split.toS, s => (1920 - s) / 340);
+    // At the far end, the link crosses the outer lanes of the 91 East at a
+    // shallow angle. A 5 cm kink survived the 10 m grade limit here. Match
+    // the receiving carriageway before the lane surfaces overlap.
+    const onto = link.out.find(j => j.to === link.next);
+    if (onto?.to.main && onto.to.label === link.label && Math.abs(onto.s - 3198) < 2)
+      follow(link, onto.to, onto.toS - 88, s => (s - 3110) / 40);
+
     // The returning ramp from the 91 West rose by 63 m over the ground
     // to cross northbound at a 94% grade. Begin its climb before crossing
     // the 91. Meet the eastbound ramp on one curve for their last 160 m.
     const west = this.paths[1072], east = this.paths[311];
     if (west?.next !== south || east?.next !== south) return;
+    // Round the crest over ramp 74 upstream of the long climb. Preserve
+    // the approaches and the clearance across the full width of the lanes.
+    if (Math.abs(west.len - 2008) < 2) this.fitGrade(west, [
+      [840, west.height(840), west.sample(840).slope], [888, 129.5, 0],
+      [960, west.height(960), west.sample(960).slope],
+    ]);
     const merge = (p: Path): [number, number, number][] => [
       [p.len - 160, 177.2, 0.063], [p.len - 60, 184.5, 0.079], [p.len, south.height(0), 0],
     ];

@@ -23,6 +23,14 @@ Profile the first High frames just after crossing onto ramp 124’s local road. 
 
 [Matched views and method](control/gfx/r2-transitions/README.md)
 
+## 2026-12-13 19:16 PT · CA-241, wall clearance and freeway lighting · `codex/r2-freeways`
+
+Keep the 25 residual survey runs in the crossing review, with the lowest full-width gap on 86 at 4.509 m. Verify the lamp and far vehicle shadows during a long High device drive. Check pavement noise at speed and shadow alignment on banked merges. No physical device measurements here.
+
+The High timing sample was noisy and the night median rose. Check the one additional draw with a device profiler before accepting the High performance requirement.
+
+[Matched views and method](control/gfx/r2-freeways/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still
