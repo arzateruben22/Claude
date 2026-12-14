@@ -4,6 +4,19 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
+
+- Replaced the generic volumes on 563 mapped parcels with 467 irregular and 96 rectangular outlines spanning six facade families. Added district landmarks, continuous ground colors, 183 driveways, 43 lots, 81 rows of stalls, lawns, planting, street furniture and illuminated windows and signals. Two shelters were moved out of driveway mouths. Road 35 stays unsigned and the park stays behind a generic wall.
+- Built and froze `ca925f5` (6fca625ac084), `676ccc1` (08ad474d2869) and the High-only bounds pass `2883bf9` (5c4a058ac1b5). All 28 pairs in `tests/out/r2/{before,after}/` matched in pose, dimensions, style, tile and driver count, day and night at 375 and 1440. Harbor, resort, Claudina, Platinum Triangle and two street details.
+- `node tests/anaheim-{graph,entrances-data,art,footprints,forecourts,furniture}.mjs` passed individually. 37 start/terminal samples peaked at 6,554,328 → 3,800,290 bytes and 59,048 → 63,856 resident triangles. 70 stadium updates, 58,561 forecourt probes, 71 clear shelters, 78 hydrants, 38 extra lamps. Art rerun with bounds passed, hiding 146 of 200 portrait tile views without excluding a vertex inside the view.
+- First High comparison, 32 alternating paired draws with readback at 844 × 390, median 405 → 424 ms, mean 723.09 → 700.88 ms. South Claudina night median rose 6.9%. This prompted tighter camera culling. The bounds pass alone regressed the median by 8.0% in reverse order. Drawing the sky later reduced the gap to 3.7%.
+- The last High shader pass at `eba4d98` (f4af67d67ed7) also simplified the pavement and glazing. All builds passed. In `tests/out/r2/high-fast.log` the same four positions averaged 654.2 → 634.2 ms, p95 2,415 → 1,647 ms and median 446 → 451 ms. Harbor day median fell 10.7%, resort night rose 5.7%, Platinum day rose 0.7% and Claudina night rose 9.7%. The mean and tail improved but the per-location High target remains unproven.
+- Browser boot/phone selection passed 4/4 on the street build before High-only edits. Retro 98.3 MB, Ultra peaks 284.3 and 284.6 MB, returns 97.4 and 95.4 MB (350 MB limit). `node tests/anaheim-budget.mjs` sampled 663 windows, selected West Broadway, passed two cycles of 114.5 → 252.3 → 116.2 MB with no context losses. Outputs `tests/out/r2/{phone,budget}.log`. Device performance is unmeasured.
+- On the local five-branch review build `4c1b02c8b0af` against `ca925f5`, tested alone on SwiftShader, `tests/out/r2/combined-timing.log` records 56 paired High draws at 844 × 390 with readback. Across 32 city pairs, mean 344.88 → 343.41 ms, median 336 → 347.5 ms. Medians on Harbor day −6.18%, resort night −8.07%, Platinum day +3.65% and Claudina night +10.53%. With 24 ramp samples included, median 417 → 392.5 ms, mean 714.59 → 734.48 ms. The slower views still need attention.
+- Rejected a temporary shader experiment in the browser on the High `f4af67d67ed7` capture build. Bypassing zero-colour light calculations raised the median on both night views. Eight pairs per site, resort 1,413.5 → 1,526 ms with 26 drivers and Claudina 383.5 → 405 ms with none (`tests/out/r2/light-compare.log`). No shader change shipped from this experiment.
+
+[Matched views and method](control/gfx/r2-anaheim/README.md)
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review
