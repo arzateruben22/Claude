@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type { TrafficCar } from '../traffic/Traffic';
 import type { Network } from '../world/Network';
-import { CHUNK, type Roads } from '../world/Roads';
+import { CHUNK } from '../world/Roads';
 import { TILE } from '../world/Terrain';
 import { ORIGIN, type Path } from '../world/Path';
 import { District } from './District';
@@ -39,6 +39,28 @@ export class RampView {
   private distance(x:number,z:number) {
     const n = this.toward.normal;
     return (x-this.anchor.x)*n.x + (z-this.anchor.z)*n.z;
+  }
+
+  private readonly sight=new THREE.Vector3();
+  // The car's centre crosses first. Don't retire the other shore while it
+  // can still be seen in the chase camera or during a look back. Allow a
+  // tile of road in the destination direction for the initial reveal.
+  inView(x:number,z:number,camera:THREE.PerspectiveCamera) {
+    const travel=Math.hypot(x-this.anchor.x,z-this.anchor.z);
+    if (travel<14) return true;
+    if (travel>150) return false;
+    const cx=camera.position.x+ORIGIN.x, cz=camera.position.z+ORIGIN.z;
+    // A teleport may place the car outside the last frame's camera.
+    if (Math.hypot(cx-x,cz-z)>30) return false;
+    const sign=this.outbound ? -1 : 1;
+    const ahead=sign*this.distance(cx,cz);
+    if(ahead<1) return true;
+    const m=camera.projectionMatrix.elements;
+    for(let i=-1;i<=1;i+=2) for(let j=-1;j<=1;j+=2) {
+      const ray=this.sight.set((i+m[8])/m[0],(j+m[9])/m[5],-1).applyQuaternion(camera.quaternion);
+      if(ahead+320*sign*ray.dot(this.toward.normal)<0) return true;
+    }
+    return false;
   }
 
   private cut(root:THREE.Object3D,plane:THREE.Plane) {
@@ -91,36 +113,34 @@ export class RampView {
   // The preview has its own drivers. The freeway simulation must never
   // advance them, grant passes on them, or steer them via freeway junctions.
   step(dt:number,density:number) {
-    if (this.outbound && this.joined) return;
+    // Game advances the incoming set after the swap. Keep retiring local
+    // drivers on their planned turns and signals, without seeding new cars.
     const coast = this.outbound ? this.cars : this.highway;
-    if (!coast) {
+    if (!coast || this.local) {
       this.city.time += dt;
-      this.city.traffic.step(dt,this.city.time,this.cars,this.anchor.x,this.anchor.z,density);
-    } else {
-      // Freeway drivers coast while the player is still using local physics.
-      for (const c of coast) {
-        c.ps = c.s; c.pd = c.d;
-        c.s = Math.min(c.path.len,c.s+c.v*dt);
-        c.spin += c.v*dt/0.34;
-        c.path.at(c.s,c.d,c);
-      }
+      this.city.traffic.step(dt,this.city.time,this.local ?? this.cars,this.anchor.x,this.anchor.z,density,!this.joined);
+      return;
+    }
+    // The inactive freeway set coasts in its existing lanes, both on the
+    // preview of an entrance and in the view back from a street.
+    for (const c of coast) {
+      c.ps = c.s; c.pd = c.d;
+      const travel = Math.min(c.v*dt,Math.max(0,c.path.len-c.s));
+      c.s += travel;
+      c.spin += travel/0.34;
+      c.path.at(c.s,c.d,c);
     }
   }
-  handoff(highway:TrafficCar[], tail:boolean, roads:Roads, terrain:THREE.Group) {
-    if (!tail) { this.highway = []; return this.cars; }
-    // After the wheels cross, only the last piece of ramp and the ground
-    // under the chase camera can still appear in the forward view. These
-    // groups are cleared when the camera has travelled past the cut.
-    roads.keepRampTail(this.ramp,this.station);
-    terrain.traverseVisible(node=>{
-      if ((node as THREE.InstancedMesh).isInstancedMesh) node.visible=false;
-    });
-    this.highway = highway.filter(c=>this.distance(c.x,c.z)<0 && Math.hypot(c.x-this.anchor.x,c.z-this.anchor.z)<55);
+  // Keep the exact same clipped scene across the simulation transfer. In
+  // particular neither the sea plane nor the instanced skyline gets hidden
+  // when control passes to the local graph. No geometry copies or targets.
+  handoff(highway:TrafficCar[]) {
+    this.highway = highway.filter(c=>this.driverVisible(c,true));
     return this.cars;
   }
   depart(local:TrafficCar[]) {
     this.highway=this.cars;
-    this.local=local;
+    this.local=local.filter(c=>this.driverVisible(c,false));
     return this.cars;
   }
   private local?:TrafficCar[];
@@ -128,19 +148,20 @@ export class RampView {
   heightOffset(c:TrafficCar) {
     return c.path.id<0 ? this.city.lift : this.roadLift;
   }
+  // Use the same footprint to retain drivers at the swap and to render
+  // on either side. The 320 m fog needs room for the approach and camera.
+  private driverVisible(c:TrafficCar,freeway:boolean) {
+    const dx=c.x-this.anchor.x, dz=c.z-this.anchor.z;
+    return dx*dx+dz*dz<560*560 && (this.distance(c.x,c.z)<0)===freeway;
+  }
   forRender(active:TrafficCar[]) {
     const list=this.visibleCars;
     list.length=0;
     const freeway = this.outbound ? (this.joined ? active : this.cars) : this.highway ?? active;
     const streets = this.outbound ? this.local ?? active : (this.joined ? active : this.cars);
-    // The district fog ends at 320 m. Match the road preview, leaving
-    // room for the approach, wide cameras and cars crossing the perimeter.
-    // Keep the full driver list for the simulation and the eventual handoff.
-    for (const c of freeway) {
-      const dx=c.x-this.anchor.x, dz=c.z-this.anchor.z;
-      if (dx*dx+dz*dz < 560*560 && this.distance(c.x,c.z)<0) list.push(c);
-    }
-    for(const c of streets) if (this.distance(c.x,c.z)>=0) list.push(c);
+    // Stable freeway-first instance order, even when control changes sides.
+    for (const c of freeway) if (this.driverVisible(c,true)) list.push(c);
+    for (const c of streets) if (this.driverVisible(c,false)) list.push(c);
     return list;
   }
   release(renderer:THREE.WebGLRenderer) {

@@ -138,8 +138,8 @@ export class LocalTraffic {
     }
   }
 
-  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number) {
-    if (time >= this.seedAt) {
+  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true) {
+    if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0);
       this.seedAt = time+0.85;
     }
