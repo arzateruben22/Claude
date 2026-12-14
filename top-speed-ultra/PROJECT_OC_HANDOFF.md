@@ -13,6 +13,10 @@ and the [previous ramp and interior evidence](control/gfx/finish-2026-12-13/READ
 from `cb669fe`. Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads
 in test mode.
 
+The 3:30 PM review below covers the merge of `cd27304` into the target. The follow-up on the PR branch
+contains the later camera, gameplay and graphics changes. It includes the target's review corrections through
+`bbd71e6`. The target branch and live site have not been updated by this follow-up.
+
 ### Next local graphics review
 
 Drive north on Harbor, west on road 35, along Katella and through Gene Autry, Dupont and Orangewood in both
@@ -85,6 +89,12 @@ moving traffic density, streaming, shimmer or the transition from a distant buil
    in-car race on real networks. Add shared storage, moderator access and appeals, retention operations,
    network/load and anti-bot testing, secure hosting and an approved release plan before considering deployment.
    Never derive eligibility from the writable store profile or accept an uploaded time as a verified score.
+
+## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
+
+Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still
+v58. Next: the owner's go to publish; the phone/cast/sportsbar groups before a publish; Anaheim's look (buildings,
+ground, dressing) is the obvious next Codex task; the brand-like street-name signs wait on the owner.
 
 ## Integrated playtest · December 12, 2026 PT · `codex/polish-freeway`
 
