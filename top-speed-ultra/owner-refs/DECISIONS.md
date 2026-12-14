@@ -960,6 +960,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 ### 2026-12-14: ElevenLabs, one prompt for everything
 - Owner: "No like one line for everything". Given in chat: a single 25 s prompt (score plus sound design, timed to the cut), for ElevenLabs Music.
 
+### 2026-12-14: owner sent the ElevenLabs track
+- Owner sent `ElevenLabs_audio_elevenlabs-music-v2-5_Instrumental_ci_2026-12-14T20_57_18.mp3`, saved as
+  `owner-refs/audio/trailer-2026-12-14/elevenlabs-score-2026-12-14.mp3`. Mixed into
+  `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4` (28 s); the music-only cut is kept.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

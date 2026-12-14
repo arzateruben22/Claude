@@ -2184,3 +2184,8 @@ that hand on the aim line. Both are for the same design pass.
 - Checked: ffprobe frame count and duration; the 2 fps contact sheet by eye; 0 collisions in the driving shots.
 - Not checked: sound by ear. Not posted anywhere; the owner decides what to do with it.
 - `capture.mjs` now films on foot at both venues (Diamond Boulevard through its own frame loop with W held).
+
+## 2026-12-14: trailer v60 with the owner's ElevenLabs score
+
+- `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4`: 28.000 s, 840 frames (ffprobe); -14.3 LUFS, -0.5 dBTP.
+- The track's break (16.015 s) and hit (17.990 s) fall on the existing cuts. Not checked by ear. Not posted anywhere.
