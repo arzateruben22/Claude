@@ -9,6 +9,7 @@
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
 import { configureTextures } from '../game/textures';
 import * as Props from '../game/road/props';
@@ -126,6 +127,23 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
   const worldMeshes = kit.finish(world, kit.emitters, true);
+  // Append the finer geometry to the batch it already shares a material
+  // and shadow pass with. Low draws only the original prefix. Merge after
+  // the lamp bake so every vertex keeps its own lighting and UVs.
+  const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
+  for (const surface of ['wood', 'steel', 'paint', 'plants']) {
+    const mesh = worldMeshes.find(m => m.name === 'venue-' + surface);
+    const detail = worldMeshes.find(m => m.name === (surface === 'plants' ? 'hq-venue-plants' : 'hq-' + surface));
+    if (!mesh || !detail || mesh.material !== detail.material || mesh.castShadow !== detail.castShadow) continue;
+    const merged = mergeGeometries([mesh.geometry, detail.geometry]);
+    if (!merged) continue;
+    detailRanges.push({ mesh, low: mesh.geometry.getAttribute('position').count });
+    mesh.geometry.dispose();
+    detail.geometry.dispose();
+    mesh.geometry = merged;
+    world.remove(detail);
+    worldMeshes.splice(worldMeshes.indexOf(detail), 1);
+  }
   // Pay for the additional seating, doors and canopy out of the static world buffers.
   // Keep positions, ray tests and large tiled UVs at full precision. Half floats preserve
   // the dark gradients in the linear colours as well as values above one in the lamp bake.
@@ -415,6 +433,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       else if (n.startsWith('phone-')) m.visible = qq === 'low'; else if (n.startsWith('high-')) m.visible = qq === 'hd';
       else if (n.startsWith('hq-')) m.visible = qq !== 'low';
     }
+    for (const { mesh, low } of detailRanges) mesh.geometry.setDrawRange(0, qq === 'low' ? low : Infinity);
     setUltraMaps(mats, qq !== 'low', qq === 'ultra');
     // the cheaper bulbs and wheels, and fewer detailed parked cars, on Low
     bulbs.geometry = qq === 'low' ? bulbGeoLow : bulbGeoHigh;

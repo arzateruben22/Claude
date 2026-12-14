@@ -102,7 +102,9 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   // Wall packs above the roll-ups, bollards outside the patio and along the walk.
   for (const x of [-40.75, -28]) { heads.box(x, 5.4, PLAN.shed.z1 + 0.22, 0.4, 0.3, 0.18, 0xffffff); kit.light({ x, y: 5.3, z: PLAN.shed.z1 + 0.6, i: 30, ch: 1, reach: 16, down: 1 }); }
   for (const x of [-19, 10, 34]) { steel.cyl(x, 0.15, PLAN.lotWalk.z0 + 0.8, 0.09, 0.09, 1.0, 8, 0x2b2e31); heads.cyl(x, 1.1, PLAN.lotWalk.z0 + 0.8, 0.1, 0.1, 0.12, 8, 0xffffff); kit.light({ x, y: 1.1, z: PLAN.lotWalk.z0 + 0.8, i: 4, ch: 1, reach: 6 }); col.push(circ(x, PLAN.lotWalk.z0 + 0.8, 0.14, 'bollard')); }
-  const door = { x: mine.x - 1.25, z: mine.z + 0.6 };
+  // Stand on the striped aisle outside the car collider and the walking
+  // grid's clearance band. Walking and the optional skip share this point.
+  const door = { x: mine.x - 1.55, z: mine.z + 0.6 };
   // P1d: oil stains on a third of the stalls (lot57/dress.ts)
   dressLot(kit, m, stalls);
   return { stalls, colliders: col, trees, mine, door };
