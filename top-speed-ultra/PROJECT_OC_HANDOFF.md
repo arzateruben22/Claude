@@ -5,6 +5,15 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-14 15:44 PT · Round 4 review · #29 to #33
+
+Merge into `claude/pursuit-one` only after review. #33 carries the shared log. Keep both the parking changes in #30 and the doorway and scene changes in #29 when integrating. The game keeps the internal `lot57` ID. The display string comes from the shared name constant.
+
+- **Arrivals.** Both car poses persist through the local parking flow. A short blend from the held frame bridges separate renderers. The taproom driving facade is a bay east of the walkable hall because the current street graph runs an aisle through its footprint. Cars, pedestrians and lighting can differ across that transition. A true continuous switch needs a common lot transform, a shared set of parked vehicles, pedestrians and entrances, and a check of the through lanes before moving the facade. Preserve the existing three walking exits.
+- **Art and performance.** Check the patio’s bright path, pedestrians at the benches and arm overlap on a real phone. The High driving comparisons held draw calls steady. Some Ultra views cost more triangles. Review the 1440 taproom lot increase and profile frame time, memory and thermals on device. The shopfronts show from the curb side. There is less change where the mirror or a wall hides the shop. The district lighting and rendering changes in progress elsewhere are outside these branches.
+- **Driving.** Only the Hypercar got new readout positions. Other cars retain their previous hard-turn occlusion. Try the valet and both sprints with human drivers, more traffic seeds and red queues. Verify the stopped-time rule and the two portrait buttons with touch.
+- **QA.** The base build missed one sidewalk-walker position check by 0.109 m. Inspect the walker path against the actual curb before deciding whether to move a waypoint or update the reference. The standalone venue runs are still in progress.
+
 ## 2026-12-14 07:33 PT · Six Anaheim outings in Free Drive · `codex/r3-activities`
 
 Try the valet job and sprints with a human driver in rush-hour traffic on a phone. The six-route physics test used empty roads. Merge both HUD callback edits with street directions, keeping the prompt update and the navigation reset.
