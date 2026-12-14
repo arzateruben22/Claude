@@ -1,4 +1,7 @@
 // Per-drive goals use the run's actual passes, combo and fast streak. They don't write scores, earnings or records.
+const GAP_SECONDS = 3;
+export const ESCAPE_METRES = 80;
+
 export class RunHighlights {
   combo = 1;
   goals = 0;
@@ -36,12 +39,16 @@ export class RunHighlights {
   evade(dt: number, near: number, forward: boolean) {
     if (near >= 0 && near < 25) this.pressed = true;
     if (!this.pressed) return false;
-    this.gapTime = forward && (near < 0 || near > 80) ? this.gapTime + dt : 0;
-    if (this.gapTime < 3) return false;
+    this.gapTime = forward && (near < 0 || near > ESCAPE_METRES) ? this.gapTime + dt : 0;
+    if (this.gapTime < GAP_SECONDS) return false;
     this.cancelGap();
     this.evaded++;
     return true;
   }
+  // The HUD reads the simulation clock. A broken gap returns to the
+  // distance cue, a completed or cancelled one returns to the run goal.
+  get escapeLeft() { return this.pressed ? Math.max(0, GAP_SECONDS - this.gapTime) : 0; }
+  get escapeProgress() { return this.gapTime / GAP_SECONDS; }
   cancelGap() { this.pressed = false; this.gapTime = 0; }
 
   cleanMiles = 0;
