@@ -1944,6 +1944,9 @@
             var mf = $(".sk-motion", paidHero);
             if (mf && window.SkinSchoolMotion && typeof window.SkinSchoolMotion.mount === "function") { try { window.SkinSchoolMotion.mount(mf); } catch (e) { if (window.console) console.error(e); } }
           }
+          // the clip's transcript came with the paid text too: it goes under the player
+          var clipTx = $("[data-sk-clip-tx-paid]"), clipSlot = $("[data-sk-clip-tx-slot]");
+          if (clipTx && clipSlot && clipSlot.parentNode) clipSlot.parentNode.replaceChild(clipTx, clipSlot);
           paidOpen[id] = true;
           return true;
         }

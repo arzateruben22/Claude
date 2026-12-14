@@ -572,6 +572,58 @@ const HERO = {
   "4-2": "week-readback", "6-3": "week-readback", "8-1": "breakout-forms", "10-1": "sun-day", "8-3": "timeline-90", "11-3": "who-answers",
   "12-3": "who-answers", "13-1": "hair-length",
 };
+// a lesson's clip: a short silent explainer rendered from code (docs/skin-school/clips/, render.mjs writes the files to
+// img/skin-school/clips/ and lists them, with every caption, in clips.json). It waits for a tap: preload="none", no
+// autoplay, nothing fetched but the poster until the student presses play. Without scripts it is a plain <video controls>.
+// The transcript is the clip's captions in order; in a protected build a paid lesson's transcript travels with its paid
+// text (it restates the lesson), while the poster and the clip's title stay public like the lesson's own title.
+const CLIP_DIR = "img/skin-school/clips/";
+const CLIPS = (() => { try { return JSON.parse(read(path.join(ROOT, "docs", "skin-school", "clips", "clips.json"))); } catch { return {}; } })();
+const CLIP = {
+  watch: "Watch", diagram: "Explore the diagram", tabs: "Watch the clip or explore the diagram", play: "Play the clip",
+  note: "Illustration: a simplified picture made for this course, not anyone's skin. No sound; every line is on screen and in the transcript.",
+  transcript: "Transcript", printH: "The clip at the top of this lesson, in words", noVideo: "This browser can't play the clip. The transcript has every line.",
+};
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+/** The clip for a lesson, if one was rendered and its three files are there. */
+function clipFor(id, ctx) {
+  const c = CLIPS[id];
+  if (!c) return null;
+  const missing = ["mp4", "webm", "jpg"].filter((x) => !exists(path.join(ROOT, CLIP_DIR + id + "." + x)));
+  if (missing.length) { ctx.warnings.push(`clip ${id}: missing ${missing.join(", ")} in ${CLIP_DIR}`); return null; }
+  return c;
+}
+/** The transcript: the clip's kicker and title, then every caption with the second it appears. `print` is the copy that
+ *  only paper shows (the hero, with the player in it, is left off a printout). */
+function clipTranscript(id, c, { print = false } = {}) {
+  const list = `<p class="sk-clip-tx-k">${tx(c.kicker)}</p>
+              <p class="sk-clip-tx-t">${tx(c.title)}</p>
+              <ol class="sk-clip-tx-list" role="list">${c.shots.map((s) => `<li><span class="sk-clip-tx-at">${mmss(s.at)}</span> <span>${tx(s.cap)}</span></li>`).join("")}</ol>`;
+  return print
+    ? `<section class="sk-clip-print" aria-labelledby="sk-clip-print-h-${esc(id)}"><h2 class="sk-clip-print-h" id="sk-clip-print-h-${esc(id)}">${tx(CLIP.printH)}</h2>
+              ${list}</section>`
+    : `<details class="sk-clip-tx" id="sk-clip-tx-${esc(id)}"><summary><span>${tx(CLIP.transcript)}</span><span class="sk-clip-tx-d">${mmss(c.dur)}</span></summary>
+            <div class="sk-clip-tx-in">
+              ${list}
+            </div>
+          </details>`;
+}
+/** The player: the poster with one large play button over it; the video loads only on that tap. */
+function clipPlayer(id, c, ctx, txHtml) {
+  const src = (x) => `${esc(ctx.root + CLIP_DIR + id + "." + x)}?v=${stamp(CLIP_DIR + id + "." + x)}`;
+  return `<figure class="sk-clip" data-sk-clip>
+            <div class="sk-clip-frame">
+              <video controls preload="none" playsinline width="${c.w}" height="${c.h}" poster="${src("jpg")}" aria-label="${esc(curl(`${c.title} An illustrated clip, ${mmss(c.dur)}, no sound.`))}" data-sk-clip-video>
+                <source src="${src("webm")}" type="video/webm">
+                <source src="${src("mp4")}" type="video/mp4">
+                <p>${tx(CLIP.noVideo)}</p>
+              </video>
+              <button class="sk-clip-play" type="button" data-sk-clip-play hidden><span class="sk-clip-play-in"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11"/><path d="M10 8.2v7.6l6-3.8z"/></svg><span>${tx(CLIP.play)}</span><span class="sk-clip-play-d">${mmss(c.dur)}</span></span></button>
+            </div>
+            <figcaption class="sk-clip-note">${tx(CLIP.note)}</figcaption>
+          </figure>
+          ${txHtml}`;
+}
 const isOptionalMod = (course, m) => !!(m && (m.optional || course.optionalModules.includes(m.n)));
 /** Where a lesson stands: its number, its module and level, and its place among the lessons that count (or among the
  *  optional ones). */
@@ -658,10 +710,33 @@ function heroPanel(course, lesson, ctx, { sealed }) {
               <div class="sk-tc-art">${art}</div>` : ""}
             </div>
           </div>`;
-  if (!motion) return { html: card, motion: false, drop: null, paidHero: "" };
   // the moving figure stays off paper: a printed lesson is the same as before, with its still figures where they were
   const fig = (attr) => `<div class="sk-hero sk-hero--motion"${attr}>\n${motion}\n</div>`;
-  return sealed ? { html: card, motion: true, drop, paidHero: fig(" data-sk-hero-paid") } : { html: fig(""), motion: true, drop, paidHero: "" };
+  const plainHero = !motion ? { html: card, motion: false, drop: null, paidHero: "" }
+    : sealed ? { html: card, motion: true, drop, paidHero: fig(" data-sk-hero-paid") } : { html: fig(""), motion: true, drop, paidHero: "" };
+  const clip = clipFor(lesson.id, ctx);
+  if (!clip) return { ...plainHero, clip: false, clipPaid: "" };
+  // the clip: first in the panel. With a motion figure too, the two are tabs (Watch / Explore the diagram) once the
+  // script runs; without scripts they stand one under the other. The transcript sits under the player, except in a
+  // sealed lesson, where it waits in the paid text and js/skin-school.js moves it into place.
+  const id = lesson.id, printTx = clipTranscript(id, clip, { print: true });
+  const player = clipPlayer(id, clip, ctx, sealed ? `<div data-sk-clip-tx-slot></div>` : clipTranscript(id, clip));
+  const clipPaid = sealed ? `<div data-sk-clip-tx-paid>${clipTranscript(id, clip)}</div>
+      ${printTx}` : printTx;
+  const second = motion ? plainHero.html : "";
+  const html = `<div class="sk-hero sk-hero--media" data-sk-media>${second ? `
+          <div class="sk-media-tabs" data-sk-media-tabs hidden aria-label="${esc(CLIP.tabs)}">
+            <button type="button" class="sk-media-tab" id="sk-mt-clip" aria-controls="sk-mp-clip" data-sk-media-tab>${tx(CLIP.watch)} <span class="sk-media-tab-d">${mmss(clip.dur)}</span></button>
+            <button type="button" class="sk-media-tab" id="sk-mt-fig" aria-controls="sk-mp-fig" data-sk-media-tab>${tx(CLIP.diagram)}</button>
+          </div>` : ""}
+          <div class="sk-media-panel" id="sk-mp-clip" data-sk-media-panel>
+          ${player}
+          </div>${second ? `
+          <div class="sk-media-panel" id="sk-mp-fig" data-sk-media-panel>
+          ${second}
+          </div>` : ""}
+        </div>`;
+  return { html, motion: plainHero.motion, drop: plainHero.drop, paidHero: plainHero.paidHero, clip: true, clipPaid };
 }
 
 export function lessonPage(lesson, { course, titleOf, index = false, original = null, check = null, fixture = false }) {
@@ -709,7 +784,8 @@ ${(() => { const open = course.free.filter((id) => !READY || READY.includes(id))
       </section>`;
 
   const paidPart = `${hero.paidHero ? `
-      ${hero.paidHero}` : ""}
+      ${hero.paidHero}` : ""}${hero.clipPaid ? `
+      ${hero.clipPaid}` : ""}
       <p class="jr-lede sk-lockable">${t(lesson.lede)}</p>
       <div class="jr-body sk-body sk-lockable">
 ${body}
@@ -766,7 +842,7 @@ ${body}
     title: `${lesson.title} | ${course.name} | Lumevina`, description: plain(lesson.dek), root, index, body: main, pageData,
     pageClass: "sk-page-lesson", level: level ? level.n : null, gated: !free,
     shell: fixture ? null : playerShell(course, lesson.id, ctx),
-    styles: hero.motion ? MOTION_STYLES : [], scripts: hero.motion ? MOTION_SCRIPTS : [],
+    styles: hero.motion ? MOTION_STYLES : [], scripts: [...(hero.motion ? MOTION_SCRIPTS : []), ...(hero.clip ? ["js/skin-school-clips.js"] : [])],
   });
 }
 

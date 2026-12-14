@@ -1329,6 +1329,47 @@ html:has(> body.sk-player) { scroll-padding-top: calc(3.5rem + 3.4rem); }
   .sk-main .sk-tc-t { font-size: 1.8rem; }
 }
 
+/* the lesson's clip (js/skin-school-clips.js): a poster with one play button, the transcript under it; beside a motion
+   diagram it is one of two tabs. Without scripts the two stand one under the other and the video has its own controls. */
+.sk-hero--media { padding-top: 0.9rem; border-top: 2px solid var(--jr-ink); }
+.sk-hero--media .sk-hero { margin-top: 0; }
+.sk-hero--media .sk-hero--motion { padding-top: 0; border-top: 0; }
+.sk-media-tabs { display: flex; flex-wrap: wrap; margin: -0.35rem 0 0.9rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-media-tabs[hidden] { display: none; }
+.sk-main .sk-media-tab { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; margin: 0 0 -1px; padding: 0.45rem 0.95rem 0.4rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font-family: var(--jr-sans); font-size: 0.9rem; font-weight: 500; line-height: 1.2; color: var(--jr-ink-3); cursor: pointer; }
+.sk-main .sk-media-tab:first-child { padding-left: 0.35rem; }
+.sk-main .sk-media-tab[aria-selected="true"] { color: var(--jr-ink); border-bottom-color: var(--jr-accent); }
+.sk-main .sk-media-tab:hover { color: var(--jr-ink); }
+.sk-main .sk-media-tab:focus-visible { outline: 2px solid var(--jr-accent); outline-offset: -2px; }
+.sk-media-tab-d { font-size: 0.78rem; color: var(--jr-ink-3); font-variant-numeric: lining-nums tabular-nums; }
+.sk-media-panel + .sk-media-panel { margin-top: 1.6rem; }
+.sk-media-panel[hidden] { display: none; }
+.sk-main .sk-clip { margin: 0; }
+.sk-clip-frame { position: relative; aspect-ratio: 16 / 9; background: #0b0807; overflow: hidden; }
+.sk-clip-frame video { display: block; width: 100%; height: 100%; object-fit: contain; background: #0b0807; }
+.sk-main .sk-clip-play { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; width: 100%; margin: 0; padding: 0.85rem; border: 0; border-radius: 0; background: linear-gradient(180deg, rgba(11,8,7,0) 55%, rgba(11,8,7,0.45)); cursor: pointer; }
+.sk-clip-play[hidden] { display: none; }
+.sk-clip-play-in { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 3rem; padding: 0.45rem 1.05rem 0.45rem 0.5rem; background: var(--jr-paper); color: var(--jr-ink); font-family: var(--jr-sans); font-size: 0.95rem; font-weight: 500; line-height: 1.2; box-shadow: 0 0.35rem 1.2rem rgba(0,0,0,0.28); }
+.sk-clip-play svg { flex: none; width: 2.1rem; height: 2.1rem; }
+.sk-clip-play svg circle { fill: var(--jr-accent); }
+.sk-clip-play svg path { fill: var(--jr-paper); }
+.sk-clip-play-d { color: var(--jr-ink-3); font-size: 0.82rem; font-variant-numeric: lining-nums tabular-nums; }
+.sk-main .sk-clip-play:hover .sk-clip-play-in { background: #fff; }
+.sk-main .sk-clip-play:focus-visible { outline: 0; }
+.sk-main .sk-clip-play:focus-visible .sk-clip-play-in { outline: 3px solid var(--jr-accent); outline-offset: 3px; }
+.sk-main .sk-clip-note { margin: 0.6rem 0 0; margin-inline: 0; font-family: var(--jr-sans); font-size: 0.8rem; line-height: 1.45; color: var(--jr-ink-3); }
+.sk-main .sk-clip-tx { margin-top: 0.3rem; border-top: 1px solid var(--jr-rule); border-bottom: 1px solid var(--jr-rule); }
+.sk-main .sk-clip-tx summary { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; cursor: pointer; font-family: var(--jr-sans); font-size: 0.9rem; font-weight: 500; color: var(--jr-ink); }
+.sk-main .sk-clip-tx summary:focus-visible { outline: 2px solid var(--jr-accent); outline-offset: 2px; }
+.sk-clip-tx-d { font-size: 0.8rem; font-weight: 400; color: var(--jr-ink-3); font-variant-numeric: lining-nums tabular-nums; }
+.sk-clip-tx-in { padding: 0.1rem 0 0.9rem; }
+.sk-main .sk-clip-tx-k, .sk-main .sk-clip-print .sk-clip-tx-k { margin: 0; font-family: var(--jr-sans); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jr-ink-3); }
+.sk-main .sk-clip-tx-t { margin: 0.2rem 0 0.6rem; font-family: var(--jr-display); font-style: italic; font-size: 1.2rem; line-height: 1.15; color: var(--jr-ink); }
+.sk-main .sk-clip-tx-list { margin: 0; padding: 0; list-style: none; display: grid; row-gap: 0.55rem; font-size: 0.95rem; line-height: 1.5; }
+.sk-clip-tx-list li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); column-gap: 0.4rem; }
+.sk-clip-tx-at { font-family: var(--jr-sans); font-size: 0.78rem; line-height: 1.9; color: var(--jr-ink-3); font-variant-numeric: lining-nums tabular-nums; }
+.sk-clip-print { display: none; }
+
 /* the exercises of this lesson as a strip of segments, under the bar while reading */
 .sk-main .sk-strip { position: sticky; top: var(--sk-pbar-h); z-index: 6; grid-column: full; margin-top: 2rem; background: var(--jr-paper); border-bottom: 1px solid var(--jr-rule); }
 .sk-strip-in { display: flex; align-items: center; gap: 0.8rem; width: min(var(--jr-measure), 100% - 2 * var(--jr-gutter)); margin-inline: auto; }
@@ -1388,6 +1429,8 @@ html:has(> body.sk-player) { scroll-padding-top: calc(3.5rem + 3.4rem); }
   .sk-player { display: block !important; }
   .sk-pbar, .sk-side, .sk-scrim, .sk-strip, .sk-hero, .sk-complete, .sk-pos { display: none !important; }
   .sk-main .jr-body > .sk-fig--print { display: block !important; }
+  .sk-clip-print { display: block !important; margin: 0 0 1.6rem; padding: 0.8rem 0; border-top: 1px solid #999; border-bottom: 1px solid #999; break-inside: avoid; }
+  .sk-main .sk-clip-print-h { margin: 0 0 0.4rem; font-family: var(--jr-sans); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
 }
 
 /* ── the course home as a dashboard (Dec 2026): the ring, Continue, your own work in a row, a card per level ── */

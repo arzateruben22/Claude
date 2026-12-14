@@ -4,3 +4,6 @@ docs/school/motion/.tmp*/
 docs/school/visuals/.tmp/
 img/school/video/*.rendering.*
 marketing/ads/out/video/*.rendering.*
+docs/skin-school/clips/review/
+docs/skin-school/clips/.tmp*/
+img/skin-school/clips/*.rendering.*

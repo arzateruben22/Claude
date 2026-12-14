@@ -1,0 +1,178 @@
+{
+ "1-3": {
+  "lesson": "1-3",
+  "from": "1-3",
+  "dur": 26,
+  "w": 1280,
+  "h": 720,
+  "bytes": 1304934,
+  "webmBytes": 999823,
+  "posterBytes": 117406,
+  "renderSec": 96.8,
+  "renderedAt": "2026-12-14",
+  "kicker": "Illustration · One change at a time",
+  "title": "The wall, and a week of three changes.",
+  "shots": [
+   {
+    "at": 0,
+    "cap": "The outermost layer of skin, drawn as a wall: flat skin cells for bricks, fats between them for mortar."
+   },
+   {
+    "at": 6,
+    "cap": "The mortar limits how much water gets out, and how much of what lands on skin gets in. Overusing an exfoliant can damage the wall."
+   },
+   {
+    "at": 13,
+    "cap": "An invented week: a new serum on Monday, an exfoliant every night from Wednesday, a new toner on Thursday. On Saturday her usual moisturizer stings."
+   },
+   {
+    "at": 20,
+    "cap": "Three changes in four days, and all three are still suspects. One change at a time leaves one new thing to ask about."
+   }
+  ]
+ },
+ "2-3": {
+  "lesson": "2-3",
+  "from": "2-3",
+  "dur": 20.5,
+  "w": 1280,
+  "h": 720,
+  "bytes": 1085754,
+  "webmBytes": 654248,
+  "posterBytes": 106848,
+  "renderSec": 79.6,
+  "renderedAt": "2026-12-14",
+  "kicker": "Illustration · Reading a sunscreen",
+  "title": "“Liberally”: two pictures of one word.",
+  "shots": [
+   {
+    "at": 0,
+    "cap": "A sunscreen's directions say “apply liberally” and stop there. An adverb is not a measure."
+   },
+   {
+    "at": 6,
+    "cap": "Evelyn's picture of it: approximately two finger-lengths for the face and neck, adjusting as needed for coverage."
+   },
+   {
+    "at": 13,
+    "cap": "The American Academy of Dermatology's: at least 1 teaspoon for the face alone. Two pictures of “liberally”, not a dose worked out for you."
+   }
+  ]
+ },
+ "3-1": {
+  "lesson": "3-1",
+  "from": "3-1",
+  "dur": 21,
+  "w": 1280,
+  "h": 720,
+  "bytes": 1023306,
+  "webmBytes": 675497,
+  "posterBytes": 127315,
+  "renderSec": 79.2,
+  "renderedAt": "2026-12-14",
+  "kicker": "Illustration · Reading an ingredient list",
+  "title": "The list ranks. It doesn't measure.",
+  "shots": [
+   {
+    "at": 0,
+    "cap": "An invented serum. The front is worded by its maker. The ingredient list on the back follows US rules."
+   },
+   {
+    "at": 7,
+    "cap": "Most first, by US rules. At 1% or less, any order, and nothing on the label shows where that line falls."
+   },
+   {
+    "at": 14,
+    "cap": "Position is not a percentage. In FDA's own example, an ingredient printed after fragrance is there at five times the amount."
+   }
+  ]
+ },
+ "6-1": {
+  "lesson": "6-1",
+  "from": "6-1",
+  "dur": 22,
+  "w": 1280,
+  "h": 720,
+  "bytes": 912926,
+  "webmBytes": 689652,
+  "posterBytes": 102387,
+  "renderSec": 76.7,
+  "renderedAt": "2026-12-14",
+  "kicker": "Illustration · A fictional counter",
+  "title": "Thin to thick, until a box says otherwise.",
+  "shots": [
+   {
+    "at": 0,
+    "cap": "Evelyn's default order: thin to thick. By texture alone, these five invented products would line up like this."
+   },
+   {
+    "at": 8,
+    "cap": "Two boxes say where they go. The clay mask: apply to clean skin, rinse off. The spot gel: the last step. Their directions win."
+   },
+   {
+    "at": 16,
+    "cap": "Only the moisturizer kept its place by texture alone. Your own boxes may say something else, and they win too."
+   }
+  ]
+ },
+ "13-1": {
+  "lesson": "13-1",
+  "from": "13-1",
+  "dur": 21,
+  "w": 1280,
+  "h": 720,
+  "bytes": 879181,
+  "webmBytes": 563503,
+  "posterBytes": 111784,
+  "renderSec": 76,
+  "renderedAt": "2026-12-14",
+  "kicker": "Illustration · Before a wax",
+  "title": "A grain of rice, and what else to ask.",
+  "shots": [
+   {
+    "at": 0,
+    "cap": "Evelyn asks her own clients for about a quarter inch, the length of a grain of rice. Too short, she says, and the wax can't grip it."
+   },
+   {
+    "at": 7,
+    "cap": "The American Academy of Dermatology's range for waxing at home runs from a quarter inch to three-quarters. Another studio may want something else."
+   },
+   {
+    "at": 14,
+    "cap": "So ask the person waxing you what length they want, and tell them what goes on that skin, a retinol serum included."
+   }
+  ]
+ },
+ "8-1": {
+  "lesson": "8-1",
+  "from": "8-2",
+  "dur": 22,
+  "w": 1280,
+  "h": 720,
+  "bytes": 5896792,
+  "webmBytes": 4686347,
+  "posterBytes": 146719,
+  "renderSec": 1480.9,
+  "renderedAt": "2026-12-14",
+  "kicker": "Illustration · Inside one pore",
+  "title": "One pore, told in order.",
+  "shots": [
+   {
+    "at": 0,
+    "cap": "A pore you can see is the opening of a hair follicle. An oil gland joins it, and its oil makes its way out."
+   },
+   {
+    "at": 6,
+    "cap": "Oil and dead skin cells build up into a plug. Where it widens the opening and meets the air, it darkens: a blackhead. Closed over, it stays pale: a whitehead."
+   },
+   {
+    "at": 12,
+    "cap": "Bacteria that already live on skin can multiply in the trapped oil. Swelling follows, which dermatologists call inflammation: a pimple."
+   },
+   {
+    "at": 18,
+    "cap": "That is one pore's story in general. It cannot tell you what a bump on your own skin is: that takes someone who can look at it."
+   }
+  ]
+ }
+}
