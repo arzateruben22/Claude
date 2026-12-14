@@ -50,3 +50,23 @@ export const UPDATE = [
     size: '3840x2160', clip: [400, 540, 1920, 1080],
     note: "the OC Hypercar's tail at night, the low rear three-quarter (cinematic shot 2) rendered at 3840x2160 and its 1920x1080 window round the tail kept (twice the lens, as close as the owner's tail shot; at 1080p the car filled under half the frame): its LED wake held so the red tail bar lights on the shot's first frames (the music's big hit)" },
 ];
+
+// The v60 trailer (2026-12-14; owner "an updated cinematic trailer ... working with everything you have";
+// control/trailer-v60-2026-12-14/): what is new since the 12-07 cut, in the same 2 s slots on the same music.
+// `mode: 'pursuit'` starts a Pursuit run (its difficulty by `diff`); `back` holds the game's own look-back view;
+// `onfoot` boots straight to a venue's door (?venue=) and walks the game's own walk hooks, STEPS sim steps a frame.
+const V60 = { rossiniRed: 0xa80d10, trackYellow: 0xf5c518 };
+export const V60_SHOTS = [
+  { id: 'v1-harbor', frames: 60, seed: 201, car: 'rossini-gt', paint: V60.rossiniRed, time: 'day', weather: 'clear', density: 'moderate', quality: 'ultra',
+    start: 'Anaheim: Harbor Blvd', warm: 6, settle: 51, cruise: 17, cam: 'cinematic', cine: 0, hud: false, note: 'Anaheim streets: the Rossini GT on Harbor Blvd under the palms, the hero rear three-quarter' },
+  { id: 'v2-seat', frames: 60, seed: 202, car: 'oc-hyper', time: 'sunset', weather: 'clear', density: 'moderate', quality: 'ultra',
+    start: 'Anaheim: Platinum Triangle', warm: 6, settle: 51, cruise: 17, cam: 'cockpit', hud: false, note: "the driver's seat on a city street at sunset" },
+  { id: 'v3-pursuit', frames: 60, seed: 203, car: 'rossini-corsa', paint: V60.trackYellow, time: 'night', weather: 'clear', density: 'light', quality: 'ultra',
+    start: 'I-405 North', mode: 'pursuit', warm: 22, settle: 51, cruise: 42, cam: 'chase', back: true, hud: false, note: 'Pursuit at night: the look-back view, the patrol cars on your tail' },
+  { id: 'v3b-pursuit', frames: 60, seed: 203, car: 'rossini-corsa', paint: V60.trackYellow, time: 'night', weather: 'clear', density: 'light', quality: 'ultra',
+    start: 'I-405 North', mode: 'pursuit', warm: 36.3, settle: 51, cruise: 42, cam: 'cinematic', cine: 0, hud: true, note: 'Pursuit at night, the hero rear three-quarter, HUD on (the heat, the rear view): a patrol car dropping back alongside' },
+  { id: 'v4-vv', frames: 60, seed: 204, quality: 'ultra', onfoot: { venue: 'stoppage', pose: 'door', stick: 0.75 }, hud: false,
+    note: "on foot: in through the front door of Vega & Vinnie's on a Saturday night" },
+  { id: 'v5-diamond', frames: 60, seed: 205, quality: 'ultra', onfoot: { venue: 'lot57', clock: ['sat', 20], stick: 0.75 }, hud: false,
+    note: 'on foot at Diamond Boulevard' },
+];

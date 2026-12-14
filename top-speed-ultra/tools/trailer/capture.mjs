@@ -16,7 +16,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHOTS, UPDATE, BAR } from './shots.mjs';
+import { SHOTS, UPDATE, V60_SHOTS, BAR } from './shots.mjs';
 import { DRIFT_SRC } from './drift.mjs';
 
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
@@ -24,7 +24,7 @@ const REF = process.argv.includes('--ref');
 const FPS = 30, MS = 1000 / FPS;
 const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
-const ALL = [...SHOTS, ...UPDATE];
+const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS];
 const shot = ALL.find((s) => s.id === opt('shot', ''));
 if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
 // a shot may render bigger than the frame and keep a 1920x1080 window of it (clip: [x, y, w, h] in the render's pixels):
@@ -62,11 +62,25 @@ async function run(variant, dir) {
   page.setDefaultTimeout(240000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(pathToFileURL(GAME).href);
-  await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 240000 });
+  await page.goto(pathToFileURL(GAME).href + (s.onfoot ? `?venue=${s.onfoot.venue}` : ''));
+  if (s.onfoot) await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: 900000 });
+  else await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 240000 });
   await page.waitForTimeout(1500);
 
-  if (s.reveal) {
+  if (s.onfoot) {
+    // on foot at a venue: the venue's own Ultra, its pose (Saturday 9 PM at the bar), the frame loop frozen so only
+    // walkStep draws; then a few steps so the crowd and the programs are in
+    const info = await page.evaluate(({ o }) => {
+      const f = window.__onfoot; f.setQuality?.('ultra');
+      const pose = o.pose && f.pose ? f.pose(o.pose) : null;
+      if (o.clock) f.setClock(o.clock[0], o.clock[1]);
+      if (o.at) { f.view(o.view ?? 'first'); f.go(o.at[0], o.at[1]); }
+      if (o.look) f.look(o.look[0], o.look[1]);
+      if (f.walkStep) f.freeze?.(true);
+      return { pose, stats: f.stats?.(), has: Object.keys(f).filter((k) => /walk|freeze|render|sim|camera/.test(k)) };
+    }, { o: s.onfoot });
+    console.error(JSON.stringify(info).slice(0, 600));
+  } else if (s.reveal) {
     // the garage's Founder reveal stage (Game.openReveal), drawn into a full-frame canvas over the page
     await page.evaluate(({ W, H }) => {
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.id = 'trailer-stage';
@@ -80,8 +94,9 @@ async function run(variant, dir) {
   } else {
     // a drift shot reseeds before the run starts too, as drift-search.mjs does, so its traffic is the searched one
     if (s.drift) await page.evaluate((n) => window.__reseed(n), s.drift.seed);
-    await page.getByRole('radio', { name: /Free Drive/ }).click();
-    await page.getByRole('button', { name: 'Start run', exact: true }).click();
+    if (s.mode === 'pursuit') await page.locator('.mode-cell.pursuit > [role="radio"]').click();
+    else await page.getByRole('radio', { name: /Free Drive/ }).click();
+    await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 240000 });
     await page.evaluate(({ s, src }) => {
       const g = window.__game, d = s.drift;
@@ -103,27 +118,40 @@ async function run(variant, dir) {
         if (d) { g.apLane = want(); g.acc = 1e-9 + 1 / 30 - dt; }   // the frame then adds dt: exactly 1/30 s, four steps
         const mine = d && st.rec && drift(st.t, g, c, d);
         if (!mine) { c.handbrake = false; g.autopilot(c, cruise); }
+        if (s.back) c.lookBack = true;   // the game's own look-back view, held
         if (st.rec) st.t += 1 / 30;
       };
       if (!d) g.setPaused(false);   // (a drift shot unpauses only once the virtual clock runs: no real-time frames in between)
     }, { s, src: DRIFT_SRC });
   }
+  if (s.onfoot) await page.addStyleTag({ content: (s.onfoot.hide ?? '#hud, .hud, .panel, .toast, #toast, #stick, #actions, #place, #credit, #fade, [data-passport]') + ' { display: none !important; }' });
   if (!s.hud) await page.addStyleTag({ content: '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track { display: none !important; }' });
-  await page.evaluate(() => { window.__det(); const g = window.__game; if (g.__trailer && g.paused) g.setPaused(false); });
+  if (!s.onfoot) await page.evaluate(() => { window.__det(); const g = window.__game; if (g.__trailer && g.paused) g.setPaused(false); });
   // preroll: a few frames so programs compile and streamed tiles land before the first recorded frame (the sim
   // still advances; the warm-up already accounts for it)
   // (S1, S4 and S7's first pass showed the Ultra picture settling in its first ~0.8 s and the chase camera catching up:
   // those shots take a longer preroll, `settle` frames; the cinematic camera's move restarts once it is over)
-  const pre = s.settle ?? 6;
+  const pre = s.onfoot ? 0 : s.settle ?? 6;
+  // Diamond Boulevard has no walkStep hook: its own frame loop runs on the virtual clock, the W key held for the walk
+  const keyed = s.onfoot && !(await page.evaluate(() => !!window.__onfoot.walkStep));
+  if (keyed) { await page.evaluate(() => window.__det()); if (s.onfoot.stick) await page.keyboard.down('w'); for (let i = 0; i < (s.onfoot.pre ?? 30); i++) await page.evaluate((ms) => window.__tick(ms), MS); }
+  else if (s.onfoot) { for (let i = 0; i < 8; i++) { await page.evaluate(() => { const f = window.__onfoot; f.walkStep ? f.walkStep(1, { read: false }) : f.sim(1 / 60); }); await page.waitForTimeout(250); } }
   for (let i = 0; i < pre; i++) { await page.evaluate((ms) => window.__tick(ms), MS); if (i < 6) await page.waitForTimeout(300); }
   if (s.cam === 'cinematic' || s.menu) await page.evaluate(({ s }) => { const g = window.__game; g.cineShot = s.cine; g.cineT = 0; }, { s });
-  await page.evaluate(() => { const st = window.__game.__trailer; if (st) { st.rec = true; st.c0 = window.__game.collisions; } });
+  if (!s.onfoot) await page.evaluate(() => { const st = window.__game.__trailer; if (st) { st.rec = true; st.c0 = window.__game.collisions; } });
   // (the update: every recorded frame logs the speed, any new collision and whether the sun's lens flare is drawn)
-  await page.evaluate(() => { const g = window.__game; g.__log = { c0: g.collisions, rows: [] }; });
+  if (!s.onfoot) await page.evaluate(() => { const g = window.__game; g.__log = { c0: g.collisions, rows: [] }; });
   const list = opt('at', '') ? opt('at', '').split(',').map(Number) : REF ? [Math.floor(frames / 2)] : [...Array(frames).keys()];
   let done = 0; const t0 = Date.now();
   for (let f = 0; f <= list[list.length - 1]; f++) {
-    await page.evaluate(({ ms, f, s, n }) => {
+    if (s.onfoot) await page.evaluate(({ o, f }) => {
+      // 1/30 s of the venue a frame: the walk hook's own sim steps (the stick held), an optional slow pan, one draw
+      const h = window.__onfoot, n = Math.max(1, Math.round((1 / 30) / (o.step ?? 1 / 60)));
+      if (o.pan) h.look(o.look[0] + o.pan[0] * f, o.look[1] + (o.pan[1] ?? 0) * f);
+      if (h.walkStep) h.walkStep(n, { read: false, stick: { x: 0, y: o.stick ?? 0 } });
+      else window.__tick(1000 / 30);
+    }, { o: s.onfoot, f });
+    else await page.evaluate(({ ms, f, s, n }) => {
       const g = window.__game;
       if (s.reveal) g.revealHold(s.revealFrom + (f / n) * ((s.revealTo ?? 6.2) - s.revealFrom));
       if (s.wake) g.car.wakeHold = s.wake.at + f / 30;
@@ -142,7 +170,7 @@ async function run(variant, dir) {
       if (!REF && done % 15 === 0) console.error(`${s.id}: ${done}/${list.length} (${((Date.now() - t0) / done / 1000).toFixed(1)} s/frame)`);
     }
   }
-  const st = await page.evaluate(() => {
+  const st = s.onfoot ? await page.evaluate(() => ({ onfoot: window.__onfoot.stats?.(), pos: window.__onfoot.pos?.() })) : await page.evaluate(() => {
     const g = window.__game, L = g.__trailer?.log ?? [];
     const drift = L.length ? { peak: Math.max(...L.map((l) => Math.abs(l.a))), minWall: Math.min(...L.map((l) => l.wall)), minTraffic: Math.min(...L.map((l) => l.near)),
       collisions: L[L.length - 1].hit, endAngle: L[L.length - 1].a, trace: L.filter((_, k) => k % 6 === 0).map((l) => `${l.a}/${l.wall}/${l.v}`) } : undefined;
