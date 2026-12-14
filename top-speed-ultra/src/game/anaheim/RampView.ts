@@ -69,7 +69,10 @@ export class RampView {
   // Bound it by the largest of the four cone/plane intersections, in metres
   // from the lens. Keep all the batches available for mirrors and a turn back.
   trimView(camera:THREE.PerspectiveCamera,roads:Roads,terrain:THREE.Group) {
-    if(!this.joined) return;
+    // show() already clips the freeway at the transfer plane during an
+    // incoming preview. The same lens bound applies on both sides of the
+    // simulation switch. Outbound, wait for ownership of the new road.
+    if(!this.enabled || (this.outbound && !this.joined)) return;
     const x=camera.position.x+ORIGIN.x,z=camera.position.z+ORIGIN.z;
     const sign=this.outbound ? -1 : 1;
     const near=sign*this.distance(x,z), m=camera.projectionMatrix.elements;
