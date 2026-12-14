@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-breakout-forms" viewBox="0 0 720 544" role="img" aria-labelledby="skm-breakout-forms-title skm-breakout-forms-desc" font-family="Jost, system-ui, sans-serif" font-size="28">
+<title id="skm-breakout-forms-title">One pore, from open to swollen</title>
+<desc id="skm-breakout-forms-desc">One pore, drawn in section and not to scale, changing in four steps that follow the American Academy of Dermatology's account of how acne forms. At the start the pore is open: a narrow opening at the skin's surface, a wider space below, and an oil gland at its side. Then oil and dead skin cells build up inside and plug the opening. Then bacteria appear inside the plugged pore, which the Academy says happens sometimes. At the end the pore has filled enough to cause inflammation: it is drawn larger, with the skin over it raised, to show swelling that goes deep into the skin. The drawing explains a process. It cannot say what any one spot is.</desc>
+<metadata class="skm-data">{
+ "name": "breakout-forms",
+ "title": "One pore, from open to swollen",
+ "seconds": 7,
+ "poster": 1,
+ "drive": "scrub",
+ "stages": [
+  {
+   "t": 0,
+   "label": "Open pore",
+   "say": "One pore drawn in section, with its opening at the skin's surface and an oil gland at its side."
+  },
+  {
+   "t": 0.33,
+   "label": "Plugged",
+   "say": "Excess oil and dead skin cells build up and plug the opening of the pore."
+  },
+  {
+   "t": 0.67,
+   "label": "Bacteria",
+   "say": "Sometimes bacteria get trapped inside the pore as well, with the oil and the dead skin cells."
+  },
+  {
+   "t": 1,
+   "label": "Swelling",
+   "say": "When a pore fills with enough of all three to cause inflammation, the swelling goes deep into the skin."
+  }
+ ],
+ "note": "Illustration. Not to scale. How acne forms, as the American Academy of Dermatology describes it to the public. The later steps do not always follow: its word is \"sometimes\". The drawing shows no timing, and it cannot tell anyone what a spot on their own skin is. If you're unsure, the Academy says, a dermatologist can tell you."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES (the rules are in README.md beside this file; barrier-wall.svg is the pattern)
+
+   Nothing here runs by itself. Every animation is paused, lasts 1s and is linear, and is held at second --t by a
+   negative delay, so a keyframe percentage is a place on the slider. The fallback in var(--t, 1) is the poster.
+   Only transform and opacity change. No "less than" sign and no ampersand anywhere in this block.
+
+   THE SCORE, as hundredths of the way through. The quarter points (25, 50, 75) are at rest too.
+      0 to 7     the open pore, at rest (stage 1)
+      7 to 19    oil rises in the pore: a tinted sheet slides up inside a clip the shape of the pore
+      10 to 20   dead skin cells arrive in the oil, in two groups
+      15 to 18   the word "Opening" goes
+      19 to 23   the plug closes the opening, and its label arrives in the same place
+      23 to 42   plugged, at rest (stage 2 at 33)
+      42 to 47   bacteria, first group; the label arrives (44 to 48)
+      47 to 53   at rest
+      53 to 58   bacteria, second group
+      58 to 77   at rest (stage 3 at 67)
+      77 to 93   swelling: the pore grows from its floor (a scale about the lowest point of the pore) and the
+                 skin on either side of the opening rises with it (two shapes that slide up from behind a clip)
+      88 to 92   "Swelling" arrives, once the raised skin it points at is nearly in place
+      93 to 100  at rest (stage 4, the poster) */
+
+.skm-breakout-forms .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+/* oil: one tinted sheet, clipped to the inside of the pore, slides up from below the floor */
+.skm-breakout-forms .skm-oil { animation-name: skm-breakout-forms-oil; }
+@keyframes skm-breakout-forms-oil {
+  0%, 7% { transform: translateY(312px); }
+  19%, 100% { transform: translateY(0); }
+}
+/* dead skin cells, the plug and the bacteria only fade in */
+.skm-breakout-forms .skm-cells-1 { animation-name: skm-breakout-forms-cells-1; }
+@keyframes skm-breakout-forms-cells-1 { 0%, 10% { opacity: 0; } 15%, 100% { opacity: 1; } }
+.skm-breakout-forms .skm-cells-2 { animation-name: skm-breakout-forms-cells-2; }
+@keyframes skm-breakout-forms-cells-2 { 0%, 15% { opacity: 0; } 20%, 100% { opacity: 1; } }
+.skm-breakout-forms .skm-open-word { animation-name: skm-breakout-forms-open-word; }
+@keyframes skm-breakout-forms-open-word { 0%, 15% { opacity: 1; } 18%, 100% { opacity: 0; } }
+.skm-breakout-forms .skm-plug { animation-name: skm-breakout-forms-plug; }
+@keyframes skm-breakout-forms-plug { 0%, 19% { opacity: 0; } 23%, 100% { opacity: 1; } }
+.skm-breakout-forms .skm-germs-1 { animation-name: skm-breakout-forms-germs-1; }
+@keyframes skm-breakout-forms-germs-1 { 0%, 42% { opacity: 0; } 47%, 100% { opacity: 1; } }
+.skm-breakout-forms .skm-germs-2 { animation-name: skm-breakout-forms-germs-2; }
+@keyframes skm-breakout-forms-germs-2 { 0%, 53% { opacity: 0; } 58%, 100% { opacity: 1; } }
+.skm-breakout-forms .skm-germs-word { animation-name: skm-breakout-forms-germs-word; }
+@keyframes skm-breakout-forms-germs-word { 0%, 44% { opacity: 0; } 48%, 100% { opacity: 1; } }
+
+/* swelling. The pore and everything in it grow about the lowest point of the pore, so its floor stays where it
+   is, its sides move out and its opening rises 34 units. (Its lines grow about an eighth heavier with it, which cannot be seen.) */
+.skm-breakout-forms .skm-swell { transform-origin: 360px 456px; animation-name: skm-breakout-forms-swell; }
+@keyframes skm-breakout-forms-swell {
+  0%, 77% { transform: scale(1, 1); }
+  93%, 100% { transform: scale(1.14, 1.111); }
+}
+/* the skin on either side of the opening rises with it. Each half of the raised skin is drawn whole and starts
+   34 units too low and unseen. It fades in where it lies (75 to 78), then slides up from behind a clip (everything
+   above the surface line; its tinted fill is clipped a little lower, so it always covers the flat line under it), and 3.4 units outward so its inner end stays on the edge of the opening as that widens. */
+.skm-breakout-forms .skm-rise-l { animation-name: skm-breakout-forms-rise-l; }
+@keyframes skm-breakout-forms-rise-l {
+  0%, 75% { opacity: 0; transform: translate(0, 34px); }
+  77% { transform: translate(0, 34px); }
+  78% { opacity: 1; }
+  93%, 100% { opacity: 1; transform: translate(-3.4px, 0); }
+}
+.skm-breakout-forms .skm-rise-r { animation-name: skm-breakout-forms-rise-r; }
+@keyframes skm-breakout-forms-rise-r {
+  0%, 75% { opacity: 0; transform: translate(0, 34px); }
+  77% { transform: translate(0, 34px); }
+  78% { opacity: 1; }
+  93%, 100% { opacity: 1; transform: translate(3.4px, 0); }
+}
+/* the pointer to the bacteria follows the rod it points at as the pore grows */
+.skm-breakout-forms .skm-follow { animation-name: skm-breakout-forms-follow; }
+@keyframes skm-breakout-forms-follow {
+  0%, 77% { transform: translate(0, 0); }
+  93%, 100% { transform: translate(4.2px, -2.9px); }
+}
+.skm-breakout-forms .skm-swell-word { animation-name: skm-breakout-forms-swell-word; }
+@keyframes skm-breakout-forms-swell-word { 0%, 88% { opacity: 0; } 92%, 100% { opacity: 1; } }
+</style>
+<clipPath id="skm-breakout-forms-inside"><path d="M336 150C339 164 340 176 340 200C340 270 260 300 260 385C260 480 460 480 460 385C460 300 380 270 380 200C380 176 381 164 384 150Z"/></clipPath>
+<clipPath id="skm-breakout-forms-above"><rect x="0" y="0" width="720" height="151"/></clipPath>
+<clipPath id="skm-breakout-forms-cover"><rect x="0" y="0" width="720" height="156"/></clipPath>
+
+<text x="28" y="44" font-size="32" font-weight="500" fill="#171717">Inside one pore</text>
+<text x="692" y="44" text-anchor="end" fill="#6B625A">Not to scale</text>
+<line x1="28" y1="62" x2="692" y2="62" stroke="#D8D4CD" stroke-width="1.5"/>
+
+<!-- skin, in section: a tinted block under the surface line. The two raised parts stand up only when the pore swells. -->
+<rect x="28" y="150" width="664" height="366" fill="#F2EFE9"/>
+<path d="M28 150L336 150M384 150L692 150" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round"/>
+<g clip-path="url(#skm-breakout-forms-cover)" fill="#F2EFE9">
+<path class="skm-a skm-rise-l" transform="translate(-3.4 0)" d="M130 150C220 150 240 116 336 116L342 116L342 158L130 158Z"/>
+<path class="skm-a skm-rise-r" transform="translate(3.4 0)" d="M590 150C500 150 480 116 384 116L378 116L378 158L590 158Z"/>
+</g>
+<g clip-path="url(#skm-breakout-forms-above)" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round">
+<path class="skm-a skm-rise-l" transform="translate(-3.4 0)" d="M130 150C220 150 240 116 336 116"/>
+<path class="skm-a skm-rise-r" transform="translate(3.4 0)" d="M590 150C500 150 480 116 384 116"/>
+</g>
+
+<!-- the oil gland, behind the wall of the pore. Oil is the one thing in the accent. -->
+<path d="M452 340C448 318 470 302 488 310C496 292 528 294 530 316C552 318 556 350 538 360C548 384 518 400 500 388C486 404 458 398 458 378C446 370 444 352 452 340Z" fill="#E3ECED" stroke="#171717" stroke-width="2" stroke-linejoin="round"/>
+
+<!-- the pore and what collects in it. This whole group grows when the pore swells. -->
+<g class="skm-a skm-swell" transform="translate(360 456) scale(1.14 1.111) translate(-360 -456)">
+<path d="M336 150C339 164 340 176 340 200C340 270 260 300 260 385C260 480 460 480 460 385C460 300 380 270 380 200C380 176 381 164 384 150Z" fill="#FBFAF7"/>
+<g clip-path="url(#skm-breakout-forms-inside)"><rect class="skm-a skm-oil" x="248" y="148" width="224" height="312" fill="#E3ECED"/></g>
+<g class="skm-a skm-cells-1" fill="#FBFAF7" stroke="#403D39" stroke-width="1.5" stroke-linejoin="round"><path transform="translate(308 355) rotate(-20)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(374 402) rotate(15)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(418 362) rotate(-38)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(338 308) rotate(28)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/></g>
+<g class="skm-a skm-cells-2" fill="#FBFAF7" stroke="#403D39" stroke-width="1.5" stroke-linejoin="round"><path transform="translate(402 300) rotate(-12)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(298 408) rotate(12)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(360 250) rotate(78)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(352 372) rotate(60)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(430 412) rotate(30)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/></g>
+<g class="skm-a skm-germs-1" fill="#171717"><rect transform="translate(320 382) rotate(30)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(390 432) rotate(10)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(422 390) rotate(62)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(346 338) rotate(48)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(356 282) rotate(20)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/></g>
+<g class="skm-a skm-germs-2" fill="#171717"><rect transform="translate(388 368) rotate(-22)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(342 430) rotate(-45)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(288 362) rotate(-62)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(406 330) rotate(-30)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/><rect transform="translate(314 326) rotate(-8)" x="-7" y="-3.5" width="14" height="7" rx="3.5"/></g>
+<g class="skm-a skm-plug"><path d="M341 154C343 166 343.5 178 343.5 194C343.5 208 376.5 208 376.5 194C376.5 178 377 166 379 154Z" fill="#E3ECED" stroke="#245A6B" stroke-width="2.5" stroke-linejoin="round"/><g fill="#FBFAF7" stroke="#403D39" stroke-width="1.5" stroke-linejoin="round"><path transform="translate(355 166) rotate(12)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(366 182) rotate(-28)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/><path transform="translate(356 196) rotate(30)" d="M-11 0Q0 -6.5 11 0Q0 6.5 -11 0Z"/></g></g>
+<path d="M336 150C339 164 340 176 340 200C340 270 260 300 260 385C260 480 460 480 460 385C460 300 380 270 380 200C380 176 381 164 384 150" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+
+<line x1="28" y1="150" x2="28" y2="516" stroke="#6B625A" stroke-width="1.5"/>
+<line x1="692" y1="150" x2="692" y2="516" stroke="#6B625A" stroke-width="1.5"/>
+
+<!-- lettering and pointers -->
+<text x="28" y="136" fill="#6B625A">Surface</text>
+<g class="skm-a skm-swell-word"><path d="M432 117L456 92" fill="none" stroke="#6B625A" stroke-width="1.5"/><circle cx="432" cy="117" r="3.5" fill="#6B625A"/><text x="464" y="100" fill="#171717">Swelling</text></g>
+
+<g class="skm-a skm-open-word" opacity="0"><path d="M244 246L300 246L357 166" fill="none" stroke="#6B625A" stroke-width="1.5" stroke-linejoin="round"/><circle cx="357" cy="166" r="3.5" fill="#6B625A"/><text x="236" y="256" text-anchor="end" fill="#171717">Opening</text></g>
+<g class="skm-a skm-plug"><path d="M244 246L300 246L357 166" fill="none" stroke="#6B625A" stroke-width="1.5" stroke-linejoin="round"/><circle cx="357" cy="166" r="3.5" fill="#6B625A"/><text x="48" y="220" fill="#171717">Oil and dead<tspan x="48" dy="36">skin cells plug</tspan><tspan x="48" dy="36">the opening</tspan></text></g>
+
+<path d="M510 340L556 340" fill="none" stroke="#6B625A" stroke-width="1.5"/><circle cx="510" cy="340" r="3.5" fill="#6B625A"/>
+<text x="564" y="350" fill="#171717">Oil gland</text>
+
+<g class="skm-a skm-germs-word">
+<g class="skm-a skm-follow" transform="translate(4.2 -2.9)"><path d="M390 432L510 468L556 468" fill="none" stroke="#6B625A" stroke-width="1.5" stroke-linejoin="round"/><circle cx="390" cy="432" r="3.5" fill="#FBFAF7" stroke="#6B625A" stroke-width="1.5"/></g>
+<text x="564" y="478" fill="#171717">Bacteria</text>
+</g>
+</svg>

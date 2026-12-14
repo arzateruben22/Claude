@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-label-anatomy" viewBox="0 0 720 562" role="img" aria-labelledby="skm-label-anatomy-title skm-label-anatomy-desc" font-family="Jost, system-ui, sans-serif" font-size="28">
+<title id="skm-label-anatomy-title">What the order of an ingredient list can and cannot tell you</title>
+<desc id="skm-label-anatomy-desc">The back of the fictional Daily Moisture Cream from lesson 3-1, with its ingredient list set as a run of names, which never changes, and niacinamide marked. At the start a dashed line, drawn above the row that holds niacinamide, asks where the one percent line is. A bracket marks the names above it as above one percent, listed from most to least, and the list below it is shaded as at or below one percent, where names may come in any order. Then the line slides down one row, so that niacinamide is above it, and asks: or here? At the end both lines show and the row between them is striped. The label does not show the line, and nothing on it marks the place.</desc>
+<metadata class="skm-data">{
+ "name": "label-anatomy",
+ "title": "What the order of an ingredient list can and cannot tell you",
+ "seconds": 5,
+ "poster": 1,
+ "drive": "scrub",
+ "stages": [
+  {
+   "t": 0,
+   "label": "One guess",
+   "say": "If the 1% line fell above this row, niacinamide would sit in the shaded part, at or below 1%, where names may come in any order."
+  },
+  {
+   "t": 0.5,
+   "label": "Another guess",
+   "say": "If the line fell one row lower, the label would read just the same, and niacinamide would sit above it, among the names that run from most to least."
+  },
+  {
+   "t": 1,
+   "label": "Nothing marks it",
+   "say": "Nothing on the label marks the line, so the row between the two guesses is striped: niacinamide could be on either side of it."
+  }
+ ],
+ "note": "Illustration. Fictional label: the list is the made-up jar from the lesson, and both places for the line are invented. On a real label nothing shows where the 1% line falls, and it need not be in either of these places."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES. The pattern is barrier-wall.svg; the rules are in README.md beside this file.
+   No "less than" sign and no ampersand anywhere in this block, comments included.
+
+   Every animation is paused, lasts 1s and is linear; --t (0 to 1, set by the page) holds it at one moment, so a
+   keyframe percentage is a place on the slider. The fallback in var(--t, 1) is the poster, which is the still
+   figure: a dashed line above the row that holds niacinamide and one below it, and that row striped.
+   Only transform and opacity change.
+
+   What never moves: the label, its list of names, the notes. What moves: ONE dashed line, down one row, once.
+   Four things are tied to it and move by the same amount at the same moments: the solid shading whose top edge is
+   the line (so the row it leaves is plain), the foot of the upper bracket and that bracket's upright, the top of
+   the lower bracket and its upright. In the last stage a second line arrives where the first one began, the upper
+   bracket draws back above it, and the row between the two lines is striped.
+
+   THE SCORE, as hundredths of the way through (the stages rest at 0, 50 and 100)
+      0 to 8     at rest: the line above the niacinamide row, "1% line here?". That row and all below it shaded.
+      8 to 14    "1% line here?" goes
+      12 to 38   the line slides down one row, slowly, faster, slowly (five keyframes stand in for an ease)
+                 (and is faint from 17 to 33, while it passes behind the names)
+      36 to 42   "Or here?" arrives beside it (the page changes its sentence at 25, between the two)
+      42 to 58   at rest: the line below the niacinamide row. That row plain, above the line.
+      58 to 66   a second line arrives where the line began, and "1% line here?" with it
+      64 to 76   the upper bracket draws back above that line
+      72 to 84   stripes arrive on the row between the two lines
+      84 to 100  at rest: the poster */
+
+.skm-label-anatomy .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+/* the dashed line and the solid shading under it: drawn in the first place, moved down by transform. The shading is
+   clipped to the one row the line crosses. */
+.skm-label-anatomy .skm-line { animation-name: skm-label-anatomy-line; }
+@keyframes skm-label-anatomy-line {
+  0%, 12% { transform: translateY(0px); }
+  17.2% { transform: translateY(4.2px); }
+  25% { transform: translateY(21px); }
+  32.8% { transform: translateY(37.8px); }
+  38%, 100% { transform: translateY(42px); }
+}
+/* while the line is on its way down the row it is drawn faint, so that no frame shows a firm line struck through
+   the names. It is at full strength wherever it rests. */
+.skm-label-anatomy .skm-pass { animation-name: skm-label-anatomy-pass; }
+@keyframes skm-label-anatomy-pass { 0%, 12% { opacity: 1; } 17%, 33% { opacity: 0.3; } 38%, 100% { opacity: 1; } }
+/* the lower bracket: its top tick rides 9 units under the line, and its upright (drawn 100 units long from its foot
+   at 500 440) is stretched by scaleY. A stroke that runs straight up keeps its width when stretched along itself. */
+.skm-label-anatomy .skm-low-post { animation-name: skm-label-anatomy-low-post; }
+@keyframes skm-label-anatomy-low-post {
+  0%, 12% { transform: translate(500px, 440px) scaleY(1.66); }
+  17.2% { transform: translate(500px, 440px) scaleY(1.62); }
+  25% { transform: translate(500px, 440px) scaleY(1.45); }
+  32.8% { transform: translate(500px, 440px) scaleY(1.28); }
+  38%, 100% { transform: translate(500px, 440px) scaleY(1.24); }
+}
+/* the upper bracket: its foot rides 9 units over the line, then comes back when the first line returns */
+.skm-label-anatomy .skm-up-tick { animation-name: skm-label-anatomy-up-tick; }
+@keyframes skm-label-anatomy-up-tick {
+  0%, 12% { transform: translateY(0px); }
+  17.2% { transform: translateY(4.2px); }
+  25% { transform: translateY(21px); }
+  32.8% { transform: translateY(37.8px); }
+  38%, 64% { transform: translateY(42px); }
+  66.4% { transform: translateY(37.8px); }
+  70% { transform: translateY(21px); }
+  73.6% { transform: translateY(4.2px); }
+  76%, 100% { transform: translateY(0px); }
+}
+.skm-label-anatomy .skm-up-post { animation-name: skm-label-anatomy-up-post; }
+@keyframes skm-label-anatomy-up-post {
+  0%, 12% { transform: translate(500px, 100px) scaleY(1.56); }
+  17.2% { transform: translate(500px, 100px) scaleY(1.6); }
+  25% { transform: translate(500px, 100px) scaleY(1.77); }
+  32.8% { transform: translate(500px, 100px) scaleY(1.94); }
+  38%, 64% { transform: translate(500px, 100px) scaleY(1.98); }
+  66.4% { transform: translate(500px, 100px) scaleY(1.94); }
+  70% { transform: translate(500px, 100px) scaleY(1.77); }
+  73.6% { transform: translate(500px, 100px) scaleY(1.6); }
+  76%, 100% { transform: translate(500px, 100px) scaleY(1.56); }
+}
+/* the words beside the two places. "1% line here?" goes while the line is away from its place and comes back with
+   the second line. The two never fade through each other. */
+.skm-label-anatomy .skm-here { animation-name: skm-label-anatomy-here; }
+@keyframes skm-label-anatomy-here { 0%, 8% { opacity: 1; } 14%, 58% { opacity: 0; } 66%, 100% { opacity: 1; } }
+.skm-label-anatomy .skm-or { animation-name: skm-label-anatomy-or; }
+@keyframes skm-label-anatomy-or { 0%, 36% { opacity: 0; } 42%, 100% { opacity: 1; } }
+.skm-label-anatomy .skm-first { animation-name: skm-label-anatomy-first; }
+@keyframes skm-label-anatomy-first { 0%, 58% { opacity: 0; } 66%, 100% { opacity: 1; } }
+.skm-label-anatomy .skm-stripes { animation-name: skm-label-anatomy-stripes; }
+@keyframes skm-label-anatomy-stripes { 0%, 72% { opacity: 0; } 84%, 100% { opacity: 1; } }
+</style>
+<clipPath id="skm-label-anatomy-row"><rect x="28" y="265" width="456" height="42"/></clipPath>
+
+<!-- shading. Under the lower place it never changes. On the row between the two places lie stripes (last stage
+     only) and a solid piece that slides down with the line and is clipped to that row. -->
+<rect x="28" y="307" width="456" height="139" fill="#E3ECED"/>
+<g clip-path="url(#skm-label-anatomy-row)">
+<path class="skm-a skm-stripes" d="M-20 307h7l42-42h-7zM-6 307h7l42-42h-7zM8 307h7l42-42h-7zM22 307h7l42-42h-7zM36 307h7l42-42h-7zM50 307h7l42-42h-7zM64 307h7l42-42h-7zM78 307h7l42-42h-7zM92 307h7l42-42h-7zM106 307h7l42-42h-7zM120 307h7l42-42h-7zM134 307h7l42-42h-7zM148 307h7l42-42h-7zM162 307h7l42-42h-7zM176 307h7l42-42h-7zM190 307h7l42-42h-7zM204 307h7l42-42h-7zM218 307h7l42-42h-7zM232 307h7l42-42h-7zM246 307h7l42-42h-7zM260 307h7l42-42h-7zM274 307h7l42-42h-7zM288 307h7l42-42h-7zM302 307h7l42-42h-7zM316 307h7l42-42h-7zM330 307h7l42-42h-7zM344 307h7l42-42h-7zM358 307h7l42-42h-7zM372 307h7l42-42h-7zM386 307h7l42-42h-7zM400 307h7l42-42h-7zM414 307h7l42-42h-7zM428 307h7l42-42h-7zM442 307h7l42-42h-7zM456 307h7l42-42h-7zM470 307h7l42-42h-7z" fill="#E3ECED"/>
+<rect class="skm-a skm-line" transform="translate(0 42)" x="28" y="265" width="456" height="42" fill="#E3ECED"/>
+</g>
+
+<!-- the 1% line: the line itself, drawn in its first place and moved down one row, and the second line that
+     arrives in the first place at the end. Both lie under the lettering, so the line passes behind the names. -->
+<line class="skm-a skm-first" x1="28" y1="265" x2="504" y2="265" stroke="#245A6B" stroke-width="2.5" stroke-dasharray="9 7"/>
+<g class="skm-a skm-line" transform="translate(0 42)"><line class="skm-a skm-pass" x1="28" y1="265" x2="504" y2="265" stroke="#245A6B" stroke-width="2.5" stroke-dasharray="9 7"/></g>
+
+<!-- the label and its list: the still figure's own, the jar at home from lesson 3-1. It never changes. -->
+<rect x="28" y="24" width="456" height="422" fill="none" stroke="#171717" stroke-width="2"/>
+<text x="44" y="64" font-weight="500" fill="#171717" letter-spacing="0.4">Ingredients</text>
+<text x="466" y="64" fill="#6B625A" text-anchor="end">Fictional label</text>
+<line x1="44" y1="82" x2="466" y2="82" stroke="#171717" stroke-width="1.5"/>
+<g fill="#171717">
+<text x="44" y="124">Water, Glycerin, Caprylic/Capric</text>
+<text x="44" y="166">Triglyceride, Cetearyl Alcohol,</text>
+<text x="44" y="208">Dimethicone, Squalane, Glyceryl</text>
+<text x="44" y="250">Stearate, Ceteareth-20,</text>
+<text x="44" y="292"><tspan fill="#245A6B" font-weight="500">Niacinamide</tspan>, Panthenol,</text>
+<text x="44" y="334">Carbomer, Sodium Hydroxide,</text>
+<text x="44" y="376">Disodium EDTA, Phenoxyethanol,</text>
+<text x="44" y="418">Ethylhexylglycerin.</text>
+</g>
+
+<text class="skm-a skm-here" x="514" y="274" font-weight="500" fill="#245A6B">1% line here?</text>
+<text class="skm-a skm-or" x="514" y="316" font-weight="500" fill="#245A6B">Or here?</text>
+
+<!-- the two brackets -->
+<g fill="none" stroke="#6B625A" stroke-width="1.5">
+<path d="M492 100h8"/>
+<path class="skm-a skm-up-tick" d="M492 256h8"/>
+<path class="skm-a skm-up-post" transform="translate(500 100) scale(1 1.56)" d="M0 0V100"/>
+<path d="M492 440h8"/>
+<path class="skm-a skm-line" transform="translate(0 42)" d="M492 274h8"/>
+<path class="skm-a skm-low-post" transform="translate(500 440) scale(1 1.24)" d="M0 0V-100"/>
+</g>
+<text x="514" y="152" fill="#403D39">Above 1%:<tspan x="514" dy="34">most to least</tspan></text>
+<text x="514" y="366" fill="#403D39">At or below<tspan x="514" dy="34">1%: any order</tspan></text>
+
+<text x="28" y="494" fill="#403D39">Nothing on the label marks the line.</text>
+<text x="28" y="536" fill="#403D39"><tspan fill="#245A6B" font-weight="500">Niacinamide</tspan> could be on either side of it.</text>
+</svg>

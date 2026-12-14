@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-drug-facts" viewBox="0 0 720 836" role="img" aria-labelledby="skm-drug-facts-title skm-drug-facts-desc" font-family="Jost, system-ui, sans-serif" font-size="28">
+<title id="skm-drug-facts-title">The parts of a sunscreen Drug Facts panel</title>
+<desc id="skm-drug-facts-desc">A fictional sunscreen Drug Facts panel, read from the top down, one part at a time. At the start only the first part stands out: the active ingredient and its purpose, with a note beside it saying this is what protects, and how much. Then each part below comes forward in turn and its note arrives beside it: uses, what it is for; warnings, when not to use it and when to stop; directions, how to use it, how much, when and how often; and inactive ingredients, everything else in the formula. At the end every part and every note shows, with the active ingredient and the directions marked in the accent color. A line below says SPF and the words Broad Spectrum are printed on the front.</desc>
+<metadata class="skm-data">{
+ "name": "drug-facts",
+ "title": "The parts of a sunscreen Drug Facts panel",
+ "seconds": 8,
+ "poster": 1,
+ "drive": "scrub",
+ "stages": [
+  {
+   "t": 0,
+   "label": "Active ingredient",
+   "say": "The first part names the active ingredient, the one that protects, and says how much of it there is, with its purpose beside it."
+  },
+  {
+   "t": 0.25,
+   "label": "Uses",
+   "say": "Uses says what the product is for, which on this sunscreen is helping to prevent sunburn."
+  },
+  {
+   "t": 0.5,
+   "label": "Warnings",
+   "say": "Warnings says when not to use it and when to stop, such as stopping and asking a doctor if a rash occurs."
+  },
+  {
+   "t": 0.75,
+   "label": "Directions",
+   "say": "Directions says how to use it: how much, when, and how often."
+  },
+  {
+   "t": 1,
+   "label": "Inactive ingredients",
+   "say": "The last part drawn lists the inactive ingredients, which is everything else in the formula."
+  }
+ ],
+ "note": "Illustration. Fictional label: the product and its 12% are invented, and gray bars stand in for the rest of the text. A real panel has more parts than the five drawn here."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES. The pattern is barrier-wall.svg; the rules are in README.md beside this file.
+   No "less than" sign and no ampersand anywhere in this block, comments included.
+
+   Every animation is paused, lasts 1s and is linear; --t (0 to 1, set by the page) holds it at one moment, so a
+   keyframe percentage is a place on the slider. The fallback in var(--t, 1) is the poster: the whole panel, every
+   note beside it. Only opacity changes.
+
+   The panel itself never changes. Over each part but the first lies a veil in the paper color, at 0.72 of full
+   strength, so the part under it is faint. Going down the panel in reading order, each veil lifts, and then that
+   part's bracket and note arrive in the margin. Nothing is taken away again: the last frame is the whole figure.
+
+   THE SCORE, as hundredths of the way through (the stages rest at 0, 25, 50, 75 and 100)
+      0 to 6     at rest: Active ingredient stands out, its note beside it
+      6 to 14    the veil over Uses lifts                12 to 18   its note arrives (the page's sentence changes at 12.5)
+      18 to 31   at rest
+      31 to 39   the veil over Warnings lifts            37 to 43   its note arrives
+      43 to 56   at rest
+      56 to 64   the veil over Directions lifts          62 to 68   its note arrives
+      68 to 81   at rest
+      81 to 89   the veil over Inactive ingredients lifts   87 to 93   its note arrives
+      93 to 100  at rest: the poster */
+
+.skm-drug-facts .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+/* the veils */
+.skm-drug-facts .skm-v2 { animation-name: skm-drug-facts-v2; }
+@keyframes skm-drug-facts-v2 { 0%, 6% { opacity: 0.72; } 14%, 100% { opacity: 0; } }
+.skm-drug-facts .skm-v3 { animation-name: skm-drug-facts-v3; }
+@keyframes skm-drug-facts-v3 { 0%, 31% { opacity: 0.72; } 39%, 100% { opacity: 0; } }
+.skm-drug-facts .skm-v4 { animation-name: skm-drug-facts-v4; }
+@keyframes skm-drug-facts-v4 { 0%, 56% { opacity: 0.72; } 64%, 100% { opacity: 0; } }
+.skm-drug-facts .skm-v5 { animation-name: skm-drug-facts-v5; }
+@keyframes skm-drug-facts-v5 { 0%, 81% { opacity: 0.72; } 89%, 100% { opacity: 0; } }
+/* the notes in the margin, each with its bracket */
+.skm-drug-facts .skm-n2 { animation-name: skm-drug-facts-n2; }
+@keyframes skm-drug-facts-n2 { 0%, 12% { opacity: 0; } 18%, 100% { opacity: 1; } }
+.skm-drug-facts .skm-n3 { animation-name: skm-drug-facts-n3; }
+@keyframes skm-drug-facts-n3 { 0%, 37% { opacity: 0; } 43%, 100% { opacity: 1; } }
+.skm-drug-facts .skm-n4 { animation-name: skm-drug-facts-n4; }
+@keyframes skm-drug-facts-n4 { 0%, 62% { opacity: 0; } 68%, 100% { opacity: 1; } }
+.skm-drug-facts .skm-n5 { animation-name: skm-drug-facts-n5; }
+@keyframes skm-drug-facts-n5 { 0%, 87% { opacity: 0; } 93%, 100% { opacity: 1; } }
+</style>
+
+<!-- the panel: the still figure's own fictional label. Two parts are tinted, as in the still: what protects, and how to use it. -->
+<rect x="28" y="87" width="410" height="83" fill="#E3ECED"/>
+<rect x="28" y="442" width="410" height="210" fill="#E3ECED"/>
+<text x="44" y="68" font-size="36" font-weight="500" fill="#171717">Drug Facts</text>
+<text x="422" y="68" fill="#6B625A" text-anchor="end">Fictional label</text>
+<rect x="28" y="82" width="410" height="5" fill="#171717"/>
+<g fill="#171717">
+<text x="44" y="121" font-weight="500">Active ingredient<tspan x="44" dy="34" font-weight="400">Zinc oxide 12%</tspan></text>
+<text x="422" y="121" font-weight="500" text-anchor="end">Purpose<tspan x="422" dy="34" font-weight="400">Sunscreen</tspan></text>
+<text x="44" y="204" font-weight="500">Uses<tspan x="60" dy="34" font-weight="400">helps prevent sunburn</tspan></text>
+<text x="44" y="312" font-weight="500">Warnings<tspan x="44" dy="56" font-weight="400">Stop use and ask a doctor</tspan><tspan x="44" dy="34" font-weight="400">if rash occurs</tspan></text>
+<text x="44" y="476" font-weight="500">Directions<tspan x="60" dy="34" font-weight="400">apply liberally 15 minutes</tspan><tspan x="60" dy="34" font-weight="400">before sun exposure</tspan><tspan x="60" dy="34" font-weight="400">reapply at least</tspan><tspan x="60" dy="34" font-weight="400">every 2 hours</tspan></text>
+<text x="44" y="686" font-weight="500">Inactive ingredients</text>
+</g>
+<line x1="250" y1="149" x2="276" y2="149" stroke="#6B625A" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round"/>
+<rect x="44" y="223" width="7" height="7" fill="#171717"/><rect x="44" y="495" width="7" height="7" fill="#171717"/><rect x="44" y="563" width="7" height="7" fill="#171717"/>
+<rect x="60" y="254" width="300" height="6" fill="#D8D4CD"/><rect x="44" y="328" width="346" height="6" fill="#D8D4CD"/><rect x="44" y="418" width="322" height="6" fill="#D8D4CD"/><rect x="60" y="628" width="318" height="6" fill="#D8D4CD"/><rect x="44" y="702" width="350" height="6" fill="#D8D4CD"/>
+
+<!-- the veils: paper over every part but the first. Each lifts in its turn (see the stylesheet). -->
+<rect class="skm-a skm-v2" opacity="0" x="29" y="171" width="408" height="106" fill="#FBFAF7"/>
+<rect class="skm-a skm-v3" opacity="0" x="29" y="279" width="408" height="162" fill="#FBFAF7"/>
+<rect class="skm-a skm-v4" opacity="0" x="29" y="443" width="408" height="208" fill="#FBFAF7"/>
+<rect class="skm-a skm-v5" opacity="0" x="29" y="653" width="408" height="72" fill="#FBFAF7"/>
+
+<!-- the rules between the parts and the edge of the panel lie over the veils, so they stay sharp -->
+<g stroke="#171717" stroke-width="1.5">
+<line x1="28" y1="170" x2="438" y2="170"/><line x1="28" y1="278" x2="438" y2="278"/><line x1="28" y1="442" x2="438" y2="442"/><line x1="28" y1="652" x2="438" y2="652"/>
+</g>
+<rect x="28" y="24" width="410" height="702" fill="none" stroke="#171717" stroke-width="2"/>
+
+<!-- the notes in the margin: the still figure's own words -->
+<path d="M448 93h8V164h-8" fill="none" stroke="#245A6B" stroke-width="2.5"/>
+<text x="470" y="121" font-weight="500" fill="#245A6B">What protects,<tspan x="470" dy="34" font-weight="400" fill="#403D39">and how much</tspan></text>
+<g class="skm-a skm-n2">
+<path d="M448 176h8V272h-8" fill="none" stroke="#6B625A" stroke-width="1.5"/>
+<text x="470" y="233" fill="#6B625A">What it is for</text>
+</g>
+<g class="skm-a skm-n3">
+<path d="M448 284h8V436h-8" fill="none" stroke="#6B625A" stroke-width="1.5"/>
+<text x="470" y="335" fill="#6B625A">When not to<tspan x="470" dy="34">use it,</tspan><tspan x="470" dy="34">when to stop</tspan></text>
+</g>
+<g class="skm-a skm-n4">
+<path d="M448 448h8V646h-8" fill="none" stroke="#245A6B" stroke-width="2.5"/>
+<text x="470" y="523" font-weight="500" fill="#245A6B">How to use it:<tspan x="470" dy="34" font-weight="400" fill="#403D39">how much, when,</tspan><tspan x="470" dy="34" font-weight="400" fill="#403D39">how often</tspan></text>
+</g>
+<g class="skm-a skm-n5">
+<path d="M448 658h8V720h-8" fill="none" stroke="#6B625A" stroke-width="1.5"/>
+<text x="470" y="680" fill="#6B625A">Everything else<tspan x="470" dy="34">in the formula</tspan></text>
+</g>
+
+<text x="28" y="770" fill="#403D39">SPF and “Broad Spectrum” are printed on the front.</text>
+<text x="28" y="812" fill="#6B625A">Gray bars stand in for the rest of the text.</text>
+</svg>

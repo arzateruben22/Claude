@@ -1,0 +1,277 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-timeline-90" viewBox="0 0 720 514" role="img" aria-labelledby="skm-timeline-90-title skm-timeline-90-desc" font-family="Jost, system-ui, sans-serif" font-size="28">
+<title id="skm-timeline-90-title">Ninety days, in Evelyn's words, and why the end is not a line</title>
+<desc id="skm-timeline-90-desc">A strip of ninety day marks, labeled day 1, 30, 60 and 90, with Evelyn's words above it: I tell everyone give it 90 days to start seeing real results. Under the far end her sentence goes on: but it varies by severity of skin concerns, consistency, and proper home care and following it correctly. Her whole sentence shows from the first frame to the last. At the start a marker stands at day 1. It travels along the strip to day 90 and stops there as one mark. Then that one mark spreads into many, thinning out to both sides and running off the right edge, and the baseline continues as dots. A note says this is her experience, not a promise.</desc>
+<metadata class="skm-data">{
+ "name": "timeline-90",
+ "title": "Ninety days, in Evelyn's words, and why the end is not a line",
+ "seconds": 6,
+ "poster": 1,
+ "drive": "scrub",
+ "stages": [
+  {
+   "t": 0,
+   "label": "Day 1",
+   "say": "A marker stands at day 1 on a strip of ninety day marks, with the whole sentence set above and below it."
+  },
+  {
+   "t": 0.5,
+   "label": "Day 90",
+   "say": "The marker has traveled the strip to day 90, the number in the sentence, and stands there as one mark."
+  },
+  {
+   "t": 1,
+   "label": "It varies",
+   "say": "The one mark spreads into many, thinning out to both sides and running past the end of the strip, because the sentence goes on: but it varies."
+  }
+ ],
+ "note": "Illustration. The sentence is quoted word for word and is one person's experience, not a promise. The marker shows only the ninety days it names going by. The spread of marks at the end has no measured width and is not a chart of when anyone sees anything."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES. The pattern is barrier-wall.svg; the rules are in README.md beside this file.
+   No "less than" sign and no ampersand anywhere in this block, comments included.
+
+   Every animation is paused, lasts 1s and is linear; --t (0 to 1, set by the page) holds it at one moment, so a
+   keyframe percentage is a place on the slider. The fallback in var(--t, 1) is the poster: the mark at day 90
+   spread into many. Only transform and opacity change.
+
+   What never moves or fades: the strip, the day numbers, and every word. Evelyn's whole sentence and the line
+   "Her experience, not a promise." are on every frame, so no frame shows the first half of her sentence alone.
+   What moves: one marker (the accent), from day 1 to day 90; then the marks that leave it to both sides.
+
+   THE SCORE, as hundredths of the way through (the stages rest at 0, 50 and 100)
+      0 to 6     at rest: the marker at day 1. The days ahead of it are faint, under a paper veil.
+      6 to 44    the marker travels to day 90, slowly, faster, slowly (seven keyframes stand in for an ease).
+                 The veil's edge travels with it, so the days behind the marker are drawn at full strength.
+      44 to 56   at rest: one mark at day 90 (45 to 48: the marks that will leave it arrive behind it, unseen)
+      56 to 62   the round head of the marker fades: it is a mark among marks now
+      60 to 88   ten marks leave it to each side, shorter the farther they go. Each is drawn where it ends and
+                 starts displaced back onto the marker, so each has its own short keyframes.
+      84 to 92   the baseline runs on as dots
+      92 to 100  at rest: the poster */
+
+.skm-timeline-90 .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+/* the marker, drawn at 0 0 with its foot there, and the veil over the days ahead: the same journey for both */
+.skm-timeline-90 .skm-mark { animation-name: skm-timeline-90-mark; }
+@keyframes skm-timeline-90-mark {
+  0%, 6% { transform: translate(40px, 218px); }
+  10.6% { transform: translate(56.7px, 218px); }
+  17.4% { transform: translate(151.2px, 218px); }
+  25% { transform: translate(318px, 218px); }
+  32.6% { transform: translate(484.8px, 218px); }
+  39.4% { transform: translate(579.3px, 218px); }
+  44%, 100% { transform: translate(596px, 218px); }
+}
+.skm-timeline-90 .skm-veil { animation-name: skm-timeline-90-veil; }
+@keyframes skm-timeline-90-veil {
+  0%, 6% { transform: translateX(0px); }
+  10.6% { transform: translateX(16.7px); }
+  17.4% { transform: translateX(111.2px); }
+  25% { transform: translateX(278px); }
+  32.6% { transform: translateX(444.8px); }
+  39.4% { transform: translateX(539.3px); }
+  44%, 100% { transform: translateX(556px); }
+}
+.skm-timeline-90 .skm-head { animation-name: skm-timeline-90-head; }
+@keyframes skm-timeline-90-head { 0%, 56% { opacity: 1; } 62%, 100% { opacity: 0; } }
+.skm-timeline-90 .skm-dots { animation-name: skm-timeline-90-dots; }
+@keyframes skm-timeline-90-dots { 0%, 84% { opacity: 0; } 92%, 100% { opacity: 1; } }
+
+/* the marks that leave the marker: f1 to f20, in pairs from the nearest outward (right, then left). Until the
+   marker has reached day 90 they are not there at all; they arrive unseen behind its upright, which is taller
+   and heavier than any of them. */
+.skm-timeline-90 .skm-fan { animation-name: skm-timeline-90-fan; }
+@keyframes skm-timeline-90-fan { 0%, 45% { opacity: 0; } 48%, 100% { opacity: 1; } }
+.skm-timeline-90 .skm-f1 { animation-name: skm-timeline-90-f1; }
+@keyframes skm-timeline-90-f1 {
+  0%, 60% { transform: translateX(-5px); }
+  65.6% { transform: translateX(-4.5px); }
+  82.4% { transform: translateX(-0.5px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f2 { animation-name: skm-timeline-90-f2; }
+@keyframes skm-timeline-90-f2 {
+  0%, 60% { transform: translateX(4px); }
+  65.6% { transform: translateX(3.6px); }
+  82.4% { transform: translateX(0.4px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f3 { animation-name: skm-timeline-90-f3; }
+@keyframes skm-timeline-90-f3 {
+  0%, 60% { transform: translateX(-10.7px); }
+  65.6% { transform: translateX(-9.6px); }
+  82.4% { transform: translateX(-1.1px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f4 { animation-name: skm-timeline-90-f4; }
+@keyframes skm-timeline-90-f4 {
+  0%, 60% { transform: translateX(8.5px); }
+  65.6% { transform: translateX(7.7px); }
+  82.4% { transform: translateX(0.8px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f5 { animation-name: skm-timeline-90-f5; }
+@keyframes skm-timeline-90-f5 {
+  0%, 60% { transform: translateX(-17px); }
+  65.6% { transform: translateX(-15.3px); }
+  82.4% { transform: translateX(-1.7px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f6 { animation-name: skm-timeline-90-f6; }
+@keyframes skm-timeline-90-f6 {
+  0%, 60% { transform: translateX(13.6px); }
+  65.6% { transform: translateX(12.2px); }
+  82.4% { transform: translateX(1.4px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f7 { animation-name: skm-timeline-90-f7; }
+@keyframes skm-timeline-90-f7 {
+  0%, 60% { transform: translateX(-24.2px); }
+  65.6% { transform: translateX(-21.8px); }
+  82.4% { transform: translateX(-2.4px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f8 { animation-name: skm-timeline-90-f8; }
+@keyframes skm-timeline-90-f8 {
+  0%, 60% { transform: translateX(19.4px); }
+  65.6% { transform: translateX(17.5px); }
+  82.4% { transform: translateX(1.9px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f9 { animation-name: skm-timeline-90-f9; }
+@keyframes skm-timeline-90-f9 {
+  0%, 60% { transform: translateX(-32.4px); }
+  65.6% { transform: translateX(-29.2px); }
+  82.4% { transform: translateX(-3.2px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f10 { animation-name: skm-timeline-90-f10; }
+@keyframes skm-timeline-90-f10 {
+  0%, 60% { transform: translateX(25.9px); }
+  65.6% { transform: translateX(23.3px); }
+  82.4% { transform: translateX(2.6px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f11 { animation-name: skm-timeline-90-f11; }
+@keyframes skm-timeline-90-f11 {
+  0%, 60% { transform: translateX(-41.6px); }
+  65.6% { transform: translateX(-37.4px); }
+  82.4% { transform: translateX(-4.2px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f12 { animation-name: skm-timeline-90-f12; }
+@keyframes skm-timeline-90-f12 {
+  0%, 60% { transform: translateX(33.3px); }
+  65.6% { transform: translateX(30px); }
+  82.4% { transform: translateX(3.3px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f13 { animation-name: skm-timeline-90-f13; }
+@keyframes skm-timeline-90-f13 {
+  0%, 60% { transform: translateX(-52px); }
+  65.6% { transform: translateX(-46.8px); }
+  82.4% { transform: translateX(-5.2px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f14 { animation-name: skm-timeline-90-f14; }
+@keyframes skm-timeline-90-f14 {
+  0%, 60% { transform: translateX(41.6px); }
+  65.6% { transform: translateX(37.4px); }
+  82.4% { transform: translateX(4.2px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f15 { animation-name: skm-timeline-90-f15; }
+@keyframes skm-timeline-90-f15 {
+  0%, 60% { transform: translateX(-63.8px); }
+  65.6% { transform: translateX(-57.4px); }
+  82.4% { transform: translateX(-6.4px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f16 { animation-name: skm-timeline-90-f16; }
+@keyframes skm-timeline-90-f16 {
+  0%, 60% { transform: translateX(51px); }
+  65.6% { transform: translateX(45.9px); }
+  82.4% { transform: translateX(5.1px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f17 { animation-name: skm-timeline-90-f17; }
+@keyframes skm-timeline-90-f17 {
+  0%, 60% { transform: translateX(-77.1px); }
+  65.6% { transform: translateX(-69.4px); }
+  82.4% { transform: translateX(-7.7px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f18 { animation-name: skm-timeline-90-f18; }
+@keyframes skm-timeline-90-f18 {
+  0%, 60% { transform: translateX(61.7px); }
+  65.6% { transform: translateX(55.5px); }
+  82.4% { transform: translateX(6.2px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f19 { animation-name: skm-timeline-90-f19; }
+@keyframes skm-timeline-90-f19 {
+  0%, 60% { transform: translateX(-92.1px); }
+  65.6% { transform: translateX(-82.9px); }
+  82.4% { transform: translateX(-9.2px); }
+  88%, 100% { transform: translateX(0px); }
+}
+.skm-timeline-90 .skm-f20 { animation-name: skm-timeline-90-f20; }
+@keyframes skm-timeline-90-f20 {
+  0%, 60% { transform: translateX(73.7px); }
+  65.6% { transform: translateX(66.3px); }
+  82.4% { transform: translateX(7.4px); }
+  88%, 100% { transform: translateX(0px); }
+}
+</style>
+<clipPath id="skm-timeline-90-strip"><rect x="43" y="184" width="558" height="38"/></clipPath>
+
+<!-- Evelyn's sentence, first half: verbatim, as the still figure sets it -->
+<text x="28" y="46" font-size="30" fill="#171717">“I tell everyone give it 90 days<tspan x="42.3" dy="36">to start seeing real results</tspan></text>
+
+<!-- the strip: ninety day marks, taller each week, tallest at day 1, 30 and 60 -->
+<path d="M46.2 218v-10M52.5 218v-10M58.7 218v-10M65 218v-10M71.2 218v-10M77.5 218v-10M90 218v-10M96.2 218v-10M102.5 218v-10M108.7 218v-10M115 218v-10M121.2 218v-10M133.7 218v-10M140 218v-10M146.2 218v-10M152.4 218v-10M158.7 218v-10M164.9 218v-10M177.4 218v-10M183.7 218v-10M189.9 218v-10M196.2 218v-10M202.4 218v-10M208.7 218v-10M227.4 218v-10M233.7 218v-10M239.9 218v-10M246.2 218v-10M252.4 218v-10M264.9 218v-10M271.1 218v-10M277.4 218v-10M283.6 218v-10M289.9 218v-10M296.1 218v-10M308.6 218v-10M314.9 218v-10M321.1 218v-10M327.4 218v-10M333.6 218v-10M339.9 218v-10M352.4 218v-10M358.6 218v-10M364.9 218v-10M371.1 218v-10M377.3 218v-10M383.6 218v-10M396.1 218v-10M402.3 218v-10M414.8 218v-10M421.1 218v-10M427.3 218v-10M439.8 218v-10M446.1 218v-10M452.3 218v-10M458.6 218v-10M464.8 218v-10M471.1 218v-10M483.6 218v-10M489.8 218v-10M496 218v-10M502.3 218v-10M508.5 218v-10M514.8 218v-10M527.3 218v-10M533.5 218v-10M539.8 218v-10M546 218v-10M552.3 218v-10M558.5 218v-10M571 218v-10M577.3 218v-10M583.5 218v-10M589.8 218v-10" fill="none" stroke="#6B625A" stroke-width="1.5"/>
+<path d="M83.7 218v-18.8M127.5 218v-18.8M171.2 218v-18.8M214.9 218v-18.8M258.7 218v-18.8M302.4 218v-18.8M346.1 218v-18.8M389.8 218v-18.8M433.6 218v-18.8M477.3 218v-18.8M521 218v-18.8M564.8 218v-18.8" fill="none" stroke="#171717" stroke-width="1.5"/>
+<path d="M40 218v-30M221.2 218v-30M408.6 218v-30" fill="none" stroke="#171717" stroke-width="2"/>
+<line x1="40" y1="218" x2="596" y2="218" stroke="#171717" stroke-width="2"/>
+<!-- the veil over the days ahead of the marker. It slides away to the right inside the clip. -->
+<g clip-path="url(#skm-timeline-90-strip)"><rect class="skm-a skm-veil" transform="translate(556 0)" x="43" y="184" width="558" height="38" fill="#FBFAF7" opacity="0.72"/></g>
+<line class="skm-a skm-dots" x1="596" y1="218" x2="696" y2="218" stroke="#171717" stroke-width="2" stroke-dasharray="3 7"/>
+<text x="28" y="258" fill="#403D39">Day 1</text>
+<text x="221.2" y="258" fill="#403D39" text-anchor="middle">30</text>
+<text x="408.6" y="258" fill="#403D39" text-anchor="middle">60</text>
+<text x="596" y="258" fill="#403D39" text-anchor="middle">90</text>
+
+<!-- the marks that leave the marker, each drawn where it ends -->
+<g class="skm-a skm-fan" fill="none" stroke="#245A6B" stroke-width="1.5">
+<path class="skm-a skm-f1" d="M601 218v-60.8"/>
+<path class="skm-a skm-f2" d="M592 218v-60.8"/>
+<path class="skm-a skm-f3" d="M606.7 218v-54.6"/>
+<path class="skm-a skm-f4" d="M587.5 218v-54.6"/>
+<path class="skm-a skm-f5" d="M613 218v-49.3"/>
+<path class="skm-a skm-f6" d="M582.4 218v-49.3"/>
+<path class="skm-a skm-f7" d="M620.2 218v-44.3"/>
+<path class="skm-a skm-f8" d="M576.6 218v-44.3"/>
+<path class="skm-a skm-f9" d="M628.4 218v-39.9"/>
+<path class="skm-a skm-f10" d="M570.1 218v-39.9"/>
+<path class="skm-a skm-f11" d="M637.6 218v-35.9"/>
+<path class="skm-a skm-f12" d="M562.7 218v-35.9"/>
+<path class="skm-a skm-f13" d="M648 218v-32.3"/>
+<path class="skm-a skm-f14" d="M554.4 218v-32.3"/>
+<path class="skm-a skm-f15" d="M659.8 218v-29"/>
+<path class="skm-a skm-f16" d="M545 218v-29"/>
+<path class="skm-a skm-f17" d="M673.1 218v-26.1"/>
+<path class="skm-a skm-f18" d="M534.3 218v-26.1"/>
+<path class="skm-a skm-f19" d="M688.1 218v-23.5"/>
+<path class="skm-a skm-f20" d="M522.3 218v-23.5"/>
+</g>
+<!-- the marker: the one thing in the accent. Its upright is the middle mark of the spread. -->
+<g class="skm-a skm-mark" transform="translate(596 218)">
+<path d="M0 0v-67.5" fill="none" stroke="#245A6B" stroke-width="2.5"/>
+<circle class="skm-a skm-head" opacity="0" cx="0" cy="-75.5" r="7" fill="#245A6B"/>
+</g>
+
+<!-- her sentence, second half, and whose words these are -->
+<text x="692" y="318" font-size="30" fill="#171717" text-anchor="end"><tspan fill="#245A6B" font-weight="500">but it varies</tspan> by severity of skin concerns,<tspan x="692" dy="36">consistency, and proper home care</tspan><tspan x="692" dy="36">and following it correctly”</tspan></text>
+<line x1="28" y1="418" x2="692" y2="418" stroke="#D8D4CD" stroke-width="1.5"/>
+<text x="28" y="456" fill="#6B625A">Evelyn, from her client notes.<tspan x="28" dy="34">Her experience, not a promise.</tspan></text>
+</svg>

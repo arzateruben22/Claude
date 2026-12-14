@@ -1,0 +1,132 @@
+/* Lumevina Skin School: motion figures (docs/skin-school/figures/motion/README.md). Private working copy.
+   Loaded after css/styles.css, css/journal.css and css/skin-school.css, only by a page that holds a motion figure.
+
+   A motion figure is a still figure the student can move: a line drawing on the page's own paper, a play button,
+   a slider, the stages as buttons, one sentence. No box, no shadow, no card; hierarchy by rule and weight, the same
+   as the workbook panels. The colours and faces are the page's (the --jr-* variables of css/journal.css), with the
+   literal values as fallbacks so a figure can also stand on a page that is not a lesson.
+
+   Without the script the markup is already the whole figure: the poster frame, the stages as a numbered list, the
+   caption. js/skin-school-motion.js adds .sk-motion--live and the controls; then the list is put away on screen and
+   comes back in print. The drawing is moved by one custom property, --t (0 to 1), set on the <figure>.
+
+   Every class and custom property is prefixed sk-motion, and every rule is scoped under .sk-motion.
+   Contents: tokens and place in the page · the drawing · the stages in words · the controls · print · reduced motion */
+
+/* ── tokens, and where the figure stands in a lesson ── */
+.sk-motion {
+  --sk-motion-paper: var(--jr-paper, #FBFAF7); --sk-motion-ink: var(--jr-ink, #171717); --sk-motion-ink-2: var(--jr-ink-2, #403D39);
+  --sk-motion-ink-3: var(--jr-ink-3, #6B625A); --sk-motion-rule: var(--jr-rule, #D8D4CD); --sk-motion-accent: var(--jr-accent, #245A6B);
+  --sk-motion-sans: var(--jr-sans, var(--font-body, "Jost", system-ui, sans-serif));
+  --sk-motion-serif: var(--jr-serif, "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif);
+  --sk-motion-display: var(--jr-display, var(--font-display, "Cormorant Garamond", Georgia, serif));
+  margin: 0; min-width: 0;
+}
+/* in a lesson the figure is the reading column, on every screen. The drawing keeps a 28 unit margin of its own on
+   each side (README, "The rules"); that margin hangs outside the column, so the edges of the drawing line up with
+   the words above and below it and with the controls. 28 / 664 of the column is never more than the page margin. */
+.jr-body > .sk-motion { margin-top: 2.4rem; }
+.jr-body > :where(.sk-motion) + * { margin-top: 2.3rem; }
+.jr-body > .sk-motion > .sk-motion-stage { margin-inline: calc(100% * -28 / 664); }
+.jr-main .sk-motion > figcaption { margin-inline: 0; }
+@media (min-width: 60em) {
+  .jr-body > .sk-motion { margin-top: 3.2rem; }
+  .jr-body > :where(.sk-motion) + * { margin-top: 3rem; }
+}
+
+/* ── the drawing ── */
+.sk-motion .sk-motion-stage { background: var(--sk-motion-paper); }
+.sk-motion .sk-motion-stage > svg { display: block; width: 100%; height: auto; -webkit-user-select: none; user-select: none; }
+.sk-motion > figcaption { margin-top: 0.85rem; }
+
+/* ── the stages in words: the whole figure when there is no script, and on paper ── */
+.sk-motion .sk-motion-steps { counter-reset: sk-motion-step; list-style: none; margin: 0.7rem 0 0; padding: 0; border-top: 1px solid var(--sk-motion-ink); }
+.sk-motion .sk-motion-steps > li {
+  counter-increment: sk-motion-step; position: relative; margin: 0; padding: 0.62rem 0 0.68rem 2.3rem; border-bottom: 1px solid var(--sk-motion-rule);
+  font-family: var(--sk-motion-serif); font-size: 0.98em; line-height: 1.5; color: var(--sk-motion-ink); text-wrap: pretty;
+}
+.sk-motion .sk-motion-steps > li::before {
+  content: counter(sk-motion-step); position: absolute; left: 0; top: 0.42rem; font-family: var(--sk-motion-display); font-weight: 500; font-size: 1.8rem;
+  line-height: 1; font-variant-numeric: lining-nums; color: var(--sk-motion-accent);
+}
+.sk-motion .sk-motion-steps b { font-weight: 600; }
+.sk-motion.sk-motion--live .sk-motion-steps { display: none; }
+
+/* ── the controls: play, the slider, the stages, the sentence ── */
+.sk-motion .sk-motion-ui { margin: 0.3rem 0 0; font-family: var(--sk-motion-sans); color: var(--sk-motion-ink); }
+.sk-motion .sk-motion-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.85rem; }
+.sk-motion .sk-motion-play {
+  -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 5.1rem; min-height: 2.75rem; margin: 0; padding: 0.3rem 0.9rem; border: 1px solid var(--sk-motion-ink); border-radius: 999px;
+  background: transparent; color: var(--sk-motion-ink); font-family: var(--sk-motion-sans); font-size: 0.86rem; font-weight: 500; line-height: 1.2;
+  letter-spacing: 0.005em; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sk-motion .sk-motion-play:hover { background: var(--sk-motion-ink); color: var(--sk-motion-paper); }
+.sk-motion .sk-motion-scrub { display: block; box-sizing: border-box; width: 100%; min-height: 2.75rem; margin: 0; padding: 0; accent-color: var(--sk-motion-accent); cursor: pointer; }
+
+.sk-motion .sk-motion-stages { display: grid; grid-template-columns: repeat(var(--sk-motion-n, 3), minmax(0, 1fr)); column-gap: 0.6rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.sk-motion .sk-motion-stages > li { margin: 0; padding: 0; min-width: 0; }
+.sk-motion .sk-motion-go {
+  -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; width: 100%; min-height: 2.75rem; margin: 0; padding: 0.55rem 0 0.45rem;
+  border: 0; border-top: 1px solid var(--sk-motion-rule); border-radius: 0; background: none; color: var(--sk-motion-ink-3); text-align: left;
+  font-family: var(--sk-motion-sans); font-size: 0.8rem; font-weight: 500; line-height: 1.25; letter-spacing: 0.01em; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; overflow-wrap: break-word;
+}
+.sk-motion .sk-motion-go:hover { color: var(--sk-motion-ink); border-top-color: var(--sk-motion-ink); }
+.sk-motion .sk-motion-go[aria-current] { padding-top: calc(0.55rem - 1px); border-top: 2px solid var(--sk-motion-ink); color: var(--sk-motion-ink); }
+.sk-motion .sk-motion-n { display: block; margin-bottom: 0.18rem; font-family: var(--sk-motion-display); font-weight: 500; font-size: 1.3rem; line-height: 1; font-variant-numeric: lining-nums; color: var(--sk-motion-accent); }
+.sk-motion .sk-motion-l { display: block; }
+@media (max-width: 29.99em) {
+  /* five stages do not fit one row of a phone: three across, then two */
+  .sk-motion .sk-motion-stages[data-n="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0.2rem; }
+}
+@media (min-width: 34.25em) {
+  .sk-motion .sk-motion-stages { column-gap: 0.9rem; }
+  .sk-motion .sk-motion-go { font-size: 0.86rem; }
+  .sk-motion .sk-motion-n { font-size: 1.45rem; }
+  .sk-motion .sk-motion-ui { margin-top: 0.5rem; }
+}
+@media (min-width: 60em) {
+  /* on a laptop the drawing's own lettering is larger than the body text, so the controls step up with it */
+  .sk-motion .sk-motion-play { min-width: 5.8rem; font-size: 0.95rem; }
+  .sk-motion .sk-motion-bar { column-gap: 1.1rem; }
+  .sk-motion .sk-motion-stages { margin-top: 0.6rem; }
+  .sk-motion .sk-motion-go { padding-top: 0.65rem; font-size: 0.92rem; }
+  .sk-motion .sk-motion-go[aria-current] { padding-top: calc(0.65rem - 1px); }
+  .sk-motion .sk-motion-n { margin-bottom: 0.22rem; font-size: 1.65rem; }
+  .sk-motion .sk-motion-says { margin-top: 0.9rem; }
+}
+
+/* the sentence for the stage on show. Every stage's sentence is set in the same cell, unseen, so the tallest one
+   holds the height and nothing below the figure moves while the student drags. */
+.sk-motion .sk-motion-says { display: grid; margin-top: 0.75rem; }
+.sk-motion .sk-motion-says > p { grid-area: 1 / 1; margin: 0; font-family: var(--sk-motion-serif); font-size: 0.98em; line-height: 1.5; color: var(--sk-motion-ink); text-wrap: pretty; }
+.sk-motion .sk-motion-says > p[aria-hidden] { visibility: hidden; }
+
+.sk-motion :focus-visible { outline: 2px solid var(--sk-motion-accent); outline-offset: 3px; }
+.sk-motion .sk-motion-play:focus-visible { border-radius: 999px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-motion .sk-motion-play { transition: background-color 160ms ease, color 160ms ease; }
+  .sk-motion .sk-motion-go { transition: color 160ms ease, border-color 160ms ease; }
+}
+
+/* ── print: the poster frame, the stages in words, the caption. No controls. ── */
+@media print {
+  .sk-motion { --t: initial !important; break-inside: avoid; }
+  .sk-motion .sk-motion-ui { display: none !important; }
+  .sk-motion.sk-motion--live .sk-motion-steps { display: block; }
+  .sk-motion .sk-motion-stage { background: none; }
+  .sk-motion .sk-motion-stage > svg { max-height: 105mm; width: auto; max-width: 100%; margin-inline: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sk-motion .sk-motion-steps { border-top: 0.75pt solid #000; }
+  .sk-motion .sk-motion-steps > li { padding: 5pt 0 5pt 22pt; border-bottom: 0.5pt solid #999; }
+  .sk-motion .sk-motion-steps > li::before { top: 3pt; font-size: 16pt; }
+}
+
+/* ── reduced motion: nothing moves until the student moves it ──
+   Until the student takes a control (.sk-motion--driven), the drawing is held on its poster frame whatever the
+   script has set, so nothing can play by itself. The slider and the stage buttons still work, and the stage
+   buttons jump. */
+@media (prefers-reduced-motion: reduce) {
+  .sk-motion:not(.sk-motion--driven) { --t: initial !important; }
+}

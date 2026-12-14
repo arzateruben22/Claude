@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-hair-length" viewBox="0 0 720 486" role="img" aria-labelledby="skm-hair-length-title skm-hair-length-desc" font-family="Jost, system-ui, sans-serif" font-size="28">
+<title id="skm-hair-length-title">Hair length for a wax, beside a grain of rice</title>
+<desc id="skm-hair-length-desc">An enlarged ruler marked from zero to one inch in sixteenths, which never changes. Above it, to the same scale, two hairs grow sideways out of a strip of skin at the zero mark. At the start both are the same length, shorter than the quarter-inch mark, and the upper one is labeled: shorter, the wax can't grip it. Then the lower hair grows until its tip reaches the quarter-inch mark and is labeled about a quarter inch, while the upper hair stays short for comparison. Last, a grain of rice slides in under the hairs and lies with one end on zero and the other on the quarter-inch mark. A note says this is Evelyn's instruction for her own waxing services, and that the drawing is enlarged.</desc>
+<metadata class="skm-data">{
+ "name": "hair-length",
+ "title": "Hair length for a wax, beside a grain of rice",
+ "seconds": 5,
+ "poster": 1,
+ "drive": "scrub",
+ "stages": [
+  {
+   "t": 0,
+   "label": "Too short",
+   "say": "Two hairs of the same length grow out of the skin, both shorter than the quarter-inch mark on the ruler: too short, and the wax can't grip them."
+  },
+  {
+   "t": 0.5,
+   "label": "A quarter inch",
+   "say": "The lower hair has grown until its tip meets the quarter-inch mark on the ruler, and the upper hair is left short to compare."
+  },
+  {
+   "t": 1,
+   "label": "Grain of rice",
+   "say": "A grain of rice slides in under the hairs and lies from zero to the quarter-inch mark, about the same length as the longer hair."
+  }
+ ],
+ "note": "Illustration. Enlarged, not true size: hair, rice and ruler share one scale. The drawing compares two lengths. It does not show how long hair takes to grow, and the shorter length is not a measurement."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES. The pattern is barrier-wall.svg; the rules are in README.md beside this file.
+   No "less than" sign and no ampersand anywhere in this block, comments included.
+
+   Every animation is paused, lasts 1s and is linear; --t (0 to 1, set by the page) holds it at one moment, so a
+   keyframe percentage is a place on the slider. The fallback in var(--t, 1) is the poster: the short hair, the
+   quarter-inch hair and the grain of rice, as in the still figure. Only transform, opacity and stroke-dashoffset
+   change.
+
+   What never moves: the ruler, the two dashed guides at zero and at a quarter inch, the skin, the upper hair and
+   its words. What moves: the lower hair lengthens, once. Then the grain of rice slides in, once.
+   Nothing here is a clock: the drawing has no time axis, and the slider is not one.
+
+   THE SCORE, as hundredths of the way through (the stages rest at 0, 50 and 100)
+      0 to 8     at rest: both hairs short
+      8 to 30    the lower hair lengthens until its tip meets the quarter-inch guide (five keyframes stand in for
+                 an ease). One line holds the whole hair; a dash as long as the line is slid along it.
+      28 to 34   "About a quarter inch" arrives (the page changes its sentence at 25)
+      34 to 56   at rest
+      56 to 60   the grain of rice appears, off to the right, at the height where it will lie
+      60 to 82   it slides left until it lies between the two guides
+      80 to 86   "A grain of rice" arrives (the page changes its sentence at 75)
+      86 to 100  at rest: the poster */
+
+.skm-hair-length .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+.skm-hair-length .skm-grow { stroke-dasharray: 100 100; animation-name: skm-hair-length-grow; }
+@keyframes skm-hair-length-grow {
+  0%, 8% { stroke-dashoffset: 65; }
+  12.4% { stroke-dashoffset: 59.8; }
+  19% { stroke-dashoffset: 32.5; }
+  25.6% { stroke-dashoffset: 5.2; }
+  30%, 100% { stroke-dashoffset: 0; }
+}
+.skm-hair-length .skm-quarter { animation-name: skm-hair-length-quarter; }
+@keyframes skm-hair-length-quarter { 0%, 28% { opacity: 0; } 34%, 100% { opacity: 1; } }
+
+.skm-hair-length .skm-rice { animation-name: skm-hair-length-rice; }
+@keyframes skm-hair-length-rice {
+  0%, 60% { transform: translateX(300px); }
+  64.4% { transform: translateX(276px); }
+  71% { transform: translateX(150px); }
+  77.6% { transform: translateX(24px); }
+  82%, 100% { transform: translateX(0px); }
+}
+.skm-hair-length .skm-rice-in { animation-name: skm-hair-length-rice-in; }
+@keyframes skm-hair-length-rice-in { 0%, 56% { opacity: 0; } 60%, 100% { opacity: 1; } }
+.skm-hair-length .skm-rice-w { animation-name: skm-hair-length-rice-w; }
+@keyframes skm-hair-length-rice-w { 0%, 80% { opacity: 0; } 86%, 100% { opacity: 1; } }
+</style>
+
+<!-- the skin, on the left, with its edge at zero -->
+<rect x="38" y="24" width="26" height="128" fill="#F2EFE9"/>
+<line x1="64" y1="24" x2="64" y2="152" stroke="#171717" stroke-width="2"/>
+
+<!-- the two dashed guides, at zero and at a quarter inch: the one thing in the accent. They never move. -->
+<g stroke="#245A6B" stroke-width="2.5" stroke-dasharray="6 6">
+<line x1="64" y1="152" x2="64" y2="258"/>
+<line x1="212" y1="102" x2="212" y2="258"/>
+</g>
+
+<!-- the upper hair: shorter, and it stays so -->
+<path d="M64 58Q90 53 116 57" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round"/>
+<text x="134" y="67" fill="#6B625A">Shorter: the wax can’t grip it</text>
+
+<!-- the lower hair: one line as long as a quarter inch. It starts at the upper hair's length and lengthens. -->
+<path class="skm-a skm-grow" pathLength="100" d="M64 124Q134 114 212 122" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round"/>
+<text class="skm-a skm-quarter" x="232" y="133" font-weight="500" fill="#245A6B">About a quarter inch</text>
+
+<!-- the grain of rice: drawn where it ends, between the guides, and slid in from the right -->
+<g class="skm-a skm-rice"><g class="skm-a skm-rice-in">
+<path d="M65 200C70 185 98 180 140 180C176 180 200 186 212 203C206 214 176 219 144 220C108 221 84 219 73 213C75 208 72 203 65 200Z" fill="#FBFAF7" stroke="#171717" stroke-width="2" stroke-linejoin="round"/>
+<path d="M90 191C118 187 156 188 180 193M104 211C126 213 148 213 164 211" fill="none" stroke="#D8D4CD" stroke-width="1.5" stroke-linecap="round"/>
+</g></g>
+<text class="skm-a skm-rice-w" x="232" y="209" fill="#403D39">A grain of rice</text>
+
+<!-- the ruler: zero to one inch in sixteenths, enlarged. It never moves. -->
+<path d="M692 258H40V340H692l-6-13 6-14-6-14 6-14-6-13z" fill="#FBFAF7" stroke="#171717" stroke-width="2" stroke-linejoin="miter"/>
+<path d="M64 258v34M101 258v10M138 258v16M175 258v10M249 258v10M286 258v16M323 258v10M360 258v30M397 258v10M434 258v16M471 258v10M508 258v24M545 258v10M582 258v16M619 258v10M656 258v34" fill="none" stroke="#171717" stroke-width="1.5"/>
+<path d="M212 258v24" fill="none" stroke="#245A6B" stroke-width="2.5"/>
+<g fill="#403D39" text-anchor="middle">
+<text x="64" y="324">0</text>
+<text x="212" y="324" font-weight="500" fill="#245A6B">1/4</text>
+<text x="360" y="324">1/2</text>
+<text x="508" y="324">3/4</text>
+<text x="652" y="324" text-anchor="end">1 inch</text>
+</g>
+
+<text x="28" y="384" fill="#403D39">Evelyn’s instruction for her own waxing services.</text>
+<text x="28" y="426" fill="#6B625A">Enlarged. Hair, rice and ruler<tspan x="28" dy="34">are drawn to one scale.</tspan></text>
+<text x="52" y="88" fill="#6B625A" text-anchor="middle" transform="rotate(-90 52 88)" dy="9">Skin</text>
+</svg>

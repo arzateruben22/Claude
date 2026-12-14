@@ -1,0 +1,268 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-barrier-wall" viewBox="0 0 720 664" role="img" aria-labelledby="skm-barrier-wall-title skm-barrier-wall-desc" font-family="Jost, system-ui, sans-serif" font-size="28">
+<title id="skm-barrier-wall-title">The outer layer as a wall, from intact to disrupted</title>
+<desc id="skm-barrier-wall-desc">One drawn section through the outermost layer of skin, surface at the top, shown changing from intact to disrupted. At the start, flat skin cells are stacked like bricks with lipids filling every seam between them, and three arrows show water turning back beneath the wall. Then the lipids thin and break along two winding paths and draw back from the top, and the four top cells lift. At the end, two of the arrows climb through the open seams and out of the top, while the arrow under the seam that still holds its lipids keeps turning back. The drawing makes no claim about how fast any of this happens, or how long repair takes.</desc>
+<metadata class="skm-data">{
+ "name": "barrier-wall",
+ "title": "The outer layer as a wall, from intact to disrupted",
+ "seconds": 6,
+ "poster": 1,
+ "drive": "scrub",
+ "stages": [
+  {
+   "t": 0,
+   "label": "Intact",
+   "say": "Flat skin cells are stacked like bricks, lipids fill every seam between them, and water turns back beneath the wall, so less water escapes."
+  },
+  {
+   "t": 0.5,
+   "label": "Lipids missing",
+   "say": "Lipids are missing along two winding paths and at the top, and the top cells are lifting."
+  },
+  {
+   "t": 1,
+   "label": "More water escapes",
+   "say": "Water climbs through the open seams and out, so more water escapes, while it still turns back where lipids fill the seam."
+  }
+ ],
+ "note": "Illustration. Not to scale. The drawing moves between two pictures of the outermost layer of skin. It does not show how fast, or in what order, anything happens in skin, and nobody can inspect their own skin this way."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES (the pattern every motion figure follows; the rules are in README.md beside this file)
+
+   No "less than" sign and no ampersand anywhere in this block, comments included: the file must stay well-formed XML.
+
+   1. Nothing here runs by itself. Every animation is paused, lasts exactly 1s, and is linear. The page sets one
+      custom property on the figure, --t, from 0 (the first frame) to 1 (the last). A negative animation-delay of
+      --t seconds holds each animation at that moment. So a keyframe percentage IS a point on the slider:
+      50% is the frame the student sees at t 0.5.
+   2. The one shared rule is .skm-a, just below. The fallback in var(--t, 1) is the poster: the frame shown when
+      nothing sets --t (this file opened by itself, a page with no script, print, reduced motion). It must be the
+      same number as "poster" in the stage data above.
+   3. Every moving part has class skm-a plus one class of its own that names its keyframes. A part with no skm-a
+      class never moves. Every selector starts with .skm-barrier-wall and every @keyframes name with
+      skm-barrier-wall-, because this stylesheet applies to the whole page once the figure is set inline.
+   4. Only transform, opacity and stroke-dashoffset change, with one exception marked below (a stroke that widens).
+   5. Each element's own attributes draw the poster frame (opacity="0" on a part the poster does not show, the
+      arrowheads set at their last place), so the file still shows the poster where no stylesheet is read.
+   6. The stages in the data sit at t 0, 0.5 and 1. Around each of those moments nothing is half way: every part
+      is at rest, so the frame reads as a still. The keyframes hold (0%, 14% ... or ... 97%, 100%) to give that rest.
+
+   THE SCORE, as hundredths of the way through
+      0 to 14    intact, at rest
+      14 to 40   the lipid along the two paths draws back from the cell walls, thins, breaks, and is gone
+      18 to 38   the lipid at the top draws back
+      20 to 44   the four top cells lift
+      21 to 25   "Intact" and "Less water escapes" go and "Disrupted" arrives. The page changes its sentence half way
+                 between two stages (here at 25), so the words in the drawing change there too.
+      40 to 48   under the two open seams, the arrows stop turning back and point up
+      50         stage 2, at rest: lipids missing, the arrows at the mouths of the seams
+      50 to 92   water climbs the two paths and out of the top
+      90 to 97   "More water escapes" arrives
+      97 to 100  disrupted, at rest (the poster) */
+
+.skm-barrier-wall .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+/* the lipid at the top: a paper-coloured cover with a ragged lower edge slides down over it (transform only) */
+.skm-barrier-wall .skm-top { animation-name: skm-barrier-wall-top; }
+@keyframes skm-barrier-wall-top {
+  0%, 18% { transform: translateY(-76px); }
+  38%, 100% { transform: translateY(0); }
+}
+
+/* the lipid along the two paths. Behind the cells that face those seams lies a copy of the facing part of each
+   outline, stroked in the paper colour. As that stroke widens, the lipid draws back from the cell walls, thins to a
+   thread in the seams, breaks into islands where three cells meet, and is gone. This is the one place a
+   stroke-width is animated (on one group, inherited by its paths): nothing else shows a band narrowing. */
+.skm-barrier-wall .skm-thin { animation-name: skm-barrier-wall-thin; }
+@keyframes skm-barrier-wall-thin {
+  0%, 14% { stroke-width: 0; }
+  30% { stroke-width: 13px; }
+  40%, 100% { stroke-width: 38px; }
+}
+
+/* the four top cells lift. Each turns about its own middle (transform-box: fill-box), by its own amount. */
+.skm-barrier-wall [class*="skm-lift-"] { transform-box: fill-box; transform-origin: 50% 50%; }
+.skm-barrier-wall .skm-lift-1 { animation-name: skm-barrier-wall-lift-1; }
+@keyframes skm-barrier-wall-lift-1 {
+  0%, 20% { transform: translateY(0) rotate(0deg); }
+  44%, 100% { transform: translateY(-13px) rotate(-7deg); }
+}
+.skm-barrier-wall .skm-lift-2 { animation-name: skm-barrier-wall-lift-2; }
+@keyframes skm-barrier-wall-lift-2 {
+  0%, 20% { transform: translateY(0) rotate(0deg); }
+  44%, 100% { transform: translateY(-6px) rotate(4deg); }
+}
+.skm-barrier-wall .skm-lift-3 { animation-name: skm-barrier-wall-lift-3; }
+@keyframes skm-barrier-wall-lift-3 {
+  0%, 20% { transform: translateY(0) rotate(0deg); }
+  44%, 100% { transform: translateY(-19px) rotate(8deg); }
+}
+.skm-barrier-wall .skm-lift-4 { animation-name: skm-barrier-wall-lift-4; }
+@keyframes skm-barrier-wall-lift-4 {
+  0%, 20% { transform: translateY(0) rotate(0deg); }
+  44%, 100% { transform: translateY(-9px) rotate(-5deg); }
+}
+
+/* water under the two seams that open. One line holds both the short stem and the whole climb: a dash as long as
+   the line (pathLength="100") is slid along it, so stroke-dashoffset says how much of the line is drawn. */
+.skm-barrier-wall .skm-climb-1 { stroke-dasharray: 100 100; animation-name: skm-barrier-wall-climb-1; }
+@keyframes skm-barrier-wall-climb-1 {
+  0%, 50% { stroke-dashoffset: 92.47; }
+  92%, 100% { stroke-dashoffset: 0; }
+}
+.skm-barrier-wall .skm-climb-2 { stroke-dasharray: 100 100; animation-name: skm-barrier-wall-climb-2; }
+@keyframes skm-barrier-wall-climb-2 {
+  0%, 50% { stroke-dashoffset: 92.47; }
+  92%, 100% { stroke-dashoffset: 0; }
+}
+/* the turn back at the top of the stem, and its arrowhead */
+.skm-barrier-wall .skm-hook { animation-name: skm-barrier-wall-hook; }
+@keyframes skm-barrier-wall-hook {
+  0%, 40% { opacity: 1; }
+  46%, 100% { opacity: 0; }
+}
+/* the arrowhead that rides the tip of the climbing line. It is drawn once, pointing up, at 0 0, and moved by
+   transform alone: one keyframe where the line enters each corner and one where it leaves, at the same
+   percentages the dash reaches them (worked out from the length of the line: README, "A marker that rides a line"). */
+.skm-barrier-wall .skm-tip-1 { animation-name: skm-barrier-wall-tip-1; }
+@keyframes skm-barrier-wall-tip-1 {
+  0%, 42% { opacity: 0; transform: translate(194px, 480px) rotate(0deg); }
+  48%, 50% { opacity: 1; transform: translate(194px, 480px) rotate(0deg); }
+  55.43% { transform: translate(194px, 391px) rotate(0deg); }
+  56.62% { transform: translate(206px, 379px) rotate(90deg); }
+  60.23% { transform: translate(265px, 379px) rotate(90deg); }
+  61.42% { transform: translate(277px, 367px) rotate(0deg); }
+  63.49% { transform: translate(277px, 333px) rotate(0deg); }
+  64.68% { transform: translate(265px, 321px) rotate(-90deg); }
+  68.28% { transform: translate(206px, 321px) rotate(-90deg); }
+  69.47% { transform: translate(194px, 309px) rotate(0deg); }
+  71.55% { transform: translate(194px, 275px) rotate(0deg); }
+  72.74% { transform: translate(206px, 263px) rotate(90deg); }
+  76.34% { transform: translate(265px, 263px) rotate(90deg); }
+  77.53% { transform: translate(277px, 251px) rotate(0deg); }
+  79.61% { transform: translate(277px, 217px) rotate(0deg); }
+  80.8% { transform: translate(265px, 205px) rotate(-90deg); }
+  84.4% { transform: translate(206px, 205px) rotate(-90deg); }
+  85.59% { transform: translate(194px, 193px) rotate(0deg); }
+  92%, 100% { opacity: 1; transform: translate(194px, 88px) rotate(0deg); }
+}
+.skm-barrier-wall .skm-tip-2 { animation-name: skm-barrier-wall-tip-2; }
+@keyframes skm-barrier-wall-tip-2 {
+  0%, 42% { opacity: 0; transform: translate(526px, 480px) rotate(0deg); }
+  48%, 50% { opacity: 1; transform: translate(526px, 480px) rotate(0deg); }
+  55.43% { transform: translate(526px, 391px) rotate(0deg); }
+  56.62% { transform: translate(514px, 379px) rotate(-90deg); }
+  60.23% { transform: translate(455px, 379px) rotate(-90deg); }
+  61.42% { transform: translate(443px, 367px) rotate(0deg); }
+  63.49% { transform: translate(443px, 333px) rotate(0deg); }
+  64.68% { transform: translate(455px, 321px) rotate(90deg); }
+  68.28% { transform: translate(514px, 321px) rotate(90deg); }
+  69.47% { transform: translate(526px, 309px) rotate(0deg); }
+  71.55% { transform: translate(526px, 275px) rotate(0deg); }
+  72.74% { transform: translate(514px, 263px) rotate(-90deg); }
+  76.34% { transform: translate(455px, 263px) rotate(-90deg); }
+  77.53% { transform: translate(443px, 251px) rotate(0deg); }
+  79.61% { transform: translate(443px, 217px) rotate(0deg); }
+  80.8% { transform: translate(455px, 205px) rotate(90deg); }
+  84.4% { transform: translate(514px, 205px) rotate(90deg); }
+  85.59% { transform: translate(526px, 193px) rotate(0deg); }
+  92%, 100% { opacity: 1; transform: translate(526px, 88px) rotate(0deg); }
+}
+
+/* the words that are only true at one end */
+.skm-barrier-wall .skm-was { animation-name: skm-barrier-wall-was; }
+@keyframes skm-barrier-wall-was {
+  0%, 21% { opacity: 1; }
+  23%, 100% { opacity: 0; }
+}
+.skm-barrier-wall .skm-now { animation-name: skm-barrier-wall-now; }
+@keyframes skm-barrier-wall-now {
+  0%, 23% { opacity: 0; }
+  25%, 100% { opacity: 1; }
+}
+.skm-barrier-wall .skm-end { animation-name: skm-barrier-wall-end; }
+@keyframes skm-barrier-wall-end {
+  0%, 90% { opacity: 0; }
+  97%, 100% { opacity: 1; }
+}
+</style>
+<clipPath id="skm-barrier-wall-wall"><rect x="28" y="140" width="664" height="304"/></clipPath>
+<clipPath id="skm-barrier-wall-cells"><rect x="28" y="70" width="664" height="374"/></clipPath>
+
+<!-- the lipids: one field behind the cells, then what takes lipid away (see the stylesheet above): the edges of the cells
+     along the two paths, and the cover that slides down over the top -->
+<rect x="28" y="140" width="664" height="304" fill="#E3ECED"/>
+<g clip-path="url(#skm-barrier-wall-wall)">
+<g class="skm-a skm-thin" fill="none" stroke="#FBFAF7" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+<path d="M194.1 211.3L234.5 211.4Q250.2 211.5 255.7 218L264.4 228.3Q270 234.8 264.1 241L254.9 250.6Q249.1 256.8 234.2 257L196.1 257.4"/>
+<path d="M307.5 256.1L291.5 240.8Q285.3 234.9 291.2 228.8L306.6 213.1"/>
+<path d="M415.9 211.8L431.5 227.8Q437.5 234 430.7 240.3L413.4 256.4"/>
+<path d="M524.5 257.7L489.6 257.1Q476 256.8 468.9 250.2L457.6 239.8Q450.4 233.2 458.1 227.6L470.2 218.7Q477.9 213.1 491.1 212.3L525.2 210.2"/>
+<path d="M160.4 270.7L177.7 285.7Q184.5 291.5 178.2 297.5L162.1 313.1"/>
+<path d="M278.1 315.7L241 315.1Q226.6 314.8 220 308.1L209.8 297.5Q203.2 290.8 209.6 285L219.7 276Q226.1 270.3 240 269.7L275.7 268.3"/>
+<path d="M444.8 269.9L478.4 270.4Q491.5 270.6 499.1 277L511.1 287Q518.8 293.4 510.8 299.3L498.2 308.6Q490.2 314.5 477.4 314.7L444.4 315.3"/>
+<path d="M557.2 314.7L539.1 298Q532.1 291.4 539.4 285.7L558.3 270.7"/>
+<path d="M193.6 326.6L227.4 327.2Q240.6 327.5 248 334L259.7 344.2Q267.1 350.8 260.2 356.5L249.3 365.5Q242.4 371.2 228.5 371.9L192.6 373.8"/>
+<path d="M310.4 371.1L293.2 356.3Q286.5 350.5 293.6 344.3L312 328.4"/>
+<path d="M412.2 326.9L430.9 342.6Q438.1 348.7 431.2 355.2L413.4 371.8"/>
+<path d="M525.9 372.7L490.5 372.2Q476.7 372 469 366.3L456.9 357.3Q449.2 351.6 456.2 345L467.1 334.6Q474.1 328.1 488.2 327.8L524.5 327.1"/>
+<path d="M158.5 387.1L177.6 401.4Q185.1 407 177.8 413.3L159.1 429.5"/>
+<path d="M226.7 429.2L207.8 414.3Q200.5 408.5 207.9 402.4L219.5 392.7Q226.9 386.6 241.3 386.3L278.4 385.6"/>
+<path d="M442.1 384.1L480.6 385.8Q495.6 386.5 501.7 392.6L511.1 402.2Q517.1 408.3 511.7 414.6L497.8 430.6"/>
+<path d="M560.3 429.8L541.9 413Q534.8 406.5 542.7 400.7L563 385.9"/>
+</g>
+<path class="skm-a skm-top" d="M28 138L692 138L692 210.2C685.1 209.6 664.3 207.2 650.5 206.4C636.7 205.5 622.8 205.1 609 205.1C595.2 205.1 581.3 205.7 567.5 206.5C553.7 207.3 539.8 208.7 526 209.9C512.2 211.1 498.3 213.9 484.5 213.5C470.7 213.2 456.8 209.5 443 207.9C429.2 206.3 415.3 204.3 401.5 204C387.7 203.7 373.8 205.1 360 206.2C346.2 207.3 332.3 209.9 318.5 210.5C304.7 211.1 290.8 210.1 277 209.7C263.2 209.3 249.3 208.8 235.5 208.2C221.7 207.6 207.8 206.3 194 206C180.2 205.6 166.3 205.3 152.5 206.1C138.7 206.9 124.8 209.9 111 210.9C97.2 211.9 83.3 212.4 69.5 212C55.7 211.5 34.9 208.7 28 208.1Z" fill="#FBFAF7"/>
+</g>
+
+<!-- the cells, row by row from the surface down. The first four are the top row, the ones that lift. -->
+<g clip-path="url(#skm-barrier-wall-cells)" fill="#FBFAF7" stroke="#171717" stroke-width="2" stroke-linejoin="round">
+<path class="skm-a skm-lift-1" transform="translate(0 -13) rotate(-7 112.1 176.1)" d="M42.7 181.1Q36.3 174.5 42.5 168.8L52.4 159.8Q58.6 154 73.2 154L96.2 153.9Q110.7 153.9 126 154L150.1 154.3Q165.4 154.4 171.8 160.3L181.8 169.6Q188.2 175.5 181.9 182L172.1 192.3Q165.8 198.8 150.8 199L127.3 199.3Q112.4 199.4 97.5 199L74.2 198.4Q59.3 198 52.9 191.4Z"/>
+<path class="skm-a skm-lift-2" transform="translate(0 -6) rotate(4 278 175.8)" d="M211.7 182Q204.4 175.9 211.2 169.9L221.9 160.6Q228.7 154.6 242.2 154.3L263.4 153.8Q276.9 153.5 290.7 153.5L312.5 153.6Q326.3 153.7 333.6 159.4L345.2 168.5Q352.5 174.2 345.2 180.9L333.5 191.4Q326.1 198.1 312.8 198.1L292 198.2Q278.7 198.3 265.1 198.1L243.9 197.9Q230.3 197.8 223.1 191.7Z"/>
+<path class="skm-a skm-lift-3" transform="translate(0 -19) rotate(8 442.2 176.1)" d="M373.5 182.2Q365.9 176.4 372.8 170.2L383.6 160.4Q390.5 154.1 404.7 154L427 153.9Q441.2 153.8 456.3 154.1L479.9 154.6Q494.9 154.9 501.1 160.5L510.8 169.3Q516.9 174.9 510.6 181.3L500.6 191.5Q494.2 198 479.3 198.4L455.9 199.1Q440.9 199.5 427.5 198.8L406.4 197.6Q393 196.9 385.4 191.2Z"/>
+<path class="skm-a skm-lift-4" transform="translate(0 -9) rotate(-5 609.3 175.9)" d="M541.8 182.4Q534.6 176.2 542.3 169.9L554.3 159.9Q562 153.5 575.4 153.3L596.5 153Q609.9 152.8 623.2 153.2L644.2 154Q657.5 154.4 664.4 160.2L675.3 169.3Q682.2 175.1 675.3 181.7L664.5 192Q657.6 198.6 644.4 198.5L623.5 198.3Q610.2 198.2 596.2 198.2L574.2 198.3Q560.1 198.3 553 192.1Z"/>
+<path d="M-39.8 240.5Q-46.4 234.8 -39.1 228.3L-27.6 218.1Q-20.3 211.6 -5.9 211.6L16.7 211.5Q31.1 211.5 44.5 211.9L65.6 212.6Q79 213 86 219.4L97 229.4Q104 235.7 97.8 241.4L87.9 250.3Q81.7 255.9 66.7 256L43.1 256.2Q28.1 256.2 13.8 255.9L-8.7 255.5Q-23 255.2 -29.6 249.4Z"/>
+<path d="M126 241.4Q121 235.6 126.6 228.9L135.4 218.4Q141 211.7 155.9 211.6L179.2 211.4Q194.1 211.3 209.8 211.3L234.5 211.4Q250.2 211.5 255.7 218L264.4 228.3Q270 234.8 264.1 241L254.9 250.6Q249.1 256.8 234.2 257L210.9 257.2Q196.1 257.4 180.1 257.1L154.9 256.6Q138.9 256.4 133.9 250.5Z"/>
+<path d="M291.5 240.8Q285.3 234.9 291.2 228.8L300.7 219.2Q306.6 213.1 322.3 212.3L346.9 211Q362.5 210.2 377.5 210.6L401 211.3Q415.9 211.8 422 218L431.5 227.8Q437.5 234 430.7 240.3L420.1 250.1Q413.4 256.4 398.3 256.8L374.5 257.4Q359.4 257.7 344.9 257.3L322 256.6Q307.5 256.1 301.3 250.2Z"/>
+<path d="M457.6 239.8Q450.4 233.2 458.1 227.6L470.2 218.7Q477.9 213.1 491.1 212.3L512 211Q525.2 210.2 539.5 210.5L562 210.8Q576.3 211.1 583.5 217.3L594.8 227.1Q602 233.3 594.5 239.8L582.7 249.8Q575.2 256.3 561 256.7L538.7 257.3Q524.5 257.7 510.9 257.4L489.6 257.1Q476 256.8 468.9 250.2Z"/>
+<path d="M626.1 239.6Q619.3 233.4 626 227.5L636.6 218.1Q643.3 212.1 657.3 211.8L679.2 211.2Q693.2 210.9 706.8 211.2L728.1 211.6Q741.7 211.9 749.1 218.2L760.7 228.1Q768.1 234.4 761.1 240.2L750.1 249.4Q743.1 255.2 729.3 255.9L707.6 257.1Q693.7 257.8 679.7 257.1L657.7 256Q643.7 255.3 636.9 249.2Z"/>
+<path d="M41.9 297.7Q35.2 291.4 42.3 285.6L53.5 276.6Q60.6 270.8 74.5 270.4L96.5 269.7Q110.5 269.3 124.5 269.7L146.4 270.3Q160.4 270.7 167.2 276.5L177.7 285.7Q184.5 291.5 178.2 297.5L168.4 307Q162.1 313.1 147.3 313.4L123.9 314Q109.1 314.3 95.1 314.3L73.2 314.1Q59.2 314.1 52.5 307.7Z"/>
+<path d="M209.8 297.5Q203.2 290.8 209.6 285L219.7 276Q226.1 270.3 240 269.7L261.8 268.9Q275.7 268.3 290.9 269L314.8 270.2Q330 270.9 336.3 276.4L346.4 284.9Q352.7 290.3 345.9 297.2L335.2 308Q328.4 314.9 314.3 315.1L292.2 315.5Q278.1 315.7 263.6 315.5L241 315.1Q226.6 314.8 220 308.1Z"/>
+<path d="M376.8 298.7Q369.2 293 377 286.3L389.2 275.7Q397 269 410.4 269.3L431.4 269.6Q444.8 269.9 457.9 270.1L478.4 270.4Q491.5 270.6 499.1 277L511.1 287Q518.8 293.4 510.8 299.3L498.2 308.6Q490.2 314.5 477.4 314.7L457.2 315.1Q444.4 315.3 430.9 314.8L409.8 313.9Q396.4 313.3 388.8 307.6Z"/>
+<path d="M539.1 298Q532.1 291.4 539.4 285.7L550.9 276.5Q558.3 270.7 572.7 270.2L595.3 269.4Q609.7 268.8 623.4 269L645 269.1Q658.7 269.2 666 275.7L677.4 286Q684.6 292.5 677.5 298.8L666.3 308.6Q659.1 314.8 645.1 315L623.2 315.2Q609.2 315.3 594.6 315.2L571.7 314.9Q557.2 314.7 550.1 308.2Z"/>
+<path d="M-39.3 356.5Q-45.1 350.8 -40 344.4L-31.9 334.3Q-26.7 327.9 -11.4 327.5L12.8 327Q28.1 326.6 43.4 327L67.4 327.6Q82.7 328 88.5 334.4L97.6 344.6Q103.4 351 98.3 356.7L90.2 365.7Q85.1 371.4 69.6 371.9L45.1 372.5Q29.5 372.9 14.5 372.5L-9.2 371.7Q-24.3 371.2 -30.2 365.5Z"/>
+<path d="M126.8 355.2Q119.4 348.6 126.6 342.7L138 333.3Q145.2 327.4 158.8 327.2L180.1 326.8Q193.6 326.6 206.8 326.8L227.4 327.2Q240.6 327.5 248 334L259.7 344.2Q267.1 350.8 260.2 356.5L249.3 365.5Q242.4 371.2 228.5 371.9L206.6 373Q192.6 373.8 179.5 373.4L159 372.7Q145.9 372.3 138.5 365.7Z"/>
+<path d="M293.2 356.3Q286.5 350.5 293.6 344.3L304.9 334.6Q312 328.4 326.3 328.1L348.8 327.6Q363.2 327.3 376.9 327.2L398.5 327.1Q412.2 326.9 419.5 333L430.9 342.6Q438.1 348.7 431.2 355.2L420.3 365.3Q413.4 371.8 398.7 372L375.5 372.4Q360.8 372.7 346.7 372.2L324.5 371.5Q310.4 371.1 303.7 365.3Z"/>
+<path d="M456.9 357.3Q449.2 351.6 456.2 345L467.1 334.6Q474.1 328.1 488.2 327.8L510.4 327.4Q524.5 327.1 538.5 327.7L560.7 328.5Q574.8 329.1 582 334.5L593.3 343Q600.5 348.5 593.6 355.1L582.7 365.4Q575.8 372 561.9 372.2L539.9 372.5Q525.9 372.7 512.2 372.5L490.5 372.2Q476.7 372 469 366.3Z"/>
+<path d="M625.1 356Q618.1 350.2 625.2 343.9L636.4 334Q643.5 327.8 657.3 327.4L679 326.9Q692.8 326.6 706.3 327.3L727.5 328.4Q741 329.1 747.8 335.4L758.7 345.4Q765.5 351.7 758.2 357.4L746.6 366.3Q739.2 371.9 726.4 372.4L706.4 373.2Q693.7 373.7 679.5 372.9L657.2 371.7Q643.1 370.9 636.1 365.1Z"/>
+<path d="M41.3 414.3Q34.1 408.3 42.2 402.2L55 392.5Q63.1 386.3 76 386L96.3 385.4Q109.2 385.1 123 385.6L144.7 386.5Q158.5 387.1 165.9 392.6L177.6 401.4Q185.1 407 177.8 413.3L166.4 423.2Q159.1 429.5 145.2 429.9L123.4 430.4Q109.5 430.8 95.6 430.5L73.9 430Q60 429.7 52.7 423.7Z"/>
+<path d="M207.8 414.3Q200.5 408.5 207.9 402.4L219.5 392.7Q226.9 386.6 241.3 386.3L263.9 385.9Q278.4 385.6 292 385.9L313.5 386.5Q327.1 386.8 334.4 392.9L345.8 402.4Q353 408.4 346.5 414.2L336.2 423.4Q329.7 429.3 315 430L291.9 431.1Q277.2 431.8 263.1 431.1L240.8 429.9Q226.7 429.2 219.4 423.4Z"/>
+<path d="M375.1 414.6Q368.6 408.9 374.8 402.6L384.4 392.6Q390.5 386.3 405 385.7L427.7 384.7Q442.1 384.1 457.1 384.8L480.6 385.8Q495.6 386.5 501.7 392.6L511.1 402.2Q517.1 408.3 511.7 414.6L503.2 424.4Q497.8 430.6 482.2 430.9L457.6 431.2Q442 431.4 427.9 430.8L405.8 429.9Q391.7 429.3 385.2 423.6Z"/>
+<path d="M541.9 413Q534.8 406.5 542.7 400.7L555.1 391.7Q563 385.9 576.7 385.5L598.2 384.9Q611.9 384.5 625.2 384.9L646.2 385.4Q659.5 385.7 666.9 392.2L678.5 402.4Q685.8 408.9 678.5 415.1L667 424.8Q659.7 431 646 431.1L624.3 431.4Q610.6 431.6 596.5 431.1L574.4 430.3Q560.3 429.8 553.2 423.3Z"/>
+</g>
+<line x1="28" y1="140" x2="28" y2="444" stroke="#6B625A" stroke-width="1.5"/>
+<line x1="692" y1="140" x2="692" y2="444" stroke="#6B625A" stroke-width="1.5"/>
+
+<!-- water, in the accent. The middle arrow never changes: its seam keeps its lipids. -->
+<g fill="none" stroke="#245A6B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M360 536L360 480"/><path d="M360 480C360 456 394 456 394 480L394 506"/><path d="M387 499L394 508L401 499"/>
+<path class="skm-a skm-climb-1" pathLength="100" d="M194 536L194 391Q194 379 206 379L265 379Q277 379 277 367L277 333Q277 321 265 321L206 321Q194 321 194 309L194 275Q194 263 206 263L265 263Q277 263 277 251L277 217Q277 205 265 205L206 205Q194 205 194 193L194 88"/>
+<g class="skm-a skm-hook" opacity="0"><path d="M194 480C194 456 228 456 228 480L228 506"/><path d="M221 499L228 508L235 499"/></g>
+<path class="skm-a skm-tip-1" transform="translate(194 88)" d="M-7 9L0 0L7 9"/>
+<path class="skm-a skm-climb-2" pathLength="100" d="M526 536L526 391Q526 379 514 379L455 379Q443 379 443 367L443 333Q443 321 455 321L514 321Q526 321 526 309L526 275Q526 263 514 263L455 263Q443 263 443 251L443 217Q443 205 455 205L514 205Q526 205 526 193L526 88"/>
+<g class="skm-a skm-hook" opacity="0"><path d="M526 480C526 456 560 456 560 480L560 506"/><path d="M553 499L560 508L567 499"/></g>
+<path class="skm-a skm-tip-2" transform="translate(526 88)" d="M-7 9L0 0L7 9"/>
+</g>
+
+<!-- lettering: the still figure's own words -->
+<text class="skm-a skm-was" opacity="0" x="28" y="44" font-size="32" font-weight="500" fill="#171717">Intact</text>
+<text class="skm-a skm-now" x="28" y="44" font-size="32" font-weight="500" fill="#171717">Disrupted</text>
+<line x1="28" y1="62" x2="692" y2="62" stroke="#D8D4CD" stroke-width="1.5"/>
+<text x="28" y="118" fill="#6B625A">Surface</text>
+<text class="skm-a skm-was" opacity="0" x="28" y="576" font-weight="500" fill="#245A6B">Less water escapes</text>
+<text class="skm-a skm-end" x="28" y="576" font-weight="500" fill="#245A6B">More water escapes</text>
+<line x1="28" y1="600" x2="692" y2="600" stroke="#D8D4CD" stroke-width="1.5"/>
+<path d="M32.2 632.9Q28.7 629.7 32.3 626.8L38 622.2Q41.6 619.4 47.4 619L56.4 618.4Q62.2 618 67.8 618.4L76.6 618.9Q82.2 619.3 85.6 622.4L91 627.3Q94.4 630.5 90.9 633.4L85.4 638Q82 640.9 76.5 641.2L68 641.7Q62.5 642.1 56.5 641.8L47 641.4Q41 641.2 37.6 637.9Z" fill="#FBFAF7" stroke="#171717" stroke-width="2" stroke-linejoin="round"/>
+<text x="110" y="640" fill="#403D39">Skin cell</text>
+<rect x="264" y="619" width="66" height="22" fill="#E3ECED" stroke="#245A6B" stroke-width="1.5"/>
+<text x="344" y="640" fill="#403D39">Lipids between the cells</text>
+</svg>

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="skm skm-shelf-sort" viewBox="0 0 720 603" role="img" aria-labelledby="skm-shelf-sort-title skm-shelf-sort-desc" font-family="Jost, system-ui, sans-serif" font-size="33">
+<title id="skm-shelf-sort-title">The shelf edit: three things sorted into stays, goes and waits</title>
+<desc id="skm-shelf-sort-desc">The worked example from the Shelf Edit, drawn as three things being sorted one at a time. At the start three line drawings stand in a row: a jar labeled at home, half a jar left; a jar with a lid labeled in your cart, a second moisturizer; and a small tube labeled free sample, directions rubbed off. Below each is an empty shelf with a word under it: stays, goes, waits. First the half jar comes down to the shelf marked stays. Then the jar from the cart comes down to goes. Last the sample comes down to waits. Each move comes with the workbook's sentence for that choice, shown under the drawing. A fictional exercise.</desc>
+<metadata class="skm-data">{
+ "name": "shelf-sort",
+ "title": "The shelf edit: three things sorted into stays, goes and waits",
+ "seconds": 7,
+ "poster": 1,
+ "drive": "scroll",
+ "stages": [
+  {
+   "t": 0,
+   "label": "Three things",
+   "say": "At home, half a jar left; in your cart, a second moisturizer; and a free sample, directions rubbed off."
+  },
+  {
+   "t": 0.33,
+   "label": "Stays",
+   "say": "The half jar at home: I use my usual moisturizer most nights. I like how it feels, and I still have plenty left."
+  },
+  {
+   "t": 0.67,
+   "label": "Goes",
+   "say": "The second moisturizer in your cart: I take the $38 jar out of my cart. I can't think of anything I'd want it to do differently."
+  },
+  {
+   "t": 1,
+   "label": "Waits",
+   "say": "The free sample: I'll set the sample aside. I want to read the full directions before I decide whether to try it."
+  }
+ ],
+ "note": "Fictional exercise. The price is illustrative."
+}</metadata>
+<style>
+/* HOW THIS FIGURE MOVES (the rules are in README.md beside this file; barrier-wall.svg is the pattern)
+
+   Nothing here runs by itself. Every animation is paused, lasts 1s and is linear, and is held at second --t by a
+   negative delay, so a keyframe percentage is a place on the slider. The fallback in var(--t, 1) is the poster.
+   Only transform and stroke-dashoffset change. No "less than" sign and no ampersand anywhere in this block.
+   This figure is driven by the page's scroll ("drive": "scroll" in the data); the slider is the fallback.
+
+   THE SCORE, as hundredths of the way through
+      0 to 8     three things in a row, three empty shelves, at rest (stage 1)
+      8 to 24    the half jar comes down to Stays, and a line is drawn under the word (22 to 27)
+      27 to 40   at rest (stage 2 at 33)
+      40 to 56   the jar from the cart comes down to Goes (line 54 to 59)
+      59 to 72   at rest (stage 3 at 67)
+      72 to 86   the sample comes down to Waits (line 84 to 89)
+      89 to 100  at rest (stage 4, the poster). The rest is long on purpose: a page that ends soon after the figure
+                 cannot scroll it all the way, and it should still read as finished.
+   One thing moves at a time. Each fall is eased with four extra keyframes (no easing function). A pale copy of
+   each drawing stays where it stood. */
+
+.skm-shelf-sort .skm-a { animation: 1s linear both paused; animation-delay: calc(var(--t, 1) * -1s); }
+
+.skm-shelf-sort .skm-drop-1 { animation-name: skm-shelf-sort-drop-1; }
+@keyframes skm-shelf-sort-drop-1 {
+  0%, 8% { transform: translateY(0); }
+  11.2% { transform: translateY(12.04px); }
+  14.4% { transform: translateY(51.6px); }
+  17.6% { transform: translateY(120.4px); }
+  20.8% { transform: translateY(159.96px); }
+  24%, 100% { transform: translateY(172px); }
+}
+.skm-shelf-sort .skm-mark-1 { stroke-dasharray: 100 100; animation-name: skm-shelf-sort-mark-1; }
+@keyframes skm-shelf-sort-mark-1 { 0%, 22% { stroke-dashoffset: 100; } 27%, 100% { stroke-dashoffset: 0; } }
+.skm-shelf-sort .skm-drop-2 { animation-name: skm-shelf-sort-drop-2; }
+@keyframes skm-shelf-sort-drop-2 {
+  0%, 40% { transform: translateY(0); }
+  43.2% { transform: translateY(12.04px); }
+  46.4% { transform: translateY(51.6px); }
+  49.6% { transform: translateY(120.4px); }
+  52.8% { transform: translateY(159.96px); }
+  56%, 100% { transform: translateY(172px); }
+}
+.skm-shelf-sort .skm-mark-2 { stroke-dasharray: 100 100; animation-name: skm-shelf-sort-mark-2; }
+@keyframes skm-shelf-sort-mark-2 { 0%, 54% { stroke-dashoffset: 100; } 59%, 100% { stroke-dashoffset: 0; } }
+.skm-shelf-sort .skm-drop-3 { animation-name: skm-shelf-sort-drop-3; }
+@keyframes skm-shelf-sort-drop-3 {
+  0%, 72% { transform: translateY(0); }
+  74.8% { transform: translateY(12.04px); }
+  77.6% { transform: translateY(51.6px); }
+  80.4% { transform: translateY(120.4px); }
+  83.2% { transform: translateY(159.96px); }
+  86%, 100% { transform: translateY(172px); }
+}
+.skm-shelf-sort .skm-mark-3 { stroke-dasharray: 100 100; animation-name: skm-shelf-sort-mark-3; }
+@keyframes skm-shelf-sort-mark-3 { 0%, 84% { stroke-dashoffset: 100; } 89%, 100% { stroke-dashoffset: 0; } }
+</style>
+
+<text x="28" y="46" font-size="36" font-weight="500" fill="#171717">One way to sort it</text>
+<text x="692" y="46" text-anchor="end" fill="#6B625A">Fictional exercise</text>
+<line x1="28" y1="68" x2="692" y2="68" stroke="#D8D4CD" stroke-width="1.5"/>
+
+<!-- the line the three things stand on at the start -->
+<line x1="28" y1="339" x2="692" y2="339" stroke="#D8D4CD" stroke-width="1.5"/>
+
+<!-- each column: the workbook's label, a pale copy of the drawing where it stood, its shelf and its word, a line under
+     the word that is drawn when the thing arrives, and the drawing itself (the Shelf Edit page's own, set 1.5 times) -->
+<text x="138.5" y="112" text-anchor="middle" fill="#6B625A">At home<tspan x="138.5" dy="40" fill="#403D39">Half a jar left</tspan></text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M89 251h99v10.5H89Z" fill="none" stroke="#D8D4CD" stroke-width="2"/><path d="M84.5 261.5h108v64.5a12 12 0 0 1 -12 12H96.5a12 12 0 0 1 -12 -12Z" fill="none" stroke="#D8D4CD" stroke-width="2"/><path d="M84.5 296h108" fill="none" stroke="#D8D4CD" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M120.5 308h36M114.5 318.5h48" fill="none" stroke="#D8D4CD" stroke-width="2"/></g>
+<line x1="54.5" y1="511" x2="222.5" y2="511" stroke="#171717" stroke-width="1.5"/>
+<text x="138.5" y="559" text-anchor="middle" font-size="36" font-weight="500" fill="#245A6B">Stays</text>
+<path class="skm-a skm-mark-1" pathLength="100" d="M88.5 575L188.5 575" fill="none" stroke="#245A6B" stroke-width="2.5" stroke-linecap="round"/>
+<g class="skm-a skm-drop-1" transform="translate(0 172)" stroke-linecap="round" stroke-linejoin="round"><path d="M89 251h99v10.5H89Z" fill="#FBFAF7" stroke="#171717" stroke-width="2"/><path d="M84.5 261.5h108v64.5a12 12 0 0 1 -12 12H96.5a12 12 0 0 1 -12 -12Z" fill="#FBFAF7" stroke="#171717" stroke-width="2"/><path d="M84.5 296h108" fill="none" stroke="#6B625A" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M120.5 308h36M114.5 318.5h48" fill="none" stroke="#171717" stroke-width="2"/></g>
+<text x="360" y="112" text-anchor="middle" fill="#6B625A">In your cart<tspan x="360" dy="40" fill="#403D39">A second</tspan><tspan x="360" dy="38" fill="#403D39">moisturizer</tspan></text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M319.5 218h81a4.5 4.5 0 0 1 4.5 4.5v25.5H315V222.5a4.5 4.5 0 0 1 4.5 -4.5Z" fill="none" stroke="#D8D4CD" stroke-width="2"/><path d="M315 228.5h90" fill="none" stroke="#D8D4CD" stroke-width="1.5"/><path d="M318 248h84v78a12 12 0 0 1 -12 12H330a12 12 0 0 1 -12 -12Z" fill="none" stroke="#D8D4CD" stroke-width="2"/><path d="M342 284h36M336 294.5h48M342 305h36" fill="none" stroke="#D8D4CD" stroke-width="2"/></g>
+<line x1="276" y1="511" x2="444" y2="511" stroke="#171717" stroke-width="1.5"/>
+<text x="360" y="559" text-anchor="middle" font-size="36" font-weight="500" fill="#245A6B">Goes</text>
+<path class="skm-a skm-mark-2" pathLength="100" d="M310 575L410 575" fill="none" stroke="#245A6B" stroke-width="2.5" stroke-linecap="round"/>
+<g class="skm-a skm-drop-2" transform="translate(0 172)" stroke-linecap="round" stroke-linejoin="round"><path d="M319.5 218h81a4.5 4.5 0 0 1 4.5 4.5v25.5H315V222.5a4.5 4.5 0 0 1 4.5 -4.5Z" fill="#FBFAF7" stroke="#171717" stroke-width="2"/><path d="M315 228.5h90" fill="none" stroke="#6B625A" stroke-width="1.5"/><path d="M318 248h84v78a12 12 0 0 1 -12 12H330a12 12 0 0 1 -12 -12Z" fill="#FBFAF7" stroke="#171717" stroke-width="2"/><path d="M342 284h36M336 294.5h48M342 305h36" fill="none" stroke="#171717" stroke-width="2"/></g>
+<text x="581.5" y="112" text-anchor="middle" fill="#6B625A">Free sample<tspan x="581.5" dy="40" fill="#403D39">Directions</tspan><tspan x="581.5" dy="38" fill="#403D39">rubbed off</tspan></text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M553 215h57l-9 93H562Z" fill="none" stroke="#D8D4CD" stroke-width="2"/><path d="M554.5 224h54" fill="none" stroke="#D8D4CD" stroke-width="1.5"/><path d="M569.5 257h7.5M583 257h13.5M571 267.5h15M592 267.5h4.5M572.5 278h6M584.5 278h9" fill="none" stroke="#D8D4CD" stroke-width="1.5"/><path d="M563.5 308h36v30H563.5Z" fill="none" stroke="#D8D4CD" stroke-width="2"/><path d="M572.5 311v24M581.5 311v24M590.5 311v24" fill="none" stroke="#D8D4CD" stroke-width="1.5"/></g>
+<line x1="497.5" y1="511" x2="665.5" y2="511" stroke="#171717" stroke-width="1.5"/>
+<text x="581.5" y="559" text-anchor="middle" font-size="36" font-weight="500" fill="#245A6B">Waits</text>
+<path class="skm-a skm-mark-3" pathLength="100" d="M531.5 575L631.5 575" fill="none" stroke="#245A6B" stroke-width="2.5" stroke-linecap="round"/>
+<g class="skm-a skm-drop-3" transform="translate(0 172)" stroke-linecap="round" stroke-linejoin="round"><path d="M553 215h57l-9 93H562Z" fill="#FBFAF7" stroke="#171717" stroke-width="2"/><path d="M554.5 224h54" fill="none" stroke="#6B625A" stroke-width="1.5"/><path d="M569.5 257h7.5M583 257h13.5M571 267.5h15M592 267.5h4.5M572.5 278h6M584.5 278h9" fill="none" stroke="#6B625A" stroke-width="1.5"/><path d="M563.5 308h36v30H563.5Z" fill="#FBFAF7" stroke="#171717" stroke-width="2"/><path d="M572.5 311v24M581.5 311v24M590.5 311v24" fill="none" stroke="#6B625A" stroke-width="1.5"/></g>
+</svg>
