@@ -59,8 +59,8 @@ const V60 = { rossiniRed: 0xa80d10, trackYellow: 0xf5c518 };
 export const V60_SHOTS = [
   { id: 'v1-harbor', frames: 60, seed: 201, car: 'rossini-gt', paint: V60.rossiniRed, time: 'day', weather: 'clear', density: 'moderate', quality: 'ultra',
     start: 'Anaheim: Harbor Blvd', warm: 6, settle: 51, cruise: 17, cam: 'cinematic', cine: 0, hud: false, note: 'Anaheim streets: the Rossini GT on Harbor Blvd under the palms, the hero rear three-quarter' },
-  { id: 'v2-seat', frames: 60, seed: 202, car: 'oc-hyper', time: 'sunset', weather: 'clear', density: 'moderate', quality: 'ultra',
-    start: 'Anaheim: Platinum Triangle', warm: 6, settle: 51, cruise: 17, cam: 'cockpit', hud: false, note: "the driver's seat on a city street at sunset" },
+  { id: 'v2-seat', frames: 60, seed: 201, car: 'oc-hyper', time: 'sunset', weather: 'clear', density: 'moderate', quality: 'ultra',
+    start: 'Anaheim: Harbor Blvd', warm: 6, settle: 51, cruise: 17, cam: 'cockpit', hud: false, note: "the driver's seat on a city street at sunset" },
   { id: 'v3-pursuit', frames: 60, seed: 203, car: 'rossini-corsa', paint: V60.trackYellow, time: 'night', weather: 'clear', density: 'light', quality: 'ultra',
     start: 'I-405 North', mode: 'pursuit', warm: 22, settle: 51, cruise: 42, cam: 'chase', back: true, hud: false, note: 'Pursuit at night: the look-back view, the patrol cars on your tail' },
   { id: 'v3b-pursuit', frames: 60, seed: 203, car: 'rossini-corsa', paint: V60.trackYellow, time: 'night', weather: 'clear', density: 'light', quality: 'ultra',

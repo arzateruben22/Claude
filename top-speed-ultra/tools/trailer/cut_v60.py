@@ -44,8 +44,8 @@ dec = subprocess.Popen([FF, '-v', 'error', '-i', a.base, '-vf',
 enc = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
     '-i', a.base, '-map', '0:v', '-map', '1:a', '-c:a', 'copy',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p',
-    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '16', '-colorspace', 'bt709', '-color_primaries', 'bt709',
-    '-color_trc', 'bt709', '-movflags', '+faststart', '-shortest', a.out], stdin=subprocess.PIPE)
+    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '18', '-colorspace', 'bt709', '-color_primaries', 'bt709',
+    '-color_trc', 'bt709', '-movflags', '+faststart', a.out], stdin=subprocess.PIPE)
 for f in range(N):
     raw = dec.stdout.read(W * H * 3)
     assert len(raw) == W * H * 3, f'base trailer short at {f}'

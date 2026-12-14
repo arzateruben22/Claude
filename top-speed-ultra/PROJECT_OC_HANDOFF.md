@@ -2176,3 +2176,11 @@ that hand on the aim line. Both are for the same design pass.
   Retro Stylizer's hook-fit rule `skinMaterial` stays physically lit (its hook adds `computeSpecularOcclusion`), so a
   LOD 0 body in view at Low would have toon clothes and physical skin. The bar draws no LOD 0 at Low, so nothing shows
   it yet.
+
+## Trailer v60 cut (2026-12-14): delivered, waiting on the owner
+
+- File: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4` (25.000 s, 750 frames; README beside it).
+- New shots from the v60 build at Ultra: `v1-harbor`, `v2-seat`, `v3-pursuit`, `v4-vv`, `v5-diamond`; three new lower thirds.
+- Checked: ffprobe frame count and duration; the 2 fps contact sheet by eye; 0 collisions in the driving shots.
+- Not checked: sound by ear. Not posted anywhere; the owner decides what to do with it.
+- `capture.mjs` now films on foot at both venues (Diamond Boulevard through its own frame loop with W held).

@@ -14943,3 +14943,11 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - `dist/artifact.html` (12,671,814 bytes, byte-identical to the tested copy) published to the live link as **version
   49**.
 
+
+## 2026-12-14: trailer, v60 cut
+
+- File: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4` (25.000 s, 750 frames; README beside it).
+- New shots from the v60 build at Ultra: `v1-harbor`, `v2-seat`, `v3-pursuit`, `v4-vv`, `v5-diamond`; three new lower thirds.
+- Checked: ffprobe frame count and duration; the 2 fps contact sheet by eye; 0 collisions in the driving shots.
+- Not checked: sound by ear. Not posted anywhere; the owner decides what to do with it.
+- `capture.mjs` now films on foot at both venues (Diamond Boulevard through its own frame loop with W held).

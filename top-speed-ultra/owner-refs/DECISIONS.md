@@ -937,6 +937,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - 2026-12-14 ~2:20 PM PT, owner: "In the meantime focus on an updated cinematic trailer for this game working with everything you have".
   - While Codex runs round 4, Claude makes an updated cinematic trailer from the current game (v60).
 
+### 2026-12-14: updated trailer delivered (v60 cut)
+- Asked: "In the meantime focus on an updated cinematic trailer for this game working with everything you have".
+- Done: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4`. The 12-07 trailer with 6.0-14.0 s re-shot:
+  Anaheim streets, the seat on Harbor Blvd, Pursuit, Vega & Vinnie's and Diamond Boulevard on foot. Not posted anywhere.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
