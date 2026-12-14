@@ -4,6 +4,29 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-14 ~8:50 AM PT · Codex round 2 merged into `claude/pursuit-one` (Claude review) · v59
+
+- Merged PRs #18-#22 (`codex/r2-anaheim`, `r2-transitions`, `r2-freeways`, `r2-cockpit`, `r2-pursuit`) on top of 1aed888. The only code conflict was transitions against the earlier street mesh: `StreetMesh.ts` and `Game.ts` fog. Kept the four-vertex indexed shading and detail settings, plus transitions' shoulder rows and graded fog, as Codex's handoff asked. The logs were unioned.
+- Rules review of the 110-file diff:
+  - nothing outside `top-speed-ultra/`
+  - no brand names
+  - no store, ad or server changes
+  - no new network calls
+- tsc passes. The build is 13.71 MB (v58 was 12.84).
+- Codex's non-browser checks pass on the merged code:
+  - anaheim-graph (22 signs, 0 bad poles)
+  - anaheim-shoulders (0 mm), which confirms the hand merge
+  - anaheim-footprints
+  - street-chase (24 approaches)
+  - pursuit-result 3/3
+- Suite `--only=boot,render,perf,phone,modes,pursuit,venues` on the combined build: 184 pass, 2 fail.
+  - "blocky arms: watch band…" was already failing before round 2. It is unchanged.
+  - "sleeves from the seat on a phone" was new. The cockpit branch cut the drawn wheel's lock from 1.05 to 0.62 rad, so the speed stays in view. At that pose the right block sleeve faced the sun flat: luminance spread 18, against a floor of 30.
+- Fixed the sleeve in `src/onfoot/blocky/arms.ts` with vertex tone only: darker at the elbow fold and on the underside. No new vertices or draw calls, and the check was not loosened.
+  - Spread is now 37 at full lock (50 before round 2) and 64 straight. The Ace's dark suit still passes its floors.
+  - After the fix, the phone group passes 40/40.
+- Not measured: frame rate on a real phone. SwiftShader timings are Codex's (see the entries above).
+
 ## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
 
 - Replaced the generic volumes on 563 mapped parcels with 467 irregular and 96 rectangular outlines spanning six facade families. Added district landmarks, continuous ground colors, 183 driveways, 43 lots, 81 rows of stalls, lawns, planting, street furniture and illuminated windows and signals. Two shelters were moved out of driveway mouths. Road 35 stays unsigned and the park stays behind a generic wall.

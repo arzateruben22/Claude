@@ -5,6 +5,15 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
+
+- **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.
+  - Main slug 13a6c5c6-… and the direct V&V link (`VITE_START_VENUE=stoppage`) were republished from the same commit.
+  - Tests are in PROGRESS.
+- Next for Claude: night lighting (lamp pools too weak, `41*glow^3`) and High night draw-call cost at Claudina, the resort and V&V. Codex round 3 is told not to touch those.
+- Next for Codex: `codex-prompts/round3.txt`.
+- Still failing, older than round 2: "blocky arms: watch band…".
+
 ## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
 
 High improved mean and p95 across the paired sample, but the night medians still rose around Claudina and the resort. Repeat on device with the original camera poses before accepting the performance gate. Test the remaining simplified buildings and lot access from a moving car on device. Check dark frontage exposure, palm silhouettes and the wall at the end of road 35 with an Anaheim local. Street 35 remains unsigned. The six building styles use mapped data where available and inferred architectural details elsewhere. The resort stays generic. No change to store, online play or vehicle performance.
