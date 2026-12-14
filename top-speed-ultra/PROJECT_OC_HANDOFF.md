@@ -2189,3 +2189,7 @@ that hand on the aim line. Both are for the same design pass.
 
 - `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4`: 28.000 s, 840 frames (ffprobe); -14.3 LUFS, -0.5 dBTP.
 - The track's break (16.015 s) and hit (17.990 s) fall on the existing cuts. Not checked by ear. Not posted anywhere.
+
+## 2026-12-14: trailer v60 narrated
+
+- `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4` (28 s): the owner's ElevenLabs narrator, six lines on the cut (`tools/trailer/narrate.py`), music ducked under it. -14 LUFS. Not checked by ear; not posted.

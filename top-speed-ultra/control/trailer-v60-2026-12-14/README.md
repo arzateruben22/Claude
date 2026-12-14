@@ -62,3 +62,23 @@ one-line prompt in `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md`) in plac
 - The end card is held 3 s longer (28.000 s, 840 frames) so the track's tail plays; fade out 26-28 s.
 - Gain -1.5 dB and a limiter (the file peaked over full scale): -14.3 LUFS integrated, -0.5 dBTP (ffmpeg loudnorm).
 - Not checked by ear (no audio output here). Commercial use depends on the owner's ElevenLabs plan.
+
+## Narrated (2026-12-14)
+
+`oc-ultra-trailer-v60-narrated.mp4`: the ElevenLabs cut with the owner's narrator take
+(`owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3`, 17.7 s) sliced into its six lines and
+placed by `tools/trailer/narrate.py`:
+
+| Line | In the trailer |
+| --- | --- |
+| Every legend... starts somewhere. | 0.8-3.5 s, the wheel |
+| This... is Orange County. | 4.0-6.2 s, the Real 405 |
+| Push it too far... and they will come for you. | 8.0-11.3 s; "and they will come for you" from 9.4 s, the cut to Pursuit |
+| Then park it... and walk right in. | 11.7-14.3 s, the two venues |
+| Six cars. One coast. | 15.7-17.9 s, into the music's silent break, ending before the 17.99 s hit |
+| OC Ultra. Coming soon. | 20.6-23.2 s, the end card |
+
+- Voice: high-pass 70 Hz, light compression, a short room echo. The music ducks under it (sidechain, threshold 0.03,
+  ratio 4): the voice about 8-14 dB over the music during the lines (EBU R128 per line).
+- Whole mix: -14.0 LUFS, about -1.5 dBTP (loudnorm). 28.000 s.
+- The six phrases were found by an energy gate and matched to the script by their order and pauses; not listened to.

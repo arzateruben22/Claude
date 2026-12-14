@@ -969,6 +969,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner: "Let's add a voice line but let's make it like a true voice host narrating for an ultra dramatic feel to it".
 - Script and voice prompt in `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md` (Narrator); the owner generates it.
 
+### 2026-12-14: owner sent the narrator take
+- Owner sent `ElevenLabs_2026-12-14T21_06_15_Goated__gen_s50_sim75_v4.mp3`, saved as
+  `owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3`. Placed in
+  `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
