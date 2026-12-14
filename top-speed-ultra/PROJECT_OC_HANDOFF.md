@@ -41,6 +41,15 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 [Before and after](control/gfx/r3-cockpit/README.md)
 
+## v60 live (2026-12-14 ~1:45 PM PT; owner "Yes")
+
+- **Live is v60.** Built from 3a7ebf8: Codex round 3 plus the Diamond Boulevard rename.
+  - Main slug 13a6c5c-… and the direct V&V link (`VITE_START_VENUE=stoppage`) were republished from the same commit.
+  - Tests are in PROGRESS.
+- Next steps:
+  - Codex: round 4 (`codex-prompts/round4.txt`, or `round4-one-line.txt`).
+  - Claude: night lighting and the High frame cost.
+
 ## Round 3 merged (2026-12-14 ~11:40 AM PT; not published, live is still v59)
 
 - Codex round 3 is in `claude/pursuit-one`. Results are in PROGRESS.

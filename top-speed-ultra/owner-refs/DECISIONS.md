@@ -924,6 +924,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   - Go to publish round 3 plus the Diamond Boulevard rename as v60, to the main link and the direct V&V link.
   - Give the round 4 prompt as one pasteable line.
 
+- 2026-12-14 ~1:45 PM PT (Claude):
+  - v60 published (3a7ebf8) to the main link and the direct V&V link.
+  - The round 4 prompt was given in one line (codex-prompts/round4-one-line.txt).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
