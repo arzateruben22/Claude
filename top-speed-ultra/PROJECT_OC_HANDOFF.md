@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Follow-up · 2026-12-13 18:14 PT
+
+PR #12 was merged at cd27304. This branch records the later graphics review and timing costs.
+Use the separate round 2 PRs for integration. Do not merge the overlapping street, camera and gameplay changes twice.
+High needs rechecking at the cantina, Lot 57 and the approach to 124. Keep the real phone and watch-band checks open.
+
 ## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
 
 [PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one`. Start with

@@ -4,6 +4,117 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 18:14 PT · Follow-up to the merged Anaheim review · archive for PR #12
+
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) · [Matched city and freeway captures, data and instructions](control/gfx/local-2026-12-13/README.md).
+The target incorporated the earlier head `cd27304` in `66658b2` while this work was running. Our branch
+incorporates its review and test corrections through `bbd71e6`. This pass changes no paid items, store,
+advertising, tunes, or release flags. The only ad-related edit is to the offline test harness.
+
+### Appearance and evidence
+
+- The control is the web build at `cb669fe` (`tests/out/finish/continuity/top-speed-ultra.html`, SHA-256
+  prefix `080032c2ee94`). Here `out` = `tests/out/local/`. `npm run build` passed for the terrain
+  correction (`2a54d65d957a`), street pass (`4b979f28dd86`), integrated art (`c2a9c30280b3` at `ab4955a`)
+  and final lights (`700ab72aca48` at `3ee05d3`, 13,602,047 bytes). Each was copied aside before
+  rebuilding. Both `npm run build:ios` builds passed (`32be9ebb9b93`, `0a17813fe6e9`). Both repeated web
+  builds matched their frozen copies byte for byte. Vite still reports a chunk-size warning.
+- Harbor, Disney Way's alignment, Katella, the Platinum Triangle, Claudina and downtown now have clearer
+  signals and street names, district banners, fresh palms, distinct building fronts, weathered lanes,
+  sidewalk joints and pools of light. Ultra adds fine road grain. Road 35 is still unsigned in game.
+  The window pass broke up the lit ribbon, lit palm bases and reduced broad tyre streaks. The intermediate
+  and final passes had identical draw and triangle counts across 50 views. The integrated build's
+  continuous bright glass and excessively dark palm trunks prompted that second pass.
+- New destinations include the street exterior of Vega & Vinnie’s based on the on-foot layout and owner
+  references, the Lot 57 Shed and lit yard, and a single stadium across the moving tile window. The Shed
+  is about 19 m east of the on-foot version to clear the drive aisle. Four ballpark parking areas and 25
+  aisle fragments use local Overture data. The seven light standards, windows, doors, canopy and banners
+  are illustrative. Freeway tree shading keeps the existing mesh. Inland overlap now restores the ocean.
+- Evidence includes `out/{before,after,final}/{retro,ultra}-{harbor-night,resort-day,platinum-day,claudina-day,cantina-night,lot-day,ballpark-night}.png`,
+  the intermediate `out/streets/retro-cantina-{day,night}.png`, the lighting trial `out/glass/retro-harbor-night.png`
+  and `out/{before,final}/ultra-gallery-{yard,stadium}-day.png`. Both integrations matched the original in
+  50/50 stationary camera pairs at 375, 844 and 1440 px, including traffic counts and daylight presets.
+  Across 50 originals versus final, calls were lower in 2, unchanged in 24, higher in 24 (range −2 to +2).
+  Triangle deltas ranged from −4,158 to +10,060. No browser or shader errors. The offline slider at
+  `out/Anaheim-graphics-review.html` passed all 34 pair selections at both widths (375 and 1440),
+  plus the controls, wrapping and keyboard checks. See `out/viewer-{375,1440}.png`.
+- Two independent blind GPT-6.3 Astra still reviews, each with 16 pairs. Control to integrated was
+  41.9 → 62.3. Control to final was **47.8 → 70.5** (Retro 53.4 → 76, Ultra 42.3 → 65). Both found
+  the destinations more legible. Harbor still needs distinctive frontage, Ultra is dark away from
+  lamps and the Lot 57 day sign lost contrast. The scores do not establish local recognition or mobile performance.
+
+### Geometry checks
+
+- `node tests/anaheim-terrain.mjs` passed 6/6. The frozen control failed 3/6 synthetic cases. In two
+  it left the ocean hidden and in one it never hid it. An additional pass restored visibility on 30/30
+  releases, with 15 chase and 15 cockpit entries. See `out/grid-{before,after}.log` and `out/ocean-far-after.log`.
+- `anaheim-graph`, `anaheim-entrances-data`, `anaheim-art` and `anaheim-terrain` passed on both integrations.
+  See `out/{graph,exits,art,terrain}-final.log`, `out/glass-{graph,entrances,terrain}.log` and `out/art-glass.log`.
+  Graph covered 881 links, 448 approaches and 8,091 footprints. All 37 joins had clear paint. All 22
+  signs cleared the street with a minimum 2.32 m. There are 15 continuous inbound ramps, 2 transfers,
+  22 outbound entrances, 36 hops and 5 directed destinations. The art probe covered 239 meshes, peak
+  3,311,908 bytes and 56,416 triangles, 70 rolling updates with no missing or duplicate bowl. Cantina
+  clearance was 2.85 m.
+- `tiles.mjs` passed 37/37 windows on both integrations. Geometry including indices fell from a peak
+  4,785,612 to 3,537,100 bytes. Triangles across those separate windows rose 1,281,142 → 1,298,950,
+  with 20 reductions and 17 increases, up to 11.1% at 355/472. See `out/{tiles-final,glass-tiles}.log`.
+- Isolated trials under `tests/out/crew/NAME/top-speed-ultra/tests/out/`. `pursuit/green` (NAME/folder)
+  passed mesh and probe checks and both paired captures. Retro I-5 South held at 344 calls and 346,967
+  triangles. Ultra CA-133 North held at 875 calls and 2,350,693 triangles. `anaheim/palms` retained 407
+  placements and cut 56 → 54 triangles per palm. `visuals/front` retained 8,019 safe lots and reduced
+  the isolated mesh from 342,878 to 332,120 triangles. `visuals/park` checked 114 windows, 64 seams,
+  13,686 boundary samples and 4.47 m minimum road clearance. `social/signals` passed 32,256 alignment
+  and phase checks. Three matched Retro shots saved 182 triangles each. The close Katella border
+  still crops. `motion/bowl` cut 1,440 → 1,344 triangles, with six Retro pairs at provisional fog 0.43.
+  The integrated setting is 0.40. `dynamics/lot57` held 175 day and 177 night draws, added 2,934
+  triangles and cleared the aisle by 1.06 m or 5.1 m overhead. Texture counts varied in isolation.
+  The isolated Ultra runs interrupted with exit 130 are inconclusive. The complete integrated comparisons
+  above are the Ultra evidence.
+
+### Browser and memory checks
+
+- Both iOS HTML builds passed `node tests/ios-device.mjs` 3/3 under SwiftShader (source guards,
+  synthetic samples, menu/drive/pause). No physical iPhone, native share sheet or human driving session.
+- The original `node tests/phone-budget.mjs` timed out on the final build because the first-run notice
+  blocked Pursuit. The earlier iOS build (`b60143e2dff3`) showed the same dialog and the trial click timed out.
+  See `out/ios-notice-before.png`, `out/notice-before.log` and `out/glass-phone-budget.log`. The corrected
+  probe uses the offline test provider and verifies tracking unavailable and personalisation off.
+  Both builds completed with no page errors. Both Pursuit samples were 113.6 MB GPU, peak 127.8 MB.
+  JS heap was 183.0 and 154.2 MB with 87.2 and 58.1 MB of audio decoded, so the heap samples are not
+  equivalent. See `out/ios-budget-control.log` and `out/glass-phone-budget-fixed.log`.
+- Integrated `npm test -- --only=phone` passed **40/40**. Peaks 287.8 and 288.2 MB. Final
+  `npm test -- --only=phone '--check=phone 393 × 852'` passed **2/2**, 105.5 MB Retro, 291.2 and
+  291.5 MB peak, 104.4 and 102.5 MB back on Retro. Limit 350 MB. See `out/{app-phone,glass-gpu}.log`.
+  Final `anaheim-budget` scanned 663 windows and selected West Broadway (3,563,312 bytes). Two switches
+  passed, 114.3 → 251.7 → 115.8 MB, repeated Ultra and return 251.7 → 115.8 MB. `anaheim-overlap-budget`
+  passed 111.6 → 318.8 → 111.6 MB. See `out/glass-city-{peak,overlap}.log`. All are allocation models.
+  The integrated runs also passed both scripts, with the same West Broadway readings. Their overlap
+  measured 115.5 → 322.8 → 115.5 MB. These samples include different numbers of live textures.
+
+### Browser regression and High timing
+
+- Integrated `npm test -- --only=boot,render,perf` passed 80/84 (boot 27/27, render 30/34,
+  perf 23/23). The four failures remain in `out/groups.log`. Road chunks ran at median 6.7 and
+  p95 25.2 ms under contention (limits 6 and 19.5). The old cabin expectation rejected 72 intentional
+  pedal vertices in other cars. Founder lighting timed out at 900 s and the following Ultra shader
+  test missed the menu after 120 s.
+- After incorporating the upstream cabin and stale-card expectation updates, selected render reruns
+  (road chunks, cabin, Founder lights, Ultra shaders and harness load) passed 5/5 on each frozen build.
+  Road chunks measured 2.8/8.4 ms control and 2.9/9.5 ms candidate. The Easy two-crash check and
+  load passed 2/2 on the candidate. See `out/{control-road,glass-road,glass-easy-review}.log`.
+  These were focused reruns. The pre-existing watch-band alignment issue in the upstream review remains.
+- Integrated `anaheim-{camera,approach,return,visibility}.mjs` passed. All 15 camera tails and
+  15 cockpit switches worked with 30 releases. Entry, backing out, transfers, route and chase
+  guards passed. All 1,908 drivers across the 22 exits stayed on handoff. Front/rear views showed
+  16/18 with a union of 29. See `out/city-*.log`.
+- For the earlier web control against final graphics, the four ramp stations pooled at 1,249 → 1,278.5 ms
+  median (24 paired SwiftShader draws). The 16 m approach was up 20.6% during an overlapping build.
+  The two points after entry were down 5.9% and 4.2%. The run does not establish a clean performance win.
+  The follow-up round starts from the actual merge and measures separately.
+- Across six city views the pooled median was 464 → 483 ms (+4.1%) and mean 716.9 → 726.7 (+1.4%).
+  This is a real concern at the cantina and Lot 57. Review the new round 2 branch for the later
+  distance-based detail work, building footprints and separate measurements against the merge.
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review
