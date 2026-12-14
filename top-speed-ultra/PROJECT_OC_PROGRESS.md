@@ -14965,3 +14965,5 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 ## 2026-12-14: trailer v60 narrated
 
 - `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4` (28 s): the owner's ElevenLabs narrator, six lines on the cut (`tools/trailer/narrate.py`), music ducked under it. -14 LUFS. Not checked by ear; not posted.
+
+- (2026-12-14) Narrated trailer: music raised at the start (+15 dB 0-4 s, easing to 0 by 9 s); under the first lines about -21 LUFS, voice about 7 dB over. Mix -14.2 LUFS, -1.3 dBTP. Not checked by ear.

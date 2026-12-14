@@ -82,3 +82,12 @@ placed by `tools/trailer/narrate.py`:
   ratio 4): the voice about 8-14 dB over the music during the lines (EBU R128 per line).
 - Whole mix: -14.0 LUFS, about -1.5 dBTP (loudnorm). 28.000 s.
 - The six phrases were found by an energy gate and matched to the script by their order and pauses; not listened to.
+
+### Louder music at the start (owner, 2026-12-14: "Make the background music louder in the beginning")
+
+- The score's opening is quiet in the file itself (about -35 LUFS over 0.8-3.5 s), and the ducking under the first
+  two lines took it lower still. An undecked copy of the music is now added under the ducked one: +15 dB in total
+  over 0-4 s, easing back to +0 dB by 9 s (`volume` expression, continuous).
+- Music under the voice, 0.8-8 s: about -21 to -22 LUFS (was about -40 to -52 under the first line); the voice about
+  7 dB over it. Whole mix set to -14.2 LUFS by a fixed gain and a limiter (no dynamic loudnorm), -1.3 dBTP.
+- The first 0.5 s stays near silent: it is the track's own fade-in.

@@ -974,6 +974,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   `owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3`. Placed in
   `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4`.
 
+### 2026-12-14: louder music at the start of the narrated trailer
+- Owner: "Make the background music louder in the beginning". Done in `oc-ultra-trailer-v60-narrated.mp4` (+15 dB over 0-4 s, easing to +0 by 9 s).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
