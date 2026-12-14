@@ -37,6 +37,7 @@ export function taproomSigns(pos:number[],uv:number[]) {
     }
   }
   board(28.5,-.31,5.13,12.9,2.1,0,-1);
+  board(0,-.10,4.14,10.3,1.82,0,1);
   board(0,-.24,4.14,10.3,1.82,0,-1);
   board(28.5,52.23,5.9,12.9,1.87,0,1);
   board(14.19,26,5.78,11.7,1.72,-1,0);
@@ -195,8 +196,8 @@ export function lot57(b:Batch,aisle?:Path) {
   front(28.5,.11,61.46,28,1.04,0x815f46);
   front(28.5,1.15,61.46,28,.089,0xe5be7d);
 
-  // Frontage and the existing marquee. The driver's side keeps its atlas
-  // text. Setting the footway back also clears the rounded driveway end.
+  // The marquee carries the venue artwork on both sides. Setting the
+  // footway back also clears the rounded driveway end.
   box(31,0,-3,90,0.21,6,0xc8bcaa);
   box(0,0,0.7,21.8,0.19,1.4,0xbdb5a7);
   // Extend the paving below the painted end bay. The curb stays beyond

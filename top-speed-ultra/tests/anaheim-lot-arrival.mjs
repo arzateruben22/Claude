@@ -24,8 +24,8 @@ paintTaproom(new Proxy({fillText:(word)=>words.push(word)},{get:(target,key)=>ta
 assert.deepEqual(words,[LOT57_NAME.toUpperCase()]);
 const pos=[],uv=[];
 taproomSigns(pos,uv);
-assert.equal(pos.length,4*6*3);
-assert.equal(uv.length,4*6*2);
+assert.equal(pos.length,5*6*3);
+assert.equal(uv.length,5*6*2);
 for(let i=0;i<uv.length;i+=2) {
   assert(uv[i]>.5 && uv[i]<1 && uv[i+1]>0 && uv[i+1]<.0625,'taproom panel enters another atlas cell');
 }
@@ -35,7 +35,7 @@ const aisle=g.links.find(link=>link.label===LOT57_ROAD).path();
 // Caps are the frozen pre-change draw for each site, including a reserve
 // from these triangles for the additional daytime travellers and signs.
 for(const [emit,bytes,triangles,boards,x,z] of [
-  [cantina,103480,1755,1,-6595,-9352], [lot57,177520,3006,4,-5141,-8394]
+  [cantina,103480,1755,1,-6595,-9352], [lot57,177520,3006,5,-5141,-8394]
 ]) {
   const b=new Batch();
   emit(b,aisle);

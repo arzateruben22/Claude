@@ -201,17 +201,7 @@ export class StreetLights {
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
-    // The venue's marquee (Diamond Boulevard, the aisle labelled Lot 57) faces the aisle, sharing the same atlas.
-    const slot = this.signs.get('Lot 57');
     if (apps.has(key(-5141,-8388))) taproomSigns(pos,uv);
-    if (slot !== undefined && apps.has(key(-5141,-8388))) {
-      const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;
-      for (const i of FRONT) {
-        const right = i === 1 || i === 2, bottom = i>1;
-        pos.push(right ? -5136 : -5146,bottom ? 3.3 : 4.9,-8393.7);
-        uv.push(u+(right ? 0.249 : 0.001),v-(bottom ? 39 : 1)/1024);
-      }
-    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
