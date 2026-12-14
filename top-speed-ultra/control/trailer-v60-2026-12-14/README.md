@@ -91,3 +91,6 @@ placed by `tools/trailer/narrate.py`:
 - Music under the voice, 0.8-8 s: about -21 to -22 LUFS (was about -40 to -52 under the first line); the voice about
   7 dB over it. Whole mix set to -14.2 LUFS by a fixed gain and a limiter (no dynamic loudnorm), -1.3 dBTP.
 - The first 0.5 s stays near silent: it is the track's own fade-in.
+- (owner, 2026-12-14: "Yea turn it up") A further +20 dB over 0-0.6 s, easing to +0 by 2.0 s, on top of the above.
+  The music is in from about 0.3 s (-40 dB at 0.3 s, -20 dB by 0.6 s); 0-0.2 s is digital silence in the track itself.
+  Under "Every legend..." (0.8-2.0 s) the voice is about 3.5 dB over the music (was about 7). Mix -14.1 LUFS, -1.3 dBTP.
