@@ -37,7 +37,7 @@ export function initTrain(ctx) {
     return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
   const lvDot = (lv) => (lv ? `<span class="dot ${esc(lv)}" aria-hidden="true"></span>` : "");
-  const avatar = (p, size = "") => `<button type="button" class="avatar ${size}" data-member="${esc(p.id)}" aria-label="${esc(p.name)}: see profile">${esc(initials(p.name))}${lvDot(p.level)}</button>`;
+  const avatar = (p, size = "") => `<button type="button" class="avatar ${size}" data-member="${esc(p.id)}" ><span aria-hidden="true">${esc(initials(p.name))}</span><span class="sr-only">${esc(p.name)}: see profile</span>${lvDot(p.level)}</button>`;
   const ICON = {
     spot: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v3M12 17.5v3"/></svg>`,
     comment: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>`,
@@ -424,16 +424,16 @@ export function initTrain(ctx) {
     $("#lgDays").innerHTML = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(t, -i), dt = new Date(d + "T12:00:00Z");
       const top = i === 0 ? "Today" : i === 1 ? "Yday" : dt.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
-      return `<button type="button" class="chip" role="radio" data-day="${d}" aria-checked="${d === log.day}" aria-pressed="${d === log.day}"><small>${top}</small>${dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</button>`;
+      return `<button type="button" class="chip" role="radio" data-day="${d}" aria-checked="${d === log.day}"><small>${top}</small>${dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</button>`;
     }).join("");
   }
   $("#lgDays").addEventListener("click", (e) => { const c = e.target.closest("[data-day]"); if (c) { log.day = c.dataset.day; drawLogDays(); } });
-  $("#lgFeel").innerHTML = FEELS.map((f, i) => `<button type="button" class="chip" role="radio" data-feel="${i + 1}" aria-pressed="false" aria-checked="false">${f}</button>`).join("");
+  $("#lgFeel").innerHTML = FEELS.map((f, i) => `<button type="button" class="chip" role="radio" data-feel="${i + 1}" aria-checked="false">${f}</button>`).join("");
   $("#lgFeel").addEventListener("click", (e) => { const c = e.target.closest("[data-feel]"); if (!c) return; log.feel = log.feel === +c.dataset.feel ? null : +c.dataset.feel; paintFeel(); });
-  const paintFeel = () => $("#lgFeel").querySelectorAll("[data-feel]").forEach((c) => { const on = +c.dataset.feel === log.feel; c.setAttribute("aria-pressed", on); c.setAttribute("aria-checked", on); });
-  $("#lgVis").innerHTML = VISIBILITY.map((v) => `<button type="button" class="chip" role="radio" data-vis="${v.id}" aria-pressed="false" aria-checked="false">${v.name}</button>`).join("");
+  const paintFeel = () => $("#lgFeel").querySelectorAll("[data-feel]").forEach((c) => { const on = +c.dataset.feel === log.feel; c.setAttribute("aria-checked", on); });
+  $("#lgVis").innerHTML = VISIBILITY.map((v) => `<button type="button" class="chip" role="radio" data-vis="${v.id}" aria-checked="false">${v.name}</button>`).join("");
   const paintVis = () => {
-    $("#lgVis").querySelectorAll("[data-vis]").forEach((c) => { const on = c.dataset.vis === log.vis; c.setAttribute("aria-pressed", on); c.setAttribute("aria-checked", on); });
+    $("#lgVis").querySelectorAll("[data-vis]").forEach((c) => { const on = c.dataset.vis === log.vis; c.setAttribute("aria-checked", on); });
     $("#lgVisHint").textContent = VISIBILITY.find((v) => v.id === log.vis).blurb + ".";
   };
   $("#lgVis").addEventListener("click", (e) => { const c = e.target.closest("[data-vis]"); if (c) { log.vis = c.dataset.vis; paintVis(); } });
@@ -542,10 +542,10 @@ export function initTrain(ctx) {
       const path = h > 0 ? `M${x},${H - B} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + w - r} Q${x + w},${yy} ${x + w},${yy + r} V${H - B} Z` : "";
       const tipText = `<b>Week of ${short(d.start)}</b>${esc(fmt(d[prog.metric]))}`;
       return `${path ? `<path class="bar${i === data.length - 1 ? " now" : ""}" data-k="w${i}" d="${path}"/>` : ""}
-        <rect class="hit" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" data-k="w${i}" data-tip="${esc(tipText)}" tabindex="0" aria-label="Week of ${short(d.start)}: ${esc(fmt(d[prog.metric]))}"/>
+        <rect class="hit" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" data-k="w${i}" data-tip="${esc(tipText)}" tabindex="0" role="img" aria-label="Week of ${short(d.start)}: ${esc(fmt(d[prog.metric]))}"/>
         ${(W < 520 ? (data.length - 1 - i) % 3 === 0 : i % 2 === (data.length - 1) % 2) ? `<text class="axis" x="${L + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${i === data.length - 1 ? "This wk" : short(d.start)}</text>` : ""}`;
     }).join("");
-    $("#wkChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} per week, last 12 weeks">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${bars}</svg>`;
+    $("#wkChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${label} per week, last 12 weeks">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${bars}</svg>`;
     wireTips($("#wkChart"));
     $("#wkTable").innerHTML = `<thead><tr><th>Week of</th><th>${label}</th></tr></thead><tbody>${data.map((d) => `<tr><td>${short(d.start)}</td><td>${esc(fmt(d[prog.metric]))}</td></tr>`).join("")}</tbody>`;
     chipRow($("#wkMetric"), Object.entries(METRICS).map(([k, v]) => [k, v[0]]), prog.metric, "data-m");
@@ -570,10 +570,10 @@ export function initTrain(ctx) {
     const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
     const best = pts.reduce((a, b) => (b.v >= a.v ? b : a));
     const dots = pts.map((p, i) => `<circle class="pt${p === best ? " best" : ""}" data-k="p${i}" cx="${x(p)}" cy="${y(p.v)}" r="4.5"/>
-      <circle class="hit" cx="${x(p)}" cy="${y(p.v)}" r="13" data-k="p${i}" data-tip="${esc(`<b>${short(p.done_on)}</b>${fmtNum(p.v)} ${unit()} est. max`)}" tabindex="0" aria-label="${short(p.done_on)}: ${fmtNum(p.v)} ${unit()}"/>`).join("");
+      <circle class="hit" cx="${x(p)}" cy="${y(p.v)}" r="13" data-k="p${i}" data-tip="${esc(`<b>${short(p.done_on)}</b>${fmtNum(p.v)} ${unit()} est. max`)}" tabindex="0" role="img" aria-label="${short(p.done_on)}: ${fmtNum(p.v)} ${unit()}"/>`).join("");
     const xl = [pts[0], pts[pts.length - 1]].filter((p, i, a) => i === 0 || p !== a[0]).map((p, i) => `<text class="axis" x="${x(p)}" y="${H - 8}" text-anchor="${pts.length === 1 ? "middle" : i ? "end" : "start"}">${short(p.done_on)}</text>`).join("");
     const label = `<text class="direct" x="${Math.min(x(best), W - R - 4)}" y="${y(best.v) - 12}" text-anchor="${x(best) > W - 90 ? "end" : "middle"}">Best ${fmtNum(best.v)}</text>`;
-    $("#liftChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(exerciseById(prog.lift).name)} estimated max over time">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${pts.length > 1 ? `<path class="line" d="${line}"/>` : ""}${dots}${label}${xl}</svg>`;
+    $("#liftChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(exerciseById(prog.lift).name)} estimated max over time">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${pts.length > 1 ? `<path class="line" d="${line}"/>` : ""}${dots}${label}${xl}</svg>`;
     wireTips($("#liftChart"));
     $("#liftTable").innerHTML = `<thead><tr><th>Day</th><th>Est. max (${unit()})</th></tr></thead><tbody>${pts.slice().reverse().map((p) => `<tr><td>${short(p.done_on)}</td><td>${fmtNum(p.v)}</td></tr>`).join("")}</tbody>`;
     $("#liftNote").textContent = `Estimated one-rep max from your best set each workout (sets of 12 reps or fewer).`;
@@ -583,7 +583,7 @@ export function initTrain(ctx) {
   function calendar() {
     const ds = days(prog.items, today(), 12);
     const step = (m) => (m <= 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 90 ? 3 : 4);
-    $("#calGrid").innerHTML = ds.map((d) => `<span class="cal-cell s${d.future ? "x" : step(d.minutes)}" data-k="${d.ymd}" ${d.future ? "" : `data-tip="${esc(`<b>${short(d.ymd)}</b>${d.count ? `${d.count} workout${d.count > 1 ? "s" : ""} · ${fmtMinutes(d.minutes)}` : "Rest day"}`)}" tabindex="0" aria-label="${short(d.ymd)}: ${d.count ? fmtMinutes(d.minutes) : "rest"}"`}></span>`).join("");
+    $("#calGrid").innerHTML = ds.map((d) => `<span class="cal-cell s${d.future ? "x" : step(d.minutes)}" data-k="${d.ymd}" ${d.future ? "" : `data-tip="${esc(`<b>${short(d.ymd)}</b>${d.count ? `${d.count} workout${d.count > 1 ? "s" : ""} · ${fmtMinutes(d.minutes)}` : "Rest day"}`)}" tabindex="0" role="img" aria-label="${short(d.ymd)}: ${d.count ? fmtMinutes(d.minutes) : "rest"}"`}></span>`).join("");
     wireTips($("#calWrap"));
     const trained = ds.filter((d) => d.count).length;
     $("#calNote").textContent = `${trained} training day${trained === 1 ? "" : "s"} in the last 12 weeks.`;

@@ -24,8 +24,8 @@ export function initReviews(ctx) {
     wrap.hidden = !items.length;
     $("#reviewList").innerHTML = items.map((it) => `<li class="card rv-item" data-sid="${esc(it.session.id)}">
         <div class="rv-sess"><b>${esc(it.session.focus)}</b><span class="small muted">${esc(whenLabel(it.session.date, it.session.start_min, new Date(), it.session.tz || viewerTz, viewerTz))} · ${esc(it.session.gym)}</span></div>
-        <div class="rv-people">${it.people.map((p) => `<button type="button" class="rv-person" data-review="${esc(p.id)}" aria-label="Review ${esc(p.name)}">
-          <span class="avatar">${esc(initials(p.name))}${p.level ? `<span class="dot ${esc(p.level)}" aria-hidden="true"></span>` : ""}</span><span class="rv-pname">${esc(p.name)}</span><span class="rv-cta">Review</span></button>`).join("")}</div>
+        <div class="rv-people">${it.people.map((p) => `<button type="button" class="rv-person" data-review="${esc(p.id)}"><span class="sr-only">Review ${esc(p.name)}</span>
+          <span class="avatar" aria-hidden="true">${esc(initials(p.name))}${p.level ? `<span class="dot ${esc(p.level)}"></span>` : ""}</span><span class="rv-pname" aria-hidden="true">${esc(p.name)}</span><span class="rv-cta" aria-hidden="true">Review</span></button>`).join("")}</div>
       </li>`).join("");
   }
   $("#reviewList")?.addEventListener("click", (e) => {

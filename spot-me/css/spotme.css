@@ -9,7 +9,7 @@
   --lv-beginner: 146 52% 46%;      /* green */
   --lv-intermediate: 46 92% 58%;   /* yellow */
   --lv-advanced: 214 78% 60%;      /* blue */
-  --lv-elite: 2 76% 56%;           /* red */
+  --lv-elite: 2 76% 61%;           /* red (61% lightness: 4.5:1 as small text on cards and in its badge) */
   --lv-ink-light: 30 8% 6%;        /* text on yellow and green */
 }
 
@@ -67,7 +67,7 @@ body { overflow-x: clip; }
 .badge.beginner { background: hsl(var(--lv-beginner) / .14); color: hsl(var(--lv-beginner)); border: 1px solid hsl(var(--lv-beginner) / .35); }
 .badge.intermediate { background: hsl(var(--lv-intermediate) / .12); color: hsl(var(--lv-intermediate)); border: 1px solid hsl(var(--lv-intermediate) / .35); }
 .badge.advanced { background: hsl(var(--lv-advanced) / .14); color: hsl(var(--lv-advanced)); border: 1px solid hsl(var(--lv-advanced) / .35); }
-.badge.elite { background: hsl(var(--lv-elite) / .14); color: hsl(var(--lv-elite)); border: 1px solid hsl(var(--lv-elite) / .35); }
+.badge.elite { background: hsl(var(--lv-elite) / .1); color: hsl(var(--lv-elite)); border: 1px solid hsl(var(--lv-elite) / .35); }
 
 /* ── safety line ── */
 .safety {
@@ -167,13 +167,15 @@ details.est[open] summary::after { content: "–"; }
 
 /* single-choice chips and the day strip */
 .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+/* a radio chip (role="radio" + aria-checked) looks like a pressed chip (style-kit styles only aria-pressed) */
+.chip[aria-checked="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
 .day-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
 .day-strip::-webkit-scrollbar { display: none; }
 .day-strip .chip { scroll-snap-align: start; flex-direction: column; gap: 2px; min-width: 64px; padding: 8px 10px; justify-content: center; line-height: 1.1; }
 .day-strip .chip small { font: 500 10.5px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
 .stepper { display: inline-flex; border: 1px solid hsl(var(--border)); border-radius: var(--radius-pill); padding: 3px; gap: 3px; }
 .stepper button { min-width: 44px; height: 40px; border: 0; border-radius: var(--radius-pill); background: transparent; color: hsl(var(--muted-foreground)); font: 700 15px/1 var(--font-display); cursor: pointer; }
-.stepper button[aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.stepper button[aria-pressed="true"], .stepper button[aria-checked="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .counter { font: 500 11.5px/1 var(--font-mono); color: hsl(var(--muted-foreground)); justify-self: end; }
 .counter.is-over { color: hsl(var(--brand)); }
 
@@ -239,7 +241,7 @@ button.avatar { cursor: pointer; padding: 0; }
 .chip-scroll::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 32px; pointer-events: none; background: linear-gradient(to right, transparent, hsl(var(--background))); }
 .chip-row { padding-right: 32px; }
 .chip-row .chip { padding: 0 14px; font-size: 14px; background: hsl(var(--card)); }
-.chip-row .chip[aria-pressed="true"] { background: hsl(var(--primary)); }
+.chip-row .chip[aria-pressed="true"], .chip-row .chip[aria-checked="true"] { background: hsl(var(--primary)); }
 .chip-sep { flex: none; width: 1px; align-self: center; height: 22px; background: hsl(var(--border)); margin-inline: 2px; }
 @media (min-width: 900px) {
   .toolbar { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }

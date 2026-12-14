@@ -105,6 +105,22 @@ async function editDemo(p, edits, opts = {}) {
   }, [edits, opts]);
   await p.reload(); await p.waitForTimeout(1000);
 }
+/* Accessibility: axe-core (a devDependency) is injected into the page and runs its WCAG 2.0/2.1 A and AA rules. Any serious
+   or critical violation fails the check with the rule id, the element and what's wrong. scope: a selector (a sheet) or the page.
+   preload: false stops axe re-fetching the Google Fonts stylesheet (a console error through the service worker); it only feeds
+   css-orientation-lock, and no stylesheet here has an orientation query. */
+let AXE = null;
+try { AXE = require.resolve("axe-core/axe.min.js"); }
+catch (_e) { console.log("Accessibility checks skipped: axe-core isn't installed. Run: npm install"); }
+async function axeClean(p, scope) {
+  if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ path: AXE });
+  const bad = await p.evaluate(async ([scope, tags]) => {
+    const r = await window.axe.run(scope ? document.querySelector(scope) : document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"], preload: false });
+    return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+      .flatMap((v) => v.nodes.map((n) => `${v.id} @ ${n.target.join(" ")}: ${(n.failureSummary || "").split("\n").slice(1).join(" ").trim() || v.help}`));
+  }, [scope || null, ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]]);
+  assert.equal(bad.length, 0, `${bad.length} serious/critical: ${bad.slice(0, 6).join(" ; ")}`);
+}
 const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label); return m ? (Number(m[1]) % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + Number(m[2]) : NaN; };
 
 (async () => {
@@ -268,7 +284,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.ok(await p.isVisible("#stGym"), "gym field");
       const gym = await p.locator("#gymPick option").nth(1).textContent().catch(() => "Forge Barbell Club");
       await p.fill("#stGym", "Iron Works, Main St"); await p.dispatchEvent("#stGym", "change");
-      assert.match(await p.getAttribute(".on-person.is-you", "aria-label"), /At Iron Works/);
+      assert.match(await text(p, ".on-person.is-you .sr-only"), /At Iron Works/);   // what a screen reader says for you in the strip
       await p.click("#myStatus [data-st=spot]");
       assert.match(await text(p, "#statusPanel"), /Asking for a spotter at Iron Works.*ends in 45 min/);
       await p.click("[data-st-done]");
@@ -684,6 +700,117 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await check("in the room: no console errors", async () => noErrors(p));
       await ctx.close();
     }
+  }
+
+  /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
+     axe can't judge: each sheet is named by its title, state attributes follow taps, every focus stop shows a ring. */
+  if (AXE) for (const size of ["phone", "desktop"]) {
+    const p = await open(browser, size);
+    const views = ["feed", "partners", "sessions", "you"];
+    const sheet = (name, id, how) => check(`a11y ${size}: the ${name} sheet`, async () => {
+      await how(); await p.waitForTimeout(400);
+      assert.ok(await p.evaluate((id) => document.getElementById(id).open, id), `#${id} didn't open`);
+      await axeClean(p, "#" + id);
+    });
+    const esc = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(300); };
+    for (const v of views) await check(`a11y ${size}, signed out: #${v}`, async () => { await go(p, v); await axeClean(p); });
+    await check(`a11y ${size}, signed out: Filters open, Leaderboards and Challenges tabs, each status panel`, async () => {
+      await go(p, "partners"); await p.click("#filters summary"); await axeClean(p, "#view-board"); await p.click("#filters summary");
+      await go(p, "feed");
+      for (const t of ["boards", "challenges", "feed"]) { await p.click(`#feedTabs [data-tab=${t}]`); await p.waitForTimeout(300); await axeClean(p, "#view-feed"); }
+      for (const st of ["gym", "spot", "online"]) { await p.click(`#myStatus [data-st=${st}]`); await p.waitForTimeout(150); await axeClean(p, ".tonight-card"); }
+    });
+    await sheet("workout detail", "workoutSheet", async () => { await go(p, "feed"); await p.locator("#feedList [data-wact=open]").first().click(); });
+    await esc();
+    await sheet("member profile", "memberSheet", () => p.locator("#feedList [data-member]").first().click());
+    await esc();
+    await sheet("sign in", "signinSheet", () => p.evaluate(() => document.querySelector("[data-open-signin]").click()));
+    await sheet("new member's profile", "profileSheet", async () => { await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(400); });
+    await p.click("#prSex [data-v=male]"); await p.fill("#st-weight_kg", "80"); await p.fill("#st-bench", "100"); await p.fill("#st-squat", "140");
+    await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(600);
+    for (const v of views) await check(`a11y ${size}, signed in: #${v}`, async () => { await go(p, v); await axeClean(p); });
+    await check(`a11y ${size}, signed in: Leaderboards and Challenges tabs`, async () => {
+      await go(p, "feed");
+      for (const t of ["boards", "challenges", "feed"]) { await p.click(`#feedTabs [data-tab=${t}]`); await p.waitForTimeout(300); await axeClean(p, "#view-feed"); }
+    });
+    await sheet("log workout", "logSheet", () => p.click(".site-header .head-log"));
+    await esc();
+    await sheet("post a session", "postSheet", async () => { await go(p, "partners"); await p.click("#postBtn"); });
+    await esc();
+    await sheet("report", "reportSheet", () => p.locator("#cards [data-act=report]").first().click());
+    await esc();
+    await sheet("member profile (signed in)", "memberSheet", () => p.locator("#cards [data-member]").first().click());
+    await esc();
+    await sheet("messages", "msgSheet", () => p.evaluate(() => document.querySelector("[data-msg]").click()));
+    await esc();
+    await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
+    await sheet("calendar", "calSheet", async () => { await go(p, "sessions"); await p.locator("#mineCards [data-act=cal]").first().click(); });
+    await esc();
+    await sheet("confirm (Leave session)", "confirmSheet", () => p.locator("#mineCards [data-act=leave]").first().click());
+    await esc();
+    await sheet("review stepper, step 1", "reviewSheet", () => p.locator("#reviewList .rv-person").first().click());
+    await check(`a11y ${size}: the review stepper's error, steps 2 and 3, and done`, async () => {
+      await p.click("#rvNext"); await p.waitForTimeout(150); await axeClean(p, "#reviewSheet");
+      await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(450); await axeClean(p, "#reviewSheet");
+      await p.click("#rvTags [data-tag=spotter]"); await p.click("#rvNext"); await p.waitForTimeout(450); await axeClean(p, "#reviewSheet");
+      await p.fill("#rvNote", "Solid spotter."); await p.click("#rvNext"); await p.waitForTimeout(1000);
+      assert.ok(await p.isVisible(".rv-done")); await axeClean(p, "#reviewSheet");
+    });
+    await esc();
+    await sheet("profile, stats & settings", "profileSheet", async () => { await go(p, "you"); await p.click("[data-open-profile-btn]"); });
+    await esc();
+    await sheet("create (not linked from any screen yet)", "createSheet", () => p.evaluate(() => document.querySelector("#createSheet").showModal()));
+    await esc();
+    if (size === "phone") {
+      await check("a11y: every sheet is named by its own title, and the toast is a live region", async () => {
+        const d = await p.$$eval("dialog", (a) => a.map((x) => { const t = document.getElementById(x.getAttribute("aria-labelledby") || ""); return [x.id, !!t && x.contains(t) && t.textContent.trim().length > 0]; }));
+        assert.deepEqual(d.filter(([, ok]) => !ok), [], "sheets without a title");
+        assert.deepEqual(await p.$eval("#toast", (t) => [t.getAttribute("role"), t.getAttribute("aria-live")]), ["status", "polite"]);
+      });
+      await check("a11y: aria-current, aria-pressed, aria-checked and aria-expanded follow what was tapped", async () => {
+        for (const v of views) {
+          await go(p, v);
+          assert.deepEqual(await p.$$eval("[aria-current=page]", (a) => [...new Set(a.map((x) => x.dataset.view))]), [v], `the tab and bottom bar for #${v}`);
+        }
+        await go(p, "feed");
+        for (const t of ["boards", "feed"]) { await p.click(`#feedTabs [data-tab=${t}]`); assert.deepEqual(await p.$$eval("#feedTabs [aria-pressed=true]", (a) => a.map((x) => x.dataset.tab)), [t]); }
+        await p.click("#myStatus [data-st=gym]"); assert.equal(await text(p, "#myStatus [aria-pressed=true]"), "At the gym");
+        await p.click("#myStatus [data-st=online]");
+        await go(p, "partners"); await p.click("#postBtn"); await p.waitForTimeout(300);
+        await p.click("#pFocus [data-focus=Push]"); await p.click("#pFocus [data-focus=Legs]");
+        assert.deepEqual(await p.$$eval("#pFocus [aria-checked=true]", (a) => a.map((x) => x.dataset.focus)), ["Legs"]);
+        assert.equal(await p.locator("[role=radio][aria-pressed]").count(), 0, "a radio says it's pressed");
+        await esc();
+        const q = await browser.newPage({ ...sizes.phone });   // the install banner (iPhone: How opens the steps)
+        await q.goto(URL + "/"); await q.evaluate(() => localStorage.clear()); await q.reload(); await q.waitForTimeout(900);
+        if (await q.isVisible("#installGo")) {
+          assert.equal(await q.getAttribute("#installGo", "aria-expanded"), "false");
+          await q.click("#installGo"); assert.equal(await q.getAttribute("#installGo", "aria-expanded"), "true"); assert.ok(await q.isVisible("#installSteps"));
+        }
+        await q.close();
+      });
+    }
+    await check(`a11y ${size}: every Tab stop on every view shows a focus ring`, async () => {
+      for (const v of views) {
+        await go(p, v); await p.evaluate(() => document.activeElement?.blur());
+        const seen = new Set(), bad = new Set();
+        for (let i = 0; i < 80; i++) {
+          await p.keyboard.press("Tab");
+          const r = await p.evaluate(() => {
+            const e = document.activeElement; if (!e || e === document.body) return null;
+            const line = (s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0, s = getComputedStyle(e);
+            let ok = line(s) || s.boxShadow !== "none" || (e instanceof SVGElement && s.stroke !== "none" && parseFloat(s.strokeWidth) > 0) || !!e.querySelector(":scope > rect:not(.hit)");
+            for (let a = e.parentElement, i = 0; !ok && a && i < 3; a = a.parentElement, i++) ok = a.matches(":focus-within") && line(getComputedStyle(a));
+            return { key: e.outerHTML.slice(0, 90), ok };
+          });
+          if (!r || seen.has(r.key)) continue;
+          seen.add(r.key); if (!r.ok) bad.add(r.key);
+        }
+        assert.deepEqual([...bad], [], `#${v}: no visible focus`);
+      }
+    });
+    await check(`a11y ${size}: no console errors`, async () => noErrors(p));
+    await p.context().close();
   }
 
   await browser.close();

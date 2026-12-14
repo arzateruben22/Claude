@@ -141,10 +141,10 @@ export function initOnline(ctx) {
       $("#onlineList").innerHTML = list.map((p) => {
         const line = lineOf(p);
         const lv = p.level ? `<span class="dot ${esc(p.level)}" aria-hidden="true"></span>` : "";
-        return `<li><button type="button" class="on-person st-${esc(p.st)}${p.you ? " is-you" : ""}" data-online="${esc(p.key)}" aria-label="${esc(p.name)}, ${esc(line)}${p.sample ? ", sample" : ""}">
-          <span class="avatar on-av">${esc(initials(p.you ? (getMe() && getMe().name) || "You" : p.name))}${lv}<i class="on-dot" aria-hidden="true"></i></span>
-          <span class="on-name">${esc(p.name)}</span>
-          <span class="on-line" title="${esc(line)}">${esc(line)}</span>${p.sample ? `<span class="on-sample" aria-hidden="true">Sample</span>` : ""}</button></li>`;
+        return `<li><button type="button" class="on-person st-${esc(p.st)}${p.you ? " is-you" : ""}" data-online="${esc(p.key)}"><span class="sr-only">${esc(p.name)}, ${esc(line)}${p.sample ? ", sample" : ""}</span>
+          <span class="avatar on-av" aria-hidden="true">${esc(initials(p.you ? (getMe() && getMe().name) || "You" : p.name))}${lv}<i class="on-dot" aria-hidden="true"></i></span>
+          <span class="on-name" aria-hidden="true">${esc(p.name)}</span>
+          <span class="on-line" title="${esc(line)}" aria-hidden="true">${esc(line)}</span>${p.sample ? `<span class="on-sample" aria-hidden="true">Sample</span>` : ""}</button></li>`;
       }).join("");
     }
     const label = $("#myStatusLabel"); if (label) label.textContent = none ? "Right now" : "Show me as";
@@ -173,7 +173,7 @@ export function initOnline(ctx) {
     }
     const here = people().filter((p) => !p.you && p.st !== "online" && sameGym(p.where, gym));
     const open = gym ? openAt(gym) : 0;
-    const herePeople = here.length ? `<ul class="st-here">${here.map((p) => `<li><button type="button" class="st-who" data-online="${esc(p.key)}"><span class="avatar">${esc(initials(p.name))}</span><span><b>${esc(p.name)}</b> <span class="muted">${tag(p)}${p.st === "spot" ? "needs a spotter too" : "is here"}</span></span></button></li>`).join("")}</ul>` : "";
+    const herePeople = here.length ? `<ul class="st-here">${here.map((p) => `<li><button type="button" class="st-who" data-online="${esc(p.key)}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><span><b>${esc(p.name)}</b> <span class="muted">${tag(p)}${p.st === "spot" ? "needs a spotter too" : "is here"}</span></span></button></li>`).join("")}</ul>` : "";
     if (status === "gym") {
       const who = kind === "none" ? "" : real ? (here.length ? `${here.length} other${here.length === 1 ? "" : "s"} here now` : "Nobody else here on Spot Me yet")
         : here.length ? `${here.length} sample member${here.length === 1 ? "" : "s"} here` : "";
@@ -187,7 +187,7 @@ export function initOnline(ctx) {
     const mins = Math.max(1, Math.round((spotUntil - Date.now()) / 60000));
     const helpers = people().filter((p) => !p.you && (p.st === "gym" || p.st === "spot") && (!gym || sameGym(p.where, gym)));
     const nearby = kind === "none" ? "" : helpers.length
-      ? `<p class="small muted st-sub">${real ? "At" : "Sample members at"} ${gym ? "your gym" : "the gym"}${real ? " now" : ""}</p><ul class="st-here">${helpers.map((p) => `<li><button type="button" class="st-who" data-online="${esc(p.key)}"><span class="avatar">${esc(initials(p.name))}</span><span><b>${esc(p.name)}</b> <span class="muted">${tag(p)}${p.where ? `at ${esc(p.where)}` : "at the gym"}</span></span></button></li>`).join("")}</ul>`
+      ? `<p class="small muted st-sub">${real ? "At" : "Sample members at"} ${gym ? "your gym" : "the gym"}${real ? " now" : ""}</p><ul class="st-here">${helpers.map((p) => `<li><button type="button" class="st-who" data-online="${esc(p.key)}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><span><b>${esc(p.name)}</b> <span class="muted">${tag(p)}${p.where ? `at ${esc(p.where)}` : "at the gym"}</span></span></button></li>`).join("")}</ul>`
       : `<p class="small muted st-sub">Nobody${gym ? " at this gym" : ""} is showing as at the gym yet. Posting it puts it on the board too.</p>`;
     box.className = "st-panel is-spot";
     box.innerHTML = `<div class="st-ask"><span class="st-pulse" aria-hidden="true"></span><div><b>Asking for a spotter${gym ? ` at ${esc(gym)}` : ""}</b><span class="small muted">${real ? "Everyone online sees it" : "Posting it puts it on the board"} · ends in ${mins} min</span></div></div>

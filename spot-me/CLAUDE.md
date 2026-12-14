@@ -7,15 +7,17 @@ edge functions), installable PWA. Read `MASTER_PROMPT.md` for the mission and `d
 ## Commands (run from this folder)
 
 ```sh
+npm install            # once: brings in axe-core (dev only, never shipped) for the e2e accessibility checks
 npm start              # serve the site on http://localhost:8811 (python3 -m http.server)
-npm test               # 40 unit tests: shared rules + both edge functions against a fake database and email
-npm run e2e            # 36 browser checks on phone, small-phone and desktop sizes (needs npm start running)
+npm test               # 48 unit tests: shared rules + both edge functions against a fake database and email
+npm run e2e            # 135 browser checks on phone, small-phone and desktop sizes, 56 of them accessibility (needs npm start running)
 npm run e2e:shots      # same, and saves screenshots of every view to tests/e2e/out/
 SPOTME_URL=https://spot-me.arzateruben22.workers.dev npm run e2e   # smoke-test the live site
 npx wrangler deploy    # deploy the static site to Cloudflare Workers (see docs/handoff/CONNECT.md)
 ```
 
-Playwright missing? `npm i -D playwright && npx playwright install chromium`.
+Playwright missing? `npm i -D playwright && npx playwright install chromium`. Without `npm install` the e2e prints one line and
+skips only the accessibility checks (axe-core's WCAG 2.0/2.1 A + AA rules on every view and sheet; serious or critical fails).
 
 ## Layout
 

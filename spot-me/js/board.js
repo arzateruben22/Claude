@@ -204,7 +204,7 @@ import { initReviews } from "./reviews.js";
     const [day, clock] = whenParts(s);
     const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
     return `<li class="card p-card" data-id="${esc(s.id)}">
-      <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" aria-label="${esc(s.host.name)}: see profile">${esc(initials(s.host.name))}<span class="dot ${l.id}" aria-hidden="true"></span></button>
+      <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" ><span aria-hidden="true">${esc(initials(s.host.name))}</span><span class="sr-only">${esc(s.host.name)}: see profile</span><span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>
@@ -220,7 +220,7 @@ import { initReviews } from "./reviews.js";
   function card(s) {
     const l = levelById(s.level);
     const n = s.partners.length, full = n >= s.partners_wanted;
-    const slots = s.partners.map((p) => `<button type="button" class="avatar" data-member="${esc(p.id)}" title="${esc(p.name)}" aria-label="${esc(p.name)}: see profile">${esc(initials(p.name))}${p.level ? `<span class="dot ${esc(p.level)}" aria-hidden="true"></span>` : ""}</button>`).join("") +
+    const slots = s.partners.map((p) => `<button type="button" class="avatar" data-member="${esc(p.id)}" title="${esc(p.name)}" ><span aria-hidden="true">${esc(initials(p.name))}</span><span class="sr-only">${esc(p.name)}: see profile</span>${p.level ? `<span class="dot ${esc(p.level)}" aria-hidden="true"></span>` : ""}</button>`).join("") +
       Array.from({ length: Math.max(0, s.partners_wanted - n) }, () => `<span class="avatar open-slot" aria-hidden="true">+</span>`).join("");
     const names = n ? s.partners.map((p) => esc(p.name)).join(", ") : "No one yet";
     let actions;
@@ -334,10 +334,10 @@ import { initReviews } from "./reviews.js";
     if (e.target.closest("[data-use-stats]")) postLevel.set(assess({ ...state.me.stats, sex: state.me.sex }).overall);
     if (e.target.closest("[data-add-stats]")) { closeSheet("postSheet"); openProfile(); }
   });
-  $("#pOpenTo").innerHTML = OPEN_TO.map((o) => `<button type="button" class="chip" role="radio" data-open="${o.id}" aria-pressed="false" aria-checked="false">${o.name}</button>`).join("");
+  $("#pOpenTo").innerHTML = OPEN_TO.map((o) => `<button type="button" class="chip" role="radio" data-open="${o.id}" aria-checked="false">${o.name}</button>`).join("");
   const setOpenTo = (v) => {
     post.openTo = v;
-    $("#pOpenTo").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.open === v; c.setAttribute("aria-pressed", on); c.setAttribute("aria-checked", on); });
+    $("#pOpenTo").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.open === v; c.setAttribute("aria-checked", on); });
     const o = OPEN_TO.find((x) => x.id === v);
     $("#pOpenToHint").textContent = o.sex ? `Only members whose profile says ${o.sex === "female" ? "Women" : "Men"} can join.` : "";
   };
@@ -348,11 +348,11 @@ import { initReviews } from "./reviews.js";
     const fmt = (ymd, o) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
     $("#pDays").innerHTML = days.map((ymd, i) => {
       const top = i === 0 ? "Today" : i === 1 ? "Tmrw" : fmt(ymd, { weekday: "short" });
-      return `<button type="button" class="chip" role="radio" data-day="${ymd}" aria-checked="${ymd === selected}" aria-pressed="${ymd === selected}"><small>${top}</small>${fmt(ymd, { month: "short", day: "numeric" })}</button>`;
+      return `<button type="button" class="chip" role="radio" data-day="${ymd}" aria-checked="${ymd === selected}"><small>${top}</small>${fmt(ymd, { month: "short", day: "numeric" })}</button>`;
     }).join("");
     // a date outside the strip (editing a session far ahead) still shows as picked
     if (selected && !days.includes(selected)) {
-      $("#pDays").insertAdjacentHTML("afterbegin", `<button type="button" class="chip" role="radio" data-day="${selected}" aria-checked="true" aria-pressed="true"><small>Set</small>${esc(selected.slice(5))}</button>`);
+      $("#pDays").insertAdjacentHTML("afterbegin", `<button type="button" class="chip" role="radio" data-day="${selected}" aria-checked="true"><small>Set</small>${esc(selected.slice(5))}</button>`);
     }
     post.day = selected;
     drawTimes();
@@ -368,20 +368,20 @@ import { initReviews } from "./reviews.js";
   }
   $("#pDays").addEventListener("click", (e) => {
     const c = e.target.closest("[data-day]"); if (!c) return;
-    $("#pDays").querySelectorAll("[data-day]").forEach((x) => { const on = x === c; x.setAttribute("aria-checked", on); x.setAttribute("aria-pressed", on); });
+    $("#pDays").querySelectorAll("[data-day]").forEach((x) => { const on = x === c; x.setAttribute("aria-checked", on); });
     post.day = c.dataset.day; drawTimes();
   });
   const drawPartnerStepper = () => {
     const opts = post.focus === TEST_DAY ? [2, 4, 8, 12] : [1, 2, 3, 4];
-    $("#pPartners").innerHTML = opts.map((n) => `<button type="button" role="radio" data-n="${n}" aria-pressed="false" aria-checked="false" aria-label="${n} partner${n > 1 ? "s" : ""}">${n}</button>`).join("");
+    $("#pPartners").innerHTML = opts.map((n) => `<button type="button" role="radio" data-n="${n}" aria-checked="false" aria-label="${n} partner${n > 1 ? "s" : ""}">${n}</button>`).join("");
     if (!opts.includes(post.partners)) post.partners = opts.reduce((a, b) => (Math.abs(b - post.partners) < Math.abs(a - post.partners) ? b : a));
   };
   drawPartnerStepper();
-  const setPartners = (n) => { post.partners = n; $("#pPartners").querySelectorAll("button").forEach((b) => { const on = +b.dataset.n === n; b.setAttribute("aria-pressed", on); b.setAttribute("aria-checked", on); }); };
+  const setPartners = (n) => { post.partners = n; $("#pPartners").querySelectorAll("button").forEach((b) => { const on = +b.dataset.n === n; b.setAttribute("aria-checked", on); }); };
   $("#pPartners").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) setPartners(+b.dataset.n); });
-  $("#pFocus").innerHTML = FOCUS.map((f) => `<button type="button" class="chip" role="radio" data-focus="${esc(f)}" aria-pressed="false" aria-checked="false">${esc(f)}</button>`).join("");
+  $("#pFocus").innerHTML = FOCUS.map((f) => `<button type="button" class="chip" role="radio" data-focus="${esc(f)}" aria-checked="false">${esc(f)}</button>`).join("");
   const setFocus = (f) => {
-    post.focus = f; $("#pFocus").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.focus === f; c.setAttribute("aria-pressed", on); c.setAttribute("aria-checked", on); });
+    post.focus = f; $("#pFocus").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.focus === f; c.setAttribute("aria-checked", on); });
     drawPartnerStepper(); setPartners(post.partners);
     $("#pFocusHint").textContent = f === TEST_DAY ? "A Test Day: weigh everyone in, then record each best single (and the mile) from My sessions once it starts. Another attendee confirms each result, and confirmed results go on the Verified maxes board." : "";
   };
@@ -499,8 +499,8 @@ import { initReviews } from "./reviews.js";
   const prof = { sex: "", unit: "kg", touchedLevel: false };
   const sheet = $("#profileSheet");
   const seg = (el, items, get, set) => {
-    el.innerHTML = items.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-pressed="false" aria-checked="false">${l}</button>`).join("");
-    const paint = () => el.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === get(); b.setAttribute("aria-pressed", on); b.setAttribute("aria-checked", on); });
+    el.innerHTML = items.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="false">${l}</button>`).join("");
+    const paint = () => el.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === get(); b.setAttribute("aria-checked", on); });
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { set(b.dataset.v === get() && el.id === "prSex" ? "" : b.dataset.v); paint(); readout(); } });
     return paint;
   };
@@ -677,10 +677,10 @@ import { initReviews } from "./reviews.js";
   const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
   let reportTargets = [];
   const radio = (el, items, pick) => {
-    el.innerHTML = items.map(([v, l]) => `<button type="button" class="chip" role="radio" data-v="${esc(v)}" aria-pressed="${v === pick}" aria-checked="${v === pick}">${esc(l)}</button>`).join("");
-    el.onclick = (e) => { const c = e.target.closest("[data-v]"); if (!c) return; el.querySelectorAll(".chip").forEach((x) => { const on = x === c; x.setAttribute("aria-pressed", on); x.setAttribute("aria-checked", on); }); };
+    el.innerHTML = items.map(([v, l]) => `<button type="button" class="chip" role="radio" data-v="${esc(v)}" aria-checked="${v === pick}">${esc(l)}</button>`).join("");
+    el.onclick = (e) => { const c = e.target.closest("[data-v]"); if (!c) return; el.querySelectorAll(".chip").forEach((x) => { const on = x === c; x.setAttribute("aria-checked", on); }); };
   };
-  const radioValue = (el) => (el.querySelector('[aria-pressed="true"]') || {}).dataset?.v || "";
+  const radioValue = (el) => (el.querySelector('[aria-checked="true"]') || {}).dataset?.v || "";
   const openReport = (s) => openReportFor([["session", s.id, "This session"], ["user", s.host.id, `The host, ${s.host.name}`]]);
   function openReportFor(targets) {
     reportTargets = targets;

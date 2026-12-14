@@ -25,7 +25,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P2
 
-15. No automated accessibility pass yet. Add an axe-core run to the e2e (every view, signed out and signed in).
 16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
     name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
@@ -40,9 +39,30 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
 21. Leaderboards at 320 px squeeze the name column: "Dev P." breaks one word per line and a row grows to 136 px
     (`.lb-row` in `css/spotme.css`; the value column takes the room). Let the value drop under the name on small phones.
+22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
+    (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
+    664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
+23. The "At the gym" field in the status panel (`.st-gym-pick input`, `css/spotme.css`) is 15 px, so an iPhone zooms in
+    when it's tapped. Make it 16 px and add it to a "fields are 16px" check.
+24. Radio groups (`role="radiogroup"`: day strips, Partners wanted, Open to, Focus, Standards for, Units, report reasons,
+    feel, visibility) make every option its own Tab stop and don't move with the arrow keys. The ARIA radio pattern is
+    one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
 
 ## Fixed
 
+- Dec 2026: **#15 Accessibility pass.** The e2e runs axe-core (devDependency; `npm install` once, else one line says so
+  and only these checks skip) with the WCAG 2.0/2.1 A and AA rules on every view signed out and in, at phone and desktop,
+  and on every sheet the demo opens (sign in, new and full profile, post, log, workout, member signed out and in, report,
+  messages, calendar, confirm, every review step, create); serious or critical fails with rule, element and summary.
+  It found and the code now fixes: radio chips also claiming `aria-pressed` (now `aria-checked` only, styled the same),
+  chart bars/points and calendar cells labelled without a role (now `role="img"` in a named group), avatar and
+  "Online" strip buttons whose names left out their visible initials (the name is now screen-reader text, the initials
+  `aria-hidden`), review buttons the same, and Elite text at 4.43:1 (`--lv-elite` 56% → 61% lightness, its badge tint
+  .14 → .1: 5.1:1 and 4.6:1). Plus the iPhone "How" install button now says `aria-expanded`. Hand checks in the same
+  section: every sheet is named by its own title, the toast is a live region, `aria-current`/`aria-pressed`/
+  `aria-checked`/`aria-expanded` follow taps, every Tab stop on every view shows a focus ring. Reduced motion: every
+  CSS animation and transition is covered by style-kit's global `prefers-reduced-motion` rule, the helix and halftone
+  field check it in JS. Tests: the "a11y …" checks in `tests/e2e/smoke.cjs`.
 - Dec 2026 (`c8c94f5`): **P0-1 mitigation: no false "they can see you".** `js/online.js` picks one presence source at start
   (`presenceKind`): `room` in the artifact viewer (real; behaviour and copy unchanged), `sample` in demo on the website
   (the strip is a preview: "Preview · samples", every sample person labelled Sample, "A preview with sample members", no

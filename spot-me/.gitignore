@@ -2,3 +2,4 @@
 app/
 tests/e2e/out/
 .wrangler/
+node_modules/
