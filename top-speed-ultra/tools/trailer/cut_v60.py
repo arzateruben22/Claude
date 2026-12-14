@@ -11,9 +11,9 @@ are the 12-07 trailer's own frames, and its sound track is copied as it is.
       0 - 179    the 12-07 trailer's frames 0-179 (the owner's opening, the Real 405)
     180 - 239    v1-harbor     "ANAHEIM STREETS" in over 186-190, out over 231-235
     240 - 284    v2-seat
-    285 - 329    v3-pursuit    "PURSUIT" in over 290-294, out over 321-325
+    285 - 329    v3c-pursuit   "PURSUIT" in over 290-294, out over 321-325
     330 - 374    v4-vv         "PARK. WALK IN." in over 336-340 ...
-    375 - 419    v5-diamond    ... out over 408-412
+    375 - 419    v5b-diamond   ... out over 408-412
     420 - 749    the 12-07 trailer's frames 420-749 (drift, night car, tail, end card)
 """
 import argparse, os, subprocess
@@ -25,12 +25,14 @@ FF = '/usr/bin/ffmpeg'
 ap = argparse.ArgumentParser()
 ap.add_argument('--base', required=True); ap.add_argument('--frames', required=True)
 ap.add_argument('--lt', required=True); ap.add_argument('--out', required=True)
-ap.add_argument('--from', dest='src', default='v2-seat:0,v3-pursuit:15,v4-vv:10,v5-diamond:15')
+ap.add_argument('--from', dest='src', default='v2-seat:0,v3c-pursuit:15,v4-vv:10,v5b-diamond:15')
 a = ap.parse_args()
 SRC = dict((k, int(v)) for k, v in (x.split(':') for x in a.src.split(',')))
 
 # (shot, first new frame, frame count)
-NEW = [('v1-harbor', 180, 60), ('v2-seat', 240, 45), ('v3-pursuit', 285, 45), ('v4-vv', 330, 45), ('v5-diamond', 375, 45)]
+NEW = [('v1-harbor', 180, 60), ('v2-seat', 240, 45), ('v3c-pursuit', 285, 45), ('v4-vv', 330, 45), ('v5b-diamond', 375, 45)]
+# a tighter window of a shot's frame, resized to the full frame (x, y, w, h): the pursuit's two cars sit high in its frame
+ZOOM = {'v3c-pursuit': (192, 0, 1536, 864)}
 LTS = [('lt-anaheim.png', (186, 190, 231, 235)), ('lt-pursuit.png', (290, 294, 321, 325)), ('lt-venues.png', (336, 340, 408, 412))]
 def ramp(f, i0, i1, o0, o1):
     if f < i0 or f > o1: return 0.0
@@ -52,7 +54,9 @@ for f in range(N):
     img = np.frombuffer(raw, dtype=np.uint8).reshape(H, W, 3)
     for shot, f0, n in NEW:
         if f0 <= f < f0 + n:
-            img = np.asarray(Image.open(os.path.join(a.frames, shot, f'f{SRC.get(shot, 0) + f - f0:04d}.jpg')).convert('RGB'))
+            im = Image.open(os.path.join(a.frames, shot, f'f{SRC.get(shot, 0) + f - f0:04d}.jpg')).convert('RGB')
+            if shot in ZOOM: x, y, w, h = ZOOM[shot]; im = im.resize((W, H), Image.LANCZOS, box=(x, y, x + w, y + h))
+            img = np.asarray(im)
     for lt, r in lts:
         k = ramp(f, *r)
         if k > 0:
