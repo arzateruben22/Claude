@@ -4,6 +4,16 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 19:17 PT · Keeping speed and gear in view · `codex/r2-cockpit`
+
+- Reframed the Vela and Hyper screens, reduced the Brio hub, and mounted the round gauges, needles, glass and overlays together under the rim. Small steering inputs retain their ratio. The drawn wheel and hands ease into ±0.62 rad instead of ±1.05. The tyres and turn signals retain full steering. A lower grip hid the turn distance in the legacy stress test, so the original grip stays.
+- `npm run build` passed. Frozen HTML `6fca625ac084` and `c2af80be184b`. Evidence under `tests/out/r2/{before,after}/`, including `rossini-gt-375-day.png` and `rossini-gt-1440-night.png`. Day and night, 375 and 1440 wide.
+- `node tests/cockpit-reach.mjs` passed 32 legacy stress cases after reverting the rejected grip. `node tests/cockpit-visibility.mjs` passed 1,440 poses with five lenses, six cars, eight looks, 15 steering angles and two mesh qualities. Zero speed, gear or pivot coverage and no clipping of those areas. See `tests/out/r2/cockpit-{before,after}.txt`.
+- Worst central dial obstruction fell from 65.2% to 17.3% on GT/Corsa, 74.3% to 17.3% on Brio, 80.8% to 6.9% on Hyper, 27.1% to zero on Vela, zero on Scarlatta in both. Vela's full panel went from 24.1% cropped to entirely on screen, with more peripheral area behind the wheel or hands at the worst angle (36.5% to 41.7%).
+- All eight frozen day/night pairs matched in camera position, lens, size, time, quality and driver, including the Vela partial turn and both Hyper steering stops. Seven submitted the same draw calls and triangle counts. The Hyper at 1440 went from 785 calls to 783 and 3,031,596 triangles to 3,031,380.
+
+[Matched views and method](control/gfx/r2-cockpit/README.md)
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review

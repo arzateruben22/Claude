@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-13 19:17 PT · Keeping speed and gear in view · `codex/r2-cockpit`
+
+Check smaller lettering, side widgets and the outer tach arc through a moving corner, especially at high pitch or head movement. The measured zeroes cover speed, gear and needle pivot at the normal forward eye. Check physical sightlines on the smallest supported device before calling all steering positions clear.
+
+[Matched views and method](control/gfx/r2-cockpit/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still
