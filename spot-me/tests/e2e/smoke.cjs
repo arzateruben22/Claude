@@ -148,6 +148,17 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.selectOption("#gymPick", "");
       assert.ok(parseInt(after) <= parseInt(before), `${before} → ${after}`);
     });
+    await check("partners: Show more goes back to six rows when the gym, the time or the search changes", async () => {
+      const rows = () => count(p, "#cards .p-card");
+      const showAll = async () => { while (await p.isVisible("[data-more-cards]")) await p.click("[data-more-cards]"); assert.ok(await rows() > 6, "the samples should run past one page"); };
+      await showAll(); await p.selectOption("#gymPick", { index: 1 }); await p.selectOption("#gymPick", "");
+      assert.equal(await rows(), 6, "after the gym picker");
+      await showAll(); await p.selectOption("#whenPick", "week"); await p.selectOption("#whenPick", "any");
+      assert.equal(await rows(), 6, "after the time picker");
+      await showAll(); await p.click("#filters summary"); await p.fill("#search", "zzz"); await p.fill("#search", "");
+      assert.equal(await rows(), 6, "after the search box");
+      await p.click("#filters summary");
+    });
 
     await go(p, "feed");
     await check("feed: slim cards, five at a time, then Show more", async () => {

@@ -116,15 +116,16 @@ import { initReviews } from "./reviews.js";
     else if (id === "clear") { f.levels = []; f.sex = ""; }
     else if (id === "women" || id === "men") f.sex = f.sex === id ? "" : id;
     else if (levelById(id)) f.levels = f.levels.includes(id) ? f.levels.filter((x) => x !== id) : [...f.levels, id];
-    state.showN = PAGE; drawChips(); drawBarbell(); drawCards();
+    drawChips(); drawBarbell(); relist();
   }
   $("#chips").addEventListener("click", (e) => { const c = e.target.closest("[data-f]"); if (c) setFilter(c.dataset.f); });
-  $("#search").addEventListener("input", (e) => { state.query = e.target.value; drawCards(); });
   state.gym = ""; state.when = "any";
   const PAGE = 6; state.showN = PAGE;
+  const relist = () => { state.showN = PAGE; drawCards(); };   // anything that changes what's listed starts again at the first page
+  $("#search").addEventListener("input", (e) => { state.query = e.target.value; relist(); });
   $("#cards").addEventListener("click", (e) => { if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); } });
-  $("#gymPick").addEventListener("change", (e) => { state.gym = e.target.value; drawCards(); });
-  $("#whenPick").addEventListener("change", (e) => { state.when = e.target.value; drawCards(); });
+  $("#gymPick").addEventListener("change", (e) => { state.gym = e.target.value; relist(); });
+  $("#whenPick").addEventListener("change", (e) => { state.when = e.target.value; relist(); });
   function drawGyms() {
     const gyms = [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b));
     if (state.gym && !gyms.includes(state.gym)) gyms.unshift(state.gym);
@@ -513,7 +514,7 @@ import { initReviews } from "./reviews.js";
       state.me = r.me; closeSheet("profileSheet"); toast("Saved."); await load();
     } catch (err) { $("#profileError").textContent = err.reason || err.message; }
   });
-  $("#signoutBtn").addEventListener("click", async () => { await signOut(); closeSheet("profileSheet"); state.filter = { levels: [], sex: "" }; toast("Signed out."); await train.onSignChange(); await load(); });
+  $("#signoutBtn").addEventListener("click", async () => { await signOut(); closeSheet("profileSheet"); state.filter = { levels: [], sex: "" }; state.showN = PAGE; toast("Signed out."); await train.onSignChange(); await load(); });
   $("#setEmail").addEventListener("change", async (e) => {
     try { const r = await api.saveSettings({ email_ok: e.target.checked }); state.me = { ...state.me, ...r.me }; toast(e.target.checked ? "Emails on." : "Emails off. Sign-in links still arrive."); }
     catch (err) { e.target.checked = !e.target.checked; toast(err.reason || err.message); }
@@ -701,7 +702,7 @@ import { initReviews } from "./reviews.js";
     $, esc, initials, toast, openMember, getMe: () => state.me,
     getGyms: () => [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b)),
     openAt: (g) => upcoming(state.sessions).filter((s) => s.gym.toLowerCase() === g.toLowerCase() && s.date === ymdIn(new Date(), s.tz)).length,
-    showGym: (g) => { state.gym = upcoming(state.sessions).find((s) => s.gym.toLowerCase() === g.toLowerCase())?.gym || g; state.when = "today"; $("#whenPick").value = "today"; location.hash = "#partners"; drawCards(); },
+    showGym: (g) => { state.gym = upcoming(state.sessions).find((s) => s.gym.toLowerCase() === g.toLowerCase())?.gym || g; state.when = "today"; $("#whenPick").value = "today"; location.hash = "#partners"; relist(); },
     spotPost: (g) => openPost(undefined, { spotNow: { gym: g } }),
   });
 

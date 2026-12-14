@@ -28,8 +28,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 6. **Need a spotter → "Post it to the board" with an open session already** opens that session for editing (one open
    session at a time) and the spotter prefill is skipped silently. Offer "Turn your 6 PM session into a spotter ask?"
    or explain in the sheet.
-8. **Paging resets:** Partners' "Show more" count (`state.showN`) resets when chips change but not when the gym/time
-   pickers or the search box change.
 9. **Feed "Show more" refetches** the whole feed (`api.feed`) on every tap. Slice the items already loaded; for live, add
    cursor pagination to the `feed` action.
 
@@ -51,6 +49,9 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026: **#8 Paging resets.** Partners goes back to the first six rows whenever what is listed changes: the gym
+  picker, the time picker, the search box, the chips, "See them" from the status panel, and signing out (`relist()` in
+  `js/board.js`). Test: "partners: Show more goes back to six rows…" in `tests/e2e/smoke.cjs`.
 - Dec 2026 (`21b8a98`): **#7 Time zones.** Every session and Test Day time (Partners rows, session cards, calendar sheet,
   Test Days, reviews, the "open today" card, the edit sheet's day strip and time filter) is on the gym's clock, and the
   short zone name follows the time when the viewer's clock differs ("Today 10:00 PM PST"); "Tomorrow" and the week filter
