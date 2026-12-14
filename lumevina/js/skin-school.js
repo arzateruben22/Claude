@@ -262,13 +262,15 @@
     review = sessionStorage.getItem(REVIEW) === "1";
   } catch (e) { review = /[?&]review=1(&|$)/.test(location.search); }
   /** May this browser read the lesson? Simulated: the free set, or a tier saved here. Nothing is protected. */
+  var paidOpen = {};   // protected build: lessons the server handed over on this page load
   function access(id) {
+    if (COURSE.paid) return (COURSE.free || []).indexOf(id) >= 0 || !!paidOpen[id] || !!(LESSON && LESSON.fixture && LESSON.id === id);
     if (review || (COURSE.free || []).indexOf(id) >= 0 || (LESSON && LESSON.fixture && LESSON.id === id)) return true;
     var tier = store.get("tier");
     if (!tier) return false;
     return tier === "basics" ? (COURSE.order || []).indexOf(id) < (COURSE.level1 || 0) && (COURSE.order || []).indexOf(id) >= 0 : true;
   }
-  function unlock() { store.set("tier", "preview"); }
+  function unlock() { if (!COURSE.paid) store.set("tier", "preview"); }
   function applyAccess() { if (LESSON && !LESSON.placeholder) root.classList.toggle("sk-open", access(LESSON.id)); }
 
   /* ── widgets ── */
@@ -1699,6 +1701,133 @@
     finishPage(); coursePage(); entryPage(); unlockAnywhere();
   }
 
+
+  /* ── real enrollment (a protected build: COURSE.paid) ──
+   * The same payment setup as the shop: functions/course opens a Stripe Checkout Session, js/pay-embed.js shows it
+   * inside the page when the publishable key is set (else Stripe's own page), functions/stripe-webhook records the
+   * enrollment. Sign-in is the site's own (Supabase's emailed link, kept under "lumevina_auth" like My Lumevina), so
+   * signing in on either signs in on both. A paid lesson's text comes from functions/course only for a signed-in,
+   * enrolled student; this page never had it. */
+  var Pay = (function () {
+    if (!COURSE.paid) return null;
+    var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
+    var BASE = /^https:\/\//.test(SHOP.supabase || "") && SHOP.key ? SHOP.supabase.replace(/\/$/, "") : "";
+    var P = COPY.pay || {}, AUTH_KEY = "lumevina_auth";
+    var auth = null;
+    try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) { auth = null; }
+    function keep(a) { auth = a; try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) { /* private mode */ } }
+    function tokens(j) { return { access: j.access_token, refresh: j.refresh_token, expiresAt: Date.now() + (Number(j.expires_in) || 3600) * 1000 }; }
+    function call(url, body, token) {
+      var headers = { apikey: SHOP.key, "Content-Type": "application/json", Authorization: "Bearer " + (token || SHOP.key) };
+      return fetch(url, { method: body ? "POST" : "GET", headers: headers, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; });
+      });
+    }
+    // the emailed link lands here: #access_token=…&refresh_token=…&expires_in=…
+    if (/access_token=/.test(location.hash)) {
+      var q = {};
+      location.hash.slice(1).split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+      if (q.access_token) keep(tokens(q));
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* old browser */ }
+    }
+    function token() {
+      if (!auth || !auth.access) return Promise.resolve(null);
+      if (auth.expiresAt - Date.now() > 60000) return Promise.resolve(auth.access);
+      if (!auth.refresh || !BASE) return Promise.resolve(null);
+      return call(BASE + "/auth/v1/token?grant_type=refresh_token", { refresh_token: auth.refresh }).then(function (j) {
+        if (j.access_token) { keep(tokens(j)); return auth.access; }
+        if (j._status >= 400 && j._status < 500) keep(null);
+        return null;
+      }, function () { return null; });
+    }
+    function course(body, withAuth) {
+      if (!BASE) return Promise.reject(new Error("offline"));
+      return (withAuth ? token() : Promise.resolve(null)).then(function (t) { return call(BASE + "/functions/v1/course", body, t); });
+    }
+    function who() { try { return JSON.parse(atob(auth.access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch (e) { return ""; } }
+    function fill(s, o) { return String(s || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
+    function money(c) { return "$" + (c / 100).toFixed(c % 100 ? 2 : 0); }
+
+    /* a paid lesson: ask the server for its text, then the page carries on as if it had always been there */
+    function loadLesson(id) {
+      var slot = $("[data-sk-paid]");
+      if (!slot || !auth) return Promise.resolve(false);
+      slot.innerHTML = '<p class="sk-note" role="status">' + esc(P.loading) + "</p>";
+      return course({ action: "lesson", id: id }, true).then(function (j) {
+        if (j && j.html) {
+          slot.outerHTML = j.html;
+          var src = $("[data-sk-paid-sources]"); if (src) src.outerHTML = j.sources || "";
+          for (var k in (j.blocks || {})) BLOCKS[k] = j.blocks[k];
+          paidOpen[id] = true;
+          return true;
+        }
+        slot.innerHTML = "";
+        if (j && j._status === 403) paidNote = fill(P.notEnrolled, { email: who() });
+        if (j && j._status === 401) keep(null);
+        return false;
+      }, function () { slot.innerHTML = '<p class="sk-note" role="status">' + esc(P.failed) + "</p>"; return false; });
+    }
+    var paidNote = "";
+
+    /* the enroll and sign-in boxes, wherever the page has [data-sk-paygate] */
+    function gates() {
+      var boxes = $$("[data-sk-paygate]");
+      if (!boxes.length) return;
+      var thanks = /[?&]enrolled=1\b/.test(location.search);
+      var offerP = course({ action: "offer" }).catch(function () { return null; });
+      boxes.forEach(function (box) {
+        var signed = !!(auth && auth.access), email = signed ? who() : "";
+        var html = '<div class="sk-pay">';
+        if (thanks) html += '<p class="sk-pay-ok" role="status">' + esc(P.thanks) + "</p>";
+        html += '<form class="sk-pay-enroll" data-pay-enroll novalidate><h3 class="sk-pay-h">' + esc(P.enrollHead) + '</h3><p class="sk-pay-price" data-pay-price></p>' +
+          '<div class="sk-field"><label for="' + nextId("pn") + '">' + esc(P.name) + '</label><input class="sk-input" type="text" name="name" autocomplete="name" id="' + ("sk-pn-" + uid) + '"></div>' +
+          '<div class="sk-field"><label for="' + nextId("pe") + '">' + esc(P.email) + '</label><input class="sk-input" type="email" name="email" autocomplete="email" id="' + ("sk-pe-" + uid) + '" value="' + esc(email) + '"></div>' +
+          '<label class="sk-opt sk-pay-agree"><input type="checkbox" name="agree"> <span>' + esc(P.agree) + "</span></label>" +
+          '<p><button class="sk-btn sk-btn--solid" type="submit">' + esc(P.enroll) + '</button></p><p class="sk-note" role="status" data-pay-said></p></form>';
+        html += '<form class="sk-pay-signin" data-pay-signin novalidate><h3 class="sk-pay-h">' + esc(P.signinHead) + "</h3>" +
+          (signed ? '<p class="sk-note">' + esc(fill(P.signedIn, { email: email })) + ' <button type="button" class="sk-link" data-pay-out>' + esc(P.signOut) + "</button></p>" +
+            (paidNote ? '<p class="sk-note">' + esc(paidNote) + "</p>" : "")
+          : '<div class="sk-field"><label for="' + nextId("ps") + '">' + esc(P.email) + '</label><input class="sk-input" type="email" name="email" autocomplete="email" id="' + ("sk-ps-" + uid) + '"></div>' +
+            '<p><button class="sk-btn" type="submit">' + esc(P.signin) + '</button></p><p class="sk-note" role="status" data-pay-said></p>') + "</form></div>";
+        box.innerHTML = html;
+        offerP.then(function (o) {
+          var pr = $("[data-pay-price]", box), f = $("[data-pay-enroll]", box);
+          if (!o || o._status >= 400) { pr.textContent = P.offline; $("button", f).disabled = true; return; }
+          if (!o.open) { pr.textContent = o.seats_left === 0 ? P.full : P.closed; $("button", f).disabled = true; return; }
+          pr.textContent = fill(P.price, { price: money(o.price_cents), days: o.refund_days });
+        });
+      });
+    }
+    doc.addEventListener("submit", function (e) {
+      var f = e.target;
+      if (f.matches && f.matches("[data-pay-enroll]")) {
+        e.preventDefault();
+        var said = $("[data-pay-said]", f), name = f.name.value.trim(), email = f.email.value.trim();
+        if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { said.textContent = P.badEmail; return; }
+        if (!f.agree.checked) { said.textContent = P.mustAgree; return; }
+        var btn = $("button[type=submit]", f); btn.disabled = true; said.textContent = P.paying;
+        var embed = !!(window.LumevinaPay && window.LumevinaPay.on && window.LumevinaPay.on());
+        course({ action: "enroll", name: name, email: email, agreed: true, returnUrl: location.origin + location.pathname, embedded: embed }, true).then(function (j) {
+          btn.disabled = false;
+          if (j.client_secret && embed) { said.textContent = ""; window.LumevinaPay.open(j.client_secret, { title: COURSE.name || "Skin School" }); return; }
+          if (j.url) { location.href = j.url; return; }
+          said.textContent = P[j.reason] || P.error;
+        }, function () { btn.disabled = false; said.textContent = P.offline; });
+      } else if (f.matches && f.matches("[data-pay-signin]")) {
+        e.preventDefault();
+        var s2 = $("[data-pay-said]", f), em = (f.email && f.email.value || "").trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { s2.textContent = P.badEmail; return; }
+        if (!BASE) { s2.textContent = P.offline; return; }
+        call(BASE + "/auth/v1/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email: em, create_user: true })
+          .then(function (j) { s2.textContent = j._status < 300 ? P.sent : P.error; }, function () { s2.textContent = P.offline; });
+      }
+    });
+    doc.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("[data-pay-out]")) { keep(null); paidNote = ""; location.reload(); }
+    });
+    return { loadLesson: loadLesson, gates: gates, signedIn: function () { return !!auth; } };
+  })();
+
   /* ── go ── */
   var SkinSchool = {
     store: store, data: DATA, course: COURSE, review: review,
@@ -1709,6 +1838,13 @@
   window.SkinSchool = SkinSchool;
 
   function start() {
+    // a protected build: fetch a paid lesson's text before anything is drawn, then draw the enroll / sign-in boxes
+    if (Pay && LESSON && !LESSON.fixture && (COURSE.free || []).indexOf(LESSON.id) < 0 && !start.loaded) {
+      start.loaded = true;
+      Pay.loadLesson(LESSON.id).then(start, start);
+      return;
+    }
+    if (Pay) Pay.gates();
     header();
     lessonPage();
     aroundPages();

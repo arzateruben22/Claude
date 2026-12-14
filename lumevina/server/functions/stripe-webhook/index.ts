@@ -12,6 +12,8 @@
 //               visit on their phone: it's checked out (../_shared/visits.ts).
 //   membership  (functions/membership → join) the subscription started: the
 //               membership is made (../_shared/membership.ts).
+//   course      (functions/course → enroll) Skin School is paid: the
+//               enrollment is recorded and the receipt sent (../_shared/course.ts).
 //   (none)      a shop order (functions/create-checkout, ../_shared/orders.ts).
 //
 // And for memberships: invoice.paid adds the month's facial (two waiting
@@ -36,6 +38,7 @@ import { completeVisit } from "../_shared/visits.ts";
 import { creditInvoice, ensureMembership, syncSubscription, PLANS } from "../_shared/membership.ts";
 import { notifyOwner } from "../_shared/notify.ts";
 import { cardLabel, stripe } from "../_shared/stripe.ts";
+import { finishEnrollment, syncCourseRefund } from "../_shared/course.ts";
 
 const encoder = new TextEncoder();
 
@@ -127,7 +130,7 @@ Deno.serve(async (req) => {
     return done();
   }
   // a refund (made in Studio or in Stripe's dashboard): the order records it (../_shared/refunds.ts)
-  if (event.type === "charge.refunded") return done(await syncRefunds(db, o));
+  if (event.type === "charge.refunded") return done((await syncCourseRefund(db, o)) ?? await syncRefunds(db, o));
   if (!String(event.type).startsWith("checkout.session.")) return done("ignored");
 
   const kind = o.metadata?.kind ?? "";
@@ -196,6 +199,12 @@ Deno.serve(async (req) => {
         body: `${PLANS[m.plan]?.name} at $${m.price_cents / 100} a month${m.founding ? " (founding rate)" : ""}.${m.five_no ? ` Founding Five #${m.five_no}: set their welcome kit aside.` : ""}` }).catch(() => {});
     }
     return done();
+  }
+
+  // ── Skin School ──
+  if (kind === "course") {
+    if (!finished) return done("ignored");      // an abandoned page leaves nothing behind: no place is held
+    return done(await finishEnrollment(db, o));
   }
 
   // ── shop orders (Stripe Checkout) ──

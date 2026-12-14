@@ -1111,3 +1111,27 @@ create table if not exists studio_day_notes (
   primary key (date, slot)
 );
 alter table studio_day_notes enable row level security;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Skin School enrollments (Dec 14 2026). One row per paid enrollment, written by the
+-- stripe-webhook (checkout metadata kind = "course"). Read only by the `course` function
+-- with the service key: no policies, so the browser can never read or write it.
+-- The offer itself (open or not, price, seats, access length) is site_settings key "course".
+-- ─────────────────────────────────────────────────────────────────────────────
+create table if not exists course_enrollments (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  name text,
+  cohort text not null default 'first',
+  status text not null default 'paid' check (status in ('paid', 'refunded')),
+  amount_cents integer not null default 0,
+  stripe_session text unique,
+  stripe_payment_intent text,
+  stripe_customer text,
+  access_until timestamptz not null,
+  refunded_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists course_enrollments_email on course_enrollments (email);
+create index if not exists course_enrollments_pi on course_enrollments (stripe_payment_intent);
+alter table course_enrollments enable row level security;

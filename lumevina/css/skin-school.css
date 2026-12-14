@@ -1159,3 +1159,17 @@
 @media screen { .sk-card-shop li { grid-template-columns: minmax(0, 1fr); } }   /* print sets its own two columns */
 .sk-card-shop li > span { min-width: 0; overflow-wrap: anywhere; }
 .sk-main .sk-card-note, .sk-main .sk-card-who { overflow-wrap: anywhere; }
+
+/* ── real enrollment (a protected build): the enroll and sign-in boxes ── */
+.sk-pay { display: grid; gap: 1.6rem; margin-top: 0.6rem; }
+.sk-pay form { display: grid; gap: 0.7rem; }
+.sk-pay-h { margin: 0; font-family: var(--jr-display); font-weight: 500; font-size: 1.35rem; line-height: 1.15; }
+.sk-pay-price { margin: 0; font-family: var(--jr-sans); font-size: 0.92rem; color: var(--jr-ink-2); }
+.sk-pay-agree { display: flex; gap: 0.6rem; align-items: flex-start; font-family: var(--jr-sans); font-size: 0.88rem; line-height: 1.45; min-height: 44px; }
+.sk-pay-agree input { margin-top: 0.2rem; width: 1.1rem; height: 1.1rem; flex: none; }
+.sk-pay-ok { margin: 0; padding: 0.8rem 1rem; background: var(--jr-accent-tint); font-family: var(--jr-sans); font-size: 0.92rem; line-height: 1.5; }
+.sk-pay .sk-input { width: 100%; min-height: 44px; }
+.sk-pay-signin { padding-top: 1.1rem; border-top: 1px solid var(--jr-rule); }
+.sk-paid:empty { display: none; }
+@media (min-width: 900px) { .sk-gate .sk-pay { grid-template-columns: 1fr 1fr; gap: 2rem; } .sk-gate .sk-pay-signin { border-top: 0; padding-top: 0; padding-left: 2rem; border-left: 1px solid var(--jr-rule); } .sk-gate .sk-pay-ok { grid-column: 1 / -1; } }
+@media print { .sk-pay { display: none; } }

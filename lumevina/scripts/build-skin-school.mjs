@@ -3,6 +3,7 @@
 //
 //   node scripts/build-skin-school.mjs            build skin-school/** (stops if the checker finds an error)
 //   node scripts/build-skin-school.mjs --index    internal folder links end in index.html (a packaged private preview)
+//   node scripts/build-skin-school.mjs --protect  real access: paid lessons go to server/functions/course/lessons.ts, not the site
 //   node scripts/build-skin-school.mjs --dev      also build docs/skin-school/lessons/_fixture.mjs to skin-school/lesson/_fixture/
 //   node scripts/build-skin-school.mjs --keep-going   a lesson with checker errors gets the placeholder page instead of
 //                                                     stopping the build (for work in progress; never for a review copy)
@@ -118,6 +119,11 @@ const EARLY = `(function(d){var c=d.documentElement.classList,L=d.documentElemen
 const NOJS = `document.documentElement.classList.remove('sk-js')`;
 
 let COURSE = null, READY = null;   // set by build(); frame() needs the shared copy and the course's shape
+// --protect (Dec 14 2026): real access. Paid lessons leave the static files: their text and exercise data go to
+// server/functions/course/lessons.ts, which functions/course hands only to a signed-in, enrolled student. Pages load
+// the site's config and its in-site Stripe checkout (js/site-config.js, js/pay-embed.js) to sign in and to enroll.
+let PROTECT = false, PAID = {};
+const EARLY_PAID = `(function(d){var c=d.documentElement.classList;c.add("sk-js");d.addEventListener("DOMContentLoaded",function(){if(!window.SkinSchool)c.remove("sk-js")})})(document)`;
 /** Tell the builder which course it is building and (optionally) which lesson ids have a finished page. */
 export function setCourse(course, ready = null) { COURSE = course; READY = ready; }
 
@@ -152,7 +158,7 @@ export function frame({ title, description = "", root, body, pageData = {}, page
   const c = COURSE.copy.frame, ctx = { root, index };
   const at = (p) => esc(siteHref(p, ctx));
   const file = (p) => `${esc(root + p)}?v=${stamp(p)}`;
-  const data = { root, index, course: courseData(), copy: { lesson: COURSE.copy.lesson, gate: COURSE.copy.gate, device: COURSE.copy.device }, ...pageData };
+  const data = { root, index, course: { ...courseData(), paid: PROTECT }, copy: { lesson: COURSE.copy.lesson, gate: COURSE.copy.gate, device: COURSE.copy.device, ...(PROTECT ? { pay: COURSE.copy.pay } : {}) }, ...pageData };
   if (usesTools(pageData)) data.tools = toolsData(ctx);   // the Shelf Edit's words and the sample shelf
   return `<!DOCTYPE html>
 <html lang="en" class="sk-doc${gated ? " sk-gated" : ""}"${level ? ` data-sk-level="${level}"` : ""}>
@@ -173,7 +179,9 @@ export function frame({ title, description = "", root, body, pageData = {}, page
   <link rel="stylesheet" href="${file("css/styles.css")}">
   <link rel="stylesheet" href="${file("css/journal.css")}">
   <link rel="stylesheet" href="${file("css/skin-school.css")}">${styles.map((s) => `\n  <link rel="stylesheet" href="${file(s)}">`).join("")}
-  <script>${EARLY}</script>
+  <script>${PROTECT ? EARLY_PAID : EARLY}</script>${PROTECT ? `
+  <script src="${file("js/site-config.js")}" defer></script>
+  <script src="${file("js/pay-embed.js")}" defer></script>` : ""}
   <script src="${file("js/skin-school.js")}" defer onerror="${NOJS}"></script>${scripts.map((s) => `\n  <script src="${file(s)}" defer></script>`).join("")}
 </head>
 <body class="sk-frame${pageClass ? " " + esc(pageClass) : ""}">
@@ -578,12 +586,31 @@ export function lessonPage(lesson, { course, titleOf, index = false, original = 
       <section class="sk-gate" aria-labelledby="sk-gate-h">
         <p class="sk-work-k">${tx(G.kicker)}</p>
         <h2 class="sk-gate-h" id="sk-gate-h">${tx(G.head)}</h2>
-        <p>${tx(G.body)}</p>
-        <p><button class="sk-btn sk-btn--solid" type="button" data-sk-unlock>${tx(G.button)}</button></p>
+        <p>${tx(PROTECT ? (course.copy.pay?.gateBody || G.body) : G.body)}</p>
+        ${PROTECT ? `<div data-sk-paygate></div>` : `<p><button class="sk-btn sk-btn--solid" type="button" data-sk-unlock>${tx(G.button)}</button></p>`}
 ${(() => { const open = course.free.filter((id) => !READY || READY.includes(id)); return open.length ? `
         <p class="sk-gate-free">${tx(open.length === 1 ? (G.freeOne || G.free) : G.free)}: ${open.map((id) => `<a href="${esc(lessonHref(id, ctx))}">${tx(titleOf(id))}</a>`).join(", ")}.</p>` : ""; })()}
       </section>`;
 
+  const sealed = PROTECT && !free && !fixture;
+  const paidPart = `
+      <p class="jr-lede sk-lockable">${t(lesson.lede)}</p>
+      <div class="jr-body sk-body sk-lockable">
+${body}
+      </div>
+      <section class="jr-short sk-keep sk-lockable" aria-labelledby="sk-keep-h">
+        <h2 class="jr-short-h" id="sk-keep-h">${tx(L.keep)}</h2>
+        <ul class="jr-short-list" role="list">${lesson.takeaway.map((x) => `<li>${t(x)}</li>`).join("")}</ul>
+      </section>${ask}`;
+  const sourcesPart = `
+      <details class="sk-src sk-lockable" id="sources">
+        <summary><span>${tx(L.sources)}</span></summary>
+        <div class="sk-src-in">
+          ${sources}
+          <p class="sk-draft">${tx(draft)}</p>
+        </div>
+      </details>`;
+  if (sealed) PAID[lesson.id] = { html: paidPart, sources: sourcesPart, blocks: ctx.pageData.blocks };
   const main = `    <article class="jr sk-lesson" data-sk-lesson="${esc(lesson.id)}">
       <div class="jr-open">
         <header class="jr-head">
@@ -594,26 +621,13 @@ ${(() => { const open = course.free.filter((id) => !READY || READY.includes(id))
           <p class="sk-optional">${tx(L.optional)}</p>` : ""}
           ${byline}
         </header>
-      </div>${gate}
-      <p class="jr-lede sk-lockable">${t(lesson.lede)}</p>
-      <div class="jr-body sk-body sk-lockable">
-${body}
-      </div>
-      <section class="jr-short sk-keep sk-lockable" aria-labelledby="sk-keep-h">
-        <h2 class="jr-short-h" id="sk-keep-h">${tx(L.keep)}</h2>
-        <ul class="jr-short-list" role="list">${lesson.takeaway.map((x) => `<li>${t(x)}</li>`).join("")}</ul>
-      </section>${ask}
+      </div>${gate}${sealed ? `
+      <div class="sk-paid" data-sk-paid></div>` : paidPart}
       <div class="sk-end">
         <div class="sk-done sk-lockable" data-sk-done hidden></div>
         ${prevNext(course, nb, ctx)}
-      </div>
-      <details class="sk-src sk-lockable" id="sources">
-        <summary><span>${tx(L.sources)}</span></summary>
-        <div class="sk-src-in">
-          ${sources}
-          <p class="sk-draft">${tx(draft)}</p>
-        </div>
-      </details>
+      </div>${sealed ? `
+      <div class="sk-paid" data-sk-paid-sources></div>` : sourcesPart}
     </article>
     <div class="sk-review" data-sk-review hidden></div>
     <div class="sk-bar" data-sk-bar hidden></div>`;
@@ -621,9 +635,9 @@ ${body}
   const pageData = {
     page: "lesson",
     lesson: { id: lesson.id, title: curl(lesson.title), free, optional, fixture, level: level ? level.n : null, next: nb.next && { id: nb.next.id, title: curl(nb.next.title), href: nb.next.href } },
-    blocks: ctx.pageData.blocks,
-    // for a reviewer (?review=1): never shown to a student
-    review: {
+    blocks: sealed ? {} : ctx.pageData.blocks,
+    // for a reviewer (?review=1): never shown to a student, and never in a protected build
+    review: PROTECT ? null : {
       claims: lesson.claims || [], approve: lesson.approve || [], shoot: lesson.shoot || [], changed: lesson.changed || "",
       words: proseWords(lesson), sequence: blockSequence(lesson), original, check, buildWarnings: ctx.warnings,
     },
@@ -905,10 +919,10 @@ ${caseHtml}
         <p class="sk-proposed"><strong>${tx(E.offerProposed)}</strong> ${tx(E.offerProposedX)}</p>` : ""}
         ${offer}${proposal ? "" : `
         <p class="sk-offer-enroll"><span class="sk-k">${tx(S.button || "")}</span></p>`}
-        <div class="sk-unlock" data-sk-unlockbox>
+${PROTECT ? `        <div class="sk-unlock" data-sk-paygate data-sk-paygate-offer></div>` : `        <div class="sk-unlock" data-sk-unlockbox>
           <p><button class="sk-btn" type="button" data-sk-unlock>${tx(c.copy.gate.button)}</button></p>
           <p class="sk-go-note">${tx(E.unlockNote)}</p>
-        </div>
+        </div>`}
       </section>
 
       <section class="sk-sec sk-sell" aria-labelledby="sk-sell-h">
@@ -977,7 +991,7 @@ function coursePage(api) {
       <aside class="sk-guest" data-sk-guest hidden>
         <p class="sk-k">${tx(Hc.guestK)}</p>
         <p>${t(Hc.guestX)}</p>
-        <p><button class="sk-btn" type="button" data-sk-unlock>${tx(c.copy.gate.button)}</button></p>
+        ${PROTECT ? `<div data-sk-paygate></div>` : `<p><button class="sk-btn" type="button" data-sk-unlock>${tx(c.copy.gate.button)}</button></p>`}
       </aside>
 
       <!-- the student's own work comes before the forty rows of lessons: three links, always in reach -->
@@ -1138,7 +1152,8 @@ function writeUnderOut(rel, html) {
   return file;
 }
 
-export async function build({ index = false, dev = false, keepGoing = false, log = console.log } = {}) {
+export async function build({ index = false, dev = false, keepGoing = false, protect = false, log = console.log } = {}) {
+  PROTECT = !!protect; PAID = {};
   const res = await checkAll({ dev });
   const course = res.courseData;
   setCourse(course);
@@ -1191,12 +1206,18 @@ export async function build({ index = false, dev = false, keepGoing = false, log
     for (const p of pages) written.push(writeUnderOut(p.path, p.html));
   }
 
+  // the paid lessons' text, for functions/course (written every build, so a normal build empties it again)
+  const bundle = path.join(ROOT, "server", "functions", "course", "lessons.ts");
+  if (exists(path.dirname(bundle))) {
+    fs.writeFileSync(bundle, `// Generated by scripts/build-skin-school.mjs${PROTECT ? " --protect" : ""}. Do not edit: rebuild.\n// Paid lessons only. Served by functions/course to signed-in students whose enrollment is paid and in date.\n// deno-lint-ignore-file\nexport const LESSONS: Record<string, { html: string; sources: string; blocks: Record<string, unknown> }> = ${JSON.stringify(PAID)};\n`);
+    if (PROTECT) log(`  Protected: ${Object.keys(PAID).length} paid lessons left out of the public files and written to server/functions/course/lessons.ts.`);
+  }
   log(`\nWrote ${written.length} page${written.length === 1 ? "" : "s"} under skin-school/: ${ready.length} finished lesson${ready.length === 1 ? "" : "s"} (${ready.join(", ") || "none"}), ${order.length - ready.length} placeholder${order.length - ready.length === 1 ? "" : "s"}${withFixture ? ", the fixture" : ""}, and ${around.length} pages around them (entry, course home, Shelf Edit, My routine, the finish).${index ? " Folder links end in index.html." : ""}`);
   return { ok: true, written, ready };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2);
-  const out = await build({ index: a.includes("--index"), dev: a.includes("--dev"), keepGoing: a.includes("--keep-going") });
+  const out = await build({ index: a.includes("--index"), dev: a.includes("--dev"), keepGoing: a.includes("--keep-going"), protect: a.includes("--protect") });
   process.exit(out.ok ? 0 : 1);
 }

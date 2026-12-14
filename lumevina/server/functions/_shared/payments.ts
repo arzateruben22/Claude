@@ -11,10 +11,10 @@
 import { stripe } from "./stripe.ts";
 import { names } from "./bookings.ts";
 
-export type Kind = "deposit" | "visit" | "studio" | "shop" | "membership" | "fee" | "tap" | "other";
+export type Kind = "deposit" | "visit" | "studio" | "shop" | "membership" | "fee" | "tap" | "course" | "other";
 export const KIND_LABEL: Record<Kind, string> = {
   deposit: "Booking deposit", visit: "Visit checkout", studio: "Studio sale", shop: "Online order",
-  membership: "Membership", fee: "Fee", tap: "Tap to Pay", other: "Other payment",
+  membership: "Membership", fee: "Fee", tap: "Tap to Pay", course: "Skin School", other: "Other payment",
 };
 
 /** What a Stripe payment was for, from what the site put on it. */
@@ -24,6 +24,7 @@ export function kindOf(p: any): { kind: Kind; label: string } {
   const present = !!(pmd.card_present || pmd.interac_present) || (p?.payment_method_types ?? []).some((t: string) => /_present$/.test(String(t)));
   if (m.kind === "fee" || /fee$/i.test(d)) return { kind: "fee", label: /no-show/i.test(d) ? "No-show fee" : "Late-cancel fee" };
   if (p?.invoice || /^subscription/i.test(d) || /membership/i.test(d)) return { kind: "membership", label: KIND_LABEL.membership };
+  if (m.kind === "course") return { kind: "course", label: KIND_LABEL.course };
   if (m.kind === "booking" || /^deposit/i.test(d)) return { kind: "deposit", label: KIND_LABEL.deposit };
   if (m.kind === "visit" || /^visit/i.test(d)) return { kind: "visit", label: present ? "Visit · Tap to Pay" : KIND_LABEL.visit };
   if (m.kind === "sale" || /at the studio/i.test(d)) return { kind: "studio", label: present ? "Studio sale · Tap to Pay" : KIND_LABEL.studio };
