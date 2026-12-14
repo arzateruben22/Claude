@@ -9,7 +9,30 @@ import type { Batch } from './StreetMesh';
 const key = (x:number,z:number) => x+1000000*z;
 const plans = new Map(rows.map(row => [key(row[0],row[1]),row]));
 const [SHOP,HOTEL,OFFICE,DECK,FLATS,HOUSE] = [0,1,2,3,4,5];
-const plaster = [0xe0c9a6,0xc7b195,0xd6c6b8,0xe1d6c0,0xdfb88c,0xb88e78];
+// The same finishes continue from fitted lots onto measured outlines.
+export const walls = [
+  [0xb57959,0xcc986d,0xa46551,0xd9c2a1,0xbd8566,0xe3bd8e],
+  [0xe6d6bd,0xe2bd99,0xe5d5bf,0xd2c0a6,0xe3ca9c,0xc49b80],
+  [0xaaa99d,0xc2b9a5,0xafbabb,0xd3c8ae,0x9aa5a8,0xc3ac94],
+];
+// Downtown brick, resort stucco, industrial concrete.
+export function finish(x:number,z:number) {
+  return z < -11871 ? 0 : x < -7090 && z > -10970 && z < -8150 ? 1 : 2;
+}
+
+// Splay the jambs from the edge of the pane out to the projecting cornice.
+// The dark inner arris stays at the glass as the view passes a corner.
+export function jambs(b:Batch,x:number,z:number,nx:number,nz:number,span:number,
+                      width:number,h:number,trim:number) {
+  b.near(()=>{
+    for(const sign of [-1,1]) {
+      const u=x+sign*span*nz+0.055*nx, v=z-sign*span*nx+0.055*nz;
+      const a=u+sign*width*nz+0.36*nx, c=v-sign*width*nx+0.36*nz;
+      b.quad(trim,u,0,v,a,0,c,a,h,c,u,h,v);
+      b.tone(0.24,0.84,1.06,0.44);
+    }
+  });
+}
 const tile = [0xb26745,0x8c5239,0x67453b,0x74615a];
 const canvas = [0x226564,0xa5523f,0x354f65,0xa66e3a,0x286757];
 
@@ -56,7 +79,8 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
     }
   }
   const seed=Math.abs(x*31+z*13);
-  const paint=look===DECK ? 0xafa99a : look===OFFICE ? 0x84979f : plaster[seed%plaster.length];
+  const district=finish(x/10,z/10);
+  const paint=look===DECK ? 0xafa99a : look===OFFICE ? 0x84979f : walls[district][seed%6];
   const trim=look===OFFICE ? 0xcbd1cd : look===DECK ? 0xd8d1bf : 0xf5e5cb;
   const accent=canvas[seed%canvas.length], top=H/10;
   const pitched=(roof>=2 || (look===HOUSE && !roof)) && top>3.5;
@@ -79,16 +103,25 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
         u+l*dx,t,v+l*dz,u+r*dx,t,v+r*dz);
     }
     panel(-half,half,-0.11,h,paint,0);
+    b.tone(0.55,0.55,1.02,1.02);
     if (!glaze) continue;
     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
     const lintel=look===HOUSE ? 0x664638 : trim;
-    if (main || look!==HOUSE) panel(-half,half,h-0.29,h,lintel,0.025,0.2);
+    // Reuse the front cornice and one awning lip for a shop's two
+    // returns. The upper clerestory and full-width canopy frame the glass.
+    if ((main && look===SHOP) || look===OFFICE)
+      jambs(b,cx,cz,dz,-dx,span,Math.min(0.36,half-span),h-0.29,trim);
+    if (main ? look!==SHOP : look!==HOUSE) b.near(()=>{
+      panel(-half,half,h-0.29,h,lintel,0.415,0);
+      b.tone(0.54,0.54,1,1);
+    });
     if (look===DECK) {
       // Open bays, deep spandrels and continuous concrete columns.
       for(let j=0;j<floors;j++) {
         const y=j*step;
         panel(-span,span,y+(j ? 0.94 : 0.18),y+step-0.42,0x252d31);
-        if (main) panel(-span,span,y+step-0.62,y+step-0.42,j%2 ? trim : -0xbca982,0.08);
+        b.tone(0.91,0.91,0.3,0.3);
+        if (main) b.near(()=>panel(-span,span,y+step-0.62,y+step-0.42,j%2 ? trim : -0xbca982,0.055,0.42));
       }
       const bays=Math.min(7,Math.max(2,Math.round(w/6.4)));
       for (let j=1;j<bays;j++) {
@@ -109,7 +142,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
         b.glazing(bay*2,seed+i);
       }
       panel(-0.62,0.62,-0.08,2.25,accent);
-      panel(-1.35,1.35,2.26,2.62,tile[seed%tile.length],0.92,0.045);
+      b.near(()=>panel(-1.35,1.35,2.26,2.62,tile[seed%tile.length],0.92,0.045));
       for (let j=1;j<floors;j++) {
         panel(-span*0.64,span*0.64,j*step+0.78,(j+1)*step-0.5,0x435960);
         b.glazing(span*1.28,seed+j);
@@ -124,18 +157,21 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
       const cap=look===OFFICE ? 0.24 : Math.max(0.46,step-3.25);
       panel(-span,span,y+inset,y+step-cap,light ? -glass : glass);
       b.glazing(span*2,seed+i+j);
+      if (main && j===0) b.tone(1,1,0.66,0.66);
       if (j && main && (look===HOTEL || look===FLATS)) {
-        // Balcony fascia and a narrow projecting sill.
-        panel(-span,span,y+0.24,y+0.63,look===HOTEL ? trim : accent,0.48,0.18);
+        b.near(()=>{
+          panel(-span,span,y+0.38,y+0.83,look===HOTEL ? trim : accent,0.68,0.055);
+          b.tone(1.1,1.1,0.63,0.63);
+        });
       }
     }
-    if (look===OFFICE) {
-      for (const u of [-span,span]) panel(u-0.23,u+0.23,0,h,trim,0.14);
-    } else if (main && (look===HOTEL || look===FLATS)) {
+    if (main && (look===HOTEL || look===FLATS)) {
       const n=Math.min(6,Math.ceil(w/7.6));
-      for (let j=1;j<n;j++) {
-        const u=span*(2*j/n-1);
-        panel(u-0.26,u+0.26,0,h-0.31,paint,0.12);
+      if (n>=3) jambs(b,cx,cz,dz,-dx,span,0.35,h-0.29,trim);
+      const bays=n>=3 ? n-2 : n;
+      for (let j=1;j<bays;j++) {
+        const u=span*(2*j/bays-1);
+        b.near(()=>panel(u-0.26,u+0.26,0,h-0.31,paint,0.12));
       }
     }
     if (look===SHOP && floors===1 && h>5.4) {
@@ -147,10 +183,21 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
       for (let j=0;j<bays;j++) {
         const width=Math.min(span/bays,6), u=span*((2*j+1)/bays-1);
         const y=Math.min(step-0.5,2.85);
-        panel(u-0.98,u+0.98,-0.08,y-0.13,0x21323a,0.16);
-        const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
-        panel(u-width,u+width,y-0.2,y+0.21,colour,1.06,0.12);
-        panel(u-width,u+width,y-0.34,y-0.2,colour,1.06);
+        b.near(()=>{
+          const door=Math.min(width*0.83,1.16);
+          panel(u-door,u+door,0.015,y-0.13,0x294956,0.16);
+          b.glazing(6.7,seed+j); // two narrower door leaves
+          b.tone(1,1,0.45,0.45);
+          const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
+          const rise=district===0 ? 0.55 : district===1 ? 0.33 : 0.17;
+          panel(u-width,u+width,y-0.2,y+rise,colour,1.06,0.04);
+          b.tone(1.12,1.12,0.62,0.62);
+          if (look!==SHOP) panel(u-width,u+width,y-0.34,y-0.2,colour,1.06);
+          else if (j) {
+            const joint=u-span/bays;
+            panel(joint-0.17,joint+0.17,0,y,trim,0.17);
+          }
+        });
       }
     }
   }
