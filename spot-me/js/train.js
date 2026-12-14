@@ -9,7 +9,7 @@ import { fromKg, toKg, round1 } from "./standards.js";
 import {
   LIFTS, CARDIO, VISIBILITY, FEELS, WLIMITS, BOARDS, exerciseById, summarize, prLabel, parseDuration, fmtDuration, fmtMinutes,
   fmtPace, KM_PER_MI, weeks, streak, days, liftSeries, bestLifts, challengeProgress, todayIn, addDays, weekStart, daysBetween,
-  BOARD_KINDS, TEST_EVENTS, flagLabel, PAIR_CAP,
+  BOARD_KINDS, TEST_EVENTS, flagLabel, PAIR_CAP, FEED,
 } from "./workouts.js";
 import { parseMile, fmtMile } from "./standards.js";
 import { api, LIVE, signedIn, viewerTz } from "./api.js";
@@ -128,7 +128,9 @@ export function initTrain(ctx) {
   const emptyBox = (h, p, btn = "") => `<li class="empty"><h3>${h}</h3><p class="muted small">${p}</p>${btn}</li>`;
 
   /* ════════════ feed + leaderboards + challenges ════════════ */
-  const feed = { tab: "feed", scope: "all", metric: "volume_bw", sex: "", lbScope: "all", items: [], shown: FEED_PAGE };
+  // items: what has been loaded, a page of FEED.page at a time; next: the cursor for the page after (null: that's all);
+  // gen: bumped by every fresh load, so a page that arrives for an older one is dropped
+  const feed = { tab: "feed", scope: "all", metric: "volume_bw", sex: "", lbScope: "all", items: [], shown: FEED_PAGE, next: null, gen: 0 };
   const segPaint = (el, v, attr) => el.querySelectorAll(`[${attr}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute(attr) === v)));
   function chipRow(el, items, val, attr) {
     el.innerHTML = items.map(([v, l]) => `<button type="button" class="chip" ${attr}="${esc(v)}" aria-pressed="${v === val}">${esc(l)}</button>`).join("");
@@ -152,7 +154,38 @@ export function initTrain(ctx) {
       ${r.results ? `<li><span><b>${r.results}</b> Test Day result${r.results === 1 ? "" : "s"} waiting for a witness</span><a class="btn btn-secondary btn-sm" href="#sessions">Review</a></li>` : ""}</ul>`;
   }
   $("#confirmBox").addEventListener("click", onWorkoutClick);
-  $("#feedList").addEventListener("click", (e) => { if (!e.target.closest("[data-feed-more]")) return; feed.shown += FEED_PAGE; drawFeed(); });
+  /* Show more: the next five from what's loaded, appended under the cards already there; a page is fetched only when they run out */
+  $("#feedList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-feed-more]"); if (!b || b.disabled) return;
+    const from = feed.shown, gen = feed.gen;
+    feed.shown += FEED_PAGE;
+    if (feed.items.length < feed.shown && feed.next) {
+      b.disabled = true; b.setAttribute("aria-busy", "true");
+      try { await feedPage(feed); } catch (err) { toast(err.reason || err.message); }
+      if (gen !== feed.gen) return;
+      b.disabled = false; b.removeAttribute("aria-busy");
+      drawHelix();
+    }
+    feed.shown = Math.min(feed.shown, feed.items.length);   // a page that came back short (or failed) leaves no gap
+    const li = b.closest("li");
+    const had = b.matches(":focus");
+    li.insertAdjacentHTML("beforebegin", feed.items.slice(from, feed.shown).map(miniCard).join(""));
+    const first = li.parentElement.children[from];
+    li.outerHTML = feedMore();
+    if (had) first?.querySelector(".w-open")?.focus({ preventScroll: true });   // the keyboard carries on at the first new card
+  });
+  /* the next page into st.items (none loaded yet: the first) */
+  async function feedPage(st) {
+    const gen = feed.gen;
+    const r = await api.feed(feed.scope, { limit: FEED.page, before: st.items.length ? st.next : undefined });
+    if (gen !== feed.gen) return;
+    const have = new Set(st.items.map((w) => w.id));
+    st.items.push(...r.workouts.filter((w) => !have.has(w.id))); st.next = r.next || null;
+  }
+  const feedMore = () => {
+    const left = feed.items.length - feed.shown;
+    return left > 0 || feed.next ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-feed-more>${left >= FEED_PAGE || !feed.next ? `Show ${Math.min(FEED_PAGE, left)} more` : "Show more"}</button></li>` : "";
+  };
   /* the PR helix: this week's new bests from the feed (js/helix.js). Three or more, or it stays hidden. */
   let helix = null, helixKey = "";
   function drawHelix() {
@@ -171,10 +204,14 @@ export function initTrain(ctx) {
     drawConfirmBox();
     const el = $("#feedList");
     if (!feed.items.length) el.innerHTML = `<li class="empty"><p class="muted">Loading the feed…</p></li>`;
-    try { feed.items = (await api.feed(feed.scope)).workouts; } catch (err) { el.innerHTML = emptyBox("Couldn't load the feed", esc(err.reason || err.message)); return; }
+    // a fresh first page (and as many after it as the cards already open need), kept aside until it's all here
+    const gen = ++feed.gen, st = { items: [], next: null };
+    try { do await feedPage(st); while (gen === feed.gen && st.items.length < feed.shown && st.next); }
+    catch (err) { if (gen === feed.gen) el.innerHTML = emptyBox("Couldn't load the feed", esc(err.reason || err.message)); return; }
+    if (gen !== feed.gen) return;
+    feed.items = st.items; feed.next = st.next;
     drawHelix();
-    el.innerHTML = feed.items.length ? feed.items.slice(0, feed.shown).map(miniCard).join("")
-        + (feed.items.length > feed.shown ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-feed-more>Show ${Math.min(FEED_PAGE, feed.items.length - feed.shown)} more</button></li>` : "")
+    el.innerHTML = feed.items.length ? feed.items.slice(0, feed.shown).map(miniCard).join("") + feedMore()
       : feed.scope === "mine" ? emptyBox("Nothing logged yet", "Log your first workout. New bests update your stats and level.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`)
       : feed.scope === "connections" ? emptyBox("Quiet in here", "Connect with people you lift with and their workouts show up here.", `<a class="btn btn-secondary" href="#partners">Find people on the board</a>`)
       : emptyBox("No workouts yet", "Be the first to log one.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`);

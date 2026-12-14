@@ -1,6 +1,42 @@
 // An in-memory stand-in for the Supabase client: the query calls the Spot Me functions make, the three RPCs
 // (same rules as schema.sql), auth.getUser, and the unique keys that matter (sent_messages, lift_reports).
 // Grown from Lumevina's test-policy/mock.mjs.
+
+// PostgREST's logic-tree syntax, as supabase-js hands it over: or("a.eq.1,and(b.lt.2,c.is.null),d.in.(x,y)").
+// A value holding , . : ( ) is double-quoted. Like SQL, a comparison with a null column is never true. An operator this
+// doesn't model throws, so a test can't pass on a filter the stand-in silently ignored.
+const same = (cell, v) => (typeof cell === "number" ? cell === Number(v) : typeof cell === "boolean" ? String(cell) === v : String(cell) === v);
+const order = (cell, v) => (typeof cell === "number" ? cell - Number(v) : String(cell) < v ? -1 : String(cell) > v ? 1 : 0);
+const OPS = {
+  eq: (c, v) => same(c, v), neq: (c, v) => !same(c, v),
+  lt: (c, v) => order(c, v) < 0, lte: (c, v) => order(c, v) <= 0, gt: (c, v) => order(c, v) > 0, gte: (c, v) => order(c, v) >= 0,
+};
+export function logicTree(src) {
+  let i = 0;
+  const stop = (what) => { throw new Error(`mock: ${what} in or(${src}) at ${i}`); };
+  const value = () => {
+    if (src[i] === '"') { let v = ""; for (i++; src[i] !== '"'; i++) { if (i >= src.length) stop("an unclosed quote"); if (src[i] === "\\") i++; v += src[i]; } i++; return v; }
+    const from = i; while (i < src.length && src[i] !== "," && src[i] !== ")") i++;
+    return src.slice(from, i);
+  };
+  const list = () => { const out = [term()]; while (src[i] === ",") { i++; out.push(term()); } return out; };
+  const term = () => {
+    const group = /^(and|or)\(/.exec(src.slice(i));
+    if (group) { i += group[0].length; const parts = list(); if (src[i++] !== ")") stop("an unclosed group"); return group[1] === "and" ? (r) => parts.every((f) => f(r)) : (r) => parts.some((f) => f(r)); }
+    const head = /^([a-z_][a-z0-9_]*)\.([a-z]+)\./i.exec(src.slice(i)) ?? stop("no column.operator.value");
+    i += head[0].length;
+    const [, col, op] = head;
+    if (op === "is") { const v = value(); if (!["null", "true", "false"].includes(v)) stop(`is.${v}`); return (r) => (v === "null" ? (r[col] ?? null) === null : r[col] === (v === "true")); }
+    if (op === "in") { if (src[i++] !== "(") stop("in without a (list)"); const vals = []; while (src[i] !== ")") { if (i >= src.length) stop("an unclosed list"); vals.push(value()); if (src[i] === ",") i++; } i++; return (r) => r[col] != null && vals.some((v) => same(r[col], v)); }
+    if (!OPS[op]) stop(`an operator the mock doesn't model (${op})`);
+    const v = value();
+    return (r) => r[col] != null && OPS[op](r[col], v);
+  };
+  const parts = list();
+  if (i !== src.length) stop("something left over");
+  return (r) => parts.some((f) => f(r));
+}
+
 export function makeDb(seed = {}, users = {}) {
   const tables = {};
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
@@ -9,7 +45,7 @@ export function makeDb(seed = {}, users = {}) {
   const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member" }, lift_connections: { note: "" }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
   const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"] };
   const from = (name) => {
-    const q = { op: "select", filters: [], patch: null, rows: null, single: false, maybe: false, count: false, head: false, order: null };
+    const q = { op: "select", filters: [], patch: null, rows: null, single: false, maybe: false, count: false, head: false, order: [], limit: null };
     const b = {
       select(_c, o) { if (o?.count) { q.count = true; q.head = !!o.head; } return b; },
       insert(r) { q.op = "insert"; q.rows = Array.isArray(r) ? r : [r]; return b; },
@@ -23,7 +59,8 @@ export function makeDb(seed = {}, users = {}) {
       lte(k, v) { q.filters.push((r) => r[k] <= v); return b; },
       lt(k, v) { q.filters.push((r) => r[k] < v); return b; },
       neq(k, v) { q.filters.push((r) => r[k] !== v); return b; },
-      order(k) { q.order = k; return b; }, limit() { return b; },
+      or(tree) { q.filters.push(logicTree(tree)); return b; },   // each or() is one more condition, ANDed with the rest
+      order(k, o) { q.order.push([k, o?.ascending === false ? -1 : 1]); return b; }, limit(n) { q.limit = n; return b; },
       maybeSingle() { q.maybe = true; return b; }, single() { q.single = true; return b; },
       then(res, rej) { return Promise.resolve(run()).then(res, rej); },
     };
@@ -40,7 +77,10 @@ export function makeDb(seed = {}, users = {}) {
       if (q.op === "update") { hit().forEach((r) => Object.assign(r, q.patch)); return { data: null, error: null }; }
       if (q.op === "delete") { hit().forEach((r) => t.splice(t.indexOf(r), 1)); return { data: null, error: null }; }
       let rows = hit();
-      if (q.order) rows = [...rows].sort((a, b) => String(a[q.order]).localeCompare(String(b[q.order])));
+      // order by each key in turn (a later order() breaks ties in the ones before it), nulls last going up and first going down, as Postgres does
+      const cmp = (x, y) => (x == null || y == null ? (x == null) - (y == null) : typeof x === "number" && typeof y === "number" ? x - y : String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0);
+      if (q.order.length) rows = [...rows].sort((a, b) => { for (const [k, dir] of q.order) { const d = cmp(a[k], b[k]) * dir; if (d) return d; } return 0; });
+      if (q.limit != null) rows = rows.slice(0, q.limit);
       if (q.count && q.head) return { data: null, count: rows.length, error: null };
       if (q.maybe || q.single) return { data: rows[0] ? { ...rows[0] } : null, error: null };
       return { data: rows.map((r) => ({ ...r })), error: null };

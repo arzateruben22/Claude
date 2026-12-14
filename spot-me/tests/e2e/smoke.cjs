@@ -273,6 +273,45 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(fs16, "16px");
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     });
+    await check("feed: Show more adds five under the cards already there, from what's loaded, and fetches only the next page", async () => {
+      await p.evaluate(async () => {   // count the feed calls from here on (same module the page uses)
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const real = api.feed; window.__feedCalls = [];
+        api.feed = (...a) => { window.__feedCalls.push(JSON.parse(JSON.stringify(a))); return real.apply(api, a); };
+      });
+      await go(p, "partners"); await go(p, "feed");
+      const calls = () => p.evaluate(() => window.__feedCalls.splice(0));
+      const first = await calls();
+      assert.equal(first.length, 1, "one fetch for the first page"); assert.equal(first[0][1].before, undefined);
+      assert.equal(await count(p, "#feedList .w-mini"), 5);
+      // spot one of the first five, so the count the user changed has to survive
+      const spot = p.locator("#feedList .w-mini [data-wact=spot]:not([disabled])").first();
+      const wid = await spot.evaluate((b) => b.closest("[data-wid]").dataset.wid);
+      await spot.click(); await p.waitForTimeout(300);
+      const spotted = await text(p, `#feedList [data-wid="${wid}"] [data-wact=spot]`);
+      assert.match(spotted, /^Spotted\s*\d+$/);
+      await p.evaluate(() => { window.__cards = [...document.querySelectorAll("#feedList .w-mini")]; });
+      const more = async (n) => {
+        await p.locator("[data-feed-more]").scrollIntoViewIfNeeded();
+        const y = await p.evaluate(() => scrollY);
+        await p.click("[data-feed-more]"); await p.waitForTimeout(250);
+        assert.equal(await count(p, "#feedList .w-mini"), n);
+        assert.equal(await p.evaluate(() => scrollY), y, "the page kept its place");
+      };
+      await more(10);
+      assert.ok(await p.evaluate(() => window.__cards.every((c, i) => c.isConnected && document.querySelectorAll("#feedList .w-mini")[i] === c)), "the first five were drawn again");
+      assert.equal(await text(p, `#feedList [data-wid="${wid}"] [data-wact=spot]`), spotted, "the spot is still there");
+      await more(15); await more(20);
+      assert.deepEqual(await calls(), [], "no fetch while the loaded page lasts");
+      await more(25);
+      const next = await calls();
+      assert.equal(next.length, 1, "one fetch for the page after");
+      assert.ok(next[0][1].before && next[0][1].before.at && next[0][1].before.id, "it asks for what comes after the last one loaded");
+      assert.ok(await p.evaluate(() => window.__cards.every((c) => c.isConnected)), "the first cards are still the same");
+      const ids = await p.$$eval("#feedList .w-mini", (a) => a.map((c) => c.dataset.wid));
+      assert.equal(new Set(ids).size, ids.length, "a card shows twice");
+      await noHScroll(p);
+    });
     await check("reviews: four steps, contact details refused, shows on the profile", async () => {
       await go(p, "sessions");
       const n = await count(p, "#reviewList .rv-person"); assert.ok(n > 0, "nobody to review");

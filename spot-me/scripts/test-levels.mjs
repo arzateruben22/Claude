@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
-import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays } from "../js/workouts.js";
+import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
 import { estimateLevel, isNear, checkSession, contactIn, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS } from "../js/demo-seed.js";
 
@@ -255,6 +255,20 @@ test("workouts: checking, estimated max, records, stats and weekly totals", () =
   assert.equal(boardScore([w("2026-12-01", 100)], "volume_bw", 80), 6); assert.equal(boardScore([w("2026-12-01", 100)], "volume_bw", 0), 0);
   assert.deepEqual(liftSeries([w("2026-12-01", 100), w("2026-12-01", 110, 1)], "bench"), [{ done_on: "2026-12-01", value: 116.7 }], "one point per day, the best");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("feed pages: the page size is capped, and a cursor is only ever a timestamp and an id", () => {
+  assert.ok(FEED.page >= 5 && FEED.page <= FEED.max && FEED.max <= 50, "a page holds at least one screen of cards, and the cap stays small");
+  assert.equal(feedLimit(7), 7); assert.equal(feedLimit("12"), 12); assert.equal(feedLimit(7.9), 7);
+  assert.equal(feedLimit(FEED.max + 1), FEED.max); assert.equal(feedLimit(1e9), FEED.max, "never more than the cap");
+  for (const junk of [undefined, null, "", "lots", 0, -5, NaN, {}, [], Infinity]) assert.equal(feedLimit(junk), junk === Infinity ? FEED.max : FEED.page, `limit ${String(junk)}`);
+  const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  for (const at of ["2026-12-14T18:03:09.123Z", "2026-12-14T18:03:09Z", "2026-12-14T18:03:09.123456+00:00", "2026-12-14T10:03:09.5-08:00"]) assert.deepEqual(feedCursor({ at, id }), { at, id }, at);
+  assert.deepEqual(feedCursor({ at: "2026-12-14T18:03:09.123Z", id: "mw1765740000000", extra: 1 }), { at: "2026-12-14T18:03:09.123Z", id: "mw1765740000000" }, "a demo id, and nothing but the two fields");
+  // it goes into a database filter as text, so nothing that could end the value or start another condition gets through
+  for (const bad of [null, undefined, "", "2026-12-14T18:03:09Z", [], {}, { at: "2026-12-14T18:03:09Z" }, { id }, { at: 1765740000000, id }, { at: "yesterday", id }, { at: "2026-12-14", id }, { at: "2026-12-14 18:03:09Z", id },
+    { at: '2026-12-14T18:03:09Z",lifter_id.neq.x', id }, { at: "2026-12-14T18:03:09Z", id: "x),or(visibility.eq.only_me" }, { at: "2026-12-14T18:03:09Z", id: 'a"b' }, { at: "2026-12-14T18:03:09Z", id: "" }, { at: "2026-12-14T18:03:09Z", id: 7 }, { at: "2026-12-14T18:03:09Z", id: "x".repeat(65) }])
+    assert.equal(feedCursor(bad), null, JSON.stringify(bad));
 });
 
 console.log(`levels: ${passed} tests passed`);

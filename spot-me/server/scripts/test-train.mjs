@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { makeDb, makeNet } from "./test-policy/mock.mjs";
-import { todayIn, addDays } from "../functions/_shared/workouts.js";
+import { todayIn, addDays, FEED } from "../functions/_shared/workouts.js";
 
 const env = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon", RESEND_API_KEY: "re_test", SITE_URL: "https://spotme.test", MODERATOR_EMAIL: "mods@example.com" };
 const handlers = [];
@@ -70,6 +70,86 @@ await test("feed: public for everyone, connections-only for connections, only-me
   assert.deepEqual((await call("member_workouts", { id: A }, "tok-c")).workouts.map((w) => w.id), [w1]);
   assert.equal((await call("comments", { id: w2 }, "tok-c")).status, 404, "can't read comments on what you can't see");
   assert.ok(!JSON.stringify(await call("feed", {}, "tok-c")).includes("@example.com"), "no emails in the feed");
+});
+
+await test("feed pages: a cursor walks the feed once with no repeat and no gap, the server caps the page, and private workouts stay hidden on every page", async () => {
+  const main = globalThis.__db, D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  users["tok-d"] = { id: D, email: "dee@example.com", user_metadata: { name: "Dee Stone" } };
+  // 240 workouts on their own database. Three share each instant (only the id tells them apart, and ids don't follow the order
+  // they were added in); the day each was done runs the other way, so nothing but created_at + id can be putting them in order.
+  // Dee is banned, and 100-129 are one long run of hers. Every fifth is connections-only, every fifth only-me, every eleventh hidden.
+  const t0 = Date.parse("2026-12-10T12:00:00.000Z"), N = 240;
+  const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const rows = Array.from({ length: N }, (_, i) => ({
+    id: uuid((i * 77) % N), lifter_id: i >= 100 && i < 130 ? D : [A, B, C, D][i % 4], title: `W${i}`, kind: "lift", done_on: addDays("2026-12-01", i % 9), tz: "UTC",
+    visibility: ["everyone", "everyone", "everyone", "connections", "only_me"][i % 5], hidden_at: i % 11 === 0 ? "2026-12-10T13:00:00.000Z" : null,
+    lifts: [{ ex: "bench", sets: [{ reps: 5, kg: 60 }] }], cardio: [], with_ids: [], prs: [], flags: [], created_at: new Date(t0 - Math.floor(i / 3) * 60000).toISOString(),
+  }));
+  const fresh = () => makeDb({
+    lifters: [L(A, "alex@example.com", "Alex Rivera"), L(B, "bea@example.com", "Bea Chen"), L(C, "cal@example.com", "Cal Ford"), L(D, "dee@example.com", "Dee Stone", { banned_at: "2026-12-09T00:00:00.000Z" })],
+    lift_connections: [{ requester_id: A, addressee_id: B, status: "accepted", note: "" }, { requester_id: D, addressee_id: C, status: "accepted", note: "" }],
+    workouts: rows,
+  }, users);
+  globalThis.__db = fresh();
+  try {
+    const friends = { [A]: [B], [B]: [A], [C]: [D], [D]: [C] };
+    const feedOrder = (a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? 1 : -1);
+    // what the viewer may see, worked out here from the rules (not by the function): theirs always; other people's when it isn't
+    // hidden, its author isn't banned, and it's shared with everyone, or with connections and they are one
+    const may = (me) => (w) => w.lifter_id === me || (!w.hidden_at && w.lifter_id !== D && (w.visibility === "everyone" || (w.visibility === "connections" && (friends[me] || []).includes(w.lifter_id))));
+    const expected = (me, scope = "all") => rows.filter(may(me)).filter((w) => scope === "all" || w.lifter_id === me || (scope === "connections" && (friends[me] || []).includes(w.lifter_id))).sort(feedOrder).map((w) => w.id);
+    const walk = async (tok, limit, scope) => {
+      const pages = []; let before;
+      do {
+        const r = await call("feed", { scope, limit, before }, tok);
+        assert.equal(r.status, 200); assert.ok(r.workouts.length <= limit, "never more than was asked for");
+        pages.push(r.workouts.map((w) => w.id)); before = r.next;
+        assert.ok(pages.length <= N, "the walk ends");
+      } while (before);
+      return pages;
+    };
+    const viewers = [[undefined, null, "a visitor"], ["tok-c", C, "a stranger"], ["tok-b", B, "a connection"], ["tok-a", A, "the owner"], ["tok-d", D, "a banned member, who still reads"]];
+    for (const [tok, me, who] of viewers) {
+      const want = expected(me), pages = await walk(tok, 7);
+      assert.deepEqual(pages.flat(), want, `${who}: every workout they may see, once, newest first`);
+      assert.ok(pages.length > 2 && pages.slice(0, -1).every((p) => p.length === 7), `${who}: full pages until the last`);
+      assert.ok(pages.at(-1).length > 0, `${who}: no empty page at the end`);
+    }
+    assert.equal(new Set(expected(A)).size, 240 - rows.filter((w) => !may(A)(w)).length);   // the ids are all different, so "once" above means something
+    // page 2 of ten for the stranger: its stretch of the table holds connections-only, only-me, hidden and banned members'
+    // workouts of other people, and none of them come out
+    const all = [...rows].sort(feedOrder), wantC = expected(C), page2 = (await walk("tok-c", 10))[1];
+    const at = (id) => all.findIndex((w) => w.id === id), stretch = all.slice(at(wantC[9]) + 1, at(wantC[19]) + 1), kept = new Set(page2);
+    for (const [what, is] of [["connections-only", (w) => w.visibility === "connections" && [A, B].includes(w.lifter_id)], ["only-me", (w) => w.visibility === "only_me" && w.lifter_id !== C], ["hidden", (w) => w.hidden_at && w.lifter_id !== C], ["a banned member's", (w) => w.lifter_id === D]]) {
+      const there = stretch.filter(is); assert.ok(there.length, `page 2's stretch should hold a ${what} workout`);
+      assert.ok(there.every((w) => !kept.has(w.id)), `a ${what} workout showed on page 2`);
+    }
+    assert.deepEqual(page2, wantC.slice(10, 20));
+    // the scopes page the same way
+    assert.deepEqual((await walk("tok-a", 6, "mine")).flat(), expected(A, "mine")); assert.deepEqual((await walk("tok-b", 9, "connections")).flat(), expected(B, "connections"));
+    assert.deepEqual(await call("feed", { scope: "mine", limit: 5 }), { status: 200, workouts: [], next: null }, "a visitor has no feed of their own");
+    // a tiny page across Dee's long run: pages may come back short, the walk still loses nothing
+    assert.deepEqual((await walk("tok-b", 1)).flat(), expected(B));
+    // the cap, and the default
+    const big = await call("feed", { limit: 500 }, "tok-b");
+    assert.equal(big.workouts.length, FEED.max, "a page is never bigger than the cap"); assert.ok(big.next, "and says there's more");
+    assert.deepEqual(big.workouts.map((w) => w.id), expected(B).slice(0, FEED.max));
+    for (const limit of [undefined, 0, -3, "lots"]) assert.equal((await call("feed", { limit }, "tok-b")).workouts.length, FEED.page, `limit ${limit}`);
+    // the last page says it is the last
+    const want = expected(null), edge = rows.find((w) => w.id === want.at(-8));
+    const last = await call("feed", { limit: 7, before: { at: edge.created_at, id: edge.id } });
+    assert.deepEqual(last.workouts.map((w) => w.id), want.slice(-7)); assert.equal(last.next, null, "no more after the last full page");
+    // a workout logged between two pages lands above page one: page 2 is what it would have been
+    const first = await call("feed", { limit: 7 }, "tok-c");
+    const fresher = await call("log_workout", { workout: lift(70, 5, { title: "Just now" }) }, "tok-b");
+    assert.equal(fresher.status, 200);
+    assert.deepEqual((await call("feed", { limit: 7, before: first.next }, "tok-c")).workouts.map((w) => w.id), wantC.slice(7, 14));
+    assert.equal((await call("feed", { limit: 7 }, "tok-c")).workouts[0].id, fresher.workout.id, "and a new first page starts with it");
+    // a cursor is a timestamp and an id, nothing else
+    for (const before of ["2026-12-10T12:00:00.000Z", { at: "yesterday", id: rows[0].id }, { at: rows[0].created_at, id: "w12" }, { at: `${rows[0].created_at}",visibility.eq.only_me`, id: rows[0].id }, { id: rows[0].id }, 7])
+      assert.equal((await call("feed", { before }, "tok-c")).status, 400, JSON.stringify(before));
+    assert.ok(!JSON.stringify(await call("feed", { limit: 40 }, "tok-c")).includes("@example.com"), "no emails on any page");
+  } finally { globalThis.__db = main; }
 });
 
 await test("spots: once per person, not on your own, only on what you can see", async () => {

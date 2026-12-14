@@ -10,7 +10,7 @@
 import { LEVELS, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
-  flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP } from "./workouts.js";
+  flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY } from "./levels.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples } from "./demo-seed.js";
 
@@ -518,12 +518,17 @@ const demoApi = {
     db.workouts = db.workouts.filter((x) => x !== w); db.comments = db.comments.filter((c) => c.wid !== id); delete db.spots[id];
     saveDemo(db); return { ok: true };
   },
-  async feed(scope = "all") {
-    const db = demo(); const me = db.me;
+  /* a page of the feed, newest logged first; `next` goes back as `before` for the page after (null at the end), as on the server */
+  async feed(scope = "all", { limit, before } = {}) {
+    const db = demo(); const me = db.me; const n = feedLimit(limit), cur = before == null ? null : feedCursor(before);
+    if (before != null && !cur) fail("That page of the feed doesn't exist.");
     let list = db.workouts.filter((w) => canSee(db, w));
     if (scope === "mine") list = me ? list.filter((w) => w.author === me.id || (w.with || []).includes(me.id)) : [];
     else if (scope === "connections") list = me ? list.filter((w) => w.author === me.id || isConnected(db, me.id, w.author)) : [];
-    return { workouts: list.sort(newest).slice(0, 40).map((w) => workoutView(db, w)) };
+    list = list.filter((w) => !cur || w.created_at < cur.at || (w.created_at === cur.at && w.id < cur.id))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? 1 : -1));
+    const page = list.slice(0, n);
+    return { workouts: page.map((w) => workoutView(db, w)), next: list.length > n ? { at: page[n - 1].created_at, id: page[n - 1].id } : null };
   },
   async comments(id) {
     const db = demo(); const w = db.workouts.find((x) => x.id === id); if (!w || !canSee(db, w)) fail("That workout is gone.");
@@ -778,7 +783,7 @@ const liveApi = {
   reviewsWall: () => call("reviews_wall"),
   logWorkout: (w) => call("log_workout", { workout: { ...w, tz: TZ } }, "spotme-train"),
   deleteWorkout: (id) => call("delete_workout", { id }, "spotme-train"),
-  feed: (scope) => call("feed", { scope }, "spotme-train"),
+  feed: (scope, { limit, before } = {}) => call("feed", { scope, limit, before }, "spotme-train"),
   comments: (id) => call("comments", { id }, "spotme-train"),
   spot: (id, on) => call("spot", { id, on }, "spotme-train"),
   comment: (id, body) => call("comment", { id, body }, "spotme-train"),

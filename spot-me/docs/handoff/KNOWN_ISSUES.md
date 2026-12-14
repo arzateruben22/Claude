@@ -22,9 +22,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-9. **Feed "Show more" refetches** the whole feed (`api.feed`) on every tap. Slice the items already loaded; for live, add
-   cursor pagination to the `feed` action.
-
 ### P2
 
 11. Desktop Online strip truncates status lines ("At Iron Wor…"). Show the full line in a tooltip or let it wrap on desktop.
@@ -46,6 +43,13 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026: **#9 Feed "Show more".** A tap adds the next five under the cards already there (nothing is redrawn, the
+  page keeps its place, spots and comment counts you changed stay); the next page is fetched only when the loaded one
+  runs out. The feed is paged in both backends with the same call, `api.feed(scope, { limit, before })` →
+  `{ workouts, next }`: newest logged first by `(created_at, id)`, `before` the cursor of the last one shown, the page
+  capped on the server (`FEED` in `js/workouts.js`), the same visibility rules on every page. Tests: "feed pages: …" in
+  `server/scripts/test-train.mjs` (no repeat or gap, the cap, private/hidden/banned stay out of page 2) and
+  `scripts/test-levels.mjs`; "feed: Show more adds five…" in `tests/e2e/smoke.cjs`.
 - Dec 2026: **#14 Demo banner.** One line on every phone ("Demo · sample data on this device", 29 px tall where it
   was 45). A tap opens the full sentence under it ("The people, sessions and workouts here are samples. What you add
   is saved in this browser only."), a second tap closes it; the same sentence is the hover title. It is a native
