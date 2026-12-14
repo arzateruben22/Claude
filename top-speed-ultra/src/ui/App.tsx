@@ -289,6 +289,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     try {
       g = new Game(host.current, settings, {
         hud: (h) => { lastHud.current = h; hud.current?.set(h); setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
+          if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind) => toast(text, kind),
         over: (r) => { setResult(r); setScreen('over'); },
@@ -550,8 +551,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'nav': return {
         cls: 'wide', body: <>
           <h2>Go to</h2>
-          {game.current?.inAnaheim && <p className="fine">Follow a green ramp on the map to drive onto the freeway. Choosing a destination here puts you on a nearby freeway entrance. To stay on the streets, drive to a venue and tap Park.</p>}
-          <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>
+          {game.current?.inAnaheim
+            ? <p className="fine">Follow the map and turn arrows to a green entrance or a venue. Tap Park when you arrive. Auto-drive is available on the freeway. If no street route connects, Go to starts you on a freeway entrance instead.</p>
+            : <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>}
           <h3>Places</h3>
           {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}
           <div className="grid places">

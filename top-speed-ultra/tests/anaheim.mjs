@@ -82,11 +82,47 @@ try {
     }
     const back = await page.evaluate(() => {
       const g = window.__game;
-      const ok = g.navigateTo('I-5 North');
-      return { ok, street:g.inAnaheim, ramp:g.path.id, leads:g.net.leadsTo(g.path), route:g.routeName };
+      const p=g.phys, start=[p.x,p.z,p.psi,p.vx,g.path.id];
+      const ok=g.navigateTo('I-5 North');
+      const legs=g.streetRoute?.legs, chosen=legs?.at(-1)?.path;
+      const entry=chosen && g.city.graph.links[(-chosen.id-1)>>1].departure;
+      const cv=document.createElement('canvas');
+      g.drawMap(cv);
+      const route=g.routeName, points=g.routeDrawn, auto=g.setAutoDrive(true);
+      const linked=entry && !!g.net.route(entry.ramp,entry.station,g.net.mains.find(m=>m.label===route));
+      const cancelled=g.navigateTo(null) && !g.streetRoute && !g.routeName;
+      return {ok,street:g.inAnaheim,start,after:[p.x,p.z,p.psi,p.vx,g.path.id],route,legs:legs?.length,
+        leads:entry?.ramp.label,linked,points,auto,cancelled};
     });
     console.log('Return', back);
-    assert(back.ok && !back.street && back.ramp >= 0 && back.leads === 'I-5 North');
+    // Go to used to place the car on a ramp. Now the driver must take it.
+    assert(back.ok && back.street && back.legs>2 && back.leads==='I-5 North');
+    assert(back.linked && back.route==='I-5 North' && back.points>0);
+    assert.deepEqual(back.after,back.start);
+    assert(!back.auto && back.cancelled);
+    const join=await page.evaluate(() => {
+      const g=window.__game, p=g.phys;
+      g.navigateTo('I-5 North');
+      const chosen=g.streetRoute.legs.at(-1).path;
+      const {ramp,station}=g.city.graph.links[(-chosen.id-1)>>1].departure;
+      // Isolate the exact transfer tick as in anaheim-return.mjs, this
+      // time with a real destination and the freeway navigator attached.
+      const a=ramp.at(station-0.04,0),q=g.city.graph.locate(a.x,a.z,a.h);
+      g.placeCar(q.path,q.s,0,12);
+      p.x=p.px=a.x; p.z=p.pz=a.z; p.psi=p.ppsi=a.h; p.d=q.d;
+      Object.assign(g.input.c,{throttle:0,brake:0,steer:0});
+      g.updateDeparture(); g.stream(100);
+      g.simulate(1/120); g.stream(1);
+      const joined=!g.city && !g.streetRoute && g.path===ramp;
+      const travel=Math.hypot(p.x-a.x,p.z-a.z),to=g.routeName;
+      const auto=g.setAutoDrive(true);
+      let t=0;
+      while(t<90 && g.routeTarget) { g.fastForward(0.5); t+=0.5; }
+      return {joined,travel,to,auto,t,arrived:g.path.label,clear:!g.routeName && !g.autoDriving};
+    });
+    console.log('Routed transfer',join);
+    assert(join.joined && join.travel>0.098 && join.travel<0.102);
+    assert(join.to==='I-5 North' && join.auto && join.arrived===join.to && join.clear);
   }
   assert.deepEqual(errors, []);
 } finally { await close(); }
