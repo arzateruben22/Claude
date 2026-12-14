@@ -631,16 +631,18 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   }
 
   // ---------------------------------------------------------------- the binnacle: tach, two displays, the cowl
-  const clM = mat(-0.37 + sX, 0.835 + sY, -0.62 + sZ, -0.41);
+  const binnacle = mat(-0.37 + sX, 0.835 + sY, -0.62 + sZ, -0.41);
+  // Keep the cowl and side screens full-size. The centre dial, its glass,
+  // needle and lit overlays share a smaller mount under the rim.
+  const clM = binnacle.clone().multiply(mat(0, -0.0065, 0, 0, 0, 0, 0.8));
   if (T.binnacle === 'screen') {
-    // the Vela's wide display, free-standing over the dash on a leather-wrapped plinth (the hypercar's: the same
-    // display centred on its driver, 12 % smaller and 5 cm lower in the driver's frame so the whole screen sits between
-    // the rim's top and the hub from its seat camera, under the line over the cowl, on a carbon plinth, with its own
-    // screen; 2 cm lower until 2026-11-16, when the driver sat 5 cm lower: in the car it is now 2 cm higher)
-    // (the hypercar's 0.8 since 2026-11-23, 0.88 before: under its new cluster hood the screen ends left of the centre
-    // spine's climate knobs, as the owner's interior reference's)
-    const ds = hyper ? 0.8 : 1, dy = hyper ? -0.05 : 0;
-    const vM = mat((hyper ? -0.37 : -0.17) + sX, 0.862 + dy + sY, -0.635 + sZ, -0.36);
+    // Driver-centred digital displays. The Vela's speed is right of centre
+    // in its artwork, so its panel sits to the left of the steering column.
+    // Move the bezel, glass and plinth together. Preserve the Scarlatta mount.
+    const displayX = hyper ? -0.37 : -0.421;
+    const ds = scar ? 0.8 : hyper ? 0.62 : 0.60;
+    const dy = scar ? -0.05 : hyper ? -0.053 : -0.040;
+    const vM = mat(displayX + sX, 0.862 + dy + sY, -0.635 + sZ, -0.36);
     // (Sunday's cars pass B, the owner 2026-12-03: "fix the digital dashboard as well too to fully show it accurately and
     // not get warped into the car". The Rovente's rim has a flat carbon bar 13.7 cm over its hub: from the seat camera it
     // crossed the display's top third (the speed), the column's shroud hid its lower edge and its left end ran 3 cm into
@@ -692,17 +694,17 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     ghost.push(bez.clone().applyMatrix4(vM));
     }
     // (the Rovente's under its smaller display, as much lower)
-    const plinth = new RoundedBoxGeometry(0.34 * ds * (scar ? 0.425 : 1), 0.07, 0.1, 3, 0.02); plinth.translate((hyper ? -0.37 : -0.17) + sX, 0.81 + dy + sY + (scar ? -0.025 : 0), -0.68 + sZ + (scar ? 0.01 : 0)); kit.add(hyper ? 'carbon' : 'nappa', plinth);
+    const plinth = new RoundedBoxGeometry(0.34 * ds * (scar ? 0.425 : 1), 0.07, 0.1, 3, 0.02); plinth.translate(displayX + sX, 0.81 + dy + sY + (scar ? -0.025 : 0), -0.68 + sZ + (scar ? 0.01 : 0)); kit.add(hyper ? 'carbon' : 'nappa', plinth);
   } else {
     const plate = extrude(roundRect(0.47, 0.18, 0.02), 0.012, 0.002); plate.translate(0, 0, -0.03);
-    kit.add('gloss', plate, clM, 0.05);
+    kit.add('gloss', plate, binnacle, 0.05);
     kit.add('gloss', latheGeo([[0.077, -0.022], [0.077, 0.011]], 64, 'z', { flip: true }), clM, 0.05);
     kit.add('alu', latheGeo([[0.0768, 0.011], [0.082, 0.0155], [0.0865, 0.0125], [0.0875, 0.002], [0.092, -0.004]], 72, 'z', { flip: true, vScale: 0.05 }), clM);
     const face = new THREE.CircleGeometry(0.072, 96); face.translate(0, 0, -0.004); kit.add('tach', face, clM);
     const cap = new THREE.SphereGeometry(0.0085, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(Math.PI / 2); cap.translate(0, 0, 0.004); kit.add('anod', cap, clM, 0.02);
     const gl = new THREE.CircleGeometry(0.078, 48); gl.translate(0, 0, 0.0105); kit.add('gaugeGlass', gl, clM);
     for (const sd of [-1, 1]) {
-      const sm = clM.clone().multiply(mat(sd * 0.158, -0.004, -0.008, 0, -sd * 0.2, 0));
+      const sm = binnacle.clone().multiply(mat(sd * 0.158, -0.004, -0.008, 0, -sd * 0.2, 0));
       const scr = new THREE.PlaneGeometry(0.118, 0.0738); kit.add(sd < 0 ? 'screenL' : 'screenR', scr, sm);
       const bez = extrude(roundRect(0.128, 0.084, 0.007), 0.006, 0.0015); bez.translate(0, 0, -0.0062); kit.add('gloss', bez, sm, 0.05);
     }
@@ -710,15 +712,15 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const PROF: [number, number][] = [[0.045, -0.092], [-0.03, -0.097], [-0.11, -0.09], [-0.135, -0.03], [-0.13, 0.06], [-0.09, 0.106], [-0.02, 0.125], [0.04, 0.121], [0.067, 0.107], [0.074, 0.097], [0.064, 0.09], [0.02, 0.088]];
     const cx = range(-0.255, 0.255, 24);
     const cowl = gridGeo(cx.map((x) => PROF.map(([z, y]) => v3(x, y * (1 - 0.06 * (x / 0.255) ** 4), z))), { flip: true });
-    kit.add('nappa', cowl, clM); ghost.push(cowl.clone().applyMatrix4(clM));
+    kit.add('nappa', cowl, binnacle); ghost.push(cowl.clone().applyMatrix4(binnacle));
     for (const sd of [-1, 1]) {
       const sh = new THREE.Shape(PROF.map(([z, y]) => new THREE.Vector2(z, y * 0.94)));
       const c = new THREE.ShapeGeometry(sh, 1); c.rotateY(-Math.PI / 2); c.translate(sd * 0.255, 0, 0);
-      kit.add('nappa', c, clM, 0.1);
+      kit.add('nappa', c, binnacle, 0.1);
     }
     for (const off of [-0.003, 0.003]) {
       const path = cx.map((x) => v3(x, 0.1145 + off * 0.45, 0.0535 + off * 0.89));
-      kit.add('stitch', stitchRow(path, path.map(() => v3(0, -0.45, -0.89)), path.map(() => v3(0, 0.89, -0.45))), clM);
+      kit.add('stitch', stitchRow(path, path.map(() => v3(0, -0.45, -0.89)), path.map(() => v3(0, 0.89, -0.45))), binnacle);
     }
   }
   // the needle (it moves): a tapered blade, lit, on its own mesh in the binnacle's frame (not on the Vela)
@@ -853,10 +855,10 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       wk.add('gloss', seam, null, 0.05);
       addSimpleCentre(wk, { high, kind: 'brio' });
     } else {
-      const hub = ws === 'vela' ? extrude(roundRect(0.13, 0.13, 0.065, 0, -0.004), 0.034, 0.012) : extrude(roundRect(0.19, 0.122, 0.04, 0, -0.004), 0.034, 0.012);
+      const hub = ws === 'vela' ? extrude(roundRect(0.13, 0.13, 0.065, 0, -0.004), 0.034, 0.012) : extrude(roundRect(0.154, 0.104, 0.034, 0, -0.004), 0.034, 0.012);
       hub.translate(0, 0, -0.036);
       wk.add('wheelNappa', hub);
-      const seam = new THREE.TorusGeometry(1, 0.012, 4, 64); if (ws === 'vela') seam.scale(0.05, 0.05, 1); else seam.scale(0.071, 0.046, 1); seam.translate(0, -0.004, -0.001);
+      const seam = new THREE.TorusGeometry(1, 0.012, 4, 64); if (ws === 'vela') seam.scale(0.05, 0.05, 1); else seam.scale(0.058, 0.039, 1); seam.translate(0, -0.004, -0.001);
       wk.add('gloss', seam, null, 0.05);
       addSimpleCentre(wk, { high, kind: ws === 'vela' ? 'vela' : 'brio' });
     }
@@ -1637,8 +1639,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       // The inside wrist crosses one screen near full lock. Move that reading
       // into the clear outer wedge. Hysteresis avoids redraws near the threshold.
       const angle = wheelMount.rotation.z;
-      if (Math.abs(angle) > 0.86) dash.wrist = Math.sign(angle);
-      else if (Math.abs(angle) < 0.73) dash.wrist = 0;
+      if (Math.abs(angle) > 0.54) dash.wrist = Math.sign(angle);
+      else if (Math.abs(angle) < 0.46) dash.wrist = 0;
     }
     const f = dash.rpmFrac, flash = f >= 0.985 && Math.sin(flutter * 50) < 0;
     dash.redline = f >= 0.88 && !flash;
