@@ -32,9 +32,15 @@ const REF = "abcdefghijklmnopqrst";
 
 // ── the pretend Supabase ──
 let S;
+const mockErrors = [];   // a query that came without the parameters it needs: checked once at the end
 const fresh = (over = {}) => {
   S = {
-    log: [], fail: [], boardStatus: 200, rejectParams: false, rejectReadOnly: false, rejectBearerKey: false, allowCreateKey: true, schemaRuns: 0, polls: 0, statuses: [],
+    log: [], fail: [], boardStatus: 200, rejectBearerKey: false, allowCreateKey: true, schemaRuns: 0, polls: 0, statuses: [],
+    // Supabase lists a fingerprint of each secret and does not say how it is made. The mock uses one the script does
+    // NOT know (a salted hash), so no test passes only because the script guessed the same way as the mock.
+    digest: (v) => sha256("pretend-salt:" + v),
+    maskUnrevealed: false,    // true: GET /api-keys without reveal=true hides every key, the public ones too
+    queryStatus: 201,         // what a database query that worked answers (the spec says 201)
     projects: [{ id: REF, ref: REF, name: "spot-me", region: "us-west-1", status: "ACTIVE_HEALTHY" }],
     auth: { site_url: "http://localhost:3000", uri_allow_list: "https://keep.example.com/**", external_email_enabled: false, disable_signup: false, smtp_host: "" },
     secrets: new Map(), functions: new Map(), vault: new Map(), cron: [], extensionsMade: 0,
@@ -51,21 +57,19 @@ const fresh = (over = {}) => {
   };
   return S;
 };
-const literals = (q) => [...q.matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
 function runSql(body) {
-  const q = String(body.query || ""), p = body.parameters;
-  if (S.rejectParams && p) return [400, { message: "this pretend project does not take parameters" }];
-  if (S.rejectReadOnly && body.read_only !== undefined) return [400, { message: "this pretend project does not know read_only" }];
-  if (/create table if not exists lifters/.test(q)) { S.schemaRuns++; return [201, []]; }
-  if (/pg_available_extensions/.test(q)) return [201, [S.ext]];
-  if (/create extension/.test(q)) { S.extensionsMade++; S.ext.cron_on = S.ext.net_on = true; return [201, []]; }
-  if (/select id from vault\.decrypted_secrets/.test(q)) { const name = p ? p[0] : literals(q)[0]; return [201, S.vault.has(name) ? [{ id: S.vault.get(name).id }] : []]; }
-  if (/vault\.create_secret/.test(q)) { const [value, name] = p || literals(q); S.vault.set(name, { id: "99999999-9999-4999-8999-999999999999", value, made: "create" }); return [201, [{ create_secret: "x" }]]; }
-  if (/vault\.update_secret/.test(q)) { const [id, value] = p || literals(q); for (const v of S.vault.values()) if (v.id === id) { v.value = value; v.made = "update"; } return [201, [{}]]; }
-  if (/cron\.schedule/.test(q)) { S.cron.push(q); return [201, [{ schedule: 1 }]]; }
-  if (/select id, role from public\.lifters/.test(q)) { const email = (p ? p[0] : literals(q)[0]).toLowerCase(); return [201, S.lifters.filter((l) => l.email === email).map(({ id, role }) => ({ id, role }))]; }
-  if (/update public\.lifters set role = 'moderator'/.test(q)) { const email = (p ? p[0] : literals(q).pop()).toLowerCase(); for (const l of S.lifters) if (l.email === email) l.role = "moderator"; return [201, []]; }
-  if (/relrowsecurity/.test(q)) return [201, S.tables];
+  const q = String(body.query || ""), p = body.parameters, ok = S.queryStatus;
+  const needs = (n) => { if (!Array.isArray(p) || p.length < n) throw new Error(`pretend Supabase: "${q.slice(0, 40)}" came without its ${n} parameters`); return p; };
+  if (/create table if not exists lifters/.test(q)) { S.schemaRuns++; return [ok, []]; }
+  if (/pg_available_extensions/.test(q)) return [ok, [S.ext]];
+  if (/create extension/.test(q)) { S.extensionsMade++; S.ext.cron_on = S.ext.net_on = true; return [ok, []]; }
+  if (/select id, decrypted_secret from vault\.decrypted_secrets/.test(q)) { const [name] = needs(1); return [ok, S.vault.has(name) ? [{ id: S.vault.get(name).id, decrypted_secret: S.vault.get(name).value }] : []]; }
+  if (/vault\.create_secret/.test(q)) { const [value, name] = needs(2); S.vault.set(name, { id: "99999999-9999-4999-8999-999999999999", value, made: "create" }); return [ok, [{ create_secret: "x" }]]; }
+  if (/vault\.update_secret/.test(q)) { const [id, value] = needs(2); for (const v of S.vault.values()) if (v.id === id) { v.value = value; v.made = "update"; } return [ok, [{}]]; }
+  if (/cron\.schedule/.test(q)) { S.cron.push(q); return [ok, [{ schedule: 1 }]]; }
+  if (/select id, role from public\.lifters/.test(q)) { const email = needs(1)[0].toLowerCase(); return [ok, S.lifters.filter((l) => l.email === email).map(({ id, role }) => ({ id, role }))]; }
+  if (/update public\.lifters set role = 'moderator'/.test(q)) { const email = needs(1)[0].toLowerCase(); for (const l of S.lifters) if (l.email === email) l.role = "moderator"; return [ok, []]; }
+  if (/relrowsecurity/.test(q)) return [ok, S.tables];
   return [400, { message: "pretend Supabase: SQL it does not know" }];
 }
 const server = http.createServer(async (req, res) => {
@@ -79,9 +83,12 @@ const server = http.createServer(async (req, res) => {
     e.form = { metadataIsText: typeof fd.get("metadata") === "string", metadata: JSON.parse(fd.get("metadata")), files: await Promise.all(fd.getAll("file").map(async (f) => ({ name: f.name, text: await f.text() }))) };
   }
   S.log.push(e);
-  const send = (status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(body === undefined ? "" : JSON.stringify(body)); };
+  const send = (status, body, headers = {}) => {
+    res.writeHead(status, { "content-type": typeof body === "string" ? "text/html" : "application/json", ...headers });
+    res.end(body === undefined ? "" : typeof body === "string" ? body : JSON.stringify(body));
+  };
   const hit = S.fail.find((f) => f.method === e.method && f.path.test(e.path) && (!f.when || f.when(e)));
-  if (hit) return send(hit.status, typeof hit.body === "function" ? hit.body(e) : hit.body);
+  if (hit) return send(hit.status, typeof hit.body === "function" ? hit.body(e) : hit.body, hit.headers);
 
   if (e.path === "/functions/v1/spotme" && e.method === "POST") {
     if (!S.apiKeys.some((k) => k.api_key === e.apikey && (k.type === "publishable" || k.name === "anon"))) return send(401, { message: "Invalid API key" });
@@ -90,24 +97,24 @@ const server = http.createServer(async (req, res) => {
     return S.boardStatus === 200 ? send(200, { me: null, sessions: [] }) : send(S.boardStatus, { message: "boom" });
   }
   if (e.auth !== `Bearer ${TOKEN}`) return send(401, { message: "Unauthorized" });
-  const m = e.path.match(/^\/v1\/projects(?:\/([a-z0-9]+)(\/.*)?)?$/);
+  const m = e.path.match(/^\/v1\/projects(?:\/([a-z]{20})(\/.*)?)?$/);   // a ref is exactly 20 small letters (the spec)
   if (!m) return send(404, { message: "Not found" });
   const [, ref, rest = ""] = m, key = `${e.method} ${rest}`;
   if (!ref) return e.method === "GET" ? send(200, S.projects) : send(405);
   const project = S.projects.find((p) => p.ref === ref);
   if (!project) return send(404, { message: "Project not found" });
   if (key === "GET ") { S.polls++; if (S.statuses.length) project.status = S.statuses.shift(); return send(200, project); }
-  if (key === "POST /database/query") return send(...runSql(e.json));
+  if (key === "POST /database/query") { try { return send(...runSql(e.json)); } catch (err) { mockErrors.push(err.message); return send(400, { message: err.message }); } }
   if (key === "GET /config/auth") return send(200, S.auth);
   if (key === "PATCH /config/auth") { Object.assign(S.auth, e.json); return send(200, S.auth); }
-  if (key === "GET /secrets") return send(200, [...S.secrets].map(([name, value]) => ({ name, value: sha256(value), updated_at: "2026-12-14T00:00:00Z" })));
+  if (key === "GET /secrets") return send(200, [...S.secrets].map(([name, value]) => ({ name, value: S.digest(value), updated_at: "2026-12-14T00:00:00Z" })));
   if (key === "POST /secrets") { for (const s of e.json) S.secrets.set(s.name, s.value); return send(201); }
   if (key === "GET /functions") return send(200, [...S.functions.values()]);
   if (key === "POST /functions/deploy") {
     const f = { id: "fn-" + e.query.slug, slug: e.query.slug, name: e.form.metadata.name, status: "ACTIVE", version: (S.functions.get(e.query.slug)?.version || 0) + 1, verify_jwt: e.form.metadata.verify_jwt, entrypoint_path: e.form.metadata.entrypoint_path };
     S.functions.set(f.slug, f); return send(201, f);
   }
-  if (key === "GET /api-keys") return send(200, S.apiKeys.map((k) => (k.type === "secret" && e.query.reveal !== "true" ? { ...k, api_key: k.api_key.slice(0, 14) + "··········" } : k)));
+  if (key === "GET /api-keys") return send(200, S.apiKeys.map((k) => ((k.type === "secret" || S.maskUnrevealed) && e.query.reveal !== "true" ? { ...k, api_key: k.api_key.slice(0, k.type === "secret" ? 14 : 19) + "••••••••••" } : k)));
   if (key === "POST /api-keys") {
     if (!S.allowCreateKey) return send(403, { message: "Not allowed on this plan" });
     const k = { id: "new", type: e.json.type, name: e.json.name, api_key: "sb_publishable_" + "New".repeat(10) };
@@ -117,6 +124,11 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
+// Another address, for the redirect test: nothing may ever arrive here.
+const elsewhere = [];
+const other = http.createServer(async (req, res) => { const chunks = []; for await (const c of req) chunks.push(c); elsewhere.push({ method: req.method, url: req.url, body: Buffer.concat(chunks).toString("utf8") }); res.end("thanks"); });
+await new Promise((r) => other.listen(0, "127.0.0.1", r));
+const OTHER = `http://127.0.0.1:${other.address().port}`;
 
 // ── a temp home for everything the script may write ──
 const TMP = mkdtempSync(join(tmpdir(), "spotme-setup-"));
@@ -228,7 +240,9 @@ await test("--apply sends the expected calls, in order, with the right shapes", 
     "GET /secrets", "POST /secrets",
     "GET /functions", ...functionDirs.map(() => "POST /functions/deploy"),
     "POST /database/query", "POST /database/query",           // are the extensions there; switch them on
-    "POST /database/query", "POST /database/query",           // look in Vault; store the key
+    "POST /database/query",                                   // look in Vault
+    "GET /secrets", "POST /secrets",                          // the key into the function settings...
+    "POST /database/query",                                   // ...and right after, into Vault
     "POST /database/query",                                   // the schedule
     "GET /api-keys",
     "POST /database/query", "POST /database/query",           // moderator: look, then set
@@ -241,10 +255,13 @@ await test("--apply sends the expected calls, in order, with the right shapes", 
   assert.deepEqual(q[0], { query: SCHEMA });
   // auth: only what was wrong, and the owner's own entry kept
   assert.deepEqual(S.log.find((e) => e.method === "PATCH").json, { external_email_enabled: true, site_url: SITE, uri_allow_list: `https://keep.example.com/**,${SITE},${SITE}/**` });
-  // secrets: one call, the right names, a fresh 32+ character key
-  const secrets = Object.fromEntries(S.log.find((e) => e.method === "POST" && e.path.endsWith("/secrets")).json.map((s) => [s.name, s.value]));
-  assert.deepEqual(Object.keys(secrets).sort(), ["CRON_KEY", "FROM_EMAIL", "MODERATOR_EMAIL", "RESEND_API_KEY", "SITE_URL"]);
+  // secrets: one call, the right names; CRON_KEY is not among them (step 6 writes it, next to its Vault copy)
+  const [secretPost, cronPost] = S.log.filter((e) => e.method === "POST" && e.path.endsWith("/secrets"));
+  const secrets = Object.fromEntries(secretPost.json.map((s) => [s.name, s.value]));
+  assert.deepEqual(Object.keys(secrets).sort(), ["FROM_EMAIL", "MODERATOR_EMAIL", "RESEND_API_KEY", "SITE_URL"]);
   assert.equal(secrets.SITE_URL, SITE); assert.equal(secrets.MODERATOR_EMAIL, MOD_EMAIL); assert.equal(secrets.RESEND_API_KEY, RESEND);
+  assert.equal(cronPost.json.length, 1); assert.equal(cronPost.json[0].name, "CRON_KEY");
+  secrets.CRON_KEY = cronPost.json[0].value;
   assert.match(secrets.CRON_KEY, /^[A-Za-z0-9_-]{32,}$/); firstCronKey = secrets.CRON_KEY;
   // functions: every folder, sign-in check off, the entry file and everything it imports
   const deploys = S.log.filter((e) => e.path.endsWith("/functions/deploy"));
@@ -266,17 +283,27 @@ await test("--apply sends the expected calls, in order, with the right shapes", 
   // reminders: read-only look, extensions on, the SAME key in Vault, the schedule from the file pointed at this project
   assert.equal(q[1].read_only, true); assert.match(q[1].query, /pg_available_extensions/);
   assert.match(q[2].query, /create extension if not exists pg_cron;[\s\S]*create extension if not exists pg_net with schema extensions;/);
-  assert.deepEqual(q[3], { query: "select id from vault.decrypted_secrets where name = $1 limit 1", parameters: ["spotme_cron_key"] });
+  assert.deepEqual(q[3], { query: "select id, decrypted_secret from vault.decrypted_secrets where name = $1 limit 1", parameters: ["spotme_cron_key"] });
   assert.equal(q[4].query, "select vault.create_secret($1, $2, $3)"); assert.equal(q[4].parameters[0], secrets.CRON_KEY); assert.equal(q[4].parameters[1], "spotme_cron_key");
   assert.equal(S.vault.get("spotme_cron_key").value, secrets.CRON_KEY, "Vault and the function secret hold the same key");
-  const block = SCHEMA.slice(SCHEMA.lastIndexOf("-- select cron.schedule(")).split("\n").map((l) => l.replace(/^-- ?/, "")).join("\n").trim();
-  assert.equal(q[5].query, block.replace("https://<project-ref>.supabase.co", BASE), "the schedule is the block from schema.sql, nothing else");
+  // Written out by hand (schema.sql's last seven lines, uncommented, this project's address filled in). If schema.sql's
+  // block changes, change this too: that is the point of writing it out.
+  assert.equal(q[5].query, [
+    "select cron.schedule('spotme-reminders', '7 * * * *', $$",
+    "  select net.http_post(",
+    `    url := '${BASE}/functions/v1/spotme-reminders',`,
+    "    headers := jsonb_build_object('Content-Type', 'application/json',",
+    "      'x-cron-key', (select decrypted_secret from vault.decrypted_secrets where name = 'spotme_cron_key')),",
+    "    body := '{}'::jsonb);",
+    "$$);",
+  ].join("\n"), "the schedule is the block from schema.sql, nothing else");
   assert.ok(!q[5].query.includes(secrets.CRON_KEY) && !/<project-ref>/.test(q[5].query));
   // config: only the two public values changed
   const cfg = readFileSync(CFG, "utf8");
   assert.equal(cfg, CONFIG_ORIGINAL.replace('supabase: ""', `supabase: "${BASE}"`).replace('key: ""', `key: "${PUBLISHABLE}"`));
   assert.notEqual(cfg, CONFIG_ORIGINAL);
-  assert.deepEqual(S.log.filter((e) => e.path.endsWith("/api-keys")).map((e) => e.query), [{}], "the public key is read without asking Supabase to reveal the private ones");
+  // (the pretend project shows public keys without reveal; the masked case is tested on its own below)
+  assert.deepEqual(S.log.filter((e) => e.path.endsWith("/api-keys")).map((e) => e.query), [{}], "when the public key is shown, the private ones are not asked for");
   // moderator
   assert.deepEqual(q[6].parameters, [MOD_EMAIL]); assert.deepEqual(q[7].parameters, [MOD_EMAIL]);
   assert.equal(q[6].read_only, undefined, "the member lookup runs as the owner role: a read-only role could be held back by row level security");
@@ -292,22 +319,55 @@ await test("--apply sends the expected calls, in order, with the right shapes", 
   for (let n = 1; n <= 9; n++) assert.match(r.text, new RegExp(`^${n}\\. [^\\n]+\\n(?:   [^\\n]*\\n)*?   RESULT: `, "m"), `step ${n} ends with a one-line result`);
 });
 
-await test("running it again is harmless", async () => {
+await test("running it again is harmless: same values, same key, nothing new", async () => {
   const configAfterFirst = readFileSync(CFG, "utf8");      // same pretend project, same config copy as the test above
+  const before = new Map(S.secrets), vaultBefore = { ...S.vault.get("spotme_cron_key") };
   S.log = [];
   const r = await run(["--apply", `--state=${STAMPED}`]);
   assert.equal(r.code, 0, r.text);
   assert.equal(S.log.filter((e) => e.method === "PATCH").length, 0, "sign-in settings were already right");
   assert.match(r.text, /nothing to change: all three were already right/);
   assert.equal(readFileSync(CFG, "utf8"), configAfterFirst); assert.match(r.text, /already has this project's address and public key/);
-  const secrets = Object.fromEntries(S.log.find((e) => e.method === "POST" && e.path.endsWith("/secrets")).json.map((s) => [s.name, s.value]));
-  assert.deepEqual(Object.keys(secrets), ["CRON_KEY"], "unchanged settings are not sent again; the key is renewed in both places");
-  assert.notEqual(secrets.CRON_KEY, firstCronKey);
-  assert.equal(S.vault.get("spotme_cron_key").value, secrets.CRON_KEY); assert.equal(S.vault.get("spotme_cron_key").made, "update");
+  // The fingerprints Supabase lists are not ones the script knows, so it sends the settings again, says so, and
+  // sends the SAME values: nothing changes.
+  assert.match(r.text, /sending again: SITE_URL, MODERATOR_EMAIL, FROM_EMAIL, RESEND_API_KEY\. Supabase lists only a fingerprint/);
+  for (const e of S.log.filter((x) => x.method === "POST" && x.path.endsWith("/secrets"))) for (const { name, value } of e.json) assert.equal(value, before.get(name), `${name} was sent with the same value`);
+  assert.deepEqual(new Map(S.secrets), before, "every function setting holds what it held");
+  assert.equal(S.secrets.get("CRON_KEY"), firstCronKey, "the reminder key is NOT renewed: the one in Vault is reused");
+  assert.deepEqual(S.vault.get("spotme_cron_key"), vaultBefore, "Vault was not written again"); assert.match(r.text, /already right: "spotme_cron_key" in Vault/);
   assert.equal(S.extensionsMade, 1, "extensions are not switched on twice");
-  assert.ok(!sqlSent().some((b) => /update public\.lifters/.test(b.query)), "already a moderator"); assert.match(r.text, /already a moderator/);
+  assert.ok(!sqlSent().some((b) => /^update public\.lifters|^select vault\.(create|update)_secret/.test(b.query)), "already a moderator; Vault already right"); assert.match(r.text, /already a moderator/);
   assert.equal(S.schemaRuns, 2); assert.equal(S.cron.length, 2); assert.equal(S.functions.get("spotme").version, 2);
   assert.equal(S.auth.uri_allow_list, `https://keep.example.com/**,${SITE},${SITE}/**`, "the allow-list did not grow");
+  // When the listed fingerprint IS a plain SHA-256 of the value, nothing is sent at all.
+  S.digest = sha256; S.log = [];
+  const r3 = await run(["--apply", "--only=secrets,reminders"]);
+  assert.equal(r3.code, 0, r3.text);
+  assert.equal(S.log.filter((e) => e.method === "POST" && e.path.endsWith("/secrets")).length, 0, "nothing re-sent when the fingerprint shows it is the same");
+  assert.match(r3.text, /already right: CRON_KEY in the function settings/); assert.ok(!/sending again/.test(r3.text));
+});
+
+await test("a failure between steps can't leave the two copies of the reminder key different", async () => {
+  fresh(); resetConfig();
+  assert.equal((await run(["--apply", `--state=${STAMPED}`])).code, 0);
+  const key = S.secrets.get("CRON_KEY");
+  assert.equal(S.vault.get("spotme_cron_key").value, key);
+  // the second run stops at the upload (step 5), after the settings step (4) and before the reminders step (6)
+  S.fail = [{ method: "POST", path: /\/functions\/deploy$/, status: 500, body: { message: "upstream exploded" } }];
+  const r = await run(["--apply", `--state=${STAMPED}`]);
+  assert.equal(r.code, 1); assert.match(r.text, /STOPPED at step 5/);
+  assert.equal(S.secrets.get("CRON_KEY"), key, "the function copy was not touched"); assert.equal(S.vault.get("spotme_cron_key").value, key);
+  // carrying on with only part of the steps still leaves them equal
+  S.fail = [];
+  assert.equal((await run(["--apply", "--only=functions,verify"])).code, 0);
+  assert.equal(S.secrets.get("CRON_KEY"), S.vault.get("spotme_cron_key").value);
+  // Vault fails right after the function copy was written: the next run puts the same key in both
+  S.vault.clear(); S.secrets.delete("CRON_KEY");
+  S.fail = [{ method: "POST", path: /\/database\/query$/, when: (e) => /vault\.create_secret/.test(e.json.query), status: 500, body: { message: "vault down" } }];
+  assert.equal((await run(["--apply", "--only=reminders"])).code, 1);
+  S.fail = [];
+  assert.equal((await run(["--apply", "--only=reminders"])).code, 0);
+  assert.equal(S.secrets.get("CRON_KEY"), S.vault.get("spotme_cron_key").value, "one run later they match again");
 });
 
 await test("a 500 in the middle stops there, says which step, and how to carry on", async () => {
@@ -315,7 +375,8 @@ await test("a 500 in the middle stops there, says which step, and how to carry o
   const r = await run(["--apply", `--state=${STAMPED}`]);
   assert.equal(r.code, 1);
   for (const part of [/STOPPED at step 5 \(functions\)/, /Supabase answered 500: upstream exploded/, /Steps before 5 are done and are safe to repeat/, /Nothing after it was started/,
-    /node scripts\/setup-supabase\.mjs --apply --ref=abcdefghijklmnopqrst --only=secrets,functions,reminders,config,moderator,verify/,
+    /\n  MODERATOR_EMAIL=<your address> FROM_EMAIL=<the same as before> RESEND_API_KEY=<the same as before> SITE_URL=<the same as before> node scripts\/setup-supabase\.mjs --apply --ref=abcdefghijklmnopqrst --only=functions,reminders,config,moderator,verify\n/,
+    /A 5xx answer means a problem on Supabase's side, not yours: wait a few minutes, check status\.supabase\.com/,
     /npx supabase functions deploy spotme --remote=abcdefghijklmnopqrst --no-verify-jwt --use-api --yes/, /entrypoint = "\.\.\/server\/functions\/spotme\/index\.ts"/])
     assert.match(r.text, part);
   assert.equal(seq().at(-1), "POST /functions/deploy", "nothing was sent after the failure");
@@ -347,10 +408,21 @@ await test("picking the project: the only one, the one named spot-me, --ref, or 
   assert.equal(slow.code, 0, slow.text); assert.equal(S.polls, 3); assert.match(slow.text, /not ready yet \(COMING_UP\)/); assert.match(slow.text, /is ready/);
   fresh(); S.projects[0].status = "INACTIVE";
   const paused = await run(["--only=project"]); assert.equal(paused.code, 1); assert.match(paused.text, /paused/); assert.match(paused.text, /Restore project/);
-  // bad usage
-  for (const args of [["--nope"], ["--only=secrets,bogus"], ["--apply", "--offline"], ["--ref=NOT A REF"]]) {
-    fresh(); const bad = await run(args); assert.equal(bad.code, 2, args.join(" ")); assert.equal(S.log.length, 0);
+  // running but unhealthy: say so at once, don't wait and blame "new projects"
+  fresh(); S.projects[0].status = "ACTIVE_UNHEALTHY";
+  const started = Date.now();
+  const sick = await run(["--only=project", "--wait=300"]);
+  assert.equal(sick.code, 1); assert.match(sick.text, /running but Supabase reports a service as unhealthy \(ACTIVE_UNHEALTHY\)/); assert.match(sick.text, /Project Status/);
+  assert.equal(S.polls, 0, "no waiting"); assert.ok(Date.now() - started < 20000);
+  // busy for longer than --wait: the message names the state and does not assume a new project
+  fresh({ statuses: Array(50).fill("RESTORING") }); S.projects[0].status = "RESTORING";
+  const busy = await run(["--only=project", "--wait=0"]);
+  assert.equal(busy.code, 1); assert.match(busy.text, /still says RESTORING after 0 seconds\. Supabase is still busy with it/); assert.ok(!/New projects/.test(busy.text));
+  // bad usage, --ref included: exactly 20 small letters, as the API takes it
+  for (const args of [["--nope"], ["--only=secrets,bogus"], ["--apply", "--offline"], ["--ref=NOT A REF"], ["--ref=abc123"], ["--ref=abcdefghijklmnopqrs"], ["--ref=abcdefghijklmnopqrs1"]]) {
+    fresh(); const bad = await run(args); assert.equal(bad.code, 2, args.join(" ")); assert.equal(S.log.length, 0, `${args.join(" ")}: no request`);
   }
+  fresh(); assert.match((await run(["--ref=abc123"])).text, /exactly 20 small letters/);
 });
 
 await test("keys: the publishable key is made when missing; the anon key is the fallback; a private key is never written", async () => {
@@ -381,45 +453,82 @@ await test("keys: the publishable key is made when missing; the anon key is the 
   r = await run(["--apply", "--only=config"]);
   assert.equal(r.code, 0, r.text);
   assert.equal(readFileSync(CFG, "utf8"), before.replace('supabase: ""', `supabase: "${BASE}"`).replace('key: "old-key"', `key: "${PUBLISHABLE}"`));
+  // a project that masks EVERY key unless asked to reveal: it asks again with reveal=true, and writes the real public key
+  fresh({ maskUnrevealed: true }); resetConfig();
+  r = await run(["--apply", "--only=config"]);
+  assert.equal(r.code, 0, r.text);
+  assert.deepEqual(S.log.filter((e) => e.path.endsWith("/api-keys")).map((e) => `${e.method} ${e.query.reveal || ""}`), ["GET ", "GET true"]);
+  assert.equal(readFileSync(CFG, "utf8"), CONFIG_ORIGINAL.replace('supabase: ""', `supabase: "${BASE}"`).replace('key: ""', `key: "${PUBLISHABLE}"`));
+  assert.ok(!readFileSync(CFG, "utf8").includes("•"), "no masked string is written");
   // a config file in a shape it does not know is left alone
   fresh(); writeFileSync(CFG, "export default { url: '' };\n");
   r = await run(["--apply", "--only=config"]);
   assert.equal(r.code, 1); assert.match(r.text, /STOPPED before step 1/); assert.equal(S.log.length, 0); assert.equal(readFileSync(CFG, "utf8"), "export default { url: '' };\n");
 });
 
-await test("the reminder key: one value in both places, or left alone", async () => {
-  // a project without pg_cron: skipped with a plain note, and the run still succeeds
+await test("the reminder key: one value in both places, made or reused in the reminders step only", async () => {
+  // a project without pg_cron: skipped with a plain note, the key is not touched, and the run still succeeds
   fresh({ ext: { cron_available: false, cron_on: false, net_available: true, net_on: false, vault_on: true } }); resetConfig();
   let r = await run(["--apply", "--only=secrets,reminders"]);
   assert.equal(r.code, 0, r.text); assert.match(r.text, /RESULT: skipped: this project does not have pg_cron switched on/); assert.equal(S.cron.length, 0); assert.equal(S.vault.size, 0);
-  // a project that won't take values separately: they go inside the statement, and it says so
-  fresh({ rejectParams: true, rejectReadOnly: true });
-  r = await run(["--apply", "--only=secrets,reminders,verify"]);
-  assert.equal(r.code, 1, "verify has nothing to call yet in this run"); assert.match(r.text, /STOPPED at step 9/);
-  assert.match(r.text, /inside the statement instead/); assert.match(r.text, /did not take the read-only flag/);
-  assert.equal(r.text.split("\n").filter((l) => /read-only flag|inside the statement/.test(l)).length, 2, "each is said once");
-  assert.equal(S.vault.get("spotme_cron_key").value, S.secrets.get("CRON_KEY")); assert.equal(S.cron.length, 1);
+  assert.ok(!S.secrets.has("CRON_KEY"), "no key in the function settings without its Vault copy");
   // the owner's own key is used as given, in both places
   fresh();
   r = await run(["--apply", "--only=secrets,reminders"], { ...OWNER, CRON_KEY: CRON_GIVEN });
   assert.equal(r.code, 0, r.text); assert.equal(S.secrets.get("CRON_KEY"), CRON_GIVEN); assert.equal(S.vault.get("spotme_cron_key").value, CRON_GIVEN);
-  // secrets on its own never changes the key (the Vault copy would go stale)
+  // secrets on its own never changes the key
   S.log = [];
   r = await run(["--apply", "--only=secrets"]);
-  assert.equal(r.code, 0, r.text); assert.equal(S.secrets.get("CRON_KEY"), CRON_GIVEN); assert.match(r.text, /CRON_KEY is left as it is/);
-  assert.equal(changes().length, 0, "everything else was already right, so nothing is sent");
-  // reminders on its own, with a key already in Vault: schedule again, leave the key
+  assert.equal(r.code, 0, r.text); assert.equal(S.secrets.get("CRON_KEY"), CRON_GIVEN); assert.match(r.text, /CRON_KEY is not set in this step: step 6 \(reminders\) sets it/);
+  assert.ok(!S.log.some((e) => e.method === "POST" && e.json?.some?.((x) => x.name === "CRON_KEY")), "the key is not sent by the settings step");
+  // reminders on its own, no key given: the one in Vault is reused, in both places
   S.log = [];
   r = await run(["--apply", "--only=reminders"]);
-  assert.equal(r.code, 0, r.text); assert.equal(S.vault.get("spotme_cron_key").value, CRON_GIVEN); assert.equal(S.cron.length, 2);
-  // reminders on its own with an empty Vault: no key to store, so stop and say how
+  assert.equal(r.code, 0, r.text); assert.match(r.text, /key {9}the key already in Vault \(\d+ characters\)/);
+  assert.equal(S.vault.get("spotme_cron_key").value, CRON_GIVEN); assert.equal(S.secrets.get("CRON_KEY"), CRON_GIVEN); assert.equal(S.cron.length, 2);
+  // reminders on its own with an empty Vault: a new key, written to both, the settings first and Vault right after
   fresh();
   r = await run(["--apply", "--only=reminders"]);
-  assert.equal(r.code, 1); assert.match(r.text, /--only=secrets,reminders/); assert.equal(S.cron.length, 0);
-  // a key that is too short is refused before anything is sent
-  fresh();
-  r = await run(["--apply", "--only=secrets,reminders"], { ...OWNER, CRON_KEY: "short" });
-  assert.equal(r.code, 1); assert.match(r.text, /at least 24 characters/); assert.equal(S.log.length, 0);
+  assert.equal(r.code, 0, r.text); assert.match(r.text, /a new random key \(43 characters\)/);
+  assert.match(S.secrets.get("CRON_KEY"), /^[A-Za-z0-9_-]{43}$/); assert.equal(S.vault.get("spotme_cron_key").value, S.secrets.get("CRON_KEY"));
+  const order = seq().filter((x) => x !== "GET /v1/projects");
+  assert.equal(order[order.indexOf("POST /secrets") + 1], "POST /database/query", "Vault is written right after the function setting");
+  // a key that is too short, or has characters a key should not have, is refused before anything is sent
+  for (const bad of ["short", "abc'def\"ghi" + "Q".repeat(20), "spaces are not ok " + "Q".repeat(20)]) {
+    fresh();
+    r = await run(["--apply", "--only=secrets,reminders"], { ...OWNER, CRON_KEY: bad });
+    assert.equal(r.code, 1); assert.match(r.text, /CRON_KEY may only use letters, digits, - and _, at least 24/); assert.equal(S.log.length, 0);
+    assert.ok(!r.text.includes(bad), "the refused key is not printed");
+  }
+});
+
+await test("values go to the database separately, never written into the SQL, even when a query fails", async () => {
+  // a real SQL error on the first call that carries a value: one request, then a stop. No second try with the value inlined.
+  const sqlError = { method: "POST", path: /\/database\/query$/, when: (e) => /public\.lifters/.test(e.json.query), status: 400, body: { message: 'ERROR: 42P01: relation "public.lifters" does not exist' } };
+  fresh({ fail: [sqlError] });
+  let r = await run(["--apply", "--only=moderator"]);
+  assert.equal(r.code, 1); assert.match(r.text, /Looking for the moderator's member row did not work\. Supabase answered 400: ERROR: 42P01: relation "public\.lifters" does not exist/);
+  assert.equal(sqlSent().length, 1, "exactly one database request");
+  for (const b of sqlSent()) assert.ok(!b.query.includes(MOD_EMAIL) && !b.query.toLowerCase().includes("example.com"), "the email is never in the statement");
+  assert.deepEqual(sqlSent()[0].parameters, [MOD_EMAIL]);
+  // the same for the reminder key: Vault fails for a SQL reason, the key stays out of every statement
+  fresh({ fail: [{ method: "POST", path: /\/database\/query$/, when: (e) => /vault\.create_secret/.test(e.json.query), status: 400, body: (e) => ({ message: `ERROR: 42883: function vault.create_secret does not exist in: ${e.json.query} with ${JSON.stringify(e.json.parameters)}` }) }] });
+  r = await run(["--apply", "--only=reminders"]);
+  assert.equal(r.code, 1); assert.match(r.text, /Storing the key in Vault did not work/); assert.match(r.text, /\[hidden\]/);
+  const key = S.secrets.get("CRON_KEY");
+  assert.ok(key && !r.text.includes(key), "the key the error echoed is not printed");
+  assert.equal(sqlSent().filter((b) => /vault\.create_secret/.test(b.query)).length, 1, "no second try");
+  for (const b of sqlSent()) assert.ok(!b.query.includes(key), "the key is only ever in parameters");
+  // if Supabase ever names "parameters" as the problem: stop and say so in plain words, still no inlining
+  fresh({ fail: [{ method: "POST", path: /\/database\/query$/, when: (e) => !!e.json.parameters, status: 400, body: { message: "unknown field: parameters" } }] });
+  r = await run(["--apply", "--only=moderator"]);
+  assert.equal(r.code, 1); assert.match(r.text, /its message mentions "parameters"/); assert.match(r.text, /never end up in the statement text/);
+  assert.equal(sqlSent().length, 1);
+  // a member address with a quote in it, echoed back the way SQL would write it ('' for '), is still hidden
+  const quoted = "o'brien.person@example.com";
+  fresh({ fail: [{ method: "POST", path: /\/database\/query$/, when: (e) => /public\.lifters/.test(e.json.query), status: 400, body: { message: "ERROR near lower('o''brien.person@example.com')" } }] });
+  r = await run(["--apply", "--only=moderator"], { ...OWNER, MODERATOR_EMAIL: quoted });
+  assert.equal(r.code, 1); assert.ok(!r.text.includes("o''brien.person@example.com") && !r.text.includes(quoted)); assert.match(r.text, /lower\('\[hidden\]'\)/);
 });
 
 await test("no Resend key in the session: says where the owner adds it, and everything else goes through", async () => {
@@ -476,6 +585,47 @@ await test("functions are discovered, not listed by hand, and bring every file t
   fresh({ fail: [{ method: "POST", path: /\/functions\/deploy$/, status: 201, body: { slug: "alpha", version: 1, verify_jwt: true } }] });
   r = await run(["--apply", "--only=functions", `--functions=${dir}`]);
   assert.equal(r.code, 1); assert.match(r.text, /kept its own sign-in check ON/);
+  // success is 201 with the function's details (what Supabase's own tool checks): a 200 with nothing in it is not
+  fresh({ fail: [{ method: "POST", path: /\/functions\/deploy$/, status: 200, body: {} }] });
+  r = await run(["--apply", "--only=functions", `--functions=${dir}`]);
+  assert.equal(r.code, 1); assert.match(r.text, /Uploading "alpha": Supabase answered 200 without the usual "function created" reply/); assert.match(r.text, /npx supabase functions deploy alpha/);
+  assert.equal(S.log.filter((e) => e.path.endsWith("/functions/deploy")).length, 1, "it stops at the first one");
+  fresh({ fail: [{ method: "POST", path: /\/functions\/deploy$/, status: 204 }] });
+  r = await run(["--apply", "--only=functions", `--functions=${dir}`]);
+  assert.equal(r.code, 1); assert.match(r.text, /answered 204 without the usual/);
+  fresh({ fail: [{ method: "POST", path: /\/functions\/deploy$/, status: 201, body: (e) => ({ slug: e.query.slug, version: 1, status: "THROTTLED", verify_jwt: false }) }] });
+  r = await run(["--apply", "--only=functions", `--functions=${dir}`]);
+  assert.equal(r.code, 1); assert.match(r.text, /its state is THROTTLED/);
+});
+
+await test("a database query that answers 200 instead of 201 is not taken as done", async () => {
+  fresh({ queryStatus: 200 });
+  const r = await run(["--apply", "--only=moderator"]);
+  assert.equal(r.code, 1); assert.match(r.text, /Supabase answered 200 instead of the usual 201 for a database query/); assert.match(r.text, /can't tell whether it ran/);
+  assert.equal(S.lifters[0].role, "member", "it did not go on to the change");
+});
+
+await test("a move to another address is never followed: nothing is sent on", async () => {
+  fresh({ fail: [{ method: "POST", path: /\/secrets$/, status: 307, headers: { location: `${OTHER}/steal` }, body: { message: "moved" } }] });
+  let r = await run(["--apply", "--only=secrets"]);
+  assert.equal(r.code, 1, r.text); assert.match(r.text, /answered with a move to another address \(307 to 127\.0\.0\.1:\d+\), so nothing was sent on/); assert.match(r.text, /SUPABASE_API_URL/);
+  assert.ok(!/RESULT: set/.test(r.text) && !/FINISHED/.test(r.text));
+  // the project address too (step 9)
+  S.functions.set("spotme", { slug: "spotme", version: 1 }); writeFileSync(CFG, CONFIG_ORIGINAL.replace('key: ""', `key: "${PUBLISHABLE}"`));
+  S.fail = [{ method: "POST", path: /^\/functions\/v1\/spotme$/, status: 308, headers: { location: `${OTHER}/board` }, body: "" }];
+  r = await run(["--apply", "--only=verify"]);
+  assert.equal(r.code, 1); assert.match(r.text, /move to another address \(308/);
+  assert.deepEqual(elsewhere, [], "nothing reached the other address");
+});
+
+await test("busy, broken or proxy answers from Supabase's side each come with a plain next step", async () => {
+  fresh({ fail: [{ method: "GET", path: /^\/v1\/projects$/, status: 429, headers: { "retry-after": "0" }, body: { message: "Too many requests" } }] });
+  let r = await run(["--only=project"]);
+  assert.equal(r.code, 1); assert.match(r.text, /429 means Supabase wants fewer requests for a while: wait two minutes/);
+  assert.equal(S.log.length, 4, "three quick retries first");
+  fresh({ fail: [{ method: "GET", path: /^\/v1\/projects$/, status: 502, body: "<html><body><h1>502 Bad Gateway</h1></body></html>" }] });
+  r = await run(["--only=project"]);
+  assert.equal(r.code, 1); assert.match(r.text, /Supabase answered 502: \(a web page instead of an answer\)/); assert.match(r.text, /status\.supabase\.com/); assert.ok(!r.text.includes("<html>"));
 });
 
 await test("verify says plainly when the live path does not answer or a table is open", async () => {
@@ -504,12 +654,13 @@ await test("verify says plainly when the live path does not answer or a table is
 
 await test("no secret value ever appears in what the script prints", async () => {
   assert.ok(outputs.length > 40, "every run above is checked");
-  assert.ok(cronKeysSeen.size >= 4 && cronKeysSeen.has(CRON_GIVEN), "the generated keys were really sent, so this check means something");
+  assert.ok(cronKeysSeen.size >= 3 && cronKeysSeen.has(CRON_GIVEN), "the generated keys were really sent, so this check means something");
+  assert.deepEqual(mockErrors, [], "every query that reached the pretend database came with the parameters it needs");
   const secret = { "the access token": TOKEN, "the Resend key": RESEND, "the service-role key": SERVICE_JWT, "the secret API key": SECRET_KEY, "the moderator's email": MOD_EMAIL };
   for (const k of cronKeysSeen) secret[`a CRON_KEY (${k.length} chars)`] = k;
   for (const [what, value] of Object.entries(secret)) for (const text of outputs) assert.ok(!text.includes(value), `${what} was printed:\n${text.split("\n").find((l) => l.includes(value))}`);
   for (const text of outputs) assert.ok(!/sb_secret_[A-Za-z0-9]{4}/.test(text) && !/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./.test(text), "nothing shaped like a private key or a full token");
-  assert.ok(outputs.some((t) => t.includes("CRON_KEY (a new random key, 43 characters)")), "the name and the length are what gets printed");
+  assert.ok(outputs.some((t) => t.includes("a new random key (43 characters)")), "the name and the length are what gets printed");
   assert.ok(outputs.some((t) => t.includes(`MODERATOR_EMAIL: set (${MOD_EMAIL.length} characters)`)));
 });
 
@@ -519,14 +670,15 @@ await test("a server that echoes secrets back in its error still does not get th
   let r = await run(["--apply", "--only=secrets,reminders"], { ...OWNER, CRON_KEY: CRON_GIVEN });
   assert.equal(r.code, 1); assert.match(r.text, /STOPPED at step 4 \(secrets\)/); assert.match(r.text, /could not store .*\[hidden\]/);
   for (const v of [TOKEN, RESEND, CRON_GIVEN, MOD_EMAIL, RESEND.slice(0, 12), CRON_GIVEN.slice(0, 16), TOKEN.slice(0, 12)]) assert.ok(!r.text.includes(v), `"${v}" got through`);
+  // the same in the reminders step, where the key is sent
+  r = await run(["--apply", "--only=reminders"], { ...OWNER, CRON_KEY: CRON_GIVEN });
+  assert.equal(r.code, 1); assert.match(r.text, /STOPPED at step 6 \(reminders\)/); assert.match(r.text, /could not store .*\[hidden\]/);
+  assert.ok(S.log.some((e) => e.method === "POST" && e.path.endsWith("/secrets") && e.json[0].value === CRON_GIVEN), "the key really was in the echoed request");
+  for (const v of [TOKEN, CRON_GIVEN, CRON_GIVEN.slice(0, 16), TOKEN.slice(0, 12)]) assert.ok(!r.text.includes(v), `"${v}" got through`);
   // keys the script has not even read yet are caught by their shape
   fresh({ fail: [{ method: "PATCH", path: /\/config\/auth$/, status: 400, body: { message: `bad request (keys on file: ${SECRET_KEY} and ${SERVICE_JWT})` } }] });
   r = await run(["--apply", "--only=auth"]);
   assert.equal(r.code, 1); assert.match(r.text, /keys on file: sb_secret_\[hidden\] and \[hidden token\]/);
-  // the SQL fallback puts the key inside the statement: a database error quoting the statement must not show it
-  fresh({ rejectParams: true, fail: [{ method: "POST", path: /\/database\/query$/, when: (e) => /^select vault\.create_secret/.test(e.json.query) && !e.json.parameters, status: 400, body: (e) => ({ message: `ERROR in statement: ${e.json.query}` }) }] });
-  r = await run(["--apply", "--only=secrets,reminders"]);
-  assert.equal(r.code, 1, r.text); assert.match(r.text, /ERROR in statement: select vault\.create_secret\('\[hidden\]'/);
 });
 
 await test("the real js/config.js and the real check stamp were never touched", async () => {
@@ -535,6 +687,6 @@ await test("the real js/config.js and the real check stamp were never touched", 
   assert.ok(statSync(TMP).isDirectory());
 });
 
-server.close();
+server.close(); other.close();
 rmSync(TMP, { recursive: true, force: true });
 console.log(`setup: ${passed} tests passed`);

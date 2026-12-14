@@ -13,9 +13,10 @@
 //   1 project    find the project, wait until it is ready
 //   2 schema     run server/schema.sql (refused unless check-schema.mjs passed for this exact file)
 //   3 auth       email sign-in on; the site address and the allowed return addresses
-//   4 secrets    the settings the functions read: SITE_URL, MODERATOR_EMAIL, CRON_KEY (+ FROM_EMAIL, RESEND_API_KEY if given)
+//   4 secrets    the settings the functions read: SITE_URL, MODERATOR_EMAIL (+ FROM_EMAIL, RESEND_API_KEY, REMIND_HOURS if given)
 //   5 functions  upload every folder under server/functions (not _shared), with the function checking sign-in itself
-//   6 reminders  put CRON_KEY in Vault and run the schedule block from the bottom of server/schema.sql
+//   6 reminders  CRON_KEY into the function settings and Vault, one right after the other (the key already in Vault is
+//                reused, so a second run changes nothing), then the schedule block from the bottom of server/schema.sql
 //   7 config     read the project's public key and write it, with the project address, into js/config.js
 //   8 moderator  give MODERATOR_EMAIL the moderator role (once that person has signed in on the site)
 //   9 verify     ask the live board for its sessions, and confirm row level security is on for every table
@@ -23,7 +24,7 @@
 // Options:
 //   --apply                 do it (without this nothing is changed; only GET requests are made, to read what is there)
 //   --offline               no requests at all: just print the plan
-//   --ref=<project ref>     which project (otherwise: the only one, or the one named spot-me)
+//   --ref=<project ref>     which project: its 20 small letters (otherwise: the only one, or the one named spot-me)
 //   --only=a,b  --skip=a,b  choose steps by name (project always runs: the others need it)
 //   --schema-unchecked      send the schema even though check-schema.mjs has not passed for it
 //   --legacy-key            put the old-style anon key in js/config.js instead of the publishable key
@@ -35,7 +36,8 @@
 //                           network proxy and never enters the sandbox, so when it is unset a placeholder is sent.
 //   SITE_URL                the live site (default https://spot-me.arzateruben22.workers.dev)
 //   MODERATOR_EMAIL         where reports go, and who becomes a moderator
-//   CRON_KEY                optional: 24+ characters. Left out, a new random one is made and put in both places it lives.
+//   CRON_KEY                optional: 24+ letters, digits, - or _. Left out: the one in Vault is kept, or a new random one is
+//                           made, and either way it goes into both places it lives.
 //   FROM_EMAIL, RESEND_API_KEY, REMIND_HOURS   optional: only set when present here
 //   SUPABASE_API_URL        default https://api.supabase.com (tests point it at a mock)
 //   SUPABASE_PROJECT_URL    default https://<ref>.supabase.co
@@ -67,7 +69,14 @@ class Stop extends Error { constructor(message, code = 1) { super(message); this
 
 // ── never print a secret ──
 const hidden = new Set();
-const hide = (v) => { if (typeof v === "string" && v.length >= 6) hidden.add(v); return v; };
+const hide = (v) => {
+  if (typeof v === "string" && v.length >= 6) {
+    hidden.add(v);
+    hidden.add(v.replace(/'/g, "''"));            // as it would look inside SQL quotes
+    hidden.add(JSON.stringify(v).slice(1, -1));   // as it would look inside a JSON string an error message echoes
+  }
+  return v;
+};
 function scrub(text) {
   let s = String(text);
   for (const v of [...hidden].sort((a, b) => b.length - a.length)) s = s.split(v).join("[hidden]");
@@ -105,15 +114,15 @@ function readOptions(argv) {
     else if (a === "--offline") opt.offline = true;
     else if (a === "--schema-unchecked") opt.schemaUnchecked = true;
     else if (a === "--legacy-key") opt.legacyKey = true;
-    else if (k === "--ref" && /^[a-z0-9]{6,40}$/.test(v)) opt.ref = v;
-    else if (k === "--ref") usage("--ref has to be the project's reference: the 20 letters in its dashboard address.");
+    else if (k === "--ref" && /^[a-z]{20}$/.test(v)) opt.ref = v;
+    else if (k === "--ref") usage(`--ref has to be the project's reference: exactly 20 small letters (a to z, no digits), as in its dashboard address supabase.com/dashboard/project/<ref>. "${v}" is ${v.length} characters${/[^a-z]/.test(v) ? " and has something other than a to z" : ""}.`);
     else if (k === "--only") opt.only = steps(v, "--only");
     else if (k === "--skip") opt.skip = steps(v, "--skip");
     else if (k === "--config" && v) opt.config = resolve(v);
     else if (k === "--state" && v) opt.state = resolve(v);
     else if (k === "--functions" && v) opt.functions = resolve(v);
     else if (k === "--wait" && /^\d+$/.test(v)) opt.wait = Number(v);
-    else if (a === "--help" || a === "-h") { say(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 44).map((l) => l.replace(/^\/\/ ?/, "")).join("\n")); process.exit(0); }
+    else if (a === "--help" || a === "-h") { say(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 46).map((l) => l.replace(/^\/\/ ?/, "")).join("\n")); process.exit(0); }
     else usage(`I don't know the option "${a}".`);
   }
   if (opt.apply && opt.offline) usage("--apply and --offline can't go together: offline never sends anything.");
@@ -154,28 +163,36 @@ async function api(method, path, { body, form, query, timeout = 60000 } = {}) {
   for (let attempt = 1; ; attempt++) {
     let res, text;
     try {
-      res = await fetch(url, { method, headers, body: payload, signal: AbortSignal.timeout(timeout) });
+      // redirect "manual": a request that carries a secret is never sent on to another address.
+      res = await fetch(url, { method, headers, body: payload, redirect: "manual", signal: AbortSignal.timeout(timeout) });
       text = await res.text();
     } catch (e) {
       throw new Stop(`Could not reach ${new URL(url).host} (${whyNot(e)}).
 If this is the cloud session: that address has to be on the session's allowed list, and the command has to start with NODE_USE_ENV_PROXY=1.
 If this is your own computer: check the internet connection and try again.`);
     }
+    if (res.status >= 300 && res.status < 400) throw new Stop(movedAway(url, res));
     if (res.status === 429 && attempt < 4) { await sleep(Math.min(30, Number(res.headers.get("retry-after")) || 2 * attempt) * 1000); continue; }
     let json; try { json = text ? JSON.parse(text) : null; } catch (_e) { json = undefined; }
     return { status: res.status, ok: res.status >= 200 && res.status < 300, text, json };
   }
 }
+const movedAway = (url, res) => `${new URL(url).host} answered with a move to another address (${res.status}${res.headers.get("location") ? " to " + scrub(safeHost(res.headers.get("location"), url)) : ""}), so nothing was sent on.
+${new URL(url).host.endsWith(".supabase.co") ? "Check the project address (SUPABASE_PROJECT_URL, if you set it)." : "Check SUPABASE_API_URL, if you set it: the right address is https://api.supabase.com."}`;
+const safeHost = (loc, base) => { try { return new URL(loc, base).host; } catch (_e) { return "an address it did not say clearly"; } };
 const whyNot = (e) => scrub(e?.cause?.code || e?.cause?.message || e?.message || "network error").replace(/\s+/g, " ").slice(0, 120);
 const short = (res) => {
   const j = res.json;
   const m = (j && typeof j === "object" && !Array.isArray(j) && (j.message || j.error || j.msg)) || res.text || "(no message)";
+  if (typeof m === "string" && m.trimStart().startsWith("<")) return "(a web page instead of an answer)";
   return scrub(typeof m === "string" ? m : JSON.stringify(m)).replace(/\s+/g, " ").trim().slice(0, 300);   // hide first, shorten second
 };
 function bad(res, what) {
   if (res.status === 401) throw new Stop(TOKEN_HELP);
   const hint = res.status === 403 ? "\n(403 means the token is not allowed to do this, or, in the cloud session, that the address is not on the allowed list.)"
-    : res.status === 404 ? "\n(404 means Supabase does not know this address: the project reference may be wrong, or Supabase has changed this part of its API.)" : "";
+    : res.status === 404 ? "\n(404 means Supabase does not know this address: the project reference may be wrong, or Supabase has changed this part of its API.)"
+    : res.status === 429 ? "\n(429 means Supabase wants fewer requests for a while: wait two minutes, then run the line below.)"
+    : res.status >= 500 ? "\n(A 5xx answer means a problem on Supabase's side, not yours: wait a few minutes, check status.supabase.com, then run the line below. Every step is safe to repeat.)" : "";
   throw new Stop(`${what} did not work. Supabase answered ${res.status}: ${short(res)}${hint}`);
 }
 /** A read (GET). Allowed in a dry run. */
@@ -194,35 +211,35 @@ async function change(method, path, summary, what, { body, form, query, timeout 
   if (!res.ok) bad(res, what);
   return res;
 }
-const quote = (v) => "'" + String(v).replace(/'/g, "''") + "'";
-/** SQL through the Management API. Values go separately when the project takes them, inside the statement when it doesn't. */
+/** SQL through the Management API. Values always travel in "parameters", never written into the statement. */
 async function sql(ctx, query, summary, what, { params, readOnly = false, rows = readOnly, timeout } = {}) {
   const path = `/v1/projects/${ctx.ref}/database/query`;
   if (DRY()) { say(`   would send  POST ${path}  ${summary}`); return null; }
-  // Two parts of this call are newer than the rest: "parameters" and "read_only". If the project turns one down
-  // (a 4xx that is not about the token or the address), say so and ask again the plain way. Nothing is guessed silently.
-  const turnedDown = (r) => !r.ok && r.status >= 400 && r.status < 500 && ![401, 403, 404, 429].includes(r.status);
-  let res = null, plain = "";
-  if (params && ctx.paramsWork !== false) {
-    res = await api("POST", path, { body: { query, parameters: params }, timeout });
-    if (res.ok) ctx.paramsWork = true;
-    else if (ctx.paramsWork !== true && turnedDown(res)) { plain = "values"; res = null; }
-  } else if (readOnly && ctx.readOnlyWorks !== false) {
-    res = await api("POST", path, { body: { query, read_only: true }, timeout });
-    if (res.ok) ctx.readOnlyWorks = true;
-    else if (ctx.readOnlyWorks !== true && turnedDown(res)) { plain = "flag"; res = null; }
-  }
-  if (!res) {
-    const inline = params ? query.replace(/\$(\d+)/g, (_m, n) => quote(params[Number(n) - 1])) : query;
-    res = await api("POST", path, { body: { query: inline }, timeout });
-    // Only when the plain way worked do we know it was the newer part that was turned down.
-    if (res.ok && plain === "values") { ctx.paramsWork = false; say("   (this project did not take the values separately, so they are sent inside the statement instead)"); }
-    if (res.ok && plain === "flag") { ctx.readOnlyWorks = false; say("   (this project did not take the read-only flag, so the same question is asked without it: it only reads)"); }
-  }
+  const body = { query };
+  if (params) body.parameters = params;
+  if (readOnly) body.read_only = true;
+  const res = await api("POST", path, { body, timeout });
   say(`   sent        POST ${path}  ${summary} → ${res.status}`);
-  if (!res.ok) bad(res, what);
+  if (!res.ok) {
+    // "parameters" and "read_only" are in Supabase's API description. If an answer ever names one of them as the
+    // problem, stop and say so: the values are never retried inside the statement text instead.
+    const field = res.status === 400 && (params || readOnly) ? (/\bparameters\b/i.test(res.text) && params ? "parameters" : /\bread_only\b/i.test(res.text) && readOnly ? "read_only" : "") : "";
+    if (field) throw new Stop(`${what} did not work. Supabase answered 400 and its message mentions "${field}": ${short(res)}
+This script sends ${field === "parameters" ? "values (an email address, the reminder key) separately from the SQL, so they never end up in the statement text or the project's logs" : "this question with the read-only flag on"}.
+If Supabase no longer takes "${field}" on its database/query call, this step has to be done by hand: tell Claude, or check the call against Supabase's current API notes.`);
+    bad(res, what);
+  }
+  // Supabase's own command-line tool counts only 201 as "the query ran"; anything else is not guessed about.
+  if (res.status !== 201) throw new Stop(`${what}: Supabase answered ${res.status} instead of the usual 201 for a database query (${short(res)}), so this script can't tell whether it ran. Its API may have changed: check the "database/query" call against Supabase's current API notes. Every step is safe to repeat.`);
   if (rows && !Array.isArray(res.json)) throw new Stop(`${what}: Supabase's answer was not a list of rows, which is what this script reads. Its API may have changed: check the "database/query" call against Supabase's current API notes.`);
   return Array.isArray(res.json) ? res.json : [];
+}
+/** Supabase lists each function secret with a fingerprint of its value and does not say how it is made. A SHA-256 of
+ *  the value is what this script recognises; anything else is "unknown" (changed, or fingerprinted another way). */
+function sameSecret(there, name, value) {
+  if (!there.has(name)) return "missing";
+  const listed = there.get(name);
+  return listed && (listed === sha256(value) || listed === value) ? "same" : "unknown";
 }
 const truthy = (v) => v === true || v === "t" || v === "true" || v === 1;
 
@@ -364,7 +381,8 @@ const steps = {
     while (status !== undefined && status !== "ACTIVE_HEALTHY") {
       if (/^(INACTIVE|PAUSING|PAUSED)$/.test(status)) throw new Stop(`The project "${mine.name}" is paused (${status}). Open supabase.com → the project → "Restore project", wait a few minutes, then run this again.`);
       if (/^(INIT_FAILED|RESTORE_FAILED|PAUSE_FAILED|REMOVED|GOING_DOWN)$/.test(status)) throw new Stop(`The project "${mine.name}" is in the state ${status}, which it does not recover from by waiting. Open it on supabase.com to see what it says.`);
-      if (Date.now() > until) throw new Stop(`The project "${mine.name}" still says ${status} after ${opt.wait} seconds. New projects take a few minutes: wait and run this again.`);
+      if (status === "ACTIVE_UNHEALTHY") throw new Stop(`The project "${mine.name}" is running but Supabase reports a service as unhealthy (ACTIVE_UNHEALTHY). Open it on supabase.com → Project Status, wait for it to recover, then run this again.`);
+      if (Date.now() > until) throw new Stop(`The project "${mine.name}" still says ${status} after ${opt.wait} seconds. Supabase is still busy with it (starting, restoring, upgrading or resizing): wait a few minutes and run this again.`);
       if (told !== status) { say(`   the project is not ready yet (${status}): waiting, and asking again every few seconds`); told = status; }
       await sleep(POLL_MS);
       const again = await api("GET", `/v1/projects/${ctx.ref}`);
@@ -435,22 +453,18 @@ const steps = {
         if (s.name !== "SITE_URL" && s.name !== "REMIND_HOURS") hide(s.value);   // whatever comes back for a secret is never shown
       }
     }
-    const put = [], notes = [];
+    const put = [], notes = [], unsure = [];
     const want = (name, value, label) => {
-      // Supabase lists a fingerprint of each value, not the value: when it matches, there is nothing to send.
-      if (there.get(name) && (there.get(name) === sha256(value) || there.get(name) === value)) { say(`   already right: ${name}`); return; }
+      const s = sameSecret(there, name, value);
+      if (s === "same") { say(`   already right: ${name}`); return; }
+      if (s === "unknown") unsure.push(name);
       put.push({ name, value }); notes.push(`${name} (${label})`);
     };
     want("SITE_URL", SITE_URL, SITE_URL);
     if (MOD) want("MODERATOR_EMAIL", MOD, len(MOD));
     else { say("   MODERATOR_EMAIL is not set here, so it is left alone. Reports reach nobody by email until it is set: run this again with MODERATOR_EMAIL=<your address> in front."); if (!there.has("MODERATOR_EMAIL")) todo.push(`Set MODERATOR_EMAIL: MODERATOR_EMAIL=<your address> ${ME} --apply --only=secrets,moderator`); }
-    // CRON_KEY lives in two places (here and in Vault). It can't be read back, so both are written in the same run.
-    if (CRON_GIVEN) { ctx.cronKey = CRON_GIVEN; want("CRON_KEY", CRON_GIVEN, `given, ${len(CRON_GIVEN)}`); }
-    else if (selected("reminders")) {
-      if (!DRY()) ctx.cronKey = hide(randomBytes(32).toString("base64url"));
-      put.push({ name: "CRON_KEY", value: ctx.cronKey || "" });
-      notes.push(DRY() ? "CRON_KEY (a new random key, 43 characters, made when this is applied)" : `CRON_KEY (a new random key, ${len(ctx.cronKey)})`);
-    } else say(`   CRON_KEY is left as it is${there.has("CRON_KEY") || opt.offline ? "" : " (not set yet)"}: it is only changed together with the reminder schedule (--only=secrets,reminders), so the two copies always match.`);
+    // CRON_KEY lives in two places (here and in Vault), so step 6 writes both copies, one right after the other.
+    say(`   CRON_KEY is not set in this step: step 6 (reminders) sets it here and in Vault together, so the two copies always match${selected("reminders") ? "" : " (step 6 is left out of this run)"}.`);
     if (FROM) want("FROM_EMAIL", FROM, len(FROM));
     else if (!there.has("FROM_EMAIL")) say("   FROM_EMAIL is not set here, so it is left out. Add it with the Resend key (below): for example  Spot Me <hello@your-domain>");
     if (REMIND) want("REMIND_HOURS", REMIND, REMIND);
@@ -465,6 +479,7 @@ const steps = {
       say("   Everything except email works without it.");
       todo.push(`Email: add RESEND_API_KEY (and FROM_EMAIL) yourself at ${link}`);
     }
+    if (unsure.length) say(`   sending again: ${unsure.join(", ")}. Supabase lists only a fingerprint of each value, in a form this script does not recognise, so it can't tell whether ${unsure.length === 1 ? "it" : "they"} changed. Sending the same value again is harmless.`);
     if (!put.length) return "nothing to set: everything given was already right";
     await change("POST", path, `[${notes.join(", ")}]   values hidden`, "Saving the function settings", { body: put });
     return `${DRY() ? "would set" : "set"} ${put.length}: ${put.map((p) => p.name).join(", ")}`;
@@ -494,6 +509,9 @@ const steps = {
         throw new Stop(`${e.message}\n\nThe other way in is Supabase's own command-line tool (a 67 MB download). From the spot-me folder:\n${cliFallback(found, ctx.ref)}`);
       });
       for (const f of fn.files) say(`                 ${f.path}`);
+      // Supabase's own command-line tool counts only 201 with the function's details as "uploaded".
+      if (res && (res.status !== 201 || !res.json || res.json.slug !== fn.name)) throw new Stop(`Uploading "${fn.name}": Supabase answered ${res.status} without the usual "function created" reply (${short(res)}). Check Edge Functions → ${fn.name} in the dashboard; if it is not there, use the command below.\n${cliFallback(found, ctx.ref)}`);
+      if (res && /^(REMOVED|THROTTLED)$/.test(String(res.json.status))) throw new Stop(`Supabase took the upload of "${fn.name}" but says its state is ${res.json.status}${res.json.status === "THROTTLED" ? " (held back: too many calls or uploads for now; wait a few minutes and run this again)" : " (taken down)"}. Open Edge Functions → ${fn.name} in the dashboard to see why.`);
       if (res && res.json && res.json.verify_jwt === true) throw new Stop(`Supabase kept its own sign-in check ON for "${fn.name}", so the site's calls would be turned away. Turn it off: dashboard → Edge Functions → ${fn.name} → Details → "Verify JWT" off, then run --only=verify.`);
       done.push(`${fn.name}${res?.json?.version ? " v" + res.json.version : ""}${live.has(fn.name) ? "" : " (new)"}`);
     }
@@ -511,10 +529,12 @@ const steps = {
     if (DRY()) {
       await sql(ctx, "", "{\"query\": <are pg_cron, pg_net and Vault there?>, \"read_only\": true}");
       await sql(ctx, "", "{\"query\": \"create extension if not exists pg_cron; create extension if not exists pg_net with schema extensions;\"}   (only if they are off)");
-      await sql(ctx, "", `{"query": "select vault.create_secret($1, $2, $3)" or "select vault.update_secret($1, $2)", "parameters": [<CRON_KEY, hidden>, "${block.vaultName}", …]}`);
+      await sql(ctx, "", `{"query": "select id, decrypted_secret from vault.decrypted_secrets where name = $1", "parameters": ["${block.vaultName}"]}   (is there a key already? it is reused)`);
+      say(`   then        GET /v1/projects/${ctx.ref}/secrets, and POST /v1/projects/${ctx.ref}/secrets  [CRON_KEY (${CRON_GIVEN ? `given, ${len(CRON_GIVEN)}` : "the one in Vault, or a new random key of 43 characters"})]   values hidden`);
+      await sql(ctx, "", `{"query": "select vault.create_secret($1, $2, $3)" or "select vault.update_secret($1::uuid, $2)", "parameters": [<CRON_KEY, hidden>, …]}   (right after, only if Vault does not hold that key yet)`);
       await sql(ctx, "", `{"query": <the schedule block below>}`);
       for (const l of filled.split("\n")) say(`                 ${l}`);
-      return `would store CRON_KEY in Vault as "${block.vaultName}" and schedule "${block.job}". If pg_cron, pg_net or Vault is missing it skips with a note`;
+      return `would put the same CRON_KEY in the function settings and in Vault as "${block.vaultName}" (one right after the other), and schedule "${block.job}". If pg_cron, pg_net or Vault is missing it skips with a note`;
     }
     const [have = {}] = await sql(ctx, `select
         (select count(*) from pg_available_extensions where name = 'pg_cron') > 0 as cron_available,
@@ -525,22 +545,34 @@ const steps = {
       "{\"query\": <are pg_cron, pg_net and Vault there?>, \"read_only\": true}", "Checking for pg_cron, pg_net and Vault", { readOnly: true });
     const missing = [!truthy(have.cron_available) && "pg_cron", !truthy(have.net_available) && "pg_net", !truthy(have.vault_on) && "Vault"].filter(Boolean);
     if (missing.length) {
-      todo.push(`Reminder emails are not scheduled: this project has no ${missing.join(" / ")}. Dashboard → Database → Extensions → switch it on, then: ${ME} --apply --only=secrets,reminders`);
-      return `skipped: this project does not have ${missing.join(" or ")} switched on, so hourly reminders are not scheduled. Everything else works. (Dashboard → Database → Extensions, then run --only=secrets,reminders)`;
+      todo.push(`Reminder emails are not scheduled: this project has no ${missing.join(" / ")}. Dashboard → Database → Extensions → switch it on, then: ${ME} --apply --only=reminders`);
+      return `skipped: this project does not have ${missing.join(" or ")} switched on, so hourly reminders are not scheduled. Everything else works. (Dashboard → Database → Extensions, then run --only=reminders)`;
     }
     const turnOn = [!truthy(have.cron_on) && "create extension if not exists pg_cron;", !truthy(have.net_on) && "create extension if not exists pg_net with schema extensions;"].filter(Boolean);
     if (turnOn.length) await sql(ctx, turnOn.join("\n"), JSON.stringify({ query: turnOn.join(" ") }), "Switching on pg_cron / pg_net");
-    const [old] = await sql(ctx, "select id from vault.decrypted_secrets where name = $1 limit 1", `{"query": "select id from vault.decrypted_secrets where name = $1", "parameters": ["${block.vaultName}"]}`,
-      "Looking in Vault", { params: [block.vaultName], rows: true });
-    let key = ctx.cronKey || CRON_GIVEN;
-    if (!key && !old) throw new Stop(`Vault has no "${block.vaultName}" yet, and this run did not make a CRON_KEY (the secrets step was left out). Run the two together so one new key goes to both places:\n  ${ME} --apply --only=secrets,reminders`);
-    if (!key) say(`   Vault already has "${block.vaultName}" and no new CRON_KEY was made in this run: the key is left as it is`);
+    // The key lives in two places: the function settings (the reminders function checks it) and Vault (the hourly job
+    // sends it). Both are written here, one right after the other, so a failure anywhere else can't leave them different.
+    // A key already in Vault is reused, so running this again changes nothing.
+    const [old] = await sql(ctx, "select id, decrypted_secret from vault.decrypted_secrets where name = $1 limit 1",
+      `{"query": "select id, decrypted_secret from vault.decrypted_secrets where name = $1", "parameters": ["${block.vaultName}"]}`, "Looking in Vault", { params: [block.vaultName], rows: true });
+    const inVault = old && typeof old.decrypted_secret === "string" ? hide(old.decrypted_secret) : "";
+    let key, where;
+    if (CRON_GIVEN) { key = CRON_GIVEN; where = `the CRON_KEY you gave (${len(key)})`; }
+    else if (inVault.length >= 24) { key = inVault; where = `the key already in Vault (${len(key)})`; }
+    else { key = hide(randomBytes(32).toString("base64url")); where = `a new random key (${len(key)})`; }
+    say(`   key         ${where}`);
+    const listed = new Map();
+    for (const s of (await read(`/v1/projects/${ctx.ref}/secrets`, "Listing the function settings")) || []) if (s && s.name) { listed.set(s.name, typeof s.value === "string" ? s.value : ""); hide(s.value); }
+    const fnSide = sameSecret(listed, "CRON_KEY", key);
+    if (fnSide === "same") say("   already right: CRON_KEY in the function settings");
+    else await change("POST", `/v1/projects/${ctx.ref}/secrets`, `[CRON_KEY (${where})]   value hidden${fnSide === "unknown" ? "   (sent again: Supabase lists only a fingerprint, so it can't be told whether it changed; the same value again is harmless)" : ""}`,
+      "Saving CRON_KEY in the function settings", { body: [{ name: "CRON_KEY", value: key }] });
+    if (old && inVault === key) say(`   already right: "${block.vaultName}" in Vault`);
     else if (old) await sql(ctx, "select vault.update_secret($1::uuid, $2)", `{"query": "select vault.update_secret($1::uuid, $2)", "parameters": [<id>, <CRON_KEY, hidden>]}`, "Updating the key in Vault", { params: [String(old.id), key] });
     else await sql(ctx, "select vault.create_secret($1, $2, $3)", `{"query": "select vault.create_secret($1, $2, $3)", "parameters": [<CRON_KEY, hidden>, "${block.vaultName}", …]}`, "Storing the key in Vault",
       { params: [key, block.vaultName, "Spot Me: the same value as the CRON_KEY function secret"] });
-    if (CRON_GIVEN && !selected("secrets")) say("   note: the CRON_KEY you gave went into Vault only. The functions must hold the same value (run --only=secrets,reminders to set both).");
     await sql(ctx, filled, `{"query": <the schedule block from ${rel(opt.schema)} line ${block.line}, pointed at ${ctx.url}>}`, "Scheduling the reminder job");
-    return `job "${block.job}" is scheduled${block.when ? ` (cron "${block.when}")` : ""} and ${key ? "its key is in Vault and in the function settings" : "its key was left as it is"}`;
+    return `job "${block.job}" is scheduled${block.when ? ` (cron "${block.when}")` : ""}, and the same key is in Vault and in the function settings`;
   },
 
   // 7 ─────────────────────────────────────────────────────────────────────────────
@@ -617,14 +649,16 @@ const steps = {
       if (!isPublishable(key) && !isAnonJwt(key)) throw new Stop(`${rel(opt.config)} has no public key yet, so there is nothing to call the live board with. Run the config step first: --only=config,verify`);
     }
     const ask = async (headers) => {
+      let res, text;
       try {
-        const res = await fetch(fn, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ action: "board" }), signal: AbortSignal.timeout(45000) });
-        const text = await res.text();
-        let body; try { body = JSON.parse(text); } catch (_e) { body = null; }
-        return { status: res.status, body, ok: res.status === 200 && !!body && Array.isArray(body.sessions), said: scrub((body && body.message) || text || "(empty)").replace(/\s+/g, " ").slice(0, 200) };
+        res = await fetch(fn, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ action: "board" }), redirect: "manual", signal: AbortSignal.timeout(45000) });
+        text = await res.text();
       } catch (e) {
         throw new Stop(`Could not reach ${new URL(fn).host} (${whyNot(e)}). In the cloud session that address has to be on the allowed list too. Everything before this step is done.`);
       }
+      if (res.status >= 300 && res.status < 400) throw new Stop(movedAway(fn, res));
+      let body; try { body = JSON.parse(text); } catch (_e) { body = null; }
+      return { status: res.status, body, ok: res.status === 200 && !!body && Array.isArray(body.sessions), said: text.trimStart().startsWith("<") ? "(a web page instead of an answer)" : scrub((body && body.message) || text || "(empty)").replace(/\s+/g, " ").slice(0, 200) };
     };
     // The access token is for api.supabase.com only: the project address gets the public key and nothing else.
     const res = await ask({ apikey: key });
@@ -662,7 +696,7 @@ function preflight(ctx) {
   const problems = [];
   const tryIt = (id, fn) => { if (selected(id)) try { fn(); } catch (e) { problems.push(`${id}: ${e.message}`); } };
   if (!/^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(SITE_URL)) problems.push(`SITE_URL has to be the https:// address of the site. It is "${SITE_URL}".`);
-  if (CRON_GIVEN && (CRON_GIVEN.length < 24 || /\s/.test(CRON_GIVEN))) problems.push(`CRON_KEY has to be at least 24 characters with no spaces (it is ${len(CRON_GIVEN)}). Leave it out and a random one is made.`);
+  if (CRON_GIVEN && !/^[A-Za-z0-9_-]{24,}$/.test(CRON_GIVEN)) problems.push(`CRON_KEY may only use letters, digits, - and _, at least 24 of them (it is ${len(CRON_GIVEN)}). Leave it out and a random one is made.`);
   if (MOD && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(MOD)) problems.push("MODERATOR_EMAIL does not look like an email address.");
   if ((selected("schema") || selected("reminders")) && !existsSync(opt.schema)) problems.push(`The schema file is not there: ${rel(opt.schema)}`);
   tryIt("functions", () => { ctx.fns = findFunctions(); });
@@ -681,7 +715,7 @@ async function main() {
   say(`  RESEND_API_KEY: ${RESEND ? `set (${len(RESEND)})` : "not in this session"}   FROM_EMAIL: ${FROM ? "set" : "not set"}`);
   say();
 
-  const ctx = { ref: "", url: "", key: "", cronKey: "", fns: null, paramsWork: undefined, readOnlyWorks: undefined };
+  const ctx = { ref: "", url: "", key: "", fns: null };
   const problems = preflight(ctx);
   if (problems.length) {
     say("Before anything is sent, fix this:");
@@ -698,8 +732,7 @@ async function main() {
     } catch (e) {
       if (!(e instanceof Stop)) throw e;
       if (e.code === 2) throw e;
-      let rest = plan.slice(plan.indexOf(id)).filter((s) => s !== "project");
-      if (rest.includes("reminders") && !rest.includes("secrets") && selected("secrets") && !CRON_GIVEN) rest = ["secrets", ...rest];   // the key is made in the secrets step
+      const rest = plan.slice(plan.indexOf(id)).filter((s) => s !== "project");
       const flags = [opt.apply ? "--apply" : "", ctx.ref ? `--ref=${ctx.ref}` : "", !rest.length ? "--only=project" : rest.length < STEP_IDS.length - 1 ? `--only=${rest.join(",")}` : "",
         opt.schemaUnchecked ? "--schema-unchecked" : "", opt.legacyKey ? "--legacy-key" : ""].filter(Boolean).join(" ");
       say();
@@ -707,7 +740,10 @@ async function main() {
       say(e.message);
       say();
       say(opt.apply ? `Steps before ${i + 1} are done and are safe to repeat. Nothing after it was started.` : "This was a dry run: nothing was changed.");
-      say(`To carry on from this step once it is sorted out:\n  ${env.NODE_USE_ENV_PROXY ? "NODE_USE_ENV_PROXY=1 " : ""}${ME} ${flags}`);
+      // The settings that came from the environment are named again (never their values), or a fresh shell would skip them.
+      const given = ["MODERATOR_EMAIL", "FROM_EMAIL", "RESEND_API_KEY", "CRON_KEY", "SITE_URL", "REMIND_HOURS"].filter((n) => env[n])
+        .map((n) => `${n}=<${n === "MODERATOR_EMAIL" ? "your address" : "the same as before"}> `).join("");
+      say(`To carry on from this step once it is sorted out:\n  ${env.NODE_USE_ENV_PROXY ? "NODE_USE_ENV_PROXY=1 " : ""}${given}${ME} ${flags}`);
       process.exit(1);
     }
     say();
