@@ -4,6 +4,18 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 19:16 PT · CA-241, wall clearance and freeway lighting · `codex/r2-freeways`
+
+- Ramp 140 was already below 9% after the previous merge. Used both CA-241 carriageways as constraints, smoothed its tie into 91 East from 48.6 to 4.84 mm of mismatch, and reduced ramp 1072's peak grade from 9.22% to 8.40%. Baked 10 m grades peak at 8.68% on 140, 5.91% and 6.11% on the main lines. Minimum clearance 6.97 m across five crossings.
+- The old 64 wall runs had fallen to 25 by the merged base. The 9,144-chunk survey still flags 119 samples, comprising 113 on loops, five on bridges and one projection mismatch. No unsupported carriageway in this set. A full-width check found low clearance over 1021 and now measures 4.55 m there, up from 3.43 m. Filling crossing gaps down to terrain would block traffic below.
+- High and Ultra project the nearest lamp and far vehicle shadows independently of ambient occlusion, using 12,504 bytes of instance attributes. One extra High draw at the two I-405 sites. Ultra varies pavement at the same texture fetch count and reflects adjacent trucks and raised trees in the existing two batches. No Retro art change.
+- `npm run build` passed. Frozen HTML `6fca625ac084` and `1c22f9a614bb`. Evidence under `tests/out/r2/{before,after}/`, including `before-high-wall-day.png` and `after-high-wall-day.png`, 375 × 812 and 1440 × 810 day and night.
+- Seven Node checks passed in `tests/` — `ca241-profile.mjs`, `wall-clearance.mjs` (17 loops, 2,565 pairs, minimum 4.509 m), `pavement-detail.mjs` (lane similarity 0.804 → 0.526 concrete, 0.762 → 0.207 asphalt), `projection-presets.mjs`, `projection-geometry.mjs`, `projection-crests.mjs` (no under-deck samples) and `probe-motion.mjs` (3,456 triangles per face maximum for traffic and tree detail).
+- `npm test -- --only=boot,render,perf '--check=loads to the main menu|no road structure inside|no neighbouring surface|CA-241|I-405 North retaining|no scenery on the pavement|shadow box ahead|max graphics 2:'` passed 14/14, including Ultra probe peak 143 calls and 209,678 triangles on one face.
+- Matched 12 camera setups by road station, preset, time, driver count and frame size. The connector seat follows the 2.03 mm change in elevation. High now projects 50 patches by day and one at night at the I-405 sites. All five Ultra pairs kept identical main-view call and triangle counts.
+
+[Matched views and method](control/gfx/r2-freeways/README.md)
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review
