@@ -21,7 +21,7 @@ import { reach } from '../../preview/hands-sdf';
 import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, rimAt, rimA, rimB } from '../../preview/spec';
 import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
 import { sunUniform, armRotUniform, worldUniform, withSunShade, SUN_PTS } from '../../preview/hands-sun';
-import { MeshBuild, V3 } from './geo';
+import { MeshBuild, V3, BoxOpts } from './geo';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 
@@ -107,11 +107,16 @@ const wheelToCar = (w: THREE.Vector3) => w.clone().applyQuaternion(qTilt).add(WH
 export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const t0 = performance.now();
   const look = o.look, high = (o.quality ?? 'high') === 'high', room = o.room;
-  const rim = o.rim === 'scarlatta' ? scarlattaRim() : sharedRim();
+  const scarRim = o.rim === 'scarlatta';
+  const rim = scarRim ? scarlattaRim() : sharedRim();
   const k = Math.sqrt(look.scale);                    // (the female presentation's hands and arms a little smaller)
   // (the fist's blocks are cut along the rim finely enough to follow its bend, across it enough to keep a vertex near
   // where each inner face touches the leather)
-  const seg = high ? 3 : 2, div: V3 = high ? [0.005, 0.008, 0.008] : [0.008, 0.012, 0.012];
+  const seg = high ? 3 : 2;
+  // Only S bends around a circular grip. Leave one or two intermediate
+  // samples across the section to check the clearance at the leather.
+  const div: V3 = scarRim ? (high ? [0.005, 0.008, 0.008] : [0.008, 0.012, 0.012])
+    : high ? [0.005, 0.03, 0.03] : [0.008, 0.035, 0.035];
   const group = new THREE.Group();
   group.name = 'driver-arms';
   group.userData.blocky = true;                      // (the suite's checks read it: block arms have fewer vertices)
@@ -123,7 +128,6 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // on a phone; it was 0.043 / 0.026 / 0.022 / 0.015 / 0.015)
   // (the Rovente keeps the old width along the rim and the old thumb: its bronze castings meet the rim under the grip,
   // and the wider fist reached 19 mm into them; scarlatta check, 2026-12-07)
-  const scarRim = o.rim === 'scarlatta';
   const HW = (scarRim ? 0.043 : 0.048) * k, tB = 0.029 * k, tO = 0.025 * k, tF = 0.017 * k, tP = 0.017 * k;
   const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
   /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
@@ -150,9 +154,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const HF = [handFrame(0), handFrame(1)];
 
   /** a block of the fist: S, X, Z ranges in the block frame; added to M on the hand's bone, bent and (left) mirrored */
-  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, rough = 0.68) => {
+  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, options?: BoxOpts) => {
     const v0 = M.verts, i0 = M.idx.length;
-    M.box(bone, [(s[0] + s[1]) / 2, (x[0] + x[1]) / 2, (z[0] + z[1]) / 2], [s[1] - s[0], x[1] - x[0], z[1] - z[0]], color, { r, seg, div, rough });
+    M.box(bone, [(s[0] + s[1]) / 2, (x[0] + x[1]) / 2, (z[0] + z[1]) / 2], [s[1] - s[0], x[1] - x[0], z[1] - z[0]], color, { r, seg, div, ...options });
     for (let v = v0; v < M.verts; v++) {
       const b = bend(M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2], [M.nrm[v * 3], M.nrm[v * 3 + 1], M.nrm[v * 3 + 2]]);
       const p = b.p, n = b.n!;
@@ -163,25 +167,43 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     }
     if (side) for (let i = i0; i < M.idx.length; i += 3) { const t = M.idx[i + 1]; M.idx[i + 1] = M.idx[i + 2]; M.idx[i + 2] = t; }
   };
+  const knuckleRise = [0, 0.002, 0.003, 0.001];
   const handC = look.gloves ?? 0xffffff;          // (the skin's colour is its material's: setTone changes it)
-  // (the Rovente: its bronze castings meet the rim's inner side under the grip, in the wheel's face, their fronts at
-  // most 2 mm behind the rim's middle (scarlatta-wheel.ts CAST). There the palm stays on the driver's side of them, and
-  // the fingertips behind the rim don't reach in past its inner face, so the casting passes between the palm and the
-  // fingers as a spoke does; on every other wheel the palm closes round the rim's whole depth)
-  const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
   for (const side of [0, 1]) {
     const bone = side * 3 + 2;
-    // the back of the hand over the driver's side of the rim
-    fistBlock(skinM, bone, side, [-HW, HW], [-xi - tP, xi + tO - 0.001], [zi, zi + tB], handC, 0.008 * k);
-    // the fingers over the outer edge and round behind it (their tips' block a little narrower)
-    fistBlock(skinM, bone, side, [-HW + 0.001, HW - 0.001], [xi, xi + tO], [-zi - tF + 0.001, zi + tB - 0.002], handC, 0.008 * k);
-    fistBlock(skinM, bone, side, [-HW + 0.004, HW - 0.004], [tipX0, xi + tO - 0.002], [-zi - tF, -zi], handC, 0.006 * k);
-    // the palm on the inner side, and the thumb along the inner face toward twelve
-    fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [palmZ0, zi + tB - 0.002], handC, 0.006 * k);
-    if (scarRim) fistBlock(skinM, bone, side, [HW - 0.016 * k, HW + 0.022 * k], [-xi - 0.019 * k, -xi], [-0.003, zi + 0.012 * k], handC, 0.007 * k);
-    else fistBlock(skinM, bone, side, [HW - 0.018 * k, HW + 0.027 * k], [-xi - 0.022 * k, -xi], [-0.003, zi + 0.015 * k], handC, 0.007 * k);
-    // rings: a gold band across the fingers' block (the index and middle fingers)
-    if (look.rings != null) for (const s0 of [0.006, -0.014]) fistBlock(metalM, bone, side, [s0 * k, s0 * k + 0.007 * k], [xi + tO - 0.004, xi + tO + 0.002], [-0.01, zi + 0.004], look.rings, 0.002, 0.3);
+    if (scarRim) {
+      // The Rovente's castings pass through the grip. Keep that cutout, the
+      // narrow fist and the short thumb matched to its own squared wheel.
+      fistBlock(skinM, bone, side, [-HW, HW], [-xi - tP, xi + tO - 0.001], [zi, zi + tB], handC, 0.008 * k);
+      fistBlock(skinM, bone, side, [-HW + 0.001, HW - 0.001], [xi, xi + tO], [-zi - tF + 0.001, zi + tB - 0.002], handC, 0.008 * k);
+      fistBlock(skinM, bone, side, [-HW + 0.004, HW - 0.004], [-xi, xi + tO - 0.002], [-zi - tF, -zi], handC, 0.006 * k);
+      fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [0.003, zi + tB - 0.002], handC, 0.006 * k);
+      fistBlock(skinM, bone, side, [HW - 0.016 * k, HW + 0.022 * k], [-xi - 0.019 * k, -xi], [-0.003, zi + 0.012 * k], handC, 0.007 * k);
+    } else {
+      // Square knuckles over the outer edge. Four bevels break the silhouette
+      // of the fist, with one palm and one pad wrapped behind the leather.
+      const palm = -xi - 0.009 * k;
+      fistBlock(skinM, bone, side, [-HW, HW], [palm, xi + 0.009 * k], [zi, zi + tB], handC, 0.008 * k, { taperX: [0.77, 1] });
+      fistBlock(skinM, bone, side, [-HW + 0.004, HW - 0.004], [-xi - 0.004 * k, xi + tO - 0.003], [-zi - tF, -zi], handC, 0.006 * k);
+      fistBlock(skinM, bone, side, [-HW * 0.78, HW * 0.78], [palm, -xi], [-zi - tF + 0.002, zi + tB - 0.006], handC, 0.004 * k);
+      for (let i = 0; i < 4; i++) {
+        const start = (i - 2) * HW / 2;
+        const rise = knuckleRise[i] * k;
+        fistBlock(skinM, bone, side, [start, start + HW / 2 + (i < 3 ? 0.0005 : 0)], [xi, xi + tO + rise],
+          [-zi - tF + 0.002, zi + tB + rise], handC, 0.006 * k);
+      }
+      // Thumb starts over the palm and rolls onto the inner face toward twelve.
+      fistBlock(skinM, bone, side, [HW * 0.28, HW + 0.013 * k], [-xi - 0.013 * k, -xi + 0.01 * k],
+        [zi, zi + tB + 0.007 * k], handC, 0.008 * k, { taperX: [1, 0.8], shearZ: -0.004 * k });
+      fistBlock(skinM, bone, side, [HW - 0.007 * k, HW + 0.029 * k], [-xi - 0.016 * k, -xi],
+        [0.004, zi + tB - 0.008 * k], handC, 0.007 * k);
+    }
+    // The rings sit just proud of the two middle knuckles.
+    if (look.rings != null) for (const s0 of [0.006, -0.014]) {
+      const edge = xi + tO + (scarRim ? 0 : knuckleRise[s0 > 0 ? 2 : 1] * k);
+      fistBlock(metalM, bone, side, [s0 * k, (s0 + 0.007) * k], [edge - 0.004, edge + 0.002],
+        [-0.01, zi + 0.004], look.rings, 0.002, { rough: 0.3 });
+    }
   }
 
   // ---- the bones and the reach (hands.ts's, for block arms)

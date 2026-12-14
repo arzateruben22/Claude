@@ -325,9 +325,9 @@ export class Game {
     const entry = city.graph.entry?.path();
     let start;
     if (preview) {
-      // The old stretch behind the chase camera needs another set of
-      // clipped draws. Keep it only on Ultra. Every tier retains the city.
-      const tail = (this.benchQ ?? this.settings.quality) === 'ultra';
+      // When the wheels cross, the chase camera is still on the old
+      // shoulder. Keep that last piece until the camera has crossed too.
+      const tail = this.cam==='chase' || (this.benchQ ?? this.settings.quality) === 'ultra';
       this.traffic.cars = preview.handoff(this.traffic.cars,tail,this.roads,this.terrain.group);
       if (!tail) this.clearApproach();
     } else {
@@ -2767,7 +2767,7 @@ export class Game {
   // Only a single player camera uses these city traffic instances. Pursuit
   // has a separate rear view, and Ultra uses the cars for reflection detail.
   private get trafficCamera() {
-    return this.city && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
+    return (this.city || this.approach?.visible) && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
       ? this.camera : undefined;
   }
 
@@ -2860,6 +2860,7 @@ export class Game {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
+      streets.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.near = Math.min(this.scene.fog.near,115);
         this.scene.fog.far = Math.min(this.scene.fog.far,320);
@@ -3084,7 +3085,7 @@ export class Game {
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
-    const assist = this.streetChase?.brake(this.path, p.s, p.vx, dt) ?? 0;
+    const assist = this.streetChase?.brake(this.path, p.s, p.vx, dt, p.ax) ?? 0;
     if (assist) p.hold = true; // assisted braking must never engage reverse
     p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
     if (assist) {

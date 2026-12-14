@@ -112,6 +112,22 @@ export class RampView {
     // under the chase camera can still appear in the forward view. These
     // groups are cleared when the camera has travelled past the cut.
     roads.keepRampTail(this.ramp,this.station);
+    // Only tiles under the final stretch of road can fill the sliver at
+    // the bottom of the frame. Tile group positions are their low corners.
+    for (const tile of terrain.children) {
+      if (!tile.visible) continue;
+      // The ocean is a permanent mesh, centred on the last terrain update.
+      // Park it for this short inland overlap and restore it on release.
+      // Terrain.clear() disposes only the streamed tile groups.
+      if (!(tile as THREE.Group).isGroup) {
+        this.hidden.push(tile);
+        tile.visible=false;
+        continue;
+      }
+      const x=tile.position.x+ORIGIN.x-this.anchor.x;
+      const z=tile.position.z+ORIGIN.z-this.anchor.z;
+      if (x>24 || x<-TILE-24 || z>24 || z<-TILE-24) tile.visible=false;
+    }
     terrain.traverseVisible(node=>{
       if ((node as THREE.InstancedMesh).isInstancedMesh) node.visible=false;
     });

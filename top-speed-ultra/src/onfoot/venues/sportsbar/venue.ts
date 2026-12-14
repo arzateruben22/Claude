@@ -1130,6 +1130,11 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     const [x, z] = L(s.at[0], s.at[1]), [sx, sz] = L(s.stand[0], s.stand[1]);
     const o: BarVenue['slots'][number] = { ...s, x, z, sx, sz };
     if (s.kind === 'seat') { o.seatId = seats.length; seats.push({ id: seats.length, x, z, y: s.y, face: F.yawFromFrame(s.face[0], s.face[1]), kind: s.seat!, at: s.zone || 'window rail', ax: sx, az: sz }); }
+    if (o.seatId !== undefined) {
+      const seat = seats[o.seatId];
+      if (seat.kind === 'stool') seat.tableY = FL + (s.zone === 'bar' ? 1.07 : 1.10);
+      if (seat.kind === 'hightop') seat.tableY = s.zone === 'patio high-top' ? PATIO_HIGHTOP.top : 1.17;
+    }
     if (s.zone === 'booths' && o.seatId !== undefined) {
       const [ex, ez] = L(s.at[0], 2.30);
       seats[o.seatId].booth = { x: ex, z: ez };

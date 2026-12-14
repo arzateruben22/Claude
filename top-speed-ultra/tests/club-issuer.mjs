@@ -47,4 +47,25 @@ try {
   assert.equal(await call(session,'sync',{bay:0}),false);
   assert.equal(await issue(token),null);
   console.log('PASS server-fetched identity, independent eligibility, minimal subject grant and policy expiry enforced by the room');
+
+  // A positive decision read before sign-out may reach the issuer afterward.
+  const started = Promise.withResolvers(), pending = Promise.withResolvers();
+  const waiting = clubIssuer({...options,policy:()=>{
+    started.resolve();
+    return pending.promise;
+  }})(token);
+  await started.promise;
+  advance(100);
+  assert(club.revoke(id));
+  advance(100);
+  pending.resolve({...record,until:now()+9000});
+  const stale = await waiting;
+  assert(stale && !await join(stale));
+  const delayed = ms=>clubIssuer({...options,policy:()=>{
+    advance(ms);
+    return {...record,until:now()+9000};
+  }})(token);
+  assert(await join(await delayed(20)));
+  assert.equal(await delayed(300000),null);
+  console.log('PASS sign-out also rejects in-flight admissions and slow checks cannot extend a grant');
 } finally { await club.close(); }

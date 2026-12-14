@@ -69,6 +69,20 @@ const show = (label, s) => {
   if (s.gpu) console.log(`  GPU (model): ${s.gpu.total} MB (textures ${s.gpu.tex}, buffers ${s.gpu.buf}, render targets ${s.gpu.rb}, drawing buffer ${s.gpu.fb}); peak ${s.gpu.peak} MB\n    ${s.gpu.top.join('\n    ')}`);
 };
 await page.waitForTimeout(3000);
+// A fresh app shows a modal notice above the mode selector. Let the
+// offline test provider answer, then measure the unobstructed menu.
+const notice = page.locator('.ad-ask');
+if (await notice.isVisible()) {
+  if (await page.evaluate(() => window.__ads?.provider) !== 'test') {
+    await browser.close();
+    throw Error('The memory probe requires the offline ad provider');
+  }
+  await notice.getByRole('button', { name: 'Continue', exact: true }).click();
+  await notice.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => window.__ads.consent()?.tracking === 'unavailable' &&
+    window.__ads.consent()?.personalized === false);
+  console.log('Offline provider handled the first-run notice without tracking');
+}
 const menu = await measure();
 console.log(`\nboot to the menu: ${bootS.toFixed(0)} s here (software rendering on a shared machine: not a phone's time)`);
 show('at the menu', menu);

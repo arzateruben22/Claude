@@ -3,6 +3,7 @@
 import { createHash, verify } from 'node:crypto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const isUuid = value => typeof value === 'string' && UUID.test(value);
 const id = (issuer, value) => createHash('sha256').update(JSON.stringify([issuer,value])).digest('hex');
 
 export function admissions(issuer, publicKey) {
@@ -10,7 +11,7 @@ export function admissions(issuer, publicKey) {
     throw Error('A Club issuer and its pinned Ed25519 public key are required');
   return {
     subject(uid) {
-      if (typeof uid !== 'string' || !UUID.test(uid)) throw Error('Bad Club subject');
+      if (!isUuid(uid)) throw Error('Bad Club subject');
       return id(issuer,uid);
     },
     read(token, now) {
@@ -23,7 +24,7 @@ export function admissions(issuer, publicKey) {
           !verify(null,Buffer.from('oc57v1.'+m[1]),publicKey,signature)) return;
       const claim = JSON.parse(bytes);
       if (claim?.iss !== issuer || claim.aud !== 'oc-ultra/lot57' || claim.allowed13Plus !== true ||
-          typeof claim.jti !== 'string' || !UUID.test(claim.jti) ||
+          !isUuid(claim.jti) ||
           !Number.isSafeInteger(claim.iat) || !Number.isSafeInteger(claim.exp) ||
           claim.iat > now || claim.exp <= now || claim.exp - claim.iat > 300000) return;
       return { subject:this.subject(claim.sub), nonce:id(issuer,claim.jti), issued:claim.iat, until:claim.exp };

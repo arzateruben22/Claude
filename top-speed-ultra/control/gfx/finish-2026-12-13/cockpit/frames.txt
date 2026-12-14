@@ -1,0 +1,28 @@
+before-locks
+{"pose":[0.27740894503945657,13.837493441713509,0.7729840903701946],"time":"day","quality":"low","character":"jas-cruz","frame":[387,1222341]}
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }
+
+before-low
+{"pose":[0.2774286700743721,13.837491639748732,0.7729944712526765],"time":"day","quality":"low","arms":[2,13280],"character":"jas-cruz","frame":[387,1222341]}
+{ top: '67', next: '', turn: '' }
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }
+
+after-low
+{"pose":[0.27740894503945657,13.837493441713509,0.7729840903701946],"time":"day","quality":"low","arms":[2,12776],"character":"jas-cruz","frame":[387,1221837]}
+{ top: '65', next: '', turn: '' }
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }
+
+before-high
+{"pose":[0.27740894503945657,13.837493441713509,0.7729840903701946],"time":"day","quality":"high","arms":[2,30168],"character":"mateo-reyes","frame":[727,2876408]}
+{ top: '65', next: '', turn: '' }
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }
+
+after-high
+{"pose":[0.27740894503945657,13.837493441713509,0.7729840903701946],"time":"day","quality":"high","arms":[2,25904],"character":"mateo-reyes","frame":[727,2867880]}
+{ top: '65', next: '', turn: '' }
+{ top: '175', next: '350 ft', turn: 'left' }
+{ top: '175', next: '350 ft', turn: 'right' }

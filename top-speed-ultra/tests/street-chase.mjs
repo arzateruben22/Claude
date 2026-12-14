@@ -127,7 +127,7 @@ for (const speed of [12,16,21,32,38]) {
   p.placeAt(path,line-35,path.laneCenter(1),speed);
   for (let i=0;i<=19.5*120;i++) {
     district.time = 18 + i/120;
-    const vx = p.vx, brake = light.brake(path,p.s,p.vx);
+    const vx = p.vx, brake = light.brake(path,p.s,p.vx,1/120,p.ax);
     p.hold = !!brake;
     p.step(1/120,{throttle:brake ? 0 : 1,steer:0,brake,handbrake:false},path,graph);
     p.hold = false;
@@ -177,6 +177,20 @@ assert.equal(change.brake(path,line-35,32),0);
 assert.equal(change.brake(path,line-5,-2),0);
 assert.equal(change.brake(path,line-2,0),0);
 
+// Three seconds to amber. At 32 m/s the player would cover 96 m, but
+// at -3 m/s² they would only cover 82.5 m. A predicted miss may cue
+// a farther light before the pedal engages. It cannot grant grace.
+district.time=11;
+const lift = new StreetChase(district,STREET_CHASES[0]);
+assert.equal(lift.brake(path,line-90,32,1/120,0),0);
+assert(lift.brake(path,line-90,32,1/120,-3)>0);
+assert.equal(lift.stopAt,-1);
+assert.equal(lift.stopSpeed,Infinity);
+assert.equal(lift.waiting,false);
+assert.equal(lift.brake(path,line-80,32,1/120,-3),0);
+assert.equal(lift.brake(path,line-95,28,1/120,-2),0);
+assert.match(lift.goal(0,line-95),/Signal/);
+
 // Two same-phase signals 78 m apart. Clear the first and brake for the
 // next at Wright Circle, even before the path's id changes.
 const wright = graph.links[655].path();
@@ -201,7 +215,7 @@ for (const street of ['Katella','Harbor']) for (const phase of [12,18]) {
     let began=0, loss=0;
     for (let i=0;i<=120*13;i++) {
       district.time=phase+i/120;
-      const vx=car.vx, brake=light.brake(road,car.s,vx);
+      const vx=car.vx, brake=light.brake(road,car.s,vx,1/120,car.ax);
       if (brake && !began) began=stop+(road===end ? 0 : road.len)-car.s;
       if (road!==end) assert.equal(light.stopAt,-1,'a preview must not clamp position');
       car.hold=!!brake;

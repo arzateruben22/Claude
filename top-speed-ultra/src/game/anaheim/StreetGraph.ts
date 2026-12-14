@@ -22,6 +22,7 @@ export interface Anchor { x:number; y:number; z:number }
 export class Link {
   arrival?: { ramp:Path; station:number };
   departure?: { ramp:Path; station:number; rise:number };
+  sign?: {s:number; offset:number};
   readonly twoWay: boolean;
   readonly width: number;
   readonly lanes: number;
@@ -53,6 +54,15 @@ export class Link {
     };
     this.openLeft=occupied(ramp.wallL);
     this.openRight=occupied(ramp.wallR);
+  }
+  // Signed distance to the same strip and round end caps used by wallsNear.
+  gap(x:number,z:number,apron=false) {
+    const p=this.path(), q=p.project(x,z,p.len/2);
+    const gap=Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.width;
+    if (!apron || !this.arrival) return gap;
+    const {ramp,station}=this.arrival;
+    const edge=q.d<0 ? -ramp.wallL : ramp.wallR;
+    return gap-(edge-this.width)*clamp((station+9-q.s)/9,0,1);
   }
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
@@ -135,6 +145,22 @@ export class StreetGraph {
       for (const id of cells) {
         if (!this.cells.has(id)) this.cells.set(id, []);
         this.cells.get(id)!.push(link);
+      }
+    }
+    // A ramp can cross another carriageway before it separates. Keep the
+    // gantry support off both roads. The board and its lettering must follow
+    // the same station, including when the clear shoulder is on the left.
+    for (const road of this.ramps) {
+      const p=road.path();
+      // Prefer a readable board close to the fork, then look farther
+      // along the ramp if another street still crosses its mouth.
+      find: for (const s of [31,41,39,37,35,33,29,27,25,23,21,19]) for (const offset of [4.75,-4.75]) {
+        const centre=p.sample(s);
+        if (s===31 && this.near(centre.x,centre.z).some(other=>other!==road && other.gap(centre.x,centre.z)<0)) continue;
+        const pt=p.at(s,offset);
+        if (this.near(pt.x,pt.z).some(other=>other!==road && other.gap(pt.x,pt.z)<1.5)) continue;
+        road.sign={s,offset};
+        break find;
       }
     }
     for (const b of this.data.buildings) {

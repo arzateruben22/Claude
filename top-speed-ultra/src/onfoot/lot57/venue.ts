@@ -21,7 +21,7 @@ export const HEX = {
 
 export type SeatKind = 'bench' | 'stool' | 'hightop' | 'picnic' | 'lawn';
 /** a place to sit: where the body sits (x, z, seat height y), which way it faces, and where you stand to sit down */
-export interface Seat { id: number; x: number; z: number; y: number; face: number; kind: SeatKind; at: string; ax: number; az: number; stepOver?: boolean; booth?: import('../people/booth').Booth }
+export interface Seat { id: number; x: number; z: number; y: number; face: number; kind: SeatKind; at: string; ax: number; az: number; tableY?: number; stepOver?: boolean; booth?: import('../people/booth').Booth }
 /** a place to do something (order at the bar or a truck window, play a lawn game) */
 export interface Spot { kind: 'bar' | 'truck' | 'game'; x: number; z: number; face: number; label: string }
 /**
@@ -385,7 +385,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     for (let i = 0; i < 20; i++) {
       const z = BZ0 + 0.4 + i * (BZ1 - BZ0 - 0.8) / 19, x = cx1 + 0.55;
       stool(x, z, 0.76, 0.19, faceTo(-1, 0));
-      seats.push({ id: seats.length, x, z, y: 0.78, face: faceTo(-1, 0), kind: 'stool', at: 'bar', ax: x + 0.55, az: z });
+      seats.push({ id: seats.length, x, z, y: 0.78, face: faceTo(-1, 0), kind: 'stool', at: 'bar', tableY: 1.08, ax: x + 0.55, az: z });
     }
     // pendant lamps over the bar and the high-tops
     const pendant = (x: number, z: number, y: number) => {
@@ -405,7 +405,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       for (let k = 0; k < 4; k++) {
         const a = k * Math.PI / 2 + 0.4, sx = x + Math.sin(a) * 0.68, sz = z + Math.cos(a) * 0.68;
         stool(sx, sz, 0.76, 0.18, faceTo(x - sx, z - sz));
-        seats.push({ id: seats.length, x: sx, z: sz, y: 0.78, face: faceTo(x - sx, z - sz), kind: 'hightop', at: 'hightop', ax: x + Math.sin(a) * 1.2, az: z + Math.cos(a) * 1.2 });
+        seats.push({ id: seats.length, x: sx, z: sz, y: 0.78, face: faceTo(x - sx, z - sz), kind: 'hightop', at: 'hightop', tableY: 1.09, ax: x + Math.sin(a) * 1.2, az: z + Math.cos(a) * 1.2 });
       }
       pendant(x, z, 3.6);
     }

@@ -15,6 +15,9 @@ await build({
     export { makeSkeleton } from './src/onfoot/people/skeleton';
     export { Animator } from './src/onfoot/people/anim';
     export { BENCH_TREAD, BENCH_SECONDS, benchTread, STOOL_TREAD, stoolTread, MOUNT_SECONDS } from './src/onfoot/people/furniture';
+    export { Crowd } from './src/onfoot/venues/sportsbar/crowd';
+    export { ClipLayer } from './src/onfoot/engine/sim/clips';
+    export { buildBlocky } from './src/onfoot/blocky/person';
     export { Player } from './src/onfoot/lot57/player';
     export { PATIO_HIGHTOP, slots, frontU } from './src/onfoot/venues/sportsbar/layout';
     export { surfaces } from './src/onfoot/venues/sportsbar/objects';
@@ -25,11 +28,12 @@ await build({
   format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.webp': 'empty' },
 });
 const { Group, Vector3, PerspectiveCamera, makeSkeleton, Animator, BENCH_TREAD, BENCH_SECONDS, benchTread, STOOL_TREAD, stoolTread, MOUNT_SECONDS,
-  Player, PATIO_HIGHTOP, slots, frontU, surfaces, castPerson, CROWD_CAST, LOOKS, blockyRig, layout, buildFigure } = await import(pathToFileURL(out).href);
+  Player, Crowd, ClipLayer, buildBlocky, PATIO_HIGHTOP, slots, frontU, surfaces, castPerson, CROWD_CAST, LOOKS, blockyRig, layout, buildFigure } = await import(pathToFileURL(out).href);
 
-const figures = CROWD_CAST.map(({ id }) => {
+// The simplest figures have sharp corners at the knees, sleeves and shoes.
+const figures = [1, 2].flatMap(lod => CROWD_CAST.map(({ id }) => {
   const look = LOOKS[id], dims = layout(look), rig = blockyRig(look, dims), opts = castPerson(id);
-  const { position, skinIndex, skinWeight } = buildFigure(look, dims, 1, null).build().attributes;
+  const { position, skinIndex, skinWeight } = buildFigure(look, dims, lod, null).build().attributes;
   const unique = new Map();
   for (let i = 0; i < position.count; i++) {
     const b = skinIndex.getX(i);
@@ -37,8 +41,8 @@ const figures = CROWD_CAST.map(({ id }) => {
     const v = new Vector3().fromBufferAttribute(position, i).sub(new Vector3(...rig.joints[b]));
     unique.set([b, v.x, v.y, v.z].join(), { b, v });
   }
-  return { id, opts, rig, unique };
-});
+  return { id, opts, rig, unique, lod };
+}));
 
 // Transform the angled window shelf and its off-centre approach into the
 // same stool-local frame as the rig. Check the continuous strip between
@@ -61,6 +65,9 @@ for (const [kind, floor, approach, barTable] of [
 ]) {
   const windowSeat = barTable === 'window', startX = windowSeat ? railX : 0;
   const bench = kind === 'bench' || kind === 'picnic';
+  const tableY = windowSeat ? floor + 1.10 : barTable === 'patio' ? PATIO_HIGHTOP.top :
+    barTable === 'round' ? 1.17 : kind === 'hightop' ? 1.09 : kind === 'stool' ? floor + 1.07 : undefined;
+  const checkHands = windowSeat || barTable === 'patio';
   const seatY = floor + (bench ? 0.47 : 0.78), seatR = kind === 'stool' || barTable ? 0.19 : 0.18;
   let box;
   if (bench) benchTread({ box: (...args) => box = args }, 0, 0, 0, 1.5);
@@ -69,29 +76,35 @@ for (const [kind, floor, approach, barTable] of [
   const top = cy + h / 2;
   assert.ok(Math.abs(top - floor - (bench ? BENCH_TREAD : STOOL_TREAD)) < 1e-6);
   let cycles = 0, error = 0, cushion = 0, plate = 0, counter = 0, miss = 0;
-  for (const { id, opts, rig, unique } of figures) for (const fps of [30, 60]) {
+  let gap = 0;
+  for (const { id, opts, rig, unique, lod } of figures) for (const fps of [30, 60]) {
+    if (bench && lod === 2) continue;
     const sk = makeSkeleton(rig), anim = new Animator(rig, opts.body, opts.seed), group = new Group();
     group.add(sk.root);
     group.userData.floor = floor;
     group.position.set(startX, floor, -approach);
     const vertices = [...unique.values()].map(({ b, v }) => ({ bone: sk.bones[b], v }))
       .filter(({ bone }) => /^(hips|thigh|shin|foot|arm|fore|hand|fing|thumb|chest|spine)/.test(bone.name));
-    // Include a full 30-second upper-body sway cycle at the window.
-    const point = new Vector3(), leave = (windowSeat ? 33 : 2.5) * fps;
+    // Include a full 30-second upper-body sway cycle at both ledges.
+    const point = new Vector3(), leave = (checkHands ? 33 : 2.5) * fps;
     const planted = [0, 0, 0, 0]; // each shoe crossing the boards on entry and exit
     for (let frame = -fps / 5; frame < leave + 2.5 * fps; frame++) {
       if (frame === 0) {
         group.position.set(0, seatY - 0.47, 0);
+        group.userData.tableY = tableY;
         group.userData.seatKind = bench ? 'stepOver' : kind;
         anim.play('sit');
       } else if (frame === leave) {
         group.position.set(startX, floor, -approach);
+        group.userData.tableY = undefined;
         group.userData.seatKind = undefined;
         anim.play('idle');
       }
       anim.update(1 / fps, sk.bones, sk.rest, () => {}, group);
       group.updateMatrixWorld(true);
       let left = Infinity, right = Infinity, thigh = Infinity, onBoard = 0;
+      let leftHand = Infinity, rightHand = Infinity;
+      const resting = checkHands && frame >= 2 * fps && frame < leave;
       for (const { bone, v } of vertices) {
         const { x, y, z } = point.copy(v).applyMatrix4(bone.matrixWorld);
         const edge = bench ? (kind === 'bench' ? 0.1525 : 0.15) - Math.abs(z) : seatR - Math.hypot(x, z);
@@ -111,6 +124,10 @@ for (const [kind, floor, approach, barTable] of [
         if (bench) counter = Math.max(counter, Math.min(z - 0.35, 0.7725 - y, y - 0.7275));
         // Lot 57's round top extends 42 cm towards a stool 68 cm from its centre.
         if (kind === 'hightop' && !barTable) counter = Math.max(counter, Math.min(0.42 - Math.hypot(x, z - 0.68), 1.09 - y, y - 1.04));
+        if (resting && (windowSeat ? z >= 0.30 && z <= 0.60 : Math.max(Math.abs(x), Math.abs(z - patioDist)) <= 0.40)) {
+          if (bone.name === 'fingL') leftHand = Math.min(leftHand, y - tableY);
+          if (bone.name === 'fingR') rightHand = Math.min(rightHand, y - tableY);
+        }
         if (windowSeat) {
           const u = rail.at[0] + cs * x + sn * z, v = rail.at[1] - sn * x + cs * z;
           const edge = Math.min(u - frontU(v, 0), frontU(v, 0.3) - u) * Math.abs(sn);
@@ -124,6 +141,7 @@ for (const [kind, floor, approach, barTable] of [
           counter = Math.max(counter, Math.min(edge, top - y, y - bottom));
         } else if (kind === 'stool') counter = Math.max(counter, Math.min(z - 0.45, floor + 1.07 - y, y - floor - 1.01));
       }
+      if (resting) gap = Math.max(gap, leftHand, rightHand);
       if (onBoard & 1) planted[frame < leave ? 0 : 2]++;
       if (onBoard & 2) planted[frame < leave ? 1 : 3]++;
       if (frame === leave - 1) {
@@ -138,8 +156,9 @@ for (const [kind, floor, approach, barTable] of [
   }
   const mm = v => (v * 1000).toFixed(2);
   console.log(barTable ?? kind, cycles, 'cycles, max mm', { sole: mm(error), thigh: mm(miss), cushion: mm(cushion),
-    plate: mm(plate), counter: mm(counter) });
-  assert.equal(cycles, 14);
+    plate: mm(plate), counter: mm(counter), ...(checkHands && { handGap: mm(gap) }) });
+  assert.equal(cycles, bench ? 14 : 28);
+  assert.ok(gap < 0.008, 'both hands should rest on the top');
   assert.ok(error < 0.001 && miss < 0.01);
   assert.ok(cushion < 0.01 && plate < 0.001 && counter < 0.001);
 }
@@ -171,3 +190,54 @@ for (const face of [0, 1.17, -Math.PI / 2]) for (const stepOver of [false, true]
   p.stand(true); assert.equal(p.gliding, false);
 }
 console.log('PASS first-person stool and bench transitions at three angles, reduced motion');
+
+// The crowd releases the seat as soon as a walk starts. A guest feeling Low
+// must keep their hands clear until the visual dismount catches up. Run the
+// actual crowd pose layers with one guest, no lighting or background cards.
+for (const windowSeat of [true, false]) {
+  const floor = 0.15, tableY = windowSeat ? floor + 1.10 : PATIO_HIGHTOP.top;
+  const seat = { id: 0, x: 0, z: 0, ax: windowSeat ? railX : 0, az: windowSeat ? railZ : -0.55,
+    kind: windowSeat ? 'stool' : 'hightop', tableY };
+  const noop = () => {};
+  const crowd = Object.assign(Object.create(Crowd.prototype), {
+    life: { T: 0, clips: new ClipLayer(), res: { release: noop }, ctxRef: {
+      clock: () => ({ night: 0 }), venue: { seats: [seat] }, set: { all: [] },
+      grid: { height: () => floor, isFree: () => true, path: () => [] },
+    } },
+    slots: new Map([['chair', { seatId: 0 }]]), staff: [], fillers: new Map(), pendingClips: [],
+    cards: { begin: noop, blob: noop, end: noop }, social: { heldByYou: () => false },
+    boneCache: new WeakMap(), applyBody: noop, indoorAt: noop, setFill: noop,
+  });
+  let depth = 0, exits = 0;
+  for (const { id, opts, unique, lod } of figures) for (const fps of [30, 60]) {
+    const p = buildBlocky({ ...opts, lod }, id);
+    const n = { p, key: id, slot: 'chair', label: 'Low', draw: 'lod' + lod, heading: 0, x: 0, z: 0, y: floor + 0.31 };
+    crowd.npcs = [n];
+    const { bones } = p.group.getObjectByName(n.draw).skeleton;
+    const point = new Vector3(), hands = [...unique.values()].filter(({ b }) => /^(hand|fing|thumb|fore)/.test(bones[b].name));
+    crowd.drawBodies(0.25); // start seated
+    crowd.walkTo(n, [5 * seat.ax, 5 * seat.az]);
+    assert.equal(n.slot, null);
+    // Walk straight out through the seat's approach point at Low mood speed.
+    const [ax, az] = n.path[0], step = (1.25 * 0.9) / (fps * Math.hypot(ax, az));
+    n.y = floor; n.heading = Math.atan2(ax, az);
+    for (let frame = 0; frame < 2 * fps; frame++) {
+      n.x += ax * step; n.z += az * step;
+      crowd.drawBodies(1 / fps);
+      p.group.updateMatrixWorld(true);
+      for (const { b, v } of hands) {
+        const { x, y, z } = point.copy(v).applyMatrix4(bones[b].matrixWorld);
+        const edge = windowSeat ? Math.min(z - 0.30, 0.60 - z) : 0.40 - Math.max(Math.abs(x), Math.abs(z - patioDist));
+        depth = Math.max(depth, Math.min(edge, tableY - y, y - tableY + (windowSeat ? 0.04 : 0.075)));
+      }
+    }
+    // The normal walking slump should return once the hands are free.
+    const chest = p.group.getObjectByName('chest'), slumped = chest.quaternion.clone();
+    p.update(0);
+    assert.ok(Math.abs(chest.quaternion.angleTo(slumped) - 0.12) < 1e-5);
+    p.dispose();
+    exits++;
+  }
+  console.log('Low mood', windowSeat ? 'window' : 'patio', exits, 'exits, maximum hand intrusion mm', (depth * 1000).toFixed(2));
+  assert.ok(depth < 0.001);
+}
