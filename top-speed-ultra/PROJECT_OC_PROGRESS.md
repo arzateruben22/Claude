@@ -4,6 +4,15 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-14 07:16 PT · Palm fronds, shade trees and street-level architecture · `codex/r3-detail`
+
+- Give palms tapered ringed trunks, curved overlapping fronds and split tips. Broaden the shade tree crowns and vary facades by neighborhood. Add window returns, sills, glass entries, canopies and roof equipment close to the car. Reuse the tile geometry and existing distance cutoffs. The lamp bake and street shader are unchanged.
+- Build passed. All seven Node checks passed in `tests/anaheim-{canopy,depth,art,graph,footprints,forecourts,furniture}.mjs`. Reran depth with `--base=1fdf06d`. No lot increased its vertex or triangle count across 8,023 lots. Facade output fell from 665,016 to 641,488 vertices and from 330,058 to 318,294 triangles, including 142,216 near-only triangles. Checked 180 seeds per species. Palm vertices fell from 108 to 99, shade trees from 70 to 24. Updated the art test because it assumed every omitted face was at ground level. It now verifies near-only trim separately while retaining the road and stadium checks.
+- High over four views, 212 → 212 calls, 757,400 → 755,880 triangles. Ultra over four views, 370 → 370 calls, 1,492,360 → 1,489,512 triangles. Highest observed WebGL allocation in bytes, 375 px 243,450,808 → 243,380,090, 1440 px 342,856,664 → 342,785,946. On the baseline, selected boot + phone checks passed 4/4 with 288, 288.3 MB peaks. On this change, the phone GPU selection passed 2/2 with 284.3, 284.6 MB peaks. The limit is 350 MB.
+- Proof in `tests/out/r3/metrics/{base,detail}/`. Matched PNGs in `tests/out/r3/metrics/detail/`. Additional geometry checks are in the detail worktree under `tests/out/r3/`.
+
+[Before and after](control/gfx/r3-detail/README.md)
+
 ## 2026-12-14 ~8:50 AM PT · Codex round 2 merged into `claude/pursuit-one` (Claude review) · v59
 
 - Merged PRs #18-#22 (`codex/r2-anaheim`, `r2-transitions`, `r2-freeways`, `r2-cockpit`, `r2-pursuit`) on top of 1aed888. The only code conflict was transitions against the earlier street mesh: `StreetMesh.ts` and `Game.ts` fog. Kept the four-vertex indexed shading and detail settings, plus transitions' shoulder rows and graded fog, as Codex's handoff asked. The logs were unioned.
