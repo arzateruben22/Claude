@@ -118,6 +118,28 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       for (const g of m.rowGyms) assert.ok(m.gyms.includes(g), `the gym picker should list "${g}" in full`);
       await noHScroll(p);
     });
+    await check(`${size}: the demo banner is one line that says demo and sample, and a tap gives the full sentence`, async () => {
+      await go(p, "feed");
+      const read = () => p.evaluate(() => {
+        const bar = document.querySelector("#demoBar"), s = bar.querySelector("summary"), ink = document.createRange();
+        ink.selectNodeContents(s);   // one box per line of text
+        const r = s.getBoundingClientRect(), x = r.left + r.width / 2, hit = (y) => s.contains(document.elementFromPoint(x, y));
+        return { text: s.textContent.trim(), lines: new Set([...ink.getClientRects()].map((b) => Math.round(b.top))).size, height: bar.getBoundingClientRect().height,
+          open: bar.open, more: bar.querySelector("p")?.textContent.trim() || "", moreShown: !!bar.querySelector("p")?.checkVisibility(),
+          target: [r.top - 8, r.top + r.height / 2, r.bottom + 8].every(hit), under: document.elementFromPoint(x, r.bottom + 12)?.closest("#demoBar") === null };
+      });
+      const m = await read();
+      assert.equal(m.text, "Demo · sample data on this device");
+      assert.equal(m.lines, 1, `the banner wraps to ${m.lines} lines`); assert.ok(m.height <= 36, `the banner is ${Math.round(m.height)}px tall`);
+      assert.ok(!m.open && !m.moreShown, "the full sentence waits for a tap");
+      if (size !== "desktop") assert.ok(m.target && m.under, "the tap target reaches 44px without covering what's under it");
+      await p.click("#demoBar summary");
+      const o = await read();
+      assert.ok(o.open && o.moreShown, "a tap opens it"); assert.match(o.more, /samples?\b.*this browser only/i);
+      await noHScroll(p);
+      await shot(p, `${size}-demo-banner-open`);
+      await p.click("#demoBar summary"); assert.equal((await read()).open, false, "a second tap closes it");
+    });
     await check(`${size}: old links still route (#people → #partners)`, async () => { await go(p, "people"); assert.equal(await p.evaluate(() => location.hash), "#partners"); });
     await check(`${size}: no console errors`, async () => noErrors(p));
     await p.context().close();

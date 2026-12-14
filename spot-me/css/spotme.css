@@ -801,6 +801,15 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   #view-feed .h3 { font-size: 1.05rem; }
 }
 @media (max-width: 720px) { .notice-bar { font-size: 10px; letter-spacing: .1em; padding-block: 6px; } }
+/* the demo banner: one short line on any phone; a tap (or the hover title) opens the full sentence under it */
+.demo-bar > summary { position: relative; display: block; list-style: none; cursor: pointer; }
+.demo-bar > summary::-webkit-details-marker { display: none; }
+.demo-bar > summary::before { content: ""; position: absolute; inset: -9px 0; }   /* a 44px tap target around a slim bar */
+.demo-bar > summary::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -3px; opacity: .8; }
+.demo-bar[open] > summary::after { rotate: 225deg; translate: 0 0; }
+.demo-bar > summary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; border-radius: 4px; }
+.demo-bar > p { max-width: 34rem; margin: 4px auto 2px; font: 400 12.5px/1.45 var(--font-body); letter-spacing: 0; text-transform: none; text-wrap: balance; }
+@media (max-width: 720px) { .demo-bar { position: relative; z-index: 31; } }   /* the target's top edge sits over the header's empty bottom margin (the header isn't sticky on phones) */
 /* full gym names: the card line wraps (the gym picker lists them in full once it's open) */
 .p-what { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .chip-clear { align-self: center; padding: 6px 4px; }

@@ -30,7 +30,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 11. Desktop Online strip truncates status lines ("At Iron Wor…"). Show the full line in a tooltip or let it wrap on desktop.
 12. `js/online.js` runs a 30-second timer forever. Pause it when the page is hidden or the status isn't "spot".
 13. Loading states are plain text ("Loading the feed…"). Use skeleton rows that match the slim cards.
-14. The demo banner takes two lines on small phones. Shorten it ("Demo · sample data on this device").
 15. No automated accessibility pass yet. Add an axe-core run to the e2e (every view, signed out and signed in).
 16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
@@ -47,6 +46,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026: **#14 Demo banner.** One line on every phone ("Demo · sample data on this device", 29 px tall where it
+  was 45). A tap opens the full sentence under it ("The people, sessions and workouts here are samples. What you add
+  is saved in this browser only."), a second tap closes it; the same sentence is the hover title. It is a native
+  `<details>` (`.demo-bar` in `css/spotme.css`), with a 44 px tap target around the slim bar. Tests: "the demo banner
+  is one line…" at all three sizes in `tests/e2e/smoke.cjs`.
 - Dec 2026 (`56636fd`): **#6 Need a spotter with an open session.** "Post it to the board" still opens your one open
   session (the server's rule), and now the sheet says so, with its day, time and gym, and offers "Make it my spotter
   ask" or "Keep it as it is". Nothing is filled in until you tap; then gym, a start as soon as the board allows and
