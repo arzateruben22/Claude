@@ -50,7 +50,7 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
-- Dec 2026: **#15 Accessibility pass.** The e2e runs axe-core (devDependency; `npm install` once, else one line says so
+- Dec 2026 (`bfdde21`): **#15 Accessibility pass.** The e2e runs axe-core (devDependency; `npm install` once, else one line says so
   and only these checks skip) with the WCAG 2.0/2.1 A and AA rules on every view signed out and in, at phone and desktop,
   and on every sheet the demo opens (sign in, new and full profile, post, log, workout, member signed out and in, report,
   messages, calendar, confirm, every review step, create); serious or critical fails with rule, element and summary.
