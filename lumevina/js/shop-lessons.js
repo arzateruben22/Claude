@@ -9,11 +9,13 @@
 (function () {
   "use strict";
 
+  /* the new course (docs/skin-school, Dec 14 2026): its lesson titles and addresses */
   var L = {
-    "2-1": "Cleansing, done right", "2-2": "Moisturizer, decoded", "2-3": "Sunscreen, the anti-aging step",
-    "3-2": "Build your first routine", "4-1": "AHAs, BHAs and PHAs", "5-1": "Vitamin C", "5-2": "Retinoids, without the drama",
-    "5-3": "The supporting cast", "7-1": "The Sunday ritual", "8-2": "The acne-safe routine", "8-3": "Food, hormones and habits",
-    "9-2": "Brighteners that work", "10-2": "An anti-aging routine that works", "11-1": "Sensitive and rosacea-prone skin"
+    "2-1": "The part of your face you miss", "2-2": "The moisturizer you will actually wear", "2-3": "Front, back, two fingers: reading a sunscreen",
+    "3-2": "A first draft of your morning and evening", "4-1": "The exfoliants that don't say so", "5-1": "What color was it the day you opened it?",
+    "5-2": "Two sheets of paper, and a third", "5-3": "You may already own it", "7-1": "The short evening", "8-2": "What I ask before I advise",
+    "8-3": "What you noticed, and what a study found", "9-2": "Brighter in 14 days, according to whom?", "10-2": "A cart of five, edited down to one goal",
+    "11-1": "Everything burns: three lines a doctor can use"
   };
   var BY_NAME = [
     [/mandelic|glycolic|lactic|salicylic|aha|bha|pha|exfoliat/i, "4-1"],
@@ -33,7 +35,7 @@
     var id = CAT_FIRST[p.cat] || null;
     for (var i = 0; i < BY_NAME.length && !id; i++) if (BY_NAME[i][0].test(p.name)) id = BY_NAME[i][1];
     if (!id) id = CAT_LAST[p.cat] || null;
-    return id && L[id] ? { id: id, title: L[id], href: "school.html#learn-" + id } : null;
+    return id && L[id] ? { id: id, title: L[id], href: "skin-school/lesson/" + id + "/" } : null;
   };
   var on = function () { return !!(window.LumevinaFeatures && window.LumevinaFeatures.on("school")); };
 

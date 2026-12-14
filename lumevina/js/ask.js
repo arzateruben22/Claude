@@ -253,7 +253,7 @@
     { id: "human", k: /real person|\bhuman\b|talk to (someone|a person|evelyn|you)|speak (to|with)|(message|ask|contact|text) evelyn/, handoff: "request" },
     { id: "live", k: /in[- ]person|group class|workshop|glow party|\bpart(y|ies)\b|girls'? night|bachelorette|pro night|skin school live|live class/, a: function () {
       return "Skin School Live is Evelyn’s in-person class: two hours at the studio with six people, a skin check under the lamp, your routine built on the spot and a kit to take home, for $129 ($109 for members). Want it just for your friends? A Glow Party is $690 for up to six, at the studio or at your place. Estheticians can join Pro Night for $249."; },
-      acts: [["See class dates", "go:school.html#live"], ["Plan a Glow Party", "go:school.html#live"]] },
+      acts: [["Ask Evelyn about a class", "#contact"]] },
     { id: "new", node: "p-facials", k: /first time|new client|first visit|never been|haven'?t been/, a: function () {
       return "Welcome! New clients start with " + nm("new-client-consultation", "New Clients Start Here") + ": a consultation, a look at your current routine, and a fully custom facial, " +
         price("new-client-consultation", 250) + ", with dermaplaning if it suits your skin. Every facial includes a double cleanse, enzyme exfoliation, extractions, a targeted mask, massage, LED and cryo globes. " +
@@ -313,8 +313,8 @@
       return "Give $15, get $15: share your link from Glow Rewards. A friend who creates a free profile through it gets $15 off their first full-price facial booked online, and you get $15 in Glow Points once their visit is done. Got a friend’s code? Enter it when you book that first facial."; },
       acts: [["Book", "book"]] },
     { id: "school", k: /\bcourses?\b|\bclass(es)?\b|skin school|teach me|\blessons?\b|tutorial|masterclass/, a: function () {
-      return "Evelyn’s Skin School is her online course: 40 short lessons in three levels, from your first routine to acne, dark spots and aging. The first five lessons are free. The full course is $149, with a starter kit $229, or $449 with a 1-on-1 video call with Evelyn. Members get Skin Basics free and 25% off. Prefer in person? Skin School Live is a two-hour class at the studio for $129."; },
-      acts: [["Start the free lessons", "go:school.html#learn-8-2"], ["See the courses", "go:school.html#tiers"], ["Class dates", "go:school.html#live"]] },
+      return "Skin School is Evelyn’s online course: 40 lessons in three levels, built on the products you already own. You read their labels, sort them into what stays, what goes and what waits, and leave with a morning and evening routine you can explain. Three lessons are free, with nothing to sign up for. The full course is $99 once for the first group of up to 20, with one live class with Evelyn."; },
+      acts: [["Try the free case", "go:skin-school/"], ["See all 40 lessons", "go:skin-school/course/"]] },
     { id: "gift", node: "gift", k: /gift|certificate|present for/, a: function () {
       return "Gift certificates come in $50, $100, $200, $400 or any amount you choose, and go toward any treatment. Use the balance toward your treatment: any remaining amount stays on the gift certificate, and you can pay the difference if your treatment costs more."; },
       acts: [["Send a gift", "#gift"]] },

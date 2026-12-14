@@ -157,7 +157,7 @@
           '<div class="pd-more"></div>' +
           '<ul class="pd-notes" role="list">' +
             '<li class="pd-consult" hidden>I check this one with you first: a two-minute note about your skin, and I unlock it for you, usually within a day.</li>' +
-            '<li class="pd-lesson" hidden>From Skin School: <a class="inline-link pd-lesson-link" href="school.html"></a></li>' +
+            '<li class="pd-lesson" hidden>From Skin School: <a class="inline-link pd-lesson-link" href="skin-school/"></a></li>' +
             '<li>Not sure it suits your skin? <button class="linklike pd-ask" type="button">Ask me</button></li>' +
             '<li class="pd-page" hidden><a class="inline-link pd-page-link" href="">See the full product page</a></li>' +
             '<li><button class="linklike pd-share" type="button">Share this product</button></li>' +
