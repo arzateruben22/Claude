@@ -1,0 +1,3 @@
+# Written by check-schema.mjs: "this exact server/schema.sql passed the local check on this machine".
+# setup-supabase.mjs reads it before it sends the schema anywhere. Per machine, never committed.
+.setup-state.json
