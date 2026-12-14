@@ -27,9 +27,11 @@ async function check(name, fn) {
   try { await fn(); results.push({ ok: true, name }); process.stdout.write("."); }
   catch (e) { results.push({ ok: false, name, err: String(e && e.message || e).split("\n")[0] }); process.stdout.write("F"); }
 }
-async function open(browser, size, hash = "") {
-  const ctx = await browser.newContext({ ...sizes[size] });
+/* opts.timezoneId: the viewer's time zone. opts.now: the page's clock stands still at this moment (timers still run). */
+async function open(browser, size, hash = "", opts = {}) {
+  const ctx = await browser.newContext({ ...sizes[size], ...(opts.timezoneId ? { timezoneId: opts.timezoneId } : {}) });
   const page = await ctx.newPage();
+  if (opts.now) await page.clock.setFixedTime(new Date(opts.now));
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
@@ -55,6 +57,23 @@ const noHScroll = async (p) => assert.ok(await p.evaluate(() => document.documen
 const noErrors = (p) => assert.deepEqual(p.errors, [], "console errors: " + p.errors.join(" | "));
 const text = async (p, sel) => ((await p.textContent(sel)) || "").replace(/\s+/g, " ").trim();
 const count = (p, sel) => p.locator(sel).count();
+/* Edit sessions in the demo store, as if someone had posted them from another time zone, then reload.
+   edits: [[id, { tz, date, start_min, host: "me", partners: [] }]]. opts.old: make it a store from before seed version 2. */
+async function editDemo(p, edits, opts = {}) {
+  await p.evaluate(async ([edits, opts]) => {
+    const { instantIn } = await import(new URL("js/levels.js", location.href).href);
+    const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+    for (const [id, patch] of edits) {
+      const s = db.sessions.find((x) => x.id === id);
+      Object.assign(s, patch, patch.host === "me" ? { host: { ...db.me } } : {});
+      s.starts_at = instantIn(s.date, s.start_min, s.tz).toISOString();
+    }
+    if (opts.old) delete db.seedV;
+    localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+  }, [edits, opts]);
+  await p.reload(); await p.waitForTimeout(1000);
+}
+const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label); return m ? (Number(m[1]) % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + Number(m[2]) : NaN; };
 
 (async () => {
   try { await fetch(URL + "/").then((r) => { if (!r.ok) throw new Error(r.status); }); }
@@ -217,6 +236,38 @@ const count = (p, sel) => p.locator(sel).count();
       assert.equal(w.filter((x) => x > 0).length, 1, "label widths " + w);
     });
     await check("phone signed-in flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
+    await p.context().close();
+  }
+
+  /* 4. the demo at night: opened at 00:30 (Fri 18 Dec 2026, Los Angeles), the samples still sit at gym hours */
+  {
+    const p = await open(browser, "phone", "#partners", { timezoneId: "America/Los_Angeles", now: "2026-12-18T08:30:00Z" });
+    const rows = async () => { while (await p.isVisible("[data-more-cards]")) await p.click("[data-more-cards]"); return p.$$eval("#cards .p-when time", (a) => a.map((x) => x.textContent.replace(/\s+/g, " ").trim())); };
+    await check("demo at 00:30: every sample session is at a gym hour, with something on today", async () => {
+      const labels = await rows();
+      assert.equal(labels.length, 8);
+      for (const l of labels) assert.ok(clockMin(l) >= 5 * 60 + 30 && clockMin(l) <= 21 * 60 + 30, "odd hour: " + l);
+      assert.deepEqual(labels.slice(0, 3), ["Today 7:00 AM", "Today 6:00 PM", "Tomorrow 5:30 PM"]);
+      assert.ok(labels.includes("Sun, Dec 20 · 9:30 AM") && labels.includes("Sat, Dec 26 · 10:00 AM"), "weekend mornings are late mornings: " + labels);
+      await p.evaluate(() => scrollTo(0, 0)); await shot(p, "phone-partners-at-night");
+      await go(p, "feed"); assert.match(await text(p, "#tonightHead"), /2 lifters open today/); assert.match(await text(p, "#tonightSub"), /7 AM–6 PM$/);
+    });
+    await check("demo at 00:30: a store from the older version keeps its data and loses the 2 AM sample", async () => {
+      await p.evaluate(() => { location.hash = "#partners"; });
+      await editDemo(p, [["s1", { date: "2026-12-18", start_min: 120 }], ["s5", { date: "2026-12-21", start_min: 12 * 60 + 15 }]], { old: true });
+      const labels = await rows();
+      assert.equal(labels.length, 8, "nothing wiped"); assert.ok(!labels.some((l) => /2:00 AM/.test(l)), "still 2 AM: " + labels);
+      assert.ok(labels.includes("Today 6:00 PM") && labels.includes("Mon, Dec 21 · 12:15 PM"), "only the odd hour moves: " + labels);
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).seedV), 2);
+    });
+    await check("demo at 00:30: the Test Days you've been to started at gym hours and can be reviewed", async () => {
+      await signIn(p); await go(p, "sessions");
+      const tds = await p.$$eval("#testDays .s-top .small", (a) => a.map((x) => x.textContent.trim()));
+      assert.deepEqual(tds, ["Wed, Dec 16 · 6:00 PM", "Tue, Dec 15 · 6:00 PM"], "weekday evenings");
+      assert.ok(await count(p, "#reviewList .rv-person") >= 4, "people to review");
+      assert.ok(await count(p, "#testDays [data-tdform]") === 1, "the one you hosted takes results");
+    });
+    await check("demo at 00:30: no console errors", async () => noErrors(p));
     await p.context().close();
   }
 

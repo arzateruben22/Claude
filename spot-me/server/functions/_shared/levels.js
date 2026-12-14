@@ -79,6 +79,9 @@ export function instantIn(date, min, tz) {
   return off2 === off ? t : new Date(guess - off2 * 6e4);
 }
 
+/** Minutes after midnight on the wall clock of a time zone (the viewer's own when tz is omitted). */
+export const minutesIn = (d, tz) => ((zoneMinutes(d, tz) % 1440) + 1440) % 1440;
+
 /** "Today 6:00 PM", "Tomorrow 7:30 AM", "Sat, Dec 12 · 6:00 PM". The session's own wall-clock time. */
 export function whenLabel(date, min, now = new Date(), tz) {
   const today = ymdIn(now, tz);

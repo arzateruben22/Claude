@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
 import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays } from "../js/workouts.js";
-import { estimateLevel, isNear, checkSession, contactIn, whenLabel, instantIn, shortName, matches, nearLevels, openCounts, upcoming, checkName } from "../js/levels.js";
+import { estimateLevel, isNear, checkSession, contactIn, whenLabel, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS } from "../js/demo-seed.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -91,6 +92,86 @@ test("timing labels", () => {
   // daylight saving: 2:30 AM on the March change in Los Angeles doesn't exist, the hour after does
   assert.equal(instantIn("2027-03-14", 180, "America/Los_Angeles").toISOString(), "2027-03-14T10:00:00.000Z");
   assert.equal(instantIn("2026-07-01", 0, "America/New_York").toISOString(), "2026-07-01T04:00:00.000Z");
+});
+
+test("demo: sample sessions sit at gym hours, always ahead of now, spread over the week", () => {
+  const LA = "America/Los_Angeles";
+  const at = (date, min, tz = LA) => instantIn(date, min, tz);
+  const check = (now, tz, note) => {
+    const rows = demoSessions(now, tz), today = ymdIn(now, tz), nowMin = minutesIn(now, tz);
+    assert.equal(rows.length, 8, note); assert.equal(new Set(rows.map((r) => r.id)).size, 8, note);
+    for (const r of rows) {
+      assert.ok(r.start_min >= DEMO_HOURS.open && r.start_min <= DEMO_HOURS.close, `${note}: ${r.id} at ${r.start_min} is outside gym hours`);
+      assert.equal(r.starts_at, instantIn(r.date, r.start_min, tz).toISOString(), note);
+      assert.ok(Date.parse(r.starts_at) >= now.getTime() + DEMO_HOURS.lead * 6e4, `${note}: ${r.id} ${r.date} ${r.start_min} isn't far enough ahead`);
+      const dow = new Date(r.date + "T12:00:00Z").getUTCDay(), weekend = dow === 0 || dow === 6;
+      const morning = r.start_min < 12 * 60;
+      if (weekend && morning) assert.ok(r.start_min >= 9 * 60 && r.start_min <= 11 * 60 + 30, `${note}: ${r.id} weekend mornings are late mornings`);
+      else if (morning) assert.ok(r.start_min >= 6 * 60 && r.start_min <= 9 * 60, `${note}: ${r.id} weekday mornings are 6 to 9`);
+      else assert.ok(r.start_min >= 17 * 60 && r.start_min <= 20 * 60, `${note}: ${r.id} evenings are 5 to 8`);
+    }
+    const todays = rows.filter((r) => r.date === today);
+    if (nowMin + DEMO_HOURS.lead <= 20 * 60) assert.ok(todays.length >= 1, `${note}: nothing today though today still has a slot`);
+    else assert.equal(todays.length, 0, note);
+    assert.ok(new Set(rows.map((r) => r.date)).size >= 5, `${note}: bunched up on ${[...new Set(rows.map((r) => r.date))]}`);
+    assert.ok(Math.min(...rows.map((r) => Date.parse(r.starts_at))) - now.getTime() < 24 * 36e5, `${note}: nothing in the next 24 hours`);
+    const byHostDay = rows.map((r) => r.host + r.date); assert.equal(new Set(byHostDay).size, rows.length, `${note}: one host twice on a day`);
+    const td = rows.filter((r) => r.focus === TEST_DAY); assert.equal(td.length, 1, note);
+    assert.ok([0, 6].includes(new Date(td[0].date + "T12:00:00Z").getUTCDay()) && td[0].start_min >= 9 * 60 && td[0].start_min <= 11 * 60 + 30, `${note}: the Test Day is a weekend late morning`);
+    return rows;
+  };
+  // Tuesday 15 Dec 2026 in Los Angeles: just after midnight, lunchtime, late evening
+  const night = check(at("2026-12-15", 30), LA, "00:30");
+  const mins = (rows, date) => rows.filter((r) => r.date === date).map((r) => r.start_min).sort((a, b) => a - b);
+  assert.deepEqual(mins(night, "2026-12-15"), [7 * 60, 18 * 60], "00:30: a morning and an evening session today");
+  const noon = check(at("2026-12-15", 13 * 60), LA, "13:00");
+  assert.deepEqual(mins(noon, "2026-12-15"), [18 * 60]);
+  assert.equal(noon.find((r) => r.id === "s2").date, "2026-12-16", "13:00: this morning has gone, so the morning session is tomorrow");
+  const late = check(at("2026-12-15", 23 * 60 + 30), LA, "23:30");
+  assert.ok(late.every((r) => r.date > "2026-12-15") && late.some((r) => r.date === "2026-12-16"), "23:30: it all starts tomorrow");
+  // the evening slots run out one by one, half an hour ahead at least
+  assert.deepEqual(mins(check(at("2026-12-15", 17 * 60 + 45), LA, "17:45"), "2026-12-15"), [18 * 60 + 30]);
+  assert.deepEqual(mins(check(at("2026-12-15", 19 * 60 + 30), LA, "19:30"), "2026-12-15"), [20 * 60]);
+  check(at("2026-12-15", 19 * 60 + 31), LA, "19:31");
+  // every day of the week (weekends shift mornings later), every hour, a few zones, and the nights the clocks change
+  for (const tz of [LA, "America/New_York", "Europe/Berlin", "Pacific/Auckland", "Asia/Kolkata", "UTC"]) {
+    for (const date of ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2027-03-13", "2027-03-14", "2026-10-31", "2026-11-01"]) {
+      for (let m = 0; m < 1440; m += 25) check(at(date, m, tz), tz, `${tz} ${date} ${m}`);
+    }
+  }
+  // the same answer for the same moment: nothing random, nothing read from the real clock
+  assert.deepEqual(demoSessions(at("2026-12-15", 30), LA), night);
+});
+
+test("demo: past Test Days started at gym hours, recently enough to record, confirm and review", () => {
+  const LA = "America/Los_Angeles";
+  for (const date of ["2026-12-14", "2026-12-15", "2026-12-19", "2026-12-20", "2027-03-15"]) {
+    for (const m of [30, 13 * 60, 23 * 60 + 30]) {
+      const now = instantIn(date, m, LA), past = demoPastTestDays(now, LA);
+      assert.deepEqual(past.map((p) => p.id), ["td-host", "td-went"]);
+      for (const p of past) {
+        const t = Date.parse(p.starts_at);
+        assert.equal(p.starts_at, instantIn(p.date, p.start_min, LA).toISOString());
+        assert.ok(t < now.getTime(), `${date} ${m}: ${p.id} hasn't started`);
+        assert.ok(reviewOpen(p.starts_at, now), `${date} ${m}: ${p.id} can't be reviewed`);
+        assert.ok(now.getTime() - t < 7 * 864e5, `${date} ${m}: ${p.id} is too old to record results`);
+        assert.ok(p.start_min >= DEMO_HOURS.open && p.start_min <= DEMO_HOURS.close);
+        const dow = new Date(p.date + "T12:00:00Z").getUTCDay();
+        assert.equal(p.start_min, dow === 0 || dow === 6 ? 10 * 60 : 18 * 60, "weekend late morning, or a weekday evening");
+      }
+    }
+  }
+});
+
+test("demo: a store seeded by an older version keeps working, minus the 2 AM sample", () => {
+  const LA = "America/Los_Angeles", now = instantIn("2026-12-15", 30, LA);
+  const s = (id, date, min, extra = {}) => ({ id, sample: true, date, start_min: min, tz: LA, starts_at: instantIn(date, min, LA).toISOString(), gym: "Iron Works, Main St", partners: [{ id: "me" }], ...extra });
+  const old = [s("s1", "2026-12-15", 120), s("s2", "2026-12-16", 7 * 60), s("s5", "2026-12-18", 12 * 60 + 15), s("m1", "2026-12-15", 4 * 60, { sample: false }), s("s3", "2026-12-14", 22 * 60)];
+  const out = retimeOddSamples(old, now, LA);
+  assert.deepEqual([out[0].date, out[0].start_min, out[0].starts_at], ["2026-12-15", 18 * 60, instantIn("2026-12-15", 18 * 60, LA).toISOString()], "the 2 AM sample moves to its evening slot");
+  assert.deepEqual(out[0].partners, [{ id: "me" }], "and keeps who joined");
+  assert.deepEqual(out.slice(1), old.slice(1), "sensible samples, a member's own 4 AM session and past sessions stay as they were");
+  assert.deepEqual(retimeOddSamples(out, now, LA), out, "nothing left to do the second time");
 });
 
 test("names, filters, counts", () => {
