@@ -44,7 +44,7 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
-- Dec 2026: **#13 Skeletons.** Every "Loading…" line is gone. While data is on its way, a list is `aria-busy` and, if it
+- Dec 2026 (`f1a61e5`): **#13 Skeletons.** Every "Loading…" line is gone. While data is on its way, a list is `aria-busy` and, if it
   takes longer than 350 ms (demo data never does, so nothing flashes), shows rows shaped and sized like what's coming,
   with a hidden "Loading" for screen readers: slim feed cards, Partners rows, session cards, the review list, the
   tiles and charts on You, leaderboard rows, inbox and thread, comments, the profile sheet, the moderator queue and
@@ -52,14 +52,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
   slow, faint sweep that stops under reduced motion. Refreshes keep what's on screen instead of blanking it, and an
   empty message thread no longer sits on "Loading…" forever. Tests: the four "skeletons: …" checks in
   `tests/e2e/smoke.cjs` (api slowed down: shown, then replaced at about the same height; reduced motion; none when instant).
-- Dec 2026: **#9 Feed "Show more".** A tap adds the next five under the cards already there (nothing is redrawn, the
+- Dec 2026 (`1d61743`): **#9 Feed "Show more".** A tap adds the next five under the cards already there (nothing is redrawn, the
   page keeps its place, spots and comment counts you changed stay); the next page is fetched only when the loaded one
   runs out. The feed is paged in both backends with the same call, `api.feed(scope, { limit, before })` →
   `{ workouts, next }`: newest logged first by `(created_at, id)`, `before` the cursor of the last one shown, the page
   capped on the server (`FEED` in `js/workouts.js`), the same visibility rules on every page. Tests: "feed pages: …" in
   `server/scripts/test-train.mjs` (no repeat or gap, the cap, private/hidden/banned stay out of page 2) and
   `scripts/test-levels.mjs`; "feed: Show more adds five…" in `tests/e2e/smoke.cjs`.
-- Dec 2026: **#14 Demo banner.** One line on every phone ("Demo · sample data on this device", 29 px tall where it
+- Dec 2026 (`c940f1d`): **#14 Demo banner.** One line on every phone ("Demo · sample data on this device", 29 px tall where it
   was 45). A tap opens the full sentence under it ("The people, sessions and workouts here are samples. What you add
   is saved in this browser only."), a second tap closes it; the same sentence is the hover title. It is a native
   `<details>` (`.demo-bar` in `css/spotme.css`), with a 44 px tap target around the slim bar. Tests: "the demo banner
