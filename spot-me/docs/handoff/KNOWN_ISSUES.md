@@ -7,11 +7,12 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P0
 
-1. **Presence only works inside the claude.ai artifact viewer.** `js/online.js` uses `window.claude.use("room")`. On the
-   website: demo mode shows sample people; live mode would show only "You". The spotter panel says "Everyone online sees
-   it", which is false on the website. **Fix:** Supabase Realtime presence (a channel per gym, plus a global one for the
-   strip), sharing `{ name, level, status, gym }` only for signed-in members. Until it ships, hide the strip in live mode and
-   reword the panel ("Posting it puts it on the board").
+1. **Real presence only works inside the claude.ai artifact viewer.** The false claim is fixed (see Fixed: P0-1 mitigation):
+   on the website nothing says anyone can see you. What's left is presence itself: Supabase Realtime (a channel per gym,
+   plus a global one for the strip), sharing `{ n, lv, st, w, mid }` only for signed-in members. It plugs into
+   `js/online.js` as a fourth presence source next to `room`, `sample` and `none` (the interface is in the file's top
+   comment: `connect`, `share(presence)`, `onPeers(callback)`, `close`, plus `kind` and `real: true`); the drawing code and
+   the copy already follow `real`. Add an e2e check like "in the artifact viewer's room" with a fake Realtime channel.
 2. **Backend not connected.** No Supabase project yet, so the live site is demo-only (browser storage, fake sign-in).
    Also: the README's `supabase functions deploy` step assumes the CLI's `supabase/functions/` layout, but the code is
    in `server/functions/`. Use the symlink in `CONNECT.md` (untested) and correct the README once it works.
@@ -24,8 +25,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P2
 
-11. Desktop Online strip truncates status lines ("At Iron Wor…"). Show the full line in a tooltip or let it wrap on desktop.
-12. `js/online.js` runs a 30-second timer forever. Pause it when the page is hidden or the status isn't "spot".
 15. No automated accessibility pass yet. Add an axe-core run to the e2e (every view, signed out and signed in).
 16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
@@ -44,6 +43,23 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026: **P0-1 mitigation: no false "they can see you".** `js/online.js` picks one presence source at start
+  (`presenceKind`): `room` in the artifact viewer (real; behaviour and copy unchanged), `sample` in demo on the website
+  (the strip is a preview: "Preview · samples", every sample person labelled Sample, "A preview with sample members", no
+  "N others here now") and `none` in live mode on the website (no strip, no count; "Show me as" becomes "Right now" with
+  Not now / At the gym / Need a spotter: the gym shows today's open sessions there with See them, the spotter ask says
+  "Posting it puts it on the board"). A room that fails or drops falls back to the website's case. The Feed's "N lifters
+  open today" card counts real board sessions and stays; the page description no longer says "See who's online".
+  Tests: the "live without a room", "demo without a room" and "in the artifact viewer's room" checks in
+  `tests/e2e/smoke.cjs` (live mode is booted by `openLive()`, a reusable helper with a fake Supabase host), the updated
+  "status:" check, and "presence: …" in `scripts/test-levels.mjs`.
+- Dec 2026: **#12 Spotter timer.** The 30-second countdown runs only while a spotter ask is up and the page is visible
+  (`visibilitychange`); when the page comes back after the ask ended, it ends at once with its toast. The decision is
+  `spotClock()` in `js/online.js`. Tests: "spotter ask clock: …" in `scripts/test-levels.mjs`; "spotter ask: the
+  countdown runs while the page is shown, stops while it's hidden…" (page.clock) in `tests/e2e/smoke.cjs`.
+- Dec 2026: **#11 Desktop status lines.** Above 720 px a strip person is 96 px wide and its status line wraps to two lines
+  (clamped after that), with the whole line as its title; phones keep the one-line strip. Test: "desktop: a long status
+  line in the Online strip wraps instead of being cut off…" in `tests/e2e/smoke.cjs`.
 - Dec 2026 (`f1a61e5`): **#13 Skeletons.** Every "Loading…" line is gone. While data is on its way, a list is `aria-busy` and, if it
   takes longer than 350 ms (demo data never does, so nothing flashes), shows rows shaped and sized like what's coming,
   with a hidden "Loading" for screen readers: slim feed cards, Partners rows, session cards, the review list, the

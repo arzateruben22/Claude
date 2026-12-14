@@ -607,6 +607,10 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .tonight-card .on-av { width: 42px; height: 42px; font-size: 14px; }
 .tonight-card .on-name { font-size: 12px; }
 .tonight-card .on-line { font-size: 11px; }
+@media (min-width: 721px) {   /* desktop: a long status line wraps to two lines (the whole line is its title); phones keep one */
+  .on-line { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tonight-card .on-person { width: 96px; }
+}
 .tn-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* partners: collapsed filters, compact person rows */
@@ -874,7 +878,7 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .st-pulse::after { animation: none; opacity: .5; } }
 .st-sub { margin: 2px 0 0 !important; }
 .st-acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.st-acts .btn { flex: 1; }
+.st-acts .btn { flex: 1 1 auto; }   /* side by side; stacked when a small phone can't fit both labels */
 .is-you.st-spot .on-av { box-shadow: 0 0 0 2px hsl(var(--brand)); }
 .is-you.st-gym .on-av { box-shadow: 0 0 0 2px hsl(var(--warn)); }
 @media (max-width: 720px) { .p-when .pill-xs:not(.pill-brand) { display: none; } }

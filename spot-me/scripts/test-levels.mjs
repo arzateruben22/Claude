@@ -271,4 +271,26 @@ test("feed pages: the page size is capped, and a cursor is only ever a timestamp
     assert.equal(feedCursor(bad), null, JSON.stringify(bad));
 });
 
+// js/online.js reads the page's config through js/api.js; a bare window is enough for its pure rules
+globalThis.window ??= {};
+const { presenceKind, spotClock } = await import("../js/online.js");
+
+test("presence: the artifact room is real; the website shows samples in demo and nothing in live mode", () => {
+  assert.equal(presenceKind({ room: true, live: false }), "room");
+  assert.equal(presenceKind({ room: true, live: true }), "room");
+  assert.equal(presenceKind({ room: false, live: false }), "sample");
+  assert.equal(presenceKind({ room: false, live: true }), "none");
+});
+
+test("spotter ask clock: runs only while an ask is up and the page is shown; an ask that ended while hidden ends on return", () => {
+  const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000;
+  assert.equal(spotClock("spot", now + 45 * min, now, false), "tick");
+  assert.equal(spotClock("spot", now + 45 * min, now, true), "off", "hidden: no timer");
+  assert.equal(spotClock("gym", now + 45 * min, now, false), "off", "no ask: no timer");
+  assert.equal(spotClock("online", 0, now, false), "off");
+  assert.equal(spotClock("spot", now - 1, now, false), "expire", "back after it ended: it ends now");
+  assert.equal(spotClock("spot", now, now, false), "expire");
+  assert.equal(spotClock("spot", now - min, now, true), "expire", "ended: says so whatever the page");
+});
+
 console.log(`levels: ${passed} tests passed`);

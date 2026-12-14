@@ -1,5 +1,6 @@
 /* Spot Me: end-to-end smoke test in a real browser (Playwright + Chromium), on phone and desktop sizes.
-   It runs the demo backend (js/config.js blank), so it needs no accounts or network.
+   It runs the demo backend (js/config.js blank), so it needs no accounts or network; openLive() boots live mode
+   against a fake Supabase host answered inside the browser.
 
    Run:   npm start            (serves the site on http://localhost:8811)
           npm run e2e          (in a second terminal)
@@ -53,6 +54,37 @@ async function signIn(p) {
     await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(600);
   }
 }
+/* Live mode with no backend: js/config.js is served filled in (a fake Supabase host), and every call to that host
+   answers empty-but-valid JSON (LIVE_EMPTY's shape for the calls the page makes on its own, else {}), so the page
+   boots as the live site would before anyone has posted anything.
+   opts.reply(path, body) → an object answers one call differently (e.g. path "/functions/v1/spotme", body.action "board").
+   opts.init: a function run in the page before any script (e.g. to fake window.claude). Returns the page, still signed out. */
+const FAKE_SUPABASE = "https://e2e-fake.supabase.co";
+const LIVE_EMPTY = { board: { sessions: [], me: null }, reviews_wall: { reviews: [] }, feed: { workouts: [], next: null } };   // what an empty server answers
+async function openLive(browser, size, hash = "", opts = {}) {
+  const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block" });
+  if (opts.init) await ctx.addInitScript(opts.init);
+  await ctx.route("**/js/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: `window.SPOTME_CONFIG = { supabase: "${FAKE_SUPABASE}", key: "e2e-public-key" };` }));
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
+  await ctx.route(FAKE_SUPABASE + "/**", async (r) => {
+    const req = r.request();
+    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    let body = {}; try { body = req.postDataJSON() || {}; } catch (_e) { /* not JSON */ }
+    const out = (opts.reply && opts.reply(new globalThis.URL(req.url()).pathname, body)) || LIVE_EMPTY[body.action] || {};
+    return r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
+  });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on("pageerror", (e) => page.errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
+  await page.goto(URL + "/" + hash);
+  await page.waitForTimeout(1100);
+  await page.evaluate(() => document.querySelector("#installX")?.click());
+  return page;
+}
+/* A stand-in for the claude.ai artifact viewer's room: window.claude.use("room") with the given peers already there. */
+const fakeRoom = (peers) => `window.claude = { use: async (what) => what === "user" ? { profiles: async () => ({}) }
+  : { presence: async () => {}, onPeers: (cb) => { setTimeout(() => cb({ peers: ${JSON.stringify(peers)} }), 50); } } };`;
 const noHScroll = async (p) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "page scrolls sideways");
 const noErrors = (p) => assert.deepEqual(p.errors, [], "console errors: " + p.errors.join(" | "));
 const text = async (p, sel) => ((await p.textContent(sel)) || "").replace(/\s+/g, " ").trim();
@@ -229,7 +261,9 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await check("status: Online / At the gym / Need a spotter each do something", async () => {
       await go(p, "feed");
-      assert.match(await text(p, "#statusPanel"), /can see you/);
+      // demo on the website: a preview with sample members, so it never says real people can see you (section 8)
+      assert.match(await text(p, "#statusPanel"), /preview with sample members/);
+      assert.doesNotMatch(await text(p, "#statusPanel"), /can see you/);
       await p.click("#myStatus [data-st=gym]");
       assert.ok(await p.isVisible("#stGym"), "gym field");
       const gym = await p.locator("#gymPick option").nth(1).textContent().catch(() => "Forge Barbell Club");
@@ -531,6 +565,125 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await check("skeletons: no console errors", async () => noErrors(p));
     await ctx.close();
+  }
+
+  /* 8. presence: who's online is real only inside the artifact viewer's room. On the website, demo mode shows a labelled
+     sample preview and live mode shows no strip at all; nothing claims other people can see you unless they can. */
+  {
+    const CLAIM = /can see you|sees it|see you|others? here now/i;
+    const statuses = ["online", "gym", "spot"];
+    const now = new Date(), ymd = now.toISOString().slice(0, 10), min = Math.min(1439, now.getUTCHours() * 60 + now.getUTCMinutes() + 60);
+    const host = { id: "u-host", name: "Pat Q.", level: "intermediate" };
+    const today = { id: "s-today", host, level: "intermediate", gym: "Iron Works, Main St", date: ymd, start_min: min, tz: "UTC", starts_at: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, min)).toISOString(),
+      focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone", partners: [], created_at: now.toISOString() };
+    const reply = (path, body) => (path.endsWith("/spotme") && body.action === "board" ? { sessions: [today], me: null } : null);
+    for (const size of ["phone", "desktop"]) {
+      const p = await openLive(browser, size, "#feed", { reply });
+      await check(`${size}, live without a room: no Online strip, and no status claims anyone can see you`, async () => {
+        assert.equal(await p.isVisible(".tn-online"), false, "the strip is hidden");
+        assert.equal(await p.isVisible("#onlineCount"), false, "no count");
+        for (const st of statuses) {
+          await p.click(`#myStatus [data-st=${st}]`); await p.waitForTimeout(150);
+          if (st === "gym") { await p.fill("#stGym", "Iron Works, Main St"); await p.dispatchEvent("#stGym", "change"); }
+          const all = await p.evaluate(() => document.body.innerText + " " + [...document.querySelectorAll("[aria-label],[title]")].map((e) => e.getAttribute("aria-label") + " " + (e.title || "")).join(" "));
+          assert.doesNotMatch(all, CLAIM, `status ${st}`);
+          assert.ok((await text(p, "#statusPanel")).length > 10, `status ${st} shows something where it was tapped`);
+          await noHScroll(p);
+          await shot(p, `${size}-live-status-${st}`);
+        }
+      });
+      await check(`${size}, live without a room: At the gym shows today's open sessions there, and See them lists them`, async () => {
+        await p.click("#myStatus [data-st=gym]"); await p.waitForTimeout(150);
+        assert.match(await text(p, "#statusPanel"), /1 session open today/);
+        await p.click("[data-st-see]"); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => location.hash), "#partners");
+        await go(p, "feed");
+      });
+      await check(`${size}, live without a room: Need a spotter says posting puts it on the board, and Post it opens sign-in`, async () => {
+        await p.click("#myStatus [data-st=spot]"); await p.waitForTimeout(150);
+        assert.match(await text(p, "#statusPanel"), /Asking for a spotter.*Posting it puts it on the board.*ends in 45 min/);
+        await p.click("[data-st-post]"); await p.waitForTimeout(500);
+        assert.ok(await p.evaluate(() => document.querySelector("#signinSheet").open || document.querySelector("#postSheet").open), "the post flow (or sign-in) opens");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.click("[data-st-done]");
+      });
+      await check(`${size}, live without a room: no console errors`, async () => noErrors(p));
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone", "#feed");
+      await check("demo without a room: the strip is a preview, every other person in it is labelled Sample, and no status claims real people see you", async () => {
+        const people = await p.$$eval("#onlineList .on-person:not(.is-you)", (els) => els.map((e) => e.querySelector(".on-sample")?.textContent.trim() || ""));
+        assert.ok(people.length >= 1, "sample people show");
+        assert.deepEqual(people, people.map(() => "Sample"));
+        assert.ok(await p.isVisible("#onlineList .on-person:not(.is-you) .on-sample"), "the label is visible on a phone");
+        for (const st of statuses) {
+          await p.click(`#myStatus [data-st=${st}]`); await p.waitForTimeout(150);
+          assert.doesNotMatch(await text(p, "#statusPanel") + " " + await text(p, ".tn-label"), /can see you|sees it|others? here now/i, `status ${st}`);
+          await shot(p, `phone-demo-status-${st}`);
+        }
+        await p.click("#myStatus [data-st=online]");
+      });
+      await check("demo without a room: no console errors", async () => noErrors(p));
+      await p.context().close();
+    }
+    {
+      const ctx = await browser.newContext({ ...sizes.phone });
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.clock.install();
+      await p.goto(URL + "/#feed"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.clock.runFor(2000);
+      const hide = (h) => p.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, h);
+      const pressed = () => text(p, "#myStatus [aria-pressed=true]");
+      await check("spotter ask: the countdown runs while the page is shown, stops while it's hidden, and an ask that ended meanwhile ends on return", async () => {
+        await p.click("#myStatus [data-st=spot]");
+        await p.clock.runFor(10 * 60000);
+        assert.match(await text(p, "#statusPanel"), /ends in 35 min/, "the countdown ticks while shown");
+        await hide(true); await p.clock.runFor(40 * 60000);
+        assert.equal(await pressed(), "Need a spotter", "no timer runs while the page is hidden");
+        await hide(false);
+        assert.equal(await pressed(), "Online", "it ends the moment the page is back");
+        assert.match(await text(p, "#toast"), /spotter ask ended/);
+      });
+      await check("spotter ask clock: no console errors", async () => noErrors(p));
+      await ctx.close();
+    }
+    {
+      const p = await open(browser, "desktop", "#feed");
+      await check("desktop: a long status line in the Online strip wraps instead of being cut off, and its title holds the whole line", async () => {
+        const long = "Iron Works Strength & Conditioning, Main St";
+        await p.click("#myStatus [data-st=gym]"); await p.fill("#stGym", long); await p.dispatchEvent("#stGym", "change"); await p.waitForTimeout(150);
+        const lines = await p.$$eval("#onlineList .on-line", (els) => els.map((e) => ({ t: e.textContent, title: e.title, w: e.scrollWidth, cw: e.clientWidth, h: e.scrollHeight, ch: e.clientHeight, lh: parseFloat(getComputedStyle(e).lineHeight) })));
+        for (const l of lines) {
+          assert.ok(l.w <= l.cw, `"${l.t}" is cut off sideways (${l.w} > ${l.cw})`);
+          assert.equal(l.title, l.t, "the title is the full line");
+        }
+        const you = lines[0];
+        assert.ok(you.t === `At ${long}` && you.ch > you.lh * 1.5, `the long line wraps to two lines: ${JSON.stringify(you)}`);
+        await shot(p, "desktop-online-long-gym");
+        await p.click("#myStatus [data-st=online]");
+      });
+      await check("desktop online strip: no console errors", async () => noErrors(p));
+      await p.context().close();
+    }
+    {
+      const ctx = await browser.newContext({ ...sizes.phone });
+      await ctx.addInitScript(fakeRoom([{ kind: "viewer", peer: "x1", by: "u-x1", presence: { n: "Kai T.", lv: "advanced", st: "gym", w: "Iron Works, Main St" } }]));
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.goto(URL + "/#feed"); await p.waitForTimeout(1200);
+      await check("in the artifact viewer's room: real people show, and the copy says they can see you (it's true there)", async () => {
+        assert.ok(await p.isVisible(".tn-online"));
+        const kai = p.locator("#onlineList .on-person", { hasText: "Kai T." });
+        assert.equal(await kai.count(), 1, "the room's peer shows");
+        assert.equal(await kai.locator(".on-sample").count(), 0, "a real person isn't labelled Sample");
+        await p.click("#myStatus [data-st=online]");
+        assert.match(await text(p, "#statusPanel"), /can see you/);
+        await p.click("#myStatus [data-st=spot]");
+        assert.match(await text(p, "#statusPanel"), /Everyone online sees it/);
+        await p.click("[data-st-done]");
+      });
+      await check("in the room: no console errors", async () => noErrors(p));
+      await ctx.close();
+    }
   }
 
   await browser.close();
