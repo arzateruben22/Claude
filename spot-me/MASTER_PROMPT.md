@@ -40,6 +40,16 @@ Design the data model and server rules first, write the tests, then build the UI
 skeletons instead of "Loading…", motion that respects reduced motion, nothing cut off, nothing cramped. Compare
 before/after screenshots at phone size.
 
+**6. Use the 21st.dev components where they help** (`docs/handoff/components/`, the owner's originals word for word).
+- **GatewayFlow isn't used yet.** Add it where it fits a real task: the first-run "how it works" (find → lock in → train →
+  review) or the lock-in flow showing request → locked → checked in. Real steps and data, no filler.
+- **Compare each ported component with its original** (review wall, bottom bar, review stepper, PR helix) and bring over
+  anything useful that was missed: interactions, states, motion details, accessibility. Keep the Halftone Dark look.
+- **Reuse the patterns elsewhere** when a new feature needs them: the stepper for first-run setup and Ask to train, the
+  expandable tabs for sub-tabs, the glass helix or wall for highlights, as long as it serves a task and shows real content.
+- When the owner pastes a new one, save it to `docs/handoff/components/` the same way (their note, what it became,
+  the original), then integrate it where it fits and update that folder's README.
+
 **Then keep going.** Use the improvement loop (`.claude/skills/improve-loop/SKILL.md`): measure, pick the top 3 issues by
 impact on the owner's phone, fix, verify, log, commit, ship (`.claude/skills/ship/SKILL.md`). Repeat. Log each cycle at
 the top of `docs/handoff/STATE.md` under "Log".
@@ -60,6 +70,7 @@ the top of `docs/handoff/STATE.md` under "Log".
 - **Credentials** go through the environment's secure credential form or env vars, never chat, never the repo.
 - **Third-party UI code** the owner pastes (React/shadcn/Tailwind snippets): the app is vanilla JS. Port the idea in Halftone
   Dark style where it fits, using real data, and say where you put it and why. Don't add a framework without asking.
+  The ones pasted so far, and what they became, are in `docs/handoff/components/`.
 
 ## How to talk to the owner
 

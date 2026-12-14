@@ -10,6 +10,7 @@ This folder is the whole Spot Me app plus everything another Claude needs to kee
 | `CLAUDE.md` | project notes Claude Code reads automatically when it opens this folder |
 | `docs/handoff/` | the current state, feature map, known bugs, roadmap (finding a partner, lock-in), design, account setup |
 | `docs/handoff/screens/` | screenshots of every screen as of the handoff |
+| `docs/handoff/components/` | every 21st.dev component prompt you pasted, word for word, and what each became |
 | `.claude/skills/` | two routines Claude can run: `improve-loop` (find and fix, repeat) and `ship` (release) |
 | `tests/e2e/smoke.cjs` | 36 automatic checks in a real browser |
 | everything else | the app (`index.html`, `css/`, `js/`), the backend (`server/`), and scripts |

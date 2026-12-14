@@ -15,7 +15,7 @@ Every item: data model and server rules first, tests, then UI in both backends (
 
 ## 2. Finding a partner, effortless
 
-1. **First run (3 steps, skippable, under 30 seconds):** home gym (type-ahead from gyms on the board + free text) →
+1. **First run (3 steps, skippable, under 30 seconds; reuse the stepper and consider GatewayFlow for "how it works", see `components/`):** home gym (type-ahead from gyms on the board + free text) →
    usual times (Mornings / Lunch / Evenings / Weekends chips) → level (pick, or "estimate from my lifts" using the existing
    standards). Optional: Women only preference. Store on `lifters` (`home_gym`, `usual_times text[]`).
 2. **Best matches** as the default sort on Partners. Score: same gym +3, usual-time overlap +2, level distance 0 → +2 /
