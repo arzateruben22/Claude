@@ -818,7 +818,7 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .wm-title .w-open { all: unset; cursor: pointer; }
 .wm-title .w-open:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 4px; }
 .wm-nums { margin: 0; font-size: 13px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
-.wm-ok { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: hsl(var(--success, 150 50% 55%)); }
+.wm-ok { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: hsl(var(--ok)); }
 .wm-ok svg, .wm-pr svg { width: 13px; height: 13px; }
 .wm-pr { display: flex; align-items: center; gap: 5px; margin: 3px 0 0; font-size: 12.5px; color: hsl(var(--foreground)); }
 .wm-pr b { color: hsl(var(--brand)); font-size: 11px; letter-spacing: .04em; }

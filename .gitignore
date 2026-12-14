@@ -1,2 +1,4 @@
 .worker/
 app/
+tests/e2e/out/
+.wrangler/

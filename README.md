@@ -1,5 +1,8 @@
 # Spot Me
 
+> Taking over this project? Start with [START_HERE.md](START_HERE.md): the master prompt, project memory (`CLAUDE.md`),
+> and the handoff docs in `docs/handoff/` (state, feature map, known issues, roadmap, design, accounts).
+
 A training app for lifters. Members **log workouts** (lifts as sets × reps × weight, cardio as distance and time),
 and their connections see them in a **feed**, give them a **Spot** (a quick nod) and comment. New bests are spotted
 automatically and raise the member's stats, so their level keeps up. **Progress** shows weekly totals, lift
@@ -43,6 +46,7 @@ server/functions/spotme-reminders/ hourly reminder emails (pg_cron)
 server/functions/spotme-calendar/  private .ics feed per member
 server/functions/_shared/          guard, mail, cron, calendar, and the three shared rule files
 scripts/test-levels.mjs            rule tests;  server/scripts/test-spotme.mjs, test-train.mjs  function tests
+tests/e2e/smoke.cjs                browser checks (Playwright): every view on phone/desktop, filters, statuses, reviews, helix
 ```
 
 ## Run it locally
@@ -51,6 +55,7 @@ scripts/test-levels.mjs            rule tests;  server/scripts/test-spotme.mjs, 
 cd spot-me
 npm start            # python3 -m http.server 8811, then open http://localhost:8811
 npm test             # 40 tests: shared rules + the functions against a fake database and email
+npm run e2e          # 36 browser checks on phone and desktop sizes (needs npm start running; Playwright)
 ```
 
 With `js/config.js` blank, the site runs in **demo mode**: labelled sample sessions and members stored in your
