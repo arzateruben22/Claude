@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
+
+Test the remaining simplified buildings and lot access from a moving car on device. Check dark frontage exposure, palm silhouettes and the wall at the end of road 35 with an Anaheim local. Street 35 remains unsigned. The six building styles use mapped data where available and inferred architectural details elsewhere. The resort stays generic. No change to store, online play or vehicle performance.
+
+[Matched views and method](control/gfx/r2-anaheim/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still

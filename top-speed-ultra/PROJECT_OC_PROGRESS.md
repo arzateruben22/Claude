@@ -4,6 +4,15 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
+
+- Replaced the generic volumes on 563 mapped parcels with 467 irregular and 96 rectangular outlines spanning six facade families. Added district landmarks, continuous ground colors, 183 driveways, 43 lots, 81 rows of stalls, lawns, planting, street furniture and illuminated windows and signals. Two shelters were moved out of driveway mouths. Road 35 stays unsigned and the park stays behind a generic wall.
+- Built and froze `ca925f5` (6fca625ac084), `676ccc1` (08ad474d2869) and the High-only bounds pass `2883bf9` (5c4a058ac1b5). All 28 pairs in `tests/out/r2/{before,after}/` matched in pose, dimensions, style, tile and driver count, day and night at 375 and 1440. Harbor, resort, Claudina, Platinum Triangle and two street details.
+- `node tests/anaheim-{graph,entrances-data,art,footprints,forecourts,furniture}.mjs` passed individually. 37 start/terminal samples peaked at 6,554,328 → 3,800,290 bytes and 59,048 → 63,856 resident triangles. 70 stadium updates, 58,561 forecourt probes, 71 clear shelters, 78 hydrants, 38 extra lamps. Art rerun with bounds passed, hiding 146 of 200 portrait tile views without excluding a vertex inside the view.
+- First High comparison, 32 alternating paired draws with readback at 844 × 390, median 405 → 424 ms, mean 723.09 → 700.88 ms. South Claudina night median rose 6.9%. This prompted tighter camera culling. Browser memory and repeated timing are in progress.
+
+[Matched views and method](control/gfx/r2-anaheim/README.md)
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review
