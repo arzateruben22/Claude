@@ -1,0 +1,79 @@
+/* Spot Me: when the demo's sample sessions happen.
+
+   The demo board is seeded from "now", and a board that says "Today 2:00 AM" doesn't look like a gym. So the
+   samples sit where real sessions do: weekday mornings 6 to 9, evenings 5 to 8, late mornings at the weekend,
+   always ahead of now and spread over the week. Everything here is a pure function of (now, tz): no clock, no
+   storage, no DOM, so `npm test` runs it at any hour. The sample people and their numbers live in js/api.js. */
+
+import { instantIn, ymdIn, minutesIn, TEST_DAY } from "./levels.js";
+import { addDays } from "./workouts.js";
+
+/** Samples never start outside open..close (minutes after midnight, gym time) or sooner than `lead` minutes from now. */
+export const DEMO_HOURS = { open: 5 * 60 + 30, close: 21 * 60 + 30, lead: 30 };
+
+const weekend = (ymd) => [0, 6].includes(new Date(ymd + "T12:00:00Z").getUTCDay());
+const EVENING = [18 * 60, 18 * 60 + 30, 19 * 60, 19 * 60 + 30, 20 * 60];
+const mornings = (ymd) => (weekend(ymd) ? [10 * 60, 10 * 60 + 30, 11 * 60, 11 * 60 + 30] : [7 * 60, 7 * 60 + 30, 8 * 60, 8 * 60 + 30]);
+
+/* when: { soon: "am" | "pm" }  the next morning or evening slot, today if one is left
+         { d, m }               d days from today at m
+         { d, am }              d days from today, early on a weekday (am) and 3½ hours later at the weekend
+         { weekend: m }         the first Saturday or Sunday at least three days out */
+const ROWS = [
+  { host: "h1", level: "intermediate", gym: "Iron Works, Main St", when: { soon: "pm" }, focus: "Legs", want: 2, partners: ["h6"], note: "Squats then RDLs. Happy to spot and share a rack." },
+  { host: "h3", level: "beginner", gym: "Northside Community Gym", when: { soon: "am" }, focus: "Full body", want: 2, partners: [], note: "Still learning the bench setup. Patient people welcome." },
+  { host: "h2", level: "advanced", gym: "Forge Barbell Club", when: { d: 1, m: 17 * 60 + 30 }, focus: "Powerlifting", want: 1, partners: ["h7"], note: "Heavy singles on bench. Need a confident spotter." },
+  { host: "h4", level: "elite", gym: "Forge Barbell Club", when: { d: 2, am: 6 * 60 }, focus: "Olympic lifts", want: 3, partners: [], note: "Meet prep: snatch and clean & jerk doubles." },
+  { host: "h5", level: "intermediate", gym: "Iron Works, Main St", when: { d: 3, m: 18 * 60 + 30 }, focus: "Upper", want: 2, partners: ["h1"], note: "" },
+  { host: "h6", level: "beginner", gym: "Campus Rec Center", when: { d: 4, m: 17 * 60 }, focus: "Arms & shoulders", want: 1, partners: [], note: "Easy session, good vibes only.", open: "women" },
+  { host: "h7", level: "advanced", gym: "Riverside Fitness", when: { d: 5, m: 19 * 60 }, focus: "Pull", want: 4, partners: ["h2"], note: "Weighted pull-ups and rows." },
+  { host: "h4", level: "advanced", gym: "Forge Barbell Club", when: { weekend: 10 * 60 }, focus: TEST_DAY, want: 8, partners: ["h2", "h5"], note: "Monthly Test Day: weigh in, then bench, squat, deadlift singles. Mile on the track after." },
+];
+
+/** The sample board for this moment: eight sessions with their day, time and the real instant they start (ids s1 to s8). */
+export function demoSessions(now, tz) {
+  const today = ymdIn(now, tz), earliest = minutesIn(now, tz) + DEMO_HOURS.lead;
+  const place = (w) => {
+    if (w.soon) {
+      const slots = (ymd) => (w.soon === "am" ? mornings(ymd) : EVENING);
+      const m = slots(today).find((x) => x >= earliest);
+      return m == null ? { d: 1, m: slots(addDays(today, 1))[0] } : { d: 0, m };
+    }
+    if (w.weekend != null) { let d = 3; while (!weekend(addDays(today, d))) d++; return { d, m: w.weekend }; }
+    return { d: w.d, m: w.am == null ? w.m : w.am + (weekend(addDays(today, w.d)) ? 210 : 0) };
+  };
+  return ROWS.map((r, i) => {
+    const { when, ...row } = r, { d, m } = place(when), date = addDays(today, d);
+    return { id: "s" + (i + 1), ...row, date, start_min: m, tz, starts_at: instantIn(date, m, tz).toISOString() };
+  });
+}
+
+/**
+ * Test Days that already happened, waiting for you after sign-in: one you hosted two days ago (record results:
+ * open for 7 days) and one you went to three days ago (confirm other people's, review the partners: 14 days).
+ * A weekend late morning, or an evening after work.
+ */
+export function demoPastTestDays(now, tz) {
+  const today = ymdIn(now, tz);
+  return [
+    { id: "td-host", host: "me", partners: ["h1", "h6", "h5"], daysAgo: 2, gym: "Iron Works, Main St" },
+    { id: "td-went", host: "h4", partners: ["me", "h2", "h7"], daysAgo: 3, gym: "Forge Barbell Club" },
+  ].map((p) => {
+    const date = addDays(today, -p.daysAgo), m = weekend(date) ? 10 * 60 : 18 * 60;
+    return { ...p, date, start_min: m, starts_at: instantIn(date, m, tz).toISOString() };
+  });
+}
+
+/**
+ * For a demo store seeded before the gym-hours fix: an upcoming sample still sitting at an odd hour moves to
+ * the slot it would get today (who joined it stays). Everything else, a member's own sessions and anything
+ * already started, is returned untouched.
+ */
+export function retimeOddSamples(sessions, now, tz) {
+  let plan = null;
+  return sessions.map((s) => {
+    if (!s.sample || Date.parse(s.starts_at) <= now.getTime() || (s.start_min >= DEMO_HOURS.open && s.start_min <= DEMO_HOURS.close)) return s;
+    const to = (plan ||= demoSessions(now, tz)).find((r) => r.id === s.id);
+    return to ? { ...s, date: to.date, start_min: to.start_min, tz: to.tz, starts_at: to.starts_at } : s;
+  });
+}

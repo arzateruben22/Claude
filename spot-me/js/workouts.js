@@ -176,6 +176,18 @@ export function checkComment(text, max = WLIMITS.comment) {
   return { ok: true, value: t };
 }
 
+/* ── the feed, a page at a time ──
+   Newest first by when a workout was logged (created_at), ties broken by id. That order is total, so "everything before
+   this one" (the cursor) never repeats or skips a workout, and one logged between two pages can only land above page one. */
+export const FEED = { page: 20, max: 40 };
+/** How many to send: what was asked for, from 1 to FEED.max (FEED.page when it isn't a number). */
+export const feedLimit = (n) => { n = Math.trunc(Number(n)); return n >= 1 ? Math.min(n, FEED.max) : FEED.page; };
+/** A cursor names the last workout of the page before: { at: its created_at, id }. Anything else is null. */
+export function feedCursor(c) {
+  if (!c || typeof c.at !== "string" || typeof c.id !== "string") return null;
+  return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?(Z|[+-]\d\d:\d\d)$/.test(c.at) && /^[\w-]{1,64}$/.test(c.id) ? { at: c.at, id: c.id } : null;
+}
+
 /* ── what a workout adds up to ── */
 export function summarize(w) {
   let volume = 0, sets = 0, reps = 0;

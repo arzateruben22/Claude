@@ -1,5 +1,6 @@
 /* Spot Me: end-to-end smoke test in a real browser (Playwright + Chromium), on phone and desktop sizes.
-   It runs the demo backend (js/config.js blank), so it needs no accounts or network.
+   It runs the demo backend (js/config.js blank), so it needs no accounts or network; openLive() boots live mode
+   against a fake Supabase host answered inside the browser.
 
    Run:   npm start            (serves the site on http://localhost:8811)
           npm run e2e          (in a second terminal)
@@ -27,9 +28,11 @@ async function check(name, fn) {
   try { await fn(); results.push({ ok: true, name }); process.stdout.write("."); }
   catch (e) { results.push({ ok: false, name, err: String(e && e.message || e).split("\n")[0] }); process.stdout.write("F"); }
 }
-async function open(browser, size, hash = "") {
-  const ctx = await browser.newContext({ ...sizes[size] });
+/* opts.timezoneId: the viewer's time zone. opts.now: the page's clock stands still at this moment (timers still run). */
+async function open(browser, size, hash = "", opts = {}) {
+  const ctx = await browser.newContext({ ...sizes[size], ...(opts.timezoneId ? { timezoneId: opts.timezoneId } : {}) });
   const page = await ctx.newPage();
+  if (opts.now) await page.clock.setFixedTime(new Date(opts.now));
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
@@ -51,10 +54,79 @@ async function signIn(p) {
     await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(600);
   }
 }
+/* Live mode with no backend: js/config.js is served filled in (a fake Supabase host), and every call to that host
+   answers empty-but-valid JSON (LIVE_EMPTY's shape for the calls the page makes on its own, else {}), so the page
+   boots as the live site would before anyone has posted anything.
+   opts.reply(path, body) → an object answers one call differently (e.g. path "/functions/v1/spotme", body.action "board").
+   opts.init: a function run in the page before any script (e.g. to fake window.claude). Returns the page, still signed out. */
+const FAKE_SUPABASE = "https://e2e-fake.supabase.co";
+const LIVE_EMPTY = { board: { sessions: [], me: null }, reviews_wall: { reviews: [] }, feed: { workouts: [], next: null } };   // what an empty server answers
+async function openLive(browser, size, hash = "", opts = {}) {
+  const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block" });
+  if (opts.init) await ctx.addInitScript(opts.init);
+  await ctx.route("**/js/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: `window.SPOTME_CONFIG = { supabase: "${FAKE_SUPABASE}", key: "e2e-public-key" };` }));
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
+  await ctx.route(FAKE_SUPABASE + "/**", async (r) => {
+    const req = r.request();
+    if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    let body = {}; try { body = req.postDataJSON() || {}; } catch (_e) { /* not JSON */ }
+    const out = (opts.reply && opts.reply(new globalThis.URL(req.url()).pathname, body)) || LIVE_EMPTY[body.action] || {};
+    return r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
+  });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on("pageerror", (e) => page.errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
+  await page.goto(URL + "/" + hash);
+  await page.waitForTimeout(1100);
+  await page.evaluate(() => document.querySelector("#installX")?.click());
+  return page;
+}
+/* A stand-in for the claude.ai artifact viewer's room: window.claude.use("room") with the given peers already there. */
+const fakeRoom = (peers) => `window.claude = { use: async (what) => what === "user" ? { profiles: async () => ({}) }
+  : { presence: async () => {}, onPeers: (cb) => { setTimeout(() => cb({ peers: ${JSON.stringify(peers)} }), 50); } } };`;
 const noHScroll = async (p) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "page scrolls sideways");
 const noErrors = (p) => assert.deepEqual(p.errors, [], "console errors: " + p.errors.join(" | "));
 const text = async (p, sel) => ((await p.textContent(sel)) || "").replace(/\s+/g, " ").trim();
 const count = (p, sel) => p.locator(sel).count();
+/* Edit sessions in the demo store, as if someone had posted them from another time zone, then reload.
+   edits: [[id, { tz, date, start_min, host: "me", partners: [] }]]. opts.old: make it a store from before seed version 2. */
+async function editDemo(p, edits, opts = {}) {
+  await p.evaluate(async ([edits, opts]) => {
+    const { instantIn } = await import(new URL("js/levels.js", location.href).href);
+    const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+    for (const [id, patch] of edits) {
+      const s = db.sessions.find((x) => x.id === id);
+      Object.assign(s, patch, patch.host === "me" ? { host: { ...db.me } } : {});
+      s.starts_at = instantIn(s.date, s.start_min, s.tz).toISOString();
+    }
+    if (opts.old) delete db.seedV;
+    localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+  }, [edits, opts]);
+  await p.reload(); await p.waitForTimeout(1000);
+}
+/* Accessibility: axe-core (a devDependency) is injected into the page and runs its WCAG 2.0/2.1 A and AA rules. Any serious
+   or critical violation fails the check with the rule id, the element and what's wrong. scope: a selector (a sheet) or the page.
+   preload: false stops axe re-fetching the Google Fonts stylesheet (a console error through the service worker); it only feeds
+   css-orientation-lock, and no stylesheet here has an orientation query. */
+let AXE = null;
+try { AXE = require.resolve("axe-core/axe.min.js"); }
+catch (_e) { console.log("Accessibility checks skipped: axe-core isn't installed. Run: npm install"); }
+async function axeClean(p, scope) {
+  if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ path: AXE });
+  // colours are judged at rest: let running transitions and one-shot animations finish first (a tapped .seg button is
+  // mid-fade for .15s, and axe caught one at 3.7:1). Endless ones (the skeleton shimmer) are left alone; 2 s at most.
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => Promise.race([
+    Promise.all(document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+    new Promise((t) => setTimeout(t, 2000))]).then(r))));
+  const bad = await p.evaluate(async ([scope, tags]) => {
+    const r = await window.axe.run(scope ? document.querySelector(scope) : document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"], preload: false });
+    return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+      .flatMap((v) => v.nodes.map((n) => `${v.id} @ ${n.target.join(" ")}: ${(n.failureSummary || "").split("\n").slice(1).join(" ").trim() || v.help}`));
+  }, [scope || null, ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]]);
+  assert.equal(bad.length, 0, `${bad.length} serious/critical: ${bad.slice(0, 6).join(" ; ")}`);
+}
+const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label); return m ? (Number(m[1]) % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + Number(m[2]) : NaN; };
 
 (async () => {
   try { await fetch(URL + "/").then((r) => { if (!r.ok) throw new Error(r.status); }); }
@@ -73,6 +145,54 @@ const count = (p, sel) => p.locator(sel).count();
         await shot(p, `${size}-${v}`);
       });
     }
+    if (size !== "desktop") await check(`${size}: Partners keeps its head short, so ${size === "phone" ? "two lifters show" : "the first lifter shows and the second starts"} above the bottom bar`, async () => {
+      await go(p, "partners");
+      const m = await p.evaluate(() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
+        const one = (s) => box(document.querySelector(s));
+        const ink = document.createRange(); ink.selectNodeContents(document.querySelector("#view-board .h1-page"));   // the title's letters, not its full-width block
+        return {
+          fold: one(".bottom-nav").top, cards: [...document.querySelectorAll("#cards .p-card")].map(box),
+          title: box(ink), plate: one("#view-board .ph-plate"), gym: one("#gymPick"), when: one("#whenPick"), filters: one("#filters > summary"), count: one(".open-head"), post: one("#postBtn"),
+          fonts: ["#gymPick", "#whenPick"].map((s) => getComputedStyle(document.querySelector(s)).fontSize),
+          gyms: [...document.querySelectorAll("#gymPick option")].map((o) => o.textContent), rowGyms: [...document.querySelectorAll("#cards .p-what")].map((x) => x.textContent.split(" · ").slice(1).join(" · ")),
+        };
+      });
+      const [first, second] = m.cards, px = Math.round;
+      if (size === "phone") assert.ok(second.bottom <= m.fold, `the second lifter ends at ${px(second.bottom)}, the bottom bar starts at ${px(m.fold)}`);
+      else { assert.ok(first.bottom <= m.fold, `the first lifter ends at ${px(first.bottom)}, the bottom bar starts at ${px(m.fold)}`); assert.ok(second.top + 16 <= m.fold, `the second lifter starts at ${px(second.top)}, the bottom bar at ${px(m.fold)}`); }
+      for (const k of ["gym", "when", "filters", "post"]) assert.ok(m[k].height >= 44, `${k} is ${px(m[k].height)}px tall`);
+      assert.deepEqual(m.fonts, ["16px", "16px"], "picker text (anything smaller makes an iPhone zoom in)");
+      assert.ok(m.title.right <= m.plate.left, "the title runs into the plate");
+      assert.ok(Math.abs(m.gym.top - m.when.top) < 1 && m.gym.right <= m.when.left, "the gym and time pickers share one row");
+      assert.ok(m.count.right <= m.post.left, "the lifter count runs into Post a session");
+      const stack = [["title", m.title], ["pickers", m.gym], ["filters", m.filters], ["post", m.post], ["first lifter", first]];
+      stack.slice(1).forEach(([name, b], i) => assert.ok(stack[i][1].bottom <= b.top + .5, `${stack[i][0]} overlaps ${name}`));
+      for (const g of m.rowGyms) assert.ok(m.gyms.includes(g), `the gym picker should list "${g}" in full`);
+      await noHScroll(p);
+    });
+    await check(`${size}: the demo banner is one line that says demo and sample, and a tap gives the full sentence`, async () => {
+      await go(p, "feed");
+      const read = () => p.evaluate(() => {
+        const bar = document.querySelector("#demoBar"), s = bar.querySelector("summary"), ink = document.createRange();
+        ink.selectNodeContents(s);   // one box per line of text
+        const r = s.getBoundingClientRect(), x = r.left + r.width / 2, hit = (y) => s.contains(document.elementFromPoint(x, y));
+        return { text: s.textContent.trim(), lines: new Set([...ink.getClientRects()].map((b) => Math.round(b.top))).size, height: bar.getBoundingClientRect().height,
+          open: bar.open, more: bar.querySelector("p")?.textContent.trim() || "", moreShown: !!bar.querySelector("p")?.checkVisibility(),
+          target: [r.top - 8, r.top + r.height / 2, r.bottom + 8].every(hit), under: document.elementFromPoint(x, r.bottom + 12)?.closest("#demoBar") === null };
+      });
+      const m = await read();
+      assert.equal(m.text, "Demo · sample data on this device");
+      assert.equal(m.lines, 1, `the banner wraps to ${m.lines} lines`); assert.ok(m.height <= 36, `the banner is ${Math.round(m.height)}px tall`);
+      assert.ok(!m.open && !m.moreShown, "the full sentence waits for a tap");
+      if (size !== "desktop") assert.ok(m.target && m.under, "the tap target reaches 44px without covering what's under it");
+      await p.click("#demoBar summary");
+      const o = await read();
+      assert.ok(o.open && o.moreShown, "a tap opens it"); assert.match(o.more, /samples?\b.*this browser only/i);
+      await noHScroll(p);
+      await shot(p, `${size}-demo-banner-open`);
+      await p.click("#demoBar summary"); assert.equal((await read()).open, false, "a second tap closes it");
+    });
     await check(`${size}: old links still route (#people → #partners)`, async () => { await go(p, "people"); assert.equal(await p.evaluate(() => location.hash), "#partners"); });
     await check(`${size}: no console errors`, async () => noErrors(p));
     await p.context().close();
@@ -129,6 +249,17 @@ const count = (p, sel) => p.locator(sel).count();
       await p.selectOption("#gymPick", "");
       assert.ok(parseInt(after) <= parseInt(before), `${before} → ${after}`);
     });
+    await check("partners: Show more goes back to six rows when the gym, the time or the search changes", async () => {
+      const rows = () => count(p, "#cards .p-card");
+      const showAll = async () => { while (await p.isVisible("[data-more-cards]")) await p.click("[data-more-cards]"); assert.ok(await rows() > 6, "the samples should run past one page"); };
+      await showAll(); await p.selectOption("#gymPick", { index: 1 }); await p.selectOption("#gymPick", "");
+      assert.equal(await rows(), 6, "after the gym picker");
+      await showAll(); await p.selectOption("#whenPick", "week"); await p.selectOption("#whenPick", "any");
+      assert.equal(await rows(), 6, "after the time picker");
+      await showAll(); await p.click("#filters summary"); await p.fill("#search", "zzz"); await p.fill("#search", "");
+      assert.equal(await rows(), 6, "after the search box");
+      await p.click("#filters summary");
+    });
 
     await go(p, "feed");
     await check("feed: slim cards, five at a time, then Show more", async () => {
@@ -151,12 +282,14 @@ const count = (p, sel) => p.locator(sel).count();
     });
     await check("status: Online / At the gym / Need a spotter each do something", async () => {
       await go(p, "feed");
-      assert.match(await text(p, "#statusPanel"), /can see you/);
+      // demo on the website: a preview with sample members, so it never says real people can see you (section 8)
+      assert.match(await text(p, "#statusPanel"), /preview with sample members/);
+      assert.doesNotMatch(await text(p, "#statusPanel"), /can see you/);
       await p.click("#myStatus [data-st=gym]");
       assert.ok(await p.isVisible("#stGym"), "gym field");
       const gym = await p.locator("#gymPick option").nth(1).textContent().catch(() => "Forge Barbell Club");
       await p.fill("#stGym", "Iron Works, Main St"); await p.dispatchEvent("#stGym", "change");
-      assert.match(await p.getAttribute(".on-person.is-you", "aria-label"), /At Iron Works/);
+      assert.match(await text(p, ".on-person.is-you .sr-only"), /At Iron Works/);   // what a screen reader says for you in the strip
       await p.click("#myStatus [data-st=spot]");
       assert.match(await text(p, "#statusPanel"), /Asking for a spotter at Iron Works.*ends in 45 min/);
       await p.click("[data-st-done]");
@@ -184,7 +317,7 @@ const count = (p, sel) => p.locator(sel).count();
       await p.click("[data-st-post]"); await p.waitForTimeout(500);
       const v = await p.evaluate(() => ({ open: document.querySelector("#postSheet").open, note: document.querySelector("#pNote").value }));
       assert.ok(v.open, "post sheet");
-      // with an open session already, the sheet edits that one instead (one open session at a time) — both are fine
+      // what the sheet holds, with and without an open session of your own, is checked in section 6
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       await p.click("#myStatus [data-st=online]");
     });
@@ -194,6 +327,45 @@ const count = (p, sel) => p.locator(sel).count();
       const fs16 = await p.evaluate(() => getComputedStyle(document.querySelector("#logSheet input, #logSheet .field")).fontSize);
       assert.equal(fs16, "16px");
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    await check("feed: Show more adds five under the cards already there, from what's loaded, and fetches only the next page", async () => {
+      await p.evaluate(async () => {   // count the feed calls from here on (same module the page uses)
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const real = api.feed; window.__feedCalls = [];
+        api.feed = (...a) => { window.__feedCalls.push(JSON.parse(JSON.stringify(a))); return real.apply(api, a); };
+      });
+      await go(p, "partners"); await go(p, "feed");
+      const calls = () => p.evaluate(() => window.__feedCalls.splice(0));
+      const first = await calls();
+      assert.equal(first.length, 1, "one fetch for the first page"); assert.equal(first[0][1].before, undefined);
+      assert.equal(await count(p, "#feedList .w-mini"), 5);
+      // spot one of the first five, so the count the user changed has to survive
+      const spot = p.locator("#feedList .w-mini [data-wact=spot]:not([disabled])").first();
+      const wid = await spot.evaluate((b) => b.closest("[data-wid]").dataset.wid);
+      await spot.click(); await p.waitForTimeout(300);
+      const spotted = await text(p, `#feedList [data-wid="${wid}"] [data-wact=spot]`);
+      assert.match(spotted, /^Spotted\s*\d+$/);
+      await p.evaluate(() => { window.__cards = [...document.querySelectorAll("#feedList .w-mini")]; });
+      const more = async (n) => {
+        await p.locator("[data-feed-more]").scrollIntoViewIfNeeded();
+        const y = await p.evaluate(() => scrollY);
+        await p.click("[data-feed-more]"); await p.waitForTimeout(250);
+        assert.equal(await count(p, "#feedList .w-mini"), n);
+        assert.equal(await p.evaluate(() => scrollY), y, "the page kept its place");
+      };
+      await more(10);
+      assert.ok(await p.evaluate(() => window.__cards.every((c, i) => c.isConnected && document.querySelectorAll("#feedList .w-mini")[i] === c)), "the first five were drawn again");
+      assert.equal(await text(p, `#feedList [data-wid="${wid}"] [data-wact=spot]`), spotted, "the spot is still there");
+      await more(15); await more(20);
+      assert.deepEqual(await calls(), [], "no fetch while the loaded page lasts");
+      await more(25);
+      const next = await calls();
+      assert.equal(next.length, 1, "one fetch for the page after");
+      assert.ok(next[0][1].before && next[0][1].before.at && next[0][1].before.id, "it asks for what comes after the last one loaded");
+      assert.ok(await p.evaluate(() => window.__cards.every((c) => c.isConnected)), "the first cards are still the same");
+      const ids = await p.$$eval("#feedList .w-mini", (a) => a.map((c) => c.dataset.wid));
+      assert.equal(new Set(ids).size, ids.length, "a card shows twice");
+      await noHScroll(p);
     });
     await check("reviews: four steps, contact details refused, shows on the profile", async () => {
       await go(p, "sessions");
@@ -217,6 +389,480 @@ const count = (p, sel) => p.locator(sel).count();
       assert.equal(w.filter((x) => x > 0).length, 1, "label widths " + w);
     });
     await check("phone signed-in flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
+    await p.context().close();
+  }
+
+  /* 4. time zones: a viewer in New York just after midnight (Tue 15 Dec 2026), a gym in Los Angeles where it's still Monday 9:30 PM */
+  {
+    const LA = "America/Los_Angeles";
+    const p = await open(browser, "phone", "#partners", { timezoneId: "America/New_York", now: "2026-12-15T05:30:00Z" });
+    await editDemo(p, [["s1", { tz: LA, date: "2026-12-14", start_min: 22 * 60 }]]);
+    const row = '#cards .p-card[data-id="s1"]';
+    await check("time zones: a Partners row for a gym in another zone shows the gym's time and names the zone", async () => {
+      assert.equal(await text(p, `${row} .p-when time`), "Today 10:00 PM PST");
+      assert.equal(await p.getAttribute(`${row} .p-when time`, "datetime"), "2026-12-15T06:00:00.000Z");
+      assert.equal(await text(p, '#cards .p-card[data-id="s3"] .p-when time'), "Tomorrow 5:30 PM", "a gym on the viewer's own clock gets no zone");
+      await noHScroll(p);
+      await shot(p, "phone-partners-other-zone");
+    });
+    await check("time zones: the time picker's Today is today at the gym, like the row says", async () => {
+      await p.selectOption("#whenPick", "today"); assert.equal(await count(p, row), 1, "Today");
+      await p.selectOption("#whenPick", "tonight"); assert.equal(await count(p, row), 1, "Tonight");
+      await p.selectOption("#whenPick", "tomorrow"); assert.equal(await count(p, row), 0, "Tomorrow");
+      await p.selectOption("#whenPick", "any");
+    });
+    await check("time zones: the open-today card leaves the hours out when the gyms' clocks disagree, names the zone when they agree", async () => {
+      await go(p, "feed");
+      assert.match(await text(p, "#tonightHead"), /2 lifters open today/);
+      assert.doesNotMatch(await text(p, "#tonightSub"), /\d (AM|PM)/);
+      await p.evaluate(() => { location.hash = "#partners"; }); await editDemo(p, [["s2", { tz: LA, date: "2026-12-14", start_min: 22 * 60 + 30 }]]); await go(p, "feed");
+      assert.match(await text(p, "#tonightSub"), /10–10:30 PM PST$/);
+    });
+    await signIn(p);
+    await check("time zones: the joined session card and the calendar sheet say the gym's time; the calendar link is the real moment", async () => {
+      await go(p, "partners");
+      await p.locator(`${row} [data-act=join]`).click(); await p.waitForTimeout(500);
+      await go(p, "sessions");
+      assert.equal(await text(p, '#mineCards .s-card[data-id="s1"] .s-when'), "Today 10:00 PM PST");
+      await p.locator('#mineCards .s-card[data-id="s1"] [data-act=cal]').click(); await p.waitForTimeout(400);
+      assert.match(await text(p, "#calWhat"), /· Today 10:00 PM PST ·/);
+      assert.match(await p.getAttribute("#calGoogle", "href"), /dates=20261215T060000Z\/20261215T073000Z/);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    await check("time zones: Test Days and partners to review carry the gym's zone too", async () => {
+      await editDemo(p, [["td-went", { tz: LA }], ["s1", { host: "me", partners: [] }]]);
+      await go(p, "sessions");
+      assert.equal(await text(p, '#testDays [data-td="td-went"] .s-top .small'), "Sat, Dec 12 · 10:00 AM PST");
+      assert.match(await text(p, '#reviewList [data-sid="td-went"] .rv-sess'), /Sat, Dec 12 · 10:00 AM PST · Forge Barbell Club/);
+    });
+    await check("time zones: editing a session picks its day and time on the gym's clock", async () => {
+      await p.locator('#mineCards .s-card[data-id="s1"] [data-act=edit]').click(); await p.waitForTimeout(400);
+      assert.match(await text(p, "#postIntro"), /gym's clock \(PST\)/);
+      const days = await p.$$eval("#pDays [data-day]", (a) => a.map((x) => [x.dataset.day, x.getAttribute("aria-checked"), x.textContent]));
+      assert.deepEqual(days[0], ["2026-12-14", "true", "TodayDec 14"], "the strip starts on the gym's today");
+      const times = await p.$$eval("#pTime option", (a) => a.map((x) => Number(x.value)));
+      assert.equal(times[0], 21 * 60 + 45, "times that have passed at the gym are gone"); assert.equal(await p.inputValue("#pTime"), String(22 * 60));
+      await p.selectOption("#pTime", String(22 * 60 + 15)); await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.equal(await text(p, '#mineCards .s-card[data-id="s1"] .s-when'), "Today 10:15 PM PST");
+      assert.equal(await p.getAttribute('#mineCards .s-card[data-id="s1"] .s-when time', "datetime"), "2026-12-15T06:15:00.000Z");
+    });
+    await check("time zones: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
+    await p.context().close();
+  }
+
+  /* 5. the demo at night: opened at 00:30 (Fri 18 Dec 2026, Los Angeles), the samples still sit at gym hours */
+  {
+    const p = await open(browser, "phone", "#partners", { timezoneId: "America/Los_Angeles", now: "2026-12-18T08:30:00Z" });
+    const rows = async () => { while (await p.isVisible("[data-more-cards]")) await p.click("[data-more-cards]"); return p.$$eval("#cards .p-when time", (a) => a.map((x) => x.textContent.replace(/\s+/g, " ").trim())); };
+    await check("demo at 00:30: every sample session is at a gym hour, with something on today", async () => {
+      const labels = await rows();
+      assert.equal(labels.length, 8);
+      for (const l of labels) assert.ok(clockMin(l) >= 5 * 60 + 30 && clockMin(l) <= 21 * 60 + 30, "odd hour: " + l);
+      assert.deepEqual(labels.slice(0, 3), ["Today 7:00 AM", "Today 6:00 PM", "Tomorrow 5:30 PM"]);
+      assert.ok(labels.includes("Sun, Dec 20 · 9:30 AM") && labels.includes("Sat, Dec 26 · 10:00 AM"), "weekend mornings are late mornings: " + labels);
+      await p.evaluate(() => scrollTo(0, 0)); await shot(p, "phone-partners-at-night");
+      await go(p, "feed"); assert.match(await text(p, "#tonightHead"), /2 lifters open today/); assert.match(await text(p, "#tonightSub"), /7 AM–6 PM$/);
+    });
+    await check("demo at 00:30: a store from the older version keeps its data and loses the 2 AM sample", async () => {
+      await p.evaluate(() => { location.hash = "#partners"; });
+      await editDemo(p, [["s1", { date: "2026-12-18", start_min: 120 }], ["s5", { date: "2026-12-21", start_min: 12 * 60 + 15 }]], { old: true });
+      const labels = await rows();
+      assert.equal(labels.length, 8, "nothing wiped"); assert.ok(!labels.some((l) => /2:00 AM/.test(l)), "still 2 AM: " + labels);
+      assert.ok(labels.includes("Today 6:00 PM") && labels.includes("Mon, Dec 21 · 12:15 PM"), "only the odd hour moves: " + labels);
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).seedV), 2);
+    });
+    await check("demo at 00:30: the Test Days you've been to started at gym hours and can be reviewed", async () => {
+      await signIn(p); await go(p, "sessions");
+      const tds = await p.$$eval("#testDays .s-top .small", (a) => a.map((x) => x.textContent.trim()));
+      assert.deepEqual(tds, ["Wed, Dec 16 · 6:00 PM", "Tue, Dec 15 · 6:00 PM"], "weekday evenings");
+      assert.ok(await count(p, "#reviewList .rv-person") >= 4, "people to review");
+      assert.ok(await count(p, "#testDays [data-tdform]") === 1, "the one you hosted takes results");
+    });
+    await check("demo at 00:30: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+
+  /* 6. Need a spotter → "Post it to the board" (Mon 14 Dec 2026, 12:07 PM in Los Angeles): a new session when you have none;
+        with one open already, the sheet says so and offers to turn it into the ask. Nothing changes until you tap, then save. */
+  {
+    const p = await open(browser, "phone", "", { timezoneId: "America/Los_Angeles", now: "2026-12-14T20:07:00Z" });
+    await signIn(p);
+    const GYM = "Iron Works, Main St", NOTE = "Need a spotter now.", SOON = String(12 * 60 + 30);   // the first quarter hour at least 10 minutes away
+    const postIt = async () => {
+      await go(p, "feed"); await p.click("#myStatus [data-st=spot]");
+      if (await p.isVisible("#stGym")) { await p.fill("#stGym", GYM); await p.dispatchEvent("#stGym", "change"); }
+      await p.click("[data-st-post]"); await p.waitForTimeout(500);
+    };
+    const form = () => p.evaluate(() => ({
+      open: document.querySelector("#postSheet").open, title: document.querySelector("#postTitle").textContent, gym: document.querySelector("#pGym").value,
+      day: document.querySelector("#pDays [aria-checked=true]")?.dataset.day, time: document.querySelector("#pTime").value, note: document.querySelector("#pNote").value,
+    }));
+    const mine = async () => { await go(p, "sessions"); return p.$$eval("#mineCards .s-card.is-mine", (a) => a.map((c) => [".s-when", ".s-gym", ".s-note"].map((s) => c.querySelector(s)?.textContent.trim() || "").join(" | "))); };
+    await check("spotter, no open session: Post it to the board opens a new session for now at your gym, and posts it", async () => {
+      await postIt();
+      assert.deepEqual(await form(), { open: true, title: "Post a session", gym: GYM, day: "2026-12-14", time: SOON, note: NOTE });
+      assert.equal(await p.isVisible("#postAsk"), false, "nothing to offer without an open session");
+      await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.deepEqual(await mine(), [`Today 12:30 PM | ${GYM} | ${NOTE}`]);
+    });
+    await check("spotter, open session: the sheet says you have one (when, where) and changes nothing by itself; Keep it as it is leaves it", async () => {
+      const id = await p.evaluate((note) => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); return db.sessions.find((s) => s.host.id === db.me.id && s.note === note).id; }, NOTE);
+      await editDemo(p, [[id, { date: "2026-12-15", start_min: 17 * 60 + 30, gym: "Forge Barbell Club", note: "Heavy singles" }]]);
+      await postIt();
+      const was = { open: true, title: "Edit your session", gym: "Forge Barbell Club", day: "2026-12-15", time: String(17 * 60 + 30), note: "Heavy singles" };
+      assert.deepEqual(await form(), was, "the open session, untouched");
+      assert.match(await text(p, "#postAsk"), /You already have an open session.*Tomorrow 5:30 PM · Forge Barbell Club/);
+      const h = await p.$$eval("#postAsk button", (a) => a.map((b) => Math.round(b.getBoundingClientRect().height)));
+      assert.ok(h.length === 2 && h.every((x) => x >= 44), "two choices, 44px each: " + h);
+      await shot(p, "phone-spotter-open-session");
+      await p.click("#postAsk [data-ask=keep]"); await p.waitForTimeout(400);
+      assert.equal((await form()).open, false, "the sheet closes");
+      assert.deepEqual(await mine(), ["Tomorrow 5:30 PM | Forge Barbell Club | Heavy singles"]);
+    });
+    await check("spotter, open session: Make it my spotter ask lists the changes, Undo takes them back, and only Save changes the session", async () => {
+      await postIt(); await p.click("#postAsk [data-ask=swap]"); await p.waitForTimeout(200);
+      assert.deepEqual(await form(), { open: true, title: "Edit your session", gym: GYM, day: "2026-12-14", time: SOON, note: NOTE });
+      const box = await text(p, "#postAsk");
+      assert.match(box, /not saved/i); assert.match(box, /Today 12:30 PM.*Tomorrow 5:30 PM/); assert.match(box, /Iron Works, Main St.*Forge Barbell Club/); assert.match(box, /Need a spotter now\..*Heavy singles/);
+      await shot(p, "phone-spotter-ask-changes");
+      await p.click("#postAsk [data-ask=undo]");
+      assert.deepEqual(await form(), { open: true, title: "Edit your session", gym: "Forge Barbell Club", day: "2026-12-15", time: String(17 * 60 + 30), note: "Heavy singles" });
+      await p.click("#postAsk [data-ask=swap]");
+      assert.equal(await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); return db.sessions.filter((s) => s.host.id === db.me.id && s.note === "Heavy singles").length; }), 1, "nothing is saved before Save changes");
+      await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.deepEqual(await mine(), [`Today 12:30 PM | ${GYM} | ${NOTE}`], "one session, now the ask");
+    });
+    await check("spotter flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
+    await p.context().close();
+  }
+
+  /* 7. slow data: skeleton rows shaped like what's coming, then the real ones; still under reduced motion; none when data is instant.
+     api.js is served with every method behind a delay (sessionStorage e2eSlow, ms), so the demo backend acts like a slow network. */
+  {
+    const ctx = await browser.newContext({ ...sizes.small, serviceWorkers: "block" });
+    await ctx.addInitScript(() => {
+      self.__slow = Number(sessionStorage.getItem("e2eSlow")) || 0; self.__sawSkel = false;
+      new MutationObserver(() => { if (document.querySelector(".skel")) self.__sawSkel = true; }).observe(document, { childList: true, subtree: true });
+    });
+    await ctx.route("**/js/api.js", async (route) => {
+      const r = await route.fetch();
+      await route.fulfill({ response: r, body: (await r.text()) + "\n;for (const k of Object.keys(api)) { const f = api[k]; if (typeof f === \"function\") api[k] = async (...a) => { self.__pending = (self.__pending || 0) + 1; try { if (self.__slow) await new Promise((ok) => setTimeout(ok, self.__slow)); return await f.apply(api, a); } finally { self.__pending--; } }; }\n" });
+    });
+    const p = await ctx.newPage();
+    p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+    await p.goto(URL + "/#feed"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
+    const slow = async (ms, hash) => { await p.evaluate((ms) => sessionStorage.setItem("e2eSlow", String(ms)), ms); await p.goto(URL + "/" + hash); await p.reload(); };
+    const state = (list) => p.evaluate((list) => {
+      const el = document.querySelector(list), sk = el.querySelectorAll(":scope > .skel");
+      return { busy: el.getAttribute("aria-busy"), skel: sk.length, h: sk[0] ? Math.round(sk[0].getBoundingClientRect().height) : 0, sr: el.querySelector(":scope > .sr-only")?.textContent || "",
+        anim: sk[0] ? getComputedStyle(sk[0].querySelector(".skel-bar"), "::after").animationName : "" };
+    }, list);
+    await check("skeletons: instant (demo) data never shows one", async () => {
+      await slow(0, "#feed"); await p.waitForSelector("#feedList .w-mini"); await go(p, "partners"); await p.waitForSelector("#cards .p-card");
+      assert.equal(await p.evaluate(() => self.__sawSkel), false);
+    });
+    for (const [what, hash, list, row, shape] of [["feed", "#feed", "#feedList", ".w-mini", "feed"], ["partners", "#partners", "#cards", ".p-card", "partner"]]) {
+      await check(`skeletons: a slow ${what} shows rows shaped like its cards (busy, "Loading" for screen readers), then the cards in their place`, async () => {
+        await slow(1500, hash); await p.waitForTimeout(900);
+        const s = await state(list);
+        assert.ok(s.skel >= 2, `skeleton rows: ${s.skel}`); assert.equal(s.busy, "true"); assert.equal(s.sr, "Loading");
+        assert.equal(await p.locator(`${list} > .skel-${shape}`).count(), s.skel);
+        assert.equal(s.anim, "skel-sweep", "the shimmer runs");
+        const settled = () => p.waitForFunction(([list, row]) => !self.__pending && document.querySelector(`${list} ${row}`), [list, row], { timeout: 8000 });
+        await settled(); await p.waitForTimeout(400); await settled();   // every call answered (the board's own refresh of the feed too)
+        const after = await state(list), h = await p.$eval(`${list} ${row}`, (c) => Math.round(c.getBoundingClientRect().height));
+        assert.deepEqual([after.skel, after.busy, after.sr], [0, null, ""], "the skeleton is gone " + JSON.stringify(after));
+        assert.ok(Math.abs(h - s.h) <= h * 0.35, `a ${s.h}px skeleton row became a ${h}px card`);
+        await noHScroll(p);
+      });
+    }
+    await check("skeletons: with reduced motion the shimmer is off", async () => {
+      await p.emulateMedia({ reducedMotion: "reduce" });
+      await slow(1500, "#feed"); await p.waitForTimeout(900);
+      const s = await state("#feedList");
+      assert.ok(s.skel >= 2); assert.equal(s.anim, "none");
+      await p.waitForSelector("#feedList .w-mini", { timeout: 4000 });
+      await p.evaluate(() => sessionStorage.removeItem("e2eSlow"));
+    });
+    await check("skeletons: no console errors", async () => noErrors(p));
+    await ctx.close();
+  }
+
+  /* 7c. live feed paging: the server can send back an empty page with a cursor (every row it scanned was private or a banned
+     member's). The page carries on from that cursor a few times at most, then settles: cards or an honest empty state.
+     answer(depth): the reply to a call that carries cur(depth) (the first page: depth 0). The page draws the feed twice
+     while it boots, so the checks look at the calls of the last load (from its last first-page call). */
+  {
+    const mk = (i) => ({ id: `w-${i}`, author: { id: "u-a", name: "Avery K.", level: "intermediate" }, title: `Workout ${i}`, done_on: "2026-12-01",
+      created_at: "2026-12-01T10:00:00Z", prs: [], lifts: [], cardio: [], spots: 0, comments: 0, mine: false, spotted: false, visibility: "everyone" });
+    const cur = (n) => ({ at: `2026-11-${String(28 - n).padStart(2, "0")}T00:00:00Z`, id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` });
+    const run = (name, answer, then) => check(`live feed: ${name}`, async () => {
+      const calls = [];
+      const reply = (path, body) => (path.endsWith("/spotme-train") && body.action === "feed"
+        ? (calls.push(body.before || null), answer(body.before ? Number(body.before.id.slice(-12)) : 0)) : null);
+      const p = await openLive(browser, "phone", "#feed", { reply });
+      await p.waitForTimeout(800);
+      assert.ok(calls.length <= 10, `${calls.length} feed calls`);
+      assert.equal(await p.getAttribute("#feedList", "aria-busy"), null, "the skeleton is gone");
+      assert.equal(await count(p, "#feedList .skel-feed"), 0);
+      await then(p, calls, () => calls.slice(calls.lastIndexOf(null))); noErrors(p); await p.context().close();
+    });
+    await run("an empty first page with a cursor asks for the next page from that cursor, then shows it",
+      (d) => (d === 0 ? { workouts: [], next: cur(1) } : { workouts: [1, 2, 3].map(mk), next: null }),
+      async (p, _all, last) => {
+        assert.deepEqual(last(), [null, cur(1)], "the second call carries the cursor");
+        assert.equal(await count(p, "#feedList .w-mini"), 3);
+      });
+    await run("pages that keep coming back empty stop after four, with a way to look further back",
+      (d) => ({ workouts: [], next: cur(d + 1) }),
+      async (p, calls, last) => {
+        assert.deepEqual(last(), [null, cur(1), cur(2), cur(3)], "each call moves on from the last cursor, four at most");
+        assert.equal(await count(p, "#feedList .w-mini"), 0);
+        assert.equal(await count(p, "#feedList .empty [data-feed-more]"), 1);
+        const before = calls.length;
+        await p.click("#feedList [data-feed-more]"); await p.waitForTimeout(400);
+        assert.deepEqual(calls.slice(before), [cur(4)], "one more call per tap, from where it stopped");
+        assert.equal(await count(p, "#feedList .empty [data-feed-more]"), 1, "still nothing: the empty state stays, with the button");
+      });
+    await run("a cursor that doesn't move stops at once",
+      () => ({ workouts: [], next: cur(1) }),
+      async (_p, _all, last) => assert.deepEqual(last(), [null, cur(1)]));
+    await run("a tap on Look further back that finds workouts shows them in place of the empty state",
+      (d) => (d < 4 ? { workouts: [], next: cur(d + 1) } : { workouts: [1, 2].map(mk), next: null }),
+      async (p) => {
+        await p.click("#feedList [data-feed-more]"); await p.waitForTimeout(400);
+        assert.equal(await count(p, "#feedList .w-mini"), 2); assert.equal(await count(p, "#feedList .empty"), 0);
+        assert.equal(await count(p, "#feedList [data-feed-more]"), 0);
+      });
+  }
+
+  /* 8. presence: who's online is real only inside the artifact viewer's room. On the website, demo mode shows a labelled
+     sample preview and live mode shows no strip at all; nothing claims other people can see you unless they can. */
+  {
+    const CLAIM = /can see you|sees it|see you|others? here now/i;
+    const statuses = ["online", "gym", "spot"];
+    const now = new Date(), ymd = now.toISOString().slice(0, 10), min = Math.min(1439, now.getUTCHours() * 60 + now.getUTCMinutes() + 60);
+    const host = { id: "u-host", name: "Pat Q.", level: "intermediate" };
+    const today = { id: "s-today", host, level: "intermediate", gym: "Iron Works, Main St", date: ymd, start_min: min, tz: "UTC", starts_at: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, min)).toISOString(),
+      focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone", partners: [], created_at: now.toISOString() };
+    const reply = (path, body) => (path.endsWith("/spotme") && body.action === "board" ? { sessions: [today], me: null } : null);
+    for (const size of ["phone", "desktop"]) {
+      const p = await openLive(browser, size, "#feed", { reply });
+      await check(`${size}, live without a room: no Online strip, and no status claims anyone can see you`, async () => {
+        assert.equal(await p.isVisible(".tn-online"), false, "the strip is hidden");
+        assert.equal(await p.isVisible("#onlineCount"), false, "no count");
+        for (const st of statuses) {
+          await p.click(`#myStatus [data-st=${st}]`); await p.waitForTimeout(150);
+          if (st === "gym") { await p.fill("#stGym", "Iron Works, Main St"); await p.dispatchEvent("#stGym", "change"); }
+          const all = await p.evaluate(() => document.body.innerText + " " + [...document.querySelectorAll("[aria-label],[title]")].map((e) => e.getAttribute("aria-label") + " " + (e.title || "")).join(" "));
+          assert.doesNotMatch(all, CLAIM, `status ${st}`);
+          assert.ok((await text(p, "#statusPanel")).length > 10, `status ${st} shows something where it was tapped`);
+          await noHScroll(p);
+          await shot(p, `${size}-live-status-${st}`);
+        }
+      });
+      await check(`${size}, live without a room: At the gym shows today's open sessions there, and See them lists them`, async () => {
+        await p.click("#myStatus [data-st=gym]"); await p.waitForTimeout(150);
+        assert.match(await text(p, "#statusPanel"), /1 session open today/);
+        await p.click("[data-st-see]"); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => location.hash), "#partners");
+        await go(p, "feed");
+      });
+      await check(`${size}, live without a room: Need a spotter says posting puts it on the board, and Post it opens sign-in`, async () => {
+        await p.click("#myStatus [data-st=spot]"); await p.waitForTimeout(150);
+        assert.match(await text(p, "#statusPanel"), /Asking for a spotter.*Posting it puts it on the board.*ends in 45 min/);
+        await p.click("[data-st-post]"); await p.waitForTimeout(500);
+        assert.ok(await p.evaluate(() => document.querySelector("#signinSheet").open || document.querySelector("#postSheet").open), "the post flow (or sign-in) opens");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.click("[data-st-done]");
+      });
+      await check(`${size}, live without a room: no console errors`, async () => noErrors(p));
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone", "#feed");
+      await check("demo without a room: the strip is a preview, every other person in it is labelled Sample, and no status claims real people see you", async () => {
+        const people = await p.$$eval("#onlineList .on-person:not(.is-you)", (els) => els.map((e) => e.querySelector(".on-sample")?.textContent.trim() || ""));
+        assert.ok(people.length >= 1, "sample people show");
+        assert.deepEqual(people, people.map(() => "Sample"));
+        assert.ok(await p.isVisible("#onlineList .on-person:not(.is-you) .on-sample"), "the label is visible on a phone");
+        for (const st of statuses) {
+          await p.click(`#myStatus [data-st=${st}]`); await p.waitForTimeout(150);
+          assert.doesNotMatch(await text(p, "#statusPanel") + " " + await text(p, ".tn-label"), /can see you|sees it|others? here now/i, `status ${st}`);
+          await shot(p, `phone-demo-status-${st}`);
+        }
+        await p.click("#myStatus [data-st=online]");
+      });
+      await check("demo without a room: no console errors", async () => noErrors(p));
+      await p.context().close();
+    }
+    {
+      const ctx = await browser.newContext({ ...sizes.phone });
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.clock.install();
+      await p.goto(URL + "/#feed"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.clock.runFor(2000);
+      const hide = (h) => p.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, h);
+      const pressed = () => text(p, "#myStatus [aria-pressed=true]");
+      await check("spotter ask: the countdown runs while the page is shown, stops while it's hidden, and an ask that ended meanwhile ends on return", async () => {
+        await p.click("#myStatus [data-st=spot]");
+        await p.clock.runFor(10 * 60000);
+        assert.match(await text(p, "#statusPanel"), /ends in 35 min/, "the countdown ticks while shown");
+        await hide(true); await p.clock.runFor(40 * 60000);
+        assert.equal(await pressed(), "Need a spotter", "no timer runs while the page is hidden");
+        await hide(false);
+        assert.equal(await pressed(), "Online", "it ends the moment the page is back");
+        assert.match(await text(p, "#toast"), /spotter ask ended/);
+      });
+      await check("spotter ask clock: no console errors", async () => noErrors(p));
+      await ctx.close();
+    }
+    {
+      const p = await open(browser, "desktop", "#feed");
+      await check("desktop: a long status line in the Online strip wraps instead of being cut off, and its title holds the whole line", async () => {
+        const long = "Iron Works Strength & Conditioning, Main St";
+        await p.click("#myStatus [data-st=gym]"); await p.fill("#stGym", long); await p.dispatchEvent("#stGym", "change"); await p.waitForTimeout(150);
+        const lines = await p.$$eval("#onlineList .on-line", (els) => els.map((e) => ({ t: e.textContent, title: e.title, w: e.scrollWidth, cw: e.clientWidth, h: e.scrollHeight, ch: e.clientHeight, lh: parseFloat(getComputedStyle(e).lineHeight) })));
+        for (const l of lines) {
+          assert.ok(l.w <= l.cw, `"${l.t}" is cut off sideways (${l.w} > ${l.cw})`);
+          assert.equal(l.title, l.t, "the title is the full line");
+        }
+        const you = lines[0];
+        assert.ok(you.t === `At ${long}` && you.ch > you.lh * 1.5, `the long line wraps to two lines: ${JSON.stringify(you)}`);
+        await shot(p, "desktop-online-long-gym");
+        await p.click("#myStatus [data-st=online]");
+      });
+      await check("desktop online strip: no console errors", async () => noErrors(p));
+      await p.context().close();
+    }
+    {
+      const ctx = await browser.newContext({ ...sizes.phone });
+      await ctx.addInitScript(fakeRoom([{ kind: "viewer", peer: "x1", by: "u-x1", presence: { n: "Kai T.", lv: "advanced", st: "gym", w: "Iron Works, Main St" } }]));
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.goto(URL + "/#feed"); await p.waitForTimeout(1200);
+      await check("in the artifact viewer's room: real people show, and the copy says they can see you (it's true there)", async () => {
+        assert.ok(await p.isVisible(".tn-online"));
+        const kai = p.locator("#onlineList .on-person", { hasText: "Kai T." });
+        assert.equal(await kai.count(), 1, "the room's peer shows");
+        assert.equal(await kai.locator(".on-sample").count(), 0, "a real person isn't labelled Sample");
+        await p.click("#myStatus [data-st=online]");
+        assert.match(await text(p, "#statusPanel"), /can see you/);
+        await p.click("#myStatus [data-st=spot]");
+        assert.match(await text(p, "#statusPanel"), /Everyone online sees it/);
+        await p.click("[data-st-done]");
+      });
+      await check("in the room: no console errors", async () => noErrors(p));
+      await ctx.close();
+    }
+  }
+
+  /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
+     axe can't judge: each sheet is named by its title, state attributes follow taps, every focus stop shows a ring. */
+  if (AXE) for (const size of ["phone", "desktop"]) {
+    const p = await open(browser, size);
+    const views = ["feed", "partners", "sessions", "you"];
+    const sheet = (name, id, how) => check(`a11y ${size}: the ${name} sheet`, async () => {
+      await how(); await p.waitForTimeout(400);
+      assert.ok(await p.evaluate((id) => document.getElementById(id).open, id), `#${id} didn't open`);
+      await axeClean(p, "#" + id);
+    });
+    const esc = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(300); };
+    for (const v of views) await check(`a11y ${size}, signed out: #${v}`, async () => { await go(p, v); await axeClean(p); });
+    await check(`a11y ${size}, signed out: Filters open, Leaderboards and Challenges tabs, each status panel`, async () => {
+      await go(p, "partners"); await p.click("#filters summary"); await axeClean(p, "#view-board"); await p.click("#filters summary");
+      await go(p, "feed");
+      for (const t of ["boards", "challenges", "feed"]) { await p.click(`#feedTabs [data-tab=${t}]`); await p.waitForTimeout(300); await axeClean(p, "#view-feed"); }
+      for (const st of ["gym", "spot", "online"]) { await p.click(`#myStatus [data-st=${st}]`); await p.waitForTimeout(150); await axeClean(p, ".tonight-card"); }
+    });
+    await sheet("workout detail", "workoutSheet", async () => { await go(p, "feed"); await p.locator("#feedList [data-wact=open]").first().click(); });
+    await esc();
+    await sheet("member profile", "memberSheet", () => p.locator("#feedList [data-member]").first().click());
+    await esc();
+    await sheet("sign in", "signinSheet", () => p.evaluate(() => document.querySelector("[data-open-signin]").click()));
+    await sheet("new member's profile", "profileSheet", async () => { await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(400); });
+    await p.click("#prSex [data-v=male]"); await p.fill("#st-weight_kg", "80"); await p.fill("#st-bench", "100"); await p.fill("#st-squat", "140");
+    await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(600);
+    for (const v of views) await check(`a11y ${size}, signed in: #${v}`, async () => { await go(p, v); await axeClean(p); });
+    await check(`a11y ${size}, signed in: Leaderboards and Challenges tabs`, async () => {
+      await go(p, "feed");
+      for (const t of ["boards", "challenges", "feed"]) { await p.click(`#feedTabs [data-tab=${t}]`); await p.waitForTimeout(300); await axeClean(p, "#view-feed"); }
+    });
+    await sheet("log workout", "logSheet", () => p.click(".site-header .head-log"));
+    await esc();
+    await sheet("post a session", "postSheet", async () => { await go(p, "partners"); await p.click("#postBtn"); });
+    await esc();
+    await sheet("report", "reportSheet", () => p.locator("#cards [data-act=report]").first().click());
+    await esc();
+    await sheet("member profile (signed in)", "memberSheet", () => p.locator("#cards [data-member]").first().click());
+    await esc();
+    await sheet("messages", "msgSheet", () => p.evaluate(() => document.querySelector("[data-msg]").click()));
+    await esc();
+    await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
+    await sheet("calendar", "calSheet", async () => { await go(p, "sessions"); await p.locator("#mineCards [data-act=cal]").first().click(); });
+    await esc();
+    await sheet("confirm (Leave session)", "confirmSheet", () => p.locator("#mineCards [data-act=leave]").first().click());
+    await esc();
+    await sheet("review stepper, step 1", "reviewSheet", () => p.locator("#reviewList .rv-person").first().click());
+    await check(`a11y ${size}: the review stepper's error, steps 2 and 3, and done`, async () => {
+      await p.click("#rvNext"); await p.waitForTimeout(150); await axeClean(p, "#reviewSheet");
+      await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(450); await axeClean(p, "#reviewSheet");
+      await p.click("#rvTags [data-tag=spotter]"); await p.click("#rvNext"); await p.waitForTimeout(450); await axeClean(p, "#reviewSheet");
+      await p.fill("#rvNote", "Solid spotter."); await p.click("#rvNext"); await p.waitForTimeout(1000);
+      assert.ok(await p.isVisible(".rv-done")); await axeClean(p, "#reviewSheet");
+    });
+    await esc();
+    await sheet("profile, stats & settings", "profileSheet", async () => { await go(p, "you"); await p.click("[data-open-profile-btn]"); });
+    await esc();
+    await sheet("create (not linked from any screen yet)", "createSheet", () => p.evaluate(() => document.querySelector("#createSheet").showModal()));
+    await esc();
+    if (size === "phone") {
+      await check("a11y: every sheet is named by its own title, and the toast is a live region", async () => {
+        const d = await p.$$eval("dialog", (a) => a.map((x) => { const t = document.getElementById(x.getAttribute("aria-labelledby") || ""); return [x.id, !!t && x.contains(t) && t.textContent.trim().length > 0]; }));
+        assert.deepEqual(d.filter(([, ok]) => !ok), [], "sheets without a title");
+        assert.deepEqual(await p.$eval("#toast", (t) => [t.getAttribute("role"), t.getAttribute("aria-live")]), ["status", "polite"]);
+      });
+      await check("a11y: aria-current, aria-pressed, aria-checked and aria-expanded follow what was tapped", async () => {
+        for (const v of views) {
+          await go(p, v);
+          assert.deepEqual(await p.$$eval("[aria-current=page]", (a) => [...new Set(a.map((x) => x.dataset.view))]), [v], `the tab and bottom bar for #${v}`);
+        }
+        await go(p, "feed");
+        for (const t of ["boards", "feed"]) { await p.click(`#feedTabs [data-tab=${t}]`); assert.deepEqual(await p.$$eval("#feedTabs [aria-pressed=true]", (a) => a.map((x) => x.dataset.tab)), [t]); }
+        await p.click("#myStatus [data-st=gym]"); assert.equal(await text(p, "#myStatus [aria-pressed=true]"), "At the gym");
+        await p.click("#myStatus [data-st=online]");
+        await go(p, "partners"); await p.click("#postBtn"); await p.waitForTimeout(300);
+        await p.click("#pFocus [data-focus=Push]"); await p.click("#pFocus [data-focus=Legs]");
+        assert.deepEqual(await p.$$eval("#pFocus [aria-checked=true]", (a) => a.map((x) => x.dataset.focus)), ["Legs"]);
+        assert.equal(await p.locator("[role=radio][aria-pressed]").count(), 0, "a radio says it's pressed");
+        await esc();
+        const q = await browser.newPage({ ...sizes.phone });   // the install banner (iPhone: How opens the steps)
+        await q.goto(URL + "/"); await q.evaluate(() => localStorage.clear()); await q.reload(); await q.waitForTimeout(900);
+        if (await q.isVisible("#installGo")) {
+          assert.equal(await q.getAttribute("#installGo", "aria-expanded"), "false");
+          await q.click("#installGo"); assert.equal(await q.getAttribute("#installGo", "aria-expanded"), "true"); assert.ok(await q.isVisible("#installSteps"));
+        }
+        await q.close();
+      });
+    }
+    await check(`a11y ${size}: every Tab stop on every view shows a focus ring`, async () => {
+      for (const v of views) {
+        await go(p, v); await p.evaluate(() => document.activeElement?.blur());
+        const seen = new Set(), bad = new Set();
+        for (let i = 0; i < 80; i++) {
+          await p.keyboard.press("Tab");
+          const r = await p.evaluate(() => {
+            const e = document.activeElement; if (!e || e === document.body) return null;
+            const line = (s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0, s = getComputedStyle(e);
+            let ok = line(s) || s.boxShadow !== "none" || (e instanceof SVGElement && s.stroke !== "none" && parseFloat(s.strokeWidth) > 0) || !!e.querySelector(":scope > rect:not(.hit)");
+            for (let a = e.parentElement, i = 0; !ok && a && i < 3; a = a.parentElement, i++) ok = a.matches(":focus-within") && line(getComputedStyle(a));
+            return { key: e.outerHTML.slice(0, 90), ok };
+          });
+          if (!r || seen.has(r.key)) continue;
+          seen.add(r.key); if (!r.ok) bad.add(r.key);
+        }
+        assert.deepEqual([...bad], [], `#${v}: no visible focus`);
+      }
+    });
+    await check(`a11y ${size}: no console errors`, async () => noErrors(p));
     await p.context().close();
   }
 

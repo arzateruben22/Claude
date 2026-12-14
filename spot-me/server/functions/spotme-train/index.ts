@@ -9,7 +9,9 @@
 //
 // POST { action: "log_workout", workout }        → { workout, prs, stats, me }   member: new bests raise their stats
 // POST { action: "delete_workout", id }          → { ok }                        owner
-// POST { action: "feed", scope }                 → { workouts }                  anyone; scope all | connections | mine
+// POST { action: "feed", scope, limit?, before? } → { workouts, next }          anyone; scope all | connections | mine.
+//      Newest logged first (created_at, then id). A page holds up to `limit` (capped, FEED in _shared/workouts.js);
+//      `next` is the cursor { at, id } to send back as `before` for the page after it, null at the end.
 // POST { action: "comments", id }                → { comments }                  anyone who can see the workout
 // POST { action: "spot", id, on }                → { spots, spotted }            member
 // POST { action: "comment", id, body }           → { ok }                        member: the owner is emailed (once a day per workout)
@@ -45,7 +47,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkName, shortName, whenLabel, LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
-  flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP } from "../_shared/workouts.js";
+  flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
 import { TEST_DAY } from "../_shared/levels.js";
 import { tooMany } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
@@ -150,7 +152,7 @@ Deno.serve(async (req) => {
     const { data: rs } = await db.from("test_results").select("*").eq("session_id", id).order("created_at");
     const who = await people([...ids, ...(rs ?? []).map((r: any) => r.confirmed_by)]);
     return {
-      id: s.id, gym: s.gym, date: String(s.date).slice(0, 10), start_min: s.start_min, starts_at: s.starts_at, host: who.get(s.host_id) ? pub(who.get(s.host_id)) : { id: s.host_id, name: "Member" }, mine: s.host_id === me.id,
+      id: s.id, gym: s.gym, date: String(s.date).slice(0, 10), start_min: s.start_min, tz: s.tz, starts_at: s.starts_at, host: who.get(s.host_id) ? pub(who.get(s.host_id)) : { id: s.host_id, name: "Member" }, mine: s.host_id === me.id,
       attendees: ids.filter((i) => who.get(i)).map((i) => ({ ...pub(who.get(i)), me: i === me.id })),
       results: (rs ?? []).map((r: any) => ({
         id: r.id, lifter_id: r.lifter_id, event: r.event, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg), status: r.status,
@@ -212,26 +214,35 @@ Deno.serve(async (req) => {
 
     case "feed": {
       const scope = ["all", "connections", "mine"].includes(body.scope) ? body.scope : "all";
-      if (scope !== "all" && !me) return json({ workouts: [] });
+      const limit = feedLimit(body.limit), before = body.before == null ? null : feedCursor(body.before);
+      if (body.before != null && !(before && UUID.test(before.id))) return say("That page of the feed doesn't exist.");
+      if (scope !== "all" && !me) return json({ workouts: [], next: null });
       const friends = await connectedIds();
-      let rows: any[] = [];
-      if (scope === "mine") {
-        const { data } = await db.from("workouts").select("*").eq("lifter_id", me.id).order("done_on", { ascending: false }).limit(60);
-        rows = data ?? [];
-      } else {
-        const authors = [...friends, ...(me ? [me.id] : [])];
-        const { data: theirs } = authors.length ? await db.from("workouts").select("*").in("lifter_id", authors).order("created_at", { ascending: false }).limit(120) : { data: [] };
-        rows = theirs ?? [];
-        if (scope === "all") {
-          const { data: pubs } = await db.from("workouts").select("*").eq("visibility", "everyone").is("hidden_at", null).order("created_at", { ascending: false }).limit(120);
-          const seen = new Set(rows.map((r) => r.id));
-          rows.push(...(pubs ?? []).filter((r: any) => !seen.has(r.id)));
-        }
+      // the database does the coarse cut (whose, or shared with everyone and not hidden) and the order; canSee and the
+      // banned check below are the rules. Values are quoted for PostgREST: a timestamp holds "." and ":".
+      const q = (v: string) => `"${v}"`;
+      const authors = scope === "mine" ? [me.id] : [...friends, ...(me ? [me.id] : [])];
+      const whose = authors.length ? `lifter_id.in.(${authors.map(q).join(",")})` : "";
+      const vis = scope !== "all" ? whose : whose ? `or(${whose},and(visibility.eq.everyone,hidden_at.is.null))` : "and(visibility.eq.everyone,hidden_at.is.null)";
+      if (!vis) return json({ workouts: [], next: null });
+      // a page is filled from batches, so private and banned members' workouts the cut lets through don't leave it short;
+      // after a few batches it goes back as it is (maybe short), with a cursor at the last row looked at
+      const out: any[] = []; let at = before, more = true, scanned: any = null;
+      for (let round = 0; round < 4 && more && out.length <= limit; round++) {
+        const cur = at ? `or(created_at.lt.${q(at.at)},and(created_at.eq.${q(at.at)},id.lt.${q(at.id)}))` : "";
+        const size = limit * 2 + 10;
+        const { data } = await db.from("workouts").select("*").or(`and(${[vis, cur].filter(Boolean).join(",")})`)
+          .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(size);
+        const rows = data ?? [];
+        more = rows.length === size;
+        if (!rows.length) break;
+        scanned = rows[rows.length - 1]; at = { at: scanned.created_at, id: scanned.id };
+        // banned members' workouts drop out of other people's feeds
+        const who = await people(rows.map((r: any) => r.lifter_id));
+        out.push(...rows.filter((w: any) => canSee(w, friends) && (w.lifter_id === me?.id || !who.get(w.lifter_id)?.banned_at)));
       }
-      // banned members' workouts drop out of other people's feeds
-      const who = await people(rows.map((r) => r.lifter_id));
-      rows = rows.filter((w) => canSee(w, friends) && (w.lifter_id === me?.id || !who.get(w.lifter_id)?.banned_at));
-      return json({ workouts: await views(rows.sort(newest).slice(0, 40)) });
+      const shown = out.slice(0, limit), last = out.length > limit ? shown[shown.length - 1] : more ? scanned : null;
+      return json({ workouts: await views(shown), next: last ? { at: last.created_at, id: last.id } : null });
     }
 
     case "comments": {

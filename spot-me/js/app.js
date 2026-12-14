@@ -25,7 +25,8 @@ const dismissed = () => { try { return localStorage.getItem(DISMISS) === "1"; } 
 function show(mode) {
   if (!banner || standalone || framed || dismissed()) return;
   banner.dataset.mode = mode;
-  $("#installGo").textContent = mode === "ios" ? "How" : "Install";
+  const go = $("#installGo"); go.textContent = mode === "ios" ? "How" : "Install";
+  if (mode === "ios") { go.setAttribute("aria-controls", "installSteps"); go.setAttribute("aria-expanded", "false"); } else { go.removeAttribute("aria-controls"); go.removeAttribute("aria-expanded"); }
   banner.hidden = false;
 }
 function hide(remember) {
@@ -37,7 +38,7 @@ addEventListener("appinstalled", () => { hide(true); const t = $("#toast"); if (
 if (ios && !standalone) show("ios");
 
 $("#installGo")?.addEventListener("click", async () => {
-  if (banner.dataset.mode === "ios") { $("#installSteps").hidden = !$("#installSteps").hidden; return; }
+  if (banner.dataset.mode === "ios") { const st = $("#installSteps"); st.hidden = !st.hidden; $("#installGo").setAttribute("aria-expanded", String(!st.hidden)); return; }
   if (!deferred) return;
   deferred.prompt();
   const { outcome } = await deferred.userChoice.catch(() => ({ outcome: "dismissed" }));

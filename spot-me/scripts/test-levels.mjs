@@ -4,8 +4,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
-import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays } from "../js/workouts.js";
-import { estimateLevel, isNear, checkSession, contactIn, whenLabel, instantIn, shortName, matches, nearLevels, openCounts, upcoming, checkName } from "../js/levels.js";
+import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
+import { estimateLevel, isNear, checkSession, contactIn, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS } from "../js/demo-seed.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -93,6 +94,118 @@ test("timing labels", () => {
   assert.equal(instantIn("2026-07-01", 0, "America/New_York").toISOString(), "2026-07-01T04:00:00.000Z");
 });
 
+test("time zones: a session reads in the gym's own time, and names its zone for a viewer somewhere else", () => {
+  const LA = "America/Los_Angeles", NY = "America/New_York", BER = "Europe/Berlin", AKL = "Pacific/Auckland";
+  // viewer in New York just after midnight on Tuesday; at the Los Angeles gym it's still Monday 9:30 PM
+  let now = new Date("2026-12-15T05:30:00Z");
+  assert.equal(whenLabel("2026-12-14", 1320, now, LA, NY), "Today 10:00 PM PST", "today at the gym, though it's already tomorrow for the viewer");
+  assert.equal(whenLabel("2026-12-15", 420, now, LA, NY), "Tomorrow 7:00 AM PST");
+  assert.equal(whenLabel("2026-12-19", 600, now, LA, NY), "Sat, Dec 19 · 10:00 AM PST");
+  assert.equal(whenLabel("2026-12-14", 1320, now, LA, LA), "Today 10:00 PM", "same zone: nothing extra");
+  assert.equal(whenLabel("2024-12-14", 1320, new Date("2024-12-15T05:30:00Z"), LA, "America/Vancouver"), "Today 10:00 PM", "another zone on the same clock: nothing extra");
+  assert.equal(whenLabel("2026-12-14", 1320, now, LA), "Today 10:00 PM", "no viewer zone (emails): the gym's time as it is");
+  assert.equal(zoneTag("2026-12-14", 1320, LA, NY), "PST"); assert.equal(zoneTag("2026-07-01", 1080, LA, NY), "PDT", "daylight time in summer");
+  assert.equal(zoneTag("2026-12-14", 1320, LA, LA), ""); assert.equal(zoneTag("2026-12-14", 1320, undefined, NY), "", "no zone on the session");
+  // Phoenix stays on standard time: the same clock as Los Angeles in summer, an hour ahead in winter
+  assert.equal(zoneTag("2024-07-01", 1080, "America/Phoenix", LA), ""); assert.equal(zoneTag("2024-12-14", 1080, "America/Phoenix", LA), "MST");
+  // across midnight the other way: viewer in Berlin on Monday lunchtime, the Auckland gym is already on Tuesday
+  now = new Date("2026-12-14T11:30:00Z");   // Berlin Mon 12:30 PM, Auckland Tue 00:30 AM
+  assert.equal(whenLabel("2026-12-15", 420, now, AKL, BER), "Today 7:00 AM GMT+13");
+  assert.equal(whenLabel("2026-12-16", 1080, now, AKL, BER), "Tomorrow 6:00 PM GMT+13");
+  // and a viewer in Auckland (Tuesday) looking at a Berlin gym, where it's still Monday
+  assert.equal(whenLabel("2026-12-14", 1080, now, BER, AKL), "Today 6:00 PM GMT+1");
+  assert.equal(whenLabel("2026-12-15", 420, now, BER, AKL), "Tomorrow 7:00 AM GMT+1");
+  assert.equal(ymdIn(now, AKL), "2026-12-15"); assert.equal(ymdIn(now, BER), "2026-12-14");
+  assert.equal(minutesIn(now, BER), 12 * 60 + 30); assert.equal(minutesIn(now, AKL), 30); assert.equal(minutesIn(new Date("2026-12-15T05:30:00Z"), LA), 21 * 60 + 30);
+  // a zone name this device doesn't know: the gym's day and time still print, with no zone to name
+  assert.equal(whenLabel("2026-12-19", 600, now, "Mars/Olympus_Mons", NY), "Sat, Dec 19 · 10:00 AM");
+  assert.equal(zoneTag("2026-12-19", 600, "Mars/Olympus_Mons", NY), ""); assert.match(ymdIn(now, "Mars/Olympus_Mons"), /^2026-12-1[45]$/);
+  // "tomorrow" is the next calendar day, even when the clocks change overnight (a 23-hour and a 25-hour day)
+  assert.equal(whenLabel("2027-03-14", 600, new Date("2027-03-14T07:30:00Z"), LA), "Tomorrow 10:00 AM", "11:30 PM the night before the clocks go forward");
+  assert.equal(whenLabel("2027-03-15", 600, new Date("2027-03-14T07:30:00Z"), LA), "Mon, Mar 15 · 10:00 AM");
+  assert.equal(whenLabel("2026-11-02", 600, new Date("2026-11-01T07:30:00Z"), LA), "Tomorrow 10:00 AM", "12:30 AM on the day the clocks go back");
+});
+
+test("demo: sample sessions sit at gym hours, always ahead of now, spread over the week", () => {
+  const LA = "America/Los_Angeles";
+  const at = (date, min, tz = LA) => instantIn(date, min, tz);
+  const check = (now, tz, note) => {
+    const rows = demoSessions(now, tz), today = ymdIn(now, tz), nowMin = minutesIn(now, tz);
+    assert.equal(rows.length, 8, note); assert.equal(new Set(rows.map((r) => r.id)).size, 8, note);
+    for (const r of rows) {
+      assert.ok(r.start_min >= DEMO_HOURS.open && r.start_min <= DEMO_HOURS.close, `${note}: ${r.id} at ${r.start_min} is outside gym hours`);
+      assert.equal(r.starts_at, instantIn(r.date, r.start_min, tz).toISOString(), note);
+      assert.ok(Date.parse(r.starts_at) >= now.getTime() + DEMO_HOURS.lead * 6e4, `${note}: ${r.id} ${r.date} ${r.start_min} isn't far enough ahead`);
+      const dow = new Date(r.date + "T12:00:00Z").getUTCDay(), weekend = dow === 0 || dow === 6;
+      const morning = r.start_min < 12 * 60;
+      if (weekend && morning) assert.ok(r.start_min >= 9 * 60 && r.start_min <= 11 * 60 + 30, `${note}: ${r.id} weekend mornings are late mornings`);
+      else if (morning) assert.ok(r.start_min >= 6 * 60 && r.start_min <= 9 * 60, `${note}: ${r.id} weekday mornings are 6 to 9`);
+      else assert.ok(r.start_min >= 17 * 60 && r.start_min <= 20 * 60, `${note}: ${r.id} evenings are 5 to 8`);
+    }
+    const todays = rows.filter((r) => r.date === today);
+    if (nowMin + DEMO_HOURS.lead <= 20 * 60) assert.ok(todays.length >= 1, `${note}: nothing today though today still has a slot`);
+    else assert.equal(todays.length, 0, note);
+    assert.ok(new Set(rows.map((r) => r.date)).size >= 5, `${note}: bunched up on ${[...new Set(rows.map((r) => r.date))]}`);
+    assert.ok(Math.min(...rows.map((r) => Date.parse(r.starts_at))) - now.getTime() < 24 * 36e5, `${note}: nothing in the next 24 hours`);
+    const byHostDay = rows.map((r) => r.host + r.date); assert.equal(new Set(byHostDay).size, rows.length, `${note}: one host twice on a day`);
+    const td = rows.filter((r) => r.focus === TEST_DAY); assert.equal(td.length, 1, note);
+    assert.ok([0, 6].includes(new Date(td[0].date + "T12:00:00Z").getUTCDay()) && td[0].start_min >= 9 * 60 && td[0].start_min <= 11 * 60 + 30, `${note}: the Test Day is a weekend late morning`);
+    return rows;
+  };
+  // Tuesday 15 Dec 2026 in Los Angeles: just after midnight, lunchtime, late evening
+  const night = check(at("2026-12-15", 30), LA, "00:30");
+  const mins = (rows, date) => rows.filter((r) => r.date === date).map((r) => r.start_min).sort((a, b) => a - b);
+  assert.deepEqual(mins(night, "2026-12-15"), [7 * 60, 18 * 60], "00:30: a morning and an evening session today");
+  const noon = check(at("2026-12-15", 13 * 60), LA, "13:00");
+  assert.deepEqual(mins(noon, "2026-12-15"), [18 * 60]);
+  assert.equal(noon.find((r) => r.id === "s2").date, "2026-12-16", "13:00: this morning has gone, so the morning session is tomorrow");
+  const late = check(at("2026-12-15", 23 * 60 + 30), LA, "23:30");
+  assert.ok(late.every((r) => r.date > "2026-12-15") && late.some((r) => r.date === "2026-12-16"), "23:30: it all starts tomorrow");
+  // the evening slots run out one by one, half an hour ahead at least
+  assert.deepEqual(mins(check(at("2026-12-15", 17 * 60 + 45), LA, "17:45"), "2026-12-15"), [18 * 60 + 30]);
+  assert.deepEqual(mins(check(at("2026-12-15", 19 * 60 + 30), LA, "19:30"), "2026-12-15"), [20 * 60]);
+  check(at("2026-12-15", 19 * 60 + 31), LA, "19:31");
+  // every day of the week (weekends shift mornings later), every hour, a few zones, and the nights the clocks change
+  for (const tz of [LA, "America/New_York", "Europe/Berlin", "Pacific/Auckland", "Asia/Kolkata", "UTC"]) {
+    for (const date of ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2027-03-13", "2027-03-14", "2026-10-31", "2026-11-01"]) {
+      for (let m = 0; m < 1440; m += 25) check(at(date, m, tz), tz, `${tz} ${date} ${m}`);
+    }
+  }
+  // the same answer for the same moment: nothing random, nothing read from the real clock
+  assert.deepEqual(demoSessions(at("2026-12-15", 30), LA), night);
+});
+
+test("demo: past Test Days started at gym hours, recently enough to record, confirm and review", () => {
+  const LA = "America/Los_Angeles";
+  for (const date of ["2026-12-14", "2026-12-15", "2026-12-19", "2026-12-20", "2027-03-15"]) {
+    for (const m of [30, 13 * 60, 23 * 60 + 30]) {
+      const now = instantIn(date, m, LA), past = demoPastTestDays(now, LA);
+      assert.deepEqual(past.map((p) => p.id), ["td-host", "td-went"]);
+      for (const p of past) {
+        const t = Date.parse(p.starts_at);
+        assert.equal(p.starts_at, instantIn(p.date, p.start_min, LA).toISOString());
+        assert.ok(t < now.getTime(), `${date} ${m}: ${p.id} hasn't started`);
+        assert.ok(reviewOpen(p.starts_at, now), `${date} ${m}: ${p.id} can't be reviewed`);
+        assert.ok(now.getTime() - t < 7 * 864e5, `${date} ${m}: ${p.id} is too old to record results`);
+        assert.ok(p.start_min >= DEMO_HOURS.open && p.start_min <= DEMO_HOURS.close);
+        const dow = new Date(p.date + "T12:00:00Z").getUTCDay();
+        assert.equal(p.start_min, dow === 0 || dow === 6 ? 10 * 60 : 18 * 60, "weekend late morning, or a weekday evening");
+      }
+    }
+  }
+});
+
+test("demo: a store seeded by an older version keeps working, minus the 2 AM sample", () => {
+  const LA = "America/Los_Angeles", now = instantIn("2026-12-15", 30, LA);
+  const s = (id, date, min, extra = {}) => ({ id, sample: true, date, start_min: min, tz: LA, starts_at: instantIn(date, min, LA).toISOString(), gym: "Iron Works, Main St", partners: [{ id: "me" }], ...extra });
+  const old = [s("s1", "2026-12-15", 120), s("s2", "2026-12-16", 7 * 60), s("s5", "2026-12-18", 12 * 60 + 15), s("m1", "2026-12-15", 4 * 60, { sample: false }), s("s3", "2026-12-14", 22 * 60)];
+  const out = retimeOddSamples(old, now, LA);
+  assert.deepEqual([out[0].date, out[0].start_min, out[0].starts_at], ["2026-12-15", 18 * 60, instantIn("2026-12-15", 18 * 60, LA).toISOString()], "the 2 AM sample moves to its evening slot");
+  assert.deepEqual(out[0].partners, [{ id: "me" }], "and keeps who joined");
+  assert.deepEqual(out.slice(1), old.slice(1), "sensible samples, a member's own 4 AM session and past sessions stay as they were");
+  assert.deepEqual(retimeOddSamples(out, now, LA), out, "nothing left to do the second time");
+});
+
 test("names, filters, counts", () => {
   assert.equal(shortName("maya lopez"), "maya L."); assert.equal(shortName("Cher"), "Cher"); assert.equal(shortName(""), "Member");
   assert.ok(!checkName("  ").ok); assert.equal(checkName(" Sam  O. ").value, "Sam O.");
@@ -142,6 +255,42 @@ test("workouts: checking, estimated max, records, stats and weekly totals", () =
   assert.equal(boardScore([w("2026-12-01", 100)], "volume_bw", 80), 6); assert.equal(boardScore([w("2026-12-01", 100)], "volume_bw", 0), 0);
   assert.deepEqual(liftSeries([w("2026-12-01", 100), w("2026-12-01", 110, 1)], "bench"), [{ done_on: "2026-12-01", value: 116.7 }], "one point per day, the best");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("feed pages: the page size is capped, and a cursor is only ever a timestamp and an id", () => {
+  assert.ok(FEED.page >= 5 && FEED.page <= FEED.max && FEED.max <= 50, "a page holds at least one screen of cards, and the cap stays small");
+  assert.equal(feedLimit(7), 7); assert.equal(feedLimit("12"), 12); assert.equal(feedLimit(7.9), 7);
+  assert.equal(feedLimit(FEED.max + 1), FEED.max); assert.equal(feedLimit(1e9), FEED.max, "never more than the cap");
+  for (const junk of [undefined, null, "", "lots", 0, -5, NaN, {}, [], Infinity]) assert.equal(feedLimit(junk), junk === Infinity ? FEED.max : FEED.page, `limit ${String(junk)}`);
+  const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  for (const at of ["2026-12-14T18:03:09.123Z", "2026-12-14T18:03:09Z", "2026-12-14T18:03:09.123456+00:00", "2026-12-14T10:03:09.5-08:00"]) assert.deepEqual(feedCursor({ at, id }), { at, id }, at);
+  assert.deepEqual(feedCursor({ at: "2026-12-14T18:03:09.123Z", id: "mw1765740000000", extra: 1 }), { at: "2026-12-14T18:03:09.123Z", id: "mw1765740000000" }, "a demo id, and nothing but the two fields");
+  // it goes into a database filter as text, so nothing that could end the value or start another condition gets through
+  for (const bad of [null, undefined, "", "2026-12-14T18:03:09Z", [], {}, { at: "2026-12-14T18:03:09Z" }, { id }, { at: 1765740000000, id }, { at: "yesterday", id }, { at: "2026-12-14", id }, { at: "2026-12-14 18:03:09Z", id },
+    { at: '2026-12-14T18:03:09Z",lifter_id.neq.x', id }, { at: "2026-12-14T18:03:09Z", id: "x),or(visibility.eq.only_me" }, { at: "2026-12-14T18:03:09Z", id: 'a"b' }, { at: "2026-12-14T18:03:09Z", id: "" }, { at: "2026-12-14T18:03:09Z", id: 7 }, { at: "2026-12-14T18:03:09Z", id: "x".repeat(65) }])
+    assert.equal(feedCursor(bad), null, JSON.stringify(bad));
+});
+
+// js/online.js reads the page's config through js/api.js; a bare window is enough for its pure rules
+globalThis.window ??= {};
+const { presenceKind, spotClock } = await import("../js/online.js");
+
+test("presence: the artifact room is real; the website shows samples in demo and nothing in live mode", () => {
+  assert.equal(presenceKind({ room: true, live: false }), "room");
+  assert.equal(presenceKind({ room: true, live: true }), "room");
+  assert.equal(presenceKind({ room: false, live: false }), "sample");
+  assert.equal(presenceKind({ room: false, live: true }), "none");
+});
+
+test("spotter ask clock: runs only while an ask is up and the page is shown; an ask that ended while hidden ends on return", () => {
+  const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000;
+  assert.equal(spotClock("spot", now + 45 * min, now, false), "tick");
+  assert.equal(spotClock("spot", now + 45 * min, now, true), "off", "hidden: no timer");
+  assert.equal(spotClock("gym", now + 45 * min, now, false), "off", "no ask: no timer");
+  assert.equal(spotClock("online", 0, now, false), "off");
+  assert.equal(spotClock("spot", now - 1, now, false), "expire", "back after it ended: it ends now");
+  assert.equal(spotClock("spot", now, now, false), "expire");
+  assert.equal(spotClock("spot", now - min, now, true), "expire", "ended: says so whatever the page");
 });
 
 console.log(`levels: ${passed} tests passed`);

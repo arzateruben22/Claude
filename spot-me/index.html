@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spot Me</title>
-<meta name="description" content="See who's online and training, log workouts and find a lifting partner at your level.">
+<meta name="description" content="Find a lifting partner at your level, see who's training today and log your workouts.">
 <meta name="theme-color" content="#0e0d0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -38,7 +38,10 @@
     </div>
   </div>
 </header>
-<p class="notice-bar gutter" id="demoBar" hidden>Demo · sample people and workouts, saved in this browser only</p>
+<details class="notice-bar demo-bar gutter" id="demoBar" hidden>
+  <summary title="The people, sessions and workouts here are samples. What you add is saved in this browser only.">Demo · sample data on this device</summary>
+  <p>The people, sessions and workouts here are samples. What you add is saved in this browser only.</p>
+</details>
 
 <main class="page-top" id="top">
   <div class="halftone-field" aria-hidden="true"><canvas id="field"></canvas></div>
@@ -80,9 +83,8 @@
           <span class="tn-label small"><span class="live-dot" aria-hidden="true"></span><b id="onlineHead">Online</b> <span class="muted" id="onlineCount"></span></span>
           <ul class="online-list" id="onlineList"></ul>
         </div>
-        <div class="tn-status"><span class="small muted">Show me as</span><div class="seg seg-sm" id="myStatus" role="group" aria-label="Your status"></div></div>
+        <div class="tn-status"><span class="small muted" id="myStatusLabel">Show me as</span><div class="seg seg-sm" id="myStatus" role="group" aria-label="Your status"></div></div>
         <div class="st-panel" id="statusPanel" aria-live="polite"></div>
-        <p class="small muted" id="onlineNote" hidden>Sample members show here until live accounts are switched on.</p>
       </section>
     </div>
     <div class="gutter container feed-layout">
@@ -126,7 +128,7 @@
   <section id="view-board" data-view-panel="partners" hidden>
     <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page">Find a partner</h1><div class="ph-pickers">
         <label class="picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="sr-only">Gym</span><select id="gymPick"><option value="">Any gym</option></select></label>
-        <label class="picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="sr-only">When</span><select id="whenPick"><option value="any">Any time</option><option value="today">Today</option><option value="tonight">Tonight · after 5 PM</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option></select></label>
+        <label class="picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="sr-only">When</span><select id="whenPick"><option value="any">Any time</option><option value="today">Today</option><option value="tonight">Tonight</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option></select></label>
       </div></div></div>
     <div class="board gutter container">
       <details class="card filters" id="filters">
@@ -262,6 +264,7 @@
       <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
     </div>
     <p class="small muted" id="postIntro">One open session at a time. You can edit or delete it until it starts.</p>
+    <div class="ask-box" id="postAsk" aria-live="polite" hidden></div>
 
     <fieldset>
       <legend class="label">Level for this session</legend>

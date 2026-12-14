@@ -34,9 +34,10 @@ index.html, css/, js/              the site (js/config.js: blank = demo mode)
   js/standards.js                  shared stats standards by sex and bodyweight (copied to the server)
   js/workouts.js                   shared training rules: checking a workout, est. max, records, stats, weeks, challenges, boards
   js/api.js                        sign-in + data calls, live (Supabase) or demo (localStorage)
+  js/demo-seed.js                  when the demo's sample sessions happen: gym hours, always ahead of now (pure, tested at any hour)
   js/board.js                      the partner board, sheets, profile, people
   js/reviews.js                    partner reviews: the four-step sheet, profile summaries, the 3D wall on the signed-out Feed
-  js/online.js                     who's online and "Show me as": Online, At the gym (which one, who's there), Need a spotter (45-minute ask)
+  js/online.js                     who's online (room / sample / none) and "Show me as": At the gym, Need a spotter (45-minute ask)
   js/helix.js                      the "This week's PRs" glass helix on the Feed
   js/train.js                      feed, log a workout, progress charts, leaderboards, challenges, messages, moderation
 server/schema.sql                  the database (the one migration)
@@ -48,7 +49,7 @@ server/functions/_shared/          guard, mail, cron, calendar, and the three sh
 scripts/test-levels.mjs            rule tests;  server/scripts/test-spotme.mjs, test-train.mjs  function tests
 scripts/setup-supabase.mjs         connects a real Supabase project (dry run by default);  scripts/test-setup.mjs  its tests
 scripts/check-schema.mjs           tries schema.sql on a scratch Postgres first (check-schema-stubs.sql: Supabase stand-ins)
-tests/e2e/smoke.cjs                browser checks (Playwright): every view on phone/desktop, filters, statuses, reviews, helix
+tests/e2e/smoke.cjs                browser checks (Playwright): every view on phone/desktop, filters, statuses, reviews, helix, time zones, the demo at night
 ```
 
 ## Run it locally
@@ -56,8 +57,8 @@ tests/e2e/smoke.cjs                browser checks (Playwright): every view on ph
 ```sh
 cd spot-me
 npm start            # python3 -m http.server 8811, then open http://localhost:8811
-npm test             # 40 tests: shared rules + the functions against a fake database and email
-npm run e2e          # 36 browser checks on phone and desktop sizes (needs npm start running; Playwright)
+npm test             # 44 tests: shared rules + the functions against a fake database and email
+npm run e2e          # 47 browser checks on phone and desktop sizes (needs npm start running; Playwright)
 ```
 
 With `js/config.js` blank, the site runs in **demo mode**: labelled sample sessions and members stored in your
@@ -141,9 +142,12 @@ Partners shows compact rows six at a time, each with **Show more**. Above the fe
 new bests on a glass helix (drag or swipe to turn, tap the front one to open it; still with reduced motion).
 Level filters combine (pick several), and Women only / Men only stacks on top.
 
-**Show me as:** *Online* just shows you. *At the gym* asks which gym, shows who else is there and today's sessions there.
-*Need a spotter* is a 45-minute ask everyone online sees, with who's at your gym, one tap to post it to the board
-(gym, today, next slot, prefilled), and **Got my spot** to end it.
+**Show me as:** *At the gym* asks which gym and shows today's open sessions there (**See them**). *Need a spotter* is a
+45-minute ask with one tap to post it to the board (gym, today, next slot, prefilled), and **Got my spot** to end it.
+Who's online is real only inside the claude.ai artifact viewer (its room): there the strip shows everyone with Spot Me
+open, and they see your status. On the website there is no presence yet: demo mode shows a preview with sample members
+(each labelled Sample) and live mode hides the strip, so nothing claims anyone can see you. Supabase Realtime plugs in
+as one more presence source in `js/online.js` when the backend exists.
 
 ## Partner reviews
 

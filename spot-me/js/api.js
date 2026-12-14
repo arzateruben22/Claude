@@ -7,11 +7,12 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { LEVELS, checkSession, checkName, shortName, instantIn, ymdIn, contactIn, canJoinOpenTo, checkReview, reviewOpen } from "./levels.js";
+import { LEVELS, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
-  flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP } from "./workouts.js";
+  flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY } from "./levels.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples } from "./demo-seed.js";
 
 const CFG = window.SPOTME_CONFIG || {};
 export const LIVE = /^https:\/\//.test(CFG.supabase || "") && !!CFG.key;
@@ -101,22 +102,21 @@ export async function signIn(email, name) {
 }
 
 /* Demo: things waiting for you after sign-in, so every part of verification can be tried straight away. */
-function seedMine(db) {
+function seedMine(db, at = new Date()) {
   if (db.seededMine) return;
   db.seededMine = true;
-  const today = todayIn(TZ), now = Date.now();
+  const today = todayIn(TZ, at), now = at.getTime();
   // Dev logged yesterday's bench session and tagged you
   db.workouts.push({ id: "w-tagme", author: "h2", sample: true, title: "Bench with a partner", done_on: addDays(today, -1), tz: TZ, gym: "Forge Barbell Club", feel: 4, visibility: "everyone",
     with: ["me"], confirmed: [], notes: "Sample: you spotted my top set. Confirm so it counts on the verified board?", lifts: [{ ex: "bench", sets: [{ reps: 3, kg: 132.5 }, { reps: 3, kg: 132.5 }, { reps: 3, kg: 132.5 }] }], cardio: [], duration_min: 60, prs: [], created_at: new Date(now - 20 * 36e5).toISOString() });
-  const past = (id, host, partners, daysAgo, gym) => {
-    const date = addDays(today, -daysAgo);
-    db.sessions.push({ id, sample: true, host: host === "me" ? { ...db.me } : db.members[host], level: "intermediate", gym, date, start_min: 10 * 60, tz: TZ, starts_at: instantIn(date, 10 * 60, TZ).toISOString(),
-      focus: TEST_DAY, partners_wanted: 8, note: "Sample Test Day", open_to: "everyone", partners: partners.map((p) => (p === "me" ? { ...db.me } : db.members[p])), created_at: new Date(now - (daysAgo + 7) * 864e5).toISOString() });
-  };
-  // one you hosted (record results), one you went to (confirm other people's)
-  past("td-host", "me", ["h1", "h6", "h5"], 2, "Iron Works, Main St");
-  past("td-went", "h4", ["me", "h2", "h7"], 3, "Forge Barbell Club");
-  const d = addDays(today, -3);
+  // one you hosted (record results), one you went to (confirm other people's): when they were is in js/demo-seed.js
+  const who = (p) => (p === "me" ? { ...db.me } : db.members[p]);
+  const past = demoPastTestDays(at, TZ);
+  for (const t of past) {
+    db.sessions.push({ id: t.id, sample: true, host: who(t.host), level: "intermediate", gym: t.gym, date: t.date, start_min: t.start_min, tz: TZ, starts_at: t.starts_at,
+      focus: TEST_DAY, partners_wanted: 8, note: "Sample Test Day", open_to: "everyone", partners: t.partners.map(who), created_at: new Date(now - (t.daysAgo + 7) * 864e5).toISOString() });
+  }
+  const d = past.find((t) => t.id === "td-went").date;
   db.results.push(
     { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: "Forge Barbell Club", done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
     { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: "Forge Barbell Club", done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
@@ -147,9 +147,8 @@ async function call(action, body = {}, fn = "spotme") {
 
 /* ════════════ demo ════════════ */
 const DEMO_KEY = "spotme_demo_v1";
-function seed() {
-  const now = new Date();
-  const day = (off) => ymdIn(new Date(now.getTime() + off * 864e5), TZ);
+const SEED_V = 2;   // 2: sample sessions sit at gym hours (js/demo-seed.js). Older stores are tidied in demo(), never wiped.
+function seed(now = new Date()) {
   // sample members: made-up people with made-up numbers, metric
   const H = (id, name, level, sex, stats, contact = "") => ({ id, name, level, sex, stats: { unit: "kg", ...stats }, contact });
   const hosts = {
@@ -161,28 +160,13 @@ function seed() {
     h6: H("h6", "Ana Torres", "beginner", "female", { height_cm: 170, weight_kg: 66, body_fat: 27, bench: 30, squat: 50, deadlift: 70, mile: 720, cardio: 25 }),
     h7: H("h7", "Leo Brandt", "advanced", "male", { height_cm: 188, weight_kg: 95, body_fat: 15, bench: 160, squat: 215, deadlift: 250, curl: 40, mile: 480, cardio: 50 }),
   };
-  // later today when there's room, otherwise tomorrow evening
-  const nowMin = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(now)) * 60;
-  const todaySlot = nowMin < 20 * 60 ? { d: 0, m: Math.min(22 * 60, Math.ceil((nowMin + 120) / 30) * 30) } : { d: 1, m: 18 * 60 };
-  const rows = [
-    { host: "h1", level: "intermediate", gym: "Iron Works, Main St", ...todaySlot, focus: "Legs", want: 2, partners: ["h6"], note: "Squats then RDLs. Happy to spot and share a rack." },
-    { host: "h3", level: "beginner", gym: "Northside Community Gym", d: 1, m: 7 * 60, focus: "Full body", want: 2, partners: [], note: "Still learning the bench setup. Patient people welcome." },
-    { host: "h2", level: "advanced", gym: "Forge Barbell Club", d: 1, m: 17 * 60 + 30, focus: "Powerlifting", want: 1, partners: ["h7"], note: "Heavy singles on bench. Need a confident spotter." },
-    { host: "h4", level: "elite", gym: "Forge Barbell Club", d: 2, m: 6 * 60, focus: "Olympic lifts", want: 3, partners: [], note: "Meet prep: snatch and clean & jerk doubles." },
-    { host: "h5", level: "intermediate", gym: "Iron Works, Main St", d: 3, m: 12 * 60 + 15, focus: "Upper", want: 2, partners: ["h1"], note: "" },
-    { host: "h6", level: "beginner", gym: "Campus Rec Center", d: 4, m: 16 * 60, focus: "Arms & shoulders", want: 1, partners: [], note: "Easy session, good vibes only.", open: "women" },
-    { host: "h7", level: "advanced", gym: "Riverside Fitness", d: 5, m: 19 * 60, focus: "Pull", want: 4, partners: ["h2"], note: "Weighted pull-ups and rows." },
-    { host: "h4", level: "advanced", gym: "Forge Barbell Club", d: 6, m: 10 * 60, focus: TEST_DAY, want: 8, partners: ["h2", "h5"], note: "Monthly Test Day: weigh in, then bench, squat, deadlift singles. Mile on the track after." },
-  ];
-  const sessions = rows.map((r, i) => {
-    const date = day(r.d);
-    return {
-      id: "s" + (i + 1), sample: true, host: hosts[r.host], level: r.level, gym: r.gym, date, start_min: r.m, tz: TZ,
-      starts_at: instantIn(date, r.m, TZ).toISOString(), focus: r.focus, partners_wanted: r.want, note: r.note, open_to: r.open || "everyone",
-      partners: r.partners.map((p) => hosts[p]), created_at: now.toISOString(),
-    };
-  });
-  return { sessions, me: null, reports: [], members: hosts, links: [], messages: [], results: sampleResults(hosts, now), ...sampleTraining(hosts, now) };
+  // when each one happens (gym hours, always ahead of now) comes from js/demo-seed.js
+  const sessions = demoSessions(now, TZ).map((r) => ({
+    id: r.id, sample: true, host: hosts[r.host], level: r.level, gym: r.gym, date: r.date, start_min: r.start_min, tz: r.tz,
+    starts_at: r.starts_at, focus: r.focus, partners_wanted: r.want, note: r.note, open_to: r.open || "everyone",
+    partners: r.partners.map((p) => hosts[p]), created_at: now.toISOString(),
+  }));
+  return { seedV: SEED_V, sessions, me: null, reports: [], members: hosts, links: [], messages: [], results: sampleResults(hosts, now), ...sampleTraining(hosts, now) };
 }
 
 /* Last month's sample Test Days: witnessed results that fill the Verified maxes board. */
@@ -262,7 +246,7 @@ function sampleTraining(hosts, now) {
 function demo() {
   let db = store.get(DEMO_KEY);
   // re-seed once every sample has gone past, so the demo never shows an empty board
-  if (!db || !db.members || !db.workouts || !db.results || !db.sessions.some((s) => Date.parse(s.starts_at) > Date.now())) {
+  if (!db || !db.members || !db.workouts || !db.results || !Array.isArray(db.sessions) || !db.sessions.some((s) => Date.parse(s.starts_at) > Date.now())) {
     const old = db || {}; db = seed();
     db.me = old.me || null; db.links = old.links || []; db.messages = old.messages || [];
     if (db.me) seedMine(db);
@@ -272,6 +256,8 @@ function demo() {
       for (const [wid, who] of Object.entries(old.spots || {})) if (who.includes("me") && db.workouts.some((w) => w.id === wid)) (db.spots[wid] ||= []).push("me");
     }
     saveDemo(db);
+  } else if (db.seedV !== SEED_V) {  // a store from before the gym-hours fix: keep everything, move a leftover "2:00 AM" sample
+    db.sessions = retimeOddSamples(db.sessions, new Date(), TZ); db.seedV = SEED_V; saveDemo(db);
   }
   if (!db.reviews) { db.reviews = sampleReviews(); saveDemo(db); }
   return db;
@@ -365,7 +351,7 @@ function reportSubject(db, r) {
 function testDayView(db, s) {
   const me = db.me, people = [s.host, ...s.partners];
   return {
-    id: s.id, gym: s.gym, date: s.date, start_min: s.start_min, starts_at: s.starts_at, sample: !!s.sample, host: pub(s.host), mine: !!me && s.host.id === me.id,
+    id: s.id, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at, sample: !!s.sample, host: pub(s.host), mine: !!me && s.host.id === me.id,
     attendees: people.map((p) => ({ ...pub(personOf(db, p.id) || p), me: !!me && p.id === me.id })),
     results: db.results.filter((r) => r.session_id === s.id).map((r) => ({
       id: r.id, lifter_id: r.lifter_id, event: r.event, value: r.value, bodyweight_kg: r.bodyweight_kg, status: r.status,
@@ -532,12 +518,17 @@ const demoApi = {
     db.workouts = db.workouts.filter((x) => x !== w); db.comments = db.comments.filter((c) => c.wid !== id); delete db.spots[id];
     saveDemo(db); return { ok: true };
   },
-  async feed(scope = "all") {
-    const db = demo(); const me = db.me;
+  /* a page of the feed, newest logged first; `next` goes back as `before` for the page after (null at the end), as on the server */
+  async feed(scope = "all", { limit, before } = {}) {
+    const db = demo(); const me = db.me; const n = feedLimit(limit), cur = before == null ? null : feedCursor(before);
+    if (before != null && !cur) fail("That page of the feed doesn't exist.");
     let list = db.workouts.filter((w) => canSee(db, w));
     if (scope === "mine") list = me ? list.filter((w) => w.author === me.id || (w.with || []).includes(me.id)) : [];
     else if (scope === "connections") list = me ? list.filter((w) => w.author === me.id || isConnected(db, me.id, w.author)) : [];
-    return { workouts: list.sort(newest).slice(0, 40).map((w) => workoutView(db, w)) };
+    list = list.filter((w) => !cur || w.created_at < cur.at || (w.created_at === cur.at && w.id < cur.id))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? 1 : -1));
+    const page = list.slice(0, n);
+    return { workouts: page.map((w) => workoutView(db, w)), next: list.length > n ? { at: page[n - 1].created_at, id: page[n - 1].id } : null };
   },
   async comments(id) {
     const db = demo(); const w = db.workouts.find((x) => x.id === id); if (!w || !canSee(db, w)) fail("That workout is gone.");
@@ -792,7 +783,7 @@ const liveApi = {
   reviewsWall: () => call("reviews_wall"),
   logWorkout: (w) => call("log_workout", { workout: { ...w, tz: TZ } }, "spotme-train"),
   deleteWorkout: (id) => call("delete_workout", { id }, "spotme-train"),
-  feed: (scope) => call("feed", { scope }, "spotme-train"),
+  feed: (scope, { limit, before } = {}) => call("feed", { scope, limit, before }, "spotme-train"),
   comments: (id) => call("comments", { id }, "spotme-train"),
   spot: (id, on) => call("spot", { id, on }, "spotme-train"),
   comment: (id, body) => call("comment", { id, body }, "spotme-train"),

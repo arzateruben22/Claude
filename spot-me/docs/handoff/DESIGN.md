@@ -32,14 +32,19 @@ the motif. It should feel like a well-lit gym at night: calm, confident, a littl
 6. **Motion:** 150–250 ms for UI, ease-out, transforms/opacity only; signature motion (helix, wall, spotter pulse) is slow
    and calm. Everything respects `prefers-reduced-motion`.
 7. **Phone first:** 320 / 390 / 1280 checks; 16 px inputs; 44 px targets; safe-area insets; bottom bar never covers content.
+   On phones a page head is one short band (26 px title beside the plate; Partners adds gym + time side by side and
+   Filters as one 44 px row), so content starts above the fold: two lifters at 390 × 664.
+8. **Session times are the gym's clock.** "Today 6:00 PM" is today at the gym. A viewer on another clock gets the zone's
+   short name after the time ("Today 6:00 PM PST") and nothing else changes. `whenLabel(date, min, now, s.tz, viewerTz)`.
 
 ## Components (where to find them)
 
 `.card`, `.btn` (`-brand`, `-primary`, `-secondary`, `-ghost`, `-sm`), `.chip` (`aria-pressed`), `.seg` (segmented),
 `.pill` (`-brand`, `-xs`), `.picker` (select or input with an icon), `.link-btn`, `.avatar` + `.dot.<level>`,
 sheets (`<dialog class="sheet">`, sticky `.sheet-foot`), `#toast`, `.bottom-nav.bn-expand`, `.page-head` with the plate
-(`.ph-plate`), the Feed's `.w-mini`, Partners' `.p-card`, the status panel `.st-panel`, the helix `.hx-*`, the review wall
-`.wall-*`, the stepper `.st`/`.st-dot`/`.st-line` (taken: don't reuse these names).
+(`.ph-plate`), the Feed's `.w-mini`, Partners' `.p-card` (its time line wraps between `.p-nb` parts), the status panel
+`.st-panel`, the helix `.hx-*`, the review wall `.wall-*`, the stepper `.st`/`.st-dot`/`.st-line` (taken: don't reuse
+these names).
 
 ## When the owner pastes a component (React/shadcn/Tailwind)
 

@@ -7,11 +7,12 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P0
 
-1. **Presence only works inside the claude.ai artifact viewer.** `js/online.js` uses `window.claude.use("room")`. On the
-   website: demo mode shows sample people; live mode would show only "You". The spotter panel says "Everyone online sees
-   it", which is false on the website. **Fix:** Supabase Realtime presence (a channel per gym, plus a global one for the
-   strip), sharing `{ name, level, status, gym }` only for signed-in members. Until it ships, hide the strip in live mode and
-   reword the panel ("Posting it puts it on the board").
+1. **Real presence only works inside the claude.ai artifact viewer.** The false claim is fixed (see Fixed: P0-1 mitigation):
+   on the website nothing says anyone can see you. What's left is presence itself: Supabase Realtime (a channel per gym,
+   plus a global one for the strip), sharing `{ n, lv, st, w, mid }` only for signed-in members. It plugs into
+   `js/online.js` as a fourth presence source next to `room`, `sample` and `none` (the interface is in the file's top
+   comment: `connect`, `share(presence)`, `onPeers(callback)`, `close`, plus `kind` and `real: true`); the drawing code and
+   the copy already follow `real`. Add an e2e check like "in the artifact viewer's room" with a fake Realtime channel.
 2. **Backend not connected.** No Supabase project yet, so the live site is demo-only (browser storage, fake sign-in).
    Also: the README's `supabase functions deploy` step assumes the CLI's `supabase/functions/` layout, but the code is
    in `server/functions/`. Use the symlink in `CONNECT.md` (untested) and correct the README once it works.
@@ -22,32 +23,118 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-5. **Partners on small phones:** at 320–375 px the hero ("Find a partner" + two stacked pickers + Filters) fills the first
-   screen, so only about one lifter is visible. Make the header compact on phones (smaller title, pickers in one row with
-   short labels, or a sticky mini filter bar after scrolling).
-6. **Need a spotter → "Post it to the board" with an open session already** opens that session for editing (one open
-   session at a time) and the spotter prefill is skipped silently. Offer "Turn your 6 PM session into a spotter ask?"
-   or explain in the sheet.
-7. **Time zones:** `whenLabel()` is called without the session's `tz` in `js/board.js` (partner rows, session cards,
-   calendar sheet) and `js/train.js` (Test Days), so "Today/Tomorrow" uses the viewer's zone. Pass `new Date(), s.tz`
-   like `js/reviews.js` does, and add a unit test with a session in another zone.
-8. **Paging resets:** Partners' "Show more" count (`state.showN`) resets when chips change but not when the gym/time
-   pickers or the search box change.
-9. **Feed "Show more" refetches** the whole feed (`api.feed`) on every tap. Slice the items already loaded; for live, add
-   cursor pagination to the `feed` action.
-10. **Demo times are relative to now**, so at night the sample sessions show odd hours ("Today 2:00 AM"). Seed demo
-    sessions at plausible gym hours (6–9 AM, 5–8 PM) after now.
-
 ### P2
 
-11. Desktop Online strip truncates status lines ("At Iron Wor…"). Show the full line in a tooltip or let it wrap on desktop.
-12. `js/online.js` runs a 30-second timer forever. Pause it when the page is hidden or the status isn't "spot".
-13. Loading states are plain text ("Loading the feed…"). Use skeleton rows that match the slim cards.
-14. The demo banner takes two lines on small phones. Shorten it ("Demo · sample data on this device").
-15. No automated accessibility pass yet. Add an axe-core run to the e2e (every view, signed out and signed in).
+16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
+    naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
+    name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
+    `spotme-reminders/index.ts`, `spotme-train/index.ts`.
+17. Sample data breaks its own rule: one sample host (`h4` in `js/demo-seed.js`) has two upcoming open sessions (Olympic
+    lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
+18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
+    today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
+19. Partners rows: "Report" under "Spot me" is 26 px tall, under the 44 px tap target (`.p-side .p-report` in
+    `css/spotme.css`). Rows have no room for 44 + 44; move Report into the host's profile sheet or a row menu.
+20. Two coral buttons on one screen: the empty states' "+ Post a session" (`btn-brand` in `drawCards`, `js/board.js`) sits
+    under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
+21. Leaderboards at 320 px squeeze the name column: "Dev P." breaks one word per line and a row grows to 136 px
+    (`.lb-row` in `css/spotme.css`; the value column takes the room). Let the value drop under the name on small phones.
+22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
+    (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
+    664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
+23. The "At the gym" field in the status panel (`.st-gym-pick input`, `css/spotme.css`) is 15 px, so an iPhone zooms in
+    when it's tapped. Make it 16 px and add it to a "fields are 16px" check.
+24. Radio groups (`role="radiogroup"`: day strips, Partners wanted, Open to, Focus, Standards for, Units, report reasons,
+    feel, visibility) make every option its own Tab stop and don't move with the arrow keys. The ARIA radio pattern is
+    one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
 
 ## Fixed
 
+- Dec 2026 review: **Flaky accessibility check.** axe could run while a just-tapped status button was still fading (`.seg > *`
+  transitions for .15 s) and report a 3.7:1 contrast that the colours at rest don't have. `axeClean` in `tests/e2e/smoke.cjs`
+  now waits for running transitions and one-shot animations to finish (2 s at most) before every axe pass; the rules are unchanged.
+- Dec 2026 review: **Live feed stuck loading.** When the server sent back an empty page with a cursor (every row it scanned
+  private or a banned member's), the page asked for page 1 again without end and the skeleton never cleared. Now the cursor
+  is kept even when a page is empty, a load fetches four pages at most (and stops on one that adds nothing and doesn't move
+  the cursor), and if nothing shows yet the feed says so with a "Look further back" button that fetches one page per tap.
+  Covered by the 4 "live feed:" checks in `tests/e2e/smoke.cjs` (section 7c).
+- Dec 2026 (`bfdde21`): **#15 Accessibility pass.** The e2e runs axe-core (devDependency; `npm install` once, else one line says so
+  and only these checks skip) with the WCAG 2.0/2.1 A and AA rules on every view signed out and in, at phone and desktop,
+  and on every sheet the demo opens (sign in, new and full profile, post, log, workout, member signed out and in, report,
+  messages, calendar, confirm, every review step, create); serious or critical fails with rule, element and summary.
+  It found and the code now fixes: radio chips also claiming `aria-pressed` (now `aria-checked` only, styled the same),
+  chart bars/points and calendar cells labelled without a role (now `role="img"` in a named group), avatar and
+  "Online" strip buttons whose names left out their visible initials (the name is now screen-reader text, the initials
+  `aria-hidden`), review buttons the same, and Elite text at 4.43:1 (`--lv-elite` 56% → 61% lightness, its badge tint
+  .14 → .1: 5.1:1 and 4.6:1). Plus the iPhone "How" install button now says `aria-expanded`. Hand checks in the same
+  section: every sheet is named by its own title, the toast is a live region, `aria-current`/`aria-pressed`/
+  `aria-checked`/`aria-expanded` follow taps, every Tab stop on every view shows a focus ring. Reduced motion: every
+  CSS animation and transition is covered by style-kit's global `prefers-reduced-motion` rule, the helix and halftone
+  field check it in JS. Tests: the "a11y …" checks in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`c8c94f5`): **P0-1 mitigation: no false "they can see you".** `js/online.js` picks one presence source at start
+  (`presenceKind`): `room` in the artifact viewer (real; behaviour and copy unchanged), `sample` in demo on the website
+  (the strip is a preview: "Preview · samples", every sample person labelled Sample, "A preview with sample members", no
+  "N others here now") and `none` in live mode on the website (no strip, no count; "Show me as" becomes "Right now" with
+  Not now / At the gym / Need a spotter: the gym shows today's open sessions there with See them, the spotter ask says
+  "Posting it puts it on the board"). A room that fails or drops falls back to the website's case. The Feed's "N lifters
+  open today" card counts real board sessions and stays; the page description no longer says "See who's online".
+  Tests: the "live without a room", "demo without a room" and "in the artifact viewer's room" checks in
+  `tests/e2e/smoke.cjs` (live mode is booted by `openLive()`, a reusable helper with a fake Supabase host), the updated
+  "status:" check, and "presence: …" in `scripts/test-levels.mjs`.
+- Dec 2026 (`c8c94f5`): **#12 Spotter timer.** The 30-second countdown runs only while a spotter ask is up and the page is visible
+  (`visibilitychange`); when the page comes back after the ask ended, it ends at once with its toast. The decision is
+  `spotClock()` in `js/online.js`. Tests: "spotter ask clock: …" in `scripts/test-levels.mjs`; "spotter ask: the
+  countdown runs while the page is shown, stops while it's hidden…" (page.clock) in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`c8c94f5`): **#11 Desktop status lines.** Above 720 px a strip person is 96 px wide and its status line wraps to two lines
+  (clamped after that), with the whole line as its title; phones keep the one-line strip. Test: "desktop: a long status
+  line in the Online strip wraps instead of being cut off…" in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`f1a61e5`): **#13 Skeletons.** Every "Loading…" line is gone. While data is on its way, a list is `aria-busy` and, if it
+  takes longer than 350 ms (demo data never does, so nothing flashes), shows rows shaped and sized like what's coming,
+  with a hidden "Loading" for screen readers: slim feed cards, Partners rows, session cards, the review list, the
+  tiles and charts on You, leaderboard rows, inbox and thread, comments, the profile sheet, the moderator queue and
+  the "Trained with" chips. One pattern (`skel()` in `js/board.js`, `.skel` in `css/spotme.css`): muted bars with a
+  slow, faint sweep that stops under reduced motion. Refreshes keep what's on screen instead of blanking it, and an
+  empty message thread no longer sits on "Loading…" forever. Tests: the four "skeletons: …" checks in
+  `tests/e2e/smoke.cjs` (api slowed down: shown, then replaced at about the same height; reduced motion; none when instant).
+- Dec 2026 (`1d61743`): **#9 Feed "Show more".** A tap adds the next five under the cards already there (nothing is redrawn, the
+  page keeps its place, spots and comment counts you changed stay); the next page is fetched only when the loaded one
+  runs out. The feed is paged in both backends with the same call, `api.feed(scope, { limit, before })` →
+  `{ workouts, next }`: newest logged first by `(created_at, id)`, `before` the cursor of the last one shown, the page
+  capped on the server (`FEED` in `js/workouts.js`), the same visibility rules on every page. Tests: "feed pages: …" in
+  `server/scripts/test-train.mjs` (no repeat or gap, the cap, private/hidden/banned stay out of page 2) and
+  `scripts/test-levels.mjs`; "feed: Show more adds five…" in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`c940f1d`): **#14 Demo banner.** One line on every phone ("Demo · sample data on this device", 29 px tall where it
+  was 45). A tap opens the full sentence under it ("The people, sessions and workouts here are samples. What you add
+  is saved in this browser only."), a second tap closes it; the same sentence is the hover title. It is a native
+  `<details>` (`.demo-bar` in `css/spotme.css`), with a 44 px tap target around the slim bar. Tests: "the demo banner
+  is one line…" at all three sizes in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`56636fd`): **#6 Need a spotter with an open session.** "Post it to the board" still opens your one open
+  session (the server's rule), and now the sheet says so, with its day, time and gym, and offers "Make it my spotter
+  ask" or "Keep it as it is". Nothing is filled in until you tap; then gym, a start as soon as the board allows and
+  the note are listed as changes (old values struck through, Undo), and only "Save changes" applies them, through the
+  existing `edit` action. The plain "Post a session" with one open says so in the sheet's intro (its toast was hidden
+  behind the sheet). Tests: the three "spotter, …" checks in `tests/e2e/smoke.cjs` (no open session; keep; make, undo,
+  save).
+- Dec 2026 (`e6e7a89`): **#5 Partners on small phones.** Up to 720 px the page head is one short band: a 26 px title
+  clear of the plate, the gym and time pickers side by side (44 px, 16 px text, the whole box opens the list,
+  "Tonight" for the long label; a long gym name is clipped only while the picker is closed), Filters as one 44 px row
+  with its summary, and "Post a session" as a 44 px target. Two lifters show above the bottom bar at 390 × 664; at 320
+  × 568 the first shows and the second starts (a row's time line runs under its button there). Sessions and You get
+  the same band; desktop is pixel-for-pixel the same. Tests: "phone/small: Partners keeps its head short…" in
+  `tests/e2e/smoke.cjs`.
+- Dec 2026 (`c8ec006`): **#8 Paging resets.** Partners goes back to the first six rows whenever what is listed
+  changes: the gym picker, the time picker, the search box, the chips, "See them" from the status panel, and signing
+  out (`relist()` in `js/board.js`). Test: "partners: Show more goes back to six rows…" in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`21b8a98`): **#7 Time zones.** Every session and Test Day time (Partners rows, session cards, calendar sheet,
+  Test Days, reviews, the "open today" card, the edit sheet's day strip and time filter) is on the gym's clock, and the
+  short zone name follows the time when the viewer's clock differs ("Today 10:00 PM PST"); "Tomorrow" and the week filter
+  count calendar days, so they hold across DST. Tests: "time zones: a session reads in the gym's own time…" in
+  `scripts/test-levels.mjs`, the New York viewer run in `tests/e2e/smoke.cjs`, the Test Day `tz` assert in
+  `server/scripts/test-train.mjs`.
+- Dec 2026 (`5aec8ac`): **#10 Demo times.** Sample sessions and Test Days are planned by `js/demo-seed.js` as a pure
+  function of "now": gym hours only (5:30 AM to 9:30 PM), always ahead of now, spread over today, tomorrow and the week;
+  an older demo store is kept and its odd-hour samples move once (`seedV` 2). Tests: the three "demo: …" tests in
+  `scripts/test-levels.mjs` (00:30, 13:00, 23:30 and a sweep of zones), the 00:30 run in `tests/e2e/smoke.cjs`.
 - Dec 2026 handoff: **service worker served the previous release's code** with the new page for one launch (the owner saw
   old layouts after deploys) and didn't precache `reviews.js`/`helix.js` (offline could fail after one visit). Now
   network-first with a 2.5 s fallback to the saved copy, and every file is in `SHELL`. Verified offline in Chromium.

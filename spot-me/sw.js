@@ -5,7 +5,7 @@
    Release checklist: bump CACHE, and add any new file under js/ or css/ to SHELL so the app opens offline on day one. */
 const CACHE = "spotme-v5";
 const SHELL = ["/", "/css/style-kit.css", "/css/spotme.css", "/js/config.js", "/js/halftone.js", "/js/board.js", "/js/api.js",
-  "/js/train.js", "/js/online.js", "/js/reviews.js", "/js/helix.js", "/js/app.js", "/js/levels.js", "/js/standards.js", "/js/workouts.js",
+  "/js/train.js", "/js/online.js", "/js/reviews.js", "/js/helix.js", "/js/app.js", "/js/levels.js", "/js/standards.js", "/js/workouts.js", "/js/demo-seed.js",
   "/manifest.webmanifest", "/icons/icon-192.png"];
 const FONTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 const SLOW_MS = 2500;
