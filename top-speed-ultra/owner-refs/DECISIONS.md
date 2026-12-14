@@ -928,6 +928,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   - v60 published (3a7ebf8) to the main link and the direct V&V link.
   - The round 4 prompt was given in one line (codex-prompts/round4-one-line.txt).
 
+- 2026-12-14 ~2:00 PM PT, owner: "Are max graphics for Vega and vinnies and lot diamond boulevard included too ? I want to make sure everything is an immersive experience for instance even the parking lot for Vega vinnies too etc".
+  - Both venues should get full Ultra quality, and every part of them should feel immersive, including the parking lots (V&V's named).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
