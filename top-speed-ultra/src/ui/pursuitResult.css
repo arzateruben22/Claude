@@ -1,0 +1,76 @@
+/* The freeway result keeps the run, the next target and the ranked minute
+   ahead of the longer lists. Anaheim has its own unranked distance card. */
+.panel.result.pursuit-result {
+  width: min(534px, 100%);
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pursuit-result .chase-highlights {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.chase-highlights dt {
+  font: 600 11px/1.25 var(--f-ui);
+  text-transform: uppercase;
+  color: var(--dim);
+  letter-spacing: 0.09em;
+}
+.chase-highlights dd {
+  margin: 3px 0 0;
+  font: 700 25px/1 var(--f-mono);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.chase-highlights > div:nth-child(3) { text-align: center; border-inline: 1px solid var(--line-2); }
+.chase-highlights > div:nth-child(4) { text-align: right; }
+.chase-ticks { display: inline-flex; margin-left: 8px; gap: 3px; transform: skewX(var(--skew)); }
+.chase-ticks i { width: 6px; height: 16px; background: var(--line-2); }
+.chase-ticks .done { background: var(--good); }
+.chase-time, .chase-target {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+}
+.chase-time dd { margin: 0; color: var(--cyan); }
+.chase-time dd span { font-size: 17px; letter-spacing: 0; }
+.chase-time { border-bottom: 1px solid var(--line); padding-bottom: 9px; }
+.chase-target {
+  padding: 9px 12px;
+  background: var(--cell);
+  border-left: 3px solid var(--good);
+}
+.chase-target dt { color: var(--good); }
+.chase-target dd { margin: 0; font: 700 16px/1.25 var(--f-ui); letter-spacing: 0; }
+.pursuit-result .stats { grid-template-columns: 1fr 1fr; }
+.pursuit-result .stats > :last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.pursuit-result .stats > :last-child dd { margin: 0; }
+.pursuit-result .bests-card :is(.btn.share, .seg button) { min-height: 44px; }
+.panel.pursuit-result > .row:last-child {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 1fr;
+  gap: 14px;
+}
+.panel.pursuit-result > .row .btn {
+  min-height: 46px;
+  padding: 5px 3px;
+  font-size: clamp(11px, 3vw, 13px);
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+}
+@media (max-width: 560px) {
+  .panel.result.pursuit-result { --px: 17px; gap: 10px; padding-top: 22px; }
+  .panel.pursuit-result h2 { font-size: 30px; padding-bottom: 10px; }
+  .pursuit-result .chase-highlights { row-gap: 8px; }
+  .chase-highlights dt { font-size: 10.5px; letter-spacing: 0.06em; }
+  .chase-highlights dd { font-size: 22px; }
+  .chase-highlights .chase-target dd { font-size: 15px; }
+  .panel.pursuit-result .big { font-size: clamp(32px, 11vw, 54px); gap: 8px; flex-wrap: wrap; }
+  .panel.pursuit-result .bests-card { padding: 11px 12px; }
+  .panel.pursuit-result .bests-card .btn.share { padding-inline: 11px; }
+}
