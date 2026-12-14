@@ -55,7 +55,10 @@ const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const mainAt = home.indexOf("\n  <main>"), mainEnd = home.indexOf("</main>");
 const headEnd = home.indexOf("</head>");
 if (mainAt < 0 || mainEnd < 0 || headEnd < 0) { console.error("index.html: <main> or </head> not found"); process.exit(1); }
-const before = home.slice(0, mainAt), after = home.slice(mainEnd + "</main>".length);
+// off the home page the logo goes home (on the home page it glides back to the top: js/main.js)
+const before = home.slice(0, mainAt).replace('<a class="nav-brand" href="#top">', '<a class="nav-brand" href="./" aria-label="Lumevina Aesthetics Spa, home">'),
+  after = home.slice(mainEnd + "</main>".length);
+if (!before.includes('class="nav-brand" href="./"')) { console.error("index.html: the nav logo link is missing"); process.exit(1); }
 
 // <head>: the page's own title, description, share card and canonical address; everything else stays the home page's
 const frameHead = (o) => {
@@ -72,7 +75,7 @@ const frameHead = (o) => {
   // a skin guide loads its own stylesheet (css/journal.css) and its reading face early; every other page is as it was
   const sheet = o.journal
     ? `  <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n  <link rel="stylesheet" href="css/journal.css?v=20261211mag1">\n`
-    : `  <link rel="stylesheet" href="css/product-page.css?v=20261214fab">\n`;
+    : `  <link rel="stylesheet" href="css/product-page.css?v=20261214arc">\n`;
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
     sheet + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
@@ -185,6 +188,16 @@ const productPage = (p) => {
 };
 
 // ── the shop's own page: every product, by brand ──
+// the shop's opener: Evelyn's products on a slow arc that leans back into the page (css/product-page.css .pp-arc,
+// js/shop-arc.js). Every card is a link to its product; with no script, or reduced motion, the arc simply stands still.
+const arc = () => {
+  // brands taken in turn, so neighbours on the arc are never the same family of tubes
+  const groups = [...new Set(live.map((p) => p.brand))].map((b) => live.filter((p) => p.photo && p.brand === b)), cards = [];
+  for (let i = 0; cards.length < 22 && groups.some((g) => g[i]); i++) groups.forEach((g) => { if (g[i] && cards.length < 22) cards.push(g[i]); });
+  if (cards.length < 10) return "";
+  return `<div class="pp-arc" aria-label="A few things from the shelf" role="region"><div class="pp-arc-ring" style="--n:${cards.length}">${cards.map((p, i) =>
+    `<a class="pp-arc-card" href="shop/${slugOf(p)}/" style="--i:${i}"><img src="${esc(p.photo)}" alt="${esc(full(p))}" width="1000" height="1000" loading="${i < 8 ? "eager" : "lazy"}" decoding="async" draggable="false"></a>`).join("")}</div></div>`;
+};
 const shopPage = () => {
   const url = `${site}/shop/`, brands = [...new Set(live.map((p) => p.brand))];
   const title = "Shop professional skincare | Lumevina Aesthetics Spa, Woodland Hills";
@@ -193,12 +206,13 @@ const shopPage = () => {
   const main = `
   <main class="pp-main">
     <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Shop</span></nav>
+    ${arc()}
     <header class="pp-shop-head"><h1 class="pp-shop-h">Shop the shelf</h1><p class="pp-shop-sub">The professional skincare I use in my treatment room. Free pickup in Woodland Hills, or shipped to you.</p>
       <p><a class="btn btn-solid" href="./#shop">Shop with search and filters</a></p></header>
     ${brands.map((b) => `<section class="pp-more" aria-labelledby="pp-b-${slugify(b)}"><h2 class="pp-more-h" id="pp-b-${slugify(b)}">${esc(b)}</h2>
       <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul></section>`).join("\n    ")}
   </main>`;
-  return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail();
+  return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail('  <script src="js/shop-arc.js?v=20261214arc"></script>\n');
 };
 
 // ── the Journal: guides that answer what people search, each leading to its products (scripts/journal-articles.mjs) ──

@@ -156,3 +156,33 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
 @media (max-width: 700px) and (prefers-reduced-transparency: reduce) {
   .pp .pd-cta { background: var(--porcelain); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* the shop's opener: the shelf on a slow arc (scripts/build-product-pages.mjs arc(), js/shop-arc.js).
+   The ring stands below the frame and leans back, so only its crown shows; the script sets the sizes and the turn. */
+.pp-arc {
+  --tilt: 28deg; --cw: 120px; --r: 420px; --cy: 640px; --spin: 0deg;
+  position: relative; height: clamp(210px, 32vw, 380px); margin: 0.4rem calc(50% - 50vw) 1.6rem;
+  overflow: hidden; perspective: 1500px; perspective-origin: 50% 20%;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+.pp-arc[data-live] { cursor: grab; }
+.pp-arc[data-drag] { cursor: grabbing; }
+.pp-arc-ring {
+  position: absolute; left: 50%; top: var(--cy); width: 0; height: 0;
+  transform-style: preserve-3d; transform: rotateX(var(--tilt)) rotateZ(var(--spin));
+}
+.pp-arc-card {
+  position: absolute; width: var(--cw); aspect-ratio: 3 / 4;
+  left: calc(var(--cw) / -2); top: calc(var(--cw) * -2 / 3);
+  transform: rotateZ(calc(var(--i) / var(--n) * 360deg)) translateY(calc(-1 * var(--r))) rotateX(-10deg);
+  border-radius: 14px; overflow: hidden; background: #E9E8E6;
+  box-shadow: 0 1px 2px rgba(23, 23, 23, 0.06), 0 10px 28px -12px rgba(64, 61, 57, 0.28);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transition: box-shadow 0.4s ease;
+}
+.pp-arc-card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.pp-arc-card:hover { box-shadow: 0 1px 2px rgba(23, 23, 23, 0.08), 0 18px 36px -14px rgba(64, 61, 57, 0.4); }
+.pp-arc-card:focus-visible { outline: 2px solid var(--mauve); outline-offset: 3px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pp-arc-card { box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); } }

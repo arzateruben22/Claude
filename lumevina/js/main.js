@@ -36,7 +36,8 @@
      which some browsers treat as always in view and won't scroll to,
      so drive it explicitly (honoring reduced-motion). */
   var brand = document.querySelector(".nav-brand");
-  if (brand) {
+  /* off the home page (shop, products, guides) the logo is a plain link home */
+  if (brand && brand.getAttribute("href") === "#top") {
     brand.addEventListener("click", function (e) {
       e.preventDefault();
       var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
