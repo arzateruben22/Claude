@@ -880,6 +880,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-13: Owner: "Now how do I get the updated version from chat ?" then "Yes" to: review and test Codex's `codex/polish-freeway` (PR #12, contains the whole Anaheim chain, 243 commits, fast-forward of claude/pursuit-one) and merge it if it passes. Publish only on a separate go.
 
+- 2026-12-14: Owner: "what should i tell my chagpt? do we have anotehr master pormpt to give?" Answer: `codex-prompts/round2.txt` (Anaheim look from the real footprints and heights, seamless transitions, freeway leftovers, cockpit, Pursuit fun pass; repo kept lean; device, Xcode and server work left for later).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
