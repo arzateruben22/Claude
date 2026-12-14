@@ -90,8 +90,10 @@ v2: {
 - `kind`: cleanser, toner, serum, treatment, moisturizer, eye, sunscreen, mask, tool, other, unsure.
 - `when`: morning, evening, both, sometimes, never, unsure.
 - `who` (who can answer a Waits question): the label, the maker, my esthetician, my doctor or pharmacist, not sure.
-- An item with `rx: true` (prescribed or supervised) can never be sorted to Goes. The tool says:
-  "This one isn't yours to edit here. Its question goes to whoever prescribed it."
+- "Goes" refers to shopping (section 10). An item with `rx: true` (prescribed or supervised) can never
+  be sorted to Goes. The tool says: "This one isn't yours to edit here. Its question goes to whoever
+  prescribed it."
+- Only `name` and `decision` are required on an item; every other field is optional.
 - Every page that saves says once, quietly: "Saved on this device only." There is Edit, Undo (last
   change), Clear, Print and Export (a JSON file) and Import. "Someone else using this device?" starts
   a clean copy after exporting the current one.
@@ -242,9 +244,56 @@ A recurring exercise, proposed for Evelyn's approval, built from her own answer
 what stays, what goes and what waits."
 
 - **Stays**: something already serving a clear purpose.
-- **Goes**: comes off a proposed shopping list, or out of the daily line-up. Never a prompt to stop
-  prescribed or supervised care.
-- **Waits**: needs more information. The student writes the question and who can answer it.
+- **Goes**: refers to shopping. It comes off the shopping list: a purchase to skip, or, for something
+  already owned, something the student will not buy again. Never a prompt to stop prescribed or
+  supervised care (an item marked prescribed cannot go).
+- **Waits**: needs more information, or is set aside until a question is answered. The student writes
+  the question and who can answer it.
+
+### The owner's workbook is the reference (`docs/skin-school/reference/LumeVina_The_Shelf_Edit.pdf`, read it)
+
+Three pages set the level of care, and their wording is the owner's and is used as written:
+
+1. **Worked example, "The shelf edit".** Three objects in a row with small-caps labels: AT HOME
+   "Half a jar left", IN YOUR CART "A second moisturizer", FREE SAMPLE "Directions rubbed off".
+   Intro: "You like the moisturizer you use now. Another jar is sitting in your cart for $38. Then a
+   sample turns up in your bag. Which one needs a decision today?" Under "One way to sort it":
+   Stays "I use my usual moisturizer most nights. I like how it feels, and I still have plenty left."
+   Goes "I take the $38 jar out of my cart. I can't think of anything I'd want it to do differently."
+   Waits "I'll set the sample aside. I want to read the full directions before I decide whether to try
+   it." Then: "What if your moisturizer balls up under makeup? Now you have a reason to compare the
+   two. You could ask for a labeled sample of the $38 cream and see how it wears under your usual
+   foundation." Footer: "Fictional exercise. The price is illustrative." This is the filled-in example
+   on the entry page and the opening of the Shelf Edit tool.
+2. **"Your turn".** "Start with what you use, then look at what you might buy… One decision is
+   enough." Three ruled sections, two lines each: What stays ("Which product already does its job?":
+   PRODUCT I USE / WHY IT WORKS FOR ME), What goes ("What can come off my shopping list?": PURCHASE TO
+   SKIP / WHY I CAN SKIP IT), What waits ("What do I need to check first?": ITEM TO REVISIT / MY
+   QUESTION AND WHO TO ASK). A tinted band: BEFORE I SPEND "What would I want this product to do that
+   nothing I own does now?" Footer: "'Goes' refers to shopping. Keep prescribed care decisions with
+   your clinician."
+3. **Routine card, "By the mirror".** DATE; "Write down your current routine in the order you follow
+   it. Leave unused lines blank. Keep this page somewhere you'll see it. You can update it when
+   something changes."; Morning 01 to 05 and Evening 01 to 05 as ruled lines; "One question I want to
+   ask"; "After a week: Which step felt easy? Which did I tend to skip?"; "After a month: Would I make
+   the same shopping decision today? Why?" Footer: "A personal record of your choices. Follow your
+   clinician's instructions."
+
+What this means for the build:
+
+- **One decision is enough.** The tool never asks for a whole shelf before it is useful. It opens on
+  the worked example, then "Your turn" with one product; adding more is optional and stays light.
+  The kind / when / have-or-cart details are optional refinements, never required fields.
+- The tool's sections, field labels, the "Before I spend" question and the footers use the workbook's
+  wording. "Before I spend" appears wherever a shopping-list item is being decided.
+- The printed Shelf Edit sheet and the printed routine card follow pages 2 and 3: headings with one
+  italic accent word ("Your *turn*", "By the *mirror*", "What *stays*"), small-caps field labels, ruled
+  fill-in lines, generous white space, a hairline footer with the page's one caveat. Use the site's own
+  type and palette (Cormorant Garamond, Jost, the guides' paper, ink and single accent), not the PDF's
+  colours or its drawn jars: if objects are drawn at all they are plain line drawings in ink.
+- The day 7 and day 30 check-ins at the finish use the card's two questions ("Which step felt easy?
+  Which did I tend to skip?" and "Would I make the same shopping decision today? Why?"). The pilot
+  questions in the master prompt are for the owner's survey, not for the student's card.
 
 The student starts it on the entry page or in the first lesson they open, with their own products or
 the sample shelf (`docs/skin-school/sample-shelf.mjs`, fictional and labelled so). They come back to
