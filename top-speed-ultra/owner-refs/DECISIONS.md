@@ -886,6 +886,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-14: Owner: "And give me another prompt to give you if you feel like chagot can still keep working". Answer: `codex-prompts/round3.txt` (Anaheim activities, resort edge, city life, street entries, cockpit detail; stays off Claude's night-lighting and High-cost work) and `codex-prompts/back-r3.txt` to hand round 3 back to Claude. Round 3 starts only after round 2 is merged.
 
+- 2026-12-14: Owner: "ok publish when it's merged and also how much of a genuine improvemnt has this made so fa runbaisedy?" Go to publish the merged round 2 build (main link and the direct V&V link) once tests pass and it's merged; give an unbiased assessment of the Codex rounds.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
