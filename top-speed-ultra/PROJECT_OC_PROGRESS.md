@@ -4,6 +4,15 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-14 07:33 PT · Six Anaheim outings in Free Drive · `codex/r3-activities`
+
+- Start Harbor Rush, Katella Bend, Claudina Valet or one of three photo stops from Start on → More or the green circles. Drive between Lot 57 and Vega & Vinnie’s on Claudina. Finish for earned credits, retry or keep driving. Local sprint records separate Open and Unleashed and exclude continued or assisted runs. While a destination is active, nearby activities wait until guidance ends.
+- Build passed. `node --experimental-transform-types --test tests/anaheim-activities.mjs` passed 4/4, `node tests/anaheim-routes.mjs` passed 6/6 (4,142 m, 48,259 physics ticks, empty roads), and `node tests/anaheim-graph.mjs` passed. Strip-only Node could not parse an existing TS parameter property. The first automated valet driver cut a diagonal turn, corrected the driver’s aim and reran with collision checks intact. Playwright outings passed on baseline and all three revisions. Checked start, simulated finish (+45), two 299 × 46 actions, retry, cancel, nearby start, saving a PNG and returning to driving. The measured build preceded a CSS-only fix for clipped phone instructions. Rebuilt as `6442b950130f` and reran the outings checks and pictures. A final route-name guard prevents two prompts after integrating street navigation. Rebuilt (`5f1ec5f862cd`), repeated the four activity checks, six drives and browser interactions successfully, and captured the final pictures.
+- High over four views, 212 → 212 calls, 757,400 → 757,400 triangles. Ultra over four views, 370 → 370 calls, 1,492,360 → 1,492,360 triangles. Highest observed WebGL allocation in bytes, 375 px 243,450,808 → 243,396,976, 1440 px 342,856,664 → 342,856,664. On the baseline, selected boot + phone checks passed 4/4 with 288, 288.3 MB peaks. On this change, the phone GPU selection passed 2/2 with 288, 288.3 MB peaks. The limit is 350 MB.
+- Proof in `tests/out/r3/metrics/{base,activities}/`. Additional frames in `tests/out/r3/{base,outing-final}/`, including `outing-final/driving.png` and `outing-final/finish.png`.
+
+[Before and after](control/gfx/r3-activities/README.md)
+
 ## 2026-12-14 ~8:50 AM PT · Codex round 2 merged into `claude/pursuit-one` (Claude review) · v59
 
 - Merged PRs #18-#22 (`codex/r2-anaheim`, `r2-transitions`, `r2-freeways`, `r2-cockpit`, `r2-pursuit`) on top of 1aed888. The only code conflict was transitions against the earlier street mesh: `StreetMesh.ts` and `Game.ts` fog. Kept the four-vertex indexed shading and detail settings, plus transitions' shoulder rows and graded fog, as Codex's handoff asked. The logs were unioned.
