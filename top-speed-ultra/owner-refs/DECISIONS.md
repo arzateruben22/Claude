@@ -884,6 +884,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-14: Owner: "Review Codex's Round 2 updates in PRs #18 through #22. Fetch all five branches, review the changes, resolve overlapping changes, test the combined game, and merge into claude/pursuit-one once verified. Read the updated PROJECT_OC_PROGRESS.md and PROJECT_OC_HANDOFF.md. Continue addressing the remaining performance and visual issues. Never touch main or anything outside top-speed-ultra/."
 
+- 2026-12-14: Owner: "And give me another prompt to give you if you feel like chagot can still keep working". Answer: `codex-prompts/round3.txt` (Anaheim activities, resort edge, city life, street entries, cockpit detail; stays off Claude's night-lighting and High-cost work) and `codex-prompts/back-r3.txt` to hand round 3 back to Claude. Round 3 starts only after round 2 is merged.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

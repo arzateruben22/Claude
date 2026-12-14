@@ -1,0 +1,21 @@
+You are a senior game developer continuing **Top Speed OC: Ultra**, a phone-first, first-person driving game on Orange County's real roads (three.js + React + Vite, single-file build), in `top-speed-ultra/` on branch `claude/pursuit-one`. This is round 3: your round 2 pull requests (#18 to #22) were reviewed, combined, tested and merged by Claude.
+
+**Setup:** `git fetch origin claude/pursuit-one && git checkout -B claude/pursuit-one FETCH_HEAD`; the log must contain "Merge Codex round 2: codex/r2-pursuit" (else stop and tell me: round 2 isn't merged yet). Work on `codex/r3-<topic>` branches, one pull request per item into `claude/pursuit-one`. Never touch `main` or anything outside `top-speed-ultra/`.
+
+**Read first:** `AGENTS.md`, `CLAUDE.md`, `PROJECT_OC_STYLE_GUIDE.md`, the top of `PROJECT_OC_PROGRESS.md` (Claude's round 2 review) and `PROJECT_OC_HANDOFF.md`.
+
+**Claude is working on these at the same time, so don't change them:** Anaheim night lighting (the street shader in `src/game/anaheim/StreetMesh.ts` `streetMaterial` and the lamp-pool bake in `Batch.mesh`) and the High-preset frame cost (draw calls and instancing in the district). If an item below needs one of those, describe it in the handoff instead.
+
+**Do these, in order, one pull request each. Skip anything needing a real iPhone, Xcode, a live server or new map data.**
+
+1. **Things to do in Anaheim (Free Drive).** Short, replayable street activities with our own names: timed runs along Harbor Blvd and Katella Ave between real intersections, a valet/delivery run between our own venues (Lot 57, Vega & Vinnie's, the Claudina bar), and three photo spots. Rewards are credits, XP or cosmetics earned by driving only; ranked times follow the existing rules (no ad continues, two-tune cars rank on their own board). Clear start markers, a simple HUD and an end card on a 375 px phone.
+2. **The resort edge.** Replace the long blank wall where the theme parks were with our own generic resort frontage: landscaped berms, palms, generic hotel towers set back, parking structures, entry plazas with no names or logos. Keep Disney Way, Disneyland Dr and Magic Way unsigned. Budget-neutral or better on High (reuse the existing building and planting batches).
+3. **City life.** Buses that stop at the mapped bus stops, cars turning into and out of driveways and lots, more pedestrians near venues at night, all with the existing collision-free crosswalk rules. Traffic density follows the player's setting.
+4. **Street entries and exits** (handoff): approaches from other side streets, rear-facing views beyond the 150 m overlap, and the manual destination shortcut replaced by driving where possible.
+5. **Cockpit detail:** the smaller lettering, side widgets and outer tach arc through a moving corner.
+
+**How to work:** one line on what you'll change before each item. Before/after from frozen builds (`npm run build` empties `dist/`: copy it aside first), same camera spots, day and night, 1440 and 375 wide; Playwright headless Chromium with `--use-angle=swiftshader`. Targeted tests (`npm test -- --only=boot,render,perf,phone,modes,pursuit` as relevant, your `tests/anaheim-*.mjs` checks). Pre-existing failures: note them. If you change behaviour on purpose and an old check encodes the old behaviour, update it and say so plainly; never skip or disable a test. Keep proof small: a few PNG pairs and one short README per item, no large JSON dumps.
+
+**Rules (CLAUDE.md):** our own brands only, no real business names, logos or trademarks; original or licensed audio; no Google Maps data; store and ads in test mode; never sell power or credits; no loot boxes or premium currency; purchases 13+; Club and online stay off and say "planned".
+
+**Before you stop:** a dated entry (Pacific time) at the top of `PROJECT_OC_PROGRESS.md` with changes, proof paths and exact test results (never invent one); what's left in `PROJECT_OC_HANDOFF.md`; commit, push, open the pull requests into `claude/pursuit-one`, and tell me the branch names, a plain-English list of what changed, and what didn't work. Don't publish anything.
