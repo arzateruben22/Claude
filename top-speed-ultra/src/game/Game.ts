@@ -37,6 +37,7 @@ import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { GantryGuard } from './anaheim/Gantry';
 import { RampView } from './anaheim/RampView';
+import { StreetDirections } from './anaheim/StreetDirections';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
@@ -449,6 +450,13 @@ export class Game {
       this.clearDeparture(); city.dispose();
       this.stream(60); this.traffic.fill(this.view());
     }
+    // Build freeway guidance from the ramp actually taken, at the
+    // player's station. The street navigator never controls the car.
+    if (this.streetRoute) {
+      const {label}=this.streetRoute;
+      this.setRoute(null);
+      this.navigateTo(label);
+    }
     this.ev.toast('Joining · '+ramp.label,'info');
   }
 
@@ -487,6 +495,7 @@ export class Game {
     this.clearDeparture();
     this.clearApproach();
     if (!this.city) return;
+    this.streetRoute=undefined;
     this.city.dispose(); this.city = null; this.lastMain = null;
     this.traffic.cars.length = 0;
   }
@@ -1950,22 +1959,47 @@ export class Game {
     else { this.gripBoost = 1; this.car.setPose(null); this.poseT = 0; }
   }
 
-  // navigation: head for a freeway (by label), or clear it
+  private streetRoute?: StreetDirections;
+
+  private followStreet() {
+    const nav=this.streetRoute!, s=this.phys.s;
+    if ('exits' in nav.target && this.path===nav.legs[nav.legs.length-1].path &&
+        s>=nav.legs[nav.legs.length-1].end-8 && this.localVenue()?.venue===nav.target) {
+      this.setRoute(null);
+      this.ev.toast(nav.label+' · Tap Park','good');
+    } else if (!nav.follow(this.path,s)) {
+      // Never move the car when the driver misses a turn.
+      this.setRoute(null);
+      this.ev.toast('No route from this street','info');
+    }
+  }
+
+  // navigation: head for a freeway or venue (by label), or clear it
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
     if (this.outing) this.exitActivity();
     if (this.venueState || this.streetChase) return false;      // parked or on foot: you're there
     if (this.city) {
-      // Go to starts on a real nearby on-ramp, preferring the requested direction.
+      const target=venueByName(label) ?? this.net.mains.find(m=>m.label===label);
+      if (!target) return false;
+      const nav=new StreetDirections(this.city.graph,this.net,target);
+      if (nav.plan(this.path,this.phys.s)) {
+        this.setRoute(null);
+        this.streetRoute=nav;
+        return true;
+      }
+      if ('exits' in target) { this.ev.toast('No street route to '+label,'bad'); return false; }
+      // Some directions (CA-73 and CA-261 north) cannot be reached from
+      // any mapped entrance. Only an explicit Go to may cross a gap,
+      // and only onto a real entrance that reaches the chosen direction.
       let best: Path | undefined, distance = Infinity;
       for (const path of this.net.paths) {
-        if (path.main || path.prev || path.inc.length) continue;
-        const lead = this.net.leadsTo(path);
-        if (!lead) continue;
-        const d = Math.hypot(path.xs[0] - this.phys.x, path.zs[0] - this.phys.z) + (label === lead ? 0 : 3000);
-        if (d < distance) { distance = d; best = path; }
+        if (path.main || path.prev || path.inc.length || this.net.leadsTo(path)!==label) continue;
+        const d = Math.hypot(path.xs[0] - this.phys.x, path.zs[0] - this.phys.z);
+        if (d < distance && this.net.route(path,4,target)) { distance = d; best = path; }
       }
-      if (!best) return false;
+      if (!best) { this.ev.toast('No route to '+label,'bad'); return false; }
+      this.ev.toast('No street link · Starting on the '+label+' ramp','info');
       this.leaveCity(); this.placeCar(best,4,0,0); this.stream(100); this.traffic.fill(this.view());
     }
     // a venue (Lot 57, Stoppage Time): the route ends on its default exit ramp (another of its exits if that one can't
@@ -1991,11 +2025,11 @@ export class Game {
     this.route = r; this.routeTarget = target; this.routeVenue = null; this.navNow();
     return true;
   }
-  private setRoute(target: Path | null) { this.route = []; this.routeTarget = target; if (!target) { this.autoDrive = false; this.routeVenue = null; } this.navNow(); }
+  private setRoute(target: Path | null) { this.streetRoute=undefined; this.route = []; this.routeTarget = target; if (!target) { this.autoDrive = false; this.routeVenue = null; } this.navNow(); }
   // a route to a venue: the venue and the exit it takes (null for a freeway)
   routeVenue: { venue: Venue; exit: VenueExit } | null = null;
   /** what the route is to: a venue's name or a freeway's label */
-  get routeName() { return this.routeVenue?.venue.name ?? this.routeTarget?.label ?? ''; }
+  get routeName() { return this.streetRoute?.label ?? this.routeVenue?.venue.name ?? this.routeTarget?.label ?? ''; }
   // a route set or cleared, or Auto-drive switched: the HUD (the guidance, the AUTO tag, the Auto-drive button) and
   // the corner map hear it on the next frame, not up to one 0.1 s tick of each later
   private navNow() { this.hudT = 0; this.mapT = 0; }
@@ -2012,7 +2046,7 @@ export class Game {
   // the speed the driver's gas has taken Auto-drive to: the cruise while gas is held, easing back down once let go
   private apPush = 0;
   get autoDriving() { return this.autoDrive; }
-  get autoDriveOffered() { return !this.attract && !this.over && this.mode === 'free' && !!this.routeTarget; }
+  get autoDriveOffered() { return !this.city && !this.attract && !this.over && this.mode === 'free' && !!this.routeTarget; }
   setAutoDrive(on: boolean, why = '') {
     if (on && !this.autoDriveOffered) return false;
     if (on === this.autoDrive) return true;
@@ -3130,6 +3164,7 @@ export class Game {
   // frame, ahead of the roads, so neither starves the other. (Distances, levels and the budget itself are unchanged.)
   private tileOwed = false;
   private stream(budget: number) {
+    const ultra=(this.benchQ ?? this.settings.quality)==='ultra';
     const p = this.phys, h = p.psi, sx = Math.sin(h), cz = Math.cos(h);
     if (this.city) {
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
@@ -3137,7 +3172,9 @@ export class Game {
       const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
       this.city.stream(centre.x,centre.z,budget);
       if (this.approach) {
-        if (!this.approach.inView(p.x,p.z,this.camera)) this.clearApproach();
+        // A new entrance takes the preview slot, even during a look back.
+        const next=this.city.graph.links[(-this.path.id-1)>>1]?.departure;
+        if (next || !this.approach.inView(p.x,p.z,this.camera,ultra)) this.clearApproach();
         else this.approach.rebase();
       }
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
@@ -3145,7 +3182,7 @@ export class Game {
     }
     if (this.departure) {
       const v=this.departure;
-      if (v.inView(p.x,p.z,this.camera)) { v.rebase(); return; }
+      if (v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
       this.revealFrom={x:p.x,z:p.z};
       this.clearDeparture();
     }
@@ -3211,6 +3248,7 @@ export class Game {
         const stop = this.streetChase?.stopAt ?? -1;
         if (stop >= 0 && q.path === this.path && q.s > stop) p.placeAt(q.path, stop, q.d, 0);
         else { this.path = q.path; p.s = q.s; p.d = q.d; }
+        if (this.streetRoute && this.steps%15===0) this.followStreet();
         if (this.city.graph.ramps.length) this.updateDeparture();
       }
     } else {
@@ -3954,6 +3992,10 @@ export class Game {
     }
     if (this.routeTarget) this.drawManoeuvre(g, W, k, dpr);
     }
+    if (this.city) {
+      this.routeDrawn=0;
+      if (this.streetRoute) this.drawRoute(g,W,k,dpr);
+    }
     g.fillStyle = '#d0141e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
     const cy = W * 0.62;
     g.beginPath(); g.moveTo(W / 2, cy - 7 * dpr); g.lineTo(W / 2 + 5 * dpr, cy + 5 * dpr); g.lineTo(W / 2, cy + 2 * dpr); g.lineTo(W / 2 - 5 * dpr, cy + 5 * dpr); g.closePath(); g.fill(); g.stroke();
@@ -3990,7 +4032,7 @@ export class Game {
   }
   // one stretch of a road, s0 to s1, onto the current canvas path (a point every 8 m; pen up where it leaves the map)
   private traceRoad(g: CanvasRenderingContext2D, q: Path, s0: number, s1: number, W: number, k: number) {
-    const p = this.phys, far = this.mapR * 1.5, i0 = clamp(Math.floor(s0 / STEP), 0, q.n - 1), i1 = clamp(Math.ceil(s1 / STEP), 0, q.n - 1);
+    const p = this.phys, far = (this.city ? 210 : this.mapR) * 1.5, i0 = clamp(Math.floor(s0 / STEP), 0, q.n - 1), i1 = clamp(Math.ceil(s1 / STEP), 0, q.n - 1);
     let pen = false, n = 0;
     for (let i = i0; ; i = Math.min(i1, i + 4)) {
       const x = q.xs[i], z = q.zs[i];
@@ -4008,10 +4050,17 @@ export class Game {
     let n = 0;
     for (let pass = 0; pass < 2; pass++) {
       g.beginPath();
-      n = this.traceRoad(g, this.path, Math.max(0, this.phys.s), this.route.length ? this.route[0].s : Math.min(this.path.len, this.phys.s + 2500), W, k);
-      for (let i = 0; i < this.route.length; i++) {
-        const j = this.route[i], nx = this.route[i + 1];
-        n += this.traceRoad(g, j.to, j.toS, nx ? nx.s : Math.min(j.to.len, j.toS + 2500), W, k);
+      if (this.streetRoute) {
+        n=0;
+        for (const [i,leg] of this.streetRoute.legs.entries()) {
+          n+=this.traceRoad(g,leg.path,i ? 0 : this.phys.s,leg.end,W,k);
+        }
+      } else {
+        n = this.traceRoad(g, this.path, Math.max(0, this.phys.s), this.route.length ? this.route[0].s : Math.min(this.path.len, this.phys.s + 2500), W, k);
+        for (let i = 0; i < this.route.length; i++) {
+          const j = this.route[i], nx = this.route[i + 1];
+          n += this.traceRoad(g, j.to, j.toS, nx ? nx.s : Math.min(j.to.len, j.toS + 2500), W, k);
+        }
       }
       g.strokeStyle = pass === 0 ? 'rgba(0,0,0,0.6)' : this.accent();
       g.lineWidth = (pass === 0 ? 6.5 : 3.6) * dpr;
@@ -4124,13 +4173,13 @@ export class Game {
   }
   private sendHud() {
     const p = this.phys;
-    const [next, nextDist, turn, navAct, navTo] = this.nextManoeuvre();
+    const [next, nextDist, turn, navAct, navTo] = this.streetRoute?.next(p.s) ?? this.nextManoeuvre();
     // the navigation card (U2): the next exit along this road, the destination, how far it is along the route and how
     // long that takes at your pace
     const onVenueRamp = !!this.routeVenue && this.path === this.routeTarget;
     const routed = (this.route.length > 0 || onVenueRamp) && !!this.routeTarget;
     const exit = routed ? this.exitsAlong(this.path).find((e) => e.s > p.s) : undefined;
-    let destDist = 0;
+    let destDist = this.streetRoute?.distance(p.s) ?? 0;
     if (routed) {
       let s = p.s; for (const j of this.route) { destDist += Math.max(0, j.s - s); s = j.toS; }
       const vr = this.routeVenue ? this.vramps().get(this.routeTarget!) : undefined;   // and down the venue's ramp
@@ -4150,7 +4199,7 @@ export class Game {
       tunnel: this.tunnel, radio: this.radio.current ? `${this.radio.current.call} ${this.radio.current.freq}` : '',
       heading, tempF: this.env.tempF(), turn,
       navAct, navTo, exitText: exit?.text ?? '', exitMine: !!exit && exit.ramp === this.route[0]?.to, onSign: routed && !exit && !this.path.main ? this.rampSign(this.path) : '',
-      dest: routed ? this.routeName : '', destDist, eta: routed && this.pace > 4.5 ? destDist / this.pace : -1,
+      dest: routed || this.streetRoute ? this.routeName : '', destDist, eta: (routed || this.streetRoute) && this.pace > 4.5 ? destDist / this.pace : -1,
       traffic: DENSITY[this.density].label,
       view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
@@ -4269,10 +4318,9 @@ export class Game {
     if (!vr || this.venueState || !this.venueAllowed || this.paused) return false;
     const auto = this.autoDrive;
     this.venueState = { vr, phase: 'parked' };
-    this.route = []; this.routeTarget = null; this.routeVenue = null; this.autoDrive = false;
+    this.setRoute(null);
     this.input.clear();
     this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0);
-    this.navNow();
     // (Auto-drive hands back on arrival as at any destination, in the same toast)
     const text = this.city ? 'Parked in Anaheim' : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
     this.lastVenueToast = text;

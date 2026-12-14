@@ -40,6 +40,15 @@ available, so frame rates on real hardware are **not** measured.
 
 [Before and after](control/gfx/r3-citylife/README.md)
 
+## 2026-12-14 08:10 PT · Follow Anaheim streets to freeway entrances · `codex/r3-entries`
+
+- Use Go to in Free Drive to reach connected ramps and both venues by street, with map guidance, missed-turn recovery, cancellation and freeway guidance after the merge. Preserve the car’s position when choosing a reachable route. Keep the existing scenery through continuous rear views up to the 320 m fog limit on Ultra.
+- Build passed. The navigation suite passed 60 routing decisions with 641 exact graph joins and six explicit fallbacks from three starts. The side-street suite passed 25 approaches to all 22 entrances over 67,454 ticks at 120 Hz, with no curb hits. A first automated approach brushed a curb on ramp 899. A slower, wider approach through the sharp turn fixed the pilot, with the original collision rules. Passed 48,100 rear-facing camera samples at 37 seams. Playwright `anaheim-approach.mjs` passed 15 handoffs, both exclusions, backing out and Pursuit isolation. `anaheim-return.mjs` passed 22 entrances and retained all 1,908 drivers, including abort and Pursuit checks. `anaheim-drivethrough.mjs` passed six real physics transfers with no flags. The standalone and combined `tests/anaheim.mjs` browser test for Lot 57 → I-5 North passed, including a ten-leg route, immediate cancellation, no teleport and automated arrival after taking the ramp. The integration overlap memory test passed at 317.4 MB, 25 tiles and 29 cars. Replaced the previous test’s requirement for an instant transfer with unchanged pose, mapped directions, blocked street Auto-drive and a driven freeway merge. The merge test places the car 4 cm before the seam and uses the real 120 Hz transfer and subsequent freeway Auto-drive. `tests/anaheim-rear-views.mjs` passed on both builds. Same poses, old window absent in both baseline frames, revised window retained 25 tiles at 189.78 and 184.55 m before cleanup.
+- High over four views, 212 → 212 calls, 757,400 → 757,400 triangles. Ultra over four views, 370 → 370 calls, 1,492,360 → 1,492,360 triangles. Highest observed WebGL allocation in bytes, 375 px 243,450,808 → 243,450,808, 1440 px 342,856,664 → 342,856,664. On the baseline, selected boot + phone checks passed 4/4 with 288, 288.3 MB peaks. On this change, the phone GPU selection passed 2/2 with 284.3, 284.6 MB peaks. The limit is 350 MB.
+- Proof in `tests/out/r3/metrics/{base,entries}/`. Rear screenshots in the entries worktree under `tests/out/r3/rear/{base,entries}/`.
+
+[Before and after](control/gfx/r3-entries/README.md)
+
 ## 2026-12-14 ~8:50 AM PT · Codex round 2 merged into `claude/pursuit-one` (Claude review) · v59
 
 - Merged PRs #18-#22 (`codex/r2-anaheim`, `r2-transitions`, `r2-freeways`, `r2-cockpit`, `r2-pursuit`) on top of 1aed888. The only code conflict was transitions against the earlier street mesh: `StreetMesh.ts` and `Game.ts` fog. Kept the four-vertex indexed shading and detail settings, plus transitions' shoulder rows and graded fog, as Codex's handoff asked. The logs were unioned.
