@@ -7,7 +7,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
 
-Test the remaining simplified buildings and lot access from a moving car on device. Check dark frontage exposure, palm silhouettes and the wall at the end of road 35 with an Anaheim local. Street 35 remains unsigned. The six building styles use mapped data where available and inferred architectural details elsewhere. The resort stays generic. No change to store, online play or vehicle performance.
+High improved mean and p95 across the paired sample, but the night medians still rose around Claudina and the resort. Repeat on device with the original camera poses before accepting the performance gate. Test the remaining simplified buildings and lot access from a moving car on device. Check dark frontage exposure, palm silhouettes and the wall at the end of road 35 with an Anaheim local. Street 35 remains unsigned. The six building styles use mapped data where available and inferred architectural details elsewhere. The resort stays generic. No change to store, online play or vehicle performance.
 
 [Matched views and method](control/gfx/r2-anaheim/README.md)
 
