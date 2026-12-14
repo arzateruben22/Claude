@@ -16,7 +16,7 @@ import { api, LIVE, signedIn, viewerTz } from "./api.js";
 import { mountHelix } from "./helix.js";
 
 export function initTrain(ctx) {
-  const { $, esc, initials, toast, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor } = ctx;
+  const { $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor } = ctx;
   const me = () => ctx.getMe();
   const unit = () => (me() && me().stats && me().stats.unit) || "kg";
   const dist = () => (unit() === "lb" ? "mi" : "km");
@@ -203,12 +203,12 @@ export function initTrain(ctx) {
   async function drawFeed() {
     drawConfirmBox();
     const el = $("#feedList");
-    if (!feed.items.length) el.innerHTML = `<li class="empty"><p class="muted">Loading the feed…</p></li>`;
     // a fresh first page (and as many after it as the cards already open need), kept aside until it's all here
     const gen = ++feed.gen, st = { items: [], next: null };
+    const done = skel(el, "feed", 3, { replace: !feed.items.length });
     try { do await feedPage(st); while (gen === feed.gen && st.items.length < feed.shown && st.next); }
-    catch (err) { if (gen === feed.gen) el.innerHTML = emptyBox("Couldn't load the feed", esc(err.reason || err.message)); return; }
-    if (gen !== feed.gen) return;
+    catch (err) { done(gen !== feed.gen); if (gen === feed.gen) el.innerHTML = emptyBox("Couldn't load the feed", esc(err.reason || err.message)); return; }
+    done(gen !== feed.gen); if (gen !== feed.gen) return;   // a newer load is on its way: leave the list to it
     feed.items = st.items; feed.next = st.next;
     drawHelix();
     el.innerHTML = feed.items.length ? feed.items.slice(0, feed.shown).map(miniCard).join("") + feedMore()
@@ -245,9 +245,10 @@ export function initTrain(ctx) {
     chipRow($("#lbFilter"), [["", "Everyone"], ["female", "Women"], ["male", "Men"]], lb.sex, "data-sex");
     const el = $("#lbList");
     if (lb.kind === "connections" && !signedIn()) { el.innerHTML = `<li class="empty"><h3>Sign in to compare with your connections</h3><button type="button" class="btn btn-primary" data-open-signin>Sign in</button></li>`; $("#lbGym").hidden = true; return; }
-    el.innerHTML = `<li class="muted small">Loading…</li>`;
+    const done = skel(el, "board", 5, { replace: true });
     let r;
-    try { r = await api.leaderboard(lb.kind, { event: lb.event, metric: lb.metric, sex: lb.sex, gym: lb.gym }); } catch (err) { el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
+    try { r = await api.leaderboard(lb.kind, { event: lb.event, metric: lb.metric, sex: lb.sex, gym: lb.gym }); } catch (err) { done(); el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
+    done();
     const gymSel = $("#lbGym");
     gymSel.hidden = lb.kind !== "maxes" || !(r.gyms || []).length;
     if (!gymSel.hidden) gymSel.innerHTML = `<option value="">All gyms</option>` + r.gyms.map((g) => `<option ${g === lb.gym ? "selected" : ""}>${esc(g)}</option>`).join("");
@@ -329,7 +330,7 @@ export function initTrain(ctx) {
   const open = { w: null };
   async function openWorkout(w) {
     open.w = w;
-    $("#workoutBody").innerHTML = `<ul class="cards">${card(w, { full: true })}</ul><div class="comments"><h3 class="h3">Comments</h3><ul class="c-list" id="wcList"><li class="muted small">Loading…</li></ul></div>`;
+    $("#workoutBody").innerHTML = `<ul class="cards">${card(w, { full: true })}</ul><div class="comments"><h3 class="h3">Comments</h3><ul class="c-list" id="wcList"></ul></div>`;
     $("#wcForm").hidden = !signedIn(); $("#wcSignedOut").hidden = signedIn();
     $("#wcText").value = ""; $("#wcError").textContent = "";
     openSheet("workoutSheet");
@@ -337,8 +338,9 @@ export function initTrain(ctx) {
   }
   async function drawComments() {
     const w = open.w; if (!w) return;
+    const done = skel($("#wcList"), "comment", 2);
     try {
-      const { comments } = await api.comments(w.id);
+      const { comments } = await api.comments(w.id); done();
       $("#wcList").innerHTML = comments.length ? comments.map((c) => `<li class="c-item" data-cid="${esc(c.id)}">${avatar(c.author, "sm")}
         <div><p class="c-meta"><button type="button" class="who" data-member="${esc(c.author.id)}">${c.mine ? "You" : esc(c.author.name)}</button> <span class="muted small">${esc(ago(c.created_at))}</span></p><p class="c-body">${esc(c.body)}</p></div>
         <div class="c-acts">${c.can_delete ? `<button type="button" class="link-btn" data-cact="delete">Delete</button>` : ""}${!c.mine && signedIn() ? `<button type="button" class="link-btn" data-cact="report">Report</button>` : ""}</div></li>`).join("")
@@ -346,7 +348,7 @@ export function initTrain(ctx) {
       const n = comments.length;
       for (const x of [feed.items, prog.items || [], [...extraItems.values()]].flat()) if (x && x.id === w.id) x.comments = n;
       document.querySelectorAll(`[data-wid="${CSS.escape(w.id)}"] [data-wact="open"] .n, [data-wid="${CSS.escape(w.id)}"] [data-wact="focus"] .n`).forEach((el) => { el.textContent = n || ""; });
-    } catch (err) { $("#wcList").innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; }
+    } catch (err) { done(); $("#wcList").innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; }
   }
   $("#workoutBody").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-cact]"); if (!b) return;
@@ -449,13 +451,14 @@ export function initTrain(ctx) {
     $("#lgTitle").value = ""; $("#lgMinutes").value = ""; $("#lgNotes").value = ""; $("#lgError").textContent = "";
     $("#lgGym").value = (prog.items || []).find((w) => w.gym)?.gym || "";
     drawLogBlocks(); drawLogDays(); paintFeel(); paintVis();
-    $("#lgWith").innerHTML = `<span class="small muted">Loading…</span>`;
+    $("#lgWith").innerHTML = "";
+    const done = skel($("#lgWith"), "chip", 2);
     openSheet("logSheet");
     try {
-      const c = await api.connections();
+      const c = await api.connections(); done();
       $("#lgWith").innerHTML = c.connected.length ? c.connected.map((m) => `<button type="button" class="chip" data-with="${esc(m.id)}" aria-pressed="false">${esc(m.name)}</button>`).join("")
         : `<span class="small muted">Connect with people you train with to tag them. It shows on both your profiles.</span>`;
-    } catch (_e) { $("#lgWith").innerHTML = ""; }
+    } catch (_e) { done(); $("#lgWith").innerHTML = ""; }
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-log]")) openLog(); });
   $("#logForm").addEventListener("submit", async (e) => {
@@ -619,7 +622,8 @@ export function initTrain(ctx) {
   async function memberExtra(id, m) {
     const box = $("#memberTrain"); if (!box) return;
     box.innerHTML = "";
-    let r; try { r = await api.memberWorkouts(id); } catch (_e) { return; }
+    const done = skel(box, "feed", 1);
+    let r; try { r = await api.memberWorkouts(id); } catch (_e) { return; } finally { done(); }
     r.workouts.forEach((w) => extraItems.set(w.id, w));
     const b = bestLifts(r.workouts).slice(0, 4);
     const wk = weeks(r.workouts, today(), 4).reduce((n, w) => n + w.count, 0);
@@ -635,7 +639,8 @@ export function initTrain(ctx) {
   async function drawInbox() {
     const wrap = $("#inboxWrap");
     if (!signedIn()) { wrap.hidden = true; return 0; }
-    let r; try { r = await api.inbox(); } catch (_e) { return 0; }
+    const done = skel($("#inboxList"), "inbox", 2, { show: wrap });
+    let r; try { r = await api.inbox(); } catch (_e) { return 0; } finally { done(); }
     wrap.hidden = false;
     $("#inboxList").innerHTML = r.threads.length ? r.threads.map((t) => `<li class="card inbox-row${t.unread ? " is-unread" : ""}"><button type="button" class="inbox-btn" data-msg="${esc(t.member.id)}">
         <span class="avatar">${esc(initials(t.member.name))}${lvDot(t.member.level)}</span>
@@ -646,8 +651,8 @@ export function initTrain(ctx) {
   }
   async function openThread(id) {
     if (!signedIn()) return openSignin();
-    msg.with = id; msg.last = "";
-    $("#msgName").textContent = "…"; $("#msgList").innerHTML = `<li class="muted small">Loading…</li>`; $("#msgError").textContent = ""; $("#msgText").value = "";
+    msg.with = id; msg.last = null;   // null: the first answer is always drawn, an empty thread too
+    $("#msgName").textContent = "…"; $("#msgList").innerHTML = ""; $("#msgError").textContent = ""; $("#msgText").value = "";
     closeSheet("memberSheet");
     openSheet("msgSheet");
     await drawThread();
@@ -656,7 +661,9 @@ export function initTrain(ctx) {
     $("#msgText").focus();
   }
   async function drawThread() {
-    let r; try { r = await api.thread(msg.with); } catch (err) { $("#msgList").innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
+    const done = skel($("#msgList"), "msg", 3);
+    let r; try { r = await api.thread(msg.with); } catch (err) { done(); $("#msgList").innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
+    done();
     $("#msgName").textContent = r.member ? r.member.name : "Message";
     const key = r.messages.map((m) => m.id).join(",");
     if (key !== msg.last) {
@@ -711,8 +718,9 @@ export function initTrain(ctx) {
     $("#modNo").hidden = isMod; el.hidden = !isMod; $("#modReportsHead").hidden = !isMod;
     if (!isMod) { $("#modFlagsWrap").hidden = true; return; }
     drawModFlags();
-    el.innerHTML = `<li class="muted small">Loading…</li>`;
-    let r; try { r = await api.modReports(); } catch (err) { el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
+    const done = skel(el, "review", 2, { replace: true });
+    let r; try { r = await api.modReports(); } catch (err) { done(); el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
+    done();
     const KIND = { session: "Session", user: "Member", lifter: "Member", workout: "Workout", comment: "Comment", message: "Message" };
     el.innerHTML = r.reports.length ? r.reports.map((x) => {
       const s = x.subject;
@@ -825,7 +833,13 @@ export function initTrain(ctx) {
       if (feed.tab === "feed") drawFeed(); else if (feed.tab === "boards") drawBoards(); else drawChallenges();
       if (signedIn() && !prog.items) { await loadProgress(); drawWeek(); if (feed.tab === "challenges") drawChallenges(); }
     }
-    if (view === "you") { drawYou(); if (signedIn()) { await loadProgress(); drawYou(); } }
+    if (view === "you") {
+      drawYou();
+      if (signedIn()) {
+        const done = prog.items ? [] : [skel($("#youTiles"), "tile", 4), skel($("#wkChart"), "chart", 1), skel($("#liftChart"), "chart", 1), skel($("#youList"), "feed", 2)];
+        await loadProgress(); done.forEach((f) => f()); drawYou();
+      }
+    }
     if (view === "mod") drawMod();
   }
   async function onSignChange() { prog.items = null; feed.items = []; if (!signedIn() && feed.scope !== "all") feed.scope = "all"; await loadProgress(); }

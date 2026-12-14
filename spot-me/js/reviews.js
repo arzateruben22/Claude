@@ -11,7 +11,7 @@ const STEPS = ["How'd it go", "Shout-outs", "Note", "Done"];
 const tagName = (id) => (REVIEW_TAGS.find((t) => t.id === id) || { name: id }).name;
 
 export function initReviews(ctx) {
-  const { $, esc, initials, toast, openSheet, closeSheet, openMember } = ctx;
+  const { $, esc, initials, toast, skel, openSheet, closeSheet, openMember } = ctx;
   let items = [];                          // [{ session, people }]
   const r = { step: 0, session: null, person: null, outcome: "", tags: [], note: "" };
 
@@ -19,7 +19,8 @@ export function initReviews(ctx) {
   async function drawToReview() {
     const wrap = $("#reviewWrap"); if (!wrap) return;
     if (!signedIn()) { wrap.hidden = true; return; }
-    try { items = (await api.toReview()).items; } catch (_e) { items = []; }
+    const done = skel($("#reviewList"), "review", 1, { show: wrap });
+    try { items = (await api.toReview()).items; } catch (_e) { items = []; } finally { done(); }
     wrap.hidden = !items.length;
     $("#reviewList").innerHTML = items.map((it) => `<li class="card rv-item" data-sid="${esc(it.session.id)}">
         <div class="rv-sess"><b>${esc(it.session.focus)}</b><span class="small muted">${esc(whenLabel(it.session.date, it.session.start_min, new Date(), it.session.tz || viewerTz, viewerTz))} · ${esc(it.session.gym)}</span></div>

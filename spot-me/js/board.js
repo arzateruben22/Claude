@@ -27,6 +27,28 @@ import { initReviews } from "./reviews.js";
   let toastTimer = 0;
   const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), 3200); };
 
+  /* ── skeletons (.skel in css/spotme.css): rows shaped like what's loading. The list is aria-busy at once; the rows, and
+     "Loading" for screen readers, only come if it takes longer than SKEL_MS, so instant (demo) data never flashes.
+     Into an empty list only, unless opts.replace; opts.show is unhidden with them. Returns done(): call it before the
+     real content goes in (it takes the skeleton away; safe to call twice); done(true) when a newer load has taken over. ── */
+  const SKEL_MS = 350;
+  const SKEL = {   // shape: [classes on each row, a round avatar?, widths of its lines in %]
+    feed: ["card", 1, [40, 75, 55]], partner: ["card", 1, [50, 75, 35]], session: ["card", 0, [35, 70, 50, 85, 60, 40]],
+    review: ["card", 0, [55, 35, 70]], board: ["", 1, [55, 30]], inbox: ["card", 1, [35, 70]], comment: ["", 1, [30, 80]],
+    msg: ["", 0, [100]], member: ["", 0, [30, 85, 60, 100, 100, 45]], tile: ["tile", 0, [45, 60, 80]], chart: ["", 0, [100]], chip: ["", 0, [100]],
+  };
+  function skel(el, shape, n = 3, opts = {}) {
+    if (!el) return () => {};
+    el.setAttribute("aria-busy", "true");
+    const [cls, dot, lines] = SKEL[shape], tag = /^(UL|OL)$/.test(el.tagName) ? "li" : shape === "chip" ? "span" : "div";
+    const row = `<${tag} class="skel skel-${shape}${cls ? " " + cls : ""}" aria-hidden="true">${dot ? `<span class="skel-dot"></span>` : ""}<span class="skel-col">${lines.map((w) => `<span class="skel-bar" style="width:${w}%"></span>`).join("")}</span></${tag}>`;
+    const t = opts.replace || !el.children.length ? setTimeout(() => {
+      el.innerHTML = row.repeat(n) + `<${tag} class="sr-only">Loading</${tag}>`;
+      if (opts.show) opts.show.hidden = false;
+    }, SKEL_MS) : 0;
+    return (superseded) => { clearTimeout(t); if (superseded) return; el.removeAttribute("aria-busy"); if (el.querySelector(":scope > .skel")) el.innerHTML = ""; };
+  }
+
   /* ── dialogs ── */
   const openSheet = (id) => { const d = document.getElementById(id); if (!d.open) d.showModal(); return d; };
   const closeSheet = (id) => { const d = document.getElementById(id); if (d.open) d.close(); };
@@ -242,7 +264,7 @@ import { initReviews } from "./reviews.js";
     drawGyms(); filterSummary(); drawTonight();
     const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && (!state.gym || s.gym === state.gym) && whenOk(s));
     const el = $("#cards");
-    if (state.loading) { el.innerHTML = `<li class="empty"><p class="muted">Loading sessions…</p></li>`; return; }
+    if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
     $("#boardCount").textContent = `${hosts} lifter${hosts === 1 ? "" : "s"}`;
     if (!shown.length) {
@@ -259,7 +281,7 @@ import { initReviews } from "./reviews.js";
   function drawMine() {
     const ins = signedIn();
     $("#mineSignedOut").hidden = ins; $("#mineSignedIn").hidden = !ins;
-    if (!ins) return;
+    if (!ins || state.loading) return;
     const mine = upcoming(state.sessions).filter((s) => s.mine || s.joined);
     $("#mineCards").innerHTML = mine.length ? mine.map(card).join("") :
       `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><a class="btn btn-primary" href="#partners">Find a partner</a></li>`;
@@ -594,11 +616,13 @@ import { initReviews } from "./reviews.js";
   }[m.connection] || "");
   let memberId = null;
   async function openMember(id) {
+    const again = memberId === id && $("#memberSheet").open;   // after Connect/Accept: the profile stays until the new one is here
     memberId = id;
-    $("#memberName").textContent = "…"; $("#memberBody").innerHTML = `<p class="muted">Loading…</p>`; $("#memberTrain").innerHTML = "";
+    if (!again) { $("#memberName").textContent = "…"; $("#memberBody").innerHTML = ""; $("#memberTrain").innerHTML = ""; }
+    const done = skel($("#memberBody"), "member", 1);
     openSheet("memberSheet");
     try {
-      const { member: m } = await api.member(id);
+      const { member: m } = await api.member(id); done();
       const l = m.level && levelById(m.level);
       $("#memberName").textContent = m.connection === "self" ? "You" : m.name;
       const open = m.connection === "connected" || m.connection === "self";
@@ -610,7 +634,7 @@ import { initReviews } from "./reviews.js";
         ${signedIn() ? connectButtons(m) : `<button type="button" class="btn btn-primary" data-open-signin>Sign in to connect</button>`}
         ${reviews.memberReviews(m)}`;
       train.memberExtra(id, m);
-    } catch (err) { $("#memberBody").innerHTML = `<p class="form-error">${esc(err.reason || err.message)}</p>`; }
+    } catch (err) { done(); $("#memberBody").innerHTML = `<p class="form-error">${esc(err.reason || err.message)}</p>`; }
   }
   $("#memberBody").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-conn]"); if (!b) return;
@@ -630,8 +654,8 @@ import { initReviews } from "./reviews.js";
     const ins = signedIn();
     $("#peopleSignedOut").hidden = ins; $("#peopleSignedIn").hidden = !ins;
     if (!ins) { document.querySelectorAll("#reqCount, [data-req-count]").forEach((el) => { el.hidden = true; }); return; }
-    let c;
-    try { c = await api.connections(); } catch (_e) { return; }
+    let c; const done = skel($("#peopleConnected"), "partner", 2);
+    try { c = await api.connections(); } catch (_e) { return; } finally { done(); }
     const unread = await train.drawInbox();
     const n = c.incoming.length + (unread || 0);
     document.querySelectorAll("#reqCount, [data-req-count]").forEach((el) => { el.textContent = n; el.hidden = !n; });
@@ -732,11 +756,11 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ the training side (js/train.js) ════════════ */
   const train = initTrain({
-    $, esc, initials, toast, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
+    $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
     getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(),
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */
-  const reviews = initReviews({ $, esc, initials, toast, openSheet, closeSheet, openMember: (id) => openMember(id) });
+  const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id) });
   /* ════════════ who's online (js/online.js) ════════════ */
   const online = initOnline({
     $, esc, initials, toast, openMember, getMe: () => state.me,
@@ -756,10 +780,12 @@ import { initReviews } from "./reviews.js";
     drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall(); if (location.hash === "#sessions") reviews.drawToReview();
   }
   async function load() {
+    const done = [skel($("#cards"), "partner", 3), skel($("#mineCards"), "session", 1)];
     try {
       const r = await api.board();
       state.sessions = r.sessions || []; state.me = r.me || null;
     } catch (err) { toast(err.reason || err.message); }
+    done.forEach((f) => f());
     state.loading = false;
     drawAll();
   }

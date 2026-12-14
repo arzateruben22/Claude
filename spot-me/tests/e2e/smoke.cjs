@@ -481,6 +481,58 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
+  /* 7. slow data: skeleton rows shaped like what's coming, then the real ones; still under reduced motion; none when data is instant.
+     api.js is served with every method behind a delay (sessionStorage e2eSlow, ms), so the demo backend acts like a slow network. */
+  {
+    const ctx = await browser.newContext({ ...sizes.small, serviceWorkers: "block" });
+    await ctx.addInitScript(() => {
+      self.__slow = Number(sessionStorage.getItem("e2eSlow")) || 0; self.__sawSkel = false;
+      new MutationObserver(() => { if (document.querySelector(".skel")) self.__sawSkel = true; }).observe(document, { childList: true, subtree: true });
+    });
+    await ctx.route("**/js/api.js", async (route) => {
+      const r = await route.fetch();
+      await route.fulfill({ response: r, body: (await r.text()) + "\n;for (const k of Object.keys(api)) { const f = api[k]; if (typeof f === \"function\") api[k] = async (...a) => { self.__pending = (self.__pending || 0) + 1; try { if (self.__slow) await new Promise((ok) => setTimeout(ok, self.__slow)); return await f.apply(api, a); } finally { self.__pending--; } }; }\n" });
+    });
+    const p = await ctx.newPage();
+    p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+    await p.goto(URL + "/#feed"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
+    const slow = async (ms, hash) => { await p.evaluate((ms) => sessionStorage.setItem("e2eSlow", String(ms)), ms); await p.goto(URL + "/" + hash); await p.reload(); };
+    const state = (list) => p.evaluate((list) => {
+      const el = document.querySelector(list), sk = el.querySelectorAll(":scope > .skel");
+      return { busy: el.getAttribute("aria-busy"), skel: sk.length, h: sk[0] ? Math.round(sk[0].getBoundingClientRect().height) : 0, sr: el.querySelector(":scope > .sr-only")?.textContent || "",
+        anim: sk[0] ? getComputedStyle(sk[0].querySelector(".skel-bar"), "::after").animationName : "" };
+    }, list);
+    await check("skeletons: instant (demo) data never shows one", async () => {
+      await slow(0, "#feed"); await p.waitForSelector("#feedList .w-mini"); await go(p, "partners"); await p.waitForSelector("#cards .p-card");
+      assert.equal(await p.evaluate(() => self.__sawSkel), false);
+    });
+    for (const [what, hash, list, row, shape] of [["feed", "#feed", "#feedList", ".w-mini", "feed"], ["partners", "#partners", "#cards", ".p-card", "partner"]]) {
+      await check(`skeletons: a slow ${what} shows rows shaped like its cards (busy, "Loading" for screen readers), then the cards in their place`, async () => {
+        await slow(1500, hash); await p.waitForTimeout(900);
+        const s = await state(list);
+        assert.ok(s.skel >= 2, `skeleton rows: ${s.skel}`); assert.equal(s.busy, "true"); assert.equal(s.sr, "Loading");
+        assert.equal(await p.locator(`${list} > .skel-${shape}`).count(), s.skel);
+        assert.equal(s.anim, "skel-sweep", "the shimmer runs");
+        const settled = () => p.waitForFunction(([list, row]) => !self.__pending && document.querySelector(`${list} ${row}`), [list, row], { timeout: 8000 });
+        await settled(); await p.waitForTimeout(400); await settled();   // every call answered (the board's own refresh of the feed too)
+        const after = await state(list), h = await p.$eval(`${list} ${row}`, (c) => Math.round(c.getBoundingClientRect().height));
+        assert.deepEqual([after.skel, after.busy, after.sr], [0, null, ""], "the skeleton is gone " + JSON.stringify(after));
+        assert.ok(Math.abs(h - s.h) <= h * 0.35, `a ${s.h}px skeleton row became a ${h}px card`);
+        await noHScroll(p);
+      });
+    }
+    await check("skeletons: with reduced motion the shimmer is off", async () => {
+      await p.emulateMedia({ reducedMotion: "reduce" });
+      await slow(1500, "#feed"); await p.waitForTimeout(900);
+      const s = await state("#feedList");
+      assert.ok(s.skel >= 2); assert.equal(s.anim, "none");
+      await p.waitForSelector("#feedList .w-mini", { timeout: 4000 });
+      await p.evaluate(() => sessionStorage.removeItem("e2eSlow"));
+    });
+    await check("skeletons: no console errors", async () => noErrors(p));
+    await ctx.close();
+  }
+
   await browser.close();
   const bad = results.filter((r) => !r.ok);
   console.log(`\n\n${results.length - bad.length}/${results.length} checks passed${SHOTS ? ` · screenshots in ${OUT}` : ""}`);

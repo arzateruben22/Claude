@@ -26,7 +26,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 11. Desktop Online strip truncates status lines ("At Iron Wor…"). Show the full line in a tooltip or let it wrap on desktop.
 12. `js/online.js` runs a 30-second timer forever. Pause it when the page is hidden or the status isn't "spot".
-13. Loading states are plain text ("Loading the feed…"). Use skeleton rows that match the slim cards.
 15. No automated accessibility pass yet. Add an axe-core run to the e2e (every view, signed out and signed in).
 16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
@@ -40,9 +39,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     `css/spotme.css`). Rows have no room for 44 + 44; move Report into the host's profile sheet or a row menu.
 20. Two coral buttons on one screen: the empty states' "+ Post a session" (`btn-brand` in `drawCards`, `js/board.js`) sits
     under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
+21. Leaderboards at 320 px squeeze the name column: "Dev P." breaks one word per line and a row grows to 136 px
+    (`.lb-row` in `css/spotme.css`; the value column takes the room). Let the value drop under the name on small phones.
 
 ## Fixed
 
+- Dec 2026: **#13 Skeletons.** Every "Loading…" line is gone. While data is on its way, a list is `aria-busy` and, if it
+  takes longer than 350 ms (demo data never does, so nothing flashes), shows rows shaped and sized like what's coming,
+  with a hidden "Loading" for screen readers: slim feed cards, Partners rows, session cards, the review list, the
+  tiles and charts on You, leaderboard rows, inbox and thread, comments, the profile sheet, the moderator queue and
+  the "Trained with" chips. One pattern (`skel()` in `js/board.js`, `.skel` in `css/spotme.css`): muted bars with a
+  slow, faint sweep that stops under reduced motion. Refreshes keep what's on screen instead of blanking it, and an
+  empty message thread no longer sits on "Loading…" forever. Tests: the four "skeletons: …" checks in
+  `tests/e2e/smoke.cjs` (api slowed down: shown, then replaced at about the same height; reduced motion; none when instant).
 - Dec 2026: **#9 Feed "Show more".** A tap adds the next five under the cards already there (nothing is redrawn, the
   page keeps its place, spots and comment counts you changed stay); the next page is fetched only when the loaded one
   runs out. The feed is paged in both backends with the same call, `api.feed(scope, { limit, before })` →

@@ -969,3 +969,39 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .ask-list dt { color: hsl(var(--muted-foreground)); }
 .ask-list dd { margin: 0; overflow-wrap: anywhere; }
 .ask-list s { display: inline-block; color: hsl(var(--muted-foreground)); }
+
+/* skeletons: while a list loads (and only if it takes a moment), rows shaped and sized like the ones coming.
+   Bars are muted wells; one slow, faint light passes over them. Still under reduced motion. Drawn by skel() in js/board.js. */
+.skel { display: flex; gap: 12px; align-items: flex-start; pointer-events: none; box-sizing: border-box; }
+.skel-col { flex: 1; min-width: 0; display: grid; gap: 10px; padding-top: 4px; }
+.skel-bar, .skel-dot { display: block; height: 12px; border-radius: var(--radius-pill); background: hsl(var(--muted)); position: relative; overflow: hidden; }
+.skel-dot { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+.skel-bar::after, .skel-dot::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, hsl(var(--foreground) / .05), transparent); animation: skel-sweep 2.4s ease-in-out infinite; }
+@keyframes skel-sweep { 60%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skel-bar::after, .skel-dot::after { animation: none; opacity: 0; } }
+.skel-feed { min-height: 130px; }
+.skel-partner { min-height: 100px; }
+.skel-session { min-height: 384px; }
+.skel-review { min-height: 182px; }
+.skel-board { min-height: 80px; align-items: center; border-bottom: 1px solid hsl(var(--border)); }
+.skel-board:last-child { border-bottom: 0; }
+.skel-inbox { min-height: 72px; align-items: center; padding: 12px 16px; }
+.skel-comment { min-height: 41px; }
+.skel-comment .skel-dot { width: 28px; height: 28px; }
+.skel-msg { min-height: 40px; width: 62%; }
+.skel-msg:nth-child(even) { align-self: flex-end; }
+.skel-msg .skel-bar { height: 36px; border-radius: 14px; }
+.skel-member { min-height: 440px; }
+.skel-member .skel-col { gap: 16px; }
+.skel-member .skel-bar:nth-child(1) { height: 30px; }
+.skel-member .skel-bar:nth-child(4) { height: 46px; border-radius: var(--radius-field); }
+.skel-member .skel-bar:nth-child(5) { height: 44px; }
+.skel-tile { min-height: 96px; }
+.skel-chart { min-height: 220px; }
+.skel-chart .skel-col { padding-top: 14px; }
+.skel-chart .skel-bar { height: 180px; border-radius: 12px; background: hsl(var(--muted) / .5); }
+.skel-chip { display: inline-flex; width: 104px; height: 44px; border-radius: var(--radius-pill); }
+.skel-chip .skel-col { padding: 0; }
+.skel-chip .skel-bar { height: 44px; }
+@media (max-width: 360px) { .skel-partner { min-height: 125px; } .skel-session { min-height: 460px; } .skel-review { min-height: 203px; } .skel-board { min-height: 136px; } }
