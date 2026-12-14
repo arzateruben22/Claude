@@ -34,31 +34,71 @@ form (it injects the key for that host). Locally, use env vars or the tool's own
 3. **Access token:** avatar (top right) → **Account preferences → Access Tokens → Generate new token**, name it `spot-me`.
    Then reply "done" and you open the credential form for `api.supabase.com`.
 
-**What you do (automate it as `scripts/setup-supabase.mjs`, with a dry run that prints each step):**
-1. Find the project ref: `GET https://api.supabase.com/v1/projects` (Bearer token).
-2. **Schema:** first on a throwaway project or a local Postgres (`docker run postgres` / `npx supabase start`) to catch
-   errors, then production: `POST /v1/projects/{ref}/database/query` with `{"query": <server/schema.sql>}`. It's re-runnable.
-3. **Auth:** email sign-in on; site URL and redirect URLs = the live site
-   (`PATCH /v1/projects/{ref}/config/auth` with `site_url` and `uri_allow_list`).
-4. **Secrets:** `POST /v1/projects/{ref}/secrets` with `RESEND_API_KEY`, `FROM_EMAIL` ("Spot Me <hello@domain>"),
-   `SITE_URL`, `MODERATOR_EMAIL`, `CRON_KEY` (24+ random characters), optional `REMIND_HOURS`.
-5. **Functions:** the Supabase CLI expects `supabase/functions/<name>/`, but the code lives in `server/functions/`. From
-   `spot-me/`: `mkdir -p supabase && ln -sfn ../server/functions supabase/functions`, then for each of `spotme`,
-   `spotme-train`, `spotme-reminders`, `spotme-calendar`:
-   `SUPABASE_ACCESS_TOKEN=… npx supabase functions deploy <name> --project-ref <ref> --no-verify-jwt`
-   (add `--use-api` if Docker isn't available). Untested so far: confirm and fix the README if it differs.
-6. **Reminders:** store `CRON_KEY` in Vault and run the commented `cron.schedule` block at the bottom of `schema.sql`.
-7. **Config:** `GET /v1/projects/{ref}/api-keys` → put the project URL and the publishable/anon key in `js/config.js`
-   (both public). Commit, deploy, then sign in on the live site and run the e2e against it.
-8. Make the owner a moderator: `update lifters set role = 'moderator' where email = '<their email>';`
+**What you do (it is automated: three commands from `spot-me/`, and the script does exactly the steps below):**
 
-Check the endpoints against Supabase's current Management API docs before relying on them; they change.
+```sh
+# 1. Check: run the schema twice on a scratch Postgres (NOT Supabase) and probe it as a visitor and as a member.
+#    Needs psql. No Postgres handy:  docker run --rm -d --name spotme-check -e POSTGRES_PASSWORD=check -p 5544:5432 postgres:16
+node scripts/check-schema.mjs --db=postgres://postgres:check@localhost:5544/postgres
+
+# 2. Dry run (the default): prints every step and what it would send. Only GET requests, nothing is changed.
+NODE_USE_ENV_PROXY=1 node scripts/setup-supabase.mjs
+
+# 3. Apply.
+NODE_USE_ENV_PROXY=1 MODERATOR_EMAIL=<the owner's address> node scripts/setup-supabase.mjs --apply
+```
+
+- **Token:** `SUPABASE_ACCESS_TOKEN` from the environment. In a cloud session the token saved in the credential form for
+  `api.supabase.com` is added on the way out by the network proxy and never enters the sandbox: leave the variable unset
+  and the script sends a placeholder. `NODE_USE_ENV_PROXY=1` is what makes Node's own `fetch` use that proxy.
+- **Allowed hosts in a cloud session:** `api.supabase.com` (every step) and `<project-ref>.supabase.co` (step 9 only).
+- **No project picked?** It uses the only project, or the one named `spot-me`; otherwise it lists them (name, ref, region)
+  and stops: add `--ref=<ref>`.
+- **Something failed?** It stops at that step, prints what Supabase answered and the exact command to carry on from there.
+  Every step is safe to run again. `--only=a,b` / `--skip=a,b` choose steps; `--offline` prints the plan with no request.
+- **Tests:** `node scripts/test-setup.mjs` runs the script against a pretend Supabase on this machine (no network).
+
+| # | Step (`--only=` name) | What the script sends |
+|---|---|---|
+| 1 | `project` | `GET /v1/projects` (the field is `ref`), then `GET /v1/projects/{ref}` every few seconds until `status` is `ACTIVE_HEALTHY` |
+| 2 | `schema` | `POST /v1/projects/{ref}/database/query` with `{"query": <all of server/schema.sql>}` (success is **201**). **Refused** unless `check-schema.mjs` passed for this exact file (its fingerprint is in `scripts/.setup-state.json`, kept out of git) or `--schema-unchecked` is given |
+| 3 | `auth` | `GET` then `PATCH /v1/projects/{ref}/config/auth`: `external_email_enabled: true`, `site_url` = `SITE_URL`, and `uri_allow_list` (one comma-separated string) gains `SITE_URL` and `SITE_URL/**`. What was already in the list is kept; only the parts that are wrong are sent |
+| 4 | `secrets` | `GET` (names only) then one `POST /v1/projects/{ref}/secrets` `[{name, value}]`: `SITE_URL`, `MODERATOR_EMAIL` (from the environment), `CRON_KEY` (a fresh random 43 characters unless given), and `FROM_EMAIL`, `RESEND_API_KEY`, `REMIND_HOURS` only when they are in the environment |
+| 5 | `functions` | For every folder under `server/functions/` with an `index.ts` (not `_shared`): `POST /v1/projects/{ref}/functions/deploy?slug=<name>`, multipart: a `metadata` field (`{"name", "verify_jwt": false, "entrypoint_path": "supabase/functions/<name>/index.ts"}`) and one `file` part per source file, the entry file plus every relative import, followed recursively into `_shared/`. Success is **201**. No CLI download, no Docker |
+| 6 | `reminders` | SQL through the same query call: is `pg_cron` / `pg_net` / Vault there (skips with a note if not), `create extension if not exists` for the first two, `vault.create_secret` or `vault.update_secret` for `spotme_cron_key` (the same `CRON_KEY` as step 4, in the same run), then the commented `cron.schedule` block from the bottom of `schema.sql`, read from the file with the project address filled in |
+| 7 | `config` | `GET /v1/projects/{ref}/api-keys`: the `sb_publishable_…` key first; none → `POST …/api-keys` `{"type":"publishable","name":"default"}`; if Supabase refuses, the legacy anon key (`--legacy-key` asks for that one outright). Writes the project URL and that key into `js/config.js` and touches nothing else in the file. A secret or service-role key is never written anywhere |
+| 8 | `moderator` | `update public.lifters set role = 'moderator'` for `MODERATOR_EMAIL`, if that member exists. If not: sign in on the site once, then `--only=moderator` |
+| 9 | `verify` | `POST https://<ref>.supabase.co/functions/v1/spotme` `{"action":"board"}` with only the public key in the `apikey` header (must answer), the same call again with the key also as `Authorization: Bearer` (the older page style: a refusal is reported as a note, not a failure), and a read-only query that every table in `public` has row level security on |
+
+**What the script can't do, so the owner does (it prints these at the end):**
+- **Resend key:** a key typed into the cloud session's credential form can't be read by the script. The owner adds it
+  themselves: Supabase dashboard → the project → **Edge Functions → Secrets → Add new secret**, name `RESEND_API_KEY`
+  (and `FROM_EMAIL`, e.g. `Spot Me <hello@domain>`). Everything except email works without it. On their own computer
+  instead: `RESEND_API_KEY=… FROM_EMAIL=… node scripts/setup-supabase.mjs --apply --only=secrets`.
+- **Go live:** commit `js/config.js`, deploy the site (above), sign in on the live site, run the e2e against it, then
+  `MODERATOR_EMAIL=… node scripts/setup-supabase.mjs --apply --only=moderator`.
+- **CRON_KEY** lives in two places (function secrets and Vault) and can't be read back, so the script only ever changes
+  both in one run. To change it later: `--only=secrets,reminders`.
+
+**If the upload in step 5 is refused,** the script prints the fallback: Supabase's own CLI (v3; a 67 MB download).
+`--project-ref` is now `--remote=<ref>`, `--yes` is needed in a script, and the code is found through `supabase/config.toml`
+(`[functions.<name>]`, `verify_jwt = false`, `entrypoint = "../server/functions/<name>/index.ts"`), not a symlink:
+`npx supabase functions deploy <name> --remote=<ref> --no-verify-jwt --use-api --yes`.
+
+**Checked 2026-12-14** against the operation table inside Supabase CLI 3.6.0 and tested against a pretend Supabase. It
+has **not** been run against a real project yet: the first real dry run and apply are the test. Where a fact could not be
+confirmed (does the query call take `parameters` and `read_only`, is the read-back of a secret a fingerprint) the script
+tries, and says in plain words when it had to fall back. Supabase changes this API: if a step fails with 404, check it first.
 
 ## Email (Resend): needs a domain
 
 1. Domain: Cloudflare dashboard → **Domain Registration → Register Domains** (about $10/year), e.g. `spotme.fit`.
 2. Resend: sign up → **Domains → Add Domain** → add the DNS records it shows (one click if the domain is on Cloudflare).
-3. **API Keys → Create** (sending access) → credential form → set as the `RESEND_API_KEY` Supabase secret.
+3. **API Keys → Create** (sending access). The owner adds it as the `RESEND_API_KEY` secret themselves: Supabase
+   dashboard → **Edge Functions → Secrets** (see above: the setup script can't read a key from the credential form).
+   Sign-in emails need it too: until the project has its own sender, Supabase's built-in mail only reaches the
+   project's own team, two an hour. Dashboard → **Authentication → Emails → SMTP Settings**: host `smtp.resend.com`,
+   port `465`, user `resend`, password = the Resend key, then raise the email rate limit.
 4. Optional: point the domain at the Worker (Workers → spot-me → Settings → Domains & Routes → Add custom domain) and
    update `SITE_URL` and the auth redirect URLs.
 
