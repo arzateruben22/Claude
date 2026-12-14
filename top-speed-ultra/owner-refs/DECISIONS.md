@@ -957,6 +957,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 ### 2026-12-14: ElevenLabs prompts, one line each
 - Owner: "Give me the prompts in one line". Given in chat, one copyable line per prompt (same text as the brief).
 
+### 2026-12-14: ElevenLabs, one prompt for everything
+- Owner: "No like one line for everything". Given in chat: a single 25 s prompt (score plus sound design, timed to the cut), for ElevenLabs Music.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
