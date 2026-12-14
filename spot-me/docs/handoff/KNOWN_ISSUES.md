@@ -43,7 +43,7 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
-- Dec 2026: **P0-1 mitigation: no false "they can see you".** `js/online.js` picks one presence source at start
+- Dec 2026 (`c8c94f5`): **P0-1 mitigation: no false "they can see you".** `js/online.js` picks one presence source at start
   (`presenceKind`): `room` in the artifact viewer (real; behaviour and copy unchanged), `sample` in demo on the website
   (the strip is a preview: "Preview · samples", every sample person labelled Sample, "A preview with sample members", no
   "N others here now") and `none` in live mode on the website (no strip, no count; "Show me as" becomes "Right now" with
@@ -53,11 +53,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
   Tests: the "live without a room", "demo without a room" and "in the artifact viewer's room" checks in
   `tests/e2e/smoke.cjs` (live mode is booted by `openLive()`, a reusable helper with a fake Supabase host), the updated
   "status:" check, and "presence: …" in `scripts/test-levels.mjs`.
-- Dec 2026: **#12 Spotter timer.** The 30-second countdown runs only while a spotter ask is up and the page is visible
+- Dec 2026 (`c8c94f5`): **#12 Spotter timer.** The 30-second countdown runs only while a spotter ask is up and the page is visible
   (`visibilitychange`); when the page comes back after the ask ended, it ends at once with its toast. The decision is
   `spotClock()` in `js/online.js`. Tests: "spotter ask clock: …" in `scripts/test-levels.mjs`; "spotter ask: the
   countdown runs while the page is shown, stops while it's hidden…" (page.clock) in `tests/e2e/smoke.cjs`.
-- Dec 2026: **#11 Desktop status lines.** Above 720 px a strip person is 96 px wide and its status line wraps to two lines
+- Dec 2026 (`c8c94f5`): **#11 Desktop status lines.** Above 720 px a strip person is 96 px wide and its status line wraps to two lines
   (clamped after that), with the whole line as its title; phones keep the one-line strip. Test: "desktop: a long status
   line in the Online strip wraps instead of being cut off…" in `tests/e2e/smoke.cjs`.
 - Dec 2026 (`f1a61e5`): **#13 Skeletons.** Every "Loading…" line is gone. While data is on its way, a list is `aria-busy` and, if it
