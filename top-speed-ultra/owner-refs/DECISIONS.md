@@ -890,6 +890,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-14: Owner asked whether the weaknesses (low-poly look, unproven performance, unusable groundwork, bloat, unpublished) are in the Codex prompt. Round 3 updated: new item "Less low-poly", a hard performance rule (draw calls, triangles, GPU memory before/after; no rise on High), and no new switched-off features. Night lighting and High cost stay with Claude; device testing and publishing are not Codex's.
 
+- 2026-12-14 ~8:50 AM PT (Claude, acting on the owner's "tell me when round 2 is merged" / "ok publish when it's merged"):
+  - Round 2 (PRs #18-#22) is merged into `claude/pursuit-one` with one sleeve-shading fix.
+  - Published as v59 to the main link and the direct V&V link. The owner was told.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
