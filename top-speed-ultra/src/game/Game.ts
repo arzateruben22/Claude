@@ -3079,7 +3079,7 @@ export class Game {
       if (v.city.ready && left<=100) {
         // A cold jump can build the roads first and defer the terrain.
         // Fill the seam before freezing both sides for the first time.
-        if (!this.terrain.count) this.terrain.update(v.anchor.x,v.anchor.z,12,330);
+        this.terrain.update(v.anchor.x,v.anchor.z,12,330);
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
         v.step(0,this.traffic.level.perKmLane);
