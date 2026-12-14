@@ -894,6 +894,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   - Round 2 (PRs #18-#22) is merged into `claude/pursuit-one` with one sleeve-shading fix.
   - Published as v59 to the main link and the direct V&V link. The owner was told.
 
+- 2026-12-14 ~9:15 AM PT, owner: "Chat said it's done".
+  - Codex round 3 is finished: PRs #23-#28 (`codex/r3-activities`, `r3-resort`, `r3-detail`, `r3-citylife`, `r3-entries`, `r3-cockpit`).
+  - Claude reviews, merges and tests them into `claude/pursuit-one` as with round 2.
+  - No publish without the owner's go for this update.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
