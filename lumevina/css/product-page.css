@@ -151,6 +151,8 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
   .pp-card-name { margin-top: 0.45rem; font-weight: 500; font-size: 0.92rem; }
   .pp-card-price { font-family: var(--font-display); font-size: 1.05rem; color: var(--cocoa); }
 }
+/* the chat button sits above the price bar on a phone, never on top of Add to cart */
+@media (max-width: 700px) { body:has(.pp .pd-cta) .ask-fab { bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px)); } }
 @media (max-width: 700px) and (prefers-reduced-transparency: reduce) {
   .pp .pd-cta { background: var(--porcelain); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

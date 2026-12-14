@@ -72,7 +72,7 @@ const frameHead = (o) => {
   // a skin guide loads its own stylesheet (css/journal.css) and its reading face early; every other page is as it was
   const sheet = o.journal
     ? `  <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n  <link rel="stylesheet" href="css/journal.css?v=20261211mag1">\n`
-    : `  <link rel="stylesheet" href="css/product-page.css?v=20261211jr1">\n`;
+    : `  <link rel="stylesheet" href="css/product-page.css?v=20261214fab">\n`;
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
     sheet + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
