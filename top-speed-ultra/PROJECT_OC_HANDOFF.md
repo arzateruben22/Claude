@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-14 06:53 PT · Six Anaheim outings in Free Drive · `codex/r3-activities`
+
+Try delivery and the two sprints with a human driver in rush-hour traffic on a phone. Check whether the local targets need adjusting. The six-route validation used an automated driver on empty streets. Keep the new street activity state and map markers when combining the navigation changes.
+
+[Before and after](control/gfx/r3-activities/README.md)
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.
