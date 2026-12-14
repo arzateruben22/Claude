@@ -124,7 +124,7 @@ const navQ = (r: DashReadout) => (r.dest ? qMi(r.nextMi) : 0);
 const ON = (b: boolean) => (b ? 1 : 0);
 
 // ------------------------------------------------------------------------------------------------ the OC Hypercar
-const HY = { ICE: '#5eb8ff', DEEP: '#1e6fd8', HOT: '#bfe8ff', TXT: '#e8f2ff', DIM: '#8fa6c0', OFF: '#17283f', RED: '#ff3b30', REDOFF: '#4a1418', TICKR: '#b3262a', NUMR: '#ff6a5c', OVER: '#a32020', GLOW: 'rgba(24,60,110,0.30)', EDGE: 'rgba(94,184,255,0.22)', MARK: true };
+const HY = { ICE: '#5eb8ff', DEEP: '#1e6fd8', HOT: '#bfe8ff', TXT: '#e8f2ff', DIM: '#b6cadc', OFF: '#17283f', RED: '#ff3b30', REDOFF: '#4a1418', TICKR: '#b3262a', NUMR: '#ff6a5c', OVER: '#a32020', GLOW: 'rgba(24,60,110,0.30)', EDGE: 'rgba(94,184,255,0.22)', MARK: true };
 type HyPal = typeof HY;
 // The Rovente's cluster (the Rossini Scarlatta's until 2026-12-01; owner, 2026-11-30, the wheel reference's red-lit
 // cluster behind the rim): the same display in red, its redline in warm gold so it still stands apart from the arc, and
@@ -141,7 +141,7 @@ const HY_RED: HyPal = { ICE: '#ff4a3c', DEEP: '#a8201a', HOT: '#ffd9b0', TXT: '#
 const ARC = { x: 512, y: 236, r: 166, a0: Math.PI + 0.6, a1: Math.PI * 2 - 0.6, max: 9, red: 7 };
 // the arc's angle at r/min (thousands); the revs as a fraction of the 8,000 r/min redline (SPEC.redline)
 const arcAt = (k: number) => ARC.a0 + (ARC.a1 - ARC.a0) * Math.min(1, Math.max(0, k / ARC.max));
-const BAR = { y: 108, h: 9, l0: 40, l1: 322, r0: 702, r1: 984 };
+const BAR = { y: 108, h: 9, l0: 111, l1: 326, r0: 698, r1: 913 };
 function thermo(g: CanvasRenderingContext2D, x: number, y: number, s: number, col: string) {
   g.save(); g.translate(x, y); g.scale(s / 24, s / 24); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.6;
   g.beginPath(); g.roundRect(-3.5, -11, 7, 15, 3.5); g.stroke(); g.beginPath(); g.arc(0, 7, 5.5, 0, Math.PI * 2); g.fill();
@@ -171,12 +171,12 @@ function hyperBase(g: CanvasRenderingContext2D, low: boolean, C: HyPal = HY) {
   g.strokeStyle = REDOFF; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), ARC.a1); g.stroke();
   for (let k = 0; k <= ARC.max * 2; k++) {
     const a = arcAt(k / 2), big = k % 2 === 0, r0 = ARC.r + 6, r1 = ARC.r + (big ? 16 : 11);
-    g.strokeStyle = k / 2 >= ARC.red ? C.TICKR : big ? ICE : DEEP; g.lineWidth = big ? 2.5 : 1.5;
+    g.strokeStyle = k / 2 >= ARC.red ? C.TICKR : big ? ICE : DEEP; g.lineWidth = big ? 3.5 : 1.8;
     g.beginPath(); g.moveTo(ARC.x + Math.cos(a) * r0, ARC.y + Math.sin(a) * r0); g.lineTo(ARC.x + Math.cos(a) * r1, ARC.y + Math.sin(a) * r1); g.stroke();
-    if (big) text(g, String(k / 2), ARC.x + Math.cos(a) * (ARC.r + 30), ARC.y + Math.sin(a) * (ARC.r + 30), 15, k / 2 >= ARC.red ? C.NUMR : TXT, 600, 'center');
+    if (big) text(g, String(k / 2), ARC.x + Math.cos(a) * (ARC.r + 30), ARC.y + Math.sin(a) * (ARC.r + 30), 19, k / 2 >= ARC.red ? C.NUMR : TXT, 600, 'center');
   }
   // MPH, and the two bars' tracks under their icons
-  text(g, 'MPH', 512, 186, 14, DIM, 600, 'center');
+  text(g, 'MPH', 512, 186, 18, DIM, 700, 'center');
   g.fillStyle = OFF; g.fillRect(BAR.l0, BAR.y, BAR.l1 - BAR.l0, BAR.h); g.fillRect(BAR.r0, BAR.y, BAR.r1 - BAR.r0, BAR.h);
   thermo(g, BAR.l0 + 10, BAR.y - 26, 24, ICE);
   if (C.MARK) tankIcon(g, BAR.r1 - 10, BAR.y - 26, 24, ICE);   // (the Thrust tank's mark: the hypercar's only)
@@ -193,20 +193,20 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
   else if (k > ARC.red) { g.strokeStyle = C.OVER; g.beginPath(); g.arc(ARC.x, ARC.y, ARC.r, arcAt(ARC.red), arcAt(k)); g.stroke(); }
   // the speed, big and light, the gear under it in the ice (the reference's "0" over "N")
   const mph = String(Math.round(r.mph)), gear = gearWord(r.gear);
-  text(g, mph, 512, 134, 104, '#f4f8ff', 300, 'center');
+  text(g, mph, 512, 134, 104, '#f4f8ff', 500, 'center');
   text(g, gear, 512, 222, gear.length > 1 ? 26 : 38, HOT, 700, 'center');
   // left of the arc: the simulated air temperature by its thermometer and the power in use (its figure, its bar); the
   // profile and the assists, the tune, trip and top speed under it
   const pf = clamp01(r.kw / Math.max(1, r.kwMax));
-  text(g, `${Math.round(r.tempF)}°F sim`, BAR.l0 + 26, BAR.y - 26, 17, TXT, 600, 'left', 150);
-  text(g, `${Math.round(r.kw)} kW`, BAR.l1, BAR.y - 26, 18, TXT, 700, 'right', 110);
+  text(g, `${Math.round(r.tempF)}°F sim`, BAR.l0 + 26, BAR.y - 26, 17, TXT, 600, 'left', 89);
+  text(g, `${Math.round(r.kw)} kW`, BAR.l1, BAR.y - 26, 21, TXT, 700, 'right', 96);
   if (pf > 0.005) { g.fillStyle = pf > 0.8 ? HOT : ICE; g.fillRect(BAR.l0, BAR.y, (BAR.l1 - BAR.l0) * pf, BAR.h); }
   const prof = profileWord(r.profile), tune = (r.tune || r.mode || '').toUpperCase();
-  text(g, prof, BAR.l0, 145, 18, ICE, 800, 'left', 150);
+  text(g, prof, BAR.l0, 145, 20, ICE, 800, 'left', 117);
   chip(g, BAR.l1 - 92, 133, 42, 22, 'TCS', r.tcs, ICE, 12, low); chip(g, BAR.l1 - 44, 133, 42, 22, 'ABS', r.abs, ICE, 12, low);
-  if (tune) text(g, tune, BAR.l0, 176, 15, HOT, 800, 'left', BAR.l1 - BAR.l0);
+  if (tune) text(g, tune, BAR.l0, 176, 18, HOT, 800, 'left', BAR.l1 - BAR.l0);
   text(g, `TRIP ${r.tripMi.toFixed(1)} mi · TOP ${Math.round(r.topMph)} mph`, BAR.l0, 206, 14, DIM, 600, 'left', BAR.l1 - BAR.l0);
-  if (r.clock) text(g, r.clock, BAR.l0, 40, 19, TXT, 600, 'left', 140);
+  if (r.clock) text(g, r.clock, BAR.l0 + 65, 40, 21, TXT, 600, 'left', 140);
   // right of the arc: the Thrust tank by its icon (with THRUST live: JUMP and the percentage, the hop's mark at 40 %),
   // Ground Lock's chip and the hop's state under it; without: JUMP OFF. Go To's next turn across the top, the
   // destination (or the road) at the foot
@@ -236,9 +236,9 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
   let navLine = '';
   if (r.dest) {
     turnArrow(g, BAR.r0 + 14, 40, 28, r.turn, ICE);
-    navLine = miles(r.nextMi); text(g, navLine, BAR.r0 + 36, 41, 20, TXT, 700, 'left', 120);
-    text(g, r.dest, BAR.r0, 206, 16, TXT, 600, 'left', 190, 11);
-    text(g, miles(r.destMi), BAR.r1, 206, 17, ICE, 700, 'right', 90);
+    navLine = miles(r.nextMi); text(g, navLine, BAR.r0 + 36, 41, 23, TXT, 700, 'left', 120);
+    text(g, r.dest, BAR.r0, 206, 18, TXT, 600, 'left', 126, 12);
+    text(g, miles(r.destMi), BAR.r1, 206, 17, ICE, 700, 'right', 83);
   } else {
     text(g, 'NO ROUTE', BAR.r0, 40, 14, DIM, 600, 'left');
     if (r.road) text(g, r.road, BAR.r0, 206, 15, TXT, 600, 'left', BAR.r1 - BAR.r0, 11);
@@ -280,7 +280,7 @@ export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): Dash
 }
 
 // ------------------------------------------------------------------------------------------------ the Vela E
-const VE = { BLUE: '#4fb3ff', GREEN: '#2bd17e', TXT: '#e8ecef', DIM: '#8f98a3', OFF: '#1d2733', RED: '#ff3b30', REDOFF: '#3a1416' };
+const VE = { BLUE: '#4fb3ff', GREEN: '#2bd17e', TXT: '#e8ecef', DIM: '#bdc6d0', OFF: '#1d2733', RED: '#ff3b30', REDOFF: '#3a1416' };
 const VARC = { x: 650, y: 150, r: 96, a0: Math.PI + 0.3, a1: Math.PI * 2 - 0.3, red: 0.88 };
 const varcAt = (f: number) => VARC.a0 + (VARC.a1 - VARC.a0) * f;
 function velaBase(g: CanvasRenderingContext2D, low: boolean) {
@@ -290,7 +290,7 @@ function velaBase(g: CanvasRenderingContext2D, low: boolean) {
   g.lineCap = 'round';
   g.strokeStyle = OFF; g.lineWidth = 10; g.beginPath(); g.arc(VARC.x, VARC.y, VARC.r, VARC.a0, varcAt(VARC.red)); g.stroke();
   g.strokeStyle = REDOFF; g.beginPath(); g.arc(VARC.x, VARC.y, VARC.r, varcAt(VARC.red), VARC.a1); g.stroke();
-  text(g, 'MPH', 650, 190, 22, DIM, 500, 'center');
+  text(g, 'MPH', 650, 190, 24, DIM, 700, 'center');
   g.fillStyle = OFF; g.fillRect(780, 189, 220, 6);
   g.fillStyle = '#4b5561'; g.fillRect(40, 248, 944, 2);
   // the centre touchscreen (716..1024 x 256..512): a plain street map (no route drawn on it); its bottom strip is live
@@ -310,31 +310,30 @@ function velaLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sho
   if (f > 0.01) { g.strokeStyle = BLUE; g.beginPath(); g.arc(VARC.x, VARC.y, VARC.r, VARC.a0, varcAt(Math.min(f, VARC.red))); g.stroke(); }
   if (r.redline) { g.strokeStyle = RED; g.beginPath(); g.arc(VARC.x, VARC.y, VARC.r, varcAt(VARC.red), VARC.a1); g.stroke(); }
   const mph = String(Math.round(r.mph)), gear = gearWord(r.gear);
-  text(g, mph, 650, 132, 104, '#f2f5f8', 300, 'center');
+  text(g, mph, 650, 132, 104, '#f2f5f8', 500, 'center');
   // P R N D, the one in use lit (the game has no park: P stays dark); the gear's number beside D
   const sel = gear === 'R' ? 'R' : gear === 'N' ? 'N' : 'D';
   ['P', 'R', 'N', 'D'].forEach((L, i) => text(g, L, 600 + i * 30, 226, 24, L === sel ? BLUE : '#4b5561', 700, 'center'));
   if (sel === 'D') text(g, gear, 708, 228, 16, DIM, 600, 'left');
-  // left of the rim (the part a phone in portrait shows, with the speed: the display runs off the right of its frame):
-  // the next turn and the destination (or the road), the clock and temperature, and on the right of that the profile,
-  // TCS and ABS, trip and top speed
+  // Fit the navigation column against the power arc, inside the right
+  // edge of the driver's left hand. Keep the ancillary data further out.
   const prof = profileWord(r.profile);
   let navLine = '';
   if (r.dest) {
-    turnArrow(g, 42, 124, 30, r.turn, BLUE);
-    navLine = miles(r.nextMi); text(g, navLine, 64, 125, 26, TXT, 700, 'left', 120);
-    text(g, r.dest, 28, 158, 21, TXT, 600, 'left', 172, 14);
-    text(g, miles(r.destMi), 28, 188, 22, BLUE, 700, 'left', 172);
+    turnArrow(g, 354, 118, 33, r.turn, BLUE);
+    navLine = miles(r.nextMi); text(g, navLine, 381, 120, 31, TXT, 700, 'left', 118);
+    text(g, r.dest, 337, 157, 24, TXT, 600, 'left', 165, 15);
+    text(g, miles(r.destMi), 337, 190, 24, BLUE, 700, 'left', 165);
   } else {
-    text(g, 'NO ROUTE', 28, 124, 18, DIM, 600, 'left');
-    if (r.road) text(g, r.road, 28, 156, 22, TXT, 600, 'left', 172, 14);
+    text(g, 'NO ROUTE', 337, 124, 21, DIM, 600, 'left');
+    if (r.road) text(g, r.road, 337, 156, 24, TXT, 600, 'left', 164, 15);
   }
-  if (r.clock) text(g, r.clock, 28, 222, 19, TXT, 600, 'left', 100);
-  text(g, `${Math.round(r.tempF)}°F sim`, 118, 222, 17, DIM, 600, 'left', 82);
-  text(g, prof, 326, 124, 24, BLUE, 800, 'right', 120);
-  chip(g, 208, 144, 56, 24, 'TCS', r.tcs, BLUE, 14, low); chip(g, 270, 144, 56, 24, 'ABS', r.abs, BLUE, 14, low);
-  text(g, `TRIP ${r.tripMi.toFixed(1)} mi`, 326, 190, 18, TXT, 600, 'right', 120);
-  text(g, `TOP ${Math.round(r.topMph)} mph`, 326, 222, 17, DIM, 600, 'right', 120);
+  if (r.clock) text(g, r.clock, 337, 222, 19, TXT, 600, 'left', 78);
+  text(g, `${Math.round(r.tempF)}°F sim`, 421, 222, 17, DIM, 600, 'left', 80);
+  text(g, prof, 312, 124, 24, BLUE, 800, 'right', 120);
+  chip(g, 194, 144, 56, 24, 'TCS', r.tcs, BLUE, 14, low); chip(g, 256, 144, 56, 24, 'ABS', r.abs, BLUE, 14, low);
+  text(g, `TRIP ${r.tripMi.toFixed(1)} mi`, 312, 190, 18, TXT, 600, 'right', 120);
+  text(g, `TOP ${Math.round(r.topMph)} mph`, 312, 222, 17, DIM, 600, 'right', 120);
   // right of the speed (beyond a phone's portrait frame; a landscape screen shows it): the power in use
   const pf = clamp01(r.kw / Math.max(1, r.kwMax));
   text(g, 'POWER', 782, 150, 18, DIM, 600, 'left');
@@ -382,7 +381,7 @@ export function velaDash(q: 'phone' | 'high'): DashPainter {
 // scale: the window is under 100 device pixels across there), laid over the printed window: a dark rounded glass
 // (transparent outside its corners)
 export interface RossiniDash { window: DashPainter; left: DashPainter; right: DashPainter }
-const RO = { TXT: '#eef1f4', DIM: '#9aa3ad', FAINT: '#2a313a', BG: '#05070a' };
+const RO = { TXT: '#eef1f4', DIM: '#c7cfd6', FAINT: '#2a313a', BG: '#05070a' };
 // a name on one line if it fits at px (shrunk to 0.82 px at most), else on two split at the space nearest its middle
 function name2(g: CanvasRenderingContext2D, s: string, x: number, y: number, px: number, col: string, maxW: number, lh: number) {
   g.font = `600 ${px}px ${FONT}`;
@@ -408,13 +407,13 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
         g.clearRect(0, 0, 256, 224);
         g.fillStyle = '#040506'; g.beginPath(); g.roundRect(4, 4, 248, 216, 22); g.fill();
         g.strokeStyle = '#3a3e44'; g.lineWidth = 5; g.stroke();
-        text(g, gear, 70, 90, gear.length > 1 ? 64 : 116, accent, 700, 'center');
-        text(g, mph, 180, 80, mph.length > 2 ? 56 : 68, RO.TXT, 600, 'center');
-        text(g, 'MPH', 180, 130, 22, RO.DIM, 600, 'center');
+        text(g, gear, 70, 90, gear.length > 1 ? 68 : 124, accent, 700, 'center');
+        text(g, mph, 180, 80, mph.length > 2 ? 60 : 73, RO.TXT, 600, 'center');
+        text(g, 'MPH', 180, 130, 27, RO.DIM, 700, 'center');
         g.fillStyle = accent; g.fillRect(24, 156, 208, 3);
         // the game's clock (the sky's time of day)
         const clk = r.clock;
-        if (clk) text(g, clk, 128, 188, 36, RO.TXT, 700, 'center', 220);
+        if (clk) text(g, clk, 128, 188, 41, RO.TXT, 700, 'center', 220);
         wt.needsUpdate = true; win.draws++; win.shown.mph = mph; win.shown.gear = gear; win.shown.clock = clk;
         return true;
       },
@@ -439,37 +438,37 @@ export function rossiniDash(accent: string, q: 'phone' | 'high'): RossiniDash {
     };
     const left = side((g, r, low, shown) => {
       const prof = profileWord(r.profile), shifted = r.wrist === -1;
-      text(g, 'TOP', shifted ? 384 : 444, shifted ? 190 : 230, 30, accent, 800, 'center', shifted ? 72 : 54);
-      text(g, String(Math.round(r.topMph)), shifted ? 350 : 425, shifted ? 248 : 274, 54, RO.TXT, 700, 'center', 94, 44);
-      text(g, 'MPH', 426, 128, 32, RO.DIM, 700, 'center', 92);
-      text(g, prof, 24, 48, 32, accent, 800, 'left', 164);
-      chip(g, 194, 24, 76, 44, 'TCS', r.tcs, accent, 26, low);
-      chip(g, 280, 24, 76, 44, 'ABS', r.abs, accent, 26, low);
+      text(g, 'TOP', shifted ? 419 : 433, shifted ? 172 : 185, 36, accent, 800, 'center', 85);
+      text(g, String(Math.round(r.topMph)), shifted ? 412 : 429, shifted ? 232 : 248, 64, RO.TXT, 700, 'center', 123, 52);
+      text(g, 'MPH', 432, 115, 35, RO.DIM, 700, 'center', 92);
+      text(g, prof, 97, 48, 32, accent, 800, 'left', 140);
+      chip(g, 248, 24, 76, 44, 'TCS', r.tcs, accent, 26, low);
+      chip(g, 332, 24, 76, 44, 'ABS', r.abs, accent, 26, low);
       gMeter(g, 106, 192, 75, r.gx, r.gy, RO.FAINT, accent, low);
       text(g, 'G', 24, 112, 22, RO.DIM);
-      text(g, 'TRIP mi', shifted ? 300 : 340, 155, 25, RO.DIM, 700, 'right');
-      text(g, r.tripMi.toFixed(1), shifted ? 300 : 340, 205, 44, RO.TXT, 700, 'right', 138);
+      text(g, 'TRIP mi', shifted ? 320 : 340, 155, 31, RO.DIM, 700, 'right');
+      text(g, r.tripMi.toFixed(1), shifted ? 320 : 340, 205, 46, RO.TXT, 700, 'right', 138);
       shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
     }, (r, k, low) => { k[0] = r.profile; k[1] = ON(r.tcs); k[2] = ON(r.abs); k[3] = Math.round(r.tripMi * 10); k[4] = Math.round(r.topMph); k[5] = low ? 0 : Math.round(r.gx * 10); k[6] = low ? 0 : Math.round(r.gy * 10); k[7] = ON(r.wrist === -1); }, 8);
     const right = side((g, r, _low, shown) => {
       let navLine = '';
-      const shifted = r.wrist === 1, x = shifted ? 164 : 90, y = shifted ? 248 : 274, outer = shifted ? 262 : 207;
+      const shifted = r.wrist === 1, x = shifted ? 101 : 85, y = shifted ? 224 : 240, outer = 187;
       if (r.dest) {
-        turnArrow(g, shifted ? 107 : 57, shifted ? 190 : 224, shifted ? 44 : 39, r.turn, accent);
+        turnArrow(g, shifted ? 64 : 49, shifted ? 151 : 168, 49, r.turn, accent);
         navLine = miles(r.nextMi);
         const [number, unit] = navLine.split(' ');
-        text(g, number, x, y, 54, RO.TXT, 700, 'center', 94, 42);
-        text(g, unit, shifted ? 151 : 96, shifted ? 200 : 230, 37, accent, 700, 'center', 44);
+        text(g, number, x, y, 64, RO.TXT, 700, 'center', 127, 49);
+        text(g, unit, shifted ? 125 : 111, shifted ? 151 : 168, 36, accent, 700, 'center', 44);
         if (r.navTo) text(g, r.navTo, 207, 56, 28, RO.DIM, 600, 'left', 280, 18);
         name2(g, r.dest, 207, 108, 32, RO.TXT, 272, 38);
         text(g, miles(r.destMi), outer, 197, 34, accent, 700, 'left', 477 - outer);
       } else {
         const freeway = /^(I|CA|US)[- ](\d+)\s+(North|South|East|West)$/i.exec(r.road);
         if (freeway) {
-          text(g, freeway[1], 90, 128, 32, RO.DIM, 700, 'center');
-          text(g, freeway[2], x, y, 54, RO.TXT, 700, 'center', 94, 42);
-          text(g, freeway[3][0].toUpperCase(), shifted ? 130 : 68, shifted ? 190 : 229, 39, accent, 700, 'center');
-        } else if (r.road) name2(g, r.road, shifted ? 110 : 44, shifted ? 199 : 228, 34, RO.TXT, 94, 45);
+          text(g, freeway[1], 90, 95, 32, RO.DIM, 700, 'center');
+          text(g, freeway[2], x, y, 64, RO.TXT, 700, 'center', 127, 49);
+          text(g, freeway[3][0].toUpperCase(), shifted ? 106 : 82, shifted ? 155 : 169, 39, accent, 700, 'center');
+        } else if (r.road) name2(g, r.road, shifted ? 48 : 32, shifted ? 157 : 182, 38, RO.TXT, 139, 45);
         text(g, 'NO ROUTE', 207, 110, 30, RO.DIM, 700, 'left');
       }
       text(g, `${Math.round(r.tempF)}°F sim`, outer, 262, 28, RO.DIM, 700, 'left');

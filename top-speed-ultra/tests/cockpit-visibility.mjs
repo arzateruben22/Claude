@@ -2,24 +2,38 @@
 // Project real skinned hands (including thumbs), sleeves and all steering-wheel
 // triangles over the instrument surfaces. --quick uses one phone driver. An
 // explicit --max=1.05 reports measurements at the old lock for comparison.
+// Add --turn for real painter masks in headless Chromium through an accelerating
+// turn in each direction. --base=1fdf06d reads the earlier dashboard in memory.
+import { execFileSync } from 'node:child_process';
+import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import * as THREE from 'three';
 
+const baseRef=process.argv.find(a=>a.startsWith('--base='))?.slice(7);
+const plugins=baseRef ? [{name:'prior-cockpit',setup(b) {
+  b.onLoad({filter:/src\/preview\/.*\.ts$/},({path})=>({
+    contents:execFileSync('git',['show',baseRef+':top-speed-ultra/'+relative(process.cwd(),path)],{encoding:'utf8'}),loader:'ts',
+  }));
+}}] : [];
 const code = await build({
+  plugins,
   stdin: { resolveDir: process.cwd(), contents: `
     export {buildBlockyArms, armLookOf} from './src/onfoot/blocky/arms';
     export {characterLook} from './src/game/drivers';
     export {LOOKS} from './src/onfoot/blocky/spec';
+    export {CarPhysics,SPEC} from './src/game/vehicle/Physics';
+    export {Path} from './src/game/world/Path';
+    export {CARS,applyCar} from './src/game/cars';
     export {WHEEL_MAX} from './src/preview/spec';
     export {bodyFor} from './src/preview/car-body';
     export {CAR_IDS,seatOffset,shapeFor} from './src/preview/car-shape';
     export {buildCockpit} from './src/preview/cockpit';` },
   bundle:true, format:'esm', write:false, platform:'node', define:{ 'import.meta.env':'{}' },
 });
-const { buildBlockyArms, armLookOf, characterLook, LOOKS, WHEEL_MAX, bodyFor, CAR_IDS, seatOffset, shapeFor, buildCockpit } = await import(
-  'data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
+const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
+const { buildBlockyArms, armLookOf, characterLook, LOOKS, WHEEL_MAX, bodyFor, CAR_IDS, seatOffset, shapeFor, buildCockpit } = M;
 
 // Discard texture paint only. Use the production cockpit geometry including the curved screens.
 const ctx = new Proxy({
@@ -35,15 +49,16 @@ const S = quick ? 660 : 1100;
 const tmp = new THREE.Vector3();
 // Each sample represents a ray from the actual driver's eye, through the plane 1m ahead.
 // Use reciprocal depth so tests against the curved displays are perspective correct.
-function project(mesh, eye) {
+function project(mesh, eye, lens) {
   if (mesh.isSkinnedMesh) mesh.skeleton.update();
   const g = mesh.geometry, n = g.attributes.position.count;
   const x = new Float64Array(n), y = new Float64Array(n), d = new Float64Array(n);
   for (let i=0;i<n;i++) {
     mesh.getVertexPosition(i,tmp).applyMatrix4(mesh.matrixWorld).sub(eye);
+    if (lens) tmp.applyQuaternion(lens.inverse);
     d[i] = -1 / tmp.z;
-    x[i] = tmp.x*d[i]*S;
-    y[i] = tmp.y*d[i]*S;
+    x[i] = tmp.x*d[i]*(lens?.scale??S);
+    y[i] = tmp.y*d[i]*(lens?.scale??S);
   }
   return {x,y,d,uv:g.attributes.uv,idx:g.index?.array};
 }
@@ -68,7 +83,8 @@ function raster({x,y,d,uv,idx}, grid, mask, classify, flag = 1) {
       const u=(da*uv.getX(a)+db*uv.getX(b)+dc*uv.getX(c))/z;
       const v=(da*uv.getY(a)+db*uv.getY(b)+dc*uv.getY(c))/z;
       depth[i]=z;
-      mask[i]|=classify(u,v);
+      if (grid.nearest) mask[i]=classify(u,v,i);
+      else mask[i]|=classify(u,v);
     }
   }
 }
@@ -100,11 +116,11 @@ function targets(ck,eye,car) {
   }
   return grid;
 }
-function blockers(group,eye,grid) {
+function blockers(group,eye,grid,lens) {
   group.updateMatrixWorld(true);
   const mask=new Uint8Array(grid.mask.length);
   group.traverseVisible(mesh=>{
-    if (mesh.isMesh) raster(project(mesh,eye),grid,mask,null,mesh.name.startsWith('wheel-hub-')?3:1);
+    if (mesh.isMesh) raster(project(mesh,eye,lens),grid,mask,null,mesh.name.startsWith('wheel-hub-')?3:1);
   });
   return mask;
 }
@@ -206,3 +222,8 @@ for (const car of CAR_IDS) for (const quality of qualities) {
 }
 assert(poses>=CAR_IDS.length*qualities.length*angles.length);
 console.log(override?'MEASURED':'PASS',poses,'poses,',views.length,'lenses, ±'+max+' rad');
+
+if (process.argv.includes('--turn')) {
+  const {turns}=await import('./cockpit-turns.mjs');
+  await turns({M,plugins,quick,project,raster,blockers,camera});
+}

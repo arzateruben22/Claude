@@ -26,27 +26,27 @@ export function tachTextures(n = 1024, brand = 'R O S S I N I') {
     const both = (f: (k: CanvasRenderingContext2D, lit: boolean) => void) => { f(g, false); f(ge, true); };
     const P = (a: number, r: number): [number, number] => [cx + Math.cos(a) * r, cy - Math.sin(a) * r];
     // red line: a band from 8,500 to 10,000
-    both((k, lit) => { k.strokeStyle = lit ? '#ff1a10' : '#c8161b'; k.lineWidth = R * 0.055; k.beginPath(); k.arc(cx, cy, R * 0.86, -tachAngle(TACH.red), -tachAngle(TACH.max)); k.stroke(); });
+    both((k, lit) => { k.strokeStyle = lit ? '#ff1a10' : '#c8161b'; k.lineWidth = R * 0.069; k.beginPath(); k.arc(cx, cy, R * 0.798, -tachAngle(TACH.red), -tachAngle(TACH.max)); k.stroke(); });
     // ticks: every 250, longer at 500 and 1,000
     for (let v = 0; v <= TACH.max; v += 250) {
       const a = tachAngle(v), major = v % 1000 === 0, half = v % 500 === 0, red = v >= TACH.red;
-      const r0 = R * (major ? 0.76 : half ? 0.8 : 0.83), r1 = R * 0.89;
+      const r0 = R * (major ? 0.699 : half ? 0.745 : 0.78), r1 = R * 0.83;
       both((k, lit) => {
         k.strokeStyle = red ? (lit ? '#ff3a30' : '#ff4a40') : lit ? '#fff4e4' : '#ecebe6';
-        k.lineWidth = n * (major ? 0.009 : half ? 0.005 : 0.003);
+        k.lineWidth = n * (major ? 0.013 : half ? 0.006 : 0.0035);
         const [x0, y0] = P(a, r0), [x1, y1] = P(a, r1); k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke();
       });
       if (major) both((k, lit) => {
         k.fillStyle = red ? (lit ? '#ff3a30' : '#ff4a40') : lit ? '#fff4e4' : '#f0efea';
-        k.font = `600 ${R * 0.15}px ${FONT}`; k.textAlign = 'center'; k.textBaseline = 'middle';
-        const [x, y] = P(a, R * 0.6); k.fillText(String(v / 1000), x, y + R * 0.01);
+        k.font = `700 ${R * 0.178}px ${FONT}`; k.textAlign = 'center'; k.textBaseline = 'middle';
+        const [x, y] = P(a, R * 0.575); k.fillText(String(v / 1000), x, y + R * 0.01);
       });
     }
     // labels and the wordmark
     both((k, lit) => {
-      k.fillStyle = lit ? 'rgba(255,240,220,0.55)' : '#9da2a8'; k.textAlign = 'center'; k.textBaseline = 'middle';
-      k.font = `500 ${R * 0.055}px ${FONT}`; k.fillText('x1000 r/min', cx, cy + R * 0.21);
-      k.font = `600 ${R * 0.06}px ${FONT}`;
+      k.fillStyle = lit ? 'rgba(255,240,220,0.78)' : '#ced3d5'; k.textAlign = 'center'; k.textBaseline = 'middle';
+      k.font = `600 ${R * 0.082}px ${FONT}`; k.fillText('x1000 r/min', cx, cy + R * 0.196);
+      k.font = `700 ${R * 0.08}px ${FONT}`;
       const word = brand; k.fillText(word, cx, cy - R * 0.3);
     });
     // the digital window: gear and speed
