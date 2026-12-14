@@ -20,7 +20,7 @@ interface Desc { key: number; path: Path | null; k: number; over: Overpass | nul
 interface Built {
   desc: Desc; group: THREE.Group; ox: number; oz: number;
   lamps?: number[];
-  lampStations?: number[]; // Ultra only, distance along the road for each pool
+  lampStations?: number[]; // High and Ultra, distance along the road for each pool
 }
 interface Row { x: number; y: number; z: number; h: number; s: number; ax: number; az: number }
 
@@ -1077,8 +1077,8 @@ export class Roads {
         const along = Math.sign((f1.x - fx) * Math.sin(a.h) + (f1.z - fz) * Math.cos(a.h)) || 1;
         const pitch = -along * Math.atan2(f1.y - fy, Math.hypot(f1.x - fx, f1.z - fz) || 1);
         (lamps ??= []).push(bx, by + 0.03, bz, a.h, pitch, side);
-        // Ultra can temporarily shed AO while streaming and restore it later.
-        if (this.q.ao || this.q.grade) (lampStations ??= []).push(s);
+        // Projected pole shadows follow the grade even with adaptive AO off.
+        if (this.q.post) (lampStations ??= []).push(s);
       }
       if (poles.length) {
         const im = new THREE.InstancedMesh(P.lightPoleSingle(), P.mats.poleMetal(), poles.length);
