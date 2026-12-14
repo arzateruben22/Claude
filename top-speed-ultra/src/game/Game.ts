@@ -315,7 +315,7 @@ export class Game {
   activityBest(id:string) { return activityBest(id, hasRaceTune(this.carId) ? 'unleashed' : 'open'); }
   get nearbyActivity() {
     if (!this.city || this.outing || this.mode !== 'free' || this.attract || this.over ||
-        this.routeTarget || this.venueState || this.ghostRun || this.autoDrive) return null;
+        this.routeName || this.venueState || this.ghostRun || this.autoDrive) return null;
     const p=this.phys;
     if (Math.hypot(p.vx,p.vy)>1) return null;
     return ACTIVITY_ROUTES.find(({points:[a]}) =>
