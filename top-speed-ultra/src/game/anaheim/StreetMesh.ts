@@ -366,7 +366,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
     }
   }
   forecourts(b,graph,id);
-  blocks(b,id,graph);
+  blocks(b,id,graph,banners);
   furniture(b,graph,id);
   if (bowl) b.addStadium();
   // Opaque geometry fills the depth buffer before the underlying ground.
