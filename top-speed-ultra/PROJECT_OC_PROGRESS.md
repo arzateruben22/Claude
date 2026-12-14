@@ -14943,3 +14943,27 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - `dist/artifact.html` (12,671,814 bytes, byte-identical to the tested copy) published to the live link as **version
   49**.
 
+
+## 2026-12-14: trailer, v60 cut
+
+- File: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4` (25.000 s, 750 frames; README beside it).
+- New shots from the v60 build at Ultra: `v1-harbor`, `v2-seat`, `v3-pursuit`, `v4-vv`, `v5-diamond`; three new lower thirds.
+- Checked: ffprobe frame count and duration; the 2 fps contact sheet by eye; 0 collisions in the driving shots.
+- Not checked: sound by ear. Not posted anywhere; the owner decides what to do with it.
+- `capture.mjs` now films on foot at both venues (Diamond Boulevard through its own frame loop with W held).
+
+## 2026-12-14: trailer v60, revision
+
+- Pursuit and Diamond Boulevard shots re-shot (`v3c-pursuit`, `v5b-diamond`); same file, 750 frames, 25.000 s (ffprobe).
+- Checked by eye: frames 300, 322, 385, 415 and the 2 fps sheet. Pursuit capture: 0 collisions. Sound not checked by ear.
+
+## 2026-12-14: trailer v60 with the owner's ElevenLabs score
+
+- `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4`: 28.000 s, 840 frames (ffprobe); -14.3 LUFS, -0.5 dBTP.
+- The track's break (16.015 s) and hit (17.990 s) fall on the existing cuts. Not checked by ear. Not posted anywhere.
+
+## 2026-12-14: trailer v60 narrated
+
+- `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4` (28 s): the owner's ElevenLabs narrator, six lines on the cut (`tools/trailer/narrate.py`), music ducked under it. -14 LUFS. Not checked by ear; not posted.
+
+- (2026-12-14) Narrated trailer: music raised at the start (+15 dB 0-4 s, easing to 0 by 9 s); under the first lines about -21 LUFS, voice about 7 dB over. Mix -14.2 LUFS, -1.3 dBTP. Not checked by ear.

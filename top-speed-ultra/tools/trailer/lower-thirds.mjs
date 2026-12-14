@@ -24,6 +24,10 @@ const LT = {
   // stops drawn as raised ticks; the brief's line, with full stops, is set at his place and size.)
   '405': { head: 'The real 405', size: 94, track: 0.05, x: 86, subs: [['Orange County', 155], ['/', 432], ['Built from open map data', 464]] },
   sun: { head: 'Sunrise to midnight', size: 81, track: 0.055, x: 91, subs: [['Six cars. One coast. Your pace.', 155]] },
+  // (the v60 trailer, control/trailer-v60-2026-12-14: the same type, for the city, Pursuit and the two venues)
+  anaheim: { head: 'Anaheim streets', size: 81, track: 0.055, x: 91, subs: [['Off the freeway. Into the city.', 155]] },
+  pursuit: { head: 'Pursuit', size: 94, track: 0.05, x: 86, subs: [['Outrun the heat.', 155]] },
+  venues: { head: 'Park. Walk in.', size: 81, track: 0.055, x: 91, subs: [["Vega & Vinnie's", 155], ['/', 432], ['Diamond Boulevard', 464]] },
 };
 // (--p405=size,track,x and --psun=size,track,x override the headline's fit, for the alignment search)
 for (const id of Object.keys(LT)) { const v = opt(`p${id}`, ''); if (v) { const [size, track, x] = v.split(',').map(Number); Object.assign(LT[id], { size, track, x }); } }

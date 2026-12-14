@@ -934,6 +934,52 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - 2026-12-14 ~2:10 PM PT, owner: "Give me the full round 4 prompt in one line".
   - Given from codex-prompts/round4-one-line.txt, which includes the venue item.
 
+- 2026-12-14 ~2:20 PM PT, owner: "In the meantime focus on an updated cinematic trailer for this game working with everything you have".
+  - While Codex runs round 4, Claude makes an updated cinematic trailer from the current game (v60).
+
+### 2026-12-14: updated trailer delivered (v60 cut)
+- Asked: "In the meantime focus on an updated cinematic trailer for this game working with everything you have".
+- Done: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4`. The 12-07 trailer with 6.0-14.0 s re-shot:
+  Anaheim streets, the seat on Harbor Blvd, Pursuit, Vega & Vinnie's and Diamond Boulevard on foot. Not posted anywhere.
+
+### 2026-12-14: trailer v60, revise the two weak shots
+- Owner, quoting my two weak spots (Pursuit dark with headlight blobs; Diamond Boulevard from outside the gate with
+  almost no people): "Revise and fix it then, the overall vibe should feel like a high end production trailer".
+
+### 2026-12-14: trailer revision, two owner messages
+- "Lmk if eleven labs should be incorporated". Answered: optional, for a voice line and sound effects; not needed for the picture fix.
+- "Bro wtf is taking so long". Answered honestly: each test frame renders in software here (minutes per try) and I spent too many tries on the yard shot.
+
+### 2026-12-14: ElevenLabs prompts for the trailer
+- Owner: "Give me a prompt for any sound effects or music background for eleven labs".
+- Done: `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md` (11 sound effects timed to the cut, an optional score, an optional voice line).
+
+### 2026-12-14: ElevenLabs prompts, one line each
+- Owner: "Give me the prompts in one line". Given in chat, one copyable line per prompt (same text as the brief).
+
+### 2026-12-14: ElevenLabs, one prompt for everything
+- Owner: "No like one line for everything". Given in chat: a single 25 s prompt (score plus sound design, timed to the cut), for ElevenLabs Music.
+
+### 2026-12-14: owner sent the ElevenLabs track
+- Owner sent `ElevenLabs_audio_elevenlabs-music-v2-5_Instrumental_ci_2026-12-14T20_57_18.mp3`, saved as
+  `owner-refs/audio/trailer-2026-12-14/elevenlabs-score-2026-12-14.mp3`. Mixed into
+  `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4` (28 s); the music-only cut is kept.
+
+### 2026-12-14: trailer narrator
+- Owner: "Let's add a voice line but let's make it like a true voice host narrating for an ultra dramatic feel to it".
+- Script and voice prompt in `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md` (Narrator); the owner generates it.
+
+### 2026-12-14: owner sent the narrator take
+- Owner sent `ElevenLabs_2026-12-14T21_06_15_Goated__gen_s50_sim75_v4.mp3`, saved as
+  `owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3`. Placed in
+  `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4`.
+
+### 2026-12-14: louder music at the start of the narrated trailer
+- Owner: "Make the background music louder in the beginning". Done in `oc-ultra-trailer-v60-narrated.mp4` (+15 dB over 0-4 s, easing to +0 by 9 s).
+
+### 2026-12-14: turn the opening up further
+- Owner: "Yea turn it up" (the first half-second). Done: +20 dB more over 0-0.6 s, easing out by 2 s.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

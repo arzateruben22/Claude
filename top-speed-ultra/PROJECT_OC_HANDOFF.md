@@ -2176,3 +2176,20 @@ that hand on the aim line. Both are for the same design pass.
   Retro Stylizer's hook-fit rule `skinMaterial` stays physically lit (its hook adds `computeSpecularOcclusion`), so a
   LOD 0 body in view at Low would have toon clothes and physical skin. The bar draws no LOD 0 at Low, so nothing shows
   it yet.
+
+## Trailer v60 cut (2026-12-14): delivered, waiting on the owner
+
+- File: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4` (25.000 s, 750 frames; README beside it).
+- New shots from the v60 build at Ultra: `v1-harbor`, `v2-seat`, `v3-pursuit`, `v4-vv`, `v5-diamond`; three new lower thirds.
+- Checked: ffprobe frame count and duration; the 2 fps contact sheet by eye; 0 collisions in the driving shots.
+- Not checked: sound by ear. Not posted anywhere; the owner decides what to do with it.
+- `capture.mjs` now films on foot at both venues (Diamond Boulevard through its own frame loop with W held).
+
+## 2026-12-14: trailer v60 with the owner's ElevenLabs score
+
+- `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4`: 28.000 s, 840 frames (ffprobe); -14.3 LUFS, -0.5 dBTP.
+- The track's break (16.015 s) and hit (17.990 s) fall on the existing cuts. Not checked by ear. Not posted anywhere.
+
+## 2026-12-14: trailer v60 narrated
+
+- `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4` (28 s): the owner's ElevenLabs narrator, six lines on the cut (`tools/trailer/narrate.py`), music ducked under it. -14 LUFS. Not checked by ear; not posted.
