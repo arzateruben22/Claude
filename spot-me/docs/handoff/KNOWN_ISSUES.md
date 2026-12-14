@@ -47,21 +47,23 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
-- Dec 2026: **#6 Need a spotter with an open session.** "Post it to the board" still opens your one open session (the
-  server's rule), and now the sheet says so, with its day, time and gym, and offers "Make it my spotter ask" or "Keep
-  it as it is". Nothing is filled in until you tap; then gym, a start as soon as the board allows and the note are
-  listed as changes (old values struck through, Undo), and only "Save changes" applies them, through the existing
-  `edit` action. The plain "Post a session" with one open says so in the sheet's intro (its toast was hidden behind
-  the sheet). Tests: the three "spotter, …" checks in `tests/e2e/smoke.cjs` (no open session; keep; make, undo, save).
-- Dec 2026: **#5 Partners on small phones.** Up to 720 px the page head is one short band: a 26 px title clear of the
-  plate, the gym and time pickers side by side (44 px, 16 px text, the whole box opens the list, "Tonight" for the long
-  label; a long gym name is clipped only while the picker is closed), Filters as one 44 px row with its summary, and
-  "Post a session" as a 44 px target. Two lifters show above the bottom bar at 390 × 664; at 320 × 568 the first shows
-  and the second starts (a row's time line runs under its button there). Sessions and You get the same band; desktop is
-  pixel-for-pixel the same. Tests: "phone/small: Partners keeps its head short…" in `tests/e2e/smoke.cjs`.
-- Dec 2026: **#8 Paging resets.** Partners goes back to the first six rows whenever what is listed changes: the gym
-  picker, the time picker, the search box, the chips, "See them" from the status panel, and signing out (`relist()` in
-  `js/board.js`). Test: "partners: Show more goes back to six rows…" in `tests/e2e/smoke.cjs`.
+- Dec 2026 (`56636fd`): **#6 Need a spotter with an open session.** "Post it to the board" still opens your one open
+  session (the server's rule), and now the sheet says so, with its day, time and gym, and offers "Make it my spotter
+  ask" or "Keep it as it is". Nothing is filled in until you tap; then gym, a start as soon as the board allows and
+  the note are listed as changes (old values struck through, Undo), and only "Save changes" applies them, through the
+  existing `edit` action. The plain "Post a session" with one open says so in the sheet's intro (its toast was hidden
+  behind the sheet). Tests: the three "spotter, …" checks in `tests/e2e/smoke.cjs` (no open session; keep; make, undo,
+  save).
+- Dec 2026 (`e6e7a89`): **#5 Partners on small phones.** Up to 720 px the page head is one short band: a 26 px title
+  clear of the plate, the gym and time pickers side by side (44 px, 16 px text, the whole box opens the list,
+  "Tonight" for the long label; a long gym name is clipped only while the picker is closed), Filters as one 44 px row
+  with its summary, and "Post a session" as a 44 px target. Two lifters show above the bottom bar at 390 × 664; at 320
+  × 568 the first shows and the second starts (a row's time line runs under its button there). Sessions and You get
+  the same band; desktop is pixel-for-pixel the same. Tests: "phone/small: Partners keeps its head short…" in
+  `tests/e2e/smoke.cjs`.
+- Dec 2026 (`c8ec006`): **#8 Paging resets.** Partners goes back to the first six rows whenever what is listed
+  changes: the gym picker, the time picker, the search box, the chips, "See them" from the status panel, and signing
+  out (`relist()` in `js/board.js`). Test: "partners: Show more goes back to six rows…" in `tests/e2e/smoke.cjs`.
 - Dec 2026 (`21b8a98`): **#7 Time zones.** Every session and Test Day time (Partners rows, session cards, calendar sheet,
   Test Days, reviews, the "open today" card, the edit sheet's day strip and time filter) is on the gym's clock, and the
   short zone name follows the time when the viewer's clock differs ("Today 10:00 PM PST"); "Tomorrow" and the week filter
