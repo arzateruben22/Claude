@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 const result=await build({
   stdin:{contents:`export {District} from './src/game/anaheim/District';
   export {Batch} from './src/game/anaheim/StreetMesh';
+  export {lampPhase,signalPhase} from './src/game/anaheim/Signals';
   export {cantina,cantinaSigns} from './src/game/anaheim/Claudina';
   export {bannerPanels} from './src/game/anaheim/Banners';`,resolveDir:process.cwd()},
   format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
@@ -12,8 +13,16 @@ const result=await build({
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],
 });
-const {District,Batch,cantina,cantinaSigns,bannerPanels}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+const {District,Batch,cantina,cantinaSigns,bannerPanels,lampPhase,signalPhase}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const city=new District(),g=city.graph;
+for(let tick=0;tick<=720;tick++){
+  const t=tick/10;
+  for (const angle of [0,0.15,Math.PI/2,Math.PI,3*Math.PI/2]) {
+    const p=signalPhase(angle,t);
+    assert.equal(Math.abs(Math.sin(angle))>0.71 ? lampPhase(t)%3 : Math.floor(lampPhase(t)/3),
+      p<14 ? 0 : p<17 ? 1 : 2);
+  }
+}
 const b=new Batch();cantina(b);
 const mesh=b.mesh(),p=mesh.geometry.attributes.position;
 let margin=Infinity;
@@ -26,6 +35,27 @@ for(let i=0;i<p.count;i++) {
 console.log('Claudina minimum clearance',margin.toFixed(2),'m',mesh.geometry.index.count/3,'triangles');
 assert(margin>0.9);
 mesh.geometry.dispose();
+// Neighbouring tiles must agree on the position, colour and normal of each
+// shared corner. Test negative coordinates on both tile axes.
+const ground=(x,z)=>{
+  const batch=new Batch();
+  batch.ground(x,z);
+  const {geometry}=batch.mesh(), {position,color,normal}=geometry.attributes;
+  const samples=new Map();
+  for(let i=0;i<position.count;i++) {
+    assert.equal(normal.getY(i),1);
+    samples.set([position.getX(i),position.getZ(i)].join(','),[color.getX(i),color.getY(i),color.getZ(i)]);
+  }
+  assert(new Set([...samples.values()].map(v=>v.join(','))).size>3);
+  geometry.dispose();
+  return samples;
+};
+const centre=ground(-8000,-9600);
+for(const side of [ground(-7840,-9600),ground(-8000,-9440)]) {
+  const shared=[...centre.keys()].filter(k=>side.has(k));
+  assert(shared.length>=2);
+  for(const k of shared) assert.deepEqual(side.get(k),centre.get(k));
+}
 const pos=[],uv=[];cantinaSigns(pos,uv);
 assert.equal(pos.length,90);
 assert.equal(uv.length,60);

@@ -1,3 +1,5 @@
+import { footprint } from './Footprints';
+import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import type { Banner } from './Banners';
 import { cantina, CLAUDINA } from './Claudina';
@@ -24,6 +26,7 @@ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   return true;
 }
 function building(b:Batch,g:StreetGraph,data:number[]) {
+  if (footprint(b,g,data)) return;
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -186,7 +189,14 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   const p = road.path(), w = road.width;
   const q = p.at(s,side*(w+4.6));
   if (key(q.x,q.z) !== id || !clear(graph,q.x,q.z,8.7,road)) return;
-  const length = n%3 ? 16 : 12;
+  let length = n%3 ? 16 : 12;
+  // Leave the return of each mapped driveway open, including the corner of
+  // the planter. Shorten the bed when the apron catches just the far end.
+  if (drivewayAt(q.x,q.z,1.3)) return;
+  if (drivewayAt(q.x,q.z,length/2+1.2)) {
+    if (drivewayAt(q.x,q.z,3.2)) return;
+    length=4;
+  }
   b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
   b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
   if (n%2===0) return;
@@ -265,7 +275,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
       const pt = p.at(s,side*(w+1.8));
-      if (!clear(graph,pt.x,pt.z,1.6,road)) continue;
+      if (!clear(graph,pt.x,pt.z,1.6,road) || drivewayAt(pt.x,pt.z,1.8)) continue;
       if (i%3 === 1) b.lamps.push(p.at(s,side*(w-0.87)));
       verge(b,graph,road,id,side,s,i+road.id);
       if (!road.twoWay) verge(b,graph,road,id,-1,s,i+road.id+3);
@@ -301,7 +311,16 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
     });
     if (opposite) {
       b.box(q.x,0.03,q.z,1.86,0.27,7.98,q.h,0xada79a);
-      b.box(q.x,0.17,q.z,1.6,0.03,7.9,q.h,0x73804b);
+      // Keep the top of the bed. Trade its eight hidden side triangles for
+      // two low fans of flax. Stay below the sightline through a median cut.
+      const sin=Math.sin(q.h), cos=Math.cos(q.h);
+      const at=(u:number,v:number,y=0.185)=>[q.x+cos*u+sin*v,y,q.z-sin*u+cos*v];
+      b.quad(0x687245,...at(-0.8,-3.95),...at(-0.8,3.95),...at(0.8,3.95),...at(0.8,-3.95));
+      for(const offset of [-2,1.8]) for(let j=0;j<4;j++){
+        const angle=j*2.4+s, dx=0.66*Math.cos(angle), dz=0.66*Math.sin(angle);
+        b.triangle(j%2 ? 0x829540 : 0x405732,...at(-dz*0.45,offset+dx*0.45),
+          ...at(dz*0.45,offset-dx*0.45),...at(dx,offset+dz,0.5+0.18*Math.sin(angle+offset)));
+      }
     }
   }
 }

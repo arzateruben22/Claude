@@ -1,3 +1,5 @@
+import { furniture } from './Furniture';
+import { drivewayAt, forecourts } from './Forecourts';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import { blocks, rampGarden, stadium, streetside } from './Blocks';
@@ -18,6 +20,7 @@ export class Batch {
   // four bytes per corner. Zero denotes ordinary architecture.
   private readonly paving:number[]=[];
   private col = new THREE.Color();
+  private lastColour = -1;
   // Share corners within a panel. Adjacent panels retain their hard
   // creases, individual paint colours and per-corner illumination.
   triangle(c:number,...v:number[]) {
@@ -32,7 +35,11 @@ export class Batch {
   }
   private face(c:number, v:number[]) {
     // Negative palette entries are the lit windows, lamp faces and floodlights.
-    this.col.setHex(Math.abs(c));
+    const colour=Math.abs(c);
+    if (this.lastColour!==colour) {
+      this.col.setHex(colour);
+      this.lastColour=colour;
+    }
     for (let i=0;i<v.length;i+=3) {
       this.pos.push(v[i],v[i+1],v[i+2]);
       this.paving.push(0,0);
@@ -63,6 +70,26 @@ export class Batch {
     const last=this.light.length;
     this.light.fill(base,last-4,last-2);
     this.light.fill(top,last-2);
+  }
+  // Sample the same palette on either side of a tile seam. The incidental
+  // clear ground between mapped lawns, driveways and lots has a warmer, drier
+  // cast by the ballpark. The material interpolates these colours for free.
+  ground(x:number,z:number) {
+    const dry = new THREE.Color(0xa39378), green = new THREE.Color(0x697846);
+    const tint = new THREE.Color(), n=4, step=TILE/n;
+    const first=this.light.length;
+    for(let row=0;row<=n;row++) for(let col=0;col<=n;col++) {
+      const a=x+col*step, b=z+row*step;
+      const mix=0.45+0.17*Math.sin(a*0.013+b*0.024)+0.15*Math.cos(a*0.041-b*0.012)
+        +0.15*Math.min(1,Math.max(-1,(a+6880)/900));
+      tint.copy(green).lerp(dry,mix);
+      this.pos.push(a,-0.1,b);this.rgb.push(tint.r,tint.g,tint.b);
+      this.paving.push(0,0);this.light.push(0);
+      if(row<n&&col<n) {
+        const j=first+row*(n+1)+col;
+        this.indices.push(j,j+n+1,j+n+2,j,j+n+2,j+1);
+      }
+    }
   }
   // Flush foundation shadows and planting beds need no underground sides.
   pad(x:number,z:number,w:number,d:number,angle:number,color:number) {
@@ -102,7 +129,7 @@ export class Batch {
       for(let i=0;i<4;i++) {
         const j=this.paving.length-8+i*2, d=i<2 ? l : r;
         this.paving[j]=Math.round((1+(i===0||i===3 ? a : b))*scale);
-        this.paving[j+1]=Math.round(1024*(walk ? d/r : (d-p.edgeL)/LANE_W));
+        this.paving[j+1]=Math.round(1024*(walk ? d/Math.max(Math.abs(l),Math.abs(r)) : (d-p.edgeL)/LANE_W));
       }
     }
   }
@@ -185,7 +212,6 @@ export class Batch {
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
-      this.strip(p,a,b,-w-2.8,w+2.8,-0.05,0xb6afa1);
       if (road.label === 'Lot 57' && a >= 24) {
         this.strip(p,a,b,-w-2.4,w+2.4,0.002,0x5c6064);
         for (const side of [-1,1]) for (let i=a;i<b;i+=2.75) this.strip(p,i,i+0.12,side*4,side*9.4,0.016,0xe3e3cb);
@@ -196,8 +222,22 @@ export class Batch {
       const y=join ? 0.006 : 0;
       this.strip(p,a,b,-w,0,y,0x494c51,join && road);
       this.strip(p,a,b,0,w,y,0x494c51,join && road);
+      // Share the actual road edge at each station. Avoid drawing the
+      // concrete joints under every lane, with 6 cm of overlap for curves.
+      this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
+      this.strip(p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
+      // The raised lip stops before each apron. Keep it off the ramp,
+      // intersection pavement and median, including on divided streets.
+      if (!join && u>=10 && v<=p.len-10) for (const side of road.twoWay ? [-1,1] : [1]) {
+        const d=side*(w+0.06), mid=p.at((u+v)/2,d);
+        if(drivewayAt(mid.x,mid.z,(v-u)/2+2.8)) continue;
+        if(graph.near(mid.x,mid.z).some(other=>other!==road && other.gap(mid.x,mid.z,true)<(v-u)/2+0.4)) continue;
+        const l=p.at(u,d),r=p.at(v,d),e=d+side*0.2;
+        this.quad(0x837d74,l.x,-0.05,l.z,r.x,-0.05,r.z,r.x,0.052,r.z,l.x,0.052,l.z);
+        this.strip(p,u,v,Math.min(d,e),Math.max(d,e),0.052,0xcec9b9);
+      }
       for (const side of [-1,1]) {
         // Match Roads.markings at the seam. In particular, the wider
         // white stripe must not move sideways under a crossing car.
@@ -268,7 +308,6 @@ export class Batch {
 }
 export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
   const id = key(x+1,z+1), b = new Batch();
-  b.quad(0x89896c,x,-0.1,z,x,-0.1,z+TILE,x+TILE,-0.1,z+TILE,x+TILE,-0.1,z);
   for (const road of graph.cells.get(id) ?? []) {
     b.road(road,id,graph);
     if (road.departure || road.arrival) rampGarden(b,road,id,graph);
@@ -294,8 +333,12 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
       signals.push(a); junctionMesh(b,a);
     }
   }
+  forecourts(b,graph,id);
   blocks(b,id,graph);
+  furniture(b,graph,id);
   if (bowl) b.addStadium();
+  // Opaque geometry fills the depth buffer before the underlying ground.
+  b.ground(x,z);
   return b.mesh(mat);
 }
 

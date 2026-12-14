@@ -7,6 +7,8 @@ import type { Batch } from './StreetMesh';
 
 export const STOP = 18;
 export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
+const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
+export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
 export const canDrive = (h:number, time:number) => signalPhase(h,time) < 14;
 export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
 export function approaches(graph:StreetGraph, road:Link) {
@@ -104,14 +106,34 @@ function signalFace(c:CanvasRenderingContext2D) {
 export class StreetLights {
   readonly group = new THREE.Group();
   private readonly plates: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly bulbs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.18,16), new THREE.MeshBasicMaterial({toneMapped:false}),128);
+  private readonly bulbs:THREE.InstancedMesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
   private readonly signs = new Map<string,number>();
   private readonly atlas: THREE.CanvasTexture;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
   private readonly active:number[] = [];
+  private lastPhase = -1;
 
-  constructor(names:string[], private ramps:Link[] = []) {
+  constructor(names:string[], private ramps:Link[] = [],night={value:0}) {
+    // A single instanced face for the active lens and its soft night fringe.
+    // Keep its physical diameter, stop position and phase through all presets.
+    const lens=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,depthWrite:false});
+    lens.onBeforeCompile = shader => {
+      shader.uniforms.night=night;
+      shader.vertexShader='varying vec2 lensOffset;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>','#include <begin_vertex>\n lensOffset=position.xy;');
+      shader.fragmentShader='uniform float night; varying vec2 lensOffset;\n'+shader.fragmentShader.replace(
+        '#include <opaque_fragment>',`
+        float r=length(lensOffset);
+        float aa=clamp(fwidth(r)*0.5,0.006,0.14);
+        float face=1.0-smoothstep(0.18-aa,0.18+aa,r);
+        float halo=1.0-smoothstep(0.13,0.53,r);
+        diffuseColor.a = max(face,0.46*night*halo*halo);
+        outgoingLight += vec3(0.17)*(1.-smoothstep(0.,0.15,r));
+        #include <opaque_fragment>`);
+    };
+    this.bulbs=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.08,1.08),lens,128);
+    this.bulbs.renderOrder=1;
     const canvas = document.createElement('canvas');
     canvas.width = 1024; canvas.height = 1024;
     const c = canvas.getContext('2d')!;
@@ -132,6 +154,7 @@ export class StreetLights {
 
   update(apps:Map<number,Approach[]>,banners:Map<number,Banner[]>) {
     this.active.length = 0;
+    this.lastPhase = -1;
     const pos:number[] = [], uv:number[] = [];
     for (const [id,group] of apps) for (const a of group) {
       const p = a.path, s = p.len-11;
@@ -193,6 +216,11 @@ export class StreetLights {
     this.bulbs.count = this.active.length;
   }
   animate(time:number) {
+    // All approaches use one of two offsets. Leave the buffers resident
+    // until a light changes, the clock jumps or the tile set is rebuilt.
+    const phase=lampPhase(time);
+    if (this.lastPhase===phase) return;
+    this.lastPhase=phase;
     for (let i=0;i<this.active.length;i++) {
       const t = signalPhase(this.active[i],time);
       // Only the translation's Y changes. Facing and lateral offset stay fixed.
