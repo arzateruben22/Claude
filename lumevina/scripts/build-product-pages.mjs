@@ -212,7 +212,7 @@ const shopPage = () => {
     ${brands.map((b) => `<section class="pp-more" aria-labelledby="pp-b-${slugify(b)}"><h2 class="pp-more-h" id="pp-b-${slugify(b)}">${esc(b)}</h2>
       <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul></section>`).join("\n    ")}
   </main>`;
-  return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail('  <script src="js/shop-arc.js?v=20261214arc"></script>\n');
+  return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail();
 };
 
 // ── the Journal: guides that answer what people search, each leading to its products (scripts/journal-articles.mjs) ──
@@ -381,7 +381,10 @@ const homeGuides = () => `<!-- guides:start -->
   const hp = path.join(root, "index.html"), cur = fs.readFileSync(hp, "utf8");
   const re = /<!-- guides:start -->[\s\S]*?<!-- guides:end -->/;
   if (!re.test(cur)) { console.error("index.html: the <!-- guides:start --> marker is missing"); process.exit(1); }
-  const next = cur.replace(re, homeGuides());
+  // the same arc of products opens the home page's shop section, between its markers
+  const reArc = /<!-- arc:start -->[\s\S]*?<!-- arc:end -->/;
+  if (!reArc.test(cur)) { console.error("index.html: the <!-- arc:start --> marker is missing"); process.exit(1); }
+  const next = cur.replace(re, homeGuides()).replace(reArc, `<!-- arc:start -->${arc()}<!-- arc:end -->`);
   if (next !== cur) fs.writeFileSync(hp, next);
 }
 
