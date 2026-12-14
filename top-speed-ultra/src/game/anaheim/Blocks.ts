@@ -1,3 +1,4 @@
+import { resort } from './Resort';
 import { footprint } from './Footprints';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
@@ -339,18 +340,7 @@ export function blocks(b:Batch,id:number,graph:StreetGraph) {
     if (data[0] === -66456 && data[1] === -93770) continue;
     building(b,graph,data);
   }
-  for (const wall of graph.data.walls) for (let i=0;i<wall.length;i+=2) {
-    const j = (i+2)%wall.length;
-    const dx = (wall[j]-wall[i])/10, dz = (wall[j+1]-wall[i+1])/10;
-    const length = Math.hypot(dx,dz), steps = Math.ceil(length/16);
-    for (let k=0;k<steps;k++) {
-      const x = wall[i]/10+dx*(k+0.5)/steps, z = wall[i+1]/10+dz*(k+0.5)/steps;
-      if (key(x,z) !== id || !clear(graph,x,z,2)) continue;
-      const angle = Math.atan2(dx,dz);
-      b.box(x,1.8,z,0.54,3.86,length/steps+0.45,angle,0xc2ad87);
-      b.box(x,3.69,z,0.67,0.28,length/steps+0.42,angle,0xd6cab2);
-    }
-  }
+  resort(b,id,graph);
 }
 
 // Open stadium, 236 × 220 m. Eight light bridges above a folded canopy.

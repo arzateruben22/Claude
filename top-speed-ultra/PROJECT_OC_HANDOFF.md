@@ -11,6 +11,12 @@ Try the valet job and sprints with a human driver in rush-hour traffic on a phon
 
 [Before and after](control/gfx/r3-activities/README.md)
 
+## 2026-12-14 07:03 PT · An unsigned resort frontage · `codex/r3-resort`
+
+Check sightlines and the guest wings at real phone viewing size alongside the separate foliage update. The frontage is fictional and unsigned. Keep the concurrent street shader and lamp work when combining the branches.
+
+[Before and after](control/gfx/r3-resort/README.md)
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.

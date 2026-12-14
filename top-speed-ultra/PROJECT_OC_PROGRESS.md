@@ -13,6 +13,15 @@ available, so frame rates on real hardware are **not** measured.
 
 [Before and after](control/gfx/r3-activities/README.md)
 
+## 2026-12-14 07:03 PT · An unsigned resort frontage · `codex/r3-resort`
+
+- Replace the blank park boundary with three continuous landscaped berm loops, three arrival plazas, seven set-back guest wings, seven open parking structures and 18 palms. Reuse the existing tile batches. The three restricted streets stay unsigned.
+- Build passed. Both builds passed all six Node checks in `tests/anaheim-{resort,graph,art,forecourts,footprints,furniture}.mjs`. Checked 91,960 boundary points with at least 1.883 m clearance and all 42 tile budgets. Frontage alone fell from 13,060 to 5,022 triangles and 757,480 to 291,276 geometry bytes. A wider sweep initially exposed one extra batch facing west. Moving one wing 14 m corrected that. Retested all eight directions with unchanged visible batch counts. Phone switch checks used the first build `79deddee6f6b`. The eight actual street measurements below use the corrected build.
+- High over four views, 212 → 212 calls, 757,400 → 757,156 triangles. Ultra over four views, 370 → 370 calls, 1,492,360 → 1,491,872 triangles. Highest observed WebGL allocation in bytes, 375 px 243,450,808 → 243,435,612, 1440 px 342,856,664 → 342,841,468. On the baseline, selected boot + phone checks passed 4/4 with 288, 288.3 MB peaks. On this change, the phone GPU selection passed 2/2 with 284.3, 284.6 MB peaks. The limit is 350 MB.
+- Proof in `tests/out/r3/metrics/{base,resort-final}/`. Additional sweep in `tests/out/r3/sweep.log`.
+
+[Before and after](control/gfx/r3-resort/README.md)
+
 ## 2026-12-14 ~8:50 AM PT · Codex round 2 merged into `claude/pursuit-one` (Claude review) · v59
 
 - Merged PRs #18-#22 (`codex/r2-anaheim`, `r2-transitions`, `r2-freeways`, `r2-cockpit`, `r2-pursuit`) on top of 1aed888. The only code conflict was transitions against the earlier street mesh: `StreetMesh.ts` and `Game.ts` fog. Kept the four-vertex indexed shading and detail settings, plus transitions' shoulder rows and graded fog, as Codex's handoff asked. The logs were unioned.
