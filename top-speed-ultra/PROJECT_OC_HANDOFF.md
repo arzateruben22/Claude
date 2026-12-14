@@ -35,6 +35,12 @@ CA-73 North and CA-261 North have no connected street-to-freeway route in the cu
 
 [Before and after](control/gfx/r3-entries/README.md)
 
+## 2026-12-14 08:09 PT · Read the dashboard through moving corners · `codex/r3-cockpit`
+
+An extreme turn can still hide a whole side panel for a moment. Verify readability at actual device size, especially the small Rossini lettering. Hyper's projected speed and gear area fell slightly (3,621 to 3,589 square CSS pixels over 24 phone views), with no occlusion.
+
+[Before and after](control/gfx/r3-cockpit/README.md)
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.
