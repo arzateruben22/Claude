@@ -659,6 +659,24 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (need > 0 && parked.near > 2) { parked.near = Math.max(2, parked.near - Math.ceil(need / perCar)); parked.update(player.x, player.z, true); carRoomT = 90; }
     else if (need <= 0 && carRoomT <= 0 && parked.near < nearCars(quality) && stats.tris < B - 20000 - 3 * perCar) { parked.near++; parked.update(player.x, player.z, true); carRoomT = 30; }
   };
+  // The west wall is solid up to its high windows. If the whole view cone
+  // hits that wall between its ends, no ray can reach street level outside.
+  // Leave the skyline, shadows and all scenery visible through the high glass.
+  const paving = [ground, ...worldMeshes.filter(m =>
+    /^(roads|sidewalks|markings|landuse-grass|landuse-dirt|lot-asphalt|lot-concrete|lot-markings|lot-mulch|yard-pavers|lawn-turf)$/.test(m.name))];
+  const cornerRay = new THREE.Vector3();
+  const behindTapWall = () => {
+    const { x, y, z } = camera.position, s = PLAN.shed;
+    if (y < .1 || y >= 4.8 || x <= s.x0 + .3 || x >= s.x1 - .3 || z <= s.z0 + .3 || z >= s.z1 - .3) return false;
+    const tan = Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
+    for (let i = 0; i < 4; i++) {
+      const v = cornerRay.set((i & 1 ? tan : -tan) * camera.aspect, i & 2 ? tan : -tan, -1).applyQuaternion(camera.quaternion);
+      if (v.x >= -.001) return false;
+      const hit = z + (s.x0 - x) * v.z / v.x;
+      if (hit < s.z0 + .3 || hit > s.z1 - .3) return false;
+    }
+    return true;
+  };
   const render = () => {
     // how the crowd is drawn this frame, inside what the rest of the scene left of the budget last frame
     const tc = performance.now();
@@ -669,8 +687,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     // Environment only rewrites its outdoor exposure when the sky changes, so restore it after drawing.
     const outdoor = renderer.toneMappingExposure;
     renderer.toneMappingExposure = outdoor * (1 + 0.14 * env.daylight * shedLight(camera.position.x, camera.position.z));
-    look.render();
-    renderer.toneMappingExposure = outdoor;
+    const hidden = behindTapWall();
+    if (hidden) for (const mesh of paving) mesh.visible = false;
+    try { look.render(); } finally {
+      if (hidden) for (const mesh of paving) mesh.visible = true;
+      renderer.toneMappingExposure = outdoor;
+    }
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
     env.renderFlare();
     makeRoom();
