@@ -13,6 +13,8 @@ available, so frame rates on real hardware are **not** measured.
 - Seven Node checks passed in `tests/` — `ca241-profile.mjs`, `wall-clearance.mjs` (17 loops, 2,565 pairs, minimum 4.509 m), `pavement-detail.mjs` (lane similarity 0.804 → 0.526 concrete, 0.762 → 0.207 asphalt), `projection-presets.mjs`, `projection-geometry.mjs`, `projection-crests.mjs` (no under-deck samples) and `probe-motion.mjs` (3,456 triangles per face maximum for traffic and tree detail).
 - `npm test -- --only=boot,render,perf '--check=loads to the main menu|no road structure inside|no neighbouring surface|CA-241|I-405 North retaining|no scenery on the pavement|shadow box ahead|max graphics 2:'` passed 14/14, including Ultra probe peak 143 calls and 209,678 triangles on one face.
 - Matched 12 camera setups by road station, preset, time, driver count and frame size. The connector seat follows the 2.03 mm change in elevation. High now projects 50 patches by day and one at night at the I-405 sites. All five Ultra pairs kept identical main-view call and triangle counts.
+- `npm test -- --only=phone '--check=phone 393 × 852'` passed 2/2. From Retro 98.3 MB, the Ultra peaks were 284.3 and 284.6 MB. Recovery reached 97.4 and 95.4 MB, all below 350 MB.
+- `tests/out/r2/high-timing.log` contains 16 alternating High main-frame pairs with synchronous readback on I-405 North at 844 × 390. CPU shared with other SwiftShader jobs. Pooled mean 7,775.61 → 7,672.58 ms, median 8,262.45 → 7,630.80 ms. Eight pairs faster, eight slower. Median paired change +0.3%, night median 5,790.75 → 6,588.80 ms. This does not establish High parity.
 
 [Matched views and method](control/gfx/r2-freeways/README.md)
 
