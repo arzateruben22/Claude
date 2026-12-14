@@ -16,6 +16,5 @@ CLAUDE.md
 MASTER_PROMPT.md
 START_HERE.md
 .wrangler
-node_modules
 supabase
 app
