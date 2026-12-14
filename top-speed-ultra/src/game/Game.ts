@@ -2901,6 +2901,8 @@ export class Game {
     this.renderReveal(dt);                              // the garage's reveal stage, under this frame's own render
     this.renderStills();                                // and the showroom's stills for the carousel's neighbours
     this.probe.apply(this.probeEvery() > 0);            // the place's map on the car for the game's own views
+    const crossing=this.trafficCamera && (this.approach ?? this.departure);
+    crossing?.trimView(this.camera,this.roads,this.terrain.group);
     // the frame's draw calls and triangles for the overlay: every pass of the main view counted together
     const info = this.renderer.info, auto = info.autoReset;
     info.reset(); info.autoReset = false;
@@ -2914,6 +2916,7 @@ export class Game {
     // (with the probe's step this frame: its face or its filter is this frame's work too)
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;
+    crossing?.restoreView();
     this.env.renderFlare();
     if (this.photo) return;
     this.renderRearView();

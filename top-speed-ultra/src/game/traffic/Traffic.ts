@@ -47,7 +47,7 @@ export class Traffic {
   readonly group = new THREE.Group();
   readonly classes: CarClass[] = buildClasses();
   cars: TrafficCar[] = [];
-  rampView?: { forRender(active: TrafficCar[]): TrafficCar[]; heightOffset(c:TrafficCar):number };
+  rampView?: { forRender(active: TrafficCar[], eye?:THREE.Camera): TrafficCar[]; heightOffset(c:TrafficCar):number };
   brakeLevel = 3.2;                  // a braking car's tail lamps against its running lamps' 1 (the instance colour; through the bloom on High and Ultra)
   private meshes: { body: THREE.InstancedMesh; glass: THREE.InstancedMesh; tail: THREE.InstancedMesh; head: THREE.InstancedMesh; wheels: THREE.InstancedMesh; blink: THREE.InstancedMesh; trim: THREE.InstancedMesh | null }[] = [];
   /** The interpolated instances used for the current frame, in rebased world coordinates. */
@@ -525,7 +525,7 @@ export class Traffic {
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
     let nb = 0;
     const order = this.order; order.length = 0;
-    const cars = this.rampView?.forRender(this.cars) ?? this.cars;
+    const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars;
     let nNear = 0;
     if (near) {
       const r2 = nearR * nearR, isNear = (c: TrafficCar) => { const dx = c.x - ORIGIN.x - near.x, dz = c.z - ORIGIN.z - near.z; return dx * dx + dz * dz <= r2; };
