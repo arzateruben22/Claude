@@ -168,7 +168,7 @@ Inside `<metadata class="skm-data">`, as JSON (escape `&` as `&amp;` and `<` as 
 | `stages[].label` | One to three words, sentence case, no full stop, 18 characters or fewer if you can (longer wraps on a phone). It becomes a button. |
 | `stages[].say` | One plain sentence, ending in a full stop, under 170 characters, that a student could read instead of watching. It says what the drawing shows at that stage and nothing the drawing does not show. |
 | `note` | The caption line. It must say "Illustration" when the drawing simplifies (it nearly always does), "Not to scale" where that applies, "Fictional" for anything invented. If the motion could be read as a clock or an order of events, say here that it is neither. |
-| `autoplay` | Optional. `false` stops the one play-through; the figure then waits on its poster for the student. |
+| `autoplay` | Optional, off by default (owner, Dec 14: figures wait for a tap). `true` plays one silent play-through the first time the figure is half in view. |
 
 ### 6. Truth, and the words
 

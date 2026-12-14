@@ -49,7 +49,7 @@
       name: String(d.name || fig.getAttribute("data-motion") || ""), title: String(d.title || ""),
       seconds: clamp(typeof d.seconds === "number" ? d.seconds : 6, 2, 12),
       poster: clamp(typeof d.poster === "number" ? d.poster : 1, 0, 1),
-      drive: d.drive === "scroll" ? "scroll" : "scrub", autoplay: d.autoplay !== false, stages: stages
+      drive: d.drive === "scroll" ? "scroll" : "scrub", autoplay: d.autoplay === true, stages: stages
     };
   }
 
