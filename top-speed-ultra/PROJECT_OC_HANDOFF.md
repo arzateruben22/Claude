@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-14 08:10 PT · Follow Anaheim streets to freeway entrances · `codex/r3-entries`
+
+CA-73 North and CA-261 North have no connected street-to-freeway route in the current graph. Explicit selection gives a labeled transfer. Keep the two CA-22 map notices. High retains 150 m. Ultra preserves a continuous look back and releases the previous district if you turn away. When combining with activities retain both HUD callback additions in App.tsx, including the nav-target reset and the activity prompt update.
+
+[Before and after](control/gfx/r3-entries/README.md)
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.
