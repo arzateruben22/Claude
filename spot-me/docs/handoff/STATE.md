@@ -48,8 +48,9 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 ## Tests
 
-- `npm test`: 40 unit tests (levels 10, spotme function 18, spotme-train function 12).
-- `npm run e2e`: 36 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in. All passing at handoff.
+- `npm test`: 44 unit tests (levels 14, spotme function 18, spotme-train function 12).
+- `npm run e2e`: 47 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
+  time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). All passing.
 
 ## Decisions so far (keep unless the owner changes them)
 

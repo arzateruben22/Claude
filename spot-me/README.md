@@ -34,6 +34,7 @@ index.html, css/, js/              the site (js/config.js: blank = demo mode)
   js/standards.js                  shared stats standards by sex and bodyweight (copied to the server)
   js/workouts.js                   shared training rules: checking a workout, est. max, records, stats, weeks, challenges, boards
   js/api.js                        sign-in + data calls, live (Supabase) or demo (localStorage)
+  js/demo-seed.js                  when the demo's sample sessions happen: gym hours, always ahead of now (pure, tested at any hour)
   js/board.js                      the partner board, sheets, profile, people
   js/reviews.js                    partner reviews: the four-step sheet, profile summaries, the 3D wall on the signed-out Feed
   js/online.js                     who's online and "Show me as": Online, At the gym (which one, who's there), Need a spotter (45-minute ask)
@@ -46,7 +47,7 @@ server/functions/spotme-reminders/ hourly reminder emails (pg_cron)
 server/functions/spotme-calendar/  private .ics feed per member
 server/functions/_shared/          guard, mail, cron, calendar, and the three shared rule files
 scripts/test-levels.mjs            rule tests;  server/scripts/test-spotme.mjs, test-train.mjs  function tests
-tests/e2e/smoke.cjs                browser checks (Playwright): every view on phone/desktop, filters, statuses, reviews, helix
+tests/e2e/smoke.cjs                browser checks (Playwright): every view on phone/desktop, filters, statuses, reviews, helix, time zones, the demo at night
 ```
 
 ## Run it locally
@@ -54,8 +55,8 @@ tests/e2e/smoke.cjs                browser checks (Playwright): every view on ph
 ```sh
 cd spot-me
 npm start            # python3 -m http.server 8811, then open http://localhost:8811
-npm test             # 40 tests: shared rules + the functions against a fake database and email
-npm run e2e          # 36 browser checks on phone and desktop sizes (needs npm start running; Playwright)
+npm test             # 44 tests: shared rules + the functions against a fake database and email
+npm run e2e          # 47 browser checks on phone and desktop sizes (needs npm start running; Playwright)
 ```
 
 With `js/config.js` blank, the site runs in **demo mode**: labelled sample sessions and members stored in your

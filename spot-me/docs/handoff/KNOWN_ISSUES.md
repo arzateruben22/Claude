@@ -28,15 +28,10 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 6. **Need a spotter → "Post it to the board" with an open session already** opens that session for editing (one open
    session at a time) and the spotter prefill is skipped silently. Offer "Turn your 6 PM session into a spotter ask?"
    or explain in the sheet.
-7. **Time zones:** `whenLabel()` is called without the session's `tz` in `js/board.js` (partner rows, session cards,
-   calendar sheet) and `js/train.js` (Test Days), so "Today/Tomorrow" uses the viewer's zone. Pass `new Date(), s.tz`
-   like `js/reviews.js` does, and add a unit test with a session in another zone.
 8. **Paging resets:** Partners' "Show more" count (`state.showN`) resets when chips change but not when the gym/time
    pickers or the search box change.
 9. **Feed "Show more" refetches** the whole feed (`api.feed`) on every tap. Slice the items already loaded; for live, add
    cursor pagination to the `feed` action.
-10. **Demo times are relative to now**, so at night the sample sessions show odd hours ("Today 2:00 AM"). Seed demo
-    sessions at plausible gym hours (6–9 AM, 5–8 PM) after now.
 
 ### P2
 
@@ -45,9 +40,27 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 13. Loading states are plain text ("Loading the feed…"). Use skeleton rows that match the slim cards.
 14. The demo banner takes two lines on small phones. Shorten it ("Demo · sample data on this device").
 15. No automated accessibility pass yet. Add an axe-core run to the e2e (every view, signed out and signed in).
+16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
+    naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
+    name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
+    `spotme-reminders/index.ts`, `spotme-train/index.ts`.
+17. Sample data breaks its own rule: one sample host (`h4` in `js/demo-seed.js`) has two upcoming open sessions (Olympic
+    lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
+18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
+    today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
 
 ## Fixed
 
+- Dec 2026 (`21b8a98`): **#7 Time zones.** Every session and Test Day time (Partners rows, session cards, calendar sheet,
+  Test Days, reviews, the "open today" card, the edit sheet's day strip and time filter) is on the gym's clock, and the
+  short zone name follows the time when the viewer's clock differs ("Today 10:00 PM PST"); "Tomorrow" and the week filter
+  count calendar days, so they hold across DST. Tests: "time zones: a session reads in the gym's own time…" in
+  `scripts/test-levels.mjs`, the New York viewer run in `tests/e2e/smoke.cjs`, the Test Day `tz` assert in
+  `server/scripts/test-train.mjs`.
+- Dec 2026 (`5aec8ac`): **#10 Demo times.** Sample sessions and Test Days are planned by `js/demo-seed.js` as a pure
+  function of "now": gym hours only (5:30 AM to 9:30 PM), always ahead of now, spread over today, tomorrow and the week;
+  an older demo store is kept and its odd-hour samples move once (`seedV` 2). Tests: the three "demo: …" tests in
+  `scripts/test-levels.mjs` (00:30, 13:00, 23:30 and a sweep of zones), the 00:30 run in `tests/e2e/smoke.cjs`.
 - Dec 2026 handoff: **service worker served the previous release's code** with the new page for one launch (the owner saw
   old layouts after deploys) and didn't precache `reviews.js`/`helix.js` (offline could fail after one visit). Now
   network-first with a 2.5 s fallback to the saved copy, and every file is in `SHELL`. Verified offline in Chromium.
