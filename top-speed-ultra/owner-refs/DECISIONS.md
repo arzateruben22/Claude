@@ -909,6 +909,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
     - The game still shows "Lot 57" everywhere.
     - No log entry says the brief was done.
 
+- 2026-12-14 ~10:20 AM PT, owner: "Yes abc give me the next prompt to give to chat".
+  - Yes to the Diamond Boulevard rename on screen, done after the round 3 merge; internal ids stay `lot57`.
+  - Claude writes the Codex round 4 prompt (codex-prompts/round4.txt + back-r4.txt).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
