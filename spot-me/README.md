@@ -75,7 +75,8 @@ token (Account preferences → Access Tokens). `scripts/setup-supabase.mjs` does
 
 ```sh
 # 1. Check the schema on a scratch Postgres (not Supabase): runs it twice, then tries to get at every table as a visitor
-#    and as a signed-in member. Needs psql. On success it stamps the schema file's fingerprint.
+#    and as a signed-in member; anything that gets through and is not on its ALLOWED list fails it (today only: a member
+#    reads their own lifters row). Needs psql. On success it stamps the schema file's fingerprint.
 node scripts/check-schema.mjs --db=postgres://postgres:check@localhost:5544/postgres
 
 # 2. Dry run (the default): every step and what it would send. Only GET requests; nothing is changed.
@@ -96,13 +97,14 @@ and `--only=<name>` runs just that one):
    `workouts.flags`, and `lift_reviews`).
 3. **auth:** email sign-in on; the site address and the allowed return addresses set to `SITE_URL`
    (default `https://spot-me.arzateruben22.workers.dev`), keeping anything already in the list.
-4. **secrets:** `SITE_URL`, `MODERATOR_EMAIL`, a fresh random `CRON_KEY`, and `FROM_EMAIL` / `RESEND_API_KEY` /
-   `REMIND_HOURS` (default 3) when they are in the environment.
+4. **secrets:** `SITE_URL`, `MODERATOR_EMAIL`, and `FROM_EMAIL` / `RESEND_API_KEY` / `REMIND_HOURS` (default 3) when
+   they are in the environment.
 5. **functions:** uploads every folder under `server/functions/` except `_shared` (with the `_shared` files each one
    imports) through the Management API, with Supabase's own token check off: the functions check the sign-in token
    themselves. No Supabase CLI and no Docker needed.
-6. **reminders:** stores `CRON_KEY` in Vault and runs the commented `cron.schedule` block at the bottom of `schema.sql`
-   (skipped with a note if the project has no pg_cron, pg_net or Vault).
+6. **reminders:** puts the same `CRON_KEY` in the function settings and in Vault, one right after the other (the key
+   already in Vault is reused, else `CRON_KEY` from the environment, else a new random one), then runs the commented
+   `cron.schedule` block at the bottom of `schema.sql` (skipped with a note if the project has no pg_cron, pg_net or Vault).
 7. **config:** writes the project URL and the publishable key (both public) into `js/config.js`. Nothing else in the file
    changes, and no secret key is ever written.
 8. **moderator:** gives `MODERATOR_EMAIL` the moderator role once that person has signed in on the site
@@ -111,7 +113,7 @@ and `--only=<name>` runs just that one):
 
 Left for the owner afterwards (the script lists them): add `RESEND_API_KEY` in the Supabase dashboard (Edge Functions →
 Secrets) when email is ready, commit `js/config.js`, and deploy the site. `node scripts/test-setup.mjs` tests the script
-against a pretend Supabase. More detail, the exact API calls and the CLI fallback: `docs/handoff/CONNECT.md`.
+against a pretend Supabase; `node scripts/test-check-schema.mjs --db=postgres://…` tests the schema check on a scratch Postgres. More detail, the exact API calls and the CLI fallback: `docs/handoff/CONNECT.md`.
 
 **Host the site.** It's a static folder: `npx wrangler deploy` from `spot-me/` (Cloudflare Workers with static assets), Netlify,
 or any static host. Where the asset upload can't be used, `python3 scripts/build-worker.py && (cd .worker && npx wrangler deploy)`

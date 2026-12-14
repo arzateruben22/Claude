@@ -38,7 +38,7 @@ form (it injects the key for that host). Locally, use env vars or the tool's own
 
 ```sh
 # 1. Check: run the schema twice on a scratch Postgres (NOT Supabase) and probe it as a visitor and as a member.
-#    Needs psql. No Postgres handy:  docker run --rm -d --name spotme-check -e POSTGRES_PASSWORD=check -p 5544:5432 postgres:16
+#    Anything the browser roles can reach that is not on the ALLOWED list in check-schema.mjs fails it. Needs psql. No Postgres handy:  docker run --rm -d --name spotme-check -e POSTGRES_PASSWORD=check -p 5544:5432 postgres:16
 node scripts/check-schema.mjs --db=postgres://postgres:check@localhost:5544/postgres
 
 # 2. Dry run (the default): prints every step and what it would send. Only GET requests, nothing is changed.
@@ -53,19 +53,23 @@ NODE_USE_ENV_PROXY=1 MODERATOR_EMAIL=<the owner's address> node scripts/setup-su
   and the script sends a placeholder. `NODE_USE_ENV_PROXY=1` is what makes Node's own `fetch` use that proxy.
 - **Allowed hosts in a cloud session:** `api.supabase.com` (every step) and `<project-ref>.supabase.co` (step 9 only).
 - **No project picked?** It uses the only project, or the one named `spot-me`; otherwise it lists them (name, ref, region)
-  and stops: add `--ref=<ref>`.
+  and stops: add `--ref=<ref>` (the 20 small letters in the dashboard address; anything else is refused before any request).
 - **Something failed?** It stops at that step, prints what Supabase answered and the exact command to carry on from there.
   Every step is safe to run again. `--only=a,b` / `--skip=a,b` choose steps; `--offline` prints the plan with no request.
+  The carry-on command names the settings that came from the environment (`MODERATOR_EMAIL=<your address>` …) without their
+  values: put them back in front. A 429 or 5xx answer says to wait and repeat; an answer that moves the request to another
+  address (3xx) is never followed, so nothing is sent on.
 - **Tests:** `node scripts/test-setup.mjs` runs the script against a pretend Supabase on this machine (no network).
+  `node scripts/test-check-schema.mjs --db=postgres://…` tests the schema check on a scratch Postgres (skipped without `--db`).
 
 | # | Step (`--only=` name) | What the script sends |
 |---|---|---|
 | 1 | `project` | `GET /v1/projects` (the field is `ref`), then `GET /v1/projects/{ref}` every few seconds until `status` is `ACTIVE_HEALTHY` |
 | 2 | `schema` | `POST /v1/projects/{ref}/database/query` with `{"query": <all of server/schema.sql>}` (success is **201**). **Refused** unless `check-schema.mjs` passed for this exact file (its fingerprint is in `scripts/.setup-state.json`, kept out of git) or `--schema-unchecked` is given |
 | 3 | `auth` | `GET` then `PATCH /v1/projects/{ref}/config/auth`: `external_email_enabled: true`, `site_url` = `SITE_URL`, and `uri_allow_list` (one comma-separated string) gains `SITE_URL` and `SITE_URL/**`. What was already in the list is kept; only the parts that are wrong are sent |
-| 4 | `secrets` | `GET` (names only) then one `POST /v1/projects/{ref}/secrets` `[{name, value}]`: `SITE_URL`, `MODERATOR_EMAIL` (from the environment), `CRON_KEY` (a fresh random 43 characters unless given), and `FROM_EMAIL`, `RESEND_API_KEY`, `REMIND_HOURS` only when they are in the environment |
-| 5 | `functions` | For every folder under `server/functions/` with an `index.ts` (not `_shared`): `POST /v1/projects/{ref}/functions/deploy?slug=<name>`, multipart: a `metadata` field (`{"name", "verify_jwt": false, "entrypoint_path": "supabase/functions/<name>/index.ts"}`) and one `file` part per source file, the entry file plus every relative import, followed recursively into `_shared/`. Success is **201**. No CLI download, no Docker |
-| 6 | `reminders` | SQL through the same query call: is `pg_cron` / `pg_net` / Vault there (skips with a note if not), `create extension if not exists` for the first two, `vault.create_secret` or `vault.update_secret` for `spotme_cron_key` (the same `CRON_KEY` as step 4, in the same run), then the commented `cron.schedule` block from the bottom of `schema.sql`, read from the file with the project address filled in |
+| 4 | `secrets` | `GET` (names and a fingerprint of each value) then one `POST /v1/projects/{ref}/secrets` `[{name, value}]`: `SITE_URL`, `MODERATOR_EMAIL` (from the environment), and `FROM_EMAIL`, `RESEND_API_KEY`, `REMIND_HOURS` only when they are in the environment. A value whose fingerprint shows it is already right is not sent; when the fingerprint is in a form the script does not recognise it says so and sends the same value again (harmless). `CRON_KEY` is not set here: step 6 does it |
+| 5 | `functions` | For every folder under `server/functions/` with an `index.ts` (not `_shared`): `POST /v1/projects/{ref}/functions/deploy?slug=<name>`, multipart: a `metadata` field (`{"name", "verify_jwt": false, "entrypoint_path": "supabase/functions/<name>/index.ts"}`) and one `file` part per source file, the entry file plus every relative import, followed recursively into `_shared/`. Success is **201** with the function's details (`slug` = the name); anything else, or a state of `REMOVED`/`THROTTLED`, stops with the CLI fallback below. No CLI download, no Docker |
+| 6 | `reminders` | SQL through the same query call: is `pg_cron` / `pg_net` / Vault there (skips with a note if not), `create extension if not exists` for the first two; then the reminder key: the one already in Vault (`spotme_cron_key`) is reused, otherwise `CRON_KEY` from the environment or a new random 43 characters. It goes into the function settings (`POST …/secrets`) and, right after, into Vault (`vault.create_secret` / `vault.update_secret`), each only if it is not already there, so a second run changes nothing; then the commented `cron.schedule` block from the bottom of `schema.sql`, read from the file with the project address filled in |
 | 7 | `config` | `GET /v1/projects/{ref}/api-keys`: the `sb_publishable_…` key first; none → `POST …/api-keys` `{"type":"publishable","name":"default"}`; if Supabase refuses, the legacy anon key (`--legacy-key` asks for that one outright). Writes the project URL and that key into `js/config.js` and touches nothing else in the file. A secret or service-role key is never written anywhere |
 | 8 | `moderator` | `update public.lifters set role = 'moderator'` for `MODERATOR_EMAIL`, if that member exists. If not: sign in on the site once, then `--only=moderator` |
 | 9 | `verify` | `POST https://<ref>.supabase.co/functions/v1/spotme` `{"action":"board"}` with only the public key in the `apikey` header (must answer), the same call again with the key also as `Authorization: Bearer` (the older page style: a refusal is reported as a note, not a failure), and a read-only query that every table in `public` has row level security on |
@@ -77,8 +81,9 @@ NODE_USE_ENV_PROXY=1 MODERATOR_EMAIL=<the owner's address> node scripts/setup-su
   instead: `RESEND_API_KEY=… FROM_EMAIL=… node scripts/setup-supabase.mjs --apply --only=secrets`.
 - **Go live:** commit `js/config.js`, deploy the site (above), sign in on the live site, run the e2e against it, then
   `MODERATOR_EMAIL=… node scripts/setup-supabase.mjs --apply --only=moderator`.
-- **CRON_KEY** lives in two places (function secrets and Vault) and can't be read back, so the script only ever changes
-  both in one run. To change it later: `--only=secrets,reminders`.
+- **CRON_KEY** lives in two places (function secrets and Vault). Step 6 writes both, one right after the other, and reuses
+  the key already in Vault, so a failure in another step can't leave them different, and repeating the step mends a
+  half-done one. To change it on purpose: `CRON_KEY=<24+ letters, digits, - or _> node scripts/setup-supabase.mjs --apply --only=reminders`.
 
 **If the upload in step 5 is refused,** the script prints the fallback: Supabase's own CLI (v3; a 67 MB download).
 `--project-ref` is now `--remote=<ref>`, `--yes` is needed in a script, and the code is found through `supabase/config.toml`
@@ -86,9 +91,13 @@ NODE_USE_ENV_PROXY=1 MODERATOR_EMAIL=<the owner's address> node scripts/setup-su
 `npx supabase functions deploy <name> --remote=<ref> --no-verify-jwt --use-api --yes`.
 
 **Checked 2026-12-14** against the operation table inside Supabase CLI 3.6.0 and tested against a pretend Supabase. It
-has **not** been run against a real project yet: the first real dry run and apply are the test. Where a fact could not be
-confirmed (does the query call take `parameters` and `read_only`, is the read-back of a secret a fingerprint) the script
-tries, and says in plain words when it had to fall back. Supabase changes this API: if a step fails with 404, check it first.
+has **not** been run against a real project yet: the first real dry run and apply are the test. The query call takes
+`parameters` and `read_only` (both are in the CLI's operation table): values such as the moderator's address and the reminder
+key always travel in `parameters`, never inside the SQL text, and if Supabase ever answers that it does not take them, the
+script stops and says so rather than writing them into the statement. Success for a query is **201**, as the CLI checks; any
+other answer stops the step. How Supabase makes the fingerprint it lists for each secret is not documented: the script
+recognises a SHA-256 of the value and otherwise sends the same value again. Supabase changes this API: if a step fails with
+404, check it first.
 
 ## Email (Resend): needs a domain
 
