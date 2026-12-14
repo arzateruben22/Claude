@@ -583,6 +583,54 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await ctx.close();
   }
 
+  /* 7c. live feed paging: the server can send back an empty page with a cursor (every row it scanned was private or a banned
+     member's). The page carries on from that cursor a few times at most, then settles: cards or an honest empty state.
+     answer(depth): the reply to a call that carries cur(depth) (the first page: depth 0). The page draws the feed twice
+     while it boots, so the checks look at the calls of the last load (from its last first-page call). */
+  {
+    const mk = (i) => ({ id: `w-${i}`, author: { id: "u-a", name: "Avery K.", level: "intermediate" }, title: `Workout ${i}`, done_on: "2026-12-01",
+      created_at: "2026-12-01T10:00:00Z", prs: [], lifts: [], cardio: [], spots: 0, comments: 0, mine: false, spotted: false, visibility: "everyone" });
+    const cur = (n) => ({ at: `2026-11-${String(28 - n).padStart(2, "0")}T00:00:00Z`, id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` });
+    const run = (name, answer, then) => check(`live feed: ${name}`, async () => {
+      const calls = [];
+      const reply = (path, body) => (path.endsWith("/spotme-train") && body.action === "feed"
+        ? (calls.push(body.before || null), answer(body.before ? Number(body.before.id.slice(-12)) : 0)) : null);
+      const p = await openLive(browser, "phone", "#feed", { reply });
+      await p.waitForTimeout(800);
+      assert.ok(calls.length <= 10, `${calls.length} feed calls`);
+      assert.equal(await p.getAttribute("#feedList", "aria-busy"), null, "the skeleton is gone");
+      assert.equal(await count(p, "#feedList .skel-feed"), 0);
+      await then(p, calls, () => calls.slice(calls.lastIndexOf(null))); noErrors(p); await p.context().close();
+    });
+    await run("an empty first page with a cursor asks for the next page from that cursor, then shows it",
+      (d) => (d === 0 ? { workouts: [], next: cur(1) } : { workouts: [1, 2, 3].map(mk), next: null }),
+      async (p, _all, last) => {
+        assert.deepEqual(last(), [null, cur(1)], "the second call carries the cursor");
+        assert.equal(await count(p, "#feedList .w-mini"), 3);
+      });
+    await run("pages that keep coming back empty stop after four, with a way to look further back",
+      (d) => ({ workouts: [], next: cur(d + 1) }),
+      async (p, calls, last) => {
+        assert.deepEqual(last(), [null, cur(1), cur(2), cur(3)], "each call moves on from the last cursor, four at most");
+        assert.equal(await count(p, "#feedList .w-mini"), 0);
+        assert.equal(await count(p, "#feedList .empty [data-feed-more]"), 1);
+        const before = calls.length;
+        await p.click("#feedList [data-feed-more]"); await p.waitForTimeout(400);
+        assert.deepEqual(calls.slice(before), [cur(4)], "one more call per tap, from where it stopped");
+        assert.equal(await count(p, "#feedList .empty [data-feed-more]"), 1, "still nothing: the empty state stays, with the button");
+      });
+    await run("a cursor that doesn't move stops at once",
+      () => ({ workouts: [], next: cur(1) }),
+      async (_p, _all, last) => assert.deepEqual(last(), [null, cur(1)]));
+    await run("a tap on Look further back that finds workouts shows them in place of the empty state",
+      (d) => (d < 4 ? { workouts: [], next: cur(d + 1) } : { workouts: [1, 2].map(mk), next: null }),
+      async (p) => {
+        await p.click("#feedList [data-feed-more]"); await p.waitForTimeout(400);
+        assert.equal(await count(p, "#feedList .w-mini"), 2); assert.equal(await count(p, "#feedList .empty"), 0);
+        assert.equal(await count(p, "#feedList [data-feed-more]"), 0);
+      });
+  }
+
   /* 8. presence: who's online is real only inside the artifact viewer's room. On the website, demo mode shows a labelled
      sample preview and live mode shows no strip at all; nothing claims other people can see you unless they can. */
   {

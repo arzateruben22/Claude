@@ -50,6 +50,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 review: **Live feed stuck loading.** When the server sent back an empty page with a cursor (every row it scanned
+  private or a banned member's), the page asked for page 1 again without end and the skeleton never cleared. Now the cursor
+  is kept even when a page is empty, a load fetches four pages at most (and stops on one that adds nothing and doesn't move
+  the cursor), and if nothing shows yet the feed says so with a "Look further back" button that fetches one page per tap.
+  Covered by the 4 "live feed:" checks in `tests/e2e/smoke.cjs` (section 7c).
 - Dec 2026 (`bfdde21`): **#15 Accessibility pass.** The e2e runs axe-core (devDependency; `npm install` once, else one line says so
   and only these checks skip) with the WCAG 2.0/2.1 A and AA rules on every view signed out and in, at phone and desktop,
   and on every sheet the demo opens (sign in, new and full profile, post, log, workout, member signed out and in, report,

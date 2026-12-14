@@ -49,7 +49,7 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 ## Tests
 
 - `npm test`: 48 unit tests (levels 17, spotme function 18, spotme-train function 13).
-- `npm run e2e`: 135 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
+- `npm run e2e`: 139 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
   time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). 56 of them are accessibility:
   axe-core (`npm install` once) on every view and sheet at phone and desktop, sheet titles, state attributes, focus rings.
   All passing.

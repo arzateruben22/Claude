@@ -157,8 +157,8 @@ export function initTrain(ctx) {
   /* Show more: the next five from what's loaded, appended under the cards already there; a page is fetched only when they run out */
   $("#feedList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-feed-more]"); if (!b || b.disabled) return;
-    const from = feed.shown, gen = feed.gen;
-    feed.shown += FEED_PAGE;
+    const from = Math.min(feed.shown, feed.items.length), gen = feed.gen;
+    feed.shown = from + FEED_PAGE;
     if (feed.items.length < feed.shown && feed.next) {
       b.disabled = true; b.setAttribute("aria-busy", "true");
       try { await feedPage(feed); } catch (err) { toast(err.reason || err.message); }
@@ -171,16 +171,18 @@ export function initTrain(ctx) {
     const had = b.matches(":focus");
     li.insertAdjacentHTML("beforebegin", feed.items.slice(from, feed.shown).map(miniCard).join(""));
     const first = li.parentElement.children[from];
-    li.outerHTML = feedMore();
+    li.outerHTML = feed.items.length ? feedMore() : feedEmpty();
     if (had) first?.querySelector(".w-open")?.focus({ preventScroll: true });   // the keyboard carries on at the first new card
   });
-  /* the next page into st.items (none loaded yet: the first) */
+  /* the next page into st.items, from st.next (none yet: the first). A page can come back empty with a cursor (every row the
+     server looked at was private or a banned member's): the cursor still moves on. Returns how many new workouts it added. */
   async function feedPage(st) {
     const gen = feed.gen;
-    const r = await api.feed(feed.scope, { limit: FEED.page, before: st.items.length ? st.next : undefined });
-    if (gen !== feed.gen) return;
-    const have = new Set(st.items.map((w) => w.id));
-    st.items.push(...r.workouts.filter((w) => !have.has(w.id))); st.next = r.next || null;
+    const r = await api.feed(feed.scope, { limit: FEED.page, before: st.next || undefined });
+    if (gen !== feed.gen) return 0;
+    const have = new Set(st.items.map((w) => w.id)), add = r.workouts.filter((w) => !have.has(w.id));
+    st.items.push(...add); st.next = r.next || null;
+    return add.length;
   }
   const feedMore = () => {
     const left = feed.items.length - feed.shown;
@@ -206,12 +208,22 @@ export function initTrain(ctx) {
     // a fresh first page (and as many after it as the cards already open need), kept aside until it's all here
     const gen = ++feed.gen, st = { items: [], next: null };
     const done = skel(el, "feed", 3, { replace: !feed.items.length });
-    try { do await feedPage(st); while (gen === feed.gen && st.items.length < feed.shown && st.next); }
+    // a few pages at most, and none after one that added nothing and left the cursor where it was
+    try {
+      for (let round = 0; round < 4; round++) {
+        const was = JSON.stringify(st.next), added = await feedPage(st);
+        if (gen !== feed.gen || st.items.length >= feed.shown || !st.next || (!added && JSON.stringify(st.next) === was)) break;
+      }
+    }
     catch (err) { done(gen !== feed.gen); if (gen === feed.gen) el.innerHTML = emptyBox("Couldn't load the feed", esc(err.reason || err.message)); return; }
     done(gen !== feed.gen); if (gen !== feed.gen) return;   // a newer load is on its way: leave the list to it
     feed.items = st.items; feed.next = st.next;
     drawHelix();
-    el.innerHTML = feed.items.length ? feed.items.slice(0, feed.shown).map(miniCard).join("") + feedMore()
+    el.innerHTML = feed.items.length ? feed.items.slice(0, feed.shown).map(miniCard).join("") + feedMore() : feedEmpty();
+  }
+  /* nothing to show: the scope's empty state, or (the server has older pages) a way to look further back */
+  function feedEmpty() {
+    return feed.next ? emptyBox("Nothing to show here yet", "Older workouts may be further back.", `<button type="button" class="btn btn-secondary btn-sm" data-feed-more>Look further back</button>`)
       : feed.scope === "mine" ? emptyBox("Nothing logged yet", "Log your first workout. New bests update your stats and level.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`)
       : feed.scope === "connections" ? emptyBox("Quiet in here", "Connect with people you lift with and their workouts show up here.", `<a class="btn btn-secondary" href="#partners">Find people on the board</a>`)
       : emptyBox("No workouts yet", "Be the first to log one.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`);
