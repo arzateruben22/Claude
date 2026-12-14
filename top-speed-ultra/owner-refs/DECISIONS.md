@@ -954,6 +954,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner: "Give me a prompt for any sound effects or music background for eleven labs".
 - Done: `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md` (11 sound effects timed to the cut, an optional score, an optional voice line).
 
+### 2026-12-14: ElevenLabs prompts, one line each
+- Owner: "Give me the prompts in one line". Given in chat, one copyable line per prompt (same text as the brief).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
