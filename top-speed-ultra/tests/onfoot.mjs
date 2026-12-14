@@ -1289,9 +1289,9 @@ if (want('names')) {
     expect(!hits.length, `found in ${hits.join(', ')}`);
     return `${files.length} files clean (src/onfoot, every file in src/data/anaheim, dist/onfoot/index.html)`;
   });
-  await check('names: our own names are on the page (Lot 57, Two Lane Tacos, Night Shift Noodles)', async () => {
+  await check('names: our own names are on the page (Diamond Boulevard, Two Lane Tacos, Night Shift Noodles)', async () => {
     const html = readFileSync(PAGE, 'utf8');
-    for (const n of ['LOT 57', 'TWO LANE TACOS', 'NIGHT SHIFT', 'Simulated crowd', 'OpenStreetMap']) expect(html.includes(n), `missing ${n}`);
+    for (const n of ['DIAMOND BOULEVARD', 'TWO LANE TACOS', 'NIGHT SHIFT', 'Simulated crowd', 'OpenStreetMap']) expect(html.includes(n), `missing ${n}`);
     for (const w of ['people here now', 'real-time']) expect(!html.toLowerCase().includes(w), `the page says "${w}"`);
   });
 }

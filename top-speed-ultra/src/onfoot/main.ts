@@ -352,7 +352,7 @@ async function main() {
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
     // closed with you inside the fence: you're shown out to the lot walk by the gate
-    if (!firstTime && !open && inVenue(player.x, player.z)) { player.seat = null; player.place(-5, 13.5); hud.toast(`Lot 57 is closed · opens ${C.opensAt(clock.day, clock.hour)}`); }
+    if (!firstTime && !open && inVenue(player.x, player.z)) { player.seat = null; player.place(-5, 13.5); hud.toast(`Diamond Boulevard is closed · opens ${C.opensAt(clock.day, clock.hour)}`); }
     else if (player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) { player.place(player.x, player.z); player.rescues++; }
   };
   applyClock(true);

@@ -6,13 +6,14 @@ import { shareFile } from './runCard';
 import { DriverCard } from './DriverCard';
 import { CITY_STARTS } from '../game/settings';
 import './club.css';
+import { LOT57_NAME, LOT57_START } from '../game/venue-names';
 
 // Eliminate the entire test client (including its filter import) from regular builds.
 const PrivateClub = import.meta.env.VITE_CLUB_ROOMS === 'true' &&
   import.meta.env.VITE_PUBLIC_BUILD !== 'true' && import.meta.env.VITE_IOS_APP !== 'true' &&
   import.meta.env.VITE_PAYMENTS_LIVE !== 'true' ? lazy(()=>import('./PrivateClub')) : null;
 
-const lot = CITY_STARTS.find(s=>s.label === 'Anaheim: Lot 57');
+const lot = CITY_STARTS.find(s=>s.label === LOT57_START);
 
 export type ClubDrive = { start: string; ghost?: Ghost | null };
 export type ClubProps = { game: Game; drive: (trip: ClubDrive) => void };
@@ -62,8 +63,8 @@ export function Club({game, drive}: ClubProps) {
     </div>
     {lot && <div className="club-lot">
       <h3>Platinum Triangle</h3>
-      <p>Start a solo drive in the Lot 57 parking aisle. Park for a club photo.</p>
-      <button type="button" onClick={()=>drive({start:lot.label})}>Drive at Lot 57</button>
+      <p>Start a solo drive in the {LOT57_NAME} parking aisle. Park for a club photo.</p>
+      <button type="button" onClick={()=>drive({start:lot.label})}>Drive at {LOT57_NAME}</button>
     </div>}
     {PrivateClub && location.hostname === '127.0.0.1' && location.protocol === 'http:' &&
       <Suspense fallback={null}><PrivateClub/></Suspense>}

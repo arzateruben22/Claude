@@ -78,7 +78,7 @@ async function driveByButton(page, touch, prefix) {
 // the exit (rendered: the corner map's route), then on to the fade
 async function toVenue(page, venue, prefix) {
   const r = await page.evaluate((venue) => {
-    const g = window.__game, ramp = g.net.paths[venue === 'Lot 57' ? 1142 : 124], j = ramp.inc[0];
+    const g = window.__game, ramp = g.net.paths[venue === 'Diamond Boulevard' ? 1142 : 124], j = ramp.inc[0];
     g.placeCar(j.to, Math.max(5, j.toS - 2600), 1, 28);
     g.navigateTo(venue); g.setAutoDrive(true);
     g.fastForward(30);
@@ -116,7 +116,7 @@ async function byYourCar(page, prefix) {
 if (only !== 'desk') {
   const { ctx, page, errors } = await open(PHONE_PAGE, true);
   // ---- Lot 57
-  await toVenue(page, 'Lot 57', 'phone-lot57');
+  await toVenue(page, 'Diamond Boulevard', 'phone-lot57');
   await getOut(page);
   await byYourCar(page, 'phone-lot57');
   // into the yard: stand by a group of regulars and look at them
@@ -129,7 +129,7 @@ if (only !== 'desk') {
   });
   await frames(page, 4, '__onfoot');
   await shot(page, 'phone-lot57-4-inside-people.png');
-  say('Lot 57 stats', JSON.stringify(await page.evaluate(() => { const s = window.__onfoot.stats(); return { npcs: s.npcs, drawn: s.npcsDrawn, guests: s.guests, inside: s.inside, quality: s.quality, crowd: s.crowd }; })));
+  say('Diamond Boulevard stats', JSON.stringify(await page.evaluate(() => { const s = window.__onfoot.stats(); return { npcs: s.npcs, drawn: s.npcsDrawn, guests: s.guests, inside: s.inside, quality: s.quality, crowd: s.crowd }; })));
   await driveByButton(page, true, 'phone-lot57');
   // ---- Stoppage Time
   await toVenue(page, "Vega & Vinnie's", 'phone-stoppage');
@@ -155,14 +155,14 @@ if (only !== 'desk') {
 }
 if (only !== 'phone') {
   const { ctx, page, errors } = await open(DESK_PAGE, false);
-  for (const [venue, prefix] of [['Lot 57', 'desk-lot57'], ["Vega & Vinnie's", 'desk-stoppage']]) {
-    await page.evaluate((v) => { const g = window.__game; g.placeCar(g.net.paths[v === 'Lot 57' ? 1142 : 124], v === 'Lot 57' ? 290 : 300, 0, 0); g.arriveVenue(); }, venue);
+  for (const [venue, prefix] of [['Diamond Boulevard', 'desk-lot57'], ["Vega & Vinnie's", 'desk-stoppage']]) {
+    await page.evaluate((v) => { const g = window.__game; g.placeCar(g.net.paths[v === 'Diamond Boulevard' ? 1142 : 124], v === 'Diamond Boulevard' ? 290 : 300, 0, 0); g.arriveVenue(); }, venue);
     await page.waitForSelector('.venue-park .getout'); await page.waitForTimeout(2500);
-    if (venue === 'Lot 57') await shot(page, 'desk-1440x900-getout.png');
+    if (venue === 'Diamond Boulevard') await shot(page, 'desk-1440x900-getout.png');
     await getOut(page, false);
     await page.evaluate((v) => {
       const o = window.__onfoot;
-      if (v === 'Lot 57') { const g = o.groups().find((x) => x.active) ?? o.groups()[0]; const at = o.go(g.x + 3.5, g.z + 3.5); if (at) o.look((Math.atan2(g.x - at.x, g.z - at.z) * 180) / Math.PI, -6); }
+      if (v === 'Diamond Boulevard') { const g = o.groups().find((x) => x.active) ?? o.groups()[0]; const at = o.go(g.x + 3.5, g.z + 3.5); if (at) o.look((Math.atan2(g.x - at.x, g.z - at.z) * 180) / Math.PI, -6); }
       else { const d0 = o.doors().find((x) => x.id === 'main'), d = o.startAt().door; o.tap(d.x, d.z); o.sim(60, true); o.look((Math.atan2(d.x - d0.x, d.z - d0.z) * 180) / Math.PI, -4); }
     }, venue);
     await frames(page, 4, '__onfoot');

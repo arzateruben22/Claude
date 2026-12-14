@@ -3,6 +3,7 @@ import { openPrivateClub, type Invitation } from '../net/privateClub';
 import { BAYS, PHRASES, REASONS, type Report } from '../net/clubRules';
 import { ClubMile } from './ClubMile';
 import { ghostTime } from '../game/ghostFile';
+import { LOT57_NAME } from '../game/venue-names';
 
 type Session = NonNullable<Awaited<ReturnType<typeof openPrivateClub>>>;
 type Lists = Awaited<ReturnType<Session['lists']>>;
@@ -56,7 +57,7 @@ export default function PrivateClub() {
     } catch { failed(); }
   }
   if (!club || !lists) return <div className="private-club">
-    <h3>Lot 57 · Local test</h3>
+    <h3>{LOT57_NAME} · Local test</h3>
     <p>Private invite for ages 13+. Preset names and phrases only. No voice.</p>
     <button type="button" className="club-go" disabled={!invite || busy} onClick={connect}>Join private room</button>
     <p role="status">{!invite ? 'Test invite required.' : message}</p>
@@ -86,7 +87,7 @@ export default function PrivateClub() {
     </div>;
   }
   return <div className="private-club">
-    <h3>Lot 57 · Local test</h3>
+    <h3>{LOT57_NAME} · Local test</h3>
     <style>{'.private-club .club-person,.private-club > div:not(.club-actions) {display:grid;gap:8px}.private-club .club-person {padding:10px;background:#101d30;border-left:3px solid #8bd6ff}.private-club .club-person p {color:#f6fbff}'}</style>
     <p>{club.alias} · {nearby} nearby · {people.length+1} in the lot</p>
     <button type="button" onClick={()=>leave('Left the room.')}>Leave room</button>

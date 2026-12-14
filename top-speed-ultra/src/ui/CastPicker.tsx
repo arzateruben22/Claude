@@ -56,7 +56,7 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
   const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
     <h2>Character</h2>
-    {SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Lot 57 and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Lot 57 and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>}
+    {SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>}
     <div className="cast-pick">
       <figure className="cast-stage">
         <canvas ref={canvas} aria-label={`${c.name}, turning`} />

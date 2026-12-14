@@ -10,6 +10,7 @@ import type { Path } from './world/Path';
 import { STEP } from './world/Path';
 import type { Quality, TimeOfDay } from './settings';
 import { BAR_NAME, barName } from '../onfoot/venues/sportsbar/brand';
+import { LOT57_NAME } from './venue-names';
 
 export type VenueId = 'lot57' | 'stoppage';
 export interface VenueExit {
@@ -33,7 +34,7 @@ const pick = (link: { exits: RawExit[] }, ramps: number) => link.exits.find((e) 
 /** the plan's exits for each venue, the default first (Lot 57: the CA-57 South exit to Orangewood; Vega & Vinnie’s: the
  *  I-5 North exit to Disney Way / Katella, ramp 124) */
 export const VENUES: Venue[] = [
-  { id: 'lot57', name: 'Lot 57', exits: [exitOf(pick(lotLink, 1142)), exitOf(pick(lotLink, 1264)), exitOf(pick(lotLink, 562))] },
+  { id: 'lot57', name: LOT57_NAME, exits: [exitOf(pick(lotLink, 1142)), exitOf(pick(lotLink, 1264)), exitOf(pick(lotLink, 562))] },
   // (the I-5 South exit's route runs a few metres of Manchester Avenue, then east on Katella: the street it's named for)
   { id: 'stoppage', name: BAR_NAME, exits: [exitOf(pick(barLink, 124)), exitOf(pick(barLink, 791), 'Katella Ave')] },
 ];

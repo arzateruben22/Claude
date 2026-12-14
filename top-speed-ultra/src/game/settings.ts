@@ -2,6 +2,7 @@
 
 import { CONFIG } from '../store/config';
 import { isCastId } from '../onfoot/cast';
+import { LOT57_START, LOT57_START_OLD } from './venue-names';
 
 export const VERSION = '0.1.0';   // keep in step with package.json; shown in feedback reports
 
@@ -266,7 +267,7 @@ const KEY = 'tsu.settings';
 export const CITY_STARTS = [
   { label: 'Anaheim: Platinum Triangle', blurb: 'State College · stadium district', x: -5480, z: -8980, h: Math.PI },
   { label: 'Anaheim: Harbor Blvd', blurb: 'Resort district · northbound', x: -7891, z: -9390, h: Math.PI },
-  { label: 'Anaheim: Lot 57', blurb: 'Parked off Orangewood', x: -5143, z: -8340, h: Math.PI },
+  { label: LOT57_START, blurb: 'Parked off Orangewood', x: -5143, z: -8340, h: Math.PI },
 ];
 
 // Free Drive starting points: a carriageway, and how far along it (0..1)
@@ -377,7 +378,7 @@ function readSettings(): { s: Settings; migrated: boolean } {
       density: from < 6 || v.density === 'none' ? 'light' : v.density && v.density in DENSITY ? v.density : (v.density as string) === 'medium' ? 'moderate' : d.density,
       tile: tileOf(v.tile),
       corner: v.corner === 'sky' || v.corner === 'off' ? v.corner : 'map',
-      start: [...STARTS, ...CITY_STARTS].some((x) => x.label === v.start) ? v.start! : d.start,
+      start: v.start === LOT57_START_OLD ? LOT57_START : [...STARTS, ...CITY_STARTS].some((x) => x.label === v.start) ? v.start! : d.start,
       exit: typeof v.exit === 'string' ? v.exit : '',
       time: (['live', 'sunrise', 'day', 'sunset', 'night'] as const).includes(v.time as TimeOfDay) ? v.time! : d.time,
       weather: (['clear', 'cloudy', 'rain', 'fog', 'mist', 'changing'] as const).includes(v.weather as Weather) ? v.weather! : d.weather,

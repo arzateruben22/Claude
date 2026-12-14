@@ -8550,7 +8550,7 @@ async function heap(page) {
 // let Auto-drive take it down to the exit (fastForward: the simulation without rendering)
 async function autoDriveTo(page, venue, before = 2500) {
   return game(page, ({ venue, before }) => {
-    const g = window.__game, ramp = g.net.paths[venue === 'Lot 57' ? 1142 : 124], j = ramp.inc[0];
+    const g = window.__game, ramp = g.net.paths[venue === 'Diamond Boulevard' ? 1142 : 124], j = ramp.inc[0];
     g.placeCar(j.to, Math.max(5, j.toS - before), 1, 28);
     const nav = g.navigateTo(venue), auto = g.setAutoDrive(true);
     const route = g.route.map((r) => r.to.id), dest = g.routeName;
@@ -8605,11 +8605,11 @@ async function backState(page, f0) {
 await group('venues', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
   await drive(page, 'Free Drive');
-  await check('venues: Lot 57 and Vega & Vinnie\'s are places in the Go to sheet', async () => {
+  await check('venues: Diamond Boulevard and Vega & Vinnie\'s are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();
     const places = await page.locator('.grid.places .gcell b').allTextContents();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    expect(places.join() === "Lot 57,Vega & Vinnie's", places.join());
+    expect(places.join() === "Diamond Boulevard,Vega & Vinnie's", places.join());
     return places.join(', ');
   });
   // the rename (2026-11-16): a save, a link or a Go To target naming the bar's old name (or the new one typed with a
@@ -8619,12 +8619,12 @@ await group('venues', async (use) => {
       for (const n of ['Stoppage Time', "Vega & Vinnie's", 'Vega & Vinnie’s']) { const ok = g.navigateTo(n); out[n] = { ok, venue: g.routeVenue?.venue?.name ?? null, id: g.routeVenue?.venue?.id ?? null }; g.navigateTo(null); }
       return { out, venues: g.venues }; });
     for (const [n, v] of Object.entries(r.out)) expect(v.ok && v.venue === "Vega & Vinnie's" && v.id === 'stoppage', `${n}: ${JSON.stringify(v)}`);
-    expect(r.venues.join() === "Lot 57,Vega & Vinnie's", r.venues.join());
+    expect(r.venues.join() === "Diamond Boulevard,Vega & Vinnie's", r.venues.join());
     return Object.entries(r.out).map(([n, v]) => `${n} -> ${v.venue} (${v.id})`).join('; ');
   });
   const trips = [];
-  for (const [venue, rampId] of [['Lot 57', 1142], ["Vega & Vinnie's", 124]]) {
-    const tag = venue === 'Lot 57' ? 'Lot 57' : "Vega & Vinnie's";
+  for (const [venue, rampId] of [['Diamond Boulevard', 1142], ["Vega & Vinnie's", 124]]) {
+    const tag = venue === 'Diamond Boulevard' ? 'Diamond Boulevard' : "Vega & Vinnie's";
     let arrived = null;
     await check(`venues: ${tag}: navigateTo routes to its exit ramp, Auto-drive takes it there and the fade parks you`, async () => {
       const r = await autoDriveTo(page, venue);
@@ -8653,9 +8653,9 @@ await group('venues', async (use) => {
       trips.push({ venue, getOutS: out.s, quality: st.quality, npcs: st.npcs });
       return `ready in ${out.s.toFixed(1)} s; the game drew 0 frames on foot; ${st.quality}; ${st.npcs ?? 0} people; clock ${st.clock.label}; standing ${Math.hypot(st.pos.x - st.car.door.x, st.pos.z - st.car.door.z).toFixed(2)} m from the driver's door, Drive on offer`;
     });
-    await check(`venues: ${tag}: a short walk and ${venue === 'Lot 57' ? 'an Order at the bar' : 'in through the front door'}`, async () => {
+    await check(`venues: ${tag}: a short walk and ${venue === 'Diamond Boulevard' ? 'an Order at the bar' : 'in through the front door'}`, async () => {
       expect(out?.ready, 'not on foot');
-      if (venue === 'Lot 57') {
+      if (venue === 'Diamond Boulevard') {
         const r = await game(page, () => { const o = window.__onfoot, c = o.counters().find((x) => x.id === 'bar'), p0 = o.pos();
           const tap = o.tap(c.stand.x, c.stand.z); o.sim(120, true, true); const p1 = o.pos(); o.look(90, -8);
           const press = o.press('Order'), sheet = o.sheet(), pick = o.pick('agua'); o.sim(1, false, true);
@@ -8676,7 +8676,7 @@ await group('venues', async (use) => {
       expect(r.walk && r.walk.actions[0] === 'Drive', `Car's walk ended without Drive: ${JSON.stringify(r.walk)}`);
       expect(r.ok && !r.venue && !r.onfoot && !r.host && !r.main && /^(I|CA)-/.test(r.leads) && r.s < 10 && r.mph === 0, JSON.stringify(r));
       expect(r.venueStyles === 0 && r.offSheets === 0 && r.framesAfter >= 3 && r.screen, `styles or loop: ${JSON.stringify(r)}`);
-      await page.screenshot({ path: path.join(OUT, `venues-${venue === 'Lot 57' ? 'lot57' : 'stoppage'}-back.png`) });
+      await page.screenshot({ path: path.join(OUT, `venues-${venue === 'Diamond Boulevard' ? 'lot57' : 'stoppage'}-back.png`) });
       return `Car walked you to ${r.walk.m} m from the door, Drive (${r.btn.w}x${r.btn.h}) tapped: on the ramp to ${r.leads} (path ${r.path}) at ${r.s} m, ${r.mph} mph; "${r.toast}"`;
     });
   }
@@ -8687,7 +8687,7 @@ await group('venues', async (use) => {
 await group('venues-trips', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
   await drive(page, 'Free Drive');
-  await check('venues: three Lot 57 round trips: no growth in the game renderer or the JS heap, no errors', async () => {
+  await check('venues: three Diamond Boulevard round trips: no growth in the game renderer or the JS heap, no errors', async () => {
     const rows = [], base = await heap(page);
     for (let i = 0; i < 3; i++) {
       const a = await game(page, () => { const g = window.__game; g.placeCar(g.net.paths[1142], 290, 0, 0); return g.arriveVenue(); });
@@ -8741,7 +8741,7 @@ async function venuesPhone(page) {
     });
     await page.screenshot({ path: path.join(OUT, 'venues-phone-getout.png') });
     const inView = (b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= r.vw && b.y + b.h <= r.vh;
-    expect(pr.w >= 44 && pr.h >= 44 && /Park at Lot 57/.test(pr.label), `prompt ${JSON.stringify(pr)}`);
+    expect(pr.w >= 44 && pr.h >= 44 && /Park at Diamond Boulevard/.test(pr.label), `prompt ${JSON.stringify(pr)}`);
     expect(r.venue?.phase === 'parked' && !r.pedals && !r.steer, JSON.stringify(r));
     expect(r.getOut.w >= 44 && r.getOut.h >= 44 && r.driveOn.h >= 44 && inView(r.getOut) && inView(r.driveOn) && r.getOut.text === 'Get out' && r.getOut.tab >= 0 && r.getOut.focused, JSON.stringify(r));
     return `prompt ${Math.round(pr.w)}x${Math.round(pr.h)} "${pr.label}"; Get out ${Math.round(r.getOut.w)}x${Math.round(r.getOut.h)} at (${Math.round(r.getOut.x)}, ${Math.round(r.getOut.y)}), focused; Drive on ${Math.round(r.driveOn.w)}x${Math.round(r.driveOn.h)}; no pedals`;
@@ -8763,7 +8763,7 @@ async function venuesPhone(page) {
   // pill never takes a My car tap: an earlier fix did), the pill opens its card on a tap, and steps aside under a sheet
   // (owner, 2026-12-09: the passport pill off Vega & Vinnie's HUD, owner-refs/briefs/vv-loading-hud-2026-12-09.md) at
   // Vega & Vinnie's no pill: the card opens from a Passport row in Tonight's sheet; Lot 57 keeps its pill
-  await check('venues phone: on foot, no passport pill at Vega & Vinnie\'s (its card from Tonight\'s Passport row), Lot 57\'s pill at the top left clear of My car, the view, chat and the walk stick\'s corner; My car takes its own taps; a thumb in the corner starts the stick', async () => {
+  await check('venues phone: on foot, no passport pill at Vega & Vinnie\'s (its card from Tonight\'s Passport row), Diamond Boulevard\'s pill at the top left clear of My car, the view, chat and the walk stick\'s corner; My car takes its own taps; a thumb in the corner starts the stick', async () => {
     const res = {};
     for (const [name, pathId, s, side] of [['vv', 124, 200, 0], ['lot57', 1142, 120, 8]]) {
       await game(page, ({ pathId, s, side }) => { const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); g.placeCar(g.net.paths[pathId], s, 0, side); window.__arr = g.arriveVenue(); }, { pathId, s, side });
@@ -8891,7 +8891,7 @@ async function econMenu(page, tag) {
     await page.waitForTimeout(1500);
     const r = await game(page, () => ({ goals: [...document.querySelectorAll('[data-pg="goals"] .pg-goal')].map((e) => e.textContent), streak: document.querySelector('[data-pg="streak"]').textContent, passports: [...document.querySelectorAll('[data-pg="passport"] h3')].map((e) => e.textContent), text: document.querySelector('[data-pg="goals"]').textContent, sw: document.documentElement.scrollWidth, vw: innerWidth }));
     expect(r.goals.length === 4 && /active miles/.test(r.goals[0]) && /above 150 mph/.test(r.goals[1]) && /venue/i.test(r.goals[2]) && /This week/.test(r.goals[3]), `goals: ${r.goals.join(' | ')}`);
-    expect(/Vega & Vinnie's passport/.test(r.passports.join()) && /Lot 57 passport/.test(r.passports.join()), r.passports.join());
+    expect(/Vega & Vinnie's passport/.test(r.passports.join()) && /Diamond Boulevard passport/.test(r.passports.join()), r.passports.join());
     const unAll = await game(page, () => [...document.querySelectorAll('[data-pg="passport"][data-venue="stoppage"] small')].map((e) => e.textContent).join(' || '));
     expect(/Visit to stamp First visit/.test(unAll) && !/for First visit/.test(unAll) && !/1 h 0 min/.test(unAll) && /Regular takes 1 h/.test(unAll), `unvisited passport copy: ${unAll}`);
     expect(/Nothing here costs cash or money/.test(r.text) && /Saved on this device/.test(r.text) && !/(buy now|limited|hurry|expires|spin|lucky|crate)/i.test(r.text), `copy: ${r.text.slice(-260)}`);
@@ -9071,7 +9071,7 @@ await group('economy-garage', async (use) => {
     await game(page, () => { const g = window.__game; g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
     const paints = await game(page, () => [...document.querySelectorAll('.paint-chip')].map((c) => c.textContent));
-    expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Lot 57 Amber.*Local legend at Lot 57/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
+    expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Diamond Amber.*Local legend at Diamond Boulevard/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu');
@@ -9098,7 +9098,7 @@ await group('economy-garage', async (use) => {
     await page.getByRole('button', { name: 'Profile', exact: true }).click();
     await page.waitForSelector('[data-miles-line]');
     const r = await game(page, () => ({ badges: document.querySelector('[data-badges]')?.textContent ?? null, miles: document.querySelector('[data-miles-line]').textContent, list: window.__game.progress.badges() }));
-    expect(/Lot 57 Regular/.test(r.badges ?? '') && /active miles/.test(r.miles) && r.list.join() === 'Lot 57 Regular', JSON.stringify(r));
+    expect(/Diamond Boulevard Regular/.test(r.badges ?? '') && /active miles/.test(r.miles) && r.list.join() === 'Diamond Boulevard Regular', JSON.stringify(r));
     await game(page, () => { const pr = window.__game.progress; pr.pass('lot57').rung = 0; pr.pass('lot57').visits = 0; });
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu');
@@ -9244,14 +9244,14 @@ await group('economy-venue', async (use) => {
 // Lot 57's passport (a page of its own: a venue's build is slow): the first visit, its named spots, and the "Talked to someone" stamp
 await group('economy-lot57', async (use) => {
   const { page } = await use({ settings: { start: 'I-405 North', time: 'sunset' } });
-  await check('economy: Lot 57\'s passport stamps the first visit, its spots (yard, lawn, the lot) and "Talked to someone" when you join a group; the card shows them, the crowd labelled simulated', async () => {
+  await check('economy: Diamond Boulevard\'s passport stamps the first visit, its spots (yard, lawn, the lot) and "Talked to someone" when you join a group; the card shows them, the crowd labelled simulated', async () => {
     await drive(page, 'Free Drive');
-    const arr = await autoDriveTo(page, 'Lot 57');
-    expect(arr.venue && arr.venue.phase === 'parked' && arr.venue.name === 'Lot 57', `not parked at Lot 57: ${JSON.stringify(arr)}`);
+    const arr = await autoDriveTo(page, 'Diamond Boulevard');
+    expect(arr.venue && arr.venue.phase === 'parked' && arr.venue.name === 'Diamond Boulevard', `not parked at Diamond Boulevard: ${JSON.stringify(arr)}`);
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
-    expect(await game(page, () => !document.querySelector('[data-pg="membership"]')), 'Lot 57 asked for a membership');
+    expect(await game(page, () => !document.querySelector('[data-pg="membership"]')), 'Diamond Boulevard asked for a membership');
     const out = await page.evaluate(() => window.__game.getOut());
-    expect(out === true, 'Get out failed at Lot 57');
+    expect(out === true, 'Get out failed at Diamond Boulevard');
     await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: VENUE_MS });
     const read = () => page.evaluate(() => { const g = window.__game, pr = g.progress, p = pr.pass('lot57'); return { visits: p.visits, spots: [...p.spots], stamps: [...p.stamps], secs: +p.seconds.toFixed(1), rung: p.rung, hook: window.__onfoot.passport(), pill: document.querySelector('[data-passport-pill]')?.textContent, pts: pr.s.points }; });
     await page.waitForTimeout(3500);
@@ -9275,7 +9275,7 @@ await group('economy-lot57', async (use) => {
     // the card: the stamp is lit, the crowd is labelled simulated, the copy is honest
     await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(800);
     const card = await page.evaluate(() => { const e = document.querySelector('[data-passport-panel]'), r = e.getBoundingClientRect(); return { text: e.innerText, box: [r.x, r.y, r.width, r.height], vw: innerWidth, vh: innerHeight }; });
-    expect(/Lot 57/.test(card.text) && /simulated crowd/.test(card.text) && /Talked to someone/.test(card.text) && /Saved on this device/.test(card.text) && !/Marketer cash/.test(card.text), card.text.slice(0, 300));
+    expect(/Diamond Boulevard/.test(card.text) && /simulated crowd/.test(card.text) && /Talked to someone/.test(card.text) && /Saved on this device/.test(card.text) && !/Marketer cash/.test(card.text), card.text.slice(0, 300));
     expect(card.box[0] >= 0 && card.box[0] + card.box[2] <= card.vw + 1 && card.box[1] >= 0 && card.box[1] + card.box[3] <= card.vh + 1, `card box ${JSON.stringify(card.box)}`);
     await page.screenshot({ path: path.join(OUT, 'econ-lot57-passport-1280x720-r1.png') });
     return `first visit, spots ${b.spots.join('/')}, stamps ${c.stamps.join('/')} after joining the yard group; pill "${c.pill}"; ${c.secs} active s, +${(c.pts - a.pts).toFixed(2)} Road Points since arrival`;
@@ -9995,13 +9995,13 @@ await group('cast-venues', async (use) => {
   await drive(page, 'Free Drive');
   // (owner, 2026-12-01: "all the npcs should be our character selection": the six and the pack's two)
   const base = new Set([...(await game(page, () => window.__castInfo())).cast.filter((c) => c.unlock === 'base').map((c) => c.id), 'chad']);
-  for (const [venue, tag] of [['Lot 57', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
+  for (const [venue, tag] of [['Diamond Boulevard', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
     await check(`cast venues: ${venue}: the avatar is the chosen character; everyone there is one of the eight characters in the selection`, async () => {
       const r = await autoDriveTo(page, venue);
       expect(r.venue?.phase === 'parked', JSON.stringify(r).slice(0, 200));
       const out = await getOut(page);
       expect(out.ok && out.ready, JSON.stringify(out));
-      if (venue === 'Lot 57') await game(page, () => { const o = window.__onfoot; o.peopleReady && o.sim(3, true, true); });
+      if (venue === 'Diamond Boulevard') await game(page, () => { const o = window.__onfoot; o.peopleReady && o.sim(3, true, true); });
       const c = await game(page, () => window.__onfoot.cast());
       expect(c.avatar === 'marcus-bell' && c.choice === 'marcus-bell' && c.skin === 0x65402f, JSON.stringify({ avatar: c.avatar, choice: c.choice, skin: c.skin }));
       const counts = {}; for (const x of c.pool) counts[x] = (counts[x] ?? 0) + 1;
@@ -10014,7 +10014,7 @@ await group('cast-venues', async (use) => {
       await game(page, () => window.__onfoot.view('first'));
       // in the bar, walk in through the front door first: the crowd frame's camera stands between the people and you,
       // which from the car park put it outside the walls
-      if (venue !== 'Lot 57') await game(page, () => { const o = window.__onfoot, d = o.startAt().door; o.tap(d.x, d.z); o.sim(60, true); });
+      if (venue !== 'Diamond Boulevard') await game(page, () => { const o = window.__onfoot, d = o.startAt().door; o.tap(d.x, d.z); o.sim(60, true); });
       const cf = await crowdFrame(page, `venue-${tag}-crowd.png`);
       await driveByButton(page);
       return `avatar ${c.avatar} (#${c.skin.toString(16)}, ${c.hair}, ${c.height} m); ${c.people} people: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}; crowd frame of ${cf?.n ?? 0} people, looks ${cf?.looks?.join(', ')}`;
@@ -10173,13 +10173,13 @@ for (const who of ['chad']) await group('cast-pack-venues', async (use) => {
   await drive(page, 'Free Drive');
   const info = await game(page, () => window.__castInfo());
   const base = new Set(info.cast.map((c) => c.id)), me = info.packIds.find((c) => c.id === who);
-  for (const [venue, tag] of [['Lot 57', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
+  for (const [venue, tag] of [['Diamond Boulevard', 'lot57'], ["Vega & Vinnie's", 'stoppage']]) {
     await check(`cast pack venues: ${venue} as ${who}: the avatar is the pack character; the crowd is drawn from the character selection (the eight; the owner, 2026-12-01)`, async () => {
       const r = await autoDriveTo(page, venue);
       expect(r.venue?.phase === 'parked', JSON.stringify(r).slice(0, 200));
       const out = await getOut(page);
       expect(out.ok && out.ready, JSON.stringify(out));
-      if (venue === 'Lot 57') await game(page, () => { const o = window.__onfoot; o.peopleReady && o.sim(3, true, true); });
+      if (venue === 'Diamond Boulevard') await game(page, () => { const o = window.__onfoot; o.peopleReady && o.sim(3, true, true); });
       const c = await game(page, () => window.__onfoot.cast());
       expect(c.avatar === who && c.choice === who && c.skin === me.skin, JSON.stringify({ avatar: c.avatar, choice: c.choice, skin: c.skin }));
       // (owner, 2026-12-01: "all the npcs should be our character selection": the six and the pack's two; staff stay the six)

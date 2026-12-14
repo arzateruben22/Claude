@@ -1,4 +1,5 @@
 import { BAR_NAME } from '../../onfoot/venues/sportsbar/brand';
+import { LOT57_NAME } from '../venue-names';
 
 export interface ActivityPoint { x:number; z:number; h:number; label:string }
 export interface ActivityRoute {
@@ -37,8 +38,8 @@ export const ACTIVITY_ROUTES: ActivityRoute[] = [
     // southbound and follow the one-way Anaheim Way approach to its door.
     id:'valet', kind:'delivery', name:'Claudina Valet', metres:2085,
     points:[
-      gate('Lot 57',-5141.97,-8361.79,0.0830),
-      gate('Right · Lot 57 exit',-5157.78,-8319.88,-1.5838),
+      gate(LOT57_NAME,-5141.97,-8361.79,0.0830),
+      gate(`Right · ${LOT57_NAME} exit`,-5157.78,-8319.88,-1.5838),
       gate('Right · Dupont Dr',-5160.53,-8366.12,-3.1311),
       gate('Left · Orangewood',-5180.53,-8423.47,-2.3411),
       gate('Cross State College',-5481.27,-8421.77,-1.5847),

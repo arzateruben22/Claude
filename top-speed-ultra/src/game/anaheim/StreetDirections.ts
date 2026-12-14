@@ -2,6 +2,7 @@ import type { Network } from '../world/Network';
 import type { Path } from '../world/Path';
 import type { Venue } from '../venues';
 import type { Link, StreetGraph } from './StreetGraph';
+import { shownRoad } from '../venue-names';
 
 // A destination is a chain of actual directed street paths followed by
 // either a driveway or a measured cut onto a freeway path. Don't put local
@@ -10,7 +11,7 @@ interface Leg { path:Path; end:number }
 interface Goal { s:number; entrance?:Link; beyond:number; cost:number }
 interface Visit { road:Link; reverse:boolean; cost:number; prev?:Visit }
 
-const streetName=(name:string)=>name==='Anaheim' ? 'Local street' : name
+const streetName=(name:string)=>name==='Anaheim' ? 'Local street' : shownRoad(name)
   .replace(/^(North|East|South|West) /,'')
   .replace(/ Boulevard$/,' Blvd').replace(/ Avenue$/,' Ave').replace(/ Street$/,' St')
   .replace(/ Road$/,' Rd').replace(/ Drive$/,' Dr').replace(/ Parkway$/,' Pkwy');
@@ -158,7 +159,7 @@ export class StreetDirections {
       return [back ? action : action+' · '+to,metres,turn,action,to];
     }
     const action='exits' in this.target ? 'Arrive' : 'Join ramp';
-    const to='exits' in this.target ? this.label : this.legs[0].path.label;
+    const to='exits' in this.target ? this.label : shownRoad(this.legs[0].path.label);
     return [action+' · '+to,metres,'ahead',action,to];
   }
 }

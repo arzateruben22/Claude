@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Path } from '../world/Path';
 import { key, Link, StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
+import { shownRoad } from '../venue-names';
 
 export const STOP = 18;
 export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
@@ -141,7 +142,7 @@ export class StreetLights {
     for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 88) {
       const i = this.signs.size;
       this.signs.set(name,i);
-      label(c,name,(i%4)*256,Math.floor(i/4)*40);
+      label(c,shownRoad(name),(i%4)*256,Math.floor(i/4)*40);   // (the lot's aisle reads as the venue's name)
     }
     signalFace(c);
     paintCantina(c);
@@ -198,7 +199,7 @@ export class StreetLights {
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
-    // The privately designed Lot 57 marquee faces the aisle, sharing the same atlas.
+    // The venue's marquee (Diamond Boulevard, the aisle labelled Lot 57) faces the aisle, sharing the same atlas.
     const slot = this.signs.get('Lot 57');
     if (slot !== undefined && apps.has(key(-5141,-8388))) {
       const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;

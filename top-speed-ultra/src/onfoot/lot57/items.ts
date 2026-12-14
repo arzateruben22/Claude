@@ -99,7 +99,7 @@ function atlasTexture() {
     // twice round the cup, so it reads from either side
     for (const x of [64, 192]) g.fillText(text, x, y + 21);
   };
-  band(16, PAL.teal, PAL.cream, PAL.red, 'LOT 57', 24);
+  band(16, PAL.teal, PAL.cream, PAL.red, 'DIAMOND', 24);
   band(56, PAL.red, PAL.cream, PAL.cream, 'TWO LANE', 20);
   band(96, '#1b2a3a', PAL.cream, PAL.patina, 'NIGHT SHIFT', 18);
   for (let y = 136; y < 200; y += 8) for (let x = 0; x < W; x += 8) { g.fillStyle = ((x + y) / 8) % 2 ? '#c8462f' : '#f4ecd8'; g.fillRect(x, y, 8, 8); }

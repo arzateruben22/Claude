@@ -12,6 +12,10 @@ const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 function condensed(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, px: number, weight = 800, align: 'left' | 'center' = 'center') {
   g.save();
   g.font = `${weight} ${px}px ${CONDENSED}`;
+  // (a long name, DIAMOND BLVD where LOT 57 stood: below half width the letters would read as slivers, so the size
+  // comes down instead and the squeeze stays at 0.5)
+  const w0 = g.measureText(text).width;
+  if (maxW / Math.max(1, w0) < 0.5) { px = Math.max(8, Math.floor(px * maxW / (0.5 * w0))); g.font = `${weight} ${px}px ${CONDENSED}`; }
   const w = g.measureText(text).width, k = Math.min(0.78, maxW / Math.max(1, w));
   g.translate(x, y); g.scale(k, 1);
   g.textAlign = align; g.textBaseline = 'alphabetic';
@@ -223,7 +227,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     g.fillStyle = PAL.teal; g.fillRect(0, 0, 512, 352);
     g.strokeStyle = PAL.cream; g.lineWidth = 6; g.strokeRect(10, 10, 492, 332);
     glyph(g, 92, 46, 196, 104);
-    g.fillStyle = PAL.cream; condensed(g, 'LOT 57', 318, 236, 330, 230, 800);
+    g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD', 318, 236, 330, 230, 800);
     g.fillStyle = PAL.cream; g.fillRect(24, 268, 464, 56);
     g.fillStyle = PAL.red; condensed(g, 'TAPROOM · YARD · TRUCKS', 256, 312, 430, 46, 800);
 
@@ -233,7 +237,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     const rc = rand(77);
     for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(255,255,255,${rc() * 0.03})`; g.fillRect(rc() * 512, rc() * 320, 2, 2); }
     g.strokeStyle = '#6b4a2e'; g.lineWidth = 14; g.strokeRect(7, 7, 498, 306);
-    g.fillStyle = PAL.cream; condensed(g, 'LOT 57 · ON TAP', 256, 58, 440, 44, 700);
+    g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD · ON TAP', 256, 58, 440, 44, 700);
     // house styles under our own name only (no invented brand names that could belong to someone else)
     const left = [['House Lager', '4.6%'], ['House Amber', '5.4%'], ['House Hazy IPA', '6.8%'], ['House Stout', '6.1%']];
     const right = [['Zero-proof hazy', '0.0%'], ['Orangewood Fizz', 'soda'], ['Cucumber-lime agua fresca', ''], ['Horchata cold brew', '']];
@@ -294,7 +298,7 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
 
     // --- a painted wall sign for the Shed's north face
     g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(512, 852, 512, 160);
-    g.fillStyle = PAL.cream; condensed(g, 'LOT 57', 640, 852 + 128, 220, 132, 800);
+    g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD', 640, 852 + 128, 220, 132, 800);
     g.fillStyle = PAL.cream; g.font = `700 26px ${SANS}`; g.textAlign = 'left'; g.fillText('TAPROOM & YARD', 760, 852 + 86);
     g.font = `500 20px ${SANS}`; g.fillText('a few minutes off the 57', 760, 852 + 118);
   });
@@ -381,7 +385,7 @@ export const muralTex = () => canvasTex(600, 500, (g, w, h) => {
   };
   palm(70, h * 0.98, h * 0.78, 18); palm(132, h * 0.98, h * 0.55, -10); palm(520, h * 0.98, h * 0.7, -22); palm(470, h * 0.98, h * 0.42, 8);
   // our name, stencil-painted across the top
-  g.fillStyle = PAL.cream; condensed(g, 'LOT 57', w / 2, 96, 360, 112, 800);
+  g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD', w / 2, 96, 360, 112, 800);
   g.font = `700 22px ${SANS}`; g.textAlign = 'center'; g.fillStyle = PAL.cream; g.fillText('TAPROOM · YARD · TRUCKS', w / 2, 128);
   // paint on concrete: grain, a few chips, the panel joint showing through
   grain(g, w, h, 18000, 93, 0.12); grain(g, w, h, 5000, 94, 0.08, true);

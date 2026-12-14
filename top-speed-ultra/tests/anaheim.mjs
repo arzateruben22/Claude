@@ -66,7 +66,7 @@ try {
   }));
   if (tag !== 'before') {
     await snap('katella', true);
-    for (const [name,label] of [['harbor','Harbor Blvd'], ['platinum','Platinum Triangle'], ['lot','Lot 57']]) {
+    for (const [name,label] of [['harbor','Harbor Blvd'], ['platinum','Platinum Triangle'], ['lot','Diamond Boulevard']]) {
       const start = await page.evaluate(async label => {
         const g = window.__game;
         await g.start('free','Anaheim: ' + label);
@@ -77,7 +77,7 @@ try {
       console.log('Spawn',label,start);
       assert.equal(start.tiles,25);
       assert(start.cars>0);
-      if (name === 'lot') assert.equal(start.parked,'Lot 57');
+      if (name === 'lot') assert.equal(start.parked,'Diamond Boulevard');
       await snap(name,true,[375]);
     }
     const back = await page.evaluate(() => {

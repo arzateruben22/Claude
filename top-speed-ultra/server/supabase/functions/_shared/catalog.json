@@ -341,7 +341,7 @@
     },
     {
       "sku": "outfit-lot57-weekend",
-      "name": "Lot 57 Weekend Outfit",
+      "name": "Diamond Boulevard Weekend Outfit",
       "kind": "style",
       "price_cents": 300,
       "currency": "usd",
@@ -356,7 +356,7 @@
     },
     {
       "sku": "outfit-lot57-night-out",
-      "name": "Lot 57 Night Out Outfit",
+      "name": "Diamond Boulevard Night Out Outfit",
       "kind": "style",
       "price_cents": 300,
       "currency": "usd",

@@ -57,7 +57,7 @@ async function check() {
     console.log('Club start',actual);
     await shot('start');
     assert.equal(actual.mode,'free'); assert.ok(actual.city && !actual.ghost);
-    assert.equal(actual.venue,'Lot 57');
+    assert.equal(actual.venue,'Diamond Boulevard');
     assert.ok(Math.hypot(actual.x+5143,actual.z+8340)<20);
     await p.evaluate(()=>window.__game.setPaused(true));
     await click('.panel.paused button:text("End drive")');
@@ -66,7 +66,7 @@ async function check() {
     const back=await p.evaluate(()=>{ const g=window.__game; return {city:!!g.city, saved:[g.settings.start,g.settings.exit]}; });
     assert.equal(back.city,false); assert.deepEqual(back.saved,saved);
     await shot('menu'); assert.deepEqual(errors,[]);
-    console.log('PASS: Club opens Lot 57, Main menu unloads the district and preserves the saved start',saved);
+    console.log('PASS: Club opens Diamond Boulevard, Main menu unloads the district and preserves the saved start',saved);
     return;
   }
   await p.evaluate(()=>{window.__game.hold(true); document.querySelector('button.go').click()});

@@ -804,8 +804,8 @@ export class Crowd {
       // the host turns to whoever comes in; the attendant waves now and then
       n.heading += wrap(n.th - n.heading) * Math.min(1, dt * 3);
       if (n.role === 'host' && !n.greeted && Math.hypot(player.x - n.x, player.z - n.z) < 3.2 && !this.talkAny) {
-        n.greeted = true; this.setAnim(n, 'talk'); n.p.setExpression('smile', 0.8); n.p.say('Welcome to Lot 57. Grab any open seat.', 2.4); n.speaking = true;
-        this.onCaption(n.name, 'Welcome to Lot 57. Grab any open seat.', 3); n.wipeT = 2.6;
+        n.greeted = true; this.setAnim(n, 'talk'); n.p.setExpression('smile', 0.8); n.p.say('Welcome to Diamond Boulevard. Grab any open seat.', 2.4); n.speaking = true;
+        this.onCaption(n.name, 'Welcome to Diamond Boulevard. Grab any open seat.', 3); n.wipeT = 2.6;
       } else if (n.speaking && n.wipeT <= 0) { n.speaking = false; this.setAnim(n, 'idle'); }
     }
   }

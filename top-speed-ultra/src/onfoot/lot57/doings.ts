@@ -152,7 +152,7 @@ export class Doings {
       case 'Pick up': return this.pickUp() ? 'pickup' : null;
       case 'Leave': return this.leave() ? 'leave' : null;
       case 'Stand': if (!P.seat) return null; P.stand(); return 'stand';
-      case 'Drive': this.c.hud.toast('Lot 57 is on its own page for now. Driving out comes when it joins the game.', 4.5); return 'drive';
+      case 'Drive': this.c.hud.toast('Diamond Boulevard is on its own page for now. Driving out comes when it joins the game.', 4.5); return 'drive';
       case 'Order': { const cs = this.target.counter ?? this.nearCounter(); return cs && this.startOrder(cs) ? 'order' : null; }
       case 'Join': { const g = this.target.group ?? this.nearGroup(); return g && this.join(g) ? 'join' : null; }
       case 'Sit': { const s = this.target.seat ?? this.nearSeat(); if (!s) return null; P.sit(s); this.c.hud.fadeHint(); return 'sit'; }

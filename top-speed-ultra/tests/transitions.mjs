@@ -29,16 +29,20 @@ try {
     const cards = [], over = g.ev.over;
     g.ev.over = card => cards.push(card.mode);
     g.endRun('Busted');
-    await g.start('free', 'Anaheim: Lot 57', null, { explicitStart: true });
+    await g.start('free', 'Anaheim: Diamond Boulevard', null, { explicitStart: true });
     await new Promise(resolve => setTimeout(resolve, 1500));
     g.ev.over = over;
     const entered = g.inAnaheim, local = g.path.label, logged = g.visited.has(local);
     const grants = [], add = g.profile.add;
     g.profile.add = function (v) { if (v.interchange) grants.push(v); return add.call(this, v); };
-    g.navigateTo('I-5 North');
+    // (round 3, codex/r3-entries: Go to from the streets now gives street directions to a real ramp and never moves
+    // the car; before, it jumped onto the ramp. The return is then made by leaving the city as a departure does.)
+    const placed = [g.phys.x, g.phys.z];
+    const guided = g.navigateTo('I-5 North') && !!g.streetRoute && g.inAnaheim && g.phys.x === placed[0] && g.phys.z === placed[1];
+    g.leaveCity();
     g.enterPath(g.findMain('I-5 North'), 100, 0);
     g.profile.add = add;
-    return { contact, clean, cards, entered, local, logged, grants, returned: !g.inAnaheim };
+    return { contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
   });
   console.log(JSON.stringify({ ...info, errors }));
   assert.deepEqual(errors, []);
@@ -46,6 +50,7 @@ try {
   assert.equal(info.clean, 1, 'a clean car can score exactly once');
   assert.deepEqual(info.cards, [], 'a delayed end card belongs to its own run');
   assert.ok(info.entered && info.returned);
+  assert.ok(info.guided, 'Go to from a street plans street directions and leaves the car where it is');
   assert.equal(info.logged, false, 'a city street is not a freeway');
   assert.deepEqual(info.grants, [], 'a return from a city is not a freeway interchange');
   console.log('PASS transitions');
