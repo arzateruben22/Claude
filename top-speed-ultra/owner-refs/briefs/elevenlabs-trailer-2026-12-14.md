@@ -32,3 +32,23 @@ No artist, song, film or brand names in any prompt (our own brands rule; origina
 ## Voice (optional; ElevenLabs Text to Speech, a deep calm male or female trailer voice, stability about 0.4)
 
 - At 20.5 s, over the end card: "OC Ultra. Coming soon."
+
+## Narrator (owner, 2026-12-14: "a true voice host narrating for an ultra dramatic feel")
+
+Voice Design prompt (no real person's name):
+> Deep, gravelly, cinematic movie-trailer narrator, middle-aged American male, very low pitch, slow and deliberate,
+> intense and dramatic, every word weighted, studio quality close-mic recording, no background noise.
+
+Script, one take (Multilingual v2, stability about 0.35, style about 0.45, speed 0.9); Claude slices it at the pauses
+and places each line:
+
+| Line | Lands at | Over |
+| --- | --- | --- |
+| Every legend... starts somewhere. | 0.8 s | the wheel in the dark garage |
+| This... is Orange County. | 4.2 s | the Real 405 |
+| Push it too far... and they will come for you. | 9.4 s | Pursuit |
+| Then park it... and walk right in. | 11.2 s | Vega & Vinnie's, Diamond Boulevard |
+| Six cars. One coast. | 16.1 s | the music's silent break, before the 18.0 s hit |
+| OC Ultra. Coming soon. | 20.6 s | the end card |
+
+Every line is true of the game (six cars; Pursuit; the venues on foot; real map data). Music ducks about 6 dB under each line.

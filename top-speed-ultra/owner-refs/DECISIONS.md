@@ -965,6 +965,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   `owner-refs/audio/trailer-2026-12-14/elevenlabs-score-2026-12-14.mp3`. Mixed into
   `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-elevenlabs.mp4` (28 s); the music-only cut is kept.
 
+### 2026-12-14: trailer narrator
+- Owner: "Let's add a voice line but let's make it like a true voice host narrating for an ultra dramatic feel to it".
+- Script and voice prompt in `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md` (Narrator); the owner generates it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
