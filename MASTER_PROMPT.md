@@ -60,6 +60,7 @@ the top of `docs/handoff/STATE.md` under "Log".
 - **Credentials** go through the environment's secure credential form or env vars, never chat, never the repo.
 - **Third-party UI code** the owner pastes (React/shadcn/Tailwind snippets): the app is vanilla JS. Port the idea in Halftone
   Dark style where it fits, using real data, and say where you put it and why. Don't add a framework without asking.
+  The ones pasted so far, and what they became, are in `docs/handoff/components/`.
 
 ## How to talk to the owner
 

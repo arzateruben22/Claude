@@ -53,7 +53,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 ## Decisions so far (keep unless the owner changes them)
 
-- Vanilla JS, no build step. React components the owner pasted were **ported**, not installed:
+- Vanilla JS, no build step. React components the owner pasted from 21st.dev were **ported**, not installed
+  (originals word for word in `docs/handoff/components/`):
   onboarding stepper → partner reviews; 3D testimonials marquee → the review wall (real reviews only);
   expandable tabs → the phone bottom bar; liquid-glass helix carousel → "This week's PRs" (real PRs, no stock photos);
   GatewayFlow → not used (the review wall covers that spot).
