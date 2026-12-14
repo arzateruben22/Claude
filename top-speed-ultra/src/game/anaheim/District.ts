@@ -144,7 +144,7 @@ export class District {
       }
     }
     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
-    this.walkers.update(this.junctions,this.time,x,z);
+    this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
     if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;

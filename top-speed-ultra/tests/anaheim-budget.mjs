@@ -71,7 +71,10 @@ try {
     g.traffic.cars.length = 0;
     g.placeCar(g.city.graph.links[p.id].path(), p.s, 0, 0);
     g.stream(25);
-    g.fastForward(0.25);
+    // We just discarded every car from the previous 25 tiles. A local
+    // seeding interval is 0.85 s and may have begun just before placement.
+    // Step a complete interval before measuring, even on a fast renderer.
+    g.fastForward(1);
   }, hot);
   async function snapshot(quality, settings) {
     if (settings) {

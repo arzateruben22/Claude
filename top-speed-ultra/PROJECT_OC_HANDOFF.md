@@ -23,6 +23,12 @@ Check foliage and glass at actual phone scale, especially where trees switch dis
 
 [Before and after](control/gfx/r3-detail/README.md)
 
+## 2026-12-14 08:14 PT · Shuttles, local drivers and evening foot traffic · `codex/r3-citylife`
+
+The shuttle is a high-roof passenger van. Check boarding and gap choice with a human driver. The driveway trips are ambient cars using safe apron space. They do not open new driveable streets to the player. Preserve the pedestrian update arguments in District.stream when merging the independent renderer work. At night the visitors can be dark against the storefronts. Recheck them alongside Claude’s independent night lighting changes. Integration check against 1fdf06d resolved the shared imports in Blocks.ts and kept both HUD callback additions in App.tsx. Preserve those edits alongside Game.ts when combining the six branches.
+
+[Before and after](control/gfx/r3-citylife/README.md)
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.
