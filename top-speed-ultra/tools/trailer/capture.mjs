@@ -76,6 +76,7 @@ async function run(variant, dir) {
       if (o.clock) f.setClock(o.clock[0], o.clock[1]);
       if (o.at) { f.view(o.view ?? 'first'); f.go(o.at[0], o.at[1]); }
       if (o.look) f.look(o.look[0], o.look[1]);
+      if (o.world) f.sim(o.world, false, true);   // unrendered seconds with everyone animated, so the crowd is all built and in place
       if (f.walkStep) f.freeze?.(true);
       return { pose, stats: f.stats?.(), has: Object.keys(f).filter((k) => /walk|freeze|render|sim|camera/.test(k)) };
     }, { o: s.onfoot });
@@ -121,6 +122,29 @@ async function run(variant, dir) {
         if (s.back) c.lookBack = true;   // the game's own look-back view, held
         if (st.rec) st.t += 1 / 30;
       };
+      // a film camera for Pursuit (s.film): the game's own frame, shot from behind the nearest patrol car with the
+      // player's car ahead of it, a long lens. Only the camera is placed; the drive, the patrol cars and the draw are the game's.
+      if (s.film) {
+        const F = s.film, draw = g.draw.bind(g), V = g.camera.position.constructor, up = new V(0, 1, 0), M = new g.camera.matrix.constructor();
+        let sx = null;
+        if (!s.hud) g.renderRearView = () => {};   // Pursuit's rear-view inset is part of the HUD: off with it
+        g.draw = (now, dt) => {
+          const P = g.phys, cops = g.traffic.cops.filter((c) => Math.hypot(c.x - P.x, c.z - P.z) < (F.within ?? 90));
+          cops.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+          const c = cops[0];
+          if (c) {
+            const root = g.car.root.position, ox = root.x - P.x, oz = root.z - P.z, cx = c.x + ox, cz = c.z + oz, dx = root.x - cx, dz = root.z - cz, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L;
+            const mx = cx + dx * (F.mid ?? 0.5), mz = cz + dz * (F.mid ?? 0.5);   // 'profile': from the side of the gap between the two cars
+            const want = F.mode === 'profile' ? new V(mx + fx * (F.fwd ?? 0) + fz * F.side, root.y + F.y, mz + fz * (F.fwd ?? 0) - fx * F.side) : new V(cx - fx * F.back + fz * F.side, root.y + F.y, cz - fz * F.back - fx * F.side);
+            sx = sx ? sx.lerp(want, 0.35) : want;
+            const look = F.mode === 'profile' ? new V(mx, root.y + (F.aimY ?? 0.7), mz) : new V(cx + dx * (F.aim ?? 0.6), root.y + (F.aimY ?? 0.7), cz + dz * (F.aim ?? 0.6));
+            g.camera.position.copy(sx); g.camera.quaternion.setFromRotationMatrix(M.lookAt(sx, look, up));
+            g.camera.fov = F.fov ?? 34; g.camera.updateProjectionMatrix(); g.camera.updateMatrixWorld(true);
+            g.__film = { cop: +L.toFixed(1), cam: sx.toArray().map((v) => +v.toFixed(1)), car: root.toArray().map((v) => +v.toFixed(1)), phys: [+P.x.toFixed(1), +P.z.toFixed(1)], c: [+c.x.toFixed(1), +(c.y ?? 0).toFixed(1), +c.z.toFixed(1)] };
+          } else g.__film = { cop: null };
+          draw(now, dt);
+        };
+      }
       if (!d) g.setPaused(false);   // (a drift shot unpauses only once the virtual clock runs: no real-time frames in between)
     }, { s, src: DRIFT_SRC });
   }
@@ -148,6 +172,7 @@ async function run(variant, dir) {
       // 1/30 s of the venue a frame: the walk hook's own sim steps (the stick held), an optional slow pan, one draw
       const h = window.__onfoot, n = Math.max(1, Math.round((1 / 30) / (o.step ?? 1 / 60)));
       if (o.pan) h.look(o.look[0] + o.pan[0] * f, o.look[1] + (o.pan[1] ?? 0) * f);
+      if (o.cam) { const k = f / 59, e = k * k * (3 - 2 * k), m = (a, b) => a + (b - a) * e, c = o.cam; h.camera([m(c.from[0], c.to[0]), m(c.from[1], c.to[1]), m(c.from[2], c.to[2]), ...(c.lookTo ? c.look.map((v, i) => m(v, c.lookTo[i])) : c.look)]); }   // a dolly: the venue's own fixed camera, moved a little each frame
       if (h.walkStep) h.walkStep(n, { read: false, stick: { x: 0, y: o.stick ?? 0 } });
       else window.__tick(1000 / 30);
     }, { o: s.onfoot, f });
@@ -165,6 +190,7 @@ async function run(variant, dir) {
       }
     }, { ms: MS, f, s, n: frames });
     if (list.includes(f)) {
+      if (REF) console.error(f, await page.evaluate(() => JSON.stringify(window.__game?.__film ?? (window.__onfoot?.npcs ? { drawn: window.__onfoot.npcs().filter((n) => n.drawn).length, near: window.__onfoot.npcs().filter((n) => n.dist < 25).map((n) => [n.rep, +n.dist.toFixed(0)]).slice(0, 12), groups: window.__onfoot.groups().map((g) => [g.label, Math.round(g.x), Math.round(g.z), g.members.length, g.seated ? 's' : '-']), pos: window.__onfoot.pos() } : null))));
       await page.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 93, clip: CLIP });
       done++;
       if (!REF && done % 15 === 0) console.error(`${s.id}: ${done}/${list.length} (${((Date.now() - t0) / done / 1000).toFixed(1)} s/frame)`);

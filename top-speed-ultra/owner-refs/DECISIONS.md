@@ -946,6 +946,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner, quoting my two weak spots (Pursuit dark with headlight blobs; Diamond Boulevard from outside the gate with
   almost no people): "Revise and fix it then, the overall vibe should feel like a high end production trailer".
 
+### 2026-12-14: trailer revision, two owner messages
+- "Lmk if eleven labs should be incorporated". Answered: optional, for a voice line and sound effects; not needed for the picture fix.
+- "Bro wtf is taking so long". Answered honestly: each test frame renders in software here (minutes per try) and I spent too many tries on the yard shot.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

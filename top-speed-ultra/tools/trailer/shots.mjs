@@ -67,6 +67,13 @@ export const V60_SHOTS = [
     start: 'I-405 North', mode: 'pursuit', warm: 36.3, settle: 51, cruise: 42, cam: 'cinematic', cine: 0, hud: true, note: 'Pursuit at night, the hero rear three-quarter, HUD on (the heat, the rear view): a patrol car dropping back alongside' },
   { id: 'v4-vv', frames: 60, seed: 204, quality: 'ultra', onfoot: { venue: 'stoppage', pose: 'door', stick: 0.75 }, hud: false,
     note: "on foot: in through the front door of Vega & Vinnie's on a Saturday night" },
+  { id: 'v3c-pursuit', frames: 60, seed: 203, car: 'rossini-corsa', paint: V60.trackYellow, time: 'night', weather: 'clear', density: 'light', quality: 'ultra',
+    start: 'I-405 North', mode: 'pursuit', warm: 23.2, settle: 51, cruise: 42, cam: 'chase', hud: false,
+    film: { mode: 'profile', side: -9, fwd: 3, y: 1.0, fov: 42 },
+    note: 'Pursuit at night, a film camera tracking side-on: the patrol car and its light bar on the Folata\'s tail' },
+  { id: 'v5b-diamond', frames: 60, seed: 205, quality: 'ultra', hud: false,
+    onfoot: { venue: 'lot57', clock: ['sat', 21], at: [-5099.3, -8361.5], look: [207, -2], world: 40, pre: 60, stick: 0.4 },
+    note: 'on foot in the Diamond Boulevard yard, Saturday 9 PM: walking up to a full table' },
   { id: 'v5-diamond', frames: 60, seed: 205, quality: 'ultra', onfoot: { venue: 'lot57', clock: ['sat', 20], stick: 0.75 }, hud: false,
     note: 'on foot at Diamond Boulevard' },
 ];
