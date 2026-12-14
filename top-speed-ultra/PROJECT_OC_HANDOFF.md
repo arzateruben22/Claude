@@ -7,10 +7,36 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Current handoff · December 13, 2026 PT · `codex/polish-freeway`
 
-[PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one` at `489b286`. It includes
-the signed on-ramps, revised street surfaces, chase camera and the private Club issuer. Start with the
-[latest results](PROJECT_OC_PROGRESS.md) and [matched evidence](control/gfx/finish-2026-12-13/README.md).
-Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads in test mode.
+[PR #12](https://github.com/arzateruben22/Claude/pull/12) targets `claude/pursuit-one`. Start with
+[the latest results](PROJECT_OC_PROGRESS.md), [Anaheim and freeway comparisons](control/gfx/local-2026-12-13/README.md)
+and the [previous ramp and interior evidence](control/gfx/finish-2026-12-13/README.md). The graphics pass starts
+from `cb669fe`. Treat older queues below as historical. Do not reapply #13–#17. Keep Club off, store and ads
+in test mode.
+
+### Next local graphics review
+
+Drive north on Harbor, west on road 35, along Katella and through Gene Autry, Dupont and Orangewood in both
+styles, with daylight and night passes. Ask an Anaheim driver to identify the places **before** showing a label.
+Use the controls in the comparison gallery for reference. The current stills cannot settle local recognition,
+moving traffic density, streaming, shimmer or the transition from a distant building to a walkable venue.
+
+- Harbor and the resort still have a thin skyline. The new lighting reveals more detail. Repetitive buildings and
+  sparse landscaping remain. Check the L-shaped footprint of `resort-slice.bld[2487]` against the rectangular
+  street proxy. Its five-floor tag conflicts with a measured 6.7 m height. Confirm the height with an approved
+  source before creating a taller building. Inspect the low wall at the end of the road 35 view and the fence
+  in `infra[341]`. Keep the current naming decision for that road.
+- Have a local compare the stadium's outline, screen direction and massing to an approved reference. Test both
+  directions near the edge of the 900 m streaming area. Keep one owner for the stadium, with no duplicate
+  bowl and no empty frame. Check the seven illustrative lot lights and the lanes beside the 25 aisle segments.
+- At Vega & Vinnie’s check the short turn into the forecourt, the lit door and the sign at speed. Compare
+  the revised Lot 57 yard and the day sign with the on-foot version. The Shed is approximately 19 m east
+  of its interior counterpart to keep the street aisle clear. Reconcile approach and handoff coordinates
+  together before moving either model. Keep the original venue names and artwork.
+- Inspect the close Katella blade's right border and look for flicker in distant glass, palm fans, curb scores,
+  reflective asphalt and street banners. Do not assume the stationary lighting or foliage samples cover motion.
+  Recheck the near-lamp shadow and distant tree reflections at dusk on a phone. The tree pass changes colours only.
+
+### Remaining device, data and gameplay checks
 
 1. **Physical iPhone.** Follow [the device procedure](ios-app/PERF.md) on the oldest target iPhone. Use the
    opt-in Debug trace for unplugged runs, then profile Release separately with Instruments. Record WebContent,
