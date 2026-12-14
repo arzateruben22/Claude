@@ -714,7 +714,7 @@ export function initTrain(ctx) {
     const val = (x) => (x.event === "mile" ? fmtMile(x.value) : mass(x.value, u));
     const STATUS = { pending: ["Waiting for a witness", ""], confirmed: ["Confirmed", "pill-ok"], flagged: ["With a moderator", ""], rejected: ["Not counted", ""] };
     $("#testDays").innerHTML = r.testDays.map((t) => `<li class="card td-card" data-td="${esc(t.id)}">
-      <div class="s-top"><span class="pill pill-brand">Test Day</span>${t.sample ? `<span class="pill">Sample</span>` : ""}<span class="grow"></span><span class="small muted">${esc(whenLabel(t.date, t.start_min))}</span></div>
+      <div class="s-top"><span class="pill pill-brand">Test Day</span>${t.sample ? `<span class="pill">Sample</span>` : ""}<span class="grow"></span><span class="small muted">${esc(whenLabel(t.date, t.start_min, new Date(), t.tz || viewerTz, viewerTz))}</span></div>
       <p class="s-focus">${esc(t.gym)} · hosted by ${t.mine ? "you" : esc(t.host.name)}</p>
       ${t.attendees.map((a) => {
         const rs = t.results.filter((x) => x.lifter_id === a.id);

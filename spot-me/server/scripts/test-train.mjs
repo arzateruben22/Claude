@@ -146,7 +146,7 @@ await test("flags: far past elite, or a jump of more than 10%, stays off the boa
 
 await test("Test Day: the host records, another attendee confirms, then it's on Verified maxes", async () => {
   const sid = "22222222-2222-4222-8222-222222222222";
-  db.tables.lift_sessions = [...(db.tables.lift_sessions || []), { id: sid, host_id: C, status: "open", focus: "Test day", gym: "Forge", level: "advanced", date: addDays(today, -1), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8 }];
+  db.tables.lift_sessions = [...(db.tables.lift_sessions || []), { id: sid, host_id: C, status: "open", focus: "Test day", gym: "Forge", level: "advanced", date: addDays(today, -1), start_min: 600, tz: "America/Los_Angeles", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8 }];
   db.tables.lift_partners = [...(db.tables.lift_partners || []), { session_id: sid, lifter_id: A }, { session_id: sid, lifter_id: M }];
   assert.equal((await call("record_result", { session_id: sid, lifter_id: A, event: "squat", value: 180, bodyweight_kg: 81 }, "tok-a")).status, 403, "only the host records");
   assert.match((await call("record_result", { session_id: sid, lifter_id: B, event: "squat", value: 100, bodyweight_kg: 60 }, "tok-c")).message, /was at this Test Day/);
@@ -157,6 +157,7 @@ await test("Test Day: the host records, another attendee confirms, then it's on 
   assert.equal((await call("record_result", { session_id: sid, lifter_id: M, event: "bench", value: 260, bodyweight_kg: 80 }, "tok-c")).status, 200);
   const td = (await call("test_days", {}, "tok-a")).testDays[0];
   assert.equal(td.attendees.length, 3); assert.equal(td.results.length, 3);
+  assert.deepEqual([td.date, td.start_min, td.tz], [addDays(today, -1), 600, "America/Los_Angeles"], "the gym's day, time and zone, so the page can print it in gym time");
   const squat = td.results.find((r) => r.event === "squat"), dl = td.results.find((r) => r.event === "deadlift"), bench = td.results.find((r) => r.event === "bench");
   assert.equal(squat.value, 180); assert.equal(squat.can_confirm, false, "not your own");
   assert.equal((await call("confirm_result", { id: squat.id }, "tok-a")).status, 403);

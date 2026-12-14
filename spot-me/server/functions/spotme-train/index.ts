@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
     const { data: rs } = await db.from("test_results").select("*").eq("session_id", id).order("created_at");
     const who = await people([...ids, ...(rs ?? []).map((r: any) => r.confirmed_by)]);
     return {
-      id: s.id, gym: s.gym, date: String(s.date).slice(0, 10), start_min: s.start_min, starts_at: s.starts_at, host: who.get(s.host_id) ? pub(who.get(s.host_id)) : { id: s.host_id, name: "Member" }, mine: s.host_id === me.id,
+      id: s.id, gym: s.gym, date: String(s.date).slice(0, 10), start_min: s.start_min, tz: s.tz, starts_at: s.starts_at, host: who.get(s.host_id) ? pub(who.get(s.host_id)) : { id: s.host_id, name: "Member" }, mine: s.host_id === me.id,
       attendees: ids.filter((i) => who.get(i)).map((i) => ({ ...pub(who.get(i)), me: i === me.id })),
       results: (rs ?? []).map((r: any) => ({
         id: r.id, lifter_id: r.lifter_id, event: r.event, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg), status: r.status,

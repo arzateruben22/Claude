@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
 import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays } from "../js/workouts.js";
-import { estimateLevel, isNear, checkSession, contactIn, whenLabel, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
+import { estimateLevel, isNear, checkSession, contactIn, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS } from "../js/demo-seed.js";
 
 let passed = 0;
@@ -92,6 +92,38 @@ test("timing labels", () => {
   // daylight saving: 2:30 AM on the March change in Los Angeles doesn't exist, the hour after does
   assert.equal(instantIn("2027-03-14", 180, "America/Los_Angeles").toISOString(), "2027-03-14T10:00:00.000Z");
   assert.equal(instantIn("2026-07-01", 0, "America/New_York").toISOString(), "2026-07-01T04:00:00.000Z");
+});
+
+test("time zones: a session reads in the gym's own time, and names its zone for a viewer somewhere else", () => {
+  const LA = "America/Los_Angeles", NY = "America/New_York", BER = "Europe/Berlin", AKL = "Pacific/Auckland";
+  // viewer in New York just after midnight on Tuesday; at the Los Angeles gym it's still Monday 9:30 PM
+  let now = new Date("2026-12-15T05:30:00Z");
+  assert.equal(whenLabel("2026-12-14", 1320, now, LA, NY), "Today 10:00 PM PST", "today at the gym, though it's already tomorrow for the viewer");
+  assert.equal(whenLabel("2026-12-15", 420, now, LA, NY), "Tomorrow 7:00 AM PST");
+  assert.equal(whenLabel("2026-12-19", 600, now, LA, NY), "Sat, Dec 19 · 10:00 AM PST");
+  assert.equal(whenLabel("2026-12-14", 1320, now, LA, LA), "Today 10:00 PM", "same zone: nothing extra");
+  assert.equal(whenLabel("2024-12-14", 1320, new Date("2024-12-15T05:30:00Z"), LA, "America/Vancouver"), "Today 10:00 PM", "another zone on the same clock: nothing extra");
+  assert.equal(whenLabel("2026-12-14", 1320, now, LA), "Today 10:00 PM", "no viewer zone (emails): the gym's time as it is");
+  assert.equal(zoneTag("2026-12-14", 1320, LA, NY), "PST"); assert.equal(zoneTag("2026-07-01", 1080, LA, NY), "PDT", "daylight time in summer");
+  assert.equal(zoneTag("2026-12-14", 1320, LA, LA), ""); assert.equal(zoneTag("2026-12-14", 1320, undefined, NY), "", "no zone on the session");
+  // Phoenix stays on standard time: the same clock as Los Angeles in summer, an hour ahead in winter
+  assert.equal(zoneTag("2024-07-01", 1080, "America/Phoenix", LA), ""); assert.equal(zoneTag("2024-12-14", 1080, "America/Phoenix", LA), "MST");
+  // across midnight the other way: viewer in Berlin on Monday lunchtime, the Auckland gym is already on Tuesday
+  now = new Date("2026-12-14T11:30:00Z");   // Berlin Mon 12:30 PM, Auckland Tue 00:30 AM
+  assert.equal(whenLabel("2026-12-15", 420, now, AKL, BER), "Today 7:00 AM GMT+13");
+  assert.equal(whenLabel("2026-12-16", 1080, now, AKL, BER), "Tomorrow 6:00 PM GMT+13");
+  // and a viewer in Auckland (Tuesday) looking at a Berlin gym, where it's still Monday
+  assert.equal(whenLabel("2026-12-14", 1080, now, BER, AKL), "Today 6:00 PM GMT+1");
+  assert.equal(whenLabel("2026-12-15", 420, now, BER, AKL), "Tomorrow 7:00 AM GMT+1");
+  assert.equal(ymdIn(now, AKL), "2026-12-15"); assert.equal(ymdIn(now, BER), "2026-12-14");
+  assert.equal(minutesIn(now, BER), 12 * 60 + 30); assert.equal(minutesIn(now, AKL), 30); assert.equal(minutesIn(new Date("2026-12-15T05:30:00Z"), LA), 21 * 60 + 30);
+  // a zone name this device doesn't know: the gym's day and time still print, with no zone to name
+  assert.equal(whenLabel("2026-12-19", 600, now, "Mars/Olympus_Mons", NY), "Sat, Dec 19 · 10:00 AM");
+  assert.equal(zoneTag("2026-12-19", 600, "Mars/Olympus_Mons", NY), ""); assert.match(ymdIn(now, "Mars/Olympus_Mons"), /^2026-12-1[45]$/);
+  // "tomorrow" is the next calendar day, even when the clocks change overnight (a 23-hour and a 25-hour day)
+  assert.equal(whenLabel("2027-03-14", 600, new Date("2027-03-14T07:30:00Z"), LA), "Tomorrow 10:00 AM", "11:30 PM the night before the clocks go forward");
+  assert.equal(whenLabel("2027-03-15", 600, new Date("2027-03-14T07:30:00Z"), LA), "Mon, Mar 15 · 10:00 AM");
+  assert.equal(whenLabel("2026-11-02", 600, new Date("2026-11-01T07:30:00Z"), LA), "Tomorrow 10:00 AM", "12:30 AM on the day the clocks go back");
 });
 
 test("demo: sample sessions sit at gym hours, always ahead of now, spread over the week", () => {

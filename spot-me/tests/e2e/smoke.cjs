@@ -239,7 +239,65 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
-  /* 4. the demo at night: opened at 00:30 (Fri 18 Dec 2026, Los Angeles), the samples still sit at gym hours */
+  /* 4. time zones: a viewer in New York just after midnight (Tue 15 Dec 2026), a gym in Los Angeles where it's still Monday 9:30 PM */
+  {
+    const LA = "America/Los_Angeles";
+    const p = await open(browser, "phone", "#partners", { timezoneId: "America/New_York", now: "2026-12-15T05:30:00Z" });
+    await editDemo(p, [["s1", { tz: LA, date: "2026-12-14", start_min: 22 * 60 }]]);
+    const row = '#cards .p-card[data-id="s1"]';
+    await check("time zones: a Partners row for a gym in another zone shows the gym's time and names the zone", async () => {
+      assert.equal(await text(p, `${row} .p-when time`), "Today 10:00 PM PST");
+      assert.equal(await p.getAttribute(`${row} .p-when time`, "datetime"), "2026-12-15T06:00:00.000Z");
+      assert.equal(await text(p, '#cards .p-card[data-id="s3"] .p-when time'), "Tomorrow 5:30 PM", "a gym on the viewer's own clock gets no zone");
+      await noHScroll(p);
+      await shot(p, "phone-partners-other-zone");
+    });
+    await check("time zones: the time picker's Today is today at the gym, like the row says", async () => {
+      await p.selectOption("#whenPick", "today"); assert.equal(await count(p, row), 1, "Today");
+      await p.selectOption("#whenPick", "tonight"); assert.equal(await count(p, row), 1, "Tonight");
+      await p.selectOption("#whenPick", "tomorrow"); assert.equal(await count(p, row), 0, "Tomorrow");
+      await p.selectOption("#whenPick", "any");
+    });
+    await check("time zones: the open-today card leaves the hours out when the gyms' clocks disagree, names the zone when they agree", async () => {
+      await go(p, "feed");
+      assert.match(await text(p, "#tonightHead"), /2 lifters open today/);
+      assert.doesNotMatch(await text(p, "#tonightSub"), /\d (AM|PM)/);
+      await p.evaluate(() => { location.hash = "#partners"; }); await editDemo(p, [["s2", { tz: LA, date: "2026-12-14", start_min: 22 * 60 + 30 }]]); await go(p, "feed");
+      assert.match(await text(p, "#tonightSub"), /10–10:30 PM PST$/);
+    });
+    await signIn(p);
+    await check("time zones: the joined session card and the calendar sheet say the gym's time; the calendar link is the real moment", async () => {
+      await go(p, "partners");
+      await p.locator(`${row} [data-act=join]`).click(); await p.waitForTimeout(500);
+      await go(p, "sessions");
+      assert.equal(await text(p, '#mineCards .s-card[data-id="s1"] .s-when'), "Today 10:00 PM PST");
+      await p.locator('#mineCards .s-card[data-id="s1"] [data-act=cal]').click(); await p.waitForTimeout(400);
+      assert.match(await text(p, "#calWhat"), /· Today 10:00 PM PST ·/);
+      assert.match(await p.getAttribute("#calGoogle", "href"), /dates=20261215T060000Z\/20261215T073000Z/);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    await check("time zones: Test Days and partners to review carry the gym's zone too", async () => {
+      await editDemo(p, [["td-went", { tz: LA }], ["s1", { host: "me", partners: [] }]]);
+      await go(p, "sessions");
+      assert.equal(await text(p, '#testDays [data-td="td-went"] .s-top .small'), "Sat, Dec 12 · 10:00 AM PST");
+      assert.match(await text(p, '#reviewList [data-sid="td-went"] .rv-sess'), /Sat, Dec 12 · 10:00 AM PST · Forge Barbell Club/);
+    });
+    await check("time zones: editing a session picks its day and time on the gym's clock", async () => {
+      await p.locator('#mineCards .s-card[data-id="s1"] [data-act=edit]').click(); await p.waitForTimeout(400);
+      assert.match(await text(p, "#postIntro"), /gym's clock \(PST\)/);
+      const days = await p.$$eval("#pDays [data-day]", (a) => a.map((x) => [x.dataset.day, x.getAttribute("aria-checked"), x.textContent]));
+      assert.deepEqual(days[0], ["2026-12-14", "true", "TodayDec 14"], "the strip starts on the gym's today");
+      const times = await p.$$eval("#pTime option", (a) => a.map((x) => Number(x.value)));
+      assert.equal(times[0], 21 * 60 + 45, "times that have passed at the gym are gone"); assert.equal(await p.inputValue("#pTime"), String(22 * 60));
+      await p.selectOption("#pTime", String(22 * 60 + 15)); await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.equal(await text(p, '#mineCards .s-card[data-id="s1"] .s-when'), "Today 10:15 PM PST");
+      assert.equal(await p.getAttribute('#mineCards .s-card[data-id="s1"] .s-when time', "datetime"), "2026-12-15T06:15:00.000Z");
+    });
+    await check("time zones: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
+    await p.context().close();
+  }
+
+  /* 5. the demo at night: opened at 00:30 (Fri 18 Dec 2026, Los Angeles), the samples still sit at gym hours */
   {
     const p = await open(browser, "phone", "#partners", { timezoneId: "America/Los_Angeles", now: "2026-12-18T08:30:00Z" });
     const rows = async () => { while (await p.isVisible("[data-more-cards]")) await p.click("[data-more-cards]"); return p.$$eval("#cards .p-when time", (a) => a.map((x) => x.textContent.replace(/\s+/g, " ").trim())); };

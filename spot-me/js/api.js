@@ -351,7 +351,7 @@ function reportSubject(db, r) {
 function testDayView(db, s) {
   const me = db.me, people = [s.host, ...s.partners];
   return {
-    id: s.id, gym: s.gym, date: s.date, start_min: s.start_min, starts_at: s.starts_at, sample: !!s.sample, host: pub(s.host), mine: !!me && s.host.id === me.id,
+    id: s.id, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at, sample: !!s.sample, host: pub(s.host), mine: !!me && s.host.id === me.id,
     attendees: people.map((p) => ({ ...pub(personOf(db, p.id) || p), me: !!me && p.id === me.id })),
     results: db.results.filter((r) => r.session_id === s.id).map((r) => ({
       id: r.id, lifter_id: r.lifter_id, event: r.event, value: r.value, bodyweight_kg: r.bodyweight_kg, status: r.status,

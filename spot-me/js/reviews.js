@@ -4,7 +4,7 @@
    - Review summaries on profiles (the reviewed member can hide any review of themselves).
    - The 3D wall of recent reviews on the signed-out Feed.
    The server enforces every rule (only people who shared a started session, once each); the page just mirrors them. */
-import { api, LIVE, signedIn } from "./api.js";
+import { api, LIVE, signedIn, viewerTz } from "./api.js";
 import { REVIEW_OUTCOMES, REVIEW_TAGS, REVIEW_LIMITS, whenLabel, levelById } from "./levels.js";
 
 const STEPS = ["How'd it go", "Shout-outs", "Note", "Done"];
@@ -22,7 +22,7 @@ export function initReviews(ctx) {
     try { items = (await api.toReview()).items; } catch (_e) { items = []; }
     wrap.hidden = !items.length;
     $("#reviewList").innerHTML = items.map((it) => `<li class="card rv-item" data-sid="${esc(it.session.id)}">
-        <div class="rv-sess"><b>${esc(it.session.focus)}</b><span class="small muted">${esc(whenLabel(it.session.date, it.session.start_min, new Date(), it.session.tz))} · ${esc(it.session.gym)}</span></div>
+        <div class="rv-sess"><b>${esc(it.session.focus)}</b><span class="small muted">${esc(whenLabel(it.session.date, it.session.start_min, new Date(), it.session.tz || viewerTz, viewerTz))} · ${esc(it.session.gym)}</span></div>
         <div class="rv-people">${it.people.map((p) => `<button type="button" class="rv-person" data-review="${esc(p.id)}" aria-label="Review ${esc(p.name)}">
           <span class="avatar">${esc(initials(p.name))}${p.level ? `<span class="dot ${esc(p.level)}" aria-hidden="true"></span>` : ""}</span><span class="rv-pname">${esc(p.name)}</span><span class="rv-cta">Review</span></button>`).join("")}</div>
       </li>`).join("");
@@ -48,7 +48,7 @@ export function initReviews(ctx) {
     }).join("");
     $("#rvSteps").setAttribute("aria-label", `Step ${Math.min(r.step + 1, last)} of ${last}`);
     const who = r.person ? r.person.name : "";
-    $("#rvWho").innerHTML = r.person ? `<span class="avatar">${esc(initials(who))}</span><span><b>${esc(who)}</b><span class="small muted">${esc(r.session.focus)} · ${esc(whenLabel(r.session.date, r.session.start_min, new Date(), r.session.tz))}</span></span>` : "";
+    $("#rvWho").innerHTML = r.person ? `<span class="avatar">${esc(initials(who))}</span><span><b>${esc(who)}</b><span class="small muted">${esc(r.session.focus)} · ${esc(whenLabel(r.session.date, r.session.start_min, new Date(), r.session.tz || viewerTz, viewerTz))}</span></span>` : "";
     $("#rvOutcome").innerHTML = REVIEW_OUTCOMES.map((o) => `<button type="button" class="rv-out out-${o.id}" data-out="${o.id}" aria-pressed="${r.outcome === o.id}"><b>${esc(o.name)}</b><span class="small">${esc(o.line)}</span></button>`).join("");
     $("#rvTags").innerHTML = REVIEW_TAGS.map((t) => `<button type="button" class="chip" data-tag="${t.id}" aria-pressed="${r.tags.includes(t.id)}">${esc(t.name)}</button>`).join("");
     $("#rvCount").textContent = `${$("#rvNote").value.length}/${REVIEW_LIMITS.note}`;

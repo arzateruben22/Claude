@@ -2,7 +2,8 @@
    Data comes from js/api.js (live or demo); the rules from js/levels.js. Everything typed by members
    reaches the page as text (esc / textContent), never as markup. */
 
-import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo } from "./levels.js";
+import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo } from "./levels.js";
+import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, signOut, signedIn, viewerTz } from "./api.js";
 import { initTrain } from "./train.js";
@@ -15,6 +16,12 @@ import { initReviews } from "./reviews.js";
   const initials = (n) => String(n || "?").split(/\s+/).map((p) => p[0] || "").join("").slice(0, 2).toUpperCase();
 
   const state = { sessions: [], me: null, filter: { levels: [], sex: "" }, query: "", loading: true, editing: null };
+
+  /* A session's time is the gym's own clock ("today" is today at the gym). Its zone is named when the viewer's clock differs. */
+  const zoneOf = (s) => zoneTag(s.date, s.start_min, s.tz, viewerTz);
+  const when = (s) => whenLabel(s.date, s.start_min, new Date(), s.tz || viewerTz, viewerTz);
+  /* the same label as [day, clock] ("Tomorrow", "7:00 AM PST"), so a narrow row wraps between them and never inside */
+  const whenParts = (s) => { const w = when(s), i = w.lastIndexOf(fmtTime(s.start_min)); return [w.slice(0, i).trim(), w.slice(i)]; };
 
   /* ── toast ── */
   let toastTimer = 0;
@@ -125,11 +132,11 @@ import { initReviews } from "./reviews.js";
   }
   function whenOk(s) {
     if (state.when === "any") return true;
-    const now = new Date(), today = ymdIn(now, s.tz), tomorrow = ymdIn(new Date(now.getTime() + 864e5), s.tz);
+    const today = ymdIn(new Date(), s.tz);   // today at the gym, so the picker agrees with the "Today" on the row
     if (state.when === "today") return s.date === today;
     if (state.when === "tonight") return s.date === today && s.start_min >= 17 * 60;
-    if (state.when === "tomorrow") return s.date === tomorrow;
-    return s.date <= ymdIn(new Date(now.getTime() + 7 * 864e5), s.tz);
+    if (state.when === "tomorrow") return s.date === addDays(today, 1);
+    return s.date <= addDays(today, 7);
   }
   function filterSummary() {
     const f = state.filter, myLevel = state.me && state.me.level;
@@ -156,7 +163,9 @@ import { initReviews } from "./reviews.js";
     const span = lo === hi ? `${short(lo)} ${half(lo)}` : half(lo) === half(hi) ? `${short(lo)}–${short(hi)} ${half(hi)}` : `${short(lo)} ${half(lo)}–${short(hi)} ${half(hi)}`;
     el.textContent = `${hosts} lifter${hosts === 1 ? "" : "s"} open ${today.length ? "today" : "this week"}`;
     const more = Object.keys(byGym).length - 1;
-    $("#tonightSub").textContent = [gym + (more > 0 ? ` +${more} more` : ""), today.length ? span : ""].filter(Boolean).join(" · ");
+    // the hours are gym time: name the zone for a viewer on another clock, and leave them out when the gyms' clocks disagree
+    const zones = [...new Set(pool.map(zoneOf))], hours = zones.length === 1 ? span + (zones[0] ? ` ${zones[0]}` : "") : "";
+    $("#tonightSub").textContent = [gym + (more > 0 ? ` +${more} more` : ""), today.length ? hours : ""].filter(Boolean).join(" · ");
   }
 
   /* ════════════ cards ════════════ */
@@ -169,13 +178,14 @@ import { initReviews } from "./reviews.js";
     const group = OPEN_TO.find((o) => o.id === s.open_to);
     const shut = !full && state.me && !canJoinOpenTo(s.open_to, state.me.sex);
     const left = s.partners_wanted - n;
-    const tags = `${s.focus === TEST_DAY ? `<span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? `<span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? `<span class="pill pill-xs">Sample</span>` : ""}`;
+    const [day, clock] = whenParts(s);
+    const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
     return `<li class="card p-card" data-id="${esc(s.id)}">
       <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" aria-label="${esc(s.host.name)}: see profile">${esc(initials(s.host.name))}<span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>
-        <p class="p-when"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><time datetime="${esc(s.starts_at)}">${esc(whenLabel(s.date, s.start_min))}</time> · ${full ? "full" : `${left} left`}${tags}</p>
+        <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time> <span class="p-nb">· ${full ? "full" : `${left} left`}</span>${tags}</p>
         ${s.note ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
       </div>
       <div class="p-side">
@@ -212,7 +222,7 @@ import { initReviews } from "./reviews.js";
         ${s.sample ? `<span class="pill">Sample</span>` : ""}
         ${s.mine ? "" : `<button type="button" class="icon-btn" data-act="report" aria-label="Report this session or host">Report</button>`}
       </div>
-      <p class="s-when"><time datetime="${esc(s.starts_at)}">${esc(whenLabel(s.date, s.start_min))}</time></p>
+      <p class="s-when"><time datetime="${esc(s.starts_at)}">${esc(when(s))}</time></p>
       <div class="s-what">
         <p class="s-focus">${esc(s.focus)}</p>
         <p class="s-gym">${pin}<span>${esc(s.gym)}</span></p>
@@ -290,7 +300,7 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ post / edit sheet ════════════ */
   const postLevel = levelPicker($("#postLevels"), "plevel");
-  const post = { day: "", partners: 1, focus: "", openTo: "everyone" };
+  const post = { day: "", partners: 1, focus: "", openTo: "everyone", tz: viewerTz };   // tz: the clock the day and time are on (the session's own when editing)
   function drawStatsHint() {
     const a = assess({ ...(state.me && state.me.stats), sex: state.me && state.me.sex });
     $("#postStatsHint").innerHTML = a.overall
@@ -310,15 +320,15 @@ import { initReviews } from "./reviews.js";
   };
   $("#pOpenTo").addEventListener("click", (e) => { const c = e.target.closest("[data-open]"); if (c) setOpenTo(c.dataset.open); });
   function drawDays(selected) {
-    const now = new Date();
-    const days = Array.from({ length: 14 }, (_, i) => new Date(now.getTime() + i * 864e5));
-    $("#pDays").innerHTML = days.map((d, i) => {
-      const ymd = ymdIn(d, viewerTz);
-      const top = i === 0 ? "Today" : i === 1 ? "Tmrw" : d.toLocaleDateString("en-US", { weekday: "short" });
-      return `<button type="button" class="chip" role="radio" data-day="${ymd}" aria-checked="${ymd === selected}" aria-pressed="${ymd === selected}"><small>${top}</small>${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</button>`;
+    const today = ymdIn(new Date(), post.tz);
+    const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));   // calendar days, not 24-hour steps (the clocks change twice a year)
+    const fmt = (ymd, o) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+    $("#pDays").innerHTML = days.map((ymd, i) => {
+      const top = i === 0 ? "Today" : i === 1 ? "Tmrw" : fmt(ymd, { weekday: "short" });
+      return `<button type="button" class="chip" role="radio" data-day="${ymd}" aria-checked="${ymd === selected}" aria-pressed="${ymd === selected}"><small>${top}</small>${fmt(ymd, { month: "short", day: "numeric" })}</button>`;
     }).join("");
     // a date outside the strip (editing a session far ahead) still shows as picked
-    if (selected && !days.some((d) => ymdIn(d, viewerTz) === selected)) {
+    if (selected && !days.includes(selected)) {
       $("#pDays").insertAdjacentHTML("afterbegin", `<button type="button" class="chip" role="radio" data-day="${selected}" aria-checked="true" aria-pressed="true"><small>Set</small>${esc(selected.slice(5))}</button>`);
     }
     post.day = selected;
@@ -326,7 +336,7 @@ import { initReviews } from "./reviews.js";
   }
   function drawTimes(keep) {
     const sel = $("#pTime"), prev = keep ?? Number(sel.value);
-    const nowMin = post.day === ymdIn(new Date(), viewerTz) ? (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })() : -1;
+    const nowMin = post.day === ymdIn(new Date(), post.tz) ? minutesIn(new Date(), post.tz) : -1;
     const opts = [];
     for (let m = 4 * 60; m <= 23 * 60 + 45; m += 15) if (m > nowMin + 10) opts.push(m);
     sel.innerHTML = opts.length ? opts.map((m) => `<option value="${m}">${fmtTime(m)}</option>`).join("") : `<option value="">No times left today</option>`;
@@ -365,12 +375,13 @@ import { initReviews } from "./reviews.js";
     state.editing = s ? s.id : null;
     $("#postTitle").textContent = s ? "Edit your session" : "Post a session";
     $("#postSubmit").textContent = s ? "Save changes" : "Post session";
+    post.tz = (s && s.tz) || viewerTz;
     $("#postIntro").textContent = s
-      ? (s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : "Change anything until it starts.")
+      ? (s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : "Change anything until it starts.") + (zoneOf(s) ? ` Day and time are the gym's clock (${zoneOf(s)}).` : "")
       : "One open session at a time. You can edit or delete it until it starts.";
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     $("#pGym").value = s ? s.gym : "";
-    drawDays(s ? s.date : ymdIn(new Date(), viewerTz));
+    drawDays(s ? s.date : ymdIn(new Date(), post.tz));
     drawTimes(s ? s.start_min : undefined);
     post.partners = s ? s.partners_wanted : 1;
     setFocus(s ? s.focus : "");
@@ -378,7 +389,7 @@ import { initReviews } from "./reviews.js";
     if (!s && opts.testDay) { setFocus(TEST_DAY); setPartners(8); }
     if (!s && opts.spotNow) {                // "Need a spotter" → a session starting as soon as the board allows
       $("#pGym").value = opts.spotNow.gym || "";
-      drawDays(ymdIn(new Date(), viewerTz)); drawTimes(-1); $("#pTime").selectedIndex = 0;
+      drawDays(ymdIn(new Date(), post.tz)); drawTimes(-1); $("#pTime").selectedIndex = 0;
       setPartners(1);
     }
     $("#pNote").value = s ? s.note : !s && opts.spotNow ? "Need a spotter now." : ""; noteCount();
@@ -632,7 +643,7 @@ import { initReviews } from "./reviews.js";
     const start = new Date(s.starts_at), end = new Date(start.getTime() + 90 * 60000);
     const title = `Spot Me: ${s.focus} (${levelById(s.level).name})`;
     const details = `Hosted by ${s.host.name}. ${s.note || ""}`.trim();
-    $("#calWhat").textContent = `${title} · ${whenLabel(s.date, s.start_min)} · ${s.gym}`;
+    $("#calWhat").textContent = `${title} · ${when(s)} · ${s.gym}`;
     $("#calGoogle").href = "https://calendar.google.com/calendar/render?action=TEMPLATE" +
       `&text=${encodeURIComponent(title)}&dates=${utc(start)}/${utc(end)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(s.gym)}`;
     openSheet("calSheet");

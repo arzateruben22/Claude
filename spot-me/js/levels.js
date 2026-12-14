@@ -52,19 +52,26 @@ export function estimateLevel(bodyweight, squat, bench, deadlift) {
 /* ── time ── */
 
 const pad = (n) => String(n).padStart(2, "0");
+const validTz = (tz) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch (_e) { return false; } };
 
 /** "6:00 PM" from minutes after midnight. */
 export const fmtTime = (min) => `${(Math.floor(min / 60) % 12) || 12}:${pad(min % 60)} ${min >= 720 ? "PM" : "AM"}`;
 
+/* A formatter for a zone. A zone name this device has never heard of (an older phone, a newer name) falls back to
+   the device's own zone, so a session posted from there still draws instead of taking the whole board down. */
+const fmtIn = (locale, tz, opts) => {
+  try { return new Intl.DateTimeFormat(locale, { ...opts, timeZone: tz }); } catch (_e) { return new Intl.DateTimeFormat(locale, opts); }
+};
+
 /** "YYYY-MM-DD" for a Date, in the given IANA time zone (the viewer's own when tz is omitted). */
 export function ymdIn(d, tz) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" })
+  const p = Object.fromEntries(fmtIn("en-CA", tz, { year: "numeric", month: "2-digit", day: "2-digit" })
     .formatToParts(d).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
 
 const zoneMinutes = (d, tz) => {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+  const p = Object.fromEntries(fmtIn("en-US", tz, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .formatToParts(d).map((x) => [x.type, x.value]));
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) / 6e4;
 };
@@ -82,21 +89,40 @@ export function instantIn(date, min, tz) {
 /** Minutes after midnight on the wall clock of a time zone (the viewer's own when tz is omitted). */
 export const minutesIn = (d, tz) => ((zoneMinutes(d, tz) % 1440) + 1440) % 1440;
 
-/** "Today 6:00 PM", "Tomorrow 7:30 AM", "Sat, Dec 12 · 6:00 PM". The session's own wall-clock time. */
-export function whenLabel(date, min, now = new Date(), tz) {
-  const today = ymdIn(now, tz);
-  const tomorrow = ymdIn(new Date(now.getTime() + 864e5), tz);
-  if (date === today) return `Today ${fmtTime(min)}`;
-  if (date === tomorrow) return `Tomorrow ${fmtTime(min)}`;
+const offsetAt = (t, tz) => zoneMinutes(t, tz) - Math.floor(t.getTime() / 6e4);
+
+/**
+ * The short zone name to print after a session's time ("PST", "GMT+1") for a viewer whose own clock reads
+ * differently at that moment; "" when both clocks agree. Session times are always the gym's wall clock.
+ */
+export function zoneTag(date, min, tz, viewerTz) {
+  if (!tz || !viewerTz || tz === viewerTz || !validTz(tz)) return "";
+  const at = instantIn(date, min, tz);
+  if (offsetAt(at, tz) === offsetAt(at, viewerTz)) return "";
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(at).find((x) => x.type === "timeZoneName");
+  return p ? p.value : "";
+}
+
+const nextDay = (ymd) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10); };
+
+/**
+ * "Today 6:00 PM", "Tomorrow 7:30 AM", "Sat, Dec 12 · 6:00 PM". The session's own wall-clock time, and
+ * "today" is today at the gym (tz). Give the viewer's zone too and the label names the gym's zone when the
+ * two clocks differ ("Today 6:00 PM PST"), so nobody reads it as their own time.
+ */
+export function whenLabel(date, min, now = new Date(), tz, viewerTz) {
+  const today = ymdIn(now, tz), zone = zoneTag(date, min, tz, viewerTz);
+  const time = fmtTime(min) + (zone ? ` ${zone}` : "");
+  if (date === today) return `Today ${time}`;
+  if (date === nextDay(today)) return `Tomorrow ${time}`;   // the next calendar day, also on the nights the clocks change
   const [y, m, d] = date.split("-").map(Number);
   const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-  return `${day} · ${fmtTime(min)}`;
+  return `${day} · ${time}`;
 }
 
 /* ── input checks (the server runs the same ones; it never trusts the page) ── */
 
 const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max + 1);
-const validTz = (tz) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch (_e) { return false; } };
 
 /**
  * Contact details on the public board (after Bite Club's review-solicitation check, which returns the exact
