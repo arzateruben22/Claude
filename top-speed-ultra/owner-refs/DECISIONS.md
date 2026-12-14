@@ -899,6 +899,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   - Claude reviews, merges and tests them into `claude/pursuit-one` as with round 2.
   - No publish without the owner's go for this update.
 
+- 2026-12-14 ~10:00 AM PT, owner: "Also did it work on diamond boulevard as well too (lot 57 previously)".
+  - Claude is to check whether the round 3 work (activities, detail, city life, entries) reaches the Diamond Boulevard (formerly Lot 57) area.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
