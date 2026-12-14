@@ -58,6 +58,13 @@ export class District {
   readonly night = { value:0 };
   readonly detail = { value:false };
   private readonly mat = streetMaterial(this.night,this.detail);
+  private fast=false;
+  set high(value:boolean) {
+    if(value===this.fast) return;
+    this.fast=value;
+    this.mat.defines=value ? {CITY_HIGH:1} : {};
+    this.mat.needsUpdate=true;
+  }
   private readonly active = new Map<number,THREE.Mesh>();
   private readonly wanted = new Set<number>();
   // The stadium is visible beyond the ordinary tile window. Carry it in one

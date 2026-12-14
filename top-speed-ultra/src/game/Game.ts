@@ -2860,6 +2860,7 @@ export class Game {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
+      streets.high = (this.benchQ ?? this.settings.quality)==='high';
       streets.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.near = Math.min(this.scene.fog.near,115);
@@ -2898,7 +2899,15 @@ export class Game {
     // Restrict only the main High view. Mirrors, the sky inset, photo mode
     // and reflection captures each need the complete resident set.
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
-    clipped?.clipTiles(this.camera);
+    const {sky,stars,mountains}=this.env;
+    const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
+    if (clipped) {
+      clipped.clipTiles(this.camera);
+      // Fill depth with the road and architecture before the full-screen
+      // atmospheric shader. Keep the sky, stars and ridge in their original
+      // order relative to one another, ahead of transparent cloud sprites.
+      sky.renderOrder=100; stars.renderOrder=101; mountains.renderOrder=102;
+    }
     if (this.composer) {
       const c = this.composer;
       c.render(dt);
@@ -2906,7 +2915,10 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
-    clipped?.clipTiles(null);
+    if(clipped) {
+      clipped.clipTiles(null);
+      sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder;
+    }
     // (with the probe's step this frame: its face or its filter is this frame's work too)
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;

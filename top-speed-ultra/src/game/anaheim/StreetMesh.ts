@@ -365,6 +365,22 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
     shader.fragmentShader = 'uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;\n' + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
+      #ifdef CITY_HIGH
+      // Simpler wear, glazing and joint profiles for High. Keep the paint,
+      // physical kerb and actual facade mesh shared between the presets.
+      if (street.x > 0.) {
+        float rut = abs(abs(fract(street.y)-0.5)-0.225);
+        diffuseColor.rgb *= 0.915+clamp(1.05*rut-0.047,0.,0.105);
+      } else if (street.x==0. && street.y>0.) {
+        float pane=clamp(15.*(0.482-abs(fract(street.y)-0.5)),0.,1.);
+        float blind=fract(floor(street.y)*0.618);
+        diffuseColor.rgb *= (0.3+0.7*pane)*(0.9+0.2*blind);
+        glow *= pane*(0.2+0.8*step(0.46,blind));
+      } else if (street.x<0. && street.x>-4095.) {
+        float joint=abs(fract(street.x*0.625)-0.5);
+        diffuseColor.rgb *= 1.0-clamp(0.32-10.*joint,0.,0.32);
+      }
+      #else
       if (street.x > 0.) {
         // Vary the two polished paths in each lane without changing the paint.
         float wheel = abs(fract(street.y)-0.5);
@@ -394,7 +410,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
         float seam = (1.-smoothstep(0.,aa+0.007,joint)) * min(1.,0.028/aa);
         float score = 1.-smoothstep(0.001,0.007,abs(edge-0.026));
         diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
-      }`).replace('#include <opaque_fragment>', `
+      }
+      #endif`).replace('#include <opaque_fragment>', `
       outgoingLight += urbanNight * (glow * vec3(0.65,0.43,0.22)
         + diffuseColor.rgb * (street.x == 0. ? vec3(0.05,0.068,0.096) : vec3(0.014,0.019,0.032)));
       #include <opaque_fragment>`);
