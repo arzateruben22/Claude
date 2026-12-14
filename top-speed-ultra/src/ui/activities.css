@@ -19,7 +19,7 @@
    guide sits just below the speed and View button, above the windscreen. */
 .activity-guide {
   position: absolute; left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 111px);
-  width: min(270px, 100% - var(--sa-l) - var(--sa-r) - 164px); height: 46px;
+  width: min(270px, 100% - var(--sa-l) - var(--sa-r) - 164px); min-height: 46px;
   display: flex; gap: 6px; align-items: center; padding-left: 8px; border-radius: 10px;
   background: #081321f5; color: #f6fbff; box-shadow: inset 0 0 0 1px #526072;
   font: 600 12px/1.15 var(--hud-sans); pointer-events: none;
@@ -31,10 +31,10 @@
   width: clamp(165px, 100% - var(--sa-l) - var(--sa-r) - var(--map) - 390px, 270px);
 }
 .activity-guide svg { flex: none; color: #6ff7de; }
-.activity-next { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.activity-next { display: grid; padding-block: 4px; gap: 3px; flex: 1; min-width: 0; }
 .activity-next b { display: flex; justify-content: space-between; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .activity-next time { color: #6ff7de; font-family: var(--f-mono); }
-.activity-next > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #d7e4f5; }
+.activity-next > span { white-space: normal; line-height: 1.15; font-size: 12px; color: #d7e4f5; }
 .activity-guide button { cursor: pointer; pointer-events: auto; border: none; height: 44px; }
 .activity-cancel {
   flex: 0 0 44px; padding: 0; color: #e3edf7; background: transparent;
