@@ -7,8 +7,8 @@
 // Rewritten Dec 11 2026 to an editorial contract, against Evelyn's playbook answers (knowledge/routine.md,
 // client-questions/, concerns/, treatments/, hard-lines.md, shelf-answers.json) and her product guide: nothing here may
 // contradict them, promise results, call a reaction normal, name another brand or quote a price. knowledge/general/ is
-// used only to explain what something is. Where she hasn't decided yet (the mandelic serums morning or night; where a
-// patch goes in a routine; whether Brilliant Defense is mineral), the guide says so once and sends the reader to her.
+// used only to explain what something is. Her Dec 14 2026 answers: the mandelic serums are mainly a morning step, a patch
+// goes on last in the routine, and Brilliant Defense SPF 50 is mineral.
 //
 // Fields:
 //   slug (the address) · kicker (the small label) · headline (the display headline; "Hook: plain line" sets in two voices)
@@ -183,7 +183,7 @@ export const ARTICLES = [
 
 <!--photo:1-->
 <h2>How to use either strength</h2>
-<p>Start a few times a week and build up as your skin allows. The order is the same for 5% and 8%:</p>
+<p>In my routines, mandelic is mainly a morning step. Start a few mornings a week and build up as your skin allows. The order is the same for 5% and 8%:</p>
 <ol>
   <li>Cleanse, pat dry, then <a href="journal/hydrating-toner-acne-prone-skin/">toner</a>.</li>
   <li>Mandelic serum. Keep it away from your eyes, eyelids, the corners of your nose and your lips.</li>
@@ -192,7 +192,6 @@ export const ARTICLES = [
 </ol>
 <aside class="jr-callout" data-kind="ask"><p class="jr-callout-k">Message me if</p>
 <ul>
-  <li><strong>You're not sure whether yours is a morning or a night step.</strong> This guide can't settle that for you. Use it at the time I gave you with your routine.</li>
   <li><strong>Anything burns, stings or feels sensitive, or a skin condition flares.</strong> Stop the serum right away so we can make changes.</li>
   <li><strong>You're pregnant or breastfeeding, under 18, on a prescription, have ever taken Accutane, or have eczema, rosacea or psoriasis.</strong> Check with me before you start.</li>
 </ul></aside>
@@ -352,15 +351,15 @@ export const ARTICLES = [
 <h2>How to put one on</h2>
 <ol>
   <li>Wash your hands, then <a href="journal/face-feels-tight-after-washing/">wash your face</a>.</li>
-  <li>Pat the spot completely dry with a clean towel. A patch only sticks to clean, dry skin.</li>
+  <li>Do the rest of your routine, but leave that one spot bare: no serum, moisturizer or spot treatment on it. The patch goes on last.</li>
+  <li>Make sure the spot is completely dry. A patch only sticks to clean, dry skin.</li>
   <li>Place the patch over the spot, with nothing between it and your skin, and press it flat for a few seconds, edges included.</li>
   <li>Leave it alone for the wear time printed on your pack.</li>
   <li>Peel it off slowly and throw it away. A patch is single use.</li>
 </ol>
-<p>Why bare skin: a patch has to grip, and it can only absorb from skin it touches. So whatever else is in your routine, that spot stays bare until the patch is on.</p>
+<p>Why bare skin: a patch has to grip, and it can only absorb from skin it touches. So the patch is the last step, on a spot with nothing else on it.</p>
 <aside class="jr-callout" data-kind="ask"><p class="jr-callout-k">Message me if</p>
 <ul>
-  <li><strong>You want to know where a patch fits among your other products.</strong> In my routines a spot treatment goes on last, only on the spot, and a patch needs that spot bare. This guide can't settle the order: I'll answer it for your routine.</li>
   <li><strong>The skin under a patch burns, stings, itches or turns red.</strong> Take the patch off first.</li>
   <li><strong>You are under 18, pregnant or breastfeeding, or on Accutane or a prescription for your skin.</strong> I answer those questions personally.</li>
 </ul></aside>
@@ -420,14 +419,14 @@ export const ARTICLES = [
     headline: "Rain or Shine: Sunscreen for Acne-Prone Skin",
     title: "Sunscreen for acne-prone skin: how much to use, when to reapply, and which kind",
     short: "Sunscreen for acne-prone skin",
-    description: "How much sunscreen acne-prone skin needs, when to reapply, when I choose mineral, and which of the three SPF 50s in my routines are mineral.",
-    dek: "How much to put on, when to reapply and when I choose mineral: my sunscreen rules for acne-prone skin, and which of the three SPF 50s I use are mineral.",
+    description: "How much sunscreen acne-prone skin needs, when to reapply, why I choose mineral, and the three mineral SPF 50s in my routines.",
+    dek: "How much to put on, when to reapply and why I choose mineral: my sunscreen rules for acne-prone skin, and the three mineral SPF 50s I use.",
     lede: "My sunscreen rule for acne-prone skin doesn't change with the weather: broad spectrum, SPF 30 or higher, every morning, rain or shine. Use about two finger-lengths for your face and neck as the last step of your routine, and reapply every two hours outside. I choose mineral for skin that is sensitive, acne-prone or freshly treated.",
     takeaways: [
       "Broad spectrum, SPF 30 or higher, every morning, rain or shine. It goes on last, after moisturizer.",
       "Two finger-lengths covers face and neck. If a 2 oz tube lasts much longer than a month, you may be using too little.",
       "Outside, reapply every two hours and after swimming or sweating. A room with windows counts: UVA passes through glass.",
-      "I choose mineral for sensitive, acne-prone or freshly treated skin. Two of the three SPF 50s I use are labeled mineral.",
+      "I choose mineral for sensitive, acne-prone or freshly treated skin. All three SPF 50s I use are mineral.",
     ],
     products: ["fr-powdermineral-spf-50", "fr-brilliant-defense-50", "mx-spf-50-mineral-spf"],
     published: "2026-12-11",
@@ -466,13 +465,13 @@ export const ARTICLES = [
 </ul>
 
 <h2>The three SPF 50s in my routines</h2>
-<p>All three go on in the morning, and all three are in my usual routines, for dry skin and oily skin alike. Two are mineral by their labels.</p>
+<p>All three go on in the morning, and all three are in my usual routines, for dry skin and oily skin alike. All three are mineral.</p>
 <div class="jr-table-wrap"><table class="jr-table">
   <thead><tr><th>Sunscreen</th><th>Mineral?</th><th>I've marked it for</th></tr></thead>
   <tbody>
     <tr><td><strong>PowerMineral SPF 50</strong> (Face Reality)</td><td>Yes: 100% mineral</td><td>All skin types, acne-prone, sensitive, redness</td></tr>
     <tr><td><strong>Mineral SPF 50</strong> (Mixi Skincare)</td><td>Yes</td><td>All skin types, dry, combination, acne-prone</td></tr>
-    <tr><td><strong>Brilliant Defense SPF 50</strong> (Face Reality)</td><td>Not stated on the label</td><td>All skin types, pigmentation</td></tr>
+    <tr><td><strong>Brilliant Defense SPF 50</strong> (Face Reality)</td><td>Yes</td><td>All skin types, pigmentation</td></tr>
   </tbody>
 </table></div>
 <p>Both Face Reality sunscreens are labeled acne-safe. By the brand's description, PowerMineral's CalmShield Complex soothes, and Brilliant Defense is a brightening formula made for every skin tone.</p>
@@ -480,7 +479,6 @@ export const ARTICLES = [
 <aside class="jr-callout" data-kind="ask"><p class="jr-callout-k">Message me if</p>
 <ul>
   <li>You can't tell which of the three fits you.</li>
-  <li>You need mineral and want Brilliant Defense. Its label doesn't say whether it is mineral, so this guide doesn't either.</li>
   <li>A sunscreen burns, stings or leaves your skin feeling sensitive. Reach out right away so we can make changes.</li>
   <li>You have a sunburn or a fresh tan and a visit coming up. I don't treat sunburned or freshly tanned skin.</li>
   <li>You are pregnant or breastfeeding, under 18, on Accutane or a prescription, or have a condition such as rosacea or eczema. <a href="./#contact">I answer those personally</a>.</li>
