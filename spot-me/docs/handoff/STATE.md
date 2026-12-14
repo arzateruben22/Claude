@@ -1,0 +1,77 @@
+# Spot Me: current state
+
+Snapshot written for the handoff (December 2026). Update the **Log** at the bottom after every cycle.
+
+## Where it lives
+
+| What | Where |
+|---|---|
+| Live site (demo mode) | https://spot-me.arzateruben22.workers.dev (Cloudflare Worker `spot-me`) |
+| Code | GitHub `schflrr/claude`, branch `claude/great-mayer-al2lz8`, folder `spot-me/` (this handoff zip is the same code) |
+| Preview artifact | a claude.ai artifact on the **original** account. Another account can't update it; use the live site instead |
+| Backend | Supabase: **not created yet**. The site runs the demo backend (browser storage) until `js/config.js` is filled |
+| Email | Resend: **not set up**. It needs a domain the owner controls |
+
+## Launch checklist
+
+- [x] Cloudflare account, Worker deployed, PWA installable from the site
+- [x] Old broken Cloudflare Pages project deleted
+- [ ] Supabase project + access token (step 2: the owner hasn't created the account yet)
+- [ ] Schema run on a real Postgres (only tested against the mock so far)
+- [ ] Edge functions deployed, secrets set, `js/config.js` filled
+- [ ] Real presence (Supabase Realtime) for Online / At the gym / Need a spotter
+- [ ] Domain + Resend for sign-in links, reminders, join notices and moderator alerts
+- [ ] Moderator account (`update lifters set role = 'moderator' where email = '...'`)
+- [ ] Privacy policy and terms before real users (and before any payments)
+
+## What's built
+
+**Tabs:** Feed · Partners · Sessions · You (+ Moderate for moderators). Header has "Log workout". Phone bottom bar shows only the
+open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`) still route.
+
+- **Feed:** "N lifters open today" card with the Online strip and "Show me as"; "This week's PRs" glass helix; slim workout
+  cards (5 at a time + Show more); spots, comments, tagging partners, confirming workouts; Leaderboards and Challenges tabs.
+- **Show me as:** Online (just visible) · At the gym (which gym, who's there, today's sessions → See them) · Need a spotter
+  (45-minute ask, who's at your gym, one-tap prefilled post, Got my spot). Presence currently works only inside the
+  claude.ai artifact viewer; see KNOWN_ISSUES P0-1.
+- **Partners:** gym and time pickers, collapsible filters (several levels at once, Near my level, Women only / Men only,
+  search, Clear), compact rows (6 at a time + Show more), Spot me to join, Post a session (one open at a time), report.
+- **Sessions:** Review your partners (people you trained with in the last 14 days), hosting and joined sessions, edit/delete,
+  add to calendar (.ics + private calendar feed), Test Days with witnessed results.
+- **You:** profile, stats and level (bumper-plate colours, standards by sex and bodyweight), progress charts, streaks,
+  records, settings, account deletion.
+- **Partner reviews:** 4 steps (How'd it go → Shout-outs → Note → Done); no-shows to moderators only; profile summaries the
+  reviewed person can hide; 3D wall of real recent reviews for signed-out visitors.
+- **Trust and safety:** leaderboards rank only what a partner confirmed or a Test Day witnessed; flags for implausible
+  numbers; reports (3 hide a workout), moderator queue, bans; contact details refused in public text; rate limits.
+- **App:** installable PWA, offline (network-first, falls back to the saved copy), install banner with iPhone steps.
+
+## Tests
+
+- `npm test`: 40 unit tests (levels 10, spotme function 18, spotme-train function 12).
+- `npm run e2e`: 36 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in. All passing at handoff.
+
+## Decisions so far (keep unless the owner changes them)
+
+- Vanilla JS, no build step. React components the owner pasted were **ported**, not installed:
+  onboarding stepper → partner reviews; 3D testimonials marquee → the review wall (real reviews only);
+  expandable tabs → the phone bottom bar; liquid-glass helix carousel → "This week's PRs" (real PRs, no stock photos);
+  GatewayFlow → not used (the review wall covers that spot).
+- Payments: nothing built. Money ideas are in ROADMAP.md; the owner must approve first.
+- Free address now (workers.dev); a custom domain later (needed for email anyway).
+
+## Owner preferences
+
+- Uses an iPhone (installed the app to the home screen); sends screenshots when something looks off.
+- Wants it seamless, compact (lists shouldn't feel long), aesthetic, and wants each button to visibly *do* something.
+- Likes step-by-step guidance for account setup; one service at a time; exact menu paths.
+- Asked for ETAs on bigger batches of work: give honest ranges.
+
+## Log
+
+Newest first. One entry per cycle: date, what changed, tests, deploy.
+
+- **Handoff (Dec 2026):** e2e suite added (36 checks); service worker fixed (releases no longer mix old code with new pages;
+  all files precached so it opens offline after one visit); `--ok` token fix; this documentation.
+- Earlier the same month: statuses that act; slim Feed and Partners lists; PR helix; multi-select filters and full gym names;
+  partner reviews and the review wall; four tabs; PWA; first deploy to Cloudflare.

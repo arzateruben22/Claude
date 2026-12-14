@@ -1,0 +1,15 @@
+{
+  "name": "spot-me",
+  "private": true,
+  "type": "module",
+  "description": "Spot Me: a lifting-partner board. Static front end + Supabase edge functions. No runtime dependencies.",
+  "scripts": {
+    "start": "python3 -m http.server 8811",
+    "test": "node scripts/test-levels.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-spotme.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-train.mjs",
+    "e2e": "node tests/e2e/smoke.cjs",
+    "e2e:shots": "E2E_SHOTS=1 node tests/e2e/smoke.cjs"
+  },
+  "engines": {
+    "node": ">=22.6"
+  }
+}
