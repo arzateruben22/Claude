@@ -920,6 +920,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   - Diamond Boulevard rename pushed (6d97d60).
   - The owner can paste `codex-prompts/round4.txt`.
 
+- 2026-12-14 ~1:30 PM PT, owner: "Yes and give me the full prompt to give in one line".
+  - Go to publish round 3 plus the Diamond Boulevard rename as v60, to the main link and the direct V&V link.
+  - Give the round 4 prompt as one pasteable line.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
