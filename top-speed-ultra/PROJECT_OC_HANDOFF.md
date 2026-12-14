@@ -41,6 +41,14 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 [Before and after](control/gfx/r3-cockpit/README.md)
 
+## Round 3 merged (2026-12-14 ~11:40 AM PT; not published, live is still v59)
+
+- Codex round 3 is in `claude/pursuit-one`. Results are in PROGRESS.
+- Next steps:
+  - Claude: the Diamond Boulevard rename on screen (owner yes, 2026-12-14), then night lighting and the High frame cost.
+  - Codex: `codex-prompts/round4.txt`, once the rename commit is pushed.
+- Publishing v60 needs the owner's go.
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.

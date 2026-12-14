@@ -4,6 +4,30 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-14 ~11:40 AM PT · Codex round 3 merged into `claude/pursuit-one` (Claude review) · not published
+
+- Merged PRs #23-#28 on top of 1fdf06d (v59): `codex/r3-activities`, `r3-resort`, `r3-detail`, `r3-citylife`, `r3-entries`, `r3-cockpit`.
+- Two code overlaps, both resolved as Codex's handoff asked:
+  - `Blocks.ts`: kept both imports.
+  - `App.tsx`: kept both HUD-callback additions (the activity HUD update, and the nav-target reset).
+- The logs were unioned.
+- Rules review of the 76-file diff:
+  - nothing outside `top-speed-ultra/`
+  - no brand names
+  - no new network calls
+  - the activities' "credits" are earned by driving, not sold
+- tsc passes. The build is 13.74 MB.
+- Codex's checks on the merged code, 20 scripts: all pass.
+  - Covers anaheim-activities, art, budget, buses, canopy, depth, driveways, evening, navigation, rear-views, resort, routes, side-streets, anaheim, graph, shoulders, footprints, street-chase and cockpit-visibility.
+  - `cockpit-visibility --turn` passed 288 turning views. It needed `executablePath` for this container's Chromium; the test wasn't changed.
+  - The OC Hypercar's side panels are still hidden 55% on average through a hard turn, 100% at worst. Codex disclosed it, and it's round 4 item 2.
+- Suite `--only=boot,render,perf,phone,modes,pursuit,venues`: 185/186. The one failure is "blocky arms: watch band…", which was failing before round 2.
+- Observations:
+  - Codex's performance tables (draw calls flat, triangles slightly down) come from one held camera with traffic off; Claude did not re-measure.
+  - The palm and facade change is hard to see at driving distance.
+  - About 24 MB of PNG proof images were committed.
+  - Round 4's prompt tightens all three.
+
 ## 2026-12-14 07:33 PT · Six Anaheim outings in Free Drive · `codex/r3-activities`
 
 - Start Harbor Rush, Katella Bend, Claudina Valet or one of three photo stops from Start on → More or the green circles. Drive between Lot 57 and Vega & Vinnie’s on Claudina. Finish for earned credits, retry or keep driving. Local sprint records separate Open and Unleashed and exclude continued or assisted runs. While a destination is active, nearby activities wait until guidance ends.
