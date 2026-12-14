@@ -9,6 +9,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 Six automated drives cover the requested ramps. Check extended rear-facing views beyond the bounded 150 m overlap and approaches from other side streets. The manual destination shortcut and two CA-22 notices remain. No new connector data. When combining with the independent street art PR, keep its four-vertex indexed shading and detail settings alongside this branch’s shoulder rows, fog ramp and camera guard. Reconcile both progress entries.
 
+Repeat the four ramp 124 views on an idle target device. Pooled High median improved after culling, but the last position before the cut was slower and the average is inconclusive.
+
 [Matched views and method](control/gfx/r2-transitions/README.md)
 
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
