@@ -54,6 +54,13 @@ async function visit(id, link, s, lane) {
     const state = { image, id: g.venue().id, phase: g.venue().phase, before: t.before, stopped: t.pose(), speed: g.phys.vx };
     // Get out immediately after that render, before another drive frame can be presented.
     document.querySelector('.venue-park .getout').click();
+    // Force a dimension mismatch synchronously, before the venue promise can
+    // resolve, so fast machines exercise the same resize path as a rotation.
+    const w = g.applied.w;
+    g.applied.w = 0;
+    window.dispatchEvent(new Event('resize'));
+    if (g.applied.w !== 0) throw Error('Parked buffer cleared while drive loop held');
+    g.applied.w = w;
     return state;
   });
   const file = name => resolve(out, id + '-' + name + '.jpg');

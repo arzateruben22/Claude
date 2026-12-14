@@ -2501,6 +2501,9 @@ export class Game {
   // turn of an iPhone, every frame of a window or viewer-panel drag). Returns whether it changed (and so cleared) it.
   private applied = { w: 0, h: 0, pr: 0 };
   private resize(force = false): boolean {
+    // The parked view is the last drive frame. Let CSS fit it during rotation.
+    // Reallocating the buffer would clear it with the drive loop on hold.
+    if (this.arrival && !force) return false;
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     const q = this.preset(), dpr = window.devicePixelRatio || 1;
     // the preset's own pixel ratio on this screen (its floor: 0.5 as always, or the preset's own: Retro the screen's CSS
