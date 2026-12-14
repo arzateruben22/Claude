@@ -950,6 +950,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - "Lmk if eleven labs should be incorporated". Answered: optional, for a voice line and sound effects; not needed for the picture fix.
 - "Bro wtf is taking so long". Answered honestly: each test frame renders in software here (minutes per try) and I spent too many tries on the yard shot.
 
+### 2026-12-14: ElevenLabs prompts for the trailer
+- Owner: "Give me a prompt for any sound effects or music background for eleven labs".
+- Done: `owner-refs/briefs/elevenlabs-trailer-2026-12-14.md` (11 sound effects timed to the cut, an optional score, an optional voice line).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
