@@ -26,6 +26,12 @@ const pos=[],uv=[];
 taproomSigns(pos,uv);
 assert.equal(pos.length,5*6*3);
 assert.equal(uv.length,5*6*2);
+// The original freestanding marquee and the new backing are both opaque.
+// Check that both faces sit outside them, with lettering facing the viewer.
+for(const [board,sign] of [[1,1],[2,-1]]) {
+  for(let i=0;i<6;i++) assert(sign*(pos[18*board+3*i+2]+8394)>.215);
+  assert(sign*(pos[18*board+6]-pos[18*board])>0);
+}
 for(let i=0;i<uv.length;i+=2) {
   assert(uv[i]>.5 && uv[i]<1 && uv[i+1]>0 && uv[i+1]<.0625,'taproom panel enters another atlas cell');
 }
