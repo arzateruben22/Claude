@@ -367,18 +367,58 @@ import { initReviews } from "./reviews.js";
   const noteCount = () => { const n = $("#pNote").value.length; const c = $("#pNoteCount"); c.textContent = `${n}/${LIMITS.note}`; c.classList.toggle("is-over", n > LIMITS.note); };
   $("#pNote").addEventListener("input", noteCount);
 
+  /* "Need a spotter" → Post it to the board with a session already open. One open session at a time is the server's rule, so the
+     sheet says you have one (when, where) and offers to turn it into the ask. Nothing changes until that's tapped; then the
+     changes are listed, old value struck through, and they only happen when the sheet is saved. */
+  const SPOT_NOTE = "Need a spotter now.";
+  const soonest = () => { drawDays(ymdIn(new Date(), post.tz)); drawTimes(-1); $("#pTime").selectedIndex = 0; };   // today, the first time the board allows
+  let ask = null;                              // { s: the open session, gym: where the ask is, on: filled in and not saved yet }
+  function drawAsk() {
+    const box = $("#postAsk"); box.hidden = !ask; if (!ask) return;
+    const s = ask.s; let html;
+    if (!ask.on) {
+      html = `<p><b>You already have an open session</b><span class="small">${esc(when(s))} · ${esc(s.gym)}</span></p>
+        <div class="ask-acts"><button type="button" class="btn btn-secondary btn-sm" data-ask="swap">Make it my spotter ask</button><button type="button" class="link-btn" data-ask="keep">Keep it as it is</button></div>`;
+    } else {
+      const gym = $("#pGym").value.trim(), note = $("#pNote").value.trim(), min = Number($("#pTime").value);
+      const rows = [
+        (post.day !== s.date || min !== s.start_min) && ["Starts", whenLabel(post.day, min, new Date(), post.tz, viewerTz), when(s)],
+        gym !== s.gym && ["Gym", gym || "None", s.gym],
+        note !== (s.note || "") && ["Note", note || "None", s.note || "None"],
+      ].filter(Boolean);
+      html = `<p><b>${rows.length ? "Spotter ask · not saved yet" : "Nothing to change"}</b><span class="small">${rows.length ? "Save changes to confirm." : "Your session already says this."}</span></p>
+        ${rows.length ? `<dl class="ask-list">${rows.map(([k, now, was]) => `<div><dt>${k}</dt><dd><b>${esc(now)}</b> <s><span class="sr-only">was </span>${esc(was)}</s></dd></div>`).join("")}</dl>` : ""}
+        <div class="ask-acts"><button type="button" class="link-btn" data-ask="undo">Undo</button></div>`;
+    }
+    if (html !== ask.html) box.innerHTML = ask.html = html;   // typing in the form re-lists the changes without redrawing an unchanged box
+  }
+  $("#postAsk").addEventListener("click", (e) => {
+    const act = e.target.closest("[data-ask]")?.dataset.ask; if (!act || !ask) return;
+    const s = ask.s;
+    if (act === "keep") { closeSheet("postSheet"); return toast("No changes. Your session stays as it is."); }
+    ask.on = act === "swap";
+    if (ask.on) {
+      if (ask.gym) $("#pGym").value = ask.gym;
+      soonest(); if (!$("#pTime").value) { drawDays(s.date); drawTimes(s.start_min); }   // no times left today: the day and time stay
+      $("#pNote").value = SPOT_NOTE;
+    } else { $("#pGym").value = s.gym; drawDays(s.date); drawTimes(s.start_min); $("#pNote").value = s.note || ""; }
+    noteCount(); drawAsk();
+    $("#postAsk [data-ask]").focus();
+  });
+  for (const ev of ["input", "click"]) $("#postForm").addEventListener(ev, () => { if (ask && ask.on) drawAsk(); });
+
   function openPost(s, opts = {}) {
     if (!signedIn()) return openSignin("Sign in to post a session.");
-    if (!s) {
-      const open = upcoming(state.sessions).find((x) => x.mine);
-      if (open) { toast("You have one open session. Edit it, or delete it to post a new one."); s = open; }
-    }
+    let mine = null;                           // asked for a new session with one open already: the sheet edits that one, and says so
+    if (!s) { mine = upcoming(state.sessions).find((x) => x.mine) || null; s = mine || undefined; }
+    ask = mine && opts.spotNow ? { s: mine, gym: opts.spotNow.gym || "", on: false } : null;
     state.editing = s ? s.id : null;
     $("#postTitle").textContent = s ? "Edit your session" : "Post a session";
     $("#postSubmit").textContent = s ? "Save changes" : "Post session";
     post.tz = (s && s.tz) || viewerTz;
+    const lead = mine && !ask ? "You have one open session. Edit it here, or delete it to post a new one." : "";
     $("#postIntro").textContent = s
-      ? (s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : "Change anything until it starts.") + (zoneOf(s) ? ` Day and time are the gym's clock (${zoneOf(s)}).` : "")
+      ? [lead, s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : lead ? "" : "Change anything until it starts.", zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
       : "One open session at a time. You can edit or delete it until it starts.";
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     $("#pGym").value = s ? s.gym : "";
@@ -390,12 +430,12 @@ import { initReviews } from "./reviews.js";
     if (!s && opts.testDay) { setFocus(TEST_DAY); setPartners(8); }
     if (!s && opts.spotNow) {                // "Need a spotter" → a session starting as soon as the board allows
       $("#pGym").value = opts.spotNow.gym || "";
-      drawDays(ymdIn(new Date(), post.tz)); drawTimes(-1); $("#pTime").selectedIndex = 0;
+      soonest();
       setPartners(1);
     }
-    $("#pNote").value = s ? s.note : !s && opts.spotNow ? "Need a spotter now." : ""; noteCount();
+    $("#pNote").value = s ? s.note : !s && opts.spotNow ? SPOT_NOTE : ""; noteCount();
     setOpenTo(s ? s.open_to || "everyone" : "everyone");
-    drawStatsHint();
+    drawStatsHint(); drawAsk();
     $("#postError").textContent = "";
     openSheet("postSheet");
   }
@@ -407,7 +447,7 @@ import { initReviews } from "./reviews.js";
     try {
       if (state.editing) await api.edit(state.editing, body); else await api.post(body);
       closeSheet("postSheet");
-      toast(state.editing ? "Session updated." : "Posted. You'll get an email when someone joins.");
+      toast(state.editing ? (ask && ask.on ? "Your session is now your spotter ask." : "Session updated.") : "Posted. You'll get an email when someone joins.");
       await load();
     } catch (err) { $("#postError").textContent = err.reason || err.message; }
     finally { btn.disabled = false; }

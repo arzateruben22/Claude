@@ -240,7 +240,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.click("[data-st-post]"); await p.waitForTimeout(500);
       const v = await p.evaluate(() => ({ open: document.querySelector("#postSheet").open, note: document.querySelector("#pNote").value }));
       assert.ok(v.open, "post sheet");
-      // with an open session already, the sheet edits that one instead (one open session at a time) — both are fine
+      // what the sheet holds, with and without an open session of your own, is checked in section 6
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       await p.click("#myStatus [data-st=online]");
     });
@@ -363,6 +363,60 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.ok(await count(p, "#testDays [data-tdform]") === 1, "the one you hosted takes results");
     });
     await check("demo at 00:30: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+
+  /* 6. Need a spotter → "Post it to the board" (Mon 14 Dec 2026, 12:07 PM in Los Angeles): a new session when you have none;
+        with one open already, the sheet says so and offers to turn it into the ask. Nothing changes until you tap, then save. */
+  {
+    const p = await open(browser, "phone", "", { timezoneId: "America/Los_Angeles", now: "2026-12-14T20:07:00Z" });
+    await signIn(p);
+    const GYM = "Iron Works, Main St", NOTE = "Need a spotter now.", SOON = String(12 * 60 + 30);   // the first quarter hour at least 10 minutes away
+    const postIt = async () => {
+      await go(p, "feed"); await p.click("#myStatus [data-st=spot]");
+      if (await p.isVisible("#stGym")) { await p.fill("#stGym", GYM); await p.dispatchEvent("#stGym", "change"); }
+      await p.click("[data-st-post]"); await p.waitForTimeout(500);
+    };
+    const form = () => p.evaluate(() => ({
+      open: document.querySelector("#postSheet").open, title: document.querySelector("#postTitle").textContent, gym: document.querySelector("#pGym").value,
+      day: document.querySelector("#pDays [aria-checked=true]")?.dataset.day, time: document.querySelector("#pTime").value, note: document.querySelector("#pNote").value,
+    }));
+    const mine = async () => { await go(p, "sessions"); return p.$$eval("#mineCards .s-card.is-mine", (a) => a.map((c) => [".s-when", ".s-gym", ".s-note"].map((s) => c.querySelector(s)?.textContent.trim() || "").join(" | "))); };
+    await check("spotter, no open session: Post it to the board opens a new session for now at your gym, and posts it", async () => {
+      await postIt();
+      assert.deepEqual(await form(), { open: true, title: "Post a session", gym: GYM, day: "2026-12-14", time: SOON, note: NOTE });
+      assert.equal(await p.isVisible("#postAsk"), false, "nothing to offer without an open session");
+      await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.deepEqual(await mine(), [`Today 12:30 PM | ${GYM} | ${NOTE}`]);
+    });
+    await check("spotter, open session: the sheet says you have one (when, where) and changes nothing by itself; Keep it as it is leaves it", async () => {
+      const id = await p.evaluate((note) => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); return db.sessions.find((s) => s.host.id === db.me.id && s.note === note).id; }, NOTE);
+      await editDemo(p, [[id, { date: "2026-12-15", start_min: 17 * 60 + 30, gym: "Forge Barbell Club", note: "Heavy singles" }]]);
+      await postIt();
+      const was = { open: true, title: "Edit your session", gym: "Forge Barbell Club", day: "2026-12-15", time: String(17 * 60 + 30), note: "Heavy singles" };
+      assert.deepEqual(await form(), was, "the open session, untouched");
+      assert.match(await text(p, "#postAsk"), /You already have an open session.*Tomorrow 5:30 PM · Forge Barbell Club/);
+      const h = await p.$$eval("#postAsk button", (a) => a.map((b) => Math.round(b.getBoundingClientRect().height)));
+      assert.ok(h.length === 2 && h.every((x) => x >= 44), "two choices, 44px each: " + h);
+      await shot(p, "phone-spotter-open-session");
+      await p.click("#postAsk [data-ask=keep]"); await p.waitForTimeout(400);
+      assert.equal((await form()).open, false, "the sheet closes");
+      assert.deepEqual(await mine(), ["Tomorrow 5:30 PM | Forge Barbell Club | Heavy singles"]);
+    });
+    await check("spotter, open session: Make it my spotter ask lists the changes, Undo takes them back, and only Save changes the session", async () => {
+      await postIt(); await p.click("#postAsk [data-ask=swap]"); await p.waitForTimeout(200);
+      assert.deepEqual(await form(), { open: true, title: "Edit your session", gym: GYM, day: "2026-12-14", time: SOON, note: NOTE });
+      const box = await text(p, "#postAsk");
+      assert.match(box, /not saved/i); assert.match(box, /Today 12:30 PM.*Tomorrow 5:30 PM/); assert.match(box, /Iron Works, Main St.*Forge Barbell Club/); assert.match(box, /Need a spotter now\..*Heavy singles/);
+      await shot(p, "phone-spotter-ask-changes");
+      await p.click("#postAsk [data-ask=undo]");
+      assert.deepEqual(await form(), { open: true, title: "Edit your session", gym: "Forge Barbell Club", day: "2026-12-15", time: String(17 * 60 + 30), note: "Heavy singles" });
+      await p.click("#postAsk [data-ask=swap]");
+      assert.equal(await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); return db.sessions.filter((s) => s.host.id === db.me.id && s.note === "Heavy singles").length; }), 1, "nothing is saved before Save changes");
+      await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.deepEqual(await mine(), [`Today 12:30 PM | ${GYM} | ${NOTE}`], "one session, now the ask");
+    });
+    await check("spotter flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
     await p.context().close();
   }
 

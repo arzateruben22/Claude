@@ -22,9 +22,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-6. **Need a spotter → "Post it to the board" with an open session already** opens that session for editing (one open
-   session at a time) and the spotter prefill is skipped silently. Offer "Turn your 6 PM session into a spotter ask?"
-   or explain in the sheet.
 9. **Feed "Show more" refetches** the whole feed (`api.feed`) on every tap. Slice the items already loaded; for live, add
    cursor pagination to the `feed` action.
 
@@ -50,6 +47,12 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026: **#6 Need a spotter with an open session.** "Post it to the board" still opens your one open session (the
+  server's rule), and now the sheet says so, with its day, time and gym, and offers "Make it my spotter ask" or "Keep
+  it as it is". Nothing is filled in until you tap; then gym, a start as soon as the board allows and the note are
+  listed as changes (old values struck through, Undo), and only "Save changes" applies them, through the existing
+  `edit` action. The plain "Post a session" with one open says so in the sheet's intro (its toast was hidden behind
+  the sheet). Tests: the three "spotter, …" checks in `tests/e2e/smoke.cjs` (no open session; keep; make, undo, save).
 - Dec 2026: **#5 Partners on small phones.** Up to 720 px the page head is one short band: a 26 px title clear of the
   plate, the gym and time pickers side by side (44 px, 16 px text, the whole box opens the list, "Tonight" for the long
   label; a long gym name is clipped only while the picker is closed), Filters as one 44 px row with its summary, and

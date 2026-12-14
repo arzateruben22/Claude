@@ -948,3 +948,15 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   .p-body { display: contents; }
   .p-av { grid-area: av; } .p-name { grid-area: name; } .p-what { grid-area: what; } .p-when { grid-area: when; } .p-side { grid-area: side; }
 }
+
+/* post sheet: "you already have an open session", and the offer to turn it into the spotter ask (the tint of the spotter panel it came from) */
+.ask-box { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: hsl(var(--brand) / .1); border: 1px solid hsl(var(--brand) / .5); }
+.ask-box p { margin: 0; display: grid; gap: 2px; }
+.ask-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+.ask-acts .link-btn { min-height: 44px; }
+.ask-acts > .link-btn:only-child { margin-block: -8px; }   /* Undo alone: still a 44px target, without a tall empty row */
+.ask-list { margin: 0; display: grid; gap: 6px; font-size: 14px; }
+.ask-list > div { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: 10px; }
+.ask-list dt { color: hsl(var(--muted-foreground)); }
+.ask-list dd { margin: 0; overflow-wrap: anywhere; }
+.ask-list s { display: inline-block; color: hsl(var(--muted-foreground)); }
