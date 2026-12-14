@@ -3,6 +3,7 @@ import { blocks, streetside } from './Blocks';
 import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
+import { shoulderRow } from './RampShoulder';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -35,46 +36,57 @@ export class Batch {
     }
     this.quad(color,xx[0],hi,zz[0],xx[1],hi,zz[1],xx[2],hi,zz[2],xx[3],hi,zz[3]);
   }
-  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number) {
+  // Both triangles share the same two station colours across the diagonal.
+  private shade(first:number,last:number) {
+    for (let i=0;i<6;i++) {
+      const scale=i===0 || i===3 || i===5 ? first : last;
+      const j=this.rgb.length-18+i*3;
+      this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=1+0.78*(scale-1);
+    }
+  }
+  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link) {
     const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
+    if (blend) this.shade(this.grade(blend,a),this.grade(blend,b));
+  }
+  // The bevel shares the lighter shoulder tone with the freeway, even when
+  // rounding a bend. Ease to the darker street mix over the next two slabs.
+  private grade(road:Link,s:number) {
+    const d=road.arrival ? s-road.arrival.station : road.departure!.station-s;
+    return 1+0.61*Math.max(0,Math.min(1,(18-d)/14));
   }
   // Continue the existing shoulder through the camera cut. Fade the barrier
   // to street level before the junction, in the same batch as the asphalt.
   private shoulder(road:Link, id:number) {
     const join=road.arrival ?? road.departure;
     if (!join) return;
-    const p=road.path(), {station,ramp}=join;
+    const p=road.path(), {station}=join;
     const direction=road.arrival ? 1 : -1;
     const end=Math.min(9,road.arrival ? p.len-station-11 : station-32);
     if (end<1) return;
     for (const side of [-1,1]) {
-      const edge=side<0 ? ramp.wallL : ramp.wallR;
       for (let a=-12;a<end;a+=3) {
         const b=Math.min(end,a+3);
         const s=station+direction*a, t=station+direction*b;
         if (s<0 || t<0 || s>p.len || t>p.len) continue;
         const m=p.sample((s+t)/2);
         if (key(m.x,m.z)!==id) continue;
-        const h=Math.min(1,1-a/end), k=Math.min(1,1-b/end);
-        // Overlap the chords of the street mesh just below the surface.
-        // Taper the exposed asphalt and the concrete profile together.
-        const apron=side*road.width, inner=apron-side*0.4;
-        const l=apron+(edge-apron)*h, r=apron+(edge-apron)*k;
-        const left=p.at(s,l), right=p.at(t,r), A=p.at(s,inner), B=p.at(t,inner);
-        this.quad(0x494c51,A.x,-0.004,A.z,B.x,-0.004,B.z,right.x,-0.004,right.z,left.x,-0.004,left.z);
+        const A=shoulderRow(road,side,a,end), B=shoulderRow(road,side,b,end);
+        this.quad(0x494c51,...A.inner,...B.inner,...B.foot,...A.foot);
+        this.shade(this.grade(road,s),this.grade(road,t));
         if (side<0 ? road.openLeft : road.openRight) continue;
-        const ta=p.at(s,l+side*0.35*h), tb=p.at(t,r+side*0.35*k);
-        const ba=p.at(s,l+side*0.56*h), bb=p.at(t,r+side*0.56*k);
         this.concrete.push(this.pos.length/3);
-        this.quad(0xacaeab,left.x,0,left.z,right.x,0,right.z,tb.x,k*0.82,tb.z,ta.x,h*0.82,ta.z);
-        this.quad(0xd1cec6,ta.x,h*0.82,ta.z,tb.x,k*0.82,tb.z,bb.x,k*0.82,bb.z,ba.x,h*0.82,ba.z);
-        this.quad(0x989a96,ba.x,h*0.82,ba.z,bb.x,k*0.82,bb.z,bb.x,-0.1,bb.z,ba.x,-0.1,ba.z);
+        this.quad(0x89857e,...A.foot,...B.foot,...B.knee,...A.knee);
+        this.concrete.push(this.pos.length/3);
+        this.quad(0xaba9a2,...A.knee,...B.knee,...B.top,...A.top);
+        this.quad(0xc2bfb5,...A.top,...B.top,...B.cap,...A.cap);
+        this.quad(0x95928a,...A.cap,...B.cap,...B.back,...A.back);
       }
     }
   }
   road(road:Link, id:number, graph:StreetGraph) {
-    if (road.arrival || road.departure) this.shoulder(road,id);
+    const join = road.arrival ?? road.departure;
+    if (join) this.shoulder(road,id);
     const p = road.path(), w = road.width;
     const entry = graph.entry;
     const mouth = entry && (road.from === entry.to || road.to === entry.to)
@@ -92,8 +104,10 @@ export class Batch {
       }
       // Give the lamp pools a centre sample and keep the normal road surface
       // continuous at tile boundaries, including the edges of the medians.
-      this.strip(p,a,b,-w,0,0,0x494c51);
-      this.strip(p,a,b,0,w,0,0x494c51);
+      // Separate the blended ramp apron from a cross street by 6 mm.
+      const y=join ? 0.006 : 0;
+      this.strip(p,a,b,-w,0,y,0x494c51,join && road);
+      this.strip(p,a,b,0,w,y,0x494c51,join && road);
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       for (const side of [-1,1]) {

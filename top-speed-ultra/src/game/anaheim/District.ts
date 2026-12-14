@@ -45,8 +45,9 @@ export class District {
     if (this.graph.entry && ramp && anchor) {
       const p=this.graph.entry.path();
       const station=p.project(anchor.x,anchor.z,p.len/2).s;
-      this.graph.entry.arrival={ramp,station};
-      if (net) this.graph.entry.checkMerge(net,ramp,ramp.project(anchor.x,anchor.z,ramp.end-30).s);
+      const rampStation=Math.min(ramp.end,ANAHEIM_EXITS[ramp.id][2])-30;
+      this.graph.entry.arrival={ramp,station,rampStation};
+      if (net) this.graph.entry.checkMerge(net,ramp,rampStation);
     }
     this.traffic = new LocalTraffic(this.graph);
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps) : null;
