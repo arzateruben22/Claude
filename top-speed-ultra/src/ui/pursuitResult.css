@@ -64,6 +64,8 @@
   letter-spacing: 0.05em;
 }
 @media (max-width: 560px) {
+  /* Phone sheets have no outer bottom padding. Preserve the home inset. */
+  .panel.pursuit-result > .row:last-child { bottom: 0; padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
   .panel.result.pursuit-result { --px: 17px; gap: 10px; padding-top: 22px; }
   .panel.pursuit-result h2 { font-size: 30px; padding-bottom: 10px; }
   .pursuit-result .chase-highlights { row-gap: 8px; }
