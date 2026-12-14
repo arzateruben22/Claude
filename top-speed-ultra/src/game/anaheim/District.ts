@@ -86,6 +86,17 @@ export class District {
     return { path, s:clamp(s, Math.min(1,path.len/2), path.len), lane:path.label === 'Lot 57' ? 1 : Math.floor(path.lanes/2) };
   }
 
+  // The closest point on the entire tile must be in the distance haze
+  // before we drop its narrow paint and kerb strips. No rebuild or upload.
+  private range(id:number,mesh:THREE.Mesh,x:number,z:number) {
+    const j=Math.round(id/1000), i=id-j*1000;
+    const dx=Math.max(0,i*TILE-x,x-(i+1)*TILE);
+    const dz=Math.max(0,j*TILE-z,z-(j+1)*TILE);
+    const g=mesh.geometry;
+    const limit=g.drawRange.count===Infinity ? 198 : 182;
+    g.drawRange.count=dx*dx+dz*dz>limit*limit ? g.userData.farCount : Infinity;
+  }
+
   get ready() { return this.active.size === 25; }
 
   stream(x:number,z:number,budget:number) {
@@ -105,6 +116,7 @@ export class District {
         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
       }
     }
+    for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
     this.walkers.update(this.junctions,this.time,x,z);
     if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
@@ -115,6 +127,7 @@ export class District {
       const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
       if(banners.length) this.banners.set(id,banners);
       this.junctions.set(id,signals);
+      this.range(id,mesh,x,z);
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;
     }

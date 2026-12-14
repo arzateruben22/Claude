@@ -60,6 +60,7 @@ const pos=[],uv=[];cantinaSigns(pos,uv);
 assert.equal(pos.length,90);
 assert.equal(uv.length,60);
 assert(uv.every(v=>v>=0 && v<=1));
+let farOmitted=0;
 let peak=0,peakTri=0,prev=new Set(),checked=0;
 const positions=[
   ['Harbor',-7891,-9390],['Resort',-7784,-9625],['Claudina',-6595,-9354],['Lincoln',-7628,-12956],
@@ -72,6 +73,15 @@ for(const [name,x,z] of positions){
   let bowls=0,bytes=0,tris=0,windows=0;
   for(const [id,m] of city.active) {
     const {index,attributes:a}=m.geometry;
+    const count=m.geometry.drawRange.count;
+    if(count!==Infinity) {
+      assert(count<=index.count && count%3===0);
+      farOmitted+=(index.count-count)/3;
+      for(let k=count;k<index.count;k++) {
+        const v=index.getX(k);
+        assert(a.position.getY(v)<0.1 && a.paving.getX(v)!==-32768);
+      }
+    }
     assert(a.color.normalized && a.normal.normalized);
     assert(a.paving.count===a.position.count && a.paving.itemSize===2);
     // Screen-space frames use the spare coordinate on architectural glass.
@@ -91,6 +101,7 @@ for(const [name,x,z] of positions){
     for(const a1 of Object.values(a)) assert(a1.array.every(Number.isFinite),'invalid vertex in '+id);
     assert(index.array.every(i=>i>=0 && i<a.position.count));
   }
+  assert.equal(city.active.get(Math.floor(x/160)+1000*Math.floor(z/160)).geometry.drawRange.count,Infinity);
   assert.equal(bowls,Math.hypot(x+4866.85,z+8874.55)<900 ? 1 : 0,name+' bowl');
   assert(bytes<12*1024*1024);
   prev=new Set(city.active.values());peak=Math.max(peak,bytes);peakTri=Math.max(peakTri,tris);
@@ -123,3 +134,5 @@ for(let i=-38;i<=-25;i++){
 }
 city.dispose();
 console.log('PASS',checked,'meshes, peak',peak,'bytes,',peakTri,'triangles,',steps,'rolling updates');
+
+assert(farOmitted>0);console.log('Distant triangles omitted across samples',farOmitted);

@@ -12,6 +12,7 @@ import { Link, StreetGraph, TILE, key } from './StreetGraph';
 export class Batch {
   private pos: number[] = [];
   private indices: number[] = [];
+  private readonly fine:number[]=[];
   private concrete: number[] = [];
   private rgb: number[] = [];
   private light: number[] = [];
@@ -228,6 +229,10 @@ export class Batch {
       this.strip(p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
       if (b <= start || a >= end || road.label === 'Lot 57') continue;
       const u = Math.max(a,start), v = Math.min(b,end);
+      // Append nearby paint and kerb faces last so a shorter draw range
+      // is enough for the far version. Keep ramp guides at every distance.
+      const all=this.indices;
+      if (!join) this.indices=this.fine;
       // The raised lip stops before each apron. Keep it off the ramp,
       // intersection pavement and median, including on divided streets.
       if (!join && u>=10 && v<=p.len-10) for (const side of road.twoWay ? [-1,1] : [1]) {
@@ -256,6 +261,7 @@ export class Batch {
           for (const j of [-0.15,0.15]) this.paint(p,u,v,j,0.07,0xefbc4e,crossing);
         } else this.paint(p,u,Math.min(v,u+3),offset,0.075,0xe9e5da,crossing);
       }
+      this.indices=all;
     }
   }
   addStadium() {
@@ -284,7 +290,8 @@ export class Batch {
     geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
     geo.setAttribute('paving',new THREE.Int16BufferAttribute(this.paving,2));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
-    geo.setIndex(this.indices);
+    geo.setIndex(this.indices.concat(this.fine));
+    geo.userData.farCount=this.indices.length;
     geo.computeVertexNormals();
     // Round the road-facing concrete toward its top without another bevel
     // strip. Neighbouring triangles then catch the same sky light.
