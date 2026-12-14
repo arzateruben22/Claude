@@ -3077,6 +3077,9 @@ export class Game {
       const left = station-p.s;
       v.city.stream(v.anchor.x,v.anchor.z,left < 45 ? 25 : budget*2);
       if (v.city.ready && left<=100) {
+        // A cold jump can build the roads first and defer the terrain.
+        // Fill the seam before freezing both sides for the first time.
+        if (!this.terrain.count) this.terrain.update(v.anchor.x,v.anchor.z,12,330);
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
         v.step(0,this.traffic.level.perKmLane);
@@ -3161,7 +3164,7 @@ export class Game {
     if (this.city) {
       // Include the tick on which trackPath handed off the approach.
       this.city.time += dt*this.worldScale;
-      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane);
+      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,true,this.departure ? p : undefined);
     }
     const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);

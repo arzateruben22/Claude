@@ -138,7 +138,7 @@ export class LocalTraffic {
     }
   }
 
-  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true) {
+  step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,entering?:{psi:number;vx:number}) {
     if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0);
       this.seedAt = time+0.85;
@@ -165,6 +165,21 @@ export class LocalTraffic {
           target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
         }
         const sn = Math.sin(c.h), cs = Math.cos(c.h);
+        // Entrance spurs cross local links outside the signal graph. Yield
+        // to a car already entering the ramp when both paths reach the
+        // crossing together. Keep the normal brake limits and contacts.
+        if (entering && entering.vx>1 && !c.cop) {
+          const fx=Math.sin(entering.psi), fz=Math.cos(entering.psi);
+          const cross=sn*fz-cs*fx;
+          if (Math.abs(cross)>0.5) {
+            const dx=x-c.x, dz=z-c.z;
+            const ours=(dx*fz-dz*fx)/cross, theirs=(dx*cs-dz*sn)/cross;
+            const eta=theirs/entering.vx;
+            if (ours>2 && ours<40 && theirs>-5 && eta<3 &&
+                eta<ours/Math.max(1,c.v)+0.9 && ours/c.v0<eta+1.4)
+              target=Math.min(target,Math.sqrt(7*Math.max(0,ours-6.5)));
+          }
+        }
         for (let j=-1;j<cars.length;j++) {
           const o = cars[j];
           if (o === c) continue;
