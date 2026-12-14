@@ -8,7 +8,7 @@
 // client-questions/, concerns/, treatments/, hard-lines.md, shelf-answers.json) and her product guide: nothing here may
 // contradict them, promise results, call a reaction normal, name another brand or quote a price. knowledge/general/ is
 // used only to explain what something is. Her Dec 14 2026 answers: the mandelic serums are mainly a morning step, a patch
-// goes on last in the routine, and Brilliant Defense SPF 50 is mineral.
+// goes on last in the routine, and Brilliant Defense SPF 50 is not a mineral sunscreen.
 //
 // Fields:
 //   slug (the address) · kicker (the small label) · headline (the display headline; "Hook: plain line" sets in two voices)
@@ -419,14 +419,14 @@ export const ARTICLES = [
     headline: "Rain or Shine: Sunscreen for Acne-Prone Skin",
     title: "Sunscreen for acne-prone skin: how much to use, when to reapply, and which kind",
     short: "Sunscreen for acne-prone skin",
-    description: "How much sunscreen acne-prone skin needs, when to reapply, why I choose mineral, and the three mineral SPF 50s in my routines.",
-    dek: "How much to put on, when to reapply and why I choose mineral: my sunscreen rules for acne-prone skin, and the three mineral SPF 50s I use.",
+    description: "How much sunscreen acne-prone skin needs, when to reapply, when I choose mineral, and which of the three SPF 50s in my routines are mineral.",
+    dek: "How much to put on, when to reapply and when I choose mineral: my sunscreen rules for acne-prone skin, and which of the three SPF 50s I use are mineral.",
     lede: "My sunscreen rule for acne-prone skin doesn't change with the weather: broad spectrum, SPF 30 or higher, every morning, rain or shine. Use about two finger-lengths for your face and neck as the last step of your routine, and reapply every two hours outside. I choose mineral for skin that is sensitive, acne-prone or freshly treated.",
     takeaways: [
       "Broad spectrum, SPF 30 or higher, every morning, rain or shine. It goes on last, after moisturizer.",
       "Two finger-lengths covers face and neck. If a 2 oz tube lasts much longer than a month, you may be using too little.",
       "Outside, reapply every two hours and after swimming or sweating. A room with windows counts: UVA passes through glass.",
-      "I choose mineral for sensitive, acne-prone or freshly treated skin. All three SPF 50s I use are mineral.",
+      "I choose mineral for sensitive, acne-prone or freshly treated skin. Two of the three SPF 50s I use are mineral.",
     ],
     products: ["fr-powdermineral-spf-50", "fr-brilliant-defense-50", "mx-spf-50-mineral-spf"],
     published: "2026-12-11",
@@ -465,13 +465,13 @@ export const ARTICLES = [
 </ul>
 
 <h2>The three SPF 50s in my routines</h2>
-<p>All three go on in the morning, and all three are in my usual routines, for dry skin and oily skin alike. All three are mineral.</p>
+<p>All three go on in the morning, and all three are in my usual routines, for dry skin and oily skin alike. Two are mineral. Brilliant Defense is not.</p>
 <div class="jr-table-wrap"><table class="jr-table">
   <thead><tr><th>Sunscreen</th><th>Mineral?</th><th>I've marked it for</th></tr></thead>
   <tbody>
     <tr><td><strong>PowerMineral SPF 50</strong> (Face Reality)</td><td>Yes: 100% mineral</td><td>All skin types, acne-prone, sensitive, redness</td></tr>
     <tr><td><strong>Mineral SPF 50</strong> (Mixi Skincare)</td><td>Yes</td><td>All skin types, dry, combination, acne-prone</td></tr>
-    <tr><td><strong>Brilliant Defense SPF 50</strong> (Face Reality)</td><td>Yes</td><td>All skin types, pigmentation</td></tr>
+    <tr><td><strong>Brilliant Defense SPF 50</strong> (Face Reality)</td><td>No</td><td>All skin types, pigmentation</td></tr>
   </tbody>
 </table></div>
 <p>Both Face Reality sunscreens are labeled acne-safe. By the brand's description, PowerMineral's CalmShield Complex soothes, and Brilliant Defense is a brightening formula made for every skin tone.</p>
@@ -479,6 +479,7 @@ export const ARTICLES = [
 <aside class="jr-callout" data-kind="ask"><p class="jr-callout-k">Message me if</p>
 <ul>
   <li>You can't tell which of the three fits you.</li>
+  <li>You need mineral. Brilliant Defense isn't one, so I'd point you to PowerMineral or the Mixi Mineral SPF 50.</li>
   <li>A sunscreen burns, stings or leaves your skin feeling sensitive. Reach out right away so we can make changes.</li>
   <li>You have a sunburn or a fresh tan and a visit coming up. I don't treat sunburned or freshly tanned skin.</li>
   <li>You are pregnant or breastfeeding, under 18, on Accutane or a prescription, or have a condition such as rosacea or eczema. <a href="./#contact">I answer those personally</a>.</li>
