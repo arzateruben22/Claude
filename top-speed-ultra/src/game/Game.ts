@@ -3,6 +3,9 @@
 
 import * as THREE from 'three';
 import { RunHighlights } from './runHighlights';
+import { ACTIVITY_ROUTES } from './anaheim/ActivityRoutes';
+import { ActivityRun, activityBest } from './anaheim/Activities';
+import { shareImage } from '../ui/runCard';
 import { PhotoRig } from './photo';
 import { MILE_CAR, MILE_START, MileRun } from './mileRun';
 import type { Ghost } from './ghostFile';
@@ -307,6 +310,65 @@ export class Game {
   private env: Environment;
   net!: Network;
   private streetChase?: StreetChase;
+  private outing?: ActivityRun;
+  get activity() { return this.outing?.view(this.phys) ?? null; }
+  activityBest(id:string) { return activityBest(id, hasRaceTune(this.carId) ? 'unleashed' : 'open'); }
+  get nearbyActivity() {
+    if (!this.city || this.outing || this.mode !== 'free' || this.attract || this.over ||
+        this.routeTarget || this.venueState || this.ghostRun || this.autoDrive) return null;
+    const p=this.phys;
+    if (Math.hypot(p.vx,p.vy)>1) return null;
+    return ACTIVITY_ROUTES.find(({points:[a]}) =>
+      Math.hypot(p.x-a.x,p.z-a.z)<14 && Math.cos(p.psi-a.h)>.7) ?? null;
+  }
+  joinActivity(id:string) {
+    const route=this.nearbyActivity;
+    if (!route || route.id!==id) return false;
+    this.outing=new ActivityRun(route,this.boardNow());
+    this.input.clear();
+    return true;
+  }
+  exitActivity() {
+    if (!this.outing) return;
+    const end = this.outing.finished;
+    this.outing = undefined;
+    this.input.clear();
+    if (end && !this.paused) this.audio.resume();
+  }
+  private settleActivity(run: ActivityRun) {
+    const reward = run.settle(IOS_APP && adHooks.run.continued);
+    if (reward) this.profile.reward(0,reward);
+    this.input.clear();
+    this.audio.suspend();
+  }
+  async activityPhoto() {
+    const run=this.outing;
+    if (!run || this.paused || this.photo || run.phase!=='photo') return false;
+    // Reuse the camera and canvas for one shutter frame. Shoot back towards
+    // the landmark from the opposite side of the car, whatever its heading.
+    const rig=this.photo=new PhotoRig(this.camera), p=this.phys;
+    const look=run.route.photoLook;
+    if (look) rig.azimuth=Math.atan2(p.x-look.x,p.z-look.z)-p.psi;
+    rig.height=2.35;
+    try {
+      this.updateCamera(0);
+      this.draw(performance.now(),0);
+      const source=this.renderer.domElement, c=document.createElement('canvas');
+      const scale=Math.min(1,1920/Math.max(source.width,source.height));
+      c.width=Math.round(source.width*scale); c.height=Math.round(source.height*scale);
+      const ctx=c.getContext('2d');
+      if (!ctx) return false;
+      ctx.drawImage(source,0,0,c.width,c.height);
+      if (!run.shutter()) return false;
+      this.settleActivity(run);
+      // Saving is optional. The drive earns the reward even on a device
+      // without file export, and a cancelled share never pays a second time.
+      void shareImage(c,'oc-ultra-photo.png').catch(()=>'failed').then(outcome=>{
+        if (outcome==='failed' && run===this.outing) this.ev.toast('Photo taken · Save unavailable','info');
+      });
+      return true;
+    } finally { rig.restore(); this.photo=null; }
+  }
   private city: District | null = null;
   private readonly gantry=new GantryGuard();
   private approach?: RampView;
@@ -983,6 +1045,7 @@ export class Game {
   }
 
   private startAttract() {
+    this.exitActivity();
     this.streetChase = undefined;
     this.leaveCity();
     this.soundtrack?.stop(); this.soundtrack?.free();
@@ -1007,8 +1070,9 @@ export class Game {
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
   // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
   // (introPlan). A start without it (the suite's, restart()) has none.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null } = {}) {
+  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null; activity?: string } = {}) {
     mode = modeOf(mode);
+    this.exitActivity();
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
     this.cancelMenuStills();
@@ -1035,12 +1099,18 @@ export class Game {
     this.syncAtmosphere(true);         // a run opens in the player's own time and weather, behind the loading screen
     const st = STARTS.find((x) => x.label === startLabel) ?? STARTS[0];
     // "start at your exit": on that exit's carriageway, 450 m before its sign, so the first thing you see is your exit
-    if (opts.explicitStart) this.pendingErrand = null;
-    const exit = opts.explicitStart ? null : this.resolveExit(this.settings.exit);
+    const outing = mode==='free' && opts.activity ? ACTIVITY_ROUTES.find(r=>r.id===opts.activity) : undefined;
+    if (opts.explicitStart || outing) this.pendingErrand = null;
+    const exit = opts.explicitStart || outing ? null : this.resolveExit(this.settings.exit);
     // A saved Free Drive street must never opt a normal Pursuit into an unranked run.
     const challenge = mode === 'survival' && opts.explicitStart ? STREET_CHASES.find(r => r.label === startLabel) : undefined;
-    const district = (mode === 'free' || challenge) && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined;
+    const district = outing?.points[0] ?? ((mode === 'free' || challenge) && !exit && !this.pendingErrand ? CITY_STARTS.find(a => a.label === startLabel) : undefined);
     const street = district && this.enterCity(district);
+    if (outing && this.city) {
+      const at=outing.points[0], q=this.city.graph.locate(at.x,at.z,at.h);
+      this.placeCar(q.path,q.s,q.path.laneOf(q.d),0);
+      this.outing = new ActivityRun(outing,this.boardNow());
+    }
     this.streetChase = challenge && this.city ? new StreetChase(this.city, challenge) : undefined;
     const m = street ? street.path : exit ? exit.path : this.findMain(st.label);
     const s0 = street ? street.s : exit ? clamp(exit.s - 450, 40, Math.max(40, m.len - 200)) : m.len * st.at;
@@ -1075,7 +1145,8 @@ export class Game {
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
-    if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
+    if (outing) this.ev.toast(outing.points[0].label, 'info');
+    else if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
     else if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
     else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
     if (run === this.starts) this.beginIntro(intro); else this.traffic.setGhost(null);
@@ -1262,7 +1333,8 @@ export class Game {
     return Math.min(wheelTop, dragTop);
   }
   restart() {
-    if (this.streetChase) void this.start(this.mode, this.streetChase.route.label, this.runDiff, { explicitStart: true });
+    if (this.outing) void this.start('free',this.settings.start,null,{activity:this.outing.route.id});
+    else if (this.streetChase) void this.start(this.mode, this.streetChase.route.label, this.runDiff, { explicitStart: true });
     else void this.start(this.mode);
   }
 
@@ -1881,6 +1953,7 @@ export class Game {
   // navigation: head for a freeway (by label), or clear it
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
+    if (this.outing) this.exitActivity();
     if (this.venueState || this.streetChase) return false;      // parked or on foot: you're there
     if (this.city) {
       // Go to starts on a real nearby on-ramp, preferring the requested direction.
@@ -2556,6 +2629,7 @@ export class Game {
   setMapCanvas(c: HTMLCanvasElement | null) { this.mapCanvas = c; }
 
   private resetCar() {
+    this.exitActivity();
     const p = this.path, s = clamp(this.phys.s + 5, 2, p.len - 2), lane = p.laneOf(clamp(this.phys.d, p.edgeL, p.edgeR));
     const at = p.at(s, p.laneCenter(lane));
     this.traffic.clearAround(at.x, at.z);
@@ -2787,9 +2861,12 @@ export class Game {
     this.fpsN++; this.fpsT += dt;
     if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsN / this.fpsT); this.fpsN = 0; this.fpsT = 0; }
     this.adapt(interval);
-    this.actions();
+    if (this.outing?.finished) {
+      this.input.takeActions();
+      this.input.clear();
+    } else this.actions();
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
-    else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
+    else if (!this.paused && !this.outing?.finished && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
       else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
@@ -2800,7 +2877,7 @@ export class Game {
       if (steps === 12) this.acc = 0;
       this.time += dt;
     }
-    const alpha = this.paused ? 1 : this.acc / DT;
+    const alpha = this.paused || this.outing?.finished ? 1 : this.acc / DT;
     this.stream(1);
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
     this.car.updateCockpit(dt, {
@@ -3111,6 +3188,7 @@ export class Game {
 
   private simulate(dt: number) {
     const p = this.phys;
+    if (this.outing?.finished) return;
     this.steps++;
     if (this.venueState) { this.car.snapshot(p); return; }        // parked at a venue (or on foot): the car stays put
     const c = this.input.c;
@@ -3264,6 +3342,14 @@ export class Game {
     if (playing && this.streetChase) {
       if (!this.over && this.distance >= this.streetChase.route.metres) this.endRun('Escaped in Anaheim');
       return;
+    }
+    if (playing && this.outing) {
+      const run=this.outing;
+      if (!this.city || this.autoDrive) this.exitActivity();
+      else {
+        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued);
+        if (run.finished) this.settleActivity(run);
+      }
     }
     if (playing) this.scoreStep(dt);
     if (playing) {
@@ -3824,7 +3910,22 @@ export class Game {
       }
       g.stroke();
     };
-    if (this.city) this.city.map(g, tx, dpr, this.path);
+    if (this.city) {
+      this.city.map(g, tx, dpr, this.path);
+      if (this.outing) this.outing.map(g,tx,W,dpr);
+      else if (this.mode==='free' && !this.routeTarget) {
+        g.save();
+        g.font='bold '+Math.round(10*dpr)+'px sans-serif';
+        g.textAlign='center'; g.textBaseline='middle';
+        for (const {points:[a],kind} of ACTIVITY_ROUTES) {
+          if (Math.abs(a.x-p.x)>R || Math.abs(a.z-p.z)>R) continue;
+          const [x,y]=tx(a.x,a.z);
+          g.fillStyle='#6ff7de'; g.beginPath(); g.arc(x,y,7*dpr,0,Math.PI*2); g.fill();
+          g.fillStyle='#030915'; g.fillText(kind==='sprint'?'T':kind==='delivery'?'D':'P',x,y);
+        }
+        g.restore();
+      }
+    }
     else {
     for (const q of this.net.paths) if (!q.main && Math.abs(q.xs[0] - p.x) < 900 && Math.abs(q.zs[0] - p.z) < 900) draw(q, 'rgba(160,170,180,0.45)', 1, 3);
     for (const q of this.net.mains) draw(q, 'rgba(225,228,232,0.85)', 2.2, 10);
@@ -4150,7 +4251,7 @@ export class Game {
   // back to the cockpit on the nearest on-ramp to the freeway, the venue disposed completely.
   private vr: Map<Path, VenueRamp> | null = null;
   private vramps() { return (this.vr ??= venueRamps(this.net)); }
-  private get venueAllowed() { return !this.attract && !this.over && this.mode === 'free'; }
+  private get venueAllowed() { return !this.outing && !this.attract && !this.over && this.mode === 'free'; }
   venueState: { vr: VenueRamp; phase: 'parked' | 'leaving' | 'foot' | 'returning' } | null = null;
   private foot: Mounted | null = null;
   private footHost: HTMLDivElement | null = null;
