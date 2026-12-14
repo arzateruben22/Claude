@@ -2895,6 +2895,10 @@ export class Game {
     // the frame's draw calls and triangles for the overlay: every pass of the main view counted together
     const info = this.renderer.info, auto = info.autoReset;
     info.reset(); info.autoReset = false;
+    // Restrict only the main High view. Mirrors, the sky inset, photo mode
+    // and reflection captures each need the complete resident set.
+    const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
+    clipped?.clipTiles(this.camera);
     if (this.composer) {
       const c = this.composer;
       c.render(dt);
@@ -2902,6 +2906,7 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
+    clipped?.clipTiles(null);
     // (with the probe's step this frame: its face or its filter is this frame's work too)
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;

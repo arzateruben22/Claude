@@ -86,6 +86,25 @@ export class District {
     return { path, s:clamp(s, Math.min(1,path.len/2), path.len), lane:path.label === 'Lot 57' ? 1 : Math.floor(path.lanes/2) };
   }
 
+  private readonly clip = new THREE.Matrix4();
+  private readonly planes = new THREE.Frustum();
+  // One sphere around a 160 m tile reaches far behind its frontage. Test the
+  // actual local bounds as well, using the district transform (grade, lift,
+  // floating origin). The bounds include overhanging lots and the stadium.
+  clipTiles(camera:THREE.Camera|null) {
+    if(camera) {
+      camera.updateMatrixWorld();
+      this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.group.matrix);
+      this.planes.setFromProjectionMatrix(this.clip);
+    }
+    for(const m of this.active.values()) {
+      if(!camera) { m.visible=true; continue; }
+      const geo=m.geometry;
+      if(!geo.boundingBox) geo.computeBoundingBox();
+      m.visible=this.planes.intersectsBox(geo.boundingBox!);
+    }
+  }
+
   // The closest point on the entire tile must be in the distance haze
   // before we drop its narrow paint and kerb strips. No rebuild or upload.
   private range(id:number,mesh:THREE.Mesh,x:number,z:number) {

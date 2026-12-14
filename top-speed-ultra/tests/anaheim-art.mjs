@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 const result=await build({
-  stdin:{contents:`export {District} from './src/game/anaheim/District';
+  stdin:{contents:`export {PerspectiveCamera,Vector3} from 'three'; export {District} from './src/game/anaheim/District';
   export {Batch} from './src/game/anaheim/StreetMesh';
   export {lampPhase,signalPhase} from './src/game/anaheim/Signals';
   export {cantina,cantinaSigns} from './src/game/anaheim/Claudina';
@@ -13,7 +13,7 @@ const result=await build({
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],
 });
-const {District,Batch,cantina,cantinaSigns,bannerPanels,lampPhase,signalPhase}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+const {PerspectiveCamera,Vector3,District,Batch,cantina,cantinaSigns,bannerPanels,lampPhase,signalPhase}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const city=new District(),g=city.graph;
 for(let tick=0;tick<=720;tick++){
   const t=tick/10;
@@ -136,3 +136,29 @@ city.dispose();
 console.log('PASS',checked,'meshes, peak',peak,'bytes,',peakTri,'triangles,',steps,'rolling updates');
 
 assert(farOmitted>0);console.log('Distant triangles omitted across samples',farOmitted);
+
+// Floating origin, elevation and distant stadium must use the real bounds.
+// No vertex inside a viewport may belong to a disabled mesh.
+const sweep=new District(); sweep.stream(-7891,-9390,25);
+const c=new PerspectiveCamera(50,375/812,0.1,1500),v=new Vector3();
+c.position.set(-7891,1.7,-9390).applyMatrix4(sweep.group.matrix);
+let hidden=0,seen=0;
+for(let i=0;i<8;i++) {
+  c.rotation.y=Math.PI*i/4;
+  sweep.clipTiles(c);
+  for(const m of sweep.active.values()) {
+    if(m.visible){seen++;continue;}
+    hidden++;
+    const attr=m.geometry.attributes.position;
+    for(let k=0;k<attr.count;k++) {
+      v.fromBufferAttribute(attr,k).applyMatrix4(sweep.group.matrix).project(c);
+      assert(Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z))>=1);
+    }
+  }
+  sweep.clipTiles(null);
+  assert([...sweep.active.values()].every(m=>m.visible));
+}
+assert(seen>0 && hidden>0);
+console.log('Clipped',hidden,'of',hidden+seen,'portrait tiles');
+
+sweep.dispose();
