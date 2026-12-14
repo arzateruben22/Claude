@@ -4,6 +4,16 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-13 18:44 PT · Freeway and street handoffs · `codex/r2-transitions`
+
+- One clipped scene now carries the road, ground, skyline and moving traffic across both directions of travel. The chase camera can retain the previous side beyond 14 m. Fixed apron tones, barrier ends, one misaligned opening on 842, an incorrect curb on 472, cross traffic there and missing ground on a cold jump into 124.
+- `npm run build` passed for each frozen file. Baseline `6fca625ac084` and final `f6dd84f096b1`. Under `tests/out/r2/{before,fix3}/` 24 pairs of `ramp-*.png` at 375 and 1440, day and night. Replaced first captures at 75% resolution with native-size frames.
+- `node tests/anaheim-drivethrough.mjs` on 102, 899, 355, 472, 1055 and 124 passed 6/6, 4,488 ticks, 498/498 destination drivers, zero wall strikes, contacts, holes or gantry obstructions. The first baseline had a bad test turn on 102 and a real crash on 472. Following 102 onto 666 fixed the route. The corrected baseline failed 472 only. The first candidate failed 472 on crossing traffic and 124 on missing ground, the next failed 124 only. Retaining stale terrain was insufficient. The last build primes the actual arrival tiles.
+- `node tests/anaheim-{graph,coast,shoulders,entrances-data,gantries}.mjs` passed individually. 1,542/1,542 submitted drivers retained at the switch. 733 retired drivers stayed outside collisions. 809 active drivers remained detectable. Across 37 joins, 60 barrier profiles meet the deck within 1 mm and 14 openings stay clear. 264 forced pole and 264 board tests, no interventions over 38,324 ordinary camera poses.
+- Further preset, timing and browser runs are pending.
+
+[Matched views and method](control/gfx/r2-transitions/README.md)
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review

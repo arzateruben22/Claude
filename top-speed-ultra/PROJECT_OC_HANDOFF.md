@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-13 18:44 PT · Freeway and street handoffs · `codex/r2-transitions`
+
+Six automated drives cover the requested ramps. Check extended rear-facing views beyond the bounded 150 m overlap and approaches from other side streets. The manual destination shortcut and two CA-22 notices remain. No new connector data. When combining with the independent street art PR, keep its four-vertex indexed shading and detail settings alongside this branch’s shoulder rows, fog ramp and camera guard. Reconcile both progress entries.
+
+[Matched views and method](control/gfx/r2-transitions/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still
