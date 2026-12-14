@@ -15,6 +15,7 @@ import { shareRunCard } from './runCard';
 import { pursuitResult } from './pursuitResult';
 import './pursuitResult.css';
 import { PhotoMode } from './PhotoMode';
+import { ActivityChooser, ActivityHUD, type ActivityHandle } from './Activities';
 import { STREET_CHASES } from '../game/anaheim/StreetChase';
 import { Club, type ClubDrive } from './Club';
 import { raceAlias } from '../game/clubProfile';
@@ -61,7 +62,7 @@ import type { ReactElement } from 'react';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
-type Panel = null | 'settings' | 'start' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
+type Panel = null | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
@@ -172,6 +173,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
   const hud = useRef<HudHandle>(null);
+  const activityHud = useRef<ActivityHandle>(null);
   const lastHud = useRef<HudData | null>(null);                        // the latest readouts, for the pause screen
   const mapRef = useRef<HTMLCanvasElement>(null);
   const [screen, setScreen] = useState<Screen>('loading');
@@ -288,7 +290,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     let g: Game;
     try {
       g = new Game(host.current, settings, {
-        hud: (h) => { lastHud.current = h; hud.current?.set(h); setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
+        hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
+          if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind) => toast(text, kind),
         over: (r) => { setResult(r); setScreen('over'); },
@@ -408,12 +411,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
   const clubTrip = useRef<ClubDrive>();
-  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current) => {
+  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string) => {
+    if (activity) club = undefined;
     clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
-    if (club) game.current?.setErrand(null);
-    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club, ghost: club?.ghost });
+    if (club || activity) game.current?.setErrand(null);
+    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club || !!activity, ghost: club?.ghost, activity });
+    if (activity) { setTbarHint(false); return; }
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
@@ -427,6 +432,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       if (!seen) setTimeout(() => toast('Hold Pause for the quick menu'), 2600);
     }
   };
+  const startActivity = (id: string) => drive('free', undefined, id);
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
   const toMenu = () => { clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
@@ -445,6 +451,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       const t = e.target as HTMLElement | null;
       if (e.code === 'Enter' && screen === 'menu' && !panel && !(t && t.closest?.('button, a, input, textarea, select, [role="radio"]'))) drive();
       // hold Tab while driving for the quick menu (released, the menu picks or cancels)
+      if (t?.closest?.('.activity-result')) return;
       if (e.code === 'Tab' && screen === 'playing' && !panel && !e.repeat && !radial) { e.preventDefault(); clearTimeout(holdT.current); holdT.current = window.setTimeout(() => setRadial({ x: innerWidth / 2, y: innerHeight / 2 }), 300); }
     };
     // a quick Tab (let go before the quick menu opens) still moves focus, through the HUD's controls while driving
@@ -505,6 +512,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the panels: what each shows, and how wide it is when it is a card over the pause screen
   const panelView = (): { cls: string; body: ReactNode } | null => {
     switch (panel) {
+      case 'activities': return game.current ? {
+        cls: 'wide', body: <ActivityChooser game={game.current} onStart={startActivity} onBack={() => setPanel('start')} />,
+      } : null;
       case 'start': return {
         cls: 'wide', body: exitRoad ? <>
           <h2><Shield label={exitRoad} /></h2>
@@ -519,6 +529,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="row"><button className="btn" onClick={() => setExitRoad(null)}>Back</button></div>
         </> : <>
           <h2>Start on</h2>
+          {mode === 'free' && <button type="button" className="activity-link" onClick={() => setPanel('activities')}>
+            <Ico name="focus" /><span><b>Anaheim activities</b><small>Timed runs · Delivery · Photo spots</small></span><Ico name="go" />
+          </button>}
           {mode === 'survival' && <>
             <h3>Anaheim · Unranked</h3>
             <p className="fine">Stay ahead of one patrol. Your car helps brake at lights and the bust meter clears while you wait.</p>
@@ -550,8 +563,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'nav': return {
         cls: 'wide', body: <>
           <h2>Go to</h2>
-          {game.current?.inAnaheim && <p className="fine">Follow a green ramp on the map to drive onto the freeway. Choosing a destination here puts you on a nearby freeway entrance. To stay on the streets, drive to a venue and tap Park.</p>}
-          <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>
+          {game.current?.inAnaheim
+            ? <p className="fine">Follow the map and turn arrows to a green entrance or a venue. Tap Park when you arrive. Auto-drive is available on the freeway. If no street route connects, Go to starts you on a freeway entrance instead.</p>
+            : <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>}
           <h3>Places</h3>
           {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}
           <div className="grid places">
@@ -714,6 +728,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
     { key: 'feedback', node: <button type="button" onClick={() => { setMoreOpen(false); openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
+  if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
+    <button type="button" data-activities onClick={() => { setMoreOpen(false); setPanel('activities'); }}><Ico name="focus" />Anaheim activities</button> });
   // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
   if (!SHOW_COMING_SOON) moreItems.pop();
 
@@ -723,6 +739,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         assists={null} onGear={() => game.current?.holdManual()} />
+      {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
+        <ActivityHUD ref={activityHud} game={game.current} onRetry={startActivity} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. Tap cycles map, sky camera, off. */}
       {playing && settings.corner !== 'off' && (
@@ -894,7 +912,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <button type="button" className="btn ptile" onClick={() => setPanel('settings')}><Ico name="settings" /><span>Settings</span></button>
               </div>
               <div className="pause-more" role="group" aria-label="More">
-                <button type="button" className="btn slim" onClick={() => drive(tile)}>Restart</button>
+                <button type="button" className="btn slim" onClick={() => drive(tile, clubTrip.current, game.current?.activity?.route.id)}>Restart</button>
                 {/* END DRIVE ends the run through the game's own ending in every mode, so the end card shows and its score is filed;
                     the card's Main menu goes on to the menu */}
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>
@@ -1058,7 +1076,7 @@ function useIdle(active: boolean, padAt: () => number) {
 
 // the next (or previous) visible HUD control after the focused one: the icons, the map, the ability
 function focusHudControl(step: 1 | -1) {
-  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
+  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability, .activity-guide button:not(:disabled)')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
   if (!els.length) return;
   const i = els.indexOf(document.activeElement as HTMLElement);
   els[(i < 0 ? (step > 0 ? 0 : els.length - 1) : (i + step + els.length) % els.length)].focus({ focusVisible: true } as FocusOptions);

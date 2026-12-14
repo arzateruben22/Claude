@@ -60,7 +60,7 @@ const pos=[],uv=[];cantinaSigns(pos,uv);
 assert.equal(pos.length,90);
 assert.equal(uv.length,60);
 assert(uv.every(v=>v>=0 && v<=1));
-let farOmitted=0;
+let farOmitted=0,trimOmitted=0;
 let peak=0,peakTri=0,prev=new Set(),checked=0;
 const positions=[
   ['Harbor',-7891,-9390],['Resort',-7784,-9625],['Claudina',-6595,-9354],['Lincoln',-7628,-12956],
@@ -76,10 +76,18 @@ for(const [name,x,z] of positions){
     const count=m.geometry.drawRange.count;
     if(count!==Infinity) {
       assert(count<=index.count && count%3===0);
-      farOmitted+=(index.count-count)/3;
+      const trim=m.geometry.userData.trimCount;
+      assert(Number.isInteger(trim) && trim>=0 && trim%3===0 && trim<=index.count-count);
+      farOmitted+=(index.count-count-trim)/3;
+      trimOmitted+=trim/3;
       for(let k=count;k<index.count;k++) {
         const v=index.getX(k);
-        assert(a.position.getY(v)<0.1 && a.paving.getX(v)!==-32768);
+        assert(a.paving.getX(v)!==-32768,'stadium truncated');
+        if (k<index.count-trim) assert(a.position.getY(v)<0.1,'missing elevated road face');
+        else {
+          assert.equal(a.paving.getX(v),0,'decorative LOD contains paving');
+          assert(a.position.getY(v)>=-0.12 && a.position.getY(v)<100,'detail outside building envelope');
+        }
       }
     }
     assert(a.color.normalized && a.normal.normalized);
@@ -162,3 +170,6 @@ assert(seen>0 && hidden>0);
 console.log('Clipped',hidden,'of',hidden+seen,'portrait tiles');
 
 sweep.dispose();
+
+assert(trimOmitted>0,'no near-only decor culled');
+console.log({trimOmitted});

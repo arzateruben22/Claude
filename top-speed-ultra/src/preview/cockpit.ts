@@ -634,14 +634,16 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   const binnacle = mat(-0.37 + sX, 0.835 + sY, -0.62 + sZ, -0.41);
   // Keep the cowl and side screens full-size. The centre dial, its glass,
   // needle and lit overlays share a smaller mount under the rim.
-  const clM = binnacle.clone().multiply(mat(0, -0.0065, 0, 0, 0, 0, 0.8));
+  // Aim the upper scale below the swept thumb, including the lateral
+  // shift of the driver's eye. Leave the speed window above the hub.
+  const clM = binnacle.clone().multiply(mat(0, -0.007, 0, 0, 0, 0, 0.77));
   if (T.binnacle === 'screen') {
     // Driver-centred digital displays. The Vela's speed is right of centre
     // in its artwork, so its panel sits to the left of the steering column.
     // Move the bezel, glass and plinth together. Preserve the Scarlatta mount.
     const displayX = hyper ? -0.37 : -0.421;
     const ds = scar ? 0.8 : hyper ? 0.62 : 0.60;
-    const dy = scar ? -0.05 : hyper ? -0.053 : -0.040;
+    const dy = scar ? -0.05 : hyper ? -0.063 : -0.040;
     const vM = mat(displayX + sX, 0.862 + dy + sY, -0.635 + sZ, -0.36);
     // (Sunday's cars pass B, the owner 2026-12-03: "fix the digital dashboard as well too to fully show it accurately and
     // not get warped into the car". The Rovente's rim has a flat carbon bar 13.7 cm over its hub: from the seat camera it
@@ -704,7 +706,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const cap = new THREE.SphereGeometry(0.0085, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(Math.PI / 2); cap.translate(0, 0, 0.004); kit.add('anod', cap, clM, 0.02);
     const gl = new THREE.CircleGeometry(0.078, 48); gl.translate(0, 0, 0.0105); kit.add('gaugeGlass', gl, clM);
     for (const sd of [-1, 1]) {
-      const sm = binnacle.clone().multiply(mat(sd * 0.158, -0.004, -0.008, 0, -sd * 0.2, 0));
+      const sm = binnacle.clone().multiply(mat(sd * 0.138, -0.020, -0.008, 0, -sd * 0.2, 0));
       const scr = new THREE.PlaneGeometry(0.118, 0.0738); kit.add(sd < 0 ? 'screenL' : 'screenR', scr, sm);
       const bez = extrude(roundRect(0.128, 0.084, 0.007), 0.006, 0.0015); bez.translate(0, 0, -0.0062); kit.add('gloss', bez, sm, 0.05);
     }
@@ -748,7 +750,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const a0 = G.tachAngle(G.TACH.max), a1 = G.tachAngle(G.TACH.red);
     // always drawn, lit by its opacity alone (0 when dark): a mesh first shown mid-drive would compile its shader
     // then, a hitch the first time the revs reach the redline
-    const glow = new THREE.Mesh(new THREE.RingGeometry(0.83 * R, 0.89 * R, high ? 32 : 16, 1, a0, a1 - a0), redM);
+    const glow = new THREE.Mesh(new THREE.RingGeometry(0.765 * R, 0.83 * R, high ? 32 : 16, 1, a0, a1 - a0), redM);
     glow.geometry.translate(0, 0, -0.0033); glow.geometry.applyMatrix4(clM); glow.name = 'tach-redline';
     redM.opacity = 0; tachRed = redM;
     group.add(glow);

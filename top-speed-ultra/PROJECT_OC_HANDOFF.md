@@ -5,6 +5,42 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-14 07:33 PT · Six Anaheim outings in Free Drive · `codex/r3-activities`
+
+Try the valet job and sprints with a human driver in rush-hour traffic on a phone. The six-route physics test used empty roads. Merge both HUD callback edits with street directions, keeping the prompt update and the navigation reset.
+
+[Before and after](control/gfx/r3-activities/README.md)
+
+## 2026-12-14 07:03 PT · An unsigned resort frontage · `codex/r3-resort`
+
+Check sightlines and the guest wings at real phone viewing size alongside the separate foliage update. The frontage is fictional and unsigned. Keep the concurrent street shader and lamp work when combining the branches.
+
+[Before and after](control/gfx/r3-resort/README.md)
+
+## 2026-12-14 07:16 PT · Palm fronds, shade trees and street-level architecture · `codex/r3-detail`
+
+Check foliage and glass at actual phone scale, especially where trees switch distance. Keep both imports at the top of Blocks.ts when merging the resort work. Leave the concurrent night lighting and district rendering changes intact.
+
+[Before and after](control/gfx/r3-detail/README.md)
+
+## 2026-12-14 08:14 PT · Shuttles, local drivers and evening foot traffic · `codex/r3-citylife`
+
+The shuttle is a high-roof passenger van. Check boarding and gap choice with a human driver. The driveway trips are ambient cars using safe apron space. They do not open new driveable streets to the player. Preserve the pedestrian update arguments in District.stream when merging the independent renderer work. At night the visitors can be dark against the storefronts. Recheck them alongside Claude’s independent night lighting changes. Integration check against 1fdf06d resolved the shared imports in Blocks.ts and kept both HUD callback additions in App.tsx. Preserve those edits alongside Game.ts when combining the six branches.
+
+[Before and after](control/gfx/r3-citylife/README.md)
+
+## 2026-12-14 08:10 PT · Follow Anaheim streets to freeway entrances · `codex/r3-entries`
+
+CA-73 North and CA-261 North have no connected street-to-freeway route in the current graph. Explicit selection gives a labeled transfer. Keep the two CA-22 map notices. High retains 150 m. Ultra preserves a continuous look back and releases the previous district if you turn away. When combining with activities retain both HUD callback additions in App.tsx, including the nav-target reset and the activity prompt update.
+
+[Before and after](control/gfx/r3-entries/README.md)
+
+## 2026-12-14 08:09 PT · Read the dashboard through moving corners · `codex/r3-cockpit`
+
+An extreme turn can still hide a whole side panel for a moment. Verify readability at actual device size, especially the small Rossini lettering. Hyper's projected speed and gear area fell slightly (3,621 to 3,589 square CSS pixels over 24 phone views), with no occlusion.
+
+[Before and after](control/gfx/r3-cockpit/README.md)
+
 ## Round 2 merged and v59 live (2026-12-14 ~8:50 AM PT; owner "publish when it's merged")
 
 - **Live is v59.** It is built from the round 2 merge commit (see `git log`) and is Codex round 2 (Anaheim streets, freeway handoffs, CA-241, cockpit readout, pursuit) plus Claude's sleeve-shading fix.

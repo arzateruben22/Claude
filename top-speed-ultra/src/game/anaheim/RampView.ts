@@ -43,16 +43,26 @@ export class RampView {
 
   private readonly sight=new THREE.Vector3();
   // The car's centre crosses first. Don't retire the other shore while it
-  // can still be seen in the chase camera or during a look back. Allow a
-  // tile of road in the destination direction for the initial reveal.
-  inView(x:number,z:number,camera:THREE.PerspectiveCamera) {
+  // can still be seen in the chase camera or during a look back. Ultra
+  // can hold a rear shot through the 320 m district fog using the same
+  // 5×5 street window (two full 160 m tiles) and 330 m ramp preview.
+  inView(x:number,z:number,camera:THREE.PerspectiveCamera,ultra=false) {
     const travel=Math.hypot(x-this.anchor.x,z-this.anchor.z);
     if (travel<14) return true;
-    if (travel>150) return false;
+    if (travel>(ultra ? 320 : 150)) return false;
     const cx=camera.position.x+ORIGIN.x, cz=camera.position.z+ORIGIN.z;
     // A teleport may place the car outside the last frame's camera.
     if (Math.hypot(cx-x,cz-z)>30) return false;
     const sign=this.outbound ? -1 : 1;
+    // Return to ordinary streaming before a loop or a side street bends
+    // back across the cut. Otherwise it can clip the road under the car.
+    if (travel>28 && sign*this.distance(x,z)<12) return false;
+    if (travel>150) {
+      const axis=this.sight.set(0,0,-1).applyQuaternion(camera.quaternion);
+      // A wide forward lens can catch the infinite plane in one corner.
+      // Retain the frozen window only if we are looking back toward it.
+      if ((this.anchor.x-cx)*axis.x+(this.anchor.z-cz)*axis.z<=0) return false;
+    }
     const ahead=sign*this.distance(cx,cz);
     if(ahead<1) return true;
     const m=camera.projectionMatrix.elements;

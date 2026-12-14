@@ -66,6 +66,35 @@ export class Batch {
       }
     }
   }
+  private readonly trim:number[]=[];
+  // Close-up trim is appended to the same index buffer as the kerb
+  // strips. Beyond the existing tile range it costs no submitted faces.
+  near(build:()=>void) {
+    const saved=this.indices;
+    this.indices=this.trim;
+    try { build(); } finally { this.indices=saved; }
+  }
+  // A smooth patch shares positions and normals across its triangles.
+  patch(c:number,indices:number[],v:number[],tones?:number[]) {
+    const start=this.light.length;
+    for (const i of indices) this.indices.push(start+i);
+    this.face(c,v);
+    if (tones) for(let i=0;i<tones.length;i++) for(let k=0;k<3;k++) this.rgb[3*(start+i)+k]*=tones[i];
+  }
+  // Map the narrow scores already used on concrete across the height of
+  // the trunk. A continuous coordinate keeps old leaf scars in register.
+  rings(base:number,top:number) {
+    const first=this.paving.length-8;
+    for (let i=0;i<4;i++) this.paving[first+2*i]=-16-Math.round((i<2 ? base : top)*36);
+  }
+  // Bake local shade into the last panel's four existing corners.
+  tone(a:number,b:number,c:number,d:number) {
+    const first=this.rgb.length-12;
+    for (let i=0;i<4;i++) {
+      const scale=i===0 ? a : i===1 ? b : i===2 ? c : d;
+      for (let k=0;k<3;k++) this.rgb[first+3*i+k]*=scale;
+    }
+  }
   // Landscape uplights fall away along the shaft. Use the existing four
   // corners per side so the palm does not acquire another draw or buffer.
   uplight(base:number,top:number) {
@@ -285,7 +314,8 @@ export class Batch {
     geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
     geo.setAttribute('paving',new THREE.Int16BufferAttribute(this.paving,2));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
-    geo.setIndex(this.indices.concat(this.fine));
+    geo.setIndex(this.indices.concat(this.fine,this.trim));
+    geo.userData.trimCount=this.trim.length;
     geo.userData.farCount=this.indices.length;
     geo.computeVertexNormals();
     // Round the road-facing concrete toward its top without another bevel

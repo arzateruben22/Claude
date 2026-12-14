@@ -4,6 +4,8 @@ import type { TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
 import { STOP, approaches, canDrive } from './Signals';
+import { SHUTTLE, Shuttles } from './Shuttles';
+import { Driveways } from './Driveways';
 
 // Path stores an exact endpoint even when the final sample covers less than
 // STEP. Consume that partial sample fully before the patrol rejoins its lane.
@@ -34,7 +36,13 @@ export class LocalTraffic {
   private seedAt = 0;
   private nextDecision = 0;
   turns = 0;
-  constructor(private readonly graph:StreetGraph) {}
+  density = 0;
+  private readonly shuttles:Shuttles;
+  private readonly drives:Driveways;
+  constructor(private readonly graph:StreetGraph) {
+    this.shuttles=new Shuttles(graph);
+    this.drives=new Driveways(graph,(car,road)=>this.plan(car,road));
+  }
 
   private turnsFrom(path:Path, street:Link) {
     const node = path.id % 2 === 0 ? street.from : street.to;
@@ -75,6 +83,12 @@ export class LocalTraffic {
     const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
     this.drivers.set(c,driver);
     const choices = this.turnsFrom(c.path,street);
+    if (c.cls===SHUTTLE) {
+      const next=choices[0]; // follow the through road, not random side streets
+      if (next && this.shuttles.serves(next.path)) next.lane=next.path.lanes-1;
+      driver.turn=next;
+      return;
+    }
     driver.turn = c.cop ? this.intercept(c.path,choices)
       : choices.length > 1 && this.random() < 0.35 ? choices[1] : choices[0];
   }
@@ -120,6 +134,23 @@ export class LocalTraffic {
     }
     const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
     const limit = Math.min(32,Math.round(density*6.5));
+    // Leave the challenge's seeded traffic and patrol unchanged.
+    const free=!this.target && !cars.some(c=>c.cop);
+    // Light traffic often has only three body types in view. Reserve one
+    // for shuttles even before a stop enters range so the first pickup
+    // cannot add a fourth batch. Keep the same number of occupied slots.
+    const types=free ? (limit<20 ? 2 : 3) : 4;
+    if (free && cars.length<limit) {
+      const route=this.shuttles.dispatch(cars,x,z,first,limit);
+      if (route) {
+        const {path,s,d,v,lane,pt,road}=route;
+        const bus:TrafficCar={cls:SHUTTLE,path,s,d,v,v0:11,lane,from:lane,to:lane,t:-1,
+          sig:0,sigT:0,acc:0,ps:s,pd:d,spin:0,decide:0,hitT:0,stopT:0,color:new THREE.Color(0x16b9b3),
+          side:1,touched:-99,id:++this.id,bold:false,...pt};
+        cars.push(bus);
+        this.plan(bus,road);
+      }
+    }
     for (let i=0;i<120 && roads.length && cars.length<limit;i++) {
       const road = roads[Math.floor(this.random()*roads.length)];
       const p = road.path(road.twoWay && this.random()>0.5), s = 12 + (p.len-37)*this.random();
@@ -130,15 +161,17 @@ export class LocalTraffic {
       const pt = p.at(s,d), dist = Math.hypot(pt.x-x,pt.z-z);
       if (dist > 290 || dist < (first ? 22 : 150) || cars.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<15)) continue;
       const v0 = parked ? 0 : (10 + 5*this.random());
-      const car: TrafficCar = { cls:Math.floor(this.random()*4),path:p,s,d,v:v0*0.8,v0,lane,from:lane,to:lane,t:-1,
+      const car: TrafficCar = { cls:Math.floor(this.random()*types),path:p,s,d,v:v0*0.8,v0,lane,from:lane,to:lane,t:-1,
         sig:0,sigT:0,acc:0,ps:s,pd:d,spin:0,decide:0,hitT:0,stopT:0,color:new THREE.Color(paints[this.id%paints.length]),
         side:1,touched:-99,id:++this.id,bold:false,...pt };
       cars.push(car);
       if (!parked) this.plan(car,road);
+      else if (free && !this.drives.plan(car,road,cars,x,z,first) && this.shuttles.serves(p)) cars.pop();
     }
   }
 
   step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,entering?:{psi:number;vx:number}) {
+    this.density=density;
     if (allowSeed && time >= this.seedAt) {
       this.seed(cars,x,z,density,this.seedAt === 0);
       this.seedAt = time+0.85;
@@ -148,12 +181,17 @@ export class LocalTraffic {
     for (let i=cars.length-1;i>=0;i--) {
       const c = cars[i], driver = this.drivers.get(c);
       if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || (!density && !c.cop)) { cars.splice(i,1); continue; }
-      if (!driver) { c.v = 0; continue; } // parked
+      if (!driver) {
+        if (!this.drives.step(c,cars,x,z,dt,time)) c.v=0; // parked
+        continue;
+      }
+      const bus=c.cls===SHUTTLE;
+      if (bus && c.stopT>0) c.stopT=Math.max(0,c.stopT-dt);
       c.ps = c.s; c.pd = c.d;
       const left = c.path.len - c.s;
       const far = driver.turn?.begin ?? c.path.len;
       if (decide) {
-        let target = c.v0;
+        let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
         const turn = driver.turn;
         if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
           c.sig = -Math.sign(turn.angle);
@@ -184,7 +222,7 @@ export class LocalTraffic {
           const o = cars[j];
           if (o === c) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
-          const gap = sn*dx + cs*dz - 6;
+          const gap = sn*dx + cs*dz - (bus || o?.cls===SHUTTLE ? 7.5 : 6);
           if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;
           // Leave enough room to brake behind a stopped driver even at the
           // patrol's higher cruise speed. Follow the same signals as local cars.
@@ -193,14 +231,16 @@ export class LocalTraffic {
         }
         c.acc = clamp((target-c.v)*4,-6.5,2.2);
       }
-      c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/0.34;
+      c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/(bus?0.37:0.34);
       const line = c.path.len-STOP-2.5;
       if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time)) {
         c.s = line; c.v = 0;
       }
       if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }
+      if (bus && !driver.crossing) this.shuttles.pullIn(c);
       const pt = c.path.at(c.s,c.d);
       c.h = pt.h; c.x = pt.x; c.z = pt.z; c.y = pt.y;
+      if (bus && c.s>c.ps) c.h-=Math.atan((c.d-c.pd)/(c.s-c.ps));
     }
   }
 }
