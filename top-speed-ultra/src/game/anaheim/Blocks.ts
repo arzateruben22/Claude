@@ -1,4 +1,4 @@
-import { footprint } from './Footprints';
+import { finish, footprint, jambs, walls } from './Footprints';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import type { Banner } from './Banners';
@@ -10,12 +10,6 @@ import { clamp } from '../util';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
 // canopies, the arena shell and the roadside planting are original and deterministic.
-// Downtown masonry, resort plaster and the concrete industrial district.
-const walls = [
-  [0xb57959,0xcc986d,0xa46551,0xd9c2a1,0xbd8566,0xe3bd8e],
-  [0xe6d6bd,0xe2bd99,0xe5d5bf,0xd2c0a6,0xe3ca9c,0xc49b80],
-  [0xaaa99d,0xc2b9a5,0xafbabb,0xd3c8ae,0x9aa5a8,0xc3ac94],
-];
 const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
 function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   for (const road of graph.near(x,z)) {
@@ -38,21 +32,26 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
     if (!clear(g,x+dx*c+dz*s,z-dx*s+dz*c,1.2)) return;
   }
   const seed = Math.abs((X*57+Z*13)|0);
-  const resort = x < -7090 && z > -10970 && z < -8150;
-  const downtown = z < -11871; // southern boundary of the downtown slice
+  const district = finish(x,z);
+  const resort = district===1, downtown = district===0;
   const tall = H > 100 || (resort && w > 33 && d > 20);
   const wide = w > 22 && d > 12;
   const height = clamp(H/10,4,40);
-  const district = downtown ? 0 : resort ? 1 : 2;
   const paint = walls[district][seed%6], trim = glass[district][seed%3];
   const coping = downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4;
   const accent = downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a;
   const industrial = !downtown && !resort && !tall;
-  // The shell ends at the old parapet. Spend the hidden tops of window
-  // bands and internal faces of the piers on the visible street frontage.
   b.pad(x,z,w+3,d+3,angle,0x656457);
-  b.box(x,height/2+0.035,z,w,height+0.29,d,angle,paint);
-  if (w*d > 650) b.box(x,height+0.8,z,Math.min(12,w/3),1.5,Math.min(6,d/3),angle,0x938e80);
+  // Separate the membrane from the stucco and put the raised mechanical
+  // housing just behind the parapet. Its four sides share the wall basis.
+  const roof=height+0.18, hvac=w*d>650;
+  const rw=Math.min(6,w/6), rd=Math.min(3,d/6);
+  function lid(hw:number,hd:number,y:number,colour:number) {
+    const u=c*hw,v=-s*hw,a=s*hd,k=c*hd;
+    b.quad(colour,x-u-a,y,z-v-k,x-u+a,y,z-v+k,x+u+a,y,z+v+k,x+u-a,y,z+v-k);
+  }
+  lid(w/2,d/2,roof,0x948f83);
+  if (hvac) b.near(()=>lid(rw,rd,roof+1.37,0xb9b8a8));
 
   // Footprints have no door data. Put the fullest treatment on the side
   // facing a nearby mapped road. Both ends of a long block still get glass.
@@ -81,106 +80,175 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
       b.quad(color,ax+l*nz,lo,az-l*nx,ax+r*nz,lo,az-r*nx,
         bx+r*nz,hi,bz-r*nx,bx+l*nz,hi,bz-l*nx);
     };
+    panel(-half,half,-0.11,roof,paint,0);
+    b.tone(0.54,0.54,1.04,1.04);
+    if (hvac) b.near(()=>{
+      const u=end ? rd : rw;
+      panel(-u,u,roof,roof+1.37,0x828889,(end ? rw : rd)-depth);
+      b.tone(0.39,0.39,1,1);
+    });
     const span = half-Math.min(half*0.16,0.92);
     const lit = (seed+j)%4===0;
     const entry = Math.min(2.8,span*0.36);
-    // Brick shopfronts, plaster hotel galleries and metal clerestories.
-    // Leave a solid return at each corner, even on a narrow lot.
-    panel(-half,half,height-0.33,height+0.18,coping,0.02,0.2);
+    // Retain the silhouette and panes across LODs. Reallocate the front
+    // split panes to physical sills and the flat piers to splayed reveals.
+    b.near(()=>{
+      panel(-half,half,height-0.33,roof,coping,0.415,0);
+      b.tone(1,1,0.71,0.71);
+    });
     for (let i=0;i<floors;i++) {
       const base = i*step;
       const lo = industrial ? height*0.6 : base+(i ? 0.88 : 0.43);
       const hi = industrial ? lo+0.98 : base+Math.min(step-0.68,i ? 2.85 : 3.05);
       const tint = glass[district][(seed+j+i)%3];
-      if (tall && main) {
-        const split = span*((seed+i)%3-1)*0.4;
-        panel(-span,split-0.18,lo,hi,(i+seed)%3===0 ? -tint : tint);
-        b.glazing(span+split-0.18,seed+i);
-        panel(split+0.18,span,lo,hi,(i+seed)%3===1 ? -trim : trim);
-        b.glazing(span-split-0.18,seed+i+1);
-      } else {
-        panel(-span,span,lo,hi,(lit && i%2===0) ? -tint : tint);
-        if (!industrial) b.glazing(span*2,seed+j+i);
-      }
+      const light = tall && main ? (i+seed)%3===0 : lit && i%2===0;
+      panel(-span,span,lo,hi,light ? -tint : tint,0.055);
+      b.glazing(span*2,seed+j+i);
+      if (main && !i) b.tone(1,1,0.66,0.66);
+      if (main && tall && i) b.near(()=>{
+        panel(-span,span,lo-0.31,lo,coping,0.52,0.055);
+        b.tone(1.1,1.1,0.62,0.62);
+      });
     }
     if (!tall && !wide) {
-      if (main) {
-        panel(-entry,entry,-0.08,2.48,0x26363b,0.11);
-        panel(-span,span,2.5,2.97,accent,0.27,0.08);
-      }
+      if (main) b.near(()=>{
+        panel(-entry,entry,0.015,2.48,0x26363b,0.11);
+        b.glazing(6.7,seed);
+        panel(-span,span,2.5,2.97,accent,0.94,0.04);
+        b.tone(1.1,1.1,0.56,0.56);
+      });
       continue;
     }
-    // Shadow line below the cornice, plus inset window piers. The sill
-    // colour and projecting canvas distinguish the shops from loading bays.
-    panel(-half,half,height-0.53,height-0.33,trim,0.075);
+    b.near(()=>{
+      panel(-half,half,height-0.53,height-0.33,trim,0.025,0.415);
+      b.tone(0.46,0.46,0.9,0.9);
+    });
     if (tall || main) {
-      const count = main && span>19 ? 5 : 4;
-      for (let i=1;i<count;i++) {
-        const u = span*(2*i/count-1);
-        panel(u-0.27,u+0.27,0.12,height-0.55,i===count/2 ? accent : paint,0.1);
-      }
-    }
-    if (industrial) {
-      if (main) for (const u of [-span*0.5,span*0.5]) {
-        panel(u-2.5,u+2.5,-0.08,2.94,0x34434c,0.13);
-        panel(u-2.26,u+2.26,-0.08,2.65,0x818c90,0.16);
-        panel(u-2.6,u+2.6,2.94,3.19,0xb57040,0.26,0.08);
-      }
-    } else if (main || tall) {
-      panel(-entry,entry,-0.08,2.73,0x243a43,0.135);
-      panel(-0.09,0.09,-0.08,2.64,coping,0.16);
-      const cover = downtown ? span : Math.min(span,6.6);
-      panel(-cover,cover,2.7,2.94,accent,0.27);
-      panel(-cover,cover,2.94,3.22,downtown ? accent : coping,0.27,0.03);
-      if (tall) {
-        panel(-cover,cover,2.59,2.7,main ? -0xd9b784 : trim,0.03,0.27);
-        // On the lower galleries use the trim panel as a high window.
-        if (floors===1 && height>=5.5) panel(-span,span,height-2.04,height-0.93,trim);
-        else panel(-span,span,3.22,3.41,trim,0.08);
-      } else if (height>=5.5) {
-        // Three upper panes over the deep storefront, with masonry returns.
-        for (let i=-1;i<=1;i++) {
-          const u = span*i*0.61;
-          panel(u-span*0.17,u+span*0.17,height-2.04,height-0.93,i===0 && lit ? -trim : trim);
+      jambs(b,cx,cz,nx,nz,span,Math.min(0.42,half-span),height-0.33,coping);
+      const count=main && span>19 ? 3 : 2;
+      b.near(()=>{
+        for (let i=1;i<count;i++) {
+          const u = span*(2*i/count-1);
+          panel(u-0.26,u+0.26,0.12,height-0.55,paint,0.11);
         }
-      }
+      });
     }
+    if (!main) continue;
+    b.near(()=>{
+      if (industrial) {
+        const size=Math.min(2.5,span*0.46);
+        for (const u of [-span*0.5,span*0.5]) {
+          panel(u-size,u+size,-0.08,2.94,0x34434c,0.13);
+          panel(u-size+0.2,u+size-0.2,-0.08,2.65,0x818c90,0.16);
+          b.tone(0.86,0.86,0.34,0.34);
+          panel(u-size,u+size,2.94,3.19,0xb57040,0.94,0.04);
+        }
+        return;
+      }
+      const cover = downtown ? span : Math.min(span,6.6);
+      panel(-entry,entry,0.015,2.73,0x243a43,0.135);
+      b.glazing(6.7,seed);
+      b.tone(1,1,0.48,0.48);
+      panel(-0.07,0.07,-0.08,2.64,coping,0.16);
+      panel(-cover,cover,2.7,2.94,accent,1.02);
+      panel(-cover,cover,2.94,downtown ? 3.42 : 3.22,downtown ? accent : coping,1.02,0.025);
+      b.tone(1.09,1.09,0.64,0.64);
+      if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
+      if (floors===1 && height>=5.5) {
+        panel(-span,span,height-2.04,height-0.93,lit ? -trim : trim);
+        b.glazing(span*2,seed+1);
+      }
+    });
   }
 }
 
-function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false) {
+export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false) {
   // A dark soil inset in a warm stone surround, just above the -5 cm walk.
   // The base flares into the bed. Vary the lean of the narrower shaft.
   const u=Math.cos(seed), v=Math.sin(seed);
-  const cx=x+0.34*u, cz=z+0.34*v;
+  const lean=0.35+0.18*v, cx=x+lean*u, cz=z+lean*v;
   const ring=(px:number,y:number,pz:number,r:number) => [
     [px+r*u,y,pz+r*v], [px+r*v,y,pz-r*u],
     [px-r*u,y,pz-r*v], [px-r*v,y,pz+r*u],
   ];
   b.quad(0x938676,...ring(x,-0.037,z,0.96).flat());
   b.quad(0x574639,...ring(x,-0.024,z,0.8).flat());
-  const foot=ring(x,-0.1,z,0.43), waist=ring(x,1.1,z,0.28), crown=ring(cx,h,cz,0.2);
+  const foot=ring(x,-0.1,z,0.41), waist=ring(x,1.1,z,0.26), crown=ring(cx,h,cz,0.18);
   for (let i=0;i<4;i++) {
     const j=(i+1)%4;
     b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
+    b.tone(0.54,0.68,1.16,0.94);
+    b.rings(-0.1,1.1);
     if (resort) b.uplight(66,29);
     b.quad(seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
+    b.tone(0.86,1.10,0.76,0.59);
+    b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
-  // One folded kite per frond. The two wide corners form the hinge of
-  // the arch. Dry leaves hang below the fans, then younger spears rise.
-  for (let i=0;i<17;i++) {
+  // Older fans arch out and down. Stagger the edges along each blade:
+  // three triangles share the bend instead of meeting at a sharp elbow.
+  const bend=[0,1,2, 2,1,3, 2,3,4];
+  for (let i=0;i<10;i++) {
     const a=seed+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
-    const k=(i-4)/12, dry=i<4;
-    const span=dry ? 0.54 : 2.04+Math.sin(k*3.7)*0.78+0.24*dz;
-    const half=dry ? 0.32 : 0.55+0.08*dx;
-    const y=h+(dry ? -0.4 : 0.32+1.43*k)+0.1*dz;
-    const tip=h+(dry ? -1.42 : -1.68+3.3*k)+0.22*dx;
-    const mx=cx+dx*span*0.65, mz=cz+dz*span*0.65;
-    const color=dry ? (i%2 ? 0x927040 : 0x735631) : k<0.3 ? 0x315b3b : k<0.7 ? 0x4e7939 : 0x839a41;
-    b.quad(color,mx-dz*half,y,mz+dx*half, cx+dx*span,tip,cz+dz*span,
-      mx+dz*half,y-0.16,mz-dx*half, cx,h,cz);
+    const k=i/9, span=2.3+0.62*Math.sin(4.2*k)+0.18*dz;
+    const tip=-1.49+3.3*k+0.15*dx, rise=0.92+0.29*dz+0.38*k;
+    const at=(t:number,side:number,y:number) => [cx+dx*span*t-dz*side,h+y,cz+dz*span*t+dx*side];
+    if (i<6) {
+      const l=at(0.43,0.61,rise-0.18), r=at(0.63,-0.75,rise);
+      const end=at(0.82,0.5,0.6*rise+0.4*tip);
+      b.patch(i<3 ? 0x416a43 : 0x648b44,bend,
+        [cx,h,cz,...l,...r,...end,...at(1,-0.15,tip)],[0.49,1.23,0.90,1.1,0.65]);
+      // Split the outer edge of alternate fans into trailing leaflets.
+      if (i%2===0) b.near(()=>b.triangle(0x51753d,...l,...end,...at(0.92,0.83,tip-0.06)));
+    } else {
+      // Young, paler spears open above the fan.
+      b.quad(i<8 ? 0x799a46 : 0x92ac50,...at(0.58,0.6,rise),...at(1,0,tip),
+        ...at(0.53,-0.52,rise-0.19),cx,h,cz);
+      b.tone(1.15,1.32,0.96,0.43);
+    }
   }
+  // Dry cut bases under the live fronds are only distinct at street level.
+  b.near(()=>{
+    const skirt=[cx,h+0.17,cz];
+    for(let j=0;j<3;j++) {
+      const a=seed+j*2*Math.PI/3;
+      skirt.push(cx+0.62*Math.cos(a),h-1.08-0.3*Math.sin(a),cz+0.62*Math.sin(a));
+    }
+    b.patch(0x947047,[0,1,2,0,2,3,0,3,1],skirt,[0.62,1,0.7,1.15]);
+  });
+}
+
+// A flared bole and two offset rings share their corners and normals. The
+// underside is in leaf shade, with the palest new growth above the shoulder.
+export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
+  const angle=n*1.52, r=1.9+(n%7)*0.14;
+  const stem:number[]=[];
+  for(let j=0;j<3;j++) {
+    const a=angle+j*2*Math.PI/3, dx=Math.cos(a), dz=Math.sin(a);
+    stem.push(x+dx*0.31,-0.1,z+dz*0.31,x+dx*0.16+0.12,h,z+dz*0.16);
+  }
+  b.patch(0x745a40,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,0,0,5,1],stem,[1,0.5,1,0.5,1,0.5]);
+  const crown=[x,h-1.55,z,x+0.32,h+2.16,z], faces:number[]=[], light=[0.39,1.35];
+  for(let j=0;j<10;j++) {
+    const a=angle+j*Math.PI/5, upper=j%2;
+    const scale=r*((upper ? 0.87 : 1.02)+0.12*Math.sin(3*a));
+    const y=(upper ? 1.17 : -0.69)+0.34*Math.sin(2*a);
+    crown.push(x+Math.cos(a)*scale,h+y,z+Math.sin(a)*scale);
+    light.push((upper ? 1.15 : 0.73)+0.16*Math.cos(3*a));
+  }
+  for(let j=2;j<12;j+=2) {
+    const next=j===10 ? 2 : j+2;
+    faces.push(0,j,next, j,j+1,next, next,j+1,next+1, 1,next+1,j+1);
+  }
+  b.patch(n%3 ? 0x627e41 : 0x4f6d40,faces,crown,light);
+  // Two low sprays soften the skirt, without widening the planted area.
+  b.near(()=>{
+    for(const j of [2,6]) {
+      const a=angle+(j-1)*Math.PI/5;
+      b.triangle(0x49653b,...crown.slice(3*j,3*j+3),...crown.slice(3*j+6,3*j+9),
+        x+r*Math.cos(a),h-1.36,z+r*Math.sin(a));
+    }
+  });
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
@@ -202,22 +270,7 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
-  b.box(pt.x,h/2-0.1,pt.z,0.34,h,0.37,q.h,0x695239);
-  // Two staggered rings round off the silhouette. Vary the crown and turn it on
-  // each successive tree, with darker undersides and a paler top in the sun.
-  const r = 1.9+(n%7)*0.14;
-  const ring = (j:number, upper:boolean) => {
-    const angle = n*1.52 + (j+(upper?0.5:0))*Math.PI*0.4;
-    const scale = r*(0.93 + 0.11*Math.sin(3*angle));
-    return [pt.x+Math.cos(angle)*scale,h+(upper?1.1:-0.76)+Math.sin(angle)*0.23,pt.z+Math.sin(angle)*scale];
-  };
-  for (let j=0; j<5; j++) {
-    const a = ring(j,false), btm = ring(j+1,false);
-    const u = ring(j,true), v = ring(j+1,true);
-    b.quad(n%3 ? 0x546d36 : 0x415935,...a,...btm,...v,...u);
-    b.triangle(0x6a8040,...u,...v,pt.x+0.32,h+1.85,pt.z);
-    b.triangle(0x3e512e,...btm,...a,pt.x,h-1.43,pt.z);
-  }
+  shadeTree(b,pt.x,pt.z,h,n);
 }
 
 // Every mapped footprint has a half-diagonal under 125 m. A 160 m tile
@@ -262,6 +315,7 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
           const y=h*0.73;
           b.quad(colour,x+1.64*Math.sin(u),-0.09,z+1.64*Math.cos(u),
             x+1.64*Math.sin(v),-0.09,z+1.64*Math.cos(v),bx,y,bz,ax,y,az);
+          b.tone(0.43,0.43,0.97,0.97);
           b.triangle(colour,ax,y,az,bx,y,bz,x+0.23*i,h,z);
         }
       }
