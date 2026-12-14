@@ -20,7 +20,7 @@ const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
 export interface Anchor { x:number; y:number; z:number }
 
 export class Link {
-  arrival?: { ramp:Path; station:number };
+  arrival?: { ramp:Path; station:number; rampStation:number };
   departure?: { ramp:Path; station:number; rise:number };
   sign?: {s:number; offset:number};
   readonly twoWay: boolean;
@@ -196,17 +196,26 @@ export class StreetGraph {
   private readonly point = { x:0,z:0,y:0,h:0,k:0,slope:0 };
   wallsNear(x:number, z:number, _y:number, r:number, out:Wall[]) {
     out.length = 0;
-    let room = -Infinity, nx = 0, nz = 0;
+    let room = -Infinity, nx = 0, nz = 0, owner:Link|undefined;
     for (const road of this.near(x,z)) {
       const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
       const p = path.sample(clamp(q.s,0,path.len),this.point);
       const dx = p.x - x, dz = p.z - z, dist = Math.hypot(dx,dz);
       const space = road.width - dist;
       if (space > r || dist < 0.001) return out;
-      if (space > room) { room = space; nx = dx/dist; nz = dz/dist; }
+      if (space > room) { owner=road; room = space; nx = dx/dist; nz = dz/dist; }
     }
     if (!Number.isFinite(room)) return out;
     const w = this.wall, a = x - nx * Math.max(-0.25,room), b = z - nz * Math.max(-0.25,room);
+    // A wide cross street can win by millimetres at a narrow ramp mouth.
+    // Its proposed curb then spans the spur (notably 472). Test that actual
+    // contact point against the rest of the paved union, including end caps.
+    if (room>0) for(const other of this.near(a,b)) {
+      if(other===owner) continue;
+      const path=other.path(), q=path.project(a,b,path.len/2,this.proj);
+      const edge=path.sample(clamp(q.s,0,path.len),this.point);
+      if(Math.hypot(a-edge.x,b-edge.z)<other.width-0.02) return out;
+    }
     w.ax = a - 5*nz; w.az = b + 5*nx; w.bx = a + 5*nz; w.bz = b - 5*nx;
     w.nx = nx; w.nz = nz; w.y = this.base + EAST*a + SOUTH*b;
     out.push(w); return out;

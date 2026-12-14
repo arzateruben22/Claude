@@ -13,6 +13,16 @@ An isolated integration comparison still saw a slower High median at Vega & Vinn
 
 [Matched views and method](control/gfx/r2-anaheim/README.md)
 
+## 2026-12-13 18:44 PT · Freeway and street handoffs · `codex/r2-transitions`
+
+Six automated drives cover the requested ramps. Check extended rear-facing views beyond the bounded 150 m overlap and approaches from other side streets. The manual destination shortcut and two CA-22 notices remain. No new connector data. When combining with the independent street art PR, keep its four-vertex indexed shading and detail settings alongside this branch’s shoulder rows, fog ramp and camera guard. Reconcile both progress entries.
+
+Repeat the four ramp 124 views on an idle target device. Pooled High median improved after culling, but the last position before the cut was slower and the average is inconclusive.
+
+Profile the first High frames just after crossing onto ramp 124’s local road. The median at +0.02 m was still 8.63% slower with the shared scene. Keep both sides visible for a rearward camera when investigating.
+
+[Matched views and method](control/gfx/r2-transitions/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still

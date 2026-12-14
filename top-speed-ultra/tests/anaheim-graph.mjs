@@ -167,6 +167,28 @@ class Edges extends Batch {
 const side = (p,a,b) => (a.x-p.x)*(b.z-p.z)-(b.x-p.x)*(a.z-p.z);
 const crosses = (a,b) => side(a.u,b.u,b.v)*side(a.v,b.u,b.v)<0 && side(b.u,a.u,a.v)*side(b.v,a.u,a.v)<0;
 const net = await Network.load();
+// The City Drive North crosses the mouth of 472. Probe the actual 4 m
+// physics radius, including the first few millimetres off the centreline.
+{
+  const district = new District(undefined, undefined, net), graph = district.graph;
+  const spur = graph.ramps.find(link => link.departure.ramp.id === 472);
+  const path = spur.path();
+  for (const d of [-.01, 0, .01]) {
+    const car = new CarPhysics();
+    car.placeAt(path, 1, d, 12);
+    for (let i = 0; i < 60; i++) {
+      car.step(1/120, { steer:0, throttle:0, brake:0, handbrake:false }, path, graph);
+    }
+    assert.equal(car.impacts.length, 0, 'false curb on 472 at d=' + d);
+    assert(car.s > 6.5 && car.vx > 11, '472 blocked at d=' + d);
+  }
+  // The outer curb well past the junction must still stop a car.
+  const car = new CarPhysics();
+  car.placeAt(path, 58, spur.width - .5, 12);
+  car.step(1/120, { steer:0, throttle:0, brake:0, handbrake:false }, path, graph);
+  assert(path.project(car.x,car.z,58).d < spur.width - .8, '472 lost its outer curb');
+  district.dispose();
+}
 crossPairs = throughPairs = 0;
 let joins = 0, transfers = 0, worstGap = 0, worstHeading = 0, worstStep = 0;
 for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
