@@ -934,6 +934,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - 2026-12-14 ~2:10 PM PT, owner: "Give me the full round 4 prompt in one line".
   - Given from codex-prompts/round4-one-line.txt, which includes the venue item.
 
+- 2026-12-14 ~2:20 PM PT, owner: "In the meantime focus on an updated cinematic trailer for this game working with everything you have".
+  - While Codex runs round 4, Claude makes an updated cinematic trailer from the current game (v60).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
