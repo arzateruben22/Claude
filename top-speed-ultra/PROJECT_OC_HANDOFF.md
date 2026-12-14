@@ -5,6 +5,44 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## 2026-12-13 18:24 PT · The Anaheim streets at ground level · `codex/r2-anaheim`
+
+High improved mean and p95 across the paired sample, but the night medians still rose around Claudina and the resort. Repeat on device with the original camera poses before accepting the performance gate. Test the remaining simplified buildings and lot access from a moving car on device. Check dark frontage exposure, palm silhouettes and the wall at the end of road 35 with an Anaheim local. Street 35 remains unsigned. The six building styles use mapped data where available and inferred architectural details elsewhere. The resort stays generic. No change to store, online play or vehicle performance.
+
+An isolated integration comparison still saw a slower High median at Vega & Vinnie’s and a smaller increase at the Platinum Triangle. Profiling those views on a physical device remains a priority. The zero-colour point light shortcut also ran slower at both night sites.
+
+[Matched views and method](control/gfx/r2-anaheim/README.md)
+
+## 2026-12-13 18:44 PT · Freeway and street handoffs · `codex/r2-transitions`
+
+Six automated drives cover the requested ramps. Check extended rear-facing views beyond the bounded 150 m overlap and approaches from other side streets. The manual destination shortcut and two CA-22 notices remain. No new connector data. When combining with the independent street art PR, keep its four-vertex indexed shading and detail settings alongside this branch’s shoulder rows, fog ramp and camera guard. Reconcile both progress entries.
+
+Repeat the four ramp 124 views on an idle target device. Pooled High median improved after culling, but the last position before the cut was slower and the average is inconclusive.
+
+Profile the first High frames just after crossing onto ramp 124’s local road. The median at +0.02 m was still 8.63% slower with the shared scene. Keep both sides visible for a rearward camera when investigating.
+
+[Matched views and method](control/gfx/r2-transitions/README.md)
+
+## 2026-12-13 19:16 PT · CA-241, wall clearance and freeway lighting · `codex/r2-freeways`
+
+Keep the 25 residual survey runs in the crossing review, with the lowest full-width gap on 86 at 4.509 m. Verify the lamp and far vehicle shadows during a long High device drive. Check pavement noise at speed and shadow alignment on banked merges. No physical device measurements here.
+
+The High timing sample was noisy and the night median rose. Check the one additional draw with a device profiler before accepting the High performance requirement.
+
+[Matched views and method](control/gfx/r2-freeways/README.md)
+
+## 2026-12-13 19:17 PT · Keeping speed and gear in view · `codex/r2-cockpit`
+
+Check smaller lettering, side widgets and the outer tach arc through a moving corner, especially at high pitch or head movement. The measured zeroes cover speed, gear and needle pivot at the normal forward eye. Check physical sightlines on the smallest supported device before calling all steering positions clear.
+
+[Matched views and method](control/gfx/r2-cockpit/README.md)
+
+## 2026-12-13 19:17 PT · Pursuit pressure, escape and retry · `codex/r2-pursuit`
+
+Human playtest with slow and fast drivers. Confirm the pace prompt, time to escape and the open lane when approaching traffic. Pressure and signal rules were preserved. Check the bottom inset and continue flow on the device. The personal next goal is local and unscored.
+
+[Matched views and method](control/gfx/r2-pursuit/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still

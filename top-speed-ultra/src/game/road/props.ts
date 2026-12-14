@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from '../textures';
-import { rng, noise2 } from '../util';
+import { clamp, rng, noise2 } from '../util';
 
 const memo = new Map<string, unknown>();
 function once<V>(key: string, make: () => V): V { if (!memo.has(key)) memo.set(key, make()); return memo.get(key) as V; }
@@ -132,7 +132,13 @@ export const treeCanopy = (detail = 3) => once('g.canopy' + detail, () => {
     parts.push(g);
   }
   const g = mergeGeometries(parts)!;
-  return paint(g, (x, y, z) => { const n = noise2(x * 0.8, z * 0.8 + y, 3); const k = 0.55 + 0.5 * n; return [0.1 * k, 0.2 * k + y * 0.004, 0.07 * k]; });
+  // Cool blue-green inside the crown, warmer olive on the upper and outer shoots.
+  // Sample in tree space so the five clumps share patches of colour as the tree turns.
+  return paint(g, (x, y, z) => {
+    const patch = noise2(x * 0.8, z * 0.8 + y, 3) - 0.5;
+    const exposure = clamp((y - 3.2) * 0.17 + (x * x + z * z) * 0.02 + patch * 0.65, 0, 1);
+    return [0.026 + 0.155 * exposure * exposure, 0.075 + 0.205 * exposure, 0.04 + 0.022 * exposure];
+  });
 });
 export const treeTrunk = () => once('g.trunk', () => { const g = new THREE.CylinderGeometry(0.18, 0.3, 4.6, 7); g.translate(0, 2.3, 0); return g; });
 export const cypress = () => once('g.cypress', () => {

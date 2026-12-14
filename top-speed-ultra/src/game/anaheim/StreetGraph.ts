@@ -20,8 +20,9 @@ const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
 export interface Anchor { x:number; y:number; z:number }
 
 export class Link {
-  arrival?: { ramp:Path; station:number };
+  arrival?: { ramp:Path; station:number; rampStation:number };
   departure?: { ramp:Path; station:number; rise:number };
+  sign?: {s:number; offset:number};
   readonly twoWay: boolean;
   readonly width: number;
   readonly lanes: number;
@@ -53,6 +54,15 @@ export class Link {
     };
     this.openLeft=occupied(ramp.wallL);
     this.openRight=occupied(ramp.wallR);
+  }
+  // Signed distance to the same strip and round end caps used by wallsNear.
+  gap(x:number,z:number,apron=false) {
+    const p=this.path(), q=p.project(x,z,p.len/2);
+    const gap=Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.width;
+    if (!apron || !this.arrival) return gap;
+    const {ramp,station}=this.arrival;
+    const edge=q.d<0 ? -ramp.wallL : ramp.wallR;
+    return gap-(edge-this.width)*clamp((station+9-q.s)/9,0,1);
   }
   path(reverse = false) {
     const cached = reverse ? this.back : this.forward;
@@ -137,6 +147,22 @@ export class StreetGraph {
         this.cells.get(id)!.push(link);
       }
     }
+    // A ramp can cross another carriageway before it separates. Keep the
+    // gantry support off both roads. The board and its lettering must follow
+    // the same station, including when the clear shoulder is on the left.
+    for (const road of this.ramps) {
+      const p=road.path();
+      // Prefer a readable board close to the fork, then look farther
+      // along the ramp if another street still crosses its mouth.
+      find: for (const s of [31,41,39,37,35,33,29,27,25,23,21,19]) for (const offset of [4.75,-4.75]) {
+        const centre=p.sample(s);
+        if (s===31 && this.near(centre.x,centre.z).some(other=>other!==road && other.gap(centre.x,centre.z)<0)) continue;
+        const pt=p.at(s,offset);
+        if (this.near(pt.x,pt.z).some(other=>other!==road && other.gap(pt.x,pt.z)<1.5)) continue;
+        road.sign={s,offset};
+        break find;
+      }
+    }
     for (const b of this.data.buildings) {
       const id = key(b[0]/10, b[1]/10);
       if (!this.lots.has(id)) this.lots.set(id, []);
@@ -170,17 +196,26 @@ export class StreetGraph {
   private readonly point = { x:0,z:0,y:0,h:0,k:0,slope:0 };
   wallsNear(x:number, z:number, _y:number, r:number, out:Wall[]) {
     out.length = 0;
-    let room = -Infinity, nx = 0, nz = 0;
+    let room = -Infinity, nx = 0, nz = 0, owner:Link|undefined;
     for (const road of this.near(x,z)) {
       const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
       const p = path.sample(clamp(q.s,0,path.len),this.point);
       const dx = p.x - x, dz = p.z - z, dist = Math.hypot(dx,dz);
       const space = road.width - dist;
       if (space > r || dist < 0.001) return out;
-      if (space > room) { room = space; nx = dx/dist; nz = dz/dist; }
+      if (space > room) { owner=road; room = space; nx = dx/dist; nz = dz/dist; }
     }
     if (!Number.isFinite(room)) return out;
     const w = this.wall, a = x - nx * Math.max(-0.25,room), b = z - nz * Math.max(-0.25,room);
+    // A wide cross street can win by millimetres at a narrow ramp mouth.
+    // Its proposed curb then spans the spur (notably 472). Test that actual
+    // contact point against the rest of the paved union, including end caps.
+    if (room>0) for(const other of this.near(a,b)) {
+      if(other===owner) continue;
+      const path=other.path(), q=path.project(a,b,path.len/2,this.proj);
+      const edge=path.sample(clamp(q.s,0,path.len),this.point);
+      if(Math.hypot(a-edge.x,b-edge.z)<other.width-0.02) return out;
+    }
     w.ax = a - 5*nz; w.az = b + 5*nx; w.bx = a + 5*nz; w.bz = b - 5*nx;
     w.nx = nx; w.nz = nz; w.y = this.base + EAST*a + SOUTH*b;
     out.push(w); return out;

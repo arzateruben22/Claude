@@ -26,7 +26,7 @@ import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
 import type { CarBody } from '../../preview/car-body';
 import { CarId, shapeFor, rearR, seatOffset } from '../../preview/car-shape';
-import { EYE } from '../../preview/spec';
+import { EYE, WHEEL_MAX } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
@@ -79,7 +79,7 @@ const POOL_ROWS = 14, POOL_LIFT = 0.025, POOL_LEVEL = 0.18;
 const GEARS = ['N', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];   // gear words without a string a frame
 /** the drawn wheel's angles (rad): it follows the steering ratio exactly up to the knee, then eases into the maximum
  *  (updateCockpit says why) */
-const WHEEL_KNEE = 0.8, WHEEL_MAX = 1.05;
+const WHEEL_KNEE = 0.39;
 const SIG_HZ = 1.5, SIG_RATE = 0.7, SIG_ARM = 0.4, SIG_TTL = 1.2, SIG_FLASHES = 3, SIG_SETTLE = 0.3, SIG_MIN = 6;
 const SIG_LOCK = 0.25, SIG_BACK = 0.1, SIG_SLOW = 10, SIG_TURN_ARM = 0.3, SIG_NEAR = 0.6;
 
@@ -702,13 +702,9 @@ export class PlayerCar {
   setDash(d: Partial<DashReadout>) { this.interior?.setInstruments?.(d); }
   // the steering wheel, the hands on it, and the tachometer
   updateCockpit(dt: number, s: CockpitState) {
-    // the steering ratio, with the drawn wheel held inside the angles the driver's hands are made for (2026-11-12). The
-    // hands grip the rim at ten and two and turn rigidly with it; they read right to about +-1 rad (src/preview/hands.ts).
-    // Past that (only at low speed: at 30 m/s the physics' lock is about 0.8 rad of wheel), the old clamp of +-2.2 rad
-    // crossed the arms over the hub and the spokes and hid a hand at the bottom of the rim (tests/cast-lock.mjs frames).
-    // So the wheel follows the ratio exactly to WHEEL_KNEE and then eases into WHEEL_MAX: no clipping at full lock either
-    // way. The physics' steering is unchanged; only the drawn wheel and the hands are limited. A hand-over-hand shuffle
-    // in the hands would let the drawn wheel turn to the real lock again (listed for the session that owns hands*).
+    // Keep small corrections 1:1. Ease both hands and the wheel together at
+    // larger inputs so a spoke cannot sweep over the gear and speed. The front
+    // tyres, physics and automatic signals still see the full steering angle.
     const raw = s.delta * SPEC.steerRatio, over = Math.abs(raw) - WHEEL_KNEE;
     const target = over <= 0 ? raw : Math.sign(raw) * (WHEEL_KNEE + (WHEEL_MAX - WHEEL_KNEE) * Math.tanh(over / (WHEEL_MAX - WHEEL_KNEE)));
     this.wheelAngle = damp(this.wheelAngle, target, 30, dt);

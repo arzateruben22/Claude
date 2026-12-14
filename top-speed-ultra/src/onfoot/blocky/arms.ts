@@ -278,6 +278,18 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   // (the forearm about 16 % slimmer than step 4's 0.064 x 0.06, the upper arm 8 %: the owner's go-ahead, 2026-12-06, on
   // "the forearms read as long pale planks and cover more of the GT's dials")
+  // The long sleeve's cloth gathers at the elbow and hangs under the forearm. Flat block faces in full sun otherwise read
+  // as one white slab from the seat (round 2's shorter wheel lock, 2026-12-14: the right sleeve's spread fell to 18).
+  // Vertex tone only: no vertices, no draw calls. Darkest at the elbow, the cloth's own colour at the cuff,
+  // and the underside a little darker than the top.
+  const foldShade = (M: MeshBuild, from: number, a: THREE.Vector3, dir: THREE.Vector3, len: number, up: THREE.Vector3) => {
+    for (let i = from; i < M.verts; i++) {
+      const t = Math.min(1, Math.max(0, ((M.pos[i * 3] - a.x) * dir.x + (M.pos[i * 3 + 1] - a.y) * dir.y + (M.pos[i * 3 + 2] - a.z) * dir.z) / len));
+      const under = M.nrm[i * 3] * up.x + M.nrm[i * 3 + 1] * up.y + M.nrm[i * 3 + 2] * up.z < -0.3 ? 0.78 : 1;
+      const f = (0.64 + 0.36 * t) * under;
+      M.col[i * 3] *= f; M.col[i * 3 + 1] *= f; M.col[i * 3 + 2] *= f;
+    }
+  };
   const sl = look.sleeve, foreW = 0.054 * k, foreD = 0.05 * k, upW = 0.072 * k, upD = 0.068 * k;
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
   // suite's wheel-centre check reads the arms' vertices over the centre; uncut, the block had none between its ends)
@@ -297,7 +309,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const armSkin = 0xffffff;                    // (white: the skin mesh's material carries the tone, or the gloves')
     // the forearm: the sleeve to the wrist, or skin
     if (sl.kind === 'long') {
+      const v0 = clothM.verts;
       limb(clothM, fb, E1, at(lenF - 0.006 * k), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper);
+      foldShade(clothM, v0, E1, fd, lenF, s.up);
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
       if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
       limb(skinM, fb, at(lenF - 0.03 * k), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
@@ -305,7 +319,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
     const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
     const atU = (t: number) => S1.clone().addScaledVector(ud, t);
-    if (sl.kind === 'long') limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k);
+    if (sl.kind === 'long') {
+      const u0 = clothM.verts;
+      limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k);
+      foldShade(clothM, u0, E2, ud.clone().negate(), lenU, s.up);              // (the elbow's fold, from the other side)
+    }
     else if (sl.kind === 'fur') {
       limb(clothM, ub, S1, atU(lenU * 0.62), upW + 0.05 * k, upD + 0.05 * k, s.up, sl.color, 0.024 * k, 0.95);
       limb(skinM, ub, atU(lenU * 0.5), E2, upW, upD, s.up, armSkin, 0.011 * k);

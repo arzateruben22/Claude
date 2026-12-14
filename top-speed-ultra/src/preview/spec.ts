@@ -8,6 +8,8 @@ import * as THREE from 'three';
 // the ground under the middle of the car. The driver sits on the left (US).
 export const EYE = new THREE.Vector3(-0.37, 1.16, 0.1);          // the driver's eyes
 export const WHEEL_AT = new THREE.Vector3(-0.37, 0.8, -0.42);    // the steering wheel's hub
+// Visual travel only. Spokes cross the central digits near lock with the older 60° sweep.
+export const WHEEL_MAX = 0.62;
 export const WHEEL_TILT = -0.38;                                  // the wheel mount's rotation.x: its face leans back
 export const RIM_R = 0.178;                                       // rim centreline radius (round, flattened at the bottom)
 

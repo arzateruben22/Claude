@@ -1,8 +1,9 @@
-// Ultra. One soft projected footprint per lit vehicle, including the player under a lamp.
+// High and Ultra. One soft projected footprint per lit vehicle, including the player under a lamp.
 // Use the render matrices (interpolation, rebase and grade included). A projected box is
 // the hull of the tyre rectangle and its translated copy, bounded by three pairs of lines.
 import * as THREE from 'three';
 import { smoothstep } from '../util';
+import type { QualityPreset } from '../settings';
 import type { Traffic } from '../traffic/Traffic';
 import type { Environment } from '../env/Environment';
 import { ORIGIN, type Path } from '../world/Path';
@@ -10,6 +11,11 @@ import type { Roads } from '../world/Roads';
 
 const LIMIT = 128, FAR = 210;
 export class VehicleShadows {
+  // Both post presets keep the projected pass when adaptive quality drops AO.
+  static enabled(q: QualityPreset, retro: boolean) { return q.post && !retro; }
+
+  private gradeX = 0;
+  private gradeZ = 0;
   private readonly shape = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT * 4), 4);
   private readonly lift = new THREE.InstancedBufferAttribute(new Float32Array(LIMIT * 3), 3);
   private path?: Path;
@@ -107,9 +113,13 @@ export class VehicleShadows {
     // to a different pole as the nearest two change places. Exclude roads on another deck.
     for (const light of roads.activeLamps) {
       if (!light.visible || light.intensity <= 0) continue;
-      const x = at.x - light.position.x, z = at.z - light.position.z, h = light.position.y - at.y;
+      const x = at.x - light.position.x, z = at.z - light.position.z;
       const r2 = x * x + z * z;
-      if (r2 > 28 ** 2 || h < 8 || h > 16) continue;
+      if (r2 > 28 ** 2) continue;
+      // Measure the bulb above the road plane under it. On a climb, the
+      // difference in deck heights is not extra height in the lamp post.
+      const h = light.position.y - at.y + this.gradeX * x + this.gradeZ * z;
+      if (h < 8 || h > 16) continue;
       const k = height / (h - height);
       this.add(w, l, x * k, z * k, 0.55 * Math.min(1, light.intensity / 150) * (1 - smoothstep(4, 28, Math.sqrt(r2))));
     }
@@ -124,6 +134,8 @@ export class VehicleShadows {
     this.station = s;
     const scale = 1 / Math.max(0.5, 1 + r.k * d);
     const x = Math.sin(r.h) * scale, z = Math.cos(r.h) * scale;
+    this.gradeX = r.slope * x;
+    this.gradeZ = r.slope * z;
     this.axisX = x * e[0] + z * e[2];
     this.axisZ = x * e[8] + z * e[10];
     e[1] = r.slope * this.axisX;
@@ -135,9 +147,12 @@ export class VehicleShadows {
   // lanes, and must not leave a dark stripe hanging off an elevated deck.
   private standards(roads: Roads, env: Environment, at: THREE.Vector3, sunlight: number) {
     const sun = env.sunDir, { point, base } = this;
+    const worldX = at.x + ORIGIN.x, worldZ = at.z + ORIGIN.z;
     for (const chunk of roads.lampChunks) {
       const L = chunk.lamps, path = chunk.desc.path;
       if (!L || !path) continue;
+      const dx = chunk.desc.x - worldX, dz = chunk.desc.z - worldZ;
+      if (dx * dx + dz * dz > (FAR + chunk.desc.r) ** 2) continue;
       for (let i = 0; i < L.length; i += 6) {
         if (this.mesh.count >= LIMIT) return;
         point.set(L[i] - ORIGIN.x, L[i + 1] - 0.03, L[i + 2] - ORIGIN.z);
@@ -157,7 +172,7 @@ export class VehicleShadows {
         const alpha = sunlight * smoothstep(-7, 2, edge) * (1 - smoothstep(140, FAR, Math.sqrt(d2)));
         const z = along * reach / across;
         // The light is 3.45 m in from the pole and the barrier is 0.9 m in.
-        // The quality benchmark can run Ultra on a High world without stations.
+        // A benchmark may reuse a lower preset's world without stations.
         this.path = chunk.lampStations ? path : undefined;
         this.station = chunk.lampStations?.[i / 6] ?? 0;
         this.axisX = 0;
@@ -185,7 +200,8 @@ export class VehicleShadows {
     const { mesh, base, point } = this, sun = env.sunDir, at = player.position;
     mesh.count = 0;
     const sunlight = 0.42 * Math.min(1, env.sun.intensity / 1.8) * smoothstep(0.06, 0.3, env.daylight);
-    const lamps = env.daylight < 0.65;
+    const lamps = env.daylight < 0.65 && roads.activeLamps.some(l => l.visible && l.intensity > 0);
+    if (!lamps && sunlight < 0.01) { mesh.visible = false; return; }
     if (lamps && !airborne) {
       player.updateMatrix();
       base.copy(player.matrix);
@@ -199,11 +215,15 @@ export class VehicleShadows {
       if (mesh.count >= LIMIT) break;
       const k = c.cls, i = this.counts[k]++, body = traffic.bodyInstances(k);
       if (i >= body.count) continue;
-      body.getMatrixAt(i, base);
-      point.setFromMatrixPosition(base);
+      // Read only the interpolated position until the driver is in range.
+      // A zero-scale instance is hidden during the chase intro.
+      const m = body.instanceMatrix.array, first = i * 16;
+      if (!m[first + 5]) continue;
+      point.fromArray(m, first + 12);
       const d2 = point.distanceToSquared(at);
-      if (d2 > FAR ** 2 || !base.elements[5]) continue;
+      if (d2 > FAR ** 2) continue;
       const cl = traffic.classes[k];
+      body.getMatrixAt(i, base);
       this.onRoad(c.path, c.s, c.d);
       if (lamps) this.lamp(roads, cl.wid, cl.len, cl.height);
       if (sunlight < 0.01) continue;
@@ -212,7 +232,7 @@ export class VehicleShadows {
       const edge = env.shadowEdge(point);
       if (edge < -7) continue;
       const strength = sunlight * smoothstep(-7, 2, edge) * (1 - smoothstep(140, FAR, Math.sqrt(d2)));
-      const reach = cl.height * 0.82 / Math.max(0.38, sun.y);
+      const reach = cl.height * 0.82 / Math.max(0.38, sun.y - sun.x * this.gradeX - sun.z * this.gradeZ);
       this.add(cl.wid, cl.len, -sun.x * reach, -sun.z * reach, strength);
     }
     if (sunlight > 0.01 && mesh.count < LIMIT) this.standards(roads, env, at, sunlight);

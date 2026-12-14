@@ -1,3 +1,4 @@
+import type { Banner } from './Banners';
 import * as THREE from 'three';
 import type { Network } from '../world/Network';
 import { Path, ORIGIN } from '../world/Path';
@@ -34,6 +35,7 @@ export class District {
   readonly traffic: LocalTraffic;
   private readonly walkers = new Crosswalks();
   private readonly lights: StreetLights | null;
+  private readonly banners = new Map<number,Banner[]>();
   readonly junctions = new Map<number,Approach[]>();
   time = 0;
   lift = 0;
@@ -45,18 +47,30 @@ export class District {
     if (this.graph.entry && ramp && anchor) {
       const p=this.graph.entry.path();
       const station=p.project(anchor.x,anchor.z,p.len/2).s;
-      this.graph.entry.arrival={ramp,station};
-      if (net) this.graph.entry.checkMerge(net,ramp,ramp.project(anchor.x,anchor.z,ramp.end-30).s);
+      const rampStation=Math.min(ramp.end,ANAHEIM_EXITS[ramp.id][2])-30;
+      this.graph.entry.arrival={ramp,station,rampStation};
+      if (net) this.graph.entry.checkMerge(net,ramp,rampStation);
     }
     this.traffic = new LocalTraffic(this.graph);
-    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps) : null;
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps,this.night) : null;
     this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
   readonly night = { value:0 };
-  private readonly mat = streetMaterial(this.night);
+  readonly detail = { value:false };
+  private readonly mat = streetMaterial(this.night,this.detail);
+  private fast=false;
+  set high(value:boolean) {
+    if(value===this.fast) return;
+    this.fast=value;
+    this.mat.defines=value ? {CITY_HIGH:1} : {};
+    this.mat.needsUpdate=true;
+  }
   private readonly active = new Map<number,THREE.Mesh>();
   private readonly wanted = new Set<number>();
+  // The stadium is visible beyond the ordinary tile window. Carry it in one
+  // resident batch, moving it only when that batch leaves the window.
+  private bowlTile?:number;
   private cx = Infinity;
   private cz = Infinity;
 
@@ -80,6 +94,36 @@ export class District {
     return { path, s:clamp(s, Math.min(1,path.len/2), path.len), lane:path.label === 'Lot 57' ? 1 : Math.floor(path.lanes/2) };
   }
 
+  private readonly clip = new THREE.Matrix4();
+  private readonly planes = new THREE.Frustum();
+  // One sphere around a 160 m tile reaches far behind its frontage. Test the
+  // actual local bounds as well, using the district transform (grade, lift,
+  // floating origin). The bounds include overhanging lots and the stadium.
+  clipTiles(camera:THREE.Camera|null) {
+    if(camera) {
+      camera.updateMatrixWorld();
+      this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.group.matrix);
+      this.planes.setFromProjectionMatrix(this.clip);
+    }
+    for(const m of this.active.values()) {
+      if(!camera) { m.visible=true; continue; }
+      const geo=m.geometry;
+      if(!geo.boundingBox) geo.computeBoundingBox();
+      m.visible=this.planes.intersectsBox(geo.boundingBox!);
+    }
+  }
+
+  // The closest point on the entire tile must be in the distance haze
+  // before we drop its narrow paint and kerb strips. No rebuild or upload.
+  private range(id:number,mesh:THREE.Mesh,x:number,z:number) {
+    const j=Math.round(id/1000), i=id-j*1000;
+    const dx=Math.max(0,i*TILE-x,x-(i+1)*TILE);
+    const dz=Math.max(0,j*TILE-z,z-(j+1)*TILE);
+    const g=mesh.geometry;
+    const limit=g.drawRange.count===Infinity ? 198 : 182;
+    g.drawRange.count=dx*dx+dz*dz>limit*limit ? g.userData.farCount : Infinity;
+  }
+
   get ready() { return this.active.size === 25; }
 
   stream(x:number,z:number,budget:number) {
@@ -95,20 +139,26 @@ export class District {
         for (let i=cx-radius; i<=cx+radius; i++) for (let j=cz-radius; j<=cz+radius; j++) this.wanted.add(i + 1000*j);
       }
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
-        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id);
+        if (id===this.bowlTile) this.bowlTile=undefined;
+        this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
       }
     }
+    for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
     this.walkers.update(this.junctions,this.time,x,z);
     if (this.wanted.size === this.active.size) { this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;
-      const signals:Approach[] = [];
-      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals);
+      const signals:Approach[] = [], banners:Banner[] = [];
+      if (this.bowlTile===undefined &&
+          Math.hypot(x+4866.85,z+8874.55)<1120) this.bowlTile=id;
+      const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
+      if(banners.length) this.banners.set(id,banners);
       this.junctions.set(id,signals);
+      this.range(id,mesh,x,z);
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;
     }
-    this.lights?.update(this.junctions);
+    this.lights?.update(this.junctions,this.banners);
     this.lights?.animate(this.time);
   }
 
@@ -128,6 +178,6 @@ export class District {
   dispose() {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
-    this.active.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
+    this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
   }
 }

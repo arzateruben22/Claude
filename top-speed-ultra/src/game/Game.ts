@@ -32,6 +32,7 @@ import { Path, Junction, ORIGIN, STEP } from './world/Path';
 import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
+import { GantryGuard } from './anaheim/Gantry';
 import { RampView } from './anaheim/RampView';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
@@ -164,7 +165,7 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
+  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number } | null;   // (pace: the speed to hold, mph)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -307,6 +308,7 @@ export class Game {
   net!: Network;
   private streetChase?: StreetChase;
   private city: District | null = null;
+  private readonly gantry=new GantryGuard();
   private approach?: RampView;
   private clearApproach() {
     const v = this.approach;
@@ -325,11 +327,7 @@ export class Game {
     const entry = city.graph.entry?.path();
     let start;
     if (preview) {
-      // The old stretch behind the chase camera needs another set of
-      // clipped draws. Keep it only on Ultra. Every tier retains the city.
-      const tail = (this.benchQ ?? this.settings.quality) === 'ultra';
-      this.traffic.cars = preview.handoff(this.traffic.cars,tail,this.roads,this.terrain.group);
-      if (!tail) this.clearApproach();
+      this.traffic.cars = preview.handoff(this.traffic.cars);
     } else {
       this.scene.add(city.group);
       this.roads.clear(); this.terrain.clear();
@@ -352,6 +350,7 @@ export class Game {
     return start;
   }
   private departure?: RampView;
+  private revealFrom?: { x:number; z:number };
   private clearDeparture() {
     const v = this.departure;
     if (!v) return;
@@ -422,6 +421,7 @@ export class Game {
   }
 
   private leaveCity() {
+    this.revealFrom=undefined;
     this.clearDeparture();
     this.clearApproach();
     if (!this.city) return;
@@ -2767,7 +2767,7 @@ export class Game {
   // Only a single player camera uses these city traffic instances. Pursuit
   // has a separate rear view, and Ultra uses the cars for reflection detail.
   private get trafficCamera() {
-    return this.city && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
+    return (this.city || this.traffic.rampView) && this.mode==='free' && this.settings.quality==='high' && !this.benchQ && !this.photo
       ? this.camera : undefined;
   }
 
@@ -2860,10 +2860,22 @@ export class Game {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
-      if (this.scene.fog instanceof THREE.Fog) {
-        this.scene.fog.near = Math.min(this.scene.fog.near,115);
-        this.scene.fog.far = Math.min(this.scene.fog.far,320);
+      streets.high = (this.benchQ ?? this.settings.quality)==='high';
+      streets.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
+    }
+    // Close the distant haze before the preview arrives. Reopen the
+    // freeway view only as the normal stream repopulates the horizon.
+    if (this.scene.fog instanceof THREE.Fog) {
+      const fog=this.scene.fog, a=this.revealFrom;
+      let local=streets ? 1 : 0;
+      if(this.approach && !this.approach.visible)
+        local=1-smoothstep(100,160,this.approach.station-this.phys.s);
+      else if(a && !streets) {
+        local=1-smoothstep(0,105,Math.hypot(this.phys.x-a.x,this.phys.z-a.z));
+        if(local===0) this.revealFrom=undefined;
       }
+      fog.near=lerp(fog.near,Math.min(fog.near,115),local);
+      fog.far=lerp(fog.far,Math.min(fog.far,320),local);
     }
     if (this.covered) {
       this.stageDrew = false;
@@ -2877,7 +2889,7 @@ export class Game {
       this.perfCalls = 0; this.perfTris = 0;
       return;
     }
-    if (this.live.ao && !this.style) {
+    if (VehicleShadows.enabled(this.live, !!this.style)) {
       if (!this.shadows) { this.shadows = new VehicleShadows(); this.scene.add(this.shadows.mesh); }
       this.shadows.update(this.env, this.roads, this.traffic, this.car.root, 2 * SPEC.halfW, 2 * SPEC.halfL, this.phys.airborne, this.path, this.phys.s, this.phys.d);
     } else if (this.shadows) this.shadows.mesh.visible = false;
@@ -2891,9 +2903,23 @@ export class Game {
     this.renderReveal(dt);                              // the garage's reveal stage, under this frame's own render
     this.renderStills();                                // and the showroom's stills for the carousel's neighbours
     this.probe.apply(this.probeEvery() > 0);            // the place's map on the car for the game's own views
+    const crossing=this.trafficCamera && (this.approach ?? this.departure);
+    crossing?.trimView(this.camera,this.roads,this.terrain.group);
     // the frame's draw calls and triangles for the overlay: every pass of the main view counted together
     const info = this.renderer.info, auto = info.autoReset;
     info.reset(); info.autoReset = false;
+    // Restrict only the main High view. Mirrors, the sky inset, photo mode
+    // and reflection captures each need the complete resident set.
+    const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
+    const {sky,stars,mountains}=this.env;
+    const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
+    if (clipped) {
+      clipped.clipTiles(this.camera);
+      // Fill depth with the road and architecture before the full-screen
+      // atmospheric shader. Keep the sky, stars and ridge in their original
+      // order relative to one another, ahead of transparent cloud sprites.
+      sky.renderOrder=100; stars.renderOrder=101; mountains.renderOrder=102;
+    }
     if (this.composer) {
       const c = this.composer;
       c.render(dt);
@@ -2901,9 +2927,14 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
+    if(clipped) {
+      clipped.clipTiles(null);
+      sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder;
+    }
     // (with the probe's step this frame: its face or its filter is this frame's work too)
     this.perfCalls = info.render.calls + this.probe.frameCalls; this.perfTris = info.render.triangles + this.probe.frameTris;
     info.autoReset = auto;
+    crossing?.restoreView();
     this.env.renderFlare();
     if (this.photo) return;
     this.renderRearView();
@@ -3026,11 +3057,10 @@ export class Game {
     if (this.city) {
       if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
       // Keep the window fixed across the cut, including the chase camera.
-      const centre=this.departure?.anchor ?? p;
+      const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
       this.city.stream(centre.x,centre.z,budget);
       if (this.approach) {
-        const a = this.approach.anchor;
-        if (Math.hypot(p.x-a.x,p.z-a.z)>9) this.clearApproach();
+        if (!this.approach.inView(p.x,p.z,this.camera)) this.clearApproach();
         else this.approach.rebase();
       }
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
@@ -3038,13 +3068,14 @@ export class Game {
     }
     if (this.departure) {
       const v=this.departure;
-      if (Math.hypot(p.x-v.anchor.x,p.z-v.anchor.z)<10) { v.rebase(); return; }
+      if (v.inView(p.x,p.z,this.camera)) { v.rebase(); return; }
+      this.revealFrom={x:p.x,z:p.z};
       this.clearDeparture();
     }
     const ramp = this.path;
     const exit = !ramp.main && this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[ramp.id];
     const station = exit ? Math.min(ramp.end,exit[2])-30 : Infinity;
-    const canPreview = exit && ramp.id !== 339 && ramp.id !== 1016 && station-p.s <= 125;
+    const canPreview = exit && ramp.id !== 339 && ramp.id !== 1016 && station-p.s <= 160;
     if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
     if (this.approach?.visible) {
       const v = this.approach;
@@ -3067,6 +3098,9 @@ export class Game {
       const left = station-p.s;
       v.city.stream(v.anchor.x,v.anchor.z,left < 45 ? 25 : budget*2);
       if (v.city.ready && left<=100) {
+        // A cold jump can build the roads first and defer the terrain.
+        // Fill the seam before freezing both sides for the first time.
+        this.terrain.update(v.anchor.x,v.anchor.z,12,330);
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
         v.step(0,this.traffic.level.perKmLane);
@@ -3151,7 +3185,7 @@ export class Game {
     if (this.city) {
       // Include the tick on which trackPath handed off the approach.
       this.city.time += dt*this.worldScale;
-      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane);
+      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,true,this.departure ? p : undefined);
     }
     const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
@@ -3607,6 +3641,9 @@ export class Game {
       this.camera.position.lerpVectors(this.camFrom.p, this.wantP, t);
       this.camera.quaternion.slerpQuaternions(this.camFrom.q, this.wantQ, t);
     } else { this.camera.position.copy(this.wantP); this.camera.quaternion.copy(this.wantQ); }
+    const streetEye=view==='chase' && !this.photo && !this.intro && !this.attract && !lookBack;
+    this.gantry.apply(streetEye ? this.city ?? this.departure?.city ?? null : null,
+      this.car.root.position,this.camera.position,dt);
     if (Math.abs(this.camera.fov - fov) > 0.005) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
     this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
   }
@@ -4027,6 +4064,7 @@ export class Game {
       driftAngle: p.drift.angle, driftOn: p.drift.active, driftTime: p.drift.time,
       bests: this.hudBests(),
       pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, street: !!this.streetChase,
+        escapeLeft: this.highlights.escapeLeft, escapeProgress: this.highlights.escapeProgress,
         goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace } : null,
     };
     this.ev.hud(h);
