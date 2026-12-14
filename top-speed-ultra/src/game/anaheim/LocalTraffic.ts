@@ -136,6 +136,10 @@ export class LocalTraffic {
     const limit = Math.min(32,Math.round(density*6.5));
     // Leave the challenge's seeded traffic and patrol unchanged.
     const free=!this.target && !cars.some(c=>c.cop);
+    // Light traffic often has only three body types in view. Reserve one
+    // for shuttles even before a stop enters range so the first pickup
+    // cannot add a fourth batch. Keep the same number of occupied slots.
+    const types=free ? (limit<20 ? 2 : 3) : 4;
     if (free && cars.length<limit) {
       const route=this.shuttles.dispatch(cars,x,z,first,limit);
       if (route) {
@@ -157,7 +161,7 @@ export class LocalTraffic {
       const pt = p.at(s,d), dist = Math.hypot(pt.x-x,pt.z-z);
       if (dist > 290 || dist < (first ? 22 : 150) || cars.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<15)) continue;
       const v0 = parked ? 0 : (10 + 5*this.random());
-      const car: TrafficCar = { cls:Math.floor(this.random()*(free?3:4)),path:p,s,d,v:v0*0.8,v0,lane,from:lane,to:lane,t:-1,
+      const car: TrafficCar = { cls:Math.floor(this.random()*types),path:p,s,d,v:v0*0.8,v0,lane,from:lane,to:lane,t:-1,
         sig:0,sigT:0,acc:0,ps:s,pd:d,spin:0,decide:0,hitT:0,stopT:0,color:new THREE.Color(paints[this.id%paints.length]),
         side:1,touched:-99,id:++this.id,bold:false,...pt };
       cars.push(car);

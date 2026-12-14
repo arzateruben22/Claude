@@ -112,7 +112,7 @@ for(const density of [0,2.2,5,9,9.5]) {
   for(let i=1;i<=120*10;i++) {
     sim.step(dt,i*dt,cars,x,z,density);
     assert(cars.length<=Math.min(32,Math.round(density*6.5)));
-    assert(new Set(cars.map(c=>c.cls)).size<=4,'extra traffic batch');
+    assert(new Set(cars.map(c=>c.cls)).size<=(Math.round(density*6.5)<20 ? 3 : 4),'extra traffic batch');
     assert(cars.filter(c=>c.cls===SHUTTLE).length<=(density<5?1:2));
   }
   assert.equal(sim.density,density);
