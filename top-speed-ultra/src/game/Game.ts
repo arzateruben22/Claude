@@ -2860,6 +2860,7 @@ export class Game {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
+      streets.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.near = Math.min(this.scene.fog.near,115);
         this.scene.fog.far = Math.min(this.scene.fog.far,320);

@@ -1,0 +1,95 @@
+// Geometry and streaming checks for the view from the street, with no GPU.
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
+const result=await build({
+  stdin:{contents:`export {District} from './src/game/anaheim/District';
+  export {Batch} from './src/game/anaheim/StreetMesh';
+  export {cantina,cantinaSigns} from './src/game/anaheim/Claudina';
+  export {bannerPanels} from './src/game/anaheim/Banners';`,resolveDir:process.cwd()},
+  format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
+  plugins:[{name:'raw',setup(b) {
+    b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
+  }}],
+});
+const {District,Batch,cantina,cantinaSigns,bannerPanels}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+const city=new District(),g=city.graph;
+const b=new Batch();cantina(b);
+const mesh=b.mesh(),p=mesh.geometry.attributes.position;
+let margin=Infinity;
+for(let i=0;i<p.count;i++) {
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  assert(Number.isFinite(x+y+z));
+  if(y<0) continue;
+  for(const road of g.near(x,z)) margin=Math.min(margin,road.gap(x,z));
+}
+console.log('Claudina minimum clearance',margin.toFixed(2),'m',mesh.geometry.index.count/3,'triangles');
+assert(margin>0.9);
+mesh.geometry.dispose();
+const pos=[],uv=[];cantinaSigns(pos,uv);
+assert.equal(pos.length,90);
+assert.equal(uv.length,60);
+assert(uv.every(v=>v>=0 && v<=1));
+let peak=0,peakTri=0,prev=new Set(),checked=0;
+const positions=[
+  ['Harbor',-7891,-9390],['Resort',-7784,-9625],['Claudina',-6595,-9354],['Lincoln',-7628,-12956],
+  ['Gene Autry',-5546,-8812],['Dupont',-5166,-8612],['Orangewood',-4875,-8404],
+  ['Katella',-4875,-9475],['Lot 57',-5143,-8340],['State College',-5480,-8980],['Harbor',-7891,-9390]
+];
+for(const [name,x,z] of positions){
+  city.stream(x,z,25);
+  assert.equal(city.active.size,25);
+  let bowls=0,bytes=0,tris=0,windows=0;
+  for(const [id,m] of city.active) {
+    const {index,attributes:a}=m.geometry;
+    assert(a.color.normalized && a.normal.normalized);
+    assert(a.paving.count===a.position.count && a.paving.itemSize===2);
+    // Screen-space frames use the spare coordinate on architectural glass.
+    // A wrapped span would be mistaken for ordinary construction or a kerb.
+    for(let i=0;i<a.paving.count;i++){
+      if(a.paving.getX(i)!==0 || !a.paving.getY(i)) continue;
+      const u=a.paving.getY(i)/1024;
+      assert(Number.isInteger(u)&&u>=1&&u<=30);
+      assert(a.position.getY(i)>0);
+      windows++;
+    }
+    if(a.paving.array.includes(-32768)) bowls++;
+    bytes+=index.array.byteLength;tris+=index.count/3;
+    for(const v of Object.values(a)) bytes+=v.array.byteLength;
+    if(prev.has(m)) continue;
+    checked++;
+    for(const a1 of Object.values(a)) assert(a1.array.every(Number.isFinite),'invalid vertex in '+id);
+    assert(index.array.every(i=>i>=0 && i<a.position.count));
+  }
+  assert.equal(bowls,Math.hypot(x+4866.85,z+8874.55)<900 ? 1 : 0,name+' bowl');
+  assert(bytes<12*1024*1024);
+  prev=new Set(city.active.values());peak=Math.max(peak,bytes);peakTri=Math.max(peakTri,tris);
+  assert([...city.banners.keys()].every(key=>city.active.has(key)));
+  const flags=[...city.banners.values()].flat();
+  assert.equal(windows%4,0,name+' incomplete glazing');
+  if(name==='Resort'||name==='Harbor') {
+    assert(flags.some(f=>!f.ballpark));
+    assert(windows>0);
+  }
+  if(name==='Gene Autry'||name==='State College') assert(flags.some(f=>f.ballpark));
+  const panels=[],coords=[];
+  bannerPanels(flags,panels,coords);
+  assert.equal(panels.length,flags.length*36);
+  assert(coords.every(v=>v>0 && v<1));
+  console.log(name,bytes,tris,bowls,flags.length);
+}
+// At one new tile per frame there must never be two stadiums or a blank frame,
+// including the tile on which the previous batch is retired.
+let steps=0;
+for(let i=-38;i<=-25;i++){
+  city.stream(i*160,-8874,25);
+  for(let n=0;n<5;n++){
+    city.stream((i+1)*160,-8874,1);
+    const count=[...city.active.values()].filter(m=>m.geometry.attributes.paving.array.includes(-32768)).length;
+    const dist=Math.abs((i+1)*160+4866.85);
+    assert(count<=1&&(dist>=880||count===1),'bowl count at '+i);
+    steps++;
+  }
+}
+city.dispose();
+console.log('PASS',checked,'meshes, peak',peak,'bytes,',peakTri,'triangles,',steps,'rolling updates');

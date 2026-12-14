@@ -25,7 +25,13 @@ function check(at,ramp) {
   let bytes = 0, faces = 0;
   for (const mesh of city.group.children) {
     for (const a of Object.values(mesh.geometry.attributes)) bytes += a.array.byteLength;
-    faces += mesh.geometry.attributes.position.count/3;
+    const {index,attributes}=mesh.geometry;
+    bytes+=index?.array.byteLength ?? 0;
+    faces+=(index?.count ?? attributes.position.count)/3;
+    if (index) {
+      assert(index.count%3===0);
+      assert(index.array.every(i=>i<attributes.position.count),'bad street triangle index');
+    }
   }
   maxBytes = Math.max(bytes,maxBytes); maxFaces = Math.max(faces,maxFaces);
   console.log(at.label || ramp, path.label, p.x.toFixed(1),p.z.toFixed(1), 'heading',p.h.toFixed(2));
@@ -154,7 +160,7 @@ city.dispose();
 class Edges extends Batch {
   lines = [];
   strip(p,a,b,l,r,y) {
-    if (y!==0.014 || Math.abs(r-l-0.13)>0.002) return;
+    if (y!==0.014 || ![0.13,0.18,0.20].some(w=>Math.abs(r-l-w)<0.002)) return;
     this.lines.push({path:p,u:p.at(a,(l+r)/2),v:p.at(b,(l+r)/2)});
   }
 }
@@ -210,3 +216,46 @@ console.log(joins,'continuous entries,',transfers,'transfers, worst projected ga
 console.log('Active entry terminals:',crossPairs,'cross pairs,',throughPairs,'through pairs');
 assert.equal(joins,15); assert.equal(transfers,2);
 assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);
+
+// Ramp edge paint must clear both outside stripes and lane dividers on
+// intersecting streets, including crossings away from a junction node.
+class Markings extends Batch {
+  lines=[];
+  strip(p,a,b,l,r,y) {
+    if (y!==0.014) return;
+    const d=(l+r)/2;
+    this.lines.push({p,d,u:p.at(a,d),v:p.at(b,d)});
+  }
+}
+let signCount=0, badPoles=0, junctions=0, crossings=0, closest=Infinity;
+for (const id of [0,...Object.keys(ANAHEIM_EXITS).map(Number).filter(n=>n!==339 && n!==1016)]) {
+  const r=net.paths[id], anchor=id ? r.at(Math.min(ANAHEIM_EXITS[id][2],r.end)-30,0) : undefined;
+  const district=new District(id ? r : undefined,anchor,net), g=district.graph;
+  for (const road of id ? [g.entry] : g.ramps) {
+    const b=new Markings(), p=road.path();
+    for (const [tile,links] of g.cells) if (links.includes(road)) {
+      for (const l of links) b.road(l,tile,g);
+    }
+    const edges=b.lines.filter(l=>l.p===p && Math.abs(l.d)>p.edgeR);
+    assert(edges.length>=8, 'missing approach markings on '+(id||road.departure.ramp.id));
+    crossings+=b.lines.filter(o=>o.p!==p && edges.some(l=>crosses(l,o))).length;
+    junctions++;
+    if (road.departure) {
+      assert(road.sign);
+      const pt=p.at(road.sign.s,road.sign.offset);
+      let clearance=Infinity;
+      for (const l of g.near(pt.x,pt.z)) {
+        const path=l.path(), q=path.project(pt.x,pt.z,path.len/2);
+        const centre=path.sample(Math.min(path.len,Math.max(0,q.s)));
+        clearance=Math.min(clearance,Math.hypot(pt.x-centre.x,pt.z-centre.z)-l.width);
+      }
+      signCount++;
+      if (clearance<1.5) badPoles++;
+      closest=Math.min(closest,clearance);
+    }
+  }
+  district.dispose();
+}
+console.log({junctions,crossings,signCount,badPoles,closest});
+assert.equal(junctions,37); assert.equal(crossings,0);
+assert.equal(signCount,22); assert.equal(badPoles,0);
