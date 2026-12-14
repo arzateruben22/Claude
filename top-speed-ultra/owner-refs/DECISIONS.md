@@ -901,6 +901,13 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-14 ~10:00 AM PT, owner: "Also did it work on diamond boulevard as well too (lot 57 previously)".
   - Claude is to check whether the round 3 work (activities, detail, city life, entries) reaches the Diamond Boulevard (formerly Lot 57) area.
+  - Finding: round 3 reaches it.
+    - The Claudina Valet job starts in its lot (Orangewood/Dupont).
+    - Go To parks there.
+    - The palm, facade and city-life work is city-wide, so it covers that block too.
+  - Also found: the 2026-11-16 rename to "Diamond Boulevard" (owner-refs/briefs/brief-diamond.md) was never built.
+    - The game still shows "Lot 57" everywhere.
+    - No log entry says the brief was done.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
