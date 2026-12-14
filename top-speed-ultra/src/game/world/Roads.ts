@@ -457,10 +457,10 @@ export class Roads {
     // which detail, is under it): the back goes this far down and the ground hides what it doesn't need. 0 where
     // another road's pavement is under the back within that depth (it stays as it was: no wall into a road), FILL_MIN on
     // a bridge (the ground is left under a road more than 4.5 m up: columns, not a wall).
-    let room = STEP;
+    let room = STEP, returnDepth = Infinity;
     const fillDepth = (row: Row, d: number, sg: number, shallow = 0) => {
       const refine = shallow > 0;
-      room = STEP;
+      room = STEP; returnDepth = Infinity;
       if (row.y - net.ground(row.ax, row.az) > 4.5) return refine ? 0 : FILL_MIN;
       const a = p.at(row.s, d, AT), x = a.x, z = a.z, y = a.y, c = Math.cos(a.h), sn = Math.sin(a.h);
       let low = Math.min(net.ground(x, z), net.ground(x - c * 12 * sg, z + sn * 12 * sg), net.ground(x + sn * 12, z + c * 12), net.ground(x - sn * 12, z - c * 12)) - 1.3;
@@ -481,6 +481,12 @@ export class Roads {
         const across = refine ? Math.abs(Math.sin(a.h - q.hs[clamp(Math.round(h.s / STEP), 0, q.n - 1)])) : 0;
         const margin = refine ? 0.08 + end * across : end;
         if (h.d < q.paveL - margin || h.d > q.paveR + margin) continue;
+        // A ramp can cross its own return. Even the shallow 1.4 m back
+        // can hang into that lane (I-5 North loop 1021). Keep the face,
+        // but trim the back over the crossing and its two tapered ends.
+        if (refine && q === p && across > 0.25 && h.s >= 0 && h.s <= q.end && y - yq >= CLEAR) {
+          returnDepth = Math.min(returnDepth, Math.max(DECK_EDGE, y - yq - CLEAR - 0.05));
+        }
         const gap = Math.max(q.paveL - h.d, h.d - q.paveR, -h.s, h.s - q.len);
         // At a parallel merge the road may run a few centimetres outside
         // the back, already higher than its shallow foot. Filling below the
@@ -916,10 +922,12 @@ export class Roads {
               const a = i - (i % 4), b = Math.min(last, a + 4);
               // A blocked look or a cut-back Jersey can have its neighbours
               // clear. Check the actual row before leaving a short back.
-              const f = look[a] && look[b] ? (i === a ? look[a] : Math.max(look[a], look[b]))
-                : fillDepth(rowsOf[i], w + 0.6 * sg, sg, bd[i]);
+              const refine = !look[a] || !look[b];
+              const f = refine ? fillDepth(rowsOf[i], w + 0.6 * sg, sg, bd[i])
+                : i === a ? look[a] : Math.max(look[a], look[b]);
+              if (refine) bd[i] = Math.min(bd[i], returnDepth);
               if (f <= bd[i]) continue;
-              if ((!look[a] || !look[b]) && room < STEP) ends.push([i, room, bd[i]]);
+              if (refine && room < STEP) ends.push([i, room, bd[i]]);
               bd[i] = f;
             }
             // A crossing can be closer than one 2 m strip segment. Return
