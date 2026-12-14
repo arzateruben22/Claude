@@ -1,0 +1,79 @@
+FIGURES TASK: REPORT
+
+WHAT I BUILT
+Ten hand-finished inline SVG figures in the page palette, plus a README with sources, suggested captions and alt text, and what Evelyn must check. Nothing else in the repo was touched (git status shows only the new untracked folder for my work; no tracked file modified). Nothing was pushed, published or built. The lesson builder was not run.
+
+FILES (all new)
+/home/user/claude/lumevina/docs/skin-school/figures/skin-layers.svg        (viewBox 720x616, 37 KB)
+/home/user/claude/lumevina/docs/skin-school/figures/barrier-wall.svg       (720x528, 21 KB)
+/home/user/claude/lumevina/docs/skin-school/figures/observation-log.svg    (720x456)
+/home/user/claude/lumevina/docs/skin-school/figures/label-anatomy.svg      (720x480)
+/home/user/claude/lumevina/docs/skin-school/figures/drug-facts.svg         (720x746)
+/home/user/claude/lumevina/docs/skin-school/figures/exfoliant-families.svg (720x634)
+/home/user/claude/lumevina/docs/skin-school/figures/retinoid-family.svg    (720x606)
+/home/user/claude/lumevina/docs/skin-school/figures/who-answers.svg        (720x642)
+/home/user/claude/lumevina/docs/skin-school/figures/hair-length.svg        (720x398)
+/home/user/claude/lumevina/docs/skin-school/figures/timeline-90.svg        (720x426)
+/home/user/claude/lumevina/docs/skin-school/figures/README.md              (per figure: what it shows, every word drawn in, quoted sources, simplifications, "Evelyn must check", a suggested caption and alt; then the numbered source list, what could not be opened, how tested, known limits)
+
+WHAT EACH ONE IS
+- skin-layers: an anatomical plate. Section through skin with flat/round/upright cells in the epidermis, a wavy junction, fiber bundles, a hair follicle with an oil gland joined to it, a small vessel, fat lobes. The outermost band is the only accent ("Outermost layer / what you put on acts here first"). Layer names on a ruled bracket with plain glosses. "Not to scale".
+- barrier-wall: flat cells with lipid in every seam beside the same wall with lipid gone along two winding seams and at the top, top cells lifting; water turns back on the left and climbs through the open seams on the right. Labels: "Less water escapes" / "More water escapes". No repair time, no cause.
+- observation-log: two ruled cards with a treatment-room face chart. Monday: hatching on forehead and nose = Shine, cheek Comfortable. Thursday: No shine, dotted cheek patches = Felt tight. The "Skin type" line is an empty dotted rule on both. Says "Fictional example" inside.
+- label-anatomy: fictional jar back, list set run-in. Bracket "Above 1%: most to least"; two dashed lines "1% line here?" / "Or here?"; the row between them striped (neither in nor out); below shaded "At or below 1%: any order"; Fragrance (Parfum) in accent inside the list with "Fragrance follows the same rule as the rest. It marks nothing."
+- drug-facts: fictional sunscreen panel laid out as a panel (title, heavy bar, Active ingredient/Purpose, Uses, Warnings, Directions, Inactive ingredients), with the active-ingredient band and Directions band tinted and bracketed ("What protects, and how much"; "How to use it: how much, when, how often"). Gray bars stand in for unspelled text. Note: SPF and "Broad Spectrum" are printed on the front.
+- exfoliant-families: names bracketed into five families (AHA, BHA, PHA, enzymes, physical), third column "What it does not: strength" shaded and holding only a question mark per family.
+- retinoid-family: cosmetic label (Retinol among gray bars) beside a prescription sheet with a turned corner ("For one named person", "Retinoid cream", no personal data, no drug named). Under each: directions written for everyone who buys it / one person; a use question goes to the label, then the maker / the prescriber or pharmacist.
+- who-answers: a drawn ladder, five rungs bottom to top (label, maker, esthetician, pharmacist or doctor, emergency care), a small "climb" arrow, and one accent line from the ground straight to the top rung: "Urgent signs never wait. They skip every rung."
+- hair-length: enlarged ruler 0 to 1 inch in sixteenths; a grain of rice from 0 to 1/4; a hair growing out of a strip of skin to the same mark ("About a quarter inch"); a shorter hair ("Shorter: the wax can't grip it"); "Evelyn's instruction for her own waxing services." Only the length is used, not her weeks.
+- timeline-90: ninety day ticks, her sentence verbatim in two halves, and at day 90 no hard mark: the mark repeats in the accent, thins out both ways, runs off the edge, baseline continues as dots. "Evelyn, from her client notes. Her experience, not a promise."
+
+HOW I TESTED, AND WHAT I OBSERVED
+Server: python3 -m http.server 8803 on the repo, started and stopped by me (PID 16206, confirmed down).
+1. Standalone harness (/tmp/claude-0/s/060392182258/scratchpad/school/figures/shoot.cjs): each SVG inline in 320, 390 and 720 px columns on #FBFAF7 with Jost loaded from /fonts, screenshot at 2x. The script also measured every text box. Final run: 10 of 10 "ok", no flags: no text under 22 units, none outside the viewBox, no label-to-label collisions, stroke widths only 1/1.25/1.5, only the eight palette hex values, no external refs, no style/class/script/image/gradient/filter, no width/height on the root, title and desc present, no console errors, Jost confirmed loaded.
+2. In-page harness (inpage.cjs): all ten in one page built with the site's real css/styles.css, journal.css and skin-school.css and the builder's own figure markup and the same regex clean-up as figureSvg(), at 320, 390 and 1440 px viewports. Observed: figure width 320 / 390 / 800 px; a 22-unit label renders at 9.8 / 11.9 / 24.4 px; computed font Jost; no sideways scroll; no duplicate ids with all ten on one page; no console errors.
+3. Fallback-font run (shoot-nofont.cjs, Jost blocked, fallback was Inter): first run flagged two skin-layers labels running past the right edge; I narrowed that drawing and the rerun was clean for all ten.
+4. XML parse of all ten: well formed. A script confirmed the five quote lines of timeline-90 joined are a word-for-word run of knowledge/concerns/breakouts-and-acne.md line 52, and that hair-length uses her phrases from cq-before.md line 27 and no weeks.
+5. I looked at the screenshots with the Read tool throughout and iterated (skin-layers 5 rounds, barrier-wall 5, label-anatomy 3, who-answers 2, timeline 3, others 1 to 2). For the final files I viewed a side-by-side sheet (320 + 390 + 720) for every figure: /tmp/claude-0/s/060392182258/scratchpad/school/figures/sheets/<name>.png. Honest caveat: after the very last edits (skin-layers narrowing, drug-facts warning line, "Rx only" removal, "Day 1" alignment) I re-viewed the final sheets for skin-layers and drug-facts only; retinoid-family and timeline-90 got a one-word/one-position change after their last viewing and passed the script but were not looked at again.
+6. node scripts/check-skin-school.mjs (read-only; I confirmed it has no write calls): 0 errors, 2 pre-existing warnings in 3-1 unrelated to figures.
+Not tested: the real builder output (not mine to run), print on paper, a real phone, a screen reader.
+
+FACT CHECKING
+Opened with curl and read: FDA Cosmetics Labeling Guide (1% rule, descending order, fragrance, "need not be declared"), FDA Drug Facts label page, FDA sunscreen page, FDA sunscreen labeling compliance guide (the exact label sentences), FDA AHA and BHA pages, FDA Rx vs OTC Q&A ("intended to be used by one person"), FDA Allergens in Cosmetics (anaphylaxis signs, "call 911"), AAD exfoliation and retinoid pages. Evelyn's two source files read in full.
+Corrections I made because of what the sources did or did not say:
+- drug-facts: I removed "For external use only" (from memory, not on any page I opened) and used FDA's verified "Stop use and ask a doctor if rash occurs". Removed "Rx only" from the prescription sheet for the same reason.
+- who-answers: the brief said "urgent care"; FDA says those signs are a 911 call, so the top rung reads "Emergency care: call 911".
+- barrier-wall: I drew only the water story. I could not open a sentence saying irritants enter a disrupted barrier more easily, so no such arrow is drawn. Labels are comparative ("Less/More water escapes") rather than absolute.
+- label-anatomy: the fragrance note says it "follows the same rule as the rest", which is what FDA's text and its pressed-powder example show.
+
+WHAT IS UNVERIFIED (all listed in the README)
+- NCBI Bookshelf (StatPearls) and single PubMed records returned a browser challenge to curl and to WebFetch; I did not try to get around it. The anatomy and barrier facts rest on seven PMC articles read through WebFetch, which returns passages picked by a small model: I did not compare those passages with the pages by eye. Treat them as pending-source. Another agent's docs/skin-school/research/verified-facts-a.md (A9.1, A9.4 to A9.6) records the same facts from StatPearls summaries.
+- drug-facts: the printed order of the parts (21 CFR 201.66 not opened; "Other information" and "Questions?" are not drawn) and the "12%" (invented; FDA's page says the line "states the amount").
+- exfoliant-families: mandelic acid as an AHA rests on one article that carries a correction; one review says calling salicylic acid a BHA is chemically wrong (the chart follows labels and FDA). Both noted.
+- who-answers: the urgent-signs list is four of FDA's signs in plain words and is incomplete by design. It needs a clinician's review before a student sees it.
+- Oil gland joined to follicle, cell shapes, fat lobes, vessel: drawn from general anatomy, not from a quoted sentence.
+- Hosts that failed and would need allowing if wanted: training.seer.cancer.gov, medlineplus.gov. The AAD "layers of skin" address now lands on an index page.
+
+FIGURES I AM LEAST HAPPY WITH
+1. exfoliant-families: honest and legible, but it is a ruled chart with brackets and an empty column, closer to a table than a drawing.
+2. retinoid-family: two ruled forms; the turned corner is the only thing that makes the sheet a sheet. Clear, not beautiful.
+3. who-answers: the ladder and bypass line work, but the right third is empty and it carries the most words (70).
+Lesser doubts: timeline-90's spread of marks looks a little like a bell curve (the README says it must not be captioned as a distribution); the rice grain's notched end is true to rice but slightly odd; observation-log's face is a plain face chart and could read as generic to some eyes. Strongest: skin-layers, barrier-wall, label-anatomy, drug-facts.
+
+WHAT THE NEXT AGENT MUST KNOW
+- Captions and alt are not in the SVGs. The README has a suggested cap and alt for each; they are proposals, written to the house rules (no banned words, no em dashes), not approved copy. Some captions should carry a [n] cite to the FDA source in the lesson.
+- Fictional figures already say "Fictional…" inside the drawing (observation-log, label-anatomy, drug-facts, retinoid-family).
+- Lesson 3-1 currently does not use label-anatomy (its "changed" note says so); the fixture does, so the fixture's "figure to come" will be replaced on the next build.
+- ids are prefixed fig-<name>-, three files use clipPath; the same figure twice on one page would duplicate ids.
+- Request for the owner of css/skin-school.css (I did not edit it): from a tablet up the page sets figures 800 px wide, so labels render at about 24 px, larger than body text. A max-width near 40rem on .sk-fig would calm it. Print was not checked.
+- The drawings assume the paper background.
+- The generator scripts I used are throwaway and live only in /tmp/claude-0/s/060392182258/scratchpad/school/figures/gen/ (one .mjs per figure plus lib.mjs). The SVGs are the source of truth and are meant to be edited by hand; if someone wants the generators kept, they must be copied before the scratchpad is cleared.
+- Changes from the brief worth a second opinion: no sweat gland in skin-layers (it could not be labelled without crossing lines); "Emergency care: call 911" instead of "urgent care"; the "one hour after washing" on the observation cards is the brief's, not Evelyn's.
+
+FOR EVELYN (nothing is marked approved)
+- timeline-90: may her "90 days … real results" sentence be used in a figure at all, given results are on her hard-lines list.
+- hair-length: does a quarter inch hold for every area she waxes; is "Shorter: the wax can't grip it" a fair shortening.
+- who-answers: may the ladder send a student past her to a pharmacist or doctor for pregnancy, medicines and reactions.
+- skin-layers and barrier-wall: the new plain wording ("what you put on acts here first", Intact/Disrupted, Oil gland).
+- observation-log: the one-hour wait and the words Shine, Felt tight, Comfortable.
+- drug-facts: whether to replace the fictional panel with the real panel of a sunscreen she sells.

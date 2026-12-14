@@ -1,0 +1,111 @@
+REPORT: model lessons 3-1 and 3-2, and the sample shelf
+
+Both lessons pass the real checker (`node scripts/check-skin-school.mjs 3-1 3-2`: 0 errors, 2 warnings) and run from first choice through saved work in the engine. One engine bug surfaced on the 3-2 page; it is in `js/skin-school.js`, not in my files.
+
+FILES CREATED (nothing else in the repo was touched)
+- /home/user/claude/lumevina/docs/skin-school/lessons/3-1.mjs
+- /home/user/claude/lumevina/docs/skin-school/lessons/3-2.mjs
+- /home/user/claude/lumevina/docs/skin-school/sample-shelf.mjs
+
+WHAT I BUILT
+
+Lesson 3-1, "Would you buy the second jar?" (format case, 10 min, free)
+- Block sequence: case, p, label, label, p, table, p, callout (limit), mistake, case, check, shelf (stage "labels").
+- 943 words of prose by the checker's count (limit 950), plus about 1,070 words of option feedback.
+- It follows the owner's scene beats:
+  - First choice (buy, leave it, find out more, skip) and which detail drove it.
+  - Two fictional US-style ingredient lists with tappable notes; niacinamide is ninth on one and third on the other.
+  - The question on the cart jar, with "I can't tell from these two lists" as a real option.
+  - The rule, then the new fact (the jar balls up under makeup), then the free sample with rubbed-off directions.
+  - Two saves: the workbook's "Before I spend" question, and one decision of the student's own.
+- The strongest evidence is FDA's own pressed powder example, shown as a table with the recipe percentages put back. In an order the rule allows, lanolin oil (0.5%) and titanium dioxide (5%) are printed after fragrance (0.1%). That replaces the old "anything after fragrance is a trace" shortcut without teaching a new one.
+- 18 claims (11 verified, 2 pending-source, 5 pending-evelyn), 18 approve lines, 7 proposed shots (6 counter, 1 desk).
+
+Lesson 3-2, "A first draft of your morning and evening" (format exercise, 12 min)
+- Block sequence: quote, try, p, steps, sort, ref, order, mistake, p, callout (doctor), p, try, check, shelf (stage "routine"), p, quote.
+- 938 words of prose by the checker's count, plus about 520 words of feedback.
+- Evelyn's words are used only where they stand in `knowledge/`:
+  - her first question (pull quote, `breakouts-and-acne.md`);
+  - the four essentials and the Acne Program distinction (`cq-routine.md`);
+  - "not doubling up" and "what stays, what goes and what waits" (`cq-routine.md`);
+  - her order of steps and "Thin to thick" as a reference card (`routine.md`);
+  - "Do not introduce multiple new active ingredients at once without guidance" (`breakouts-and-acne.md`);
+  - the closing pull quote, "My goal is always to create a routine that's both effective and realistic for you".
+- The old patch-test clock is gone. In its place: her line above, plus the AAD testing page cited with no numbers in the lesson.
+- The sort moves the three objects: first jar stays; second jar goes, with waits also accepted; sample waits.
+- It ends with the student's own draft, the Before I spend question, "One question I want to ask", and an ending where buying nothing is a result.
+- 21 claims (12 verified, 9 pending-evelyn), 27 approve lines, 5 proposed shots (4 counter, 1 desk).
+
+Sample shelf
+- "Dana", fictional and labelled so, with 9 items: cleanser, hydrating toner, the two moisturizers, SPF 30 lotion, an exfoliating liquid with no printed strength, a vitamin C serum bought after a video, the free sample, and one prescribed cream (`rx: true`).
+- `worked` holds decisions, `routine {am, pm, note}`, `shopping`, `question {text, who}` and `whatIf`.
+- `firstDraft` is the earlier, less sure sort: five decisions differ, one is null, and the second jar "waits" for the position-as-strength reason.
+- `kind`, `when`, `own` and `who` values are all from the contract's lists.
+- Two additions beyond the task's field list: each decision set carries a `stage` ("first" / "final"), and `shopping` rows are `{ id, name, on: false, why }`. The contract has no shape for shopping, so the Shelf Edit builder should confirm this suits the tool.
+
+ALIGNED TO THE OWNER'S WORKBOOK
+The contract changed while I was writing: it now makes `reference/LumeVina_The_Shelf_Edit.pdf` the reference. I read the PDF and aligned to it.
+- The three objects are "At home / In your cart / Free sample"; the sample "turns up in your bag" with "directions rubbed off".
+- The workbook's Stays, Goes and Waits sentences, the "labeled sample" suggestion and "Before I spend: what would I want this product to do that nothing I own does now?" are used as written.
+- "Goes" refers to shopping throughout. Feedback for sorting the free sample to Goes says there is nothing to take off a list.
+- Fiction lines use the workbook footer: "Fictional exercise. The price is illustrative."
+- One deliberate difference: the workbook's "What if your moisturizer balls up under makeup?" is stated in 3-1 as the scene's new fact, per the master prompt's outline. The sample shelf keeps the workbook's base case and carries the twist in `worked.whatIf`.
+
+SOURCES OPENED (curl, 2026-12-14; exact quotes are in each claim's `scope`)
+- FDA Cosmetics Labeling Guide (current as of 02/25/2022): descending order; the 1% rule, § 701.3(f)(2); colors, (f)(3); drug actives first, § 701.3(d); "concentrations (which need not be declared by regulation)"; the pressed powder example.
+- FDA Fragrances in Cosmetics (02/28/2022): fragrance can be listed as "Fragrance".
+- FDA Is It a Cosmetic, a Drug, or Both (09/11/2024): moisturizers with sun-protection claims are cosmetic/drug products.
+- FDA Over-the-Counter Drug Facts Label (09/02/2026): the active ingredient is stated with its amount.
+- AAD Skin care on a budget: "products don't need to be expensive to be effective"; limiting the number of products.
+- AAD How to test skin care products (last updated 8/10/21).
+- Opened but not cited: AAD "Should I apply my skin care products in a certain order?", FDA's labeling summary page and FDA's hypoallergenic page.
+
+HOW I TESTED AND WHAT I OBSERVED
+- Checker: 0 errors. The 2 warnings are both the "$38" price flag, in 3-1's lede and in one approve line. The lede says in the same breath that the jars and the price are invented, and the approve line is the workbook sentence verbatim. I left both.
+- My own checks (scratchpad `handcheck.mjs`, `shelfcheck.mjs`): contract shapes, banned words, tags, cites against sources, verbatim quotes, approve lines found in the text, sample-shelf enums, no rx item sorted to Goes, routine contains only items that stay. All clean.
+- Rendering: I rendered both lessons with the engine's own `lessonPage()` into the scratchpad and loaded them in Chromium at their real addresses, answering only the page request from the scratchpad. I did not run the builder and wrote nothing under `skin-school/`.
+- At 320, 390 and 1440 px, both lessons: one h1, no sideways scroll, and no console errors on load.
+- 3-1 flow at 390 px:
+  - Answered both steps of each case, including "Go on" and the "one more fact" reveal.
+  - Opened label notes by click and by keyboard (Enter).
+  - Changed the label answer from "Yes. Third beats ninth." to "I can't tell"; the feedback swapped.
+  - Typed both saves and answered a check question.
+  - `v2.work["3-1"]` held `first-look`, `jar-b`, `ask-again` and `check`. After a reload both typed saves and the label answer came back.
+- 3-2: as a guest it shows the gate, as designed. With `tier: "preview"` set in localStorage:
+  - Filled both try blocks; all four draft fields came back after a reload.
+  - Sorted the three objects and read the per-bin feedback.
+  - Opened "Compare with one sensible order" and answered both check questions.
+  - State was saved under `two-answers`, `three-objects`, `morning-order`, `my-draft` and `check`.
+- Engine bug (not my file): on 3-2, each save from another block logs "SyntaxError: Failed to execute 'querySelector' … '[object Object]' is not a valid selector" at `js/skin-school.js` line 494. The order widget returns `render` as its sync function, and the store's info object arrives as `focusSel`. Returning `function () { render(); }` should fix it. Saving still worked.
+- My local server (port 8731) is stopped.
+
+NOT VERIFIED OR NOT DONE
+- 21 CFR 701.3 and 201.66 themselves: the accessdata CFR pages returned only a shell. The lessons rest on FDA's guide pages, and the text says "amount", not "percentage", for that reason.
+- Two pending-source statements in 3-1 feedback: some makers print or will tell you a percentage; a maker's box or website "should" carry a sample's directions.
+- The line about why a cream balls up (cream, amount, or what goes over it) is the writer's, pending Evelyn.
+- The claim that a list position is not comparable across jars (3-1.c10) is marked verified as arithmetic from the rule; FDA does not say it in those words. The claim's uncertainty field says so.
+- Nothing is approved by Evelyn. All feedback text is new writing in her voice. `approve` lists every first-person line and the main instructions, but not every feedback sentence.
+- For Evelyn to settle:
+  - The definition "A hydrator is the light, water-based step: a hydrating toner or serum."
+  - Whether her quoted "Send me a photo…" line reads as an invitation to course students; it is framed as "my words to my own clients".
+  - The rule that a product's directions and a prescriber outrank her order of steps.
+- Not tested by me: print, 200% zoom, the Shelf Edit tool itself, the shelf blocks beyond their link, the entry page. The prescribed tube and all labels in the shoot lists are props to be made. No footage exists.
+
+FOR THE NEXT AGENT
+- The block key is `type` (my guess, which matched the engine). Block ids with saved work:
+  - 3-1: `first-look`, `jar-b`, `ask-again`, `check`.
+  - 3-2: `two-answers`, `three-objects`, `morning-order`, `my-draft`, `check`.
+  - If the entry page reuses the second-jar case, it is `first-look` plus `ask-again` in 3-1.
+- Engine conventions I had to learn, useful for the other 38 lessons:
+  - Prose count: the checker counts every body text field except option and sort feedback, quote `from` and alt text. Label lines, notes, table cells and option text all count, so 950 is tight; put the teaching in feedback.
+  - A try block's `done` must be a clause, because the page prints "You are done when …".
+  - A quote's `from` is printed after "Evelyn, ", so write it like "on the first thing she asks a client".
+  - A `fiction` field on any work block (I used it on the sort) is rendered and silences the price warning.
+  - A case with no `save.prompt` draws a warning.
+  - The case's `then` prints before the save prompt, so I moved "Now turn both jars around." into a `p`.
+  - Claims allow only the nine contract fields; exact source quotes went in `scope`.
+- 3-1 does not use the `label-anatomy` figure. FDA's table does that job with real numbers, and the figure file does not exist yet. If it is drawn, it could sit after the table.
+- Lesson titles differ from the working titles in `course.mjs` ("What an ingredient list can and cannot tell you", "A first routine from what you own"); the engine uses the lesson's own title.
+- 3-2's sort intro says "Three objects from the shelf example", because a student on the "simplify" path reaches 3-2 from the Shelf Edit without having taken 3-1.
+- The old 3-1 line about "clean", "natural" and "hypoallergenic" was cut, not re-sourced. If another lesson wants it, FDA's hypoallergenic page is the place to check.
+- Scratch files (render script, flow tests, screenshots, downloaded source pages) are in /tmp/claude-0/s/060392182258/scratchpad/school/model-lesson/

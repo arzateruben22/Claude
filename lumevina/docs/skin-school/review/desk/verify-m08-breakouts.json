@@ -1,0 +1,112 @@
+{
+ "lessons": [
+  {
+   "id": "8-1",
+   "status": "corrected",
+   "problemsFound": 9,
+   "corrections": [
+    "The infection signs were listed beside the AAD's advice for \"suspected cellulitis\" with no instruction to the reader, and a condition was named. Now: \"Those need a doctor or urgent care today. The AAD's advice for a suspected skin infection of the spreading kind is immediate medical care.\" (same wording as 12-3 and 13-2).",
+    "Two feedback lines said nothing in a plug \"came from outside\", which the AAD does not say (its other pages say oil from hair products can clog pores). The first is cut; the second now reads \"In the story the plug is the skin's own oil and dead cells, built up inside the pore. Nothing in that account says a clean surface prevents it.\"",
+    "Step three said \"The pore swells\", which is not in the source. Now: \"Swelling develops, which dermatologists call inflammation, and a pimple appears.\"",
+    "The lesson counted \"four names\", \"four kinds\" and \"four descriptions\" beside four numbered steps that actually hold five names. Now \"the names\", \"Which kind of bump is this one?\" and \"the descriptions\" in the sort, the mistake, the steps note and the check.",
+    "\"Deep, painful bumps\" was cited to an AAD list that says \"deep blemishes\" and never \"painful\". The callout and both check answers now cite [1][2], and the claims row says where \"painful\" comes from.",
+    "The sort's premise that a blackhead does not wash off had no claims row. Added as pending-source (it is the lesson's inference, not the AAD's words), with rows for the two new sentences.",
+    "The lede ordered every student to cut an apple. Now: \"Cut an apple, if you have one, and leave a slice on the counter, cut side up.\"",
+    "A first-person feedback sentence (\"What dermatologists can give us is how this kind of dot forms in general\") and the new instructions were missing from approve. Added verbatim.",
+    "Filler cut: \"and it explains itself\" after \"Run that rule through the four steps\", and \"not to scale\" in a caption whose drawing already prints it. Prose is 947 words (limit 950)."
+   ],
+   "stillOpen": [
+    "The four steps arrange the AAD's four separate descriptions as a sequence in one pore. The AAD does not say a whitehead becomes a pimple or a pimple a nodule. The note says the order is the lesson's own and the claim is pending-source; a dermatologist should read the steps block before it publishes.",
+    "\"Why doesn't a blackhead wash off?\" rests on an inference no opened source states. It is marked pending-source. The editor may prefer a different first sort question.",
+    "The apple timing (a slice starting to brown within the lesson) is kitchen experience, pending-source, hedged with \"likely\".",
+    "The skin-layers drawing shows the oil gland joined to the follicle from general anatomy; the figures README still asks for one look by someone who knows histology."
+   ],
+   "forEvelyn": [
+    "May the lesson say in your voice that a spot that is hot, more painful, spreading, streaked or with fever needs \"a doctor or urgent care today\", ahead of any message to you? Your notes say you bring in a dermatologist for anything that looks infected.",
+    "Do you accept the four-step telling of one pore (plug, bacteria, depth) as a teaching order, knowing the AAD describes the four kinds separately?",
+    "May \"Acne is multifactorial\" be lifted as three words from your longer sentence, glossed as \"Many causes\"?",
+    "Please read the 20 lines in the approve list: every first-person sentence that is not your verbatim words, including \"I can't tell from a description either\" and \"Most of us have waited out a bump.\""
+   ]
+  },
+  {
+   "id": "8-2",
+   "status": "corrected",
+   "problemsFound": 9,
+   "corrections": [
+    "The callout head \"Not for a card, a course or me\" said she does not answer pregnancy, condition and reaction questions, while her own notes say she answers those personally. Now: \"Not for a card or a course\".",
+    "Check feedback sent \"hives, swelling or trouble breathing\" to 911 in its own wording and left persistent burning at a message that might go unanswered. Now: \"If you can't reach them and it still burns, a doctor or pharmacist is next. Swelling of the lips, tongue or around the eyes, or trouble breathing, isn't a message to anyone: call 911.\"",
+    "\"Dermatologists work the same way\" claimed more than the one AAD sentence it cites. Now: \"Dermatologists make the same point: ... there is no one-size-fits-all acne treatment.\"",
+    "The claims record said the morning-or-night question about her mandelic serums \"is not stated here\", but the lesson quotes her morning line and calls it a morning. The record now says so and asks her to settle it. Student text unchanged.",
+    "The card was \"the last step of something\" and \"the end of a process\" in lines that also point to adjusting afterwards. Now \"the middle of something\" and \"A card is the middle of a process\", matching the shoot row.",
+    "Feedback called the magazine routine \"a fair routine for anyone\", which read as an endorsement of a benzoyl peroxide routine. Now: \"That is what a routine for anyone looks like. It isn't a plan for you.\"",
+    "approve carried a placeholder, \"In a consultation, (her words) and only then is there a plan.\" Now two verbatim fragments, with every changed line updated.",
+    "\"The steps with no number are jobs most routines share: wash, moisturize, protect from the sun\" had no claims row. Added as pending-evelyn, sourced to her essentials answer in cq-routine.md.",
+    "The second check gave a situation and no question. It now ends \"What now?\" Prose is 945 words (limit 950)."
+   ],
+   "stillOpen": [
+    "Her quoted shorthand puts the mandelic serum in a morning routine; another of her answers puts it at night, and knowledge/routine.md says not to pick until she settles it. The lesson shows the line as a specimen that is not to be copied and tells no one when to use the serum. The editor should decide whether the specimen stays before she answers.",
+    "Her quoted routine includes a toner and an exfoliating serum; the AAD tells people treating acne to avoid \"astringents, toners, and exfoliants\" (verified-facts-b B14.10). The lesson is silent on the difference. It is not the course's to settle.",
+    "The mistake block gives the AAD's \"at least four weeks\" for an acne treatment. It is attributed, but 8-3 teaches that the AAD's pages give several numbers. The editor may want a pointer to 8-3 or no number here; there are only 5 words of room.",
+    "The lesson names her Acne Program as its example of a supervised program. No price and no booking prompt, but the editor should confirm it does not read as selling inside a lesson.",
+    "Callout item three (burning, a rash, hives or swelling) gives the benzoyl peroxide label line and the 911 line but does not say in so many words whose question a rash is. The table above routes it; a five-word addition would put the lesson at exactly 950."
+   ],
+   "forEvelyn": [
+    "Your mandelic serums: morning or night? Your routines by skin type say morning and \"Starting the mandelic serums\" says nights. The lesson quotes the morning line.",
+    "May your shorthand routine line, with \"8-15% mandelic\" and your product names, be shown to students at all, as an example of a plan that cannot be copied?",
+    "The callout no longer says these questions are \"not for me\". For a student who is not your client, do you want pregnancy, skin condition and reaction questions sent to their doctor, as the lesson now does?",
+    "When one of your clients has burning that does not settle and cannot reach you, what should they do? The lesson now says a doctor or pharmacist is next.",
+    "Does \"a plan written for one person by someone who asked first, looked, and will look again\" describe your Acne Program, and may the program be named in the lesson?",
+    "Would you give one sentence on why your toner and mandelic serum are not what dermatologists mean when they tell people with acne to avoid toners and exfoliants?",
+    "Please read the 34 lines in the approve list, including the table that reads your shorthand: \"A range. I pick the strength, for one client.\""
+   ]
+  },
+  {
+   "id": "8-3",
+   "status": "corrected",
+   "problemsFound": 7,
+   "corrections": [
+    "Feedback said the milk studies \"don't cover yogurt or cheese\". The AAD says no study found a link for them, which is different. Now: \"none found the same for yogurt or cheese.\"",
+    "The second check repeated the sort's fourth sentence (chin, period, four months of notes), whose feedback had already given the answer, so it tested recall. Now a new invented case: breakouts after three work trips, \"stress causes it\", a calming supplement, ending \"What do you tell her?\" The AAD sentence it cites (stress cannot cause acne, may worsen existing acne) was opened and is in claims.",
+    "The AAD's waiting times were printed without their condition. Now: \"for a treatment that works, the AAD gives four to six weeks to notice some improvement on one page and six to eight on another.\"",
+    "\"A trial tells you more than a survey of memories\" was flat and unsourced. Now \"A trial can tell you more\" (still pending-source).",
+    "The exercise's finish line asked for a date that no field requested. The first field now reads \"What I noticed and when, with no 'because' in it\".",
+    "\"It comes from my clients, not from a count\" restated the sort feedback in the prose. Cut; the next sentence now opens \"Even dermatologists' pages don't share one clock:\", and the caption ends \"drawn loose on purpose: it varies.\"",
+    "approve carried a \"(her words)\" placeholder and left out the callout's first-person line. Now verbatim fragments, the callout line and the new feedback lines. Prose is 945 words (limit 950)."
+   ],
+   "stillOpen": [
+    "Her ninety-day sentence contains \"real results\", and anything about results is on her hard lines. The sort's fifth item, one paragraph and the timeline figure depend on her permission. If she declines, those come out and the lesson needs a re-trim; it still stands.",
+    "The reasoning about surveys, trials and one person's notes (claims c10, c14, c27) is pending-source: no source on research methods was opened.",
+    "The new second check question is the checking desk's writing, not the original writer's. The editor should read it for voice.",
+    "The sort still quotes the milk study's skim figure (44%), which is the AAD's own summary; the feedback says all cow's milk was linked. The editor may think the skim number invites the old \"especially skim\" reading."
+   ],
+   "forEvelyn": [
+    "May your sentence \"I tell everyone give it 90 days to start seeing real results but it varies\" be shown to students, in the sort and in the drawing, given that results are on your hard lines?",
+    "Where does ninety days come from? The lesson says it is your experience with your own clients and not a count from a study. Correct it if you keep counts.",
+    "The lesson sends supplement questions and restrictive diets to a doctor, not to you and not to the course. Is that what you want said, given that you sell one supplement?",
+    "Your tips say \"some dairy products\"; the dermatologists' summary says cow's milk, and that no study found the same for yogurt or cheese. The lesson quotes you and reports them side by side. Do you want to keep \"some dairy products\"?",
+    "Do you accept your own experience being filed under \"observation\", beside what a student notices on their own skin?",
+    "Please read the 23 lines in the approve list, including the new check feedback (\"They could, and I still wouldn't wave them off.\")."
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "8-2 and 8-3 on how long to wait: 8-2's mistake block reports the AAD's \"at least four weeks\"; 8-3 reports four to six weeks on one AAD page and six to eight on another and teaches \"ask whose it is\". These are different AAD sentences and do not contradict, but a student who reads both sees three numbers. Left as written.",
+  "8-1 and 7-1 both teach \"Never pick, squeeze, or pop active breakouts\" with the same AAD reason (7-1 in sort feedback, 8-1 as its pull quote). The wording agrees. A comment in 3-3 says picking is taught once, in 7-1, which is no longer true.",
+  "8-2 and 3-2 both use her first question (\"What are your skin concerns and what does your current routine look like?\"): 3-2 as its opening pull quote, 8-2 inside a paragraph. Overlap, no contradiction.",
+  "8-2's \"Your answers, with dates\" and 14-1's \"Your page\" are close cousins and keep the private lines on paper in the same way. 8-2 links to 14-1, and 14-1 does have the general first-visit page it promises.",
+  "8-1 says more washing will not settle a plug; 4-1 reports the AAD's line that a salicylic acid wash \"opens clogged pores\". One is about how often, the other about an ingredient, so they do not contradict, and 8-1 leaves the choice of cleanser to someone who can see the skin.",
+  "No contradiction found with any finished lesson on amounts, order of steps, how often, or what a label must show. The emergency line and the routing of burning, rash, hives and swelling now match 1-3, 3-1, 3-2, 6-3 and 12-3."
+ ],
+ "engineOrContractIssues": [
+  "The checker does not compare approve lines with the lesson text. Two lessons carried placeholders (\"(her words)\") that matched nothing on the page, and first-person feedback can be left out of approve without any warning.",
+  "A sort block's `fiction` line is rendered by the builder but is not among the fields the checker reads, so banned words, tags and prices in it go unchecked.",
+  "All three lessons sit within 5 words of the 950-word ceiling (947, 945, 945). Any further addition needs a cut of the same size.",
+  "8-1 still wants a four-panel drawing of one pore that is not among the ten figures; the steps block and the skin-layers drawing stand in, as its `changed` line says.",
+  "The lesson plan lists 8-2 as a reading and 8-3 as a sort; the files declare \"case\" and \"exercise\". The checker accepts both and the block sequences differ from their neighbours.",
+  "The SK_LESSONS override worked throughout. Drafts were checked in docs/skin-school/drafts/verify-m08-breakouts/, moved over the originals only after confirming the originals had not changed since I copied them, and checked once in place. That folder is now empty. docs/skin-school/drafts/m08-breakouts/ was already empty.",
+  "A mistake of mine outside the repo: I first saved twelve fetched reference pages into the shared scratch folder /tmp/claude-0/s/060392182258/scratchpad/pages, which other desks had also used. Files there named symptoms, wont, causes, habits, treat, overview, cellulitis, diet, guide, when, adult and prepare (.html) may have replaced same-named files, and every .txt in that folder was regenerated from its .html. I then moved to my own folder (/tmp/claude-0/s/060392182258/scratchpad/verify-m08). Nothing in the repo was affected.",
+  "The standing product-page check (node scripts/check-product-pages.mjs) reports that all products have their page.",
+  "I did not run the builder, so nothing here was seen rendered: the 320px judgement on the two three-column tables and the long field labels is from reading the text and the contract (tables scroll in their own frame), not from a screen."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 8-1 8-2 8-3\n8-1  ok\n8-2  ok\n8-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\n(Also run with the neighbours, for the block-sequence rule: node scripts/check-skin-school.mjs 7-3 8-1 8-2 8-3 9-1 -> 5 lesson files checked: 0 errors, 0 warnings.)"
+}

@@ -1,0 +1,121 @@
+STATUS (the relayed request was "ETA?"): this batch is finished. Lessons 4-1, 4-2 and 4-3 are in /home/user/claude/lumevina/docs/skin-school/lessons/ and the checker reports 0 errors and 0 warnings for all three. I cannot give an ETA for the whole course. What I can see: at 20:14 UTC on 2026-12-14 the lessons folder held 21 of 40 lesson files (1-1 to 7-3) and every drafts folder was empty.
+
+Standing check from CLAUDE.md, run at the start: node scripts/check-product-pages.mjs said "All products have their page. Live shelf: 65 live products checked."
+
+Nothing was committed, pushed, built, deployed or sent. No file outside my three lessons and my (now empty) drafts folder was edited.
+
+FILES
+/home/user/claude/lumevina/docs/skin-school/lessons/4-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/4-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/4-3.mjs
+Drafts folder (empty after the move): /home/user/claude/lumevina/docs/skin-school/drafts/m04-exfoliation/
+
+THE THREE LESSONS
+
+4-1
+- Title: The exfoliants that don't say so
+- Format: exercise. Minutes: 11
+- Block sequence: sort p fig p try label p quote mistake callout check shelf
+- Prose: 935 words (cap 950)
+- Claims: 24. verified 19, pending-evelyn 5, pending-source 0
+- Sources 11, approve 18 lines, shoot 4 rows. Uses the figure exfoliant-families.
+- Saved work: the sort of six invented products, the student's own shelf search, the label question, the check, the shelf block (stage "labels").
+
+4-2
+- Title: Read back the week you actually had
+- Format: case. Minutes: 12
+- Block sequence: try p table case p quote p mistake callout try check
+- Prose: 946 words (cap 950)
+- Claims: 21. verified 14, pending-evelyn 7, pending-source 0
+- Sources 5, approve 17 lines, shoot 3 rows.
+- Saved work: a guess from memory, the three-step case, the student's own seven days with a count and one question, the check.
+
+4-3
+- Title: The washcloth, the brush and the blade
+- Format: reference. Minutes: 6
+- Block sequence: sort ref ref mistake callout try check
+- Prose: 499 words (cap 500 for a reference)
+- Claims: 18. verified 12, pending-evelyn 6, pending-source 0
+- Sources 6, approve 15 lines, shoot 3 rows.
+- Saved work: the drawer sort, one tool of the student's own, the check. Contains no instruction for a blade, a needle roller or a peel.
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+
+1. Needles (4-3). The reference card quotes the FDA: for needles that enter the skin, "a health care provider with special training", and the FDA has authorized no microneedling medical device for over-the-counter sale. She offers microchanneling. The lesson discloses that in the roller's feedback ("Microchanneling is a service I offer, so weigh that as you read me") and says nothing about what any license covers, because scope of practice was never verified (source desk B22.9). Does she accept the FDA's wording standing beside her own menu, and can she supply the Board's current page so someone qualified can read it?
+2. Who gets the first message when skin reacts (4-2, 4-3). The lessons send burning, swelling or a rash, and skin a tool or kit has burned, blistered or cut, to a doctor: "not a message to me". Her own notes say "reach out to me right away" and "Message me with a photo". Does she want doctor first, or both? The 911 line is the one already used in the skin guides and in 3-1 and 3-2; no clinician has read it for this course.
+3. Prescriptions before a treatment (4-3). The card and the second check question say any change to a prescription is the prescriber's. Her answer in knowledge/client-questions/cq-before.md tells her clients to pause a prescription retinoid "about a week". The lesson does not repeat that. Does she agree?
+4. Blades (4-3). Three new first-person lines: "I don't teach it for home", "In my treatment room, a sterile blade", and "on skin I have looked at first". Also the six-word definition in the lede, "a blade drawn across the face". Does she want home dermaplaning mentioned at all?
+5. Her "tell me first" list (4-3). It is paraphrased from explain-dermaplaning.md, with "isotretinoin" in place of the brand name she wrote (house rule on brands) and her "6 to 12 months" kept as her figure for her own service. Is she content to show that list to students?
+6. "Nothing here is a reason to start" (4-1). The AAD says exfoliating "is not for everyone". Mandelic serums are in most of her routines. Will she say this line?
+7. The four kinds of doubling (4-2). This is the writer's frame, built from her "not doubling up", the FDA's "Do not exceed the recommended applications" and the AAD's caution about retinol and benzoyl peroxide. The fourth kind sits close to her own acne routines (mandelic in the morning, acne med at night). The feedback says a plan from someone who sees your skin "is theirs to change, not this lesson's". Would she teach it this way, and does she want a sentence of her own on why her program pairs them?
+8. Recovery time (4-2). "The two weeks are the part I can't stand behind": no reference gives a recovery time. Her notes mention "barrier repair days". Does she have her own wording?
+9. Strength (4-1). "With my own clients, the next step up is not theirs to pick" leads into her quote "Moving up a strength is my call, after a few weeks with no stinging or flaking." Is that framing hers? The lesson avoids the unresolved morning-or-night question for mandelic.
+10. Asking the maker (4-1). "Write and ask, and count 'we don't share that' as an answer", for a product's percentage and pH. Does she say this to clients?
+11. The walnut-shell scrub (4-3): "I would not buy this tube again." Is that her view?
+12. Disclosure wording (4-3): "Dermaplaning is a service I offer, so weigh that as you read me", and the same sentence for peels.
+13. Shoot rows: will she film her hands, and will she show a sealed blade on her treatment tray at all?
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+
+4-1
+- "glycolic is the strongest": contradicted. The FDA says the extent of exfoliation depends on the type and concentration of the AHA, its pH and the other ingredients.
+- "BHA gets into oily pores: the one for blackheads", and the quiz with "dissolves in oil": no source opened.
+- "PHAs are the gentlest": no source. PHAs and enzymes stay only as names on the figure, sourced to two review articles, with the line "not so that you go looking for them".
+- Kept and widened: "Spot the acids in your products" is now the student's shelf search, and includes scrubs and tools. "Any acid means sunscreen every morning" survives as the FDA's recommended Sunburn Alert, quoted word for word on a fictional label.
+
+4-2
+- The schedule for everyone ("a few nights a week", exfoliating nights on a calendar "not back to back"): the AAD gives none.
+- "plastic-looking shine" and its quiz: no source.
+- "Stop acids and focus on repair for a week or two": no source for any recovery time.
+- "It's the top way barriers break": no source.
+- "none the week around a peel": her per-service instruction, which belongs to the treatment lessons.
+- Kept, as hers: "not doubling up: two exfoliants, two retinoids or several actives at once", "More exfoliation does not mean faster results" (pull quote), her list of signs, "contact me before continuing or increasing active ingredients", and "Not on the same night: a retinoid with an acid" (in a check answer, as her rule for her clients).
+
+4-3
+- All at-home blade instructions and the quiz about them: no source, and she does not teach them.
+- "enzyme mask polishes safely" and the swap exercise: no source, and "safely" is a promise.
+- "Professional dermaplaning removes dead skin and peach fuzz" as a general fact: no source. Her results wording ("instantly smoother, brighter") is not used.
+- Kept: "Skip jagged scrubs", as the AAD's caution about walnut shells and apricot kernels. That caution is on its page about masks, and the lesson says so.
+
+WHAT I COULD NOT VERIFY
+
+- The regulation text (21 CFR) was not opened. "Percentages need not be declared" is from the FDA Cosmetics Labeling Guide. "The FDA's labeling guide never asks for [pH]" rests on a text search of that guide: the term does not appear. That is not a reading of the regulations.
+- Mandelic acid as an AHA is not on the FDA page. It rests on two PubMed abstracts (PMID 30513536 and 25811473), read through NCBI E-utilities.
+- The PubMed and PMC web pages are not reachable from here. The two reviews behind the figure's PHA and enzyme rows (PMC3047947, PMC13392310) were read in full text through E-utilities, and the exact sentences are in the claims. The sources list gives the PMC addresses, which I did not open as web pages.
+- No source says hyaluronic acid "is not an exfoliant". The lesson says only that it is absent from the FDA's AHA and BHA lists and that the AAD calls it a moisturizing ingredient.
+- No source says retinol "is not an exfoliant". 4-2 calls it "a different kind of product", following the AAD's framing.
+- Dermaplaning: no AAD or FDA consumer page (the source desk's finding, A11.8). I did not repeat the search.
+- Scope of practice for peels, needling or dermaplaning in any state: not verified, and not asserted.
+- Whether makers disclose pH or percentage on request: no source (marked pending-evelyn).
+- The FDA's BHA page is old (it mentions a February 2000 meeting, and its precautions apply "Until these safety assessments are completed").
+- I did not check ingredient lists on her shelf for PHAs or enzymes, so the lesson does not say her shelf has none.
+- A script re-checked every source quotation in the three claims records against freshly fetched copies of the pages and the knowledge files: 92 fragments found. The 14 it did not find are all my own words, old course text or lesson text inside quotation marks.
+
+DEPARTURES FROM THE LESSON PLAN, AND WHY
+
+- 4-1. The plan's format "sort" is not a contract format; it is filed as "exercise" and opens with the sort. The sort has a third bin, "Can't tell from this", for a night cream with lactic acid fourteenth of nineteen (the FDA says AHAs are sometimes added to adjust pH). I added a fictional label carrying the FDA's Sunburn Alert, because that is the one line on a real bottle that names an AHA and still gives no strength. The new title does not give away the count.
+- 4-2. The engine has no calendar block, so the "annotated calendar" is a three-column table followed by a three-step case. It opens with a guess from memory so the student acts on the first screen and can set a real count against the guess at the end. I added a third step (flaking, then the scrub), because it is where the count turns into a decision. There is no shelf block: the saved week and question are the work.
+- 4-3. Still a short reference with a sort. In place of "compare the purpose of tools at a consultation", the student sorts a drawer by one test: has a dermatology reference told you how to use this at home? The drawer holds a needle roller and a peel kit as well as the blade, because the same test sorts all three and the FDA is explicit on two of them. There is no pull quote from Evelyn, to stay inside 500 words; her words are in the "Say first" row as a paraphrase.
+- Across the batch: 4-1 is the shelf, 4-2 the week, 4-3 the drawer. The AAD's caution about retinol and benzoyl peroxide appears only in 4-2. The darker-skin-tone caution appears only in 4-3. 3-2's "keep one, the other waits" check is not reused.
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+
+- The SK_LESSONS override worked throughout.
+- A claims row whose source is the lesson's own file (3-1 and 3-2 use THIS) fails in a drafts folder, because docs/skin-school/lessons/<id>.mjs does not exist yet. I pointed those rows at verified-facts-a.md, cq-routine.md or CONTRACT.md.
+- The checker does not test the approve list. I checked by script that every approve line is in the lesson and that no first-person teaching line is missing from it.
+- Word caps are tight. 4-1 is at 935 of 950, 4-2 at 946 of 950, 4-3 at 499 of 500. Any added sentence will fail the build. The count includes table cells, field labels, option text and the 45-word Sunburn Alert.
+- A table has no fiction field; the invented week says "invented" in its caption.
+- Engine wishes: a calendar block with tappable cells for 4-2, and a way to show the first guess beside the final count (they are two separate try blocks).
+- The FDA Drug Facts label page has moved. The address 3-1 cites (.../information-consumers-and-patients-drugs/otc-drug-facts-label) now answers 302 and redirects to https://www.fda.gov/drugs/understanding-over-counter-medicines/over-counter-drug-facts-label. 4-1 cites the new address. I did not touch 3-1.
+- In 4-1 the model question for a prescriber is shortened to "Is this all right to use while I'm on my prescription?", because that lesson sends the strength question to the maker. docs/skin-school/sample-shelf.mjs keeps the longer one ("How strong is this, and ..."). Its owner may want them to match.
+- docs/skin-school/figures/README.md lists the figure's PHA, enzyme and mandelic sources as read through a fetch tool and wanting a second look. The claims in 4-1 now carry exact sentences for all three; the README is not mine to edit.
+- The scratchpad is shared between writers running at the same time. Another writer overwrote one of my helper scripts in the shared tools folder mid-task. No lesson file was affected. I moved to private folders (m04-tools, m04-src), re-fetched every page and re-ran every check afterwards.
+- Neighbour rule: 4-1 against 3-3 passes, and 5-1 against 4-3 passes (checked with both neighbours in place).
+- Network use: curl GETs to www.fda.gov, www.aad.org and www.ncbi.nlm.nih.gov only. The one search query was "mandelic acid alpha hydroxy acid skin" on PubMed. Nothing private went into any request.
+
+CHECKER, FINAL OUTPUT (node scripts/check-skin-school.mjs 4-1 4-2 4-3, run on docs/skin-school/lessons/ after the last move)
+
+4-1  ok
+4-2  ok
+4-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

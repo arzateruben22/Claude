@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" role="img" aria-labelledby="fig-label-anatomy-title fig-label-anatomy-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-label-anatomy-title">What the order of an ingredient list can and cannot tell you</title>
+<desc id="fig-label-anatomy-desc">The back of the fictional Daily Moisture Cream from lesson 3-1, with its ingredient list set as a run of names and niacinamide marked. A bracket marks the first names as above one percent, listed from most to least. The lower part of the list is shaded as the part at or below one percent, where names may come in any order, and the row between is striped. Two dashed lines, each with a question, show two of the places the one percent line could fall: one above the row that holds niacinamide and one below it. The label does not show the line, and nothing on it marks the place.</desc>
+<rect x="28" y="24" width="404" height="364" fill="#FBFAF7"/>
+<rect x="28" y="268" width="404" height="120" fill="#E3ECED"/>
+<clipPath id="fig-label-anatomy-maybe"><rect x="28" y="234" width="404" height="34"/></clipPath>
+<path d="M-12 268 h6 l34 -34 h-6 Z M0 268 h6 l34 -34 h-6 Z M12 268 h6 l34 -34 h-6 Z M24 268 h6 l34 -34 h-6 Z M36 268 h6 l34 -34 h-6 Z M48 268 h6 l34 -34 h-6 Z M60 268 h6 l34 -34 h-6 Z M72 268 h6 l34 -34 h-6 Z M84 268 h6 l34 -34 h-6 Z M96 268 h6 l34 -34 h-6 Z M108 268 h6 l34 -34 h-6 Z M120 268 h6 l34 -34 h-6 Z M132 268 h6 l34 -34 h-6 Z M144 268 h6 l34 -34 h-6 Z M156 268 h6 l34 -34 h-6 Z M168 268 h6 l34 -34 h-6 Z M180 268 h6 l34 -34 h-6 Z M192 268 h6 l34 -34 h-6 Z M204 268 h6 l34 -34 h-6 Z M216 268 h6 l34 -34 h-6 Z M228 268 h6 l34 -34 h-6 Z M240 268 h6 l34 -34 h-6 Z M252 268 h6 l34 -34 h-6 Z M264 268 h6 l34 -34 h-6 Z M276 268 h6 l34 -34 h-6 Z M288 268 h6 l34 -34 h-6 Z M300 268 h6 l34 -34 h-6 Z M312 268 h6 l34 -34 h-6 Z M324 268 h6 l34 -34 h-6 Z M336 268 h6 l34 -34 h-6 Z M348 268 h6 l34 -34 h-6 Z M360 268 h6 l34 -34 h-6 Z M372 268 h6 l34 -34 h-6 Z M384 268 h6 l34 -34 h-6 Z M396 268 h6 l34 -34 h-6 Z M408 268 h6 l34 -34 h-6 Z M420 268 h6 l34 -34 h-6 Z" fill="#E3ECED" clip-path="url(#fig-label-anatomy-maybe)"/>
+<rect x="28" y="24" width="404" height="364" fill="none" stroke="#171717" stroke-width="1.25"/>
+<text x="48" y="62" font-size="23" font-weight="500" fill="#171717" letter-spacing="0.4">Ingredients</text>
+<line x1="48" y1="78" x2="412" y2="78" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="48" y="120" font-size="22" fill="#171717">Water, Glycerin, Caprylic/Capric</text>
+<text x="48" y="154" font-size="22" fill="#171717">Triglyceride, Cetearyl Alcohol,</text>
+<text x="48" y="188" font-size="22" fill="#171717">Dimethicone, Squalane, Glyceryl</text>
+<text x="48" y="222" font-size="22" fill="#171717">Stearate, Ceteareth-20,</text>
+<text x="48" y="256" font-size="22" fill="#171717"><tspan fill="#245A6B" font-weight="500">Niacinamide</tspan>, Panthenol,</text>
+<text x="48" y="290" font-size="22" fill="#171717">Carbomer, Sodium Hydroxide,</text>
+<text x="48" y="324" font-size="22" fill="#171717">Disodium EDTA, Phenoxyethanol,</text>
+<text x="48" y="358" font-size="22" fill="#171717">Ethylhexylglycerin.</text>
+<line x1="20" y1="234" x2="452" y2="234" stroke="#245A6B" stroke-width="1.25" stroke-dasharray="7 6" stroke-linecap="butt"/>
+<line x1="20" y1="268" x2="452" y2="268" stroke="#245A6B" stroke-width="1.25" stroke-dasharray="7 6" stroke-linecap="butt"/>
+<text x="462" y="241" font-size="22" font-weight="500" fill="#245A6B">1% line here?</text>
+<text x="462" y="275" font-size="22" font-weight="500" fill="#245A6B">Or here?</text>
+<path d="M442 100 H450 V222 H442" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="462" y="152" font-size="22" fill="#403D39">Above 1%:</text>
+<text x="462" y="180" font-size="22" fill="#403D39">most to least</text>
+<path d="M442 294 H450 V384 H442" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="462" y="334" font-size="22" fill="#403D39">At or below 1%:</text>
+<text x="462" y="362" font-size="22" fill="#403D39">any order</text>
+<text x="28" y="432" font-size="22" fill="#403D39">Nothing on the label marks the line.</text>
+<text x="28" y="460" font-size="22" fill="#403D39"><tspan fill="#245A6B" font-weight="500">Niacinamide</tspan> could be on either side of it.</text>
+<text x="692" y="460" font-size="22" fill="#6B625A" text-anchor="end">Fictional label</text>
+</svg>

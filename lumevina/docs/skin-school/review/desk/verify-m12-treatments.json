@@ -1,0 +1,124 @@
+{
+ "lessons": [
+  {
+   "id": "12-1",
+   "status": "corrected",
+   "problemsFound": 11,
+   "corrections": [
+    "The step \"Where written instructions disagree, the person treating you decides\" had no limit and read as covering a prescription; it now ends \"It stops at a prescription.\"",
+    "The sunburn feedback said the rule was \"shared by every source checked for this lesson\", but the two AAD peel pages the lesson cites never mention a sunburn or tan; it now says \"Turning up in three places still isn't the same as written for your appointment\" (the other two versions say \"on more than one of them\" and \"in the most places\").",
+    "The 2-to-4-week line was credited to \"a list dermatologists give patients\", which the page does not describe; it now reads \"the American Academy of Dermatology's list of what dermatologists recommend before laser treatment for a scar\".",
+    "The cite [1] sat on \"wax has to grip the hair\", which is Evelyn's reason and not the AAD's; the reason now stands alone and the cite sits on a new sentence: \"The length is the low end of the Academy's range for waxing at home [1].\"",
+    "Feedback said a hair length \"can only be about wax\" (it also applies to other hair removal); it now says \"a hair length can only be about removing hair, and this one is for waxing [1]\".",
+    "The AAD's two-to-five-day figure was shown without saying its page is written for people waxing at home; the table cell now reads \"Waxing the face at home\" and one feedback line says whose page it is.",
+    "\"A sheet meant for your appointment names the service\" was stated as a fact with no source; it is now an instruction: \"Look for your service's name on whatever you find.\"",
+    "Two first-person paraphrases of her notes were marked verified (the week before her stronger peel; the shaving paraphrase in the check); both are now pending-evelyn, and three statements with no claims row got one (c21 \"A peel added to a facial is a second service\", c22 \"The line is mine. I gave it to clients...\", c23 \"The last two are mine, for services I perform\").",
+    "Seven first-person feedback lines and one new instruction were missing from the approve list; all are listed now.",
+    "\"The Academy\" was used in the laser feedback before the name had been given; that item now uses the full name.",
+    "The retinoid definition was marked verified from the research file without opening the page; the page was opened (both sentences are there) and the record says so."
+   ],
+   "stillOpen": [
+    "The lesson goes against Evelyn's own written answer on prescriptions: she tells clients to pause a prescription retinoid about a week before a facial; the lesson says tell the provider, ask the prescriber, and move the appointment if the two cannot fit. It is left in the contract-safe form and needs her decision and a clinician's.",
+    "The sort shows three day-counts with no owner until the feedback names them (\"no source, no service\" is the point of the exercise). The research desk's rule is that a number is quotable only with its owner's name on it. The table that follows restores the names; the editor should confirm the device is acceptable.",
+    "Planned as a short reference; written as a 916-word, 10-minute exercise. Editor's call whether an optional chapter should open at that length.",
+    "Her figure \"four to six weeks\" of preparation is printed here and withheld in 10-3: one of the two should change once she answers."
+   ],
+   "forEvelyn": [
+    "Your own answer tells clients to pause a prescription retinoid about a week before a facial. The lesson leaves that out and says: tell the provider, ask whoever prescribed it, and move the appointment if the answers cannot fit. Is that what you want taught?",
+    "May your two numbers appear in the table as yours (3 to 5 days before a facial, a week before the Corrective Peel), and is \"my stronger peel\" an acceptable name for the Corrective Peel?",
+    "\"Clients with darker skin tones, or anyone prone to dark marks, typically need four to six weeks of preparation that I plan with them\": do those words stand correctly for your \"Fitzpatrick skin types IV-VI\" and \"hyperpigmentation\", and may the four to six weeks be printed?",
+    "\"Tell me first about any medications, skin issues or pregnancy\" was your answer about a first Brazilian. May it stand for any appointment with you?",
+    "If a studio never answers a preparation question, is \"say so when you arrive, before anything touches your skin\" what you would tell a student?"
+   ]
+  },
+  {
+   "id": "12-2",
+   "status": "corrected",
+   "problemsFound": 11,
+   "corrections": [
+    "Safety: \"The prescription keeps its own directions\" and \"Anything prescribed keeps the directions it came with, whatever a sheet says about retinol\" read as an instruction to keep applying a prescribed retinoid to freshly treated skin; the card now says \"That is the prescriber's decision. Tell the person who treated you, and call whoever prescribed it the same day\" and the callout says \"Whether anything prescribed changes after a treatment is the prescriber's decision: call them the same day.\"",
+    "\"A hat and the shady side of the street protect you\" and \"A hat and shade cover the hours in between\" had no source and promised enough protection; the feedback now cites the sunscreen label rules themselves (\"less time in the sun, long sleeves, a hat [3]\") and says only that they \"are for the hours in between\".",
+    "The lesson said \"the sheet I give clients after microchanneling\", \"my own two come with different sheets\" and signed the quote \"from her aftercare sheet\"; nothing in knowledge/ says she hands out a printed sheet. It now says \"the instructions my clients take home\" (her notes: \"you go home with ... post-care instructions\"), \"different instructions\" and \"from her aftercare instructions for microchanneling\".",
+    "In the sunscreen check, \"Wear it. The sheet says to.\" is defensible, yet its feedback opened \"You may well be right\" under the page's \"Not quite\" label; it now grants the reasoning and names the missing step: \"the sheet never saw this label, and one message to its writer settles it.\"",
+    "The right answer told the student to ask the provider \"whether your skin today is what the label means\", which is not the provider's to define; it now asks \"whether they want sunscreen on your skin as it is today, and which one they had in mind\".",
+    "The aftercare card could not be done by a student with no appointment, and told someone with a past service to fill it in \"before you leave the room\"; it now reads \"For a service you've had or booked. Next time, fill it in before you leave the room. With no appointment of your own, use the invented Saturday and see which lines stay blank.\"",
+    "\"A printed sheet is written for everyone who has that service\" was stated flat and marked pending-source; it now says \"usually\" and waits for Evelyn.",
+    "The friend's peel \"was a different product, left on for a different time\" was asserted about an invented person; it now says \"quite possibly a different product, left on for a different time, and certainly different skin\".",
+    "The dek repeated the first takeaway word for word, a bridge paragraph restated the case, and \"A sheet written for one service can be that exact\" restated the line before it; the dek sentence is cut, the bridge is one sentence, the restating line is gone.",
+    "\"Pregnancy, breastfeeding and skin conditions are your doctor's\" was clipped to the point of being unclear; it now reads \"Questions about pregnancy, breastfeeding or a skin condition go to your doctor.\"",
+    "The lede's definition of a peel and two card rows had no claims row, and the sunscreen rule was marked verified without opening the PDF; rows c18 to c21 were added (the FDA peel warning and her own description of a light peel) and the monograph was opened and read."
+   ],
+   "stillOpen": [
+    "What a client with a prescribed retinoid should do in the hours after a treatment, before the prescriber answers, is not something the course may say. The lesson now tells nobody to continue or to stop. A clinician and Evelyn should read the row.",
+    "The lesson plan asked for one aftercare card per service in her words. None was built (the writer's choice, recorded in `changed`): editor and Evelyn decide whether her per-service cards belong in the course.",
+    "The AAD's healing and makeup day-counts are printed in a table, labelled as the AAD's and \"not a schedule for yours\". That is within the rule as evidence; the editor should confirm they want numbers in a lesson whose point is that no clock is universal.",
+    "947 words of prose, three under the limit: any addition needs a cut."
+   ],
+   "forEvelyn": [
+    "After a peel or microchanneling, what do you tell a client who uses a prescribed retinoid? Your notes say \"No actives\" without separating prescriptions; the lesson says only \"call whoever prescribed it the same day\".",
+    "In what form do clients take your aftercare home: a printed sheet, a message, or spoken? The lesson says \"the instructions my clients take home\".",
+    "May the line \"Avoid letting your phone, dog, hair, or anything else touch your face during this time\" be quoted, with \"A list written for treatments in general would never think of the dog\" beside it?",
+    "Sunscreen on freshly treated skin: after which of your services, and from when? Every sunscreen label says \"Do not use on damaged or broken skin\", and your notes say SPF the next morning.",
+    "Do you want your own aftercare, service by service, in the course, and will you sign each card off?",
+    "Is \"a printed sheet is usually written for everyone who has that service\" true of your own aftercare?"
+   ]
+  },
+  {
+   "id": "12-3",
+   "status": "needs-editor",
+   "problemsFound": 15,
+   "corrections": [
+    "Feedback on \"Pink and tight tonight\" listed \"swelling\" and \"lasting past the time the sheet gave\" as reasons to move to the doctor pile, against the card (facial swelling is the 911 row; outlasting the sheet is a message to the provider); it now reads \"What would bring it here: spreading, warmth, worsening pain, pus or blisters. Swelling of the face goes past this pile to the first\", and the other version ends \"If it turns into anything on the two faster piles, go there first.\"",
+    "\"Nobody can tell an infection from a photo, and an esthetician can't treat one\" was too broad and stated a scope of practice no source supports; it now says, from her own notes, \"I can't tell an infection from a photo, and an infection needs a doctor.\"",
+    "An itchy rash from a new cream was marked right only under \"A doctor today\", though the FDA gives an order of steps and no clock, and the card's own row has none; the feedback now says \"Yes, as the nearest of the three piles ... That is an order of steps with no clock on it, and a pharmacist counts.\"",
+    "The infection signs were called what \"the Academy lists after a skin procedure\"; the page is about the wound a skin biopsy leaves. It now names the biopsy and adds \"This draft borrows that list for skin after a treatment.\"",
+    "\"A sheet for one of those says so\" was stated as fact while its claim was marked pending-source; it now says \"should say so\", and the claim is split into the verified AAD half and a pending script.",
+    "The blister feedback added unsourced qualifiers (\"large, very painful or spreading\"); it now says \"Where blisters belong is the least settled row on this card, and a clinician still has to set it. Until one does, faster is the safer mistake.\"",
+    "The second check question repeated the sort's rash-from-a-new-cream item (recall only); it is now a new case, a sign the sheet described joined by ones it did not: \"Your sheet said pink and tight until morning. By the next night one cheek is hot and sorer, and the pink has spread.\"",
+    "One check answer said swelling of the face is \"on the Academy's list for the nearest emergency room\", dropping \"urgent care\"; it now says \"The Academy's instruction for swelling on the face or in the throat is immediate medical care [1].\"",
+    "The third takeaway said \"Everything else starts with your sheet\", which is wrong for a product reaction (there is no sheet); it now reads \"A rash from a product: stop it, then a doctor or pharmacist. Anything else starts with your sheet. In doubt, the faster row.\"",
+    "\"On my own sheets blistering is never expected\" assumed printed sheets; it now says \"In my own aftercare notes blistering is never among what to expect.\"",
+    "The numbers exercise asked for \"all four\", which a student who has had no treatment cannot do, had no pharmacy line though the card sends a product rash to a pharmacist, and did not say how the numbers reach the card the dek promises; it now reads \"Fill these in tonight, and write them on the printed card. Leave blank what isn't yours yet\", with \"The nearest urgent care, and my pharmacy\".",
+    "The figure caption said \"Start with the label and go up a rung\", against this lesson's own first stops (the aftercare sheet, or stopping the product); the caption is now \"Who can answer which kind of question. Urgent signs skip the ladder.\"",
+    "\"The Academy\" appeared in the first item's feedback with no name given; all three versions now say \"the American Academy of Dermatology\".",
+    "\"I ask my own clients to tell me about blistering right away\" is a first-person paraphrase marked verified; it is now pending-evelyn, with new rows for the two new first-person lines (c22, c23).",
+    "The approve list was brought into line with the text: removed lines that no longer exist, added eight new or missing ones."
+   ],
+   "stillOpen": [
+    "The whole card is a draft and cannot be shown to a student until a clinician has read it and Evelyn has approved it. That was true before this check and is still true.",
+    "The blister row has no source: \"a doctor today\" for blisters a sheet never mentioned is the draft's own routing. A clinician must set it.",
+    "The top row is stricter than its source and joins two lists: the AAD says urgent care or the nearest emergency room (written about hives), the FDA says 911 (written about anaphylaxis); the card says \"911 or the emergency room, now\" for all of it.",
+    "\"Redness that spreads\" describes lighter skin. A clinician should word the second row so it works on darker skin tones.",
+    "The product row says \"Stop it\"; the AAD also says to wash the product off. And \"If it was prescribed, call the prescriber first\" for a rash from a prescribed product needs a clinician's eye.",
+    "The sort has three piles and the card four rows, so a product rash is sorted into \"A doctor today\" as the nearest pile. A fourth pile would fix it but changes the exercise: editor's decision.",
+    "The card reverses the order in several of her notes (\"Message me\" first, doctor second). The lesson quotes the doctor half of her waxing note; she must agree to that use.",
+    "499 words of prose, one under the reference limit."
+   ],
+   "forEvelyn": [
+    "For swelling, spreading redness, pus, fever and unexpected blisters, the card puts medical care first and the message to you second. Several of your notes say \"Message me\" first. Do you accept the card's order?",
+    "Which clinician will review this card? It should not reach a student before then.",
+    "\"In my own aftercare notes blistering is never among what to expect\": is that true for every service, the Corrective Peel included?",
+    "Your waxing note reads \"Message me, and see a doctor for anything that looks infected.\" The lesson quotes only the second half, to support \"Doctor first, then the message.\" Is that a fair use of your words?",
+    "\"If the cream is part of a routine I gave you, I do want to hear\": is that right, and what should a client expect from you after sending that message?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "The emergency line exists in three wordings. 12-2 (with 1-2, 1-3, 2-1 to 2-3, 3-1, 3-2, 4-2, 4-3, 10-2, 13-2) uses \"Swelling of the lips, tongue or around the eyes, or trouble breathing, is an emergency: call 911\". 11-1 and 11-3 use \"Swelling on your face, inside your mouth or in your throat, trouble breathing or swallowing, feeling faint, chest pain or a racing heart: call 911\" (11-1 adds the emergency room). The 12-3 card says \"911 or the emergency room, now\" for \"Swelling of the face, lips, tongue or throat. Trouble breathing or swallowing. Feeling faint, a racing heart, chest pain\". None contradicts another, but a student meets three lists; one should be chosen after the clinician's review.",
+  "The who-answers figure (11-3 and 12-3) lists trouble breathing or swallowing, feeling faint and chest pain on its top rung, with no swelling of the face and no same-day doctor rung; the 12-3 card has both. The figure's own notes flag this.",
+  "10-3 says, in her voice, that some clients \"typically need weeks of preparation before a stronger peel\" and withholds the number; 12-1 prints \"four to six weeks\" from the same sentence of hers.",
+  "3-2 says a product's printed directions outrank a general order of steps; the 12-2 card sends a conflict between an aftercare sheet and a product label back to the provider and ranks neither. Compatible, but the course should say it one way.",
+  "No conflict found on the facts shared with 4-3 (burned or blistered skin: a doctor today), 13-1 (the AAD's two to five days before waxing the face), 13-2 (hot, spreading, painful: a doctor today, before any message) or 2-3 (sunscreen on just-treated skin: ask whoever is caring for it)."
+ ],
+ "engineOrContractIssues": [
+  "The SK_LESSONS override worked throughout; no fallback was needed.",
+  "A `ref` card prints alone (\"Print this card\") and cannot carry what a student saves in a `try` block, so the 12-3 help card cannot be printed with the student's numbers on it. The lesson now tells the student to write them on the printed card. There is also no way to reach the help card from outside the lesson, which the lesson plan asked for.",
+  "The `check` block labels every option that is not `ok` as \"Not quite\". A defensible but incomplete answer (12-2, \"Wear it. The sheet says to.\") has no middle state; the feedback was rewritten to fit the label.",
+  "The `sort` block cannot say \"none of these piles\": 12-3's product rash has no pile of its own.",
+  "The checker verifies only `quote` blocks against knowledge/. Phrases given as hers inside feedback, callouts and table cells are not checked; they were checked by hand here and all are verbatim.",
+  "The checker does not compare `approve` lines with the lesson text. A script comparison found every line present in all three lessons, except the first entry in 12-3, which is a note to the reader by design.",
+  "Option text and field labels count toward the prose limit, which leaves 12-3 at 499 of 500 and 12-2 at 947 of 950.",
+  "The who-answers figure has no rung for a same-day doctor visit and could not be changed from here."
+ ],
+ "checkerOutput": "node scripts/check-skin-school.mjs 12-1 12-2 12-3 (run in /home/user/claude/lumevina after the corrected files were moved into docs/skin-school/lessons/):\n\n12-1  ok\n12-2  ok\n12-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\nThe same three files reported 0 errors, 0 warnings in docs/skin-school/drafts/verify-m12-treatments/ (SK_LESSONS override) before each move. The neighbours whose block-sequence rule looks at these files also pass: node scripts/check-skin-school.mjs 13-1 11-3 gives \"2 lesson files checked: 0 errors, 0 warnings.\" Prose counts: 12-1 916 words, 12-2 947, 12-3 499 (reference limit 500). All fifteen cited pages were opened with curl on 2026-12-14 and the quoted words read on them, including the sunscreen monograph PDF and the FDA peel warning."
+}

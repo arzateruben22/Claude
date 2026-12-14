@@ -1,0 +1,97 @@
+STATUS (the relayed user request was "ETA?"): this batch is finished. Lessons 5-1, 5-2 and 5-3 are written, checked and moved into lessons/; the checker reports 0 errors and 0 warnings for all three. The build was not run and no page was viewed in a browser. What stands between these lessons and publication is Evelyn's answers, listed below.
+
+FILES
+/home/user/claude/lumevina/docs/skin-school/lessons/5-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/5-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/5-3.mjs
+(Drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/m05-vitamin-c-retinoids/ is now empty. No other repo file was touched. Nothing committed, pushed or published.)
+
+PER LESSON
+
+5-1  "What color was it the day you opened it?"
+- Format: demonstration. Minutes: 10. Prose: 944 words.
+- Blocks: try p p steps label callout p mistake check try shelf
+- Claims: 21 (18 verified, 3 pending-evelyn, 0 pending-source). Sources: 7. Approve lines: 15. Shoot rows: 5.
+- Skill: date a product the day you open it, and store and judge it by its maker's instructions instead of a rule about color.
+
+5-2  "Two sheets of paper, and a third"
+- Format: label. Minutes: 11. Prose: 944 words.
+- Blocks: label p fig p p label p quote measure callout mistake sort check try shelf
+- Claims: 29 (21 verified, 6 pending-evelyn, 2 pending-source). Sources: 8. Approve lines: 17, two of them questions for her. Shoot rows: 4.
+- Uses figure retinoid-family and measure pea.
+- Skill: tell a cosmetic retinoid from a nonprescription drug and a prescription one, and name who answers a question about each.
+
+5-3  "You may already own it"
+- Format: exercise. Minutes: 12. Prose: 946 words.
+- Blocks: try p ref label steps sort try p callout mistake case check shelf
+- Claims: 19 (13 verified, 5 pending-evelyn, 1 pending-source). Sources: 8. Approve lines: 12. Shoot rows: 4.
+- Skill: check whether a featured ingredient is already in something you own before you buy a separate product for it.
+
+QUESTIONS EVELYN MUST ANSWER, MOST IMPORTANT FIRST
+1. (5-2, hard line) May the lesson quote the AAD's sentence "Retinoids should not be used during pregnancy" beside the drug label's "ask a doctor before use"? Both are marked "Their sentences, not my advice", and the reader is sent to their clinician "now, not after a class". If she says no, the callout keeps the label line and the routing only. A clinician should read that callout either way. No list of safe or unsafe ingredients appears anywhere.
+2. (5-2) Does she want her amount and frequency shown to non-clients at all? It appears once, as a quote block ("a pea for the whole face, 2 or 3 nights a week at first, ..."), framed as what she tells her own clients about her two serums. Two sources that differ sit beside it (an AAD dermatologist: every other night; the drug label: once daily), and the pea measure follows it.
+3. (5-2) Retinal or retinol: her note calls retinol the gentler, slower one. The two labels read the other way ("Gently corrects" on the retinal serum, "Intensely corrects" on the retinol one). Her shelf answers mark both "Morning and night" while her note says nights. The lesson ranks neither. Which is right?
+4. (5-2) The clause "Retinaldehyde, which some boxes shorten to retinal" is pending-source. I need the ingredient list from her retinal serum's box, or another source.
+5. (5-2) Three routing lines written in her voice:
+   - "A course can't tell you to start, stop or change a prescription."
+   - "I ask clients to tell me first about a pregnancy before any treatment." (widened from her waxing answer)
+   - "tell whoever is doing the waxing what you use"
+   Her own day counts for pausing products before a service, including a prescription retinoid, are deliberately not repeated. The figure notes also ask whether, for a retinol she sells, "the esthetician who sold it to you" belongs beside "the label, then the maker"; the sort already has an esthetician bin.
+6. (5-1) Vitamin C: which product, for whom, how? She has one line ("goes in the morning"). The lesson reports it, reports a review that says after sun exposure, and says the bottle's directions decide. Does she agree?
+7. (5-1) Storage and age: knowledge/ has nothing. Does she tell clients where to keep products, to date them, or when to stop using an opened one? "Compare a bottle with its own day one" is a script for her.
+8. (5-1) Her "how long does a bottle last" answer: only its last sentence is quoted ("If something's lasting much longer, you may be using too little."). Her month figures are left out so they do not read as a clock. Is that use acceptable, and does she accept the reading that Dana's nearly full serum "never found a place in her routine"?
+9. (5-1) "I tell my own clients: 'If anything is burning, stinging or feels sensitive, reach out to me right away.' If you are not my client, ... contact a health care provider": is that the right handover for non-clients? The 911 line is the one from the approved guides.
+10. (5-3) "That is what I mean by doubling up", applied to two acne medications: is that her meaning?
+11. (5-3) The correction "give the new product a job in one sentence", and the workbook's "Before I spend" prompt as the save line.
+12. (All) Will she film her own hands? Every shoot row assumes it.
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+5-1
+- "Brown means it has oxidized" and the try "pale straw is good, brown means replace": no source. The one review that mentions color says yellow and gives no discard point.
+- "L-ascorbic acid at 10 to 20% is the best studied": not supported as stated. No percentage appears in the new lesson.
+- "A tingle is normal; burning is not": breaks the house rule, and the review calls stinging rare. Replaced by a doctor callout.
+- "Morning vitamin C brightens and backs up your sunscreen" and the quiz: a results claim, and timing is disputed. Timing survives as one note.
+- Kept: the act of looking at the bottle, now compared with its own day one.
+5-2
+- "The best-studied ingredient for aging and acne": no source.
+- "adapalene for acne": read as recommending a drug. It is now described as what it is, a nonprescription acne drug with a Drug Facts panel.
+- "add a night every two weeks", "Sandwich it between moisturizer", and the quiz on the best way to start: universal dosing with no source.
+- "Pause if pregnant or breastfeeding": an instruction on a hard line. Replaced by routing.
+- Kept: the family idea, and the pea, now attached to her own quote.
+5-3
+- "The quiet ingredients that help everything else work": says nothing.
+- The claims about what niacinamide, hyaluronic acid and azelaic acid do, and the percentages: unsupported in the sources opened, and not needed for the skill.
+- "Benzoyl peroxide kills acne bacteria and bleaches fabric": bleaching is supported, "kills" is not. Cut here as off-skill; it belongs with the acne lessons.
+- Kept: the old try, "Find one of these already in your routine", which is now the whole lesson.
+
+WHAT I COULD NOT VERIFY
+- 5-1: no reference gives a color or time rule for discarding vitamin C; the lesson says so, citing the source desk's finding. How fast an opened serum loses vitamin C was not found, so the note about it was cut. The FDA's "contact the company" sentence is about how a company tests shelf life; the claim row says so.
+- 5-1: the AAD page for "morning, before sunscreen" is not cited because its title contains "Dermatologist-recommended".
+- 5-2: the current single-ingredient adapalene label. The readable FDA file is from 2017 and marked "Draft Labeling"; the three lines I show are identical on the 2026 combination label, which I also read.
+- 5-2: that makers will disclose a percentage on request (pending-source). Nothing specific on breastfeeding exists in the sources.
+- 5-2: source 2's real title contains "Antiaging". It will show in the sources list on the page. An alternative review exists, but two of its authors work for a cosmetics company.
+- 5-3: the four ingredient safety reports and the niacinamide review were read as PubMed abstracts only. List names for ceramides, vitamin E and panthenol were not in the abstracts, so they are not on the card. "The maker's website is the next place to look" is pending-source. "Finding it shouldn't surprise you" is my inference from the AAD's advice.
+- Quote check: a script compared every quotation in my claim rows (59) with my saved copies of the pages. Two failed on formatting only, and I confirmed both by eye. Regulation text (CFR) was not opened.
+
+DEPARTURES FROM THE LESSON PLAN
+- 5-1: same format and skill. The dated day-one note is the central act. I added a second use for the date (how fast a bottle goes down) from her own answer. A reference card on package marks was cut for length; its facts moved into step 1 and the check feedback. I left the benzoyl peroxide heat fact out, so as not to bring a benzene story into a storage lesson.
+- 5-2: the plan had two papers. I added a third, the Drug Facts panel of nonprescription adapalene, because a student who meets it on a store shelf would otherwise take it for a cosmetic. It is a label block of lines quoted from the FDA file, brand left out. The title and the three-bin sort follow from that. Prescription retinoids are not named in the lesson, to save words and to avoid anything reading as a recommendation.
+- 5-3: plan kept. I added a card of four front names and their list names, where a list lives (outer box, free sample, drug panel), and a callout for when the ingredient is a drug's active. None of her products is used as an example.
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+- A claim's source must be an existing file, so a draft cannot cite its own future path in lessons/ as 3-1 and 3-2 do. My writer-originated rows cite lesson-plan.md or CONTRACT.md instead.
+- The checker does not scan sources[].title, a label's "verified" text, or "fiction" on sort, try and check blocks, though the builder renders them.
+- The 950-word ceiling counts label lines, notes, field labels and option text. All three lessons sit at 944 to 946; one added sentence fails the build. Cut for length, not quality: a three-row table in 5-2, the card in 5-1, the prescription names.
+- Label blocks have only two kinds. The box side panel in 5-1 is set as "inci", and a prescription sheet cannot be a label block at all.
+- The retinoid-family figure shows two papers; a third drawing for the Drug Facts panel would complete it.
+- All three lessons use shelf stage "labels". The engine keeps one draft per stage, so each replaces the last, including the one from 3-1.
+- Overlap outside my batch: 3-3 also teaches storage (the AAD's general advice, the storage line outranks, the hot car). 5-1's step 4 and second check question say the same thing in the same terms.
+- SK_LESSONS worked throughout. The neighbour rule did not fire: 5-1 differs from the 4-3 draft, and 6-1 still passes with 5-3 in place.
+- The scratch folder is shared with other writers. A helper script of mine was overwritten by a same-named file mid-task; nothing in the repo was affected, and I re-ran the quote check from private copies.
+- Per CLAUDE.md I ran scripts/check-product-pages.mjs at the start: "All products have their page. Live shelf: 65 live products checked."
+
+CHECKER, FINAL OUTPUT (node scripts/check-skin-school.mjs 5-1 5-2 5-3, run after the move)
+5-1  ok
+5-2  ok
+5-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

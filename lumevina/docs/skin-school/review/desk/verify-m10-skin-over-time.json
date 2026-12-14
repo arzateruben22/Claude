@@ -1,0 +1,132 @@
+{
+ "lessons": [
+  {
+   "id": "10-1",
+   "status": "corrected",
+   "problemsFound": 16,
+   "corrections": [
+    "Said more than the source: \"Slow is its word. It does not say stop, and it does not say undo.\" The AAD page says \"prevent premature skin aging\" in its headings and ends on \"repair some of the damage\". Now: \"Slow is the verb it uses.\"",
+    "Implied a result: \"'Gone' is a word for a procedure\" told the student a procedure removes the lines. Now: \"A wish this size is a question about procedures\", the AAD's own hedge (people bothered by signs of aging skin may want to see a dermatologist), and \"Whether 'gone' is on offer, what it risks and how long it lasts are that person's to answer.\"",
+    "Consumer promise built on a claims page: \"A moisturizer can make lines less noticeable\" was cited to FDA's page on what a cosmetic may claim. Now: \"US law lets a cosmetic claim to make lines less noticeable by moisturizing.\"",
+    "Implied a result and sneered at the other wishes: \"Comfort is still within reach of a moisturizer, which is more than can be said for most wishes on this list.\" Now: \"It asks for comfort, and that is the job a moisturizer has.\"",
+    "A changed spot was routed to a doctor on the age-spot page alone, with a claims note that the AAD's wording on changing spots \"was not opened\". I opened the AAD page the neighbouring lessons use (new or changing spots: see a dermatologist), added it as source 7, cited it in the callout and both feedback lines, and the doctor's question now ends \"should be seen promptly: don't wait on a class or a message.\"",
+    "The label's \"other sun protection measures\" were explained with the AAD's list (the claims row admitted this was \"the writer's link\"). I opened the FDA monograph PDF: the label's own Directions list them. Now: \"The Directions on the same panel name them: limit time in the sun, and wear long-sleeved shirts, pants, hats and sunglasses.\"",
+    "Broken handoff: \"Lesson 2-3 reads that panel line by line\", but 2-3's made-up panel does not show the line this lesson teaches. Now: \"Lesson 2-3 shows where each part of that panel sits.\"",
+    "The opening question in quotation marks (\"I'm thirty-eight. What should I be using by now?\") read as a client's words; it is invented. Now introduced with \"something like\", and the approve line and claims row match.",
+    "Contradicted its own table and takeaway: \"This is where the AAD speaks most firmly about anything a person can change\" (smoking gets equally plain words). Now: \"The sun is one of two places where the AAD speaks plainly about something a person can change.\"",
+    "A debatable 'right' answer: the summers sentence accepted only \"A habit of mine\", though a sunscreen is a product and the lesson itself calls it one of two with firm support. \"A product\" is now accepted as defensible, and its feedback says why it also belongs under a habit.",
+    "Unsourced fact in feedback: \"Sun protection matters for spots.\" Cut. The feedback now explains why a habit was tempting (\"a habit was the right place for the summers\") before routing the spot to a doctor.",
+    "\"That is about lines still forming\" was the writer's reading of the AAD's sunglasses tip. Now: \"The page offers that as prevention.\"",
+    "Feedback that marked a choice wrong without taking it seriously (\"Not yet.\" for sending tight skin to a professional). Now: \"A professional does have a place here, later\", then the AAD's line on when to see one.",
+    "Tidy closing moral, repeated almost word for word in 10-2: \"it is the one part of this that no label can write for you.\" Now a real handoff: \"It is the thing to hold up against a cart, which is the next lesson, or a treatment menu, which is the one after.\"",
+    "\"Rewrite it if the table changed it\" ignored the sort and its feedback. Now: \"Rewrite it if anything since has changed it.\" Also cut one of three uses of \"honestly\".",
+    "Facts with no claims row: the AAD's 'cannot change' sentence, its moisturizer and gentle-washing habits, the cosmetic-claim sentence, the callout's new-or-changed-spot line. Rows added (10-1.c25 to c28, c30). The first-person lines about the spot now have their own pending-evelyn row (c29), since the routing fact itself is verified."
+   ],
+   "stillOpen": [
+    "Evelyn has written nothing on aging, so the lesson is the AAD and the FDA with two of her lines from her acne notes. The line \"On how skin changes with age I have written very little of my own\" says so in her voice. Whether a lesson with this little of hers passes the 'would a student know Evelyn taught this' test is the editor's call.",
+    "The opening question is still an invented example spoken as her experience (\"The question usually arrives with a number in it\"). If she does not hear it put that way, the lede needs a different opening.",
+    "The closing pull quote (\"Healthy skin is a long-term commitment, not an overnight transformation\") is verbatim but was written about acne care. It is used as a general line.",
+    "The Sources list at the foot prints two page titles that contain \"anti-aging\" (the AAD's and the FDA's own titles). The checker does not read source titles. I left them exact.",
+    "The sunscreen label's Directions also say \"especially from 10 a.m.-2 p.m.\"; I left the hours out so the lesson teaches no clock. Put them back, attributed to the label, if the editor prefers the full line."
+   ],
+   "forEvelyn": [
+    "Your notes on fine lines and firmness are empty. What do you ask a client first when the concern is how skin is changing with age, and what do you tell someone who says it is too late to start?",
+    "Do clients really put the question with an age in it (\"I'm thirty-eight. What should I be using by now?\"), and are you content to open the lesson on it?",
+    "May the lesson say, in your voice, \"On how skin changes with age I have written very little of my own, so this lesson leans on the dermatologists\"?",
+    "May your line \"Healthy skin is a long-term commitment, not an overnight transformation\", written about acne, close a lesson about skin over time?",
+    "Do you approve the firm lines about a spot that has changed: \"Waiting is the one choice I'd talk you out of\" and \"This sentence was never a skin care goal. It is an appointment\"?"
+   ]
+  },
+  {
+   "id": "10-2",
+   "status": "corrected",
+   "problemsFound": 13,
+   "corrections": [
+    "Safety and prescriptions: \"If it was prescribed, ask your prescriber before you stop\" could be read as keep using a prescription that burns. Now the AAD's advice stops at cosmetics (\"the AAD says to stop using it\"), and the prescribed case uses lesson 6-3's sentence: \"If it was prescribed, call the prescriber or pharmacist today. Changing it is their decision.\" New pending-evelyn claims row, marked for a clinician's read.",
+    "Said more than the source: her SPF 30 \"meets the AAD's own bar: broad spectrum, SPF 30 or higher\". The AAD's list has a third item, water resistance, which the case never gives. Now: \"at the level the AAD's shopping list asks for\".",
+    "Dropped the source's scope: \"creams add more moisture to skin and are more effective than lotions\" is from the AAD's dry-skin page. Now: \"for dry skin, the AAD says, creams add more moisture and are more effective than lotions.\"",
+    "Implied a result: \"If three o'clock is still tight, the cream has earned its place.\" Now: \"the cream has a reason to come back.\"",
+    "Term used before it was explained: the AAD was named in full only inside one option's feedback and in a paragraph after the sort, whose feedback already said \"the AAD\" throughout. The paragraph before the sort now introduces it with its advice (\"sunscreen and moisturizer first, then one product for one concern\"), and the two earlier feedback lines say \"dermatologists\".",
+    "The student was asked for the same two things twice (goal and number, at the end of the case and again in 'Your own cart'). The case now asks something else: \"The last cart you filled, or nearly filled: what sent you there?\"",
+    "\"the sheet's question\" was a name the lesson never introduced. Now: \"the Shelf Edit's question\".",
+    "A rhetorical triple that did not parse (\"It fails the number, the goal, and its own front label\"). Now: \"It is over the number, it isn't about her afternoon, and its front makes a drug's promise.\"",
+    "Feedback that was wrong about the option: keeping all four serums \"honors the money she is ready to spend\" (she has $50). Now: \"It spares her the choosing, and it sounds orderly.\"",
+    "An unclear moral: \"Ten minutes on the reason is worth more than the tab.\" Now: \"The reason is worth ten minutes before the tab closes.\"",
+    "Filler closing line cut: \"Hold that figure against a budget.\" The paragraph ends on the figure.",
+    "No link back to the sentence the student wrote in 10-1, which 10-1 tells them to hold against a cart. The exercise now says: \"Your sentence from lesson 10-1 can supply the goal.\"",
+    "Two statements had no claims row (FDA's concern about drug claims on cosmetics; the new AAD sentence). Rows added (10-2.c23, c25)."
+   ],
+   "stillOpen": [
+    "Her bottle guide (\"a 2 oz moisturizer, 2 to 3 months\") was her answer about the products she carries. The lesson applies it to an invented $52 cream to reach \"four to six jars a year: $208 to $312\". The arithmetic is right, but the use is the writer's.",
+    "The case turns on an invented shopper's sentence. The pickup question asks Evelyn for her own first question, which would replace it.",
+    "In the second check question (\"less tight after I wash my face\"), \"Buy it\" is marked right alongside \"First ask why she never opens the cream\". A sceptic could say the cleanser is the first suspect. I left it: both accepted answers are defensible and the third is answered respectfully.",
+    "The lesson is at 949 of 950 words. Any addition needs a cut.",
+    "Her pull quote here (\"My philosophy is to educate clients...\") is also the pull quote in 14-2."
+   ],
+   "forEvelyn": [
+    "Have you ever talked a client out of a purchase, and what did you ask first? Your question would replace the invented shopper's sentence.",
+    "May your rough guide to how long a bottle lasts be used to estimate what an invented cream costs over a year?",
+    "Do you approve \"So a jar is closer to a subscription than a purchase\"?",
+    "Do you approve, for anything prescribed that stings or burns: \"call the prescriber or pharmacist today. Changing it is their decision\"? (A clinician should read it too.)",
+    "Would you put the richer cream in Waits and try the lotion on damp skin first, as the feedback says in your voice (\"This is where I'd put it\")?"
+   ]
+  },
+  {
+   "id": "10-3",
+   "status": "needs-editor",
+   "problemsFound": 12,
+   "corrections": [
+    "Citation stretched: \"For darker skin tones it adds that peels and lasers can leave permanent dark marks and light spots\" read as part of the AAD's questions page and as a statement about any peel. It is from the AAD's page on acne in darker skin tones. Both places now say \"on its page about acne in darker skin tones\".",
+    "Her words changed and marked verified: \"In my notes, skin that marks easily is prepared for weeks before a stronger peel\" dropped \"typically\" and her \"Fitzpatrick skin types IV-VI\". Now: \"clients with darker skin tones, or anyone prone to dark marks, typically need weeks of preparation before a stronger peel\" (the paraphrase lesson 12-1 uses), and the claim is pending-evelyn.",
+    "Unsourced fact about every peel: \"But the sting is over in minutes.\" Only her own peel notes say anything like it. Now: \"But it is a question about the appointment itself.\"",
+    "The first check question contradicted its own feedback: the student asked \"who performs\" the laser facial, and the feedback said \"You asked about a license\". The question now reads: \"You ask a spa which license its laser technician holds.\"",
+    "A 'wrong' answer that was literally right: \"Which question is unanswered?\" with \"What does it cost?\" marked not quite. The question is now \"What should she ask next?\", which the feedback already argues.",
+    "The 'Say these first' sentence was hard to parse and said the AAD tells you to \"tell the provider\"; its list is what to tell a dermatologist. Now: \"the AAD's list of what to tell a dermatologist includes every medicine you take, and whether you have ever taken isotretinoin (a medicine prescribed for severe acne), get cold sores or scar easily.\"",
+    "The card's first heading, \"Who are you to do this?\", reads as a challenge in a lesson that says asking feels rude. Now: \"Who is doing this?\"",
+    "The question for an esthetician used \"microchanneling\", which the lesson never explains, and assumed a week of recovery. Now: \"I'm thinking about booking a treatment with you... what should I plan for the days after?\"",
+    "The lede said nothing on the page speaks of the week after, while the page two lines down says \"No downtime\". Now: \"or what the week after asks of you.\"",
+    "One feedback a student can meet first said \"The AAD\" unexplained. It now gives the full name.",
+    "\"I print no list of who may do what: ask whoever issued the license\" is a first-person line with only a pending-source row. Split into a pending-evelyn script row (c20) and a pending-source row for where the answer lives (c7).",
+    "Three statements had no claims row: \"every medical or surgical procedure has risks\", the AAD's skin-of-color question, and the license-versus-certificate point in the check (the last is pending-source). Rows added (c21 to c23)."
+   ],
+   "stillOpen": [
+    "No statement about what any license covers could be verified (the California board's site was unreachable for the facts desk). The lesson states none, but its first question, \"What is your license, and does it cover this treatment?\", and \"ask whoever issued the license\" rest on general knowledge and should be read by someone qualified before publication. Two claims stay pending-source.",
+    "The lesson tells students to ask Evelyn the same three questions, and her answer to the first is written nowhere: the name of her license, who issued it and what she says it covers. Until she supplies it the invitation has nothing behind it.",
+    "The check treats a license and a certificate as different things to ask about. That is common knowledge, not a sourced statement, and nothing says which one a laser treatment requires.",
+    "FDA's sentence about peels (\"a dermatologist or licensed and trained practitioner\") is from a warning about peel products sold to consumers. The lesson uses it for a studio peel. The paraphrase is close, but the scope is wider than the warning.",
+    "The AAD's dark-marks line is about acne treatments. Whether to keep it in a lesson about any peel is an editor's decision; it is now labelled.",
+    "The lesson is at 497 of 500 words. Any addition needs a cut."
+   ],
+   "forEvelyn": [
+    "What is the exact name of your license, which board issued it, how can a student look it up, and how do you answer \"does it cover this treatment?\" for your peels and for microchanneling?",
+    "Is this a fair way to put your note on preparing skin: \"clients with darker skin tones, or anyone prone to dark marks, typically need weeks of preparation before a stronger peel\"? Your words were Fitzpatrick skin types IV-VI, anyone prone to hyperpigmentation, and 4 to 6 weeks.",
+    "Are you willing to say \"I offer peels myself, and other treatments, so ask me the same three\"?",
+    "May \"Plan a week\" and \"Not the week before an event\" from your Corrective Peel notes be shown as examples of a specific answer?",
+    "Do you approve \"I print no list of who may do what\", and would you rather say what your own license covers?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "2-3 and 10-1: 10-1 teaches the optional second Uses line on a sunscreen (\"if used as directed with other sun protection measures...\") and the label's own list of those measures. 2-3's made-up Drug Facts panel shows only \"helps prevent sunburn\" and leaves both out, so a student sent back to 2-3 cannot find them. I softened 10-1's pointer; 2-3 could show the line.",
+  "6-3 and 10-2: a prescribed product that stings. 10-2 said \"ask your prescriber before you stop\"; 6-3 says \"call the prescriber or pharmacist today. Changing it is their decision.\" 10-2 now uses 6-3's sentence.",
+  "12-1 and 10-3: both paraphrase the same sentence from her Corrective Peel notes. 12-1 gives her figure (\"four to six weeks\"); 10-3 says \"weeks\". The wording is now the same otherwise, and both are pending her approval.",
+  "9-1, 9-2, 9-3, 11-3 and 10-1: a new or changing spot. The four neighbours cite the AAD's page on what to look for; 10-1 cited only the age-spot page. 10-1 now cites the same page, so the set agrees.",
+  "10-2 and 14-2 use the same pull quote (\"My philosophy is to educate clients rather than overwhelm them with unnecessary products or unrealistic expectations\").",
+  "4-3 and 10-3: 4-3's reference card carries a shortened set of the same AAD questions that are 10-3's whole subject. Not a contradiction; a repeat.",
+  "10-1 and the rest of the course: 10-1 names \"SPF 15 or higher\" (the FDA's threshold for the label claim) while every other lesson teaches SPF 30 or higher (Evelyn's and the AAD's). Both are correct for what they describe, but 10-1 does not say why the numbers differ.",
+  "House style differs across the set: 3-1, 2-3 and module 10 write \"FDA\"; modules 4, 5, 7, 9, 11 and 12 write \"the FDA\". Most lessons write \"the AAD\"; 1-2, 1-3, 11-1 and module 12 write \"the Academy\"."
+ ],
+ "engineOrContractIssues": [
+  "The SK_LESSONS override worked: drafts were checked in /home/user/claude/lumevina/docs/skin-school/drafts/verify-m10-skin-over-time/ and each file was moved into lessons/ only at 0 errors. That folder is now empty.",
+  "Word limits bind on all three: 10-1 is 936 of 950, 10-2 is 949 of 950, 10-3 is 497 of 500. Several clarifications had to be paid for with cuts.",
+  "The checker does not read `sources[].title`, so two source titles containing \"anti-aging\" print in the Sources disclosure of 10-1 and 10-2 unchecked. It also does not read the `fiction` line on sort, check or try blocks, though the builder prints it.",
+  "The checker never compares `approve` lines with the lesson text, so the sign-off list can drift from the page without a warning. I compared them with a script: all three lists match their lessons.",
+  "The claims check strips cite marks before comparing, which leaves a space before the full stop. A claim's text must carry the cite mark in the same place as the page or it warns that the record has drifted.",
+  "In a sort, `ok` has no visible effect once every bin has feedback (the page uses it only for a fallback line). Accepting a second answer is therefore done in the feedback wording alone.",
+  "In a check, every option not marked `ok` is headed \"Not quite\" as soon as one option is marked. There is no way to head a fair-but-not-first answer differently (10-3, \"What does it cost?\").",
+  "The scratchpad is shared between desks. I saved page extracts into its pages/ and text/ folders before noticing other desks' files there; a same-named extract of the same page may have been replaced by mine (straight quotes instead of curly).",
+  "The standing product-page check (scripts/check-product-pages.mjs) reports every product has its page (65 live products).",
+  "On the owner's \"ETA?\": this desk's step is finished. Lessons 10-1, 10-2 and 10-3 are corrected and in place at 0 errors; what remains for them is the editor's and Evelyn's decisions listed above."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 10-1 10-2 10-3\n10-1  ok\n10-2  ok\n10-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n(exit 0)\n\nNeighbour rule, run after the move:\n$ node scripts/check-skin-school.mjs 9-3 10-1 10-2 10-3 11-1\n9-3  ok\n10-1  ok\n10-2  ok\n10-3  ok\n11-1  ok\n5 lesson files checked: 0 errors, 0 warnings."
+}

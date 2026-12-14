@@ -1,0 +1,88 @@
+THE PAGES AROUND THE LESSONS: REPORT
+
+All five pages are built and work end to end with saved student work: the entry page, the course home, the Shelf Edit, My routine and the finish. The first agent's engine still passes its own tests. Nothing was pushed, published or committed; `git status` shows no tracked file modified. The local server on port 8802 is stopped. The generated `skin-school/` folder is from a `--dev` build (46 pages: 40 lessons, the fixture, and these five).
+
+House check: `node scripts/check-product-pages.mjs` reports "All products have their page" (65 live products).
+
+FILES (all under /home/user/claude/lumevina; I edited only these four)
+- docs/skin-school/course.mjs: page copy under `copy.entry`, `copy.home`, `copy.shelfEdit`, `copy.routine`, `copy.finish`; `copy.approve`; a new top-level `finish` (scenario, claims to verify, check-in questions); `offer.support` (proposed).
+- scripts/build-skin-school.mjs: a section "the pages around the lessons" with `schoolPages()`, called from `build()`. The `scripts/skin-school-pages.mjs` hook still works for anyone adding more.
+- css/skin-school.css: one appended section with its own wider-screen and print rules.
+- js/skin-school.js: one section inserted before "go". `SkinSchool.shelf` is now provided here.
+- Generated: skin-school/index.html, skin-school/course/, skin-school/shelf/, skin-school/routine/, skin-school/finish/.
+
+WHAT EACH PAGE DOES
+- **Entry page (/skin-school/):** the sections are in the order the brief gives.
+  - The photograph is img/about/evelyn-at-work.webp, which the home page's own alt text identifies as Evelyn.
+  - The one solid primary action is "Try the five-minute case"; a returning student sees "Continue: <lesson title>".
+  - The case is lesson 3-1's first case block, rendered through `renderBlocks` and saved as 3-1's work, so it carries into the lesson.
+  - The filled-in example is the owner's worked example beside the sample shelf's routine card, labelled fictional.
+  - The curriculum counts are computed: 40 lessons, 33 that count, 2 finished (about 22 minutes), 38 being rewritten.
+  - The offer is rendered from `course.offer` with "Proposed, not yet confirmed." Refunds read "Not decided yet". Its only action is "Unlock the private preview (no payment)".
+- **Course home:** where you are in words, one Continue row, a 2px progress rule with `role="progressbar"`, and a ruled contents list with each lesson's state as a word.
+  - The Friday class is invisible to a student while it is a proposal and appears, labelled as a proposal, only with `?review=1`.
+  - "Someone else using this device?" exports the work, then clears it.
+- **Shelf Edit:** opens on the worked example (three ink line drawings, the owner's sentences), then "Your turn".
+  - Start with your own products or the sample shelf. Only a name is required to add a product.
+  - Each product is sorted with the three definitions shown at the point of decision, a one-line reason, and for Waits the question and who can answer it.
+  - Counts are in words. Edit, remove, undo, clear, export, import and switch shelf all work; switching sets the other shelf aside instead of losing it.
+  - Print gives the workbook's sorting sheet, filled in.
+- **My routine:** tick morning, evening or both for what stays, then move steps up and down. It also holds a line for directions copied from a product, the shopping list with "Before I spend", and the one question.
+  - Print gives the routine card alone.
+- **Finish:** what is still open; the first draft beside the current shelf with both reasons and a summary in words; the new scenario; one choice explained; the saved routine; the next question; two check-ins as .ics files made in the browser; a printable course record.
+- **Lesson block `{ t: "shelf" }`:** shows the student's counts, lets them change one decision and its reason in place, saves a draft for the stage, and links to the full tool. With an empty shelf it offers a one-field add and the sample shelf.
+
+HOW I TESTED, AND WHAT I OBSERVED
+Playwright Chromium against port 8802. Scripts are in /tmp/claude-0/s/060392182258/scratchpad/school/tools/t/, with screenshots and PDFs in /tmp/claude-0/s/060392182258/scratchpad/school/tools/shots/ and results JSON beside them.
+
+| Script | What it covers | Result |
+|---|---|---|
+| flow.cjs | Walks (a) to (e) at 320x700, 390x844 and 1440x900 | 279 of 279 |
+| more.cjs | (f) keyboard only, (g) JavaScript off, the lesson block, at the same three sizes | 114 of 114 |
+| card.cjs | The routine card on one US Letter page at four loads | 4 of 4 |
+| extra.cjs | Batch adding; seven in-between widths with long unbroken names | 12 of 12 |
+| file.cjs | The `--index` copy opened over file:// | 8 of 8 |
+| First agent's flow, more, extra, checker (copies pointed at 8802) | The engine | 50, 46, 37 and 47, all passing |
+
+- **(a) Guest:** played the case on the entry page, took "Help me simplify my routine" (saved `v2.path`), sorted all nine sample items, and the first draft saved itself with the reasons. The routine built, the shopping list ended empty, and the card printed as a one-page Letter PDF.
+- **(b) Own products:** three added and sorted, storage identical after reload, one decision edited and undone, a routine built, the finish showed "one decision changed" with both reasons. After clearing everything, every page showed its empty state.
+- **(c) Prescribed guard:** Goes is disabled with the contract's sentence on screen. A forced or hand-written "goes" is not kept, and marking a "goes" item as prescribed sends it back to sort.
+- **(d) Preview:** a guest on 3-2 saw the opener and the prompt but no body. After unlocking, marking 3-2 done updated the course home after Back and after refresh. An optional lesson marked done did not move the count.
+- **(e) Second learner:** the first copy was exported, the device was clean, and importing the file restored it.
+- **(f) Keyboard:** add, sort, reason, question, who, Done, change, undo and remove all worked by keyboard, with a focus ring at each stop and every control at least 44px tall.
+- **(g) JavaScript off:** all five pages read sensibly; the shelf and routine pages show the blank workbook sheets to print.
+- **Every page, every state:** no sideways scroll, one h1, no console errors. Over file:// Chrome logs the same four font-preload notices the first agent reported.
+- **Looked at with the Read tool:** every page at the three sizes, the open editor, the guard, the no-script pages, and the printed sheet and card as PDFs.
+- **Fixed along the way:**
+  - a reset rule that was cancelling spacing;
+  - focus landing in a closed disclosure after adding a product;
+  - printed sheets using only half the paper;
+  - double rules and step numbers that sat off the baseline;
+  - lesson titles squeezed by the state column on a phone.
+
+DECISIONS YOU SHOULD KNOW ABOUT
+- **Access is cosmetic.** Stated in comments in the builder and the script. `tier: "preview"` only changes what the browser shows; every lesson's text is in its static file. Real paid access needs server work.
+- **Check-in questions: the brief and the contract disagree.** The task text asked for the master prompt's two questions; contract section 10 says the check-ins use the routine card's questions. I used the card's questions as the main line and added the master prompt's two beneath them (`course.finish.checkins`, field `pilot`). Delete `pilot` to follow the contract strictly.
+- **State added beyond the contract** (worth adding to CONTRACT.md section 4):
+  - `v2.shopping` holds what the student adds to the list.
+  - `v2.shelf.kept` holds the shelf set aside when switching.
+  - `v2.work.finish` holds the scenario, the explained choice and check-in answers.
+- **First draft.** It is the shelf at the end of the sitting in which every product first had a decision; it follows edits until the page is left, then never changes. Without this, a student who sorts one product and then adds two more would get a one-item first draft.
+- **Batch adding.** A new product opens for sorting unless something is already unsorted; then the keyboard stays in the name field. I added this for the crowded-shelf student.
+- **Two small additions for the other walk-throughs.** A "Go straight to your turn" link past the worked example, and a question, "What if I cannot make the live class?"
+- **`offer.support` is my wording of the brief's "no open-ended messaging".** It is shown as proposed.
+
+FOR EVELYN TO APPROVE
+- `copy.approve` lists seven first-person lines, word for word.
+- The whole finish scenario (`finish.scenario`) is written as the teacher answering, so it is a script for her too.
+- `finish.claims` has three rows; two are `pending-source` (recalled, not opened).
+- Nothing is marked approved.
+
+UNVERIFIED OR LIMITED
+- Chromium only: no Safari, Firefox, real phone or screen reader.
+- Print was checked by PDF and print-media screenshot, not on paper.
+- The routine card held one page up to about ten steps a column with ten shopping rows; beyond that it runs to a second page.
+- The .ics files were checked as text (CRLF, 75-character lines, date, questions) but not opened in a calendar app.
+- 200% zoom was tested as reflow at 320px and seven other widths, not with browser zoom.
+- js/skin-school.js is now about 145 KB unminified and loads on every school page, because I could not add a file.
+- The three "ways in" save `v2.path`; only "simplify" is used afterward, to offer lesson 3-2 from the sorted shelf.

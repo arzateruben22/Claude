@@ -1,0 +1,138 @@
+{
+ "summary": "QA and accessibility review of the Skin School build written at 19:58:13 UTC on December 14 (46 generated pages; lessons 3-1 and 3-2 written, 38 placeholders, the fixture). I changed no files. I found no blocker, 4 major defects and 15 minor ones, all reproduced by script.\n\n**How it was tested.** Headless Chromium through Playwright, served by `python3 -m http.server 8806` (started and stopped by me, PID 31573). Sizes were 320x700, 390x844 and 1440x900, plus 195, 640 and 720 px wide for zoom. Scripts are in `/tmp/claude-0/s/060392182258/scratchpad/school/qa-a11y/t/`, screenshots in `/tmp/claude-0/s/060392182258/scratchpad/school/qa-a11y/shots/`, printed PDFs in `/tmp/claude-0/s/060392182258/scratchpad/school/qa-a11y/pdf/`.\n\n**What held up (observed):**\n- **Pages and requests:** all 46 pages carry `noindex, nofollow`, have one `h1`, no duplicate ids and no unlabelled field. Across 6,127 requests every one went to the page's own origin. No console error, failed request or 404 at 320, 390 or 1440 in three saved states. All 132 distinct rendered links and their anchors resolve.\n- **Protected files:** `git status` and `git diff --stat` show no tracked file modified. `school.html`, `index.html`, `sitemap.xml`, `shop/` and `journal/` are unchanged, and `sitemap.xml` does not mention the school.\n- **Keyboard:** every Tab stop in 3-1, 3-2, the fixture and the five surrounding pages is on screen, shows a focus indicator and is not covered. Every widget works with Tab, Shift+Tab, Enter, Space and arrows, apart from the findings below.\n- **Touch:** every widget and the Shelf Edit work by tap at 320 and 390.\n- **Saved state:** survives reload, Back and Forward, and closing and reopening the tab.\n- **Bad storage:** thirteen corrupt values, including wrong types at every level, never broke a page except the one case in the findings. With storage unavailable in four different ways, every page still works and says it cannot save.\n- **Prescribed guard:** held against the keyboard, a forced click, a hand-edited value, an import and the routine page.\n- **Clear, undo, export, import:** undo after \"Clear this shelf\" and after \"Clear my work\" restored the saved object exactly, including after a reload and from another page. Export then import on a clean profile matched byte for byte. Bad import files were refused with plain messages.\n- **Second learner:** the flow exported the first person's work exactly and started clean.\n- **Access:** guest and preview access behave as described. Optional modules never count (40 done reads as 33 of 33; only optional done reads as none).\n- **Long content:** 25 products with 120-character names and markup typed into every field caused no sideways scroll and ran nothing.\n- **Calendar files:** both `.ics` files parse, use CRLF, keep every line within 75 octets, and carry the right all-day date in three time zones.\n- **Print:** the routine card is one page up to 16 steps a column; the reference card is one page; lesson 3-1 is 7 to 10 pages and 3-2 is 9.\n- **Contrast:** all text is at or above 4.5:1 (3:1 for large text) except disabled buttons; the focus ring is about 7:1.\n- **Motion:** with reduced motion set, nothing moves.\n\n**Not verified, and it can differ:**\n- The back-forward cache does not engage in headless Chromium. The script has no `pageshow` handler, so a page restored from that cache in Safari or Chrome may show stale progress.\n- No Safari, Firefox, screen reader, real browser zoom or paper.\n- Lesson sources 1-1 to 7-3 and three motion files (`css/skin-school-motion.css`, `js/skin-school-motion.js`, `scripts/skin-school-motion.mjs`) appeared while I was testing. They are not in the build I tested and I did not rebuild.\n\n**For the next agent.** The inline \"Undo\" defect and the script-load defect each have one small root cause and touch every page. TEST-REPORT section 4 says a failed script leaves a readable page; that is not what happens.",
+ "findings": [
+  {
+   "severity": "major",
+   "where": "Every page, all sizes. The inline head script written by scripts/build-skin-school.mjs:109 (c.add(\"sk-js\")) together with css/skin-school.css:527 (.sk-js .sk-nojs, .sk-needs-js { display: none; }).",
+   "problem": "The inline script marks the page as scripted before js/skin-school.js has loaded. If that file does not arrive (content blocker, dropped connection, stale address), the no-script fallbacks are hidden and nothing replaces them. My routine is blank below its standfirst. The Shelf Edit's \"Your turn\" area is empty. The finish shows headings over empty sections. Locked lesson 3-2 shows the lock with an Unlock button that does nothing. TEST-REPORT section 4 says a failed script leaves the readable no-script page; it does not.",
+   "fix": "Add the sk-js class from the first line of js/skin-school.js instead of the inline script, or give the script tag an onerror that removes sk-js. Leave only the sk-open decision in the inline script. Then correct TEST-REPORT section 4.",
+   "evidence": "blocked.cjs aborts the request for js/skin-school.js at 390x844. /routine/: main holds 184 characters (title and standfirst only), screenshot shots/blocked-routine.png. /shelf/: the tool mount is visible with 0 characters and the paper sheet and its note are hidden. /lesson/3-2/: html class is \"sk-doc sk-gated sk-js\" with a visible, dead Unlock button. With JavaScript switched off the same pages show their fallbacks (nojs.cjs)."
+  },
+  {
+   "severity": "major",
+   "where": "320, 390 and 1440. Every status line that offers \"Undo\" after a save: case, sort, order, try, check and label question in lessons 3-1 and 3-2, the Shelf Edit block inside a lesson, the Shelf Edit page, My routine, the finish. js/skin-school.js:203 (say), with the redraws at lines 281-289 and in the shelf and routine store listeners.",
+   "problem": "Pressing the inline Undo does undo the change, but the widget redraws and replaces the status line the button was in. Focus falls to the page body, so the next Tab starts again at \"Skip to the page\". The \"Undone.\" message is written to a node no longer in the page, so nobody sees or hears a confirmation.",
+   "fix": "In say(), note the owning block before calling store.undo(). After the redraw, find that block's new status line, write \"Undone.\" there and move focus to it (tabindex -1) or to the control that changed.",
+   "evidence": "kb31b.cjs, kb32.cjs, shelf1.cjs and a11y2.cjs: after Enter on Undo, document.activeElement is body and the block's status text is empty, in all ten places and at all three sizes. The saved value did revert each time (for example the case note went back to empty, and the shelf's \"who\" went back from \"the maker\" to \"the label\")."
+  },
+  {
+   "severity": "major",
+   "where": "/skin-school/ (entry page), all sizes, for a student whose ready lessons are all marked done. js/skin-school.js:1597 (entryPage draw).",
+   "problem": "The entry page shows the returning action only when there is a next lesson. Once every ready lesson is done it falls back to the first-visit action: \"Try the five-minute case\" with \"Free, on this page. Nothing to sign up for.\" Today that is anyone who finishes 3-1 and 3-2. Their shelf, routine and the finish are not offered, and the page reads as if they never started.",
+   "fix": "When the student has started and no lesson is left, make the primary action the finish (or the course home) with the returning note, as the course page's Continue row already does (\"Next: The finish\").",
+   "evidence": "cont.cjs with tier preview and 3-1 and 3-2 done: primary is \"Try the five-minute case\" linking to #case, with the first-visit note, while the header says Continue. Same result with all 33 counted lessons done. Screenshot shots/entry-alldone-m.png."
+  },
+  {
+   "severity": "major",
+   "where": "Lesson 3-2 \"Move the three objects\" and the fixture's sort, all sizes, keyboard on Windows or Linux. js/skin-school.js:477 (the change handler calls place(), which redraws and focuses the item button).",
+   "problem": "Each item's \"Put in\u2026\" menu commits on the first arrow key. ArrowDown places the item in Stays at once, the list redraws and focus jumps from the menu to the item's button. A keyboard user cannot arrow to Goes or Waits without tabbing back into the menu each time, and each pass saves a placement they did not mean. Focus moving on input without warning fails WCAG 3.2.2.",
+   "fix": "After a menu change, redraw with focus back on that item's own menu (render('[data-move=\"i\"]')) so arrowing continues, or place on blur or Enter instead of on change. The Shelf Edit's Kind and When menus already return focus to the menu.",
+   "evidence": "kb32.cjs at all three sizes: focus on the third item's menu, one ArrowDown, then saved put is {\"2\":\"stays\"} and document.activeElement is the BUTTON \"Free sample: directions rubbed off.\", not the SELECT. The item-button then place-button route works by keyboard."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-1 (and any case with a save prompt), the note field after the last step, all sizes. js/skin-school.js:361 (450 ms timer; no pagehide flush, unlike the try widget at line 546 and the shelf and routine tools).",
+   "problem": "Words typed into a case's own-sentence field are lost if the student reloads, presses Back or closes the tab within about half a second of the last keystroke. This is the lesson's first saved decision. Every other typed field survives the same test.",
+   "fix": "Flush the pending note on pagehide in the case widget, as the try widget does.",
+   "evidence": "misc.cjs and misc2.cjs: type, then reload, Back or close at once, and the saved note is unchanged (three failures). Clicking a link with the mouse saves it, because focusout fires. Waiting 0.6 s saves it. The try field, shelf reason, routine note and finish explanation all passed the same test."
+  },
+  {
+   "severity": "minor",
+   "where": "Case widget on /skin-school/, /skin-school/lesson/3-1/ and the fixture. js/skin-school.js:317 (s.opts[pick].x with no range check; the check and label widgets do check).",
+   "problem": "A saved answer index that no longer exists throws inside the case widget. It then stays as the static no-script list: no radios, no buttons, nothing can be answered or saved there, and a console error is logged. This will happen for real when a written lesson's options are edited after students have answered.",
+   "fix": "Treat a pick as unanswered unless s.opts[pick] exists (and filter the earlier-answers list the same way), as the check widget does at line 380.",
+   "evidence": "corrupt2.cjs with {\"v2\":{\"work\":{\"3-1\":{\"first-look\":{\"picks\":[4]}}}}}: TypeError \"Cannot read properties of undefined (reading 'x')\" at render (js/skin-school.js:317); the block has 0 inputs, 0 buttons and 8 static details. Screenshot shots/case-outofrange.png. Twelve other corrupt values caused no error."
+  },
+  {
+   "severity": "minor",
+   "where": "Header navigation (Continue / Lessons / My routine) on all 46 pages; css/skin-school.css:43 (.sk-nav has no wrap). Also the worked-example and routine-card sheets on /skin-school/ below 256 px.",
+   "problem": "At 200% zoom on a 390 px phone (195 px wide) the header row does not wrap: \"My routine\" is cut off and every page scrolls sideways. Doubling the text size at 390 px does the same. Layout is clean from 280 px up, so the 320 px reflow floor holds.",
+   "fix": "Let .sk-nav wrap (flex-wrap: wrap, or a tighter gap below about 280 px) and remove the fixed minimum width on .sk-paper at very narrow widths.",
+   "evidence": "z195.cjs and sweep.cjs: at 195 px scrollWidth is 271 against 195 on all 46 pages (254 on the entry page, from .sk-paper at 232 px wide); screenshot shots/z195-3-1-top.png. misc2.cjs: with the root font size at 200% and a 390 px viewport, scrollWidth is 542, the overflowing element being the \"My routine\" link. 280, 300, 320, 640 and 720 px pass."
+  },
+  {
+   "severity": "minor",
+   "where": "Shelf Edit printed sorting sheet, US Letter. css/skin-school.css:926 (.sk-sheet-sec { break-inside: avoid; }).",
+   "problem": "With 24 or more products sorted to Stays, the whole \"What stays\" section jumps to page 2. Page 1 carries only \"Your turn\" and one line, and the sheet runs to three pages. Long names trigger it sooner.",
+   "fix": "Let a section break between rows (break-inside: auto on .sk-sheet-sec, keep break-inside: avoid on each row, and break-after: avoid on the section heading).",
+   "evidence": "print2.cjs: 18, 20 and 22 kept products give 2 pages with 24 to 28 text lines on page 1; 24 and 25 give 3 pages with 4 text lines on page 1. Images pdf/sheet-stays24.png and pdf/sheet-shelf-25long.png."
+  },
+  {
+   "severity": "minor",
+   "where": "My routine printed card, \"My shopping list\". css/skin-school.css:681-683 and 943 (.sk-card-shop-n has no overflow-wrap; the on-screen list at line 801 has it).",
+   "problem": "A shopping-list name that is one long unbroken word does not wrap on the printed card. It prints over the reason column and runs off the right margin. The same name wraps correctly in the card's Morning and Evening columns and on screen.",
+   "fix": "Add overflow-wrap: anywhere (and min-width: 0) to .sk-card-shop-n and .sk-card-shop-w.",
+   "evidence": "print.cjs with a 120-character unbroken name: pdf/routine-25long-l.pdf page 2, cropped in pdf/crop-routine25long-2.png, shows the name overprinting the reason text and passing the right margin. Hyphenated and spaced long names wrap."
+  },
+  {
+   "severity": "minor",
+   "where": "\"Clear this shelf\" on the Shelf Edit (js/skin-school.js:1066) and \"Clear my work\" in the footer of every page (line 747).",
+   "problem": "Activating Clear moves focus to \"Keep it\", but the question (\"Clear everything Skin School has saved on this device? \u2026\") is plain text with no role and no link to the buttons. A screen reader user lands on \"Keep it, button\" with no idea what is being asked. Escape does not dismiss it.",
+   "fix": "Give the confirmation a role of alertdialog (or group) labelled by the question, or point both buttons' aria-describedby at the question. Close it on Escape and return focus to Clear.",
+   "evidence": "confirm.cjs: the confirm box has no role and no label, the focused button has no aria-describedby, and the accessibility tree lists the question as a loose paragraph. After Escape the box is still shown. Focus order itself is right: Keep it is focused, Yes is one Shift+Tab back."
+  },
+  {
+   "severity": "minor",
+   "where": "Accessible names: css/skin-school.css:214-215, 236-237, 353-354, 708-709 (the + and \u2212 drawn with ::after); the lesson rows on /skin-school/course/; the table frame in lesson 3-1.",
+   "problem": "Decorative glyphs and missing spaces leak into what a screen reader reads. Label lines and disclosures are named \"Niacinamide, \u2212\", \"Fragrance, +\", \"Sources and review +\", \"Details (optional) +\". Course rows read \"Case10 min\". The table region's label reads \"\u2026the rules allow . The percentages\u2026\", with a stray space where the source number was removed.",
+   "fix": "Use content: \"+\" / \"\" (empty alternative text) or an aria-hidden span for the glyphs. Put a real space or a visually hidden separator between format and minutes. Trim the space before the full stop when the citation is stripped from the label.",
+   "evidence": "aria.cjs (Playwright accessibility snapshot, saved as t/aria.log): button \"Niacinamide, \u2212\" [expanded], button \"Fragrance, +\", group \"Sources and review +\", link \"3.1 Would you buy the second jar? Case10 min Done\", region \"FDA's own example, a pressed powder, in an order the rules allow . The percentages are never on the package.\""
+  },
+  {
+   "severity": "minor",
+   "where": "/skin-school/lesson/3-1/ and /skin-school/lesson/3-2/, all sizes.",
+   "problem": "Headings jump from the h1 title straight to h3 for every widget (\"Before you read the back\", \"Move the three objects\"). The first h2 on the page is \"What to keep\" near the end, so the outline a screen reader user navigates by is out of order.",
+   "fix": "Render widget titles as h2 when no section head precedes them, or have the builder pick the level from the nearest preceding heading.",
+   "evidence": "a11y2.cjs: a heading skip h1 to h3 on exactly these two pages. The other 44 pages have no skip, one main, one header, one footer, named navs, no broken aria or label references, and unique titles."
+  },
+  {
+   "severity": "minor",
+   "where": "Fixture lesson, the four measure demonstrations (planned for 2-3, 5-2, 9-3, 13-1). js/skin-school.js:553 (slider).",
+   "problem": "The sliders expose only a bare number: \"How much sunscreen is on your fingers\", value 0 to 200; \"Length of the line\", 300 to 760. There is no aria-valuetext, so the value itself means nothing to a screen reader user. The meaning is only in the status paragraph beside it.",
+   "fix": "Set aria-valuetext on each change to the short meaning (for example \"about one finger-length\", or the line length in millimetres).",
+   "evidence": "kbfix.cjs: aria-valuetext is null after arrow keys. The snapshot shows slider \"How much sunscreen is on your fingers\": \"0\". Arrow keys, Home, End and the Less and More buttons all work and keep focus."
+  },
+  {
+   "severity": "minor",
+   "where": "Header \"Continue\" link on a lesson page. js/skin-school.js:715 (the address is only updated when there is a next lesson).",
+   "problem": "After marking the last ready lesson done, the header's Continue still points at the lesson the student is on until the page is reloaded. The bar and the foot of the page correctly offer \"Next: My routine\".",
+   "fix": "When continueId() returns nothing, set the address to the course home (or the finish) instead of leaving the old one.",
+   "evidence": "cont.cjs on /skin-school/lesson/3-2/: Continue's href is ../../../skin-school/lesson/3-2/ before \"Mark as done\", the same after, and ../../../skin-school/course/ only after a reload."
+  },
+  {
+   "severity": "minor",
+   "where": "\"Undo last change\" with the course open in two tabs. js/skin-school.js:140-147 (undo restores the whole saved object from this tab's snapshot).",
+   "problem": "Undo in one tab puts back the whole saved object as it was before that tab's last change. Anything saved since in another tab disappears without a word. A second Undo brings it back, but nothing tells the student.",
+   "fix": "Keep the undo step only while the stored value still equals what this tab last wrote (drop it on a storage event from another tab), or undo only the path that changed.",
+   "evidence": "second.cjs: tab A adds one product; tab B adds three and sorts them; tab A (already showing all four) presses \"Undo last change\"; the saved shelf is then \"From tab A\" alone, unsorted."
+  },
+  {
+   "severity": "minor",
+   "where": "Calendar file text. js/skin-school.js:1376: .replace(/;/g, \"\\;\").",
+   "problem": "The semicolon escape does nothing: in JavaScript \"\\;\" is just \";\". A semicolon in a check-in question or description would go into SUMMARY or DESCRIPTION unescaped, which iCalendar text does not allow. Today's copy has no semicolon, so the files are valid; this is waiting for the first edit that adds one.",
+   "fix": "Write \"\\\\;\" as the replacement, as the comma and backslash rules beside it already do.",
+   "evidence": "node -e 'console.log(\"a;b\".replace(/;/g, \"\\;\"))' prints a;b. ics.cjs: both downloaded files parse cleanly now (CRLF endings, every line 75 octets or less, DTSTART 20261221 and 20270113 for a local today of December 14, correct in Los Angeles, Berlin and Kiritimati)."
+  },
+  {
+   "severity": "minor",
+   "where": "/skin-school/ (entry page) with JavaScript off, all sizes: the \"Unlock the private preview (no payment)\" button in the offer.",
+   "problem": "With scripts off the button is shown and does nothing, with no note. The matching control on the course page does say \"This control needs JavaScript, which is off in this browser.\"",
+   "fix": "Hide the unlock box unless the script is running (class sk-needs-js) or add the same sk-nojs note beside it.",
+   "evidence": "nojs.cjs (javaScriptEnabled false) at 320, 390 and 1440: one visible button on the entry page that needs the script and no note near it (shots/nojs-entry.txt, line 326). Every page type otherwise reads fully without scripts, with no sideways scroll and no failed request."
+  },
+  {
+   "severity": "minor",
+   "where": "Tap targets. Breadcrumb links on /course/, /shelf/, /routine/ and /finish/; the \"Lumevina\" crumb on the entry page; source numbers in lessons.",
+   "problem": "The contract asks for 44 px targets. Breadcrumb links on the tool pages are 30 px tall (94x30 and 62x30; the same crumbs on lesson pages are 46 px). Source numbers are 8 to 12 px wide; the one inside a label note is set at 8.9 px type in an 8x21 px box, hard to hit on a phone.",
+   "fix": "Give the tool-page breadcrumb links the lesson pages' padding. Pad the citation links (for example padding 0.5em with a matching negative margin) and set a floor of about 11 px on their type.",
+   "evidence": "targets.cjs with every disclosure open, at three sizes: every other button, menu, field, summary and option row measures 44 px or more. The exceptions are the crumbs above, citation links at 10x29, 12x29, 8x21 and 11x27, and inline text links. fonts.cjs: the link \"1\" at 8.9 px in /lesson/3-1."
+  },
+  {
+   "severity": "minor",
+   "where": "/skin-school/routine/, \"My shopping list\", a cart product that Waits. js/skin-school.js, routine click handler for data-shop (\"Put it back\" sets the decision to stays).",
+   "problem": "For a cart product sorted to Waits with a question, \"Take it off\" then \"Put it back\" does not return it to Waits. It becomes Stays (\"Staying on the list\"), and its question is no longer shown anywhere. One mistaken tap and its correction turn \"waiting on a question\" into \"buying it\".",
+   "fix": "Remember the decision the product had before it was taken off and restore that on \"Put it back\", or restore Waits whenever the product still has a question.",
+   "evidence": "kbtools.cjs at all three sizes: product i6 (in my cart, Waits, question \"Does it do anything my cream does not?\"). After \"Take it off\" the decision is goes; after \"Put it back\" it is stays, with the question still stored but not displayed."
+  }
+ ]
+}

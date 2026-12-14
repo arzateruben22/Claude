@@ -1,0 +1,117 @@
+MODULE 8 (BREAKOUTS): LESSONS 8-1, 8-2, 8-3. ALL THREE WRITTEN, CHECKED AND MOVED INTO PLACE.
+
+On the relayed "ETA?": this step is finished. Nothing of mine is pending. One thing outside my batch will stop a build right now: lesson 3-2 fails the full-course check (see "Problems", item 1).
+
+Files (drafts folder is now empty and left in place):
+/home/user/claude/lumevina/docs/skin-school/lessons/8-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/8-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/8-3.mjs
+/home/user/claude/lumevina/docs/skin-school/drafts/m08-breakouts/
+
+Nothing else was edited, built, committed, pushed, published or sent. The SK_LESSONS override worked throughout.
+
+=== PER LESSON ===
+
+8-1 "Inside one pore"
+- Format: reading. Minutes: 10. Prose: 945 words.
+- Blocks: case p fig steps p quote p sort mistake callout try check
+- Claims: 27 (23 verified, 2 pending-source, 2 pending-evelyn). Sources 8. Approve 18. Shoot 2.
+- Saved work: the case sentence, the sort, "Tell it back" (own explanation, one limit, who could answer), the check.
+- Opens on a cut apple (the AAD's own comparison for why a blackhead is dark) and a guess. Uses the skin-layers figure.
+
+8-2 "What I ask before I advise"
+- Format: case. Minutes: 12. Prose: 944 words.
+- Blocks: case quote p table p table p p try quote mistake callout check shelf
+- Claims: 23 (14 verified, 9 pending-evelyn). Sources 4. Approve 32. Shoot 3.
+- Saved work: the case sentence, "Your answers, with dates", the check, the shelf block (stage "routine").
+- A friend's photographed routine card; Evelyn's own typed shorthand shown as a specimen of a supervised plan.
+
+8-3 "What you noticed, and what a study found"
+- Format: exercise. Minutes: 12. Prose: 943 words.
+- Blocks: sort p p table p quote mistake p fig callout try check
+- Claims: 26 (17 verified, 7 pending-evelyn, 2 pending-source). Sources 7. Approve 19. Shoot 3.
+- Saved work: the sort, "One observation, written properly", the check. Uses the timeline-90 figure.
+
+=== QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first) ===
+
+1. (8-3) May her sentence "I tell everyone give it 90 days to start seeing real results but it varies" be shown at all? It appears as a sort item and in the timeline-90 figure, and "anything about results" is on her hard lines. The lesson calls it her experience with her own clients, "not from a study" and "not from a count". If she keeps counts, those lines are wrong. If she says no, the item and figure come out and the lesson still stands.
+2. (8-2) May her typed shorthand be shown to students: "ultra gentle gel cleanser, moisture balance, eye gel, 8-15% mandelic (depends on tolerance), barrier gel cream or mineral SPF or brilliant", and "Sometimes its mixed around really varies"? It names products she sells (the lesson says so). Is "a morning I often build for acne clients with oily or combination skin" a fair description of it?
+3. (8-2) Will she sign this definition: "A supervised program is a plan written for one person by someone who asked first, looked, and will look again"? Does it describe the Acne Program?
+4. (8-2) What does she actually ask in an acne consultation? Only her first question and "We go through your skin, your routine, your habits and your goals, I look at your skin" are written down. Are the student's five lines what she would want handed to her (what I want help with and since when; what I use and when I started each; what I tried, how long, why I stopped; hair products, makeup, workouts; medicines, allergies, a past reaction, pregnancy or breastfeeding kept on paper)? What is missing?
+5. (8-2) The old lesson's pore-clogger list is cut: no source supports the two ingredients it named and her own list was never supplied. Does she want her list in the course, and will she supply it?
+6. (8-1) The four steps (plug, then bacteria, then depth) are my ordering of the AAD's four separate descriptions, and the note says so. Is that how she would explain it? A dermatologist should read that block once.
+7. (8-1) How does she want her own reading of acne in the treatment room described? The lesson says only "A description can't do that, and a course can't either". I removed a draft line about what an esthetician may do because nothing on scope of practice is verified.
+8. (8-1, 8-2) Urgent wording needs her and a clinician: "Some signs shouldn't wait for me or for an appointment: a spot that is hot and getting more painful, with redness spreading around it, red streaks or a fever" (the list is from the spot-patch guide), and the house 911 line.
+9. (8-3) Is she content to have a practitioner's experience classed as an observation ("you on your own skin, or me across the people I treat"), separate from a study's finding?
+10. (8-3) Her notes say "some dairy products"; the AAD's summary is narrower (cow's milk, and no finding for yogurt or cheese). The lesson quotes her and reports the AAD beside her. Does she want to change her wording?
+11. (8-3) "Supplements, or a restrictive diet for your skin: questions for your doctor, not for a course." She sells one supplement. Acceptable?
+12. (8-2) No treatment schedule is printed. The old "every two weeks, then monthly" misreported her (monthly for most, every two weeks only for severe acne). Is leaving it out right?
+13. (8-2) The AAD tells people treating acne to avoid "astringents, toners, and exfoliants"; her routines include a toner and a mandelic serum. The lesson does not raise it. A sentence from her would be needed if she wants it addressed.
+14. Smaller lines to approve: "I trust it as far as it goes"; "Many causes, in other words" as a gloss on "Acne is multifactorial"; "mandelic is an exfoliating serum" (from the label line; morning or night is not stated); "That line outranks a friend's card"; the title "What I ask before I advise".
+15. Filming: her hands, and the apple shot (some varieties brown slowly, so test first).
+
+=== WHAT I CUT FROM THE OLD LESSONS, AND WHY ===
+
+8-1
+- "Acne is four things going wrong at once": the AAD names four with "can", in another context. Told as a sequence instead.
+- "Blackheads and whiteheads are clogged; red and pus-filled bumps are inflamed" and "Map a week of breakouts: where, and what kind": both have the student classify their own bumps. The AAD says that can be difficult and that a dermatologist can tell.
+- "Results take two to three months": a results clock, and one of several AAD figures. No clock in the lesson.
+- Kept in substance: deep, painful bumps go to a dermatologist, in the AAD's words.
+
+8-2
+- The retired program name; it is the Acne Program now.
+- "Check every product for pore-cloggers like coconut oil and isopropyl myristate" and the exercise against "the list".
+- "Benzoyl peroxide or a mandelic or salicylic wash, raised slowly": she does not use a salicylic wash, mandelic is not a monograph acne drug, and choosing a product is her plan. Replaced by the label's own required line, "start with one application daily".
+- "Never skip a non-clogging moisturizer" and its quiz: "never" has no source and the AAD's pages disagree.
+- "Treatments every two weeks, then monthly".
+
+8-3
+- "what's actually proven": the AAD's 2024 guideline group found the evidence insufficient to recommend dietary changes.
+- "especially skim milk" and "dairy": the AAD says all types of cow's milk, and no finding for yogurt or cheese.
+- "Hormonal acne flares along the jaw and chin with your cycle" and the quiz verdict "classic hormonal acne": a diagnosis by description.
+- "Rinse after the gym. Helmets, phones and hair products can clog where they touch": habits are in 3-3, and no source ties phones to acne.
+- "Track food, cycle and breakouts for two weeks": no source for two weeks. Replaced by one dated observation.
+
+=== WHAT I COULD NOT VERIFY ===
+
+- (8-1, pending-source) How fast an apple slice browns. Hedged with "likely"; the lesson works if it has not changed.
+- (8-1, pending-source) That the four AAD descriptions form an order. The AAD gives them separately and does not say a whitehead becomes a pimple.
+- (8-1) "A pore you can see is the opening of a follicle" rests on one PubMed abstract (Uhoda 2005), read through NCBI E-utilities because the web page shows a CAPTCHA. "The channel a hair grows from", and the oil gland joining the follicle, are general anatomy; the figures README already asks for a histology check.
+- (8-3, pending-source) The reasoning that a recall survey cannot show cause, and "A trial tells you more than a survey of memories". No research-methods source was opened.
+- (8-3) Only the AAD's summaries were read, not the diet and milk papers. The 2024 guideline is cited from the AAD's news release, not the paper.
+- (8-2) The exact questions she asks in a consultation are not in knowledge/.
+- The FDA's 2014 warning on allergic reactions to acne products was not used (English page is gone). The emergency sentence is the house line, pending-evelyn.
+- Every AAD and FDA page cited as a source was opened by me with curl on 2026-12-14 and the quoted words read there, including the FDA monograph M006 PDF.
+
+=== DEPARTURES FROM THE LESSON PLAN, AND WHY ===
+
+- 8-2 format is "case", not "reading": it follows a decision about a copied card, and it avoids two readings in a row.
+- 8-2 leaves out "when to book what" and all appointment types: it reads as selling inside a lesson.
+- 8-2 quotes one line of her morning shorthand and none of her night routines. Her other lines open with a skin-type word the course does not use, and the night line carries an alternating instruction that would read as dosing.
+- 8-2's exercise overlaps lesson 14-1 ("The page you hand over at a first visit"), which landed while I was writing. I made mine about breakouts (dates, earlier attempts, habits), kept medical details off the screen as 14-1 does (a choice: written on paper, nothing to list, not yet), and linked to 14-1. You may want to align the two.
+- 8-2 echoes 5-2's idea (written for everyone versus for one person), applied to routines instead of products.
+- 8-1 uses the skin-layers figure because no pore figure exists; the wish for a four-panel pore drawing is noted in "changed". It adds a sort, "Where the story stops", for the second half of the skill.
+- 8-1 uses only "anything that looks infected" from her dermatologist sentence. The cycle clause is in 8-3, so the lessons do not repeat each other. "Acne is multifactorial" is quoted as three words because 3-3 already uses the rest.
+- 8-3 uses timeline-90 as an example of a practitioner's experience, not as a results timeline, and sets it beside the AAD's own differing numbers.
+- 8-3 leaves out the AAD's second diet question (go without the food for a day, a week or a month): she does not encourage restrictive diets.
+- 8-3 has no stress, sweat, helmet or phone material. A sort item built on her phone tip ("no dermatology page checked connects phones with breakouts") was written and cut for length.
+- 8-3 title changed from the working title.
+
+=== PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE ===
+
+1. Lesson 3-2 currently fails the full-course check: "ERROR (prose): 1051 words of prose (350 to 950)". Its file changed at 20:46:42 UTC and gained a callout block. I did not touch it. The full check reads "40 lesson files checked: 1 error, 0 warnings", so a build would stop.
+2. The 950-word limit counts table cells, exercise labels and option text. All three lessons sit at 943 to 945 after cuts of 120 to 330 words each. Cut for the limit: a callout on what "non-comedogenic" can and cannot mean (8-2), the phone-tip sort item (8-3), and the AAD wash-twice line (8-2).
+3. The checker does not read the `fiction` line of a `sort` block, so that line is not checked for banned words. The contract's block table does not list `fiction` for sort, though the builder renders it. 8-3 uses it, as 3-2 does.
+4. A claim sourced to the lesson's own path (as 3-1 and 3-2 do) fails in a drafts folder because the file is not in lessons/ yet. I sourced those claims elsewhere.
+5. The checker catches only the bare word "normal"; "normally" passes. I kept every form off the page. Source quotations containing it sit in the reviewer-only claims record.
+6. A `case` block requires a `fiction` line even when nothing is invented. 8-1's reads "A general question. Nobody here is reading your skin."
+7. Shared scratch folder, my mistake: early on, my page-to-text script ran over /tmp/claude-0/s/060392182258/scratchpad/pages, which other writers were using, and rewrote the .txt versions of their fetched pages at 20:16:53 UTC. Their .html files are untouched. I then moved my own work to /tmp/claude-0/s/060392182258/scratchpad/m08. If another writer's quote-checking relied on those .txt files, re-derive them from the .html.
+8. No sequence clash: 7-3, 8-1, 8-2, 8-3 and 9-1 all differ, and 7-3 and 9-1 still check ok.
+
+=== CHECKER'S FINAL OUTPUT FOR MY IDS ===
+
+$ node scripts/check-skin-school.mjs 8-1 8-2 8-3
+8-1  ok
+8-2  ok
+8-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

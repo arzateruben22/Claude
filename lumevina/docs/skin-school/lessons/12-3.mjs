@@ -1,0 +1,396 @@
+// Skin School, lesson 12-3: closes the optional chapter on treatments. A short reference: a help card sorted by speed.
+// Contract: docs/skin-school/CONTRACT.md sections 5 to 9. Draft, checked 2026-12-14. Not reviewed by Evelyn.
+//
+// THE WHOLE CARD IS A DRAFT. Every row is marked pending-evelyn in `claims` whatever its source, because the lesson plan
+// asks for a professionally reviewed help card: Evelyn must approve it and a clinician must read it before a student
+// sees it. The sentences from the American Academy of Dermatology and the FDA were read on their pages on 2026-12-14.
+//
+// The old card called pink, tight and flaky skin by a word her own hard lines ban for a reaction, printed her figures
+// for her own services as general ones, and was slower than its sources in two places (verified-facts-b.md, B23.5 and
+// B23.7): swelling of the face went to "a doctor today", and spreading redness, burning and pus went to a message with
+// a photo. Here medical care comes first and the message second, which reverses the order in some of her own notes
+// (see claims c11, c12 and c17). Nothing is diagnosed: the card sorts by speed and names nothing.
+// No person, product or studio is invented beyond "a new cream" and "a facial" in the examples.
+//
+// Saved work lives under these block ids: how-fast, my-numbers, check.
+
+const WAXING = "knowledge/treatments/waxing.md";
+const MEDIUM_PEEL = "knowledge/treatments/medium-peel.md";
+const ROUTINE = "knowledge/routine.md";
+const HARD = "knowledge/hard-lines.md";
+const FIGURES = "docs/skin-school/figures/README.md";
+const PLAN = "docs/skin-school/research/lesson-plan.md";   // for lines that are new in this lesson (entry 12-3)
+const AAD_HIVES = "https://www.aad.org/public/diseases/a-z/hives-overview";
+const FDA_ALLERGENS = "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics";
+const AAD_WOUND = "https://www.aad.org/public/diseases/a-z/skin-biopsy-wound-care";
+const AAD_CELLULITIS = "https://www.aad.org/public/diseases/a-z/cellulitis-overview";
+const FDA_COMPLAINT = "https://www.fda.gov/cosmetics/cosmetics-compliance-enforcement/how-report-cosmetic-product-related-complaint";
+const AAD_PEEL_FAQ = "https://www.aad.org/public/cosmetic/younger-looking/chemical-peels-faqs";
+const AAD_CONTACT = "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/causes";
+const TODAY = "2026-12-14";
+
+export default {
+  id: "12-3",
+  title: "Who to call, and how fast",
+  format: "reference",
+  minutes: 7,
+  skill: "Sort what you notice after a treatment or a new product into emergency care, a doctor the same day, or a question for the person who treated you.",
+  dek: "Three piles, sorted by speed. Keep the card where your phone charges at night, with the numbers already filled in.",
+  lede: "Eleven at night. A treatment this morning, or the third evening of a new cream, and something on your face has changed. Before you try to name it, answer two other questions: who needs to hear about this, and how fast. Sort five signs, then keep the card.",
+
+  body: [
+    {
+      type: "sort",
+      id: "how-fast",
+      title: "Sort by speed",
+      bins: [
+        { id: "now", name: "911 or the emergency room", hint: "Now, before any message." },
+        { id: "doctor", name: "A doctor today", hint: "An office or urgent care." },
+        { id: "them", name: "Your sheet, then your provider", hint: "Reread your written aftercare. Then message whoever treated you." },
+      ],
+      items: [
+        { x: "Your lips and one eyelid are swelling.",
+          ok: ["now"],
+          fb: {
+            now: "Yes. The American Academy of Dermatology's words: \"Any time swelling develops on your face or inside your mouth or throat, get immediate medical care.\" It names urgent care or the nearest emergency room [1].",
+            doctor: "Faster than that. For swelling on the face the American Academy of Dermatology doesn't say the same day. It says immediate medical care, at urgent care or the nearest emergency room [1].",
+            them: "Not first, and I say that as someone who would be on the other end of the message. I can't examine you through a phone, and swelling on the face is a sign the American Academy of Dermatology sends straight to immediate medical care [1]. Tell the person who treated you afterwards.",
+          } },
+        { x: "A red patch is spreading, warm and sore. You feel feverish.",
+          ok: ["doctor", "now"],
+          fb: {
+            now: "Never the wrong direction to err, and with a fever I wouldn't argue. The Academy says a skin infection of the spreading kind needs immediate medical care, because without treatment it can spread quickly [4]. If a doctor can see you today, that answers it. If not, urgent care or the emergency room does.",
+            doctor: "Yes. Worsening pain, increased swelling, warmth, pus, yellow or golden crusts and fever are the Academy's signs of infection in the wound a skin biopsy leaves, and it says to call the doctor's office right away [3]. This draft borrows that list for skin after a treatment. Whether this is an infection is the doctor's to say. Getting there today is yours.",
+            them: "I understand why: they are the one who touched your skin. But I can't tell an infection from a photo, and an infection needs a doctor. My own notes for waxing clients say \"see a doctor for anything that looks infected.\" Doctor first, then the message.",
+          } },
+        { x: "Blisters, and your sheet never mentioned blisters.",
+          ok: ["doctor", "now"],
+          fb: {
+            now: "A fair call. Where blisters belong is the least settled row on this card, and a clinician still has to set it. Until one does, faster is the safer mistake.",
+            doctor: "That is where this draft puts it. Some treatments are followed by blisters as part of healing, and a sheet for one of those should say so: the Academy describes it after a dermatologist's medium peel [6]. A sheet that never mentioned blisters didn't expect them. In my own aftercare notes blistering is never among what to expect.",
+            them: "Tell them, yes, after a doctor has looked. I ask my own clients to tell me about blistering right away, and my notes for one peel add that some of these signs \"need a doctor the same day.\"",
+          } },
+        { x: "An itchy rash where a new cream went, two days in.",
+          ok: ["doctor"],
+          fb: {
+            now: "Not on these facts: no swelling of the face, no trouble breathing, no faintness. If any of those joins the rash, it moves to this pile at once [1][2].",
+            doctor: "Yes, as the nearest of the three piles. The FDA's first step for a reaction to a cosmetic is to stop using it and contact a health care provider [5]. That is an order of steps with no clock on it, and a pharmacist counts. Nobody treated you, so there is no sheet and no provider to ask. Two days in doesn't clear the cream, either: an allergic rash can take hours or days to appear [7]. Take the cream with you and say when you started it. Afterwards you can report it to the FDA. Search for MedWatch [5].",
+            them: "There may be no \"them\" this time: nobody treated you. If the cream is part of a routine I gave you, I do want to hear. My note to clients reads \"If anything is burning, stinging or feels sensitive, reach out to me right away so we can make changes.\" That is so I can change the routine. The rash itself goes to a health professional, which is the FDA's first step too [5].",
+          } },
+        { x: "Pink and tight tonight, as your sheet said to expect.",
+          ok: ["them"],
+          fb: {
+            now: "Not on these facts. The first pile is swelling of the face or throat, trouble breathing or swallowing, faintness, a racing heart or chest pain [1][2].",
+            doctor: "Not on these facts. The sheet described this, and it is behaving as described. What would bring it here: spreading, warmth, worsening pain, pus or blisters. Swelling of the face goes past this pile to the first.",
+            them: "Yes, and there may be nothing to send. Your sheet has already answered this one. Reread what it says to do tonight. Message the person who treated you if it outlasts what the sheet said. If it turns into anything on the two faster piles, go there first.",
+          } },
+      ],
+    },
+
+    {
+      type: "ref",
+      title: "The help card",
+      rows: [
+        { k: "911 or the emergency room, now", v: "Swelling of the face, lips, tongue or throat. Trouble breathing or swallowing. Feeling faint, a racing heart, chest pain [1][2]." },
+        { k: "A doctor or urgent care, today", v: "Redness that spreads, with warmth, worsening pain, pus, yellow crusts or fever [3][4]. Blisters your sheet didn't tell you to expect." },
+        { k: "Stop it, then a doctor or pharmacist", v: "A rash, itching or burning from a product [5]. If it was prescribed, call the prescriber first: changing it is their decision." },
+        { k: "The person who treated you", v: "Anything that outlasts what your sheet said, or that it doesn't mention. Send its words, what you see, and since when." },
+      ],
+      note: "A draft: no clinician has reviewed this card. Between two rows, take the faster one.",
+    },
+
+    {
+      type: "fig",
+      name: "who-answers",
+      cap: "Who can answer which kind of question. Urgent signs skip the ladder.",
+      alt: "A ladder of five rungs. From the bottom: the label, for how much, how often, where and when to stop; the maker, for what a direction means and what is in the product; an esthetician, for how a product fits a routine and care around a treatment; a pharmacist or doctor, for medicines, pregnancy, breastfeeding, a reaction or a skin condition; and emergency care by calling 911, for trouble breathing or swallowing, feeling faint or chest pain. A line runs from the ground straight to the top rung: urgent signs never wait.",
+    },
+
+    {
+      type: "mistake",
+      what: "Sending a photo and waiting for the reply while something swells or spreads.",
+      why: "A message feels like action, and your esthetician seems the one to ask.",
+      fix: "Choose the row before the person. For the top two rows, medical care comes first and the message second. I would rather hear about it afterwards.",
+    },
+
+    {
+      type: "callout",
+      kind: "doctor",
+      h: "Whose question it is",
+      x: "Naming a swelling, a rash or a blister belongs to whoever examines you. I can't do it from a photo, and this card doesn't try.",
+    },
+
+    {
+      type: "try",
+      id: "my-numbers",
+      title: "Before you need it",
+      x: "Fill these in tonight, and write them on the printed card. Leave blank what isn't yours yet.",
+      fields: [
+        { id: "provider", label: "Who treated me, and their number", kind: "text" },
+        { id: "doctor", label: "My doctor's office, and its after-hours line", kind: "text" },
+        { id: "urgent", label: "The nearest urgent care, and my pharmacy", kind: "text" },
+        { id: "sheet", label: "Where my aftercare sheet is", kind: "text" },
+      ],
+      done: "you could find each one at eleven at night.",
+    },
+
+    {
+      type: "check",
+      id: "check",
+      items: [
+        {
+          ask: "Three hours after a facial your eyelids are puffy and your throat feels tight.",
+          opts: [
+            { x: "Message the esthetician and wait.",
+              fb: "She knows what went on your face, so the instinct makes sense. But a tight throat with swelling at the eyes is the top row, and the top row doesn't wait for a reply. Swelling on the face or in the throat is on the Academy's list for urgent care or the nearest emergency room [1], and trouble swallowing is among the signs the FDA says to call 911 for [2]. She can hear about it afterwards." },
+            { x: "Lie down and see if it passes.",
+              fb: "Watching is right for much of what a sheet describes. These two signs are the exception. The Academy's instruction for swelling on the face or in the throat is immediate medical care [1], and nothing in it asks you to watch first." },
+            { x: "Call 911 or go to the emergency room.", ok: true,
+              fb: "Yes. Both signs are on the lists [1][2]. You may be told it was nothing serious. Only someone who has examined you can tell you that." },
+          ],
+        },
+        {
+          ask: "Your sheet said pink and tight until morning. By the next night one cheek is hot and sorer, and the pink has spread.",
+          opts: [
+            { x: "Reread the sheet. Pink is on it.",
+              fb: "Pink is on it. Hot, sorer and spreading are not, and the time the sheet gave has passed. Warmth and worsening pain are on the Academy's list of infection signs, the one this card borrows [3], and it says a skin infection of the spreading kind needs immediate medical care [4]. An expected sign doesn't vouch for the ones beside it. Between two rows, take the faster one." },
+            { x: "Send a photo and wait for the reply.",
+              fb: "Send it, and don't wait on it. Whoever treated you should know, and my own notes ask clients for exactly that photo. But a reply can take hours, and a picture can't tell either of you what this is. A doctor today comes first. The message can go from the waiting room." },
+            { x: "A doctor today, then tell whoever treated me.", ok: true,
+              fb: "Yes. Pink belonged to the sheet's row. Heat, more pain and spreading belong to a faster one, and the faster row wins. Whether it is an infection is the doctor's to say. Take the sheet with you: it tells the doctor what was done and what was expected." },
+          ],
+        },
+      ],
+    },
+  ],
+
+  takeaway: [
+    "Swelling of the face or throat, trouble breathing, faintness: 911 or the emergency room, before any message.",
+    "Spreading redness with warmth, pain, pus or fever, and blisters nobody told you to expect: a doctor today.",
+    "A rash from a product: stop it, then a doctor or pharmacist. Anything else starts with your sheet. In doubt, the faster row.",
+  ],
+
+  ask: {
+    evelyn: "My sheet said pink for a few hours. It is the next morning and it is still pink, with no swelling, pain, blisters or spreading. What would you like me to do?",
+    clinician: "I had a skin treatment two days ago. Since last night there is a red area that is spreading, warm and sore. Here is the aftercare sheet I was given. Do I need to be seen today? Swelling of the face, lips, tongue or throat, or trouble breathing or swallowing, is an emergency: call 911.",
+  },
+
+  sources: [
+    { n: 1, title: "Hives: FAQs", publisher: "American Academy of Dermatology", url: AAD_HIVES },
+    { n: 2, title: "Allergens in Cosmetics", publisher: "U.S. Food and Drug Administration", url: FDA_ALLERGENS },
+    { n: 3, title: "Skin biopsy: Dermatologist-recommended wound care", publisher: "American Academy of Dermatology", url: AAD_WOUND },
+    { n: 4, title: "Cellulitis: Overview", publisher: "American Academy of Dermatology", url: AAD_CELLULITIS },
+    { n: 5, title: "How to Report a Cosmetic Product Related Complaint", publisher: "U.S. Food and Drug Administration", url: FDA_COMPLAINT },
+    { n: 6, title: "Chemical peels: FAQs", publisher: "American Academy of Dermatology", url: AAD_PEEL_FAQ },
+    { n: 7, title: "Eczema types: Contact dermatitis causes", publisher: "American Academy of Dermatology", url: AAD_CONTACT },
+  ],
+
+  // Every source below was opened with curl on 2026-12-14 and the quoted words were read on the page.
+  // The four card rows (c1 to c4) are pending-evelyn on purpose: see the note at the head of this file.
+  claims: [
+    { id: "12-3.c1",
+      text: "Swelling of the face, lips, tongue or throat. Trouble breathing or swallowing. Feeling faint, a racing heart, chest pain [1][2].",
+      was: "Swelling, hives or blisters: a doctor today. Trouble breathing: 911.",
+      kind: "research", source: AAD_HIVES, checked: TODAY,
+      scope: "The top row of the card. AAD, Hives: FAQs: \"Go to urgent care or the nearest emergency room if you have any of the following: Swelling on your face, inside your mouth, or in your throat\", \"Problems swallowing or breathing\", \"Light-headed or faint feeling\", \"Racing heart\". FDA, Allergens in Cosmetics: \"Symptoms of anaphylaxis include a loss of consciousness, shortness of breath, trouble swallowing, lightheadedness, chest pain, a rapid, weak pulse, nausea, and vomiting. If anaphylaxis symptoms occur, call 911 and seek medical attention immediately.\"",
+      uncertainty: "The AAD list is written about hives and says urgent care or the emergency room; the FDA sentence is about anaphylaxis and says 911. The row joins them and names both routes. \"Lips\" and \"tongue\" come from the course's standing emergency line, not from either list. The source sentences were read on the page; the row as an instruction is a draft awaiting Evelyn and a clinician. AAD page last updated 5/30/24.",
+      status: "pending-evelyn" },
+    { id: "12-3.c2",
+      text: "Redness that spreads, with warmth, worsening pain, pus, yellow crusts or fever [3][4]. Blisters your sheet didn't tell you to expect.",
+      was: "Message Evelyn with a daylight photo: spreading redness, burning, pus.",
+      kind: "research", source: AAD_WOUND, checked: TODAY,
+      scope: "The second row. AAD, skin biopsy wound care: \"Infection: Worsening pain, increased swelling, warmth, drainage with pus, yellow or golden crusts, or fever are signs of an infection. If you develop any of these, call your dermatologist’s office right away.\" AAD, Cellulitis: Overview: \"The first sign of cellulitis is usually red and swollen skin.\" \"If you think you have cellulitis, you should get immediate medical care.\" \"Without treatment, the infection can spread quickly.\"",
+      uncertainty: "Neither page is about a facial, a peel or a wax: one concerns a biopsy wound, the other a bacterial infection of deeper skin. No AAD page lists infection signs after those services (verified-facts-b.md, B23.7). \"Today\" is the course's rendering of \"right away\" and \"immediate\". The blister sentence has no source of its own: see c9. A draft awaiting Evelyn and a clinician. Wound page last updated 11/29/22.",
+      status: "pending-evelyn" },
+    { id: "12-3.c3",
+      text: "A rash, itching or burning from a product [5]. If it was prescribed, call the prescriber first: changing it is their decision.",
+      kind: "regulation", source: FDA_COMPLAINT, checked: TODAY,
+      scope: "The third row. FDA: \"In the case of a reaction or problem with a cosmetic product, the first step is to stop using the product and contact your healthcare provider.\"",
+      uncertainty: "The FDA page is about cosmetics, gives an order of steps and gives no clock. \"A product\" in the row is wider than the page; a drug such as a sunscreen or an acne product carries its own \"Stop use and ask a doctor\" line on its label. \"A doctor or pharmacist\" is the course's reading of \"healthcare provider\". The prescription sentence follows the contract (no instruction to stop or change a prescription) and her hard lines, not a source. A draft awaiting Evelyn and a clinician. Page current as of 10/05/2026 per the source desk.",
+      status: "pending-evelyn" },
+    { id: "12-3.c4",
+      text: "Anything that outlasts what your sheet said, or that it doesn't mention. Send its words, what you see, and since when.",
+      was: "Normal: pink for hours, tight for a day or two, light flaking days two to five.",
+      kind: "script", source: PLAN, checked: TODAY,
+      scope: "The fourth row: ordinary follow-up goes to the person who performed the service, by way of their written instructions. It replaces the old lesson's list of what to expect, which gave Evelyn's figures for her own services as general ones.",
+      uncertainty: "Written for the course. For her own clients her notes say \"If something looks like a reaction, say so and send a photo, and I'll get to it first\" (knowledge/visits.md); the lesson does not quote it because the card puts medical care ahead of that message for the first three rows.",
+      status: "pending-evelyn" },
+    { id: "12-3.c5",
+      text: "A draft: no clinician has reviewed this card. Between two rows, take the faster one.",
+      kind: "script", source: PLAN, checked: TODAY,
+      scope: "The card's own caveat and its tie-break rule.",
+      uncertainty: "The tie-break is the writer's. A clinician may want a different rule, or more rows.",
+      status: "pending-evelyn" },
+    { id: "12-3.c6",
+      text: "The American Academy of Dermatology's words: \"Any time swelling develops on your face or inside your mouth or throat, get immediate medical care.\" It names urgent care or the nearest emergency room [1].",
+      kind: "research", source: AAD_HIVES, checked: TODAY,
+      scope: "AAD, Hives: FAQs, verbatim, and \"Go to urgent care or the nearest emergency room if you have any of the following\".",
+      uncertainty: "Written about swelling that comes with hives. The AAD says swelling elsewhere on the body is usually harmless; the lesson speaks only of the face, mouth and throat.",
+      status: "verified" },
+    { id: "12-3.c7",
+      text: "The Academy says a skin infection of the spreading kind needs immediate medical care, because without treatment it can spread quickly [4].",
+      kind: "research", source: AAD_CELLULITIS, checked: TODAY,
+      scope: "AAD, Cellulitis: Overview: \"If you think you have cellulitis, you should get immediate medical care.\" \"Without treatment, the infection can spread quickly.\"",
+      uncertainty: "\"Of the spreading kind\" stands in for the name of the condition, which the lesson does not use. The page says cellulitis most often affects a lower leg in adults. Page shows no date.",
+      status: "verified" },
+    { id: "12-3.c8",
+      text: "Worsening pain, increased swelling, warmth, pus, yellow or golden crusts and fever are the Academy's signs of infection in the wound a skin biopsy leaves, and it says to call the doctor's office right away [3].",
+      kind: "research", source: AAD_WOUND, checked: TODAY,
+      scope: "AAD, wound care after a skin biopsy in a dermatologist's office (quoted in c2). The same page says some swelling, redness and discomfort around the wound \"will go away in a few days\".",
+      uncertainty: "The sentence now names the biopsy, and the next one says the draft borrows the list for skin after a treatment: no AAD page opened lists infection signs after a facial, a peel or a wax (verified-facts-b.md, B23.7). Whether the borrowing is sound is a clinician's call.",
+      status: "verified" },
+    { id: "12-3.c9",
+      text: "the Academy describes it after a dermatologist's medium peel [6].",
+      kind: "research", source: AAD_PEEL_FAQ, checked: TODAY,
+      scope: "AAD, medium peel, under healing time: \"Skin will be red and swollen. Swelling worsens for 48 hours. Eyelids may swell. Blisters can form and break open.\"",
+      uncertainty: "One procedure, performed by dermatologists. It is cited only to show that blisters are sometimes an expected part of healing and are then written down.",
+      status: "verified" },
+    { id: "12-3.c21",
+      text: "Some treatments are followed by blisters as part of healing, and a sheet for one of those should say so",
+      kind: "script", source: PLAN, checked: TODAY,
+      scope: "The draft's reasoning for the blister row: where blisters are expected the written aftercare should mention them, so blisters a sheet never mentioned go to a doctor the same day.",
+      uncertainty: "\"Should say so\" is an expectation, not a sourced fact (the earlier wording stated it as one). Sending unexpected blisters to a doctor the same day is the draft's own routing: the AAD's burn page sends a burn \"you think ... is more severe\" to an emergency room (verified-facts-b.md, B23.8), and the old course said \"a doctor today\". A clinician must set this row.",
+      status: "pending-evelyn" },
+    { id: "12-3.c10",
+      text: "In my own aftercare notes blistering is never among what to expect.",
+      kind: "evelyn", source: MEDIUM_PEEL, checked: TODAY,
+      scope: "Her aftercare notes list blistering among what should be reported after facials, both peels, microchanneling, waxing and Brazilian waxing; her dermaplaning notes do not mention blisters at all. Corrective Peel: \"Blistering, weeping or crusting, swelling, hives [...] Message me with a photo right away; some of those need a doctor the same day.\"",
+      uncertainty: "A first-person summary across six files. \"Notes\" and not \"sheets\": in what form she hands aftercare to clients is not written down. Her notes head those lists with a phrase the course does not use.",
+      status: "pending-evelyn" },
+    { id: "12-3.c11",
+      text: "I ask my own clients to tell me about blistering right away, and my notes for one peel add that some of these signs \"need a doctor the same day.\"",
+      kind: "evelyn", source: MEDIUM_PEEL, checked: TODAY,
+      scope: "Corrective Peel aftercare: \"Message me with a photo right away; some of those need a doctor the same day.\"",
+      uncertainty: "The quoted words are hers; the first half of the sentence is a first-person paraphrase, so the row waits for her. Her note puts the message first. The lesson puts a doctor first for unexpected blisters and the message second: this needs her decision.",
+      status: "pending-evelyn" },
+    { id: "12-3.c12",
+      text: "My own notes for waxing clients say \"see a doctor for anything that looks infected.\"",
+      kind: "evelyn", source: WAXING, checked: TODAY,
+      scope: "Waxing aftercare: \"Message me, and see a doctor for anything that looks infected.\"",
+      uncertainty: "Her sentence begins \"Message me\". The lesson reverses the order: doctor first, then the message.",
+      status: "verified" },
+    { id: "12-3.c13",
+      text: "The FDA's first step for a reaction to a cosmetic is to stop using it and contact a health care provider [5].",
+      kind: "regulation", source: FDA_COMPLAINT, checked: TODAY,
+      scope: "Cosmetics sold in the US (quoted in c3). The same page gives the routes for reporting: \"Complete and submit an electronic MedWatch Online Voluntary Reporting Form.\"",
+      uncertainty: "The FDA says it does not give medical advice, and a report is not a route to care. The form's address may change (verified-facts-b.md, B28.7): the lesson says to search for MedWatch and prints no address.",
+      status: "verified" },
+    { id: "12-3.c20",
+      text: "My note to clients reads \"If anything is burning, stinging or feels sensitive, reach out to me right away so we can make changes.\"",
+      kind: "evelyn", source: ROUTINE, checked: TODAY,
+      scope: "Her answer to \"When should a client stop a product and message you?\" in routine.md, first sentence, verbatim. For her own clients, about products in a routine she gave them.",
+      uncertainty: "Her next sentence tells clients with a skin condition or an unusual reaction to stop their actives and message her; it names conditions and is not repeated. The lesson adds that the rash itself goes to a health professional, which her note does not say.",
+      status: "verified" },
+    { id: "12-3.c14",
+      text: "Two days in doesn't clear the cream, either: an allergic rash can take hours or days to appear [7].",
+      kind: "research", source: AAD_CONTACT, checked: TODAY,
+      scope: "AAD, on allergic contact dermatitis: \"it can take hours or days before you develop a rash and symptoms.\"",
+      uncertainty: "The AAD gives no way to tell an allergic rash from an irritated one at home, and the lesson does not ask the student to. Page last updated 12/14/20.",
+      status: "verified" },
+    { id: "12-3.c15",
+      text: "Warmth and worsening pain are on the Academy's list of infection signs, the one this card borrows [3], and it says a skin infection of the spreading kind needs immediate medical care [4].",
+      kind: "research", source: AAD_WOUND, checked: TODAY,
+      scope: "The second check question, a new example: a sign the sheet described, joined by signs it did not. The two AAD passages are quoted in c2.",
+      uncertainty: "As c7 and c8: a biopsy wound and a named infection of deeper skin, borrowed for skin after a treatment. The example replaces a question that repeated the sort's fourth item (a rash from a new cream).",
+      status: "verified" },
+    { id: "12-3.c22",
+      text: "Whoever treated you should know, and my own notes ask clients for exactly that photo.",
+      kind: "evelyn", source: "knowledge/treatments/facials.md", checked: TODAY,
+      scope: "Her facial aftercare: \"Redness that spreads or gets worse after the first day [...] Message me with a photo, and for anything spreading fast or any trouble breathing, see a doctor or call 911.\" Also knowledge/visits.md: \"If something looks like a reaction, say so and send a photo, and I'll get to it first.\"",
+      uncertainty: "A first-person paraphrase. Her notes put the photo first; the feedback puts a doctor first and lets the photo follow, which is the order she has to decide (c17).",
+      status: "pending-evelyn" },
+    { id: "12-3.c23",
+      text: "But I can't tell an infection from a photo, and an infection needs a doctor.",
+      kind: "evelyn", source: "knowledge/treatments/procell.md", checked: TODAY,
+      scope: "Her microchanneling aftercare: \"an infection or a cold sore needs a doctor quickly\". Her hard lines keep anything asked from a photo about what is wrong with skin for her personally, and forbid naming a condition.",
+      uncertainty: "A first-person paraphrase. The earlier wording said nobody can tell an infection from a photo and that an esthetician cannot treat one: the first was too broad and the second is a statement about scope of practice, which no source opened supports (verified-facts-b.md, B22.9).",
+      status: "pending-evelyn" },
+    { id: "12-3.c16",
+      text: "Swelling on the face or in the throat is on the Academy's list for urgent care or the nearest emergency room [1], and trouble swallowing is among the signs the FDA says to call 911 for [2].",
+      kind: "research", source: AAD_HIVES, checked: TODAY,
+      scope: "The two lists quoted in c1.",
+      uncertainty: "A tight throat is the student's description; the sources say swelling in the throat and trouble swallowing. The lesson treats them as the same row and errs toward speed.",
+      status: "verified" },
+    { id: "12-3.c17",
+      text: "For the top two rows, medical care comes first and the message second. I would rather hear about it afterwards.",
+      kind: "script", source: PLAN, checked: TODAY,
+      scope: "A new first-person line for her to approve. It settles the order the source desk left open (verified-facts-b.md, pending list item 10): medical care first, the message to the esthetician second.",
+      uncertainty: "Several of her own notes put \"Message me\" first. Her notes also say \"for anything spreading fast or any trouble breathing, see a doctor or call 911\" (knowledge/treatments/facials.md).",
+      status: "pending-evelyn" },
+    { id: "12-3.c18",
+      text: "Naming a swelling, a rash or a blister belongs to whoever examines you. I can't do it from a photo, and this card doesn't try.",
+      kind: "practice", source: HARD, checked: TODAY,
+      scope: "Her hard lines: \"A reaction, rash, burning or swelling\" and \"anything where someone asks what's wrong with their skin from a photo\" are never answered for her, and \"Never say what someone's skin condition is\".",
+      uncertainty: "The first-person wording is new.",
+      status: "pending-evelyn" },
+    { id: "12-3.c19",
+      text: "Who can answer which kind of question. Urgent signs skip the ladder.",
+      kind: "practice", source: FIGURES, checked: TODAY,
+      scope: "The suggested caption for figure 8, who-answers, without its middle sentence (\"Start with the label and go up a rung when it cannot answer\"): in this lesson the first stop is the aftercare sheet or, for a product, stopping it. The figure's top rung rests on the FDA sentence quoted in c1.",
+      uncertainty: "The figure's own notes say its list of urgent signs is short by design and needs a clinician, and that it has no rung for a same-day visit. The card above supplies that row.",
+      status: "pending-evelyn" },
+  ],
+
+  approve: [
+    "Not a line from the lesson but a note for the reader of this list: the whole help card is a draft. Every row below needs Evelyn's decision and a clinician's reading before a student sees it, and so does the ladder figure.",
+    "Before you try to name it, answer two other questions: who needs to hear about this, and how fast.",
+    "Not first, and I say that as someone who would be on the other end of the message. I can't examine you through a phone",
+    "Never the wrong direction to err, and with a fever I wouldn't argue.",
+    "Whether this is an infection is the doctor's to say. Getting there today is yours.",
+    "I understand why: they are the one who touched your skin.",
+    "But I can't tell an infection from a photo, and an infection needs a doctor. My own notes for waxing clients say",
+    "This draft borrows that list for skin after a treatment.",
+    "A fair call. Where blisters belong is the least settled row on this card, and a clinician still has to set it. Until one does, faster is the safer mistake.",
+    "Doctor first, then the message.",
+    "A sheet that never mentioned blisters didn't expect them. In my own aftercare notes blistering is never among what to expect.",
+    "Tell them, yes, after a doctor has looked. I ask my own clients to tell me about blistering right away, and my notes for one peel add that some of these signs",
+    "If the cream is part of a routine I gave you, I do want to hear. My note to clients reads",
+    "That is so I can change the routine. The rash itself goes to a health professional, which is the FDA's first step too [5].",
+    "Your sheet has already answered this one. Reread what it says to do tonight. Message the person who treated you if it outlasts what the sheet said. If it turns into anything on the two faster piles, go there first.",
+    "Fill these in tonight, and write them on the printed card. Leave blank what isn't yours yet.",
+    "911 or the emergency room, now",
+    "Swelling of the face, lips, tongue or throat. Trouble breathing or swallowing. Feeling faint, a racing heart, chest pain [1][2].",
+    "A doctor or urgent care, today",
+    "Redness that spreads, with warmth, worsening pain, pus, yellow crusts or fever [3][4]. Blisters your sheet didn't tell you to expect.",
+    "Stop it, then a doctor or pharmacist",
+    "A rash, itching or burning from a product [5]. If it was prescribed, call the prescriber first: changing it is their decision.",
+    "The person who treated you",
+    "Anything that outlasts what your sheet said, or that it doesn't mention. Send its words, what you see, and since when.",
+    "A draft: no clinician has reviewed this card. Between two rows, take the faster one.",
+    "Choose the row before the person. For the top two rows, medical care comes first and the message second. I would rather hear about it afterwards.",
+    "Naming a swelling, a rash or a blister belongs to whoever examines you. I can't do it from a photo, and this card doesn't try.",
+    "She can hear about it afterwards.",
+    "You may be told it was nothing serious. Only someone who has examined you can tell you that.",
+    "Take the cream with you and say when you started it.",
+    "An expected sign doesn't vouch for the ones beside it. Between two rows, take the faster one.",
+    "Send it, and don't wait on it. Whoever treated you should know, and my own notes ask clients for exactly that photo. But a reply can take hours, and a picture can't tell either of you what this is. A doctor today comes first. The message can go from the waiting room.",
+    "Take the sheet with you: it tells the doctor what was done and what was expected.",
+    "My sheet said pink for a few hours. It is the next morning and it is still pink, with no swelling, pain, blisters or spreading. What would you like me to do?",
+  ],
+
+  // Proposals only. Nothing has been filmed.
+  shoot: [
+    { setup: "desk",
+      shot: "Five slips, three piles. Top-down on a desk, even daylight. Three plain cards read: 911 or the emergency room; A doctor today; Your sheet, then your provider. One hand places five printed slips, one at a time, each allowed to settle before the next. The slip about swelling goes down first, and the hand does not hesitate over it. Must stay visible: all three cards and every slip already placed.",
+      length: "0:40",
+      teaches: "The sign decides the speed, and the speed decides who is called.",
+      needs: ["Three printed cards and five printed slips set from the sort in this lesson", "Evelyn's consent to film her hands", "A clinician's review of the card before anything is filmed"] },
+    { setup: "desk",
+      shot: "The numbers, before they are needed. Top-down on the printed help card. A pencil fills in the four lines at its foot with invented names and numbers: who treated me, a doctor's office, an urgent care and a pharmacy, where the sheet is. No shadow of the hand across the writing. Must stay visible: the top row of the card while the pencil works below it.",
+      length: "0:30",
+      teaches: "The card is finished in advance, while nothing is wrong.",
+      needs: ["The help card printed from this lesson once it has been reviewed", "Invented names and numbers only"] },
+    { setup: "counter",
+      shot: "Where it lives. Three-quarter angle on the end of a counter where a phone charger is plugged in, lamp off, window light. A hand stands the filled-in card against the wall behind the charger, then sets a phone down on the cable in front of it. The frame holds: the top row of the card reads above the phone.",
+      length: "0:20",
+      teaches: "A help card is kept where the phone is at eleven at night.",
+      needs: ["The filled-in prop card", "A phone and charger, no branded products in view"] },
+    { setup: "counter",
+      shot: "Row before person. Top-down on the counter. A phone lies face up with a mock message half typed to an invented studio. A fingertip touches the top row of the printed card beside it, then the hand turns the phone over, leaving the message unsent, and picks it up to make a call. No number is shown or dialled on camera.",
+      length: "0:25",
+      teaches: "For the top two rows, the call for medical care comes before any message.",
+      needs: ["A phone with a mock message thread and an invented studio name", "The printed card"] },
+  ],
+
+  changed: "The old card called pink, tight and flaky skin \"normal\", printed Evelyn's figures for her own services as general ones, and was slower than its sources twice: swelling went to \"a doctor today\" and spreading redness, burning and pus to a message with a photo. The new reference sorts by speed (emergency care, a doctor the same day, the person who treated you), cites the American Academy of Dermatology and the FDA row by row, uses the who-answers figure, and has the student fill in four numbers in advance and keep the card where the phone charges. Every row is a draft awaiting Evelyn and a clinician.",
+};

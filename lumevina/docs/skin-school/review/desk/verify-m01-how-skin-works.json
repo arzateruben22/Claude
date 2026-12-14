@@ -1,0 +1,113 @@
+{
+ "lessons": [
+  {
+   "id": "1-1",
+   "status": "corrected",
+   "problemsFound": 7,
+   "corrections": [
+    "The lesson called the thin top band \"the outer layer\", but the drawing it sits beside labels the whole epidermis \"the outer layer\" and the band \"Outermost layer\". The lesson now says \"outermost layer\" everywhere (skill, lede, reference card title, limit callout, the student's field label, both check questions, the question for Evelyn), and the paragraph under the drawing reads: \"The band marked at the top of the epidermis is its outermost layer: this lesson's subject.\"",
+    "The FDA's definition of a drug was used to imply that a cream claiming \"deeper layers\" is making a drug claim, which the FDA page does not say (\"whatever the jar calls itself\"; \"a cosmetic that claims the dermis is claiming a great deal\"). The callout now says the product \"is a drug, even if it is sold as a cosmetic [9]. A box can't tell you which side its claim falls on.\", and the check feedback says the box \"doesn't say which side of that line its claim sits on.\"",
+    "\"Most of its work runs the other way\" ranked the layer's jobs with no source. It now reads: \"it works the other way too, keeping your own water from leaving.\"",
+    "\"The wrinkles aren't waterlogging\" went further than the abstract, which says only that wrinkling is an active, nerve-controlled process. It now reads \"aren't plain waterlogging\", and the claims row says why.",
+    "\"A lotion is out of sight within a minute\" was a number with no source. It now reads: \"A lotion disappears as you rub it in.\"",
+    "Check feedback said hands \"in water all day\", stronger than the AAD's \"dip your hands in water throughout the day\". It now reads: \"hands dipped in water through the day, nearly every day\".",
+    "The caption and the paragraph under it both said the band was \"what the water touched\". The paragraph no longer repeats the caption."
+   ],
+   "stillOpen": [
+    "Nothing in knowledge/ is Evelyn's on anatomy, so all 23 first-person lines are scripts. That was already declared by the writer; it is the editor's call whether a lesson with none of her own words carries her voice.",
+    "The ten-second observation (\"most of those ten seconds of water ends up there or down the drain\") has no source. It is marked pending-evelyn, not pending-source; I left the status because the row is honest about it, but the editor may prefer pending-source.",
+    "I changed the skill line by one word (\"outer\" to \"outermost\") so the page agrees with the drawing. docs/skin-school/research/lesson-plan.md still says \"outer layer\", and the drawing still carries \"the outer layer\" under Epidermis. Either confirm the change or have the drawing's sub-label changed instead.",
+    "Whether a sentence of US drug law belongs in a lesson about a wet hand at all. I kept it, cut down to what the FDA page says.",
+    "The four StatPearls sources were read as PubMed summaries only (the chapters sit behind a browser check), and the alt text's \"hair follicle, an oil gland and a small vessel\" is still pending-source.",
+    "The lesson is at 948 of 950 words. Any addition needs a cut."
+   ],
+   "forEvelyn": [
+    "Would you teach this lesson in your own voice? You have told us nothing about skin anatomy, so every \"I\" line here was written for you.",
+    "Do you use, or would you use, the ten-second wet-hand demonstration, and would you say that most of the water ends up on the towel?",
+    "Is \"It keeps my water in and most of the world out.\" a sentence you would give a student as a model?",
+    "Do you want a line about US drug law (\"a product intended to affect the structure or any function of the body is a drug\") said in your voice, or left out?"
+   ]
+  },
+  {
+   "id": "1-2",
+   "status": "corrected",
+   "problemsFound": 6,
+   "corrections": [
+    "The bare-face hour said \"You have no sunscreen on\" and never ended. The last step now closes: \"No type, no cause. Then your usual routine.\"",
+    "Feedback in Evelyn's voice passed a verdict on a face (\"you may well be right that nothing here needs fixing\"), too close to her rule against calling skin fine. It now reads: \"A humane answer. It answers a different question from the one the quiz asked: whether to worry, not what to call it. I can't settle that one from a card either. Keep the instinct anyway.\"",
+    "Check feedback sent a patch that \"itches\" to a dermatologist on a citation whose passage says burning and stinging, not itching. It now reads: \"If it burns, stings or doesn't ease, that someone is a dermatologist [6].\" The claims row quotes the AAD line.",
+    "One AAD page was presented as \"The dermatology description of combination skin\". It now reads: \"One dermatology reference describes combination skin as dry in some areas and oily in others [1]\".",
+    "The Shelf Edit prompt asked for a product \"you chose for a skin type\" and gave a student who never bought that way nothing to do. It now adds: \"or failing that the one you use most.\"",
+    "Feedback on \"You're probably dehydrated, not dry\" was curt (\"the same amount of evidence, which is none\") and did not say why the answer tempts. It now opens: \"That distinction is all over skin videos, so it sounds like the better-informed reply.\""
+   ],
+   "stillOpen": [
+    "The wash-and-wait look has no reference (verified-facts-a.md, A8.2) and the AAD's own advice is to moisturize on damp skin. The lesson calls it \"a way to notice, not a test, and not a habit\" and marks the hour pending-evelyn. Whether a free lesson should ask for an hour with nothing on is for Evelyn and the editor.",
+    "The callout reports the AAD's advice (not sure of your type: see a dermatologist before starting a routine) in a lesson that tells the student to leave the type line blank. I left both, since the first is reported as the Academy's. The editor may want one sentence that squares them.",
+    "\"really varies\" is two words from her note about her routines, used in a paragraph about why mornings differ. The sentence describes her note accurately, but she should see it in place.",
+    "Nine minutes does not include the hour's wait or the return on a second morning.",
+    "The lesson is at 949 of 950 words."
+   ],
+   "forEvelyn": [
+    "How do you read skin type, and do you agree that the type line can stay blank after two mornings that disagree?",
+    "Would you ask a student to wait with nothing on after washing, and for how long? The hour is ours, not yours.",
+    "May we quote \"really varies\" from your note on routines in this way?",
+    "Are Shine, Felt tight and Comfortable the words you would use on an observation card?",
+    "Do you want the line \"I can't settle that one from a card either\" said in your voice?"
+   ]
+  },
+  {
+   "id": "1-3",
+   "status": "corrected",
+   "problemsFound": 13,
+   "corrections": [
+    "\"Stop what is new\" (the correction to the mistake, and the third takeaway) had no exception for a prescription, which the contract forbids. Both now read \"stop what is new and not prescribed\", and the callout still gives the prescriber as the same-day route.",
+    "\"The mortar keeps water in, and keeps what lands on the skin from reaching the living layers below\" said more than the abstract (\"prevent excessive\", \"avoid\") and contradicted lesson 1-1's \"a barrier is not a seal\". It now reads: \"The mortar limits how much water gets out, and how much of what lands on the skin reaches the living layers below [6].\"",
+    "The dermatologist's \"allergic reactions\" had been widened to \"you may react to products\". Her words are restored: \"you may develop allergic reactions to products that never caused a problem before [1].\"",
+    "The AAD says an overused exfoliant damages the barrier and leaves skin raw; the lesson had the barrier itself \"raw and irritated\". It now reads: \"can damage the skin's protective barrier and leave skin raw and irritated [1].\"",
+    "The second takeaway said \"A reaction can take hours or days\", where the source says an allergic rash. It now reads: \"An allergic rash can take hours or days to show\". \"Add nothing\" is now \"Add nothing new\", to match the correction block.",
+    "The exfoliant was glossed as \"designed to remove the top layer of skin\", which read as removing the layer lesson 1-1 calls the barrier and differed from lesson 4-1. It now reads \"a product that removes dead cells from the skin's surface [12]\", with the AAD exfoliation page opened and added as source 12 and a new claims row (1-3.c29).",
+    "\"No reference gives one number for how long to wait\" was a universal negative. It now reads: \"No reference checked for this course gives one number for how long to wait.\"",
+    "Feedback treated \"hours or days\" as a \"window\" that all three changes \"sit inside\", and stated the same fact as the very next line. It now reads: \"It assumes skin answers the same day. By Saturday the toner has been on for two days, the exfoliant for three nights and the serum for five mornings, and nothing on the calendar ranks them.\"",
+    "\"It may be irritation or it may be allergy\" could be read as a statement about Dana. It now reads: \"That rash may come from irritation or from allergy, and telling which is a clinician's job.\"",
+    "Feedback called the exfoliant \"most likely\" and \"the likeliest one\", more than the calendar supports, and quoted words the option never used. It now says \"suspect\" and \"the prime suspect\".",
+    "\"What goes on her face while it calms\" implied it will calm. It now reads \"in the meantime\".",
+    "An option said \"Acid every night\" before the course has said an exfoliating liquid is an acid. It now reads: \"Nightly use is the obvious suspect.\"",
+    "The lede ended on a filler line, \"Here is the week, and a question.\" It is cut, from the lede and from the approve list."
+   ],
+   "stillOpen": [
+    "Two of the three quotations signed as Evelyn's (\"What did you start, and when?\" and \"If anything is burning, stinging or feels sensitive, reach out to me right away so we can make changes.\") are answers she confirmed with a tap from a prepared draft (knowledge/scripts/playbook-drafts.mjs), not sentences she typed. The contract counts knowledge/ as her words, so they stand, but one is set as a pull quote and the editor should know.",
+    "\"What did you start, and when?\" comes from her notes on a breakout after something new. Here it is used for stinging after new products. Close, and the claims row says so.",
+    "The emergency line is the course's standard one (lips, tongue, around the eyes, trouble breathing). The AAD's list is wider (face, mouth or throat, trouble swallowing, faintness, racing heart), and lesson 6-3 uses a fuller line. No clinician has read the callout or \"the same day\" for a prescriber.",
+    "The caption \"Where the fats (lipids) between the cells are missing, more water gets out\" is inferred from the abstract's statement of what the lipids are for. I left it verified; someone who knows histology should look once.",
+    "\"Add nothing new\" sits beside the AAD's own first aid for a reaction (a cool compress or petroleum jelly). The lesson hands that choice to whoever the student asks. Editor or clinician to confirm.",
+    "By design the lesson gives no length for a \"turn\"; a student gets the AAD's two figures with their owners and nothing more.",
+    "The lesson is at 946 of 950 words."
+   ],
+   "forEvelyn": [
+    "Are you content for \"What did you start, and when?\" and \"reach out to me right away so we can make changes\" to be shown under your name? You confirmed both from a draft we wrote; you did not type them.",
+    "Is \"Stop what is new and not prescribed, write down what started when, and ask. Add nothing new.\" what you would tell someone who is not your client? Do you ever tell a client to put something soothing on in the meantime?",
+    "Would you say \"I won't tell you skin never settles into a product, but stinging and soreness are where I stop guessing\"?",
+    "A student who is not your client is sent to a doctor or pharmacist for a reaction. What should a student who is your client do first?",
+    "You sell moisturizers. Do you accept \"Ceramides on a label name one of the fats that mortar is made of: an ingredient, not a repair you can count on\"?",
+    "Would you count a facial, a beach weekend and a new detergent as changes to note, as the steps do?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "The emergency line differs across finished lessons. 1-2, 1-3, 2-1, 2-2, 3-1 and 3-2 use \"Swelling of the lips, tongue or around the eyes, or trouble breathing, is an emergency: call 911\". 6-3 uses \"Swelling of the lips, tongue, face or throat, trouble breathing or swallowing, or feeling faint is an emergency: call 911 or go to the nearest emergency room\". The AAD's list is the wider one. One line should be chosen for the course; I left 1-2 and 1-3 on the standard line.",
+  "What an exfoliant does: 1-3 said \"designed to remove the top layer of skin\" while 4-1 and 7-1 say dead skin cells are removed from the outer layer. Fixed in 1-3, which now follows the same AAD page as 4-1.",
+  "\"Outer layer\" now has three uses in the course: 1-1 says \"outermost layer\" for the top band; the skin-layers drawing labels the whole epidermis \"the outer layer\"; 4-1 and 7-1 use the AAD's \"outer layer of the skin\". Not a contradiction of fact, but a student meets all three.",
+  "1-2 and 1-3 call the AAD \"the Academy\" after first mention; most other lessons say \"the AAD\". A style point for the editor.",
+  "No conflict, recorded so nobody re-checks: 1-3's week fits lesson 5-1 (Dana's vitamin C serum opened in April, nearly full) and the sample shelf. Lesson 3-2's paragraph on bringing one new thing in alone agrees with 1-3, as do 6-3 and 12-3 on \"hours or days\" and \"a few days to six months\"."
+ ],
+ "engineOrContractIssues": [
+  "The SK_LESSONS override worked: each draft was checked in /home/user/claude/lumevina/docs/skin-school/drafts/verify-m01-how-skin-works/ at 0 errors before it was moved, and the originals were confirmed unchanged (checksum) before the move.",
+  "The checker does not read sources[].title. Lesson 1-3's source 1 is the AAD page whose real title is \"Dermatologist-recommended skin care for your 20s\", and that title prints in the student's Sources list although the phrase is banned in student-facing text. 12-3 and 13-2 carry a similar AAD title. I did not alter a real page title; the contract should say whether a source title is exempt.",
+  "The drawing docs/skin-school/figures/skin-layers.svg puts \"the outer layer\" under Epidermis, which is what made lesson 1-1's wording collide with it. I could not edit the figure, so the lesson was changed. docs/skin-school/research/lesson-plan.md still gives the 1-1 skill as \"outer layer\".",
+  "knowledge/ does not mark which of Evelyn's answers she typed and which she confirmed from a prepared draft (knowledge/scripts/playbook-drafts.mjs). The quote rule (\"Evelyn verbatim\") passes both alike. If the owner wants signed pull quotes to be only words she wrote, the checker cannot tell today.",
+  "All three lessons arrived within 8 to 12 words of the 950-word ceiling, so every correction that added a hedge had to be paid for with a cut. They now stand at 948, 949 and 946.",
+  "Sources in 1-1 and 1-3 from PubMed were re-read through the NCBI E-utilities service; all sixteen AAD and FDA pages cited across the three lessons, and the one added, were opened with curl and the quoted words found on the page. Nothing private went into any request.",
+  "Not an engine issue, for the question the user asked (\"ETA?\"): this desk's step is finished. The three lessons are corrected, in place and passing; nothing from this step is still running."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 1-1 1-2 1-3   (run in /home/user/claude/lumevina after the move; exit code 0)\n1-1  ok\n1-2  ok\n1-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\nThe same three ids gave the same result beforehand with SK_LESSONS=docs/skin-school/drafts/verify-m01-how-skin-works. The next lesson in course order was also re-run because of the neighbour rule: \"2-1  ok / 1 lesson file checked: 0 errors, 0 warnings.\"\n\nFiles: /home/user/claude/lumevina/docs/skin-school/lessons/1-1.mjs, /home/user/claude/lumevina/docs/skin-school/lessons/1-2.mjs, /home/user/claude/lumevina/docs/skin-school/lessons/1-3.mjs (identical copies remain in /home/user/claude/lumevina/docs/skin-school/drafts/verify-m01-how-skin-works/)."
+}

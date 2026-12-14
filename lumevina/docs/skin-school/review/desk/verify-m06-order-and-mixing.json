@@ -1,0 +1,118 @@
+{
+ "lessons": [
+  {
+   "id": "6-1",
+   "status": "corrected",
+   "problemsFound": 10,
+   "corrections": [
+    "The table said the two FDA lines are \"Found on\" non-prescription acne treatments, but the monograph only says what such a label must state and no product was checked. The cells now read \"For non-prescription acne treatments.\" and \"For acne treatments with benzoyl peroxide.\", and the check feedback says a real product \"should carry it\".",
+    "\"If a product needs a pause, its directions say so\" was stated as certain. It now reads \"its directions are the place to look.\"",
+    "The lesson's main statement (a printed direction outranks a general order, hers included) and its seven-word reading method had no claims rows. Two pending-evelyn rows were added (6-1.c17, 6-1.c18).",
+    "Seven first-person lines were missing from approve (the \"my order of steps\" line, the two tip lead-ins, \"mine or the academy's\", the callout heading, one check feedback, the second takeaway) and one entry had drifted from the page. All are now listed word for word.",
+    "Check question 2 marked \"I'd want both labels in front of me\" as not quite, although reading both labels is the skill being taught. It is now accepted as a second right answer, with reworded feedback.",
+    "Both check scenarios ended without a question. They now end \"Which do you follow?\" and \"Which goes on first?\"",
+    "The mistake block said \"six boxes\"; the counter has five. It now says five.",
+    "The dek opened with filler (\"This lesson is about...\"). It now reads \"Some products won't follow it, because the small print on their box gets the last word.\"",
+    "\"The people who made them have\" was ambiguous. It now reads \"Their makers have, so a direction on the box goes first.\"",
+    "Claim 6-1.c4 was marked verified on a page the writer had not opened. I opened the AAD order page, the AAD sunscreen page and FDA monograph M006, confirmed the cited words, and recorded that the sunscreen page's \"approximately 15 minutes\" is not a gap between layers."
+   ],
+   "stillOpen": [
+    "The paragraph \"My own order bends for single products\" settles a contradiction in her notes with the writer's reading (\"the direction wins\"). Her typed night routines put the gel serum before the acne med for both skin types, so the order card may simply be out of date, and lesson 3-2 prints that card. Left as written and marked pending.",
+    "The \"Who gets the last word\" card reads as a ranking (prescribed, printed directions, a routine written for you, a general order). She has never ranked a product's printed directions against a routine she writes for a client.",
+    "The try block does not repeat the seven placing words; they sit in the mistake block directly above it. At 944 of 950 words there was no room to repeat them."
+   ],
+   "forEvelyn": [
+    "Your order of steps lists the treatment product before the serum, but your tip for the gel serum and your typed night routines put the serum under the acne med. Which is right, and should the card change?",
+    "Do you agree that the directions printed on a product outrank your general order of steps, and that someone with a routine you wrote should ask you before rearranging it?",
+    "Is \"actives\" fairly explained as \"an exfoliating acid, a retinoid, an acne medication\"? What do you count as an active?",
+    "Do you teach anything about water-based before oil-based products, where a face oil goes, or how long to wait between layers? The lesson says your notes have nothing on these.",
+    "Would you show the rinse-off mask demonstration, and may your hands be filmed for it?"
+   ]
+  },
+  {
+   "id": "6-2",
+   "status": "corrected",
+   "problemsFound": 12,
+   "corrections": [
+    "The lesson claimed to know where a video's claim came from (\"A real experiment sits underneath it\", \"The video stretched it\", \"that can be traced\"). It now says a real experiment \"sits close to it\", that the video's \"never\" covers a whole family, and that some of the evidence \"can be looked up\". The changed note, header comment and one shoot row were matched.",
+    "\"The researchers worked for the company that sells it\" and \"tested by a drug company's own researchers\" said more than the PubMed records, which give only the first author's address and do not say whose gel was tested. It now reads \"Each paper's first author worked for a company, and the first company has its own adapalene product\", with its own claims row.",
+    "\"A newer tretinoin gel\" is not in the abstract. It is now \"a different tretinoin gel\", and \"a benzoyl peroxide gel\" is now \"a gel containing benzoyl peroxide\" because that gel also held an antibiotic.",
+    "\"No reference turned up for this lesson that settles this pair\" implied a search that was never made. It now reads \"No reference on this pair was checked for this lesson.\"",
+    "\"Retinol is the member sold in cosmetics\" contradicted lesson 5-2 and her own shelf, which carries a retinal serum. It now reads \"a member\".",
+    "Neither lab test involved skin and the lesson did not say so. It now says \"Neither test was on skin\", with a claims row.",
+    "Three statements had no claims row: the acne gel being a drug with a Drug Facts panel (FDA page opened, row added as verified), \"Burning, a rash or swelling after any product goes to a doctor\" and \"That is my experience with the products I carry\" (both added as pending-evelyn).",
+    "Label feedback said \"two strong products\" where the label says acne medications, and \"topical\" was never explained. Both are fixed in the feedback.",
+    "Both check scenarios ended without a question, and a student with no rule of their own could not start the last exercise. The questions were added and the exercise now accepts \"the rule you wrote down at the start, or the video's.\"",
+    "\"Though you have met her kind\" was dismissive of a person. It now reads \"though you've seen videos like hers.\"",
+    "The mistake block's mirrored aphorism became one plain sentence, and \"and it is mine\", which restated the paragraph's first line, was cut.",
+    "A stray backslash in claim 6-2.c7 was removed. Claims that said \"not opened again\" now record that I opened all six sources and read the cited words."
+   ],
+   "stillOpen": [
+    "The paragraph after her quote gives her a reason (tolerance) and denies another (interference) in her first person. It is pending. If she does not answer, the safe cut is: \"That is my rule for my own clients. It is stricter than the label. It says when, not why.\"",
+    "The drug label shown lists burning and possible swelling as irritation and sends the user to a doctor only if it becomes severe; the callout below sends any burning or swelling to a doctor. I kept the stricter line and recorded the difference. A clinician should confirm.",
+    "No reference on vitamin C with niacinamide was looked up. The lesson now says so plainly and quotes only her own line.",
+    "\"Its own adapalene product\" rests on the 2026 FDA approval letter and label, not on a shop shelf.",
+    "The student types their claim twice, in the opening case and again in the last exercise, because the engine cannot carry it over."
+   ],
+   "forEvelyn": [
+    "Why do you keep benzoyl peroxide and retinol on separate nights: because it is too much for skin in one night, or because you believe one stops the other working? The lesson says the first, in your voice.",
+    "\"Niacinamide and vitamin C are fine together\": is that from your experience with the products you carry? The lesson says so.",
+    "Are you comfortable with a lesson that reports two lab studies of prescription tretinoin with benzoyl peroxide, given that prescription retinoids are one of your hard lines? Every prescription question is sent to the prescriber or pharmacist.",
+    "For a student you have never met, should burning, a rash or swelling after any product go straight to a doctor, as the lesson says?",
+    "May the three-question sort (the formulas, your skin, a prescription) be taught as yours?"
+   ]
+  },
+  {
+   "id": "6-3",
+   "status": "needs-editor",
+   "problemsFound": 13,
+   "corrections": [
+    "Safety: \"While a question is open I'd change as little as possible\" could be read as \"do not stop the product\", even with itching. It now reads \"I'd start nothing new.\"",
+    "Her tip \"Never assume that an active breakout means your routine isn't working\" was used to support continuing a product the student chose alone; she wrote it for clients on a routine she provides. The feedback now says \"To clients on a routine I wrote for them\", and the quote has a claims row (it had none).",
+    "\"Can't be dated by counting backward\" was stronger than the AAD's \"difficult\". It now reads \"is hard to date by counting backward.\"",
+    "\"The one printed warning belongs to one non-prescription acne drug\" read as if no other warning exists; prescription labels were not read. It now reads \"The one printed warning found is on a non-prescription acne drug's label.\"",
+    "Feedback said \"I ask every client this\"; her notes give the four questions for this concern only. It now reads \"It's one of the four I ask.\"",
+    "Check feedback credited the friend with a rule she never stated (\"a new place means a reaction\"). It now answers only the rule she gave.",
+    "Sort feedback applied the AAD's makeup figure to any product \"after you start it\". It now reads \"breakouts caused by makeup, and by some skin care products\".",
+    "Check feedback called \"ask a doctor or pharmacist\" the label's own instruction; the label says \"ask a doctor\". The feedback now quotes the label's line.",
+    "The dek opened on a list of three and said \"which it is\" with nothing to point at. It now reads \"Nine days into a new serum your jaw breaks out, and a stranger says to push through. The calendar can't tell you what it is.\"",
+    "Feedback mentioned \"four questions\" before the student had seen them. It now says \"a few facts\".",
+    "A rhetorical triple (\"one face, one product and one stretch of time\") was cut, the repeated \"so I'm not printing\" was varied, and the line echoing 6-2 (\"I chose their products and I can see their skin\") was reworded.",
+    "The callout's instruction to stop a cosmetic and contact a health professional had no claims row, and one first-person feedback line was missing from approve. Both were added, and source notes now record that I opened all seven sources.",
+    "The second check scenario ended without a question. It now ends \"What now?\""
+   ],
+   "stillOpen": [
+    "Serious: the lesson says, in her own voice, that her timing has been left out and that a rule close to her own (purging comes from treatment products, in usual spots, within weeks) is in no reference checked. Her notes and the site's general knowledge file teach that rule, including \"Purging is a reason to keep going\". A client who takes the course would hear two different things from her. The contract requires teaching the uncertainty and the lesson is in that form; only she or the editor can settle it.",
+    "\"I've left it out\" tells a paying student she has a number and is withholding it. The alternative is to cut that paragraph and say nothing about her timing.",
+    "The three-column table holds whole sentences. It scrolls in its own frame at 320px, as the contract allows, but should be looked at on a phone.",
+    "The lesson is at 949 of 950 words. Any addition needs a cut."
+   ],
+   "forEvelyn": [
+    "Your notes give a window (\"the first 2 to 6 weeks ... in the spots you usually break out\", \"6 to 8 weeks\"). The lesson leaves it out and says in your voice that it does not hold up as a number for strangers. Do you accept that?",
+    "The lesson tells students that \"only treatment products cause purging\" and the usual-spots test are not supported by the references checked. Those are close to your own rule. May it say so in your voice?",
+    "For students who are not your clients, the lesson sends itching, stinging, hives, a rash or swelling to a health professional, not to a message to you. Do you agree?",
+    "Is \"Never assume that an active breakout means your routine isn't working\" fairly described as a tip for clients on a routine you wrote?",
+    "Are these yours to say: \"While a question is open I'd start nothing new\", and that you ask the four questions before you say anything about a breakout?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "3-2 prints her night order (treatment product before serum) as \"My order of steps\". 6-1 tells the student her own product tip reverses it for one serum, and her typed night routines reverse it for both skin types. Both lessons rest on the same unanswered question.",
+  "The emergency line exists in two versions. 6-2, 3-1, 3-2 and most lessons use \"Swelling of the lips, tongue or around the eyes, or trouble breathing, is an emergency: call 911\". 6-3 and 11-1 use a fuller sourced line that adds the face and throat, trouble swallowing, faintness and \"or go to the nearest emergency room\". They do not contradict each other.",
+  "Reactions are routed in two wordings: 6-2 says burning, a rash or swelling \"goes to a doctor\"; 6-3 says to stop a cosmetic and \"contact a health professional\". The drug label 6-2 shows treats burning and possible swelling as irritation and names a doctor only if it becomes severe.",
+  "5-2 still says \"Retinol is the member you find in cosmetics\" before naming two more. 6-2 said \"the member\" with no qualifier and now says \"a member\". I did not edit 5-2.",
+  "4-2 quotes her \"Not on the same night\" rule as the rule she gives her own clients and adds no reason. 6-2 gives a reason (tolerance) in her voice. If she rejects that reason, 6-2 changes and 4-2 does not.",
+  "Overlap, not contradiction: 6-2 and 6-3 both open on a stranger online handing down a verdict, and 6-3's closing point (anything new you add is one more suspect) repeats the lesson of 1-3, which also quotes \"What did you start, and when?\""
+ ],
+ "engineOrContractIssues": [
+  "The builder prints a `fiction` line on `order` and `sort` blocks, but the contract does not list that field for them and the checker does not read it. Banned words, tags, cites and prices in it go unchecked. 6-1 (order), 6-3 (sort) and 3-2 (sort) use it.",
+  "The checker never compares `approve` entries with the page, so an entry can drift from the sentence the student reads with no warning. One in 6-1 had.",
+  "A `check` item needs no question: five of the six scenarios in these lessons ended on a statement followed by options. I added a question to each of the five; 6-3's first scenario still ends on the friend's claim.",
+  "The page labels every check option without `ok` as \"Not quite\". Feedback that begins by granting the choice reads oddly under that label, and writers should know it.",
+  "All three lessons sit within six words of the 950-word limit, so every clarification had to be paid for with a cut. The gloss of \"topical\" in 6-2 had to go into option feedback, which a student may never open.",
+  "A `try` block cannot show what the student saved in an earlier `case` prompt, so 6-2 asks for the same sentence twice.",
+  "6-1 would be better served by a drawn directions panel with the placing words marked. No such figure exists; the wish is in its `changed` note.",
+  "The SK_LESSONS override worked as described. I created docs/skin-school/drafts/verify-m06-order-and-mixing/ (now empty, the three files were moved into lessons/). Copies of the three lessons as I found them are in /tmp/claude-0/s/060392182258/scratchpad/verify-m06/orig/. No other project file was touched, and nothing was built, committed or sent."
+ ],
+ "checkerOutput": "6-1  ok\n6-2  ok\n6-3  ok\n3 lesson files checked: 0 errors, 0 warnings."
+}

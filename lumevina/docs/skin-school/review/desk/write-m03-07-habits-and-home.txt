@@ -1,0 +1,133 @@
+BATCH m03-07 (habits and home): lessons 3-3, 7-1, 7-2, 7-3. REPORT FOR THE EDITOR
+
+STATUS (the relayed user request was "ETA?")
+This batch is finished: all four lessons are written, checked at 0 errors and 0 warnings, and in /home/user/claude/lumevina/docs/skin-school/lessons/. Nothing is partial. Nothing was built, committed, pushed or sent. I cannot give an ETA for the rest of the course from here; the lessons folder held 12 checked lessons when I finished (2-1 to 2-3, 3-1 to 3-3, 6-1 to 6-3, 7-1 to 7-3).
+Standing check from CLAUDE.md: node scripts/check-product-pages.mjs reported "All products have their page. Live shelf: 65 live products checked."
+
+FILES
+/home/user/claude/lumevina/docs/skin-school/lessons/3-3.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/7-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/7-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/7-3.mjs
+Drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/m03-07-habits-and-home/ is now empty (files were moved, not copied). No other file in the repo was edited.
+
+1. THE FOUR LESSONS
+
+3-3  "The step you skip when you're late"
+  format case, 10 minutes, 944 words of prose
+  blocks: case p steps quote p callout callout mistake p try check shelf p
+  claims: 22 (verified 14, pending-evelyn 8, pending-source 0). Sources 5, approve lines 36, shoot rows 4.
+  Skill: Change one thing about your setup so the routine you already have gets done.
+  Saved work: six-minutes (case sentence), one-change (try), check, shelf block at stage "routine".
+
+7-1  "The short evening"
+  format reference, 6 minutes, 495 words of prose (limit 500)
+  blocks: sort ref p mistake try check
+  claims: 23 (verified 18, pending-evelyn 5, pending-source 0). Sources 7, approve lines 32, shoot rows 3.
+  Skill: Choose a short evening routine and name what you are leaving out on purpose.
+  Saved work: evening-steps (sort), my-short-evening (try), check.
+
+7-2  "What facial massage can honestly claim"
+  format reading, 9 minutes, 840 words of prose
+  blocks: case p table p mistake p photo p callout try check p
+  claims: 18 (verified 12, pending-evelyn 6, pending-source 0). Sources 7, approve lines 20, shoot rows 3.
+  Skill: Tell a measured effect of facial massage from a claim nobody has tested, and try massage for how it feels.
+  Saved work: the-box (case sentence), try-it (try), check.
+
+7-3  "A small bag for a week away"
+  format exercise, 12 minutes, 882 words of prose
+  blocks: sort quote p ref p mistake callout try check p
+  claims: 23 (verified 17, pending-evelyn 6, pending-source 0). Sources 7, approve lines 36, shoot rows 3.
+  Skill: Pack the few products that keep your routine familiar, and explain one choice for where you are going.
+  Saved work: dana-bag (sort), my-bag (try), check.
+
+How "verified" was earned: Evelyn's lines were read in knowledge/ (breakouts-and-acne.md, cq-routine.md, routine.md, visits.md, shelf-answers.json). I opened with curl on 2026-12-14: the AAD masks page, the AAD travel page, and eight PubMed records (citation and abstract through the NCBI E-utilities service): Wood and Runger 2016 (26361052), Singh 2024 (39685110), and the six massage records in verified-facts-b B25. Every other AAD and FDA fact is taken from verified-facts-a/b with its URL and date and was not re-opened by me; each claims row says which.
+
+2. QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+
+1. The photograph in 7-2 (img/about/evelyn-at-work.webp). Is the person on the table a client or a model, and has she agreed to appear in a paid course? Are the metal globes the "cryo globes" named in visits.md (the site's alt text says "cooling globes")? Is she content with the caption "A photograph can show the step. It can't show what the step does."?
+2. 7-2 as a whole. Massage and globes are part of her own facial, and the lesson says reshaping and draining have not been shown. Will she put her name to that? The lesson's only instruction is hers to approve, change or replace: "Tonight, with clean hands and the moisturizer you already use, take your time spreading it. Flat fingers, slow, and no more pressure than spreading takes. No tool, no extra oil. Skip any spot that is broken or sore, and stop if anything stings." She has written no technique anywhere.
+3. 7-1, the short evening card: "Cleanse, then moisturize. A hydrating toner or serum, if you own one, goes between." Is that her minimum evening? Which of her steps is the "hydrator"? Is "Keep, as directed: anything prescribed, and any treatment product from a plan someone gave you" how she wants her own clients' treatment products handled on a tired night?
+4. 7-1 disclosures written for her: "I offer peels in my treatment room, so weigh my interest. The warning is the FDA's." and "I sell masks, and I tell my clients how often to use each one. That timing belongs to the product." Yes or no to each.
+5. Double cleansing. Her two answers differ: routine.md says "double cleanse if you wore makeup or SPF"; her habits list says "Double cleansing may be recommended when wearing makeup or water-resistant SPF." 7-1 quotes the second and accepts both "every evening" and "optional". Which does she want taught?
+6. Moisturizer on oily skin. 7-1 says she would put it in every evening and reports that AAD pages disagree with each other. She has never said why oily skin still gets a moisturizer.
+7. 3-3, her pillowcase tip. The lesson says "I wrote the tip for my own clients, and the number is mine," and that the AAD gives a reason (hair product residue) and no number. Is she comfortable with that framing? Her phone-screen tip is left out of the student text because no dermatology source ties phones to breakouts: does she want it in, as hers?
+8. 3-3 uses her line "No, a few days doesn't undo anything" for one missed morning that includes sunscreen. Does that sit with "Daily SPF is one of my biggest non-negotiables"?
+9. 3-3, the method. Moving the bottle to where you already stand, the five-step walk-through and "spare cases where you can see them" are the writer's, not hers. Approve, change, or give her own advice for clients who skip steps.
+10. 7-3: "Actives is my word for treatment products such as exfoliating acids and retinol." Is that her definition? What does "ease off the actives that week" mean in practice (the lesson quotes it and does not define it)?
+11. 7-3: the labeling advice for decanted products; counting Dana's hydrating toner as doing the job of her "hydrating mist"; and the sentence "No dermatology page checked for this course asks you to rebuild a routine every season," which sits beside her membership's home routine "updated each season".
+12. The emergency wording in 7-2 and 7-3 (the approved guides' 911 line; 7-3 adds "or the local emergency number abroad"), the prescription routing in all four lessons, and 3-3's missed-dose callout need a clinician's or pharmacist's read.
+13. 7-1 does not list blades or needles under "Not at home". No reference describes a home blade, shaving is also a blade, and she offers dermaplaning. Does she want either named?
+14. The owner's workbook wording used as written or adapted: "what would I want this product to do that nothing I own does now?" (3-3), "Which step felt easy? Which did I tend to skip?" (3-3), and the adaptation "what would I want a tool to do that my hands don't do now?" (7-2).
+15. Six first-person paraphrases of facts in her files are marked kind "evelyn", verified, and listed in approve, as lesson 3-2 does: 3-3.c4, 7-1.c2, 7-1.c6, 7-1.c10, 7-1.c15, 7-2.c9. She should confirm each reads as hers.
+
+3. WHAT I CUT FROM THE OLD LESSONS, AND WHY
+
+3-3 (was "Habits that matter more than products")
+- "Daily habits beat any single product": an aphorism with no source.
+- "wipe your phone often" as general advice: no dermatology source connects phones with breakouts (B15.11).
+- "Keep hot showers short; wash your face at the sink": no source for the sink; not this lesson's skill.
+- "picking turns a two-day pimple into a two-month mark" and the quiz: no source for any duration. Picking is now taught once, in 7-1, with the AAD's hedged reason and her own line.
+- "keep it seven days straight": replaced by a 2024 review in which habit formation ran from 4 to 335 days in the four studies that timed it. No streak, no number.
+- Kept: pillowcases, as her quoted tip with the note that the number is hers.
+
+7-1 (was "The Sunday ritual")
+- The 20-minute ritual as the standard, and "Block 20 minutes this Sunday": a schedule.
+- Warm-towel steam: no source opened. (The 2002 salon study cited in 7-2 includes steaming among steps followed by breakouts in a third of the women, with no comparison group.)
+- "Exfoliate unless it's an acid night" and "clay for oily, cream for dry": the AAD says exfoliating "isn't for everyone" and chooses masks by ingredient and concern.
+- "Massage in your serum": moved to 7-2 as optional.
+- Kept: "No extractions at home", with the AAD's wording and her line "Never pick, squeeze, or pop active breakouts." Added: the FDA warning on peel products.
+
+7-2 (was "Facial massage and gua sha")
+- "moves fluid", "wakes the skin up", strokes toward the lymph nodes and the direction quiz: no source for any cosmetic effect (B25.5).
+- "Always use slip, an oil or rich serum": no source, and it sits against her caution about oils.
+- Kept in substance: light pressure and skipping broken skin, rewritten as one instruction for her approval, plus the AAD's rosacea line as an "ask first" callout.
+
+7-3 (was "Skin through the seasons")
+- Gel moisturizer, blotting papers and "sunscreen reapplied more" for summer: not on the AAD page; the label's reapply direction is the same in every season.
+- Santa Ana winds: no source for the named wind.
+- "A skin check every season": not verified (B27.7).
+- Kept, with sources: a heavier moisturizer and less retinol and exfoliating acid in cold dry air (AAD), nothing new on a trip (AAD), and her own travel answer, quoted.
+
+4. WHAT I COULD NOT VERIFY
+
+- Every PubMed item is abstract only. Not confirmed from full text: whether the roller and gua sha trial had blinded measurers or any untreated arm (the abstract describes two treated groups only); how many of the nine reports in the 2014 review involved massage; funding of the blood-flow study.
+- That moving a product gets a step done. No study was found or searched for; the habit review supports only "same response, same setting". The method is pending-evelyn.
+- Consent and provenance of the photograph.
+- Carry-on liquid limits (the TSA host is not reachable). 7-3 gives no number.
+- Decanting advice and "the local emergency number abroad": the writer's, no source.
+- Steam, home blades, a pillowcase frequency, phones and acne: no source (as the fact files already record).
+- I dropped "physiotherapy technique" from the lymphatic drainage sentence because the abstract does not say who gave the treatment.
+- The AAD and FDA facts I did not re-open today rest on verified-facts-a (A3.2, A3.4, A3.7, A4.8, A4.12, A5.13, A6.4, A6.6, A7.3, A10.1, A10.6, A10.11, A11.1) and verified-facts-b (B13.12, B14.7, B15.10, B20.4, B25.6, B27.2, B27.5, B27.7, B28.1).
+
+5. DEPARTURES FROM THE LESSON PLAN
+
+- 3-3: new title (the plan's was "The rushed morning"). Still a case. I added a research basis for "setup" (a habit review) and a storage callout, because a lesson that tells students to move bottles has to say where not to move them (windowsill, car, lids off). Of her ten habit sections I quote four lines; the lesson teaches one move, not a list. It ends with a shelf block at stage "routine".
+- 7-1: still a short reference, but it opens with a nine-item sort into Every evening, Optional and Not at home, so the student acts on the first screen. Her weekly mask tips are not quoted: they are product-specific, and one says "reduce inflammation". The lesson only discloses that she sells masks and sets timing per product.
+- 7-2: a reading of 840 words with an evidence table, not the short reference planned. Telling a measured effect from an untested claim needs the evidence set out, and the "compared with what?" question is the skill. The photograph sits mid-lesson, not at the top: it is a tall portrait (1890 by 3328) and would push the first interaction off the first screen of a phone.
+- 7-3: as planned. It packs the fictional sample shelf (Dana) first. Seasons are reduced to one reference card and one paragraph. No shelf block (see section 6); the last paragraph links to the Shelf Edit.
+
+6. PROBLEMS WITH THE CHECKER, THE CONTRACT OR THE ENGINE
+
+- A claim's source must exist in the repo, so a draft cannot cite its own future path (docs/skin-school/lessons/<id>.mjs) the way 3-1 and 3-2 cite THIS. For writer-originated scripts I cited lesson-plan.md, CONTRACT.md or the nearest knowledge file and said so in scope.
+- The checker does not test that approve lines still appear in the lesson. Mine drifted during trimming; I caught it with a private script. Worth adding to the checker.
+- The checker does not test "evelyn" claims against the knowledge file word for word (only quote blocks). Paraphrases pass as verified.
+- Shelf stages: the engine keeps one draft per stage (js/skin-school.js filters drafts by stage before pushing). A shelf block at stage "routine" in a later lesson replaces the draft saved in 3-2. So 7-3 links to the Shelf Edit and has no block. 3-3 does use stage "routine" (same module as 3-2); if that is unwanted, change it to a link. A stage for mid-course returns would solve this.
+- The sort block's "fiction" field is not in the contract's field list, but the builder renders it and 3-2 uses it. I used it in 7-3.
+- No block exists for box or ad copy (the label block takes only an ingredient list or a Drug Facts panel). 7-2 sets the box as a case scene in bold.
+- Figure wish: one study drawn with and without a comparison group, for 7-2 (noted in "changed").
+- Reference lessons: option and item labels count toward the 500 words while feedback does not. 7-1's nine-item sort is why it sits at 495.
+- Overlap to know about: the FDA peel warning appears as one sort item in 7-1 and is the subject of another writer's 4-3 draft. I replaced 7-1's peel check question with one that tests the skill so the overlap is a single item.
+- The SK_LESSONS override worked throughout. Before moving, I simulated the lessons folder with the neighbours present; the neighbour rule did not fire (3-2 before 3-3, 6-3 before 7-1), and 4-1's current draft sequence does not match 3-3's.
+- One slip to report: the session scratchpad is shared between writers. Early on I saved the AAD masks page to scratchpad/src/masks.html, over another writer's copy of the same URL (same page, same day). I moved to my own folder after that and touched nothing else there.
+
+7. CHECKER, FINAL OUTPUT FOR MY IDS (after the move)
+
+$ node scripts/check-skin-school.mjs 3-3 7-1 7-2 7-3
+3-3  ok
+7-1  ok
+7-2  ok
+7-3  ok
+4 lesson files checked: 0 errors, 0 warnings.
+
+Whole folder at the same moment (read-only run): 12 lesson files checked: 0 errors, 0 warnings.

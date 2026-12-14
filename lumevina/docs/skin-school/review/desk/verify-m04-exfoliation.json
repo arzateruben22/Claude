@@ -1,0 +1,125 @@
+{
+ "lessons": [
+  {
+   "id": "4-1",
+   "status": "corrected",
+   "problemsFound": 11,
+   "corrections": [
+    "The callout said the prescription question \"is on no label\"; acne drug labels must warn about using a second acne product (lesson 5-3 teaches exactly that). It now reads: \"Whether an exfoliant belongs beside a prescription, or on skin a doctor is treating, isn't mine to answer in a course.\"",
+    "The BHA sentence gave salicylate, sodium salicylate and willow extract as other names for salicylic acid; the FDA calls them related substances. Now: \"The usual beta hydroxy acid, or BHA, is salicylic acid. Related substances appear as salicylate, sodium salicylate or willow extract.\"",
+    "Three versions of the hyaluronic acid feedback, and its claim row, said \"where the AAD mentions it\" or \"the AAD describes it\"; the source is one dermatologist on one page. Now: \"a dermatologist quoted by the AAD names it for its moisturizing qualities\", the claim is re-scoped, and \"Right.\" became \"Where I'd put it.\" because no source says outright that it does not exfoliate.",
+    "The mistake's correction implied a percentage and a pH are enough to compare two bottles, against the FDA's four factors and the lesson's own check question, and \"if neither will say\" let one silent maker pass. Now: \"ask each maker for the percentage and the pH, and remember the formulas still differ. If either won't say, the second bottle waits.\"",
+    "The second takeaway said a cosmetic label \"needn't print them\" of concentration, pH and formula; the source supports only the percentage. Now: \"a cosmetic label needn't print a percentage.\"",
+    "\"Four of the six exfoliate\" contradicted the night cream being left open. Now: \"At least four of the six exfoliate, and one says so.\"",
+    "The lede promised \"one line from its back\" on every card; two cards have none. Now: \"a product's front and, for most, one line from its back.\"",
+    "A label option, \"Mild. It's an everyday toner\", leaned on words the invented bottle never carries. Now \"Mild. It's thin as water\", with feedback about how a product looks and pours.",
+    "Two check feedbacks did not say why the option tempts (\"Not an exfoliant. It's a mask\" and \"Numbers on the front are only marketing\"). Both now open with the reason before the correction.",
+    "Stock and unclear wording: \"Hold that thought.\" is now \"and further down that turns out to matter\"; \"The maker knows which it is\" is now \"The maker knows what the acid is there to do.\"",
+    "Record keeping: two new first-person lines added to approve; claims c5, c10, c21 and c22 rewritten to match the page word for word, with what was cut and why."
+   ],
+   "stillOpen": [
+    "The acne wash is sorted as \"Exfoliates\" on the AAD's one sentence about salicylic acid as an acne ingredient. No page read says how much a rinse-off wash exfoliates, and lesson 4-2's count depends on this answer.",
+    "The figure's polyhydroxy acid and enzyme rows, and mandelic acid as an AHA, rest on one PubMed abstract and two review articles read through NCBI's E-utilities, not on the FDA or the AAD. I re-opened all three and they say what the claims quote. The editor should decide whether review articles are enough for a chart row.",
+    "\"The FDA's labeling guide never asks for it\" (pH) rests on a word search of one FDA guide, which I repeated (no match). The regulation text itself was not opened by anyone.",
+    "The paragraph after the label repeats the FDA's four-factor sentence a student has just read in feedback. Left alone: the claim is anchored there for students who skip the question, and the lesson is at 935 of 950 words."
+   ],
+   "forEvelyn": [
+    "\"With my own clients, the next step up is not theirs to pick.\" Would you say it this bluntly?",
+    "Do you want the course to tell a student to write to a maker for a percentage and a pH, and to count \"we don't share that\" as an answer? You have not said this anywhere.",
+    "Is it all right to say that you sell the mandelic serums and that their percentage is in the product name?",
+    "Polyhydroxy acids and enzymes are on the chart though nothing on your shelf is one. Keep them, so students recognize the names, or drop them?",
+    "\"Nothing here is a reason to start.\" Is that a line you would say about exfoliating?"
+   ]
+  },
+  {
+   "id": "4-2",
+   "status": "corrected",
+   "problemsFound": 12,
+   "corrections": [
+    "Feedback said \"twelve uses came before the flakes did\"; in the invented week the flaking starts on Friday, after seven uses. Now: \"seven exfoliating uses in the four days before the flaking began.\"",
+    "Check feedback said \"Each product's directions cover that product alone\"; acne drug labels must warn about a second acne product, and the example's cleanser is one (lesson 5-3 teaches it). Now: \"The toner's directions cover the toner. No label adds up the week.\"",
+    "Check question 1 asks \"Is that within the directions?\" and marked the literal \"Yes. Three evenings is what the bottle says\" as \"Not quite\". Both Yes answers are now accepted; the feedback still points to the ten uses.",
+    "The spacing-out feedback used the AAD's \"more aggressive, less often\" principle as if it spoke to a flaking face (\"points the other way\"). Now it cites what the page does say: its caution against over-exfoliating, \"which it says could lead to skin that is red and irritated\". Claim row added.",
+    "\"No dermatology reference checked for this course gives a recovery time\" was too broad: the AAD prints healing times after peels. Now: \"says how long irritated skin takes to settle\".",
+    "The scrub-the-flakes feedback dropped \"in winter\" from the dermatologist's remark. Now it gives her point with the season in it.",
+    "\"Twelve\" feedback said \"if her acne wash counts, and it does\", which a rinse-off product makes debatable. Now: \"I count it. It is rinsed off, and how much less that does than a product left on, no reference checked for this course says. So each wash goes down as one use, with that doubt attached.\" Claim row added as pending Evelyn; a teasing line was cut.",
+    "Her doubling-up rule was described as said \"about the products I give them\", and \"it works for anyone\" was a universal. Now: \"I say it to clients who ask about keeping their own products alongside mine. Here I'm borrowing it as a way to read a week.\"",
+    "Takeaway said \"something that already makes skin peel\"; the AAD's word is \"may\". Now: \"something that can make skin peel.\"",
+    "The lede repeated lesson 4-1's opening device (\"Ask its owner ... and she will\"). Now: \"Its owner would tell you she exfoliates twice a week.\"",
+    "\"If the retinoid is prescribed\" used a term this lesson never explains, on a question about retinol. Now: \"If either product is a prescription, the question belongs to the prescriber.\"",
+    "Small wording: \"is a question a professional can work with\" (it is a statement) is now \"something\"; the finish line \"your count sits beside your first guess\" (they are in different boxes) is now \"you can set your count against your first guess\"."
+   ],
+   "stillOpen": [
+    "The whole count treats each use of a rinse-off acne wash as one exfoliating use. That is a teaching choice with no source behind it either way; the lesson now says so, and it is marked pending.",
+    "Grouping doubling into \"four kinds\" is the writer's frame, not hers and not any source's. It is marked pending, and the lesson's takeaway is built on it.",
+    "The lesson relays the FDA's \"stop using the product and consult your physician\" for lasting irritation, and elsewhere says stopping an acne wash a doctor suggested is the doctor's call. Both are sourced or hard-line routing; left as written.",
+    "The urgent lines (911 for swelling or trouble breathing; burning, swelling or a rash to a doctor) have not been read by a clinician."
+   ],
+   "forEvelyn": [
+    "A student with burning, swelling or a rash: the lesson says doctor, not you. Your notes tell clients to reach out to you right away. Which should the course say, or both?",
+    "Would you teach reading a week as \"four kinds of doubling up\", and is your \"not doubling up\" answer all right to borrow this way?",
+    "When you read a client's week, do you count a salicylic acid face wash as an exfoliating use?",
+    "\"The two weeks are the part I can't stand behind.\" Is that true of how you answer clients who ask how long to stop?"
+   ]
+  },
+  {
+   "id": "4-3",
+   "status": "needs-editor",
+   "problemsFound": 16,
+   "corrections": [
+    "The second takeaway stated \"Blades, needles and peels belong with a trained person\" as fact; no source says it of blades, and dermaplaning is a service she sells. Now: \"The FDA sends peels, and needles that enter the skin, to a trained person. For a blade at home, no reference checked says how.\"",
+    "Razors: \"Not sure\" was told \"it is not a home tool\" on the strength of the references' silence. \"Not sure\" is now accepted, the feedback says \"The references are silent, and silence is not a warning\", and \"I don't teach it for home\" is marked as her own line.",
+    "The reference card said flatly \"No AAD or FDA consumer page says how.\" Now: \"No AAD or FDA page checked for this course says how.\"",
+    "The washcloth contradicted lesson 2-1, where the AAD says a washcloth can irritate skin and to wash with fingertips. The feedback now says both, with the AAD's face-washing page added as source 7 (opened and read) and a claim row.",
+    "\"Before dermaplaning I ask my own clients about ...\" was marked verified, but it is a first-person paraphrase: she wrote \"tell me first\" and the brand name. Re-marked pending Evelyn, with what was changed.",
+    "Two first-person positions had no claim row: \"I would not buy this tube again\" and \"I don't teach it\" (home needling). Both added as pending Evelyn.",
+    "Scrub feedback called a scrub \"one of the two home methods\"; the AAD's two methods are mechanical and chemical. Now: \"the AAD counts a scrub as mechanical exfoliation, one of its two home methods\", and \"Home\" is accepted as defensible by the lesson's own test, with the grain caution kept.",
+    "The brush feedback carried one of the AAD's two cautions. It now adds that mechanical exfoliation \"may be too irritating for dry, sensitive or acne-prone skin\".",
+    "The callout opened \"Skin a tool or a kit has burned\", which reads wrongly at first. Now: \"If a tool or a kit has burned, blistered or cut your skin, see a doctor today, not me.\"",
+    "\"Nobody at the FDA has reviewed it\" said more than the page. Now: \"That means the FDA has not reviewed it.\"",
+    "The washcloth's second feedback said the AAD \"suggests\" it \"in place of harsher rubbing\"; the page says people \"may prefer\" it. Reworded to that.",
+    "One disclosure sentence appeared three times. The peel line now matches lesson 7-1 (\"I offer peels in my treatment room, so weigh my interest\"), and microchanneling is explained for a student who has never met the word (\"a treatment that makes tiny channels in the skin\").",
+    "The feedback on skipping a prescription cream did not say why it tempts. It now opens \"Pausing it sounds like the careful thing.\"",
+    "Minutes raised from 6 to 7: most of the reading is in the sort's feedback, which the word count does not include.",
+    "The first shoot row said \"Three tools go home\"; two do. Fixed.",
+    "\"Pick one you own\" did not say one what. Now \"Pick a tool you own\"; three words trimmed elsewhere to stay inside the limit (497 of 500)."
+   ],
+   "stillOpen": [
+    "The lesson files home dermaplaning razors under \"Treatment room\" when no source speaks for or against them, and she sells dermaplaning. It is disclosed and now marked as her own line, but whether the course should give that verdict at all is an editor's and Evelyn's decision.",
+    "The FDA's \"health care provider with special training\" is printed beside her disclosure that she offers microchanneling. What an esthetician's license covers in California was never verified (the source desk could not open the Board's site).",
+    "Her own note tells clients to pause a prescription retinoid about a week before a facial, and \"a prescription retinoid that week\" is on her dermaplaning list. The check says pausing \"isn't yours or the spa's to make\". Kept in the safest form; hers to settle.",
+    "The urgent line sends any cut, even a nick, to a doctor today and does not separate a burn that needs an emergency room. No clinician has read it. I did not invent a threshold.",
+    "Her figure \"isotretinoin in the last 6 to 12 months\" is printed as what she asks her clients, though Accutane is on her never-answer list. It advises nothing, but a number beside a prescription drug needs her approval.",
+    "The walnut-shell caution, and \"I would not buy this tube again\", rest on an AAD line about masks, not scrubs. The lesson says so."
+   ],
+   "forEvelyn": [
+    "Do you want home dermaplaning razors mentioned at all, and is \"I don't teach it for home\" your position?",
+    "The FDA says needles that enter the skin belong with \"a health care provider with special training\". How should your microchanneling sit beside that sentence, and how do you want your license and training described?",
+    "You tell clients to pause a prescription retinoid about a week before a facial. The course says any change to a prescription is the prescriber's. Do you agree for the course?",
+    "May the course print your list of what to tell you before dermaplaning, with \"isotretinoin\" for the brand name and your \"6 to 12 months\"?",
+    "Would you say of a walnut-shell scrub, \"I would not buy this tube again\"?",
+    "\"In my room it is done with a sterile blade, on skin I have looked at first.\" Is that how you would describe it?",
+    "For skin burned, blistered or cut by a tool: the course says a doctor today, not a message to you. Your aftercare notes ask for a photo. Which do you want here?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "2-1 and 4-3 on washcloths: 2-1 teaches the AAD's \"a washcloth ... can irritate your skin\" (wash with fingertips); 4-3 lists a washcloth as the AAD's mild home exfoliating tool. Both are real AAD pages that disagree with each other. 4-3 now states both, with the source. 2-1 is unchanged.",
+  "5-3 and 4-1/4-2 on what labels say about other products: 5-3 teaches that acne drug labels must warn about a second topical acne medication. 4-1 said the prescription question \"is on no label\" and 4-2 said \"Each product's directions cover that product alone\". Both sentences are corrected in 4-1 and 4-2; 5-3 needed no change.",
+  "4-3 and 12-1 overlap: both end on the same check (a booking plus a prescription; tell the studio, ask the prescriber) with nearly the same answer (\"Two people, two questions\" and \"Yes: two messages\"). They agree. 12-1 is an optional chapter, so I left both.",
+  "Her own note (knowledge/client-questions/cq-before.md: pause \"a prescription retinoid like tretinoin, about a week\") disagrees with what 4-3 and 12-1 both teach, that pausing a prescription is the prescriber's decision. The lessons agree with each other and with her hard lines; the disagreement is with her note.",
+  "3-1 cites the FDA Drug Facts page at an address that now redirects to the one 4-1 cites. Same page, both links work; whoever owns 3-1 may want the current address.",
+  "Disclosure wording: 7-1 says \"I offer peels in my treatment room, so weigh my interest\"; 4-3 said \"Peels are a service I offer, so weigh that as you read me\". 4-3 now uses 7-1's wording for peels."
+ ],
+ "engineOrContractIssues": [
+  "This checking step is finished; nothing from it is still running. The corrected lessons are in place at /home/user/claude/lumevina/docs/skin-school/lessons/4-1.mjs, /home/user/claude/lumevina/docs/skin-school/lessons/4-2.mjs and /home/user/claude/lumevina/docs/skin-school/lessons/4-3.mjs. Each was edited as a copy in /home/user/claude/lumevina/docs/skin-school/drafts/verify-m04-exfoliation/ (now empty), checked there with SK_LESSONS, moved over the original, and checked again with its neighbours 3-3 and 5-1. The SK_LESSONS override worked. Nothing else was edited, built, committed or sent.",
+  "On a sort, the `ok` list changes nothing a student sees when feedback is written for that bin: js/skin-school.js shows the feedback text and never a right or wrong mark. So \"accept more than one\" on a sort lives only in the feedback wording. I updated both the lists and the wording in 4-3.",
+  "The prose limit and the minutes warning do not see option or sort feedback, where these lessons carry most of their sourced claims: 4-1 has 935 counted words and 1,381 in feedback, 4-2 has 944 and 894, 4-3 has 497 and 1,299. 4-3 passes as a \"reference\" under 500 words while holding about 1,800. All three sit within 15 words of their limits, so any later addition to the body needs a cut.",
+  "The checker does not read a sort's `fiction` line (fields() only reads it for label and case), though the builder prints it on every exercise block, and the contract's sort row does not list the field. Banned words or a price there would pass unchecked. 4-1 and 4-3 use it; both lines are clean.",
+  "verified-facts-a.md still lists polyhydroxy acids, enzymes and mandelic acid's family as NOT VERIFIED (A10.2, A10.10). Lesson 4-1 now has sources for all three, which I re-opened. The research file was not mine to edit, so the two disagree until someone updates it.",
+  "No block can show an earlier saved answer beside a later one. 4-2 asks for a guess at the top and a count at the bottom; the finish line can only tell the student to compare them.",
+  "docs/skin-school/sample-shelf.mjs keeps a longer pharmacist question (\"How strong is this, and is it all right to use while I'm on my prescription?\") than 4-1's callout, which sends the strength half to the maker. Left for whoever owns that file.",
+  "Standing note from CLAUDE.md: node scripts/check-product-pages.mjs was run at the start and reported that all 65 live products have their page."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 4-1 4-2 4-3\n4-1  ok\n4-2  ok\n4-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n(exit 0)\n\n$ node scripts/check-skin-school.mjs 3-3 4-1 4-2 4-3 5-1   (neighbour rule)\n3-3  ok\n4-1  ok\n4-2  ok\n4-3  ok\n5-1  ok\n5 lesson files checked: 0 errors, 0 warnings."
+}

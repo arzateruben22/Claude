@@ -1,0 +1,316 @@
+// Skin School, lesson 14-1: opens the optional chapter on visiting a studio. A short reference: the one page a
+// student hands over at a first skin appointment, at Evelyn's studio or anyone's.
+// Contract: docs/skin-school/CONTRACT.md sections 5 to 9. Draft, checked 2026-12-14. Not reviewed by Evelyn.
+//
+// The old lesson was a booking guide to her own menu. This one names no service, quotes no price and promises
+// nothing: her first-visit answers (knowledge/visits.md) appear as one studio's example, in her words.
+// The page's private lines (medicines, allergies, earlier treatments) are never typed into the lesson: the student
+// keeps them on paper and only ticks that they are written. Health topics on her hard-line list are routed to the
+// studio before booking and to the student's own doctor.
+//
+// Saved work lives under these block ids: from-memory, my-page, check.
+
+const VISITS = "knowledge/visits.md";
+const HARD = "knowledge/hard-lines.md";
+const PLAN = "docs/skin-school/research/lesson-plan.md";   // for lines that are new in this lesson (entry 14-1)
+const AAD_PREPARE = "https://www.aad.org/public/fad/digital-health/telemedicine/prepare-appointment";
+const AAD_PEEL_PREP = "https://www.aad.org/public/cosmetic/younger-looking/chemical-peels-preparation";
+const TODAY = "2026-12-14";
+
+export default {
+  id: "14-1",
+  title: "The page you hand over at a first visit",
+  format: "reference",
+  minutes: 7,
+  skill: "Arrive at any first skin appointment with the information the professional will ask for.",
+  dek: "A first skin appointment usually starts with questions, and most of the answers are in your bathroom. Put them on one page first.",
+  lede: "Without getting up, name every product you put on your face yesterday. If you got as far as \"a cleanser, the blue one,\" you have met the first problem of a first visit: the questions come in a treatment room, far from your shelf.",
+
+  body: [
+    {
+      type: "try",
+      id: "from-memory",
+      title: "From memory",
+      x: "Now write them down. Stay where you are.",
+      fields: [
+        { id: "recall", label: "Everything I put on my face yesterday, by name", kind: "area" },
+      ],
+      done: "you have written what you can without getting up. Leave the gaps.",
+    },
+
+    { type: "quote",
+      x: "We start by talking: your skin, what you're using now, what you want.",
+      from: "on a first visit to her studio in Woodland Hills",
+      src: VISITS },
+
+    {
+      type: "ref",
+      title: "One page, six lines",
+      rows: [
+        { k: "Why I'm coming", v: "What you see and since when, in your own words." },
+        { k: "What I use", v: "Every product by name, or photos of fronts and backs, including the ones you rarely use." },
+        { k: "Medicines", v: "Prescription and not, vitamins and herbs, and any acne medicine you took in the past [2]." },
+        { k: "Allergies", v: "Your allergies, and earlier skin problems [1]." },
+        { k: "Earlier treatments", v: "Surgeries and cosmetic treatments: what, and roughly when [2]." },
+        { k: "My questions", v: "Written down, so they get asked [1]." },
+      ],
+      note: "From lists dermatologists give patients before a video appointment [1] and before a peel [2]. Keep lines three to five on paper, not on a shared screen.",
+    },
+
+    {
+      type: "table",
+      cap: "Two things to ask any studio beforehand. My answers are one studio's example.",
+      head: ["Ask", "At my studio"],
+      rows: [
+        ["Bare face or makeup?", "\"Come with a clean face if you can (I'll remove makeup if not)\""],
+        ["Who can come with me?", "\"A friend can wait for you\""],
+      ],
+    },
+
+    {
+      type: "mistake",
+      what: "Tidying your face for the visit: a scrub, a mask or a new product the night before.",
+      why: "It feels polite, like cleaning before the cleaner comes.",
+      fix: "Change nothing that week unless the studio says to. Before a video visit, dermatologists ask for something close: nothing that could change how your skin looks, such as a hot shower, rubbing or picking [1].",
+    },
+
+    {
+      type: "callout",
+      kind: "doctor",
+      h: "Say it before you book",
+      x: "Pregnancy or breastfeeding, a prescription, a skin condition, cold sores, a past reaction: tell the studio when you book, not at the door. It may want your doctor's word before it treats you. That is the studio doing its job.",
+    },
+
+    {
+      type: "try",
+      id: "my-page",
+      title: "Your page",
+      x: "Check the shelf this time. If you have made a <a href=\"skin-school/shelf/\">Shelf Edit</a>, it prints as your list.",
+      fields: [
+        { id: "why", label: "Why I'm coming, in one sentence", kind: "text" },
+        { id: "use", label: "What I use, by name", kind: "area" },
+        { id: "private", label: "Medicines, allergies and treatments, on paper", kind: "choice", opts: ["Written", "Nothing to list", "Not yet"] },
+        { id: "questions", label: "My questions", kind: "area" },
+      ],
+      done: "a stranger could read the page and know why you came and what you use.",
+    },
+
+    {
+      type: "check",
+      id: "check",
+      fiction: "Both visits are invented.",
+      items: [
+        {
+          ask: "A new studio's form asks, \"Any medications?\" You take a daily allergy pill, and three years ago you finished a prescription acne medicine.",
+          opts: [
+            { x: "Leave both off. Neither is about today.",
+              fb: "They don't feel like today's business, I know. Whether they are is the studio's call, and it can only make it with the facts in front of it. The dermatologists' list before a peel asks for all the medicines you take or have recently taken, the ones bought without a prescription included, and asks whether you have ever taken one acne medicine, isotretinoin [2]. Of earlier treatments the same list says to leave nothing out, even if it seems unimportant [2]. If you can't remember the name of yours, write what you remember and say so." },
+            { x: "List both, with dates if I know them.", ok: true,
+              fb: "Yes. You have handed over the facts and left the weighing to the person who will be treating you. If the name of the old prescription has gone, your pharmacy or the prescriber's office may be able to look it up." },
+            { x: "List the acne medicine only.",
+              fb: "You picked the one that sounds like skin, which is a reasonable filter and still a filter. The dermatologists' list asks for all medicines, including the ones you buy without a prescription [2]. Let the studio cross the pill off." },
+          ],
+        },
+        {
+          ask: "The esthetician asks what you want from today. Which answer helps her most?",
+          opts: [
+            { x: "\"Glass skin.\"",
+              fb: "It tells her the picture in your head, and that is something. It doesn't tell her what you see in the mirror now, and nobody can promise you a picture. Start from what is there." },
+            { x: "\"Whatever you think I need.\"",
+              fb: "Trusting, and she will have a view once she has looked. But she can't see what bothers you or what you have already tried. Give her your sentence first, then ask what she thinks." },
+            { x: "\"My chin has broken out since spring, and my cheeks feel tight after washing.\"", ok: true,
+              fb: "Yes. Where, since when, and how it feels: a description she can hold up against what she sees, with no label attached. If it needs a name, that is a doctor's to give." },
+          ],
+        },
+      ],
+    },
+  ],
+
+  takeaway: [
+    "Be ready for three questions: your skin, what you use, what you want.",
+    "Write product names down or photograph the bottles. Memory gives you \"the blue one.\"",
+    "Hand over the whole page. The professional decides what matters.",
+  ],
+
+  ask: {
+    evelyn: "I'm new. Here is why I'm coming and what I use at home. Is there anything you would like me to stop, bring or tell you before the day?",
+    clinician: "A studio has asked whether my medicine or my skin condition changes what they can do for me. What should I tell them, and is there anything they should not do?",
+  },
+
+  sources: [
+    { n: 1, title: "Telemedicine: How to prepare for your appointment", publisher: "American Academy of Dermatology", url: AAD_PREPARE },
+    { n: 2, title: "Chemical peels: Preparation", publisher: "American Academy of Dermatology", url: AAD_PEEL_PREP },
+  ],
+
+  // Knowledge files were read in full. Both AAD pages were opened with curl on 2026-12-14 and the quoted words were
+  // read on the page.
+  claims: [
+    { id: "14-1.c1",
+      text: "We start by talking: your skin, what you're using now, what you want.",
+      was: "Two questions decide which appointment to book.",
+      kind: "evelyn", source: VISITS, checked: TODAY,
+      scope: "Her answer to \"What happens at a first visit, from the moment they arrive?\", first sentence. Her own studio.",
+      uncertainty: "The rest of her answer describes her facial step by step and what a client leaves with; it is not repeated here, so the lesson does not read as an advertisement. Another studio may open differently.",
+      status: "verified" },
+    { id: "14-1.c2",
+      text: "on a first visit to her studio in Woodland Hills",
+      kind: "evelyn", source: "knowledge/prompt.md", checked: TODAY,
+      scope: "The studio's public location: \"Lumevina Aesthetics Spa in Woodland Hills, California\".",
+      uncertainty: "No hours, prices or address are given in the lesson.",
+      status: "verified" },
+    { id: "14-1.c3",
+      text: "What you see and since when, in your own words.",
+      kind: "research", source: AAD_PREPARE, checked: TODAY,
+      scope: "The AAD's list to make before a telemedicine appointment with a dermatologist includes \"When your current symptoms began\". Page last updated 8/18/23.",
+      uncertainty: "Written for a dermatology appointment by video or phone, not for an esthetician's studio. \"In your own words\" is the lesson's addition.",
+      status: "verified" },
+    { id: "14-1.c4",
+      text: "Every product by name, or photos of fronts and backs, including the ones you rarely use.",
+      was: "Photograph every product you use, for Evelyn.",
+      kind: "evelyn", source: VISITS, checked: TODAY,
+      scope: "Her answer to \"What should they wear or bring?\": \"Bring a list or photos of what you're using at home.\"",
+      uncertainty: "\"Fronts and backs\" and \"the ones you rarely use\" are the lesson's additions, for her to approve.",
+      status: "pending-evelyn" },
+    { id: "14-1.c5",
+      text: "Prescription and not, vitamins and herbs, and any acne medicine you took in the past [2].",
+      kind: "research", source: AAD_PEEL_PREP, checked: TODAY,
+      scope: "What the AAD says to tell a dermatologist before a chemical peel: \"If you are taking or have ever taken isotretinoin, a medicine prescribed for severe acne.\" \"All other medicines you take — or have recently taken. Be sure your dermatologist knows about antibiotics, acne medicines, and medicines that you buy without a prescription, such as aspirin.\" \"All herbs, vitamins, and minerals you take.\"",
+      uncertainty: "The list is for one procedure done by a dermatologist. The AAD names one past acne medicine (isotretinoin); the lesson says \"any acne medicine you took in the past\" so the student does not have to know which. The page shows no date. Every item is on Evelyn's hard-line list: the student tells the studio, and the studio decides what it means.",
+      status: "verified" },
+    { id: "14-1.c6",
+      text: "Your allergies, and earlier skin problems [1].",
+      kind: "research", source: AAD_PREPARE, checked: TODAY,
+      scope: "The same AAD list: \"Your allergies\" and \"Previous skin problems\".",
+      uncertainty: "A list for a dermatology appointment.",
+      status: "verified" },
+    { id: "14-1.c7",
+      text: "Surgeries and cosmetic treatments: what, and roughly when [2].",
+      kind: "research", source: AAD_PEEL_PREP, checked: TODAY,
+      scope: "AAD, before a peel: \"All surgeries and cosmetic treatments you have had.\"",
+      uncertainty: "\"Roughly when\" is the lesson's addition.",
+      status: "verified" },
+    { id: "14-1.c8",
+      text: "Written down, so they get asked [1].",
+      kind: "research", source: AAD_PREPARE, checked: TODAY,
+      scope: "AAD: \"Write down all your questions. Doing this helps you remember everything you plan to talk to your dermatologist about and make the most of your appointment.\"",
+      uncertainty: "General advice for an appointment with a dermatologist.",
+      status: "verified" },
+    { id: "14-1.c9",
+      text: "Keep lines three to five on paper, not on a shared screen.",
+      kind: "practice", source: "docs/skin-school/CONTRACT.md", checked: TODAY,
+      scope: "The course saves a student's work in the browser of the device they are using (contract, section 4). Medicines, allergies and treatment history are not asked for in any field of this lesson.",
+      uncertainty: "A course rule, written for this lesson.",
+      status: "pending-evelyn" },
+    { id: "14-1.c10",
+      text: "Of earlier treatments the same list says to leave nothing out, even if it seems unimportant [2].",
+      kind: "research", source: AAD_PEEL_PREP, checked: TODAY,
+      scope: "AAD: \"While some patients feel embarrassed talking about this, the information you share can make a difference in the results you see. Don't omit anything — even if it seems unimportant.\" The sentence sits under earlier surgeries and cosmetic treatments.",
+      uncertainty: "Said of one item on the list for one procedure, and the feedback now says which item. The takeaway \"Hand over the whole page\" is the lesson's own advice, not the AAD's. Evelyn's own line in the same direction, not quoted in the lesson: \"I encourage clients to communicate any changes, irritation, new medications, or concerns so their treatment plan can be adjusted safely\" (breakouts-and-acne.md).",
+      status: "verified" },
+    { id: "14-1.c11",
+      text: "\"Come with a clean face if you can (I'll remove makeup if not)\"",
+      kind: "evelyn", source: VISITS, checked: TODAY,
+      scope: "Her answer to \"What should they wear or bring?\", for her own studio.",
+      uncertainty: "The same answer goes on \"apply moisturizer and SPF day before appointment\"; her answer about facials says \"the day of your appointment\" (cq-before.md). The two differ, so neither is used.",
+      status: "verified" },
+    { id: "14-1.c12",
+      text: "\"A friend can wait for you\"",
+      kind: "evelyn", source: VISITS, checked: TODAY,
+      scope: "Her answer to \"Can they bring a friend, partner or child?\": \"It's a small, one-on-one studio, so the treatment room is just you and me. A friend can wait for you\".",
+      uncertainty: "Her answer also covers clients under 18 and small children. Clients under 18 are a hard-line topic and the question \"Do you see clients under 18?\" is unanswered, so that part is left out.",
+      status: "verified" },
+    { id: "14-1.c13",
+      text: "Pregnancy or breastfeeding, a prescription, a skin condition, cold sores, a past reaction: tell the studio when you book, not at the door.",
+      kind: "practice", source: HARD, checked: TODAY,
+      scope: "The topics are from her hard-line list (pregnancy or breastfeeding, any prescription, a reaction, a condition, cold sores). Her own notes say \"Tell me first about any medications, skin issues or pregnancy\" (cq-before.md).",
+      uncertainty: "\"When you book, not at the door\" is new wording for any studio. The lesson gives no list of what is or is not suitable in any of these cases.",
+      status: "pending-evelyn" },
+    { id: "14-1.c14",
+      text: "It may want your doctor's word before it treats you. That is the studio doing its job.",
+      kind: "script", source: PLAN, checked: TODAY,
+      scope: "A first-person line about what a student should expect from a studio.",
+      uncertainty: "Not her words. Her own practice is written only in part: \"that's when I bring in a dermatologist, and anything about medications is your doctor's\" (breakouts-and-acne.md). Nothing about what any license allows was verified.",
+      status: "pending-evelyn" },
+    { id: "14-1.c15",
+      text: "If the name of the old prescription has gone, your pharmacy or the prescriber's office may be able to look it up.",
+      kind: "practice", source: PLAN, checked: TODAY,
+      scope: "A practical suggestion for a student who cannot remember what they were prescribed.",
+      uncertainty: "No source was opened. How long a pharmacy or an office keeps records varies, which is why the sentence says \"may\".",
+      status: "pending-source" },
+    { id: "14-1.c16",
+      text: "Before a video visit, dermatologists ask for something close: nothing that could change how your skin looks, such as a hot shower, rubbing or picking [1].",
+      kind: "research", source: AAD_PREPARE, checked: TODAY,
+      scope: "AAD, preparing for a telemedicine appointment: \"Avoid irritating your skin before your appointment. Try to avoid doing things that could change the appearance of your skin before you begin your telemedicine appointment or take your pictures. Some examples of things to avoid are taking a hot shower, rubbing or picking at your skin, or applying skin care products.\"",
+      uncertainty: "Written for the hours before a video or photo appointment with a dermatologist, not for the week before a studio visit. The AAD's list also has \"applying skin care products\", which the lesson leaves out.",
+      status: "verified" },
+    { id: "14-1.c17",
+      text: "Change nothing that week unless the studio says to.",
+      kind: "script", source: "knowledge/client-questions/cq-before.md", checked: TODAY,
+      scope: "The correction in the mistake block, in her voice, for any studio. Her own instructions before a facial are a studio saying so: pause actives and scrubs for some days, and \"Keep your cleanser, moisturizer and SPF as usual.\"",
+      uncertainty: "Not her words, and \"that week\" is the lesson's. She should say whether she sees clients arrive freshly scrubbed or on a new product, and what she would rather they did.",
+      status: "pending-evelyn" },
+    { id: "14-1.c18",
+      text: "A first skin appointment usually starts with questions",
+      kind: "practice", source: VISITS, checked: TODAY,
+      scope: "A generalization from her own first-visit answer (\"We start by talking\") and from the lists dermatologists give patients before an appointment and before a peel.",
+      uncertainty: "No source opened describes how other studios open a first visit, which is why the sentence says \"usually\".",
+      status: "pending-source" },
+    { id: "14-1.c19",
+      text: "The dermatologists' list before a peel asks for all the medicines you take or have recently taken, the ones bought without a prescription included, and asks whether you have ever taken one acne medicine, isotretinoin [2].",
+      kind: "research", source: AAD_PEEL_PREP, checked: TODAY,
+      scope: "AAD, before a chemical peel: \"If you are taking or have ever taken isotretinoin, a medicine prescribed for severe acne.\" \"All other medicines you take — or have recently taken. Be sure your dermatologist knows about antibiotics, acne medicines, and medicines that you buy without a prescription, such as aspirin.\"",
+      uncertainty: "A list for one procedure done by a dermatologist, used here as the general shape of what a professional asks. What a studio does with the answer is the studio's, and anything prescribed stays with the prescriber.",
+      status: "verified" },
+    { id: "14-1.c20",
+      text: "If you have made a <a href=\"skin-school/shelf/\">Shelf Edit</a>, it prints as your list.",
+      kind: "practice", source: "docs/skin-school/CONTRACT.md", checked: TODAY,
+      scope: "The Shelf Edit page has a Print control (contract, sections 4 and 12).",
+      uncertainty: "A statement about the course's own tool. It prints what the student entered: a product with no name filled in prints as a blank.",
+      status: "verified" },
+  ],
+
+  approve: [
+    "Without getting up, name every product you put on your face yesterday.",
+    "Now write them down. Stay where you are.",
+    "If you got as far as \"a cleanser, the blue one,\" you have met the first problem of a first visit: the questions come in a treatment room, far from your shelf.",
+    "One page, six lines",
+    "What you see and since when, in your own words.",
+    "Every product by name, or photos of fronts and backs, including the ones you rarely use.",
+    "Keep lines three to five on paper, not on a shared screen.",
+    "Two things to ask any studio beforehand. My answers are one studio's example.",
+    "At my studio",
+    "Tidying your face for the visit: a scrub, a mask or a new product the night before.",
+    "It feels polite, like cleaning before the cleaner comes.",
+    "Change nothing that week unless the studio says to.",
+    "Pregnancy or breastfeeding, a prescription, a skin condition, cold sores, a past reaction: tell the studio when you book, not at the door. It may want your doctor's word before it treats you. That is the studio doing its job.",
+    "Check the shelf this time.",
+    "They don't feel like today's business, I know. Whether they are is the studio's call, and it can only make it with the facts in front of it.",
+    "You have handed over the facts and left the weighing to the person who will be treating you.",
+    "It tells her the picture in your head, and that is something. It doesn't tell her what you see in the mirror now, and nobody can promise you a picture.",
+    "Give her your sentence first, then ask what she thinks.",
+    "If it needs a name, that is a doctor's to give.",
+    "I'm new. Here is why I'm coming and what I use at home. Is there anything you would like me to stop, bring or tell you before the day?",
+    "PICKUP QUESTIONS (not in the lesson): Moisturizer and SPF the day before the appointment (visits.md) or the day of it (cq-before.md)? Do you see clients under 18? Is there anything else clients always ask before a visit?",
+  ],
+
+  // Proposals only. Nothing has been filmed.
+  shoot: [
+    { setup: "shelf",
+      shot: "Fronts and backs. Three-quarter angle on a bathroom shelf by a window, daylight. A hand holds a phone and photographs one bottle from the front, turns the bottle, and photographs the back. Then the next bottle. Fictional labels only. Must stay visible: the bottle being turned between the two photos.",
+      length: "0:25",
+      teaches: "A product list can be made with a phone: the front and the back of each bottle.",
+      needs: ["Four prop bottles with fictional labels", "A phone", "Evelyn's consent to film her hands"] },
+    { setup: "desk",
+      shot: "One page. Top-down on a sheet of paper with six ruled lines and their labels. A hand fills in the first two lines in pencil, then folds the page so the three private lines sit underneath, out of view. Even light, no shadow over the writing. Must stay visible: the six labels before the fold, and nothing written on the private lines.",
+      length: "0:35",
+      teaches: "The page has six lines, and three of them stay private until they are handed over.",
+      needs: ["A printed page with the six lines from the lesson", "A pencil"] },
+    { setup: "treatment-room",
+      shot: "Handing it over. Locked off, waist height, soft daylight from a window. One pair of hands unfolds the page and lays it flat on a clipboard at the foot of the treatment bed, then turns the clipboard to face the other side of the bed. No faces. Must stay visible: the page lying open on the clipboard at the end.",
+      length: "0:15",
+      teaches: "The whole page is handed over, and the professional reads it before anything starts.",
+      needs: ["A clipboard", "The page from the previous shot with fictional entries only", "Evelyn's consent to film her hands and her treatment room"] },
+  ],
+
+  changed: "The old card was a booking guide to her own menu: it used the retired name Acne Bootcamp and said parking is free, which is in none of her notes. The new reference prepares a student for a first appointment at any studio with one page (why they are coming, what they use, and the private lines a professional asks for), shows her first-visit answers as one studio's example, and names no service, price or promised result.",
+};

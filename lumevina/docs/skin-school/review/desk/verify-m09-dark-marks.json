@@ -1,0 +1,119 @@
+{
+ "lessons": [
+  {
+   "id": "9-1",
+   "status": "corrected",
+   "problemsFound": 8,
+   "corrections": [
+    "The line under the student's own description sent only a Changing, itching or bleeding mark to a doctor and left out a new mark, which is on both the AAD's list and Evelyn's own; it now reads \"If the mark is new, or you chose Changing, or wrote anything under itch or bleeding, your description belongs in a doctor's office.\" (claim c20 added, approve updated).",
+    "Evelyn's melasma line was given as: when a doctor has named a mark melasma, I work on it only \"together with a doctor.\" Neither \"only\" nor \"I work on it\" is in her notes; it now reads: melasma, in my notes, is something \"we manage together with a doctor.\" (her six words verbatim; claim c5 and approve rewritten).",
+    "The question for Evelyn could park a new or changing mark with her instead of a doctor; it now begins \"Here is my description of a mark that isn't new and hasn't changed, with the date.\"",
+    "\"Color lying deep is often slate blue to gray\" was credited to the AAD in general; that page is written for medium to dark skin tones, and the sentence now says \"its page for darker skin tones adds that color lying deep is often slate blue to gray [8].\"",
+    "\"The AAD\" was used in sort feedback and in the body before the name was ever spelled out; the feedback now says \"dermatologists' own pages\" and the callout opens \"The American Academy of Dermatology (AAD) keeps a list close to mine:\".",
+    "First-person lines had no claims record (\"I don't name marks either\", \"close to mine\" and \"on mine\", \"I can't tell from a sentence\"); claim c5 now carries the first, c18 and c19 are added as pending-evelyn, and c15's scope now quotes the AAD sentence the check feedback cites.",
+    "\"Color takes the most care, because 'dark spot' hides most of it\" used one word twice; it now ends \"hides nearly all of it.\"",
+    "To pay for the additions inside 950 words: \"Sorting matters because the common names for a dark mark each have a look-alike\" is now \"Each common name for a dark mark has a look-alike\", and \"usually on the face\" was dropped from the melasma sentence (947 words)."
+   ],
+   "stillOpen": [
+    "Hard line, left in its most conservative wording but not removed: the lesson still says, in her own six words, that melasma is something \"we manage together with a doctor.\" That is a statement that she takes part in managing a named condition. The lesson plan lists it as material for this lesson, so I kept it; cutting the clause loses nothing the student needs.",
+    "\"New\" is now on the doctor line, as wide as both sources make it. It takes in the mark a breakout left last month, which is also the lede's own example. Whether every such mark should be sent to a doctor is an editorial call; the sources do not narrow it.",
+    "Sort feedback treats \"Darker than in my July photos\" as an observation; lesson 9-3 then teaches that an uncontrolled pair of photos cannot show a change. Left as written because 9-1 comes first.",
+    "The eight-row description card is assembled from AAD pages; three rows (surface, change, feel) carry no citation and no clinician has read it.",
+    "Nothing was rendered: I was told not to run the builder, so the 320px judgement is from reading field lengths only."
+   ],
+   "forEvelyn": [
+    "Do you want the course to say, in your voice, that melasma is something \"we manage together with a doctor\"? If not, the clause comes out.",
+    "\"I don't name marks either\" is written for you from a rule in your assistant's hard lines. Your own dark spots note does say large symmetrical patches \"can be melasma.\" Is the line true of how you work?",
+    "What do you ask a client first about a dark mark? Your note is unanswered, and the description card stands in for it.",
+    "When a client shows you a mark a breakout has just left, do you send them to a doctor first? The lesson now says a new mark goes to a doctor, as your own sentence and the AAD's both do.",
+    "May the lesson say the AAD's list of reasons to see a dermatologist is \"close to mine\"?"
+   ]
+  },
+  {
+   "id": "9-2",
+   "status": "corrected",
+   "problemsFound": 17,
+   "corrections": [
+    "Mercury jar: \"that is a conversation for their doctor\" was softer than the FDA's own routing, and the claim note credited the Poison Center line to a page that does not contain it; feedback now reads \"that is a call to their doctor. For questions, the FDA also gives the Poison Center's number, 1-800-222-1222 [8]\", with the FDA warning page opened and added as source 8 (claim c20).",
+    "The invented serum whose page is shown to overclaim was called \"Tone Correcting Serum\", close to the name of the discoloration serum Evelyn sells and mentions in the same lesson; it is now \"Daily Brightening Serum\".",
+    "\"No regulator checked that page\" and the takeaway \"Nobody approved it\" went past the FDA page, which speaks for the FDA only and says the FTC regulates advertising; now \"The FDA didn't check that page before you did\" and \"The FDA didn't approve it before it reached you.\" \"The law asks\" is now \"The law requires\".",
+    "The fourteen-day claim was set beside the AAD's 6 to 12 months with the page's next sentence left out; the paragraph now adds \"It adds that treatment can speed the fading, and gives no figure [3].\" (claim c19).",
+    "The Shelf Edit prompt told every product with an unexplained claim to wait, owned ones included, and sent the student to find a second product; it now reads \"Now your shelf. A cart item whose claim you can't account for waits, with a question for its maker. A product you already use and like stays.\"",
+    "The card \"Put these down\" gave the FDA's advice on handmade, non-English or missing labels as if it covered any jar; the FDA says it of skin lightening products, and the card is now titled \"Lightening products to put down\".",
+    "The mistake's fix never said what to do about the second brightener; it now ends \"Before a second bottle is opened, take the claim's question back to the maker, or to someone who can look at the mark.\"",
+    "Feedback said \"three of these four claims aren't about your goal at all. They're about spots\", but only the headline names spots; it now says \"the headline isn't about your goal at all: it promises something for spots.\"",
+    "Check feedback called a \"paper sticker\" a handmade label and spoke of a \"rare claim\" where no claim was shown; the jar now has \"a handwritten sticker\" and is \"the rare jar that needs no audit.\"",
+    "\"A patch test asks whether your skin objects over the next few days\" carried a duration with no source; now \"A patch test asks whether your skin objects.\"",
+    "\"That is more than most pages give\" was an unsourced generalisation; now \"That is more than a bare phrase gives.\"",
+    "\"It is a two-minute question\" (of asking a doctor) was cut.",
+    "The exercise's first action was only \"A product you own, or one in a cart.\"; it now reads \"One promise on a product you own, or on a page in your cart.\"",
+    "\"AAD\" was used without being spelled out; first mention is now \"The American Academy of Dermatology (AAD)\".",
+    "First-person lines had no claims record (\"I hold my own shelf to this\", \"I can't rule on a product from its page\"); c21, c22 and c23 added as pending-evelyn.",
+    "To stay inside 950 words: \"answerable to three questions:\" is now \"answerable:\", \"Seen on whom, and by whom?\" is cut, \"short list\" is \"list\", and the last sentence about her serum is now \"Ask me, and evidence, a time frame and limits are what I owe you.\" (946 words)."
+   ],
+   "stillOpen": [
+    "The paragraph about a serum she sells is left as a script. It says she holds her shelf to these three questions and owes the student three answers, while every question about that product in her notes is unanswered. It also invites the student to ask her about a product she sells, which is the nearest this lesson comes to selling. Her decision; the paragraph can be cut whole.",
+    "Her pull quote \"Dark marks fade with time, protection and gentle consistent care, not with force.\" is verbatim and well placed after the mistake, but it reads as a statement about results. Kept because the lesson plan names it; the editor should confirm it belongs in a lesson about doubting claims.",
+    "The invented study footnote (32 people, four weeks, 81 percent) is first shown in the Evidence paragraph, not in the opening scene, though one piece of case feedback already refers to it. Left as designed.",
+    "Row one of the card (\"A skin lightener. Sold that way it is illegal in the US\") is accurate against both FDA pages but stiff; I had no words to spare to recast it.",
+    "The exercise's Stays / Goes / Waits field has no line setting prescribed products aside, as lesson 3-2 does; the callout above routes prescriptions to a doctor."
+   ],
+   "forEvelyn": [
+    "May a serum you sell be the lesson's real example (\"One serum I sell says 'Targets discoloration' on its label\"), and is \"I hold my own shelf to this\" something you would say?",
+    "If a student does ask: what should that serum do, by when, and what are its limits? Your notes on it are all unanswered, and the lesson says you owe those three answers.",
+    "Do you agree with \"A product you already use and like stays\", even when you can't say what its front label's claim rests on?",
+    "May your sentence \"Dark marks fade with time, protection and gentle consistent care, not with force\" stand as the pull quote in a lesson about checking claims?"
+   ]
+  },
+  {
+   "id": "9-3",
+   "status": "corrected",
+   "problemsFound": 14,
+   "corrections": [
+    "Check question two told a student whose mark looked lighter to \"keep going as you are\", while the lesson's own doctor callout sends any change of color to a doctor; the question is now about \"a mark your doctor has examined\", and the marked feedback ends \"and show the pair at your next visit.\"",
+    "The doctor callout said \"a doctor's appointment, and soon\", weaker than lesson 9-1 and than the AAD's \"immediately\"; it now reads \"...is a doctor's appointment. So is one that itches or bleeds [5]. Book it now, and bring both photos and their dates.\"",
+    "Source 1 was described as \"Researchers measuring skin colors from photographs\"; the abstract says they photographed squares on a color chart. Now: \"In one lab test on a chart of colors, skin tones among them, measurements were most accurate under daylight-like light with the camera's white balance held fixed [1].\"",
+    "\"A phone left on automatic holds neither still\" had no source and said a phone could hold a room's light still; now \"A phone left on automatic usually resets it for every shot\" (still marked pending-source).",
+    "\"The envelope is mine\" gave Evelyn a device that appears nowhere in her notes; the note now ends \"The envelope is this lesson's addition.\"",
+    "Step three said \"nothing else in the frame\", which the coin and the envelope then contradict and the AAD does not say; now \"One color, with no people, animals or objects behind you [4].\"",
+    "Nothing told the student what a matching envelope does not check; the AAD's own focus check is added to step five (\"Check each for focus [4]\") and the limits card gains \"Whether angle, distance and focus matched. The envelope vouches only for light and color.\" (claim c22).",
+    "\"Whatever the light and the camera did to the paper, they do to a mark\" claimed more than is known; now \"The light and the camera that changed the paper work on a mark too, and on the skin around it.\" \"The pair can tell you nothing about the mark\" is now \"can't settle anything about the mark.\"",
+    "The limits card leaned on what people with melasma report in summer, a diagnosed condition the student cannot match themselves to; that sentence is cut and the line reads \"Six weeks moved the season too, and in my notes 'sun is what brings dark spots back.'\" Source 5 and claim c16 are removed and the ABCDE page is renumbered [5].",
+    "\"One expert group\" did not say who; now \"One international panel\". \"More than most photo pairs can support\" was unsourced; now \"more than a casual pair can support.\"",
+    "Claim c13 was marked verified although it included her first-person \"I won't set a schedule either\"; the AAD half stays verified and the first-person half is now c21, pending-evelyn."
+   ],
+   "stillOpen": [
+    "Two statements about cameras remain pending-source (what white balance is; that a phone on automatic resets it each shot). Two PubMed searches found nothing usable and no other reachable host covers it. They are common knowledge and hedged, but unsourced.",
+    "The white envelope is the lesson's own device and no dermatology source recommends one. A white object can also photograph as pure white under two different exposures, so a match is weaker evidence than the lesson's \"witness\" suggests. The limits card now names angle, distance and focus; whether the device is sound enough to teach is the editor's call.",
+    "The doctor callout keeps the AAD's width (\"changed shape or color\"), so a mark nobody has examined that has only become lighter is still sent to a doctor. That is the safe reading; the editor may want to say so outright.",
+    "With the melasma sentence cut, the season point rests on Evelyn's line alone. If a sourced example is wanted back, about 25 words must come out elsewhere (948 of 950 used).",
+    "Only abstracts of the three PubMed sources were read, as the lesson says. Nothing was rendered, so the light measure and the 320px layout were not seen."
+   ],
+   "forEvelyn": [
+    "Do you want a plain white object held in the frame taught as a check on a photo pair? Do you use anything like it yourself?",
+    "Do you give clients an interval for progress photos? The lesson has you say \"I won't set a schedule either.\"",
+    "\"When I can't see your skin in person, what I look at is 'close-up photos in natural light'\" comes from your consultation notes. May it be used outside that context?",
+    "May \"sun is what brings dark spots back\" be used to explain why a mark can look different in a photo six weeks later?",
+    "The lesson's question for you invites a student to send two photos with notes and ask what you see. Do you want that invitation, and through which service?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "14-2 says \"Nobody approves a cosmetic's label claims before it goes on sale\"; 9-2 now says \"The FDA didn't check that page\" and \"The FDA didn't approve it\", because the FDA page both lessons cite speaks only for the FDA and names the FTC for advertising. Not a contradiction, but 14-2 keeps the wider wording and was not mine to edit.",
+  "Speed of the doctor visit for a new or changing spot differs by lesson: 9-1 and now 9-3 say \"Book it now\"; 10-1 says \"Yes, and soon\"; 11-3 reports the AAD's \"make an appointment\". The AAD's own word for a pigmented spot changing in size, shape or color is \"immediately\", which is recorded in claims notes in 9-1, 9-3 and 11-3 and used in no lesson's prose. One wording across all four would be better.",
+  "9-1's sort feedback accepts \"Darker than in my July photos\" as an observation; 9-3 teaches that an uncontrolled photo pair cannot show a change. Left as is.",
+  "12-3 has Evelyn say she won't judge a rash from a photo; 9-3's question for her invites a student to send two photos and ask \"What do you see?\" Consistent with her consultation notes (a mark, not a reaction), but the tone differs.",
+  "No contradictions found on shared facts: the AAD age spot advice (9-1, 9-2, 10-1), the AAD appointment list (9-1, 9-3, 10-1, 11-3) and her consultation line (8-2, 9-3) are quoted the same way. 8-1's handoff (\"Lesson 9-1 takes up dark marks\") and the 9-1 to 9-3 and 9-3 to 9-1 handoffs all point at things the target lesson does."
+ ],
+ "engineOrContractIssues": [
+  "On the relayed question \"ETA?\": this desk's step is finished. All three module 9 lessons were read against their sources, corrected, moved into docs/skin-school/lessons/ and pass the checker; nothing from this desk is still running.",
+  "The SK_LESSONS override worked; no fallback was needed. Each draft passed in docs/skin-school/drafts/verify-m09-dark-marks/ before it was moved, and the folder is now empty.",
+  "The 950-word limit counts exercise field labels, option texts and sort items as prose. All three lessons arrived at 944 to 946 and sit at 946 to 948, so every safety or fairness sentence I added had to be paid for with a cut. The editor has two to four words of room in each.",
+  "The checker does not test that a first-person line is in `approve`, that an `approve` line still appears in the lesson, or that a phrase in quotation marks inside a paragraph is verbatim from knowledge/ (only `quote` blocks are checked). I checked those with my own script and by hand.",
+  "9-1's sort block carries a `fiction` line. The builder renders it for every exercise block, but contract section 6 does not list `fiction` for `sort`, and the checker neither counts it nor screens it for banned words.",
+  "The shelf block at stage \"labels\" is used by 3-1, 4-1, 5-1, 5-2, 5-3 and 9-2, and the engine keeps one draft per stage, so each of these replaces the last one's \"labels\" draft. Works as built; the contract describes the stage as belonging to 3-1.",
+  "The contract has no block for showing a product page's small print, so 9-2's invented study footnote lives in a paragraph outside the block that carries the visible fiction line. The lede does say everything on the page is invented.",
+  "Housekeeping outside the repo: my first page fetch wrote into a shared scratchpad folder and overwrote four saved AAD pages there with fresh copies from the same addresses (same byte counts). I then worked in my own folder, /tmp/claude-0/s/060392182258/scratchpad/verify-m09/."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 9-1 9-2 9-3\n9-1  ok\n9-2  ok\n9-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\n(Run after the move, against /home/user/claude/lumevina/docs/skin-school/lessons/9-1.mjs, 9-2.mjs and 9-3.mjs. A run that also included the next lesson, 10-1, gave 4 files, 0 errors, 0 warnings, so the neighbour rule holds on both sides. Block sequences are unchanged.)"
+}

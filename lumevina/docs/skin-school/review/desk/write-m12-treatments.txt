@@ -1,0 +1,121 @@
+MODULE 12 (lessons 12-1, 12-2, 12-3): REPORT
+
+ETA: this batch is finished. All three lessons are written, checked at 0 errors and 0 warnings, and installed in docs/skin-school/lessons/. Nothing is partial. No build was run, nothing was committed, and no other file in the repo was edited.
+
+Files (each draft is byte-identical to its installed copy):
+/home/user/claude/lumevina/docs/skin-school/lessons/12-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/12-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/12-3.mjs
+/home/user/claude/lumevina/docs/skin-school/drafts/m12-treatments/12-1.mjs, 12-2.mjs, 12-3.mjs
+
+==== PER LESSON ====
+
+12-1
+Title: Three days, five days or a week?
+Format: exercise. Minutes: 10. Prose: 909 words.
+Skill: Find the preparation instructions for the exact service you booked, and ask for them in writing when none were sent.
+Blocks: sort p table p steps callout quote mistake callout try check
+Claims: 20 (verified 15, pending-evelyn 5, pending-source 0). Approve lines 24. Sources 5. Shoot rows 4.
+Saved work: whose-line (sort), my-booking (try), check.
+Device: six unsigned instructions sorted by who they were written for, then one retinol serum given four lead times by named sources (AAD before facial waxing, AAD before a scar laser, Evelyn before a facial, Evelyn before her stronger peel).
+
+12-2
+Title: The sheet says a week, she said a few days
+Format: case. Minutes: 11. Prose: 947 words (limit 950, so little room for additions).
+Skill: Follow the aftercare written for the service you had, and settle it with the right person when two instructions disagree.
+Blocks: case p table p ref mistake quote p try callout check
+Claims: 17 (verified 8, pending-evelyn 8, pending-source 1). Approve lines 25. Sources 3. Shoot rows 5.
+Saved work: two-instructions (case, with a save prompt), my-aftercare (try), check.
+Device: a sheet against a remembered instruction, then a friend's sheet and a dermatology page against a silent sheet; the AAD's three peel recoveries as proof; a card ranking instructions; one line of Evelyn's microchanneling sheet (the dog) to show how specific a real sheet is.
+
+12-3
+Title: Who to call, and how fast
+Format: reference. Minutes: 7. Prose: 493 words (limit 500).
+Skill: Sort what you notice after a treatment or a new product into emergency care, a doctor the same day, or a question for the person who treated you.
+Blocks: sort ref fig mistake callout try check
+Claims: 20 (verified 10, pending-evelyn 9, pending-source 1). Approve lines 28. Sources 7. Shoot rows 4.
+Saved work: how-fast (sort), my-numbers (try), check. Figure: who-answers, with its suggested caption and alt.
+All four card rows are pending-evelyn whatever their source, as the plan asks. The card says on its face: "A draft: no clinician has reviewed this card."
+
+==== QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first) ====
+
+1. 12-3, the order of calls. The card puts medical care first and the message to her second for swelling of the face, signs of infection and unexpected blisters. Several of her notes say "Message me" first (facials.md, waxing.md, medium-peel.md, procell.md). Does she accept the reversal and the new line "I would rather hear about it afterwards"? A clinician must also read the whole card: the four rows, the tie-break "Between two rows, take the faster one", and whether unexpected blisters belong under "a doctor today" (no source gives that routing).
+2. 12-1, prescriptions. Her own answer tells clients to pause "a prescription retinoid like tretinoin, about a week" before a facial. The lesson leaves that out and says: tell the provider, ask the prescriber, and "If the two answers can't be made to fit, the appointment is the thing that moves." Her decision, and a clinician's.
+3. 12-1, her numbers in public. May "3 to 5 days" (a facial) and "a week" (the Corrective Peel) appear in a table beside the AAD's figures, as evidence that the numbers differ? May "Fitzpatrick skin types IV–VI" be paraphrased as "clients with darker skin tones" and "hyperpigmentation" as "dark marks", with her four to six weeks of preparation?
+4. 12-2, sunscreen after a treatment. Her sheets say SPF the next morning; every sunscreen label says "Do not use on damaged or broken skin". The check sends the student back to the provider to ask which sunscreen and whether their skin is what the label means. After which of her services does she mean sunscreen the next morning, and which one (her notes say mineral for freshly treated skin, mineral only the week after ProCell)?
+5. 12-2, her sheet. Does she hand clients a printed aftercare sheet, so that "the sheet I give clients after microchanneling" is accurate? May the line "Avoid letting your phone, dog, hair, or anything else touch your face during this time." be quoted?
+6. 12-2, per-service cards. The plan asked for one aftercare card per service in her words. I did not build them (see departures). Does she want them, here or as a studio handout? Each would need her sign-off and a rewording of every "normal" in her notes.
+7. 12-3: is "On my own sheets blistering is never expected" true for every service, the Corrective Peel included? (Her dermaplaning notes do not mention blisters at all.)
+8. 12-2: the rule for two instructions from one provider, "If one only asks you to wait longer, waiting breaks neither while they answer." Hers to approve.
+9. 12-1: "Tell me first about any medications, skin issues or pregnancy" was written about a first Brazilian. May it stand for any appointment with her?
+10. 12-1: what she wants a client to do when nobody answered before the day. The draft says: "say so when you arrive, before anything touches your skin."
+11. 12-3: first-person lines "I can't examine you through a phone" and "a rash is one of the things I won't judge from a photo" (both built on her hard lines).
+12. 12-2: "To my own clients after a peel I say 'Let it come off on its own: no picking, no scrubbing, no acids.'" is verbatim; confirm she is content to have it shown to non-clients as hers.
+13. Shoot: consent to film her hands, permission to film in the treatment room, and approval of the printed props (slips, cards, mock booking, prop sheet, prop sunscreen tube).
+
+==== WHAT I CUT FROM THE OLD LESSONS, AND WHY ====
+
+12-1 (was "Before your facial, peel or wax")
+- "Pause retinol and acids 3 to 5 days before; a prescription retinoid about a week": cut as a rule. It is her answer about a facial with her, stretched over peel and wax; the AAD gives two to five days before facial waxing and 2 to 4 weeks before a scar laser. The first half survives as a sorted line and a table row with her name on it. The prescription half is not repeated anywhere.
+- The quiz on the number, and the try "List your acids and retinoids: that's your pause list": cut. Replaced by reading the booking line by line.
+- "no trip for two or three days after" and "Breakouts are fine; raw or infected skin waits": cut. Both are her studio's rules, and the second judges skin.
+- Kept: no treatment on sunburned skin (now with the AAD for waxing and lasers, and her line), and telling the provider about medicines and pregnancy (her quote, widened to any provider).
+
+12-2 (was "The first 24 hours, and the first week")
+- Every clock: the day-one list, "No actives for 2 to 3 days after a facial, 3 to 5 after dermaplaning, a week after a peel or microchanneling" (the dermaplaning figure is not hers), "no waxing or new products for a week", the try "Book nothing sweaty for the day after".
+- The quiz reason "Pulling flakes leaves dark marks": no source. What is kept is the true part: the AAD's warning that rubbing or scratching peeled skin can cause an infection, and her own "Let it come off on its own".
+
+12-3 (was "What's normal, what isn't")
+- The title and the list "pink for hours, tight for a day or two, light flaking days two to five": the banned word, and her figures for her services printed as general ones.
+- "Message Evelyn with a daylight photo: spreading redness, burning, pus": replaced by a doctor the same day (the AAD says call the doctor's office right away for infection signs; immediate medical care for a spreading skin infection).
+- "Swelling, hives or blisters: a doctor today" and the quiz behind it: facial swelling now goes to 911 or the emergency room, as the AAD says.
+- The try "Save Evelyn's contact and the chat": widened to four numbers (who treated me, doctor's office, urgent care, where the sheet is). The quiz option about whiteheads after extractions: cut.
+- Kept: "Trouble breathing: 911".
+
+==== WHAT I COULD NOT VERIFY ====
+
+- Two sources are cited from the source desk's files and were not reopened by me: the FDA sunscreen monograph PDF (12-2, the "damaged or broken skin" line, A4.11) and the AAD "Retinoid or retinol?" page (12-1, B13.1). All other sources (twelve AAD and FDA pages) I opened with curl on 2026-12-14 and read the quoted sentences on the page. "Content current as of" dates for the two FDA pages are the source desk's.
+- 12-3, unexpected blisters to "a doctor today": no source gives this. The AAD peel page describes blisters as part of recovery from a dermatologist's medium peel, which is why the row says "blisters your sheet didn't tell you to expect". Marked pending-source; a clinician must set it.
+- 12-3, infection signs: the AAD's list comes from its page on a biopsy wound, and "immediate medical care" from its cellulitis page. No AAD page is about infection after a facial, peel or wax. Stated in the claims.
+- 12-3, top row: "lips" and "tongue" come from the course's standing emergency line, not word for word from the AAD or FDA lists (they say face, mouth, throat).
+- 12-3, row three says "from a product"; the FDA page it cites is about cosmetics only.
+- 12-2: "a printed sheet is written for everyone who has that service" (feedback) is general knowledge, pending-source. Hat and shade as interim sun protection: no source opened; her light peel notes mention a hat.
+- 12-2: whether her ProCell notes are handed out as a printed sheet.
+- Nothing about California scope of practice is asserted in any of the three.
+
+==== DEPARTURES FROM THE LESSON PLAN, AND WHY ====
+
+- 12-1 is an exercise, not a reference. The skill is something done (find the sheet, name the add-ons, ask), and it needed a sort, a table and a try, which do not fit in 500 words. Three references in a row would also have read flat. New title (the plan's was "Which preparation sheet is yours").
+- 12-2 is a case, not a reference of per-service cards in her words. Reasons: the batch note says the chapter serves a client of any professional and must not read as an advertisement; her cards carry clocks and the word "normal" and each needs her sign-off (source desk pending item 8); and a remote student gains more from knowing whose instruction stands than from another studio's sheets. Her material appears twice, as hers. New title.
+- 12-3 stays a reference with the who-answers figure. The plan's two piles (ordinary follow-up, urgent care) became four rows by speed: emergency now, a doctor today, stop the product and ask a health professional, the person who treated you. The sources separate these, and the old lesson's error was to merge them.
+- No shelf block in any of the three. Lesson 14-1 (another writer) already makes the Shelf Edit the list to hand a professional, and marking a product "Waits" for one appointment would distort the student's durable shelf. Each lesson has a try that leaves something to keep without buying anything.
+- 12-1 does not carry the AAD's full "tell" list (isotretinoin, cold sores, scarring). Lessons 10-3, 13-1 and 14-1 already do; 12-1 keeps to prescriptions and her one line.
+- Overlap avoided with 13-2, which arrived while I was writing: my first case scene used makeup and a dinner, which matched its check, so I changed it to retinol returning after a peel. I also changed a 12-3 shoot row that repeated 11-3's cabinet-door shot (the card now stands where the phone charges).
+
+==== CHECKER, CONTRACT, ENGINE ====
+
+- The SK_LESSONS override worked throughout.
+- A claim's `source` must exist in the repo, so a lesson cannot cite its own final path (as 3-1 does with THIS) while it sits in a drafts folder. I cited docs/skin-school/research/lesson-plan.md for lines new to the lesson.
+- `approve` is checked as student text but not for being verbatim. I checked mine with a script: every line is word for word from the lesson, except the first entry of 12-3, which is the note the plan asks for.
+- The 500-word reference limit counts sort items, bin names, try labels and check options. 12-3 lost its sort intro and one sort item to fit; her quoted lines live in option feedback, which is not counted.
+- who-answers has no rung for a same-day medical visit and its top rung does not name facial swelling (its README says both). The card in 12-3 supplies them. The figure appears in 11-3 and 12-3 with the same caption.
+- No block exists for a preparation or aftercare sheet set as text with tappable lines (the `label` block takes only inci and drugfacts). Such a block would serve 12-1, 12-2 and 13-2. I used case scenes.
+- Two source details a reader will see in the Sources disclosure: the AAD title "Skin biopsy: Dermatologist-recommended wound care" contains a phrase banned in lesson text, and the AAD retinoid page's address contains "anti-aging". Neither is in student prose.
+- course.mjs still holds the old working titles for 12-1 to 12-3; I did not edit it.
+- One slip outside the repo, for the record: in the shared scratchpad I first saved my fetched pages into an existing folder named pages/ that belongs to another writer, and my text-conversion loop regenerated .txt files beside that writer's saved .html pages. If one of my 17 downloads shared a file name with theirs, it replaced that file with a fresh copy of a public AAD or FDA page. I moved to my own folder (scratchpad m12/) straight away and deleted nothing. No repo file was touched.
+
+==== CHECKER, FINAL OUTPUT ====
+
+$ node scripts/check-skin-school.mjs 12-1 12-2 12-3
+12-1  ok
+12-2  ok
+12-3  ok
+3 lesson files checked: 0 errors, 0 warnings.
+
+$ SK_LESSONS=docs/skin-school/drafts/m12-treatments node scripts/check-skin-school.mjs 12-1 12-2 12-3
+12-1  ok
+12-2  ok
+12-3  ok
+3 lesson files checked: 0 errors, 0 warnings.
+
+Neighbours, checked after the move (read only): node scripts/check-skin-school.mjs 11-3 12-1 12-2 12-3 13-1 gave 5 lesson files checked: 0 errors, 0 warnings.

@@ -1,0 +1,119 @@
+STATUS (re "ETA?"): this step is finished. Lessons 2-1, 2-2 and 2-3 are written, checked and moved into docs/skin-school/lessons/; the checker reports 0 errors and 0 warnings for all three. I can only speak for module 2: I have no view of the other writers' progress, so I am not giving an ETA for the whole run. Nothing was committed, pushed, built or sent.
+
+Not done, and worth knowing before relying on these: I did not run the builder (per instructions), so no page was looked at in a browser or at 320px. Everything below was checked by the checker and by reading the text only.
+
+Files
+- /home/user/claude/lumevina/docs/skin-school/lessons/2-1.mjs
+- /home/user/claude/lumevina/docs/skin-school/lessons/2-2.mjs
+- /home/user/claude/lumevina/docs/skin-school/lessons/2-3.mjs
+- Drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/m02-core-routine/ is now empty (files were moved, not copied).
+
+PER LESSON
+
+2-1  "The part of your face you miss"
+- Format: demonstration. Minutes: 9. Prose: 938 words.
+- Blocks: case p steps p quote try p mistake callout callout check shelf
+- Claims: 22 (verified 14, pending-evelyn 8, pending-source 0). By kind: research 9, evelyn 5, practice 4, script 4.
+- Sources 2 (AAD Face washing 101; AAD How to remove makeup). Approve lines 25. Shoot rows 4.
+- Saved work: bottle-or-timer (the student's own bottle directions, copied), tonight (where the bare place was), check, shelf at stage start.
+
+2-2  "The moisturizer you will actually wear"
+- Format: reading. Minutes: 10. Prose: 947 words.
+- Blocks: try p table p callout p p mistake try callout check shelf
+- Claims: 21 (verified 13, pending-evelyn 7, pending-source 1). By kind: research 11, practice 4, script 4, evelyn 2.
+- Sources 4 (AAD: pick the right moisturizer; skin care on a budget; oily skin; dry skin tips). Approve lines 20. Shoot rows 3.
+- Saved work: two-dabs (first answer), second-look (choice, reason, one open question and who can answer it), check, shelf at stage start.
+
+2-3  "Front, back, two fingers: reading a sunscreen"  (free)
+- Format: label. Minutes: 11. Prose: 945 words. Figure drug-facts, measure two-finger.
+- Blocks: case ref p p fig label p quote measure p mistake try callout check shelf
+- Claims: 27 (verified 22, pending-evelyn 4, pending-source 1). By kind: regulation 13, research 6, evelyn 3, practice 2, script 2, label 1.
+- Sources 7 (FDA sunscreen page; FDA Monograph M020; FDA Tips to Stay Safe in the Sun; FDA Drug Facts label page; AAD Sunscreen FAQs; FDA Q&A on regulatory actions; FDA Is It a Cosmetic, a Drug, or Both). Approve lines 19. Shoot rows 4.
+- Saved work: front-only (the student's own front panel, copied), back-panel (its question), my-tube, check, shelf at stage start.
+
+For calibration, the model lessons run 943 (3-1) and 938 (3-2) words; all three of mine sit at the same density, close to the 950 ceiling.
+
+Every outside source cited was opened by me with curl on 2026-12-14 and the quoted words read on the page (M020 as text extracted from FDA's PDF). Every approve line was machine-checked to appear word for word in its lesson.
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+1. Second cleanse (2-1). Her two lines differ: routine.md says "double cleanse if you wore makeup or SPF"; her tips list says it "may be recommended when wearing makeup or water-resistant SPF". The AAD is narrower again (heavy makeup, long-wearing foundation, water-resistant sunscreen; "isn't for everyone"). The lesson prints both of hers, then the AAD's, and does not pick. Which does she want a student who is not her client told, and is she content to be shown beside a narrower reference?
+2. Does she teach a length of time for cleansing? The 60 seconds is gone because nothing supports it. If she has a number, it is hers to give and the lesson changes.
+3. The three places to check (2-1): "along the hairline, in the crease beside each nostril, and under the jaw". These come from the owner's note, not from her and not from any source. Confirm, replace or cut. Also: does "stop before you rinse and read where the cleanser is" work with her own low-foam and creamy cleansers?
+4. Sunscreen amount (2-3). "approximately two finger-lengths for the face and neck" (tips list, quoted) against "about 2 thin fingers worth" (cq-routine.md). Does "thin" mean less than the AAD's teaspoon, which is for the face alone?
+5. SPF 28 on her shelf against her own "SPF 30 or higher". The 2-3 shelf prompt lets anything under 30 wait with a question. Is that what she wants said? No product of hers is named in any of the three lessons.
+6. Moisturizer and oily skin (2-2). The lesson says "everyone needs one" is firmer than the references, because the AAD's own pages disagree. She has never said why oily skin still gets one in her routines. Does she accept that sentence? Related: her oily-skin morning line reads "barrier gel cream or mineral SPF or brilliant": is the gel cream sometimes left out in the morning?
+7. Reaction routing (all three). The lessons send burning, stinging or a rash to "a doctor or pharmacist". Her instruction to her own clients is to message her right away. Does she want students told to contact her as well?
+8. Sunscreen on just-treated skin (2-3). The label says not on damaged or broken skin; her notes recommend mineral sunscreen for freshly treated skin and also say aftercare may restrict sunscreen. After which services, and from when? The lesson only routes the question.
+9. Reapplying: "every two hours while outdoors" in one of her notes, "every 2-3 hours" in another. The lesson uses only the label's "at least every 2 hours".
+10. Her "lukewarm water, fingertips only" was said about the first wash after a visit. Is it her everyday instruction too? The lesson says "after a visit I tell clients".
+11. The premise of 2-2, written for her: "Between two reasonable textures, what decides is whether you will put it on." And the exercise itself: two dabs on the back of the hand, nothing prescribed.
+12. The three reasons proposed for Stays: face comfortable after washing and directions you can follow (2-1); you would wear it tomorrow (2-2); Broad Spectrum, SPF 30 or higher, and you wear it (2-3).
+13. Would she rather 2-3 show the real panel of a sunscreen she sells? That needs the label text from her or the maker.
+14. Filming: consent for her hands (all three), and for a face being washed on camera (2-1: herself or a volunteer with written consent).
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+2-1
+- "a full 60-second massage" and the try "Aim for 60 seconds": no source. I re-read the AAD face-washing page in full (six points, none a duration); the research desk found nothing on six more AAD pages or PubMed.
+- "Oil or balm first, then your cleanser": not in her notes, and the AAD contradicts itself on oil cleansers for oily skin, so no type of first cleanser is named.
+- "Gel or foam for oily skin; cream or milk for dry and sensitive": only partly supported, and choosing a cleanser is not this lesson's skill. I also left out the AAD's "does not contain alcohol", because it would mislead a student who has not been taught fatty alcohols.
+- "Squeaky means too strong" as a rule: replaced by the AAD's hedged version, attributed.
+- The double-cleanse recall quiz: replaced by two new-example questions.
+- Kept: lukewarm water, fingertips, patting dry, now cited to the AAD and to her notes.
+2-2
+- "Every moisturizer mixes three kinds of ingredients", the humectant, emollient and occlusive sorting, the hyaluronic acid quiz and the try "Label your first five ingredients by type": no source the desk could open assigns ingredients to those groups, and "first five" is the shortcut 3-1 retires.
+- "Everyone needs one": contradicted by one AAD page and supported by two others; the lesson reports the disagreement.
+- Kept: gel for oily, cream for dry, as the AAD's suggestion, attributed and hedged.
+- Deliberately not added: the damp-skin tip, named ingredients, petroleum jelly. They belong to other lessons and would break the one-skill rule.
+2-3
+- The title's "anti-aging step" and "does more than any serum": house rule and no source.
+- "A quarter teaspoon for the face": contradicted by the AAD's "at least 1 teaspoon"; replaced by her two finger-lengths beside the AAD's teaspoon.
+- "tinted ones with iron oxides also help melasma": a treatment claim about a condition.
+- "It's likely double your usual": a guess; the AAD's 20 to 50 percent range is given instead, with no multiple for the student.
+- Supported but left out as not this skill or as individual advice: UVA through clouds and windows, and "mineral filters suit sensitive skin". Only how to tell a mineral sunscreen from its active ingredients is kept.
+
+WHAT I COULD NOT VERIFY
+- That the Drug Facts panel is "usually on the back": my general knowledge. 21 CFR 201.66 was not opened by anyone.
+- "On a small tube, the full panel may be on the box it came in": supported by one example only, and not a sunscreen. FDA's posted labeling for an over-the-counter acne gel (NDA 220736) shows a tube label reading "See outer carton for complete warnings and information." Marked pending-source.
+- That a sunscreen prints its active ingredient amount as a percentage: FDA's page says "amount". The fictional 12% follows the figure.
+- That an SPF moisturizer or foundation carries a Drug Facts panel: inferred from two FDA pages I opened. The 2011 FDA Q&A that says it more directly is in verified-facts, but I did not open it myself.
+- "Pass or fail, not a grade" for Broad Spectrum, and "the towel line applies before the 80 minutes are up", are my readings of M020, not FDA sentences.
+- Where people miss when they wash: no source exists in anything opened.
+- Whether the mirror check shows anything with a cleanser that leaves no visible foam or film: untested. The exercise accepts "I looked and found none".
+- "Light is not proof of oil-free, and rich is not proof of more of anything" (2-2): a caution, not a finding. Marked pending-source.
+- The paper behind the AAD's 20 to 50 percent figure was not opened. The AAD sunscreen FAQ shows "Last updated: 12/14/26", today, so its wording may still be settling: recheck before publication.
+
+DEPARTURES FROM THE LESSON PLAN, AND WHY
+2-1
+- Opens on a one-step case (bottle against timer), not a bare try, so the student decides on the first screen. The case's saved line is the plan's try: the student's own directions, copied.
+- The filmed "replay of a missed area from the side" becomes a check the student runs in the mirror before rinsing, because there is no footage.
+- Added a hair-clip step and her hair-product quote, which gives the hairline a reason in her own words.
+- The second cleanse is two attributed positions plus the AAD's test, not a rule.
+2-2
+- The side-by-side try is split in two, before and after the reading, so the reading is the wait and no waiting time is taught.
+- Title adds the word "moisturizer" so it reads in a lesson list.
+- No ingredient taxonomy. Her shelf is described by type and no product is named.
+- The shelf block says a second jar "needn't go: it may be your evening one".
+2-3
+- Added a first-screen case on the front panel (a Saturday outdoors), so the student commits before being shown where things are.
+- The front-panel words are a ref card.
+- The text panel is cut down to the five lines the figure spells out, so the drawing, the text and the case describe one tube (mineral, SPF 30, not water resistant).
+- The SPF 15 without Broad Spectrum and the water-resistant directions moved into the check as new labels.
+- New title in the "Hook: plain line" form.
+- Added her bottle-life check ("a 2 oz sunscreen used properly on the face, about a month").
+- Her "Daily SPF is one of my biggest non-negotiables" is not used. Her "every morning" enters inside her own quoted answer.
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+1. Self-sourced claims cannot pass in a drafts folder. 3-1 and 3-2 cite the lesson's own path for lines that have no source. The checker resolves claim sources against the repo, so in drafts it reports "docs/skin-school/lessons/2-3.mjs does not exist in the repo". I worked around it by never self-sourcing: each unsourced line cites the file it leans on (lesson-plan.md, verified-facts-a.md, CONTRACT.md, sample-shelf.mjs, a knowledge file) or a URL. The 4-1 draft in drafts/m04-exfoliation/ uses the self-source convention and will hit this.
+2. The word ceiling and the label format pull against each other. Label lines and notes count as prose. A sunscreen panel with FDA's full required lines plus notes was about 265 words alone, and 2-3's first draft came to 1,392. The cut panel leaves out required lines ("Do not use on damaged or broken skin", the eye warning, "use a water resistant sunscreen if swimming or sweating", "children under 6 months of age: Ask a doctor", the Sun Protection Measures paragraph, the second Uses line, storage). The claims row lists them. If the editor wants the full panel, label lines need to be exempt from the count or the ceiling raised for this format.
+3. There is no block for a front panel. The label block has only inci and drugfacts, so the front of the tube is described in a case scene and a ref card and is not tappable. A label block also cannot sit inside a check, so the two new labels in the check are quoted in the question text.
+4. Neighbour rule: 1-3 was not in lessons/ when I moved, so 2-1 has not been compared with it. The checker reports a clash on the later lesson, so whoever moves 1-3 should run node scripts/check-skin-school.mjs 2-1. I re-ran 3-1 after 2-3 arrived: ok.
+5. Two addresses are in use for the FDA Drug Facts label page. 3-1 cites .../information-consumers-and-patients-drugs/otc-drug-facts-label; verified-facts and 2-3 use .../understanding-over-counter-medicines/over-counter-drug-facts-label, which I opened (200). The editor may want one.
+6. The SK_LESSONS override worked throughout; no fallback was needed.
+7. Overlap for the editor to see: her "double cleanse" order line also appears in 3-2, 6-1, 7-1 and 7-2, and 7-1 also quotes "Double cleansing may be recommended...". The 5-1 draft quotes the same bottle-life answer as 2-3. The 911 line is shared by design.
+8. Standing note from CLAUDE.md: I ran node scripts/check-product-pages.mjs at the start. It reported "All products have their page. Live shelf: 65 live products checked."
+
+CHECKER, FINAL OUTPUT (node scripts/check-skin-school.mjs 2-1 2-2 2-3, run in docs/skin-school/lessons/ after the move)
+2-1  ok
+2-2  ok
+2-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

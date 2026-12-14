@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 398" role="img" aria-labelledby="fig-hair-length-title fig-hair-length-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-hair-length-title">Hair length for a wax, beside a grain of rice</title>
+<desc id="fig-hair-length-desc">An enlarged ruler marked from zero to one inch in sixteenths. Above it, at the same scale, a grain of rice lies with one end on zero and the other on the quarter-inch mark. Above the rice, two hairs grow sideways out of a strip of skin at the zero mark: one reaches the quarter-inch mark and is labelled about a quarter inch; a shorter one is labelled shorter, the wax can't grip it. A note says this is Evelyn's instruction for her own waxing services.</desc>
+<path d="M64 22 V136 H42 V22 Z" fill="#F2EFE9"/>
+<line x1="64" y1="22" x2="64" y2="136" stroke="#171717" stroke-width="1.25" stroke-linecap="butt"/>
+<text x="34" y="79" font-size="22" fill="#6B625A" text-anchor="middle" transform="rotate(-90 34 79)">Skin</text>
+<path d="M64 50 Q90 45 116 49" fill="none" stroke="#171717" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64 108 Q134 98 212 106" fill="none" stroke="#171717" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M65 178 C70 163 98 158 140 158 C176 158 200 164 212 181 C206 192 176 197 144 198 C108 199 84 197 73 191 C75 186 72 181 65 178 Z" fill="#FBFAF7" stroke="#171717" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M90 169 C118 165 156 166 180 171" fill="none" stroke="#D8D4CD" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104 189 C126 191 148 191 164 189" fill="none" stroke="#D8D4CD" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="212" y1="92" x2="212" y2="232" stroke="#245A6B" stroke-width="1.25" stroke-dasharray="5 5" stroke-linecap="butt"/>
+<line x1="64" y1="136" x2="64" y2="232" stroke="#245A6B" stroke-width="1.25" stroke-dasharray="5 5" stroke-linecap="butt"/>
+<text x="132" y="57" font-size="22" fill="#6B625A">Shorter: the wax can’t grip it</text>
+<text x="232" y="113" font-size="23" font-weight="500" fill="#245A6B">About a quarter inch</text>
+<text x="232" y="187" font-size="22" fill="#403D39">A grain of rice</text>
+<path d="M692 232 H40 V306 H692 l-6 -12 l6 -12 l-6 -12 l6 -12 l-6 -13 Z" fill="#FBFAF7" stroke="#171717" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="round"/>
+<path d="M64 232 v30 M101 232 v9 M138 232 v14 M175 232 v9 M212 232 v21 M249 232 v9 M286 232 v14 M323 232 v9 M360 232 v26 M397 232 v9 M434 232 v14 M471 232 v9 M508 232 v21 M545 232 v9 M582 232 v14 M619 232 v9 M656 232 v30" fill="none" stroke="#171717" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M212 232 v21" fill="none" stroke="#245A6B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="butt"/>
+<text x="64" y="292" font-size="22" fill="#403D39" text-anchor="middle">0</text>
+<text x="212" y="292" font-size="22" font-weight="500" fill="#245A6B" text-anchor="middle">1/4</text>
+<text x="360" y="292" font-size="22" fill="#403D39" text-anchor="middle">1/2</text>
+<text x="508" y="292" font-size="22" fill="#403D39" text-anchor="middle">3/4</text>
+<text x="652" y="292" font-size="22" fill="#403D39" text-anchor="end">1 inch</text>
+<text x="28" y="350" font-size="22" fill="#403D39">Evelyn’s instruction for her own waxing services.</text>
+<text x="28" y="378" font-size="22" fill="#6B625A">Enlarged. Hair, rice and ruler are drawn to one scale.</text>
+</svg>

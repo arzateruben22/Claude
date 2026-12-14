@@ -1,0 +1,136 @@
+{
+ "lessons": [
+  {
+   "id": "3-3",
+   "status": "corrected",
+   "problemsFound": 10,
+   "corrections": [
+    "The feedback for a morning skipped whole quoted her \"No, a few days doesn't undo anything\" with nothing about sun, so it read as leave to skip sunscreen. It now adds that one step can't be made up tonight, and quotes her \"Daily SPF is one of my biggest non-negotiables.\"",
+    "The storage card left \"clean, dry\" out of the AAD's line and said the FDA \"says only\" that moisture may help bacteria grow, hiding that the lesson's own fix puts products at a bathroom sink. It now gives the AAD's full line and says \"A bathroom is seldom dry, so lids on.\"",
+    "A check answer called a car \"the one place\" the FDA's storage advice names; the page names a bathroom too. It now says a hot car is the FDA's own example of where not to leave cosmetics.",
+    "The habit review was made to say forming a habit \"took one person 4 days and another 335\"; the abstract gives 4 to 335 days as variability between individuals. It now says the range between people ran from 4 days to 335.",
+    "\"Most of the everyday tips I give clients have an object in them\" is not true of her list (about a third do). It now says \"Several\".",
+    "The exercise offered the sample shelf as a fallback, but Dana's toner has no location, so two of the three lines could not be filled and the finish line could not be reached. That sentence is gone; a reader away from the sink is told to fill in two lines now and the third when they get there.",
+    "The first check asked \"Which of these changes her setup?\" and marked only one answer right, though wipes on the sofa change the setup too. It now asks \"What should she try first?\"",
+    "The takeaway said a skipped step \"usually\" has an address, with no source for how often. It now says \"often\".",
+    "\"I see the appeal: it gets something done where she actually is\" spoke in her voice without being on the sign-off list. It is now listed in approve, with the two new lines.",
+    "\"Distance wasn't the reason\" appeared in both the mistake and the closing paragraph. The mistake's correction now goes straight to the Shelf Edit question."
+   ],
+   "stillOpen": [
+    "The method itself (move the bottle to where the step happens) rests on one abstract of a general psychology review; no study tests it for skin care. It is marked as a proposal, and the lesson promises nothing, but the editor should know the whole lesson stands on the writer's inference.",
+    "The AAD asks for a dry space and the walk-through ends at a bathroom sink. The card now says so plainly; whether to steer students to a shelf outside the bathroom instead is a teaching decision.",
+    "The lesson is at 942 of 950 words, so any addition needs a cut.",
+    "Her phone-screen tip is left out (no dermatology source ties phones to breakouts) while her pillowcase number is quoted as hers. The editor may want both or neither."
+   ],
+   "forEvelyn": [
+    "Do you tell clients to move a product to where they stand each morning? The walk-through at the sink is written in your voice and none of it is in your notes.",
+    "Your answer \"No, a few days doesn't undo anything\" was about restarting a routine. Are you content to have it used for one skipped morning, followed by your line on daily SPF?",
+    "Where do you tell clients to keep their products: at the bathroom sink, or out of the bathroom?",
+    "Is \"spare cases where you can see them\" a setup you would give for your pillowcase tip, or should it go?",
+    "\"I'd say the same about a missed step\" extends your line about breakouts and blame. Is that yours to say?"
+   ]
+  },
+  {
+   "id": "7-1",
+   "status": "corrected",
+   "problemsFound": 6,
+   "corrections": [
+    "The peel feedback said the FDA warns against buying or using \"chemical peel products\"; the FDA's word is \"certain\" products, as lesson 4-3 has it. It now says \"certain chemical peel products\".",
+    "\"I sell masks, and I tell my clients how often to use each one\" said more than her notes: of the three masks she carries one has no timing note and one has two that disagree. It now says \"how often I tell a client to use one depends on the mask.\"",
+    "The moisturizer feedback said the AAD's pages disagree and cited only one of them. It now gives each position with its own page: moisturize even if you have oily skin [1], and a dermatologist who suggests considering skipping it or a gel [7].",
+    "A check answer said to follow the packet for \"how long it stays on and what comes after\"; the AAD page says only that the label gives the time. The last four words are cut.",
+    "Six minutes did not cover nine sorts with feedback, a card, two lines of writing and two questions. It now says 8.",
+    "\"You last used it in spring\" of a single-use sheet mask. It now says \"You last used one in spring.\""
+   ],
+   "stillOpen": [
+    "Moisturizer is accepted only under \"Every evening\", while the feedback admits the AAD supports leaving it out for some oily skin. Accepting \"Optional\" as a second right answer would put words in her mouth, so it was left.",
+    "The lesson is at 495 of 500 words for a reference, with about 1,050 words of sort feedback that the limit does not count. If the editor wants it shorter, the feedback is where the length is.",
+    "The \"Not at home\" pile is labelled \"A trained person's job\" and extractions are described as a step in her treatment room. What an esthetician may perform was not checked."
+   ],
+   "forEvelyn": [
+    "Is cleanse, a hydrating step if you own one, then moisturizer a finished evening in your view? You have not written a short evening down.",
+    "Would you ever call moisturizer optional at night for oily skin, or is it always in?",
+    "Your notes give two versions of when to double cleanse: \"if you wore makeup or SPF\" and \"when wearing makeup or water-resistant SPF\". Which stands?",
+    "Your shelf answers list two masks as \"Morning and night\" and one of those also as \"use weekly\". What timing do you actually give for each mask?",
+    "Are you comfortable with the disclosures written for you: \"I sell masks\" and \"I offer peels in my treatment room, so weigh my interest\"?"
+   ]
+  },
+  {
+   "id": "7-2",
+   "status": "needs-editor",
+   "problemsFound": 9,
+   "corrections": [
+    "The blood-flow feedback said \"That is the whole finding\"; the same study has a second, five-week part. It now says nothing in the study's summary is about how skin looks the next morning.",
+    "\"The two that sell the roller are the two with the least underneath them\" was debatable: the contour trial has 34 people behind it and the blood-flow study 12. It now says they are the two that have not been shown.",
+    "The skill promised to spot \"a claim nobody has tested\", but reshaping was tested once, in a trial with no untreated group. It now says \"a claim that has not been shown\".",
+    "The photo caption opened \"My treatment room\", which the picture (a plain backdrop) does not show and no note confirms. It now reads \"Me at work, holding a pair of cooling globes to a cheek.\"",
+    "The photo's alt text called the person on the table \"a client\", which nobody has confirmed. It now says \"a person lying on a treatment table\".",
+    "The 2014 review was said to have judged success \"by eye\" and its authors to have \"concluded nothing\"; the abstract says \"purely subjective\" and \"insufficient to determine\". It now says success was a matter of opinion and the reviewers would not say whether any of it works.",
+    "\"In that 2002 study\" pointed to a study named only inside one option's feedback. It now says \"In the salon study in the table, about a third of the 142 women\".",
+    "\"Real\" twice in two sentences about lymphatic drainage. Both are gone.",
+    "\"The numbers are small all the way down\" was a flourish, and 142 is not small. It now says \"Count the people behind each line.\""
+   ],
+   "stillOpen": [
+    "The photograph shows an identifiable person's face. Whether she is a client or a model, and whether she agreed to appear in a paid course, is unknown. The plan asked for this photo, so it stays; the editor should decide whether it runs before that is answered.",
+    "The photograph shows cooling globes, not massage, in a lesson that is sceptical of tools. The caption no longer overclaims, but the editor may judge the picture a poor fit.",
+    "The callout repeats the AAD's advice that people with rosacea avoid massaging their skin. The research file marks that line \"not for student-facing advice\" (B20.4) and also asks this lesson to route diagnosed conditions (B25.6). It is attributed and followed by routing, and lesson 11-1 cites the AAD on rosacea too, so it was kept. Cutting it would also remove source 7.",
+    "The plan called for a short reference; the writer made a 863-word reading with a table. The reason is given in the lesson's change note and seems sound, but it is the editor's call.",
+    "\"Nobody has shown the second\" (that massage reshapes a face) rests on abstracts only; no full paper was read by the writer or by me."
+   ],
+   "forEvelyn": [
+    "Who is the person in the photograph, and has she agreed to appear in a paid course? Was it taken in your treatment room, and are those your cryo globes?",
+    "What do you tell clients facial massage does? You have written nothing on it, and the lesson says in your voice that reshaping has not been shown.",
+    "Do you approve the one home instruction: spread the moisturizer you already use slowly, flat fingers, no tool, no extra oil, skip broken or sore spots?",
+    "Do you want students told that the American Academy of Dermatology says not to massage skin with rosacea, or only told to ask whoever treats them?",
+    "\"I take it as a reason to keep a home version gentle and plain\" is a conclusion written for you from a 2002 study. Is it yours?"
+   ]
+  },
+  {
+   "id": "7-3",
+   "status": "corrected",
+   "problemsFound": 10,
+   "corrections": [
+    "The AAD's line about hotel products was widened to \"products provided where you stay\" and \"a hotel or a rental\". It now says hotels, in the feedback and on the card; that a cabin's soap is the same unknown is marked as the writer's step.",
+    "Dana is packed for a lake in July and the sunscreen feedback said nothing about swimming. It now adds that the same Directions cover it: a water-resistant sunscreen gives its minutes in the water, and one that isn't says to use one that is.",
+    "The advice on pouring products into smaller containers had no caution for medicines. It now ends \"Anything prescribed stays in the container the pharmacy gave you.\"",
+    "Her travel line tells clients to bring a hydrating mist, and she sells mists, with no disclosure (7-1 discloses masks and peels). The toner feedback now says \"I sell mists, so weigh that. Dana doesn't need to buy one.\"",
+    "The first check asked \"Which choice comes with a reason you could give?\", which all three options do. It now asks \"What do you pack?\"",
+    "\"Check the expiration date\" had no claims row. A row now cites the FDA's sunscreen page, which I opened.",
+    "\"Dermatologists come at it from the other side and land in the same place\" was a stock flourish. It now says \"Dermatologists say much the same, for a reason of their own\".",
+    "Skin that \"knows\", \"meets\" or finds a product \"a stranger\" came up six times. Two are gone: the balm \"is new\", and \"you already know how it wears\".",
+    "\"Anything you left behind ... has told you something. It may belong on Waits\" carried an empty sentence. It now says such a product \"may belong on Waits\".",
+    "\"I see the logic: if it has gone off, why wear it?\" spoke in her voice without being on the sign-off list. It is now in approve."
+   ],
+   "stillOpen": [
+    "Her list says \"your main treatment product\"; for Dana the lesson puts a prescribed cream in that place. The claims record says so, but a student with a non-prescription active gets no direct answer on whether it comes, beyond her \"ease off the actives that week\".",
+    "\"Ease off\" is hers and undefined; the lesson rightly does not define it. A student may still ask what it means in practice.",
+    "The closing line suggests anything not missed for a week may belong on Waits. A product meant to work over months would not be missed in a week either; the line says \"may\" and attaches a question."
+   ],
+   "forEvelyn": [
+    "When you say \"your main treatment product\", is a client's prescription ever what you mean, or only a product you gave them?",
+    "What does \"ease off the actives that week\" mean in practice for a client going into the sun?",
+    "Are you comfortable with \"I sell mists, so weigh that\" and with a toner standing in for the mist in your travel advice?",
+    "Do you tell clients to pour products into travel pots, and would you add that prescriptions stay in the pharmacy container?",
+    "\"Actives is my word for treatment products such as exfoliating acids and retinol\": is that how you would define it?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "Shelf drafts: 7-3 omits a shelf block because, its header says, a block at stage \"routine\" would overwrite the draft saved in 3-2. But 3-3 (same module), 6-3, 10-2, 11-3 and 14-2 all carry a stage \"routine\" shelf block, and the engine does replace the draft for a stage each time (js/skin-school.js, around line 878). One rule should apply to all of them.",
+  "Storage: 5-1 teaches \"a clean, dry space at room temperature\" and marks \"A dry shelf at room temperature, lid on\" as right. 3-3 teaches moving products to the bathroom sink. 3-3 now quotes the same AAD line in full and says a bathroom is seldom dry, but the two lessons still pull in different directions.",
+  "Double cleansing: 3-2's card prints her routine.md line \"double cleanse if you wore makeup or SPF\". 7-1 and 2-1 quote her narrower note, \"makeup or water-resistant SPF\". Both are hers and her notes do not settle it.",
+  "Peel warning: 4-3 said \"certain chemical peel products\" and 7-1 did not. 7-1 now matches 4-3 and 10-3.",
+  "Checked and consistent: moisturizer for oily skin (2-2 and 7-1 both report the AAD's two positions), reapplying sunscreen (2-3 and 7-3 both quote \"at least every 2 hours\"), the reading of \"hydrator\" (3-2 and 7-1), and the handoffs from 7-1 to 7-2 (what was measured, what massage can claim, who should ask first), all of which 7-2 delivers."
+ ],
+ "engineOrContractIssues": [
+  "The SK_LESSONS override worked throughout; no fallback was needed. All four files were corrected in docs/skin-school/drafts/verify-m03-07-habits-and-home/, checked there, then moved; the folder is now empty.",
+  "The checker cannot see a first-person line that is missing from approve. I found two (one in 3-3, one in 7-3) with a script of my own.",
+  "The checker does not count option or sort feedback toward the word limit or the minutes. 7-1 passes as a 495-word reference while carrying about 1,050 words of feedback, and 7-3 carries about 930.",
+  "The checker does not ask for a claims row for a cited sentence that appears only in feedback or a table cell. Those sentences are covered by the scope notes of nearby rows, which a reader has to match by hand.",
+  "No figure exists for \"one study drawn with and without a comparison group\", which the writer of 7-2 asked for in the change note. The table stands in.",
+  "The PubMed web pages answer with a CAPTCHA. I read all eight abstracts through the NCBI E-utilities address on www.ncbi.nlm.nih.gov, and opened every AAD and FDA page the four lessons cite, including the sunscreen monograph PDF. Every quoted passage is on its page.",
+  "My mistake, outside the repo: the scratchpad is shared between desks. Before I noticed, I ran a text converter over every .html in the shared scratch folder web/, which rewrote other desks' .txt copies there from their own .html files. I then moved my files to a folder of my own. No repo file was affected.",
+  "On the relayed request \"ETA?\": this checking step is finished. Lessons 3-3, 7-1, 7-2 and 7-3 are corrected and in docs/skin-school/lessons/ with 0 checker errors; 7-2 needs an editor's decision on the photograph and the rosacea line. Nothing was committed, built or sent."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 3-3 7-1 7-2 7-3\n3-3  ok\n7-1  ok\n7-2  ok\n7-3  ok\n4 lesson files checked: 0 errors, 0 warnings.\n(exit 0)\n\nRun after the last file was moved into docs/skin-school/lessons/. The neighbour rule did not fire. A full run a few minutes earlier, before the final small edit to 7-3, reported: 40 lesson files checked: 0 errors, 0 warnings."
+}

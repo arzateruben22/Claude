@@ -1,0 +1,130 @@
+STATUS (the relayed request was "ETA?"): this step is finished. Lessons 9-1, 9-2 and 9-3 are written, checked in the drafts folder at 0 errors and 0 warnings, and moved into lessons/. Nothing is left over from this batch. Not done, by instruction: I did not run the builder, so I have not seen any of the three rendered on a phone.
+
+Files:
+/home/user/claude/lumevina/docs/skin-school/lessons/9-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/9-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/9-3.mjs
+Drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/m09-dark-marks/ exists and is empty (files were moved, not copied).
+Saved copies of every web page I opened: /tmp/claude-0/s/060392182258/scratchpad/web
+
+
+THE THREE LESSONS
+
+9-1
+- Title: Describe the mark, leave the name out
+- Format: exercise. Minutes: 11.
+- Blocks: sort p p quote callout(doctor) ref p mistake try p check p
+- Prose: 946 words.
+- Claims: 17 (13 verified, 4 pending-evelyn).
+- Saved work: seen-or-supposed (sort), my-mark (try), check.
+
+9-2
+- Title: Brighter in 14 days, according to whom?
+- Format: case. Minutes: 12.
+- Blocks: case p h p p h p h p p ref mistake quote callout(doctor) try check shelf(labels)
+- Prose: 944 words.
+- Claims: 18 (16 verified, 2 pending-evelyn).
+- Saved work: the-pull (case), my-claim (try), check, shelf at stage "labels".
+
+9-3
+- Title: The same thing under two lights
+- Format: demonstration. Minutes: 13.
+- Blocks: try measure(light) p p p steps p mistake callout(limit) callout(doctor) try check p
+- Prose: 944 words.
+- Claims: 20 (14 verified, 4 pending-evelyn, 2 pending-source).
+- Saved work: two-lights (try), measure-light, my-recipe (try), check.
+
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+
+1. 9-2 uses a product she sells as its honest example: "One serum I sell says "Targets discoloration" on its label. That names an aim and nothing more. Ask me about it, and evidence, time frame and limits are the three answers I owe you." The product is not named and no price is given. Does she want her own shelf used this way at all? If yes, she needs to supply those three answers: every field for that serum in her notes is empty.
+2. 9-1 puts a rule in her first person: "I don't name marks either. One of my own rules is never to say what someone's skin condition is." The rule is in hard-lines.md, but written for her website assistant. Does she say it of herself?
+3. Same sentence, second half: "when a doctor has named a mark melasma, I work on it only "together with a doctor."" Her own note names melasma from a description ("Large symmetrical patches ... can be melasma"); the lesson keeps only "together with a doctor". Is that framing right? A clinician should read it too.
+4. What does she ask first about a dark mark? That question is unanswered in her dark spots notes. The 9-1 description card (where, size, color, surface, since when, change, feel, also bring) is assembled from AAD pages, not from her. Rows to add, cut or reorder?
+5. The doctor callouts in all three lessons, in her voice: "Book it now, before any serum." (9-1); "A mark that is new, changing, itching or bleeding goes to a doctor, not into a cart." (9-2); "is a doctor's appointment, and soon ... Don't take a third to be sure." (9-3). Wording for her, and none has been read by a clinician.
+6. 9-3 says "The envelope is mine": a white envelope held in the frame as a check on the light. It is my device, not hers. Does she want it under her name, and what does she in fact ask clients to do when they send photos? Her notes say only "close-up photos in natural light", for virtual consultations.
+7. 9-3 says "I won't set a schedule either" for how often to photograph. Does she ask clients for photos at set intervals? The old card said every four weeks.
+8. 9-2's mistake block (a second brightener layered over the first when a claim's days run out) sits beside her line "Dark marks fade with time, protection and gentle consistent care, not with force." Is that the mistake she would name? Her "most common mistakes" section for dark spots is empty.
+9. 9-3 uses "sun is what brings dark spots back" to make the point that a season can change a photo, not as prevention advice. Acceptable use?
+10. Two lines in her dark spots notes were left out on purpose: "marks take months to fade, faster on skin that isn't being irritated" (a results clock) and "reapplied every 2-3 hours outside" (the sunscreen label says every 2). Does she want either taught as hers?
+11. Filming: will she film her own hand or forearm with a mark she is comfortable showing, and appear standing by a window? No client's skin appears in any proposed shot. Showing her serum's label may need the brand's permission.
+12. The three "ask Evelyn" lines, which students would send her.
+
+The approve lists hold 15, 12 and 16 lines, each word for word from the lesson.
+
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+
+9-1 "Three kinds of dark spots"
+- "Three kinds of dark spots, three different plans": a plan per kind presumes the kind is known, which is a diagnosis.
+- The quiz "most likely: Melasma": names a condition from a description. Its own description returns as a check question whose marked answer is "I can't tell, and she can't. A dermatologist can."
+- "red marks are vessels and fade": no source.
+- "set off by sun, heat, light and hormones": heat is on no AAD melasma page; triggers of a condition are not the course's to assign.
+- Kept in substance: looking in daylight; that marks after a breakout exist and are often mistaken for scars (AAD).
+
+9-2 "Brighteners that work"
+- The title and "the brighteners with real evidence": a results promise. The AAD's strongest wording is "can fade".
+- "two work better than one" and "Pick one brightener for morning and one for night": no source, and an instruction to buy a pair.
+- Niacinamide and tranexamic acid as brighteners: niacinamide is on no AAD page opened; tranexamic acid appears only as a prescribed medicine.
+- "one afternoon undoes a month of fading" and the quiz built on it: no source for the quantities.
+- Kept, corrected: the hydroquinone line, now in the FDA's wording ("Sold that way it is illegal in the US, and the FDA advises against using it"); sunscreen first, as the AAD's "begins with sunscreen".
+
+9-3 "Heat, light and patience"
+- "It fades in months" and a photo "every four weeks": the AAD's range is months to years and conditional; no source gives an interval, and the AAD's own answer is to ask a dermatologist.
+- "Heat darkens melasma too: hot yoga, saunas, the stove": no source.
+- "Tinted mineral SPF blocks visible light" and the quiz "Which sunscreen is best for melasma?": advice about a condition.
+- "Peels only in expert hands": true as the AAD's position but outside this lesson's one skill.
+- Kept: comparing photos in the same light, which is now the whole lesson.
+
+
+WHAT I COULD NOT VERIFY
+
+- How a phone camera's automatic white balance behaves (9-3: "A phone left on automatic holds neither still. If your two envelopes nearly match, your phone corrected well this time."). Marked pending-source. Five PubMed searches found nothing usable. The first exercise accepts either result (envelopes differ, or match) because of this.
+- The plain-language definition of white balance (9-3). Pending-source.
+- That a white envelope is an adequate reference object. It is my device, listed as a script. It checks light and camera color only, not angle, distance or focus, and the claim row says so.
+- Full texts of the three photography papers. Abstracts only, read through the NCBI E-utilities service.
+- 9-1 card: "what you've put on it" is not on the AAD's appointment list, and the surface, change and feel rows carry no citation of their own.
+- "No regulator checked that page before you did" (9-2) rests on the FDA saying it does not approve cosmetic claims before sale. The page notes the FTC regulates advertising claims afterward. I did not look at state law.
+- The regulation text (CFR) behind the FDA pages was not opened, as in the research files.
+- The ABCDEs page and the AAD's "clinically proven" page show no date.
+
+Sources I opened that are not in the research files (all on www.aad.org, found in the AAD's own page list, supporting sentence quoted in each claim's scope):
+- "How to take pictures of your skin for your dermatologist" (last updated 7/20/23). The research file says public guidance on photographing skin was "not searched for". This page exists and carries most of 9-3's steps, plus the size-against-an-object row in 9-1.
+- "What to look for: ABCDEs of melanoma": the appointment list (new, different from others, changing, itching, bleeding). The research file says the AAD's wording on changing moles was not opened.
+- "Telemedicine: How to prepare for your appointment": the list of what to have ready.
+
+Facts available but not used: tinted sunscreen and visible light (A5.9) and the FDA's "sold as bleaching, fading, evening, brightening or whitening" line, both cut from 9-2 for length; the 2026 review finding almost no research on whether progress photos help anyone (B26.5), which appears only in a claim's uncertainty in 9-3.
+
+
+DEPARTURES FROM THE LESSON PLAN
+
+- Titles: 9-1 and 9-2 changed from the working titles; 9-3 kept. The plan's skill for 9-3 says "recognise"; the lesson uses "recognize" (US English).
+- 9-1 opens with a sort (seven sentences about an invented mark, observed or concluded) before the student writes their own description. The plan had only the description. Reason: the student needs to feel the difference between seeing and naming before being asked to do it, and it puts an action on the first screen.
+- 9-1 uses her line "needs a doctor, not a product" as its quote. The plan's suggested line, "Dark marks fade with time ... not with force", moved to 9-2, where it answers the mistake of adding force.
+- 9-2 adds a short FDA card ("Put these down": hydroquinone without a prescription, mercury's label names, labels you can't check) and a check question on it. This is close to a second skill. I kept it because it is the limit case of "limits", it carries the old lesson's one true fact, and her own avoid list names "lightening products from the internet". If the editor wants strictly one skill, this card and the second check question are the cut.
+- 9-2 has no table of the three questions; it was cut for length. The questions are named in one sentence and then run as three headed sections.
+- 9-3 leads with the student's own experiment (a white envelope photographed in two rooms); the `light` measure follows as the on-page version. The plan had the measure as the demonstration. Reason: doing it with their own phone is the stronger lesson, and the measure covers anyone who can't get up.
+- The plan says "she asks clients for a photo in daylight (see cq files)". The cq files do not say this. The only wording is "close-up photos in natural light" in knowledge/treatments/explained/explain-consultations.md, and that is what 9-3 quotes.
+- "sun is what brings dark spots back" is used in 9-3 for the season point, as the plan placed it, not as prevention advice.
+- Shelf block in 9-2 only. It did not fit 9-1 or 9-3; each of those ends with a saved piece of the student's own (a dated description; a photo recipe) that needs no purchase.
+
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+
+- Neighbour rule: 8-3 was not in lessons/ when I ran the checker, so 9-1 has not been compared with it. The rule reports on the later lesson, so if 8-3 lands with the sequence "sort p p quote callout ref p mistake try p check p", the error will appear on 9-1. 10-1 was present and still passes with 9-3 in front of it.
+- A claim whose source is the lesson's own file (as 3-1 and 3-2 do) fails in a drafts folder, because that path does not exist until the file is moved. I cited docs/skin-school/research/lesson-plan.md for writer-authored rows instead, as 1-1 and 2-1 do. The 11-1 draft had the own-file pattern when I looked.
+- The 950-word cap counts try-field labels, ref rows, step text and check options. All three lessons sit within six words of it and each lost material to fit (listed above). Restoring anything means cutting something else.
+- The banned-phrase rule passes "clinically proven" only when quotation marks touch it on both sides, so the claim cannot carry its own full stop or asterisk inside the quotes. 9-2 writes: "Clinically proven" with an asterisk.
+- There is no block for a product page or front-of-pack claims: `label` has only inci and drugfacts. 9-2's four claims sit as running text in a case scene. A tappable "claims" kind would serve 9-2 and 10-2.
+- `fiction` on a sort block is rendered by the builder but is not in the contract's table for sort, and the checker does not read it. I used it on 9-1's sort.
+- 9-2's source list carries the real title "How to select anti-aging skin care products". The checker does not scan source titles, but the student-facing sources disclosure will print it.
+- The SK_LESSONS override worked throughout.
+- File handling: after the first move I found five approve lines that were not word for word. I copied 9-1 and 9-3 back to drafts, fixed them there, rechecked and moved them again; nothing in lessons/ was edited in place.
+
+
+CHECKER, FINAL OUTPUT FOR MY IDS (node scripts/check-skin-school.mjs 9-1 9-2 9-3)
+
+9-1  ok
+9-2  ok
+9-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

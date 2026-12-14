@@ -1,0 +1,59 @@
+{
+ "name": "Skin School, the first group",
+ "pilotPrice": 99,
+ "standardPrice": 129,
+ "pilotCap": 20,
+ "access": "12 months from the day of enrollment (proposed). Not lifetime. Printed pages are the student's to keep. Cannot be honoured today: there are no accounts, and access is one browser's storage.",
+ "includes": [
+  "Every lesson in all three levels, and the optional chapters (40 lessons)",
+  "The Shelf Edit and the routine card, on screen and as pages to print at home",
+  "One 45-minute live group class with Evelyn on a Friday evening, Pacific time",
+  "A recap Evelyn records on her own afterwards, in the course within seven days"
+ ],
+ "supportLimits": "No private messages with Evelyn and no personal skin assessments, in the course or in the group class. Access and payment questions get a reply within two days (who answers is an open decision). General lesson questions go on the class question form, without health details. Personal questions belong in a separately booked consultation. Anything about a prescription, a pregnancy or a reaction goes to a doctor or pharmacist and never waits for a class.",
+ "refund": "Proposed: a full refund within 14 days of enrolling, for any reason, with no lesson-count test (the shop's existing window). Missing the class is not a separate reason; the recap covers it. If Evelyn moves the class she offers one new date, or a full refund on request until that date. Not yet confirmed.",
+ "friday": {
+  "when": "A Friday, 5:30 to 6:15 PM Pacific (8:30 to 9:15 PM Eastern), half an hour after the studio closes at 5. The date is not set. Evelyn's alternative is 9:00 AM Pacific (noon Eastern). Students see the date, their local time with Pacific time, the capacity, the missed-class option and the rescheduling term only once confirmed.",
+  "lengthMinutes": 45,
+  "cap": 20,
+  "agenda": [
+   {
+    "minutes": 5,
+    "what": "A student poll on the second jar: buy, leave it, or find out more"
+   },
+   {
+    "minutes": 15,
+    "what": "Evelyn does a live Shelf Edit on the course's fictional shelf, with props she has approved"
+   },
+   {
+    "minutes": 10,
+    "what": "One fact changes and the group re-sorts the shelf in the chat"
+   },
+   {
+    "minutes": 10,
+    "what": "Four or five general questions, chosen in advance, without health details"
+   },
+   {
+    "minutes": 5,
+    "what": "Everyone saves one decision of their own"
+   }
+  ],
+  "recap": "The live room is not recorded, so no student appears in anything. Evelyn records 10 to 15 minutes alone straight afterwards, with captions and a transcript, and it is in the course within seven days. It becomes the walkthrough for later groups.",
+  "terms": "Cameras optional. Questions by chat, collected in advance on a form that says no health details and closes at 5 PM Pacific on the Wednesday before. No open microphone and no personal assessments in the group; anything personal gets her existing hand-off line. Someone other than Evelyn admits people and runs the chat. One class only: no second class or series is promised. If she must move it: one new date, or a full refund on request until that date."
+ },
+ "privateHelp": "Not bundled, credited or discounted. Point to the existing Personalized Skin Consultation (currently listed at $75 for 35 minutes, in person or by video on Mondays, message first; its own listing says no code or credit applies). Mention it twice only: under \"not included\" on the offer, and beside the one question at the finish. Never inside a lesson, and the course pages link to its listing instead of printing its price. No messaging plan. Whether video consultations can be offered to students outside California is unverified.",
+ "promotion": "One only: the first group itself. Twenty places at $99 with one live class with Evelyn, for the true reason (first group, feedback asked for). The cap is real because it is the class size. Not run: a struck-through or \"$129 afterwards\" price, a countdown, a seats-left counter, a code, the member 25%, the $49 upgrade credit, a kit, \"$25 off a first visit\", a free or credited consultation, Glow Points or the $10 welcome reward on the course. Nothing combines because the course takes nothing.",
+ "studentCopy": "Proposed, for approval. Scripts for Evelyn, not her words. Bracketed lines appear only once confirmed.\n\nTHE OFFER\nWhat it costs, and what that includes\n\nSkin School is one course at one price. I am teaching it to a first group of up to 20 students, and I will ask that group what helped and what they could have skipped.\n\nPrice. $99, once, in US dollars. The same for everyone in the first group.\n\nWhat you get. Every lesson in all three levels, and the optional chapters. The Shelf Edit and your routine card, on screen and as pages you can print at home. One live class with me. A recap I record afterwards for anyone who could not come.\n\nHow long you have it. 12 months from the day you enroll. Anything you print is yours to keep.\n\nThe live class. One 45-minute group class on a Friday evening, Pacific time. [Friday, DATE, at YOUR LOCAL TIME (5:30 to 6:15 PM Pacific).] Cameras are optional. You send general questions ahead of time, without health details, and I choose a few to answer. I do not assess anyone's skin in the group.\n\nIf you miss it. The class itself is not recorded. I record a short recap on my own afterwards, and it is in your course within seven days.\n\nIf I have to move it. I will offer one new date. If that does not suit you, ask for a full refund any time before it.\n\nWhat is not included. Private messages with me, and personal advice about your own skin. If you want me to look at your skin and your routine, that is my Personalized Skin Consultation. It is booked and paid for separately, at its listed price, and I sell the products I may recommend in it.\n\nQuestions. If you cannot get into the course, or it is about your payment, you get an answer within two days. A question about a prescription, a pregnancy or a reaction belongs with your doctor or pharmacist, and it should not wait for a class.\n\nRefunds. Ask within 14 days of enrolling and you get all of it back. It does not matter how many lessons you have opened.\n\nWhat this is. Skin School is education for adults. It is not personal or medical advice, and I do not promise a change in your skin. You can finish it without buying anything from me.\n\nAfter the first group. Later groups get the recorded recap in place of the live class. Their price is not set yet.\n\n[Enroll in the first group]\n\nUntil enrollment is real the page keeps: \"Proposed, not yet confirmed. Enrollment is not open\" and the button \"Unlock the private preview (no payment)\".",
+ "openDecisions": [
+  "Evelyn: $99 for the first group with no later price printed, or $129 from the first student (adds $582.60 on a full group; needs 16 places to beat 20 at $99)",
+  "Evelyn: the Friday date, 5:30 PM or 9:00 AM Pacific, the video tool, and who admits people and runs the chat",
+  "Owner: no sale until the class date is confirmed, Evelyn has reviewed the lessons, and real paid access with a 12-month expiry exists on the server (none is true today)",
+  "The refund rule (14 days, any reason) and the move-the-class term",
+  "Who answers student access and payment messages, and whether a two-day reply is promised to students",
+  "Whether video consultations can be offered to students outside California, and how many Monday slots students may take",
+  "Buyers under 18 (her answer is blank), and sales tax on a digital course (unknown)",
+  "Keeping the course outside codes, rewards, Glow Points and member pricing",
+  "Recheck the three comparables in the brief before relying on them: they could not be re-opened from this machine"
+ ],
+ "summary": "DECISION: keep the owner's shape (one price, one group of 20, one class, private help separate) at $99, with five changes: do not print \"$129 afterwards\" (it has never been charged; keep it as the internal test for group two); hold the class at 5:30 PM Pacific after closing, not inside Friday's 10 to 5 (a daytime hour gives up about $178 of facials); plan on 1 h 50 for the class and 3 h 30 for the pilot, not 75 minutes; one plain 14-day refund; no sale until the date is confirmed, Evelyn has reviewed the lessons and paid access exists.\n\nSCORES (ten-second trust / revenue per student / protects her time / remote value / site can do it / honest), out of 60: SIMPLE 9, 6, 8, 8, 7, 9 = 47. LADDER 7, 9, 8, 7, 7, 8 = 46. STUDIO 8, 6, 10, 7, 7, 8 = 46. Taken from SIMPLE: no printed later price, the sale gates. From STUDIO: the fuller time count, the Wednesday cut-off, a helper on the chat, the repeat-a-class rule. From LADDER: the promotion framed as the live class, not a price cut, and the warning that the $129 group also loses the live class, so the price test is confounded. Rejected: LADDER's $129 from the first student (a text course with no video, unreviewed, above the first-course median in market.md) and SIMPLE's refund date tied to the class (a pilot-only rule, more exposure).\n\nARITHMETIC: all three proposals' figures were recomputed with a script (/tmp/claude-0/s/060392182258/scratchpad/school/offer-judge/calc.py) and agree with commerce.md; differences are rounding only ($63.40 against $63.42). 20 at $99: gross $1,980, fees $63.40, net $1,916.60; at $129: $2,580, $80.80, $2,499.20. Two refunds with the fee kept (assumed): $1,718.60 and $2,241.20. Class against free consultations: 8 h 20 at full redemption and 3 h 20 at 40% on the brief's basis; the class saves 7 h 05 and 2 h 05 at 75 minutes, 6 h 30 and 1 h 30 at 110. Monthly 15 to 22 hours a year, weekly 65 to 95 h 20; weekly cannot be kept. One finding of my own: if a 10-hour one-time lesson review is charged to the first group, net per hour is $142 at $99, below a facial hour.\n\nFILE WRITTEN (only one): /home/user/claude/lumevina/docs/skin-school/review/OFFER.md (about 2,950 words; the decision, offer and student copy are the page, the rest is the working). Checked for em and en dashes and exclamation marks: none. No other file touched, no server started, no git state changed, no network call or web search made.\n\nUNVERIFIED: every market price (search summaries only; the three comparables in the brief could not be re-opened and must be rechecked); the $178 facial hour (repo estimate); whether the processor keeps its fee on a refund; video-plan limits; attendance bands; tax on a digital course; her lesson-review hours; all time estimates and pilot thresholds are judgment, not data. Nothing is approved by Evelyn.\n\nFOR THE NEXT AGENT: docs/skin-school/course.mjs still has offerAfter printing \"A proposed {price} once\" and offer.refund null, friday.timePacific null, friday.capacity null. Under this recommendation the student page should not print $129: change the \"After the first group\" row to \"Later groups get the recorded recap in place of the live class. Their price is not set yet.\" The refund rule, 5:30 PM Pacific and cap 20 go in as proposals, still unconfirmed and hidden from students until confirmed. The page should render the class time in the viewer's local zone plus Pacific from one confirmed timestamp. The consultation price is deliberately not printed in course pages (the contract bans service prices in student text); link to its listing. The offer adds no private messaging, so the existing support line in course.mjs stands."
+}

@@ -1,0 +1,119 @@
+{
+ "lessons": [
+  {
+   "id": "2-1",
+   "status": "needs-editor",
+   "problemsFound": 12,
+   "corrections": [
+    "Doctor callout said burning, stinging or a rash after washing \"is not a technique problem\": a verdict on cause the course cannot give (the AAD itself says scrubbing irritates skin). Now: \"From here, I can't judge burning, stinging, a rash, or skin that cracks after washing. Take the bottle to a doctor or pharmacist.\" The 911 line is unchanged.",
+    "Lede stated as fact that the cleanser \"marks every place your fingers have been\", with no claims row and no test on washes that leave nothing visible. Now \"it shows where your fingers have been\", step 7 adds \"If your cleanser leaves nothing to see, do all three anyway\", and new claim 2-1.c23 (pending-evelyn) records that the premise is unsourced and untried.",
+    "The stop before the rinse had no limit and asked for eyes on the mirror with cleanser on the face. Step 6 now opens \"A few seconds will do. Keep the cleanser out of your eyes.\" and ends on the thing to look for: \"Where is the skin bare?\"",
+    "The lesson's main rule (\"Where its directions differ from anything below, follow the bottle\"), also its first takeaway and first check answer, had no claims row. Added 2-1.c24 (practice, pending-evelyn), noting that for her own clients she says to follow the routine she provides.",
+    "A student whose wash prints no directions could not finish the first exercise. Save prompt now: \"Copy its directions here, word for word, or write that it prints none.\"",
+    "Check feedback said leftover foundation at the hairline \"points at where her hands go, not at what is in the bottle\", while the right answer says she cannot tell until she looks. Now: \"That makes where her hands go the first thing to check, ahead of what is in the bottle.\"",
+    "Feedback on \"She should wash for longer\" did not say why the option tempts. Now: \"Longer feels like more care. It helps only if some of the extra time is spent at the hairline, and a timer doesn't steer.\"",
+    "\"Honest, and you have company.\" is word for word a feedback line in lesson 3-1. Now \"Plenty of people do.\"",
+    "\"a number is easy to obey\" appeared in the first feedback and again in the mistake block, and three sentences ended on \"though\". Feedback now reads \"It does sound thorough. Ask where the number comes from.\" and \"It sounds like a fair compromise. What it does is add an instruction the label doesn't give.\"",
+    "Claim 2-1.c3 said her lukewarm-water, fingertips instruction for everyday washing is written nowhere; the owner's published face-washing guide gives it in her voice. The uncertainty now says so (knowledge/ still records it only for the wash after a visit).",
+    "Small trims to stay under 950 words after the additions (lede, the second-cleanse sentence, the prescribed-wash line, the tight-face line); approve list and claims brought into step with every changed sentence."
+   ],
+   "stillOpen": [
+    "The demonstration the whole lesson rests on has not been tried by anyone: on a low-foam gel, an oil or a micellar water there may be nothing to see in the mirror, and lather spreads on wet skin. The text is now hedged and has a fallback, but someone should wash at a sink with a gel and a cream cleanser before this goes further. If the mirror shows little, the lesson needs a different demonstration (touch, or simply the three places).",
+    "The shelf prompt tells the student to let a cleanser they use nightly \"wait\" if its directions surprised them; lesson 3-2 says Waits is for things set aside and that a product you can use tonight stays. Left as written (the contract allows both senses); the editor should pick one sense for the course.",
+    "Lessons 11-1 and 12-3 give the FDA's first step after a reaction as \"stop using the product\"; this lesson only routes to a doctor or pharmacist. Adding \"stop using it\" would need a third source and care around prescribed washes, so it was not added.",
+    "947 of 950 words: there is no room to add a sentence without cutting one."
+   ],
+   "forEvelyn": [
+    "Will you wash at your own sink the way step 6 describes, once with your gel cleanser and once with your creamy one, and say whether the mirror really shows where your fingers missed?",
+    "Do you teach a length of time for cleansing? The lesson says none, because no dermatology page supports 60 seconds.",
+    "Are the hairline, the crease beside each nostril and under the jaw the three places you would name? Confirm, replace or cut the list.",
+    "Your routine says double cleanse \"if you wore makeup or SPF\"; your tips say \"makeup or water-resistant SPF\" and \"may\". Which do you want a student who is not your client to hear?",
+    "You are recorded saying \"lukewarm water, fingertips only\" for the wash after a visit. Is that also your instruction for an ordinary night?",
+    "For burning, stinging or a rash the lesson sends students to a doctor or pharmacist. Do you also want them told to contact you?",
+    "When your routine for a client and a bottle's printed directions differ, which should the lesson say comes first?"
+   ]
+  },
+  {
+   "id": "2-2",
+   "status": "corrected",
+   "problemsFound": 9,
+   "corrections": [
+    "\"Thicker usually means more oil in the mix. Usually.\" was marked verified but went past the AAD page, which says only that a cream is thicker and has higher oil content than a lotion or gel. Now: \"Its firmest line, a cream's higher oil content, describes creams as a class. A single jar can differ.\"",
+    "The lotion row (\"Heavier than a gel, lighter than a cream\") sat under \"How the AAD describes it\" but was the writer's inference, and turned the AAD's \"thicker\" into a claim about feel. Now: \"The yardstick: a gel tends to feel lighter, a cream is thicker.\"",
+    "\"The AAD's dermatologists suggest\" a cream for dry skin and a gel or none for oily: both are one dermatologist's on the page. Now \"One of the AAD's dermatologists suggests\", and in the check feedback \"One AAD dermatologist does point oily skin toward a gel\".",
+    "The dermatologist quoted on very dry skin was said to \"start in the same place\"; on the page choosing a cleanser comes first. Now: \"Another AAD dermatologist, advising people with very dry skin, says much the same\".",
+    "Check feedback said the AAD's cream sentence was \"hedged with often and tends to\" (those words hedge the gel), and left out the reason the wrong answer tempts: the AAD calls a cream more hydrating. Now: \"a cream is thicker than a lotion or gel, with more oil, and more hydrating for it [1]. But that describes creams as a class. Your hand felt a shine. It didn't show that this tester is a cream, or read what is in it\". New claim 2-2.c22.",
+    "Mistake block repeated the overgeneralization and closed on a tidy moral (\"Often is not always.\"). Now: \"Texture is the only evidence in your hand, and a rule that holds for creams in general is easy to stretch to one jar.\"",
+    "A beginner comparing a moisturizer with a sunscreen (the lede's own suggestion) was forced to pick one to wear. Both exercises now offer \"Both\".",
+    "\"gel cream\" appeared in her line with no explanation and is not one of the four forms in the table. Now \"a lighter gel cream\" (her product description says \"A lightweight gel cream\").",
+    "Cut a closing line that only restated the paragraph (\"A cream that stays in its jar on workdays does nothing on those days.\"), and tightened \"Your hand is still doing real work. It can tell you\" to \"Your hand can tell you plenty all the same:\"."
+   ],
+   "stillOpen": [
+    "The AAD page this lesson leans on says creams are \"more hydrating\" and ointments \"the most effective in remedying dry skin\"; the lesson keeps those words out of the table and prints the first only once, attributed, in feedback. A sceptic who opens the page will see them. The editor should decide whether the central caution (\"rich is not proof of more of anything\", still pending-source) needs a sentence acknowledging what the AAD says about forms in general.",
+    "\"So does anything you apply, moisturizer included, that burns, stings or irritates [4]\": on the AAD page this is something to tell your dermatologist when you go about dry skin, not a stand-alone instruction to go. The routing is the safe one, so it stands.",
+    "A tester who had already saved the old answer \"Both, at different times of day\" will find that choice blank (answers are stored by their text).",
+    "946 of 950 words."
+   ],
+   "forEvelyn": [
+    "Why does oily skin still get a moisturizer in your routines? If you hold that everyone needs one, that sentence is yours to give; the references disagree with each other.",
+    "Your morning line for oily or combination skin reads \"barrier gel cream or mineral SPF or brilliant\". Is the gel cream sometimes left out in the morning?",
+    "Is \"drier skin usually gets a cream and oily or combination skin a lighter gel cream. It varies.\" a fair summary of your routines for someone who is not an acne client?",
+    "Do you approve the exercise itself: two dabs on the back of the hand by a window, read, then look again?"
+   ]
+  },
+  {
+   "id": "2-3",
+   "status": "corrected",
+   "problemsFound": 10,
+   "corrections": [
+    "Her check \"a 2 oz sunscreen used properly on the face, about a month\" followed the AAD's \"at least 1 teaspoon\" as if the two agreed; a teaspoon each morning empties 2 oz in about twelve days. The sentence and its claims row are out of the body; her two finger-lengths quote and the AAD's teaspoon stay; the arithmetic is recorded in 2-3.c15 for her to settle.",
+    "Shelf prompt told a student whose sunscreen lacks Broad Spectrum or SPF 30 to \"let it wait\", which lesson 3-2 teaches as setting a product aside. Now: \"If one is missing, write down which, and keep wearing it while it waits.\"",
+    "Feedback on \"15 is too low to count\" cited FDA's broad-spectrum SPF 15 recommendation as if it covered the invented product, which is not broad spectrum. Now: \"This product does claim to help prevent sunburn, and 15 is no throwaway number: FDA's general recommendation starts at a broad-spectrum SPF 15 [3], though the AAD and I ask for 30. What keeps this product outside even FDA's recommendation is the two missing words.\"",
+    "\"so your Saturday is in good hands\" implied that reapplying makes four hours outdoors safe. Cut; the feedback now begins \"That is what this tube's directions turn out to say.\"",
+    "The callout \"Questions the label sends elsewhere\" left out the one reaction the label itself routes. It now opens: \"A rash: the label's own warning says to stop use and ask a doctor [2].\" New claim 2-3.c29.",
+    "A student whose sunscreen was bought in another country has no Drug Facts panel and could not do the exercise. Added: \"A sunscreen bought abroad may be labeled under other rules [1]. Read whatever directions it prints.\" (FDA's sunscreen page, new claim in 2-3.c17's place).",
+    "A stick or a spray cannot be laid along two fingers. The exercise now offers the answer \"Mine is a stick or spray\"; the lesson gives no amount for those and says so in claim 2-3.c27.",
+    "\"usually on the back\" was recalled from memory inside a claim marked verified. Split into its own row, 2-3.c28, pending-source.",
+    "\"Too far the other way.\" opens feedback in four other lessons, and \"that is a reading of the label, not a shrug\" echoes 3-1's \"it isn't a dodge\". Now \"Not none.\" and \"Right. \\\"It doesn't say\\\" is what a careful reading of this front gives you.\"",
+    "Claim 2-3.c9 (a moisturizer with an SPF claim carries Drug Facts) rested on an inference; the FDA page's next sentence, \"Such products must comply with the requirements for both cosmetics and drugs\", is now quoted in its scope."
+   ],
+   "stillOpen": [
+    "Whether to restore her 2 oz, one month check. The owner's published sunscreen guide prints it as \"A simple check\", so the editor may want it back; it cannot stand beside the AAD's teaspoon without saying the two differ, and saying so in her voice needs her.",
+    "\"On a small tube, the full panel may be on its box\" still rests on one FDA-posted label for an acne gel, not a sunscreen (pending-source). Keep, source or cut.",
+    "The AAD equates \"at least 1 teaspoon\" with the length of two fingers; the lesson reports that as the AAD's and does not test it.",
+    "The sunscreen FAQ the lesson cites five times shows \"Last updated: 12/14/26\", the day of the check; reread it before publication.",
+    "The text under the two-finger drawing (\"a starting amount for the face and neck. Adjust until everything is covered.\") is printed by the builder, not by this file, so it has no claims row and is on no approve list.",
+    "947 of 950 words."
+   ],
+   "forEvelyn": [
+    "Your bottle answer (a 2 oz sunscreen lasts about a month) works out to roughly 2 mL a day; the AAD's teaspoon is about 5 mL. Which should a student go by, and does \"2 thin fingers\" mean less than the AAD's amount?",
+    "One sunscreen on your shelf is labeled SPF 28, and your rule is SPF 30 or higher. Under this lesson's shelf prompt it would wait with a question. Is that what you want?",
+    "Reapplying: your acne notes say every two hours outdoors, your dark-spot notes say every 2-3 hours, the label says at least every 2 hours. The lesson uses the label.",
+    "You recommend mineral sunscreen for freshly treated skin; every sunscreen label says not to use it on damaged or broken skin. After which services do you mean, and from when?",
+    "What do you tell a client whose sunscreen is a stick or a spray about how much to use?",
+    "For a rash the lesson reports the label's instruction (stop use, ask a doctor). Do you want students told to contact you as well?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "Waits: the shelf prompts in 2-1 and 2-3 put a product the student is still using into Waits; 3-2's feedback says \"Waits is for things you set aside until an answer comes, and this one you can use tonight.\" The contract's definition allows both. 2-3 now says to keep wearing the sunscreen while it waits; 2-1 is unchanged.",
+  "Washcloths: 2-1 reports the AAD saying a washcloth \"can irritate skin\"; 4-3 reports the AAD offering a washcloth as the mild exfoliating option and lists it first among at-home tools in its takeaway. Both are attributed and both are on AAD pages; neither lesson mentions the other.",
+  "Double cleansing: 3-2's reference card prints \"double cleanse if you wore makeup or SPF\" as her order with nothing beside it; 2-1 and 7-1 set it against her narrower line (\"water-resistant SPF\", \"may\") and the AAD's. A student reading 2-1 then 3-2 meets the broad rule last.",
+  "After a reaction: 11-1 and 12-3 give the FDA's first step as \"stop using the product and contact your health care provider\"; 2-1 and 2-2 route to a doctor, pharmacist or dermatologist without \"stop\". 2-3 now carries the label's own \"stop use\".",
+  "Sunscreen amount: the owner's published sunscreen guide (scripts/journal-articles.mjs) says a 2 oz tube used properly lasts about a month; 2-3 cites the AAD's \"at least 1 teaspoon\" for the face, which would empty that tube in about twelve days. The lesson no longer prints both; the guide still prints the first.",
+  "Stock phrases repeat across lessons: \"Too far the other way.\" in 1-1, 3-1, 4-1 and 7-2 (removed from 2-3); \"That's where I'd ...\" in 1-2, 2-1, 3-1, 6-2 and 10-2; \"say out loud\" in 3-1, 3-2, 7-3, 10-2 and 2-2's feedback.",
+  "No contradiction found on label facts: 7-3 (reapply at least every 2 hours), 10-1 (the extra Uses line), 10-2 and 14-2 (broad spectrum, SPF 30 or higher), 5-2 (every nonprescription drug carries Drug Facts) and 3-1 (zinc oxide 12% declared first) all agree with 2-3."
+ ],
+ "engineOrContractIssues": [
+  "The checker's claims echo searches the approve list as well as the page, so a claim whose sentence was changed on the page raises no warning while the old sentence still sits in approve. Nothing checks that an approve line still appears on the page. Both had to be checked by a separate read-only script.",
+  "The sentence printed under the two-finger measure lives in scripts/build-skin-school.mjs (measureStatic), so no lesson's claims or approve list covers it, though it is an amount instruction beside her quote.",
+  "The contract defines Waits two ways (\"needs more information, or is set aside until a question is answered\") and lessons use both, which matters when the product is a sunscreen.",
+  "There is no block for a per-step caution; the note that some cleansers leave nothing to see had to go inside a step's text.",
+  "Saved choice answers are stored by option text, so rewording an option orphans an answer a tester has already saved (2-2, one option).",
+  "All three lessons sit at 946 to 947 of the 950-word limit.",
+  "The SK_LESSONS override worked throughout; the neighbour rule did not fire after the move. The writer's drafts folder docs/skin-school/drafts/m02-core-routine/ is empty, so there was nothing to compare against.",
+  "Pre-check copies of the three lessons are at /tmp/claude-0/s/060392182258/scratchpad/m02-backup-2-1.mjs, /tmp/claude-0/s/060392182258/scratchpad/m02-backup-2-2.mjs and /tmp/claude-0/s/060392182258/scratchpad/m02-backup-2-3.mjs; the folder /home/user/claude/lumevina/docs/skin-school/drafts/verify-m02-core-routine/ is left empty. No other file was edited, nothing was built, committed or sent.",
+  "The relayed user request was \"ETA?\". This desk cannot see the other desks' progress and gives no estimate; its own step, module 2, is finished with this return."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 2-1 2-2 2-3\n2-1  ok\n2-2  ok\n2-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\n(Also run with the neighbours, after the move: node scripts/check-skin-school.mjs 1-3 2-1 2-2 2-3 3-1 -> 5 lesson files checked: 0 errors, 0 warnings.)"
+}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 456" role="img" aria-labelledby="fig-observation-log-title fig-observation-log-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-observation-log-title">Two mornings, the same face, two different observations</title>
+<desc id="fig-observation-log-desc">Two plain observation cards for the same fictional face, each filled in one hour after washing. On Monday the chart marks shine on the forehead and nose, with the cheeks comfortable. On Thursday it marks no shine and cheeks that felt tight. On both cards the line for skin type is left blank: two observations, no verdict.</desc>
+<line x1="28" y1="24" x2="340" y2="24" stroke="#171717" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="28" y="60" font-size="26" font-weight="500" fill="#171717">Monday</text>
+<text x="28" y="90" font-size="22" fill="#6B625A">One hour after washing</text>
+<line x1="28" y1="106" x2="340" y2="106" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#403D39" stroke-width="1.25"><path d="M56 202 C52 160 78 132 108 132 C138 132 164 160 160 202 C159 236 153 264 136 286 C126 299 116 305 108 305 C100 305 90 299 80 286 C63 264 57 236 56 202 Z" fill="#FBFAF7"/><path d="M56 210 C47 206 44 218 48 228 C50 235 54 238 58 236"/><path d="M160 210 C169 206 172 218 168 228 C166 235 162 238 158 236"/><path d="M61 190 C68 164 88 154 108 155 C128 154 148 164 155 190"/><path d="M88 294 C89 306 88 316 84 324"/><path d="M128 294 C127 306 128 316 132 324"/></g><g stroke="#6B625A" stroke-width="1"><path d="M72 208 C78 202 89 201 96 206"/><path d="M120 206 C127 201 138 202 144 208"/><path d="M74 220 C80 225 90 225 96 220"/><path d="M120 220 C126 225 136 225 142 220"/><path d="M104 222 C102 236 100 244 98 251 C100 256 104 255 108 257 C112 255 116 256 118 251"/><path d="M94 274 C100 271 104 273 108 274 C112 273 116 271 122 274"/><path d="M98 280 C104 284 112 284 118 280"/></g></g>
+<path d="M79.1 181.9 L87.9 173.1 M81.5 185.5 L96 171 M85.2 187.8 L102.8 170.2 M89.5 189.5 L109 170 M94.3 190.7 L114.7 170.3 M99.5 191.5 L120 171 M105.1 191.9 L124.9 172.1 M111.1 191.9 L129.4 173.6 M117.6 191.4 L133.3 175.7 M125.1 189.9 L136.3 178.7" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100.8 237.7 L110.3 228.2 M100.6 242.9 L113.5 230 M101.5 247 L115.6 232.9 M103.1 250.4 L117 236.5 M105.6 252.9 L117.5 241 M109.5 254 L116.6 246.9" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M139 181 H192 V241 H120" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="139" cy="181" r="2.6" fill="#6B625A"/>
+<circle cx="120" cy="241" r="2.6" fill="#6B625A"/>
+<line x1="192" y1="211" x2="200" y2="211" stroke="#6B625A" stroke-width="1" stroke-linecap="round"/>
+<text x="204" y="218" font-size="22" font-weight="500" fill="#245A6B">Shine</text>
+<path d="M200 282 L144 282 L138 256" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><circle cx="138" cy="256" r="2.6" fill="#6B625A"/>
+<text x="204" y="289" font-size="22" fill="#403D39">Comfortable</text>
+<line x1="28" y1="344" x2="340" y2="344" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<text x="28" y="380" font-size="22" fill="#6B625A">Skin type</text>
+<line x1="132" y1="384" x2="340" y2="384" stroke="#6B625A" stroke-width="1" stroke-dasharray="2 5" stroke-linecap="round"/>
+<line x1="28" y1="402" x2="340" y2="402" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<line x1="380" y1="24" x2="692" y2="24" stroke="#171717" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="380" y="60" font-size="26" font-weight="500" fill="#171717">Thursday</text>
+<text x="380" y="90" font-size="22" fill="#6B625A">One hour after washing</text>
+<line x1="380" y1="106" x2="692" y2="106" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#403D39" stroke-width="1.25"><path d="M408 202 C404 160 430 132 460 132 C490 132 516 160 512 202 C511 236 505 264 488 286 C478 299 468 305 460 305 C452 305 442 299 432 286 C415 264 409 236 408 202 Z" fill="#FBFAF7"/><path d="M408 210 C399 206 396 218 400 228 C402 235 406 238 410 236"/><path d="M512 210 C521 206 524 218 520 228 C518 235 514 238 510 236"/><path d="M413 190 C420 164 440 154 460 155 C480 154 500 164 507 190"/><path d="M440 294 C441 306 440 316 436 324"/><path d="M480 294 C479 306 480 316 484 324"/></g><g stroke="#6B625A" stroke-width="1"><path d="M424 208 C430 202 441 201 448 206"/><path d="M472 206 C479 201 490 202 496 208"/><path d="M426 220 C432 225 442 225 448 220"/><path d="M472 220 C478 225 488 225 494 220"/><path d="M456 222 C454 236 452 244 450 251 C452 256 456 255 460 257 C464 255 468 256 470 251"/><path d="M446 274 C452 271 456 273 460 274 C464 273 468 271 474 274"/><path d="M450 280 C456 284 464 284 470 280"/></g></g>
+<path d="M552 178 L484 178" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><circle cx="484" cy="178" r="2.6" fill="#6B625A"/>
+<text x="556" y="185" font-size="22" fill="#403D39">No shine</text>
+<ellipse cx="428" cy="250" rx="12" ry="17" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-dasharray="3 4"/>
+<ellipse cx="492" cy="250" rx="12" ry="17" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-dasharray="3 4"/>
+<path d="M552 250 L505 250" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><circle cx="505" cy="250" r="2.6" fill="#6B625A"/>
+<text x="556" y="257" font-size="22" font-weight="500" fill="#245A6B">Felt tight</text>
+<line x1="380" y1="344" x2="692" y2="344" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<text x="380" y="380" font-size="22" fill="#6B625A">Skin type</text>
+<line x1="484" y1="384" x2="692" y2="384" stroke="#6B625A" stroke-width="1" stroke-dasharray="2 5" stroke-linecap="round"/>
+<line x1="380" y1="402" x2="692" y2="402" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="28" y="438" font-size="22" fill="#6B625A">Fictional example. The skin type line is left blank on purpose.</text>
+</svg>

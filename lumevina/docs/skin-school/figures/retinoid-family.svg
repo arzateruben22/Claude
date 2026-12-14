@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 606" role="img" aria-labelledby="fig-retinoid-family-title fig-retinoid-family-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-retinoid-family-title">A cosmetic label beside a prescription sheet</title>
+<desc id="fig-retinoid-family-desc">Two documents side by side. On the left, the back label of a fictional cosmetic night serum that lists retinol among its ingredients; its directions are written for everyone who buys it, and a question about using it goes to the label, then the maker. On the right, a fictional prescription sheet for a retinoid cream, made out to one named person, with no one's details shown; its directions are written for one person, and a question about using it goes to the prescriber or pharmacist. The directions are marked on both.</desc>
+<text x="28" y="40" font-size="22" fill="#6B625A">A cosmetic label</text>
+<rect x="28" y="62" width="290" height="330" fill="#FBFAF7"/>
+<rect x="28" y="126" width="290" height="96" fill="#E3ECED"/>
+<text x="46" y="104" font-size="24" font-weight="500" fill="#171717">Night serum</text>
+<line x1="28" y1="126" x2="318" y2="126" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="46" y="160" font-size="23" font-weight="500" fill="#171717">Directions</text>
+<rect x="46" y="174" width="236" height="6" fill="#D8D4CD"/>
+<rect x="46" y="190" width="206" height="6" fill="#D8D4CD"/>
+<rect x="46" y="206" width="150" height="6" fill="#D8D4CD"/>
+<line x1="28" y1="222" x2="318" y2="222" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="46" y="256" font-size="23" font-weight="500" fill="#171717">Ingredients</text>
+<rect x="46" y="270" width="240" height="6" fill="#D8D4CD"/>
+<rect x="46" y="290" width="74" height="6" fill="#D8D4CD"/>
+<text x="130" y="300" font-size="22" fill="#171717">Retinol</text>
+<rect x="212" y="290" width="70" height="6" fill="#D8D4CD"/>
+<rect x="46" y="310" width="180" height="6" fill="#D8D4CD"/>
+<line x1="28" y1="332" x2="318" y2="332" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="46" y="368" font-size="22" fill="#171717">Questions?</text>
+<rect x="170" y="358" width="112" height="6" fill="#D8D4CD"/>
+<rect x="28" y="62" width="290" height="330" fill="none" stroke="#171717" stroke-width="1.5"/>
+<text x="28" y="436" font-size="22" fill="#6B625A">Directions written for</text>
+<text x="28" y="464" font-size="22" font-weight="500" fill="#171717">everyone who buys it</text>
+<line x1="28" y1="484" x2="318" y2="484" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<text x="28" y="516" font-size="22" fill="#6B625A">A use question goes to</text>
+<text x="28" y="544" font-size="22" font-weight="500" fill="#245A6B">the label, then the maker</text>
+<text x="380" y="40" font-size="22" fill="#6B625A">A prescription sheet</text>
+<rect x="380" y="222" width="312" height="96" fill="#E3ECED"/>
+<text x="398" y="104" font-size="24" font-weight="500" fill="#171717">Prescription</text>
+<line x1="380" y1="126" x2="692" y2="126" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="398" y="160" font-size="22" fill="#6B625A">For</text>
+<text x="446" y="160" font-size="22" fill="#171717">one named person</text>
+<line x1="446" y1="168" x2="674" y2="168" stroke="#6B625A" stroke-width="1" stroke-dasharray="2 5" stroke-linecap="round"/>
+<text x="398" y="202" font-size="22" fill="#171717">Retinoid cream</text>
+<rect x="560" y="192" width="70" height="6" fill="#D8D4CD"/>
+<line x1="380" y1="222" x2="692" y2="222" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="398" y="256" font-size="23" font-weight="500" fill="#171717">Directions</text>
+<rect x="398" y="270" width="250" height="6" fill="#D8D4CD"/>
+<rect x="398" y="286" width="268" height="6" fill="#D8D4CD"/>
+<rect x="398" y="302" width="128" height="6" fill="#D8D4CD"/>
+<line x1="380" y1="318" x2="692" y2="318" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="398" y="352" font-size="22" fill="#6B625A">Prescriber</text>
+<rect x="522" y="342" width="130" height="6" fill="#D8D4CD"/>
+<text x="398" y="386" font-size="22" fill="#6B625A">Pharmacy</text>
+<rect x="522" y="376" width="104" height="6" fill="#D8D4CD"/>
+<path d="M666 408 L692 382 L694 410 Z" fill="#FBFAF7"/>
+<path d="M380 62 H692 V382 L666 408 H380 Z" fill="none" stroke="#171717" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="round"/>
+<path d="M692 382 H666 V408" fill="#F2EFE9" stroke="#171717" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="round"/>
+<text x="380" y="436" font-size="22" fill="#6B625A">Directions written for</text>
+<text x="380" y="464" font-size="22" font-weight="500" fill="#171717">one person</text>
+<line x1="380" y1="484" x2="692" y2="484" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<text x="380" y="516" font-size="22" fill="#6B625A">A use question goes to</text>
+<text x="380" y="544" font-size="22" font-weight="500" fill="#245A6B">the prescriber or pharmacist</text>
+<text x="28" y="588" font-size="22" fill="#6B625A">Fictional label and sheet. Gray bars stand in for the text.</text>
+</svg>

@@ -1,0 +1,77 @@
+STATUS (re "ETA?"): this batch is finished. Lessons 10-1, 10-2 and 10-3 are written, checked at 0 errors and 0 warnings, and moved into the lessons folder. Nothing was committed, built or sent. Product-page check at start: "All products have their page. Live shelf: 65 live products checked."
+
+Files
+/home/user/claude/lumevina/docs/skin-school/lessons/10-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/10-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/10-3.mjs
+(drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/m10-skin-over-time/ was created and is now empty: the three files were moved, not copied)
+
+PER LESSON
+
+10-1  "What you'd like to still be true in ten years"
+format exercise, 10 minutes, 939 prose words
+blocks: try p table p p quote sort mistake callout try check p quote
+claims: 24 (21 verified, 3 pending-evelyn, 0 pending-source). 6 sources, 3 shoot rows, 19 approve lines.
+Skill: Name your own priorities for your skin, and match each to what the evidence can and cannot offer.
+Saved work: first-sentence, five-sentences, match, check.
+
+10-2  "A cart of five, edited down to one goal"
+format case, 12 minutes, 941 prose words
+blocks: case p sort p p callout mistake callout try check shelf quote
+claims: 22 (19 verified, 3 pending-evelyn, 0 pending-source). 5 sources, 3 shoot rows, 20 approve lines.
+Skill: Cut a cart down to what serves one stated goal and a budget, including down to nothing.
+Saved work: first-move, the-cart, my-cart, check, shelf at stage "routine".
+
+10-3  "Three questions before you book anything"
+format reference, 6 minutes, 494 prose words (cap 500)
+blocks: case ref p mistake callout try check
+claims: 19 (14 verified, 4 pending-evelyn, 1 pending-source). 5 sources, 3 shoot rows, 12 approve lines.
+Skill: Ask any provider three questions about qualifications, risks and recovery before you book a treatment.
+Saved work: first-question, my-three, check.
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+1. 10-3, her license. The lesson says "I offer peels myself, and other treatments, so ask me the same three" and cannot print her answer to the first one. Needed: the exact name of her license, which board issued it, how a student can look it up, and how she answers "does it cover this treatment?" for her peels and for microchanneling. Any sentence about scope should also be read by someone qualified: the facts desk could not open the California board's site, and the lesson asserts nothing about what any license allows.
+2. 10-3, does she accept "I print no list of who may do what: ask whoever issued the license" (claim 10-3.c7, the only pending-source row), and the AAD's doctor-first position being quoted as the dermatologists' association's position?
+3. 10-1, her file on fine lines and firmness is empty. The lesson says so in her voice: "On how skin changes with age I have written very little of my own, so this lesson leans on the dermatologists." Does she approve that line, or would she rather answer: what she asks first when the concern is skin changing with age, and what she tells someone who says it is too late to start?
+4. 10-3, use of her Corrective Peel notes as the example of a specific answer ("Plan a week", "Not the week before an event"), and the paraphrase "In my notes, skin that marks easily is prepared for weeks before a stronger peel" for her sentence about Fitzpatrick IV to VI and anyone prone to hyperpigmentation. Her "4-6 weeks" figure was deliberately left out of student text so it is not read as a rule for other providers.
+5. 10-3, routing wording: "Prescriptions, pregnancy and breastfeeding are your doctor's questions, before you book." Her own rule for her clients is "tell me first". Does she want that added?
+6. 10-2, her bottle guide ("a 2 oz moisturizer, 2 to 3 months") is applied to an invented $52 cream to show a yearly cost ($208 to $312), with the new line "So a jar is closer to a subscription than a purchase." She gave the guide for products she carries. OK to use it this way?
+7. 10-2, pickup: has she ever talked a client out of a purchase, and what did she ask first? Her own question would replace the invented shopper's sentence as the hinge of the case.
+8. 10-1 and 10-2, routing lines a clinician should also read: "A spot that has changed gets shown to a doctor" (10-1.c15, pending), and 10-2's report of the AAD's advice to stop a product that stings or burns (her own rule is "reach out to me right away").
+9. 10-1 lede: "The question usually arrives with a number in it" with the quoted question "I'm thirty-eight. What should I be using by now?" It is written as a type of question, not a client's words. Is it true to what she hears?
+10. Shoot: will she film her hands, and may her license be shown on camera (10-3, third row, proposed only if she agrees)?
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+10-1: "The sun causes most visible aging" (the AAD says "a major role", no share); "Collagen slows from the mid-twenties" and "UV breaks down collagen" (on no page opened); "poor sleep" (no source); sugar (hedged on the AAD page, left out); "Most of it is preventable" (the AAD says "cannot change" and "slow"); the joke quiz and "Daily SPF is the best anti-aging step" (banned word, overstated: the AAD pairs sunscreen with moisturizer, and the label's claim is conditional); the try "Compare your inner arm with the back of your hand" (no source for what the comparison shows, and it sets the student looking for faults). Kept and re-sourced: sun, smoking, sunscreen.
+10-2: the title's promise; the routine for everyone to copy (vitamin C, a retinoid "built up slowly", peptides, rich moisturizer) as universal dosing with no source; "Include your neck, chest and hands" and the neck try (no source opened); "Consistency beats strength" (aphorism); the retinoid quiz (results promise). Nothing in the new lesson advises on a retinoid.
+10-3: the list of who performs which treatment, "Ask who supervises", and the California Botox quiz (not verified, and the list contradicts her menu); "Most of the result comes from prep, aftercare and sunscreen" (no source). The old try ("Bring one treatment question to your next visit") survives as three written questions.
+
+WHAT I COULD NOT VERIFY
+- What any license allows, in any state. That a license has an issuer who can say what it covers is general knowledge with no source opened (10-3.c7).
+- The AAD's own wording on new or changing spots. The routing lines rest on its age-spot page (exam before treating) and are marked pending.
+- The sunscreen monograph PDF was not reopened by me; its wording is taken from verified-facts-a, A4.5. All other AAD and FDA pages cited were opened with curl on 2026-12-14 and the quoted words read on the page.
+- Five AAD pages show no date (select, maximize, peel preparation, laser scar, darker skin tones).
+- The darker-skin-tones sentence comes from an AAD page about acne treatments; the lesson applies it to peels and lasers in general and names two of the AAD's three treatments. Noted in the claim.
+- The link between the label's "other sun protection measures" and the AAD's list (shade, clothing, hat, sunglasses) is mine, noted in 10-1.c10.
+- One correction to the facts file: B19.4 says diet, alcohol and exercise are each introduced with "findings from a few studies suggest". On the page, alcohol is not hedged that way, so the table row reads "Food and exercise" only.
+
+DEPARTURES FROM THE LESSON PLAN
+10-1: kept as an exercise. Beyond a priorities form, the student files five invented sentences under four places (a habit, a product, a professional's question, no one can promise this), using a table of the AAD's own wording so they can see how sure each line is. The age deadline became the mistake block, corrected with the AAD's "Never too late to benefit". One of the five sentences is a spot that has changed, to teach that some wishes are appointments. Title lightly reworded.
+10-2: kept as a case with a sort. Added a step where the goal must be checkable, a paragraph on yearly cost, and two accepted endings (nothing bought, or one cream with a written expectation); one check question has buying as a right answer, so the lesson does not teach "never buy". I did not reuse her "essentials on a budget" answer because 3-2 is built on it; her lines here are the philosophy sentence and the bottle guide.
+10-3: kept as a reference with a try, opened with a one-step case (an invented booking page) so the first screen has a choice. Microchanneling is not named in the body (no room to define it, and her own description says it triggers collagen, a drug-type claim under the FDA page). The FDA's microneedling questions were left to 4-3, which already has them. No figure used.
+The three share one thread (the sentence from 10-1 is what a cart or a treatment menu is held against) and each stands alone.
+
+CHECKER, CONTRACT, ENGINE
+- SK_LESSONS worked. In a drafts folder, a claim that cites the lesson's own future path (as 3-1 and 3-2 do) fails "does not exist in the repo"; I cited research/lesson-plan.md for new lines, as the other moved lessons do.
+- The checker does not read source titles. Five AAD and FDA page titles containing the banned word appear verbatim in the sources of 10-1 and 10-2 and will show in "Sources and review". Editor's call whether real titles stay.
+- Neighbour rule: 9-3 was not in lessons/ when I checked, so 10-1 has not been compared with it. 11-1 will be compared with 10-3 (case ref p mistake callout try check).
+- The 500-word cap on a reference pushed two useful things in 10-3 into option feedback, which a student sees only on opening that option: the AAD's "walk away" line and her skin-preparation practice.
+- I used `fiction` on sort and check blocks to label invented people and prices. The builder renders it; the contract table lists it only for label and case, and the checker counts its words for case and label only.
+- Figure wishes, noted in `changed`: a scale of the AAD's wording (10-1), and a "where each answer lives" drawing (10-3; who-answers belongs to later lessons).
+
+CHECKER, FINAL OUTPUT (node scripts/check-skin-school.mjs 10-1 10-2 10-3, after the move)
+10-1  ok
+10-2  ok
+10-3  ok
+3 lesson files checked: 0 errors, 0 warnings.
+(Full read-only run at the same time: 24 lesson files checked: 0 errors, 0 warnings.)

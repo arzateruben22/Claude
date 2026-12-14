@@ -1,0 +1,79 @@
+ETA: this batch is finished. Lessons 6-1, 6-2 and 6-3 are written, checked and in /home/user/claude/lumevina/docs/skin-school/lessons/. Nothing was built, committed, pushed or sent. Standing product-page check (CLAUDE.md) was run first: all products have their page, 65 live products checked.
+
+FILES
+/home/user/claude/lumevina/docs/skin-school/lessons/6-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/6-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/6-3.mjs
+(drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/m06-order-and-mixing/ is now empty)
+
+PER LESSON
+
+6-1 "When the directions outrank the order"
+- format: exercise, 10 minutes, 945 prose words
+- blocks: order p table quote p p ref callout mistake try check p
+- claims: 16 (11 verified, 4 pending-evelyn, 1 pending-source). 3 sources, 21 approve lines, 4 shoot rows.
+- Skill: put your own products in a workable sequence, and move any product whose printed directions say where it goes.
+- Saved work: five-boxes (order), my-directions (try), check.
+
+6-2 "Never mix these two, the video said"
+- format: case, 11 minutes, 947 prose words
+- blocks: case table p p p label quote p mistake callout check try
+- claims: 19 (14 verified, 4 pending-evelyn, 1 pending-source). 6 sources, 16 approve lines, 4 shoot rows.
+- Skill: sort a "never mix" claim into what the maker says, what your own skin tolerates, and what only a prescriber can answer.
+- Saved work: first-move (case), gel-panel (label question), check, my-claim (try).
+
+6-3 "Nine days in, three new bumps"
+- format: case, 12 minutes, 947 prose words
+- blocks: case quote table p p sort mistake callout check try p shelf
+- claims: 21 (17 verified, 4 pending-evelyn). 7 sources, 21 approve lines, 4 shoot rows.
+- Skill: list what you would need to know before calling a breakout a purge, and name who can answer each part.
+- Saved work: day-nine (case), on-the-list (sort), check, my-list (try), shelf block at stage "routine".
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+1. 6-3, her purging window. Her notes give one ("first 2 to 6 weeks ... in the spots you usually break out", "still going after 6 to 8 weeks"). The lesson says in her voice that she works from a rough sense of timing with her own clients and is "not printing mine", and that no reference checked gives a window or a place test. The friend's rule that the check rejects as unsupported is close to her own working rule. Will she put her name to that?
+2. 6-2, why she keeps benzoyl peroxide and retinol on separate nights. The lesson frames her rule as tolerance ("stricter than the label, and it is mine. It is not a claim that the two ingredients cancel each other"). If she holds that they do interfere, that paragraph must be rewritten around her reason.
+3. 6-1, her own two orders. routine.md lists the treatment product before the serum; her tip for one gel serum and her night routines by skin type put the serum under the acne med. The lesson says "the direction wins". Is that right, or should the card be corrected? (Neighbouring open item: serum before or after toner for dry skin.)
+4. 6-3 and 6-2, routing for students who are not her clients: itching, burning, rash or swelling goes to a health professional; swelling of lips, tongue, face or throat, trouble breathing or swallowing, faintness goes to 911 or an emergency room; anything prescribed goes to the prescriber or pharmacist. Her "reach out to me right away" is quoted as what she tells her own clients. Both callouts should also be read by a clinician.
+5. 6-1, the "who gets the last word" card. It does not rank a product's printed directions against a routine she writes for a client. Which wins for her clients?
+6. 6-1, her definition of "actives" (drafted: an exfoliating acid, a retinoid, an acne medication).
+7. 6-1, is she content to say she has no rule for minutes between layers, water-based before oil-based, or where a face oil goes; and that a rinse-off product goes before everything left on?
+8. 6-3, no weekly schedule. Drafted in her voice: a product's directions and a prescriber outrank any schedule, and "while a question is open I'd change as little as possible". Yes or no. Her "barrier repair days" are not mentioned.
+9. 6-2, "Niacinamide and vitamin C are fine together" is presented as her experience with the products she carries, not as a lab result. Acceptable?
+10. Every line in the three approve lists (58 in all), and whether she would film her hands for the 12 proposed shots (one needs her to choose a rinse-off mask).
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+- 6-1: the seven-product morning and night printed as "the order" (neither hers nor the AAD's; her order is already a card in 3-2); "water before oil", "give actives a minute", "oils go last: nothing gets through them" (no source, not in her notes); the quiz "what goes last? Sunscreen ... forms an even layer on top" (the AAD puts makeup after sunscreen, and the reason has no source). Kept: thin to thick as hers, and lining up your own products, now with their directions read.
+- 6-2: the "real / myth" sorting (no source for it); "benzoyl peroxide and retinol, never on the same night" as general law (contradicted as a general rule by AAD's prescription list and a 2026 FDA approval; kept as her rule, quoted as hers); "a retinoid and an acid, or two exfoliants, never ... alternate them" as law; "Unsure? Split morning and night" and the try that told students to split nights (a schedule); the quiz reason "an old pure-ingredient lab result; modern formulas pair fine" (no source). Kept: her niacinamide and vitamin C line, attributed.
+- 6-3: the four-night cycle and "put this week's four-night cycle on your mirror" (no source anywhere); "purging comes from actives, in your usual spots, and clears in four to six weeks"; "New spots, or no actives? A reaction."; "Judge any routine at 8 to 12 weeks"; the verdict quiz and its "Normal aging" option. The old quiz's scenario (new moisturizer, cheeks) is reused in the check with the verdict removed.
+
+WHAT I COULD NOT VERIFY, OR VERIFIED ONLY IN PART
+- Four PubMed items were read as abstracts only, through NCBI E-utilities (9990414 and 12469785 opened new for 6-2; 19746671 and 18792548 re-read for 6-3). No full text. Funding is not stated in any of them.
+- 6-2 "The researchers worked for the company that sells it" joins the 1998 author affiliation to the distributor line on the 2026 FDA label, both read today. The company is deliberately unnamed in lesson and claims.
+- No source tests cosmetic retinol with benzoyl peroxide; the lesson says so. No source was opened on niacinamide with vitamin C (6-2.c17, pending-source). "Look on the maker's website, or write and ask" has no source (6-1.c16, pending-source). "Rinse-off before leave-on" is reasoning, not a sourced rule (pending-evelyn).
+- Cited from verified-facts without re-opening: AAD "How to apply sunscreen" (6-1); AAD acne treatment list, FDA approval letter, AAD "Retinoid or retinol?" (6-2); AAD makeup page, FDA complaint page, AAD hives FAQ, FDA allergens page (6-3). Opened by me today: AAD order-of-application page, FDA acne monograph M006, FDA 2026 adapalene and benzoyl peroxide label.
+- 6-3 "the word purging isn't on any FDA or AAD page checked for this course" rests on the research desk's search of its saved pages, not a search of either site.
+- 6-3 emergency line merges the owner's approved wording (lips, tongue) with the AAD's (face, mouth, throat) and the FDA's 911 instruction. Not clinician-reviewed.
+- 6-1 the two FDA label lines apply to products sold under the acne monograph; a product approved another way has its own wording (noted in the claim).
+
+DEPARTURES FROM THE LESSON PLAN, AND WHY
+- 6-1: "order" is not a contract format, so it is filed as exercise with an order block on the first screen. The plan has the learner move cards for the products they use now; the engine's order block has a fixed answer key and cannot hold a student's own products, so the first screen uses a fictional counter of five boxes with printed directions (a clay mask that is thickest yet goes second), and the student's own sequence is the saved try. Added a table of placing words (two rows are real FDA label wording), a "who gets the last word" card, and a limit callout that replaces the old unsourced rules. The serum-and-toner conflict the plan names is not stated in the lesson; the treatment-and-serum conflict is, and is flagged. No shelf block; it links to My routine.
+- 6-2: the claim investigated is benzoyl peroxide with a retinoid, because it is the one the references can test. I went past the facts file to find the claim's likely origin (two lab stability studies), which the owner's brief calls formulation evidence. The counter holds a cosmetic retinol, so the honest finding is a gap. No shelf block: the try already ends with an owner's name.
+- 6-3: skill kept. Added a sort ("Build the list") and a "my next seven days" field so the student reads back two weeks and writes their own week, with no schedule supplied. "Purging" is defined neutrally in the lede. One of her tips ("Never assume that an active breakout means your routine isn't working") is quoted in feedback so the lesson does not push anyone to quit at the first bump.
+- All three working titles were replaced.
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+1. A claim's source must be an existing file, so a draft cannot cite its own lessons/ path before it is moved (3-1 and 3-2 cite themselves). For lines new in a lesson I cited docs/skin-school/research/lesson-plan.md and wrote "New in this lesson" in scope (6-1.c11, c15, c16; 6-2.c12, c13, c17). These can be switched to the lesson's own path now the files exist.
+2. The 950-word cap counts table cells, label lines, option text, sort items and field labels. All three lessons sit within 5 words of it. To fit I cut a third check question from 6-1 and 6-2, and a fictional fortnight table and a third check question from 6-3. Restoring any of them needs the cap moved or something else removed.
+3. The order block cannot take the student's own items. No figure exists for a directions panel (wish recorded in 6-1 "changed").
+4. "fiction" on order and sort blocks is rendered by the builder but not read by the checker's field walk, so it is neither counted nor checked for banned words. I used it on 6-1's order block and 6-3's sort block, as 3-2 does.
+5. Shelf stages are only start, labels, routine, final. 6-3's shelf block uses "routine", so a change there re-saves the routine-stage draft from 3-2. A neutral stage for mid-course visits would avoid that.
+6. Claims and approve lists are embedded in each page's JSON for reviewer mode. I kept company names out of 6-2's claims for that reason. One claims scope in 6-1 (c10) names her own products (a Face Reality serum and acne med) because it quotes her tip; the student text does not.
+7. Neighbour rule: 5-3 is not in lessons/ yet, so 6-1 against 5-3 is untested. 6-1's sequence is given above; 7-1 must differ from 6-3's.
+8. The SK_LESSONS override worked throughout.
+9. The scratchpad is shared by the parallel writers; generic folder names collide (a helper of mine at scratchpad/tools/wc.mjs was overwritten by another writer, harmlessly). Not a repo issue.
+
+CHECKER, FINAL OUTPUT (node scripts/check-skin-school.mjs 6-1 6-2 6-3, after the move)
+6-1  ok
+6-2  ok
+6-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

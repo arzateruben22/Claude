@@ -1,0 +1,57 @@
+REVIEW FIXES, SKIN SCHOOL (private build). Nothing pushed, published, deployed or sent; no git state changed; my server (port 8807, PID 29108) is stopped.
+
+WHAT I DID
+All 29 findings were worked on (10 major, 19 minor; one minor repeats a major; the last minor arrived cut off after "Words typed into" and I read it from its heading: the case note's 450 ms timer with no pagehide flush). None disputed. Every one is fixed for lessons 3-1, 3-2 and the pages around them. Three fixes need each lesson's own file, so they still stand in the other 38 lessons (see NEXT AGENT).
+
+FILES EDITED (only these)
+- /home/user/claude/lumevina/scripts/build-skin-school.mjs
+- /home/user/claude/lumevina/scripts/check-skin-school.mjs
+- /home/user/claude/lumevina/css/skin-school.css
+- /home/user/claude/lumevina/js/skin-school.js
+- /home/user/claude/lumevina/docs/skin-school/course.mjs
+- /home/user/claude/lumevina/docs/skin-school/lessons/3-1.mjs
+- /home/user/claude/lumevina/docs/skin-school/lessons/3-2.mjs
+- /home/user/claude/lumevina/docs/skin-school/figures/label-anatomy.svg (redrawn with the home jar's list)
+- /home/user/claude/lumevina/docs/skin-school/review/TEST-REPORT.md (new section 0 "The review round", corrections in place in sections 1, 2.4, 2.8, 4, 6, new section 8)
+- regenerated: /home/user/claude/lumevina/skin-school/** (node scripts/build-skin-school.mjs --dev)
+sample-shelf.mjs was not changed.
+
+PER FINDING
+Major
+1. "Not quite" in red over a judgement: FIXED. 3-2's check carries no ok marks, so every reply is headed "On that answer"; "Yes"/"Not quite" remain only on 3-1's two fact questions and are set in ink (rgb 23,23,23). Option reworded "Buy it. I want to try it."
+2. 3-1 never names Evelyn: FIXED. Byline block in every lesson header (Taught by Evelyn Romero / Licensed esthetician, Woodland Hills / Draft of December 14, 2026 · N min; minutes moved out of the breadcrumb). 3-1 has one real line as a pull quote before the second case: "I'll tell you what stays, what goes and what waits." (cq-routine.md, checker-verified verbatim), signed "From my client notes, to a client asking about products they already own". I used this line instead of the two suggested ones because it does both jobs asked for (a real quote, and crediting stays/goes/waits) inside the 950-word limit; it is quoted from "I'll tell you" so it is not read as an invitation to send a photo. Two pickup requests added to 3-1's shoot list (the second question; a sink still for the entry page).
+3. 3-2 steering her quote: FIXED. Her sentence quoted to its end, her caveat ("may slow down your progress…") quoted after it, then "That is a plan a client and I make together." "stop" is "pause"; "you're finished" is "the draft is finished for now"; takeaway 3 rewritten. The conflict is a direct question to her in claim 3-2.c22 and in TEST-REPORT 0.5 (there is no questions-for-Evelyn file yet; it should be copied into the review pack).
+4. Component names as kickers: FIXED for all 40 lessons at the builder. Blocks are headed by their own title; only "A common mistake" and "The Shelf Edit" remain. Checks got titles in 3-1/3-2 ("Two more labels", "Two loose ends"); an untitled check prints no label. Phone strip reads "Next <block title>".
+5. Routine card hidden on screen: FIXED. Card at the top of My routine as the paper sheet, live; builder under it, beside it from 1100 px; a blank card is not shown. Print rules unchanged (card alone, one Letter page at all three widths).
+6. Labels stacked: FIXED. Two consecutive label blocks render as one spread: side by side from 900 px (measured 324 px closed, 512 px with every note open, of 900), stacked on phone with a strip "Niacinamide is ninth of fifteen / third of fifteen" above the question; niacinamide in the accent; ruled panel with small-caps lead word. label-anatomy figure added after the FDA paragraph.
+7. Script fails to arrive: FIXED. Script tag onerror removes sk-js, and the inline script removes it at DOMContentLoaded if window.SkinSchool is undefined. I kept the class in the inline script (moving it into the engine would flash the fallbacks on every load). TEST-REPORT section 4 corrected.
+8. Undo loses focus: FIXED in say(): finds the block's new status line, writes "Undone.", focuses it.
+9. Entry hero when everything is done: FIXED ("Continue: The finish", or "Continue: My routine" if no routine).
+10. Sort menu on arrow keys: FIXED (focus stays on that item's menu; a run of arrows is one undo step).
+Minor
+FDA table: FIXED (decimal-aligned, 33 px rows, fit-content width, ruled notes after Mineral Oil and before the colors). Cites: FIXED in the builder for all lessons (after punctuation, "1, 3, 4"). 3-2 lede/signatures/full stop: FIXED (I closed the excerpt with a full stop rather than quoting through "together", to stay in the word limit). Reorder pills: FIXED (underlined "Move up/Move down", "Up/Down" under 480 px, 44 px targets, grey when disabled). Phone bar: FIXED (45 px paper strip, text link, hidden until past the first exercise, no "Mark as done"). Sort drawings/status/order wording: FIXED. 3-1 peptide feedback: FIXED (lanolin oil, five times; shot list line corrected too). Entry copy: FIXED. Disclosure signature: FIXED (removed). Hero photo: FIXED as a stopgap (caption, laptop crop to 50% 0%, shoot-list request). Example sheets: FIXED (natural heights; card rows share one grid via CSS subgrid, also on My routine, the finish and print). Finish duplicates: FIXED. Dana: FIXED (introduced, with link). Placeholder and course-home states: FIXED. Calendar buttons: FIXED. Resize grip and "In your own words.": FIXED. End-of-lesson boxes: FIXED for 3-1 and 3-2 (both end on "What to keep"; 3-2 has one black box). Returning hero (minor duplicate): FIXED. Case note on leaving: FIXED (pagehide flush).
+Also fixed, found on the way: `.sk-check { border-top: 0 }` (meant for checkbox rows) was removing the heavy rule above every check block; lined fields showed a doubled last rule; tables were taking a figure number; a long unbroken shopping name overflowed the card once it was on screen (caught by the earlier "extra" suite, +166 px at 320; fixed, 12 of 12).
+
+HOW I TESTED, AND WHAT I SAW (headless Chromium only, server on 8807, 320x700 / 390x844 / 1440x900)
+- node scripts/check-skin-school.mjs --dev: 41 files, 0 errors, 1 warning (the fixture's, on purpose). Build --dev: 46 pages, 40 finished lessons, 0 placeholders (all 40 lesson files exist now; I did not review the other 38).
+- /tmp/claude-0/s/060392182258/scratchpad/school/fix/t/fix.cjs, at least one check per finding: 271 of 271 (90 at 320, 90 at 390, 91 at 1440). Log: /tmp/claude-0/s/060392182258/scratchpad/school/fix/fix-run.log
+- /tmp/claude-0/s/060392182258/scratchpad/school/fix/t/sweep.cjs, all 46 pages x 3 widths: 138 of 138 clean (no sideways scroll, one h1, no console errors or failed requests, no cite before punctuation, no control under 44 px).
+- "Not written yet" states cannot be seen in a 40-lesson build, so /tmp/claude-0/s/060392182258/scratchpad/school/fix/t/gen-wait.mjs wrote three temporary test pages (skin-school/lesson/_t-wait/, skin-school/_t-course/, and _t-entry/ in the site root) and wait.cjs tested and deleted them: 17 of 18; the one miss was my own regex's letter case, confirmed by eye. Those folders are gone (verified by ls).
+- Earlier suites, copies pointed at this build (originals untouched): walk 80 of 83 at each width; engine flow 50/50, more 43/46, extra 36/37, checker mutations 47/47; tools flow 246/279, more 102/114, card 4/4, extra 12/12. I read every failure: they come from the course now having 40 lessons (no placeholders), from this round's intended wording changes, or are the 3 known before. Breakdown in TEST-REPORT 0.3.
+- Screenshots opened and read: 3-1 and 3-2 whole page at 1440 and 390, parts at 320; My routine at all three; entry page; finish at 390; phone strip; placeholder; blocked-script My routine; printed 3-1 (7 pages, first four viewed). All in /tmp/claude-0/s/060392182258/scratchpad/school/fix/shots/
+
+UNVERIFIED
+- Any engine but Chromium; any real device, printer or screen reader. The textarea grow fallback for browsers without field-sizing never ran here. Subgrid fallback not seen.
+- The --index packaged build was not rebuilt or opened.
+- Printed lessons not re-read page by page; 3-2's PDF (7 pages) not viewed.
+- The card beside the builder is not sticky (it is about 907 px tall at 1440x900).
+- The discriminating check for the case-note fix shows the note unsaved before leaving and saved after, but I did not rerun it against the old code.
+
+NEXT AGENT MUST KNOW
+1. CONTRACT.md is behind the code (not my file). New, all optional: body block { type: "ask", who: "evelyn" | "clinician" } (sets the lesson's own ask.* where it arises; right after a callout of kind doctor/ask it is drawn inside that box; unplaced asks still print at the foot); `title` on check; `x` optional on try; table row { note: "…" }; `mark` on label; `art` ("jar" | "jar-lid" | "tube") on sort items; a quote `from` starting with a capital is printed as written (lower-case ones still get "Evelyn, "); the builder adds a full stop to a quote that lacks end punctuation. No checker limit was changed.
+2. Other 38 lessons (not my files): 24 still sign a pull quote "Evelyn, …" (1-3, 2-1, 2-3, 3-3, 4-1, 4-2, 5-2, 6-1, 6-2, 6-3, 7-3, 8-1, 8-2, 8-3, 9-1, 9-2, 10-1, 10-2, 11-1, 11-3, 12-1, 12-2, 14-1, 14-2); 38 still end on the question boxes after "What to keep"; checks whose questions are judgement should drop their ok: true marks or they still print "Yes"/"Not quite".
+3. 3-1 and 3-2 are both at exactly 950 words. To fit the additions I trimmed: in 3-1 the cart jar's niacinamide note, the tail of the home jar's second note, "Here, for once, the numbers are visible.", "Then the exceptions start.", and shortened the shelf prompt, one note and the two fiction lines; in 3-2 the "Send me a photo…" opening of her quote in the steps note, condensed the sample-shelf paragraph, cut "Use your own counter or the sample shelf." and a few single words. Claims and approve lists were brought into line (checker: 0 warnings, so every claim matches the page).
+4. Counts now: 3-1 approve 18, claims 20 (13 verified, 2 pending-source, 5 pending-evelyn), shoot 9; 3-2 approve 29, claims 23 (13 verified, 10 pending-evelyn). Nothing is marked approved.
+5. docs/skin-school/figures/README.md still describes the old label-anatomy drawing (not my file).
+6. js/skin-school-motion.js and css/skin-school-motion.css are not loaded by the builder and reference none of the selectors I changed.
+7. Four questions for Evelyn are written in TEST-REPORT 0.5 (start at four or stop at four; whether her first question is for every client; quoting "I'll tell you…" without "Send me a photo"; her name under the disclosure).

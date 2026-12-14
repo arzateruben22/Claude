@@ -1,0 +1,145 @@
+STATUS (the relayed request was "ETA?"): this step is finished. Lessons 1-1, 1-2 and 1-3 are written, checked and in docs/skin-school/lessons/. Nothing in this batch is outstanding. I can't see the rest of the workflow, so I have no ETA for the course as a whole.
+
+Files (moved from docs/skin-school/drafts/m01-how-skin-works/ only after 0 errors there):
+/home/user/claude/lumevina/docs/skin-school/lessons/1-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/1-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/1-3.mjs
+No other file was edited. The builder was not run. Nothing was committed, pushed, sent or published.
+
+THE THREE LESSONS
+
+1-1 "Start with a wet hand"
+- Format: demonstration. Minutes: 8. Prose: 942 words.
+- Blocks: try, steps, p, fig (skin-layers), p, ref, p, mistake, callout (limit), try, check
+- Claims: 16. Verified 11, pending-evelyn 3, pending-source 2.
+- Sources 9, approve lines 23, shoot rows 5. Saved work: guess, my-sentence, check.
+- Skill: Explain in one everyday sentence what the outer layer of your skin does.
+
+1-2 "Two mornings, side by side" (free)
+- Format: exercise. Minutes: 9 (not counting the hour's wait or the second morning). Prose: 938 words.
+- Blocks: case, fig (observation-log), p, p, steps, try, try, mistake, callout (doctor), check, shelf (start)
+- Claims: 15. Verified 9, pending-evelyn 6.
+- Sources 8, approve lines 23, shoot rows 4. Saved work: quiz, morning-one, morning-two, check, shelf.
+- Skill: Describe what you see on your skin an hour after washing, without turning it into a permanent label.
+
+1-3 "Three things changed in one week"
+- Format: case. Minutes: 10. Prose: 943 words.
+- Blocks: case, quote, p, fig (barrier-wall), p, table, steps, mistake, callout (doctor), check, shelf (start)
+- Claims: 28. Verified 19, pending-evelyn 9.
+- Sources 11, approve lines 29, shoot rows 5. Saved work: saturday, check, shelf.
+- Skill: Change one thing at a time, and say why that makes a reaction easier to trace.
+
+All three sequences differ from each other and from 2-1, which is already in lessons/ (I ran the checker on 2-1 after the move: ok).
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+
+1. 1-3, the reaction wording. Will she put her name to "I won't tell you skin never settles into a product, but stinging and soreness are where I stop guessing"? Her notes call early reactions "normal" in places; the lesson follows her hard line instead. Is the order right: stop every new thing, write down the dates, ask? The doctor callout should also be read by a clinician. It includes "If something prescribed is among your changes, call whoever prescribed it the same day" and the 911 line.
+2. 1-2, how she reads skin type (open gap 2 in knowledge.md).
+   - Would she have a student look an hour after washing with nothing on, and is an hour her interval? The lesson calls it "a way to notice, not a test".
+   - Does she want "or an esthetician who has seen your skin" beside the AAD's "board-certified dermatologist" for who fills the type line?
+   - Are Shine, Felt tight and Comfortable her words?
+3. 1-2, quoting her. The only words of hers are "really varies", the last two words of her note on routines by skin type. Her two groups are paraphrased as "drier skin" and "oilier or combination skin", because her note uses "dry/normal". Is that acceptable?
+4. 1-3, "Take away before you add" and "Ceramides on a label name one of the fats that mortar is made of: an ingredient, not a repair you can count on." She sells barrier-named products and writes of "barrier repair days". Does she accept this, or want it worded her way?
+5. 1-3, the four steps. Does an old product used more often count as a change for her? Does she give clients any interval between new products? The lesson gives none and attributes the AAD's numbers. Is "if you have no other sunscreen, that settles which goes first" right?
+6. 1-3, three quotations used outside their original setting:
+   - "What did you start, and when?" (from her purging notes, as the pull quote)
+   - "If anything is burning, stinging or feels sensitive, reach out to me right away so we can make changes."
+   - "Dryness, burning, persistent redness, and excessive peeling may indicate irritation or an impaired skin barrier."
+7. 1-1, the demonstration. Would she do it this way: ten seconds of cool water, tilt, pat, look at the towel? Does she accept "On most hands, most of those ten seconds of water ends up there or down the drain: skin does not take it in the way a sponge takes a spill"? Also the model sentence "It keeps my water in and most of the world out" and the figure's line "what you put on acts here first".
+8. 1-1, the FDA line (a product intended to affect the structure or any function of the body is a drug) sits beside "works in the deeper layers" claims. Is she comfortable with that, given label lines on her own shelf such as "corrects and renews"?
+9. Will she film her own hands? Every shoot row needs that consent (open gap 14).
+10. For the owner or editor, not Evelyn: 1-3 gives Dana, the sample-shelf person, a new backstory (one week last spring). It fits sample-shelf.mjs and the 5-1 draft, where she opened the serum in April.
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+
+1-1
+- "New cells reach the surface in about four weeks", its quiz, and "judge a routine after a month". No source gives four weeks (published estimates run 39 to 48 days), and the second is a results clock.
+- "The dermis below holds collagen, oil and blood". Not in any summary opened, and it leaves out the third layer. Replaced by three sourced layers.
+- "About pH 5". Within the published range, but it gave the student nothing to do.
+- "Anything deeper is medical, not a facial". Replaced by the FDA's definition of a drug, which is sourced and makes no scope-of-practice claim.
+- Kept: the summary "Skin keeps water in and the world out", as the model for the student's sentence.
+
+1-2
+- "Type is how much oil you make". No source.
+- Four types, one named with the banned word. Replaced by the AAD's five descriptions by look and feel.
+- "Conditions come and go ... Oily skin can be dehydrated". No source.
+- "The test" and "Check again every few months". No reference describes a test.
+- The quiz that returns "Combination". Its scenario is reused as the opening case, with a second morning that contradicts it.
+- Kept: the old try (look at bare skin, note what you see), now two dated cards.
+
+1-3
+- The list of damage signs including "sudden breakouts". It reads as self-diagnosis. Her own hedged sentence replaces it.
+- "Repair: ... no actives, for two weeks". No source gives any recovery time, and none supports a ceramide product as the repair.
+- "Over three? Cut back". No source for a number.
+- The quiz that made a stinging moisturizer proof of a damaged barrier.
+- Kept: bricks and mortar, and the three fats (ceramides are named in the mistake's correction).
+
+WHAT I COULD NOT VERIFY
+
+- The skin-layers figure's dermis labels (fibers, glands, vessels; an oil gland joined to a follicle). The figure's notes cite a review read through a fetch tool. I tried the paper through NCBI E-utilities and got the abstract only. Row 1-1.c16 is pending-source.
+- The barrier-wall figure's water story rests, in its own notes, on reviews read the same way. I supported the caption from two abstracts I opened myself (van Smeden and Bouwstra 2016, PubMed 26844894; Fluhr 2006, PubMed 16761956), not from the figure's own sources.
+- What ten seconds of water does on a hand. No source; it is a practice line, pending-evelyn. The plan's "water beads, then the skin softens" is not asserted anywhere.
+- StatPearls chapters: opening summaries only, through the PubMed records. Research papers: abstracts only.
+- Warner 2003 (water pulling apart the fats) comes from a consumer-products company's laboratory and used 4 and 24 hour exposures. The claim row says so.
+- "The maker can be asked what it rests on" (1-1): pending-source.
+- The hour in 1-2: no reference describes a wash-and-wait look.
+- "No reference gives one number for how long to wait" (1-3) is a statement about absence. It rests on the source desk's search, not on a page.
+- The 911 line is the skin guides' sentence word for word, marked pending-evelyn. The AAD says urgent care or an emergency room for swelling of the face, mouth or throat; the FDA says 911 for anaphylaxis symptoms. No clinician has reviewed it.
+- Two AAD pages cited show no date (dry skin causes; makeup and acne).
+
+Sources I opened myself beyond the verified-facts files, all on 2026-12-14:
+- StatPearls "Histology, Skin" (PubMed 30726010)
+- Norlén 1997 (9341970), Warner 2003 (12542533), Kareklas 2013 (23302867), Haseleu 2014 (24416318)
+- AAD "Dry skin: Who gets and causes"
+- New passages on AAD pages already in the files: water stripping the barrier, and "natural" or "clean" products, on the contact dermatitis causes page; "one product a week" on the itchy rash page; "designed to remove the top layer of skin" and the social-media sentence on the 20s page.
+- FDA's drug definition on the cosmetic-or-drug page.
+Every quotation in the claim scopes, and every in-text quotation of Evelyn, was checked by script against the saved page or her file: 0 missing.
+
+DEPARTURES FROM THE LESSON PLAN, AND WHY
+
+1-1
+- Added a guess before the tap goes on, so the student acts on the first screen.
+- Did not teach "the skin softens". I replaced it with "barrier, not a seal", built on two laboratory findings and the AAD's line about hands in water all day.
+- Added a reference card and the mistake "skin is a sponge", including the sourced fact that fingertip wrinkling is driven by the nervous system.
+- Did not use her first question as the frame: 3-2 already uses it as its pull quote.
+- No shelf block. It fit 1-2 and 1-3 better.
+- Cut a verified paragraph on palm and eyelid thickness to stay under the word ceiling.
+- Title changed from the working title.
+
+1-2
+- Opens with a case (the old quiz turned around) instead of going straight to the two forms. The two dated forms are there as two try blocks.
+- Added to the look: skip it if anything is prescribed or an hour bare would be uncomfortable; stay indoors, since no sunscreen is on.
+- Added a doctor callout and a shelf block at stage "start", because this free lesson leads into the free Shelf Edit.
+
+1-3
+- The week belongs to Dana, the sample-shelf person, instead of a new invented person.
+- One of the three changes is an old product used more often, not a new one.
+- The plan's quote "Do not introduce multiple new active ingredients at once without guidance" is not repeated, because 3-2 quotes it. Three other lines of hers are used.
+- "Barrier repair days" is not used: it would invite a repair routine.
+- Added a two-column replay of the week and four steps. Every number belongs to the AAD and is attributed; the course gives no waiting time.
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+
+1. A draft cannot cite itself. 3-1 and 3-2 give writer-originated claims the lesson's own final path as source. In a drafts folder that path does not exist yet, so the checker errors and the draft can never reach 0 errors. I cited the real origin file instead (lesson-plan.md, CONTRACT.md, or the knowledge file that points the same way). The editor may want a convention.
+2. The SK_LESSONS override was not lost. But the checker's "docs/skin-school/lessons/<id>.mjs does not exist" message appears whenever a draft file is simply not there yet, so it is not a reliable sign that the override failed.
+3. The 950-word ceiling counts option text, form labels and table cells. All three lessons land at 938 to 943. To fit, I cut a planned sort from 1-2, the palm and eyelid paragraph from 1-1, and tightened 1-3's steps.
+4. A try choice has no feedback, and a case requires a fiction line. So a "predict, then check on your own hand" question has no natural block. 1-1 uses a try and answers the guess in prose.
+5. No block shows two cards side by side. 1-2 stacks two try blocks and lets the figure carry the comparison. The second card is meant for another day, and nothing in the engine brings the student back.
+6. Source titles are not checked against the house rules. 1-3's source 9 is an AAD page whose real title has an exclamation mark ("I have acne! Is it okay to wear makeup?"). I kept the true title; it will show in the Sources disclosure.
+7. The checker verifies quote blocks only. Quotations of Evelyn inside paragraphs and feedback are not checked; mine were checked separately.
+8. Shelf stage "start" is mounted in both 1-2 and 1-3, with different prompts.
+
+OTHER THINGS THE EDITOR SHOULD KNOW
+
+- Standing product-page check (CLAUDE.md), run at the start: "All products have their page. Live shelf: 65 live products checked."
+- Shared scratch folder: early on I ran a text conversion over every .html file in the shared scratch folder /tmp/claude-0/s/060392182258/scratchpad/src/. That rewrote other writers' .txt conversions of their own saved pages (same pages, reconverted; their .html files were untouched). After that I worked only in /tmp/claude-0/s/060392182258/scratchpad/m01-src/ and /tmp/claude-0/s/060392182258/scratchpad/m01-tools/, where my saved pages, abstracts and the quotation checker are.
+- Overlap with 3-2: the AAD home test is cited in both 3-2 and 1-3, and the emergency line is shared by design.
+- Dana appears in 3-3, 7-3 and the 4-1, 5-1 and 5-3 work. I found no conflict with 1-3's week, but any later Dana story should be read against it.
+
+CHECKER, FINAL OUTPUT FOR MY IDS (after the move, from docs/skin-school/lessons/)
+
+$ node scripts/check-skin-school.mjs 1-1 1-2 1-3
+1-1  ok
+1-2  ok
+1-3  ok
+3 lesson files checked: 0 errors, 0 warnings.

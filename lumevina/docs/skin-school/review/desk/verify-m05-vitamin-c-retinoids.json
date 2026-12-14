@@ -1,0 +1,113 @@
+{
+ "lessons": [
+  {
+   "id": "5-1",
+   "status": "corrected",
+   "problemsFound": 11,
+   "corrections": [
+    "Safety: the sting-or-burn callout gave the FDA's first step (stop using it, contact a health care provider) only to readers who are not her clients, leaving her clients with \"reach out to me\" and a reply that can take two days. It now reads \"For everyone, clients included, the FDA's first step for a reaction to any cosmetic is to stop using it and contact a health care provider.\"",
+    "Source said less than the lesson: \"A dermatology review describes a fresh serum as 'almost colorless'\". The review says only that a serum contains vitamin C \"in an almost colorless form\"; \"fresh\" was the writer's. Now: a review \"says a serum holds it 'in an almost colorless form' and that light oxidizes it into a compound 'which imparts a yellow color'\".",
+    "Source said less than the lesson: \"For how long a cosmetic keeps, the FDA points you to the company.\" The FDA sentence cited is about how a company tests shelf life. Now: \"the FDA treats working out a cosmetic's shelf life as the manufacturer's responsibility\", which is the page's own statement.",
+    "Evelyn's line used outside its situation: \"If something's lasting much longer, you may be using too little\" was introduced as her answer about any bottle, and could read as advice to use more. Now \"When a client asks how long one of my bottles should last\", and the claim row says it is about her own products used as she directs.",
+    "Mistake block stated a mechanism as settled with no cite (\"for one form of vitamin C the direction is even right\"). Now: \"it isn't baseless: one review does link yellowing to oxidation [2].\"",
+    "Feedback contradicted itself: it named bathroom moisture as a problem, then said to put the jar \"in the cabinet\". Now \"in the cabinet with its lid on\", which matches lesson 3-3.",
+    "Teaching: the saved day-one note could only be filled on a future opening day, so a student opening nothing today left without the lesson's keeper. It can now be filled \"today for a bottle already open\", and the date field reads: Date opened, or \"noted\" and today's date.",
+    "Statement of fact with no claims row: \"Sunscreen is regulated as a drug.\" Row 5-1.c22 added, checked against the FDA sunscreen page.",
+    "Approve list was missing instructions written for her: \"Read the box before you recycle it.\", \"Photograph the panel.\", \"Date the bottle. Marker on the base.\" and the day-one instruction. Added.",
+    "Filler cut to stay inside 950 words: \"so there may be none\" and \"since you opened it\".",
+    "Record: her morning line for vitamin C now carries a note that the only vitamin C products on her shelf are two cleansers marked \"Morning and night\", and a question for her was added to approve."
+   ],
+   "stillOpen": [
+    "The paragraph that quotes her \"you may be using too little\" is about Dana's unused serum, not about applying too little. It is now scoped to her own bottles, but the editor may prefer to cut the quotation.",
+    "\"Rare effects\" of vitamin C (stinging, redness, dryness) rests on one single-author review from 2013. The lesson attributes it; a second source would be better.",
+    "The box side panel (directions, storage line, open-jar mark) is set as a label block of kind \"inci\" because no other kind exists, so it is drawn in ingredient-list style."
+   ],
+   "forEvelyn": [
+    "Your note says \"Vitamin C and Mandelic Acid goes in the morning.\" The two vitamin C products on your shelf are cleansers, both marked \"Morning and night\". Which product did you mean, and may the lesson say your notes put vitamin C in the morning?",
+    "Nothing in your notes covers storing a product or judging an opened one. Is \"date it, note what it looked like, follow the maker's storage line\" what you would tell a client?",
+    "For burning or stinging the lesson now tells everyone, your clients included, to stop using the product and contact a health care provider, and also quotes your \"reach out to me right away\". Is that the order you want?",
+    "May your line \"If something's lasting much longer, you may be using too little\" appear in a lesson about dating a bottle?"
+   ]
+  },
+  {
+   "id": "5-2",
+   "status": "needs-editor",
+   "problemsFound": 10,
+   "corrections": [
+    "Hard line (pregnancy): the callout quoted the AAD, \"Retinoids should not be used during pregnancy\", under a heading that also covers breastfeeding. That is a statement of what is unsafe in pregnancy, and lesson 11-2 prints none. The sentence and \"Their sentences, not my advice.\" are removed; the item now gives the drug label's \"ask a doctor before use\" and \"Take everything you use to the clinician looking after you, now, not after a class.\" Claim 5-2.c16 removed and the question for Evelyn rewritten.",
+    "Source said less than the lesson: feedback said the AAD asks you to tell obstetrician and dermatologist \"about everything you use\". The AAD says \"all the medications and prescription skin care you use\", which does not cover a cosmetic retinol cream. Now the AAD's words are quoted, followed by \"I'd take the retinol cream too, and everything else on the shelf\" as a script for her approval (new claim 5-2.c30).",
+    "Source said less than the lesson: under \"Burning, a rash, swelling\" it said \"The drug label says to stop use and ask a doctor.\" The label says that for allergy symptoms and for irritation that becomes severe. Now: \"The drug label lists a rash, swelling and irritation that becomes severe under 'Stop use and ask a doctor'.\" The 911 line is unchanged.",
+    "Conflict in her own notes was not flagged: the quote block gives \"2 or 3 nights a week at first\", but her shelf answers mark both retinoid serums \"Morning and night\". The quotation stays (it is the more cautious), claim 5-2.c14 is re-marked pending-evelyn, and a question for her is in approve.",
+    "Source said less than the lesson: \"what it is sold to do [3], and that decides the paper it comes with\". Intended use separates a cosmetic from a drug, not a prescription from a nonprescription drug. Now: \"and a drug comes with different paper.\"",
+    "The Drug Facts panel was shown as checked against an FDA label \"(2017 file)\" without saying the file is marked draft labeling. The visible line now says \"a 2017 file marked as draft labeling\".",
+    "Voice: the esthetician feedback said \"Do tell me\" to a student who may not be her client. Now: \"Do tell yours. I ask my own clients to tell me first about a pregnancy before any treatment ... not an esthetician's.\"",
+    "Writing: \"'How often' has three answers on three papers\" reused \"papers\", the lesson's word for the three kinds of document, to mean three sources. Now: \"gets three answers from three sources.\"",
+    "Record: the pending-source row on \"retinal\" now cites a PubMed abstract that uses retinaldehyde and retinal for one substance. It stays pending-source, because nothing opened says what a box prints.",
+    "Approve list was missing \"Start with the box.\" and \"Now put the pharmacy sheet beside the box.\" Added."
+   ],
+   "stillOpen": [
+    "Pregnancy: whether the AAD's sentence may be quoted at all is Evelyn's decision. The lesson is left in its safest form: the label line and the routing only.",
+    "The quote block prints her amount and frequency while her two written answers disagree (routine.md: 2 or 3 nights a week at first; shelf answers: Morning and night). The editor must decide whether the quotation stays on the page before she answers.",
+    "\"Retinaldehyde, which some boxes shorten to retinal\" is still pending-source. Her own serum's ingredient list was not available to read.",
+    "The three Drug Facts lines come from a 2017 file the FDA marks as draft; newer label files for the single-ingredient gel are scanned images. Someone should read a current carton before publication.",
+    "Her hard lines hand every prescription question to her personally. The lesson follows the contract and sends students to the prescriber or pharmacist. She should confirm that."
+   ],
+   "forEvelyn": [
+    "May the lesson quote the AAD's sentence \"Retinoids should not be used during pregnancy\", as the AAD's words and not your advice? It is out for now; the lesson prints only the drug label's \"ask a doctor before use\" and sends the reader to their own clinician.",
+    "Your note says \"a pea for the whole face, 2 or 3 nights a week at first\". Your shelf answers mark both retinoid serums \"Morning and night\". Which is right, and may the quotation stand?",
+    "Your note says retinol is the gentler, slower one and retinal the faster; the two labels read the other way (\"Gently corrects\" on the retinal, \"Intensely corrects\" on the retinol). The lesson ranks neither. Which is right for your two serums?",
+    "What do you tell a pregnant or breastfeeding client about her products? Every \"Pregnant or breastfeeding?\" box in your product guide is empty. The lesson has you say that you ask your own clients to tell you about a pregnancy before any treatment, and that home products are the doctor's or midwife's question.",
+    "Is \"retinal\" on your Retinal B3 Serum retinaldehyde on the ingredient list?",
+    "For a student who is not your client, is \"ask whoever prescribed it, or the pharmacist\" the answer you want given for any prescription question?"
+   ]
+  },
+  {
+   "id": "5-3",
+   "status": "corrected",
+   "problemsFound": 11,
+   "corrections": [
+    "Source said less than the lesson (labeling law): \"A free sample doesn't have to carry the list [1].\" The FDA guide excepts samples of products that are also sold at retail, so some samples must carry one. Both feedback lines and the claim now read \"A free sample can come without a list, because the rule is written for packages sold at retail [1].\"",
+    "Source said less than the lesson: \"Finding it shouldn't surprise you\" was built on one AAD sentence about moisturizers and addressed to whatever ingredient the student had searched for. Now: \"Hyaluronic acid is not only in serums: the American Academy of Dermatology quotes a dermatologist telling readers to scan a moisturizer's ingredient list for ceramides and hyaluronic acid [7].\"",
+    "Source wording: the name card said \"Related names include Sodium Salicylate and Willow Extract\". The FDA calls them related substances, not other names for salicylic acid. Now: \"Salicylic Acid, or a related substance such as Sodium Salicylate or Willow Extract [6].\"",
+    "Evelyn: \"That is what I mean by doubling up\" pointed back to a phrase this lesson had never used, and gave the writer's application as hers. Now: \"With my own clients I call this 'doubling up.'\" It remains pending-evelyn.",
+    "Teaching: the four-row name card read as complete, so a student could conclude \"I don't own it\" from it. Its note now begins \"The card is not complete.\"",
+    "Unhedged general statement with no claims row: \"The front of a bottle uses the name people recognize.\" Now \"tends to use\", with a pending-source row (5-3.c20).",
+    "Sort title \"The rest of Dana's shelf\" covered four of the nine products on her sample shelf. Now \"Four more from Dana's shelf\".",
+    "Teaching: \"Look for your ingredient in everything you own\" is a wall for a crowded shelf. Now: \"Look for your ingredient, starting with what you use daily.\"",
+    "A step repeated the exercise after it: \"Write down where you found it. The product, and the name as printed.\" Cut; the field in \"Now search yours\" asks for the same thing.",
+    "Writing: \"in letters as tall as the bottle\" is now \"in the biggest type on the label\".",
+    "Approve list was missing two instruction lines written for her (\"No looking yet...\" and the search instruction). Added."
+   ],
+   "stillOpen": [
+    "The name card lists ascorbyl esters under vitamin C and willow extract under salicylic acid as a \"relative\" or \"related substance\". A student may read finding one as owning the ingredient. Whether relatives belong on the card is an editor's call.",
+    "The card's names come from abstracts of safety reports dated 2005 and 2009; newer list names are not on it. The note now says the card is not complete.",
+    "Dana's $24 hyaluronic acid serum exists only in this lesson. The sample shelf file and lesson 3-1 put the $38 Niacinamide Barrier Cream in her cart, so the Shelf Edit tool will not show the serum."
+   ],
+   "forEvelyn": [
+    "When a client already uses an acne wash and wants to add another acne product, is that what you mean by \"doubling up\"? The lesson says you call it that.",
+    "\"Give the new product a job in one sentence. If the sentence is only the ingredient's name, it has no job yet.\" Is that a rule you would put your name to?",
+    "In the Shelf Edit, is a purchase that comes out of the cart what you mean by \"goes\"?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "Spelling is split across the course: \"nonprescription\" in 5-1, 5-2, 5-3, 7-3, 11-2 and 11-3; \"non-prescription\" in 6-1, 6-2, 6-3, 8-1, 8-2 and 13-1. Not changed here; the editor should pick one.",
+  "The same adapalene label lines are cited from two different FDA files: 5-2 from the 2017 single-ingredient label (marked draft), and 6-3, 11-2 and 13-1 from the 2026 adapalene and benzoyl peroxide label. The wording agrees; the citations do not.",
+  "Waxing with a retinoid: 5-2 gives only the label line (\"do not wax to remove hair in areas where the product has been applied\"); 13-1 also gives the AAD's two to five days for retinol. Not a contradiction, but a student reads two different answers.",
+  "Pregnancy: before this pass 5-2 quoted a sentence on what is unsafe in pregnancy while 11-2 says \"No safe list here\". They now agree (label line and routing only). If Evelyn restores the AAD sentence in 5-2, 11-2 needs the same decision.",
+  "Dana's cart: 5-3 puts a $24 hyaluronic acid serum in it; docs/skin-school/sample-shelf.mjs and 3-1 put the $38 Niacinamide Barrier Cream there.",
+  "Overlap, not contradiction: 5-1 and 3-3 both teach storage from the same FDA and AAD pages (consistent after the lid-on correction); 5-3's first check question and 3-1's case both turn on niacinamide already in the moisturizer you own.",
+  "Her notes conflict with each other on two points these lessons touch: retinoid serums \"2 or 3 nights a week at first\" (knowledge/routine.md) against \"Morning and night\" (knowledge/shelf-answers.json), and vitamin C \"in the morning\" against two vitamin C cleansers marked \"Morning and night\"."
+ ],
+ "engineOrContractIssues": [
+  "Check blocks print the kicker \"Yes\" above the feedback for a correct option, and the feedback itself begins \"Yes.\" in these three lessons and in the model lesson 3-1, so the student reads \"Yes\" twice. The engine or the house style should drop one. Not changed here.",
+  "A sort block's `fiction` line (5-3) is drawn by the builder but is not among the text fields the checker reads, so the banned-word and tag rules skip it. The contract lists `fiction` only for label and case.",
+  "A label block's `verified` line is drawn on the page (\"Checked against: ...\") but the checker does not read it either.",
+  "The label block has two kinds only, inci and drugfacts. 5-1 needs a package side panel (directions, storage, open-jar mark) and uses inci.",
+  "The brief asks that every first-person line that is not her verbatim words be backed by a pending-evelyn claim. The model lesson marks first-person paraphrases of her notes \"verified\" (3-2.c4), and 5-1.c8 follows the model. The two rules should be reconciled.",
+  "The checker does not look at source titles or addresses. Real titles carry banned words (5-2 source 2 has \"Antiaging\"; source 1's address has \"anti-aging\"), and they appear in the Sources disclosure. Other lessons do the same.",
+  "The SK_LESSONS override worked throughout; the fallback was not needed.",
+  "Housekeeping, my own slip: while extracting text from fetched pages I regenerated the .txt files beside 39 saved .html pages in another desk's shared scratch folder, /tmp/claude-0/s/060392182258/scratchpad/src. The .html originals are untouched and no project file was affected. The .txt files now have straight quotation marks, so a quote-check script that reads them should re-extract from the .html."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 5-1 5-2 5-3\n5-1  ok\n5-2  ok\n5-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\nRun after the corrected files were moved into /home/user/claude/lumevina/docs/skin-school/lessons/ (exit code 0). The neighbour rule did not fire: 4-3, 5-1, 5-2, 5-3 and 6-1 together also give 0 errors, 0 warnings, and the whole set gives \"40 lesson files checked: 0 errors, 0 warnings.\"\nProse totals: 5-1 946 words, 5-2 935, 5-3 948 (limit 950).\nThe drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/verify-m05-vitamin-c-retinoids/ is empty again. No other project file was edited, nothing was committed, and the builder was not run.\n\nOn the ETA question: this desk is finished. Lessons 5-1 and 5-3 are corrected; 5-2 is corrected but needs the editor and Evelyn on two points (the pregnancy sentence, and her two conflicting answers on how often her retinoid serums are used). I cannot give a time for the rest of the workflow from here."
+}

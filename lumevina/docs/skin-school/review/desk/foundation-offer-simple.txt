@@ -1,0 +1,88 @@
+PRICING, ACCESS AND PROMOTIONS: the simplicity-and-trust proposal (read-only task; no files written)
+
+VERDICT ON THE OWNER'S PROPOSAL
+Keep its shape: one price, one group, one class, private help sold separately. It beats the old page (seven decisions, several resting on things that do not exist) and market.md's two tiers (no demand evidence yet). Four changes:
+a. Do not print "$129 afterwards". If the pilot says hold $99, that line becomes an invented saving. Say only that the price may change for later groups.
+b. Hold the class after closing, not inside Friday's 10 to 5.
+c. One unconditional refund date.
+d. Take no money until the class date is confirmed, Evelyn has reviewed the lessons, and paid access exists on the server (today it is one browser's localStorage).
+
+1. THE OFFER
+One thing: Skin School, first group. $99 once, 20 places, the same price for everyone. All three levels and the optional chapters are in it; levels stay a learning structure. The free set (entry case, Shelf Edit, lessons 3-1, 1-2, 2-3) replaces the $49 starter.
+Included, and what each costs Evelyn:
+- All 40 lessons and tools for 12 months from enrollment: $0 and 0 minutes per student. Her one-time review of 40 unreviewed lessons: unknown; at an assumed 10 minutes each, 6 h 40.
+- Workbook (Shelf Edit sheet, routine card), printed at home: $0.
+- One live 45-minute class: 75 minutes (15 prep, 45 live, 15 recap) plus an assumed 35 for the link, question form and upload. Video tool: cost unknown; check a free plan allows 45 minutes.
+- Card fee: $3.17 a sale.
+- Support: access and refund questions by email, under her standing two-day reply; skin questions go to the class question form. Assumed 100 minutes; unknown.
+Twelve months, not lifetime: a promise she can keep; printed pages stay with the student. Say before purchase that work is saved on the device only.
+
+2. THE FRIDAY CLASS
+Friday, 5:30 to 6:15 PM Pacific (8:30 to 9:15 PM Eastern), half an hour after closing, so it displaces no facial; a daytime class costs roughly $178 to $223 in facials. Her alternative: 9:00 AM Pacific, noon Eastern, before opening.
+Cap: the 20 enrolled. Expect 7 to 10 live.
+Agenda, the brief's, unchanged: 5 poll; 15 live shelf review with approved props; 10 the group tries a new example; 10 general questions collected in advance, no health details; 5 everyone saves one decision. Cameras optional, questions by chat, no personal assessments, the live room is not recorded.
+Recap: Evelyn alone, about 10 minutes, posted within seven days.
+Promised: this one class on the stated date, the recap, 12 months of access. Not promised: any further class; another would be announced as one date, at most monthly, current students invited free. If she moves the date: the new date or a full refund.
+
+3. PERSONAL HELP
+Not bundled, discounted or credited; the consultation's own listing says "No code or credit: $75 is the price". One line on the offer page and at the finish: one-to-one questions belong in her existing Personalized Skin Consultation, $75, 35 minutes, in person or by video on Mondays (message first). No price inside lessons. No messaging plan.
+
+4. THE ONE PROMOTION
+The founding group itself: 20 places at $99 with the live class, for the true reason (first group, feedback wanted). The cap is real because it is the class size. Enrollment closes at 20 or seven days before the class.
+Not run: a struck-through price, a countdown, "N left" counters, a code, a member price, the $49 credit, a kit, a visit credit, a consult credit, Glow Points or the $10 welcome reward on the course. Nothing combines.
+(A $75 consult credit for 20: $1,500 plus 11 h 40 at full redemption, $600 plus 4 h 40 at 40%.)
+
+5. REFUND AND TERMS (draft wording for approval)
+- "Ask by [seven days after the class] and all $99 comes back. No conditions on how much you have read." Later, without a class: 14 days from purchase, matching the shop.
+- "Skin School is education. It does not promise a change in your skin, and it is not personal or medical advice."
+- Adults only until Evelyn answers the under-18 question.
+
+6. THE ECONOMICS
+Fees 2.9% + 30 cents, rounded per sale.
+- 20 at $99: gross $1,980, fees $63.40, net $1,916.60. 20 at $129: gross $2,580, fees $80.80, net $2,499.20.
+- Two refunds at $99 (assumed 10%): net about $1,719 if the processor keeps its fee (unverified).
+- Class 75 minutes. Free 20-minute consultations with 5 of admin: 500 minutes (8 h 20) at full redemption, 200 (3 h 20) at 40%. The class saves 7 h 05 at full (the brief's figure holds) and 2 h 05 at 40%. Break-even: 3 redemptions.
+- Net per hour of her time: $1,533 on 75 minutes, $548 on my fuller 3.5 hours; a facial keeps about $178.
+- Monthly versus weekly at 75 minutes: 15 hours a year against 65. At $178 an hour, monthly needs 28 students a year at $99 (22 at $129); weekly needs 121 (93). With 7 to 10 of 20 attending, weekly leaves about 2 a session.
+Unknown: tax on a digital course, pay-later fees, hosting, editing, real support time, real attendance.
+
+7. WHAT THE PILOT MEASURES
+Work is device-only, so nothing is collected silently. Sources: the class poll (who saved a decision, who printed or exported a routine), the new-example exercise, attendance, recap views, refunds, Evelyn's logged minutes, a day-14 survey with the owner's two questions.
+Rules (20 is small; directional):
+- Keep one offer: 12 or more report a saved decision, 2 or fewer refunds, her time 4 hours or less.
+- Test $129 on the next 20 only if those hold, the places filled within 21 days and the recorded walkthrough exists; state that live access changed.
+- Fewer than 10 enroll in 30 days: fix the path from free lesson to offer before touching price. Four or more refunds: fix the course first.
+- Add a private option only if 5 or more ask for one-to-one help or book the consultation within 30 days and she has Monday capacity: the course plus that consultation at the plain sum.
+
+8. DECISIONS ONLY EVELYN OR THE OWNER CAN MAKE
+1. The date, 5:30 PM or 9:00 AM Pacific, and the video tool.
+2. $99 for the first group, with no later price printed.
+3. No sale before her review and real paid access; 12 months.
+4. The refund date rule.
+5. The course outside points, rewards and member pricing.
+6. Monday consultations for remote students; buyers under 18.
+
+---
+REPORT NOTES (outside the proposal)
+
+What I built: nothing, as assigned. No file was written or edited, no server started, no git state changed, no web search or network call made.
+
+What I read: /home/user/claude/lumevina/docs/skin-school/CONTRACT.md and MASTER-PROMPT.md in full; research/commerce.md, market.md and knowledge.md in full; the first 80 lines of research/architecture.md; docs/skin-school/course.mjs; CLAUDE.md; knowledge/hard-lines.md. Spot-checked against the repo: js/hours.js:28 (Friday 10 to 5), js/services.js:170-176 (both consultations $75, 35 minutes; virtual "Mondays only", message first), knowledge/products/svc-online-consult.md:19 ("No code or credit: $75 is the price"), knowledge/visits.md:47 (two-day reply), docs/school/CLASSES.md (facial keeps about $173 at $195; classes only when the studio is closed), EVELYN-NOTES.md:803, 968, 1167, 1205 (her removals of promo pricing and stacking).
+
+How I tested: arithmetic only, with a one-off Python calculation that was not saved. Every figure in section 6 is its output. The proposal body is 1,098 words by wc.
+
+Unverified:
+- All market prices (search summaries in market.md; the three comparables in the brief were not re-opened).
+- Whether the card processor keeps its fee on a refund.
+- Video-tool cost and free-plan time limits.
+- Tax treatment of a digital course, and pay-later fee rates.
+- The shop's 14-day return window and the $178 facial figure are taken from commerce.md and CLASSES.md, not re-derived.
+- The 10-minute lesson review, 35-minute class logistics and 100-minute support figures are my assumptions.
+- The enrollment thresholds in section 7 are judgment, not data.
+
+For the next agent:
+- docs/skin-school/course.mjs currently holds offer.standard.price 129, offer.refund null and friday.timePacific null. Under this proposal no student-facing page prints $129; the refund rule and 5:30 PM Pacific would go in as proposals, still marked unconfirmed. I did not edit the file.
+- The quoted lines in section 5 and any "first group, feedback wanted" wording are scripts for Evelyn's approval, not her words.
+- Evelyn's record includes retiring a "first 10 clients" package and removing "limited time" promo wording (EVELYN-NOTES.md:803). That is why the founding price carries no reference price and sits in her decisions.
+- The contract bans her service prices in lesson text, so the $75 appears only on the offer page and the finish page, never in a lesson.
+- "12 months of access" cannot be honoured today: there are no accounts, and access and progress live in one browser.

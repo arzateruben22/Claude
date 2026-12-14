@@ -1,0 +1,1161 @@
+/* Lumevina Skin School, rebuilt (skin-school/**), built by scripts/build-skin-school.mjs. Private working copy.
+   Only the school's pages load this file, after css/styles.css (tokens, fonts) and css/journal.css (the skin guides).
+
+   A lesson is a page from the guides with workbook furniture added: the same paper, ink, hairlines and one accent,
+   the same three faces (Cormorant Garamond displays, Newsreader is read, Jost labels and numbers). Nothing here
+   invents a colour or a face. Hierarchy is by rule and weight, never by a box: radius 0 except pill buttons, no
+   shadows, no gradient text, no card grids. Everything is still unless the visitor allows motion.
+
+   Everything is prefixed sk- and scoped under .sk-frame (the body: header, footer, the sticky bar) or
+   .sk-main (the page, which is also .jr-main and so inherits the guides' --jr-* variables).
+
+   Contents: frame · header · page · opener · body blocks · workbook panels · fields and buttons · each widget ·
+   measures · end of lesson · sticky bar · footer and saved work · gate · review · wider screens · print ·
+   then the pages around the lessons (entry, course home, the Shelf Edit, My routine, the finish) with their own
+   wider-screen and print rules */
+
+/* ── the frame ── */
+.sk-doc { scroll-behavior: auto; scroll-padding-bottom: 3.6rem; }
+.sk-frame {
+  --sk-paper: #FBFAF7; --sk-tint: #F2EFE9; --sk-ink: #171717; --sk-ink-2: #403D39; --sk-ink-3: #6B625A;
+  --sk-rule: #D8D4CD; --sk-accent: #245A6B; --sk-accent-tint: #E3ECED;
+  --sk-yes: #4E6A45; --sk-no: #A4432F;
+  --sk-display: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  --sk-sans: var(--font-body, "Jost", system-ui, sans-serif);
+  --sk-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sk-gutter: 1.375rem;
+  background: var(--sk-paper); color: var(--sk-ink); overflow-x: clip;
+}
+.sk-frame::before, .sk-frame::after { content: none; }   /* the home page's vignette and grain: this page is plain paper */
+.sk-frame :focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 3px; border-radius: 0; }
+.sk-frame [hidden] { display: none !important; }
+.sk-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sk-skip { position: absolute; left: var(--sk-gutter); top: -4rem; z-index: 5; padding: 0.7rem 1rem; background: var(--sk-ink); color: var(--sk-paper); font-family: var(--sk-sans); font-size: 0.9rem; text-decoration: none; }
+.sk-skip:focus { top: 0.5rem; }
+.sk-frame .sk-skip:focus-visible { outline-color: var(--sk-ink); }
+
+/* ── the header: the wordmark, the school's name, three links ── */
+.sk-top { position: relative; z-index: 2; background: var(--sk-paper); border-bottom: 1px solid var(--sk-ink); }
+.sk-top-in { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 1rem; width: min(70rem, 100% - 2 * var(--sk-gutter)); margin-inline: auto; padding-top: calc(0.95rem + env(safe-area-inset-top, 0px)); }
+.sk-top .sk-brand { justify-self: start; justify-content: center; min-height: 2.75rem; }
+.sk-school { justify-self: end; display: inline-flex; align-items: center; min-height: 2.75rem; font-family: var(--sk-display); font-style: italic; font-weight: 500; font-size: 1.42rem; line-height: 1; letter-spacing: -0.005em; color: var(--sk-ink); text-decoration: none; }
+.sk-school:hover { color: var(--sk-accent); }
+.sk-nav { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.7rem; border-top: 1px solid var(--sk-rule); }
+.sk-nav a {
+  display: inline-flex; align-items: center; min-height: 2.75rem; font-family: var(--sk-sans); font-size: 0.7rem; font-weight: 500;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--sk-ink-2); text-decoration: none; white-space: nowrap;
+}
+.sk-nav a:hover { color: var(--sk-ink); text-decoration: underline; text-underline-offset: 0.35em; }
+.sk-nav a[aria-current] { color: var(--sk-accent); }
+.sk-nav a[data-sk-continue] { color: var(--sk-ink); }
+
+/* ── the page ── */
+.sk-main { padding: 2rem 0 3.5rem; outline: 0; }
+.sk-main [id] { scroll-margin-top: 1.25rem; }
+.sk-main :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake, .sk-table, .sk-gate, .sk-end, .sk-src, .sk-review, .sk-ready) :where(p, ul, ol, dl, dd, h3, h4, figure, fieldset, blockquote) { margin: 0; }
+.sk-main :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake, .sk-end, .sk-src, .sk-review, .sk-ready) :where(ul, ol)[role="list"],
+.sk-main :where(.sk-work, .sk-review) :where(ul, ol) { list-style: none; padding: 0; }
+.sk-main :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake, .sk-end, .sk-src, .sk-review, .sk-ready) li { margin: 0; padding: 0; }
+.sk-main fieldset { min-width: 0; padding: 0; border: 0; }
+.sk-main legend { padding: 0; }
+.sk-main input[type="radio"], .sk-main input[type="range"] { accent-color: var(--jr-accent); }
+
+/* ── the opener: where you are, the title, the standfirst, what you will be able to do ── */
+.sk-lesson .jr-h[data-len="xl"] { font-size: clamp(1.95rem, 8.7vw, 2.3rem); line-height: 1.04; }
+/* each crumb is a 44px target; the negative margins keep the rows as close as the guides set them */
+.sk-lesson .jr-crumbs { row-gap: 0; }
+.sk-lesson .jr-crumbs a, .sk-lesson .jr-crumbs > span:not([aria-hidden]) { margin-block: -0.5rem; padding-block: 0.9rem; }
+.sk-skill { margin: 1.45rem 0 0; padding-top: 0.95rem; border-top: 1px solid var(--jr-rule); font-family: var(--jr-sans); font-size: 0.97rem; line-height: 1.45; letter-spacing: 0.005em; color: var(--jr-ink); text-wrap: pretty; }
+.sk-skill-k, .sk-work-k, .sk-pn-k, .sk-step-n, .sk-finish-k, .sk-k {
+  font-family: var(--jr-sans); font-size: 0.7rem; font-weight: 500; line-height: 1.5; letter-spacing: 0.16em; text-transform: uppercase;
+}
+.sk-skill-k { display: block; margin-bottom: 0.15rem; color: var(--jr-ink-3); }
+.sk-optional { margin: 0.6rem 0 0; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.45; color: var(--jr-ink-3); }
+.sk-main .jr-dek .jr-cite a, .sk-main .jr-lede .jr-cite a, .sk-main .jr-short .jr-cite a { padding: 0.5em 0.2em; color: var(--jr-accent); text-decoration: none; }
+
+/* ── body blocks that the guides do not have ── */
+.sk-pull-by { margin-top: 0.9rem; font-family: var(--jr-sans); font-size: 0.8rem; line-height: 1.4; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+
+/* figures: drawn on the page's own paper; a missing one keeps its caption and says so quietly */
+.sk-fig-art svg { display: block; width: 100%; height: auto; }
+.sk-fig-n { font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--jr-accent); }
+.sk-fig-wait { display: grid; place-items: center; min-height: 9rem; margin-inline: var(--jr-gutter); border-block: 1px solid var(--jr-rule); background: repeating-linear-gradient(135deg, transparent 0 11px, rgba(23, 23, 23, 0.035) 11px 12px); }
+.sk-fig-wait p { margin: 0; font-family: var(--jr-sans); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-ink-3); }
+/* a photograph of hers: in the reading column, cropped to a calm upright */
+.jr-body > .sk-photo { grid-column: text; }
+.sk-photo img { aspect-ratio: 4 / 5; object-fit: cover; }
+.sk-photo figcaption { margin-inline: 0; }
+
+/* the workbook panel: a ruled section with a small caps label. No box, no fill. */
+.sk-work, .sk-steps, .sk-ref, .sk-mistake { margin-top: 2.4rem; padding: 0.85rem 0 1.15rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.jr-body > :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake) + * { margin-top: 2.3rem; }
+.jr-body > :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake) + :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake) { margin-top: 1.6rem; }
+/* two panels in a row share one rule: the next panel's heavy top rule closes this one */
+.jr-body > :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake):has(+ :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake)) { border-bottom: 0; }
+.sk-work-k { color: var(--jr-accent); }
+.sk-work-h { margin-top: 0.2rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.75rem; line-height: 1.08; letter-spacing: -0.005em; color: var(--jr-ink); text-wrap: balance; }
+.sk-work-h em { font-style: normal; }
+.sk-fiction { margin-top: 0.45rem; font-family: var(--jr-sans); font-size: 0.8rem; line-height: 1.45; letter-spacing: 0.005em; color: var(--jr-ink-3); text-wrap: pretty; }
+.sk-live { margin-top: 0.95rem; }
+.sk-intro, .sk-scene { font-size: 1em; line-height: 1.55; text-wrap: pretty; }
+.sk-note { margin-top: 0.85rem; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-status { margin-top: 0.7rem; min-height: 1.3em; font-family: var(--jr-sans); font-size: 0.8rem; line-height: 1.45; letter-spacing: 0.005em; color: var(--jr-ink-3); }
+.sk-status:empty { margin-top: 0; min-height: 0; }
+.sk-status .sk-link { min-height: 2.75rem; margin-block: -0.9rem; margin-left: 0.5rem; padding-inline: 0.2rem; font-size: inherit; }
+
+/* ruled rows: a term above (or beside) what it means */
+.sk-rows { border-top: 1px solid var(--jr-rule); }
+.sk-rows > div { padding: 0.7rem 0 0.75rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-rows > div:last-child { border-bottom: 0; padding-bottom: 0.2rem; }
+.sk-rows dt { font-family: var(--jr-sans); font-size: 0.84rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.01em; color: var(--jr-ink); }
+.sk-rows dd { margin-top: 0.15rem; font-size: 0.96em; line-height: 1.5; text-wrap: pretty; }
+.sk-ref .sk-rows, .sk-mistake .sk-rows { margin-top: 0.9rem; }
+
+/* steps: a demonstration in words */
+.sk-steps-list { counter-reset: sk-step; margin-top: 0.9rem; border-top: 1px solid var(--jr-rule); }
+.sk-main .sk-steps-list { list-style: none; padding: 0; }
+.sk-main .sk-steps-list > li { counter-increment: sk-step; position: relative; padding: 0.75rem 0 0.8rem 2.4rem; border-bottom: 1px solid var(--jr-rule); line-height: 1.5; text-wrap: pretty; }
+.sk-main .sk-steps-list > li:last-child { border-bottom: 0; padding-bottom: 0.2rem; }
+.sk-steps-list > li::before { content: counter(sk-step); position: absolute; left: 0; top: 0.5rem; font-family: var(--jr-display); font-weight: 500; font-size: 1.9rem; line-height: 1; font-variant-numeric: lining-nums; color: var(--jr-accent); }
+.sk-step-h { display: block; font-weight: 600; }
+
+/* a table with its caption above */
+.sk-cap { font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.45; letter-spacing: 0.005em; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-table { margin-top: 1.9rem; }
+.sk-table .jr-table-wrap { margin-top: 0.6rem; }
+.sk-table .sk-cap .jr-cite a { padding: 0.5em 0.2em; color: var(--jr-accent); text-decoration: none; }
+.jr-body > :where(.sk-table) + * { margin-top: 1.5rem; }
+
+/* "what this cannot tell you": the guides' open callout under a heavier rule */
+.sk-limit { border-top: 2px solid var(--jr-ink); border-bottom-color: var(--jr-ink); }
+
+/* one plausible mistake */
+.sk-mistake-what { margin-top: 0.3rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.004em; text-wrap: pretty; }
+.sk-mistake-what em { font-style: normal; }
+
+/* ── buttons and fields ── */
+.sk-btn {
+  -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.3rem 1.35rem;
+  border: 1px solid var(--sk-ink); border-radius: 999px; background: transparent; color: var(--sk-ink);
+  font-family: var(--sk-sans); font-size: 0.95rem; font-weight: 500; line-height: 1.2; letter-spacing: 0.005em; text-align: center; text-decoration: none; cursor: pointer;
+}
+.sk-frame .sk-btn, .sk-frame .sk-btn:focus-visible { border-radius: 999px; }
+.sk-frame a.sk-btn { text-decoration: none; color: var(--sk-ink); }
+.sk-btn:hover { background: var(--sk-ink); color: var(--sk-paper); }
+.sk-frame a.sk-btn:hover { color: var(--sk-paper); }
+.sk-btn--solid, .sk-frame a.sk-btn--solid { background: var(--sk-ink); color: var(--sk-paper); }
+.sk-btn--solid:hover { background: var(--sk-ink-2); border-color: var(--sk-ink-2); }
+.sk-btn[disabled], .sk-btn[aria-disabled="true"] { opacity: 0.38; cursor: default; }
+.sk-btn[disabled]:hover, .sk-btn[aria-disabled="true"]:hover { background: transparent; color: var(--sk-ink); }
+.sk-btn--solid[disabled]:hover { background: var(--sk-ink); color: var(--sk-paper); }
+.sk-btn--small { min-height: 2.75rem; padding-inline: 1rem; font-size: 0.86rem; }
+/* a quiet action set as a text link (still a 44px target) */
+.sk-link {
+  -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--sk-ink-2);
+  font-family: var(--sk-sans); font-size: 0.86rem; font-weight: 500; letter-spacing: 0.005em; text-decoration: underline; text-decoration-color: var(--sk-accent); text-decoration-thickness: 1px; text-underline-offset: 0.25em; cursor: pointer;
+}
+.sk-link:hover { color: var(--sk-accent); text-decoration-thickness: 2px; }
+.sk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.2rem; margin-top: 0.9rem; }
+
+/* fields: a label above a ruled line, 16px or larger so a phone does not zoom */
+.sk-form { display: grid; row-gap: 1.15rem; margin-top: 1rem; }
+.sk-field > label:not(.sk-opt), .sk-field > legend, .sk-fieldlabel { display: block; font-family: var(--jr-sans); font-size: 0.84rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.01em; color: var(--jr-ink); }
+.sk-main .sk-field > label.sk-q { font-family: var(--jr-serif); font-size: 1em; font-weight: 600; letter-spacing: 0; }
+.sk-field input[type="text"], .sk-field textarea, .sk-input {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; margin: 0.15rem 0 0; padding: 0.5rem 0 0.45rem; border: 0; border-bottom: 1px solid var(--jr-ink); border-radius: 0;
+  min-height: 2.75rem; background: transparent; color: var(--jr-ink); font-family: var(--jr-serif); font-size: 1.0625rem; line-height: 1.5;
+}
+.sk-field textarea { min-height: 5.6rem; resize: none; field-sizing: content; background-image: linear-gradient(to bottom, transparent calc(1.5em - 1px), var(--jr-rule) calc(1.5em - 1px), var(--jr-rule) 1.5em, transparent 1.5em); background-size: 100% 1.5em; background-position: 0 0.5rem; background-attachment: local; }
+.sk-field input::placeholder, .sk-field textarea::placeholder { color: var(--jr-ink-3); opacity: 1; font-style: italic; }
+.sk-main .sk-field input[type="text"]:focus-visible, .sk-main .sk-field textarea:focus-visible { outline: 0; border-bottom: 2px solid var(--jr-accent); padding-bottom: calc(0.45rem - 1px); }
+.sk-select {
+  -webkit-appearance: none; appearance: none; min-height: 2.75rem; max-width: 100%; padding: 0.3rem 1.9rem 0.3rem 0; border: 0; border-bottom: 1px solid var(--jr-ink); border-radius: 0; color: var(--jr-ink);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23171717' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 0.3rem center;
+  font-family: var(--jr-sans); font-size: 1rem; line-height: 1.3; cursor: pointer;
+}
+
+/* an option: a radio in a ruled row, the whole row a target */
+.sk-opts { margin-top: 0.7rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-opt { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); align-items: start; min-height: 2.75rem; padding: 0.62rem 0 0.6rem; border-top: 1px solid var(--jr-rule); line-height: 1.45; cursor: pointer; }
+.sk-opt input { width: 1.15rem; height: 1.15rem; margin: 0.18em 0 0; }
+.sk-opt:has(input:checked) > span { font-weight: 600; }
+.sk-opt:hover > span { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.sk-field--choice .sk-opt:first-of-type { margin-top: 0.4rem; }
+.sk-field--choice { border-bottom: 1px solid var(--jr-rule); }
+
+/* a question, the line the teacher says before it, the fact that arrives after it */
+.sk-step { margin-top: 1.3rem; padding-top: 1.05rem; border-top: 1px solid var(--jr-ink); }
+.sk-live > .sk-step:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.sk-step-n { margin-bottom: 0.35rem; color: var(--jr-ink-3); }
+.sk-say { margin-bottom: 0.7rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.16; letter-spacing: -0.004em; text-wrap: pretty; }
+.sk-say em { font-style: normal; }
+.sk-q, .sk-step legend { font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.sk-step legend { display: block; width: 100%; }
+.sk-then { margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--jr-rule); text-wrap: pretty; }
+.sk-then-k { display: block; margin-bottom: 0.15rem; color: var(--jr-ink-3); }
+.sk-saveprompt { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--jr-ink); font-weight: 600; }
+
+/* feedback: the answer in words, then what the teacher would say back */
+.sk-fb { margin-top: 0.85rem; }
+.sk-fb-k { display: block; font-family: var(--jr-sans); font-size: 0.8rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+/* "Yes" and "Not quite" are printed only where an option gets a stated fact right or wrong, and they are set in ink:
+   the page has one accent, and no red or green */
+.sk-fb-k[data-tone] { font-weight: 600; color: var(--jr-ink); }
+.sk-fb-pick { margin-top: 0.1rem; font-weight: 600; line-height: 1.4; }
+.sk-fb-x { margin-top: 0.45rem; font-size: 0.98em; line-height: 1.55; text-wrap: pretty; }
+.sk-was { margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--jr-rule); color: var(--jr-ink-3); }
+.sk-was .sk-fb-pick { font-weight: 400; text-decoration: line-through; text-decoration-thickness: 1px; }
+.sk-was .sk-fb-x { font-size: 0.92em; }
+
+/* the same answers without a script, and "the other answers" with one: ruled disclosures */
+.sk-answers { margin-top: 0.7rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-answer { border-top: 1px solid var(--jr-rule); }
+.sk-answer > summary { position: relative; display: block; min-height: 2.75rem; padding: 0.65rem 2.2rem 0.62rem 0; list-style: none; cursor: pointer; line-height: 1.45; }
+.sk-answer > summary::-webkit-details-marker { display: none; }
+.sk-answer > summary::after { content: "+"; position: absolute; top: 0.5rem; right: 0.1rem; font-family: var(--jr-sans); font-weight: 300; font-size: 1.45rem; line-height: 1; color: var(--jr-accent); }
+.sk-answer[open] > summary::after { content: "\2212"; }
+.sk-answer > summary:hover > span { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.sk-answer > :not(summary) { padding: 0 1.6rem 0.9rem 0; font-size: 0.96em; line-height: 1.55; text-wrap: pretty; }
+.sk-answer > .sk-rows { padding-right: 0; border-top: 0; }
+.sk-others { margin-top: 0.9rem; }
+.sk-others > summary { font-family: var(--jr-sans); font-size: 0.86rem; font-weight: 500; color: var(--jr-ink-2); }
+.sk-others .sk-rows dt { font-family: var(--jr-serif); font-size: 1em; font-weight: 600; letter-spacing: 0; }
+
+/* ── label: an ingredient list or a Drug Facts panel, set as text ── */
+.sk-label-panel { padding: 0.9rem 1rem 1rem; background: var(--jr-tint); font-family: var(--jr-sans); font-size: 0.98rem; line-height: 1.5; letter-spacing: 0.005em; color: var(--jr-ink); }
+.sk-main .sk-label-lines { list-style: none; padding: 0; }
+.sk-label-lines > li { overflow-wrap: anywhere; }
+.sk-label-x { display: block; padding-block: 0.16rem; }
+.sk-label-lines > li.has-note > .sk-label-x { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.sk-label-note { display: block; margin: 0.25rem 0 0.6rem; padding: 0.6rem 0.8rem 0.65rem; background: var(--jr-paper); font-family: var(--jr-serif); font-size: 1rem; line-height: 1.5; letter-spacing: 0; text-wrap: pretty; }
+.sk-label-line {
+  -webkit-appearance: none; appearance: none; display: grid; grid-template-columns: minmax(0, 1fr) 1.4rem; align-items: center; column-gap: 0.6rem; width: 100%; min-height: 2.75rem; margin: 0; padding: 0.3rem 0; border: 0; border-radius: 0;
+  background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer;
+}
+.sk-label-line > span:first-child { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.sk-label-line:hover > span:first-child { text-decoration-thickness: 2px; }
+.sk-label-line::after { content: "+"; justify-self: end; font-weight: 300; font-size: 1.4rem; line-height: 1; color: var(--jr-accent); }
+.sk-label-line[aria-expanded="true"]::after { content: "\2212"; }
+.sk-label-line[aria-expanded="true"] > span:first-child { font-weight: 500; }
+.sk-label-panel[data-kind="drugfacts"] { padding: 0.5rem 0.8rem 0.7rem; background: var(--jr-paper); border: 1.5px solid var(--jr-ink); }
+.sk-label-df { padding-bottom: 0.2rem; border-bottom: 4px solid var(--jr-ink); font-weight: 500; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sk-label-panel[data-kind="drugfacts"] .sk-label-lines > li { border-bottom: 1px solid var(--jr-ink); }
+.sk-label-panel[data-kind="drugfacts"] .sk-label-lines > li:last-child { border-bottom: 0; }
+.sk-label-panel[data-kind="drugfacts"] .sk-label-x { padding-block: 0.3rem; }
+.sk-label-panel[data-kind="drugfacts"] .sk-label-note { background: var(--jr-tint); }
+.sk-ask { margin-top: 1.2rem; }
+
+/* ── sort: items, and the places they can go ── */
+.sk-bins { margin-top: 0.9rem; }
+.sk-sort-items { margin-top: 1rem; }
+.sk-sort-items > li > p { padding: 0.75rem 0 0.2rem; font-weight: 600; }
+.sk-sort-k { margin-top: 1.1rem; font-family: var(--jr-sans); font-size: 0.8rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+.sk-sort-list { margin-top: 0.3rem; border-top: 1px solid var(--jr-rule); }
+.sk-sort-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.8rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-sort-list > li > .sk-fb-x { grid-column: 1 / -1; margin: 0 0 0.75rem; }
+.sk-sort-empty { padding: 0.75rem 0; font-family: var(--jr-sans); font-size: 0.86rem; color: var(--jr-ink-3); }
+.sk-item {
+  -webkit-appearance: none; appearance: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.7rem; min-height: 2.75rem; margin: 0; padding: 0.5rem 0.5rem 0.5rem 0; border: 0; border-radius: 0; background: none; color: var(--jr-ink);
+  font-family: var(--jr-serif); font-size: 1em; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer;
+}
+.sk-item:hover > span:first-child { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.sk-item[aria-pressed="true"] { padding-left: 0.6rem; background: var(--jr-accent-tint); }
+.sk-item-state { font-family: var(--jr-sans); font-size: 0.78rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-accent); }
+.sk-bin { margin-top: 1.2rem; }
+.sk-bin-h {
+  -webkit-appearance: none; appearance: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 0.8rem; width: 100%; min-height: 2.75rem; margin: 0; padding: 0.55rem 0 0.5rem; border: 0; border-top: 1px solid var(--jr-ink); border-radius: 0;
+  background: none; color: var(--jr-ink); text-align: left; cursor: pointer;
+}
+.sk-bin-name { font-family: var(--jr-display); font-weight: 600; font-size: 1.45rem; line-height: 1.1; }
+.sk-bin-hint { grid-column: 1; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.4; color: var(--jr-ink-2); }
+.sk-bin-put { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--jr-sans); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.sk-bin-h[aria-disabled="true"] .sk-bin-put { visibility: hidden; }
+.sk-bin-h[aria-disabled="true"] { cursor: default; }
+.sk-bin .sk-sort-list { margin-top: 0; }
+
+/* ── order: steps that move up and down ── */
+.sk-order-list { counter-reset: sk-ord; margin-top: 0.9rem; border-top: 1px solid var(--jr-rule); }
+.sk-main .sk-order-list, .sk-main .sk-order-start { list-style: none; padding: 0; }
+.sk-main .sk-order-list > li { counter-increment: sk-ord; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.7rem; padding: 0.45rem 0 0.45rem 2.1rem; border-bottom: 1px solid var(--jr-rule); line-height: 1.4; }
+.sk-order-list > li::before { content: counter(sk-ord); position: absolute; left: 0; top: 0.72rem; font-family: var(--jr-sans); font-weight: 500; font-size: 0.95rem; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; color: var(--jr-accent); }
+.sk-order-x { font-weight: 600; }
+/* reordering is a quiet row action, like "Change" and "Take it off": an underlined word on a 44px target, never a pill */
+.sk-order-move { display: flex; gap: 0 0.9rem; }
+.sk-mv { min-width: 2.75rem; justify-content: center; font-size: 0.84rem; white-space: nowrap; }
+.sk-mv[disabled] { color: var(--jr-ink-3); opacity: 0.5; text-decoration: none; cursor: default; }
+.sk-mv-long { display: none; }
+.sk-why { display: block; grid-column: 1 / -1; font-size: 0.95em; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-order-key .sk-order-list > li, .sk-order-compare .sk-order-list > li { display: block; padding-block: 0.65rem 0.7rem; }
+.sk-order-key .sk-order-list > li::before, .sk-order-compare .sk-order-list > li::before { top: 0.65rem; }
+.sk-main .sk-order-start > li { padding: 0.6rem 0; border-top: 1px solid var(--jr-rule); font-weight: 600; }
+.sk-order-start { margin-top: 0.9rem; }
+.sk-order-compare { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--jr-ink); }
+.sk-order-compare-h { font-family: var(--jr-sans); font-size: 0.84rem; font-weight: 500; letter-spacing: 0.01em; }
+.sk-order-compare .sk-order-list { margin-top: 0.45rem; }
+.sk-order-same { font-family: var(--jr-sans); font-size: 0.78rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+
+/* ── try: the finish line ── */
+.sk-finish { margin-top: 1.2rem; padding-top: 0.8rem; border-top: 1px solid var(--jr-rule); font-size: 0.98em; line-height: 1.5; text-wrap: pretty; }
+.sk-finish-k { display: block; margin-bottom: 0.1rem; color: var(--jr-ink-3); }
+
+/* ── measures: drawn in the page's ink ── */
+.sk-m-art { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.sk-m-ink path { fill: none; stroke: var(--jr-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sk-m-ink .sk-m-faint { stroke: var(--jr-ink-3); stroke-width: 1; }
+.sk-m-ink .sk-m-skin { fill: var(--jr-tint); stroke: none; }
+.sk-bead-edge { fill: none; stroke: var(--jr-accent); stroke-width: 15; stroke-linecap: round; }
+.sk-bead { fill: none; stroke: #FFFFFF; stroke-width: 11.5; stroke-linecap: round; }
+.sk-bead-edge, .sk-bead { stroke-dasharray: 100 100; stroke-dashoffset: 0; }
+.sk-m-labels text { font-family: var(--jr-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--jr-ink-3); }
+.sk-m-dot { fill: var(--jr-accent); }
+.sk-m-say { margin-top: 0.9rem; font-size: 0.98em; line-height: 1.5; text-wrap: pretty; }
+.sk-m-true { display: grid; place-items: center; min-height: 5rem; padding: 1rem 0; border-block: 1px solid var(--jr-rule); }
+.sk-m-ctl { margin-top: 1rem; }
+.sk-m-ctl > label, .sk-m-ctl > legend { display: block; font-family: var(--jr-sans); font-size: 0.84rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.01em; }
+.sk-m-slide { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
+.sk-m-slide input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; }
+.sk-m-slide .sk-btn { min-width: 2.75rem; padding-inline: 0.8rem; font-size: 0.84rem; }
+.sk-m-cal { margin-top: 1rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-m-cal > summary { font-family: var(--jr-sans); font-size: 0.86rem; font-weight: 500; color: var(--jr-ink-2); }
+.sk-m-cal > div { padding-right: 0; }
+.sk-m-cal-x { font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-m-edge { position: relative; height: 2.2rem; margin: 0.9rem 0 0.2rem; border-inline: 1.5px solid var(--jr-ink); max-width: 100%; }
+.sk-m-edge::before { content: ""; position: absolute; inset: 50% 0 auto 0; border-top: 1.5px solid var(--jr-ink); }
+.sk-m-edge[data-way="down"] { width: 2.2rem; margin-inline: auto; border-inline: 0; border-block: 1.5px solid var(--jr-ink); }
+.sk-m-edge[data-way="down"]::before { inset: 0 auto 0 50%; border-top: 0; border-left: 1.5px solid var(--jr-ink); }
+.sk-m-lights .sk-opt { grid-template-columns: 1.9rem minmax(0, 1fr); }
+.sk-m-light-one { width: min(100%, 17rem); }
+
+/* ── the Shelf Edit's place in a lesson ── */
+.sk-shelf-go { margin-top: 0.2rem; }
+.sk-shelfmount .sk-note { margin-top: 0; margin-bottom: 0.8rem; }
+
+/* ── the end of a lesson: what to keep, questions, mark as done, where next, sources ── */
+.sk-keep { margin-top: 2.8rem; }
+.sk-asks { margin-top: 0.4rem; }
+.sk-asks .jr-callout { margin-top: 1.4rem; }
+.sk-asks .jr-callout > p { margin: 0.45rem 0 0; }
+.sk-asks .jr-callout > p:first-child { margin-top: 0; }
+.sk-end { margin-top: 2.8rem; }
+.sk-done { padding: 1.1rem 0 1.2rem; border-top: 2px solid var(--jr-ink); }
+.sk-done-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; }
+.sk-done-note { margin-top: 0.6rem; font-family: var(--jr-sans); font-size: 0.82rem; line-height: 1.5; color: var(--jr-ink-3); }
+.sk-done-said { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.15; }
+.sk-pn ul { border-bottom: 1px solid var(--jr-rule); }
+.sk-pn a { display: block; padding: 0.95rem 0 1rem; border-top: 1px solid var(--jr-rule); color: inherit; text-decoration: none; }
+.sk-pn li:first-child a { border-top-color: var(--jr-ink); }
+.sk-pn-k { display: block; color: var(--jr-accent); }
+.sk-pn-prev .sk-pn-k, .sk-pn-all .sk-pn-k { color: var(--jr-ink-3); }
+.sk-pn-t { display: block; margin-top: 0.25rem; font-family: var(--jr-display); font-weight: 500; font-size: 1.7rem; line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
+.sk-pn-prev .sk-pn-t { font-size: 1.3rem; color: var(--jr-ink-2); }
+.sk-pn-all a { min-height: 2.75rem; padding-block: 0.85rem; }
+.sk-pn a:hover .sk-pn-t, .sk-pn-all a:hover .sk-pn-k { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+
+.sk-src { margin-top: 2.2rem; border-block: 1px solid var(--jr-rule); font-family: var(--jr-sans); font-size: 0.86rem; line-height: 1.5; letter-spacing: 0.005em; color: var(--jr-ink-2); }
+.sk-src > summary { position: relative; display: flex; align-items: center; min-height: 2.75rem; padding-right: 2rem; list-style: none; cursor: pointer; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em; color: var(--jr-ink-3); }
+.sk-src > summary::-webkit-details-marker { display: none; }
+.sk-src > summary::after { content: "+"; position: absolute; top: 0.55rem; right: 0.1rem; font-weight: 300; font-size: 1.4rem; line-height: 1; color: var(--jr-accent); }
+.sk-src[open] > summary::after { content: "\2212"; }
+.sk-src > summary:hover > span { color: var(--jr-ink); text-decoration: underline; text-underline-offset: 0.25em; }
+.sk-src-in { padding-bottom: 1rem; }
+.sk-main .sk-src-list { margin: 0; padding-left: 1.2rem; list-style: decimal; }
+.sk-main .sk-src-list li { margin: 0.3rem 0 0; padding-left: 0.2rem; overflow-wrap: anywhere; }
+.sk-src-list li::marker { font-weight: 500; color: var(--jr-accent); }
+.sk-src-list li:target { background: var(--jr-accent-tint); outline: 0.3rem solid var(--jr-accent-tint); }
+.sk-src a { color: var(--jr-ink); text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.sk-src a:hover { color: var(--jr-accent); }
+.sk-draft { margin-top: 0.8rem; color: var(--jr-ink-3); }
+
+/* a lesson that is not written yet */
+.sk-lesson--wait .jr-body { margin-top: 2.2rem; }
+.sk-ready { margin-top: 2rem; padding-top: 0.85rem; border-top: 1px solid var(--jr-ink); }
+.sk-ready-list { margin-top: 0.4rem; }
+.sk-main .sk-ready-list a { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--jr-rule); font-family: var(--jr-display); font-weight: 500; font-size: 1.4rem; line-height: 1.1; text-decoration: none; }
+.sk-main .sk-ready-list a:hover { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+
+/* ── a phone: a thin strip of paper at the foot of the screen with one text link, the next thing to do by its own
+   title. No pill, no fill: the guides have nothing of that weight. It stays away until the first exercise has been
+   read past ([data-early]) and while the end of the lesson is on screen ([data-away]). ── */
+.sk-bar { position: fixed; inset: auto 0 0 0; z-index: 3; display: flex; padding: 0 var(--sk-gutter) env(safe-area-inset-bottom, 0px); background: var(--sk-paper); border-top: 1px solid var(--sk-rule); }
+.sk-bar-go {
+  -webkit-appearance: none; appearance: none; display: flex; align-items: baseline; gap: 0.6rem; flex: 1 1 auto; min-width: 0; min-height: 2.75rem; margin: 0; padding: 0.7rem 0 0.6rem; border: 0; border-radius: 0;
+  background: none; color: var(--sk-ink); font-family: var(--sk-sans); font-size: 0.88rem; font-weight: 500; line-height: 1.3; letter-spacing: 0.005em; text-align: left; text-decoration: none; cursor: pointer;
+}
+.sk-frame a.sk-bar-go { color: var(--sk-ink); text-decoration: none; }
+.sk-bar-k { flex: none; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sk-accent); }
+.sk-bar-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--sk-accent); text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.sk-bar[data-away], .sk-bar[data-early] { visibility: hidden; }
+.sk-has-bar .sk-foot { padding-bottom: calc(2.2rem + 2.9rem + env(safe-area-inset-bottom, 0px)); }
+
+/* ── the footer: saved work, the way back to the site, the education note ── */
+.sk-foot { position: relative; z-index: 1; padding: 2.2rem 0 2.2rem; background: var(--sk-paper); border-top: 1px solid var(--sk-ink); font-family: var(--sk-sans); font-size: 0.86rem; line-height: 1.5; color: var(--sk-ink-2); }
+.sk-foot-in { width: min(70rem, 100% - 2 * var(--sk-gutter)); margin-inline: auto; }
+.sk-foot p { margin: 0; }
+.sk-foot-saved { font-family: var(--sk-display); font-style: italic; font-weight: 500; font-size: 1.35rem; line-height: 1.2; color: var(--sk-ink); }
+.sk-foot-nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: 0.9rem; }
+.sk-foot-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--sk-ink); text-decoration: underline; text-decoration-color: var(--sk-accent); text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.sk-foot-nav a:hover { color: var(--sk-accent); }
+.sk-foot-note { max-width: 38rem; margin-top: 0.9rem; font-size: 0.8rem; color: var(--sk-ink-3); text-wrap: pretty; }
+.sk-foot .sk-foot-note { margin-top: 0.9rem; }
+.sk-foot .sk-foot-private { margin-top: 0.4rem; }
+.sk-device { margin-bottom: 1.6rem; padding-bottom: 1.3rem; border-bottom: 1px solid var(--sk-rule); }
+.sk-device-h { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sk-ink-3); }
+.sk-device-acts { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: 0.2rem; }
+.sk-device .sk-status { margin-top: 0.3rem; }
+.sk-device-other { margin-top: 0.4rem; }
+.sk-device-other > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 500; color: var(--sk-ink-2); text-decoration: underline; text-decoration-color: var(--sk-accent); text-decoration-thickness: 1px; text-underline-offset: 0.25em; list-style: none; }
+.sk-device-other > summary::-webkit-details-marker { display: none; }
+.sk-device-other p { max-width: 34rem; margin: 0.2rem 0 0.7rem; }
+/* the same notice, when storage is not working at all */
+.sk-nostore { padding: 0.7rem var(--sk-gutter); background: var(--sk-ink); color: var(--sk-paper); font-family: var(--sk-sans); font-size: 0.86rem; line-height: 1.45; text-align: center; }
+
+/* ── the simulated lock on a lesson outside the free set (nothing is protected: see the contract, section 4) ── */
+.sk-gate { display: none; grid-column: text; margin-top: 2.2rem; padding: 0.9rem 0 1.3rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.sk-gate > p { margin: 0.7rem 0 0; text-wrap: pretty; }
+.sk-gate > .sk-work-k { margin-top: 0; }
+.sk-gate-h { margin-top: 0.2rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.75rem; line-height: 1.08; }
+.sk-gate-free { font-family: var(--jr-sans); font-size: 0.86rem; line-height: 1.6; color: var(--jr-ink-2); }
+.sk-gate-free a { color: var(--jr-ink); text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.sk-js.sk-gated:not(.sk-open) .sk-gate { display: block; }
+.sk-js.sk-gated:not(.sk-open) .sk-lockable { display: none; }
+
+/* ── review mode (?review=1): a reviewer's notes under the lesson. A student never sees this. ── */
+.sk-review { width: min(70rem, 100% - 2 * var(--jr-gutter)); margin: 3.5rem auto 0; padding-top: 1rem; border-top: 4px solid var(--jr-ink); font-family: var(--jr-sans); font-size: 0.9rem; line-height: 1.5; color: var(--jr-ink); }
+.sk-review-h { font-family: var(--jr-display); font-weight: 600; font-size: 1.85rem; line-height: 1.1; }
+.sk-review-lead { max-width: 44rem; margin-top: 0.3rem; color: var(--jr-ink-2); }
+.sk-review h3 { margin-top: 1.8rem; font-family: var(--jr-sans); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-accent); }
+.sk-review .jr-table-wrap { margin-top: 0.5rem; }
+.sk-review .jr-table { font-size: 0.86rem; min-width: 46rem; }
+.sk-review .jr-table tbody tr > :first-child { font-weight: 400; white-space: nowrap; }
+.sk-review-list { margin-top: 0.4rem; border-top: 1px solid var(--jr-rule); }
+.sk-review-list > li { padding: 0.6rem 0; border-bottom: 1px solid var(--jr-rule); }
+.sk-review-list q { quotes: "“" "”"; font-family: var(--jr-serif); font-size: 1.02rem; }
+.sk-review-p { max-width: 44rem; margin-top: 0.4rem; }
+.sk-review-old { max-width: 44rem; margin-top: 0.4rem; color: var(--jr-ink-2); }
+.sk-review-old li { padding: 0.15rem 0; }
+.sk-status-tag { font-weight: 500; white-space: nowrap; }
+.sk-status-tag[data-s="verified"] { color: var(--sk-yes); }
+.sk-status-tag[data-s^="pending"] { color: var(--sk-no); }
+.sk-reviewbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.1rem 1rem; padding: 0.35rem var(--sk-gutter); background: var(--sk-ink); color: var(--sk-paper); font-family: var(--sk-sans); font-size: 0.84rem; line-height: 1.4; }
+.sk-reviewbar a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--sk-paper); text-underline-offset: 0.25em; }
+.sk-frame .sk-reviewbar :focus-visible { outline-color: var(--sk-paper); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-btn { transition: background-color 160ms ease, color 160ms ease; }
+  .sk-frame a, .sk-link { transition: color 160ms ease; }
+  .sk-bead, .sk-bead-edge { transition: stroke-dashoffset 220ms ease; }
+}
+
+/* ── a tablet ── */
+@media (min-width: 44em) {
+  .sk-frame { --sk-gutter: 2rem; }
+  .sk-top-in { grid-template-columns: auto auto 1fr; align-items: center; column-gap: 1.3rem; padding-block: calc(0.85rem + env(safe-area-inset-top, 0px)) 0.85rem; }
+  .sk-school { justify-self: start; padding-left: 1.3rem; border-left: 1px solid var(--sk-rule); }
+  .sk-nav { grid-column: auto; justify-self: end; justify-content: flex-end; gap: 0 2rem; margin-top: 0; border-top: 0; }
+  .sk-main { padding-top: 2.8rem; }
+  .sk-fig-wait { margin-inline: 0; }
+  .sk-label-panel { padding: 1.1rem 1.4rem 1.2rem; }
+  .sk-rows--wide > div, .sk-ref .sk-rows > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 1.2rem; }
+  .sk-ref .sk-rows dd { margin-top: 0; }
+  .sk-bar, .sk-frame .sk-bar { display: none !important; }
+  .sk-has-bar .sk-foot { padding-bottom: 2.2rem; }
+  .sk-doc { scroll-padding-bottom: 1rem; }
+  .sk-foot { padding-block: 2.8rem; }
+}
+
+/* ── a laptop ── */
+@media (min-width: 60em) {
+  .sk-main { padding-top: 3.6rem; padding-bottom: 5rem; }
+  .sk-lesson .jr-h[data-len="s"] { font-size: 4.6rem; }
+  .sk-lesson .jr-h[data-len="m"] { font-size: 4.1rem; line-height: 0.98; }
+  .sk-lesson .jr-h[data-len="l"] { font-size: 3.5rem; line-height: 1; }
+  .sk-lesson .jr-h[data-len="xl"] { font-size: 2.9rem; line-height: 1.03; }
+  .sk-lesson .jr-h-sub { font-size: 2.1rem; }
+  .sk-lesson .jr-lede { margin-top: 3rem; }
+  .sk-skill { margin-top: 1.9rem; padding-top: 1.1rem; font-size: 1.02rem; }
+  .sk-work, .sk-steps, .sk-ref, .sk-mistake { margin-top: 3rem; padding: 1rem 0 1.4rem; }
+  .jr-body > :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake) + * { margin-top: 2.9rem; }
+  .jr-body > :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake) + :where(.sk-work, .sk-steps, .sk-ref, .sk-mistake) { margin-top: 2rem; }
+  .sk-work-h, .sk-gate-h { font-size: 2.05rem; }
+  .sk-say, .sk-mistake-what { font-size: 1.7rem; }
+  .sk-bin-name { font-size: 1.6rem; }
+  .sk-label-panel { font-size: 1.02rem; }
+  .sk-fiction, .sk-status { font-size: 0.84rem; }
+  .sk-keep, .sk-end { margin-top: 3.4rem; }
+  .sk-pn-t { font-size: 2rem; }
+  .sk-pn-prev .sk-pn-t { font-size: 1.45rem; }
+  .sk-foot-saved { font-size: 1.5rem; }
+}
+
+/* ── print: US Letter, the lesson and its fill-in sheets, nothing else ── */
+@page { size: letter; margin: 18mm; }
+@media print {
+  .sk-doc, .sk-frame { background: #fff !important; }
+  .sk-top, .sk-skip, .sk-bar, .sk-device, .sk-foot-nav, .sk-foot-saved, .sk-foot-private, .sk-nostore, .sk-reviewbar, .sk-review,
+  .sk-btn, .sk-link, .sk-done, .sk-pn, .sk-gate, .sk-status, .sk-acts, .sk-m-ctl, .sk-m-cal, .sk-order-move, .sk-select, .sk-bin-put, .sk-item-state,
+  .sk-label-line::after, .sk-answer > summary::after, .sk-src > summary::after { display: none !important; }
+  .sk-frame { --sk-gutter: 0; }
+  .sk-main { --jr-gutter: 0px; --jr-measure: 34em; --jr-paper: #fff; padding: 0; background: #fff; font-size: 11pt; line-height: 1.5; }
+  .sk-main .jr-lede { font-size: 12.5pt; margin-top: 16pt; }
+  .sk-main .jr-h, .sk-lesson .jr-h[data-len] { font-size: 30pt; line-height: 1; margin-top: 8pt; }
+  .sk-lesson .jr-h-sub { font-size: 17pt; }
+  .sk-main .jr-dek { font-size: 12pt; }
+  .sk-main .jr-body { margin-top: 18pt; }
+  .sk-main .jr-body > h2 { font-size: 17pt; margin-top: 20pt; break-after: avoid; }
+  .sk-work-h, .sk-mistake-what, .sk-say { font-size: 15pt; }
+  .sk-main a { text-decoration: none; }
+  .sk-work, .sk-steps, .sk-ref, .sk-mistake { margin-top: 18pt; padding: 7pt 0 10pt; }
+  .jr-body > .jr-fig, .jr-body > .sk-photo { grid-column: text; }
+  .sk-photo img { max-height: 70mm; width: auto; aspect-ratio: auto; }
+  .sk-step, .sk-steps-list > li, .sk-ref, .sk-mistake, .jr-callout, .jr-short, figure, .sk-field, .sk-rows > div, .sk-opt, .jr-table tr, .sk-order-list > li, .sk-sort-list > li, .sk-label-panel, blockquote { break-inside: avoid; }
+  .sk-work-k, .sk-work-h, .sk-q, .sk-say, .sk-step-n, .sk-cap { break-after: avoid; }
+  .sk-label-panel, .jr-short, .jr-callout[data-kind="ask"] { background: #fff !important; border: 1pt solid #000; }
+  .jr-callout[data-kind="doctor"] { background: #fff !important; color: #000 !important; border: 2pt solid #000; }
+  .jr-callout[data-kind="doctor"] .jr-callout-k { color: #000 !important; }
+  .sk-label-note { background: #fff; border-left: 1pt solid #000; }
+  .sk-item[aria-pressed="true"] { background: none; padding-left: 0; }
+  /* forms print as fill-in sheets: an empty field is a line to write on */
+  .sk-field input[type="text"], .sk-input { border-bottom: 0.75pt solid #000; min-height: 22pt; }
+  .sk-field textarea { min-height: 66pt; border-bottom: 0.75pt solid #000; background-image: linear-gradient(to bottom, transparent calc(22pt - 0.75pt), #000 calc(22pt - 0.75pt), #000 22pt, transparent 22pt); background-size: 100% 22pt; background-position: 0 0; line-height: 22pt; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sk-bead-edge, .sk-bead, .sk-m-dot, .sk-m-art rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sk-src { border: 0; margin-top: 16pt; }
+  .sk-src > summary { min-height: 0; }
+  details.sk-src::details-content, details.sk-answer::details-content { content-visibility: visible; }
+  .sk-foot { padding: 12pt 0 0; margin-top: 18pt; border-top: 0.75pt solid #000; }
+  .sk-foot .sk-foot-note { margin-top: 0; max-width: none; font-size: 8pt; color: #000; }
+  .sk-js.sk-gated:not(.sk-open) .sk-gate { display: none; }
+  /* "Print this card": one reference card, alone on the sheet */
+  .sk-print-card .sk-foot, .sk-print-card .sk-lesson > :not(.jr-body), .sk-print-card .jr-body > :not(.is-printing) { display: none !important; }
+  .sk-print-card .jr-body { margin-top: 0; }
+  .sk-print-card .is-printing { margin-top: 0; font-size: 12pt; }
+}
+
+/* ══ the pages around the lessons: entry, course home, the Shelf Edit, My routine, the finish ══
+   The same paper, ink, hairlines and one accent. Lists are ruled contents lists, never cards. The sorting sheet and the
+   routine card follow the owner's workbook (headings with one italic accent word, small-caps labels, ruled lines to
+   write on) in the site's own type. */
+.sk-nojs { display: block; }
+.sk-js .sk-nojs, .sk-needs-js { display: none; }
+.sk-js .sk-needs-js { display: block; }
+.sk-page > .sk-sec, .sk-page > .sk-tool, .sk-page > .sk-we, .sk-page > .sk-guest, .sk-page > .sk-screen:not(.jr-open) { grid-column: text; min-width: 0; }
+.sk-page > .sk-screen.jr-open { grid-column: full; }
+/* a reset with the weight of one element, so it beats the site's own p and ul rules and every class rule below
+   (and the engine's .sk-acts, .sk-note, .sk-form) still applies */
+:where(.sk-main :where(.sk-sec, .sk-tool, .sk-we, .sk-guest, .sk-paper, .sk-go)) :is(p, ul, ol, dl, dd, h2, h3, h4, figure, fieldset, table, li) { margin: 0; }
+:where(.sk-main :where(.sk-sec, .sk-tool, .sk-we, .sk-paper)) :is(ul, ol, li) { list-style: none; padding: 0; }
+.sk-k { color: var(--jr-accent); }
+.sk-sec { margin-top: 3.4rem; }
+.sk-sec-h { margin-top: 0.25rem; font-family: var(--jr-display); font-weight: 600; font-size: 1.95rem; line-height: 1.06; letter-spacing: -0.008em; color: var(--jr-ink); text-wrap: balance; }
+.sk-sec-k + .sk-sec-h { margin-top: 0.3rem; }
+.sk-main .sk-sec-x { margin-top: 0.75rem; font-size: 1.06rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-main .sk-sec-p { margin-top: 0.85rem; text-wrap: pretty; }
+.sk-sub-h { margin-top: 1.9rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.55rem; line-height: 1.1; }
+.sk-h-accent em { font-style: italic; color: var(--jr-accent); }
+.sk-main .sk-after { margin-top: 1.5rem; }
+.sk-plain li + li { margin-top: 0.2rem; }
+
+/* a contents list: ruled rows, each a whole link */
+.sk-toc { border-top: 1px solid var(--jr-ink); }
+.sk-toc > li > a { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.6rem; align-items: baseline; min-height: 2.75rem; padding: 0.8rem 0 0.82rem; border-bottom: 1px solid var(--jr-rule); color: inherit; text-decoration: none; }
+.sk-toc-n { grid-column: 1; font-family: var(--jr-sans); font-size: 0.86rem; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; color: var(--jr-accent); }
+.sk-toc-t { grid-column: 2; font-family: var(--jr-display); font-weight: 500; font-size: 1.4rem; line-height: 1.1; letter-spacing: -0.006em; text-wrap: balance; }
+.sk-toc-m { grid-column: 2; margin-top: 0.2rem; font-family: var(--jr-sans); font-size: 0.78rem; line-height: 1.4; letter-spacing: 0.01em; color: var(--jr-ink-3); }
+.sk-toc-m:empty { display: none; }
+.sk-toc-x { grid-column: 2; margin-top: 0.25rem; font-size: 0.98rem; line-height: 1.45; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-toc-s { grid-column: 2; margin-top: 0.3rem; font-family: var(--jr-sans); font-size: 0.66rem; font-weight: 500; line-height: 1.5; letter-spacing: 0.12em; text-transform: uppercase; color: var(--jr-ink-2); }
+.sk-toc-s:empty { display: none; }
+.sk-toc > li > a:hover .sk-toc-t { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+.sk-toc a[data-state="done"] .sk-toc-s { color: var(--jr-accent); }
+.sk-toc a[data-state="wait"] .sk-toc-t { color: var(--jr-ink-3); }
+.sk-toc a[data-state="wait"] .sk-toc-s, .sk-toc a[data-wait] .sk-toc-s { color: var(--jr-ink-3); }
+.sk-toc a[aria-current] .sk-toc-s { color: var(--jr-accent); }
+/* rows without a number: the three ways in, your own work, what is still open */
+.sk-toc--ways > li > a, .sk-toc--tools > li > a, .sk-toc--open > li > a { grid-template-columns: minmax(0, 1fr) auto; padding-block: 1rem 1.05rem; }
+.sk-toc--ways .sk-toc-t, .sk-toc--ways .sk-toc-x, .sk-toc--tools .sk-toc-t, .sk-toc--tools .sk-toc-x, .sk-toc--open .sk-toc-t, .sk-toc--open .sk-toc-x { grid-column: 1; }
+.sk-toc--tools .sk-toc-s, .sk-toc--open .sk-toc-s { grid-column: 1; grid-row: auto; justify-self: start; max-width: none; margin-top: 0.45rem; text-align: left; letter-spacing: 0.02em; text-transform: none; font-size: 0.84rem; color: var(--jr-accent); }
+.sk-toc--ways { margin-top: 1.2rem; }
+.sk-toc--ways .sk-toc-t { font-size: 1.7rem; }
+.sk-toc--ways > li > a::after { content: "\2192"; grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--jr-sans); font-weight: 300; font-size: 1.5rem; line-height: 1; color: var(--jr-accent); }
+.sk-toc--tools, .sk-toc--open { margin-top: 1rem; }
+.sk-arrow { display: block; padding: 0.85rem 0 0.9rem; border-block: 1px solid var(--jr-ink); color: inherit; text-decoration: none; }
+.sk-arrow .sk-k { display: block; }
+.sk-arrow-t { display: block; margin-top: 0.2rem; font-family: var(--jr-display); font-weight: 500; font-size: 1.6rem; line-height: 1.06; }
+.sk-arrow-m { display: block; margin-top: 0.25rem; font-family: var(--jr-sans); font-size: 0.78rem; color: var(--jr-ink-3); }
+.sk-arrow:hover .sk-arrow-t, .sk-arrow:hover .sk-k:only-child { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+
+/* ── the entry page ── */
+.sk-go { margin-top: 1.5rem; }
+.sk-btn--big { min-height: 3.25rem; padding-inline: 1.7rem; font-size: 1.04rem; }
+.sk-main .sk-go-note { margin-top: 0.55rem; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.45; color: var(--jr-ink-3); }
+.sk-entry .jr-by { margin-top: 1.5rem; }
+.sk-entry-photo img { object-position: 50% 14%; }
+.sk-entry > .sk-ways { margin-top: 2.8rem; }
+.sk-entry-case { outline: 0; }
+.sk-entry-case .sk-body { margin-top: 1.4rem; }
+.sk-entry-case .sk-work { margin-top: 0; }
+.sk-entry-case .sk-arrow { border-top: 0; }
+.sk-entry-case .sk-after { margin-top: 0; }
+.sk-leave { margin-top: 1.1rem; border-top: 1px solid var(--jr-ink); }
+.sk-leave > li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: 0.6rem; padding: 0.85rem 0 0.9rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-leave-n { font-family: var(--jr-display); font-weight: 500; font-size: 2.1rem; line-height: 0.95; font-variant-numeric: lining-nums; color: var(--jr-accent); }
+.sk-leave h3 { font-family: var(--jr-display); font-weight: 600; font-size: 1.45rem; line-height: 1.1; }
+.sk-leave p { margin-top: 0.25rem; font-size: 0.98rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-main .sk-leave-line { margin-top: 1.6rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.6rem; line-height: 1.16; letter-spacing: -0.004em; text-wrap: pretty; }
+.sk-ticks { margin-top: 1rem; border-top: 1px solid var(--jr-ink); }
+.sk-ticks > li { padding: 0.65rem 0 0.68rem; border-bottom: 1px solid var(--jr-rule); line-height: 1.45; text-wrap: pretty; }
+.sk-nots { margin-top: 0.8rem; }
+.sk-nots dt { font-family: var(--jr-serif); font-size: 1em; font-weight: 600; letter-spacing: 0; }
+.sk-main .sk-cur-count { margin-top: 0.85rem; text-wrap: pretty; }
+.sk-cur { margin-top: 1.4rem; border-top: 1px solid var(--jr-ink); }
+.sk-cur > .sk-cur-level { padding: 1rem 0 1.1rem; border-bottom: 1px solid var(--jr-ink); }
+.sk-cur-h { font-family: var(--jr-display); font-weight: 600; font-size: 1.7rem; line-height: 1.08; }
+.sk-cur-x { margin-top: 0.3rem; font-size: 0.98rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-cur-mods { margin-top: 0.7rem; border-top: 1px solid var(--jr-rule); font-family: var(--jr-sans); font-size: 0.9rem; line-height: 1.4; }
+.sk-cur-mods > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--jr-rule); }
+.sk-cur-mods > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.sk-cur-m { font-weight: 500; }
+.sk-cur-n { color: var(--jr-ink-3); }
+.sk-proposed { margin-top: 1rem; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--jr-accent); font-family: var(--jr-sans); font-size: 0.92rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-proposed strong { color: var(--jr-ink); font-weight: 500; }
+.sk-offer-rows { margin-top: 1.2rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.sk-offer-rows > div:last-child { padding-bottom: 0.75rem; }
+.sk-price { font-family: var(--jr-display); font-weight: 500; font-size: 2.6rem; line-height: 1; font-variant-numeric: lining-nums; }
+.sk-price-x { font-family: var(--jr-sans); font-size: 0.86rem; color: var(--jr-ink-3); }
+.sk-unlock { margin-top: 1.3rem; }
+.sk-unlocked { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.45rem; line-height: 1.15; outline: 0; }
+.sk-unlock p + p { margin-top: 0.6rem; }
+.sk-main .sk-sell-by { margin-top: 0.7rem; font-family: var(--jr-sans); font-size: 0.84rem; letter-spacing: 0.01em; color: var(--jr-ink-3); }
+.sk-page > .sk-faq { grid-column: text; }
+/* the filled-in example: two sheets of the workbook, lying on the page */
+.sk-example-cols { display: grid; row-gap: 1.2rem; margin-top: 1.4rem; }
+.sk-example-fic { margin-top: 0.9rem; }
+
+/* ── paper: the sorting sheet, the routine card, the course record ── */
+.sk-paper { padding: 1.1rem 1.1rem 0.9rem; background: var(--jr-tint); font-family: var(--jr-sans); font-size: 0.95rem; line-height: 1.5; letter-spacing: 0.005em; color: var(--jr-ink); }
+.sk-paper-top { display: flex; align-items: baseline; gap: 0.7rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--jr-ink-3); font-size: 0.62rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-ink-2); }
+.sk-paper-brand { font-family: var(--jr-display); font-weight: 600; font-size: 1.15rem; line-height: 1; letter-spacing: 0; text-transform: none; color: var(--jr-ink); }
+.sk-paper-brand em { font-style: italic; }
+.sk-paper-what { margin-left: auto; color: var(--jr-accent); text-align: right; }
+.sk-main .sk-paper-h { margin-top: 0.9rem; font-family: var(--jr-display); font-weight: 500; font-size: 2.6rem; line-height: 0.98; letter-spacing: -0.012em; }
+.sk-paper-h em { font-style: italic; color: var(--jr-accent); }
+.sk-main .sk-paper-intro { margin-top: 0.6rem; font-size: 0.9rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-main .sk-paper-foot { margin-top: 1.5rem; padding-top: 0.55rem; border-top: 1px solid var(--jr-ink-3); font-size: 0.74rem; line-height: 1.45; color: var(--jr-ink-3); }
+/* the worked example: three objects, one way to sort them, the fact that changes the answer */
+.sk-main .sk-we-intro { margin-top: 0.8rem; font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+.sk-objs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; padding: 0.9rem 0 0.8rem; border-block: 1px solid var(--jr-rule); text-align: center; }
+.sk-objs > li { display: flex; flex-direction: column; align-items: center; padding-inline: 0.35rem; }
+.sk-objs > li + li { border-left: 1px solid var(--jr-rule); }
+.sk-objs .sk-k { font-size: 0.6rem; letter-spacing: 0.14em; min-height: 2.1em; }
+.sk-obj-art { display: block; width: min(100%, 5.4rem); height: auto; margin: 0.35rem 0 0.4rem; }
+.sk-obj-art path { fill: none; stroke: var(--jr-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sk-obj-art .sk-obj-faint { stroke: var(--jr-ink-3); stroke-width: 1; }
+.sk-obj-x { font-size: 0.84rem; line-height: 1.3; color: var(--jr-ink-2); text-wrap: balance; }
+.sk-main .sk-we-k { margin-top: 1.2rem; }
+.sk-sorted { margin-top: 0.3rem; }
+.sk-sorted > div { display: grid; grid-template-columns: 4.9rem minmax(0, 1fr); column-gap: 0.7rem; align-items: baseline; padding: 0.6rem 0 0.7rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-sorted dt { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.75rem; line-height: 1; }
+.sk-sorted dd { font-size: 0.95rem; line-height: 1.5; text-wrap: pretty; }
+.sk-main .sk-we-if { margin-top: 1.1rem; font-family: var(--jr-display); font-weight: 500; font-size: 1.5rem; line-height: 1.12; color: var(--jr-accent); text-wrap: balance; }
+.sk-main .sk-we-ifx { margin-top: 0.4rem; font-size: 0.95rem; line-height: 1.5; text-wrap: pretty; }
+/* the sorting sheet */
+.sk-sheet-sec { margin-top: 1.5rem; }
+.sk-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.sk-sheet-head :where(h3, h4) { font-family: var(--jr-display); font-weight: 500; font-size: 1.9rem; line-height: 1.05; }
+.sk-sheet-head em { font-style: italic; color: var(--jr-accent); }
+.sk-sheet-head p { font-size: 0.9rem; color: var(--jr-ink-2); }
+.sk-sheet-t { width: 100%; margin-top: 0.5rem; border-collapse: collapse; table-layout: fixed; }
+.sk-sheet-t th { width: 62%; padding: 0 0 0.3rem; font-size: 0.62rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; text-align: left; color: var(--jr-accent); }
+.sk-sheet-t th:first-child { width: 38%; padding-right: 0.9rem; }
+.sk-sheet-t td { height: 2.5rem; padding: 0.45rem 0 0.4rem; border-bottom: 1px solid var(--jr-ink-3); font-size: 0.92rem; line-height: 1.4; vertical-align: bottom; overflow-wrap: anywhere; }
+.sk-sheet-t td:first-child { padding-right: 0.9rem; font-weight: 500; }
+.sk-main .sk-sheet-loose { margin-top: 1.2rem; font-size: 0.88rem; color: var(--jr-ink-2); }
+.sk-spend { margin-top: 1.5rem; padding: 0.85rem 1rem 0.95rem; background: var(--jr-accent-tint); }
+.sk-spend .sk-k { display: block; }
+.sk-main .sk-spend-q { margin-top: 0.2rem; font-family: var(--jr-display); font-weight: 500; font-size: 1.4rem; line-height: 1.14; text-wrap: balance; }
+/* the routine card */
+.sk-card-headrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.6rem 1.5rem; }
+.sk-card-date { display: grid; min-width: 8.5rem; }
+.sk-card-date .sk-k { font-size: 0.62rem; }
+.sk-card-fill { display: block; min-height: 2rem; padding: 0.35rem 0 0.3rem; border-bottom: 1px solid var(--jr-ink-3); font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.sk-card-cols { display: grid; gap: 1.2rem 1.8rem; margin-top: 1.2rem; }
+.sk-card-col :where(h3, h4) { font-family: var(--jr-display); font-weight: 500; font-size: 1.6rem; line-height: 1.1; }
+.sk-card-steps { margin-top: 0.3rem; }
+.sk-card-steps > li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); align-items: baseline; align-content: end; min-height: 2.3rem; padding: 0.4rem 0 0.35rem; border-bottom: 1px solid var(--jr-ink-3); }
+.sk-card-n { font-family: var(--jr-sans); font-size: 0.72rem; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.04em; color: var(--jr-accent); }
+.sk-card-x { font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+.sk-main .sk-card-note { margin-top: 0.9rem; font-size: 0.86rem; line-height: 1.45; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-card-note .sk-k, .sk-card-who .sk-k { margin-right: 0.3rem; font-size: 0.62rem; }
+.sk-card-q, .sk-card-shop { margin-top: 1.2rem; }
+.sk-card-qh { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.1; color: var(--jr-accent); }
+.sk-main .sk-card-who { margin-top: 0.35rem; font-size: 0.86rem; color: var(--jr-ink-2); }
+.sk-card-shop ul { margin-top: 0.2rem; }
+.sk-card-shop li { display: grid; gap: 0 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--jr-ink-3); font-size: 0.92rem; line-height: 1.4; }
+.sk-card-shop-w { font-size: 0.84rem; color: var(--jr-ink-2); }
+.sk-card-shop li.is-off .sk-card-shop-n { color: var(--jr-ink-3); }
+.sk-main .sk-card-shop-none { margin-top: 0.3rem; font-size: 0.92rem; color: var(--jr-ink-2); }
+.sk-card-after { display: grid; grid-template-columns: minmax(0, 1fr); align-items: baseline; gap: 0.1rem 1rem; margin-top: 1.1rem; }
+.sk-card-after :where(h3, h4) { font-family: var(--jr-display); font-weight: 500; font-size: 1.4rem; line-height: 1.1; }
+.sk-card-afterq { font-size: 0.88rem; color: var(--jr-ink-2); }
+.sk-card-after .sk-card-fill { grid-column: 1 / -1; }
+/* the course record */
+.sk-rec-who { display: grid; grid-template-columns: 2fr 1fr; gap: 0 1.5rem; margin-top: 1rem; }
+.sk-rec-who dt { font-size: 0.62rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--jr-accent); }
+.sk-rec-who dd { min-height: 2rem; padding: 0.3rem 0; border-bottom: 1px solid var(--jr-ink-3); }
+.sk-rec-mod { margin-top: 1rem; }
+.sk-rec-mod h4 { font-size: 0.84rem; font-weight: 500; }
+.sk-rec-opt { font-weight: 400; color: var(--jr-ink-3); }
+.sk-rec-mod li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid var(--jr-rule); font-size: 0.9rem; }
+.sk-main .sk-rec-by { margin-top: 1.2rem; font-size: 0.84rem; color: var(--jr-ink-2); }
+/* on the tool pages the paper is for print (and for a browser without scripts, where it is the page) */
+.sk-page-paper .sk-paper { margin-top: 1.4rem; padding: 0; background: transparent; }
+.sk-page-paper .sk-paper .sk-paper-top { display: none; }
+.sk-page-shelf .sk-sheet > .sk-paper-h, .sk-page-shelf .sk-sheet > .sk-paper-intro { display: none; }
+.sk-js .sk-page-paper .sk-paper { display: none; }
+
+/* ── the Shelf Edit ── */
+.sk-we { margin-top: 2rem; border-block: 1px solid var(--jr-ink); }
+.sk-we > summary { position: relative; display: flex; align-items: center; min-height: 2.75rem; padding-right: 2rem; list-style: none; cursor: pointer; }
+.sk-we > summary::-webkit-details-marker { display: none; }
+.sk-we > summary::after { content: "+"; position: absolute; top: 0.55rem; right: 0.1rem; font-family: var(--jr-sans); font-weight: 300; font-size: 1.4rem; line-height: 1; color: var(--jr-accent); }
+.sk-we[open] > summary::after { content: "\2212"; }
+.sk-we-in { padding-bottom: 0.9rem; font-family: var(--jr-sans); letter-spacing: 0.005em; }
+.sk-we .sk-we-intro { margin-top: 0.2rem; font-family: var(--jr-serif); font-size: 1.06rem; letter-spacing: 0; }
+.sk-we .sk-paper-foot { border-top: 0; padding-top: 0; }
+.sk-main .sk-jump { margin: 0.5rem 0 -0.6rem; }
+.sk-turn-h { scroll-margin-top: 1.5rem; outline: 0; }
+.sk-tool { margin-top: 2.4rem; }
+.sk-turn-h { font-family: var(--jr-display); font-weight: 500; font-size: 2.7rem; line-height: 0.98; letter-spacing: -0.012em; }
+.sk-main .sk-turn-x { margin-top: 0.6rem; font-size: 1.06rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-shelf, .sk-routine { margin-top: 1.4rem; }
+.sk-start { padding: 1rem 0 1.1rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.sk-start-q { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.6rem; line-height: 1.12; }
+.sk-acts .sk-btn { flex: 0 1 auto; }
+.sk-main .sk-sample-line { margin-top: 0; padding: 0.7rem 0 0.75rem; border-block: 1px solid var(--jr-rule); }
+.sk-sample-line .sk-k { display: block; margin-bottom: 0.1rem; }
+.sk-main .sk-counts { margin-top: 1rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.15; text-wrap: pretty; }
+.sk-items { margin-top: 0.9rem; border-top: 2px solid var(--jr-ink); }
+.sk-it { border-bottom: 1px solid var(--jr-rule); }
+.sk-it-row { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr) auto; column-gap: 0.6rem; align-items: baseline; padding: 0.7rem 0 0.75rem; }
+.sk-it-dec { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.5rem; line-height: 1.05; }
+.sk-it-dec[data-none] { padding-top: 0.3rem; font-family: var(--jr-sans); font-style: normal; font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jr-ink-3); }
+.sk-it-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sk-it-tags, .sk-it-note { margin-top: 0.15rem; font-family: var(--jr-sans); font-size: 0.78rem; line-height: 1.4; letter-spacing: 0.01em; color: var(--jr-ink-3); }
+.sk-main .sk-it-note { color: var(--jr-ink-2); font-size: 0.84rem; }
+.sk-main .sk-it-why, .sk-main .sk-it-ask { margin-top: 0.3rem; font-size: 0.96rem; line-height: 1.45; color: var(--jr-ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.sk-it-askk { font-family: var(--jr-sans); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jr-accent); }
+.sk-it-open { align-self: start; margin-top: -0.55rem; }
+.sk-it[data-open] { border-bottom-color: var(--jr-ink); }
+.sk-it-edit { margin-inline: calc(-1 * var(--jr-gutter)); padding: 0.4rem var(--jr-gutter) 1.2rem; background: var(--jr-tint); }
+.sk-it[data-open] > .sk-it-row { margin-inline: calc(-1 * var(--jr-gutter)); padding-inline: var(--jr-gutter); background: var(--jr-tint); }
+.sk-it-edit .sk-spend { margin-top: 0.2rem; background: var(--jr-paper); }
+.sk-decide { margin-top: 0.4rem; border-bottom: 1px solid var(--jr-ink-3); }
+.sk-dec-opt { border-top-color: var(--jr-ink-3); padding-block: 0.55rem 0.6rem; }
+.sk-dec-opt input { margin-top: 0.4rem; }
+.sk-dec-k { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.4rem; line-height: 1.1; }
+.sk-opt:has(input:checked) .sk-dec-k { color: var(--jr-accent); }
+.sk-dec-x { display: block; font-family: var(--jr-sans); font-size: 0.84rem; font-weight: 400; line-height: 1.4; color: var(--jr-ink-2); }
+.sk-opt:has(input:checked) > span .sk-dec-x { font-weight: 400; }
+.sk-dec-opt.is-off { cursor: default; }
+.sk-dec-opt.is-off .sk-dec-k { color: var(--jr-ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.sk-dec-opt.is-off:hover > span { text-decoration: none; }
+.sk-main .sk-guard { margin-top: 0.8rem; padding-left: 0.8rem; border-left: 3px solid var(--jr-ink); font-family: var(--jr-sans); font-size: 0.9rem; line-height: 1.45; text-wrap: pretty; }
+.sk-guard strong { font-weight: 500; }
+.sk-it-form { margin-top: 1rem; }
+.sk-it-edit .sk-select, .sk-add .sk-select, .sk-oneq .sk-select, .sk-fin .sk-select { width: 100%; }
+.sk-it-worked, .sk-it-more { margin-top: 1rem; border-bottom: 1px solid var(--jr-ink-3); border-top-color: var(--jr-ink-3); }
+.sk-it-worked > summary, .sk-it-more > summary { font-family: var(--jr-sans); font-size: 0.86rem; font-weight: 500; color: var(--jr-ink-2); }
+.sk-it-more > .sk-form { margin-top: 0; padding: 0.2rem 0 1rem; }
+.sk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+.sk-optional-k { font-weight: 400; color: var(--jr-ink-3); }
+/* the checkbox row only: a lesson's check block is section.sk-work.sk-check and keeps its heavy top rule */
+.sk-opt.sk-check { border-top: 0; }
+.sk-check input, .sk-tick input { width: 1.15rem; height: 1.15rem; margin: 0.18em 0 0; accent-color: var(--jr-accent); }
+.sk-own .sk-opt:first-of-type { margin-top: 0.3rem; }
+.sk-add { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--jr-ink); display: grid; row-gap: 1.05rem; }
+.sk-add-h { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.55rem; line-height: 1.1; }
+.sk-add .sk-acts { margin-top: 0; }
+.sk-add--mini { margin-top: 1rem; padding-top: 0; border-top: 0; row-gap: 0.8rem; }
+.sk-main .sk-err { margin-top: 0.35rem; font-family: var(--jr-sans); font-size: 0.84rem; color: var(--sk-no); }
+.sk-sorted-note { margin-top: 1.6rem; padding: 0.9rem 0 1.1rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.sk-sorted-note > p:first-child { font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+.sk-sorted-note > p:first-child:empty { display: none; }
+.sk-tool-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.3rem; margin-top: 1.5rem; padding-top: 0.3rem; border-top: 1px solid var(--jr-rule); }
+.sk-tool-acts .sk-btn { margin: 0.6rem 0.2rem 0.4rem 0; }
+.sk-confirm { margin-top: 0.6rem; padding: 0.8rem 0 0.9rem; border-block: 1px solid var(--jr-ink); font-family: var(--jr-sans); font-size: 0.92rem; line-height: 1.45; }
+.sk-empty { padding: 1rem 0 1.2rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.sk-empty > p { text-wrap: pretty; }
+.sk-empty > h2 + p { margin-top: 0.4rem; }
+/* the same tool, small, inside a lesson */
+.sk-shelfmount .sk-counts { margin-top: 0; }
+.sk-shelfmount .sk-it-edit, .sk-shelfmount .sk-it[data-open] > .sk-it-row { margin-inline: 0; padding-inline: 0.8rem; }
+
+/* ── My routine ── */
+.sk-rt-h { font-family: var(--jr-display); font-weight: 600; font-size: 1.75rem; line-height: 1.08; letter-spacing: -0.006em; }
+.sk-place { margin-top: 0.7rem; border-top: 1px solid var(--jr-ink); }
+.sk-place > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--jr-rule); }
+.sk-place-n { flex: 1 1 9rem; padding-block: 0.3rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sk-place-ticks { display: flex; gap: 0 1.3rem; }
+.sk-tick { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-family: var(--jr-sans); font-size: 0.92rem; cursor: pointer; }
+.sk-tick input { margin: 0; }
+.sk-rt-cols { display: grid; row-gap: 2rem; margin-top: 2.2rem; }
+.sk-rt-col { padding-top: 0.8rem; border-top: 2px solid var(--jr-ink); }
+.sk-rt-steps { margin-top: 0.4rem; border-top: 1px solid var(--jr-rule); }
+.sk-rt-steps > li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto; column-gap: 0.4rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--jr-rule); }
+.sk-rt-x { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sk-rt-rx { display: block; font-family: var(--jr-sans); font-size: 0.78rem; font-weight: 400; line-height: 1.4; color: var(--jr-ink-2); }
+.sk-main .sk-rt-none { margin-top: 0.5rem; font-family: var(--jr-sans); font-size: 0.9rem; color: var(--jr-ink-3); }
+.sk-rt-note { margin-top: 1.4rem; }
+.sk-rt-note textarea { min-height: 4.1rem; }
+.sk-shop, .sk-oneq { margin-top: 2.6rem; padding-top: 0.8rem; border-top: 2px solid var(--jr-ink); }
+.sk-shop .sk-spend { margin-top: 0.8rem; }
+.sk-shop-list { margin-top: 0.9rem; border-top: 1px solid var(--jr-ink); }
+.sk-shop-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.8rem; align-items: start; padding: 0.6rem 0; border-bottom: 1px solid var(--jr-rule); }
+.sk-shop-n { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sk-shop-list > li.is-off .sk-shop-n { font-weight: 400; color: var(--jr-ink-3); }
+.sk-main .sk-shop-s { margin-top: 0.15rem; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.45; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-shop-acts { display: grid; justify-items: end; margin-top: -0.55rem; }
+.sk-shop-why { grid-column: 1 / -1; margin-top: 0.3rem; }
+.sk-shop-acts .sk-link + .sk-link { margin-top: -0.5rem; }
+.sk-main .sk-shop-end { margin-top: 0.9rem; font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.35rem; line-height: 1.2; text-wrap: pretty; }
+.sk-oneq .sk-form { margin-top: 0.8rem; }
+.sk-oneq-offers { margin-top: 1rem; }
+.sk-oneq-offers .sk-link { text-align: left; line-height: 1.35; padding-block: 0.5rem; }
+
+/* ── the finish ── */
+.sk-fin-nojs { margin-top: 2rem; }
+.sk-finishpage > .sk-screen > .sk-sec:first-of-type { margin-top: 2.6rem; }
+.sk-fin [data-sk-live] { margin-top: 0.9rem; }
+.sk-fin [data-sk-live]:empty { display: none; }
+.sk-fin .sk-body { margin-top: 1.2rem; }
+.sk-fin .sk-body .sk-work { margin-top: 0; }
+.sk-main .sk-fin-clear, .sk-main .sk-cmp-sum { font-size: 1.06rem; line-height: 1.5; text-wrap: pretty; }
+.sk-cmp-list { margin-top: 1rem; border-top: 2px solid var(--jr-ink); }
+.sk-cmp-list > .sk-cmp { padding: 0.75rem 0 0.9rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-cmp-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.sk-cmp-flag { margin-left: 0.35rem; font-family: var(--jr-sans); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jr-ink-3); white-space: nowrap; }
+.sk-cmp[data-moved] .sk-cmp-flag { color: var(--jr-accent); }
+.sk-cmp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.1rem; margin-top: 0.45rem; }
+.sk-cmp-cols > div + div { padding-left: 1.1rem; border-left: 1px solid var(--jr-rule); }
+.sk-cmp-cols .sk-k { font-size: 0.6rem; color: var(--jr-ink-3); }
+.sk-cmp-dec { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.4rem; line-height: 1.1; }
+.sk-main .sk-cmp-why { margin-top: 0.2rem; font-family: var(--jr-sans); font-size: 0.86rem; line-height: 1.45; color: var(--jr-ink-2); overflow-wrap: anywhere; }
+.sk-main .sk-cmp-none { color: var(--jr-ink-3); font-style: italic; }
+.sk-fin-routine { margin-top: 0; font-family: var(--jr-sans); }
+.sk-checks { border-top: 1px solid var(--jr-ink); }
+.sk-checks > li { padding: 0.9rem 0 1.1rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-check-h { font-family: var(--jr-display); font-weight: 600; font-size: 1.5rem; line-height: 1.1; }
+.sk-main .sk-check-q { margin-top: 0.3rem; text-wrap: pretty; }
+.sk-main .sk-check-q2 { color: var(--jr-ink-2); }
+.sk-main .sk-check-when { margin-top: 0.5rem; font-family: var(--jr-sans); font-size: 0.86rem; color: var(--jr-accent); }
+
+/* ── the course home ── */
+.sk-main .sk-where { margin-top: 1.1rem; font-size: 1.2rem; line-height: 1.42; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-progress { height: 2px; margin-top: 1.3rem; background: var(--jr-rule); }
+.sk-progress > span { display: block; width: 0; height: 2px; background: var(--jr-accent); }
+.sk-main .sk-progress-x { margin-top: 0.5rem; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.45; color: var(--jr-ink-3); text-wrap: pretty; }
+.sk-continue { display: block; margin-top: 1.6rem; padding: 0.9rem 0 1rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); color: inherit; text-decoration: none; }
+.sk-continue .sk-k { display: block; }
+.sk-continue-t { display: block; margin-top: 0.25rem; font-family: var(--jr-display); font-weight: 500; font-size: 2.1rem; line-height: 1.02; letter-spacing: -0.012em; text-wrap: balance; }
+.sk-continue-m { display: block; margin-top: 0.35rem; font-family: var(--jr-sans); font-size: 0.84rem; line-height: 1.4; color: var(--jr-ink-3); }
+.sk-continue-m:empty { display: none; }
+.sk-continue:hover .sk-continue-t { text-decoration: underline; text-decoration-color: var(--jr-accent); text-decoration-thickness: 1px; text-underline-offset: 0.12em; }
+.sk-guest { margin-top: 1.8rem; padding: 0.1rem 0 0.2rem 0.9rem; border-left: 3px solid var(--jr-accent); font-family: var(--jr-sans); font-size: 0.92rem; line-height: 1.5; color: var(--jr-ink-2); }
+.sk-main .sk-guest > p { margin: 0; text-wrap: pretty; }
+.sk-main .sk-guest > p + p { margin-top: 0.4rem; }
+.sk-main .sk-guest > p:last-child { margin-top: 0.8rem; }
+.sk-home > .sk-lessons { margin-top: 3rem; }
+.sk-level { margin-top: 2.4rem; }
+.sk-lessons > .sk-level:first-of-type { margin-top: 1.3rem; }
+.sk-level-h { margin-top: 0.15rem; font-family: var(--jr-display); font-weight: 500; font-size: 2.3rem; line-height: 1; letter-spacing: -0.012em; }
+.sk-main .sk-level-x { margin-top: 0.5rem; font-size: 1rem; line-height: 1.5; color: var(--jr-ink-2); text-wrap: pretty; }
+.sk-mod { margin-top: 1.7rem; }
+.sk-mod-h { font-family: var(--jr-sans); font-size: 0.92rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.01em; }
+.sk-mod-n { display: inline-block; min-width: 1.5rem; font-variant-numeric: lining-nums tabular-nums; color: var(--jr-accent); }
+.sk-main .sk-mod-opt { margin-top: 0.1rem; font-family: var(--jr-sans); font-size: 0.8rem; color: var(--jr-ink-3); }
+.sk-mod .sk-toc { margin-top: 0.5rem; }
+.sk-agenda { margin-top: 1rem; border-top: 1px solid var(--jr-ink); }
+.sk-agenda > li { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); padding: 0.55rem 0; border-bottom: 1px solid var(--jr-rule); }
+.sk-agenda-m { font-family: var(--jr-sans); font-size: 0.86rem; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; color: var(--jr-accent); }
+.sk-other { padding-top: 1.2rem; border-top: 1px solid var(--jr-rule); }
+.sk-other .sk-sub-h { margin-top: 0; }
+.sk-other > p + p { margin-top: 0.9rem; }
+
+@media (min-width: 30em) {
+  .sk-card-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-card-after { grid-template-columns: auto minmax(0, 1fr); }
+  .sk-sorted > div { grid-template-columns: 6rem minmax(0, 1fr); }
+  .sk-it-row { grid-template-columns: 5rem minmax(0, 1fr) auto; }
+}
+@media (min-width: 44em) {
+  .sk-paper { padding: 1.5rem 1.6rem 1.2rem; }
+  .sk-page-paper .sk-paper { padding: 0; }
+  .sk-it-edit, .sk-it[data-open] > .sk-it-row { margin-inline: -1rem; padding-inline: 1rem; }
+  .sk-toc > li > a { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+  .sk-toc--ways > li > a, .sk-toc--tools > li > a, .sk-toc--open > li > a { grid-template-columns: minmax(0, 1fr) auto; }
+  .sk-toc-s { grid-column: 3; grid-row: 1; justify-self: end; max-width: 11rem; margin-top: 0; text-align: right; }
+  .sk-toc--tools .sk-toc-s, .sk-toc--open .sk-toc-s { margin-top: 0.45rem; }
+}
+@media (min-width: 60em) {
+  .sk-sec { margin-top: 4.4rem; }
+  .sk-sec-h { font-size: 2.4rem; }
+  .sk-main .sk-sec-x { font-size: 1.12rem; }
+  .sk-toc-t { font-size: 1.55rem; }
+  .sk-toc--ways .sk-toc-t { font-size: 1.95rem; }
+  .sk-toc-s { font-size: 0.7rem; }
+  .sk-entry > .sk-ways { margin-top: 4.5rem; }
+  .sk-entry .jr-open--photo .jr-dek { margin-bottom: 0; }
+  .sk-entry .jr-open--photo .jr-by { margin-top: auto; }
+  .sk-entry .sk-go { margin-bottom: 1.9rem; }
+  .sk-page > .sk-example { grid-column: wide; }
+  .sk-example > :not(.sk-example-cols) { max-width: 35rem; margin-inline: auto; }
+  .sk-example-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; align-items: start; max-width: 62rem; margin-inline: auto; margin-top: 2rem; }
+  .sk-paper { font-size: 0.92rem; }
+  .sk-main .sk-leave-line { font-size: 1.9rem; }
+  .sk-level-h { font-size: 2.8rem; }
+  .sk-continue-t { font-size: 2.6rem; }
+  .sk-turn-h { font-size: 3.4rem; }
+  .sk-rt-h { font-size: 2rem; }
+  .sk-rt-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; width: min(52rem, 100vw - 4rem); margin-left: 50%; transform: translateX(-50%); }
+  .sk-main .sk-counts { font-size: 1.7rem; }
+}
+
+@media print {
+  .sk-nojs, .sk-go, .sk-unlock, .sk-tool-acts, .sk-guest, .sk-other, .sk-progress, .sk-toc--ways > li > a::after { display: none !important; }
+  .sk-sec { margin-top: 20pt; break-inside: avoid-page; }
+  .sk-sec-h { font-size: 18pt; }
+  .sk-paper, .sk-spend { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* the Shelf Edit and My routine print their sheet and nothing else */
+  .sk-page-paper .sk-screen, .sk-page-paper .sk-foot, .sk-print-record .sk-screen, .sk-print-record .sk-foot { display: none !important; }
+  .sk-page-paper .sk-main, .sk-print-record .sk-main { --jr-measure: 200mm; font-size: 10.5pt; }   /* the sheet takes the whole width of the paper */
+  .sk-page-paper .sk-tool { margin-top: 0; }
+  .sk-page-paper .sk-paper, .sk-js .sk-page-paper .sk-paper, .sk-print-record .sk-record { display: block !important; margin: 0; padding: 0; background: #fff; font-size: 10.5pt; }
+  .sk-page-paper .sk-paper .sk-paper-top { display: flex; font-size: 7pt; }
+  .sk-page-shelf .sk-sheet > .sk-paper-h, .sk-page-shelf .sk-sheet > .sk-paper-intro { display: block; }
+  .sk-paper-brand { font-size: 14pt; }
+  .sk-main .sk-paper-h { margin-top: 12pt; font-size: 36pt; }
+  .sk-card .sk-paper-h { margin-top: 10pt; font-size: 34pt; }
+  .sk-main .sk-paper-intro { margin-top: 8pt; font-size: 10pt; max-width: 135mm; }
+  .sk-sheet-sec { margin-top: 17pt; break-inside: avoid; }
+  .sk-sheet-head :where(h3, h4) { font-size: 24pt; }
+  .sk-sheet-t th, .sk-card-date .sk-k, .sk-card-note .sk-k, .sk-card-who .sk-k, .sk-rec-who dt { font-size: 6.5pt; }
+  .sk-sheet-t td { height: 24pt; padding: 4pt 0 3.5pt; font-size: 10pt; border-bottom: 0.6pt solid #6B625A; }
+  .sk-spend { margin-top: 18pt; padding: 10pt 14pt 12pt; break-inside: avoid; }
+  .sk-main .sk-spend-q { font-size: 17pt; }
+  .sk-main .sk-paper-foot { margin-top: 14pt; font-size: 7.5pt; break-before: avoid; }
+  /* the routine card: one US Letter page */
+  .sk-card-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24pt; margin-top: 13pt; }
+  .sk-card-col :where(h3, h4) { font-size: 20pt; }
+  .sk-card-steps > li { min-height: 22pt; padding: 4pt 0 3.5pt; }
+  .sk-card-x, .sk-card-fill, .sk-card-shop li { font-size: 10pt; }
+  .sk-card-fill { min-height: 21pt; }
+  .sk-card-q, .sk-card-shop { margin-top: 13pt; }
+  .sk-card-qh { font-size: 18pt; }
+  .sk-card-after { grid-template-columns: auto minmax(0, 1fr); margin-top: 11pt; }
+  .sk-card-after :where(h3, h4) { font-size: 17pt; }
+  .sk-card-shop li { padding: 4pt 0; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .sk-card-shop-w { font-size: 9pt; }
+  .sk-card, .sk-card-q, .sk-card-shop, .sk-card-after { break-inside: avoid; }
+  .sk-card--dense .sk-card-steps > li { min-height: 19pt; padding: 3pt 0; }
+  .sk-card--dense .sk-card-x, .sk-card--dense .sk-card-fill, .sk-card--dense .sk-card-shop li { font-size: 9pt; }
+  .sk-card--dense .sk-card-shop-w, .sk-card--dense .sk-card-note { font-size: 8pt; }
+  .sk-card--dense .sk-card-q, .sk-card--dense .sk-card-shop, .sk-card--dense .sk-card-after { margin-top: 10pt; }
+  .sk-card--dense .sk-paper-h { font-size: 30pt; margin-top: 10pt; }
+  .sk-card--dense .sk-card-fill { min-height: 19pt; }
+  .sk-card--dense .sk-card-shop li { padding: 2.5pt 0; }
+  /* a long routine and a long list: smaller again, and the instructions give up their room */
+  .sk-card--tight .sk-paper-intro { display: none; }
+  .sk-card--tight .sk-paper-h { margin-top: 6pt; font-size: 24pt; }
+  .sk-main .sk-card--tight .sk-paper-foot { margin-top: 8pt; }
+  .sk-main .sk-card--tight .sk-card-note { margin-top: 4pt; }
+  .sk-card--tight .sk-card-steps > li { min-height: 15.5pt; padding: 2pt 0; }
+  .sk-card--tight .sk-card-x, .sk-card--tight .sk-card-fill, .sk-card--tight .sk-card-shop li { font-size: 8.5pt; }
+  .sk-card--tight .sk-card-col :where(h3, h4), .sk-card--tight .sk-card-qh, .sk-card--tight .sk-card-after :where(h3, h4) { font-size: 14pt; }
+  .sk-card--tight .sk-card-q, .sk-card--tight .sk-card-shop, .sk-card--tight .sk-card-after, .sk-card--tight .sk-card-cols { margin-top: 7pt; }
+  .sk-card--tight .sk-card-fill { min-height: 16pt; }
+  .sk-card--tight .sk-card-shop li { padding: 1.5pt 0; }
+  .sk-card--tight .sk-card-shop-w, .sk-card--tight .sk-card-note { font-size: 7.5pt; }
+  /* everything else prints as it reads */
+  .sk-it-edit, .sk-it[data-open] > .sk-it-row { margin-inline: 0; padding-inline: 0; background: #fff; }
+  .sk-toc > li > a, .sk-cmp, .sk-leave > li, .sk-cur-level { break-inside: avoid; }
+  .sk-example-cols { display: block; }
+  .sk-example .sk-paper { margin-top: 14pt; break-inside: avoid; border: 0.75pt solid #000; padding: 12pt; background: #fff; }
+}
+
+/* ── integration: the offer as the student copy (entry page) ── */
+.sk-offer-intro { margin-top: 1.1rem; }
+.sk-offer-rows dd > p + p { margin-top: 0.45rem; }
+.sk-offer-rows .sk-offer-price { margin-bottom: 0.1rem; }
+.sk-offer-unset { font-family: var(--jr-sans); font-size: 0.86rem; line-height: 1.5; color: var(--jr-ink-3); }
+.sk-offer-rows dd a { color: var(--jr-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.sk-fin-help { margin-top: 1rem; max-width: 38rem; }
+.sk-fin-help a { color: var(--jr-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.sk-pn-wait { margin-left: 0.7em; color: var(--jr-ink-3); }
+.sk-pn-wait::before { content: "· "; }
+
+/* ── integration: the first draft typed in the lesson, shown beside the routine builder ── */
+.sk-carry { margin: 0 0 2rem; padding: 1.1rem 0 1.2rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-rule); }
+.sk-carry-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; margin-top: 0.8rem; }
+.sk-carry h3 { font-family: var(--jr-display); font-style: italic; font-weight: 500; font-size: 1.35rem; line-height: 1.1; }
+.sk-carry-lines { margin-top: 0.4rem; font-size: 0.98rem; line-height: 1.45; color: var(--jr-ink-2); }
+.sk-carry-lines li { padding: 0.28rem 0; border-bottom: 1px solid var(--jr-rule); overflow-wrap: anywhere; }
+.sk-carry-lines li:last-child { border-bottom: 0; }
+.sk-carry-none { margin-top: 0.4rem; font-family: var(--jr-sans); font-size: 0.86rem; color: var(--jr-ink-3); }
+.sk-carry .sk-note { margin-top: 0.9rem; }
+@media (min-width: 40rem) { .sk-carry-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print { .sk-carry { display: none !important; } }
+.sk-add-more { margin-top: 0.9rem; border-bottom: 1px solid var(--jr-rule); }
+.sk-add-more > summary { font-family: var(--jr-sans); font-size: 0.9rem; }
+.sk-add-more > .sk-two { padding: 0.2rem 0 1rem; font-size: 1em; }
+.sk-add .sk-check { margin-top: 0.4rem; }
+
+/* ── integration: a typed field shows focus as a tinted line as well as the heavier rule (the rule alone was faint) ── */
+.sk-main .sk-field input[type="text"]:focus-visible, .sk-main .sk-field textarea:focus-visible, .sk-main .sk-input:focus-visible {
+  background-color: var(--sk-accent-tint); box-shadow: -0.4rem 0 0 var(--sk-accent-tint), 0.4rem 0 0 var(--sk-accent-tint);
+}
+
+/* ── integration: a sentence gets two ruled lines, so a long one is never clipped on a phone ── */
+.sk-main .sk-field textarea.sk-area--2, .sk-main textarea.sk-input.sk-area--2 { min-height: 3.55rem; resize: none; field-sizing: content; }
+.sk-main textarea.sk-input { background-image: linear-gradient(to bottom, transparent calc(1.5em - 1px), var(--jr-rule) calc(1.5em - 1px), var(--jr-rule) 1.5em, transparent 1.5em); background-size: 100% 1.5em; background-position: 0 0.5rem; background-attachment: local; }
+
+/* ── integration, print: a long case step may run over a page (it left half-empty sheets); a title stays with its panel ── */
+@media print {
+  .sk-step { break-inside: auto; }
+  .sk-main { --jr-measure: 39em; }
+  .sk-fiction, .sk-work > .sk-intro, .sk-scene, .sk-your-k { break-after: avoid; }
+  .sk-carry, .sk-add-more { display: none !important; }
+}
+
+
+/* ══ review fixes, December 14, 2026 ══ */
+
+/* the two example sheets on the entry page each take their own height, aligned at the top (forcing them equal left a
+   blank band inside the shorter one) */
+
+/* a lesson's byline, as the guides set it, under what the lesson teaches */
+.sk-lesson .sk-by { margin-top: 1.1rem; }
+
+/* a run of source numbers: "1, 3, 4", each comma inside its own link */
+.sk-main .jr-cite a + a { padding-left: 0; }
+
+/* ── a label reads as the back of a jar: a ruled panel on paper, the list set tight, its lead word in small caps ── */
+.sk-label-panel[data-kind="inci"] { padding: 0.8rem 0.95rem 0.9rem; background: var(--jr-paper); border: 1px solid var(--jr-ink); font-size: 0.92rem; line-height: 1.45; }
+.sk-label-panel[data-kind="inci"] .sk-label-note { background: var(--jr-tint); }
+.sk-label-lead { margin-right: 0.15em; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+/* the one ingredient the lesson follows from list to list, in the page's accent */
+.sk-label-lines > li.is-mark > .sk-label-x, .sk-label-lines > li.is-mark > .sk-label-line > span:first-child { font-weight: 600; color: var(--jr-accent); }
+
+/* two labels are one spread: one ruled panel, the lists stacked on a phone and side by side from a small laptop,
+   the question under both */
+.sk-pair { margin-top: 2.4rem; padding: 0.85rem 0 1.15rem; border-top: 2px solid var(--jr-ink); border-bottom: 1px solid var(--jr-ink); }
+.jr-body > .sk-pair + * { margin-top: 2.3rem; }
+.sk-main .sk-pair :where(p, ul, ol, dl, dd, h3, fieldset) { margin: 0; }
+.sk-main .sk-pair :where(ul, ol) { list-style: none; padding: 0; }
+.sk-main .sk-pair li { margin: 0; padding: 0; }
+.sk-pair > .sk-work { margin-top: 0; padding: 0; border: 0; }
+.sk-pair > .sk-work + .sk-work { margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--jr-rule); }
+.sk-main .sk-pair .sk-work-h { margin-top: 0; font-size: 1.5rem; }
+.sk-main .sk-pair .sk-fiction { margin-top: 0.3rem; }
+.sk-main .sk-pair .sk-live { margin-top: 0.75rem; }
+.sk-main .sk-pair-ask { margin-top: 1.3rem; }
+.sk-main .sk-pair-ask .sk-ask { margin-top: 1.1rem; }
+.sk-main .sk-pair-ask .sk-status { margin-top: 0.7rem; }
+.sk-main .sk-pair-ask .sk-status:empty { margin-top: 0; }
+/* on a phone the two lists cannot be seen at once, so the one fact the question turns on is said in two lines */
+.sk-rank { border-block: 1px solid var(--jr-rule); font-family: var(--jr-sans); font-size: 0.88rem; line-height: 1.4; }
+.sk-rank > div { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); column-gap: 0.6rem; align-items: baseline; padding: 0.42rem 0; }
+.sk-rank > div + div { border-top: 1px solid var(--jr-rule); }
+.sk-rank dt { font-size: 0.64rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jr-ink-3); }
+.sk-rank dd { font-weight: 500; color: var(--jr-accent); }
+@media (min-width: 56.25em) {
+  .jr-body > .sk-pair { grid-column: wide; justify-self: center; width: min(100%, 60rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; align-items: start; padding-top: 1rem; }
+  .sk-pair > .sk-work + .sk-work { margin-top: 0; padding-top: 0; border-top: 0; }
+  .sk-main .sk-pair-ask { grid-column: 1 / -1; justify-self: center; width: min(100%, var(--jr-measure)); margin-top: 1.7rem; padding-top: 1.2rem; border-top: 1px solid var(--jr-rule); }
+  .sk-main .sk-pair-ask .sk-ask { margin-top: 0; }
+  .sk-rank { display: none; }
+}
+
+/* ── a table of figures: the numbers aligned on the decimal point, rows no taller than they need to be, the table only
+   as wide as its content, and a ruled note where the order stops meaning what it meant above ── */
+.sk-table--figures .jr-table-wrap { width: fit-content; min-width: min(100%, 22rem); max-width: 100%; }
+.sk-table--figures .jr-table th, .sk-table--figures .jr-table td { padding-block: 0.3rem 0.32rem; }
+.sk-table--figures .jr-table thead th { padding-block: 0.45rem; }
+.jr-table .sk-num { padding-left: 2.2rem; text-align: right; white-space: nowrap; }
+.sk-num-f { display: inline-block; text-align: left; }
+.jr-table tbody tr.sk-table-note > td { padding: 0.5rem 0 0.15rem; border-top: 1px solid var(--jr-ink); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jr-accent); }
+.jr-table tbody tr.sk-table-note + tr > * { border-top: 0; }
+
+/* ── sort: the workbook's line drawing beside the object it stands for ── */
+.sk-sort-list > li.has-art { grid-template-columns: 3.6rem minmax(0, 1fr); column-gap: 0.7rem; }
+.sk-sort-list > li.has-art > .sk-obj-art { grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 100%; margin: 0.55rem 0 0.4rem; }
+.sk-sort-list > li.has-art > .sk-item { grid-column: 2; }
+.sk-sort-list > li.has-art > .sk-select { grid-column: 2; justify-self: start; margin-bottom: 0.35rem; }
+.sk-sort-items > li.has-art { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); column-gap: 0.8rem; }
+.sk-sort-items > li.has-art > .sk-obj-art { grid-row: 1 / span 2; width: 100%; margin: 0.75rem 0 0; }
+.sk-sort-items > li.has-art > :not(.sk-obj-art) { grid-column: 2; }
+@media (min-width: 30em) {
+  .sk-sort-list > li.has-art { grid-template-columns: 4.6rem minmax(0, 1fr) auto; column-gap: 0.9rem; }
+  .sk-sort-list > li.has-art > .sk-obj-art { grid-row: 1; margin: 0.4rem 0; }
+  .sk-sort-list > li.has-art > .sk-select { grid-column: 3; justify-self: end; margin-bottom: 0; }
+  .sk-mv-long { display: inline; }
+  .sk-mv-short { display: none; }
+}
+
+/* ── the course home: a chapter with nothing written says so once, under its name ── */
+.sk-main .sk-mod-wait { margin-top: 0.1rem; font-family: var(--jr-sans); font-size: 0.8rem; color: var(--jr-ink-3); }
+
+/* ── the routine card's two lists share one set of rows, so a name that wraps in one column keeps the ruled lines of
+   both columns level ── */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 30em), print {
+    .sk-card-cols { grid-template-rows: auto repeat(var(--sk-card-rows, 5), auto); row-gap: 0; }
+    .sk-card-cols > .sk-card-col { display: grid; grid-template-rows: subgrid; grid-row: 1 / -1; }
+    .sk-card-cols > .sk-card-col > .sk-card-steps { display: grid; grid-template-rows: subgrid; grid-row: 2 / -1; }
+  }
+}
+
+/* ── My routine: the card is the thing the student makes, so it is on the page, at the top, as the sheet of paper it
+   prints as. The builder is under it, and beside it on a wide screen. The print rules above are untouched. ── */
+@media screen {
+  .sk-page-routine .sk-rt-card, .sk-js .sk-page-routine .sk-rt-card { display: block; margin-top: 1.6rem; padding: 1.1rem 1.1rem 0.9rem; background: var(--jr-tint); }
+  .sk-page-routine .sk-rt-card .sk-paper-top { display: flex; }
+  .sk-js .sk-page-routine .sk-rt-card.is-blank { display: none; }   /* nothing on it yet: the first step comes first */
+  .sk-main .sk-rt-editk { display: none; }
+  .sk-main .sk-rt.has-card .sk-rt-editk { display: block; margin: 2.4rem 0 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--jr-ink); }
+  .sk-rt.has-card .sk-rt-editk + .sk-rt-place { margin-top: 0; }
+}
+@media screen and (min-width: 44em) {
+  .sk-page-routine .sk-rt-card, .sk-js .sk-page-routine .sk-rt-card { padding: 1.5rem 1.6rem 1.2rem; }
+}
+@media screen and (min-width: 68.75em) {
+  .sk-js .sk-page > .sk-rt.has-card { grid-column: wide; justify-self: center; width: min(100%, 66rem); display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); column-gap: clamp(2.5rem, 5vw, 4.5rem); align-items: start; }
+  .sk-js .sk-rt.has-card > .sk-rt-card { margin-top: 0; }
+  .sk-js .sk-rt.has-card > .sk-rt-edit .sk-routine { margin-top: 0; }
+  .sk-js .sk-rt.has-card .sk-rt-editk { margin-top: 0; }
+  .sk-js .sk-rt.has-card .sk-rt-cols { grid-template-columns: minmax(0, 1fr); width: auto; margin-left: 0; transform: none; }
+}
+
+/* ── the finish: a product that did not change is printed once, on one line ── */
+.sk-main .sk-cmp-one { margin-top: 0.2rem; font-family: var(--jr-sans); font-size: 0.88rem; line-height: 1.45; color: var(--jr-ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.sk-cmp--same .sk-cmp-flag { margin: 0 0.45rem 0 0; }
+.sk-cmp--same .sk-cmp-dec { font-family: inherit; font-style: normal; font-size: inherit; font-weight: 500; line-height: inherit; color: var(--jr-ink); }
+
+/* a callout that also carries the lesson's question for a professional: the second label sits apart from the first part */
+.jr-callout > .sk-callout-k2 { margin-top: 1rem; }
+
+/* a lined field: its last ruled line is the field's own bottom rule, not a second line a few pixels above it
+   (screen only: the printed fill-in sheet has its own line rules) */
+@media screen {
+  .sk-main .sk-field textarea, .sk-main textarea.sk-input { padding-bottom: 0; min-height: calc(0.5rem + 4.5em + 1px); }
+  .sk-main .sk-field textarea.sk-area--2, .sk-main textarea.sk-input.sk-area--2 { min-height: calc(0.5rem + 3em + 1px); }
+  .sk-main .sk-rt-note textarea { min-height: calc(0.5rem + 3em + 1px); }
+  .sk-main .sk-field textarea:focus-visible, .sk-main textarea.sk-input:focus-visible { padding-bottom: 0; margin-bottom: -1px; }
+}
+
+/* the entry photograph, in its square frame on a laptop: cropped toward her face and hand, so the client under her
+   hands is out of frame (the course does not need the treatment room) */
+@media (min-width: 60em) { .sk-entry-photo img { object-position: 50% 0%; } }
+
+/* the card is on screen now, so a long unbroken name on it must wrap as it does everywhere else */
+@media screen { .sk-card-shop li { grid-template-columns: minmax(0, 1fr); } }   /* print sets its own two columns */
+.sk-card-shop li > span { min-width: 0; overflow-wrap: anywhere; }
+.sk-main .sk-card-note, .sk-main .sk-card-who { overflow-wrap: anywhere; }

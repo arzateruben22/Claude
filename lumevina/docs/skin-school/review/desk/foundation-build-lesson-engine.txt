@@ -1,0 +1,74 @@
+LESSON ENGINE: REPORT
+
+The engine is built and working: a lesson file that follows the contract becomes a finished lesson page in the guides' design, readable without JavaScript and interactive with it. The generated skin-school/ folder is in place from a `--dev` build: 41 pages (3-1 and 3-2 finished, 38 honest placeholders, and the fixture). Nothing was pushed, published or committed; `git status` shows only new untracked files and no tracked file modified.
+
+FILES (all under /home/user/claude/lumevina)
+- docs/skin-school/course.mjs: structure, free set, optional modules, three paths, working titles for all 40 lessons, shared page copy, offer and Friday class (both `status: "proposal"`).
+- scripts/check-skin-school.mjs: the checker (CLI and exported functions).
+- scripts/build-skin-school.mjs: the builder (flags `--index`, `--dev`, and `--keep-going`, which I added).
+- css/skin-school.css: everything `sk-`, scoped under `.sk-frame` / `.sk-main`, with a real `@media print`.
+- js/skin-school.js: one IIFE, ES2017, exposes `window.SkinSchool`.
+- docs/skin-school/lessons/_fixture.mjs: the test lesson.
+- skin-school/lesson/<id>/index.html for all 40 ids, plus skin-school/lesson/_fixture/ (generated only).
+
+WHAT IT DOES
+- **Structure:** course.mjs has the same level ids, module grouping, lesson ids and order as docs/school/curriculum.js; the checker compares them on every build and fails on drift. Level and module names were re-edited. The old titles that promised results or said "normal" are not reused as working titles.
+- **Lesson page:** breadcrumb ending in format and minutes, h1 (two voices when the title has "Hook: plain line"), dek, "After this you can", lede with drop cap, body blocks, "What to keep", ask boxes, Mark as done, next / previous as ruled links, and a closed "Sources and review" disclosure with the draft line.
+- **Blocks:** every block in section 6 renders as plain HTML first. Options and their feedback sit in `<details>`, sort prints bins and items, order prints the scrambled list plus a "Compare with one sensible order" disclosure, try prints real fields.
+- **Widgets:** case, sort, order, check, try, label, measure (all four kinds) and the shelf mount behave as specified, save under `v2.work[lessonId][blockId]` and restore on reload.
+- **Store:** reads and writes the whole `lumevina_school` object and never drops unknown fields. It has `get`, `set`, `update`, undo (one step, typing coalesced), export, import and clear with a confirmation. "Saved on this device only." shows the first time on a page, then "Saved."
+- **Review mode:** `?review=1` shows the claims table, approve lines, shoot list, "changed" note, checker warnings and the old lesson's text. It is remembered in sessionStorage and `?review=0` ends it.
+- **Checker:** enforces the section 5 rules, block shapes, claims rows and shoot rows, with field paths, and exits non-zero on errors. `_` files are checked only with `--dev`.
+
+HOW I TESTED, AND WHAT I OBSERVED
+Served on port 8801 (stopped afterwards, by PID) and driven with Playwright Chromium. Scripts are in /tmp/claude-0/s/060392182258/scratchpad/school/engine/t/, with screenshots and result JSON beside them.
+
+- **Three sizes:** the fixture, 3-1, 3-2 and placeholder 1-1 at 320x700, 390x844 and 1440x900 had no sideways scroll, one h1, and no console errors, page errors or failed requests. The same held at 360, 414, 640, 720, 768, 1024 and 1280 with the review panel open.
+- **flow.cjs, 50 of 50:**
+  - Every widget was operated with the keyboard only (label, case including Go on, Change my answer and the saved sentence, sort by item-then-bin and by the menu, order, check, try, the two-finger slider, Mark as done).
+  - After a reload every answer came back, and storage was byte-for-byte identical.
+  - Undo, export (file downloaded and parsed), clear (asks first, then empties every widget, and can be undone) and import all worked; a file that is not a copy is refused in plain words.
+  - A second pass used clicks only at 320px with touch.
+  - Unknown fields survived a save; a corrupt value was tolerated and kept aside in `lumevina_school_bak`; with localStorage throwing, the page still worked and said it was not saving.
+- **more.cjs, 46 of 46:**
+  - With JavaScript disabled, 29 pieces of block content were found in the page text and all feedback was present in the DOM.
+  - Print media hid the header, bar, buttons and controls and kept the note, fields and reference card. The fixture printed as an 8-page Letter PDF, and "Print this card" left one card on the sheet.
+  - Every control measured at least 44px tall at 320, 390 and 1440.
+  - A Tab walk of 55 stops started at the skip link and every stop showed a focus ring.
+  - The lock, unlock, Continue, phone bar and review mode behaved as designed.
+- **extra.cjs, 37 of 37:** Drug Facts label, pea and rice calibration (saved, reused, survives reload, forgettable), light, "Someone else using this device?", no duplicate ids, every field labelled.
+- **checker.mjs, 47 of 47:** mutated copies of the fixture confirmed the checker catches each banned word, dashes, exclamation marks, another brand or store, a price beside her brand, a non-verbatim quote, cite and source mismatches, missing mistake / saved block / check, a repeated block sequence, word limits, and claims or shoot rows that break the rules.
+- **Build behaviour:** with an error planted in the fixture the build stopped and wrote nothing (3-1's file time was unchanged). A normal build removes the fixture folder.
+- **Looked at with the Read tool:** the fixture at all three sizes, filled-in states, the no-script page, print, the lock, the placeholder, the review panel, and 3-1 and 3-2. I fixed what looked wrong: stacked double rules between panels, radio rows colliding in try, the "What to keep" spacing, fingers that read as test tubes (redrawn as a hand), and loose breadcrumb rows.
+
+A BUG WORTH KNOWING ABOUT (fixed)
+Any widget's save used to redraw every other widget, which reset a half-made sort choice and would have lost typing. A widget now redraws only when its own saved value changed under it (undo, import, clear, another tab).
+
+DECISIONS I MADE THAT WERE NOT IN THE BRIEF
+- **Simulated lock on lessons outside the free set.** A guest sees the title, dek and skill, then a panel saying enrollment is not open and nothing is charged, with "Unlock the private preview (no payment)", which sets `tier: "preview"`. The old `basics` tier still opens level 1. Without JavaScript the lesson simply shows; nothing is protected.
+- **One small inline script in `<head>`** sets `sk-js` and decides the lock before first paint, to avoid a flash. js/skin-school.js is the only script file loaded.
+- **Phone bar.** Its one action is "Next to do: <block kind>" (jumps to the first unanswered exercise), then "Mark as done", then "Next: <title>". It hides while the lesson's own end section is on screen, and the footer leaves room for it.
+- **Continue skips placeholders.** It goes to the last-opened unfinished lesson, else the next unfinished finished-page lesson, so a new student lands on 3-1, not on a "being rewritten" page. Once all 40 exist this equals the literal rule.
+- **`last` is written silently** on opening a real, unlocked lesson; never by a placeholder or the fixture.
+- **Card calibration is stored at `v2.work._device.card`** (pixels per millimetre), so pea and rice share it. `_device` is not a lesson id; code that iterates `v2.work` should look up known ids.
+- **On a phone the calibration line is the card's short edge (53.98 mm), drawn down the screen**, because 85.6 mm does not fit a phone's width; from 470px of column width it is the long edge across.
+- **The fixture has two labels and four measures** (one per variant), so everything else appears once but those two types repeat. Its quote and photograph are real because the checker requires it.
+- **`SK_FIGURES=<folder>`** points the builder at another figures folder, for tests only.
+
+UNVERIFIED OR LIMITED
+- **Real figures:** docs/skin-school/figures/ was still empty at the end. I tested inlining only with a scratch SVG via `SK_FIGURES` (edge to edge on a phone, 50rem on a laptop, `<script>` stripped). No real figure has been seen in a page.
+- **Shelf block:** only the notice-and-link fallback was tested; the `SkinSchool.shelf.mount` path has never run.
+- **Opened from the file system:** I tested by building with `--index` and opening pages over file://. All functional checks passed, but Chrome logs CORS errors for the four font preloads there. Served over http there are none. I did not test serving from a sub-path over http.
+- **Browsers and assistive tech:** Chromium only. No Safari, Firefox, real phone or screen reader. The `:has()` rule that merges rules between adjacent panels degrades to a double rule in older browsers.
+- **Print:** checked by print-media screenshot and PDF page count, not on paper. Open cite links to a closed Sources disclosure rely on the script (or Chrome's own behaviour).
+- **Words I wrote in the engine that a student reads** need review like any lesson text: the measure captions ("A garden pea is roughly 7 to 9 millimetres across", the two-finger wording taken from the approved sunscreen guide and her client notes), stock feedback lines, and the lock, placeholder and footer copy in course.mjs.
+- **Checker limits:** the "other brands" rule is a list of about 95 names, not every brand. A price outside a fiction-labelled block is only a warning unless it sits near one of her brands or a service word; 3-1 currently carries two such warnings for "$38" in its lede and an approve line.
+
+FOR THE NEXT AGENT
+- **Add pages without touching the builder:** create scripts/skin-school-pages.mjs with `export default async function (api)` returning `[{ path: "skin-school/course/", html }]`. `build()` calls it and writes each page (only under skin-school/). `api` carries `frame`, `renderBlocks`, `makeCtx`, `inline`, `tx`, `esc`, `siteHref`, `lessonHref`, `course`, `lessons`, `good`, `titleOf`, `order`, `ready`, `sampleShelf`, `original`, `results`, `opts`.
+- **`frame()`** takes `root` ("../" for /skin-school/, "../../" for /skin-school/course/), `pageData` (set `page: "course"` or `"routine"` and the header marks that link current), `scripts` and `styles` (extra site paths loaded after the engine's), and `index`.
+- **`renderBlocks(blocks, ctx)`** returns HTML and adds each interactive block's data to `ctx.pageData.blocks`; pass that as `pageData.blocks`. On a non-lesson page, give the block element `data-lesson="<key>"` to choose where its work is saved.
+- **Anchors the lesson pages already link to:** `skin-school/course/#lessons`, `#level-<basics|actives|treat>`, `#module-<n>`, plus `skin-school/`, `skin-school/routine/`, `skin-school/shelf/`. These 404 until those pages exist.
+- **Shelf seam:** set `window.SkinSchool.shelf = { mount(el, live, def, ctx) }` from a later deferred script. Mounting waits for DOMContentLoaded; `SkinSchool.mountShelf()` re-runs it. `def` is `{ stage, prompt, href }`.
+- **Footer controls:** any page with `<div data-sk-device hidden>` (frame() includes it) gets Undo / Export / Import / Print / Clear. Use `SkinSchool.saved(statusEl)` after a save for the standard notice.
+- **Build commands:** `node scripts/build-skin-school.mjs --dev` for work with the fixture; plain for a review copy; `--index` for a packaged copy. The build stops on any checker error unless `--keep-going`.

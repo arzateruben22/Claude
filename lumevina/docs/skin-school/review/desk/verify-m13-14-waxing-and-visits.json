@@ -1,0 +1,151 @@
+{
+ "lessons": [
+  {
+   "id": "13-1",
+   "status": "corrected",
+   "problemsFound": 8,
+   "corrections": [
+    "A new instruction was recorded as Evelyn's verified words: claim c15 (\"Read each label for retinol, adapalene, tretinoin, or an acid such as glycolic or salicylic\") is now marked practice, pending-evelyn.",
+    "Feedback stated consequences as certain with no claims row (\"what's left to choose from is a patchy wax, a wax over skin that wasn't ready, or a trip home\"): it now reads \"may be\", and rows c18 and c19 record it and \"nine days is a guess about growth\" as scripts for her.",
+    "\"Retinol\" appeared in the scene but was explained only inside one option's feedback: the scene now reads \"a non-prescription retinol serum, a vitamin A product\".",
+    "The label cited is for a gel with two active ingredients, but the feedback called it \"one non-prescription adapalene gel\": text and claim now say \"one non-prescription gel that contains adapalene\".",
+    "Stock praise \"Good eye.\": the feedback now opens \"Yes, and it is the one check the studio can't make for you: nobody there can see what went on your skin this week.\"",
+    "Tidy moral \"That is the lesson in one line.\": now \"Yes, and in that order.\"",
+    "Filler instruction \"For your next wax.\" above the two checks: cut, which paid for the retinol gloss (the lesson is at 498 of 500 words).",
+    "First-person framing \"To my own clients:\" was not in the approve list: added, with the new feedback line."
+   ],
+   "stillOpen": [
+    "The card asks any studio \"Is it a fresh stick for every dip?\" in her voice, but her own practice is written nowhere. I kept it because the dermatologists' page supports it.",
+    "The lesson gives the dermatologists' six months after isotretinoin; her own Brazilian notes say 6 to 12 months. The callout sends the student to the studio and the prescriber, but her longer figure is not shown.",
+    "The lesson is at 498 of 500 words, so any addition needs a cut.",
+    "The save prompt and the two checks assume a wax is planned; a student with none booked can only do the product list."
+   ],
+   "forEvelyn": [
+    "Do you use a fresh stick for every dip?",
+    "Is a quarter inch what you ask for on every area, brows and lip included?",
+    "After isotretinoin, your notes say 6 to 12 months for a Brazilian and the dermatologists say six. Which should a client of yours read here?",
+    "Do you accept \"Tell the studio before you book, and ask whoever prescribed it. Don't change a prescription to fit an appointment\" in place of your \"about a week\" for a prescription retinoid?",
+    "Is \"Forms ask about medications, and a face serum doesn't feel like one\" the omission you actually see?",
+    "Do you want a client to read labels for retinol, adapalene, tretinoin and acids and send you the list?"
+   ]
+  },
+  {
+   "id": "13-2",
+   "status": "needs-editor",
+   "problemsFound": 11,
+   "corrections": [
+    "The dermatologists' two-day point for seeing a dermatologist sat only inside one option's feedback, and the preferred option made a doctor wait on the studio's reply: the body now says \"Their one number is for getting help: more than two days of redness or swelling, see a dermatologist\", and the feedback says a doctor \"doesn't have to wait for the studio's reply\".",
+    "\"Putting the mitt down is what I'd do too\" claimed what Evelyn would do, against her notes (which list skipping exfoliation among things to avoid): now \"Putting the mitt down is the cautious half of a plan.\"",
+    "The lede said clients text her \"a version of\" the day-three question, but her recorded question is only about bumps; it also repeated the \"invented / isn't\" close of 12-2 and 14-2: now \"Clients do text me about bumps after a wax.\"",
+    "\"One of my standing lines to clients\" misdescribed a tip she wrote about face routines: now \"One of my everyday tips for clients, written about the face, is\".",
+    "Check 2 contradicted itself (skin \"looks calm\", then an option about \"the red part\"): the option is now \"A little concealer under the brow doesn't count.\"",
+    "\"Looking calm is not the same as being ready, and you can't see the difference in a mirror\" was stated as fact with no source: now \"Skin that looks calm may not be ready, and a mirror can't tell you which\", and the feedback says why the option tempts.",
+    "\"Today is a day to ask someone\" was vague: now \"the studio about its sheet, a doctor about the bumps.\"",
+    "Tidy closing line \"The date was never the point.\": cut; the feedback ends \"Two days late changes nothing.\"",
+    "Check 1's first feedback did not say why the option was tempting: it now opens \"Most printed dates are deadlines, so the reading is a fair one.\"",
+    "Closing paragraph called a rebooking interval \"the same kind of number\": now \"the same kind of estimate\", which ties it to the first paragraph.",
+    "Two first-person framings were missing from approve and two new sentences had no claims row: added (rows c26, c27). Caption and two sentences were trimmed to stay at 946 of 950 words."
+   ],
+   "stillOpen": [
+    "The lesson's central rule is not in her notes: she gives day 2 or 3 with no condition and lists skipping exfoliation among things to avoid. If she says \"exfoliate anyway\", the case, the table and both checks need rewriting.",
+    "Her notes expect small white bumps a day or two after a wax; the lesson follows the dermatologists' two-day point and sends the scene's shins toward a doctor's opinion. Someone must choose which the course teaches.",
+    "No clinician has read the urgent list. \"A doctor today\" matches lesson 12-3's card, but the dermatologists' own words are \"right away\" for infection signs and \"immediate medical care\" for a spreading infection.",
+    "\"Be seen first, then tell the studio\" reverses the order in her notes (\"message me\" first).",
+    "The closing paragraph prints her rebooking interval. It teaches little and can read as a nudge to rebook; I kept it because the plan lists it. Cutting it frees about 38 words.",
+    "Her day figure and \"2 or 3 times a week\" are printed as hers, under the phrase \"What I usually suggest\"; she wrote it as an instruction."
+   ],
+   "forEvelyn": [
+    "Does \"from day 2 or 3\" assume the redness has gone and nothing is sore? If the skin isn't calm by then, do you say hold off, or exfoliate gently anyway?",
+    "Tender red bumps, two with white tips, on day three: message you, see a doctor, or carry on?",
+    "For hot, spreading, painful skin, pus or a fever, do you accept \"be seen first, then tell the studio\", your own studio included?",
+    "Do you accept the rule \"Skin can slow you down. Only the person who wrote the sheet can shorten a wait\"?",
+    "May your tip \"More exfoliation does not mean faster results\", written about face routines, be used about exfoliating after a wax?",
+    "Is a client's photo for deciding how soon to see them, and never for naming what it is?",
+    "Are you content to have your day figure shown as \"what I usually suggest\", and your rebooking interval printed at all?"
+   ]
+  },
+  {
+   "id": "14-1",
+   "status": "corrected",
+   "problemsFound": 9,
+   "corrections": [
+    "Check feedback applied the dermatologists' \"leave nothing out, even if it seems unimportant\" to medicines; the page says it of earlier surgeries and cosmetic treatments. The feedback now gives the list's actual line on medicines and attributes \"leave nothing out\" to earlier treatments (claim rescoped, row c19 added).",
+    "\"Dermatologists ask the same before a video visit\" overstated a page about the hours before a video appointment: now \"dermatologists ask for something close: nothing that could change how your skin looks\".",
+    "The dek's \"A first appointment anywhere starts with questions\" turned one studio's answer into an always: now \"A first skin appointment usually starts with questions\", with a pending-source row (c18).",
+    "\"Left the weighing to the person trained to do it\" implied a studio is trained to weigh medicines, which nothing verified: now \"the person who will be treating you\".",
+    "The lede opened on a stock line (\"Try something first.\") and asked for the same act as the first box: the line is cut and the box now says \"Now write them down. Stay where you are.\"",
+    "The takeaway \"Expect three questions\" generalised her studio's opening: now \"Be ready for three questions\".",
+    "The reference note said \"before an appointment\" for a list written for a video appointment: now \"before a video appointment\".",
+    "\"Allergies: Yours, and earlier skin problems\" was unclear: now \"Your allergies, and earlier skin problems\".",
+    "The first-person table head \"At my studio\" was not in approve, and \"it prints as your list\" had no claims row: both added."
+   ],
+   "stillOpen": [
+    "The lesson names none of her services and does not say who books what, though the plan asked for it. The writer left services out to avoid selling; the editor should confirm.",
+    "\"Change nothing that week unless the studio says to\" is the lesson's own rule; the only source is about the hours before a video visit.",
+    "The six-line page is built from dermatologists' lists. Whether an esthetician wants surgery and cosmetic-treatment history is not verified.",
+    "The lesson is at 499 of 500 words."
+   ],
+   "forEvelyn": [
+    "Moisturizer and SPF the day before the appointment (your visit notes) or the day of it (your before-a-facial answer)?",
+    "Do you see clients under 18?",
+    "Which of the six lines do you actually ask for at a first visit, and is anything missing?",
+    "Do clients arrive freshly scrubbed or on a new product? Would you say \"change nothing that week unless I tell you to\"?",
+    "Do you ever ask for a doctor's OK before treating someone? Is \"It may want your doctor's word before it treats you\" fair?",
+    "Does \"A friend can wait for you\" mean in the studio, outside the treatment room?"
+   ]
+  },
+  {
+   "id": "14-2",
+   "status": "needs-editor",
+   "problemsFound": 8,
+   "corrections": [
+    "The lesson told students to question \"professional\" and \"medical grade\" and said nothing of her own shelf, where labels use both: it now says \"Labels on my own shelf use both\", recorded as pending her decision (row c21).",
+    "There was no exception for a supervised program, though lesson 3-2 and her own answer carry one: the card's note now says \"If the routine belongs to a supervised program, mine included, ask what changes if you start with only part of it\", and the check feedback gives her Acne Program line (rows c22, c23).",
+    "\"Nobody approves a cosmetic's label claims\" said more than the FDA page and dropped half its sentence: now \"The FDA doesn't approve a cosmetic's label claims before it goes on sale, though the law requires them to be truthful and not misleading\", matching lesson 9-2.",
+    "Feedback contradicted the scene (\"You spotted the one that isn't a repeat\", of a serum that repeats the exfoliating toner): now \"It sounds like the only new job, because she didn't set it beside anything of yours.\"",
+    "\"It happens at my counter too\" stated a detail of her studio that is written nowhere: now \"It happens in my studio too\".",
+    "The table and check said \"role\" where the feedback, lesson 3-2 and the workbook say \"job\": now \"job\" throughout.",
+    "\"With your shelf in front of you\" appeared three times: cut from the mistake's correction.",
+    "The framing \"About my sunscreens I tell clients,\" was not in approve: added."
+   ],
+   "stillOpen": [
+    "Evelyn or the owner must choose: keep \"Labels on my own shelf use both\", or cut the two sentences about \"professional\" and \"medical grade\". Her homepage shop card (index.html) also reads \"Medical-grade actives and professional peels\"; I did not touch it.",
+    "\"I earn money when a client buys one. I also chose every one of them\" is a statement about her business that only she can confirm.",
+    "She sells a dietary supplement, and the callout sends any supplement to a doctor or pharmacist before purchase.",
+    "The owner's idea (one product she would leave on the shelf) is still unanswered; the lesson stands without it.",
+    "The table files an eye product under \"Extras\", while her own morning order includes an eye gel."
+   ],
+   "forEvelyn": [
+    "Labels on your shelf say \"Medical-grade sunscreen\" and \"Professional grade\". Keep the sentence \"Labels on my own shelf use both\", or cut the passage? What do those words mean for those bottles?",
+    "Is it true that you earn money on each product sold and that you chose every product yourself?",
+    "Which one product on your shelf would you tell a new client to leave there for now, and why?",
+    "For someone in your Acne Program, what happens if they start with only part of the routine?",
+    "How does a recommendation actually happen at the end of a visit in your studio?",
+    "What do you want said about the supplement you sell?",
+    "Do you count the eye gel as an extra, and which step do you call the hydrator?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "12-2, 13-2 and 14-2 closed their ledes with the same move (\"... are invented. The X is not.\"). I changed 13-2; 12-2 and 14-2 still share it.",
+  "12-2 and 13-2 open with the same four blocks (case, paragraph, table, paragraph) and both turn on a printed aftercare sheet. The skills differ (which instruction wins; a date read against the skin), so I left both.",
+  "12-3 and 13-2 both say \"a doctor or urgent care today\" for spreading, hot, painful skin. They agree with each other, but both are milder than the dermatologists' \"right away\" and \"immediate medical care\". A clinician should settle the wording for both at once.",
+  "13-1 gives the dermatologists' six months after isotretinoin; her Brazilian notes say 6 to 12 months. No lesson prints hers.",
+  "9-2 and 14-2 now use the same sentence on the FDA and cosmetic claims. 9-2's takeaway still says \"Nobody approved it before it reached you\", which is broader than the FDA page; that lesson is outside my ids.",
+  "3-1 and 3-2 sign Evelyn's quotes in the first person (\"From my client notes...\"); 14-1, 14-2 and most other lessons use the third-person form (\"Evelyn, from her notes...\"). One course-wide choice is needed.",
+  "14-2 teaches students to ask what \"medical grade\" means, while the shop pages and the homepage shop card use the phrase for her own shelf.",
+  "Checked and consistent: the retinol figure before a face wax (12-1, 13-1), the 911 line (all lessons), cleanser morning and night and the hydrator definition (3-2, 14-2)."
+ ],
+ "engineOrContractIssues": [
+  "The SK_LESSONS override worked; no fallback was needed. Each file was edited in docs/skin-school/drafts/verify-m13-14-waxing-and-visits/, checked there at 0 errors, then moved over the original. The folder is now empty.",
+  "The checker does not read a check block's `fiction` line, though the builder prints it: it is neither counted nor scanned for banned words. I read those lines by hand.",
+  "The checker verifies only `quote` blocks word for word. Evelyn's words quoted inside table cells, reference rows, paragraphs and feedback are not machine-checked; I compared each against knowledge/ by hand and all are verbatim.",
+  "Nothing enforces that first-person lines appear in `approve`. Framing phrases were missing in all four lessons.",
+  "The builder prints a callout's `x` above its `items`, so in 13-2 \"None of these waits for a studio to reply\" appears before the list it refers to. Left as written.",
+  "The 500-word limit for a reference leaves no room: 13-1 is at 498 and 14-1 at 499, so a visible caveat can only be added by cutting something else.",
+  "Every cited web page was reopened with curl (nine AAD pages, two FDA pages, one FDA label file) and each quoted passage was found on the page.",
+  "I saved page copies into the session's shared scratch folder before noticing other desks' copies were there. A few same-named text copies of the same public pages may have been overwritten; no project file was affected.",
+  "Status for whoever is tracking time: this desk's step for 13-1, 13-2, 14-1 and 14-2 is finished. Nothing was built, committed, pushed or sent."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 13-1 13-2 14-1 14-2\n13-1  ok\n13-2  ok\n14-1  ok\n14-2  ok\n4 lesson files checked: 0 errors, 0 warnings.\n(exit 0)\n\nFull run after the move, last line: 40 lesson files checked: 0 errors, 0 warnings.\nProse totals: 13-1 498 (reference, limit 500), 13-2 946 (limit 950), 14-1 499 (reference, limit 500), 14-2 903 (limit 950)."
+}

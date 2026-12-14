@@ -1,0 +1,173 @@
+{
+ "summary": "Art director and editor review of the private Skin School build (the output built at 19:58:13 on Dec 14; lesson sources 3-1 and 3-2 are unchanged since that build). No files were changed.\n\n**Verdict.** The entry page, course home, Shelf Edit, finish and both printed sheets are at the level of the approved guides: same type, measure and rule-work, no cards, badges, giant numerals or hype, and fictional material is labelled wherever it appears. The two lessons sit a notch below. They are stacks of labelled exercise blocks rather than an article, lesson 3-1 never shows that Evelyn taught it, and one quiz label contradicts its own feedback. There are no blockers: 6 major and 18 minor findings.\n\n**What held up.**\n- The case feedback in 3-1, the 3-2 sort and the finish scenario takes every choice seriously.\n- A scan of the visible text on the entry page, course home, the three tool pages, both lessons and one placeholder found no banned word, dash, exclamation mark or off-shelf brand. The only video wording is \"no video yet\" / \"Not yet\" (finding 14).\n- FDA's pressed-powder table in 3-1 matches the FDA Cosmetics Labeling Guide, which I fetched and read.\n- The ten SVG figures are well drawn and in palette, though no finished lesson uses one.\n\n**How I tested.**\n- Served on port 8805 (stopped by its PID afterwards) and drove headless Chromium at 390x844 and 1440x900.\n- Captured the entry page, course home (guest and with work), lesson 3-1 before and after working every widget, lesson 3-2 locked, open and worked, the Shelf Edit (first visit, empty, mid-sort, sorted, sample shelf, open items), My routine (empty, built, print emulation and PDF), the finish (empty and worked), two placeholders, the fixture and the sunscreen guide.\n- Every school screenshot was viewed with Read at one or both widths; the guide and fixture were sampled. Scripts and images are in /tmp/claude-0/s/060392182258/scratchpad/school/art-review/ (images under shots/).\n- The guide page tried to reach Supabase, Stripe and Unsplash; every non-localhost request was aborted in the browser, so no live service was contacted.\n\n**Not verified.**\n- 320 px, real devices, other browsers and paper.\n- Lesson sources 1-1 to 7-3 appeared in /home/user/claude/lumevina/docs/skin-school/lessons/ during my pass. They are not in the build I reviewed and I did not read them. Findings 1, 4, 8, 10 and 11 come from the engine and will repeat in every lesson.\n- AAD claims and the finish scenario's sunscreen claim were not fact-checked.",
+ "findings": [
+  {
+   "severity": "major",
+   "where": "Lesson 3-2, 'Check yourself', 390 and 1440. /home/user/claude/lumevina/js/skin-school.js:371-372; /home/user/claude/lumevina/css/skin-school.css:22 and 201-202; /home/user/claude/lumevina/docs/skin-school/lessons/3-2.mjs:169-180",
+   "problem": "Choosing 'Buy it. A new routine deserves a new product.' prints the verdict 'Not quite' in rust red above feedback that opens 'Your money, your call.' 'Alternate them on a schedule.' gets the same red 'Not quite'. Neither choice gets a fact wrong: one is a spending preference, the other is a question of who decides. The label contradicts the feedback's own tone and the contract's rule that nothing is marked wrong unless a fact is wrong. The red and green verdicts are also the one quiz-app signal in the lessons, in colours outside the page palette. The 'Buy it' option is worded as a strawman.",
+   "fix": "Show 'Yes' / 'Not quite' only where an option contradicts a stated fact (3-1's fragrance and zinc items). For judgement questions use the neutral 'On that answer' the engine already prints when no option is marked ok. Set the verdict label in ink, not red or green. Reword the option to a reason a person would give, e.g. 'Buy it. I want to try it.'",
+   "evidence": "Screenshots w390-07-l32-worked and w1440-07-l32-worked show 'Not quite' in red over 'Your money, your call.' The code reads `var k = !anyOk ? \"On that answer\" : o.ok ? \"Yes\" : \"Not quite\"`; CSS sets --sk-yes #4E6A45 and --sk-no #A4432F. In 3-2.mjs only 'Keep one', 'Take it off the list' and 'Leave it, with a note' carry ok: true."
+  },
+  {
+   "severity": "major",
+   "where": "Lesson 3-1 (the free model lesson), whole page, both widths; lesson header written by /home/user/claude/lumevina/scripts/build-skin-school.mjs",
+   "problem": "The lesson fails the brief's own test. Its visible text never names Evelyn; the only occurrence is 'Not yet reviewed by Evelyn' inside the closed Sources disclosure. There is no byline, role or date, where the guide opens with 'By Evelyn Romero / Licensed esthetician and acne specialist\u2026 / Updated\u2026 \u00b7 4 min read' and closes with 'About the author'. There is no photograph, no figure and no verbatim line of hers: every first-person sentence is a script. With the wordmark removed it is a well-written but anonymous label explainer.",
+   "fix": "Add the guide's byline block to every lesson header (taught by, role, Woodland Hills, draft date, minutes). Bring one real line into 3-1 as a quote block, e.g. knowledge/concerns/breakouts-and-acne.md:149 'My philosophy is to educate clients rather than overwhelm them with unnecessary products or unrealistic expectations.' or :130 'Consistency is more important than using an excessive number of products.' Credit stays / goes / waits to her own sentence where 3-1 first uses the words, as 3-2 does. Add a pickup request to the shoot list for the moment she asks the second question.",
+   "evidence": "A text scan of skin-school/lesson/3-1/index.html found 'Evelyn' once, in the draft note. The header markup holds breadcrumbs, h1, dek and skill line only, with no jr-by block. 3-1.mjs has no quote, fig or photo block, and its header comment says 'Nothing here is a line Evelyn has said'. Its approve list has 18 scripted lines. Both knowledge lines were confirmed by grep."
+  },
+  {
+   "severity": "major",
+   "where": "Lesson 3-2: paragraph after the first 'Try it', the 'A common mistake' correction, the closing paragraph and takeaway 3. Source: /home/user/claude/lumevina/knowledge/client-questions/cq-routine.md:19-23; /home/user/claude/lumevina/docs/skin-school/lessons/3-2.mjs:50 and :239",
+   "problem": "Evelyn's recorded answer is to start with the essentials, 'then gradually introduce additional products as you're ready. Just keep in mind that this approach may slow down your progress since we won't be addressing all of your skin concerns right away.' The lesson quotes the first half, and the caveat survives only in a private claims note. It then says in her voice 'Start from the four jobs and stop when they're covered' and 'If every job is covered and the list is empty, you're finished. Buying nothing is a result', and closes on her 'My goal\u2026' quote. A student will take 'stop at four' as her position; her written position is start at four and add. Her quote is being steered to a conclusion she did not state.",
+   "fix": "Keep her sentence whole or say what was left out, e.g. 'For my own clients I add that starting with less \"may slow down your progress since we won't be addressing all of your skin concerns right away.\" That is a plan we make together. This draft only asks what each thing you own is for.' Change 'stop when they're covered' to 'pause when they're covered'. Put the conflict to Evelyn as a direct question in the questions-for-her list, not only as lines in the approve list.",
+   "evidence": "Read cq-routine.md in full. The claims row at 3-2.mjs:239 says the 'slow down your progress' sentence 'is not repeated in the lesson'. The page text was read in the built HTML and in screenshots w1440-06-l32-open.s1 and .s3."
+  },
+  {
+   "severity": "major",
+   "where": "Lessons 3-1 and 3-2, every exercise block, both widths; phone bar at 390. /home/user/claude/lumevina/scripts/build-skin-school.mjs:283 (KICKER); /home/user/claude/lumevina/js/skin-school.js:686",
+   "problem": "Each block is headed in teal small caps by its component type: Case, Label, Label, Case, Check yourself in 3-1; Try it, Step by step, Sort, Reference card, Put in order, Try it, Check yourself in 3-2. The phone bar repeats it: 'Next to do: Case', 'Next to do: Try it'. The guides head every section with its subject ('How much to use', 'When I choose mineral'). Naming the machinery instead of the content is the clearest sign the page was assembled from a block list, and it turns the lesson into a stack of widgets rather than an article.",
+   "fix": "Drop the kicker wherever the block has its own title; the italic titles ('Before you read the back', 'Move the three objects') carry it. Keep only kickers that are content ('A common mistake', 'The Shelf Edit'). Build the bar label from the block title ('Next: Before you read the back') or a count ('1 of 5 to do').",
+   "evidence": "KICKER map at build-skin-school.mjs:283 and `'Next to do: ' + esc(t.kind)` at skin-school.js:686. Seen in w390-03-l31-fold ('Next to do: Case'), w390-06-l32-open.s0 ('Next to do: Try it') and every lesson screenshot."
+  },
+  {
+   "severity": "major",
+   "where": "/skin-school/routine/ on screen, 390 and 1440. /home/user/claude/lumevina/css/skin-school.css:702",
+   "problem": "The routine card 'By the mirror' is hidden on screen whenever JavaScript runs. This is the one-page routine the student leaves with, shown filled in on the entry page under 'What the work looks like when it is done'. On My routine the student sees ticks, Up/Down controls and form fields; the card appears only in print (a version of it shows on the finish page). A phone student who does not print never sees the thing they made on the page named for it.",
+   "fix": "Render the live card on screen at the top of My routine, using the same paper sheet as the entry page example, with the builder beneath it as the way to edit (or beside it from about 1100 px). Leave the print rules as they are.",
+   "evidence": "On /routine/ with a sorted shelf, getComputedStyle of [data-sk-card] returns display: none at both widths, from the rule `.sk-js .sk-page-paper .sk-paper { display: none; }`. Screenshots w390-12b-routine-built and w1440-12b-routine-built show no card; the print PDF (w390-12p-routine-bg-1.png) shows it complete on one page."
+  },
+  {
+   "severity": "major",
+   "where": "Lesson 3-1, the two 'Label' blocks (jar-a, jar-b), 1440x900 and 390x844",
+   "problem": "The lesson's central act is comparing one ingredient's place in two lists, and the entry page promises 'Two ingredient lists, side by side'. In the lesson they are two stacked tinted text boxes in the 560 px column, with 440 px of empty margin either side at 1440. Once the notes are open the pair is taller than the screen, so 'third here, ninth on the other jar' cannot be seen in one view. They are set as running text in the interface sans; nothing reads as a label. The lesson has no figure, although label-anatomy.svg was drawn for it and is the clearest picture of 'a line I can't see'.",
+   "fix": "From about 900 px, break the measure and set the two labels side by side as a spread, as the entry page's example sheets and My routine's columns already do, with the niacinamide lines marked in the accent. On a phone, add a two-line strip above the question giving the ingredient's rank in each jar. Use label-anatomy.svg after the FDA table, redrawn with Jar A's own list.",
+   "evidence": "Measured in Chromium. At 1440: panels 560 px wide at x=440; top of jar A to bottom of jar B is 660 px with notes closed and 1,044 px with notes open, against a 900 px viewport. At 390: 735 px and 1,239 px against 844. Screenshots w1440-03-l31-initial.s1 and w390-04-l31-worked.s0. grep finds no fig block in 3-1.mjs; the figure was rendered and viewed in figsheet-w1440-1.png."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-1, FDA pressed-powder table (.jr-table), both widths",
+   "problem": "The table is the lesson's only figure and is typeset as a default two-column table. The percentages (75, 7.5, 5, 3, 0.2, 0.9\u2026) are left-aligned so magnitudes do not line up. Rows are 46 px, making a 542 px table. Nothing marks the break after the fourth line, which the next paragraph depends on ('The order holds for four lines, then stops meaning anything'), and nothing marks which entries are colors.",
+   "fix": "Right-align or decimal-align the percent column, tighten the rows, draw a hairline with a small note after Mineral Oil ('from here: 1% or less, any order'), and tag the three color additives.",
+   "evidence": "Computed style on the second column: text-align left, font-variant-numeric lining-nums tabular-nums, row height 46 px, table height 542 px. Screenshot w1440-03-l31-initial.s2."
+  },
+  {
+   "severity": "minor",
+   "where": "Citations in lesson body text, captions and label notes (3-1 and 3-2), both widths",
+   "problem": "Source numbers sit before the punctuation with a gap, leaving a floating full stop or comma: 'most first \u00b9 . Then', 'amounts \u00b9 , \u00b3 , \u2074 . For everything else', 'effective \u2075 .', 'one out \u00b2 .' The guides put the number after the punctuation ('UV, too.\u00b9 Sun protection\u2026').",
+   "fix": "Place [n] after the sentence punctuation in the lesson sources, or have the builder swap a cite with a following . , ; and drop the space. Tighten the comma-separated list of cites.",
+   "evidence": "2x capture zoom-cite.png of the 'US rules ask\u2026' paragraph; guide comparison in w1440-16-guide.s1. The built HTML has `most first<sup class=\"jr-cite\">\u2026</sup>. Then`."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-2: lede, first pull quote and closing pull quote, both widths",
+   "problem": "Three editing faults around her two quotes. (a) The lede ends 'The first thing I ask a client has no product in it', and the quote that follows is '\u2026what does your current routine look like?', which is about products. (b) One line after 'I ask', the quote is signed in the third person: 'Evelyn, on the first thing she asks a client'. The source is her breakouts answer, generalised to every client. (c) The closing pull quote is cut mid-sentence and set large with no full stop: 'My goal is always to create a routine that's both effective and realistic for you'.",
+   "fix": "(a) 'The first thing I ask a client is two questions.' (b) Sign pull quotes in the lesson's own voice ('From my client notes') or leave them unsigned as the guides do. (c) Close the excerpt with a full stop, or quote through 'together' without the exclamation mark, whichever the house rule for excerpts allows.",
+   "evidence": "breakouts-and-acne.md:13-15 has the heading 'What do you ask a client first?'. cq-routine.md:23 reads '\u2026realistic for you, so we can discuss your priorities and budget together!'. Screenshots w1440-06-l32-open.s0 and .s5."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-2 'Put a morning in order' (10 pills) and /skin-school/routine/ Morning and Evening lists (two per step; 12 in my run), both widths",
+   "problem": "Reordering uses pairs of 44 px outlined 'Up' / 'Down' pills. On both screens they are the heaviest marks, heavier than the product names. Every other row action on the same pages is a quiet underlined word ('Change', 'Close', 'Put it back', 'Take it off', 'Remove'). The result reads as an app list control, not a card by the mirror.",
+   "fix": "Give reorder controls the same underlined text treatment ('Move up', 'Move down') with a 44 px hit area, or one position menu per row. Show the disabled end as grey text.",
+   "evidence": "Screenshots w1440-06-l32-open.s3, w390-07-l32-worked.s0 and w1440-12b-routine-built.s0."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson pages at 390x844: the fixed bar at the foot of the screen (.sk-bar)",
+   "problem": "A full-width solid black pill is pinned to the bottom of the reading screen from the first paragraph. It is 63 px tall, shows before any work, and later offers 'Mark as done' while the student is still mid-lesson. It is an app-style sticky call to action; the guides have nothing of this weight.",
+   "fix": "Make it a thin paper strip with a hairline and a text link, or show it only once the student has scrolled past the first exercise. Take its wording from the block title (see the kicker finding).",
+   "evidence": "Measured: bar display flex, 63 px, text 'Next to do: Case' at 390; display none at 1440. Viewport screenshots w390-03-l31-fold and w390-04b-l31-midview ('Mark as done' while the labels are on screen)."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-2, 'Sort' and 'Put in order' blocks, both widths",
+   "problem": "The sort is titled 'Move the three objects' but shows three native 'Put in\u2026' menus and no objects; the three line drawings from the worked example are not reused. Its status line has doubled punctuation: 'Free sample: directions rubbed off.: Goes. Saved.' In the order block the intro says 'compare with my order' while the button says 'Compare with one sensible order'.",
+   "fix": "Set the three drawings beside their rows. Write the status as 'Free sample: Goes. Saved.' and strip the item's trailing full stop before the colon. Use 'my order' or 'one sensible order' in both places.",
+   "evidence": "Screenshot w1440-07-l32-worked.s2 shows the status line; the saved DOM reads 'In your cart: a second moisturizer.: Goes. Saved.' Order block copy seen in w1440-06-l32-open.s2 and .s3."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-1, 'Check yourself', first question, feedback to 'Almost none. It's after fragrance.' (/home/user/claude/lumevina/docs/skin-school/lessons/3-1.mjs, check block)",
+   "problem": "The feedback says 'In FDA's own example, an ingredient printed after fragrance is fifty times the fragrance.' That ingredient is titanium dioxide, a color additive, which may be listed last at any amount under a separate rule. The question is about a peptide, which is not a color. The non-color case in the same example is lanolin oil at five times the fragrance, as the body text says correctly.",
+   "fix": "'In FDA's own example, lanolin oil is printed after fragrance at five times the amount.' Keep the fifty-times figure only where the text says it is a color.",
+   "evidence": "Fetched the FDA Cosmetics Labeling Guide. The alternate declaration is Talc, Kaolin, Zinc Stearate, Mineral Oil, Lanolin, Isopropyl Myristate, Fragrance (0.1), Lanolin Oil (0.5), Titanium Dioxide (5), Ultramarine Blue, Iron Oxides, with colors last 'at any concentration listed in any order'."
+  },
+  {
+   "severity": "minor",
+   "where": "Entry page /skin-school/: 'The curriculum' and 'How it is taught' sections and the 'Is there video?' FAQ (copy in /home/user/claude/lumevina/docs/skin-school/course.mjs)",
+   "problem": "Build-room language reaches the student. The heading 'What is in the course, counted honestly' claims honesty instead of showing it. 'Formats so far: case, exercise.' and 'their titles are working titles' are log lines. 'One skill a lesson, and the format follows the question' and 'Every lesson names one thing you will be able to do afterward, shows it, lets you try it on your own shelf, and points out one mistake people often make' paraphrase the build contract and could describe any course. 'There is no video yet' and 'Not yet' imply video is coming.",
+   "fix": "Head it 'What is in the course'. Cut the formats sentence and the working-titles clause. Replace 'How it is taught' with one lesson described concretely, e.g. what the student does in the label lesson. Write 'There is no video. Every lesson is complete as text, drawings and exercises.'",
+   "evidence": "Read in the built HTML and in screenshots w1440-01-entry.s4 and .s5; the text scan found 'video' only in these lines."
+  },
+  {
+   "severity": "minor",
+   "where": "Entry page, 'A disclosure' section (.sk-sell-by), both widths",
+   "problem": "The first-person disclosure 'I sell skincare, and this course does not need you to buy it' ends with the signature 'Evelyn Romero'. The text is a script she has not approved (it is in the course approve list). A signature is a stronger attribution than a voice, and on this page only the offer block says she has not approved it.",
+   "fix": "Remove the signature until she has approved the text, or in the review copy print 'Draft for Evelyn's review' beneath it.",
+   "evidence": "Markup `<p class=\"sk-sell-by\">Evelyn Romero</p>`; screenshot w1440-01-entry.s7. The line is listed under copy.approve in course.mjs."
+  },
+  {
+   "severity": "minor",
+   "where": "Entry page hero photograph (img/about/evelyn-at-work.webp), both widths",
+   "problem": "The page's one photograph shows Evelyn giving a facial, a metal globe in her hand and a client's hairline at the bottom edge. It sits directly beside 'you do not need to live near my studio'. It is her own photograph, which is right, but it pictures the service the course says is not needed and says spa before it says shelf.",
+   "fix": "Add a counter shot to the shoot list (her hands turning a jar around at a sink). Until it exists, crop closer to her face and hand so the client is out of frame, or caption it plainly: 'Evelyn in her studio. The course happens at your own sink.'",
+   "evidence": "Screenshots w1440-01-entry.s0 and w390-01-entry.s0; alt text 'giving a facial with cooling globes'."
+  },
+  {
+   "severity": "minor",
+   "where": "Entry page, 'A filled-in example' (the two paper sheets), 1440",
+   "problem": "The two sheets are forced to equal height, so the worked example ends about 200 px above its footer and leaves a blank band inside the sheet. On the routine card, 'Broad-spectrum SPF 30 lotion' wraps to two lines in Morning 04, which pushes Morning 05 below Evening 05 and breaks the alignment of the ruled lines across the columns.",
+   "fix": "Let each sheet take its natural height, aligned to the top, or move the 'What if\u2026' passage down to fill it. Give card rows one shared grid, or a fixed row height with a smaller size for long names.",
+   "evidence": "Screenshot w1440-01-entry.s2."
+  },
+  {
+   "severity": "minor",
+   "where": "/skin-school/finish/, 'Your shelf, then and now', both widths",
+   "problem": "When nothing has changed the page says so ('Nothing has changed since your first draft of December 14, 2026') and then prints all six products twice, 'First draft' beside 'Now', with identical decision and reason and an 'Unchanged' tag. At 390 each half is about 165 px wide. The comparison that should be the point of the finish is buried in duplicates.",
+   "fix": "Print an unchanged product once ('Unchanged: Stays. I use it morning and night\u2026'). Use the two-column then / now only for products whose decision or reason changed.",
+   "evidence": "Screenshots w1440-14b-finish-worked.s0 and .s1, and w390-14b-finish-worked.s0."
+  },
+  {
+   "severity": "minor",
+   "where": "/skin-school/finish/, scenario 'The same shelf, a smaller budget' (finish scenario in /home/user/claude/lumevina/docs/skin-school/course.mjs)",
+   "problem": "The scene opens 'Three months on, Dana's shelf is the one you know.' Dana is never named in the visible text of lessons 3-1 or 3-2, where the jar scene is told in the second person. She appears only in a footnote on the entry page and on the sample shelf, so a student who worked on their own shelf does not know her shelf.",
+   "fix": "Introduce her in the scene: 'Dana is the invented person whose sample shelf is in the Shelf Edit. Three months on\u2026', with a link to it.",
+   "evidence": "Visible-text grep: 'Dana' does not occur in the bodies of lessons 3-1 and 3-2. It occurs in the entry page footnote, the sample shelf intro (w390-08c-shelf-sample.s0) and the finish."
+  },
+  {
+   "severity": "minor",
+   "where": "Placeholder lesson pages (38) and course home /skin-school/course/, both widths",
+   "problem": "The placeholder tells the student build history: 'The earlier draft of this lesson was a few lines long. The new one is not ready yet\u2026'. The course home prints 'BEING REWRITTEN' on 38 rows, and gives the count twice in adjacent lines: 'Two of the thirty-three lessons that count are marked done.' then 'Two of thirty-three done. Thirty-one of the thirty-three are still being rewritten.'",
+   "fix": "Placeholder: 'This lesson is not written yet.' Course home: one state line per chapter until a lesson in it exists, and drop the repeated count under the progress line.",
+   "evidence": "Screenshots w390-15-placeholder-1-1, w1440-02b-course-withwork.s0 and .s1."
+  },
+  {
+   "severity": "minor",
+   "where": "/skin-school/finish/, 'Two check-ins', 390",
+   "problem": "The button labels 'Download a calendar file for seven days from now' and '\u2026thirty days from now' are too long for a pill at phone width. Each wraps to two lines inside a 48 px rounded rectangle.",
+   "fix": "Shorten to 'Add a reminder in a week' and 'Add a reminder in a month'; the sentence above already says it is a calendar file.",
+   "evidence": "Measured: both buttons 48 px tall at 390 and 44 px at 1440. Screenshot w390-14b-finish-worked.s0."
+  },
+  {
+   "severity": "minor",
+   "where": "Lesson 3-2 'Try it' fields and the finish 'Why, in your own words' field. /home/user/claude/lumevina/css/skin-school.css:168",
+   "problem": "The lined-paper text areas show the browser's resize grip in the bottom right corner, a native control on an otherwise drawn form. Separately, the whole intro to 'Answer both halves' is the filler line 'In your own words.'",
+   "fix": "Set resize: none and let these fields grow with their text, as the two-line fields already do (css line 1005). Cut 'In your own words.'",
+   "evidence": "`.sk-field textarea { \u2026 resize: vertical; \u2026 }`. Grip visible in w1440-06-l32-open.s1 and .s4 and in rest-w1440-06.png."
+  },
+  {
+   "severity": "minor",
+   "where": "End of lessons 3-1 and 3-2, both widths",
+   "problem": "Each lesson closes on a run of display blocks with no prose between them. In 3-2: a pull quote, the tinted 'What to keep' box, the teal-tint 'Worth asking your esthetician' box and the black 'A question for a doctor or pharmacist' box, which is its second black box after 'Not a routine question' mid-lesson. That is three filled boxes in three colours in a row. The guides spread these callouts through the article.",
+   "fix": "Move each callout to where its question arises. In 3-1, the esthetician question belongs after the 'Change how I use the first jar' feedback and the doctor question after the list of what two lists cannot tell you. In 3-2, merge the two black boxes. End each lesson on 'What to keep'.",
+   "evidence": "Screenshots w1440-03-l31-initial.s4 and .s5, w1440-06-l32-open.s5, w390-07-l32-worked.s1."
+  },
+  {
+   "severity": "minor",
+   "where": "Entry page /skin-school/, hero action, for a returning student, both widths",
+   "problem": "With both ready lessons marked done, the header says 'Continue' but the hero's one action still reads 'Try the five-minute case' with 'Free, on this page. Nothing to sign up for.' The course home in the same state says 'Next: The finish'. The returning student is pitched a case they have already done.",
+   "fix": "When no unfinished ready lesson remains, show the course home's next step in the hero (The finish, or My routine if it is empty).",
+   "evidence": "Same browser context, in sequence: w1440-02b-course-withwork.s1 shows 3.1 and 3.2 'Done' and 'Next: The finish'; w1440-01b-entry-returning-fold and w390-01b-entry-returning-fold show 'Try the five-minute case'."
+  }
+ ]
+}

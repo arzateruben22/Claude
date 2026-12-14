@@ -1,0 +1,75 @@
+INTEGRATION: REPORT
+
+The parts are now one working course, and the three walks pass at all three sizes (303 of 303 checks). Nothing was pushed, published, committed or deployed; `git status` shows no tracked file modified; the local server on port 8804 is stopped (PID 7689). The honest limits are unchanged: only 2 of 40 lessons are written, access is cosmetic, and everything ran in headless Chromium only (no real phone, printer, Safari, Firefox or screen reader).
+
+FILES I EDITED (all under /home/user/claude/lumevina)
+- docs/skin-school/course.mjs
+- scripts/build-skin-school.mjs
+- scripts/check-skin-school.mjs
+- js/skin-school.js
+- css/skin-school.css (appended sections only, each headed "integration")
+- docs/skin-school/review/TEST-REPORT.md (new)
+- skin-school/** regenerated with `--dev` (46 pages; the fixture is included, as the earlier agents left it)
+Not edited: lessons 3-1 and 3-2, sample-shelf.mjs, the figures, and every file outside my list.
+
+1. CHECKER AND BUILD
+- On arrival: 0 errors, 2 warnings (both "$38 outside a fictional block" in 3-1). Both were false: the lede itself says "Both jars are invented, and so is the price", and the other was in the `approve` sign-off list. Fixed in the checker, not the lesson. A price is still flagged when its sentence does not say it is made up, and Evelyn's own prices are still an error in `approve` (confirmed with mutated copies).
+- Now: `check-skin-school.mjs` gives 0 errors, 0 warnings; with `--dev` one deliberate fixture warning remains.
+- New course-level checks: the build stops if the offer is marked confirmed, a class date is set while it is a proposal, the later price is marked printed, a price is typed into an offer row, a first-person offer line is missing from `copy.approve`, the class cap and group size differ, the agenda does not add up to 45, or `carry` names a missing lesson. 15 of 15 mutation cases pass.
+
+2. THE OFFER
+- `course.mjs` `offer` and `friday` hold the structured decision, both `status: "proposal"`, `confirmed: false`, no date.
+- The entry page prints the student copy from review/OFFER.md (`offer.student`) under "Proposed, not yet confirmed. Enrollment is not open. Every figure and term below is a proposal for a first group. Evelyn has not approved it..."
+- $129 is kept in `offer.standard` marked never printed, and appears on no page. No enroll button, date, countdown or seats line. The only action is the unlock.
+- The consultation is named twice only (offer "What is not included", and beside the question at the finish), as a link to `#svc-menu` on the home page, with no price.
+- The Friday time (Pacific and Eastern), cap, agenda, rules and recap show on the course home only with `?review=1`.
+- The eight new first-person lines are added to `copy.approve` (now 15). None is marked approved.
+
+3. SAMPLE SHELF, CASE, FIGURES, FIXTURE
+- The Shelf Edit loads docs/skin-school/sample-shelf.mjs (nine items, person, worked decisions compared with the file). `firstDraft` in that file is not used by any page.
+- The entry page shows 3-1's own first case and the owner's worked example beside the sample routine card, both labelled fictional (asserted in the walk).
+- Lessons 3-1 and 3-2 reference no figure, on purpose (the figures README says 3-1 uses FDA's table). I rendered all ten figures through the fixture's figure markup at 320, 390 and 1440: all parse, no text outside the frame, no sideways scroll; I looked at a contact sheet. Smallest lettering is 9.8 px at 320.
+- The fixture passes the checker and the engine's tests.
+
+4. THE THREE WALKS (walk.cjs; 101 checks per size at 320x700, 390x844, 1440x900)
+(a) Busy beginner, three products
+- Found: the first add form showed five inputs before any decision; the header said "Continue" to someone who had not started.
+- Fixed: kind and when sit behind a closed "Kind, and when you use it (optional)"; the header reads "Start" until there is work; the 3-2 link on this path says "(in the full course)" for a guest.
+- Retest: one saved decision with its reason after 8 actions. Nobody was timed, so "within five minutes" is not proven with a person.
+(b) Skeptical student, crowded shelf
+- Found: the 3-2 lock listed two "free lessons" that are placeholders; "Next" after 3-2 led to a placeholder; My routine started blank although the student had just typed a morning, evening and question in 3-2.
+- Fixed: the lock lists only finished free lessons; "Next" is the next finished lesson, else My routine; an unwritten "Previous" says "Being rewritten"; My routine shows "Your first draft, as you wrote it in the lesson" and offers its question with one tap (`carry.routine` in course.mjs, validated at build).
+- Retest: whole of 3-1 and 3-2, twelve products, a prescribed one that cannot go, the routine built and printed as one Letter page.
+(c) Remote learner who cannot attend Friday
+- Found: the finish, the Shelf Edit and My routine sat under forty lesson rows (about 6,000 px down on a phone); the finish asked the owner's two pilot survey questions.
+- Fixed: "Your own work" is above the lesson list; the survey questions are no longer shown to students (contract section 10; kept in course.mjs).
+- Retest: unlock, mark done, Back, close the tab, return ("Continue: A first draft of your morning and evening"), reload, the finish with a day 7 calendar file.
+
+Other fixes from looking at screenshots and PDFs
+- Sentence fields (the case's saved sentence, "One question I want to ask") were single-line inputs that clipped on a phone; they are two-line ruled text areas now.
+- Typed fields get a tinted focus line (the heavier rule alone was faint).
+- Export and Import no longer appear twice in a row on tool pages (they stay in "Your saved work").
+- The two example sheets on the entry page are equal height.
+- Placeholder pages no longer repeat the ready lesson as "Next".
+- Print: a long case step may break across pages and the printed column is wider (3-1 is 11 pages, 3-2 is 9, with every answer open).
+
+Checked on every page (sweep.cjs, 37 of 37): ten pages x three states x nine widths (320 to 1440): no sideways scroll, one h1, no console or page errors, noindex, no duplicate ids, every field labelled. JavaScript off: seven pages read on their own. The visible text of 45 pages has no dash as punctuation, exclamation mark, banned word, outside brand, unprinted price or pressure line. Keyboard: a Tab walk on each page reached every visible control and each stop showed focus. State after reload was byte-for-byte identical on the shelf, 3-1, the routine and the finish.
+
+5. EARLIER AGENTS' TESTS, RERUN ON THIS BUILD (my adapted copies are in .../integrate/reg/; originals untouched)
+- Engine: flow 50/50, more 46/46, extra 37/37, checker mutations 47/47 (one selector adapted for the text area).
+- Tools: more 114/114, card 4/4, extra 12/12 (add-form Tab order adapted).
+- Tools flow: 270/279. The nine failures are three checks at three sizes, each for a deliberate change (survey questions removed from the check-ins, Friday agenda reworded).
+- Packaged copy over file://: 8/8 on an `--index` build made before my last two small changes; not repeated after them. The folder was rebuilt as a normal `--dev` build afterwards.
+
+UNVERIFIED
+- Any real device, Safari, Firefox, a printer, a screen reader, real zoom. Safari's seven-day storage rule could empty a returning student's work; it cannot be tested here.
+- The home page, shop and booking were not opened in a browser (they call live services). "Unchanged" means the files are unchanged and `check-product-pages.mjs` reports all 65 products have their page.
+- The consultation link target (`#svc-menu`) was not clicked.
+- The comparables and every time estimate in OFFER.md.
+
+WHAT THE NEXT AGENT MUST KNOW
+- TEST-REPORT.md separates Observed, Cosmetic (access), Device-only, Proposed tests and 14 known defects. Read section 6 before writing the owner summary.
+- As lessons are added, "Next" and the lock's free list follow automatically (they read the ready list). The entry counts and course home also recompute.
+- `[data-save]` in a case is now a `textarea`; the shelf add form's kind/when selects are inside `details.sk-add-more`; tool rows have no `[data-act=export]` (use `[data-dev=export]`). Old test scripts need those three changes.
+- "Continue" always targets a lesson; a shelf-only student returning to the entry page is offered 3-1, not their shelf (known limit 4).
+- The scratch folder /tmp/claude-0/s/060392182258/scratchpad/school/integrate/ holds the scripts (t/), logs and 175 screenshots and PDFs (shots/). It is temporary.

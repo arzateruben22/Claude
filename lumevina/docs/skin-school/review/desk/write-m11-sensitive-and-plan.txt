@@ -1,0 +1,148 @@
+STATUS (answers "ETA?"): this step is finished. Lessons 11-1, 11-2 and 11-3 are written, checked and in place. Nothing is pending on my side.
+
+Files (moved from the drafts folder only after 0 errors there; the drafts folder is now empty):
+/home/user/claude/lumevina/docs/skin-school/lessons/11-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/11-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/11-3.mjs
+No other file was edited. Nothing was committed, pushed, built or sent. The SK_LESSONS override worked throughout.
+
+Standing note from CLAUDE.md (product pages): I did not run scripts/check-product-pages.mjs, because it queries the live shop database and this step forbids outside services. I ran only its offline half by hand: all 57 sellable products in js/catalog.js have a page. The live-shelf half (products added only in Studio) is unchecked by me.
+
+=====================================================================
+1. THE THREE LESSONS
+=====================================================================
+
+11-1  "Everything burns: three lines a doctor can use"
+  format: exercise · minutes: 11 · prose: 947 words (limit 950)
+  blocks: sort p table steps ref mistake try quote p callout check
+  claims: 18 = 13 verified, 4 pending-evelyn, 1 pending-source
+  sources: 7 (5 AAD, 2 FDA) · approve: 24 lines · shoot: 3 rows
+  saved work: one-note (sort), three-lines (try), check
+  What it does: one invented note ("My skin is so sensitive. Everything burns. I think it's rosacea, or maybe it's the fragrance") is sorted on the first screen into What happened / A guess / A summary. Then a two-column table turns the note around, three lines are defined (what and where; since when; what was there), the guess goes last as a question, and the student writes their own. Names no condition for the student, no trigger list, no product advice.
+
+11-2  "Pregnancy and breastfeeding: one list, two questions"
+  format: reference · minutes: 8 · prose: 498 words (limit 500)
+  blocks: case p ref try callout mistake check
+  claims: 13 = 7 verified, 3 pending-evelyn, 3 pending-source
+  sources: 5 (2 AAD, 3 FDA including one label PDF) · approve: 23 lines · shoot: 3 rows
+  saved work: monday-night (case), my-list (try), check
+  What it does: no ingredient is named as safe or unsafe anywhere. A one-step case (a friend's blog list, one prescribed product, an appointment three weeks off), the reason no list is printed, a card on what each kind of label tells you (pharmacy label, Drug Facts panel, ingredient list alone), the student's own list with prescriptions first, and two separately worded questions. Every prescription question goes to the prescriber "now"; the lesson never says stop or continue.
+
+11-3  "The card on the cabinet door"
+  format: exercise · minutes: 13 · prose: 945 words (limit 950)
+  blocks: shelf steps fig sort try quote p mistake p try callout check p
+  claims: 17 = 9 verified, 8 pending-evelyn
+  sources: 6 (3 FDA, 3 AAD) · approve: 19 lines · shoot: 3 rows · figure: who-answers
+  saved work: shelf at stage "routine", whose-question (sort), your-question (try), one-choice (try), check
+  What it does: back to the student's own shelf first; five steps from shelf to card (via My routine); the ladder figure; five invented questions sorted to the first rung that can answer; the student's own question given a rung; Evelyn's tip on what moves a plan; one choice explained "with the phone face down"; a check where two answers are accepted.
+
+=====================================================================
+2. QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+=====================================================================
+
+1. Pregnancy and breastfeeding: what does she actually say to a client about products? 11-2 has her say "I can't clear a product for pregnancy, and I don't keep a list of my own. I'd send you to your doctor with yours." and "I won't print a list." Her hard line only says these questions come to her personally, not what she answers, and every "Pregnant or breastfeeding?" box in knowledge/products/*.md is empty. If she does advise on products, those lines are wrong.
+2. May the course send a student past her, straight to a doctor or pharmacist, for conditions, reactions, prescriptions and pregnancy? All three lessons do (11-1's three lines "for a doctor"; the who-answers ladder; 11-3's "Don't wait for a reply from anyone else first, me included"). Her own rule is "stop your actives immediately and message me".
+3. Her list of actives. Her notes tell her to "list examples of active ingredients for them so they are aware of what to stop" and no list exists. 11-1 defines actives as "a routine's treatment steps, such as exfoliating acids and retinoids." Does benzoyl peroxide belong? Does anything prescribed ever count as an "active" a client stops on her word? (The lesson assumes not.)
+4. Will she say, of herself: "I'm an esthetician. Naming a skin condition is not my work, and guessing at one from a description helps nobody." (Built from her rule for the website assistant, "Never say what someone's skin condition is"; her dark-spots note does say "can be melasma".)
+5. The who-answers figure, every word, in particular the esthetician rung sitting below "a pharmacist or doctor" (11-3).
+6. What she does when she notices a spot that concerns her. 11-3 has: "An esthetician may be the one who notices it, and I would tell you if I did. Noticing is where my part ends."
+7. Her website says microchanneling is not done in pregnancy or while breastfeeding; that sentence is in index.html and not in knowledge/. Should 11-2 say it? At present it quotes only "tell me first" and "some of those wait, some need your doctor's OK" (knowledge/treatments/explained/explain-procell.md).
+8. Smaller first-person scripts, all listed verbatim in each `approve`: "That is where I would tape the card…"; "For a client whose skin I have seen, I would have an answer… A course can't outrank them."; "My rule works without anyone at my counter deciding which of those it is."; "That is what I'd do…"; the model questions for the doctor.
+9. Her verdict and tip for each of these lessons (knowledge/school/module-11.md) and all of knowledge/concerns/redness-sensitivity.md are empty. What she asks first when a client says "my skin is sensitive" would improve 11-1 more than anything I could write.
+
+For a clinician, not Evelyn (flagged in `approve`):
+- The emergency lists in all three lessons (swelling of the face, mouth or throat, trouble breathing or swallowing, feeling faint, chest pain, a racing heart: 911). Short and incomplete by design.
+- 11-2 as a whole, and its breastfeeding routing ("Your own doctor, the baby's doctor or a pharmacist"; "If a midwife looks after you, start there").
+- Whether a patient offering a suspected condition last and as a question ("Could this be rosacea?") is welcome, and whether "a conclusion is the one part a doctor has to set aside and work out again" is fair.
+
+=====================================================================
+3. WHAT I CUT FROM THE OLD LESSONS, AND WHY
+=====================================================================
+
+11-1 (was "Sensitive and rosacea-prone skin", free)
+- Title: "rosacea-prone" hands out a condition label.
+- "Rosacea flares with heat, sun, alcohol, spicy food and stress" and the sauna quiz: it matches the AAD's list, but it is advice on a diagnosed condition (hard line).
+- "Azelaic acid and niacinamide calm it": a treatment claim; azelaic acid is a prescription treatment on the AAD's page and niacinamide has no source.
+- "Reactive skin needs fewer products, not better ones": no source.
+- "Fragrance-free, short ingredient lists, and patch test everything": "short ingredient lists" has no source, "patch test" is the name of a medical test, and choosing products for reacting skin is individual advice. What survives is the FDA's point that "fragrance-free", "hypoallergenic" and "for sensitive skin" have no federal standard or definition.
+- "Two weeks of cleanser, moisturizer and sunscreen only": no source for the clock.
+- Kept: "Lasting redness: see a dermatologist", now in the AAD's words (more than 2 weeks: make an appointment), marked "when to book, not how long to wait". No longer free, per the plan.
+
+11-2 (was "Pregnancy and breastfeeding")
+- "Pause every retinoid and high-strength salicylic peels" and its quiz: an instruction on a hard-line topic, prescriptions included.
+- "Commonly fine: azelaic acid, vitamin C, niacinamide, gentle lactic, mineral SPF": no source for two of the five; the AAD hedges the rest and routes them to a doctor. Removed whole.
+- "Melasma is common, so wear tinted mineral SPF": condition advice in pregnancy.
+- Pregnancy and breastfeeding treated as one question: the sources opened say almost nothing specific about breastfeeding.
+- Kept: "Tell your esthetician" and "Take your product list to your doctor", which is now the whole lesson.
+
+11-3 (was "Your skin plan for life")
+- "A base plus one or two actives for your concern. Nothing more.": one outline for every reader; her notes keep that for the routine she writes per client.
+- "Revisit every season…": "every season" has no source. Replaced by her own tip (changes, irritation, new medications, concerns).
+- The hard-coded routine builder and the chatbot hard lines pasted in as lesson text.
+- "…or sores that won't heal": not on the AAD page I opened. Kept: changing moles go to a dermatologist, now in the AAD's sentence.
+
+=====================================================================
+4. WHAT I COULD NOT VERIFY
+=====================================================================
+
+- Any definition of "sensitive skin" (none found by the source desk; the lesson does not attempt one).
+- Anything specific about skin care ingredients and breastfeeding. 11-2 says so in the text ("The references I opened say little more, so there is no list here either"); claim 11-2.c8 is pending-source. The review the AAD cites and any lactation reference were not opened.
+- Whether US law requires any pregnancy statement on a cosmetic. 11-2 says only "A box that is silent on pregnancy has told you nothing" (pending-source); it does not say cosmetics are exempt.
+- "The baby's doctor" and the midwife line in 11-2: mine, in no source.
+- 11-1's premise about what a doctor does with a patient's conclusion: mine (pending-source).
+- The ladder figure beyond the FDA's 911 sentence; the label and maker rungs have partial support only.
+- Scope stretches, each stated in its claim row: the AAD's appointment checklist is written for telemedicine visits and I use it for any appointment (the card's note says where it comes from); the FDA's "Medicine and Pregnancy" page is about medicines and is applied to cosmetics by analogy; the AAD's lighter and darker skin sentence is about rosacea and is used only as the reason to write down the color actually seen.
+- Three AAD pages show no date (facial redness, acne treatment in pregnancy, ABCDEs).
+
+Sources I opened myself that are not in the verified-facts files (all read on 2026-12-14, exact sentences are in the claim scopes): AAD "How to prepare for a telemedicine appointment" (last updated 8/18/23); the "be sure to mention: all the skin, hair, and nail care products you use" sentence on the AAD contact dermatitis diagnosis page; AAD "What to look for: ABCDEs of melanoma" (the facts file lists the mole wording as not opened); FDA "Medicine and Pregnancy" (content current as of 02/03/2025); and the FDA Drug Facts page's sentences on "pregnancy or breastfeeding warnings" and on the maker's name and address. I also re-read both AAD pregnancy pages side by side and the 2026 label PDF.
+
+=====================================================================
+5. DEPARTURES FROM THE LESSON PLAN, AND WHY
+=====================================================================
+
+11-1
+- Title changed from "Three observations for a clinician" to open on what people actually say.
+- "Three observations" became three kinds of line (what and where; since when; what was on the skin and what changed) plus the guess as a fourth line, written as a question. This gives the student something to do with the word they arrived with.
+- Added a reference card from the AAD's own checklist ("What to have ready").
+- The FDA fact about "for sensitive skin" lives in the feedback to one sort item (the fragrance-free cleanser), not in the running text. That is where it bites (it shows her test of the fragrance guess was loose), and the lesson was over the word limit with a separate callout. An editor may want it back in the body.
+- No shelf block. A prompt to set a product aside here is individual advice for a student with a suspected condition, and 6-3 already does the cosmetic version.
+- Her rule is quoted from routine.md, second sentence only; the first sentence is already used in 1-3, 5-1 and 6-3.
+
+11-2
+- Still a reference with a list-builder. Title changed so the lesson can be found by its subject.
+- The list is grouped by kind of label (pharmacy label, Drug Facts panel, ingredient list alone), which adds a small label-reading skill the plan did not ask for.
+- No shelf block, on purpose: "Waits" means set aside, and in this lesson that would read as an instruction to stop using something, possibly a prescription.
+- Written to be useful to a student who is not pregnant ("Any clinician who sees your skin will want this list").
+
+11-3
+- Shelf at stage "routine" and the who-answers figure, as planned. Added a sort for the ladder and a second, two-field `try` so the student gives their own question a rung.
+- The card itself is built on the My routine page, because a lesson cannot embed that tool; the lesson's saved work is the question and the explanation.
+- The plan's quote ("My goal is always to create a routine…") already closes 3-2, so I used three different lines from her typed tips, none used elsewhere in the course.
+- A model answer comes from the sample shelf (Dana's sunscreen sentence, word for word, labelled invented).
+- The ABCDEs are not taught: recognising them is not a skin care skill, and the route is the same.
+
+=====================================================================
+6. PROBLEMS WITH THE CHECKER, THE CONTRACT OR THE ENGINE
+=====================================================================
+
+- No block can embed the routine card in a lesson, and `carry.routine` reads only 3-2's fields. So 11-3 asks for "My one question" in the lesson and the student types it again on My routine. A `routine` block, or a carry entry for 11-3's `your-question`, would remove that.
+- Shelf stage "routine" is now used by 3-2, 3-3, 6-3, 10-2 and 11-3. Each visit replaces the same saved draft, so the finish page's "draft from building the routine" will be whichever lesson was done last.
+- The figure and the text differ on emergency signs: the figure has four (breathing, swallowing, faint, chest pain); my callouts add swelling of the face, mouth or throat and a racing heart from the AAD's hives page, because facial swelling is the likeliest urgent sign after a cosmetic. The figure's own notes say a clinician must review it.
+- A claim that cites the lesson's own path (as 3-1 does) fails in a drafts folder, because that path does not exist until the file is moved. I cited other existing files instead.
+- The checker does not read a `fiction` field on sort, check or try blocks (not counted, not scanned for banned words), although the builder prints it.
+- `approve` has no place for questions that are not lines. I followed the other writers' convention, "Pickup question for Evelyn, not a line: …".
+- For a reference, the 500-word cap counts field labels, card rows and answer options. 11-2 sits at 498: any sentence an editor adds must displace one.
+- I did not run scripts/build-skin-school.mjs. To be sure the three files cannot break someone's build, I imported its exported renderBlocks() and rendered the three bodies in memory, writing only to my scratchpad: no errors, no warnings, no unknown blocks, the figure and all links resolved.
+- The scratchpad folder is shared with other writers; I kept my fetched pages in /tmp/claude-0/s/060392182258/scratchpad/m11/.
+
+=====================================================================
+7. CHECKER, FINAL OUTPUT
+=====================================================================
+
+$ node scripts/check-skin-school.mjs 11-1 11-2 11-3
+11-1  ok
+11-2  ok
+11-3  ok
+3 lesson files checked: 0 errors, 0 warnings.
+
+(Run from /home/user/claude/lumevina after the move. 10-3 is in lessons/, so the neighbour rule was live for 11-1, 11-2 and 11-3 and did not fire. 12-1 does not exist yet; whoever writes it must avoid 11-3's sequence: shelf steps fig sort try quote p mistake p try callout check p.)

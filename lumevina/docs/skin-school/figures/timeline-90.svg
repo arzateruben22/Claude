@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 426" role="img" aria-labelledby="fig-timeline-90-title fig-timeline-90-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-timeline-90-title">Ninety days, in Evelyn's words, and why the end is not a line</title>
+<desc id="fig-timeline-90-desc">A strip of ninety day marks, labelled day 1, 30, 60 and 90. Above it are Evelyn's words: I tell everyone give it 90 days to start seeing real results. Where day 90 falls there is no single hard line. Instead the mark repeats in the accent colour, thinning out to both sides and running off the right edge, and the baseline continues as dots. Under that place her sentence goes on: but it varies by severity of skin concerns, consistency, and proper home care and following it correctly. A note says this is her experience, not a promise.</desc>
+<text x="28" y="44" font-size="26" fill="#171717">“I tell everyone give it 90 days</text>
+<text x="28" y="78" font-size="26" fill="#171717" dx="11">to start seeing real results</text>
+<path d="M596 196 v-54 M601 196 v-48.6 M592 196 v-48.6 M606.7 196 v-43.7 M587.5 196 v-43.7 M613 196 v-39.4 M582.4 196 v-39.4 M620.2 196 v-35.4 M576.6 196 v-35.4 M628.4 196 v-31.9 M570.1 196 v-31.9 M637.6 196 v-28.7 M562.7 196 v-28.7 M648 196 v-25.8 M554.4 196 v-25.8 M659.8 196 v-23.2 M545 196 v-23.2 M673.1 196 v-20.9 M534.3 196 v-20.9 M688.1 196 v-18.8 M522.3 196 v-18.8" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M46.2 196 v-8 M52.5 196 v-8 M58.7 196 v-8 M65 196 v-8 M71.2 196 v-8 M77.5 196 v-8 M90 196 v-8 M96.2 196 v-8 M102.5 196 v-8 M108.7 196 v-8 M115 196 v-8 M121.2 196 v-8 M133.7 196 v-8 M140 196 v-8 M146.2 196 v-8 M152.4 196 v-8 M158.7 196 v-8 M164.9 196 v-8 M177.4 196 v-8 M183.7 196 v-8 M189.9 196 v-8 M196.2 196 v-8 M202.4 196 v-8 M208.7 196 v-8 M227.4 196 v-8 M233.7 196 v-8 M239.9 196 v-8 M246.2 196 v-8 M252.4 196 v-8 M264.9 196 v-8 M271.1 196 v-8 M277.4 196 v-8 M283.6 196 v-8 M289.9 196 v-8 M296.1 196 v-8 M308.6 196 v-8 M314.9 196 v-8 M321.1 196 v-8 M327.4 196 v-8 M333.6 196 v-8 M339.9 196 v-8 M352.4 196 v-8 M358.6 196 v-8 M364.9 196 v-8 M371.1 196 v-8 M377.3 196 v-8 M383.6 196 v-8 M396.1 196 v-8 M402.3 196 v-8 M414.8 196 v-8 M421.1 196 v-8 M427.3 196 v-8 M439.8 196 v-8 M446.1 196 v-8 M452.3 196 v-8 M458.6 196 v-8 M464.8 196 v-8 M471.1 196 v-8 M483.6 196 v-8 M489.8 196 v-8 M496 196 v-8 M502.3 196 v-8 M508.5 196 v-8 M514.8 196 v-8 M527.3 196 v-8 M533.5 196 v-8 M539.8 196 v-8 M546 196 v-8 M552.3 196 v-8 M558.5 196 v-8 M571 196 v-8 M577.3 196 v-8 M583.5 196 v-8 M589.8 196 v-8" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M83.7 196 v-15 M127.5 196 v-15 M171.2 196 v-15 M214.9 196 v-15 M258.7 196 v-15 M302.4 196 v-15 M346.1 196 v-15 M389.8 196 v-15 M433.6 196 v-15 M477.3 196 v-15 M521 196 v-15 M564.8 196 v-15" fill="none" stroke="#171717" stroke-width="1" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M40 196 v-24 M221.2 196 v-24 M408.6 196 v-24" fill="none" stroke="#171717" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="butt"/>
+<line x1="40" y1="196" x2="596" y2="196" stroke="#171717" stroke-width="1.25" stroke-linecap="butt"/>
+<line x1="596" y1="196" x2="696" y2="196" stroke="#171717" stroke-width="1.25" stroke-dasharray="3 6" stroke-linecap="butt"/>
+<text x="28" y="230" font-size="22" fill="#403D39">Day 1</text>
+<text x="221.2" y="230" font-size="22" fill="#403D39" text-anchor="middle">30</text>
+<text x="408.6" y="230" font-size="22" fill="#403D39" text-anchor="middle">60</text>
+<text x="596" y="230" font-size="22" fill="#403D39" text-anchor="middle">90</text>
+<text x="692" y="282" font-size="24" fill="#171717" text-anchor="end"><tspan fill="#245A6B" font-weight="500">but it varies</tspan> by severity of skin concerns,</text>
+<text x="692" y="314" font-size="24" fill="#171717" text-anchor="end">consistency, and proper home care</text>
+<text x="692" y="346" font-size="24" fill="#171717" text-anchor="end">and following it correctly”</text>
+<line x1="28" y1="372" x2="692" y2="372" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<text x="28" y="406" font-size="22" fill="#6B625A">Evelyn, from her client notes. Her experience, not a promise.</text>
+</svg>

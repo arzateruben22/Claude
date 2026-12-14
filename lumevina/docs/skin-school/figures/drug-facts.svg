@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 746" role="img" aria-labelledby="fig-drug-facts-title fig-drug-facts-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-drug-facts-title">The parts of a sunscreen Drug Facts panel</title>
+<desc id="fig-drug-facts-desc">A fictional United States sunscreen Drug Facts panel drawn as it is laid out, top to bottom: active ingredient and purpose, uses, warnings, directions, inactive ingredients. Two parts are marked in the accent colour: the active ingredient line, which says what protects and how much of it there is, and the directions, which say how much to use, when and how often. Notes beside the other parts say what each is for. A line below notes that the SPF number and the words Broad Spectrum are printed on the front of the package.</desc>
+<rect x="28" y="24" width="408" height="632" fill="#FBFAF7"/>
+<rect x="28" y="82" width="408" height="72" fill="#E3ECED"/>
+<rect x="28" y="406" width="408" height="168" fill="#E3ECED"/>
+<text x="44" y="64" font-size="31" font-weight="500" fill="#171717">Drug Facts</text>
+<rect x="28" y="78" width="408" height="4" fill="#171717"/>
+<text x="44" y="110" font-size="23" font-weight="500" fill="#171717">Active ingredient</text>
+<text x="420" y="110" font-size="23" font-weight="500" fill="#171717" text-anchor="end">Purpose</text>
+<text x="44" y="140" font-size="22" fill="#171717">Zinc oxide 12%</text>
+<text x="420" y="140" font-size="22" fill="#171717" text-anchor="end">Sunscreen</text>
+<line x1="204" y1="134" x2="308" y2="134" stroke="#6B625A" stroke-width="1.25" stroke-dasharray="1 6" stroke-linecap="round"/>
+<line x1="28" y1="154" x2="436" y2="154" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="44" y="184" font-size="23" font-weight="500" fill="#171717">Uses</text>
+<rect x="44" y="201" width="6" height="6" fill="#171717"/>
+<text x="58" y="212" font-size="22" fill="#171717">helps prevent sunburn</text>
+<rect x="58" y="228" width="300" height="6" fill="#D8D4CD"/>
+<line x1="28" y1="252" x2="436" y2="252" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="44" y="282" font-size="23" font-weight="500" fill="#171717">Warnings</text>
+<rect x="44" y="298" width="344" height="6" fill="#D8D4CD"/>
+<rect x="44" y="314" width="290" height="6" fill="#D8D4CD"/>
+<text x="44" y="346" font-size="22" fill="#171717">Stop use and ask a doctor</text>
+<text x="44" y="373" font-size="22" fill="#171717">if rash occurs</text>
+<rect x="44" y="388" width="322" height="6" fill="#D8D4CD"/>
+<line x1="28" y1="406" x2="436" y2="406" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="44" y="436" font-size="23" font-weight="500" fill="#171717">Directions</text>
+<rect x="44" y="453" width="6" height="6" fill="#171717"/>
+<text x="58" y="464" font-size="22" fill="#171717">apply liberally 15 minutes</text>
+<text x="58" y="491" font-size="22" fill="#171717">before sun exposure</text>
+<rect x="44" y="509" width="6" height="6" fill="#171717"/>
+<text x="58" y="520" font-size="22" fill="#171717">reapply at least every 2 hours</text>
+<rect x="58" y="536" width="318" height="6" fill="#D8D4CD"/>
+<rect x="58" y="552" width="250" height="6" fill="#D8D4CD"/>
+<line x1="28" y1="574" x2="436" y2="574" stroke="#171717" stroke-width="1" stroke-linecap="butt"/>
+<text x="44" y="604" font-size="23" font-weight="500" fill="#171717">Inactive ingredients</text>
+<rect x="44" y="620" width="350" height="6" fill="#D8D4CD"/>
+<rect x="44" y="636" width="268" height="6" fill="#D8D4CD"/>
+<rect x="28" y="24" width="408" height="632" fill="none" stroke="#171717" stroke-width="1.5"/>
+<path d="M450 90 H458 V146 H450" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="472" y="111" font-size="22" font-weight="500" fill="#245A6B">What protects,</text>
+<text x="472" y="139" font-size="22" fill="#403D39">and how much</text>
+<path d="M450 162 H458 V244 H450" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="472" y="210" font-size="22" fill="#6B625A">What it is for</text>
+<path d="M450 260 H458 V398 H450" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="472" y="322" font-size="22" fill="#6B625A">When not to use it,</text>
+<text x="472" y="350" font-size="22" fill="#6B625A">when to stop</text>
+<path d="M450 414 H458 V566 H450" fill="none" stroke="#245A6B" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="472" y="469" font-size="22" font-weight="500" fill="#245A6B">How to use it:</text>
+<text x="472" y="497" font-size="22" fill="#403D39">how much, when,</text>
+<text x="472" y="525" font-size="22" fill="#403D39">how often</text>
+<path d="M450 582 H458 V648 H450" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="miter" stroke-linecap="butt"/>
+<text x="472" y="608" font-size="22" fill="#6B625A">Everything else</text>
+<text x="472" y="636" font-size="22" fill="#6B625A">in the formula</text>
+<text x="28" y="698" font-size="22" fill="#403D39">SPF and “Broad Spectrum” are printed on the front.</text>
+<text x="28" y="726" font-size="22" fill="#6B625A">Fictional label. Gray bars stand in for the rest of the text.</text>
+</svg>

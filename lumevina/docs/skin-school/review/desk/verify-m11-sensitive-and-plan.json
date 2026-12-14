@@ -1,0 +1,131 @@
+{
+ "lessons": [
+  {
+   "id": "11-1",
+   "status": "corrected",
+   "problemsFound": 15,
+   "corrections": [
+    "Under her \"stop your actives immediately\" rule the lesson said of a prescription \"call that office before you stop it\", which reads as \"keep using it\" during a reaction; it now says \"Anything a doctor prescribed is a separate question: call whoever prescribed it, or a pharmacist, the same day\" (neither stop nor continue, the same route as lesson 1-3).",
+    "Check question 2 cited the FDA's first step for a reaction to a cosmetic against a new sunscreen, which is a nonprescription drug with its own label warning; the example is now a new face cream, so the cited sentence fits.",
+    "\"A conclusion is the one part a doctor has to set aside and work out again\" stated how doctors work with no source; it now reads \"a conclusion gives the person examining her nothing to check\", and its claims row is re-marked as a script awaiting her approval.",
+    "The mistake's correction said the three lines \"are what confirm\" a guessed condition; it now says \"Right or wrong, the lines are what someone can check it against.\"",
+    "\"Only an examination can confirm it\" was absolute and unsourced; now \"it takes someone examining her to confirm it or replace it.\"",
+    "The sentence on skin color dropped the Academy's \"often\" and \"may\"; now \"one condition that often looks red on lighter skin and may look brown or violet on darker skin.\"",
+    "Feedback credited the Academy with telling patients to list dates, places and the detergent; the Academy's list asks when symptoms began, and the sentence now says only that.",
+    "Two unsourced predictions about clinicians (\"A doctor will want it\"; \"those are what the person you ask will want first\") now read \"It stays in the note\" and \"only you have those.\"",
+    "\"Not knowing the cause is the ordinary position to be in\" sat too close to calling a reaction ordinary; now \"A note doesn't need a cause. It needs the dates and the places.\"",
+    "\"Without anyone at my counter deciding\" invented a detail about her studio; now \"without anyone, me included, deciding.\"",
+    "\"Actives\" was defined in different words from lessons 6-1 and 7-3; it now reads \"my word for treatment products, such as exfoliating acids and retinoids\", as they do.",
+    "\"If your skin is quiet, finish her note\" did not say what finishing meant; now \"write her three lines without looking back.\"",
+    "The sort promised \"Six sentences\" for six items, some of two sentences; now \"Six things she might say on Thursday.\"",
+    "One feedback line only told the student they were wrong (\"This is the opposite of a summary\"); it now says why the choice was tempting (\"It is short, which can make it look like one\").",
+    "Three feedback lines ended on \", though\"; one was recast."
+   ],
+   "stillOpen": [
+    "The emergency list in \"What doesn't wait for a note\" merges the Academy's list (urgent care or emergency room) with the FDA's (call 911); a clinician must read it before any student does.",
+    "The lesson sends a student with a suspected condition or a reaction straight to a doctor. Her hard lines have those questions come to her first. Left in the contract's form (doctor first, nothing waits).",
+    "Her quoted rule ends \"message me\", and the lesson shows it to students who are not her clients and, under the proposed offer, cannot message her. The framing line says it was written for her own clients; whether that is enough is the editor's call.",
+    "The method itself (three observations first, the guess last and as a question) has no source; two claims rows say so. A clinician should confirm patients are welcome to name a suspected condition this way.",
+    "The \"What to have ready\" card leaves off two of the Academy's six items (major illnesses or surgeries, family illnesses) to keep it to skin.",
+    "The Academy's checklist cited for the card was written for video visits; the card's note says so, but the lesson uses it for any appointment."
+   ],
+   "forEvelyn": [
+    "May this lesson send a student with a reaction or a suspected condition straight to a doctor, past you? Your own rule has those questions come to you first.",
+    "Which products do you count as \"actives\"? Your notes say to list examples for clients \"so they are aware of what to stop\", and no list exists. Is benzoyl peroxide or an acne medication on it?",
+    "Is a prescribed product one of the \"actives\" a client should stop immediately, or does that question always go to the prescriber?",
+    "Your rule ends \"message me\". Students who are not your clients will read it. What should they do?",
+    "Will you say this in your own name: \"I'm an esthetician. Naming a skin condition is not my work, and guessing at one from a description helps nobody\"?"
+   ]
+  },
+  {
+   "id": "11-2",
+   "status": "needs-editor",
+   "problemsFound": 14,
+   "corrections": [
+    "The check called stopping a prescribed cream \"the option that looks cautious\", although the Academy tells readers to stop some prescription medicines at once in pregnancy; the feedback now takes no side and says a pharmacist can take the question \"today, before you would next use it.\"",
+    "The check's first question repeated the opening case (a prescription, three weeks to the appointment), so it tested recall; it is now a Saturday with the prescriber's office closed, and the answer is \"Call a pharmacist today.\"",
+    "\"The references I opened say little more\" had Evelyn claim research she did not do; now \"The references checked for this course say little more.\"",
+    "\"I don't keep a list of my own\" stated a fact about her practice that her product guide could contradict (all 44 of its pregnancy boxes are empty and waiting for her); cut. The line is now \"But I can't clear a product for pregnancy. I'd send you to your doctor with your list.\"",
+    "Her two quoted fragments were credited to \"my note\" for \"some of my treatments\", but the second fragment is in one note only; now \"my notes to clients put pregnancy among the things to 'tell me first,' and one adds...\"",
+    "\"The dermatologists' association has two pages on the subject\" and \"The Academy's own two pages\" implied it has only two; both now say \"two of\" its pages.",
+    "\"The FDA lists that as its own question\" pointed at the writer's wording, not the FDA's; now \"The FDA lists breastfeeding as a separate question to ask\", and the check no longer gives the FDA a \"because\".",
+    "Feedback to \"Stop everything until I've weaned\" discouraged stopping cosmetics along with prescriptions; it now says a cosmetic is hers to stop and the prescribed item is the one to ask about first.",
+    "The exercise asked for \"My pregnancy question\" and \"My breastfeeding question\" before the lesson had shown its two model questions; the two-questions box now comes before the exercise.",
+    "The first takeaway stated \"researchers don't test treatments on pregnant women\" as fact; now \"the Academy says researchers don't give pregnant women medications.\"",
+    "The exercise intro was a question-then-answer pair with an unsourced promise (\"Any clinician who sees your skin will want this list\"); now \"The list is useful at any skin appointment, pregnant or not.\"",
+    "The field label \"Medications and prescription skin care, with the prescriber\" was unclear; now \"and who prescribed each.\"",
+    "The third takeaway named only the prescriber; now \"call the prescriber or a pharmacist now\", as the body says.",
+    "Four sentences ended on \", though\" and three opened \"I understand\"; recast so neither pattern repeats."
+   ],
+   "stillOpen": [
+    "Serious: the whole lesson is on a topic Evelyn keeps for herself, and nothing in her notes says what she tells a pregnant or breastfeeding client about products. A clinician (obstetric provider or pharmacist) must read it before any student sees it.",
+    "Serious: the rewritten check tells a student to ask a pharmacist \"before you next use\" a prescribed cream. It gives no instruction to stop or to continue, but the timing is mine and carries medical weight; a clinician must confirm it. Marked pending-source.",
+    "Breastfeeding: the only source is one FDA question about medicines. No lactation reference was opened, and \"the baby's doctor\" and \"If a midwife looks after you, start there\" are in no source.",
+    "\"A box that is silent on pregnancy has told you nothing\" is reasoning; whether US law requires any pregnancy statement on a cosmetic was not checked.",
+    "The lesson is at 499 of 500 words. Anything a clinician asks to add needs a cut, or a change of format.",
+    "Her website says microchanneling is not done in pregnancy or while breastfeeding; that sentence is not in knowledge/, so the lesson does not say it."
+   ],
+   "forEvelyn": [
+    "When a client tells you she is pregnant or breastfeeding, what do you say about her products? The lesson assumes your answer is \"ask your doctor\" and has you say \"I can't clear a product for pregnancy.\"",
+    "Which clinician will read this lesson before it is published?",
+    "Your website says microchanneling isn't done during pregnancy or while breastfeeding. Should the lesson say so, and may that sentence go into your playbook answers?",
+    "Are you content to be quoted as \"tell me first\" and \"some of those wait, some need your doctor's OK\" here? Both are from your microchanneling note, where they cover a longer list than pregnancy."
+   ]
+  },
+  {
+   "id": "11-3",
+   "status": "corrected",
+   "problemsFound": 13,
+   "corrections": [
+    "Feedback on a changed mole gave only the Academy's \"make an appointment\", although the same page says to consult a dermatologist \"immediately\" about a mole that is changing; the feedback now gives \"immediately\" first, and the claims row quotes both passages.",
+    "The closing box sent a rash, burning or swelling \"to a doctor or pharmacist\" without the first step; it now says \"the FDA's first step is to stop using it and contact your health care provider\", with a new claims row.",
+    "The same box said only \"call 911\" for a list the Academy sends to urgent care or an emergency room, and differed from lesson 11-1; now \"call 911 or go to the nearest emergency room\", as in 11-1 and 6-3.",
+    "The box was headed \"What never goes on a card\", but the sort and the exercise both put doctor questions on the card; now \"What doesn't wait on a card.\"",
+    "The figure caption taught climbing one rung at a time (\"go up a rung when it can't answer\"), against the lesson's own \"first rung that can answer it\"; now \"Go to the first rung that can answer yours.\"",
+    "Her tip asks clients to tell her so their plan can be adjusted safely; the lesson had turned it into a list of when to edit a card alone. Now \"what should send you back to the card, and to whoever looks after your skin.\"",
+    "The opening said the question runs \"along the bottom\" of the card; on the printed card it sits under the two columns, above two later questions. Now \"one question underneath.\"",
+    "\"Where a product's directions name a time or a place\" was unclear; now the routine page's own wording, \"say when to use it.\"",
+    "The check asked \"Which answer could you give with the lesson closed?\", which is true of all three options; now \"Which answer is your own?\"",
+    "The standfirst repeated the opening's list (sorted, drafted, meant to ask); now \"One card, built from your own shelf.\"",
+    "The shelf prompt's last sentence repeated step one of the block below it; cut.",
+    "\"No shelf yet? One product is enough\" was a question-then-answer pair; now a statement.",
+    "The closing sentence carried a list the exercise had just given; now \"Once your card is filled in, the finish sets your first draft beside the shelf you have now.\""
+   ],
+   "stillOpen": [
+    "The who-answers figure is unreviewed and not mine to edit. Its top rung lists four emergency signs and leaves out swelling of the face, mouth or throat; the lesson's closing box carries them. A clinician must read both.",
+    "The ladder sends pregnancy, prescription, reaction and condition questions to a doctor or pharmacist, past the esthetician. Her hard lines have them come to her first.",
+    "Her \"communicate any changes\" tip was written about her clients' treatment plans; applying its four prompts to a student's card is the writer's use.",
+    "The model sentence (invented Dana: \"It's broad spectrum, SPF 30, and I wear it\") follows a mistake box warning against explaining a product in its label's words. Those are regulated label terms, not marketing, but a student may see a contradiction.",
+    "The lesson plan's line for this lesson (\"My goal is always to create a routine that's both effective and realistic for you\") is not used, because lesson 3-2 already closes on it.",
+    "The two card questions (after a week, after a month) are the owner's workbook wording, shown in her first-person lesson and not yet seen by her."
+   ],
+   "forEvelyn": [
+    "May the course send a student to a doctor or pharmacist for pregnancy, prescription, reaction and condition questions without coming to you first? The ladder figure does.",
+    "When you notice a mole or spot that concerns you during a treatment, what do you do? The lesson has you say \"I would tell you if I did. Noticing is where my part ends.\"",
+    "A student who is not your client asks how often to use another maker's product. Is \"read the directions on your bottle first\" your answer?",
+    "May your tip \"I encourage clients to communicate any changes, irritation, new medications, or concerns\" be used as the list of what sends a student back to their card?",
+    "Do you approve the two questions printed on the card (\"Which step felt easy? Which did I tend to skip?\" and \"Would I make the same shopping decision today? Why?\")?"
+   ]
+  }
+ ],
+ "conflictsBetweenLessons": [
+  "Figure caption: lesson 12-3 still captions the who-answers figure \"Start with the label and go up a rung when it cannot answer\"; 11-3 now says \"Go to the first rung that can answer yours.\" 12-3 is not mine to edit.",
+  "Prescription and irritation: 10-2 says \"If it was prescribed, ask your prescriber before you stop\" (an Academy line about stinging); 11-1 now says \"call whoever prescribed it, or a pharmacist, the same day\" with no stop or continue, as 1-3 does. Not a contradiction, but the editor should choose one form.",
+  "Emergency wording: most lessons end their clinician question with \"Swelling of the lips, tongue or around the eyes, or trouble breathing, is an emergency: call 911\"; 11-1 and 11-3 use the Academy's list (face, mouth, throat) and, with 6-3 and 12-3, \"call 911 or go to the nearest emergency room.\" The facts agree; the sign lists differ.",
+  "\"Actives\": 6-1 includes \"an acne medication\" among its examples; 7-3 and 11-1 do not. Her answer settles all three.",
+  "Overlap, not conflict: 5-2 and 11-2 quote the same Drug Facts line and the same Academy sentence on pregnancy; 5-2 names \"your doctor's or midwife's question\" and 11-2 \"your obstetrician and your dermatologist... If a midwife looks after you, start there.\"",
+  "Overlap, not conflict: 11-1 (\"What to have ready\") and 11-2 (\"Your list\") both have the student list every product; 11-2 now says the list is useful at any skin appointment, and 11-3 sends the student back to 11-2's list."
+ ],
+ "engineOrContractIssues": [
+  "The checker does not read the `fiction` line on sort, check or try blocks, though the builder prints it for every interactive block. Those lines escape the banned-word, tag and price rules and the word count (11-1 sort, 11-2 check, 11-3 sort).",
+  "The checker verifies only `quote` blocks word for word. Evelyn's words quoted inside paragraphs and feedback (two fragments in 11-2, two tips in 11-3), the workbook questions and the sample-shelf sentence were checked by hand against knowledge/, the contract and sample-shelf.mjs.",
+  "Quote signatures come in two forms: 3-1 and 3-2 sign in her voice (\"From my client notes...\"), most other lessons in the third person (\"Evelyn, to her own clients...\"), followed in 11-1 and 11-3 by \"My rule...\" and \"Another of my tips...\". Left as written; the builder accepts both.",
+  "The FDA \"first step\" sentence used across the course is about cosmetics. Sunscreens and acne treatments are nonprescription drugs with their own \"Stop use and ask a doctor\" label line. I fixed the one place in 11-1 where it was applied to a sunscreen; other lessons were not audited for this.",
+  "The who-answers figure fixes its words in the drawing, so a lesson cannot add the swelling signs to its top rung; only the caption and the surrounding text are per-lesson.",
+  "The 500-word ceiling for a reference lesson leaves 11-2 no room (499) for anything a clinician may ask to add.",
+  "The SK_LESSONS override worked as described. After the move the neighbour rule did not fire: 10-3, 11-1, 11-2, 11-3 and 12-1 all pass, and the full run reports 40 lesson files with 0 errors and 0 warnings.",
+  "Housekeeping: the session scratchpad turned out to be shared. My first fetch wrote 13 public reference pages into an existing folder there (/tmp/claude-0/s/060392182258/scratchpad/pages) and regenerated the text copies of the pages in it; same public content, nothing in the repo. My working copies are in /tmp/claude-0/s/060392182258/scratchpad/verify-m11.",
+  "Not done, as instructed: no build, no commit, no message sent. The drafts folder /home/user/claude/lumevina/docs/skin-school/drafts/verify-m11-sensitive-and-plan/ exists and is empty; the corrected files are /home/user/claude/lumevina/docs/skin-school/lessons/11-1.mjs, 11-2.mjs and 11-3.mjs. The startup product-page check reported all products have their page."
+ ],
+ "checkerOutput": "$ node scripts/check-skin-school.mjs 11-1 11-2 11-3\n11-1  ok\n11-2  ok\n11-3  ok\n3 lesson files checked: 0 errors, 0 warnings.\n\n(Prose totals after correction: 11-1 945 of 950, 11-2 499 of 500, 11-3 944 of 950. All 14 cited public pages were opened with curl today and every quoted passage in the claims rows was found on its page. On the relayed \"ETA?\": this checking step is finished; nothing of it is still running.)"
+}

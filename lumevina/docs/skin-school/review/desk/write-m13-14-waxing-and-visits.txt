@@ -1,0 +1,91 @@
+STATUS: all four lessons are finished, moved into lessons/ and pass the checker (0 errors, 0 warnings). Nothing partial. Nothing committed, built or sent. No ETA outstanding for this batch.
+
+Files
+/home/user/claude/lumevina/docs/skin-school/lessons/13-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/13-2.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/14-1.mjs
+/home/user/claude/lumevina/docs/skin-school/lessons/14-2.mjs
+Drafts folder (now empty): /home/user/claude/lumevina/docs/skin-school/drafts/m13-14-waxing-and-visits/
+
+PER LESSON
+
+13-1  "A grain of rice, and what else to ask"
+format reference, 6 min, 498 prose words (cap 500)
+blocks: case measure fig ref callout mistake try check
+claims 17: verified 12, pending-evelyn 5, pending-source 0. Sources 4 (3 AAD, 1 FDA label). Approve 25, shoot 4.
+
+13-2  "The day-three message"
+format case, 10 min, 944 prose words (cap 950)
+blocks: case p table p steps try mistake callout check p
+claims 25: verified 16, pending-evelyn 9, pending-source 0. Sources 5 (AAD). Approve 26, shoot 3.
+
+14-1  "The page you hand over at a first visit"
+format reference, 7 min, 495 prose words (cap 500)
+blocks: try quote ref table mistake callout try check
+claims 17: verified 11, pending-evelyn 5, pending-source 1. Sources 2 (AAD). Approve 19, shoot 3.
+
+14-2  "Three products by the card reader"
+format reading, 10 min, 876 prose words
+blocks: case p quote ref p table mistake callout check shelf p
+claims 20: verified 8, pending-evelyn 12, pending-source 0. Sources 3 (2 FDA, 1 AAD). Approve 28, shoot 4.
+
+QUESTIONS EVELYN MUST ANSWER BEFORE THIS COULD PUBLISH (most important first)
+
+1. 13-2, also for a clinician. The lesson says of urgent signs: "None of these waits for a studio to reply, mine included. Be seen first, then tell the studio." Her notes put the message first ("If bumps turn into pus-filled spots or spread, message me right away"; "Message me, and see a doctor for anything that looks infected"). Does she accept medical care first for her own clients? The urgent list itself (larger, hotter, more painful, draining pus or fever: a doctor today; blistered, lifted or torn skin: a doctor today; the 911 line from the approved guides) needs a clinician's read.
+2. 13-2. Her day figure is quoted as hers ("From day 2 or 3 after your wax, exfoliate...") and framed as "What I usually suggest to my own clients", with a condition she never wrote: "That assumes the redness has gone and nothing is sore." Yes or no? What should a client do when the skin isn't calm by then? Her notes also list "a few tiny white bumps a day or two later" as expected; the case sends tender, white-tipped bumps on day three to "hold off, and ask". Does she agree?
+3. 13-2. The new rule: "The skin can tell you to slow down, to ask, or to get help. It can't cut a wait short. When skin looks ready before the sheet says so, the sheet stands until the person who wrote it tells you otherwise." Would she teach it?
+4. 14-2. The disclosure in her voice: "I sell the products on my shelf, and I earn money when a client buys one. I also chose every one of them." True as written? And does a recommendation happen at a counter at the end of a visit to her studio ("It happens at my counter too")?
+5. 14-2, the owner's pickup question, not in the lesson: which one product on her own shelf would she tell a new client to leave there for now, and why? Her answer would open the lesson. A shoot row is reserved for it and nothing is drafted for her.
+6. 14-2. She sells a dietary supplement. The lesson sends "a supplement sold beside the skin care" to a doctor or pharmacist before purchase; her hard line hands supplement questions to her personally. What does she want said?
+7. 13-1. Does she use a fresh stick for every dip? The AAD tells clients to check; her practice is not written anywhere in knowledge/. Her name sits over the question.
+8. 13-1. Is a quarter inch her ask on every area, brows and face included? The lesson leaves out her "2 to 3 weeks after shaving" and "exfoliate gently 2 or 3 days before". For prescriptions it says "Tell the studio before you book, and ask whoever prescribed it. Don't change a prescription to fit an appointment", which replaces her "about a week, and tell me you're on it". Acceptable?
+9. 14-1. The mistake block ("Tidying your face for the visit: a scrub, a mask or a new product the night before") and its correction "Change nothing that week unless the studio says to." Does she see this, and what would she rather clients did?
+10. 14-1. Moisturizer and SPF "day before appointment" (visits.md) or "the day of your appointment" (cq-before.md)? The two differ, so neither is used. "Do you see clients under 18?" is unanswered, so that part of her friend-or-child answer is left out. Also: "It may want your doctor's word before it treats you. That is the studio doing its job."
+11. 13-2. "Nobody can from a description, and I don't from a photo." Is that how she uses a client's photo: to decide how soon to see someone, not to name what is there?
+12. 14-2. "Hydrator" defined as "a hydrating toner or serum" (same proposal as 3-2), and calling an eye product, a mask and a spot treatment "extras" when her own morning routines include an eye gel.
+13. 13-1. The reason given for the mistake: "Forms ask about medications, and a face serum doesn't feel like one." Is that the omission she actually sees?
+
+WHAT I CUT FROM THE OLD LESSONS, AND WHY
+
+13-1: "two to three weeks after shaving" and the quiz answer "In one to two more weeks" (a clock built on her figure; no source says how fast hair grows). "No shaving between waxes" as a general rule (kept as her line to her own clients, in quotation marks). "Exfoliate gently a few days before" (hers only, carries a day count). "Accutane" (a brand; now isotretinoin, with six months given as the AAD's figure). Her "clean, dry skin with no lotion or deodorant on the day" did not fit under the 500-word cap and is hers for her clients.
+13-2: "For 24 to 48 hours: no heat, sweat, sun, tight clothes or scent" (her instruction for her services, printed as a universal clock; the AAD's clockless list replaces it). "Small red bumps for a day are normal" (banned word and a verdict; replaced by the AAD's "short while" and its two-day point for seeing a dermatologist). "Exfoliate from day three" as a rule (her figure now appears as hers). "Dead skin traps hair" (no source). "No shaving between" (not needed here). Kept: the mitt, now the opening object; "every 4 to 6 weeks" as her interval for her clients, in one sentence.
+14-1: the whole booking menu and its quiz (it named her services, used the retired name "Acne Bootcamp", and read as an advertisement). "Parking is free" (in none of her notes). Kept: "Photograph every product you use", now her own "Bring a list or photos of what you're using at home."
+14-2: "Mandelic serums: the lowest strength first, a few nights a week" (her dosing for her own clients). "Gel for oily, cream for dry. Evelyn picks yours after a visit." "Read the label line on three products in the shop" (sends the student shopping). The quiz on which product to add first. Kept: the base roles, as a table with no product attached.
+
+WHAT I COULD NOT VERIFY
+
+- Infection signs after waxing specifically: no AAD page has them. 13-2 uses the AAD's skin-biopsy wound-care list and says in the sentence where it comes from.
+- Exfoliating after a wax, for or against, and any day for it: nothing in the sources. The lesson says so.
+- How fast hair reaches waxing length, and whether other wax types want other lengths. Stated only as "Another studio may differ."
+- That acids matter before a wax: only her notes say so; the AAD names retinoids only (claim 13-1.c15 records this).
+- "Professional" and "medical grade": 14-2 says "No FDA page checked for this course defines either", resting on the facts desk's search (verified-facts-a A2.4). I did not repeat that search.
+- 14-1.c15, that a pharmacy or prescriber's office "may be able to look it up": no source, marked pending-source.
+- What any license allows: not asserted anywhere.
+- The labels of adapalene gel alone were not opened; the combination gel's 2026 label was (as text). The file names a brand; the lesson does not.
+- Opened by me with curl on 2026-12-14 and read: AAD how-to-wax, remove-unwanted-hair, folliculitis, safely-exfoliate-at-home, skin-biopsy-wound-care, retinoid-retinol, telemedicine prepare-appointment, chemical-peels-preparation; FDA cosmeceutical, cosmetics-labeling-claims, and the adapalene label PDF. The AAD waxing and folliculitis pages show no date.
+
+DEPARTURES FROM THE LESSON PLAN, AND WHY
+
+13-1: new title. Opens with a one-step fictional case so the student decides something on the first screen. The card has six questions, adding the fresh-stick question (facts B24.4) and "may I have it in writing", which hands over to 13-2. The AAD's two-to-five-day figure is reported only for non-prescription retinol; the half about prescription retinoids is left to the prescriber.
+13-2: as planned. Added a second step (the evening the skin gets worse) and the rule that skin can add caution but never shorten a written wait. The saved work is a five-part message. No pull quote: her list of what should come to her sits under a heading with "normal" and puts the message before the doctor, so her words appear inside the text with claim rows.
+14-1: dropped "who books what" entirely. The page's private lines (medicines, allergies, treatments) are never typed into the lesson; the student ticks that they are on paper. The mistake was changed late from "trimming the list" to "tidying your face", because 11-2 already uses the trimming mistake.
+14-2: the largest departure. The plan's "What I would leave on the shelf" could not be written without inventing her answer, so the lesson is the end of a visit at any studio: a recommendation, a card reader, four questions. None of her products is named; the roles are given with no brand, with one sentence saying she sells something for each. The shelf block uses stage "routine", not "final", which belongs to the finish page.
+
+PROBLEMS WITH THE CHECKER, CONTRACT OR ENGINE
+
+- SK_LESSONS worked throughout.
+- The 500-word reference cap counts option text, field labels, table cells and card rows. A reference with a case, a card, a try and a two-question check lands on the cap: 13-1 has 2 words of headroom and 14-1 has 5. Much of the teaching sits in option feedback, which is not counted. Any edit that adds words needs a cut.
+- The neighbour rule could not be tested for 13-1: 12-3 did not exist when I moved it. Whoever lands 12-3 should run the checker on 13-1 as well.
+- A claim's source must be a path that exists, so a lesson cannot cite itself while in drafts. I cite lesson-plan.md for new lines, as the other writers do.
+- `fiction` on a `check` block is not in the contract's block table, but the builder prints it for any work block. I used it to label invented scenarios in checks.
+- The rice measure's built-in text says "millimetres" (builder and page script), and the figures README's suggested alt says "labelled". I used "labeled"; the engine text is not mine to edit.
+- `approve` holds three entries marked PICKUP QUESTION(S) that are not lesson text (13-1, 14-1, 14-2). Every other approve line was checked to be word for word in its lesson.
+- I did not run the builder, so none of the four has been seen rendered. 14-1 tells the student a Shelf Edit "prints as your list", which rests on the contract's Print control.
+
+CHECKER, FINAL OUTPUT (node scripts/check-skin-school.mjs 13-1 13-2 14-1 14-2, after the move)
+
+13-1  ok
+13-2  ok
+14-1  ok
+14-2  ok
+4 lesson files checked: 0 errors, 0 warnings.

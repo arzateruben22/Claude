@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 642" role="img" aria-labelledby="fig-who-answers-title fig-who-answers-desc" font-family="Jost, system-ui, sans-serif" font-size="22">
+<title id="fig-who-answers-title">Who can answer which question</title>
+<desc id="fig-who-answers-desc">A ladder with five rungs, read from the bottom up. The label answers how much, how often, where, and when to stop. The maker answers what a direction on the label means and what is in the product. An esthetician answers how a product fits a routine and care around a treatment. A pharmacist or doctor answers questions about medicines, pregnancy, breastfeeding, a reaction or a skin condition. At the top, emergency care, by calling 911, is for trouble breathing or swallowing, feeling faint or chest pain. A line in the accent colour runs from the ground straight to the top rung: urgent signs never wait and skip every rung.</desc>
+<line x1="58" y1="578" x2="70" y2="28" stroke="#171717" stroke-width="1.25" stroke-linecap="round"/>
+<line x1="136" y1="578" x2="124" y2="28" stroke="#171717" stroke-width="1.25" stroke-linecap="round"/>
+<line x1="28" y1="578" x2="692" y2="578" stroke="#D8D4CD" stroke-width="1" stroke-linecap="butt"/>
+<rect x="69.3" y="58" width="55.5" height="8" fill="#E3ECED" stroke="#245A6B" stroke-width="1.25"/>
+<line x1="131.7" y1="62" x2="156" y2="62" stroke="#245A6B" stroke-width="1" stroke-linecap="butt"/>
+<text x="166" y="70" font-size="23" font-weight="500" fill="#245A6B">Emergency care: call 911</text>
+<text x="166" y="99" font-size="22" fill="#403D39">Trouble breathing or swallowing,</text>
+<text x="166" y="127" font-size="22" fill="#403D39">feeling faint, chest pain</text>
+<rect x="66.9" y="164" width="60.1" height="8" fill="#FBFAF7" stroke="#171717" stroke-width="1.25"/>
+<line x1="134.1" y1="168" x2="156" y2="168" stroke="#6B625A" stroke-width="1" stroke-linecap="butt"/>
+<text x="166" y="176" font-size="23" font-weight="500" fill="#171717">A pharmacist or doctor</text>
+<text x="166" y="205" font-size="22" fill="#403D39">Medicines, pregnancy, breastfeeding,</text>
+<text x="166" y="233" font-size="22" fill="#403D39">a reaction, a skin condition</text>
+<rect x="64.6" y="270" width="64.7" height="8" fill="#FBFAF7" stroke="#171717" stroke-width="1.25"/>
+<line x1="136.4" y1="274" x2="156" y2="274" stroke="#6B625A" stroke-width="1" stroke-linecap="butt"/>
+<text x="166" y="282" font-size="23" font-weight="500" fill="#171717">An esthetician</text>
+<text x="166" y="311" font-size="22" fill="#403D39">How a product fits your routine,</text>
+<text x="166" y="339" font-size="22" fill="#403D39">and care around a treatment</text>
+<rect x="62.3" y="376" width="69.4" height="8" fill="#FBFAF7" stroke="#171717" stroke-width="1.25"/>
+<line x1="138.7" y1="380" x2="156" y2="380" stroke="#6B625A" stroke-width="1" stroke-linecap="butt"/>
+<text x="166" y="388" font-size="23" font-weight="500" fill="#171717">The maker</text>
+<text x="166" y="417" font-size="22" fill="#403D39">What a direction on the label means,</text>
+<text x="166" y="445" font-size="22" fill="#403D39">what is in the product</text>
+<rect x="60" y="482" width="74" height="8" fill="#FBFAF7" stroke="#171717" stroke-width="1.25"/>
+<line x1="141" y1="486" x2="156" y2="486" stroke="#6B625A" stroke-width="1" stroke-linecap="butt"/>
+<text x="166" y="494" font-size="23" font-weight="500" fill="#171717">The label</text>
+<text x="166" y="523" font-size="22" fill="#403D39">How much, how often, where,</text>
+<text x="166" y="551" font-size="22" fill="#403D39">and when to stop</text>
+<line x1="97" y1="564" x2="97" y2="508" stroke="#6B625A" stroke-width="1" stroke-linecap="round"/>
+<path d="M100.8 513 L97 506 L93.2 513" fill="none" stroke="#6B625A" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M34 578 V84 C34 68 40 62 63.25818181818181 62" fill="none" stroke="#245A6B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56.6 66.7 L64.3 62 L56.6 57.3" fill="none" stroke="#245A6B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="28" y="620" font-size="22" fill="#403D39"><tspan fill="#245A6B" font-weight="500">Urgent signs never wait.</tspan> They skip every rung.</text>
+</svg>
