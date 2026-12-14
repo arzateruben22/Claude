@@ -16,19 +16,19 @@
   <link rel="preload" href="../../../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../../css/styles.css?v=20261214-c172c">
   <link rel="stylesheet" href="../../../css/journal.css?v=20261214-2130f">
-  <link rel="stylesheet" href="../../../css/skin-school.css?v=20261214-dffc1">
+  <link rel="stylesheet" href="../../../css/skin-school.css?v=20261214-3fe2a">
   <link rel="stylesheet" href="../../../css/skin-school-motion.css?v=20261214-f078f">
   <script>(function(d){var c=d.documentElement.classList;c.add("sk-js");d.addEventListener("DOMContentLoaded",function(){if(!window.SkinSchool)c.remove("sk-js")})})(document)</script>
   <script src="../../../js/site-config.js?v=20261214-121f4" defer></script>
   <script src="../../../js/pay-embed.js?v=20261214-c3ad5" defer></script>
-  <script src="../../../js/skin-school.js?v=20261214-76fd5" defer onerror="document.documentElement.classList.remove('sk-js')"></script>
+  <script src="../../../js/skin-school.js?v=20261214-c95ce" defer onerror="document.documentElement.classList.remove('sk-js')"></script>
   <script src="../../../js/skin-school-motion.js?v=20261214-fe814" defer></script>
 </head>
 <body class="sk-frame sk-player sk-page-lesson">
   <a class="sk-skip" href="#main">Skip to the page</a>
   <header class="sk-pbar">
     <div class="sk-pbar-in">
-      <a class="sk-exit" href="../../../skin-school/course/" aria-label="Exit to your course"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg><span>Exit</span></a>
+      <a class="sk-back" href="../../../skin-school/course/"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg><span>Your course</span></a>
       <a class="sk-pbar-name" href="../../../skin-school/">Skin School</a>
       <a class="sk-pbar-lessons" href="#sk-lessons" data-sk-side-open aria-controls="sk-lessons">Lessons</a>
       <a class="sk-ring" href="../../../skin-school/course/" data-sk-ring hidden><svg class="sk-ring-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="sk-ring-bg" cx="18" cy="18" r="15.5"/><circle class="sk-ring-fg" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 18 18)" data-sk-ring-arc/></svg><span class="sk-ring-n" data-sk-ring-n></span></a>
@@ -36,7 +36,7 @@
   </header>
   <div class="sk-side" id="sk-lessons" data-sk-side>
     <div class="sk-side-head">
-      <p class="sk-side-h">The course</p>
+      <p class="sk-side-h">Lessons</p>
       <button type="button" class="sk-side-close" data-sk-side-close hidden><span>Close</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <nav class="sk-side-nav" aria-label="Lessons">
@@ -87,27 +87,18 @@
     <article class="jr sk-lesson" data-sk-lesson="1-1">
       <div class="jr-open">
         <header class="jr-head">
-          <p class="sk-ctx"><span class="sk-ctx-no">Lesson 1.1</span><span aria-hidden="true"> · </span><a href="../../../skin-school/course/#module-1">How skin works</a><span aria-hidden="true"> · </span><span>Level 1</span></p>
-          <p class="sk-pos">Lesson 1 of 33<span aria-hidden="true"> · </span>8 min<span aria-hidden="true"> · </span>Demonstration</p>
+          <p class="sk-ctx"><span class="sk-ctx-no">Lesson 1.1<span aria-hidden="true"> · </span>8 min</span> <span class="sk-ctx-where"><a href="../../../skin-school/course/#module-1">How skin works</a><span aria-hidden="true"> · </span>Level 1</span></p>
           <h1 class="jr-h" data-len="m"><span class="jr-h-main">Start with a wet hand</span></h1>
           <p class="jr-dek">Ten seconds under the tap, then a drawing of what the tap can’t show. You leave with one sentence of your own about the thin layer everything on your shelf meets first.</p>
-          <div class="sk-hero sk-hero--card" aria-hidden="true" data-sk-hero-slot>
-            <div class="sk-tc">
-              <p class="sk-tc-k">Level 1 · Skin basics</p>
-              <p class="sk-tc-n">1.1</p>
-              <div class="sk-tc-x">
-                <p class="sk-tc-mod">How skin works</p>
-                <p class="sk-tc-t">Start with a wet hand</p>
-                <p class="sk-tc-m">8 min · Demonstration</p>
-              </div>
-            </div>
-          </div>
           <p class="sk-skill"><span class="sk-skill-k">After this you can</span> <span class="sk-skill-x">explain in one everyday sentence what the outermost layer of your skin does.</span></p>
-          <div class="jr-by sk-by">
-            <p class="jr-by-who">Taught by Evelyn Romero</p>
-            <p class="jr-by-role">Licensed esthetician, Woodland Hills</p>
-            <p class="jr-by-when"><time datetime="2026-12-14">Draft of December 14, 2026</time><span aria-hidden="true"> · </span>8 min</p>
+          <div class="sk-hero sk-media" data-sk-media>
+          <div class="sk-media-row" data-sk-media-row hidden>
+            <button type="button" class="sk-media-tog" aria-expanded="false" aria-controls="sk-mp-fig" data-sk-media-tog="fig"><span>Open the diagram</span></button>
           </div>
+          <div class="sk-media-panel" id="sk-mp-fig" data-sk-media-panel>
+          <div data-sk-hero-slot></div>
+          </div>
+        </div>
         </header>
       </div>
       <div class="sk-strip" data-sk-strip hidden></div>
@@ -120,10 +111,15 @@
         <p class="sk-gate-free">Free lessons, no unlocking needed: <a href="../../../skin-school/lesson/3-1/">Would you buy the second jar?</a>, <a href="../../../skin-school/lesson/1-2/">Two mornings, side by side</a>, <a href="../../../skin-school/lesson/2-3/">Front, back, two fingers: reading a sunscreen</a>.</p>
       </section>
       <div class="sk-paid" data-sk-paid></div>
+      <div class="jr-by sk-by">
+            <p class="jr-by-who">Taught by Evelyn Romero</p>
+            <p class="jr-by-role">Licensed esthetician, Woodland Hills</p>
+            <p class="jr-by-when"><time datetime="2026-12-14">Draft of December 14, 2026</time><span aria-hidden="true"> · </span>8 min</p>
+          </div>
       <div class="sk-end">
         <div class="sk-done sk-lockable" data-sk-done hidden></div>
         <nav class="sk-pn" aria-label="Lessons">
-        <ul role="list"><li class="sk-pn-next"><a href="../../../skin-school/lesson/1-2/" rel="next"><span class="sk-pn-k">Next</span> <span class="sk-pn-t">Two mornings, side by side</span></a></li><li class="sk-pn-all"><a href="../../../skin-school/course/#lessons"><span class="sk-pn-k">All lessons</span></a></li></ul>
+        <ul role="list"><li class="sk-pn-next"><a href="../../../skin-school/lesson/1-2/" rel="next"><span class="sk-pn-k">Next</span> <span class="sk-pn-t">Two mornings, side by side</span></a></li><li class="sk-pn-all"><a href="../../../skin-school/course/"><span class="sk-pn-k">Your course</span></a></li></ul>
       </nav>
       </div>
       <div class="sk-paid" data-sk-paid-sources></div>
@@ -145,6 +141,6 @@
       <p class="sk-foot-note sk-foot-private">Private review copy. Not published.</p>
     </div>
   </footer>
-  <script type="application/json" id="sk-data">{"root":"../../../","index":false,"course":{"order":["1-1","1-2","1-3","2-1","2-2","2-3","3-1","3-2","3-3","4-1","4-2","4-3","5-1","5-2","5-3","6-1","6-2","6-3","7-1","7-2","7-3","8-1","8-2","8-3","9-1","9-2","9-3","10-1","10-2","10-3","11-1","11-2","11-3","12-1","12-2","12-3","13-1","13-2","14-1","14-2"],"free":["3-1","1-2","2-3"],"optional":["12-1","12-2","12-3","13-1","13-2","14-1","14-2"],"level1":9,"ready":["1-1","1-2","1-3","2-1","2-2","2-3","3-1","3-2","3-3","4-1","4-2","4-3","5-1","5-2","5-3","6-1","6-2","6-3","7-1","7-2","7-3","8-1","8-2","8-3","9-1","9-2","9-3","10-1","10-2","10-3","11-1","11-2","11-3","12-1","12-2","12-3","13-1","13-2","14-1","14-2"],"paid":true},"copy":{"lesson":{"skill":"After this you can","keep":"What to keep","askEvelyn":"Worth asking your esthetician","askClinician":"A question for a doctor or pharmacist","done":"Mark as done","doneNote":"Marking a lesson done is yours to do. Nothing here does it for you.","undone":"Not done after all","previous":"Previous","next":"Next","backToLessons":"All lessons","waiting":"Not written yet","byLead":"Taught by","byDraft":"Draft of {date}","byDraftUndated":"Draft","nextReady":"Next lesson that is ready","sources":"Sources and review","draft":"Draft, last checked {date}. Not yet reviewed by Evelyn.","draftUndated":"Draft. Not yet reviewed by Evelyn.","noSources":"This lesson cites no outside sources.","optional":"Optional chapter. It does not count toward finishing the course.","figureWait":"Figure to come","quoteBy":"From my client notes"},"gate":{"kicker":"Full course","head":"This lesson is part of the full course","body":"Enrollment is not open yet. This is a private preview: nothing is charged, and unlocking only changes what this browser shows.","button":"Unlock the private preview (no payment)","free":"Free lessons, no unlocking needed","freeOne":"A free lesson, no unlocking needed"},"device":{"head":"Your saved work","saved":"Saved on this device only.","undo":"Undo last change","export":"Export a copy","import":"Import a copy","print":"Print this page","clear":"Clear my work","other":"Someone else using this device?","otherBody":"Export your copy first, then start a clean one. Nothing leaves this device unless you export it.","startClean":"Export, then start clean"},"pay":{"gateBody":"Enrolled students sign in with the email they enrolled with, and the lesson opens here on any device.","enrollHead":"Enroll","name":"Your name","email":"Email","agree":"I understand Skin School is education, not personal or medical advice.","enroll":"Enroll and pay","paying":"Opening the payment form…","signinHead":"Already enrolled?","signin":"Email me a sign-in link","sent":"Check your email for the sign-in link. It opens this page, signed in.","signedIn":"Signed in as {email}.","signOut":"Sign out","notEnrolled":"{email} is not enrolled, or the enrollment has ended. Enroll above, or sign in with the email you enrolled with.","loading":"Opening the lesson…","failed":"The lesson could not be opened just now. Check your connection and reload the page.","closed":"Enrollment is not open right now.","full":"This group is full.","already":"You are already enrolled. Sign in below with the same email.","price":"{price}, once. Full refund within {days} days.","thanks":"Payment received. We emailed you a receipt and a way in: sign in below with the same email.","offline":"Enrollment can't open here. Reload the page, or reply to your Lumevina email for help.","error":"Something went wrong. Nothing was charged. Please try again in a minute.","badEmail":"Add your name and a real email address.","mustAgree":"Tick the box to say you understand what the course is."}},"page":"lesson","lesson":{"id":"1-1","title":"Start with a wet hand","free":false,"optional":false,"fixture":false,"level":1,"no":"1.1","minutes":8,"module":{"n":1,"name":"How skin works","lessons":["1-1","1-2","1-3"]},"next":{"id":"1-2","title":"Two mornings, side by side","href":"../../../skin-school/lesson/1-2/","minutes":9}},"blocks":{},"review":null}</script>
+  <script type="application/json" id="sk-data">{"root":"../../../","index":false,"course":{"order":["1-1","1-2","1-3","2-1","2-2","2-3","3-1","3-2","3-3","4-1","4-2","4-3","5-1","5-2","5-3","6-1","6-2","6-3","7-1","7-2","7-3","8-1","8-2","8-3","9-1","9-2","9-3","10-1","10-2","10-3","11-1","11-2","11-3","12-1","12-2","12-3","13-1","13-2","14-1","14-2"],"free":["3-1","1-2","2-3"],"optional":["12-1","12-2","12-3","13-1","13-2","14-1","14-2"],"level1":9,"ready":["1-1","1-2","1-3","2-1","2-2","2-3","3-1","3-2","3-3","4-1","4-2","4-3","5-1","5-2","5-3","6-1","6-2","6-3","7-1","7-2","7-3","8-1","8-2","8-3","9-1","9-2","9-3","10-1","10-2","10-3","11-1","11-2","11-3","12-1","12-2","12-3","13-1","13-2","14-1","14-2"],"paid":true},"copy":{"lesson":{"skill":"After this you can","keep":"What to keep","askEvelyn":"Worth asking your esthetician","askClinician":"A question for a doctor or pharmacist","done":"Mark as done","doneNote":"Marking a lesson done is yours to do. Nothing here does it for you.","undone":"Not done after all","previous":"Previous","next":"Next","backToLessons":"Your course","waiting":"Not written yet","byLead":"Taught by","byDraft":"Draft of {date}","byDraftUndated":"Draft","nextReady":"Next lesson that is ready","sources":"Sources and review","draft":"Draft, last checked {date}. Not yet reviewed by Evelyn.","draftUndated":"Draft. Not yet reviewed by Evelyn.","noSources":"This lesson cites no outside sources.","optional":"Optional chapter. It does not count toward finishing the course.","figureWait":"Figure to come","quoteBy":"From my client notes"},"gate":{"kicker":"Full course","head":"This lesson is part of the full course","body":"Enrollment is not open yet. This is a private preview: nothing is charged, and unlocking only changes what this browser shows.","button":"Unlock the private preview (no payment)","free":"Free lessons, no unlocking needed","freeOne":"A free lesson, no unlocking needed"},"device":{"head":"Your saved work","saved":"Saved on this device only.","undo":"Undo last change","export":"Export a copy","import":"Import a copy","print":"Print this page","clear":"Clear my work","other":"Someone else using this device?","otherBody":"Export your copy first, then start a clean one. Nothing leaves this device unless you export it.","startClean":"Export, then start clean"},"pay":{"gateBody":"Enrolled students sign in with the email they enrolled with, and the lesson opens here on any device.","enrollHead":"Enroll","name":"Your name","email":"Email","agree":"I understand Skin School is education, not personal or medical advice.","enroll":"Enroll and pay","paying":"Opening the payment form…","signinHead":"Already enrolled?","signin":"Email me a sign-in link","sent":"Check your email for the sign-in link. It opens this page, signed in.","signedIn":"Signed in as {email}.","signOut":"Sign out","notEnrolled":"{email} is not enrolled, or the enrollment has ended. Enroll above, or sign in with the email you enrolled with.","loading":"Opening the lesson…","failed":"The lesson could not be opened just now. Check your connection and reload the page.","closed":"Enrollment is not open right now.","full":"This group is full.","already":"You are already enrolled. Sign in below with the same email.","price":"{price}, once. Full refund within {days} days.","thanks":"Payment received. We emailed you a receipt and a way in: sign in below with the same email.","offline":"Enrollment can't open here. Reload the page, or reply to your Lumevina email for help.","error":"Something went wrong. Nothing was charged. Please try again in a minute.","badEmail":"Add your name and a real email address.","mustAgree":"Tick the box to say you understand what the course is."}},"page":"lesson","lesson":{"id":"1-1","title":"Start with a wet hand","free":false,"optional":false,"fixture":false,"level":1,"no":"1.1","minutes":8,"module":{"n":1,"name":"How skin works","lessons":["1-1","1-2","1-3"]},"next":{"id":"1-2","title":"Two mornings, side by side","href":"../../../skin-school/lesson/1-2/","minutes":9}},"blocks":{},"review":null}</script>
 </body>
 </html>

@@ -4,8 +4,8 @@
  * script it is an ordinary player that fetches nothing until someone presses play. With it:
  *   - the native controls step aside for one large play button over the poster; a tap (or Enter or Space on the
  *     focused button) brings the controls back and starts the clip, never earlier;
- *   - when a lesson has both a clip and a motion diagram, they become two tabs (Watch / Explore the diagram), keyboard
- *     operable with the arrow keys, Home and End. Leaving the Watch tab pauses the clip.
+ *   - the clip sits behind "Watch the clip" at the top of the lesson; js/skin-school.js opens that panel and presses
+ *     this play button in the same tap, and pauses the clip when the panel closes.
  * Nothing here starts playback on its own, and nothing is remembered between visits. */
 (function () {
   "use strict";
@@ -28,42 +28,7 @@
     });
   }
 
-  function tabs(box) {
-    var bar = box.querySelector("[data-sk-media-tabs]");
-    if (!bar || box.getAttribute("data-sk-media-ready")) return;
-    var list = $$("[data-sk-media-tab]", bar), panels = list.map(function (b) { return document.getElementById(b.getAttribute("aria-controls")); });
-    if (list.length < 2 || panels.some(function (p) { return !p; })) return;
-    box.setAttribute("data-sk-media-ready", "1");
-    bar.hidden = false;
-    bar.setAttribute("role", "tablist");
-    function select(k, focus) {
-      list.forEach(function (b, n) {
-        var on = n === k;
-        b.setAttribute("aria-selected", on ? "true" : "false");
-        b.tabIndex = on ? 0 : -1;
-        panels[n].hidden = !on;
-        if (!on) $$("video", panels[n]).forEach(function (v) { if (!v.paused) v.pause(); });
-      });
-      if (focus) list[k].focus();
-    }
-    list.forEach(function (b, k) {
-      b.setAttribute("role", "tab");
-      panels[k].setAttribute("role", "tabpanel");
-      panels[k].setAttribute("aria-labelledby", b.id);
-      b.addEventListener("click", function () { select(k, false); });
-      b.addEventListener("keydown", function (e) {
-        var n = list.length, to = null;
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") to = (k + 1) % n;
-        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") to = (k - 1 + n) % n;
-        else if (e.key === "Home") to = 0;
-        else if (e.key === "End") to = n - 1;
-        if (to !== null) { e.preventDefault(); select(to, true); }
-      });
-    });
-    select(0, false);
-  }
-
-  function init() { $$("[data-sk-clip]").forEach(player); $$("[data-sk-media]").forEach(tabs); }
+  function init() { $$("[data-sk-clip]").forEach(player); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.SkinSchoolClips = { init: init };
 })();

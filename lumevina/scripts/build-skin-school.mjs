@@ -156,6 +156,25 @@ export function courseData(course = COURSE) {
  *   shell                { top, side } for a lesson: the course player's slim bar (in place of the school's header) and
  *                        the curriculum (a sidebar on a laptop, a drawer on a phone, a plain list without a script)
  */
+/** The one bar every school page has: a way back on the left (to the site from the entry page and the course home, to
+ *  the course home from everywhere else), the school's name, and on the right the course ring once something is done.
+ *  A lesson adds "Lessons", which opens the curriculum (a drawer on a phone and a tablet; a laptop shows it beside the
+ *  lesson). Nothing else sits in it, so no page shows two ways of getting around. */
+const BACK = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>`;
+function schoolBar(page, ctx) {
+  const c = COURSE.copy.frame, at = (p) => esc(siteHref(p, ctx));
+  const top = page === "entry" || page === "course", lesson = page === "lesson" || page === "placeholder";
+  const back = top ? `<a class="sk-back" href="${at("")}" aria-label="${esc(c.home)}">${BACK}<span>${tx(c.backSite)}</span></a>`
+    : `<a class="sk-back" href="${at("skin-school/course/")}">${BACK}<span>${tx(c.backCourse)}</span></a>`;
+  return `  <header class="sk-pbar${lesson ? "" : " sk-pbar--page"}">
+    <div class="sk-pbar-in">
+      ${back}
+      <a class="sk-pbar-name" href="${at("skin-school/")}"${page === "entry" ? ' aria-current="page"' : ""}>${tx(c.school)}</a>${lesson ? `
+      <a class="sk-pbar-lessons" href="#sk-lessons" data-sk-side-open aria-controls="sk-lessons">${tx(c.lessons)}</a>` : ""}${page === "course" ? "" : `
+      <a class="sk-ring" href="${at("skin-school/course/")}" data-sk-ring hidden>${RING()}<span class="sk-ring-n" data-sk-ring-n></span></a>`}
+    </div>
+  </header>`;
+}
 export function frame({ title, description = "", root, body, pageData = {}, pageClass = "", level = null, gated = false, scripts = [], styles = [], index = false, shell = null }) {
   if (!COURSE) throw new Error("frame(): call setCourse(course) first (build() does it)");
   const c = COURSE.copy.frame, ctx = { root, index };
@@ -188,20 +207,9 @@ export function frame({ title, description = "", root, body, pageData = {}, page
   <script src="${file("js/skin-school.js")}" defer onerror="${NOJS}"></script>${scripts.map((s) => `\n  <script src="${file(s)}" defer></script>`).join("")}
 </head>
 <body class="sk-frame${shell ? " sk-player" : ""}${pageClass ? " " + esc(pageClass) : ""}">
-  <a class="sk-skip" href="#main">${tx(c.skip)}</a>${shell ? `
-${shell.top}
-${shell.side}` : `
-  <header class="sk-top">
-    <div class="sk-top-in">
-      <a class="nav-brand sk-brand" href="${at("")}" aria-label="${esc(c.home)}"><span class="nav-word">Lum<em class="nav-ev">ev</em>ina</span><span class="nav-brand-sub">Aesthetics Spa</span></a>
-      <a class="sk-school" href="${at("skin-school/")}">${tx(c.school)}</a>
-      <nav class="sk-nav" aria-label="${esc(c.school)}">
-        <a href="${at("skin-school/course/")}" data-sk-continue>${tx(c.continue)}</a>
-        <a href="${at("skin-school/course/#lessons")}" data-sk-nav="lessons">${tx(c.lessons)}</a>
-        <a href="${at("skin-school/routine/")}" data-sk-nav="routine">${tx(c.routine)}</a>
-      </nav>
-    </div>
-  </header>`}
+  <a class="sk-skip" href="#main">${tx(c.skip)}</a>
+${shell ? `${shell.top}
+${shell.side}` : schoolBar(pageData.page, ctx)}
   <main class="jr-main sk-main" id="main" tabindex="-1">
 ${body}
   </main>
@@ -553,7 +561,7 @@ function prevNext(course, nb, ctx) {
   const L = course.copy.lesson;
   const row = (n, k, cls) => (n ? `<li class="${cls}"><a href="${esc(n.href)}"${n.tool ? "" : cls === "sk-pn-next" ? ' rel="next"' : ' rel="prev"'}><span class="sk-pn-k">${tx(k)}${n.wait ? `<span class="sk-pn-wait">${tx(L.waiting || "Not written yet")}</span>` : ""}</span> <span class="sk-pn-t">${tx(n.title)}</span></a></li>` : "");
   return `<nav class="sk-pn" aria-label="Lessons">
-        <ul role="list">${row(nb.next, nb.next?.skipped ? (L.nextReady || L.next) : L.next, "sk-pn-next")}${row(nb.prev, L.previous, "sk-pn-prev")}<li class="sk-pn-all"><a href="${esc(siteHref("skin-school/course/#lessons", ctx))}"><span class="sk-pn-k">${tx(L.backToLessons)}</span></a></li></ul>
+        <ul role="list">${row(nb.next, nb.next?.skipped ? (L.nextReady || L.next) : L.next, "sk-pn-next")}${row(nb.prev, L.previous, "sk-pn-prev")}<li class="sk-pn-all"><a href="${esc(siteHref("skin-school/course/", ctx))}"><span class="sk-pn-k">${tx(L.backToLessons)}</span></a></li></ul>
       </nav>`;
 }
 
@@ -562,7 +570,7 @@ function prevNext(course, nb, ctx) {
  * (its dek, body, captions or questions) goes into the bar, the curriculum or the hero of a protected build. */
 let META = {};   // set by build(): id -> { t: title, m: minutes, f: format name, ready }
 const PLAYER = {
-  exit: "Exit", exitLabel: "Exit to your course", lessons: "Lessons", close: "Close", sideH: "The course",
+  lessons: "Lessons", close: "Close", sideH: "Lessons",
   freeTag: "Free", optionalTag: "Optional", min: "min",
 };
 // a lesson's motion figure, shown at the top of the lesson (docs/skin-school/figures/motion/). When the body already
@@ -580,7 +588,7 @@ const HERO = {
 const CLIP_DIR = "img/skin-school/clips/";
 const CLIPS = (() => { try { return JSON.parse(read(path.join(ROOT, "docs", "skin-school", "clips", "clips.json"))); } catch { return {}; } })();
 const CLIP = {
-  watch: "Watch", diagram: "Explore the diagram", tabs: "Watch the clip or explore the diagram", play: "Play the clip",
+  watch: "Watch the clip", diagram: "Open the diagram", play: "Play the clip",
   note: "Illustration: a simplified picture made for this course, not anyone's skin. No sound; every line is on screen and in the transcript.",
   transcript: "Transcript", printH: "The clip at the top of this lesson, in words", noVideo: "This browser can't play the clip. The transcript has every line.",
 };
@@ -635,18 +643,8 @@ function position(course, id) {
 }
 const ICON = `<svg class="sk-side-i" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="sk-i-ring" cx="10" cy="10" r="7.25"/><path class="sk-i-check" d="M6.6 10.3l2.3 2.3 4.6-4.8"/><g class="sk-i-lock"><rect x="5.75" y="9" width="8.5" height="6.5" rx="1"/><path d="M7.6 9V7.3a2.4 2.4 0 0 1 4.8 0V9"/></g></svg>`;
 const RING = (cls = "") => `<svg class="sk-ring-svg${cls}" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="sk-ring-bg" cx="18" cy="18" r="15.5"/><circle class="sk-ring-fg" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 18 18)" data-sk-ring-arc/></svg>`;
-/** The bar across the top of a lesson: Exit, the course's name, Lessons (a phone and a tablet), the progress ring. */
-function playerTop(course, ctx) {
-  const at = (p) => esc(siteHref(p, ctx));
-  return `  <header class="sk-pbar">
-    <div class="sk-pbar-in">
-      <a class="sk-exit" href="${at("skin-school/course/")}" aria-label="${esc(PLAYER.exitLabel)}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg><span>${tx(PLAYER.exit)}</span></a>
-      <a class="sk-pbar-name" href="${at("skin-school/")}">${tx(course.name)}</a>
-      <a class="sk-pbar-lessons" href="#sk-lessons" data-sk-side-open aria-controls="sk-lessons">${tx(PLAYER.lessons)}</a>
-      <a class="sk-ring" href="${at("skin-school/course/")}" data-sk-ring hidden>${RING()}<span class="sk-ring-n" data-sk-ring-n></span></a>
-    </div>
-  </header>`;
-}
+/** The bar across the top of a lesson: the same bar as every other page, with "Lessons". */
+const playerTop = (course, ctx) => schoolBar("lesson", ctx);
 /** The whole curriculum, levels > modules > lessons, the current one marked. The script adds done, locked and free. */
 function playerSide(course, id, ctx) {
   const row = (x) => { const m = META[x] || { t: course.titles[x] || x, m: null, ready: false };
@@ -671,20 +669,23 @@ function playerSide(course, id, ctx) {
   </div>`;
 }
 const playerShell = (course, id, ctx) => ({ top: playerTop(course, ctx), side: playerSide(course, id, ctx) });
-/** "Lesson 3.1 · Labels and the shelf · Level 1" over "Lesson 7 of 33 · 10 min · Case · Free". */
-function lessonContext(course, id, ctx, { minutes = null, format = "", free = false } = {}) {
+/** Above a lesson's title, quietly: "Lesson 3.1 · 10 min · Free", and under it the chapter and level it belongs to
+ *  (the chapter is a link into the course home). The position among the 33 and the format are left to the sidebar. */
+function lessonContext(course, id, ctx, { minutes = null, free = false } = {}) {
   const P = position(course, id);
   if (!P.mod) return "";
-  const pos = P.optional ? `Optional lesson ${P.n} of ${P.of}` : `Lesson ${P.n} of ${P.of}`;
-  const bits = [pos, minutes ? `${minutes} ${PLAYER.min}` : "", format, free ? "Free lesson" : ""].filter(Boolean);
-  return `<p class="sk-ctx"><span class="sk-ctx-no">Lesson ${P.no}</span><span aria-hidden="true"> · </span><a href="${esc(siteHref(`skin-school/course/#module-${P.mod.n}`, ctx))}">${tx(P.mod.name)}</a><span aria-hidden="true"> · </span><span>${tx(P.level.tag)}</span></p>
-          <p class="sk-pos">${bits.map((b) => tx(b)).join('<span aria-hidden="true"> · </span>')}</p>`;
+  const sep = '<span aria-hidden="true"> · </span>';
+  const first = [`Lesson ${P.no}`, minutes ? `${minutes} ${PLAYER.min}` : "", free ? PLAYER.freeTag : "", P.optional ? PLAYER.optionalTag : ""].filter(Boolean).map(tx).join(sep);
+  return `<p class="sk-ctx"><span class="sk-ctx-no">${first}</span> <span class="sk-ctx-where"><a href="${esc(siteHref(`skin-school/course/#module-${P.mod.n}`, ctx))}">${tx(P.mod.name)}</a>${sep}${tx(P.level.tag)}</span></p>`;
 }
-/** The panel at the top of a lesson: its motion figure, or a title card (number, module, level, title, minutes and,
- *  quietly, the lesson's first drawing). The card repeats what the header says, so a screen reader skips it.
- *  In a protected build a paid lesson's drawings are part of what is paid for: its page shows the title card (with no
- *  drawing), and the motion figure travels inside the paid text (paidHero); js/skin-school.js puts it in the card's
- *  place once the server has handed the lesson over. */
+/** What sits at the top of a lesson, under its dek: one quiet row ("Watch the clip · 0:21", "Open the diagram") that
+ *  opens the clip or the motion figure in place. Nothing is open, and nothing plays, until it is tapped, so the lesson's
+ *  text starts on the first screen of a phone. Without a script the row stays hidden and both stand open, one under
+ *  the other (the clip still waits for its own play button). A lesson with neither has nothing here: the old title
+ *  card only repeated the header.
+ *  In a protected build a paid lesson's drawings are part of what is paid for: its page carries an empty slot where
+ *  the figure goes, and the motion figure travels inside the paid text (paidHero); js/skin-school.js puts it in the
+ *  slot once the server has handed the lesson over (until then the row does not offer it). */
 function heroPanel(course, lesson, ctx, { sealed }) {
   const name = HERO[lesson.id];
   let motion = null, drop = null;
@@ -696,47 +697,36 @@ function heroPanel(course, lesson, ctx, { sealed }) {
     catch (e) { ctx.warnings.push(`motion figure "${name}": ${e.message}`); }
     if (motion && same) { ctx.figures = 1; drop = same; }
   }
-  const P = position(course, lesson.id), first = !sealed && (lesson.body || []).find((b) => b.type === "fig"), art = first ? figureSvg(first.name) : null;
-  const m = META[lesson.id] || {};
-  const card = `<div class="sk-hero sk-hero--card${art ? " has-art" : ""}" aria-hidden="true"${sealed && motion ? " data-sk-hero-slot" : ""}>
-            <div class="sk-tc">
-              <p class="sk-tc-k">${tx(P.level ? `${P.level.tag} · ${P.level.name}` : course.name)}</p>
-              <p class="sk-tc-n">${P.no}</p>
-              <div class="sk-tc-x">
-                <p class="sk-tc-mod">${tx(P.mod ? P.mod.name : "")}</p>
-                <p class="sk-tc-t">${tx(lesson.title)}</p>
-                <p class="sk-tc-m">${lesson.minutes} ${PLAYER.min}${m.f ? ` · ${tx(m.f)}` : ""}</p>
-              </div>${art ? `
-              <div class="sk-tc-art">${art}</div>` : ""}
-            </div>
-          </div>`;
   // the moving figure stays off paper: a printed lesson is the same as before, with its still figures where they were
   const fig = (attr) => `<div class="sk-hero sk-hero--motion"${attr}>\n${motion}\n</div>`;
-  const plainHero = !motion ? { html: card, motion: false, drop: null, paidHero: "" }
-    : sealed ? { html: card, motion: true, drop, paidHero: fig(" data-sk-hero-paid") } : { html: fig(""), motion: true, drop, paidHero: "" };
+  const paidHero = motion && sealed ? fig(" data-sk-hero-paid") : "";
+  const figPanel = !motion ? "" : sealed ? `<div data-sk-hero-slot></div>` : fig("");
   const clip = clipFor(lesson.id, ctx);
-  if (!clip) return { ...plainHero, clip: false, clipPaid: "" };
-  // the clip: first in the panel. With a motion figure too, the two are tabs (Watch / Explore the diagram) once the
-  // script runs; without scripts they stand one under the other. The transcript sits under the player, except in a
-  // sealed lesson, where it waits in the paid text and js/skin-school.js moves it into place.
-  const id = lesson.id, printTx = clipTranscript(id, clip, { print: true });
-  const player = clipPlayer(id, clip, ctx, sealed ? `<div data-sk-clip-tx-slot></div>` : clipTranscript(id, clip));
-  const clipPaid = sealed ? `<div data-sk-clip-tx-paid>${clipTranscript(id, clip)}</div>
+  if (!clip && !motion) return { html: "", motion: false, drop: null, paidHero: "", clip: false, clipPaid: "" };
+  // the clip's transcript sits under the player, except in a sealed lesson, where it waits in the paid text and
+  // js/skin-school.js moves it into place
+  const id = lesson.id;
+  let clipPaid = "", player = "";
+  if (clip) {
+    const printTx = clipTranscript(id, clip, { print: true });
+    player = clipPlayer(id, clip, ctx, sealed ? `<div data-sk-clip-tx-slot></div>` : clipTranscript(id, clip));
+    clipPaid = sealed ? `<div data-sk-clip-tx-paid>${clipTranscript(id, clip)}</div>
       ${printTx}` : printTx;
-  const second = motion ? plainHero.html : "";
-  const html = `<div class="sk-hero sk-hero--media" data-sk-media>${second ? `
-          <div class="sk-media-tabs" data-sk-media-tabs hidden aria-label="${esc(CLIP.tabs)}">
-            <button type="button" class="sk-media-tab" id="sk-mt-clip" aria-controls="sk-mp-clip" data-sk-media-tab>${tx(CLIP.watch)} <span class="sk-media-tab-d">${mmss(clip.dur)}</span></button>
-            <button type="button" class="sk-media-tab" id="sk-mt-fig" aria-controls="sk-mp-fig" data-sk-media-tab>${tx(CLIP.diagram)}</button>
-          </div>` : ""}
+  }
+  const PLAY = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 3.6v8.8l7-4.4z"/></svg>`;
+  const html = `<div class="sk-hero sk-media" data-sk-media>
+          <div class="sk-media-row" data-sk-media-row hidden>${clip ? `
+            <button type="button" class="sk-media-tog" aria-expanded="false" aria-controls="sk-mp-clip" data-sk-media-tog="clip">${PLAY}<span>${tx(CLIP.watch)}</span><span class="sk-media-d">${mmss(clip.dur)}</span></button>` : ""}${motion ? `
+            <button type="button" class="sk-media-tog" aria-expanded="false" aria-controls="sk-mp-fig" data-sk-media-tog="fig"><span>${tx(CLIP.diagram)}</span></button>` : ""}
+          </div>${clip ? `
           <div class="sk-media-panel" id="sk-mp-clip" data-sk-media-panel>
           ${player}
-          </div>${second ? `
+          </div>` : ""}${motion ? `
           <div class="sk-media-panel" id="sk-mp-fig" data-sk-media-panel>
-          ${second}
+          ${figPanel}
           </div>` : ""}
         </div>`;
-  return { html, motion: plainHero.motion, drop: plainHero.drop, paidHero: plainHero.paidHero, clip: true, clipPaid };
+  return { html, motion: !!motion, drop, paidHero, clip: !!clip, clipPaid };
 }
 
 export function lessonPage(lesson, { course, titleOf, index = false, original = null, check = null, fixture = false }) {
@@ -806,17 +796,16 @@ ${body}
   const main = `    <article class="jr sk-lesson" data-sk-lesson="${esc(lesson.id)}">
       <div class="jr-open">
         <header class="jr-head">
-          ${fixture ? `<nav class="jr-crumbs" aria-label="Breadcrumb"><a href="${esc(siteHref("skin-school/", ctx))}">${tx(course.name)}</a><span aria-hidden="true">/</span><span>Fixture</span><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">${kicker}</span></nav>` : lessonContext(course, lesson.id, ctx, { minutes: lesson.minutes, format: course.formats[lesson.format] || lesson.format, free })}
+          ${fixture ? `<nav class="jr-crumbs" aria-label="Breadcrumb"><a href="${esc(siteHref("skin-school/", ctx))}">${tx(course.name)}</a><span aria-hidden="true">/</span><span>Fixture</span><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">${kicker}</span></nav>` : lessonContext(course, lesson.id, ctx, { minutes: lesson.minutes, free: free && !fixture })}
           <h1 class="jr-h" data-len="${headSize(lesson.title)}">${headSpans(lesson.title)}</h1>
           <p class="jr-dek">${t(lesson.dek)}</p>
+          <p class="sk-skill"><span class="sk-skill-k">${tx(L.skill)}</span> <span class="sk-skill-x">${t(lesson.skill.replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase()))}</span></p>
           ${hero.html}
-          <p class="sk-skill"><span class="sk-skill-k">${tx(L.skill)}</span> <span class="sk-skill-x">${t(lesson.skill.replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase()))}</span></p>${optional ? `
-          <p class="sk-optional">${tx(L.optional)}</p>` : ""}
-          ${byline}
         </header>
       </div>
       <div class="sk-strip" data-sk-strip hidden></div>${gate}${sealed ? `
       <div class="sk-paid" data-sk-paid></div>` : paidPart}
+      ${byline}
       <div class="sk-end">
         <div class="sk-done sk-lockable" data-sk-done hidden></div>
         ${prevNext(course, nb, ctx)}
@@ -988,8 +977,6 @@ function sampleCard() {
 const secHead = (k, h, id, x) => `<p class="sk-k sk-sec-k">${k}</p>
         <h2 class="sk-sec-h" id="${id}">${h}</h2>${x ? `
         <p class="sk-sec-x">${x}</p>` : ""}`;
-const pageCrumbs = (ctx, here, via = []) => { const sep = '<span aria-hidden="true">/</span>';
-  return `<nav class="jr-crumbs" aria-label="Breadcrumb"><a href="${esc(siteHref("skin-school/", ctx))}">${tx(COURSE.name)}</a>${sep}${via.map((v) => `<a href="${esc(siteHref(v.to, ctx))}">${tx(v.x)}</a>${sep}`).join("")}<span class="jr-kicker" aria-current="page">${tx(here)}</span></nav>`; };
 const lessonMeta = (api) => Object.fromEntries(api.order.map((id) => { const L = api.good(id) ? api.lessons[id] : null;
   return [id, { t: curl(api.titleOf(id)), f: L ? COURSE.formats[L.format] || L.format : "", m: L ? L.minutes : null, ready: !!L }]; }));
 const metaLine = (m) => (m.ready ? `${tx(m.f)}<span aria-hidden="true"> · </span>${m.m} min` : "");
@@ -1004,42 +991,34 @@ function curriculumFacts(api) {
     ready: ready.length, readyCore: ready.filter((id) => !opt.includes(id)).length, waiting: order.length - ready.length, mins, formats, readyIds: ready };
 }
 function entryPage(api) {
-  const root = "../", c = COURSE, E = c.copy.entry, ctx = makeCtx({ root, index: api.opts.index, lessonId: "3-1", copy: c.copy.lesson, formats: c.formats });
+  const root = "../", c = COURSE, E = c.copy.entry, ctx = makeCtx({ root, index: api.opts.index, copy: c.copy.lesson, formats: c.formats });
   const t = (s) => inline(s, ctx), at = (p) => esc(siteHref(p, ctx));
   const meta = lessonMeta(api), F = curriculumFacts(api);
   const photo = E.photo, size = webpSize(path.join(ROOT, photo.src)) || { w: 1200, h: 1600 };
-
-  // the three ways in: each is a plain link to its first stop; the script remembers which one was taken (v2.path)
-  const stop = (s) => (s === "shelf" ? "skin-school/shelf/" : s === "course" ? "skin-school/course/" : `skin-school/lesson/${s}/`);
-  const ways = Object.entries(c.paths).map(([id, p]) => `<li><a href="${at(stop(p.to[0]))}" data-sk-path="${esc(id)}"><span class="sk-toc-t">${tx(p.label)}</span><span class="sk-toc-x">${t(E.ways[id] || "")}</span></a></li>`).join("");
-
-  // one complete free teaching moment: the first case of lesson 3-1, playable here and saved as that lesson's work
-  const src = api.good("3-1") ? api.lessons["3-1"] : null, first = src && (src.body || []).find((b) => b.type === "case");
-  let caseHtml = `<p class="sk-note">${t(E.caseMissing)}</p>`;
-  if (first) caseHtml = renderBlocks([first], ctx).replace(`data-id="${esc(first.id)}"`, `data-id="${esc(first.id)}" data-lesson="3-1"`) +
-    `\n<p class="sk-after"><a class="sk-arrow" href="${esc(lessonHref("3-1", ctx))}"><span class="sk-k">${t(E.caseNext)}</span> <span class="sk-arrow-t">${tx(src.title)}</span> <span class="sk-arrow-m">${metaLine(meta["3-1"])}, free</span></a></p>`;
+  // The first screen: the name, one sentence, one button, one quiet link. A guest's button opens the free label lesson
+  // (3-1), the whole of it, not a copy of its first exercise; a returning student's says "Continue" (js/skin-school.js).
+  const first = c.free.find((id) => id === "3-1" && api.good(id)) || c.free.find(api.good) || api.order.find(api.good);
+  const firstNote = first ? `${tx(meta[first].t)}<span aria-hidden="true"> · </span>${meta[first].m} min<span aria-hidden="true"> · </span>${tx(E.primaryNote)}` : tx(E.primaryNote);
 
   const card = sampleCard();
   const example = `<div class="sk-example-cols">
-          <div class="sk-paper sk-paper--we">${paperTop(tx(c.copy.shelfEdit.worked.k))}<h3 class="sk-paper-h">${t(c.copy.shelfEdit.title)}</h3>${workedExample(ctx, 4)}</div>${card ? `
-          <div class="sk-paper sk-card">${cardHtml(ctx, card, 3)}</div>` : ""}
+          <div class="sk-paper sk-paper--we">${paperTop(tx(c.copy.shelfEdit.worked.k))}<h4 class="sk-paper-h">${t(c.copy.shelfEdit.title)}</h4>${workedExample(ctx, 5)}</div>${card ? `
+          <div class="sk-paper sk-card">${cardHtml(ctx, card, 4)}</div>` : ""}
         </div>${SAMPLE?.fiction ? `
         <p class="sk-fiction sk-example-fic">${t(SAMPLE.fiction)}</p>` : ""}`;
 
-  // the curriculum, computed from the data so the counts are never copy
+  // the curriculum at a glance, computed from the data so the counts are never copy
   const optNote = (m) => (m.optional || c.optionalModules.includes(m.n));
-  const contents = c.levels.map((l) => `<li class="sk-cur-level"><p class="sk-k">${tx(l.tag)}</p><h3 class="sk-cur-h">${tx(l.name)}</h3><p class="sk-cur-x">${t(l.blurb)}</p>
-            <ul class="sk-cur-mods" role="list">${l.modules.map((m) => { const r = m.lessons.filter(api.good).length;
-    return `<li><span class="sk-cur-m">${tx(m.name)}</span><span class="sk-cur-n">${Words(m.lessons.length)} ${plural(m.lessons.length, "lesson")}${r && F.waiting ? `, ${words(r)} ready` : ""}${optNote(m) ? `. ${tx(E.contentsOptional)}` : ""}</span></li>`; }).join("")}</ul></li>`).join("\n          ");
-  const counted = `${Words(F.lessons)} lessons in ${words(F.modules)} chapters, across ${words(F.levels)} levels. ${Words(F.core)} count toward finishing; the other ${words(F.optLessons)} sit in ${words(F.optModules)} optional chapters.`;
-  const honest = F.waiting === 0
-    ? `All ${words(F.lessons)} are written. Together they take about ${F.mins} minutes of reading and doing.`
-    : `${Words(F.ready)} ${plural(F.ready, "lesson is", "lessons are")} written and open today, about ${F.mins} minutes of reading and doing. The other ${words(F.waiting)} ${plural(F.waiting, "is", "are")} not written yet, and ${plural(F.waiting, "its page says", "their pages say")} so.`;
+  const contents = c.levels.map((l) => `<li class="sk-cur-level"><h3 class="sk-cur-h"><span class="sk-cur-tag">${tx(l.tag)}</span> ${tx(l.name)}</h3><p class="sk-cur-x">${t(l.blurb)}</p>
+            <p class="sk-cur-mods">${l.modules.map((m) => `${tx(m.name)}${optNote(m) ? ` <span class="sk-cur-opt">(${tx(E.contentsOptional.toLowerCase())})</span>` : ""}`).join('<span aria-hidden="true"> · </span>')}</p></li>`).join("\n          ");
+  const counted = `${Words(F.lessons)} lessons in ${words(F.levels)} levels. ${Words(F.core)} count toward finishing; ${words(F.optLessons)} more sit in optional chapters.` +
+    (F.waiting === 0 ? ` Together they take about ${F.mins} minutes.` : ` ${Words(F.ready)} ${plural(F.ready, "is", "are")} written today; the other ${words(F.waiting)} ${plural(F.waiting, "says", "say")} so on ${plural(F.waiting, "its page", "their pages")}.`);
 
   // the offer, rendered from course.mjs (offer.student: the student copy in docs/skin-school/review/OFFER.md).
   // While it is a proposal the block opens with "Proposed, not yet confirmed" and no enroll button is printed.
   // The later test price (offer.standard) is internal and is never printed. A line that may appear only once it is
-  // confirmed (the class date and local time) is replaced by its `unset` sentence.
+  // confirmed (the class date and local time) is replaced by its `unset` sentence. The price and what it includes
+  // stand open; every other term is one tap away, in full.
   const O = c.offer, P = O.pilot || {}, S = O.student || {}, proposal = O.status !== "confirmed" || !O.confirmed;
   const money = (n) => `$${n}`;
   const Fr = c.friday || {}, classSet = Fr.status === "confirmed" && Fr.confirmed && Fr.date;
@@ -1047,73 +1026,67 @@ function entryPage(api) {
   const offerText = (x) => tx(x).replace("{consult}", consult);
   const offerRow = (r) => `<div><dt>${tx(r.k)}</dt><dd>${r.price ? `<p class="sk-offer-price"><span class="sk-price">${money(P.price)}</span> <span class="sk-price-x">${tx(S.priceNote || "")}</span></p>` : ""}<p>${offerText(r.x)}</p>${r.id === "class" ? (classSet
     ? `<p>${tx(`${Fr.date}, ${Fr.timePacific} Pacific.`)}</p>` : r.unset ? `<p class="sk-offer-unset">${tx(r.unset)}</p>` : "") : ""}</dd></div>`;
+  const rows = S.rows || [], lead = rows.filter((r, k) => r.price || k < 2).slice(0, 2), rest = rows.filter((r) => !lead.includes(r));
   const offer = `${S.intro ? `<p class="sk-sec-p sk-offer-intro">${tx(S.intro)}</p>` : ""}
         <dl class="sk-rows sk-rows--wide sk-offer-rows">
-          ${(S.rows || []).map(offerRow).join("\n          ")}
-        </dl>`;
+          ${lead.map(offerRow).join("\n          ")}
+        </dl>${rest.length ? `
+        <details class="sk-more sk-offer-more">
+          <summary><span>${tx(E.offerMore)}</span></summary>
+          <dl class="sk-rows sk-rows--wide sk-offer-rows">
+            ${rest.map(offerRow).join("\n            ")}
+          </dl>
+        </details>` : ""}`;
+
+  // the questions: the old page's longer sections, folded in as answers (who it suits, one lesson end to end, the
+  // disclosure), so nothing was lost and nothing stands open that a first visit does not need
+  const faq = [
+    E.faq[0],
+    { q: E.suitsQ, html: `<ul class="sk-ticks" role="list">${E.suits.map((x) => `<li>${t(x)}</li>`).join("")}</ul>
+          <p class="sk-faq-sub">${tx(E.notH)}</p>
+          <dl class="sk-rows sk-nots">${E.nots.map((r) => `<div><dt>${t(r.h)}</dt><dd>${t(r.x)}</dd></div>`).join("")}</dl>` },
+    { q: E.taughtQ, html: E.taught.map((x) => `<p>${t(x)}</p>`).join("") },
+    ...E.faq.slice(1),
+    { q: E.sellQ, a: E.sellX },
+  ];
 
   const body = `    <article class="jr sk-page sk-entry" data-sk-entry>
       <div class="jr-open jr-open--photo">
         <header class="jr-head">
-          <nav class="jr-crumbs" aria-label="Breadcrumb"><a href="${at("")}">Lumevina</a><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">${tx(E.crumb)}</span></nav>
           <h1 class="jr-h" data-len="${headSize(E.title)}">${headSpans(E.title)}</h1>
-          <p class="jr-dek">${t(E.dek)}</p>
+          <p class="jr-dek">${t(E.promise)}</p>
           <div class="sk-go" data-sk-primary>
-            <p><a class="sk-btn sk-btn--solid sk-btn--big" href="#case" data-sk-primary-a>${tx(E.primary)}</a></p>
-            <p class="sk-go-note" data-sk-primary-note>${tx(E.primaryNote)}</p>
+            <p><a class="sk-btn sk-btn--solid sk-btn--big" href="${first ? esc(lessonHref(first, ctx)) : at("skin-school/course/")}" data-sk-primary-a>${tx(E.primary)}</a></p>
+            <p class="sk-go-note" data-sk-primary-note>${firstNote}</p>
+            <p class="sk-go-alt"><a class="sk-link" href="${at("skin-school/course/")}">${tx(E.secondary)}</a></p>
           </div>
-          <div class="jr-by"><p class="jr-by-who">${tx(E.byLead)} ${tx(c.teacher)}</p><p class="jr-by-when">${tx(c.teacherRole)}</p></div>
+          <p class="sk-entry-by">${tx(E.byLead)} ${tx(c.teacher)}<span aria-hidden="true"> · </span>${tx(c.teacherRole)}</p>
         </header>
         <figure class="jr-lead sk-entry-photo"><img src="${esc(root + photo.src)}" alt="${esc(photo.alt)}" width="${size.w}" height="${size.h}" fetchpriority="high"><figcaption>${tx(photo.cap)}</figcaption></figure>
       </div>
 
-      <section class="sk-sec sk-ways" aria-labelledby="sk-ways-h">
-        ${secHead(tx(E.waysK), tx(E.waysH), "sk-ways-h", t(E.waysX))}
-        <ul class="sk-toc sk-toc--ways" role="list">${ways}</ul>
-      </section>
-
-      <section class="sk-sec sk-entry-case" id="case" aria-labelledby="sk-case-h" tabindex="-1">
-        ${secHead(tx(E.caseK), tx(E.caseH), "sk-case-h", t(E.caseX))}
-        <div class="sk-body">
-${caseHtml}
-        </div>
-      </section>
-
-      <section class="sk-sec sk-example" aria-labelledby="sk-example-h">
-        ${secHead(tx(E.exampleK), tx(E.exampleH), "sk-example-h", t(E.exampleX))}
-        ${example}
-      </section>
-
-      <section class="sk-sec" aria-labelledby="sk-leave-h">
-        ${secHead(tx(E.leaveK), tx(E.leaveH), "sk-leave-h")}
+      <section class="sk-sec sk-entry-leave" aria-labelledby="sk-leave-h">
+        <h2 class="sk-sec-h" id="sk-leave-h">${tx(E.leaveH)}</h2>
         <ol class="sk-leave" role="list">${E.leave.map((r, i) => `<li><span class="sk-leave-n">${i + 1}</span><div><h3>${t(r.h)}</h3><p>${t(r.x)}</p></div></li>`).join("")}</ol>
         <p class="sk-leave-line">${t(E.leaveLine)}</p>
-      </section>
-
-      <section class="sk-sec" aria-labelledby="sk-suits-h">
-        ${secHead(tx(E.suitsK), tx(E.suitsH), "sk-suits-h")}
-        <ul class="sk-ticks" role="list">${E.suits.map((x) => `<li>${t(x)}</li>`).join("")}</ul>
-        <h3 class="sk-sub-h">${tx(E.notH)}</h3>
-        <dl class="sk-rows sk-nots">${E.nots.map((r) => `<div><dt>${t(r.h)}</dt><dd>${t(r.x)}</dd></div>`).join("")}</dl>
+        <details class="sk-more sk-example">
+          <summary><span>${tx(E.exampleH)}</span></summary>
+          <p class="sk-sec-p">${t(E.exampleX)}</p>
+          ${example}
+        </details>
       </section>
 
       <section class="sk-sec" id="curriculum" aria-labelledby="sk-cur-h">
-        ${secHead(tx(E.contentsK), tx(E.contentsH), "sk-cur-h")}
-        <p class="sk-cur-count">${tx(counted)}</p>
-        <p class="sk-cur-count">${tx(honest)}</p>
+        <h2 class="sk-sec-h" id="sk-cur-h">${tx(E.contentsH)}</h2>
+        <p class="sk-sec-p sk-cur-count">${tx(counted)}</p>
         <ol class="sk-cur" role="list">
           ${contents}
         </ol>
-        <p class="sk-after"><a class="sk-arrow" href="${at("skin-school/course/#lessons")}"><span class="sk-k">${tx(E.contentsLink)}</span></a></p>
-      </section>
-
-      <section class="sk-sec" aria-labelledby="sk-taught-h">
-        ${secHead(tx(E.taughtK), tx(E.taughtH), "sk-taught-h")}
-        ${E.taught.map((x) => `<p class="sk-sec-p">${t(x)}</p>`).join("\n        ")}
+        <p class="sk-after"><a class="sk-link" href="${at("skin-school/course/")}">${tx(E.contentsLink)}</a></p>
       </section>
 
       <section class="sk-sec sk-offer" id="offer" aria-labelledby="sk-offer-h">
-        ${secHead(tx(E.offerK), tx(E.offerH), "sk-offer-h")}${proposal ? `
+        <h2 class="sk-sec-h" id="sk-offer-h">${tx(E.offerH)}</h2>${proposal ? `
         <p class="sk-proposed"><strong>${tx(E.offerProposed)}</strong> ${tx(E.offerProposedX)}</p>` : ""}
         ${offer}${proposal ? "" : `
         <p class="sk-offer-enroll"><span class="sk-k">${tx(S.button || "")}</span></p>`}
@@ -1123,20 +1096,14 @@ ${PROTECT ? `        <div class="sk-unlock" data-sk-paygate data-sk-paygate-offe
         </div>`}
       </section>
 
-      <section class="sk-sec sk-sell" aria-labelledby="sk-sell-h">
-        ${secHead(tx(E.sellK), tx(E.sellH), "sk-sell-h")}
-        <p class="sk-sec-p">${t(E.sellX)}</p>
-      </section>
-
       <section class="jr-faq sk-faq" aria-labelledby="sk-faq-h">
         <h2 class="jr-sec-h" id="sk-faq-h">${tx(E.faqH)}</h2>
-        ${E.faq.map((f) => `<details class="jr-q"><summary><span>${t(f.q)}</span></summary><p>${t(f.a)}</p></details>`).join("\n        ")}
+        ${faq.map((f) => `<details class="jr-q"><summary><span>${t(f.q)}</span></summary>${f.html ? `<div class="sk-faq-a">${f.html}</div>` : `<p>${t(f.a)}</p>`}</details>`).join("\n        ")}
       </section>
     </article>`;
   const pageData = { page: "entry", blocks: ctx.pageData.blocks, lessons: meta,
-    entry: { primary: curl(E.primary), primaryNote: curl(E.primaryNote), returning: curl(E.returning), returningNote: curl(E.returningNote), unlocked: curl(E.unlocked), unlockedGo: curl(E.unlockedGo),
-      paths: Object.fromEntries(Object.entries(c.paths).map(([id, p]) => [id, p.to])) } };
-  return frame({ title: `${c.name}: a skincare course built on what you already own | Lumevina`, description: plain(E.dek), root, index: api.opts.index, body, pageData, pageClass: "sk-page-entry" });
+    entry: { primary: curl(E.primary), returning: curl(E.returning), returningNote: curl(E.returningNote), unlocked: curl(E.unlocked), unlockedGo: curl(E.unlockedGo) } };
+  return frame({ title: `${c.name}: a skincare course built on what you already own | Lumevina`, description: plain(E.promise), root, index: api.opts.index, body, pageData, pageClass: "sk-page-entry" });
 }
 
 /* ── /skin-school/course/ : the course home ── */
@@ -1144,7 +1111,8 @@ function coursePage(api) {
   const root = "../../", c = COURSE, Hc = c.copy.home, ctx = makeCtx({ root, index: api.opts.index });
   const t = (s) => inline(s, ctx), at = (p) => esc(siteHref(p, ctx));
   const meta = lessonMeta(api), F = curriculumFacts(api), opt = courseData(c).optional;
-  const firstReady = api.order.find((id) => api.good(id) && !opt.includes(id)) || api.order[0];
+  // without a script the Continue row is a guest's: the first free lesson (the same one the entry page opens)
+  const firstReady = c.free.find(api.good) || api.order.find((id) => api.good(id) && !opt.includes(id)) || api.order[0];
   // A chapter with no lesson written says so once, under its name; its rows carry no state of their own (data-quiet),
   // so the page does not print the same two words on every row. A chapter with some lessons written marks the others.
   const quiet = new Set(c.levels.flatMap((l) => l.modules).filter((m) => !m.lessons.some((id) => meta[id].ready)).flatMap((m) => m.lessons));
@@ -1157,8 +1125,7 @@ function coursePage(api) {
     const mins = core.reduce((n, id) => n + (meta[id].m || 0), 0);
     return `<details class="sk-lv" id="level-${esc(l.id)}" data-sk-lv="${esc(l.id)}">
           <summary class="sk-lv-sum">
-            <span class="sk-lv-n" aria-hidden="true">${l.n}</span>
-            <span class="sk-lv-txt"><span class="sk-k sk-lv-k">${tx(l.tag)}</span><h3 class="sk-lv-h">${tx(l.name)}</h3><span class="sk-lv-meta">${core.length} lessons<span aria-hidden="true"> · </span>${mins} min${extra ? `<span aria-hidden="true"> · </span>${extra} optional` : ""}</span></span>
+            <span class="sk-lv-txt"><h3 class="sk-lv-h"><span class="sk-lv-k">${tx(l.tag)}</span> ${tx(l.name)}</h3><span class="sk-lv-meta">${core.length} lessons<span aria-hidden="true"> · </span>${mins} min${extra ? `<span aria-hidden="true"> · </span>${extra} optional` : ""}</span></span>
             <span class="sk-lv-prog"><span class="sk-lv-bar" aria-hidden="true"><span data-sk-lv-bar></span></span><span class="sk-lv-pn" data-sk-lv-n></span></span>
             <span class="sk-lv-tog" aria-hidden="true"></span>
           </summary>
@@ -1173,7 +1140,7 @@ function coursePage(api) {
           </div>`; }).join("\n          ")}
           </div>
         </details>`; }).join("\n        ");
-  const tool = (key, to) => `<li><a href="${at(to)}"><span class="sk-toc-t">${tx(Hc.tools[key].h)}</span><span class="sk-toc-x">${t(Hc.tools[key].x)}</span><span class="sk-toc-s" data-sk-tool="${key}"></span></a></li>`;
+  const tool = (key, to) => `<li><a href="${at(to)}"><span class="sk-work-t">${tx(Hc.tools[key].h)}</span><span class="sk-work-s" data-sk-tool="${key}">${t(Hc.tools[key].x)}</span></a></li>`;
 
   // the Friday class: rendered only from course.mjs. While it is a proposal a student sees nothing at all; the
   // proposal travels in the page's review data and js/skin-school.js shows it only in review mode.
@@ -1186,51 +1153,40 @@ function coursePage(api) {
       </section>` : `
       <section class="sk-sec sk-friday" data-sk-friday hidden></section>`;
 
+  // the hub: Continue first, then where you are in one line, your own work as one row, and the levels, closed but for
+  // the one you are in (js/skin-school.js opens it)
   const body = `    <article class="jr sk-page sk-home" data-sk-home>
       <div class="jr-open">
         <header class="jr-head">
-          ${pageCrumbs(ctx, Hc.crumb)}
           <h1 class="jr-h" data-len="s">${tx(Hc.crumb)}</h1>
         </header>
       </div>
-      <section class="sk-dash" aria-label="Where you are">
-        <div class="sk-dash-ring sk-needs-js" data-sk-dash-ring>
-          ${RING(" sk-ring-svg--dash")}
-          <p class="sk-dash-n"><span data-sk-dash-n>0</span><span class="sk-dash-of"> of ${F.core}</span></p>
-          <p class="sk-dash-k">lessons done</p>
-        </div>
-        <div class="sk-dash-main">
-          <p class="sk-where" data-sk-where>${tx(`${Words(F.lessons)} lessons in ${words(F.levels)} levels. ${Words(F.ready)} ${plural(F.ready, "is", "are")} ready today.`)}</p>
-          <p class="sk-progress-x" data-sk-progress-x>${tx(`${Words(F.core)} lessons count toward finishing. The optional chapters do not.`)}</p>
-          <a class="sk-continue" href="${esc(lessonHref(firstReady, ctx))}" data-sk-continue-row><span class="sk-continue-in"><span class="sk-k" data-k>${tx(Hc.startK)}</span><span class="sk-continue-t" data-t>${tx(meta[firstReady].t)}</span><span class="sk-continue-m" data-m>${metaLine(meta[firstReady])}</span></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+      <section class="sk-dash" aria-label="${esc(Hc.whereLabel)}">
+        <a class="sk-continue" href="${esc(lessonHref(firstReady, ctx))}" data-sk-continue-row><span class="sk-continue-in"><span class="sk-continue-k" data-k>${tx(Hc.startK)}</span><span class="sk-continue-t" data-t>${tx(meta[firstReady].t)}</span><span class="sk-continue-m" data-m>${metaLine(meta[firstReady])}</span></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+        <div class="sk-dash-sum">
+          <div class="sk-dash-ring sk-needs-js" data-sk-dash-ring>${RING(" sk-ring-svg--dash")}</div>
+          <div class="sk-dash-txt">
+            <p class="sk-dash-n sk-needs-js"><span data-sk-dash-n>0</span> of ${F.core} lessons done</p>
+            <p class="sk-where" data-sk-where>${tx(`${Words(F.lessons)} lessons in ${words(F.levels)} levels. ${Words(F.ready)} ${plural(F.ready, "is", "are")} ready today.`)}</p>
+          </div>
         </div>
       </section>
       <aside class="sk-guest" data-sk-guest hidden>
-        <p class="sk-k">${tx(Hc.guestK)}</p>
-        <p>${t(Hc.guestX)}</p>
-        ${PROTECT ? `<div data-sk-paygate></div>` : `<p><button class="sk-btn" type="button" data-sk-unlock>${tx(c.copy.gate.button)}</button></p>`}
+        <p>${t(PROTECT ? Hc.guestPaid : Hc.guestX)}</p>
+        ${PROTECT ? `<details class="sk-more"><summary><span>${tx(Hc.guestMore)}</span></summary><div data-sk-paygate></div></details>` : `<p><button class="sk-btn" type="button" data-sk-unlock>${tx(c.copy.gate.button)}</button></p>`}
       </aside>
 
-      <!-- the student's own work comes before the forty rows of lessons: three links, always in reach -->
       <section class="sk-sec sk-tools" id="your-work" aria-labelledby="sk-tools-h">
-        <h2 class="sk-sec-h" id="sk-tools-h">${tx(Hc.toolsH)}</h2>
-        <ul class="sk-toc sk-toc--tools" role="list">${tool("shelf", "skin-school/shelf/")}${tool("routine", "skin-school/routine/")}${tool("finish", "skin-school/finish/")}</ul>
+        <h2 class="sk-sub-h" id="sk-tools-h">${tx(Hc.toolsH)}</h2>
+        <ul class="sk-work-row" role="list">${tool("shelf", "skin-school/shelf/")}${tool("routine", "skin-school/routine/")}${tool("finish", "skin-school/finish/")}</ul>
       </section>
 
       <section class="sk-sec sk-lessons" id="lessons" aria-labelledby="sk-lessons-h">
-        <h2 class="sk-sec-h" id="sk-lessons-h">${tx(Hc.lessonsH)}</h2>
+        <h2 class="sk-sub-h" id="sk-lessons-h">${tx(Hc.lessonsH)}</h2>
         <div class="sk-lvs">
         ${levels}
         </div>
       </section>${friday}
-
-      <section class="sk-sec sk-other" aria-labelledby="sk-other-h">
-        <h2 class="sk-sub-h" id="sk-other-h">${tx(Hc.otherH)}</h2>
-        <p class="sk-sec-p">${t(Hc.otherX)}</p>
-        <p class="sk-nojs">This control needs JavaScript, which is not running in this browser.</p>
-        <p><button class="sk-btn" type="button" data-sk-fresh>${tx(Hc.otherButton)}</button></p>
-        <p class="sk-status" role="status" data-sk-fresh-status></p>
-      </section>
     </article>`;
   const pageData = { page: "course", blocks: {}, lessons: meta,
     home: { core: F.core, states: Hc.states, notStarted: curl(Hc.notStarted), continueK: curl(Hc.continueK), startK: curl(Hc.startK), allDone: curl(Hc.allDone),
@@ -1247,7 +1203,6 @@ function shelfPage(api) {
   const body = `    <article class="jr sk-page sk-shelfpage">
       <div class="jr-open sk-screen">
         <header class="jr-head">
-          ${pageCrumbs(ctx, S.crumb)}
           <h1 class="jr-h sk-h-accent" data-len="s">${t(S.title)}</h1>
           <p class="jr-dek">${t(S.dek)}</p>
           <p class="sk-jump"><a class="sk-link" href="#sk-turn-h">${t(S.jump)}</a></p>
@@ -1282,7 +1237,6 @@ function routinePage(api) {
   const body = `    <article class="jr sk-page sk-routinepage">
       <div class="jr-open sk-screen">
         <header class="jr-head">
-          ${pageCrumbs(ctx, R.crumb)}
           <h1 class="jr-h" data-len="${headSize(R.title)}">${headSpans(R.title)}</h1>
           <p class="jr-dek">${t(R.dek)}</p>
         </header>
@@ -1319,7 +1273,6 @@ function finishPage(api) {
   const body = `    <article class="jr sk-page sk-finishpage" data-sk-finish>
       <div class="jr-open sk-screen">
         <header class="jr-head">
-          ${pageCrumbs(ctx, Fc.crumb, [{ to: "skin-school/course/", x: c.copy.frame.lessons }])}
           <h1 class="jr-h" data-len="${headSize(Fc.title)}">${headSpans(Fc.title)}</h1>
           <p class="jr-dek">${t(Fc.dek)}</p>
         </header>

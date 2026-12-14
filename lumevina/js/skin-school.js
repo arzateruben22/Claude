@@ -738,7 +738,7 @@
       '<div><h2 class="sk-complete-h" id="sk-complete-h" tabindex="-1">Lesson ' + esc(LESSON.no || "") + ' complete</h2><p class="sk-complete-n">' + esc(said) + "</p></div></div>" +
       (modDone ? '<p class="sk-complete-mod">Module complete: <strong>' + esc(mod.name) + "</strong>. Every lesson in it is marked done.</p>" : "") +
       (nx ? '<a class="sk-upnext" href="' + esc(nx.href) + '"><span><span class="sk-upnext-k">Up next</span><span class="sk-upnext-t">' + esc(nx.title) + "</span>" + (nx.minutes ? '<span class="sk-upnext-m">' + esc(String(nx.minutes)) + " min</span>" : "") + '</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></a>' : "") +
-      '<p class="sk-complete-acts"><a class="sk-link" href="' + esc(siteUrl("skin-school/course/#lessons")) + '">Back to lessons</a><button type="button" class="sk-link" data-undone>' + esc(CL.undone || "Not done after all") + "</button></p></section>";
+      '<p class="sk-complete-acts"><button type="button" class="sk-link" data-undone>' + esc(CL.undone || "Not done after all") + "</button></p></section>";
     if (fresh) {
       var arc = $("[data-arc]", box);
       (window.requestAnimationFrame || setTimeout)(function () { (window.requestAnimationFrame || setTimeout)(function () { if (arc) arc.setAttribute("stroke-dasharray", pct(n) + " 100"); }); });
@@ -788,15 +788,6 @@
     }
     if (location.hash && /^#src-\d+$/.test(location.hash)) { var src = doc.getElementById("sources"); if (src) { src.open = true; var li = doc.getElementById(location.hash.slice(1)); if (li) li.scrollIntoView(); } }
   }
-  function header() {
-    var a = $("[data-sk-continue]"); if (!a) return;
-    var said = a.textContent;
-    var set = function () { var id = continueId(); if (id) a.setAttribute("href", lessonUrl(id)); a.textContent = progress().started ? said : "Start"; };
-    set(); store.on(set);
-    var here = DATA.page === "course" ? "lessons" : DATA.page === "routine" ? "routine" : null;
-    if (here) { var cur = $('[data-sk-nav="' + here + '"]'); if (cur) cur.setAttribute("aria-current", "page"); }
-  }
-
   /* ── the course player: the ring in the bar, the curriculum (a sidebar, or a drawer on a phone), the exercise strip ── */
   var SVGNS = "http://www.w3.org/2000/svg";
   function locked(id) {
@@ -807,7 +798,8 @@
   function playerRing() {
     var p = progress(), n = p.doneCore.length, t = p.core.length;
     $$("[data-sk-ring]").forEach(function (a) {
-      a.hidden = false;
+      // nothing done yet: no ring (a "0 of 33" is noise on a first visit)
+      a.hidden = !n;
       var arc = $("[data-sk-ring-arc]", a); if (arc) arc.setAttribute("stroke-dasharray", (t ? Math.round((n / t) * 1000) / 10 : 0) + " 100");
       var lab = $("[data-sk-ring-n]", a); if (lab) lab.textContent = n + " of " + t;
       a.setAttribute("aria-label", n + " of " + t + " lessons done. Your course");
@@ -922,10 +914,41 @@
     });
     paint(); store.on(paint);
   }
+  /* ── the top of a lesson: one quiet row ("Watch the clip", "Open the diagram"), each opening its panel in place.
+   * Nothing is open and nothing plays until it is tapped; tapping "Watch the clip" is the tap that starts it. Without
+   * this script the row stays hidden and both panels stand open. ── */
+  function media() {
+    $$("[data-sk-media]").forEach(function (box) {
+      var row = $("[data-sk-media-row]", box); if (!row || box.getAttribute("data-ready")) return;
+      var all = $$("[data-sk-media-tog]", row), panelOf = function (b) { return doc.getElementById(b.getAttribute("aria-controls")); };
+      // a sealed lesson's diagram arrives with its paid text: until it has, the row does not offer it
+      var togs = all.filter(function (b) { var p = panelOf(b), ok = !!p && !$("[data-sk-hero-slot]", p); b.hidden = !ok; if (p) p.hidden = true; return ok; });
+      if (!togs.length) { box.hidden = true; return; }
+      box.setAttribute("data-ready", "1"); row.hidden = false;
+      function set(open) {
+        togs.forEach(function (b) {
+          var on = b === open, p = panelOf(b);
+          b.setAttribute("aria-expanded", on ? "true" : "false"); p.hidden = !on;
+          if (!on) $$("video", p).forEach(function (v) { if (!v.paused) v.pause(); });
+        });
+        box.classList.toggle("is-open", !!open);
+      }
+      togs.forEach(function (b) {
+        b.addEventListener("click", function () {
+          var was = b.getAttribute("aria-expanded") === "true";
+          set(was ? null : b);
+          if (was) return;
+          var play = $("[data-sk-clip-play]:not([hidden])", panelOf(b));
+          if (play) play.click();
+        });
+      });
+      set(null);
+    });
+  }
   function player() {
     if (!doc.body.classList.contains("sk-player")) return;
-    playerRing(); playerSide(); drawer(); strip();
-    store.on(function () { playerRing(); playerSide(); });
+    playerSide(); drawer(); strip();
+    store.on(playerSide);
   }
 
   /* ── reference cards print one to a sheet; a printed page shows its sources ── */
@@ -947,7 +970,7 @@
   function deviceControls(box) {
     if (!box) return;
     box.hidden = false;
-    box.innerHTML = '<p class="sk-device-h">' + esc(CD.head || "Your saved work") + '</p><div class="sk-device-acts">' +
+    box.innerHTML = '<details class="sk-device-d"><summary class="sk-device-h">' + esc(CD.head || "Your saved work") + '</summary><div class="sk-device-acts">' +
       '<button type="button" class="sk-link" data-dev="undo">' + esc(CD.undo || "Undo last change") + "</button>" +
       '<button type="button" class="sk-link" data-dev="export">' + esc(CD.export || "Export a copy") + "</button>" +
       '<button type="button" class="sk-link" data-dev="import">' + esc(CD.import || "Import a copy") + "</button>" +
@@ -956,7 +979,7 @@
       '<input type="file" accept="application/json,.json" hidden data-dev-file aria-label="' + esc(CD.import || "Import a copy") + '">' +
       '<div data-dev-confirm hidden><p class="sk-status">Clear everything Skin School has saved on this device? Lessons marked done, answers, your shelf and your routine.</p><p class="sk-device-acts"><button type="button" class="sk-link" data-dev="clear-yes">Yes, clear it</button><button type="button" class="sk-link" data-dev="clear-no">Keep it</button></p></div>' +
       '<details class="sk-device-other"><summary>' + esc(CD.other || "Someone else using this device?") + "</summary><p>" + esc(CD.otherBody || "") + '</p><p><button type="button" class="sk-btn sk-btn--small" data-dev="fresh">' + esc(CD.startClean || "Export, then start clean") + "</button></p></details>" +
-      '<p class="sk-status" role="status" data-dev-status></p>';
+      "</details>" + '<p class="sk-status" role="status" data-dev-status></p>';
     var status = $("[data-dev-status]", box), file = $("[data-dev-file]", box), confirmBox = $("[data-dev-confirm]", box), undoBtn = $('[data-dev="undo"]', box);
     function refresh() { undoBtn.hidden = !store.canUndo(); }
     refresh(); store.on(refresh);
@@ -1763,10 +1786,12 @@
     var LES = DATA.lessons || {}, S = H.states;
     function place(id) { for (var i = 0; i < H.levels.length; i++) for (var j = 0; j < H.levels[i].modules.length; j++) if (H.levels[i].modules[j].lessons.indexOf(id) >= 0) return { level: H.levels[i], mod: H.levels[i].modules[j] }; return null; }
     function draw() {
-      var p = progress(), tier = p.st.tier, guest = !tier && !review, next = continueId();
+      var p = progress(), tier = p.st.tier, guest = COURSE.paid ? !review && !(Pay && Pay.signedIn()) : !tier && !review, next = continueId();
+      // a guest who has not started begins where the entry page sends them: the first free lesson, not a locked one
+      if (guest && !p.started) { var fr = (COURSE.free || []).filter(function (id) { return (COURSE.ready || []).indexOf(id) >= 0; })[0]; if (fr) next = fr; }
       // where you are
       var where = $("[data-sk-where]", page), at = p.st.last && place(p.st.last);
-      if (where) where.textContent = !p.started ? H.notStarted + " " + cap(numWord((COURSE.ready || []).length)) + ((COURSE.ready || []).length === 1 ? " lesson is" : " lessons are") + " ready today." : (at ? "You are in " + at.level.tag + ", " + at.level.name + ": " + at.mod.name + ". " : "") + doneSaid(p);
+      if (where) where.textContent = !p.started ? H.notStarted + " " + cap(numWord((COURSE.ready || []).length)) + ((COURSE.ready || []).length === 1 ? " lesson is" : " lessons are") + " ready today." : (at ? "You are in " + at.level.tag + ", " + at.level.name + ": " + at.mod.name + "." : doneSaid(p));
       var bar = $("[data-sk-progress]", page), n = p.doneCore.length, t = p.core.length;
       if (bar) { bar.setAttribute("aria-valuenow", String(n)); bar.setAttribute("aria-valuetext", n + " of " + t + " lessons done"); $("span", bar).style.width = (t ? Math.round((n / t) * 1000) / 10 : 0) + "%"; }
       var px = $("[data-sk-progress-x]", page);
@@ -1785,6 +1810,8 @@
         var word = p.done[id] ? S.done : !m.ready ? (a.hasAttribute("data-quiet") ? "" : S.wait) : free && guest ? S.free : guest && !access(id) ? S.full : S.todo;
         var el = $("[data-sk-state]", a); el.textContent = word; a.setAttribute("data-state", p.done[id] ? "done" : !m.ready ? "wait" : "todo");
         if (id === p.st.last && !p.done[id]) { a.setAttribute("aria-current", "true"); el.textContent = S.last; } else a.removeAttribute("aria-current");
+        // "Not started" on every row is noise: it is still read out, but only the rows that differ show a word
+        el.classList.toggle("sk-vh", el.textContent === S.todo);
       });
       // your own work
       var s = shelfRead(), v = routineView(s, routineRead()), set = function (k, text) { var el = $('[data-sk-tool="' + k + '"]', page); if (el) el.textContent = text; };
@@ -1793,8 +1820,8 @@
       var first = draftOf(s, "first"); set("finish", first ? "Your first draft is kept." : "");
       var g = $("[data-sk-guest]", page); if (g) g.hidden = !guest;
       // the ring, and each level's own bar (the optional chapters never count)
-      var dn = $("[data-sk-dash-n]", page); if (dn) dn.textContent = String(n);
-      var dr = $("[data-sk-dash-ring]", page);
+      var dn = $("[data-sk-dash-n]", page); if (dn) { dn.textContent = String(n); dn.parentNode.hidden = !n; }
+      var dr = $("[data-sk-dash-ring]", page); if (dr) dr.hidden = !n;   // nothing done yet: words only, no empty ring
       if (dr) { var arc = $("[data-sk-ring-arc]", dr); if (arc) arc.setAttribute("stroke-dasharray", (t ? Math.round((n / t) * 1000) / 10 : 0) + " 100"); dr.setAttribute("role", "img"); dr.setAttribute("aria-label", n + " of " + t + " lessons done"); }
       $$("[data-sk-lv]", page).forEach(function (lv) {
         var ids = $$("[data-sk-row]", lv).map(function (a) { return a.getAttribute("data-sk-row"); }).filter(function (id) { return (COURSE.optional || []).indexOf(id) < 0; });
@@ -1816,12 +1843,7 @@
       window.addEventListener("beforeprint", function () { shut = $$("[data-sk-lv]:not([open])", page); shut.forEach(function (d) { d.open = true; }); });
       window.addEventListener("afterprint", function () { shut.forEach(function (d) { d.open = false; }); shut = []; });
     })();
-    page.addEventListener("click", function (e) {
-      if (e.target.closest("[data-sk-fresh]")) {
-        var name = store.exportFile(); store.clear();
-        say($("[data-sk-fresh-status]", page), "Exported as " + name + ", then cleared. This device now has a clean copy. To come back to your own work, import that file from “Your saved work” at the foot of any page.", { undo: true });
-      }
-    });
+    // "Someone else using this device?" lives in the footer's "Your saved work", on every page
     // the Friday class: a proposal is shown to a reviewer only
     var fr = $("[data-sk-friday]", page), R = DATA.review && DATA.review.friday;
     if (fr && R && review) {
@@ -1834,25 +1856,21 @@
   /* ── the entry page: one primary action, three ways in, the simulated unlock ── */
   function entryPage() {
     var page = $("[data-sk-entry]"), E = DATA.entry; if (!page || !E) return;
-    var LES = DATA.lessons || {};
+    var LES = DATA.lessons || {}, a = $("[data-sk-primary-a]", page), note = $("[data-sk-primary-note]", page);
+    var guestHref = a ? a.getAttribute("href") : "", guestNote = note ? note.innerHTML : "";
     function draw() {
-      var p = progress(), a = $("[data-sk-primary-a]", page), note = $("[data-sk-primary-note]", page), next = continueId();
+      var p = progress(), next = continueId();
+      // a guest's button opens the free lesson (as built); a returning student's continues where they left off
       if (a && p.started && next) { a.setAttribute("href", lessonUrl(next)); a.textContent = E.returning + ": " + ((LES[next] || {}).t || next); if (note) note.textContent = E.returningNote; }
       else if (a && p.started) {
         // every lesson that is ready is done: the next step is the student's own work, as the course home says
-        // ("Next: The finish"), not the case they have already taken
         var rv = routineView(shelfRead(), routineRead()), noRoutine = !rv.am.length && !rv.pm.length;
         a.setAttribute("href", href(noRoutine ? "routine" : "finish")); a.textContent = E.returning + ": " + (noRoutine ? "My routine" : "The finish"); if (note) note.textContent = E.returningNote;
       }
-      else if (a) { a.setAttribute("href", "#case"); a.textContent = E.primary; if (note) note.textContent = E.primaryNote; }
+      else if (a) { a.setAttribute("href", guestHref); a.textContent = E.primary; if (note) note.innerHTML = guestNote; }
       var box = $("[data-sk-unlockbox]", page);
       if (box && p.st.tier && !box.getAttribute("data-open")) { box.setAttribute("data-open", "1"); box.innerHTML = '<p class="sk-unlocked" tabindex="-1">' + esc(E.unlocked) + '</p><p><a class="sk-btn" href="' + esc(href("course")) + '">' + esc(E.unlockedGo) + "</a></p>"; }
     }
-    page.addEventListener("click", function (e) {
-      var a = e.target.closest("[data-sk-path]");
-      if (a) { var id = a.getAttribute("data-sk-path"); store.update(function (st) { if (!isObj(st.v2)) st.v2 = {}; st.v2.path = id; }, { silent: true }); }
-      var hash = e.target.closest('a[href="#case"]'); if (hash) { var c = doc.getElementById("case"); if (c) { e.preventDefault(); c.scrollIntoView({ block: "start" }); focusOn($("input, button", c) || c); if (history.replaceState) history.replaceState(null, "", "#case"); } }
-    });
     draw(); store.on(draw);
   }
   // "Unlock the private preview (no payment)" outside a lesson (the lesson page has its own handler). Cosmetic: see the top of this section.
@@ -2034,8 +2052,9 @@
       return;
     }
     if (Pay) Pay.gates();
-    header();
     lessonPage();
+    playerRing(); store.on(playerRing);
+    media();
     player();
     aroundPages();
     mount(doc);
