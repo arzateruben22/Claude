@@ -1530,20 +1530,30 @@ function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch', detail: bo
 		diffuseColor.rgb *= 1.0 + ( pvN - 0.5 ) * 0.24;`;
   m.onBeforeCompile = (sh) => {
     if (sh.fragmentShader.includes('lights_toon_pars_fragment')) return;      // the Retro style's toon twin: as it was
-    // Ultra: shift the grain, cracks and stains *along* each tile, keeping the bands down the tyre tracks.
-    // t²(1−t)² has zero value and slope at both edges, so even the skewed joints and their mip levels join.
-    // Peak shift 0.26 tile. The slope of the shifted V stays positive (at least 1 − 0.26 × 3.08).
+    // Ultra: stagger texture detail across lanes. The phase advances by 98/250
+    // across and 57/250 along, with enough jitter to break up diagonal rows.
+    // Its 250-tile period divides the asphalt's 1000-tile UV reset at a chunk.
+    const phase = detail ? `\nfloat pvPhase( vec2 cell ) {
+      vec2 id = mod( cell, 250.0 );
+      return fract( dot( id, vec2( 0.392, 0.228 ) ) + 0.213 * pvH( id ) ) - 0.5;
+    }` : '';
+    // Broaden the displacement under both tyre tracks, still with zero value
+    // and slope at the lane edges. Concrete also locks the skewed joints.
+    // Asphalt has no joint, so interpolate across it instead of snapping back.
+    // Neither can fold: maximum longitudinal slopes are .26*3.08 and .53*1.5.
     const shift = detail ? `vec2 pvTile = vMapUv;
         ${kind === 'slab' ? 'pvTile.y += 0.06 * fract( pvTile.x );' : ''}
-        vec2 pvT = fract( pvTile );
+        vec2 pvT = fract( pvTile ), pvCell = floor( pvTile );
         vec2 pvW = 4.0 * pvT * ( 1.0 - pvT );
-        float pvK = pvW.x * pvW.y;
+        float pvMask = pvW.x * pvW.x * ( 2.0 - pvW.x * pvW.x );
         vec2 pvUv = vMapUv;
-        pvUv.y += ( pvH( mod( floor( pvTile ), 251.0 ) ) - 0.5 ) * 0.52 * pvK * pvK;\n` : '';
+        ${kind === 'slab'
+          ? 'pvUv.y += 0.52 * pvMask * pvW.y * pvW.y * pvPhase( pvCell );'
+          : 'pvUv.y += 0.53 * pvMask * mix( pvPhase( pvCell ), pvPhase( pvCell + vec2( 0.0, 1.0 ) ), smoothstep( 0.0, 1.0, pvT.y ) );'}\n` : '';
     // The three maps are co-registered. Leave the original UVs in the tint and tangent basis calculations.
     const sample = (chunk: 'map_fragment' | 'normal_fragment_maps' | 'roughnessmap_fragment') =>
       detail ? THREE.ShaderChunk[chunk].replace(/v(Map|NormalMap|RoughnessMap)Uv/g, 'pvUv') : `#include <${chunk}>`;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${hash}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${hash}${phase}`)
       .replace('#include <map_fragment>', `${shift}${sample('map_fragment')}\n#ifdef USE_MAP\n\t{\n\t\t${body}\n\t}\n#endif`)
       .replace('#include <normal_fragment_maps>', sample('normal_fragment_maps'))
       .replace('#include <roughnessmap_fragment>', sample('roughnessmap_fragment'));
