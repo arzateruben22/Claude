@@ -882,6 +882,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - 2026-12-14: Owner: "what should i tell my chagpt? do we have anotehr master pormpt to give?" Answer: `codex-prompts/round2.txt` (Anaheim look from the real footprints and heights, seamless transitions, freeway leftovers, cockpit, Pursuit fun pass; repo kept lean; device, Xcode and server work left for later).
 
+- 2026-12-14: Owner: "Review Codex's Round 2 updates in PRs #18 through #22. Fetch all five branches, review the changes, resolve overlapping changes, test the combined game, and merge into claude/pursuit-one once verified. Read the updated PROJECT_OC_PROGRESS.md and PROJECT_OC_HANDOFF.md. Continue addressing the remaining performance and visual issues. Never touch main or anything outside top-speed-ultra/."
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
