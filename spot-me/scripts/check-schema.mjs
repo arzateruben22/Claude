@@ -9,12 +9,14 @@
 //   docker rm -f spotme-check
 //
 // What it does, in a database it creates and then drops again (the only other thing it touches on the server is
-// three stand-in roles, anon / authenticated / service_role, which it removes again if it had to make them):
+// three stand-in roles, anon / authenticated / service_role: the ones it makes carry the comment "spotme-check stand-in",
+// and every run removes the marked ones at the end, including ones left by --keep or by a run that was cut short):
 //   1. puts in stand-ins for what Supabase provides (scripts/check-schema-stubs.sql)
 //   2. runs the schema TWICE (it has to be safe to re-run)
 //   3. checks every table has row level security on
 //   4. becomes a visitor (anon) and a signed-in member (authenticated) and tries to read, add, change and
-//      remove a sample row in every table. Whatever gets through must be allowed by a rule in the schema.
+//      remove a sample row in every table. Whatever gets through must be allowed by a rule in the schema AND be on
+//      the ALLOWED list in this file (today: a member reads their own row in lifters; nothing else).
 //   5. checks that the functions that run with full rights can only be called by the server
 // When all of that passes it writes a stamp (the fingerprint of the schema file) to scripts/.setup-state.json.
 // scripts/setup-supabase.mjs refuses to send a schema to the real project without that stamp.
@@ -225,6 +227,11 @@ select json_build_object(
                from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef));
 `;
 
+// What the browser roles are MEANT to reach directly (everything else goes through the server functions).
+// "table:role:command" → "own" (only the member's own rows) or "any". Anything a probe gets through that is not
+// listed here fails the check, even when a rule in the schema allows it.
+const ALLOWED = { "lifters:authenticated:select": "own" };
+const STAND_IN = "spotme-check stand-in";   // the comment on the roles this check makes, so it can find and remove them later
 const WHO = { anon: "a visitor", authenticated: "a signed-in member" };
 const VERB = { select: "read", insert: "add", update: "change", delete: "remove" };
 
@@ -248,16 +255,20 @@ async function main() {
   const info = must(base, `select current_setting('server_version_num')::int, current_setting('server_version'),
       (select rolsuper from pg_roles where rolname = current_user), current_user,
       exists (select 1 from pg_roles where rolname in ('supabase_admin', 'supabase_auth_admin')),
-      coalesce((select string_agg(rolname, ',') from pg_roles where rolname in ('anon', 'authenticated', 'service_role')), ''),
+      coalesce((select string_agg(rolname, ',' order by rolname) from pg_roles where rolname in ('anon', 'authenticated', 'service_role')
+        and shobj_description(oid, 'pg_authid') is distinct from '${STAND_IN}'), ''),
+      coalesce((select string_agg(rolname, ',' order by rolname) from pg_roles where shobj_description(oid, 'pg_authid') = '${STAND_IN}'), ''),
       coalesce((select string_agg(datname, ',') from pg_database where datname like 'spotme\\_check\\_%'), '');`,
     `Connecting to the scratch Postgres (${ENV.PGHOST || "local socket"}${ENV.PGPORT ? ":" + ENV.PGPORT : ""})`).split("|");
-  const [vnum, vtext, isSuper, user, looksSupabase, rolesBefore, leftovers] = info;
+  const [vnum, vtext, isSuper, user, looksSupabase, ownRoles, markedBefore, leftovers] = info;
   if (looksSupabase === "t") throw new Stop("This server looks like a Supabase database (it has Supabase's own roles). This check is only for a plain scratch Postgres. Nothing was touched.");
   if (Number(vnum) < 130000) throw new Stop(`This Postgres is version ${vtext}. Use 13 or newer (Supabase runs 15 or 17).`);
   if (isSuper !== "t") throw new Stop(`The user "${user}" is not a superuser on this server. On a scratch Postgres use its main user (in the Docker image that is "postgres").`);
   say(`   Postgres ${vtext}, signed in as ${user}`);
   if (leftovers) say(`   Note: scratch databases from an earlier run that was cut short are still here: ${leftovers}. Remove them with: drop database "<name>";`);
-  const hadRoles = new Set(rolesBefore.split(",").filter(Boolean));
+  if (markedBefore) say(`   Note: stand-in roles from an earlier run that was cut short (or used --keep) are still here: ${markedBefore}. This run uses them and removes them at the end.`);
+  if (ownRoles) say(`   Note: this server already had its own ${ownRoles} role${ownRoles.includes(",") ? "s" : ""} (not made by this check): ${ownRoles.includes(",") ? "they are" : "it is"} used and left in place.`);
+  const ownSet = new Set(ownRoles.split(",").filter(Boolean));
 
   const scratch = "spotme_check_" + randomBytes(4).toString("hex");
   let madeDb = false;
@@ -270,6 +281,12 @@ async function main() {
 
     // 2. stand-ins
     say("2. Stand-ins for what Supabase provides");
+    // The roles belong to the whole server, so they are made here, each one marked in the same step (the same
+    // attributes as in check-schema-stubs.sql, which then finds them already there). The mark is how the clean-up
+    // finds them again, even after --keep or a run that was cut short.
+    const toMake = { anon: "nologin noinherit", authenticated: "nologin noinherit", service_role: "nologin noinherit bypassrls" };
+    must(base, `do $$ begin\n${Object.entries(toMake).filter(([r]) => !ownSet.has(r)).map(([r, attrs]) =>
+      `  if not exists (select 1 from pg_roles where rolname = '${r}') then create role ${ident(r)} ${attrs}; end if;\n  comment on role ${ident(r)} is '${STAND_IN}';`).join("\n")}\n  null;\nend $$;`, "Making the stand-in roles");
     must(scratch, readFileSync(stubsFile, "utf8"), "Putting in the stand-ins (scripts/check-schema-stubs.sql)");
     const wanted = [...new Set([...schema.replace(/--.*$/gm, "").matchAll(/create\s+extension\s+(?:if\s+not\s+exists\s+)?"?([a-z0-9_-]+)"?/gi)].map((m) => m[1].toLowerCase()))];
     let local = schema;
@@ -341,15 +358,21 @@ async function main() {
           const seen = (r.seen || "").split(" ").filter(Boolean);
           const own = seen.includes(tid(r.tbl, "a")), others = seen.includes(tid(r.tbl, "b"));
           const what = cmd === "select" ? (own && !others ? "reads their own row only" : `reads ${r.n} of 2 rows`) : cmd === "insert" ? "adds a row" : `${VERB[cmd]}s ${r.n} of 2 rows`;
+          const allowed = ALLOWED[`${t.name}:${who}:${cmd}`];
+          const reachesOthers = cmd === "select" ? others : cmd !== "insert" && r.n > 1;
           if (!rules.length) {
             bad = true; holes.push(what);
             got.push(`${what} (NO RULE ALLOWS THIS)`);
-          } else {
+          } else if (!allowed || (allowed === "own" && reachesOthers)) {
+            // A rule lets it through, but the app is not meant to have it: that is a failure, not a note.
             const names = rules.map((p) => `"${p.name}"`).join(", ");
-            got.push(`${what} (rule ${names})`);
-            if (who === "anon" || (cmd === "select" && others) || (cmd === "insert") || (cmd !== "select" && cmd !== "insert" && r.n > 1)) {
-              looks.push(`${WHO[who]} ${what} in "${t.name}" because of the rule ${names}: ${rules.map((p) => p.using || p.check || "true").join(" / ")}. Allowed by the schema, but make sure it is meant.`);
-            }
+            bad = true;
+            got.push(`${what} (rule ${names}, NOT ON THE ALLOWED LIST)`);
+            problems.push(`OPEN: ${WHO[who]} ${what} in "${t.name}" because of the rule ${names}: ${rules.map((p) => p.using || p.check || "true").join(" / ")}. ` +
+              (allowed === "own" ? `Only their own row is meant to be reachable. ` : `The site is not meant to have this from the browser (every call goes through the server functions). `) +
+              `If it really is meant, add "${t.name}:${who}:${cmd}" to ALLOWED at the top of scripts/check-schema.mjs.`);
+          } else {
+            got.push(`${what} (rule ${rules.map((p) => `"${p.name}"`).join(", ")})`);
           }
         }
         if (holes.length) problems.push(`HOLE: ${WHO[who]} ${holes.join(", ")} in "${t.name}" and no rule in the schema allows it. Fix: make sure "${t.name}" has  enable row level security  and no leftover grant.`);
@@ -372,19 +395,28 @@ async function main() {
     }
     say();
   } finally {
+    const marked = () => { const r = psql(base, `select rolname from pg_roles where shobj_description(oid, 'pg_authid') = '${STAND_IN}' order by 1;`); return r.ok ? r.out.split("\n").filter(Boolean) : []; };
     if (opt.keep && madeDb) {
-      say(`Kept the scratch database "${scratch}" as asked. Remove it with: drop database "${scratch}";`);
+      const roles = marked();
+      say(`Kept the scratch database "${scratch}" as asked. Remove it, and then the stand-in roles, with:`);
+      say(`  drop database "${scratch}";`);
+      if (roles.length) say(`  drop role ${roles.map(ident).join(", ")};`);
+      say("(or run this check again without --keep after dropping the database: it removes the marked roles itself)");
     } else {
+      let dbGone = !madeDb;
       if (madeDb) {
         const d = psql(base, `drop database if exists ${ident(scratch)} with (force);`);
         if (!d.ok) say(`Note: could not drop the scratch database "${scratch}": ${d.err.split("\n")[0]}`);
+        else dbGone = true;
       }
-      const made = ["anon", "authenticated", "service_role"].filter((r) => !hadRoles.has(r));
-      if (made.length) {
-        const d = psql(base, made.map((r) => `drop role if exists ${ident(r)};`).join("\n"));
-        if (!d.ok) say(`Note: could not remove the stand-in roles (${made.join(", ")}): ${d.err.split("\n")[0]}`);
+      const roles = marked();
+      const dropped = [], kept = [];
+      for (const r of roles) {
+        const d = psql(base, `drop role if exists ${ident(r)};`);
+        if (d.ok) dropped.push(r); else kept.push(`${r} (${(d.err.split("\n").find((l) => /ERROR|DETAIL/.test(l)) || d.err.split("\n")[0]).replace(/^psql:[^:]*:\d+:\s*/, "").trim()})`);
       }
-      if (madeDb) say("Cleaned up: the scratch database and the stand-in roles are gone.");
+      if (madeDb) say(`Cleaned up: ${dbGone ? "the scratch database is gone" : "the scratch database could NOT be dropped"}; stand-in roles removed: ${dropped.length ? dropped.join(", ") : "none"}.`);
+      if (kept.length) say(`Note: these stand-in roles could not be removed: ${kept.join("; ")}. A database kept with --keep still uses them: drop it first, then  drop role <name>;`);
     }
   }
 
@@ -400,7 +432,7 @@ async function main() {
   state.schema_check = { sha256: sha, file: relative(ROOT, opt.schema), checked_at: new Date().toISOString(), postgres: vtext };
   writeFileSync(opt.state, JSON.stringify(state, null, 2) + "\n");
   say();
-  say("PASSED. The schema runs twice without errors and nothing leaks to the browser roles.");
+  say("PASSED. The schema runs twice without errors, and the browser roles reach only what ALLOWED in scripts/check-schema.mjs lists.");
   say(`Stamp written to ${shownPath(opt.state)} (kept out of git). It is only good for this exact file: change the schema and run this again.`);
   say("Not checked here: the hourly reminder schedule at the bottom of the schema (it needs pg_cron, pg_net and Vault, which only exist on Supabase).");
 }
