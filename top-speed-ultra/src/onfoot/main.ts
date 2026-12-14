@@ -36,6 +36,7 @@ import { Doings, ActLabel } from './lot57/doings';
 import { useWorkers } from './lot57/crowdview';
 import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
+import { PatioSound } from './lot57/ambience';
 import { Look } from './lot57/look';
 
 // (P1d: three presets, the owner's: Low the retro look at full resolution, HD the realistic one, Ultra the most;
@@ -276,6 +277,8 @@ async function main() {
   look.spotSources = venue.lightSpots;
   const tuneBloom = () => look.setNight(night, open);
   const hud = track(() => new Hud());
+  const patioSound = new PatioSound();
+  embed?.onDispose(() => patioSound.dispose());
   let inputRef: Input | null = null;
   const rnd = rand(4242);
   const doings = new Doings({
@@ -684,6 +687,7 @@ async function main() {
     // the sky, the sun's shadow box round you, the flare
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
+    patioSound.update(camera.position.x, camera.position.z, open, share, night, hud.paused);
     // real lights near you (High and Ultra), only once the strings are lit
     if (pointLights.length) {
       // the yard's strings and heaters light up after dark; the Shed's pendants are on whenever it's open; the lights
@@ -719,6 +723,7 @@ async function main() {
   const L = (gx: number, gz: number) => toLocal(gx, gz);
   const hooks = {
     ready: false,
+    sound: () => patioSound.stats(),
     frames: 0,
     buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */

@@ -3,7 +3,7 @@
 // trees and light poles, the raised walk along the fence, the parked cars (the game's own fictional traffic models;
 // how many follows the simulated crowd) and your car in your stall, the one nearest the lot gate.
 import * as THREE from 'three';
-import { Kit, rand } from './geom';
+import { type Batch, type P2, Kit, rand } from './geom';
 import { PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
@@ -27,13 +27,72 @@ const L = PLAN.lot, ROWS: { z0: number; z1: number; face: number }[] = [
 export const MEDIAN = { z0: ROWS[1].z1, z1: ROWS[2].z0 };
 export const WALK_GAP = { x0: -6.6, x1: -3.6 };            // a striped walk through row A from the lot gate
 
+/** Wear follows the two aisles. Warp the UVs gently in world space so chips and patches stop repeating in rows. */
+function wear(asphalt: Batch) {
+  for (let i = 0; i < asphalt.vertices; i++) {
+    const x = asphalt.pos[3 * i], z = asphalt.pos[3 * i + 2];
+    const edge = Math.min(Math.abs(z - L.aisles[0]), Math.abs(z - L.aisles[1]));
+    const aggregate = Math.sin(x * 0.26 + z * 0.74) * Math.cos(z * 0.41 - x * 0.17);
+    const lane = Math.exp(-((edge - 1.7) ** 2) * 0.93);
+    const fade = 1.29 + 0.18 * aggregate + 0.09 * Math.sin(x * 1.8 + z * 1.3) - 0.35 * lane;
+    asphalt.col[i * 3] *= fade;
+    asphalt.col[i * 3 + 1] *= fade * 1.015;
+    asphalt.col[i * 3 + 2] *= fade * 1.064;
+    asphalt.uv[i * 2] += 0.24 * Math.sin(z * 0.21 + x * 0.12);
+    asphalt.uv[i * 2 + 1] += 0.23 * Math.cos(x * 0.18 - z * 0.13);
+  }
+  // Rubber swept into stalls, in pairs a wheel track apart. Use the same asphalt and normal map as the lane.
+  for (const [i, x] of [-42, -24, -11.2, 4.6, 19.1, 31, 43.4, -36, -17, 1, 28, 47].entries()) {
+    const z = L.aisles[i < 7 ? 0 : 1], d = i % 2 ? 1 : -1;
+    for (const s of [-1, 1]) {
+      const radius = 4.35 + 0.78 * s;
+      const path: P2[] = Array.from({ length: 9 }, (_, j) => {
+        const t = j * 0.19;
+        return [x + d * (4.35 - radius * Math.sin(t)), z + d * (4.35 - radius * Math.cos(t))];
+      });
+      asphalt.ribbon(path, 0.185, 0.025, i % 3 ? 0xd4d5da : 0xb0b1b7);
+    }
+  }
+}
+
+/** A precast stop with sloped sides and amber paint, open underneath. */
+function wheelStop(concrete: Batch, mark: Batch, x: number, z: number, face: number) {
+  const a = x - 0.9, b = x + 0.9, clay = 0xc1bdb0;
+  const edge = (end: number) => [[end, 0.02, z - 0.116], [end, 0.15, z - 0.056], [end, 0.15, z + 0.056], [end, 0.02, z + 0.116]];
+  const left = edge(a), right = edge(b);
+  concrete.quad(left[0], left[3], left[2], left[1], clay);
+  concrete.quad(right[0], right[1], right[2], right[3], clay);
+  for (let i = 0; i < 3; i++) concrete.quad(left[i], left[i + 1], right[i + 1], right[i], i === 1 ? 0xe1d9c5 : clay);
+  if (Math.abs(x) < 20 && z < MEDIAN.z0) {
+    const d = face === 0 ? 1 : -1;
+    for (const at of [x - 0.61, x + 0.61]) {
+      const p = (s: number, h: number) => [at + s * d * 0.11, h, z + d * (0.12 - (h - 0.02) * 0.46)];
+      mark.quad(p(-1, 0.056), p(1, 0.056), p(1, 0.128), p(-1, 0.128), 0xffc153);
+    }
+  }
+}
+
+/** Pavement pictogram in the accessible bay, beside the hatched path. */
+function accessible(mark: Batch, x: number, z: number) {
+  const white = 0xf4f2df, ht = 0.041;
+  mark.ribbon([[x - 0.68, z], [x + 0.68, z]], 1.36, 0.033, 0x2366aa);
+  const arc = (cx: number, cz: number, r: number, a: number, b: number): P2[] =>
+    Array.from({ length: 17 }, (_, i) => [x + cx + Math.cos(a + (b - a) * i / 16) * r, z + cz + Math.sin(a + (b - a) * i / 16) * r]);
+  mark.ribbon(arc(-0.14, 0.17, 0.34, 0.2, 4.57), 0.085, ht, white);
+  mark.cap(arc(-0.18, -0.47, 0.095, 0, Math.PI * 2), ht, white);
+  mark.ribbon([[x - 0.18, z - 0.35], [x - 0.12, z + 0.046], [x + 0.24, z + 0.046], [x + 0.4, z + 0.34], [x + 0.53, z + 0.29]], 0.102, ht, white);
+  mark.ribbon([[x - 0.14, z - 0.15], [x + 0.12, z - 0.15]], 0.072, ht, white);
+}
+
 export function buildLot(kit: Kit, m: Mats): LotInfo {
+  // Keep the large pavement meshes separately culled. The smaller batches can ride on their existing
+  // street and venue counterparts with the same material and shadow settings.
   const asphalt = kit.get('lot-asphalt', m.asphalt, { uv: 6, ao: false });
-  const mark = kit.get('lot-markings', m.marking, { ao: false });
+  const mark = kit.get('markings', m.marking, { ao: false });
   const concrete = kit.get('lot-concrete', m.concrete, { uv: 4 });
-  const steel = kit.get('lot-steel', m.steel, { cast: true });
-  const heads = kit.get('lot-heads', m.lampHead, { glow: false });
-  const mulch = kit.get('lot-mulch', m.rubber, { ao: false });
+  const steel = kit.get('lamp-poles', m.steel, { cast: true });
+  const heads = kit.get('lamp-heads', m.lampHead, { glow: false });
+  const mulch = kit.get('venue-rubber', m.rubber);
   const plants = kit.get('venue-plants', m.plant, { cast: true });
   const col: Collider[] = [], trees: Tree[] = [], r = rand(3157);
   const westEdge = -52.4, eastEdge = 57.5;
@@ -47,38 +106,86 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   // the stalls
   const stalls: Stall[] = [];
   const W = L.stallW, n = Math.floor((eastEdge - 1 - (westEdge + 1)) / W), x0 = westEdge + 1 + ((eastEdge - 1 - (westEdge + 1)) - n * W) / 2;
+  wear(asphalt);
+  const gap = Math.floor(((WALK_GAP.x0 + WALK_GAP.x1) / 2 - x0) / W);
+  const crossX = x0 + (gap + 0.5) * W;
+  const paint = rand(483);
   ROWS.forEach((row, ri) => {
     for (let i = 0; i <= n; i++) {
       const x = x0 + i * W;
-      mark.box(x, 0.03, (row.z0 + row.z1) / 2, 0.1, 0.005, L.stallD, 0xf2f0e8);
+      // Spending only two triangles per stripe leaves room for the tyre marks and planting.
+      const line = !ri && (i === gap || i === gap - 1) ? 0x3978c2 : paint() > 0.67 ? 0xbebcb0 : 0xe5e1d7;
+      mark.ribbon([[x, row.z0 + 0.02], [x, row.z1 - 0.02]], 0.107, 0.033, line);
     }
     for (let i = 0; i < n; i++) {
       const x = x0 + (i + 0.5) * W, z = (row.z0 + row.z1) / 2;
-      if (ri === 0 && x > WALK_GAP.x0 - 0.2 && x < WALK_GAP.x1 + 0.2) continue;
+      if (ri === 0 && i === gap) continue;
       const nose = row.face === 0 ? row.z0 + 0.65 : row.z1 - 0.65;
-      concrete.box(x, 0.065, nose, 1.8, 0.13, 0.16, 0xd2ccc0);
-      stalls.push({ x, z, face: row.face, row: ri, mine: false, ada: false });
+      wheelStop(concrete, mark, x, nose, row.face);
+      stalls.push({ x, z, face: row.face, row: ri, mine: false, ada: ri === 0 && i === gap - 1 });
     }
   });
-  // the striped walk from the gate across row A
-  for (let z = ROWS[0].z0 + 0.3; z < ROWS[0].z1; z += 0.6) mark.box((WALK_GAP.x0 + WALK_GAP.x1) / 2, 0.03, z, WALK_GAP.x1 - WALK_GAP.x0 - 0.2, 0.005, 0.3, 0xf2f0e8);
-  // two accessible stalls by the walk (blue lines, a hatched aisle)
-  const byGap = stalls.filter((s) => s.row === 0).sort((a, b) => Math.abs(a.x - WALK_GAP.x0) - Math.abs(b.x - WALK_GAP.x0));
-  for (const s of byGap.slice(0, 1)) {
-    s.ada = true;
-    for (let z = ROWS[0].z0 + 0.3; z < ROWS[0].z1 - 0.2; z += 0.5) mark.box(s.x, 0.031, z, W - 0.3, 0.005, 0.12, 0x2b5ca8);
+  // Line up with the actual gap so the stripes stay out of your parked car's footprint.
+  for (let z = ROWS[0].z0 + 0.3; z < ROWS[0].z1; z += 0.6) {
+    mark.ribbon([[crossX - 1.25, z], [crossX + 1.25, z]], 0.28, 0.033, 0xe2ddcd);
+  }
+  accessible(mark, crossX - W, ROWS[0].z1 - 0.75);
+  // Tactile edge of the walk, warning triangles on the approach from both directions.
+  const curb = L.z0 - 0.38;
+  mark.ribbon([[crossX - 1.15, curb], [crossX + 1.15, curb]], 0.61, 0.154, 0xd69d43);
+  for (let j = -1; j <= 1; j++) for (let i = -8; i <= 8; i++) {
+    const x = crossX + i * 0.13, z = curb + j * 0.155;
+    mark.ribbon([[x - 0.026, z], [x + 0.026, z]], 0.052, 0.16, 0xffce70);
+  }
+  for (const d of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const x = crossX + d * 2.4, z = L.aisles[0] + d * (0.5 + 0.83 * i);
+    mark.cap([[x, z - 0.31], [x + d * 0.8, z], [x, z + 0.31]], 0.033, 0xdad6ca);
   }
   // your stall: the first one east of the walk
   const mine = stalls.filter((s) => s.row === 0 && s.x > WALK_GAP.x1).sort((a, b) => a.x - b.x)[0];
   mine.mine = true;
+  // Kerbs end on either side of each mapped driveway. Drain grates sit flush in the gutter.
+  concrete.slab([[westEdge, L.z1 - 0.07], [eastEdge, L.z1 - 0.07]], 0.14, 0, 0.15, 0xccc9bd);
+  for (const edge of [westEdge, eastEdge]) {
+    const x = edge + (edge === westEdge ? 0.07 : -0.07);
+    let start = L.z0;
+    for (const lane of L.aisles) {
+      if (edge === westEdge && lane === L.aisles[0]) continue;
+      const end = lane - L.aisleW / 2;
+      concrete.slab([[x, start], [x, end]], 0.14, 0, 0.15, 0xccc9bd);
+      start = lane + L.aisleW / 2;
+    }
+    concrete.slab([[x, start], [x, L.z1 - 0.14]], 0.14, 0, 0.15, 0xccc9bd);
+  }
+  for (const x of [-35, -13.8, 14, 37]) {
+    const z = ROWS[0].z1 + 0.48;
+    mulch.ribbon([[x - 0.54, z], [x + 0.54, z]], 0.58, 0.028, 0x1a1d1f);
+    for (let i = -6; i <= 6; i++) {
+      const gx = x + 0.08 * i;
+      mark.ribbon([[gx, z - 0.28], [gx, z + 0.28]], 0.035, 0.034, 0x676560);
+    }
+  }
   // the median: a kerbed planting strip with shrubs, shade trees and the lot's light poles
   const mz0 = MEDIAN.z0 + 0.1, mz1 = MEDIAN.z1 - 0.1, mx0 = westEdge + 1.5, mx1 = eastEdge - 1.5;
   concrete.boxMM(mx0, 0, mz0, mx1, 0.15, mz0 + 0.15, 0xd2ccc0); concrete.boxMM(mx0, 0, mz1 - 0.15, mx1, 0.15, mz1, 0xd2ccc0);
   concrete.boxMM(mx0, 0, mz0, mx0 + 0.15, 0.15, mz1, 0xd2ccc0); concrete.boxMM(mx1 - 0.15, 0, mz0, mx1, 0.15, mz1, 0xd2ccc0);
-  mulch.boxMM(mx0 + 0.15, 0.1, mz0 + 0.15, mx1 - 0.15, 0.13, mz1 - 0.15, 0x3e2f24);
+  const mid = (mz0 + mz1) / 2;
+  mulch.ribbon([[mx0 + 0.15, mid], [mx1 - 0.15, mid]], mz1 - mz0 - 0.3, 0.13, 0x3e2f24);
+  // Broad, folded leaves in a low drought-tolerant bed. Short, warm flower clusters stand above the blades.
+  const leaf = rand(4321);
   for (let x = mx0 + 1; x < mx1 - 0.5; x += 1.1 + r() * 0.8) {
-    const h = 0.35 + r() * 0.35, c = [0x4f6a3a, 0x5d7a44, 0x6a7f4a, 0x47603a][Math.floor(r() * 4)];
-    plants.box(x, 0.13 + h / 2, (mz0 + mz1) / 2 + (r() - 0.5) * 0.5, 0.7 + r() * 0.4, h, 0.9, c, r() * 3);
+    const h = 0.43 + r() * 0.36, c = [0x608b6c, 0x789452, 0x96ac70, 0x51816b][Math.floor(r() * 4)];
+    const z = mid + (r() - 0.5) * 0.25, spread = 0.42 + r() * 0.19, twist = r() * 3;
+    for (let i = 0; i < 9; i++) {
+      const a = twist + i * 2.4, dx = Math.sin(a), dz = Math.cos(a), tilt = i / 12 + 0.26;
+      const tip = [x + spread * tilt * dx, 0.13 + h * (1.1 - 0.55 * tilt), z + spread * tilt * dz];
+      const ridge = [x + dx * 0.105, 0.21, z + dz * 0.105];
+      for (const s of [-1, 1]) plants.tri([x + s * 0.15 * dz, 0.13, z - s * 0.15 * dx], ridge, tip, c, 0.57 + leaf() * 0.62);
+    }
+    if (leaf() > 0.67) {
+      plants.tri([x - 0.018, 0.13, z], [x + 0.018, 0.13, z], [x + 0.04, h + 0.46, z], 0x80984e);
+      for (const s of [-1, 1]) plants.tri([x, h + 0.28, z], [x + s * 0.08, h + 0.31, z], [x + s * 0.096, h + 0.53, z], 0xe77937);
+    }
   }
   col.push(boxMM(mx0, mz0, mx1, mz1, 'median', false));
   for (const x of [-38, -13, 12, 37]) {
@@ -87,7 +194,8 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
     for (const s of [-1, 1]) {
       const hz = (mz0 + mz1) / 2 + s * 0.95;
       steel.box(x, 9.15, (mz0 + mz1) / 2 + s * 0.5, 0.08, 0.08, 1.0, 0x5a5e62);
-      heads.box(x, 9.1, hz, 0.55, 0.12, 0.75, 0xffffff);
+      steel.box(x, 9.15, hz, 0.62, 0.16, 0.86, 0x42484c);
+      heads.box(x, 9.055, hz, 0.5, 0.038, 0.7, 0xffffff);
       kit.light({ x, y: 9.0, z: hz, i: 110, ch: 1, reach: 34, down: 2.2 });
     }
     col.push(circ(x, (mz0 + mz1) / 2, 0.35, 'pole', true));
@@ -104,7 +212,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
 
 // ------------------------------------------------------------------ parked cars
 const KINDS: { kind: TrafficKind; w: number }[] = [{ kind: 'sedan', w: 34 }, { kind: 'suv', w: 30 }, { kind: 'coupe', w: 10 }, { kind: 'pickup', w: 16 }, { kind: 'van', w: 5 }];
-const PAINTS = [0xf2f2f0, 0xf2f2f0, 0xe9e9e6, 0x111214, 0x111214, 0x1c1d20, 0x8d9196, 0x8d9196, 0xb5b8bc, 0x5d6168, 0x5d6168, 0x23395f, 0x7f1416, 0xb7a68c, 0x2c4a3a, 0x3f4a59];
+const PAINTS = [0xf2f2f0, 0xf2f2f0, 0xe9e9e6, 0x111214, 0x98502f, 0x1c1d20, 0x8d9196, 0x227ab1, 0xb5b8bc, 0x5d6168, 0x2d7775, 0x23395f, 0xb62237, 0xb7a68c, 0x2c4a3a, 0x3f4a59];
 
 /** at most this many parked cars get the detailed model (per kind, the instance buffers are this big) */
 const NEAR_CAP = 40;

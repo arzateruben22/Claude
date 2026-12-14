@@ -57,8 +57,12 @@ for(const side of [ground(-7840,-9600),ground(-8000,-9440)]) {
   for(const k of shared) assert.deepEqual(side.get(k),centre.get(k));
 }
 const pos=[],uv=[];cantinaSigns(pos,uv);
-assert.equal(pos.length,90);
-assert.equal(uv.length,60);
+// The courtyard has its own lot-facing board, plus the front board and
+// both faces of the pylon and reader. The signs reuse the existing atlas.
+assert.equal(pos.length,6*6*3);
+assert.equal(uv.length,6*6*2);
+assert.deepEqual(uv.slice(0,12),uv.slice(12,24));
+assert(Math.abs((pos[0]+pos[6])/2+6626)<.4 && Math.abs((pos[2]+pos[8])/2+9356.6)<.4);
 assert(uv.every(v=>v>=0 && v<=1));
 let farOmitted=0,trimOmitted=0;
 let peak=0,peakTri=0,prev=new Set(),checked=0;

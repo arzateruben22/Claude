@@ -1,4 +1,5 @@
 import { bannerPanels, paintBanners, type Banner } from './Banners';
+import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, paintCantina } from './Claudina';
 import * as THREE from 'three';
 import { Path } from '../world/Path';
@@ -146,6 +147,7 @@ export class StreetLights {
     }
     signalFace(c);
     paintCantina(c);
+    paintTaproom(c);
     paintBanners(c);
     this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
@@ -201,6 +203,7 @@ export class StreetLights {
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
     // The venue's marquee (Diamond Boulevard, the aisle labelled Lot 57) faces the aisle, sharing the same atlas.
     const slot = this.signs.get('Lot 57');
+    if (apps.has(key(-5141,-8388))) taproomSigns(pos,uv);
     if (slot !== undefined && apps.has(key(-5141,-8388))) {
       const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;
       for (const i of FRONT) {

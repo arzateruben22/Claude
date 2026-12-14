@@ -44,14 +44,23 @@ export class Crosswalks {
         continue;
       }
       // The narrower entrance walk is clear between the two planters.
-      const length=lot ? 27 : lane ? 24 : 3.2;
+      const length=lot ? (lane ? 27 : 25) : lane ? 27 : 3.2;
       const duration=length/1.27, half=duration+2.5;
       const clock=(time+lane*4.7)%(2*half);
       const t=clock%half, forward=clock<half;
       const along=Math.min(1,t/duration), d=length*(forward ? along : 1-along);
       const swing=t<duration ? Math.sin(Math.round(length/1.32)*2*Math.PI*along) : 0;
       let x,z,h;
-      if (lot) { x=-5128+d; z=-8395.6-lane*1.45; h=Math.PI/2; }
+      if (lot && !lane) {
+        // Under the south roll-ups, along the path beside the canopy,
+        // then down the gate walk to the first parking row.
+        const turn=Math.min(Math.PI/2,Math.max(0,(d-17)*Math.PI/4));
+        const r=4/Math.PI;
+        x=-5102+Math.min(17,d)+r*Math.sin(turn);
+        z=-8340.56+r*(1-Math.cos(turn))+Math.max(0,d-19);
+        h=Math.PI/2-turn;
+      }
+      else if (lot) { x=-5128+d; z=-8397.05; h=Math.PI/2; }
       else if (lane) { x=-6633+d; z=-9384.8; h=Math.PI/2; }
       else { x=-6614.1+0.0564*d; z=-9345.35-0.9984*d; h=Math.PI-0.0565; }
       this.person(x,z,h+(forward ? 0 : Math.PI),swing,lot ? 0.105 : lane ? 0.08 : 0.095,
@@ -75,9 +84,11 @@ export class Crosswalks {
     }
     // Never activate an empty draw on High. Give crossings first claim
     // on all twenty slots, even when the district is busy at closing time.
-    if (night>0.55 && density>0 && (ultra || this.mesh.count)) {
-      if (Math.abs(x+6614)<98 && Math.abs(z+9355)<98) this.arrivals(time,density,false);
-      if (Math.abs(x+5120)<98 && Math.abs(z+8397)<98) this.arrivals(time,density,true);
+    if (density>0 && (ultra || this.mesh.count)) {
+      // A pair at the lots during the day. Busy evenings also fill the patio.
+      const arrivals=night>0.55 ? density : Math.min(3,density);
+      if (Math.abs(x+6614)<98 && Math.abs(z+9355)<98) this.arrivals(time,arrivals,false);
+      if (Math.abs(x+5120)<98 && Math.abs(z+8397)<98) this.arrivals(time,arrivals,true);
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
