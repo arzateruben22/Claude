@@ -188,16 +188,6 @@ const productPage = (p) => {
 };
 
 // ── the shop's own page: every product, by brand ──
-// the shop's opener: Evelyn's products on a slow arc that leans back into the page (css/product-page.css .pp-arc,
-// js/shop-arc.js). Every card is a link to its product; with no script, or reduced motion, the arc simply stands still.
-const arc = () => {
-  // brands taken in turn, so neighbours on the arc are never the same family of tubes
-  const groups = [...new Set(live.map((p) => p.brand))].map((b) => live.filter((p) => p.photo && p.brand === b)), cards = [];
-  for (let i = 0; cards.length < 22 && groups.some((g) => g[i]); i++) groups.forEach((g) => { if (g[i] && cards.length < 22) cards.push(g[i]); });
-  if (cards.length < 10) return "";
-  return `<div class="pp-arc" aria-label="A few things from the shelf" role="region"><div class="pp-arc-ring" style="--n:${cards.length}">${cards.map((p, i) =>
-    `<a class="pp-arc-card" href="shop/${slugOf(p)}/" style="--i:${i}"><img src="${esc(p.photo)}" alt="${esc(full(p))}" width="1000" height="1000" loading="${i < 8 ? "eager" : "lazy"}" decoding="async" draggable="false"></a>`).join("")}</div></div>`;
-};
 const shopPage = () => {
   const url = `${site}/shop/`, brands = [...new Set(live.map((p) => p.brand))];
   const title = "Shop professional skincare | Lumevina Aesthetics Spa, Woodland Hills";
@@ -206,7 +196,6 @@ const shopPage = () => {
   const main = `
   <main class="pp-main">
     <nav class="pp-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Shop</span></nav>
-    ${arc()}
     <header class="pp-shop-head"><h1 class="pp-shop-h">Shop the shelf</h1><p class="pp-shop-sub">The professional skincare I use in my treatment room. Free pickup in Woodland Hills, or shipped to you.</p>
       <p><a class="btn btn-solid" href="./#shop">Shop with search and filters</a></p></header>
     ${brands.map((b) => `<section class="pp-more" aria-labelledby="pp-b-${slugify(b)}"><h2 class="pp-more-h" id="pp-b-${slugify(b)}">${esc(b)}</h2>
@@ -381,10 +370,7 @@ const homeGuides = () => `<!-- guides:start -->
   const hp = path.join(root, "index.html"), cur = fs.readFileSync(hp, "utf8");
   const re = /<!-- guides:start -->[\s\S]*?<!-- guides:end -->/;
   if (!re.test(cur)) { console.error("index.html: the <!-- guides:start --> marker is missing"); process.exit(1); }
-  // the same arc of products opens the home page's shop section, between its markers
-  const reArc = /<!-- arc:start -->[\s\S]*?<!-- arc:end -->/;
-  if (!reArc.test(cur)) { console.error("index.html: the <!-- arc:start --> marker is missing"); process.exit(1); }
-  const next = cur.replace(re, homeGuides()).replace(reArc, `<!-- arc:start -->${arc()}<!-- arc:end -->`);
+  const next = cur.replace(re, homeGuides());
   if (next !== cur) fs.writeFileSync(hp, next);
 }
 
