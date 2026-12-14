@@ -697,28 +697,53 @@
 
   /* ── the lesson page: Mark as done, the phone's one bar, where Continue goes ── */
   var TASKS = { "case": "Case", sort: "Sort", order: "Put in order", check: "Check yourself", "try": "Try it", label: "Label", shelf: "The Shelf Edit" };
+  /** Has the student answered anything in this block? (Opening a disclosure or a timestamp alone does not count.) */
+  function hasWork(w) {
+    return isObj(w) && Object.keys(w).some(function (k) {
+      var x = w[k]; return k !== "open" && k !== "shown" && k !== "at" && (typeof x === "number" || (typeof x === "string" && x.trim()) || (Array.isArray(x) && x.some(function (y) { return y !== null && y !== undefined && !(Array.isArray(y) && !y.length); })) || (isObj(x) && Object.keys(x).length));
+    });
+  }
+  function taskName(def) { return def.title || (def.t === "check" && def.items && def.items[0] ? h("<span>" + def.items[0].ask + "</span>").textContent : TASKS[def.t] || "Exercise"); }
   function nextTask() {
     if (!LESSON) return null;
     var els = $$(".sk-body [data-sk][data-id]");
     for (var i = 0; i < els.length; i++) {
       var id = els[i].getAttribute("data-id"), def = BLOCKS[id];
       if (!def || !TASKS[def.t] || (def.t === "label" && !def.ask)) continue;
-      var w = work(LESSON.id, id), has = isObj(w) && Object.keys(w).some(function (k) {
-        var x = w[k]; return k !== "open" && k !== "shown" && k !== "at" && (typeof x === "number" || (typeof x === "string" && x.trim()) || (Array.isArray(x) && x.some(function (y) { return y !== null && y !== undefined && !(Array.isArray(y) && !y.length); })) || (isObj(x) && Object.keys(x).length));
-      });
       // named by its own title, not by its component; a check with no title is named by its first question
-      if (!has) return { el: els[i], title: def.title || (def.t === "check" && def.items && def.items[0] ? h("<span>" + def.items[0].ask + "</span>").textContent : TASKS[def.t]) };
+      if (!hasWork(work(LESSON.id, id))) return { el: els[i], title: taskName(def) };
     }
     return null;
   }
+  // the end of a lesson: "Mark as done", and once it is done a completion card (the course ring, what comes next)
+  var freshDone = false;
   function renderDone() {
     var box = $("[data-sk-done]"); if (!box || !LESSON) return;
-    var st = store.all(), at = isObj(st.done) ? st.done[LESSON.id] : null, hadFocus = box.contains(doc.activeElement);
+    var st = store.all(), at = isObj(st.done) ? st.done[LESSON.id] : null, hadFocus = box.contains(doc.activeElement), fresh = freshDone;
+    freshDone = false;
     box.hidden = false;
-    box.innerHTML = at
-      ? '<div class="sk-done-row"><p class="sk-done-said">Done' + (typeof at === "string" && longDate(at) && longDate(at) !== "Invalid Date" ? ", " + esc(longDate(at)) : "") + '.</p><button type="button" class="sk-link" data-undone>' + esc(CL.undone || "Not done after all") + "</button></div>"
-      : '<div class="sk-done-row"><button type="button" class="sk-btn sk-btn--solid" data-done>' + esc(CL.done || "Mark as done") + '</button></div><p class="sk-done-note">' + esc(CL.doneNote || "") + "</p>";
-    if (hadFocus) focusOn($("button", box));
+    var end = box.closest(".sk-end"); if (end) end.classList.toggle("is-complete", !!at);
+    if (!at) {
+      box.innerHTML = '<div class="sk-done-row"><button type="button" class="sk-btn sk-btn--solid sk-btn--big" data-done>' + esc(CL.done || "Mark as done") + '</button></div><p class="sk-done-note">' + esc(CL.doneNote || "") + "</p>";
+      if (hadFocus) focusOn($("button", box));
+      return;
+    }
+    var p = progress(), n = p.doneCore.length, t = p.core.length, nx = LESSON.next, mod = LESSON.module;
+    var modDone = !!(mod && mod.lessons.length > 1 && mod.lessons.every(function (id) { return p.done[id]; }));
+    var when = typeof at === "string" && longDate(at) && longDate(at) !== "Invalid Date" ? longDate(at) : "";
+    var pct = function (k) { return t ? Math.round((k / t) * 1000) / 10 : 0; };
+    var said = LESSON.optional ? "An optional lesson: it does not count toward finishing. " + n + " of " + t + " lessons done." : n + " of " + t + " lessons done" + (when ? ", this one on " + when : "") + ".";
+    box.innerHTML = '<section class="sk-complete" aria-labelledby="sk-complete-h"' + (fresh ? " data-fresh" : "") + '>' +
+      '<div class="sk-complete-top"><svg class="sk-ring-svg sk-ring-svg--big" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="sk-ring-bg" cx="18" cy="18" r="15.5"/><circle class="sk-ring-fg" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="' + pct(fresh && !LESSON.optional ? Math.max(0, n - 1) : n) + ' 100" transform="rotate(-90 18 18)" data-arc/><path class="sk-complete-check" d="M12.6 18.4l3.7 3.7 7.3-7.6"/></svg>' +
+      '<div><h2 class="sk-complete-h" id="sk-complete-h" tabindex="-1">Lesson ' + esc(LESSON.no || "") + ' complete</h2><p class="sk-complete-n">' + esc(said) + "</p></div></div>" +
+      (modDone ? '<p class="sk-complete-mod">Module complete: <strong>' + esc(mod.name) + "</strong>. Every lesson in it is marked done.</p>" : "") +
+      (nx ? '<a class="sk-upnext" href="' + esc(nx.href) + '"><span><span class="sk-upnext-k">Up next</span><span class="sk-upnext-t">' + esc(nx.title) + "</span>" + (nx.minutes ? '<span class="sk-upnext-m">' + esc(String(nx.minutes)) + " min</span>" : "") + '</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></a>' : "") +
+      '<p class="sk-complete-acts"><a class="sk-link" href="' + esc(siteUrl("skin-school/course/#lessons")) + '">Back to lessons</a><button type="button" class="sk-link" data-undone>' + esc(CL.undone || "Not done after all") + "</button></p></section>";
+    if (fresh) {
+      var arc = $("[data-arc]", box);
+      (window.requestAnimationFrame || setTimeout)(function () { (window.requestAnimationFrame || setTimeout)(function () { if (arc) arc.setAttribute("stroke-dasharray", pct(n) + " 100"); }); });
+      focusOn($("#sk-complete-h", box));
+    } else if (hadFocus) focusOn($("#sk-complete-h", box));
   }
   function renderBar() {
     var bar = $("[data-sk-bar]"); if (!bar || !LESSON) return;
@@ -745,7 +770,7 @@
     var end = $(".sk-end"), bar = $("[data-sk-bar]");
     doc.addEventListener("click", function (e) {
       var t = e.target;
-      if (t.closest("[data-done]")) markDone(LESSON.id, true);
+      if (t.closest("[data-done]")) { freshDone = true; markDone(LESSON.id, true); }
       else if (t.closest("[data-bar-end]")) { var b = $("[data-sk-done]"); if (b) { b.scrollIntoView({ block: "center" }); focusOn($("button", b)); } }
       else if (t.closest("[data-undone]")) markDone(LESSON.id, false);
       else if (t.closest("[data-bar-task]")) { var task = nextTask(); if (task) { task.el.scrollIntoView({ block: "start" }); focusOn(task.el); } }
@@ -770,6 +795,137 @@
     set(); store.on(set);
     var here = DATA.page === "course" ? "lessons" : DATA.page === "routine" ? "routine" : null;
     if (here) { var cur = $('[data-sk-nav="' + here + '"]'); if (cur) cur.setAttribute("aria-current", "page"); }
+  }
+
+  /* ── the course player: the ring in the bar, the curriculum (a sidebar, or a drawer on a phone), the exercise strip ── */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function locked(id) {
+    if (review || (COURSE.free || []).indexOf(id) >= 0) return false;
+    if (COURSE.paid) return !Object.keys(paidOpen).length && !(Pay && Pay.signedIn());   // signed in: the server decides, so no lock is drawn
+    return !access(id);
+  }
+  function playerRing() {
+    var p = progress(), n = p.doneCore.length, t = p.core.length;
+    $$("[data-sk-ring]").forEach(function (a) {
+      a.hidden = false;
+      var arc = $("[data-sk-ring-arc]", a); if (arc) arc.setAttribute("stroke-dasharray", (t ? Math.round((n / t) * 1000) / 10 : 0) + " 100");
+      var lab = $("[data-sk-ring-n]", a); if (lab) lab.textContent = n + " of " + t;
+      a.setAttribute("aria-label", n + " of " + t + " lessons done. Your course");
+    });
+  }
+  function playerSide() {
+    var side = $("[data-sk-side]"); if (!side) return;
+    var rows = $$("[data-sk-side-row]", side), guest = !review && !store.get("tier") && !COURSE.paid;
+    var p = progress();
+    rows.forEach(function (a) {
+      var id = a.getAttribute("data-sk-side-row"), done = !!p.done[id], lock = !done && !a.hasAttribute("data-wait") && locked(id);
+      a.setAttribute("data-state", done ? "done" : lock ? "locked" : "todo");
+      var vh = $("[data-sk-side-state]", a);
+      if (vh) vh.textContent = done ? ", done" : a.hasAttribute("data-wait") ? ", not written yet" : lock ? ", in the full course" : a.hasAttribute("data-free") && guest ? ", free" : "";
+    });
+    $$("[data-sk-side-count]", side).forEach(function (c) {
+      var lv = c.closest(".sk-side-lv"), ids = $$("[data-sk-side-row]", lv).map(function (a) { return a.getAttribute("data-sk-side-row"); });
+      var opt = COURSE.optional || [], core = ids.filter(function (id) { return opt.indexOf(id) < 0; }), n = core.filter(function (id) { return p.done[id]; }).length;
+      c.textContent = n + "/" + core.length;
+      c.setAttribute("aria-label", n + " of " + core.length + " done");
+    });
+  }
+  function centerCurrent(side) {
+    var cur = $('[aria-current="page"]', side); if (!cur) return;
+    var top = 0, el = cur; while (el && el !== side) { top += el.offsetTop; el = el.offsetParent; }
+    if (el === side) side.scrollTop = Math.max(0, top - side.clientHeight / 3);
+  }
+  function drawer() {
+    var side = $("[data-sk-side]"), open = $("[data-sk-side-open]"), close = $("[data-sk-side-close]");
+    if (!side || !open) return;
+    var mq = window.matchMedia ? window.matchMedia("(max-width: 68.74em)") : { matches: true };
+    var scrim = null, back = null, outside = [];
+    open.setAttribute("role", "button"); open.setAttribute("aria-expanded", "false");
+    function isOpen() { return side.hasAttribute("data-open"); }
+    function visible(el) { return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+    function focusables() { return $$("a[href], button:not([disabled])", side).filter(visible); }
+    function show() {
+      back = doc.activeElement;
+      side.setAttribute("data-open", ""); side.setAttribute("role", "dialog"); side.setAttribute("aria-modal", "true"); side.setAttribute("aria-label", "Lessons");
+      open.setAttribute("aria-expanded", "true");
+      scrim = h('<div class="sk-scrim" data-sk-scrim></div>'); doc.body.appendChild(scrim);
+      scrim.addEventListener("click", function () { hide(); });
+      outside = $$("body > .sk-pbar, body > main, body > .sk-foot, body > .sk-bar, body > .sk-skip");
+      outside.forEach(function (el) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); });
+      root.classList.add("sk-side-open-doc");
+      centerCurrent(side);
+      focusOn($('[aria-current="page"]', side) || close);
+    }
+    function hide(restore) {
+      if (!isOpen()) return;
+      side.removeAttribute("data-open"); side.removeAttribute("role"); side.removeAttribute("aria-modal"); side.removeAttribute("aria-label");
+      open.setAttribute("aria-expanded", "false");
+      if (scrim && scrim.parentNode) scrim.parentNode.removeChild(scrim); scrim = null;
+      outside.forEach(function (el) { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }); outside = [];
+      root.classList.remove("sk-side-open-doc");
+      if (restore !== false) focusOn(back && doc.contains(back) && visible(back) ? back : open);
+    }
+    open.addEventListener("click", function (e) { if (!mq.matches) return; e.preventDefault(); if (isOpen()) hide(); else show(); });
+    if (close) close.addEventListener("click", function () { hide(); });
+    doc.addEventListener("keydown", function (e) {
+      if (!isOpen()) return;
+      if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); hide(); return; }
+      if (e.key !== "Tab") return;
+      var f = focusables(); if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (doc.activeElement === first || !side.contains(doc.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (doc.activeElement === last || !side.contains(doc.activeElement))) { e.preventDefault(); first.focus(); }
+    });
+    var onChange = function () { if (!mq.matches) hide(false); };
+    if (mq.addEventListener) mq.addEventListener("change", onChange); else if (mq.addListener) mq.addListener(onChange);
+    if (!mq.matches) centerCurrent(side);
+  }
+  // one segment per exercise; a measure (a demonstration) counts once it has been tried
+  var STRIP_T = { "case": 1, sort: 1, order: 1, check: 1, "try": 1, label: 1, shelf: 1, measure: 1 };
+  var CALIB = ["v2", "work", "_device", "card"];
+  function exercises() {
+    return $$(".sk-body [data-sk][data-id]").filter(function (el) { var def = BLOCKS[el.getAttribute("data-id")]; return def && STRIP_T[def.t] && !(def.t === "label" && !def.ask); });
+  }
+  function answered(el) {
+    var id = el.getAttribute("data-id"), def = BLOCKS[id] || {}, w = work(LESSON.id, id);
+    if (def.t === "measure") return isObj(w) || ((def.kind === "pea" || def.kind === "rice") && typeof store.get(CALIB) === "number");
+    return hasWork(w);
+  }
+  function strip() {
+    var box = $("[data-sk-strip]"); if (!box || !LESSON || LESSON.placeholder) return;
+    var els = exercises(); if (!els.length) { box.hidden = true; return; }
+    box.innerHTML = '<div class="sk-strip-in"><p class="sk-strip-k" data-k aria-hidden="true"></p><ol class="sk-strip-segs" role="list" aria-label="Exercises in this lesson">' +
+      els.map(function (el, i) { return '<li><button type="button" class="sk-strip-seg" data-seg="' + i + '"></button></li>'; }).join("") + "</ol></div>";
+    box.hidden = false;
+    if (els.length >= 6) box.setAttribute("data-many", "");
+    var segs = $$("[data-seg]", box), k = $("[data-k]", box);
+    els.forEach(function (el) {
+      if (BLOCKS[el.getAttribute("data-id")].t !== "measure") return;
+      var mark = function () { var id = el.getAttribute("data-id"); if (!isObj(work(LESSON.id, id))) store.set(["v2", "work", LESSON.id, id], { tried: 1 }, { silent: true }); };
+      el.addEventListener("input", mark); el.addEventListener("change", mark);
+      el.addEventListener("click", function (e) { if (e.target.closest("button, summary, input")) mark(); });
+    });
+    function paint() {
+      var n = 0, nextSet = false;
+      els.forEach(function (el, i) {
+        var ok = answered(el), b = segs[i], def = BLOCKS[el.getAttribute("data-id")];
+        if (ok) { b.setAttribute("data-done", ""); n++; } else b.removeAttribute("data-done");
+        if (!ok && !nextSet) { b.setAttribute("data-next", ""); nextSet = true; } else b.removeAttribute("data-next");
+        b.setAttribute("aria-label", "Exercise " + (i + 1) + " of " + els.length + ": " + taskName(def) + (ok ? ", answered" : ""));
+      });
+      k.innerHTML = '<span class="sk-strip-long">Exercises <b>' + n + "</b> of " + els.length + '</span><span class="sk-strip-short"><b>' + n + "</b>/" + els.length + "</span>";
+    }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-seg]"); if (!b) return;
+      var el = els[+b.getAttribute("data-seg")]; if (!el) return;
+      el.scrollIntoView({ block: "start" }); focusOn(el);
+    });
+    paint(); store.on(paint);
+  }
+  function player() {
+    if (!doc.body.classList.contains("sk-player")) return;
+    playerRing(); playerSide(); drawer(); strip();
+    store.on(function () { playerRing(); playerSide(); });
   }
 
   /* ── reference cards print one to a sheet; a printed page shows its sources ── */
@@ -1636,7 +1792,30 @@
       set("routine", routineSaid(v));
       var first = draftOf(s, "first"); set("finish", first ? "Your first draft is kept." : "");
       var g = $("[data-sk-guest]", page); if (g) g.hidden = !guest;
+      // the ring, and each level's own bar (the optional chapters never count)
+      var dn = $("[data-sk-dash-n]", page); if (dn) dn.textContent = String(n);
+      var dr = $("[data-sk-dash-ring]", page);
+      if (dr) { var arc = $("[data-sk-ring-arc]", dr); if (arc) arc.setAttribute("stroke-dasharray", (t ? Math.round((n / t) * 1000) / 10 : 0) + " 100"); dr.setAttribute("role", "img"); dr.setAttribute("aria-label", n + " of " + t + " lessons done"); }
+      $$("[data-sk-lv]", page).forEach(function (lv) {
+        var ids = $$("[data-sk-row]", lv).map(function (a) { return a.getAttribute("data-sk-row"); }).filter(function (id) { return (COURSE.optional || []).indexOf(id) < 0; });
+        var k = ids.filter(function (id) { return p.done[id]; }).length, bar = $("[data-sk-lv-bar]", lv), pn = $("[data-sk-lv-n]", lv);
+        if (bar) bar.style.width = (ids.length ? Math.round((k / ids.length) * 1000) / 10 : 0) + "%";
+        if (pn) pn.textContent = k === ids.length && k ? "All " + k + " done" : k + " of " + ids.length + " done";
+        lv.setAttribute("data-state", k === ids.length && k ? "done" : k ? "started" : "");
+      });
     }
+    // open the level the student is in (or the one an address points into); print shows every level open
+    function openFor(id) { var el = id && doc.getElementById(id); var lv = el && (el.matches("[data-sk-lv]") ? el : el.closest("[data-sk-lv]")); if (lv) lv.open = true; return el; }
+    (function () {
+      var hash = location.hash.slice(1), target = hash && openFor(hash);
+      if (target) { (window.requestAnimationFrame || setTimeout)(function () { target.scrollIntoView({ block: "start" }); }); }
+      var at = continueId() || store.get("last") || (COURSE.order || [])[0], row = at && $('[data-sk-row="' + at + '"]', page);
+      var lv = row && row.closest("[data-sk-lv]"); if (lv) lv.open = true;
+      window.addEventListener("hashchange", function () { var el = openFor(location.hash.slice(1)); if (el) el.scrollIntoView({ block: "start" }); });
+      var shut = [];
+      window.addEventListener("beforeprint", function () { shut = $$("[data-sk-lv]:not([open])", page); shut.forEach(function (d) { d.open = true; }); });
+      window.addEventListener("afterprint", function () { shut.forEach(function (d) { d.open = false; }); shut = []; });
+    })();
     page.addEventListener("click", function (e) {
       if (e.target.closest("[data-sk-fresh]")) {
         var name = store.exportFile(); store.clear();
@@ -1758,6 +1937,13 @@
           slot.outerHTML = j.html;
           var src = $("[data-sk-paid-sources]"); if (src) src.outerHTML = j.sources || "";
           for (var k in (j.blocks || {})) BLOCKS[k] = j.blocks[k];
+          // the lesson's motion figure came with its text: it takes the title card's place at the top
+          var paidHero = $("[data-sk-hero-paid]"), heroSlot = $("[data-sk-hero-slot]");
+          if (paidHero) {
+            if (heroSlot && heroSlot.parentNode) heroSlot.parentNode.replaceChild(paidHero, heroSlot);
+            var mf = $(".sk-motion", paidHero);
+            if (mf && window.SkinSchoolMotion && typeof window.SkinSchoolMotion.mount === "function") { try { window.SkinSchoolMotion.mount(mf); } catch (e) { if (window.console) console.error(e); } }
+          }
           paidOpen[id] = true;
           return true;
         }
@@ -1847,6 +2033,7 @@
     if (Pay) Pay.gates();
     header();
     lessonPage();
+    player();
     aroundPages();
     mount(doc);
     printing();

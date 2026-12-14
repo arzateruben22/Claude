@@ -874,8 +874,13 @@ looked up for this figure.
 
 ## For the builder
 
-Nothing here has been wired into `scripts/build-skin-school.mjs`, `scripts/check-skin-school.mjs`, the contract or
-any lesson. This is what wiring it in takes.
+Wired in since Dec 14 2026, in one place only: the course player's panel at the top of a lesson
+(`HERO` and `heroPanel()` in `scripts/build-skin-school.mjs`). Fourteen lessons show a motion figure there; when the
+lesson's body has the still of the same drawing, the still is kept for print only (no duplicate on screen), and the
+moving figure becomes figure 1. In a protected build a paid lesson's motion figure travels inside its paid text and
+`js/skin-school.js` puts it in place after sign-in. The page plays it once when it is first seen (see point 3 below:
+the contract decision is still open). A `{ type: "motion" }` body block, the checker and the contract are still not
+done; what follows is what that takes.
 
 **The import and the call**
 

@@ -34,6 +34,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { ROOT, SRC, FIGURE_DIR, LESSON_DIR, checkAll, report, lessonOrder, loadOriginal, proseWords, blockSequence, plain } from "./check-skin-school.mjs";
+import { motionFigureFile, MOTION_STYLES, MOTION_SCRIPTS } from "./skin-school-motion.mjs";
 
 export const OUT = path.join(ROOT, "skin-school");
 const read = (f) => fs.readFileSync(f, "utf8");
@@ -152,8 +153,10 @@ export function courseData(course = COURSE) {
  *   level, gated         for a lesson outside the free set: its level number and gated: true (the simulated lock)
  *   scripts, styles      more site paths to load after the engine's own (e.g. ["js/skin-school-shelf.js"])
  *   index                true when building with --index
+ *   shell                { top, side } for a lesson: the course player's slim bar (in place of the school's header) and
+ *                        the curriculum (a sidebar on a laptop, a drawer on a phone, a plain list without a script)
  */
-export function frame({ title, description = "", root, body, pageData = {}, pageClass = "", level = null, gated = false, scripts = [], styles = [], index = false }) {
+export function frame({ title, description = "", root, body, pageData = {}, pageClass = "", level = null, gated = false, scripts = [], styles = [], index = false, shell = null }) {
   if (!COURSE) throw new Error("frame(): call setCourse(course) first (build() does it)");
   const c = COURSE.copy.frame, ctx = { root, index };
   const at = (p) => esc(siteHref(p, ctx));
@@ -184,8 +187,10 @@ export function frame({ title, description = "", root, body, pageData = {}, page
   <script src="${file("js/pay-embed.js")}" defer></script>` : ""}
   <script src="${file("js/skin-school.js")}" defer onerror="${NOJS}"></script>${scripts.map((s) => `\n  <script src="${file(s)}" defer></script>`).join("")}
 </head>
-<body class="sk-frame${pageClass ? " " + esc(pageClass) : ""}">
-  <a class="sk-skip" href="#main">${tx(c.skip)}</a>
+<body class="sk-frame${shell ? " sk-player" : ""}${pageClass ? " " + esc(pageClass) : ""}">
+  <a class="sk-skip" href="#main">${tx(c.skip)}</a>${shell ? `
+${shell.top}
+${shell.side}` : `
   <header class="sk-top">
     <div class="sk-top-in">
       <a class="nav-brand sk-brand" href="${at("")}" aria-label="${esc(c.home)}"><span class="nav-word">Lum<em class="nav-ev">ev</em>ina</span><span class="nav-brand-sub">Aesthetics Spa</span></a>
@@ -196,7 +201,7 @@ export function frame({ title, description = "", root, body, pageData = {}, page
         <a href="${at("skin-school/routine/")}" data-sk-nav="routine">${tx(c.routine)}</a>
       </nav>
     </div>
-  </header>
+  </header>`}
   <main class="jr-main sk-main" id="main" tabindex="-1">
 ${body}
   </main>
@@ -366,9 +371,11 @@ ${inner}
         return `<blockquote class="jr-pull sk-pull"><p>${t(x)}</p><footer class="sk-pull-by">${tx(by)}</footer></blockquote>`;
       }
       case "fig": {
-        const n = ++ctx.figures, svg = figureSvg(b.name);
+        // printOnly: the still of a drawing the lesson shows moving at its top (on screen the still would be a
+        // duplicate; on paper it stands where it always stood, as figure 1, the number the moving one carries)
+        const n = b.printOnly ? 1 : ++ctx.figures, svg = figureSvg(b.name);
         if (!svg) ctx.warnings.push(`figure "${b.name}" is not drawn yet`);
-        return `<figure class="jr-fig sk-fig${svg ? "" : " sk-fig--wait"}" id="fig-${n}">
+        return `<figure class="jr-fig sk-fig${svg ? "" : " sk-fig--wait"}${b.printOnly ? " sk-fig--print" : ""}" id="fig-${n}${b.printOnly ? "-print" : ""}">
 ${svg ? `<div class="sk-fig-art" role="img" aria-label="${esc(b.alt)}">${svg}</div>` : `<div class="sk-fig-wait"><p>${tx(L.figureWait || "Figure to come")}</p></div>`}
 <figcaption><span class="sk-fig-n">Fig. ${n}</span> ${t(b.cap)}</figcaption>
 </figure>`;
@@ -550,6 +557,113 @@ function prevNext(course, nb, ctx) {
       </nav>`;
 }
 
+/* ══ the course player: the slim bar, the curriculum beside the lesson (a drawer on a phone), the hero panel ══
+ * Everything here is public: lesson numbers, titles, minutes and the motion drawings. Nothing of a paid lesson's text
+ * (its dek, body, captions or questions) goes into the bar, the curriculum or the hero of a protected build. */
+let META = {};   // set by build(): id -> { t: title, m: minutes, f: format name, ready }
+const PLAYER = {
+  exit: "Exit", exitLabel: "Exit to your course", lessons: "Lessons", close: "Close", sideH: "The course",
+  freeTag: "Free", optionalTag: "Optional", min: "min",
+};
+// a lesson's motion figure, shown at the top of the lesson (docs/skin-school/figures/motion/). When the body already
+// sets the still version of the same drawing, the still is left out of the body: the student sees it once, moving.
+const HERO = {
+  "1-1": "skin-layers", "1-3": "barrier-wall", "2-3": "drug-facts", "3-1": "label-anatomy", "3-2": "layering-order", "6-1": "layering-order",
+  "4-2": "week-readback", "6-3": "week-readback", "8-1": "breakout-forms", "10-1": "sun-day", "8-3": "timeline-90", "11-3": "who-answers",
+  "12-3": "who-answers", "13-1": "hair-length",
+};
+const isOptionalMod = (course, m) => !!(m && (m.optional || course.optionalModules.includes(m.n)));
+/** Where a lesson stands: its number, its module and level, and its place among the lessons that count (or among the
+ *  optional ones). */
+function position(course, id) {
+  const { level, mod } = place(course, id), order = lessonOrder(course);
+  const opt = course.levels.flatMap((l) => l.modules).filter((m) => isOptionalMod(course, m)).flatMap((m) => m.lessons);
+  const optional = opt.includes(id), list = optional ? opt : order.filter((x) => !opt.includes(x));
+  return { level, mod, optional, n: list.indexOf(id) + 1, of: list.length, no: lessonNo(id) };
+}
+const ICON = `<svg class="sk-side-i" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="sk-i-ring" cx="10" cy="10" r="7.25"/><path class="sk-i-check" d="M6.6 10.3l2.3 2.3 4.6-4.8"/><g class="sk-i-lock"><rect x="5.75" y="9" width="8.5" height="6.5" rx="1"/><path d="M7.6 9V7.3a2.4 2.4 0 0 1 4.8 0V9"/></g></svg>`;
+const RING = (cls = "") => `<svg class="sk-ring-svg${cls}" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="sk-ring-bg" cx="18" cy="18" r="15.5"/><circle class="sk-ring-fg" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 18 18)" data-sk-ring-arc/></svg>`;
+/** The bar across the top of a lesson: Exit, the course's name, Lessons (a phone and a tablet), the progress ring. */
+function playerTop(course, ctx) {
+  const at = (p) => esc(siteHref(p, ctx));
+  return `  <header class="sk-pbar">
+    <div class="sk-pbar-in">
+      <a class="sk-exit" href="${at("skin-school/course/")}" aria-label="${esc(PLAYER.exitLabel)}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg><span>${tx(PLAYER.exit)}</span></a>
+      <a class="sk-pbar-name" href="${at("skin-school/")}">${tx(course.name)}</a>
+      <a class="sk-pbar-lessons" href="#sk-lessons" data-sk-side-open aria-controls="sk-lessons">${tx(PLAYER.lessons)}</a>
+      <a class="sk-ring" href="${at("skin-school/course/")}" data-sk-ring hidden>${RING()}<span class="sk-ring-n" data-sk-ring-n></span></a>
+    </div>
+  </header>`;
+}
+/** The whole curriculum, levels > modules > lessons, the current one marked. The script adds done, locked and free. */
+function playerSide(course, id, ctx) {
+  const row = (x) => { const m = META[x] || { t: course.titles[x] || x, m: null, ready: false };
+    return `<li><a class="sk-side-row" href="${esc(lessonHref(x, ctx))}" data-sk-side-row="${esc(x)}"${course.free.includes(x) ? " data-free" : ""}${m.ready ? "" : " data-wait"}${x === id ? ' aria-current="page"' : ""}>${ICON}<span class="sk-side-n">${lessonNo(x)}</span><span class="sk-side-t">${tx(m.t)}</span><span class="sk-side-m">${m.ready && m.m ? `${m.m} ${PLAYER.min}` : ""}</span><span class="sk-vh" data-sk-side-state></span></a></li>`; };
+  const levels = course.levels.map((l) => `<section class="sk-side-lv" aria-labelledby="sk-side-${esc(l.id)}">
+          <h2 class="sk-side-lh" id="sk-side-${esc(l.id)}"><span>${tx(l.tag)} · ${tx(l.name)}</span><span class="sk-side-lc" data-sk-side-count="${esc(l.id)}"></span></h2>
+          ${l.modules.map((m) => `<h3 class="sk-side-mh"><span>${tx(m.name)}</span>${isOptionalMod(course, m) ? `<span class="sk-side-opt">${tx(PLAYER.optionalTag)}</span>` : ""}</h3>
+          <ol class="sk-side-list" role="list">${m.lessons.map(row).join("")}</ol>`).join("\n          ")}
+        </section>`).join("\n        ");
+  return `  <div class="sk-side" id="sk-lessons" data-sk-side>
+    <div class="sk-side-head">
+      <p class="sk-side-h">${tx(PLAYER.sideH)}</p>
+      <button type="button" class="sk-side-close" data-sk-side-close hidden><span>${tx(PLAYER.close)}</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <nav class="sk-side-nav" aria-label="${esc(PLAYER.lessons)}">
+        ${levels}
+    </nav>
+    <nav class="sk-side-tools" aria-labelledby="sk-side-tools-h">
+      <h2 class="sk-side-mh" id="sk-side-tools-h">${tx(course.copy.home.toolsH)}</h2>
+      <ul class="sk-side-list" role="list">${[["shelf", "skin-school/shelf/"], ["routine", "skin-school/routine/"], ["finish", "skin-school/finish/"]].map(([k, to]) => `<li><a class="sk-side-tool" href="${esc(siteHref(to, ctx))}">${tx(course.copy.home.tools[k].h)}</a></li>`).join("")}</ul>
+    </nav>
+  </div>`;
+}
+const playerShell = (course, id, ctx) => ({ top: playerTop(course, ctx), side: playerSide(course, id, ctx) });
+/** "Lesson 3.1 · Labels and the shelf · Level 1" over "Lesson 7 of 33 · 10 min · Case · Free". */
+function lessonContext(course, id, ctx, { minutes = null, format = "", free = false } = {}) {
+  const P = position(course, id);
+  if (!P.mod) return "";
+  const pos = P.optional ? `Optional lesson ${P.n} of ${P.of}` : `Lesson ${P.n} of ${P.of}`;
+  const bits = [pos, minutes ? `${minutes} ${PLAYER.min}` : "", format, free ? "Free lesson" : ""].filter(Boolean);
+  return `<p class="sk-ctx"><span class="sk-ctx-no">Lesson ${P.no}</span><span aria-hidden="true"> · </span><a href="${esc(siteHref(`skin-school/course/#module-${P.mod.n}`, ctx))}">${tx(P.mod.name)}</a><span aria-hidden="true"> · </span><span>${tx(P.level.tag)}</span></p>
+          <p class="sk-pos">${bits.map((b) => tx(b)).join('<span aria-hidden="true"> · </span>')}</p>`;
+}
+/** The panel at the top of a lesson: its motion figure, or a title card (number, module, level, title, minutes and,
+ *  quietly, the lesson's first drawing). The card repeats what the header says, so a screen reader skips it.
+ *  In a protected build a paid lesson's drawings are part of what is paid for: its page shows the title card (with no
+ *  drawing), and the motion figure travels inside the paid text (paidHero); js/skin-school.js puts it in the card's
+ *  place once the server has handed the lesson over. */
+function heroPanel(course, lesson, ctx, { sealed }) {
+  const name = HERO[lesson.id];
+  let motion = null, drop = null;
+  if (name) {
+    const same = (lesson.body || []).find((b) => b.type === "fig" && b.name === name);
+    // it is figure 1 when it stands for the lesson's own still; a drawing the lesson did not have carries no number,
+    // so the figures in the body keep theirs
+    try { motion = motionFigureFile(name, ctx.root, same ? { n: 1, id: "fig-1", capHtml: inline(same.cap, ctx), alt: same.alt } : { id: "fig-hero" }); }
+    catch (e) { ctx.warnings.push(`motion figure "${name}": ${e.message}`); }
+    if (motion && same) { ctx.figures = 1; drop = same; }
+  }
+  const P = position(course, lesson.id), first = !sealed && (lesson.body || []).find((b) => b.type === "fig"), art = first ? figureSvg(first.name) : null;
+  const m = META[lesson.id] || {};
+  const card = `<div class="sk-hero sk-hero--card${art ? " has-art" : ""}" aria-hidden="true"${sealed && motion ? " data-sk-hero-slot" : ""}>
+            <div class="sk-tc">
+              <p class="sk-tc-k">${tx(P.level ? `${P.level.tag} · ${P.level.name}` : course.name)}</p>
+              <p class="sk-tc-n">${P.no}</p>
+              <div class="sk-tc-x">
+                <p class="sk-tc-mod">${tx(P.mod ? P.mod.name : "")}</p>
+                <p class="sk-tc-t">${tx(lesson.title)}</p>
+                <p class="sk-tc-m">${lesson.minutes} ${PLAYER.min}${m.f ? ` · ${tx(m.f)}` : ""}</p>
+              </div>${art ? `
+              <div class="sk-tc-art">${art}</div>` : ""}
+            </div>
+          </div>`;
+  if (!motion) return { html: card, motion: false, drop: null, paidHero: "" };
+  // the moving figure stays off paper: a printed lesson is the same as before, with its still figures where they were
+  const fig = (attr) => `<div class="sk-hero sk-hero--motion"${attr}>\n${motion}\n</div>`;
+  return sealed ? { html: card, motion: true, drop, paidHero: fig(" data-sk-hero-paid") } : { html: fig(""), motion: true, drop, paidHero: "" };
+}
+
 export function lessonPage(lesson, { course, titleOf, index = false, original = null, check = null, fixture = false }) {
   const root = "../../../", L = course.copy.lesson;
   const ctx = makeCtx({ root, index, lessonId: lesson.id, sources: lesson.sources || [], copy: L, formats: course.formats, ask: lesson.ask || null });
@@ -559,7 +673,9 @@ export function lessonPage(lesson, { course, titleOf, index = false, original = 
   const optional = !!mod && (mod.optional || course.optionalModules.includes(mod.n));
   const nb = neighbours(course, lesson.id, titleOf, ctx);
   const kicker = tx(course.formats[lesson.format] || lesson.format);
-  const body = renderBlocks(lesson.body, ctx);
+  const sealed = PROTECT && !free && !fixture;
+  const hero = heroPanel(course, lesson, ctx, { sealed });
+  const body = renderBlocks(hero.drop ? lesson.body.map((b) => (b === hero.drop ? { ...b, printOnly: true } : b)) : lesson.body, ctx);
   const checked = (lesson.claims || []).map((c) => c.checked).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "")).sort().pop();
   const draft = checked ? L.draft.replace("{date}", longDate(checked)) : L.draftUndated;
   // The byline, as the skin guides set it: who teaches this, what she is, where, the date of the draft, the minutes.
@@ -592,8 +708,8 @@ ${(() => { const open = course.free.filter((id) => !READY || READY.includes(id))
         <p class="sk-gate-free">${tx(open.length === 1 ? (G.freeOne || G.free) : G.free)}: ${open.map((id) => `<a href="${esc(lessonHref(id, ctx))}">${tx(titleOf(id))}</a>`).join(", ")}.</p>` : ""; })()}
       </section>`;
 
-  const sealed = PROTECT && !free && !fixture;
-  const paidPart = `
+  const paidPart = `${hero.paidHero ? `
+      ${hero.paidHero}` : ""}
       <p class="jr-lede sk-lockable">${t(lesson.lede)}</p>
       <div class="jr-body sk-body sk-lockable">
 ${body}
@@ -614,14 +730,16 @@ ${body}
   const main = `    <article class="jr sk-lesson" data-sk-lesson="${esc(lesson.id)}">
       <div class="jr-open">
         <header class="jr-head">
-          ${fixture ? `<nav class="jr-crumbs" aria-label="Breadcrumb"><a href="${esc(siteHref("skin-school/", ctx))}">${tx(course.name)}</a><span aria-hidden="true">/</span><span>Fixture</span><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">${kicker}</span></nav>` : crumbs(course, lesson.id, ctx, kicker)}
+          ${fixture ? `<nav class="jr-crumbs" aria-label="Breadcrumb"><a href="${esc(siteHref("skin-school/", ctx))}">${tx(course.name)}</a><span aria-hidden="true">/</span><span>Fixture</span><span aria-hidden="true">/</span><span class="jr-kicker" aria-current="page">${kicker}</span></nav>` : lessonContext(course, lesson.id, ctx, { minutes: lesson.minutes, format: course.formats[lesson.format] || lesson.format, free })}
           <h1 class="jr-h" data-len="${headSize(lesson.title)}">${headSpans(lesson.title)}</h1>
           <p class="jr-dek">${t(lesson.dek)}</p>
+          ${hero.html}
           <p class="sk-skill"><span class="sk-skill-k">${tx(L.skill)}</span> <span class="sk-skill-x">${t(lesson.skill.replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase()))}</span></p>${optional ? `
           <p class="sk-optional">${tx(L.optional)}</p>` : ""}
           ${byline}
         </header>
-      </div>${gate}${sealed ? `
+      </div>
+      <div class="sk-strip" data-sk-strip hidden></div>${gate}${sealed ? `
       <div class="sk-paid" data-sk-paid></div>` : paidPart}
       <div class="sk-end">
         <div class="sk-done sk-lockable" data-sk-done hidden></div>
@@ -634,7 +752,9 @@ ${body}
 
   const pageData = {
     page: "lesson",
-    lesson: { id: lesson.id, title: curl(lesson.title), free, optional, fixture, level: level ? level.n : null, next: nb.next && { id: nb.next.id, title: curl(nb.next.title), href: nb.next.href } },
+    lesson: { id: lesson.id, title: curl(lesson.title), free, optional, fixture, level: level ? level.n : null, no: lessonNo(lesson.id), minutes: lesson.minutes,
+      module: mod ? { n: mod.n, name: curl(mod.name), lessons: mod.lessons } : null,
+      next: nb.next && { id: nb.next.id, title: curl(nb.next.title), href: nb.next.href, minutes: nb.next.id && META[nb.next.id] ? META[nb.next.id].m : null } },
     blocks: sealed ? {} : ctx.pageData.blocks,
     // for a reviewer (?review=1): never shown to a student, and never in a protected build
     review: PROTECT ? null : {
@@ -645,6 +765,8 @@ ${body}
   return frame({
     title: `${lesson.title} | ${course.name} | Lumevina`, description: plain(lesson.dek), root, index, body: main, pageData,
     pageClass: "sk-page-lesson", level: level ? level.n : null, gated: !free,
+    shell: fixture ? null : playerShell(course, lesson.id, ctx),
+    styles: hero.motion ? MOTION_STYLES : [], scripts: hero.motion ? MOTION_SCRIPTS : [],
   });
 }
 
@@ -675,7 +797,7 @@ export function placeholderPage(id, { course, titleOf, ready, index = false, ori
     <div class="sk-review" data-sk-review hidden></div>`;
   const pageData = { page: "placeholder", lesson: { id, title: curl(title), placeholder: true, level: level ? level.n : null, module: mod ? mod.n : null, next: nb.next && { id: nb.next.id, title: curl(nb.next.title), href: nb.next.href } }, blocks: {},
     review: { placeholder: true, original, problem } };
-  return frame({ title: `${title} | ${course.name} | Lumevina`, description: P.head, root, index, body: main, pageData, pageClass: "sk-page-lesson sk-page-wait" });
+  return frame({ title: `${title} | ${course.name} | Lumevina`, description: P.head, root, index, body: main, pageData, pageClass: "sk-page-lesson sk-page-wait", shell: playerShell(course, id, ctx) });
 }
 
 /* ══ the pages around the lessons: the entry page, the course home, the Shelf Edit, My routine, the finish ══
@@ -952,9 +1074,19 @@ function coursePage(api) {
   const quiet = new Set(c.levels.flatMap((l) => l.modules).filter((m) => !m.lessons.some((id) => meta[id].ready)).flatMap((m) => m.lessons));
   const state0 = (id) => (!meta[id].ready ? (quiet.has(id) ? "" : Hc.states.wait) : c.free.includes(id) ? Hc.states.free : "");
   const rowOf = (id) => `<li><a href="${esc(lessonHref(id, ctx))}" data-sk-row="${esc(id)}"${meta[id].ready ? "" : ' data-wait=""'}${quiet.has(id) ? ' data-quiet=""' : ""}><span class="sk-toc-n">${lessonNo(id)}</span><span class="sk-toc-t">${tx(meta[id].t)}</span><span class="sk-toc-m">${metaLine(meta[id])}</span><span class="sk-toc-s" data-sk-state>${tx(state0(id))}</span></a></li>`;
-  const levels = c.levels.map((l) => `<section class="sk-level" id="level-${esc(l.id)}" aria-labelledby="sk-level-${esc(l.id)}-h">
-          <p class="sk-k sk-level-k">${tx(l.tag)}</p>
-          <h3 class="sk-level-h" id="sk-level-${esc(l.id)}-h">${tx(l.name)}</h3>
+  // each level is a card that opens onto its modules and lessons (a <details>: it works without a script; the script
+  // opens the level the student is in, and the one an address like #module-3 points into)
+  const levels = c.levels.map((l) => {
+    const ids = l.modules.flatMap((m) => m.lessons), core = ids.filter((id) => !opt.includes(id)), extra = ids.length - core.length;
+    const mins = core.reduce((n, id) => n + (meta[id].m || 0), 0);
+    return `<details class="sk-lv" id="level-${esc(l.id)}" data-sk-lv="${esc(l.id)}">
+          <summary class="sk-lv-sum">
+            <span class="sk-lv-n" aria-hidden="true">${l.n}</span>
+            <span class="sk-lv-txt"><span class="sk-k sk-lv-k">${tx(l.tag)}</span><h3 class="sk-lv-h">${tx(l.name)}</h3><span class="sk-lv-meta">${core.length} lessons<span aria-hidden="true"> · </span>${mins} min${extra ? `<span aria-hidden="true"> · </span>${extra} optional` : ""}</span></span>
+            <span class="sk-lv-prog"><span class="sk-lv-bar" aria-hidden="true"><span data-sk-lv-bar></span></span><span class="sk-lv-pn" data-sk-lv-n></span></span>
+            <span class="sk-lv-tog" aria-hidden="true"></span>
+          </summary>
+          <div class="sk-lv-body">
           <p class="sk-level-x">${t(l.blurb)}</p>
           ${l.modules.map((m) => { const o = m.optional || c.optionalModules.includes(m.n);
     return `<div class="sk-mod" id="module-${m.n}">
@@ -963,7 +1095,8 @@ function coursePage(api) {
             <p class="sk-mod-wait">${tx(Hc.chapterWait || Hc.states.wait)}</p>`}
             <ol class="sk-toc" role="list">${m.lessons.map(rowOf).join("")}</ol>
           </div>`; }).join("\n          ")}
-        </section>`).join("\n        ");
+          </div>
+        </details>`; }).join("\n        ");
   const tool = (key, to) => `<li><a href="${at(to)}"><span class="sk-toc-t">${tx(Hc.tools[key].h)}</span><span class="sk-toc-x">${t(Hc.tools[key].x)}</span><span class="sk-toc-s" data-sk-tool="${key}"></span></a></li>`;
 
   // the Friday class: rendered only from course.mjs. While it is a proposal a student sees nothing at all; the
@@ -981,13 +1114,21 @@ function coursePage(api) {
       <div class="jr-open">
         <header class="jr-head">
           ${pageCrumbs(ctx, Hc.crumb)}
-          <h1 class="jr-h" data-len="s">${tx(Hc.title)}</h1>
-          <p class="sk-where" data-sk-where>${tx(`${Words(F.lessons)} lessons in ${words(F.levels)} levels. ${Words(F.ready)} ${plural(F.ready, "is", "are")} ready today.`)}</p>
-          <div class="sk-progress" role="progressbar" aria-label="Lessons done" aria-valuemin="0" aria-valuemax="${F.core}" aria-valuenow="0" aria-valuetext="None of ${words(F.core)} lessons done" data-sk-progress><span></span></div>
-          <p class="sk-progress-x" data-sk-progress-x>${tx(`${Words(F.core)} lessons count toward finishing. The optional chapters do not.`)}</p>
-          <a class="sk-continue" href="${esc(lessonHref(firstReady, ctx))}" data-sk-continue-row><span class="sk-k" data-k>${tx(Hc.startK)}</span><span class="sk-continue-t" data-t>${tx(meta[firstReady].t)}</span><span class="sk-continue-m" data-m>${metaLine(meta[firstReady])}</span></a>
+          <h1 class="jr-h" data-len="s">${tx(Hc.crumb)}</h1>
         </header>
       </div>
+      <section class="sk-dash" aria-label="Where you are">
+        <div class="sk-dash-ring sk-needs-js" data-sk-dash-ring>
+          ${RING(" sk-ring-svg--dash")}
+          <p class="sk-dash-n"><span data-sk-dash-n>0</span><span class="sk-dash-of"> of ${F.core}</span></p>
+          <p class="sk-dash-k">lessons done</p>
+        </div>
+        <div class="sk-dash-main">
+          <p class="sk-where" data-sk-where>${tx(`${Words(F.lessons)} lessons in ${words(F.levels)} levels. ${Words(F.ready)} ${plural(F.ready, "is", "are")} ready today.`)}</p>
+          <p class="sk-progress-x" data-sk-progress-x>${tx(`${Words(F.core)} lessons count toward finishing. The optional chapters do not.`)}</p>
+          <a class="sk-continue" href="${esc(lessonHref(firstReady, ctx))}" data-sk-continue-row><span class="sk-continue-in"><span class="sk-k" data-k>${tx(Hc.startK)}</span><span class="sk-continue-t" data-t>${tx(meta[firstReady].t)}</span><span class="sk-continue-m" data-m>${metaLine(meta[firstReady])}</span></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+        </div>
+      </section>
       <aside class="sk-guest" data-sk-guest hidden>
         <p class="sk-k">${tx(Hc.guestK)}</p>
         <p>${t(Hc.guestX)}</p>
@@ -995,14 +1136,16 @@ function coursePage(api) {
       </aside>
 
       <!-- the student's own work comes before the forty rows of lessons: three links, always in reach -->
-      <section class="sk-sec" id="your-work" aria-labelledby="sk-tools-h">
+      <section class="sk-sec sk-tools" id="your-work" aria-labelledby="sk-tools-h">
         <h2 class="sk-sec-h" id="sk-tools-h">${tx(Hc.toolsH)}</h2>
         <ul class="sk-toc sk-toc--tools" role="list">${tool("shelf", "skin-school/shelf/")}${tool("routine", "skin-school/routine/")}${tool("finish", "skin-school/finish/")}</ul>
       </section>
 
       <section class="sk-sec sk-lessons" id="lessons" aria-labelledby="sk-lessons-h">
         <h2 class="sk-sec-h" id="sk-lessons-h">${tx(Hc.lessonsH)}</h2>
+        <div class="sk-lvs">
         ${levels}
+        </div>
       </section>${friday}
 
       <section class="sk-sec sk-other" aria-labelledby="sk-other-h">
@@ -1171,6 +1314,7 @@ export async function build({ index = false, dev = false, keepGoing = false, pro
   if (orig) for (const l of orig.levels) for (const m of l.modules) for (const x of m.lessons) origById[x.id] = { title: x.t, sum: x.sum, learn: x.learn, try: x.try, q: x.q, minutes: x.min, module: m.name, level: l.name };
   const ready = order.filter(good);
   setCourse(course, ready);
+  META = Object.fromEntries(order.map((id) => [id, { t: curl(titleOf(id)), m: good(id) ? lessons[id].minutes : null, f: good(id) ? course.formats[lessons[id].format] || lessons[id].format : "", ready: good(id) }]));
   // My routine shows what the student typed in the routine lesson's first-draft exercise (course.mjs `carry.routine`).
   // The lesson and the block are checked here, so a renamed field is reported instead of silently showing nothing.
   CARRY = null;
