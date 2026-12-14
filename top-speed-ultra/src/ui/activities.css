@@ -1,0 +1,71 @@
+/* The menu's existing route sheet owns scrolling and the safe-area insets. */
+.activity-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); }
+.activity-link, .activity-list > button {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center;
+  gap: 10px; padding: 12px; min-height: 64px; width: 100%; text-align: left; cursor: pointer;
+  color: var(--ink); background: var(--field); border: 1px solid var(--line-2); border-radius: 10px;
+}
+.activity-link { border-color: var(--ice-line); background: linear-gradient(105deg, var(--ice-wash), var(--field)); }
+.activity-link:hover, .activity-list button:hover { border-color: var(--ice-text); }
+.activity-link > span, .activity-list button > span { display: grid; gap: 3px; line-height: 1.25; }
+.activity-link b, .activity-list b { font-size: 16px; }
+.activity-link .ico, .activity-list .ico, .activity-list .activity-pay { color: var(--ice-text); }
+.activity-link small, .activity-list span span, .activity-list small { font: 500 12.5px/1.35 var(--f-ui); color: var(--dim); }
+.activity-list .activity-pay { font: 700 17px/1 var(--f-mono); text-align: right; }
+.activity-list .activity-pay small { font-size: 11px; }
+.app .mp-more:has([data-activities]) { max-height: calc(100dvh - var(--sa-t) - var(--sa-b) - 104px); overflow: auto; }
+
+/* Leave the camera, map and street sign in place. On a 375 px screen the
+   guide sits just below the speed and View button, above the windscreen. */
+.activity-guide {
+  position: absolute; left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 111px);
+  width: min(270px, 100% - var(--sa-l) - var(--sa-r) - 164px); height: 46px;
+  display: flex; gap: 6px; align-items: center; padding-left: 8px; border-radius: 10px;
+  background: #081321f5; color: #f6fbff; box-shadow: inset 0 0 0 1px #526072;
+  font: 600 12px/1.15 var(--hud-sans); pointer-events: none;
+}
+.app[data-skin="retro"] .activity-guide { border-radius: 4px; background: #171c2c; }
+.app[data-hud="desk"] .activity-guide { left: 50%; transform: translateX(-50%); top: calc(var(--sa-t) + 54px); }
+.app[data-hud="pl"] .activity-guide {
+  top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 254px);
+  width: clamp(165px, 100% - var(--sa-l) - var(--sa-r) - var(--map) - 390px, 270px);
+}
+.activity-guide svg { flex: none; color: #6ff7de; }
+.activity-next { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.activity-next b { display: flex; justify-content: space-between; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.activity-next time { color: #6ff7de; font-family: var(--f-mono); }
+.activity-next > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #d7e4f5; }
+.activity-guide button { cursor: pointer; pointer-events: auto; border: none; height: 44px; }
+.activity-cancel {
+  flex: 0 0 44px; padding: 0; color: #e3edf7; background: transparent;
+  font: 400 22px/1 var(--hud-sans); box-shadow: inset 1px 0 #394b60;
+}
+.activity-shutter {
+  display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; margin-left: -7px;
+  font-size: 14px; color: #030915; background: #6ff7de; border-radius: 9px;
+}
+.activity-shutter .ico { color: inherit; }
+.activity-shutter[data-nearby-activity] { margin-right: 1px; line-height: 1.12; }
+.activity-guide button:hover { filter: brightness(1.15); }
+@media (max-width: 359px) {
+  .activity-guide { gap: 3px; padding-left: 4px; }
+  .activity-guide svg { width: 16px; }
+  .activity-next b, .activity-shutter { font-size: 12px; }
+  .activity-shutter { margin-left: -3px; gap: 3px; }
+}
+@media (max-width: 685px) {
+  .app[data-hud="pl"] .activity-guide { left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 101px); width: 236px; }
+}
+
+/* Native modal focus keeps Tab on the two choices while the car is held. */
+.activity-result {
+  color: var(--ink); width: min(380px, 100% - 36px - var(--sa-l) - var(--sa-r));
+  max-height: calc(100dvh - var(--sa-t) - var(--sa-b) - 28px); overflow-y: auto;
+  margin: auto; padding: 0; border: 0; background: transparent;
+}
+.activity-result::backdrop { background: #030915aa; }
+.activity-result .panel { width: 100%; gap: 12px; padding: 24px 20px; }
+.activity-result .panel h2 { font-size: 32px; line-height: 1; }
+.activity-result strong { font: 700 clamp(32px, 10vw, 44px)/1 var(--f-mono); }
+.activity-result .panel .activity-earned { font-size: 20px; font-weight: 700; color: #6ff7de; }
+.activity-result .btn { min-height: 46px; padding-inline: 10px; }
