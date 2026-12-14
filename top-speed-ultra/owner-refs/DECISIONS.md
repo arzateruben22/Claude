@@ -942,6 +942,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Done: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4`. The 12-07 trailer with 6.0-14.0 s re-shot:
   Anaheim streets, the seat on Harbor Blvd, Pursuit, Vega & Vinnie's and Diamond Boulevard on foot. Not posted anywhere.
 
+### 2026-12-14: trailer v60, revise the two weak shots
+- Owner, quoting my two weak spots (Pursuit dark with headlight blobs; Diamond Boulevard from outside the gate with
+  almost no people): "Revise and fix it then, the overall vibe should feel like a high end production trailer".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
