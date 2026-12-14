@@ -114,6 +114,11 @@ try { AXE = require.resolve("axe-core/axe.min.js"); }
 catch (_e) { console.log("Accessibility checks skipped: axe-core isn't installed. Run: npm install"); }
 async function axeClean(p, scope) {
   if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ path: AXE });
+  // colours are judged at rest: let running transitions and one-shot animations finish first (a tapped .seg button is
+  // mid-fade for .15s, and axe caught one at 3.7:1). Endless ones (the skeleton shimmer) are left alone; 2 s at most.
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => Promise.race([
+    Promise.all(document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+    new Promise((t) => setTimeout(t, 2000))]).then(r))));
   const bad = await p.evaluate(async ([scope, tags]) => {
     const r = await window.axe.run(scope ? document.querySelector(scope) : document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"], preload: false });
     return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")

@@ -50,6 +50,9 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 review: **Flaky accessibility check.** axe could run while a just-tapped status button was still fading (`.seg > *`
+  transitions for .15 s) and report a 3.7:1 contrast that the colours at rest don't have. `axeClean` in `tests/e2e/smoke.cjs`
+  now waits for running transitions and one-shot animations to finish (2 s at most) before every axe pass; the rules are unchanged.
 - Dec 2026 review: **Live feed stuck loading.** When the server sent back an empty page with a cursor (every row it scanned
   private or a banned member's), the page asked for page 1 again without end and the skeleton never cleared. Now the cursor
   is kept even when a page is empty, a load fetches four pages at most (and stops on one that adds nothing and doesn't move
