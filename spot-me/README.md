@@ -46,6 +46,8 @@ server/functions/spotme-reminders/ hourly reminder emails (pg_cron)
 server/functions/spotme-calendar/  private .ics feed per member
 server/functions/_shared/          guard, mail, cron, calendar, and the three shared rule files
 scripts/test-levels.mjs            rule tests;  server/scripts/test-spotme.mjs, test-train.mjs  function tests
+scripts/setup-supabase.mjs         connects a real Supabase project (dry run by default);  scripts/test-setup.mjs  its tests
+scripts/check-schema.mjs           tries schema.sql on a scratch Postgres first (check-schema-stubs.sql: Supabase stand-ins)
 tests/e2e/smoke.cjs                browser checks (Playwright): every view on phone/desktop, filters, statuses, reviews, helix
 ```
 
@@ -68,20 +70,54 @@ fills your own log with sample history so you can see the charts, and the profil
 
 ## Going live (Supabase)
 
-1. **Create a Supabase project.** Under Authentication, turn on email sign-in and add your site URL to the redirect URLs.
-2. **Run the migration.** Paste `server/schema.sql` into the SQL editor and run it. It's safe to re-run, and it
-   upgrades a database made from an earlier version (it adds the workout tables, `lifters.role`, `lift_sessions.lat/lng`,
-   the wider report types, the verification tables: `workout_confirms`, `test_results`, and `workouts.flags`, and `lift_reviews`).
-3. **Set the secrets.**
-   `supabase secrets set RESEND_API_KEY=... FROM_EMAIL="Spot Me <hello@your-domain>" SITE_URL=https://your-domain MODERATOR_EMAIL=... CRON_KEY=<24+ random characters>`.
-   `REMIND_HOURS` is optional and defaults to 3.
-4. **Deploy the functions:**
-   `supabase functions deploy spotme --no-verify-jwt`, then the same for `spotme-train`, `spotme-reminders` and `spotme-calendar`.
-5. **Schedule reminders.** Store CRON_KEY in Vault, then run the commented `cron.schedule` block at the bottom of `schema.sql`.
-6. **Point the site at the project.** Fill in `js/config.js` with the project URL and the publishable key.
-7. **Host the site.** It's a static folder: `npx wrangler deploy` from `spot-me/` (Cloudflare Workers with static assets), Netlify,
-   or any static host. Where the asset upload can't be used, `python3 scripts/build-worker.py && (cd .worker && npx wrangler deploy)`
-   bundles every file into a single Worker script instead. That's how https://spot-me.arzateruben22.workers.dev is deployed.
+The owner does three things by hand: signs up at supabase.com, creates a project named `spot-me`, and makes an access
+token (Account preferences → Access Tokens). `scripts/setup-supabase.mjs` does the rest. From `spot-me/`:
+
+```sh
+# 1. Check the schema on a scratch Postgres (not Supabase): runs it twice, then tries to get at every table as a visitor
+#    and as a signed-in member; anything that gets through and is not on its ALLOWED list fails it (today only: a member
+#    reads their own lifters row). Needs psql. On success it stamps the schema file's fingerprint.
+node scripts/check-schema.mjs --db=postgres://postgres:check@localhost:5544/postgres
+
+# 2. Dry run (the default): every step and what it would send. Only GET requests; nothing is changed.
+node scripts/setup-supabase.mjs
+
+# 3. Apply.
+MODERATOR_EMAIL=you@example.com node scripts/setup-supabase.mjs --apply
+```
+
+The token comes from `SUPABASE_ACCESS_TOKEN`. In a Claude cloud session start lines 2 and 3 with `NODE_USE_ENV_PROXY=1`
+and leave the token unset: the session adds it on the way out. What `--apply` does, in order (each step is safe to repeat,
+and `--only=<name>` runs just that one):
+
+1. **project:** finds the project (the only one, the one named `spot-me`, or `--ref=<ref>`) and waits until it is ready.
+2. **schema:** runs `server/schema.sql` through the Management API. Refused unless step 1 above passed for this exact file.
+   It's safe to re-run, and it upgrades a database made from an earlier version (it adds the workout tables, `lifters.role`,
+   `lift_sessions.lat/lng`, the wider report types, the verification tables: `workout_confirms`, `test_results`, and
+   `workouts.flags`, and `lift_reviews`).
+3. **auth:** email sign-in on; the site address and the allowed return addresses set to `SITE_URL`
+   (default `https://spot-me.arzateruben22.workers.dev`), keeping anything already in the list.
+4. **secrets:** `SITE_URL`, `MODERATOR_EMAIL`, and `FROM_EMAIL` / `RESEND_API_KEY` / `REMIND_HOURS` (default 3) when
+   they are in the environment.
+5. **functions:** uploads every folder under `server/functions/` except `_shared` (with the `_shared` files each one
+   imports) through the Management API, with Supabase's own token check off: the functions check the sign-in token
+   themselves. No Supabase CLI and no Docker needed.
+6. **reminders:** puts the same `CRON_KEY` in the function settings and in Vault, one right after the other (the key
+   already in Vault is reused, else `CRON_KEY` from the environment, else a new random one), then runs the commented
+   `cron.schedule` block at the bottom of `schema.sql` (skipped with a note if the project has no pg_cron, pg_net or Vault).
+7. **config:** writes the project URL and the publishable key (both public) into `js/config.js`. Nothing else in the file
+   changes, and no secret key is ever written.
+8. **moderator:** gives `MODERATOR_EMAIL` the moderator role once that person has signed in on the site
+   (`--only=moderator` afterwards).
+9. **verify:** asks the live `spotme` function for the board, and confirms row level security is on for every table.
+
+Left for the owner afterwards (the script lists them): add `RESEND_API_KEY` in the Supabase dashboard (Edge Functions →
+Secrets) when email is ready, commit `js/config.js`, and deploy the site. `node scripts/test-setup.mjs` tests the script
+against a pretend Supabase; `node scripts/test-check-schema.mjs --db=postgres://…` tests the schema check on a scratch Postgres. More detail, the exact API calls and the CLI fallback: `docs/handoff/CONNECT.md`.
+
+**Host the site.** It's a static folder: `npx wrangler deploy` from `spot-me/` (Cloudflare Workers with static assets), Netlify,
+or any static host. Where the asset upload can't be used, `python3 scripts/build-worker.py && (cd .worker && npx wrangler deploy)`
+bundles every file into a single Worker script instead. That's how https://spot-me.arzateruben22.workers.dev is deployed.
 
 ## The app
 
