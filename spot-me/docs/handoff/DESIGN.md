@@ -32,6 +32,8 @@ the motif. It should feel like a well-lit gym at night: calm, confident, a littl
 6. **Motion:** 150–250 ms for UI, ease-out, transforms/opacity only; signature motion (helix, wall, spotter pulse) is slow
    and calm. Everything respects `prefers-reduced-motion`.
 7. **Phone first:** 320 / 390 / 1280 checks; 16 px inputs; 44 px targets; safe-area insets; bottom bar never covers content.
+   On phones a page head is one short band (26 px title beside the plate; Partners adds gym + time side by side and
+   Filters as one 44 px row), so content starts above the fold: two lifters at 390 × 664.
 8. **Session times are the gym's clock.** "Today 6:00 PM" is today at the gym. A viewer on another clock gets the zone's
    short name after the time ("Today 6:00 PM PST") and nothing else changes. `whenLabel(date, min, now, s.tz, viewerTz)`.
 

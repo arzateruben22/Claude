@@ -22,9 +22,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-5. **Partners on small phones:** at 320–375 px the hero ("Find a partner" + two stacked pickers + Filters) fills the first
-   screen, so only about one lifter is visible. Make the header compact on phones (smaller title, pickers in one row with
-   short labels, or a sticky mini filter bar after scrolling).
 6. **Need a spotter → "Post it to the board" with an open session already** opens that session for editing (one open
    session at a time) and the spotter prefill is skipped silently. Offer "Turn your 6 PM session into a spotter ask?"
    or explain in the sheet.
@@ -46,9 +43,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
+19. Partners rows: "Report" under "Spot me" is 26 px tall, under the 44 px tap target (`.p-side .p-report` in
+    `css/spotme.css`). Rows have no room for 44 + 44; move Report into the host's profile sheet or a row menu.
+20. Two coral buttons on one screen: the empty states' "+ Post a session" (`btn-brand` in `drawCards`, `js/board.js`) sits
+    under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
 
 ## Fixed
 
+- Dec 2026: **#5 Partners on small phones.** Up to 720 px the page head is one short band: a 26 px title clear of the
+  plate, the gym and time pickers side by side (44 px, 16 px text, the whole box opens the list, "Tonight" for the long
+  label; a long gym name is clipped only while the picker is closed), Filters as one 44 px row with its summary, and
+  "Post a session" as a 44 px target. Two lifters show above the bottom bar at 390 × 664; at 320 × 568 the first shows
+  and the second starts (a row's time line runs under its button there). Sessions and You get the same band; desktop is
+  pixel-for-pixel the same. Tests: "phone/small: Partners keeps its head short…" in `tests/e2e/smoke.cjs`.
 - Dec 2026: **#8 Paging resets.** Partners goes back to the first six rows whenever what is listed changes: the gym
   picker, the time picker, the search box, the chips, "See them" from the status panel, and signing out (`relist()` in
   `js/board.js`). Test: "partners: Show more goes back to six rows…" in `tests/e2e/smoke.cjs`.

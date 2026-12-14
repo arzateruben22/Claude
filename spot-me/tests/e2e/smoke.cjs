@@ -92,6 +92,32 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await shot(p, `${size}-${v}`);
       });
     }
+    if (size !== "desktop") await check(`${size}: Partners keeps its head short, so ${size === "phone" ? "two lifters show" : "the first lifter shows and the second starts"} above the bottom bar`, async () => {
+      await go(p, "partners");
+      const m = await p.evaluate(() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
+        const one = (s) => box(document.querySelector(s));
+        const ink = document.createRange(); ink.selectNodeContents(document.querySelector("#view-board .h1-page"));   // the title's letters, not its full-width block
+        return {
+          fold: one(".bottom-nav").top, cards: [...document.querySelectorAll("#cards .p-card")].map(box),
+          title: box(ink), plate: one("#view-board .ph-plate"), gym: one("#gymPick"), when: one("#whenPick"), filters: one("#filters > summary"), count: one(".open-head"), post: one("#postBtn"),
+          fonts: ["#gymPick", "#whenPick"].map((s) => getComputedStyle(document.querySelector(s)).fontSize),
+          gyms: [...document.querySelectorAll("#gymPick option")].map((o) => o.textContent), rowGyms: [...document.querySelectorAll("#cards .p-what")].map((x) => x.textContent.split(" · ").slice(1).join(" · ")),
+        };
+      });
+      const [first, second] = m.cards, px = Math.round;
+      if (size === "phone") assert.ok(second.bottom <= m.fold, `the second lifter ends at ${px(second.bottom)}, the bottom bar starts at ${px(m.fold)}`);
+      else { assert.ok(first.bottom <= m.fold, `the first lifter ends at ${px(first.bottom)}, the bottom bar starts at ${px(m.fold)}`); assert.ok(second.top + 16 <= m.fold, `the second lifter starts at ${px(second.top)}, the bottom bar at ${px(m.fold)}`); }
+      for (const k of ["gym", "when", "filters", "post"]) assert.ok(m[k].height >= 44, `${k} is ${px(m[k].height)}px tall`);
+      assert.deepEqual(m.fonts, ["16px", "16px"], "picker text (anything smaller makes an iPhone zoom in)");
+      assert.ok(m.title.right <= m.plate.left, "the title runs into the plate");
+      assert.ok(Math.abs(m.gym.top - m.when.top) < 1 && m.gym.right <= m.when.left, "the gym and time pickers share one row");
+      assert.ok(m.count.right <= m.post.left, "the lifter count runs into Post a session");
+      const stack = [["title", m.title], ["pickers", m.gym], ["filters", m.filters], ["post", m.post], ["first lifter", first]];
+      stack.slice(1).forEach(([name, b], i) => assert.ok(stack[i][1].bottom <= b.top + .5, `${stack[i][0]} overlaps ${name}`));
+      for (const g of m.rowGyms) assert.ok(m.gyms.includes(g), `the gym picker should list "${g}" in full`);
+      await noHScroll(p);
+    });
     await check(`${size}: old links still route (#people → #partners)`, async () => { await go(p, "people"); assert.equal(await p.evaluate(() => location.hash), "#partners"); });
     await check(`${size}: no console errors`, async () => noErrors(p));
     await p.context().close();
