@@ -11,6 +11,8 @@ Six automated drives cover the requested ramps. Check extended rear-facing views
 
 Repeat the four ramp 124 views on an idle target device. Pooled High median improved after culling, but the last position before the cut was slower and the average is inconclusive.
 
+Profile the first High frames just after crossing onto ramp 124’s local road. The median at +0.02 m was still 8.63% slower with the shared scene. Keep both sides visible for a rearward camera when investigating.
+
 [Matched views and method](control/gfx/r2-transitions/README.md)
 
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
