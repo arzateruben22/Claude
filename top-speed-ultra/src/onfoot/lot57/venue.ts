@@ -625,6 +625,9 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     turf.grid(P.x0, edge, P.x1, P.z1, 0.025, 0xf2fff1, 1.4);
     for (const [i, x] of [-45.45, -41, -36.55, -32.1, -27.65, -23.2].entries()) {
       picnic(x, 14.35, `patio ${i + 1}`);
+      // A little reflected string light falls under the shade canopy. Bake it
+      // over the tabletops rather than adding point lights along the walk.
+      kit.light({ x, y: 2.35, z: 13.7, i: 1.7, ch: 0, reach: 4.2, down: 0.6 });
       if (i < 2 || i === 5) umbrella(x, 14.35, i === 1 ? 0x193f59 : 0x16766f, i === 1 ? -0.14 : 0.14);
     }
     // Steel roof on three portals with a cedar soffit. Only the visible underside needs slats.
@@ -1193,7 +1196,8 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
         bulbs.push(v); acc.push(v);
         if (acc.length === 5 || k === n - 1) {
           const c = acc.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(acc.length);
-          kit.light({ x: c.x, y: c.y, z: c.z, i: (short ? 1.2 : 1.75) * acc.length, ch: 0, reach: short ? 9 : 22 });
+          // The close swags are lower and overlap on the pale concrete.
+          kit.light({ x: c.x, y: c.y, z: c.z, i: (short ? 0.36 : 1.75) * acc.length, ch: 0, reach: short ? 7 : 22 });
           acc = [];
         }
       }
