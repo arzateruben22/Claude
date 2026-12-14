@@ -37,6 +37,12 @@ Check smaller lettering, side widgets and the outer tach arc through a moving co
 
 [Matched views and method](control/gfx/r2-cockpit/README.md)
 
+## 2026-12-13 19:17 PT · Pursuit pressure, escape and retry · `codex/r2-pursuit`
+
+Human playtest with slow and fast drivers. Confirm the pace prompt, time to escape and the open lane when approaching traffic. Pressure and signal rules were preserved. Check the bottom inset and continue flow on the device. The personal next goal is local and unscored.
+
+[Matched views and method](control/gfx/r2-pursuit/README.md)
+
 ## Codex merge, 2026-12-13 ~3:30 PM PT (owner "Yes"; branch `claude/pursuit-one`; not published)
 
 Codex's PR #12 (`codex/polish-freeway`, with the Anaheim chain #13 to #17) is merged; results in PROGRESS. Live is still

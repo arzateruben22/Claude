@@ -22,10 +22,13 @@
 // (Assists, `assists`) hang under it whatever lines the plate holds.
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { ESCAPE_METRES } from '../game/runHighlights';
 import type { Hud as HudData } from '../game/Game';
 import { OcMark } from './Mark';
 import { Ico } from './Icons';
 import { Assists, type AssistsProps } from './Assists';
+
+const countdown = (t: number) => (Math.ceil(t * 10) / 10).toFixed(1) + 's';
 
 export interface HudHandle { set: (h: HudData) => void }
 
@@ -109,7 +112,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   // the score meter (bests.ts): a difficulty run's Fastest Minute, the live 60 s average against your best, or in Free Drive the drift readout
   const bm = useRef<HTMLDivElement>(null), bmKey = useRef<HTMLElement>(null), bmVal = useRef<HTMLElement>(null), bmSub = useRef<HTMLElement>(null), bmBest = useRef<HTMLElement>(null), bmFill = useRef<HTMLElement>(null);
   // Pursuit: the heat's five pips, the Busted bar and the siren's wash at the screen's edges (a unit within 60 m)
-  const heat = useRef<HTMLDivElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
+  const heat = useRef<HTMLDivElement>(null), heatLabel = useRef<HTMLElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -164,17 +167,31 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (pu) {
           data(heat.current, 'heat', String(pu.heat));
           if (heatPips.current && last.pips !== String(pu.heat)) { last.pips = String(pu.heat); const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) kids[i].classList.toggle('on', i < pu.heat); }
-          const units = `${pu.cops} unit${pu.cops === 1 ? '' : 's'}`;
+          put(heatLabel.current, 'heatLabel', `Heat ${pu.heat}`);
+          // One status rail. Never cover a street signal or a rolling block
+          // with the gap hint. Bust time comes straight from the pace rule.
+          const urgent = pu.left > 0 || pu.bust >= 1;
+          const danger = pu.block > 0 || pu.street;
+          const gap = !danger && !urgent && pu.escapeLeft > 0 && pu.bust <= 0.05;
+          const escaping = gap && pu.escapeProgress > 0;
           const close = pu.near >= 0 && pu.near < 100;
           const info = pu.street ? pu.goal : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
-            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `${pu.cops} • Tail ${Math.ceil(pu.tail)}m`
-            : close ? `${units} ${Math.round(pu.near)}m` : pu.goal;
+            : urgent ? `Hold ${pu.pace}+ mph`
+            : escaping ? 'Losing tail'
+            : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
+            : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${Math.round(pu.near)}m` : pu.goal;
           put(heatT.current, 'heatT', info);
           attr(heat.current, 'data-block', pu.block > 0);
-          attr(heat.current, 'data-bust', pu.bust > 0.05);
-          attr(heat.current, 'data-clear', pu.left === 0 && pu.bust < 1);
-          put(bustT.current, 'bustT', pu.bust >= 1 ? 'Busted' : pu.left > 0 ? `${pu.pace}+ mph ${(Math.ceil(pu.left * 10) / 10).toFixed(1)}s` : 'Recovering');
-          const b = pu.bust.toFixed(2); if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
+          attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap);
+          attr(heat.current, 'data-clear', !urgent);
+          attr(heat.current, 'data-target', gap && !escaping);
+          const guide = pu.bust >= 1 ? 'Busted'
+            : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
+            : escaping ? `Escape in ${countdown(pu.escapeLeft)}`
+            : gap ? `Open ${ESCAPE_METRES}m gap` : 'Recovering';
+          put(bustT.current, 'bustT', guide);
+          const b = (escaping ? pu.escapeProgress : pu.bust).toFixed(2);
+          if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
         }
       }
       if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
@@ -410,7 +427,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           <i className="bm-bar"><s ref={bmFill as El} /></i>
         </div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">
-          <b>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
+          <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
           <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>

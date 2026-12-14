@@ -60,6 +60,16 @@ available, so frame rates on real hardware are **not** measured.
 
 [Matched views and method](control/gfx/r2-cockpit/README.md)
 
+## 2026-12-13 19:17 PT · Pursuit pressure, escape and retry · `codex/r2-pursuit`
+
+- Added a numeric Heat label, a pace prompt with time to bust and a green countdown driven by the actual three-second gap. Street instructions, signals and rolling-block warnings retain priority. The freeway card leads with time, combo, tails lost and goals. The next target is the first unmet goal or one extra clean pass after completing all three. No shared seed, scoring change or new reward.
+- Supporting patrols can take opposite sides on wide freeways. They check traffic and signalled moves before narrowing the gap. A blocker in front reserves an adjacent exit. Kept the normal tap path, spawn and heat timing, street grace, exclusions, car tunes and continue rules.
+- `node tests/patrol-lanes.mjs` passed 753 contact-free 120 Hz ticks with mirrored pairs, repeatability, occupied exits, signals and narrow-road guards. `node tests/street-chase.mjs` passed 24 dry and reduced-grip approaches without the emergency guard. `node --experimental-strip-types --test tests/run-highlights.mjs tests/pursuit-result.mjs` passed 7/7.
+- `npm run build` passed, HTML `6fca625ac084`, `6982ce21e952` and `e4fcff65b2dc`. The first 375 px card put 2 px of its primary action off screen. Rebuilt with the corrected inset, primary 115 × 46 at (17,752), 14 px clear below it. Four exact matched camera setups at `tests/out/r2/{before,after}/hud-{375,1440}-{day,night}.png`, card comparisons at `tests/out/r2/{before,fitted}/card-{375,1440}-night.png`. The footer-only rebuild repeated the HUD shots within 0.020 mm. Synthetic UI states, no player scores.
+- `npm test -- --only=pursuit,modes` filtered to Free Drive pickups, personal bests, scoring and crash, two tunes, boards, difficulty, real Pursuit and timed exit passed 12/12 on the first revision. The runner uses literal substrings, so the two anchored alternatives for the Pursuit menu and chase checks selected nothing. Ran those separately with `npm test -- --only=pursuit '--check=Pursuit: |menu: two modes'` on the final build, 9/9 passed. Rear view, patrol, rolling block, pace, stopped bust and card text passed. Page-error checks are included in the counts.
+
+[Matched views and method](control/gfx/r2-pursuit/README.md)
+
 ## 2026-12-13 ~3:30 PM PT: Codex's PR #12 reviewed, tested and merged into claude/pursuit-one (owner: "Yes")
 
 - Merged `codex/polish-freeway` (243 commits; contains the whole Anaheim chain, PRs #13 to #17) with --no-ff. Review

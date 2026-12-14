@@ -12,6 +12,8 @@ import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } fr
 import { Game, Result, CORNER_PX } from '../game/Game';
 import type { Hud as HudData } from '../game/Game';
 import { shareRunCard } from './runCard';
+import { pursuitResult } from './pursuitResult';
+import './pursuitResult.css';
 import { PhotoMode } from './PhotoMode';
 import { STREET_CHASES } from '../game/anaheim/StreetChase';
 import { Club, type ClubDrive } from './Club';
@@ -199,6 +201,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useEffect(() => { if (tile === 'easy' || tile === 'extreme') update({ tile: 'medium' }); }, [tile]);
   const mode: Mode = tile === 'free' ? 'free' : 'survival';
   const [result, setResult] = useState<Result | null>(null);
+  const chase = pursuitResult(result);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
@@ -903,14 +906,27 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {screen === 'over' && result && (
         <div className="overlay center">
-          <div className="panel narrow result">
+          <div className={'panel narrow result' + (chase ? ' pursuit-result' : '')}>
             <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{result.bests?.diff ? (result.bests.diff === 'medium' ? 'Pursuit' : `Pursuit · ${DIFFICULTY[result.bests.diff].label}`) : MODES[result.mode].label}</p></div>
             <h2>{IOS_APP && result.adContinued ? `${result.reason} · continued with an ad` : result.reason}</h2>
             {result.streetGoal ? <>
               <div className="big">{Math.min(result.streetGoal, Math.floor(result.distance))}<small>of {result.streetGoal} m</small></div>
               <p className="muted">Anaheim · Unranked · {result.road}</p>
             </> : <>
-            {/* the score that counts comes first (its value, rank and gap), above the points and the numbers, so the sticky button row never covers it */}
+            {chase && (
+              <dl className="chase-highlights" aria-label="Pursuit highlights">
+                <div className="chase-time"><dt>Escaped</dt><dd>{chase.elapsed} <span>at Heat {chase.heat}</span></dd></div>
+                <div><dt>Peak combo</dt><dd>×{chase.combo}</dd></div>
+                <div><dt>Tails lost</dt><dd>{chase.evaded}</dd></div>
+                <div><dt>Run goals</dt><dd>{chase.goals}/3
+                  <span className="chase-ticks" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={n <= chase.goals ? 'done' : ''} />)}</span>
+                </dd></div>
+                <div className="chase-target" id="pursuit-next">
+                  <dt>{chase.complete ? 'Stretch goal' : 'Next target'}</dt><dd>{chase.target}</dd>
+                </div>
+              </dl>
+            )}
+            {/* The board's value, rank and gap stay above the points and the full stats. */}
             {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>
             {result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
@@ -920,13 +936,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <div><dt>Top speed</dt><dd>{Math.round(result.top * 2.236936)} mph</dd></div>
               {result.mode === 'free' && result.bestClean !== undefined && <div><dt>Longest clean drive</dt><dd>{(Math.floor(result.bestClean * 100) / 100).toFixed(2)} mi</dd></div>}
               {result.mode === 'survival' && <>
-                {result.pursuit && <div><dt>{result.streetGoal ? 'Time' : 'Escaped'}</dt><dd>{Math.floor(result.pursuit.time / 60)}:{String(Math.floor(result.pursuit.time % 60)).padStart(2, '0')} at Heat {result.pursuit.heat}</dd></div>}
-                {result.pursuit && !result.streetGoal && <>
-                  <div><dt>Run goals</dt><dd>{result.pursuit.goals}/3</dd></div>
-                  <div><dt>Peak combo</dt><dd>×{result.pursuit.combo}</dd></div>
-                  <div><dt>Tails lost</dt><dd>{result.pursuit.evaded}</dd></div>
-                  {result.pursuit.goals < 3 && <div><dt>Next target</dt><dd>{result.pursuit.goal}</dd></div>}
-                </>}
+                {!!result.streetGoal && result.pursuit && <div><dt>Time</dt><dd>{Math.floor(result.pursuit.time / 60)}:{String(Math.floor(result.pursuit.time % 60)).padStart(2, '0')} at Heat {result.pursuit.heat}</dd></div>}
                 {!result.streetGoal && <>
                   <div><dt>Near misses</dt><dd>{result.nearMisses}</dd></div>
                   <div><dt>Clean passes</dt><dd>{result.overtakes}</dd></div>
@@ -942,7 +952,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <RunProgressLine result={result} />
             {!result.streetGoal && <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />}
             <div className="row">
-              <button className="btn primary" onClick={() => drive(result.bests?.diff ?? 'free')}>Drive again</button>
+              <button className="btn primary" aria-describedby={chase ? 'pursuit-next' : undefined} onClick={() => drive(result.bests?.diff ?? 'free')}>Drive again</button>
               {!result.streetGoal && <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>}
               <button className="btn" onClick={toMenu}>Main menu</button>
             </div>
