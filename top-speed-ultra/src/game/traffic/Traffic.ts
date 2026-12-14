@@ -367,21 +367,24 @@ export class Traffic {
           c.decide -= dt;
           if (c.decide <= 0) {
             c.decide = 0.5;
-            let want = c.lane;
+            let want = c.lane, flank: number | undefined;
             if (playerHere) {
               const back = player.s - c.s, blocked = gap < 90 && vl < v0 - 3;
-              if (back > 32) {
+              const tap = back > 0 && back <= 32 && (c.ramT ?? 1) <= 0;
+              flank = tap ? undefined : this.flankLane(c, list, player, pLane, back);
+              if (flank !== undefined) want = flank;
+              else if (back > 32) {
                 // far back, any open lane will do (your lane on the last 120 m); round a slow car or another unit ahead
                 want = back < 120 ? pLane : c.lane;
                 if (blocked || (lead?.cop && gap < 60)) for (let k = -1; k <= 1; k += 2) { const to = c.lane + k; if (to >= 0 && to < path.lanes && this.safe(c, to, list, player, false)) { want = to; break; } }
               }
-              else if (back > 0 && (c.ramT ?? 1) <= 0) { want = pLane; c.ram = 1.8; c.ramT = this.cop.ramEvery * (0.7 + 0.6 * this.r()); }
+              else if (tap) { want = pLane; c.ram = 1.8; c.ramT = this.cop.ramEvery * (0.7 + 0.6 * this.r()); }
               else { const side = c.id % 2 ? 1 : -1; want = pLane + side >= 0 && pLane + side < path.lanes ? pLane + side : pLane - side; }
             }
             want = clamp(want, 0, path.lanes - 1);
             if (want !== c.lane) {
               const to = c.lane + Math.sign(want - c.lane);
-              if (this.safe(c, to, list, player, false)) { c.from = c.lane; c.to = to; c.t = 0; c.sig = to > c.lane ? 1 : -1; c.sigT = 0.15; c.decide = 2.5; }
+              if (this.safe(c, to, list, player, flank !== undefined)) { c.from = c.lane; c.to = to; c.t = 0; c.sig = to > c.lane ? 1 : -1; c.sigT = 0.15; c.decide = 2.5; }
             }
           }
         } else if (c.stopT <= 0) {
@@ -418,6 +421,40 @@ export class Traffic {
       }
     }
     return passes;
+  }
+
+  // Coordinate only the final approach on wide freeways. A second unit can
+  // fan out early behind a teammate. Hold a side once there rather than
+  // weaving through the player's lane. The caller still signals and checks
+  // the ordinary lane-change gap. No random draw or change to the tap clock.
+  private flankLane(c: TrafficCar, list: TrafficCar[], player: PlayerView, lane: number, back: number) {
+    const road = c.path;
+    if (!road.main || road.id < 0 || road.lanes < 3 || back > 60 || back < -32 ||
+        player.d < road.edgeL || player.d > road.edgeR || (c.ram ?? 0) > 0) return;
+    if (back > 32 && !list.some(o => o !== c && o.cop && !o.blockFor && Math.abs(player.s - o.s) < 32)) return;
+    if (back <= 0 || Math.abs(c.lane - lane) === 1 || Math.abs(player.vd) > 0.8 ||
+        Math.abs(player.d - road.laneCenter(lane)) > 0.6) return c.lane;
+
+    // Treat both lanes of a signalling vehicle as occupied. Check the full
+    // 0.15 s signal and 1.1 s move, including traffic closing from behind.
+    let left = lane > 0, right = lane < road.lanes - 1, straight = true;
+    const reach = Math.max(32, player.v * 1.25);
+    for (const o of list) {
+      if (o === c) continue;
+      const ahead = o.s - player.s, after = ahead + (o.v - player.v) * 1.25;
+      const half = (player.len + this.classes[o.cls].len) / 2;
+      if (!o.blockFor && (Math.min(ahead, after) > reach + half || Math.max(ahead, after) < -60)) continue;
+      if (o.lane === lane - 1 || o.to === lane - 1) left = false;
+      if (o.lane === lane + 1 || o.to === lane + 1) right = false;
+      if ((o.lane === lane || o.to === lane) && Math.max(ahead, after) >= -half) straight = false;
+    }
+    // Box from both sides only with a clear route straight out. Behind a
+    // blocker or slower traffic, leave at least one adjacent opening.
+    if ((!left && !right) || (!straight && !(left && right))) return c.lane;
+    const side = c.lane !== lane ? Math.sign(c.lane - lane)
+      : left && right ? (c.id % 2 ? 1 : -1) : left ? -1 : 1;
+    if (!(side < 0 ? left : right)) return c.lane;
+    return lane + side;
   }
 
   private safe(c: TrafficCar, to: number, list: TrafficCar[], player: PlayerView, playerHere: boolean) {
