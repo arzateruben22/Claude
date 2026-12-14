@@ -11,7 +11,7 @@ available, so frame rates on real hardware are **not** measured.
   - Ids, files, save keys and the aisle's map label stay `lot57` / 'Lot 57'. A saved "Anaheim: Lot 57" start maps to the new one.
 - Tests, all on the merged round 3 + rename build:
   - `--only=venues,economy,economy-garage,economy-lot57` 30/31. The one failure was "Local legend at Lot 57" in the garage; fixed, and economy-garage reran 5/5.
-  - `tests/progress.mjs` 98/99. The failure is the same garage check as above.
+  - `tests/progress.mjs` 98/99. The one failure, "Game.ts calls setEarnedCars before syncGarage(this.profile) in the constructor", also fails on round 3 without the rename and on v59 (1fdf06d), so it predates both.
   - `tests/anaheim.mjs`, `tests/social.mjs` and `tests/onfoot.mjs --only=names` (2/2) pass. `social.mjs` needed this container's Chromium path for the run.
   - `tests/transitions.mjs` failed on round 3 with or without the rename, and passed on v59. Round 3 deliberately changed Go To from the streets to give street directions instead of jumping onto the ramp. The test now expects that, then leaves the city directly, and still checks that a city return isn't a freeway interchange. It passes.
 - Not yet checked by eye: the painted "DIAMOND BLVD" signs inside the venue. Round 4 restyles them (gold on deep blue, per the brief).
