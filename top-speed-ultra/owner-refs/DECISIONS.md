@@ -913,6 +913,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   - Yes to the Diamond Boulevard rename on screen, done after the round 3 merge; internal ids stay `lot57`.
   - Claude writes the Codex round 4 prompt (codex-prompts/round4.txt + back-r4.txt).
 
+- 2026-12-14 ~10:50 AM PT, owner: "Is round 3 merged now ?"
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
