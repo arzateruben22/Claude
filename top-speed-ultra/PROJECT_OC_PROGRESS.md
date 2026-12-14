@@ -4,6 +4,19 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## 2026-12-14 ~1:10 PM PT · Lot 57 is Diamond Boulevard on screen (owner 2026-11-16; go-ahead 2026-12-14) · not published
+
+- Commit 6d97d60. The name lives in `src/game/venue-names.ts` (`LOT57_NAME`).
+  - It shows in: the start menu, Go To, the map, turn directions, the lot aisle's street sign, the passport badge ("Diamond Boulevard Regular"), the venue paint ("Diamond Amber"), the Club card, the store outfit names, on-foot greetings and toasts, the painted signs ("DIAMOND BLVD") and the on-foot page.
+  - Ids, files, save keys and the aisle's map label stay `lot57` / 'Lot 57'. A saved "Anaheim: Lot 57" start maps to the new one.
+- Tests, all on the merged round 3 + rename build:
+  - `--only=venues,economy,economy-garage,economy-lot57` 30/31. The one failure was "Local legend at Lot 57" in the garage; fixed, and economy-garage reran 5/5.
+  - `tests/progress.mjs` 98/99. The failure is the same garage check as above.
+  - `tests/anaheim.mjs`, `tests/social.mjs` and `tests/onfoot.mjs --only=names` (2/2) pass. `social.mjs` needed this container's Chromium path for the run.
+  - `tests/transitions.mjs` failed on round 3 with or without the rename, and passed on v59. Round 3 deliberately changed Go To from the streets to give street directions instead of jumping onto the ramp. The test now expects that, then leaves the city directly, and still checks that a city return isn't a freeway interchange. It passes.
+- Not yet checked by eye: the painted "DIAMOND BLVD" signs inside the venue. Round 4 restyles them (gold on deep blue, per the brief).
+- Not done: a search for a real Orange County taproom of that name, which the brief asks for before release.
+
 ## 2026-12-14 ~11:40 AM PT · Codex round 3 merged into `claude/pursuit-one` (Claude review) · not published
 
 - Merged PRs #23-#28 on top of 1fdf06d (v59): `codex/r3-activities`, `r3-resort`, `r3-detail`, `r3-citylife`, `r3-entries`, `r3-cockpit`.
