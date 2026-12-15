@@ -18,10 +18,25 @@ const CFG = window.SPOTME_CONFIG || {};
 export const LIVE = /^https:\/\//.test(CFG.supabase || "") && !!CFG.key;
 const BASE = LIVE ? CFG.supabase.replace(/\/$/, "") : "";
 
+/* localStorage, plus this page's own copy for what the browser won't keep (storage blocked or full, scan #13/#116):
+   set() says whether the browser kept it, so a write that didn't happen is never reported as done; keep() holds a value
+   for this page only (the demo's samples), so reads still agree with each other while the page is open. */
+const mem = new Map();
 const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_e) { return null; } },
-  set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_e) { /* private mode */ } },
+  get(k) {
+    let raw = null;
+    try { raw = localStorage.getItem(k); } catch (_e) { /* storage blocked */ }
+    if (raw == null && mem.has(k)) raw = mem.get(k);
+    try { return JSON.parse(raw); } catch (_e) { return null; }
+  },
+  set(k, v) {
+    try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); mem.delete(k); return true; }
+    catch (_e) { return false; }
+  },
+  keep(k, v) { mem.set(k, JSON.stringify(v ?? null)); },
 };
+/** What the demo says when the browser won't save (private browsing, storage off or full). */
+export const NO_SAVE = "This browser isn't letting Spot Me save. Check private browsing or storage settings.";
 const fail = (reason) => { const e = new Error(reason); e.reason = reason; throw e; };
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (_e) { return "UTC"; } })();
 
@@ -29,8 +44,14 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 const AUTH_KEY = "spotme_auth";      // { access, refresh, expiresAt }
 const NAME_KEY = "spotme_auth_name"; // the name typed before the link was sent
 const KNOWN_KEY = "spotme_known";    // this device has signed in before, so the member already has a name
+const STARTED_KEY = "spotme_signin_at"; // when a sign-in was started here: a link only signs in without asking within the hour (scan #67)
+const LINK_MS = 3600e3;
+export const SIGNED_OUT = "You've been signed out. Sign in again.";
 let auth = LIVE ? store.get(AUTH_KEY) : null;
-let refreshTimer = null;
+let refreshTimer = null, refreshing = null;
+let lost = () => {};
+/** The page is told (once per loss) when the auth server says the session is over, so it can say so instead of quietly showing "Sign in". */
+export const onSignedOut = (cb) => { lost = typeof cb === "function" ? cb : () => {}; };
 
 const authCall = (path, body, token) => {
   const headers = { apikey: CFG.key, "Content-Type": "application/json" };
@@ -38,34 +59,54 @@ const authCall = (path, body, token) => {
   return fetch(BASE + "/auth/v1" + path, { method: body ? "POST" : "GET", headers, body: body ? JSON.stringify(body) : undefined })
     .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) { j.status = r.status; throw j; } return j; }));
 };
-const keepAuth = (a) => { auth = a; store.set(AUTH_KEY, a); };
+const keepAuth = (a) => { auth = a; reads.clear(); if (!store.set(AUTH_KEY, a)) store.keep(AUTH_KEY, a); };
 const tokensFrom = (j) => ({ access: j.access_token, refresh: j.refresh_token, expiresAt: Date.now() + (Number(j.expires_in) || 3600) * 1000 });
 const scheduleRefresh = () => { clearTimeout(refreshTimer); if (auth) refreshTimer = setTimeout(refresh, Math.max(5000, auth.expiresAt - Date.now() - 120000)); };
+/** Another tab or window may have refreshed (the refresh token rotates) or signed out: the stored tokens win. */
+function adopt() {
+  const s = store.get(AUTH_KEY);
+  if ((s && s.refresh) !== (auth && auth.refresh)) { auth = s && s.refresh ? s : null; reads.clear(); }
+}
+if (LIVE && typeof addEventListener === "function") addEventListener("storage", (e) => { if (e.key === AUTH_KEY) { adopt(); scheduleRefresh(); } });
+/** One refresh at a time, shared by every caller (scan #2). Only a 400/401 from the auth server ends the session; offline,
+    429 and 5xx keep the tokens and try again in a minute. */
 function refresh() {
-  if (!auth || !auth.refresh) return Promise.resolve(null);
-  return authCall("/token?grant_type=refresh_token", { refresh_token: auth.refresh }).then((j) => {
+  if (refreshing) return refreshing;
+  const had = auth && auth.refresh;
+  adopt();
+  if (!auth || !auth.refresh) { clearTimeout(refreshTimer); return Promise.resolve(null); }
+  if (auth.refresh !== had && auth.expiresAt - Date.now() > 60000) { scheduleRefresh(); return Promise.resolve(auth); }  // another tab just did it
+  const used = auth.refresh;
+  refreshing = authCall("/token?grant_type=refresh_token", { refresh_token: used }).then((j) => {
     keepAuth(tokensFrom(j)); scheduleRefresh(); return auth;
   }, (err) => {
-    if (err instanceof TypeError) { refreshTimer = setTimeout(refresh, 60000); return null; } // offline: try later
-    keepAuth(null); return null;
-  });
+    const status = err && err.status;
+    if (status === 400 || status === 401) {
+      adopt();
+      if (auth && auth.refresh !== used) { scheduleRefresh(); return auth; }   // another tab used it first and kept the new one
+      clearTimeout(refreshTimer); keepAuth(null); lost(SIGNED_OUT); return null;
+    }
+    clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 60000); return auth;   // keep them; try again in a minute
+  }).finally(() => { refreshing = null; });
+  return refreshing;
 }
 const token = async () => {
+  adopt();   // re-read the stored token first: another tab may have refreshed or signed out
   if (!auth) return "";
   if (auth.expiresAt - Date.now() < 60000) await refresh();
   return auth ? auth.access : "";
 };
-
-/** The sign-in link lands here with #access_token=… (or #error_description=…). Returns an error sentence or "". */
-export async function arrive() {
-  if (!LIVE || !/access_token=|error_description=/.test(location.hash)) { if (auth) scheduleRefresh(); return ""; }
-  const q = Object.fromEntries(location.hash.slice(1).split("&").map((kv) => {
-    const i = kv.indexOf("="); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "))];
-  }));
-  try { history.replaceState(null, "", location.pathname + location.search + "#board"); } catch (_e) { /* old browser */ }
-  if (!q.access_token) return /expired/i.test(q.error_description || "") ? "That sign-in link has expired. Send yourself a new one." : "That sign-in link didn't work. Send yourself a new one.";
-  keepAuth(tokensFrom(q));
-  store.set(KNOWN_KEY, 1);
+/** The email inside an access token, to ask "Sign in as …?" (display only; the server checks the token itself). */
+function emailIn(jwt) {
+  try {
+    const b = String(jwt).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return String(JSON.parse(atob(b + "===".slice((b.length + 3) % 4))).email || "");
+  } catch (_e) { return ""; }
+}
+/** Tokens in hand (from the link or the code): keep them, and give a first-time member the name typed before. */
+async function arrived(tokens) {
+  keepAuth(tokens);
+  store.set(KNOWN_KEY, 1); store.set(STARTED_KEY, null);
   scheduleRefresh();
   const typed = store.get(NAME_KEY); store.set(NAME_KEY, null);
   // only a member who has no name yet gets the typed one: a returning member on a new device (or the home-screen app,
@@ -76,7 +117,44 @@ export async function arrive() {
       if (!b || !b.me || needsName(b.me.name)) await call("profile_save", { name: typed });
     } catch (_e) { /* name can be set later */ }
   }
+}
+
+/** The sign-in link lands here with #access_token=… (or #error_description=…). Returns an error sentence or "".
+    ask(email) → Promise<boolean>: a link from a sign-in this device didn't start in the last hour is only used if the
+    member says yes (scan #67); otherwise whoever is signed in stays signed in. */
+export async function arrive(ask) {
+  if (!LIVE || !/access_token=|error_description=/.test(location.hash)) { if (auth) scheduleRefresh(); return ""; }
+  const q = Object.fromEntries(location.hash.slice(1).split("&").map((kv) => {
+    const i = kv.indexOf("="); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "))];
+  }));
+  try { history.replaceState(null, "", location.pathname + location.search + "#board"); } catch (_e) { /* old browser */ }
+  if (!q.access_token) return /expired/i.test(q.error_description || "") ? "That sign-in link has expired. Send yourself a new one." : "That sign-in link didn't work. Send yourself a new one.";
+  const started = Number(store.get(STARTED_KEY)) || 0;
+  if (!(Date.now() - started < LINK_MS && Date.now() >= started)) {
+    let yes = false;
+    try { yes = !!(ask && await ask(emailIn(q.access_token))); } catch (_e) { yes = false; }
+    if (!yes) { if (auth) scheduleRefresh(); return ""; }
+  }
+  await arrived(tokensFrom(q));
   return "";
+}
+
+/** Live: the 6-digit code from the sign-in email (the Home Screen app can't open the link: it has its own storage, scan #1). */
+export async function verifyCode(email, code) {
+  email = String(email || "").trim();
+  code = String(code || "").replace(/[\s-]/g, "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Add your email and we'll send the code.");
+  if (!/^\d{6,10}$/.test(code)) fail("Type the 6-digit code from the email.");
+  let j;
+  try { j = await authCall("/verify", { type: "email", email, token: code }); }
+  catch (err) {
+    fail(!err || !err.status ? "You seem to be offline. Try again in a moment."
+      : err.status === 429 ? "Too many tries. Wait a minute, then try again."
+      : "That code didn't work. Use the newest email, or send a new code.");
+  }
+  if (!j || !j.access_token) fail("That code didn't work. Use the newest email, or send a new code.");
+  await arrived(tokensFrom(j));
+  return { ok: true };
 }
 
 /** Live: the first sign-in on a device must carry a name, so nobody starts out as "Member" (or, before, their email). */
@@ -85,7 +163,7 @@ export const nameRequired = () => LIVE && !store.get(KNOWN_KEY);
 /** Sends the magic link (live) or signs straight in (demo). A bad name throws with field "name". */
 export async function signIn(email, name) {
   email = String(email || "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Add your email and we'll send the link.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(LIVE ? "Add your email and we'll send the code." : "Add your email to sign in.");
   const blank = !String(name ?? "").trim();
   const n = blank ? { ok: true, value: "" } : checkName(name);
   const nameFail = (reason) => { const e = new Error(reason); e.reason = reason; e.field = "name"; throw e; };
@@ -93,10 +171,11 @@ export async function signIn(email, name) {
   if (blank && nameRequired()) nameFail(NAME_FIRST);
   if (LIVE) {
     if (n.value) store.set(NAME_KEY, n.value);
+    store.set(STARTED_KEY, Date.now());
     try {
       await authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email, create_user: true, data: { name: n.value } });
     } catch (err) {
-      fail(err && err.status === 429 ? "A link was just sent. Check your email, or try again in a minute." : "Couldn't send the link just now. Try again in a minute.");
+      fail(err && err.status === 429 ? "An email was just sent. Check your inbox, or try again in a minute." : "Couldn't send the email just now. Try again in a minute.");
     }
     return { sent: true };
   }
@@ -147,7 +226,25 @@ export async function signOut() {
 }
 
 /* ════════════ live calls ════════════ */
+/* Reads the page asks for from several places at once (boot, tab switches, counts) share one request and its answer for
+   5 s (scan #23). Any other call except the plain look-ups in LOOKS is a write (opening a thread marks it read, too): it
+   empties this, so what follows it reads fresh. */
+const READS = new Set(["board", "connections", "inbox", "test_days", "to_review", "to_confirm", "reviews_wall"]);
+const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports"]);   // reads that aren't shared and change nothing
+const READ_MS = 5000;
+const reads = new Map();   // key → { at, p }
 async function call(action, body = {}, fn = "spotme") {
+  if (LOOKS.has(action)) return send(action, body, fn);
+  if (!READS.has(action)) { reads.clear(); try { return await send(action, body, fn); } finally { reads.clear(); } }
+  const key = fn + "|" + action + "|" + JSON.stringify(body), hit = reads.get(key);
+  if (hit && Date.now() - hit.at < READ_MS) return hit.p;
+  const p = send(action, body, fn);
+  const row = { at: Date.now(), p };
+  reads.set(key, row);
+  p.catch(() => { if (reads.get(key) === row) reads.delete(key); });
+  return p;
+}
+async function send(action, body, fn) {
   const t = await token();
   const res = await fetch(BASE + "/functions/v1/" + fn, {
     method: "POST",
@@ -270,11 +367,11 @@ function demo() {
       db.comments.push(...(old.comments || []).filter((c) => c.author === "me" && db.workouts.some((w) => w.id === c.wid)));
       for (const [wid, who] of Object.entries(old.spots || {})) if (who.includes("me") && db.workouts.some((w) => w.id === wid)) (db.spots[wid] ||= []).push("me");
     }
-    saveDemo(db);
+    tidy(db);
   } else if (db.seedV !== SEED_V) {  // a store from before the gym-hours fix: keep everything, move a leftover "2:00 AM" sample
-    db.sessions = retimeOddSamples(db.sessions, new Date(), TZ); db.seedV = SEED_V; saveDemo(db);
+    db.sessions = retimeOddSamples(db.sessions, new Date(), TZ); db.seedV = SEED_V; tidy(db);
   }
-  if (!db.reviews) { db.reviews = sampleReviews(); saveDemo(db); }
+  if (!db.reviews) { db.reviews = sampleReviews(); tidy(db); }
   return db;
 }
 /* Demo: partner reviews between sample members, as if they'd trained together. */
@@ -299,7 +396,10 @@ function reviewsAbout(db, id, self) {
   return { count: rows.length, great: rows.filter((r) => r.outcome === "great").length, tags,
     recent: rows.filter((r) => r.note).slice(0, 5).map((r) => ({ ...(self ? { id: r.id } : {}), from: shortName((personOf(db, r.from) || { name: "Member" }).name), outcome: r.outcome, tags: r.tags, note: r.note, at: r.at, sample: !!r.sample })) };
 }
-const saveDemo = (db) => store.set(DEMO_KEY, db);
+/** A change the member made: if the browser won't keep it, say so rather than report it done (scan #116). */
+const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
+/** Samples and tidying: kept for this page even when the browser won't store them. */
+const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
 const meOut = (me) => ({ ...me, feed: !!me.feed, sex_boards: me.sex_boards === true });
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 const view = (s, me) => ({ ...s, host: pub(s.host), partners: s.partners.map(pub), mine: !!me && s.host.id === me.id, joined: !!me && s.partners.some((p) => p.id === me.id) });
@@ -356,7 +456,7 @@ function demoReply(db, to) {
   setTimeout(() => {
     const d = demo(); if (!d.me || !isConnected(d, "me", to)) return;
     d.messages.push({ id: "msg" + Date.now(), from: to, to: "me", body: lines[Math.floor(Math.random() * lines.length)], at: new Date().toISOString(), read: false });
-    saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
+    tidy(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
   }, 2200);
 }
 function sampleReports(db) {
@@ -548,7 +648,7 @@ const demoApi = {
     else if (!link) db.links.push({ from: me.id, to: id, status: "pending", note: clean });
     saveDemo(db);
     // sample members say yes after a moment, so the demo can show a connection
-    setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
+    setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; tidy(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
     return { member: memberOf(db, id) };
   },
   async respond(id, accept) {
@@ -719,7 +819,7 @@ const demoApi = {
     db.results.push(r); saveDemo(db);
     // demo: another sample attendee confirms after a moment, so you can see the whole flow
     const witness = [s.host, ...s.partners].find((p) => p.id !== me.id && p.id !== r.lifter_id && db.members[p.id]);
-    if (witness) setTimeout(() => { const d = demo(); const x = d.results.find((y) => y.id === r.id); if (x && x.status === "pending") { settleResult(d, x, witness.id); saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:results")); } }, 2500);
+    if (witness) setTimeout(() => { const d = demo(); const x = d.results.find((y) => y.id === r.id); if (x && x.status === "pending") { settleResult(d, x, witness.id); tidy(d); document.dispatchEvent(new CustomEvent("spotme:results")); } }, 2500);
     return { testDay: testDayView(db, s) };
   },
   async removeResult(id) {
@@ -891,5 +991,5 @@ const liveApi = {
 liveApi.report = (kind, id, reason, text) => call("report", { kind, id, reason, text }, kind === "session" || kind === "user" ? "spotme" : "spotme-train");
 
 export const api = LIVE ? liveApi : demoApi;
-export const signedIn = () => (LIVE ? !!auth : !!(store.get(DEMO_KEY) || {}).me);
+export const signedIn = () => (LIVE ? (adopt(), !!auth) : !!(store.get(DEMO_KEY) || {}).me);
 export const viewerTz = TZ;
