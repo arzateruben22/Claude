@@ -53,6 +53,18 @@ create table if not exists lift_sessions (
 create index if not exists lift_sessions_board on lift_sessions (starts_at) where status = 'open' and hidden_at is null;
 create index if not exists lift_sessions_host on lift_sessions (host_id, starts_at);
 
+-- Which gym (GYMS_CONNECT_SPEC 2, part A1). gym_id: a listed gym of js/gyms-data.js ('g' + 4), or null for a gym typed in.
+-- gym_key: 'id:' + gym_id, or 'tx:' + the typed key, or '' (an old row nobody has keyed yet). Set by the server
+-- (placeFrom in _shared/gyms.js), never by the page. "Same gym" is an equal, non-empty key: two branches of one chain never
+-- match, and a listed gym never equals typed text. The `gym_id is not null and` matters: a check that evaluates to null passes.
+alter table lift_sessions add column if not exists gym_id  text;
+alter table lift_sessions add column if not exists gym_key text not null default '';
+alter table lift_sessions drop constraint if exists lift_sessions_gym_ref;
+alter table lift_sessions add constraint lift_sessions_gym_ref check (length(gym_key) <= 72 and (
+     (gym_id is null and (gym_key = '' or gym_key ~ '^tx:.'))
+  or (gym_id is not null and gym_id ~ '^g[0-9a-z]{4}$' and gym_key = 'id:' || gym_id)));
+create index if not exists lift_sessions_gym_key on lift_sessions (gym_key, starts_at) where status = 'open' and hidden_at is null;
+
 -- ── who joined (the "booking") ──
 create table if not exists lift_partners (
   session_id  uuid not null references lift_sessions (id) on delete cascade,
@@ -278,8 +290,8 @@ begin
   if exists (select 1 from lift_sessions where host_id = p_host and status = 'open' and hidden_at is null and starts_at > now()) then
     return jsonb_build_object('reason', 'open_exists');
   end if;
-  insert into lift_sessions (host_id, level, gym, date, start_min, tz, starts_at, focus, partners_wanted, note, open_to, lat, lng)
-  values (p_host, p_row->>'level', p_row->>'gym', (p_row->>'date')::date, (p_row->>'start_min')::int, p_row->>'tz',
+  insert into lift_sessions (host_id, level, gym, gym_id, gym_key, date, start_min, tz, starts_at, focus, partners_wanted, note, open_to, lat, lng)
+  values (p_host, p_row->>'level', p_row->>'gym', p_row->>'gym_id', coalesce(p_row->>'gym_key', ''), (p_row->>'date')::date, (p_row->>'start_min')::int, p_row->>'tz',
           (p_row->>'starts_at')::timestamptz, p_row->>'focus', (p_row->>'partners_wanted')::int, coalesce(p_row->>'note', ''),
           coalesce(p_row->>'open_to', 'everyone'), (p_row->>'lat')::double precision, (p_row->>'lng')::double precision)
   returning id into new_id;
@@ -318,7 +330,7 @@ begin
   if s.starts_at <= now() then return 'started'; end if;
   select count(*) into n from lift_partners where session_id = p_session;
   if (p_row->>'partners_wanted')::int < n then return 'below_joined'; end if;
-  update lift_sessions set level = p_row->>'level', gym = p_row->>'gym', date = (p_row->>'date')::date,
+  update lift_sessions set level = p_row->>'level', gym = p_row->>'gym', gym_id = p_row->>'gym_id', gym_key = coalesce(p_row->>'gym_key', ''), date = (p_row->>'date')::date,
     start_min = (p_row->>'start_min')::int, starts_at = (p_row->>'starts_at')::timestamptz, focus = p_row->>'focus',
     partners_wanted = (p_row->>'partners_wanted')::int, note = coalesce(p_row->>'note', ''),
     open_to = coalesce(p_row->>'open_to', 'everyone'), lat = (p_row->>'lat')::double precision, lng = (p_row->>'lng')::double precision, updated_at = now()

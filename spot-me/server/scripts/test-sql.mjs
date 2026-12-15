@@ -98,4 +98,46 @@ await test("scan#47 lift_join: a banned host's session can't be joined", async (
   assert.equal((await rows(db, "select lift_join($1, $2) as r", [r.id, joiner]))[0].r, "ok");
 });
 
+await test("GC-Q1 (A1 half) the gym columns land on an older lift_sessions, and the file runs three times", async () => {
+  const old = await fresh();
+  await old.exec(`create table lifters (id uuid primary key references auth.users (id) on delete cascade, email text not null,
+    display_name text not null, level text, sex text, stats jsonb not null default '{}'::jsonb, contact text not null default '',
+    email_ok boolean not null default true, feed_token_hash text unique, banned_at timestamptz, created_at timestamptz not null default now());
+    create table lift_sessions (id uuid primary key default gen_random_uuid(), host_id uuid not null references lifters (id) on delete cascade,
+    level text not null, gym text not null, date date not null, start_min int not null, tz text not null default 'UTC', starts_at timestamptz not null,
+    focus text not null, partners_wanted int not null, note text not null default '', open_to text not null default 'everyone',
+    lat double precision, lng double precision, status text not null default 'open', cancelled_at timestamptz, hidden_at timestamptz,
+    created_at timestamptz not null default now(), updated_at timestamptz not null default now());`);
+  const [{ id: host }] = await rows(old, "insert into auth.users (id) values (gen_random_uuid()) returning id");
+  await old.query("insert into lifters (id, email, display_name) values ($1, 'h@x.test', 'Host')", [host]);
+  await old.query(`insert into lift_sessions (host_id, level, gym, date, start_min, starts_at, focus, partners_wanted)
+    values ($1, 'intermediate', 'Forge Barbell Club', current_date, 600, now() + interval '1 day', 'Legs', 2)`, [host]);
+  for (let i = 0; i < 3; i++) await old.exec(schema);
+  const [r] = await rows(old, "select gym, gym_id, gym_key from lift_sessions");
+  assert.deepEqual(r, { gym: "Forge Barbell Club", gym_id: null, gym_key: "" }, "an old row keeps its text, unkeyed");
+  const ix = await rows(old, "select indexname from pg_indexes where tablename = 'lift_sessions' and indexname = 'lift_sessions_gym_key'");
+  assert.equal(ix.length, 1);
+});
+
+await test("GC-Q2 (lift_sessions) the gym key constraint: id and key agree, sample ids and bare keys refused; lift_post / lift_edit store both", async () => {
+  const host = await member(db);
+  const ins = (id, key) => db.query(`insert into lift_sessions (host_id, level, gym, gym_id, gym_key, date, start_min, starts_at, focus, partners_wanted)
+    values ($1, 'intermediate', 'X Gym', $2, $3, current_date, 600, now() + interval '1 day', 'Legs', 2)`, [host, id, key]);
+  const no = async (id, key, why) => { let bad = false; try { await ins(id, key); } catch (_e) { bad = true; } assert.ok(bad, why); };
+  await no("g00ip", "id:g00iq", "mismatched id and key");
+  await no(null, "id:g00ip", "an id: key with no id");
+  await no("s0001", "id:s0001", "a sample gym id");
+  await no(null, "barbell annex", "a bare key");
+  await no("g00ip", "", "an id with no key");
+  await ins("g00ip", "id:g00ip"); await ins(null, "tx:barbell annex"); await ins(null, "");
+  await db.query("delete from lift_sessions where host_id = $1", [host]);
+  const row = { level: "intermediate", gym: "EoS Fitness · Anaheim", gym_id: "g00ip", gym_key: "id:g00ip", date: "2099-01-01", start_min: 600, tz: "UTC",
+    starts_at: new Date(Date.now() + 864e5).toISOString(), focus: "Legs", partners_wanted: 2, note: "" };
+  const [{ r }] = await rows(db, "select lift_post($1, $2::jsonb) as r", [host, JSON.stringify(row)]);
+  assert.deepEqual((await rows(db, "select gym_id, gym_key from lift_sessions where id = $1", [r.id]))[0], { gym_id: "g00ip", gym_key: "id:g00ip" });
+  const typed = { ...row, gym: "Barbell Annex", gym_id: null, gym_key: "tx:barbell annex" };
+  assert.equal((await rows(db, "select lift_edit($1, $2, $3::jsonb) as r", [r.id, host, JSON.stringify(typed)]))[0].r, "ok");
+  assert.deepEqual((await rows(db, "select gym, gym_id, gym_key from lift_sessions where id = $1", [r.id]))[0], { gym: "Barbell Annex", gym_id: null, gym_key: "tx:barbell annex" });
+});
+
 console.log(`sql: ${passed} checks passed`);

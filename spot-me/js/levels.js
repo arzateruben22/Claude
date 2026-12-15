@@ -199,12 +199,15 @@ export const needsName = (name) => !String(name ?? "").trim() || String(name).tr
 /**
  * Checks a posted or edited session. Returns { ok: true, value } or { ok: false, reason, field }.
  * value.starts_at is the ISO instant, worked out from date + start_min in the poster's time zone.
+ * place: the gym already decided by placeFrom (js/gyms.js: { gym, gym_id, gym_key, lat?, lng? }). Its text isn't checked
+ * again here (a listed label can hold a house number), and value carries the id, key and the gym's pin.
+ * This file imports nothing from the gym directory (GC-G25): the caller passes the place in.
  */
-export function checkSession(input, now = new Date()) {
+export function checkSession(input, now = new Date(), place = null) {
   const s = input || {};
   const level = String(s.level ?? "");
   if (levelIndex(level) < 0) return { ok: false, reason: "Pick a level.", field: "level" };
-  const gym = clean(s.gym, LIMITS.gym);
+  const gym = place ? String(place.gym) : clean(s.gym, LIMITS.gym);
   if (gym.length < 2) return { ok: false, reason: "Add the gym or place.", field: "gym" };
   if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.`, field: "gym" };
   const date = String(s.date ?? "");
@@ -218,7 +221,7 @@ export function checkSession(input, now = new Date()) {
   if (!Number.isInteger(partners) || partners < LIMITS.partnersMin || partners > most) return { ok: false, reason: `Partners wanted is 1 to ${most}.`, field: "partners" };
   const note = clean(s.note, LIMITS.note);
   if (note.length > LIMITS.note) return { ok: false, reason: `Keep the note under ${LIMITS.note} characters.`, field: "note" };
-  for (const [field, text] of [["gym", gym], ["note", note]]) {
+  for (const [field, text] of place ? [["note", note]] : [["gym", gym], ["note", note]]) {
     const hit = contactIn(text);
     if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.`, field };
   }
@@ -228,7 +231,9 @@ export function checkSession(input, now = new Date()) {
   const at = instantIn(date, start, tz);
   if (at.getTime() <= now.getTime()) return { ok: false, reason: "That time has already passed.", field: "time" };
   if (at.getTime() > now.getTime() + LIMITS.daysAhead * 864e5) return { ok: false, reason: `Post up to ${LIMITS.daysAhead} days ahead.`, field: "date" };
-  return { ok: true, value: { level, gym, date, start_min: start, focus, partners_wanted: partners, note, open_to: openTo, tz, starts_at: at.toISOString() } };
+  const value = { level, gym, date, start_min: start, focus, partners_wanted: partners, note, open_to: openTo, tz, starts_at: at.toISOString() };
+  if (place) Object.assign(value, { gym_id: place.gym_id || null, gym_key: place.gym_key || "", lat: place.lat ?? null, lng: place.lng ?? null });
+  return { ok: true, value };
 }
 
 /** A display name: one line, 1–40 characters. */

@@ -4,9 +4,12 @@
 // (Authorization: Bearer <access token>, never an email in the body), a rate limit per action, then the work.
 // Other members only ever see a short name ("Maya L.") and a level: never an email.
 //
-// POST { action: "board" }                              → { me, sessions }           anyone (signed in adds me/mine/joined)
+// POST { action: "board" }                              → { me, sessions, typed }    anyone (signed in adds me/mine/joined);
+//                                                                                     typed: gyms members typed in (open or last 30 days)
 // POST { action: "profile_save", name?, level? }        → { me }                     member
-// POST { action: "post", session }                      → { session }                member: one upcoming open session each
+// POST { action: "post", session }                      → { session }                member: one upcoming open session each;
+//                                                                                     session.gym_id (a listed gym) or session.gym (typed),
+//                                                                                     decided by placeFrom (_shared/gyms.js)
 // POST { action: "edit", id, session }                  → { session }                host: partners are emailed if time/place changed
 // POST { action: "delete", id }                         → { ok }                     host: partners are emailed
 // POST { action: "join", id }                           → { session }                member: the host is emailed
@@ -40,6 +43,12 @@ import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
+import gymsData from "../_shared/gyms-data.js";
+import { makeIndex, placeFrom } from "../_shared/gyms.js";
+
+// The gym directory (js/gyms-data.js's copy), indexed once per instance on the first write that needs it.
+let gymIndex: any = null;
+const gyms = () => (gymIndex ??= makeIndex(gymsData as any));
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -165,7 +174,7 @@ async function handle(req: Request): Promise<Response> {
     return rows.map((r) => {
       const partners = (links ?? []).filter((l: any) => l.session_id === r.id).map((l: any) => who.get(l.lifter_id)).filter(Boolean);
       return {
-        id: r.id, level: r.level, gym: r.gym, date: String(r.date).slice(0, 10), start_min: r.start_min, tz: r.tz, starts_at: r.starts_at,
+        id: r.id, level: r.level, gym: r.gym, gym_id: r.gym_id ?? null, gym_key: r.gym_key ?? "", date: String(r.date).slice(0, 10), start_min: r.start_min, tz: r.tz, starts_at: r.starts_at,
         focus: r.focus, partners_wanted: r.partners_wanted, note: r.note ?? "", open_to: r.open_to ?? "everyone", created_at: r.created_at,
         host: who.get(r.host_id) ?? { id: r.host_id, name: "Member", level: null }, partners,
         mine: !!me && r.host_id === me.id, joined: !!me && partners.some((p: any) => p.id === me.id),
@@ -203,7 +212,15 @@ async function handle(req: Request): Promise<Response> {
       const hosts = [...new Set((data ?? []).map((s: any) => s.host_id))];
       const { data: hl } = hosts.length ? await db.from("lifters").select("id, banned_at").in("id", hosts) : { data: [] };
       const out = new Set((hl ?? []).filter((l: any) => l.banned_at).map((l: any) => l.id));
-      return json({ me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => !out.has(s.host_id))) });
+      // ADDED BY MEMBERS (GC 2): the distinct typed gyms of sessions open now or started in the last 30 days, so the second
+      // lifter at the same garage gym picks the same text. Labels only: no names, no counts. A banned host's are left out.
+      const { data: tx } = await db.from("lift_sessions").select("gym, host_id").eq("status", "open").is("hidden_at", null).is("gym_id", null)
+        .like("gym_key", "tx:%").gt("starts_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("starts_at", { ascending: false }).limit(1000);
+      const txHosts = [...new Set((tx ?? []).map((s: any) => s.host_id))].filter((h) => !hosts.includes(h));
+      const { data: tl } = txHosts.length ? await db.from("lifters").select("id, banned_at").in("id", txHosts) : { data: [] };
+      for (const l of tl ?? []) if ((l as any).banned_at) out.add((l as any).id);
+      const typed = [...new Set((tx ?? []).filter((s: any) => !out.has(s.host_id)).map((s: any) => s.gym))].slice(0, 300);
+      return json({ me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => !out.has(s.host_id))), typed });
     }
 
     case "profile_save": {
@@ -242,7 +259,10 @@ async function handle(req: Request): Promise<Response> {
 
     case "post": {
       const no = needGood(); if (no) return no;
-      const c = checkSession(body.session);
+      const sent = body.session && typeof body.session === "object" ? body.session : {};
+      const place = placeFrom({ gym_id: sent.gym_id, gym: sent.gym }, gyms());   // a listed id wins over the text; a gym_key sent is never read
+      if (!place.ok) return say(place.reason);
+      const c = checkSession(sent, new Date(), place.value);
       if (!c.ok) return say(c.reason);
       const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
@@ -261,7 +281,11 @@ async function handle(req: Request): Promise<Response> {
       if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
       const before = await one(body.id);
       if (!before || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
-      const c = checkSession({ ...body.session, tz: before.tz });
+      const sent = body.session && typeof body.session === "object" ? body.session : {};
+      // a gym listed as closed since it was posted is kept when it's the one already stored (GC 2, "A closed gym")
+      const place = placeFrom({ gym_id: sent.gym_id, gym: sent.gym }, gyms(), before.gym_id ?? null);
+      if (!place.ok) return say(place.reason);
+      const c = checkSession({ ...sent, tz: before.tz }, new Date(), place.value);
       if (!c.ok) return say(c.reason);
       const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("edit", 20, 60); if (busy) return busy;
@@ -270,7 +294,10 @@ async function handle(req: Request): Promise<Response> {
       if (r !== "ok") { const [st, m] = EDIT_SAYS[r] ?? [400, "Couldn't save that."]; return say(m, st); }
       await counted("edit");
       const after = await one(body.id);
-      const moved = before.starts_at !== after.starts_at || before.gym !== after.gym;
+      // moved = another time or another gym: keys when both rows have one (a listed gym's new label isn't a move; another
+      // branch of the chain is), the text for an old unkeyed row
+      const k0 = before.gym_key || "", k1 = after.gym_key || "";
+      const moved = before.starts_at !== after.starts_at || (k0 && k1 ? k0 !== k1 : before.gym !== after.gym);
       if (moved) {
         for (const p of await emailsOf(await partnerIds(body.id))) {
           await sendEmail(p.email, `Session changed: ${after.focus} with ${shortName(me.display_name)}`, page("Your session changed",

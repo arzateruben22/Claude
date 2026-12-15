@@ -19,7 +19,15 @@ const users = {
   "tok-b": { id: B, email: "bea@example.com", user_metadata: { name: "Bea Chen" } },
   "tok-c": { id: C, email: "cal@example.com", user_metadata: {} },
   "tok-d": { id: D, email: "dee@example.com", user_metadata: { name: "Dee" } },
+  "tok-g1": { id: "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1", email: "gia@example.com", user_metadata: { name: "Gia Moreno" } },
+  "tok-g2": { id: "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2f2", email: "hal@example.com", user_metadata: { name: "Hal Ito" } },
 };
+/* the directory the function reads, with one gym listed as closed and one id retired (the real file has neither yet);
+   set before the function's first write builds its index */
+const gymData = (await import("../functions/_shared/gyms-data.js")).default;
+const SHUT = "g001m", SHUT_LABEL = "Fitness 100 · Diamond Bar";
+gymData.closed = { ...gymData.closed, [SHUT]: "2026-11" };
+gymData.retired = { ...gymData.retired, gzzzz: "Old Iron · Anaheim" };
 globalThis.__db = makeDb({}, users);
 const db = globalThis.__db;
 
@@ -548,6 +556,87 @@ await test("scan#75 a session a moderator took down can't be reported back into 
   db.tables.lift_sessions.find((x) => x.id === p.session.id).hidden_at = null;
   await call("delete", { id: p.session.id }, "tok-o");
   assert.equal((await call("report", { kind: "session", id: p.session.id, reason: "Spam or fake" }, "tok-a")).status, 404, "called off: the same");
+});
+
+/* ── Slice G2: gym ids on sessions (GYMS_CONNECT_SPEC 2 "Server side") ── */
+const EOS_ANA = "g00pb", EOS_SA = "g00py", IRV_ICD = "g00m6", IRV_JAM = "g00mq";
+const clear = (id) => { db.tables.lift_sessions = db.tables.lift_sessions.filter((x) => x.host_id !== id); db.tables.request_log = []; };   // and the post limit
+const G1 = users["tok-g1"].id;
+
+await test("GC-S1 a listed id: the stored text is the directory label whatever was sent; id: key; the gym's pin", async () => {
+  clear(G1);
+  const r = await call("post", { session: session({ gym_id: EOS_ANA, gym: "my secret garage, text 714 555 0134" }) }, "tok-g1");
+  assert.equal(r.status, 200, r.message);
+  const row = db.tables.lift_sessions.find((x) => x.id === r.session.id);
+  assert.equal(row.gym, "EoS Fitness · Anaheim"); assert.equal(row.gym_id, EOS_ANA); assert.equal(row.gym_key, "id:" + EOS_ANA);
+  const listed = gymData.rows.find((x) => x[0] === EOS_ANA);
+  assert.deepEqual([row.lat, row.lng], [listed[7], listed[8]], "the session's pin is the gym's");
+  assert.equal(r.session.gym_id, EOS_ANA); assert.equal(r.session.gym_key, "id:" + EOS_ANA);
+  const b = await call("board", {}, "tok-g2");
+  assert.equal(b.sessions.find((x) => x.id === r.session.id).gym_key, "id:" + EOS_ANA, "board carries the key");
+});
+
+await test("GC-S2 GC-G23 an unknown or malformed id with text: stored as typed with a tx: key; a listed label with a house number isn't a phone number", async () => {
+  clear(G1);
+  for (const id of ["gzzz9", "s0001", "nope", 42]) {
+    const r = await call("post", { session: session({ gym_id: id, gym: "The Barbell Annex" }) }, "tok-g1");
+    assert.equal(r.status, 200, `${id}: ${r.message}`);
+    const row = db.tables.lift_sessions.find((x) => x.id === r.session.id);
+    assert.deepEqual([row.gym, row.gym_id, row.gym_key], ["The Barbell Annex", null, "tx:barbell annex"], String(id));
+    clear(G1);
+  }
+  const typed = await call("post", { session: session({ gym: "eos fitness · anaheim" }) }, "tok-g1");
+  assert.equal(typed.session.gym_id, EOS_ANA, "a listed label typed with other capitals becomes that gym");
+  clear(G1);
+  const house = await call("post", { session: session({ gym_id: "g00sf" }) }, "tok-g1");
+  assert.equal(house.status, 200, house.message); assert.equal(house.session.gym, "Exercise Fitness 365 · Bellflower");
+  clear(G1);
+  assert.equal((await call("post", { session: session({ gym: "24 Hour Fitness" }) }, "tok-g1")).message, "Which 24 Hour Fitness? Pick yours from the list.");
+  assert.equal((await call("post", { session: session({ gym: "Garage, 410 N Oak Ave" }) }, "tok-g1")).message, "Leave the street address out. A name and a city is enough.");
+});
+
+await test("GC-S3 (post, edit) a closed or retired id is refused; a session posted before it closed keeps it on edit", async () => {
+  clear(G1);
+  const shut = await call("post", { session: session({ gym_id: SHUT, gym: "anything" }) }, "tok-g1");
+  assert.equal(shut.status, 400); assert.equal(shut.message, `${SHUT_LABEL} is listed as closed. Pick another gym.`);
+  assert.equal((await call("post", { session: session({ gym_id: "gzzzz" }) }, "tok-g1")).message, "Old Iron · Anaheim is listed as closed. Pick another gym.");
+  assert.ok(!db.tables.lift_sessions.some((x) => x.host_id === G1), "nothing written");
+  const ok = await call("post", { session: session({ gym_id: EOS_ANA }) }, "tok-g1");
+  Object.assign(db.tables.lift_sessions.find((x) => x.id === ok.session.id), { gym: SHUT_LABEL, gym_id: SHUT, gym_key: "id:" + SHUT });   // posted before it closed
+  const e = await call("edit", { id: ok.session.id, session: session({ gym_id: SHUT, note: "new note" }) }, "tok-g1");
+  assert.equal(e.status, 200, e.message); assert.equal(e.session.gym_id, SHUT); assert.equal(e.session.note, "new note");
+  const away = await call("edit", { id: ok.session.id, session: session({ gym_id: "gzzzz" }) }, "tok-g1");
+  assert.equal(away.status, 400, "another closed id isn't the stored one");
+});
+
+await test("GC-S4 a gym_key in the body is ignored", async () => {
+  clear(G1);
+  const r = await call("post", { session: session({ gym: "Barbell Annex", gym_key: "id:" + EOS_ANA }) }, "tok-g1");
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.session.gym_id, r.session.gym_key], [null, "tx:barbell annex"]);
+  const e = await call("edit", { id: r.session.id, session: session({ gym_id: EOS_SA, gym_key: "tx:whatever" }) }, "tok-g1");
+  assert.equal(e.session.gym_key, "id:" + EOS_SA);
+});
+
+await test("GC-S6 edit: a new label for the same listed gym isn't a move; another branch of the chain is", async () => {
+  clear(G1);
+  const r = await call("post", { session: session({ gym_id: IRV_ICD }) }, "tok-g1");
+  await call("join", { id: r.session.id }, "tok-g2");
+  db.tables.lift_sessions.find((x) => x.id === r.session.id).gym = "24 Hour Fitness · Irvine";   // the label it shipped with last release
+  net.emails.length = 0;
+  const same = await call("edit", { id: r.session.id, session: session({ gym_id: IRV_ICD }) }, "tok-g1");
+  assert.equal(same.status, 200); assert.equal(same.session.gym, "24 Hour Fitness · Irvine, Irvine Center Drive");
+  assert.equal(net.emails.length, 0, "same id: not moved, nobody emailed");
+  const other = await call("edit", { id: r.session.id, session: session({ gym_id: IRV_JAM }) }, "tok-g1");
+  assert.equal(other.session.gym_key, "id:" + IRV_JAM);
+  assert.deepEqual(net.emails.map((m) => m.to), ["hal@example.com"], "the other branch: moved, the partner is told");
+});
+
+await test("GC-2 ADDED BY MEMBERS: board lists typed gyms of open sessions (labels only), never listed ones", async () => {
+  const b = await call("board");
+  assert.ok(!b.typed.some((t) => /EoS Fitness/.test(t)), "a listed gym is not 'typed'");
+  assert.ok(b.typed.includes("Iron Works"), "the typed gym of an open session");
+  assert.ok(b.typed.every((t) => typeof t === "string"));
 });
 
 console.log(`server: ${passed} tests passed`);
