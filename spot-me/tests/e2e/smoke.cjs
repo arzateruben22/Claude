@@ -1903,7 +1903,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await check("LK2d Sessions: a Locked in card (title, countdown, Add to calendar as bone, Can't make it asked in place); Keep my spot puts it back", async () => {
       const c = '#lockedList .lk-card[data-id="s1"]';
       assert.match(await text(p, `${c} .lk-title`), /^Legs with Maya L\.(, Ana T\.)? Sample$/, "everyone locked in, and Sample");
-      assert.match(await text(p, `${c} .lk-count`), /^in (\d+ h \d{2} min|\d+ d \d+ h)$/);
+      assert.match(await text(p, `${c} .gate-count`), /^(\d+ h \d{2}|\d+ d \d+ h)$/, "the countdown in the gate's plate");
+      assert.equal(await text(p, `${c} .gate-unit`), "to go");
       assert.match(await p.getAttribute(`${c} [data-act=cal]`, "class"), /btn-primary/);
       await p.click(`${c} [data-act=out]`); await p.waitForTimeout(200);
       assert.match(await text(p, `${c} .lk-out`), /^Can't make it\? Your spot opens up again\. Tell Maya L\. why \(optional\) Not feeling well Work came up Can't get there Tweaked something Plans changed Something else Yes, I can't make it Keep my spot$/);
@@ -2241,6 +2242,136 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(await count(p, '#reviewList [data-sid="lk-dev"] .rv-closed'), 0, "I checked in to Dev's");
       assert.equal(await count(p, '#reviewList [data-sid="td-went"] .rv-closed'), 0, "days-old rows don't carry it");
       await noHScroll(p); await shot(p, "lk4-390-review-checkin-closed");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* slice GF: the gate on the Locked in card (BL GatewayFlow): one stream per person into the countdown plate */
+    const p = await open(browser, "phone");
+    await signIn(p, { dev: true, leo: true });
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const card = '#lockedList .lk-card[data-id="lk-dev"]';
+    const gate = (c) => p.$eval(`${c} .gate-scene`, (s) => ({
+      paths: [...s.querySelectorAll(".gate-path")].map((x) => x.getAttribute("class").replace("gate-path ", "")),
+      people: [...s.querySelectorAll(".gate-p")].map((x) => `${x.dataset.side}:${x.className.match(/is-(\w+)/)[1]}`),
+      motes: s.querySelectorAll(".gate-mote").length,
+      running: document.getAnimations().filter((a) => s.contains(a.effect && a.effect.target) && a.playState === "running").length,
+      count: (s.querySelector(".gate-count") || {}).textContent || "", unit: s.querySelector(".gate-unit").textContent,
+      ring: Number((s.querySelector(".gate-ring circle").getAttribute("stroke-dasharray") || "0").split(" ")[0]),
+      plate: s.querySelector(".gate-plate").className, role: s.getAttribute("role"), label: s.getAttribute("aria-label"),
+    }));
+    await check("BL-GF one stream per person; styles follow state (seeded Dev card: late, then here)", async () => {
+      await go(p, "sessions");
+      let g = await gate(card);
+      assert.deepEqual(g.people, ["l:locked", "r:late"], "me on the left, Dev on the right, running late");
+      assert.deepEqual(g.paths, ["is-locked", "is-late"], "one stream each, styled by state");
+      assert.equal(g.motes, 2, "a travelling dot on each stream still on its way"); assert.equal(g.running, 2);
+      assert.match(g.count, /^\d+ min$/); assert.equal(g.unit, "to go");
+      assert.ok(g.ring > 0 && g.ring < 20, `check-in is open: the ring has started to fill (${g.ring})`); assert.match(g.plate, /is-open/);
+      assert.equal(g.role, "img");
+      assert.match(g.label, /^You: locked in\. Dev P\. \(host\): running 5 min late\. Starts in \d+ min\.$/);
+      assert.equal(await text(p, `${card} .gate-p[data-side=r] .gate-st`), "+5 min");
+      assert.equal(await text(p, `${card} .gate-p[data-side=l] .gate-nm`), "You");
+      assert.equal(await text(p, `${card} .gate-p[data-side=l] .gate-av`), "CH", "my initials");
+      assert.equal(await count(p, `${card} .gate button, ${card} .gate a`), 0, "the picture adds no tab stops: the title's names are the buttons");
+      await shot(p, "gf-390-dev-checkin");
+      await p.click(`${card} [data-act=late]`); await p.click(`${card} [data-late="10"]`); await p.waitForTimeout(700);
+      g = await gate(card);
+      assert.deepEqual(g.paths, ["is-late", "is-late"], "my stream turns amber once I've said I'm late");
+      assert.equal(await text(p, `${card} .gate-p[data-side=l] .gate-st`), "+10 min");
+      await p.evaluate(() => localStorage.removeItem("spotme.demo.fast"));   // Dev takes 2.5 s, so the here phase can be read
+      await p.click(`${card} [data-act=here]`);
+      await p.waitForSelector(`${card} .lk-here .pill-ok`, { timeout: 3000 });
+      g = await gate(card);
+      assert.deepEqual(g.paths, ["is-here", "is-late"], "I've arrived: my stream is solid, Dev's still on its way");
+      assert.equal(g.motes, 1, "no dot on an arrived stream");
+      await shot(p, "gf-390-dev-me-here");
+      await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+      await p.waitForFunction((c) => /Both here/.test(document.querySelector(`${c} .lk-note`)?.textContent || ""), card, { timeout: 6000 });
+      g = await gate(card);
+      assert.deepEqual(g.paths, ["is-here", "is-here"]); assert.equal(g.motes, 0);
+      assert.match(g.plate, /is-done/, "a tick once everyone is here"); assert.equal(g.unit, "All here");
+      assert.match(g.label, /^You: here\. Dev P\. \(host\): here\. Everyone's here\.$/);
+      await shot(p, "gf-390-dev-both-here");
+      noErrors(p);
+    });
+    await check("BL-GF a card drawn again in place (Running late chips open) keeps its gate and its dots; Leo's card has its own", async () => {
+      const leo = '#lockedList .lk-card[data-id="lk-leo"]';
+      const before = await p.$eval(`${leo} .gate-scene`, (s) => { window.__gfScene = s; return s.querySelectorAll(".gate-path").length; });
+      assert.equal(before, 2);
+      await p.click(`${leo} [data-act=late]`); await p.waitForTimeout(200);
+      assert.equal(await p.$eval(`${leo} .gate-scene`, (s) => s === window.__gfScene), true, "the same scene, not drawn again");
+      await p.click(`${leo} [data-act=late-x]`); await p.waitForTimeout(200);
+      assert.match(await text(p, `${leo} .gate-count`), /^1 h \d{2}$/);
+      noErrors(p);
+    });
+    await check("BL-GF a host with seats left: a request waiting on the post is a requested round, the rest dashed open seats", async () => {
+      await p.evaluate(async () => {
+        const { instantIn, ymdIn, minutesIn } = await import(new URL("js/levels.js", location.href).href);
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        const base = db.sessions.find((s) => s.id === "lk-leo"), dev = db.sessions.find((s) => s.id === "lk-dev");
+        const T = new Date(Date.now() + 5 * 3600e3), now = new Date().toISOString();
+        const s = { ...base, id: "gf-host", host_id: "me", host: { ...db.me }, partners_wanted: 3, visibility: "board", private: false, status: "open", instant: false, date: ymdIn(T, base.tz), start_min: minutesIn(T, base.tz) };
+        s.starts_at = instantIn(s.date, s.start_min, s.tz).toISOString();
+        db.sessions.push(s);
+        db.partners.push({ session_id: "gf-host", lifter_id: base.host_id, joined_at: now, status: "locked", requested_at: now, locked_at: now },
+          { session_id: "gf-host", lifter_id: dev.host_id, joined_at: now, status: "requested", requested_at: now, locked_at: null });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1200); await go(p, "sessions");
+      const c = '#lockedList .lk-card[data-id="gf-host"]';
+      const g = await gate(c);
+      assert.deepEqual(g.people, ["l:locked", "r:locked", "r:requested", "r:open"]);
+      assert.deepEqual(g.paths, ["is-locked", "is-locked", "is-requested", "is-open"]);
+      assert.equal(g.motes, 2, "dots only on locked streams");
+      assert.match(g.count, /^[45] h \d{2}$/); assert.equal(g.ring, 0, "check-in isn't open");
+      assert.match(g.label, /^You: locked in\. Leo B\.: locked in\. Dev P\.: asked to join\. An open seat\. Starts in \d h \d{2} min\.$/);
+      await p.$eval(c, (el) => el.scrollIntoView({ block: "center" })); await shot(p, "gf-390-host-seats");
+      await noHScroll(p);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* slice GF: reduced motion */
+    const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+    await signIn(p, { dev: true });
+    await check("BL-GF reduced motion: no animation (the streams are drawn still, no travelling dot)", async () => {
+      await go(p, "sessions");
+      const c = '#lockedList .lk-card[data-id="lk-dev"]';
+      assert.equal(await count(p, `${c} .gate-path`), 2, "the streams are still drawn");
+      assert.equal(await count(p, "#lockedList .gate-mote"), 0, "no travelling dot");
+      assert.equal(await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".gate")).length), 0, "no animation");
+      await shot(p, "gf-390-reduced-motion");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* slice GF: 320 px and 1280 */
+    const p = await open(browser, "small");
+    await signIn(p, { dev: true });
+    await check("BL-GF 320: no overflow; the card's main button is above the bottom bar", async () => {
+      await go(p, "sessions");
+      const c = '#lockedList .lk-card[data-id="lk-dev"]';
+      const m = await p.$eval(c, (card) => {
+        const r = card.getBoundingClientRect(), nav = document.querySelector(".bottom-nav").getBoundingClientRect(), b = card.querySelector(".lk-acts .btn").getBoundingClientRect();
+        const inside = [...card.querySelectorAll(".gate-p, .gate-plate")].every((x) => { const q = x.getBoundingClientRect(); return q.left >= r.left - 0.5 && q.right <= r.right + 0.5; });
+        const labels = [...card.querySelectorAll(".lk-track .st-label")].map((x) => x.getClientRects().length === 1 && x.getBoundingClientRect().height < 18);
+        const meta = card.querySelector(".lk-meta").getBoundingClientRect().height;
+        return { btn: b.bottom, nav: nav.top, inside, labels, meta, sw: card.scrollWidth - card.clientWidth };
+      });
+      assert.ok(m.btn <= m.nav, `I'm here ends at ${m.btn}, the bottom bar starts at ${m.nav}`);
+      assert.ok(m.inside, "every round and the plate sit inside the card");
+      assert.deepEqual(m.labels, [true, true, true, true], "track labels never wrap");
+      assert.ok(m.meta < 26, `time and gym on one line (${m.meta})`);
+      assert.ok(m.sw <= 0, "the card doesn't scroll sideways");
+      await noHScroll(p);
+      await shot(p, "gf-320-dev-checkin");
+      await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(400);
+      await noHScroll(p);
+      const g = await p.$eval(`${c} .gate-scene`, (s) => { const r = s.getBoundingClientRect(), pl = s.querySelector(".gate-plate").getBoundingClientRect(); return { mid: Math.abs((pl.left + pl.right) / 2 - (r.left + r.right) / 2), paths: s.querySelectorAll(".gate-path").length, vb: s.querySelector(".gate-lines").getAttribute("viewBox") }; });
+      assert.ok(g.mid < 1, "the plate stays in the middle when the card widens");
+      assert.match(g.vb, /^0 0 \d+(\.\d+)? 80$/, "the streams were laid out again for the new width");
+      assert.equal(g.paths, 2);
       noErrors(p);
     });
     await p.context().close();
