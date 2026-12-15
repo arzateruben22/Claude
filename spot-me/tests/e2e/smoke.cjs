@@ -395,7 +395,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.doesNotMatch(await text(p, "#toast"), /email|has been told/, "the demo promises nothing it won't do (scan #66)");
       await waitFor(row("s1"), /Locked in/);
       assert.match(await text(p, `${row("s1")} .p-side`), /^Locked in/);
-      assert.match(await text(p, `${row("s1")} .p-line`), /^Today \d{1,2}:\d{2} (AM|PM) · in .* Open$/, "when, the countdown, and Open");
+      assert.match(await text(p, `${row("s1")} .p-line`), /^(Today|Tomorrow) \d{1,2}:\d{2} (AM|PM) · in .* Open$/, "when, the countdown, and Open");
       assert.equal(await count(p, `${row("s1")} [data-act=join]`), 0);
       assert.ok((await recent()).some((l) => /^Maya L\. locked you in · Legs · /.test(l)), "Recently: Maya L. locked you in");
       const box = await p.evaluate(async () => (await (await import(new URL("js/api.js", location.href).href)).api.pulse({})).inbox);
@@ -2019,6 +2019,99 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await p.context().close();
   }
+  {   /* GC-E14 + GC-E19 (G6): message the person you're locked in with (quick replies first), and Block from the chat header */
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const row = (id) => `#cards .p-card[data-id="${id}"]`, card = '#lockedList .lk-card[data-id="s1"]';
+    const waitFor = async (fn, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await p.waitForTimeout(150); } return false; };
+    const bubbles = () => p.$$eval("#msgList .bubble", (a) => a.map((b) => ({ mine: b.classList.contains("mine"), text: b.textContent.replace(/\s+/g, " ").trim() })));
+    await check("GC-E14 after Maya locks me in, the Locked in card has Message Maya L.; the thread opens with six quick replies in one row and no text field", async () => {
+      await go(p, "partners");
+      while (!(await p.$(row("s1"))) && await p.$("#cards [data-more-cards]")) { await p.click("#cards [data-more-cards]"); await p.waitForTimeout(200); }
+      await p.click(`${row("s1")} [data-act=join]`); await p.waitForTimeout(300);
+      if (await p.isVisible("#confirmSheet[open]")) { await p.click("#confirmYes"); await p.waitForTimeout(300); }
+      assert.ok(await waitFor(async () => /Locked in/.test(await text(p, row("s1")))), "Maya locked me in");
+      await go(p, "sessions");
+      const link = p.locator(`${card} [data-act=msg-session][data-msg=h1]`);
+      assert.match(await link.first().textContent(), /^\s*Message Maya L\./);
+      await shot(p, "g6-390-locked-in-message");
+      await link.first().click(); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#msgSheet").open), true);
+      assert.match(await text(p, "#msgName"), /^Maya L\./);
+      assert.match(await text(p, "#msgSub"), /^Legs · /);
+      assert.equal(await count(p, "#msgQuick .qr-chip"), 6);
+      const tops = await p.$$eval("#msgQuick .qr-chip", (a) => a.map((b) => Math.round(b.getBoundingClientRect().top)));
+      assert.equal(new Set(tops).size, 1, "one row of chips");
+      const h = await p.$$eval("#msgQuick .qr-chip", (a) => Math.min(...a.map((b) => b.getBoundingClientRect().height)));
+      assert.ok(h >= 44, `chips are ${h}px tall`);
+      assert.equal(await p.isVisible("#msgForm"), false, "no text field before Maya answers");
+      assert.match(await text(p, "#msgHint"), /^Quick replies until Maya L\. answers\.$/);
+      assert.match(await text(p, "#msgBlockBtn"), /^Block or report$/);
+      await shot(p, "g6-390-chat-quick");
+    });
+    await check("GC-E14 tap a quick reply: Maya's reply arrives, then the field appears; a phone number shows the partners-you-keep sentence and nothing is sent", async () => {
+      await p.click("#msgQuick [data-quick=on_way]");
+      assert.ok(await waitFor(async () => (await bubbles()).some((b) => !b.mine)), "Maya answered");
+      const b = await bubbles();
+      assert.match(b[0].text, /On my way\./); assert.ok(b[0].mine);
+      assert.match(b[b.length - 1].text, /Sounds good\. See you there\./);
+      assert.ok(await waitFor(() => p.isVisible("#msgForm")), "the field appears once she's answered");
+      await shot(p, "g6-390-chat-field");
+      const n = (await bubbles()).length;
+      await p.fill("#msgForm textarea", "text me on 949 555 0134");
+      await p.click("#msgForm button[type=submit]"); await p.waitForTimeout(500);
+      assert.match(await text(p, "#msgError"), /^Take out "949 555 0134"\. Contact details are for partners you keep\.$/);
+      assert.equal(await p.isVisible("#msgError"), true, "the sentence is inside the sheet");
+      assert.equal((await bubbles()).length, n, "nothing sent");
+      await shot(p, "g6-390-chat-contact");
+      await p.fill("#msgForm textarea", "");
+      noErrors(p);
+    });
+    await check("GC-E14 at 320 wide with a 260px keyboard stand-in and the field focused: chips one line, the latest bubble fully visible, no sideways scroll", async () => {
+      await p.setViewportSize({ width: 320, height: 568 - 260 }); await p.waitForTimeout(300);
+      await p.focus("#msgForm textarea"); await p.waitForTimeout(300);
+      const tops = await p.$$eval("#msgQuick .qr-chip", (a) => a.map((b) => Math.round(b.getBoundingClientRect().top)));
+      assert.equal(new Set(tops).size, 1, "one row of chips");
+      const v = await p.evaluate(() => {
+        const list = document.querySelector("#msgList"), last = [...list.querySelectorAll(".bubble")].pop();
+        const r = last.getBoundingClientRect(), l = list.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, lt: Math.max(0, l.top), lb: Math.min(innerHeight, l.bottom), sw: document.documentElement.scrollWidth, iw: innerWidth };
+      });
+      assert.ok(v.top >= v.lt - 1 && v.bottom <= v.lb + 1, `latest bubble ${v.top}-${v.bottom} in ${v.lt}-${v.lb}`);
+      assert.ok(v.sw <= v.iw, `no sideways scroll (${v.sw} > ${v.iw})`);
+      await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(300);
+    });
+    await check("GC-E19 Block from the chat header: confirm, Maya leaves the board and Sessions; You > Privacy lists her; Unblock lists her no more", async () => {
+      await p.click("#msgBlockBtn"); await p.waitForTimeout(300);
+      assert.equal(await p.isVisible("#msgBlock"), true);
+      assert.match(await text(p, "#msgBlockAsk"), /Maya L\./);
+      await shot(p, "g6-390-block-confirm");
+      await p.click("#msgBlockYes"); await p.waitForTimeout(800);
+      assert.match(await text(p, "#toast"), /^Maya L\. is blocked\.$/);
+      if (await p.evaluate(() => document.querySelector("#msgSheet").open)) { await p.keyboard.press("Escape"); await p.waitForTimeout(300); }
+      await go(p, "partners");
+      while (await p.$("#cards [data-more-cards]")) { await p.click("#cards [data-more-cards]"); await p.waitForTimeout(200); }
+      assert.equal(await count(p, row("s1")), 0, "Maya's session left the board");
+      assert.doesNotMatch(await text(p, "#cards"), /Maya L\./, "board");
+      await go(p, "sessions");
+      assert.equal(await count(p, card), 0, "no Locked in card with Maya");
+      for (const sel of ["#answerList", "#lockedList", "#waitingList", "#recentList"]) assert.doesNotMatch(await text(p, sel), /Maya L\./, sel);   // past Test Day results and reviews stay: they happened
+      await go(p, "partners");
+      assert.doesNotMatch(await text(p, "#inboxList"), /Maya L\./, "no thread in Messages");
+      await go(p, "you");
+      await p.click("[data-open-profile-btn]"); await p.waitForTimeout(600);
+      await waitFor(async () => (await text(p, "#blockList")) !== "");
+      assert.match(await text(p, "#blockList"), /^Maya L\. Sample ?Unblock$/);
+      await p.evaluate(() => document.querySelector("#privacyBox").scrollIntoView({ block: "center" })); await shot(p, "g6-390-privacy-blocked");
+      await p.click("#blockList [data-unblock]"); await p.waitForTimeout(600);
+      assert.match(await text(p, "#toast"), /^Maya L\. is unblocked\.$/);
+      await waitFor(async () => (await text(p, "#blockList")) === "Nobody.");
+      assert.equal(await text(p, "#blockList"), "Nobody.");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
   {   /* LK4: the seeded Dev session: running late, I'm here, Both here, the end of the session and its review; the now-bar */
     const p = await open(browser, "phone");
     await signIn(p, { dev: true, leo: true });
@@ -2271,7 +2364,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.match(nm[0][0], /,$/);
       assert.equal(await p.$eval(`${host} .lk-title`, (h) => [...h.childNodes].filter((n) => n.nodeType === 3).some((n) => n.textContent.includes(","))), false, "no loose comma");
       await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(200);
-      assert.match(await text(p, `${host} .lk-person`), /^\S+ \S+\. · locked in Remove$/);
+      assert.match(await text(p, `${host} .lk-person`), /^\S+ \S+\. · locked in (Message )?Remove$/);
       await p.$eval(`${host} .lk-ppl`, (el) => el.scrollIntoView({ block: "center" }));
       await shot(p, "lk3-390-host-several");
       const who = await p.$eval(`${host} .lk-person`, (li) => li.querySelector("span").firstChild.textContent.trim());
