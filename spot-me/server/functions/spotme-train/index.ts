@@ -575,7 +575,7 @@ async function handle(req: Request): Promise<Response> {
       if (shown.some((m: any) => m.recipient_id === me.id && !m.read_at)) await db.from("lift_messages").update({ read_at: nowIso() }).eq("sender_id", body.id).eq("recipient_id", me.id).is("read_at", null);
       const s0 = f.chat ? f.chat.session : null;
       return json({ member: pub(them), connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned_at, wait: st.wait, full: st.full, closes_at: st.closes_at,
-        session: s0 ? { id: s0.id, focus: s0.focus, date: String(s0.date).slice(0, 10), start_min: s0.start_min, tz: s0.tz } : null,
+        session: s0 ? { id: s0.id, focus: s0.focus, date: String(s0.date).slice(0, 10), start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null,
         can_keep: false, blocked: !!f.mine, quick: QUICK,
         messages: shown.map((m: any) => ({ id: m.id, body: m.body, at: m.created_at, mine: m.sender_id === me.id, quick: m.quick ?? null })) });
     }

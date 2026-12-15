@@ -4,7 +4,7 @@
    board.js owns the shared pieces (sheets, sign-in, profile, member sheet) and hands them in as `ctx`.
    Everything members typed reaches the page as text (esc), never as markup. */
 
-import { levelById, whenLabel } from "./levels.js";
+import { levelById, whenLabel, QUICK, CHAT } from "./levels.js";
 import { fromKg, toKg, round1 } from "./standards.js";
 import {
   LIFTS, CARDIO, VISIBILITY, FEELS, WLIMITS, BOARDS, exerciseById, summarize, prLabel, parseDuration, fmtDuration, fmtMinutes,
@@ -665,44 +665,132 @@ export function initTrain(ctx) {
       : `<li class="empty"><p class="muted small">No messages yet. Open a connection and tap Message.</p></li>`;
     return r.unread;
   }
+  /* The chat sheet (G6). The server's thread says what the chat allows (mode, can_type, wait, full), so the field and the
+     chips are replaced before anyone taps Send; the server's sentences are the backstop. A session chat starts with quick
+     replies only; typing opens once the other person has sent one. "Block or report" is always in the header. */
+  let cur = null;   // the last thread answer
   async function openThread(id) {
     if (!signedIn()) return openSignin("Sign in to send a message.", () => openThread(id));
-    msg.with = id; msg.last = null;   // null: the first answer is always drawn, an empty thread too
-    $("#msgName").textContent = "…"; $("#msgList").innerHTML = ""; $("#msgError").textContent = ""; $("#msgText").value = "";
+    msg.with = id; msg.last = null; cur = null;   // null: the first answer is always drawn, an empty thread too
+    $("#msgName").textContent = "…"; $("#msgSub").hidden = true; $("#msgList").innerHTML = ""; $("#msgError").textContent = ""; $("#msgText").value = "";
+    $("#msgForm").hidden = true; $("#msgQuick").hidden = true; $("#msgHint").hidden = true; $("#msgClosed").hidden = true;
+    blockPanel(false);
     closeSheet("memberSheet");
     openSheet("msgSheet");
     await drawThread();
     clearInterval(msg.timer);
     if (LIVE) msg.timer = setInterval(() => { if ($("#msgSheet").open) drawThread(); else clearInterval(msg.timer); }, 5000);
-    $("#msgText").focus();
+    if (!$("#msgForm").hidden) $("#msgText").focus();
+    else $("#msgQuick .chip:not([disabled])")?.focus({ preventScroll: true });
   }
+  const who = () => (cur && cur.member ? cur.member.name : "them");
   async function drawThread() {
     const done = skel($("#msgList"), "msg", 3);
-    let r; try { r = await api.thread(msg.with); } catch (err) { done(); $("#msgList").innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
-    done();
-    $("#msgName").textContent = r.member ? r.member.name : "Message";
-    const key = r.messages.map((m) => m.id).join(",");
+    let r; try { r = await api.thread(msg.with); } catch (err) {
+      done(); cur = null;
+      $("#msgList").innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`;
+      $("#msgForm").hidden = true; $("#msgQuick").hidden = true; $("#msgHint").hidden = true; $("#msgBlockBtn").hidden = true;
+      return;
+    }
+    done(); cur = r;
+    $("#msgName").innerHTML = r.member ? `${esc(r.member.name)}${r.member.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}` : "Message";
+    $("#msgBlockBtn").hidden = !!r.blocked;
+    const s = r.session;
+    $("#msgSub").hidden = !s; $("#msgSub").textContent = s ? `${s.focus} · ${whenLabel(s.date, s.start_min, new Date(), s.tz || viewerTz, viewerTz)}` : "";
+    const key = r.messages.map((m) => m.id).join(",") + "|" + r.mode;
     if (key !== msg.last) {
       msg.last = key;
       const list = $("#msgList");
       list.innerHTML = r.messages.length ? r.messages.map((m) => `<li class="bubble${m.mine ? " mine" : ""}" data-mid="${esc(m.id)}"><p>${esc(m.body)}</p><span class="small muted">${esc(ago(m.at))}${m.mine ? "" : ` · <button type="button" class="link-btn" data-report-msg>Report</button>`}</span></li>`).join("")
-        : `<li class="muted small">Say hi. Keep plans inside the gym until you've met.</li>`;
+        : `<li class="muted small">${r.mode === "session" ? "Say you're on your way, or where to meet. Plans stay inside the gym." : r.mode === "partner" ? "Say hi. Keep plans inside the gym until you've met." : "No messages."}</li>`;
       list.scrollTop = list.scrollHeight;
       ctx.refreshCounts();   // only when the thread changed: the 5 s poll of an open thread asks for nothing else (scan #23)
     }
-    $("#msgForm").hidden = !r.connected; $("#msgClosed").hidden = r.connected;
+    const open = r.mode !== "closed", typing = open && r.can_type, held = r.wait || r.full;
+    // the chips: one scrolling row; held while it's their turn (3 in a row) or the chat's 30 are used
+    const q = $("#msgQuick");
+    if (open && !q.childElementCount) q.innerHTML = Object.entries(r.quick || QUICK).map(([id, t]) => `<button type="button" class="chip qr-chip" data-quick="${esc(id)}">${esc(t)}</button>`).join("");
+    q.hidden = !open;
+    q.querySelectorAll(".chip").forEach((c) => { c.disabled = held; });
+    $("#msgForm").hidden = !typing;
+    $("#msgText").maxLength = r.mode === "partner" ? CHAT.partnerMax : CHAT.sessionMax;
+    $("#msgSend").disabled = held;
+    const hint = !open ? "" : r.full ? "That's the limit for this chat. Pick it up at the gym." : r.wait ? `Wait for ${who()} to answer.`
+      : r.mode === "session" && !r.can_type ? `Quick replies until ${who()} answers.` : "";
+    $("#msgHint").hidden = !hint; $("#msgHint").textContent = hint;
+    const after = s && s.starts_at && Date.now() >= Date.parse(s.starts_at) + CHAT.sessionAfterMin * 60000;   // a session chat past its 3 hours
+    const closed = r.blocked ? `You blocked ${who()}. Unblock in Profile, stats & settings, under Privacy.`
+      : s && after ? "This chat closed after your session." : "This chat is closed.";
+    $("#msgClosed").hidden = open; $("#msgClosed").textContent = open ? "" : closed;
   }
+  async function sendIt(body) {
+    $("#msgError").textContent = "";
+    try { await api.send(msg.with, body); if (typeof body === "string") $("#msgText").value = ""; await drawThread(); return true; }
+    catch (err) { if (askName(err)) return false; $("#msgError").textContent = err.reason || err.message; await drawThread(); return false; }
+  }
+  $("#msgQuick").addEventListener("click", async (e) => {
+    const c = e.target.closest("[data-quick]"); if (!c || c.disabled) return;
+    $("#msgQuick").querySelectorAll(".chip").forEach((x) => { x.disabled = true; });
+    await sendIt({ quick: c.dataset.quick });
+    if (!$("#msgForm").hidden && document.activeElement === document.body) $("#msgText").focus({ preventScroll: true });
+  });
   $("#msgList").addEventListener("click", (e) => { const b = e.target.closest("[data-report-msg]"); if (b) openReportFor([["message", b.closest("[data-mid]").dataset.mid, "This message"], ["user", msg.with, "The sender"]]); });
   $("#msgForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = $("#msgSend"); btn.disabled = true; $("#msgError").textContent = "";
-    try { await api.send(msg.with, $("#msgText").value); $("#msgText").value = ""; await drawThread(); }
-    catch (err) { if (askName(err)) return; $("#msgError").textContent = err.reason || err.message; }
-    finally { btn.disabled = false; if (!$("#profileSheet").open) $("#msgText").focus(); }
+    const btn = $("#msgSend"); btn.disabled = true;
+    try { await sendIt($("#msgText").value); }
+    finally { btn.disabled = !!(cur && (cur.wait || cur.full)); if (!$("#profileSheet").open && !$("#msgForm").hidden) $("#msgText").focus(); }
   });
+  /* the keyboard opening (or the phone turning) shrinks the sheet: keep the latest message in view (GC-E14) */
+  const keepLatest = () => { if ($("#msgSheet").open) { const l = $("#msgList"); l.scrollTop = l.scrollHeight; } };
+  $("#msgText").addEventListener("focus", () => setTimeout(keepLatest, 60));
+  (window.visualViewport || window).addEventListener("resize", keepLatest);
   $("#msgText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#msgForm").requestSubmit(); } });
+  /* Block or report: one panel in the sheet, one confirm. Block is silent; Block and report opens the report after it. */
+  function blockPanel(on) {
+    $("#msgBlock").hidden = !on; $("#msgBlockBtn").setAttribute("aria-expanded", String(on));
+    if (on) {
+      $("#msgBlockAsk").textContent = `Block ${who()}? You won't see each other's sessions or profiles or be able to message, and anything you have booked together ahead is off. ${who()} isn't told.`;
+      $("#msgBlockYes").focus();
+    }
+  }
+  $("#msgBlockBtn").addEventListener("click", () => blockPanel($("#msgBlock").hidden));
+  $("#msgBlockNo").addEventListener("click", () => { blockPanel(false); $("#msgBlockBtn").focus(); });
+  $("#msgReportOnly").addEventListener("click", () => { blockPanel(false); openReportFor([["user", msg.with, who()]]); });
+  async function doBlock(thenReport) {
+    const id = msg.with, name = who();
+    $("#msgBlockYes").disabled = $("#msgBlockReport").disabled = true;
+    try {
+      await api.block(id);
+      blockPanel(false);
+      toast(`${name} is blocked.`);
+      document.dispatchEvent(new CustomEvent("spotme:blocked"));
+      await drawThread();
+      if (thenReport) openReportFor([["user", id, name]]);
+    } catch (err) { $("#msgError").textContent = err.reason || err.message; }
+    finally { $("#msgBlockYes").disabled = $("#msgBlockReport").disabled = false; }
+  }
+  $("#msgBlockYes").addEventListener("click", () => doBlock(false));
+  $("#msgBlockReport").addEventListener("click", () => doBlock(true));
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-msg]"); if (b) openThread(b.dataset.msg); });
   document.addEventListener("spotme:messages", () => { if ($("#msgSheet").open) drawThread(); else ctx.refreshCounts(); if (location.hash === "#partners") drawInbox(); });
+
+  /* You > Profile > Privacy: the people I blocked, each with Unblock (G6) */
+  async function drawBlocks() {
+    const ul = $("#blockList"); if (!ul || !signedIn()) return;
+    let r; try { r = await api.blocks(); } catch (_e) { ul.innerHTML = `<li class="small muted">Couldn't load this just now.</li>`; return; }
+    const list = (r && Array.isArray(r.blocks)) ? r.blocks : [];   // a live backend that answers nothing yet: nobody
+    ul.innerHTML = list.length ? list.map((b) => `<li class="block-row" data-bid="${esc(b.id)}"><span>${esc(b.name)}${b.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}</span><button type="button" class="btn btn-ghost btn-sm" data-unblock aria-label="Unblock ${esc(b.name)}">Unblock</button></li>`).join("")
+      : `<li class="small muted">Nobody.</li>`;
+  }
+  $("#blockList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-unblock]"); if (!b) return;
+    const row = b.closest("[data-bid]"), name = row.querySelector("span").textContent.replace(/\s*Sample$/, "");
+    b.disabled = true;
+    try { await api.unblock(row.dataset.bid); toast(`${name} is unblocked.`); await drawBlocks(); $("#blockHead").focus?.(); document.dispatchEvent(new CustomEvent("spotme:blocked")); }
+    catch (err) { b.disabled = false; toast(err.reason || err.message); }
+  });
+  document.addEventListener("spotme:profile", drawBlocks);
 
   /* ════════════ moderator queue ════════════ */
   async function drawModFlags() {

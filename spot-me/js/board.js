@@ -962,6 +962,7 @@ import { initReviews } from "./reviews.js";
     $("#setModRow").hidden = LIVE; $("#setMod").checked = me.role === "moderator";
     $("#profileError").textContent = "";
     openSheet("profileSheet");
+    document.dispatchEvent(new CustomEvent("spotme:profile"));   // Privacy > Blocked (js/train.js)
     if (nameFirst) { $("#prName").scrollIntoView({ block: "center" }); $("#prName").focus(); }
   }
   /** A refusal for want of a name opens the name field in place. True when it did. */
@@ -1307,4 +1308,6 @@ import { initReviews } from "./reviews.js";
   /* demo: a sample person answered (locked me in, passed, asked to join my post) or a request ran out: redraw (SPEC 6.1) */
   demoTicker(() => document.dispatchEvent(new CustomEvent("spotme:inbox")));
   document.addEventListener("spotme:inbox", () => { if (!state.loading) load(); });
+  // a block or an unblock (G6): the board, the people on it and Sessions are read again
+  document.addEventListener("spotme:blocked", () => { load(); if (curView() === "sessions") sessions.refresh(); });
 }

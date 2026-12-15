@@ -421,6 +421,11 @@
 
     <div class="field-group"><label class="label" for="prContact">Contact for connections <span class="muted" style="font-weight:400">(optional)</span></label><input class="field" id="prContact" maxlength="80" placeholder="e.g. Instagram handle or a number"><span class="hint">Only people you've connected with see this. Never shown on the board.</span></div>
 
+    <fieldset class="settings" id="privacyBox"><legend class="label">Privacy</legend>
+      <div class="block-box"><span><b id="blockHead">Blocked</b><span class="hint">Blocked members can't see your sessions or profile, message you or ask you to train, and they aren't told. Block someone from a chat's Block or report.</span></span>
+        <ul class="block-list" id="blockList" aria-labelledby="blockHead"></ul></div>
+    </fieldset>
+
     <fieldset class="settings"><legend class="label">Settings</legend>
       <label class="switch-row"><span><b>Emails</b><span class="hint">Join notices, session reminders, connection requests and a nudge when a message is waiting. Sign-in links always arrive.</span></span><input type="checkbox" class="switch" id="setEmail"></label>
       <label class="switch-row" id="setModRow" hidden><span><b>Moderator view (demo)</b><span class="hint">Try the moderator tools with sample reports.</span></span><input type="checkbox" class="switch" id="setMod"></label>
@@ -563,14 +568,25 @@
 <!-- ═══ MESSAGES ═══ -->
 <dialog class="sheet" id="msgSheet" aria-labelledby="msgName">
   <div class="sheet-inner msg-inner">
-    <div class="sheet-head"><h2 class="h2" id="msgName">Message</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-head cx-head">
+      <div class="cx-who"><h2 class="h2" id="msgName">Message</h2><p class="small muted cx-sub" id="msgSub" hidden></p></div>
+      <button type="button" class="link-btn cx-block" id="msgBlockBtn" aria-expanded="false" aria-controls="msgBlock">Block or report</button>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="cx-panel" id="msgBlock" role="group" aria-labelledby="msgBlockAsk" hidden>
+      <p id="msgBlockAsk"></p>
+      <div class="cx-acts"><button type="button" class="btn btn-secondary btn-sm" id="msgBlockYes">Block</button><button type="button" class="btn btn-secondary btn-sm" id="msgBlockReport">Block and report</button></div>
+      <div class="cx-acts"><button type="button" class="link-btn" id="msgReportOnly">Report only</button><button type="button" class="link-btn" id="msgBlockNo">Cancel</button></div>
+    </div>
     <ul class="msg-list" id="msgList" aria-live="polite"></ul>
-    <form class="comment-form" id="msgForm" novalidate>
+    <p class="small muted cx-hint" id="msgHint" hidden></p>
+    <div class="qr-row" id="msgQuick" role="group" aria-label="Quick replies" hidden></div>
+    <form class="comment-form" id="msgForm" novalidate hidden>
       <label class="sr-only" for="msgText">Message</label>
       <textarea class="field" id="msgText" maxlength="500" rows="1" placeholder="Message" autocomplete="off"></textarea>
       <button type="submit" class="btn btn-brand btn-sm" id="msgSend">Send</button>
     </form>
-    <p class="small muted" id="msgClosed" hidden>You're no longer connected, so you can't send messages here.</p>
+    <p class="small muted cx-closed" id="msgClosed" hidden></p>
     <p class="form-error" id="msgError" role="alert"></p>
   </div>
 </dialog>

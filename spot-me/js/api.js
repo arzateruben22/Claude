@@ -12,8 +12,9 @@ import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
-  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime } from "./levels.js";
-import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate } from "./lockin.js";
+  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
+  CHAT, QUICK, quickText, chatSession, chatState, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
+import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -679,6 +680,33 @@ function demoReply(db, to) {
     tidy(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
   }, 2200);
 }
+/* ── the session chat and blocks (G6), as the server's chatOf / stateOf ── */
+/** Blocked either way with me: the people the demo leaves out of the board, presence, profiles and Sessions. */
+const blockedSet = (db) => new Set((db.blocks || []).flatMap((b) => (b.blocker_id === "me" ? [b.blocked_id] : b.blocked_id === "me" ? [b.blocker_id] : [])));
+function demoChat(db, other) {
+  const st = lockStore(db);
+  const rows = st.partners.filter((p) => p.locked_at && (p.lifter_id === other || p.lifter_id === "me"));
+  const mine = (db.blocks || []).find((b) => b.blocker_id === "me" && b.blocked_id === other) || null;
+  const theirs = (db.blocks || []).find((b) => b.blocker_id === other && b.blocked_id === "me") || null;
+  return { chat: chatSession(st.sessions, rows, "me", other, new Date()), partner: isConnected(db, "me", other), mine, theirs };
+}
+const pairMsgs = (db, other) => db.messages.filter((m) => (m.from === "me" && m.to === other) || (m.from === other && m.to === "me"))
+  .sort((a, b) => a.at.localeCompare(b.at) || String(a.id).localeCompare(String(b.id)));
+const demoState = (f, all, other) => chatState({ partner: f.partner, session: f.chat, blocked: !!(f.mine || f.theirs),
+  msgs: f.chat && f.chat.live && !f.partner ? all.filter((m) => m.session_id === f.chat.session.id) : [], me: "me", other, now: new Date() });
+/** Demo (GYMS_CONNECT_SPEC 7): 2.2 s after my first quick reply in a session chat, the sample answers with one, so typing
+ *  opens. Through the same send rules (chatState), so a closed or blocked chat gets nothing. */
+function sampleChip(to) {
+  setTimeout(() => {
+    const d = demo(); if (!d.me) return;
+    const f = demoChat(d, to), all = pairMsgs(d, to), st = demoState(f, all, "me");
+    if (st.mode !== "session" || all.some((m) => m.from === to)) return;
+    d.messages.push({ id: "msg" + Date.now(), from: to, to: "me", body: QUICK.see_you, quick: "see_you", session_id: f.chat.session.id, at: new Date().toISOString(), read: false });
+    tellDemo(d, "send", { code: "ok" }, null, { me: to, target: "me", first_id: d.messages.at(-1).id, text: QUICK.see_you });
+    tidy(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
+  }, demoDelay(0.88));
+}
+
 function sampleReports(db) {
   const w = db.workouts.find((x) => x.sample && x.visibility === "everyone");
   const c = db.comments[0];
@@ -914,9 +942,11 @@ function demoInbox(db) {
   const views = new Map(all.map((x) => [x.id, view(db, x, me, now)]));
   const isLocked = (x) => (x.host_id === me.id ? onMine : myRows).some((r) => r.session_id === x.id && r.status === "locked");
   const committed = all.filter((x) => Date.parse(x.starts_at) + LOCK.checkinAfterMin * 60000 >= n && isLocked(x));
+  const hidden = blockedSet(db);   // a blocked pair is left out on both sides (G6)
+  const unreadFrom = (id) => db.messages.filter((m) => m.from === id && m.to === me.id && !m.read).length;
   const answer = [];
   for (const x of hosted) {
-    const waiting = onMine.filter((r) => r.session_id === x.id && partnerState(r, x, now) === "requested").sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
+    const waiting = onMine.filter((r) => r.session_id === x.id && partnerState(r, x, now) === "requested" && !hidden.has(r.lifter_id)).sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
     for (const r of waiting) answer.push({ type: "request", session: views.get(x.id), from: person(r.lifter_id), requested_at: r.requested_at, closes_at: views.get(x.id).closes_at, rivals: waiting.length - 1 });
   }
   answer.sort((a, b) => Date.parse(a.closes_at || a.session.starts_at) - Date.parse(b.closes_at || b.session.starts_at));
@@ -924,8 +954,10 @@ function demoInbox(db) {
   const locked = committed.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x) => {
     const T = Date.parse(x.starts_at), lateOf = (id) => late.find((l) => l.session_id === x.id && l.lifter_id === id) || null;
     const hereOf = (id) => here.some((h) => h.session_id === x.id && h.lifter_id === id);
+    const others = peopleIn(db, x).filter((id) => id !== me.id && !hidden.has(id));
     return { session: views.get(x.id), role: x.host_id === me.id ? "host" : "partner",
-      people: peopleIn(db, x).filter((id) => id !== me.id).map((id) => ({ ...person(id), here: hereOf(id), late: (lateOf(id) || {}).minutes ?? null })),
+      people: others.map((id) => ({ ...person(id), here: hereOf(id), late: (lateOf(id) || {}).minutes ?? null, unread: unreadFrom(id) })),
+      unread: others.reduce((k, id) => k + unreadFrom(id), 0),
       me_here: hereOf(me.id), me_late: (lateOf(me.id) || {}).minutes ?? null, late_left: Math.max(0, LOCK.lateMax - ((lateOf(me.id) || {}).sent || 0)),
       my_locked_at: x.host_id === me.id ? null : (myRows.find((r) => r.session_id === x.id) || {}).locked_at || null,   // the server's inbox(), identical
       opens_at: new Date(T - LOCK.checkinBeforeMin * 60000).toISOString(), closes_at: new Date(T + LOCK.checkinAfterMin * 60000).toISOString() };
@@ -933,7 +965,7 @@ function demoInbox(db) {
   const waiting = joinedS.filter((x) => Date.parse(x.starts_at) > n && partnerState(myRows.find((r) => r.session_id === x.id), x, now) === "requested")
     .map((x) => ({ type: "request", session: views.get(x.id), closes_at: views.get(x.id).closes_at }));
   const post = hosted.find((x) => x.visibility === "board" && !x.hidden && Date.parse(x.starts_at) > n && !lockedIds(db, x.id).length);
-  const notes = (db.notices || []).filter((x) => x.lifter_id === me.id && !NOTICE_UNLISTED.includes(x.kind)).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+  const notes = (db.notices || []).filter((x) => x.lifter_id === me.id && !NOTICE_UNLISTED.includes(x.kind) && !(x.actor_id && hidden.has(x.actor_id))).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
   const near = me.level ? db.sessions.filter((x) => x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > n && x.host_id !== me.id && isNear(me.level, x.level)).length : 0;
   const recent = notes.slice(0, 20).map((x) => ({ id: x.id, kind: x.kind, at: x.created_at, read: !!x.read_at, session_id: x.session_id, actor: x.actor_id ? person(x.actor_id) : null, line: noticeLine(x, near, now) })).filter((x) => x.line);
   const news = notes.filter((x) => !x.read_at && noticeLine(x, 0, now)).length;
@@ -947,7 +979,8 @@ const demoApi = {
   async board() {
     const db = demo(); keyDemo();
     const month = Date.now() - 30 * 864e5;
-    const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s);
+    const hidden = blockedSet(db);   // a host I blocked: their sessions are left out (G6)
+    const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s) && !hidden.has(s.host_id);
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
     return { now: new Date().toISOString(), me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
   },
@@ -1021,7 +1054,8 @@ const demoApi = {
     if (newPlace && r.code === "ok") db.me.place_at = new Date(now).toISOString();
     const viewer = { home_gym_key: db.me.home_gym_key || "", home_gym_since: db.me.home_gym_since || null, gym_key: r.me.status === "gym" || r.me.status === "spot" ? r.me.gym_key : "" };
     const rank = { spot: 0, gym: 1, online: 2 };
-    const people = r.people.map((p) => {
+    const hidden = blockedSet(db);
+    const people = r.people.filter((p) => !hidden.has(p.id)).map((p) => {
       const base = { id: p.id, name: shortName(p.display_name), level: p.level, sample: /^h\d$/.test(p.id) };
       return placeVisible(viewer, p, { connected: isConnected(db, "me", p.id), partner: sharesSoon(db, p.id, now) }, now)
         ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id, until: p.until }
@@ -1255,7 +1289,7 @@ const demoApi = {
       return { from: pub(a), about: pub(b), outcome: r.outcome, tags: r.tags, note: r.note, at: r.at, sample: !!r.sample };
     }) };
   },
-  async member(id) { const db = demo(); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
+  async member(id) { const db = demo(); if (db.me && blockedSet(db).has(id)) fail(CHAT_GONE); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
   async connect(id, note) {
     const db = demo(); const me = needGood(db);
     if (needsName(me.name)) fail(NAME_FIRST);
@@ -1461,11 +1495,13 @@ const demoApi = {
     return { ok: true, status: r.status };
   },
   async inbox() {
+    // partner threads only (an accepted connection), a blocked pair never (the server's inbox)
     const db = demo(); const me = needMe(db);
-    const threads = new Map();
+    const threads = new Map(), hidden = blockedSet(db);
     for (const m of db.messages) {
       if (m.from !== me.id && m.to !== me.id) continue;
       const other = m.from === me.id ? m.to : m.from;
+      if (!isConnected(db, me.id, other) || hidden.has(other)) continue;
       const t = threads.get(other) || { member: pub(personOf(db, other) || { id: other, name: "Member" }), unread: 0, last: null };
       if (!t.last || m.at > t.last.at) t.last = { body: m.body, at: m.at, mine: m.from === me.id };
       if (m.to === me.id && !m.read) t.unread++;
@@ -1476,20 +1512,66 @@ const demoApi = {
   },
   async thread(id) {
     const db = demo(); const me = needMe(db);
-    const msgs = db.messages.filter((m) => (m.from === me.id && m.to === id) || (m.from === id && m.to === me.id)).sort((a, b) => a.at.localeCompare(b.at));
-    msgs.forEach((m) => { if (m.to === me.id) m.read = true; });
+    const them = id !== me.id && personOf(db, id);
+    if (!them) fail(CHAT_GONE);
+    const f = demoChat(db, id);
+    if (f.theirs) fail(CHAT_GONE);
+    const all = pairMsgs(db, id), st = demoState(f, all, id);
+    const readable = f.partner || !!f.chat || (!!f.mine && Date.now() < Date.parse(f.mine.created_at) + CHAT.readDays * 864e5);
+    const shown = readable ? all.slice(-200) : [];
+    shown.forEach((m) => { if (m.to === me.id) m.read = true; });
     saveDemo(db);
-    return { member: memberOf(db, id), connected: isConnected(db, me.id, id), messages: msgs.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === me.id })) };
+    const s0 = f.chat ? f.chat.session : null;
+    return { member: { ...pub(them), sample: id !== "me" }, connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned, wait: st.wait, full: st.full, closes_at: st.closes_at,
+      session: s0 ? { id: s0.id, focus: s0.focus, date: s0.date, start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null, can_keep: false, blocked: !!f.mine, quick: QUICK,
+      messages: shown.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === me.id, quick: m.quick || null })) };
   },
+  /** body: typed words, or { quick: id } for a quick reply (the server writes its text). */
   async send(id, body) {
-    const db = demo(); const me = needMe(db);
+    const db = demo(); const me = needGood(db);
     if (needsName(me.name)) fail(NAME_FIRST);
-    if (!isConnected(db, me.id, id)) fail("You can message people you're connected with.");
-    const c = checkComment(body, WLIMITS.message); if (!c.ok) fail(c.reason);
-    const m = { id: "msg" + Date.now(), from: me.id, to: id, body: c.value, at: new Date().toISOString(), read: false };
+    const them = id !== me.id && personOf(db, id);
+    if (!them) fail(CHAT_CLOSED);
+    const f = demoChat(db, id), all = pairMsgs(db, id), st = demoState(f, all, id);
+    if (st.mode === "closed") fail(CHAT_CLOSED);
+    const name = shortName(them.name);
+    const quick = body && typeof body === "object" ? String(body.quick ?? "") : null;
+    let text = "";
+    if (quick != null) { text = quickText(quick) || ""; if (!text) fail("Pick one of the quick replies."); }
+    if (st.wait) fail(`Wait for ${name} to answer.`);
+    if (st.full) fail("That's the limit for this chat. Pick it up at the gym.");
+    if (quick == null) {
+      if (st.mode === "session" && !st.can_type) fail(`Quick replies until ${name} answers.`);
+      const c = checkComment(body, st.mode === "partner" ? CHAT.partnerMax : CHAT.sessionMax); if (!c.ok) fail(c.reason);
+      const hit = st.mode === "session" ? contactIn(c.value) : "";
+      if (hit) fail(`Take out "${hit}". Contact details are for partners you keep.`);
+      text = c.value;
+    }
+    const m = { id: "msg" + Date.now(), from: me.id, to: id, body: text, quick, session_id: st.mode === "session" ? f.chat.session.id : null, at: new Date().toISOString(), read: false };
     db.messages.push(m); saveDemo(db);
-    if (db.members[id]) demoReply(db, id);
-    return { message: { id: m.id, body: m.body, at: m.at, mine: true } };
+    if (db.members[id]) { if (st.mode === "session") sampleChip(id); else demoReply(db, id); }
+    return { message: { id: m.id, body: m.body, at: m.at, mine: true, quick } };
+  },
+  /** Block (G6): silent, through the twin the server runs; what it released goes to sample people (who read nothing). */
+  async block(id) {
+    const db = demo(); const me = needMe(db);
+    if (id === me.id) fail("That's you.");
+    if (!personOf(db, id) || (db.blocks || []).some((b) => b.blocker_id === id && b.blocked_id === me.id)) fail(CHAT_GONE);
+    const r = liftBlock(lockStore(db), me.id, id, Date.now());
+    const l = linkOf(db, me.id, id);   // the demo's own connection rows (lift_connections on the server)
+    if (l && (l.status === "accepted" || l.status === "pending")) { l.status = l.status === "accepted" ? "ended" : "withdrawn"; l.ended = true; }
+    saveDemo(db);
+    return { ok: true, again: !!r.again };
+  },
+  async unblock(id) {
+    const db = demo(); const me = needMe(db);
+    db.blocks = (db.blocks || []).filter((b) => !(b.blocker_id === me.id && b.blocked_id === id));
+    saveDemo(db); return { ok: true };
+  },
+  async blocks() {
+    const db = demo(); const me = needMe(db);
+    return { blocks: (db.blocks || []).filter((b) => b.blocker_id === me.id && personOf(db, b.blocked_id)).sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((b) => ({ ...pub(personOf(db, b.blocked_id)), at: b.created_at, sample: b.blocked_id !== "me" })) };
   },
   async saveSettings({ email_ok }) {
     const db = demo(); const me = needMe(db);
@@ -1507,6 +1589,7 @@ const demoApi = {
     db.messages = db.messages.filter((m) => m.from !== me.id && m.to !== me.id);
     db.results = db.results.filter((r) => r.lifter_id !== me.id);
     db.links = db.links.filter((l) => l.from !== me.id && l.to !== me.id);
+    db.blocks = (db.blocks || []).filter((b) => b.blocker_id !== me.id && b.blocked_id !== me.id);
     db.me = null; saveDemo(db); return { ok: true };
   },
   /** Demo only: six weeks of sample training in your name, so the charts have something to show. */
@@ -1628,7 +1711,10 @@ const liveApi = {
   modClear: (type, id, ok) => call("mod_clear", { type, id, ok }, "spotme-train"),
   inbox: () => call("inbox", {}, "spotme-train"),
   thread: (id) => call("thread", { id }, "spotme-train"),
-  send: (id, body) => call("send", { id, body }, "spotme-train"),
+  send: (id, body) => call("send", body && typeof body === "object" ? { id, quick: body.quick } : { id, body }, "spotme-train"),
+  block: (id) => call("block", { id }),
+  unblock: (id) => call("unblock", { id }),
+  blocks: () => call("blocks"),
   saveSettings: (p) => call("settings_save", p, "spotme-train"),
   deleteAccount: () => call("delete_account", {}, "spotme-train"),
   modReports: () => call("mod_reports", {}, "spotme-train"),

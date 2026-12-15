@@ -450,8 +450,37 @@ details.numbers summary { cursor: pointer; font-size: 13px; color: hsl(var(--mut
 .comment-form .field { flex: 1; height: 44px; }
 .comment-form textarea.field { resize: none; padding-top: 11px; max-height: 120px; }
 .comment-form .btn { flex: none; }
-.msg-inner { grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: min(70dvh, 640px); }
-.msg-list { list-style: none; margin: 0; padding: 4px 2px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 55dvh; }
+.msg-inner { display: flex; flex-direction: column; gap: 10px; min-height: min(70dvh, 640px); max-height: min(94dvh, 900px); }
+.msg-list { list-style: none; margin: 0; padding: 4px 2px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.msg-inner .form-error:empty { display: none; }
+.msg-inner .comment-form { position: static; padding-block: 0; }
+.msg-inner .comment-form textarea.field { min-height: 44px; }
+/* the session chat (G6): Block or report always in the header; one scrolling row of quick replies; the closed line */
+.cx-head { gap: 8px; }
+.cx-who { flex: 1; min-width: 0; }
+.cx-who .h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-sub { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-block { flex: none; min-height: 44px; padding: 0 4px; font-size: 14px; }
+.cx-panel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid hsl(var(--border)); border-radius: var(--radius-card); background: hsl(var(--muted) / .45); font-size: 14.5px; }
+.cx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.cx-acts .link-btn { min-height: 44px; padding: 0 2px; font-size: 14.5px; }
+.cx-hint, .cx-closed { margin: 0; }
+.qr-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 0; flex: none; max-width: 100%; }
+.qr-row::-webkit-scrollbar { display: none; }
+.qr-row .chip { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; }
+.cx-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: hsl(var(--primary)); vertical-align: middle; }
+.lk-p-acts { display: flex; gap: 14px; flex: none; }
+/* You > Privacy > Blocked */
+.block-box { display: grid; gap: 8px; }
+.block-box > span { display: grid; gap: 3px; font-size: 14.5px; }
+.block-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.block-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; }
+.block-row > span { min-width: 0; overflow-wrap: anywhere; }
+/* a short screen (the keyboard is up): the chat keeps the latest bubble, the chips and the field in view */
+@media (max-height: 420px) {
+  .msg-inner { padding-top: 10px; gap: 6px; }
+  .msg-inner .cx-sub { display: none; }
+}
 .bubble { max-width: 82%; align-self: flex-start; display: grid; gap: 3px; }
 .bubble p { padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: hsl(var(--muted)); font-size: 14.5px; overflow-wrap: anywhere; white-space: pre-line; }
 .bubble.mine { align-self: flex-end; justify-items: end; }

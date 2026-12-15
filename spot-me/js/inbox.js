@@ -241,7 +241,12 @@ export function initSessions(ctx) {
     const told = l.me_late && !l.me_here && lateState !== "closed" ? (l.late_left > 0 ? `Told ${esc(otherName(l))}: ${esc(l.me_late)} min late. <button type="button" class="link-btn" data-act="late">Update</button>` : "You've told them. See you there.") : "";
     const lateLink = lateState === "open" && !l.me_late ? `<button type="button" class="link-btn" data-act="late">Running late</button>` : "";
     const before = !started;
+    /* the session chat (G6): Message {name}, with a dot while something they sent is unread; a host of several gets one per person */
+    const dot = (n) => (n > 0 ? `<span class="cx-dot" aria-hidden="true"></span><span class="sr-only"> (new message)</span>` : "");
+    const msgTo = host ? (people.length === 1 ? people[0] : null) : (s.host && s.host.id ? { ...s.host, unread: l.unread || 0 } : null);
+    const msgLink = msgTo ? `<button type="button" class="link-btn lk-msg" data-act="msg-session" data-msg="${esc(msgTo.id)}">Message ${esc(name(msgTo))}${dot(msgTo.unread)}</button>` : "";
     const links = [
+      msgLink,
       lateLink,
       host ? (before ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>` : "")
         : (before && phase !== "here" && phase !== "both" ? `<button type="button" class="link-btn" data-act="out">Can't make it</button>` : ""),
@@ -262,7 +267,7 @@ export function initSessions(ctx) {
     const chips = `<div class="lk-late" role="group" aria-labelledby="late-${esc(s.id)}"><span class="sr-only" id="late-${esc(s.id)}">How late? ${esc(otherName(l))} will be told.</span>${LOCK.lateMinutes.map((m) => `<button type="button" class="chip" data-late="${m}">${m} min</button>`).join(" ")} <button type="button" class="chip lk-late-x" data-act="late-x" aria-label="Not late after all">×</button></div>`;
     /* a host of several people (a Test Day, or more than one spot): one line per person, each with Remove */
     const state = (p) => (p.here ? "here" : p.late ? `${p.late} min late` : phase === "checkin" || started ? "not yet" : "locked in");
-    const ppl = several && people.length ? `<ul class="lk-ppl">${people.map((p) => `<li class="lk-person" data-who="${esc(p.id)}"><span>${esc(name(p))} <span class="muted">· ${esc(state(p))}</span></span>${before ? ` <button type="button" class="link-btn" data-act="remove" aria-label="Remove ${esc(name(p))}">Remove</button>` : ""}</li>`).join("")}</ul>` : "";
+    const ppl = several && people.length ? `<ul class="lk-ppl">${people.map((p) => `<li class="lk-person" data-who="${esc(p.id)}"><span>${esc(name(p))} <span class="muted">· ${esc(state(p))}</span></span><span class="lk-p-acts">${people.length > 1 ? `<button type="button" class="link-btn" data-act="msg-session" data-msg="${esc(p.id)}" aria-label="Message ${esc(name(p))}">Message${dot(p.unread)}</button>` : ""}${before ? ` <button type="button" class="link-btn" data-act="remove" aria-label="Remove ${esc(name(p))}">Remove</button>` : ""}</span></li>`).join("")}</ul>` : "";
     /* the phase's main button: Add to calendar until check-in opens; I'm here (the screen's coral when primaryOf says so);
        the green pill once I'm here; Review {name} once we're both here and it has started */
     const coral = primary && primary.type === "checkin" && primary.id === s.id;
@@ -302,6 +307,8 @@ export function initSessions(ctx) {
     return shown.map((r) => {
       const go = r.session_id || (r.actor && r.actor.id && r.actor.id !== "me");
       const inner = `<span class="nw-dot${r.read ? "" : " is-new"}" aria-hidden="true"></span><span class="nw-line">${esc(r.line)}${r.read ? "" : `<span class="sr-only"> (new)</span>`}</span><span class="nw-at small muted">${esc(agoLabel(r.at, serverNow()))}</span>`;
+      // a message line opens that chat (G6); the others go to their session or their person
+      if (r.kind === "msg" && r.actor && r.actor.id) return `<li class="nw-item" data-nid="${esc(r.id)}"><button type="button" class="nw-go" data-msg="${esc(r.actor.id)}">${inner}</button></li>`;
       return `<li class="nw-item" data-nid="${esc(r.id)}">${go ? `<button type="button" class="nw-go" data-sid="${esc(r.session_id || "")}" data-actor="${esc((r.actor && r.actor.id) || "")}">${inner}</button>` : `<div class="nw-go">${inner}</div>`}</li>`;
     }).join("") + (list.length > shown.length ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-act="more-recent">Show more</button></li>` : "");
   }
