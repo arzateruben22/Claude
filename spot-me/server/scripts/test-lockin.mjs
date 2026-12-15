@@ -81,7 +81,7 @@ await test("LS7.2#107 (tooMany half) the home-gym place limit follows db.tick, n
   assert.equal(db.tables.lifters.find((l) => l.id === W).home_gym_since, "2027-03-02T09:11:00.000Z", "home_gym_since is the shared clock");
 });
 
-await test("LS7.2#107 the board filter, the review window and call-off read the shared clock", async () => {
+await test("LS7.2#107 the board filter, the review window (both checked in at T-10, db.tick to T+1: review 200) and call-off read the shared clock", async () => {
   db.tables.request_log = [];
   const tomorrow = ymdIn(new Date(Date.now() + 864e5), "UTC");
   const posted = await call("post", { session: { level: "intermediate", gym: "Iron Works", date: tomorrow, start_min: 18 * 60, focus: "Legs", partners_wanted: 2, note: "Squats", tz: "UTC" } }, "tok-a");
@@ -91,7 +91,9 @@ await test("LS7.2#107 the board filter, the review window and call-off read the 
   assert.equal((await call("lock", { id: s.id, lifter: B }, "tok-a")).status, 200, "the host locks Ben in (a request alone pairs nobody)");
   const onBoard = async () => (await call("board", {}, "tok-b")).sessions.some((x) => x.id === s.id);
 
-  db.at(new Date(T - 60e3).toISOString());
+  db.at(new Date(T - 10 * 60e3).toISOString());
+  for (const tok of ["tok-a", "tok-b"]) assert.equal((await call("checkin", { id: s.id }, tok)).status, 200, `${tok} checks in at T-10`);
+  db.tick(9);
   assert.ok(await onBoard(), "a minute before: on the board");
   const early = await call("review", { session_id: s.id, subject_id: A, outcome: "great" }, "tok-b");
   assert.equal(early.status, 409); assert.equal(early.message, "You can review once the session has started.");
@@ -100,7 +102,7 @@ await test("LS7.2#107 the board filter, the review window and call-off read the 
   assert.ok(!(await onBoard()), "a minute after: off the board");
   const off = await call("delete", { id: s.id }, "tok-a");
   assert.equal(off.status, 409); assert.equal(off.message, "It's already started. Say how it went in the review.");
-  assert.equal((await call("review", { session_id: s.id, subject_id: A, outcome: "great" }, "tok-b")).status, 200, "the review opens at T on the shared clock");
+  assert.equal((await call("review", { session_id: s.id, subject_id: A, outcome: "great" }, "tok-b")).status, 200, "LS7.2#107 (review half) both checked in: the review opens at T on the shared clock");
 
   db.tick(REVIEW_LIMITS.windowDays * 24 * 60);
   const late = await call("review", { session_id: s.id, subject_id: B, outcome: "great" }, "tok-a");
@@ -801,7 +803,7 @@ await test("LS7.2#79 B's request timed out with no cron: B's next pulse writes i
   await call("join", { id: sid }, "tok-b");
   db.tick(61);
   const p1 = await call("pulse", {}, "tok-b");
-  assert.equal(p1.status, 200); assert.deepEqual(p1.inbox, { todo: 0, news: 1 });
+  assert.equal(p1.status, 200); assert.deepEqual(p1.inbox, { todo: 0, news: 1, bar: null });
   assert.deepEqual([rowOf(sid, B).status, rowOf(sid, B).end_code], ["expired", "timeout"]);
   assert.equal(noticesTo(B, "request_closed").length, 1);
   await call("pulse", {}, "tok-b");
@@ -813,7 +815,7 @@ await test("LS7.2#80 news counts unread notices; seen marks them read; the host'
   await lockStart();
   const sid = mk(A, 600, { partners_wanted: 2 });
   await call("join", { id: sid }, "tok-b"); await call("join", { id: sid }, "tok-c");
-  assert.deepEqual((await call("pulse", {}, "tok-a")).inbox, { todo: 2, news: 0 }, "request_new is a card, not news");
+  assert.deepEqual((await call("pulse", {}, "tok-a")).inbox, { todo: 2, news: 0, bar: { type: "answer", id: sid, focus: "Legs", with: "Ben P." } }, "request_new is a card, not news; the now-bar names the first");
   await call("lock", { id: sid, lifter: B }, "tok-a"); await call("decline", { id: sid, lifter: C }, "tok-a");
   for (const [tok, news] of [["tok-b", 1], ["tok-c", 1]]) assert.equal((await call("sessions", {}, tok)).news, news);
   assert.equal((await call("seen", {}, "tok-b")).ok, true);
@@ -865,16 +867,23 @@ await test("LK2d review: Can't make it inside 2 hours without late_ok answers wo
   assert.equal(ok.status, 200, ok.message); assert.equal(ok.late, true); assert.equal(rowOf(sid, B).late_cancel, true);
 });
 
-await test("LK2d review: an open check-in isn't counted in todo until LK4 draws I'm here (the demo's twin is the same)", async () => {
+await test("LS3.3 an open check-in I haven't done counts in todo (both sides) and is the now-bar; once I'm here it doesn't", async () => {
   await lockStart();
   const sid = mk(A, 20);
   lockedRow(sid, B);
   for (const tok of ["tok-a", "tok-b"]) {
     const box = await call("sessions", {}, tok);
     assert.equal(box.locked.length, 1, tok); assert.ok(Date.parse(box.locked[0].opens_at) <= db.now(), "inside the check-in window");
-    assert.equal(box.todo, 0, tok);
+    assert.equal(box.todo, 1, tok);
   }
-  assert.deepEqual((await call("pulse", {}, "tok-b")).inbox.todo, 0);
+  const p = (await call("pulse", {}, "tok-b")).inbox;
+  assert.equal(p.todo, 1);
+  assert.deepEqual(p.bar, { type: "checkin", id: sid, focus: "Legs", with: "Ana R.", starts_at: db.tables.lift_sessions.find((x) => x.id === sid).starts_at });
+  assert.equal((await call("checkin", { id: sid }, "tok-b")).status, 200);
+  const after = (await call("pulse", {}, "tok-b")).inbox;
+  assert.deepEqual([after.todo, after.bar], [0, null]);
+  const forty = mk(A, 40, { gym: "Forge", gym_key: "tx:forge" }); lockedRow(forty, C);
+  assert.equal((await call("sessions", {}, "tok-c")).todo, 0, "40 minutes out: check-in hasn't opened");
 });
 
 
@@ -1159,6 +1168,181 @@ await test("LS7.2#89 scan#90 F deletes their account while locked into A's sessi
   assert.deepEqual([h.host_id, h.status, h.cancel_code], [null, "cancelled", "account"]);
   assert.equal(rowOf(hosted, C).status, "cancelled");
   assert.equal((await call("sessions", {}, "tok-a")).hosting.spots_left, 1, "A's spot is open again");
+});
+
+/* ── check-in, running late, the review gate (SPEC 7.2 #46-#55, #57; slice LK4) ── */
+const startsOf = (sid) => Date.parse(db.tables.lift_sessions.find((x) => x.id === sid).starts_at);
+/** Puts the clock `mins` minutes from the session's start (negative: before it). */
+const atT = (sid, mins) => db.at(new Date(startsOf(sid) + mins * 60000).toISOString());
+
+await test("LS7.2#46 locked, T-31: checkin is 409 Check-in opens at …; T-30: ok, here 1, need 2; again: again true and still one here notice", async () => {
+  await lockStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  atT(sid, -31);
+  const early = await call("checkin", { id: sid }, "tok-b");
+  assert.equal(early.status, 409); assert.equal(early.code, "early");
+  const opens = startsOf(sid) - 30 * 60000, d = new Date(opens);
+  assert.equal(early.message, `Check-in opens at ${(d.getUTCHours() % 12) || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${d.getUTCHours() >= 12 ? "PM" : "AM"}.`);
+  assert.equal(Date.parse(early.opens_at), opens);
+  atT(sid, -30);
+  const r = await call("checkin", { id: sid }, "tok-b");
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([r.ok, r.again, r.here, r.need, r.everyone], [true, false, 1, 2, false]);
+  const again = await call("checkin", { id: sid }, "tok-b");
+  assert.deepEqual([again.status, again.again, again.here], [200, true, 1]);
+  assert.equal(noticesTo(A, "here").length, 1, "the host hears once");
+  assert.equal(await lineOf("tok-a", "here"), "Ben P. is here.");
+  assert.equal(noticesTo(B, "here").length, 0, "nobody hears about themselves");
+  assert.equal(net.emails.filter((m) => m.to === "ana@example.com").length, 0, "here is in-app only");
+  const box = (await call("sessions", {}, "tok-a")).locked[0];
+  assert.deepEqual(box.people.map((p) => [p.id, p.here]), [[B, true]]);
+  assert.equal((await call("sessions", {}, "tok-b")).locked[0].me_here, true);
+});
+
+await test("LS7.2#47 T+30: checkin ok; T+31: 409 closed", async () => {
+  await lockStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  atT(sid, 30);
+  assert.equal((await call("checkin", { id: sid }, "tok-b")).status, 200);
+  atT(sid, 31);
+  const r = await call("checkin", { id: sid }, "tok-a");
+  assert.equal(r.status, 409); assert.equal(r.message, "Check-in closed 30 minutes after the start.");
+  assert.equal(db.tables.session_checkins.filter((c) => c.session_id === sid).length, 1);
+});
+
+await test("LS7.2#48 #50 a waiting requester, a stranger and a host with nobody locked in: checkin is 403", async () => {
+  await lockStart();
+  const sid = mk(A, 300, { partners_wanted: 2 });
+  assert.equal((await call("join", { id: sid }, "tok-b")).status, 200);
+  atT(sid, -10);
+  for (const tok of ["tok-b", "tok-c", "tok-a"]) {
+    const r = await call("checkin", { id: sid }, tok);
+    assert.equal(r.status, 403, tok); assert.equal(r.message, "You're not locked in to this session.");
+  }
+  assert.equal((db.tables.session_checkins || []).filter((c) => c.session_id === sid).length, 0);
+});
+
+await test("LS7.2#49 a called-off session: checkin and late are 404 This session was called off.", async () => {
+  await lockStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  assert.equal((await call("delete", { id: sid }, "tok-a")).status, 200);
+  atT(sid, -10);
+  for (const [a, b] of [["checkin", {}], ["late", { minutes: 5 }]]) {
+    const r = await call(a, { id: sid, ...b }, "tok-b");
+    assert.equal(r.status, 404, a); assert.equal(r.message, "This session was called off.");
+  }
+});
+
+await test("LS7.2#51 both checked in at T-10: a review at T-5 is refused, at T+1 allowed; to_review lists the partner from T", async () => {
+  await lockStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  atT(sid, -10);
+  for (const tok of ["tok-a", "tok-b"]) assert.equal((await call("checkin", { id: sid }, tok)).status, 200);
+  assert.equal((await call("checkin", { id: sid }, "tok-a")).everyone, true, "everyone here");
+  atT(sid, -5);
+  assert.equal((await call("review", { session_id: sid, subject_id: A, outcome: "great" }, "tok-b")).status, 409);
+  assert.ok(!(await call("to_review", {}, "tok-b")).items.some((i) => i.session.id === sid));
+  atT(sid, 1);
+  assert.deepEqual((await call("to_review", {}, "tok-b")).items.find((i) => i.session.id === sid).people.map((p) => p.id), [A]);
+  assert.equal((await call("review", { session_id: sid, subject_id: A, outcome: "great" }, "tok-b")).status, 200);
+});
+
+await test("LS7.2#52 only one checked in: the other's review at T+10 is refused (and not listed), at T+31 allowed", async () => {
+  await lockStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  atT(sid, -10);
+  assert.equal((await call("checkin", { id: sid }, "tok-b")).status, 200);
+  atT(sid, 10);
+  const r = await call("review", { session_id: sid, subject_id: B, outcome: "good" }, "tok-a");
+  assert.equal(r.status, 409); assert.equal(r.message, "Reviews open 30 minutes after the start, or at the start once you've both checked in.");
+  assert.ok(!(await call("to_review", {}, "tok-a")).items.some((i) => i.session.id === sid));
+  atT(sid, 30);
+  assert.equal((await call("review", { session_id: sid, subject_id: B, outcome: "good" }, "tok-a")).status, 409, "at exactly T+30 check-in is still open");
+  atT(sid, 31);
+  assert.equal((await call("to_review", {}, "tok-a")).items.find((i) => i.session.id === sid).people[0].id, B);
+  assert.equal((await call("review", { session_id: sid, subject_id: B, outcome: "good" }, "tok-a")).status, 200);
+});
+
+await test("LS7.2#53 (LK4 half) a no-show review: the reviewer checked in and the subject didn't, then both checked in: saved both times and the moderators are emailed", async () => {
+  await lockStart();
+  const s1 = mk(A, 300); lockedRow(s1, B);
+  const s2 = mk(A, 600, { gym: "Forge", gym_key: "tx:forge" }); lockedRow(s2, B);
+  atT(s1, -5); assert.equal((await call("checkin", { id: s1 }, "tok-a")).status, 200);
+  atT(s1, 31); net.emails.length = 0;
+  assert.equal((await call("review", { session_id: s1, subject_id: B, outcome: "no_show" }, "tok-a")).status, 200);
+  assert.deepEqual(net.emails.map((m) => m.to), ["mods@example.com"]);
+  atT(s2, -5);
+  for (const tok of ["tok-a", "tok-b"]) assert.equal((await call("checkin", { id: s2 }, tok)).status, 200);
+  atT(s2, 1); net.emails.length = 0;
+  assert.equal((await call("review", { session_id: s2, subject_id: B, outcome: "no_show" }, "tok-a")).status, 200, "a no-show is always accepted (moderators only)");
+  assert.deepEqual(net.emails.map((m) => m.to), ["mods@example.com"]);
+});
+
+await test("LS7.2#54 a declined requester: to_review doesn't list the session and review is refused", async () => {
+  await lockStart();
+  const sid = mk(A, 300, { partners_wanted: 2 });
+  await call("join", { id: sid }, "tok-b"); await call("decline", { id: sid, lifter: B }, "tok-a");
+  atT(sid, 60);
+  assert.ok(!(await call("to_review", {}, "tok-b")).items.some((i) => i.session.id === sid));
+  assert.ok(!(await call("to_review", {}, "tok-a")).items.some((i) => i.session.id === sid), "the host has nobody to review either");
+  assert.equal((await call("review", { session_id: sid, subject_id: A, outcome: "great" }, "tok-b")).status, 403);
+});
+
+await test("LS7.2#55 late: 7 minutes 400; at T-121 409 early; at T-60 ok with a late notice and an email; a 4th 409 enough; after checking in 409 here", async () => {
+  await lockStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  atT(sid, -60);
+  const seven = await call("late", { id: sid, minutes: 7 }, "tok-b");
+  assert.equal(seven.status, 400); assert.equal(seven.message, "Pick 5, 10 or 15 minutes.");
+  atT(sid, -121);
+  const early = await call("late", { id: sid, minutes: 10 }, "tok-b");
+  assert.equal(early.status, 409); assert.equal(early.message, "You can send this from 2 hours before.");
+  atT(sid, -60); net.emails.length = 0;
+  const ok = await call("late", { id: sid, minutes: 10 }, "tok-b");
+  assert.equal(ok.status, 200, ok.message); assert.deepEqual([ok.minutes, ok.sent], [10, 1]);
+  assert.equal(await lineOf("tok-a", "late"), "Ben P. is running 10 min late.");
+  assert.deepEqual(net.emails.map((m) => m.to), ["ana@example.com"], "late is emailed at once (policy now)");
+  assert.equal((await call("sessions", {}, "tok-a")).locked[0].people[0].late, 10);
+  assert.equal((await call("late", { id: sid, minutes: 15 }, "tok-b")).sent, 2);
+  const third = await call("late", { id: sid, minutes: 5 }, "tok-b");
+  assert.equal(third.sent, 3);
+  assert.equal((await call("sessions", {}, "tok-b")).locked[0].late_left, 0);
+  assert.equal(noticesTo(A, "late").length, 3, "each note is heard");
+  const fourth = await call("late", { id: sid, minutes: 5 }, "tok-b");
+  assert.equal(fourth.status, 409); assert.equal(fourth.message, "You've told them three times. See you there.");
+  atT(sid, -20);
+  assert.equal((await call("checkin", { id: sid }, "tok-a")).status, 200);
+  const here = await call("late", { id: sid, minutes: 5 }, "tok-a");
+  assert.equal(here.status, 409); assert.equal(here.message, "You're checked in already.");
+  atT(sid, 31);
+  assert.equal((await call("late", { id: sid, minutes: 5 }, "tok-b")).message, "Check-in closed 30 minutes after the start.");
+  assert.equal((await call("late", { id: sid, minutes: 5 })).status, 401, "signed out");
+});
+
+await test("LS7.2#57 a waiting (not locked) requester on a Test Day: no result can be entered for them and they can't confirm one", async () => {
+  await lockStart();
+  const sid = mk(A, 300, { focus: "Test day", partners_wanted: 4, instant: true });
+  lockedRow(sid, C);
+  db.tables.lift_partners.push({ session_id: sid, lifter_id: B, joined_at: new Date(db.now()).toISOString(), status: "requested", requested_at: new Date(db.now()).toISOString(),
+    locked_at: null, ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+  atT(sid, 60);
+  const forB = await call("record_result", { session_id: sid, lifter_id: B, event: "bench", value: 100, bodyweight_kg: 80 }, "tok-a", train);
+  assert.equal(forB.status, 400); assert.equal(forB.message, "Pick someone who was at this Test Day.");
+  const forC = await call("record_result", { session_id: sid, lifter_id: C, event: "bench", value: 100, bodyweight_kg: 80 }, "tok-a", train);
+  assert.equal(forC.status, 200, forC.message);
+  const rid = db.tables.test_results.find((r) => r.session_id === sid && r.lifter_id === C).id;
+  assert.equal((await call("confirm_result", { id: rid }, "tok-b", train)).status, 403, "a waiting requester can't witness");
+});
+
+await test("LS3.4 checkin and late tell everyone else committed: a host of two hears each partner, and partners hear each other", async () => {
+  await lockStart();
+  const sid = mk(A, 300, { partners_wanted: 2 }); lockedRow(sid, B); lockedRow(sid, C);
+  atT(sid, -10);
+  assert.equal((await call("late", { id: sid, minutes: 5 }, "tok-c")).status, 200);
+  assert.equal((await call("checkin", { id: sid }, "tok-b")).need, 3);
+  assert.deepEqual([noticesTo(A, "here").length, noticesTo(C, "here").length, noticesTo(B, "here").length], [1, 1, 0]);
+  assert.deepEqual([noticesTo(A, "late").length, noticesTo(B, "late").length, noticesTo(C, "late").length], [1, 1, 0]);
+  assert.ok(db.tables.lift_notices.every((n) => !JSON.stringify(n.facts).includes("@")), "no email in facts");
 });
 
 console.log(`lock-in: ${passed} tests passed`);

@@ -26,6 +26,9 @@
 // POST { action: "decline", id, lifter }                → { ok }                     host: "Not this time" (in-app only)
 // POST { action: "cancel", id, only?, reason?, late_ok?, lifter? } → { ok, late, session }  withdraw a request, can't make it, or
 //                                                                                     (lifter) the host removes a partner. "leave" = cancel
+// POST { action: "checkin", id, near? }                → { ok, again, here, need, everyone }  locked in (or hosting someone who is):
+//                                                                                     "I'm here" from 30 min before to 30 after; the others told `here`
+// POST { action: "late", id, minutes }                  → { ok, minutes, sent }      locked in: 5, 10 or 15, from 2 h before, three times
 // POST { action: "sessions" }                           → the inbox (SPEC 3.3)       member
 // POST { action: "seen" }                               → { ok }                     member: my notices are read
 // POST { action: "report", kind, id, reason, text? }    → { ok }                     member: moderators are emailed; 3 reports hide a session
@@ -37,8 +40,9 @@
 // POST { action: "disconnect", id }                     → { ok }                     member: cancel my request (withdrawn) or end a connection (ended);
 //                                                                                     rows are kept, a decline stays, nobody is told
 // POST { action: "connections" }                        → { incoming, outgoing, connected }
-// POST { action: "to_review" }                          → { items: [{ session, people }] }   member: partners from sessions in the last 14 days not yet reviewed
-// POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each
+// POST { action: "to_review" }                          → { items: [{ session, people }] }   member: partners from sessions in the last 14 days not yet reviewed,
+//                                                                                     each once reviewReady (both checked in: from the start; else after T + 30)
+// POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each, once reviewReady
 // POST { action: "review_hide", id }                    → { ok }                     member: hide a review written about you
 // POST { action: "reviews_wall" }                       → { reviews }                anyone: recent public reviews (never no-shows)
 // POST { action: "pulse", set?, gym?, gym_id?, tz? }     → { now, code, me, people, counts, inbox }   presence (SPEC 3.2, 2.5):
@@ -47,7 +51,7 @@
 //                                                                                     until only where placeVisible allows) and their own
 //                                                                                     status. set: online | gym | spot | hidden | away.
 //                                                                                     Also sweeps my timed-out requests and returns the
-//                                                                                     inbox counts { todo, news } (null when braked)
+//                                                                                     inbox counts { todo, news, bar } (null when braked; bar: the now-bar item, nowItem)
 //
 // The training side (workouts, feed, messages, moderation, settings) is the `spotme-train` function.
 //
@@ -61,7 +65,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, reviewReady, todoOf, nowItem, fmtTime, minutesIn } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
@@ -84,6 +88,10 @@ const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const FAILED = "Couldn't save that just now. Nothing was changed. Try again.";
 const GONE = "That session is no longer on the board.";
 const STARTED_OUT = "It's already started. Say how it went in the review.";
+const CALLED_OFF_S = "This session was called off.";
+const NOT_IN = "You're not locked in to this session.";
+const REVIEW_WAIT = "Reviews open 30 minutes after the start, or at the start once you've both checked in.";
+const CHECKIN_CLOSED = "Check-in closed 30 minutes after the start.";
 const JOIN_SAYS: Record<string, [number, string]> = {
   gone: [404, GONE],
   started: [409, "This session has already started."],
@@ -331,7 +339,8 @@ async function handle(req: Request): Promise<Response> {
     const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").order("created_at", { ascending: false }).limit(1);
     const last = lastRows?.[0] ? { gym: lastRows[0].gym, gym_id: lastRows[0].gym_id ?? null, start_min: lastRows[0].start_min, tz: lastRows[0].tz, focus: lastRows[0].focus, level: lastRows[0].level,
       partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
-    const todo = answer.length;   // open check-ins join the count when LK4 draws I'm here (demoInbox, identical)
+    // answers waiting, plus check-ins open that I haven't done (demoInbox, identical)
+    const todo = todoOf({ answer, locked }, now);
     return { now: iso, todo, news, answer, locked, waiting, hosting, recent, last };
   }
 
@@ -614,6 +623,41 @@ async function handle(req: Request): Promise<Response> {
       return json(await inbox());
     }
 
+    // check-in and running late (SPEC 2.4 C1, C3; slice LK4): lift_checkin / lift_late decide; everyone else committed is told
+    case "checkin": {
+      const no = needGood() ?? await slow("checkin", 20, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(CALLED_OFF_S, 404);
+      const near = typeof body.near === "boolean" ? body.near : null;   // anything else is dropped
+      const r = await lift(db, "lift_checkin", { p_session: body.id, p_lifter: me.id, p_near: near });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "gone") return say(CALLED_OFF_S, 404);
+      if (r.code === "not_in") return say(NOT_IN, 403);
+      if (r.code === "closed") return say(CHECKIN_CLOSED, 409);
+      const s = await one(body.id);
+      if (r.code === "early") return json({ message: `Check-in opens at ${fmtTime(minutesIn(new Date(r.opens_at), s?.tz || "UTC"))}.`, code: "early", opens_at: r.opens_at }, 409);
+      if (r.code !== "ok") return say(FAILED, 500);
+      if (!r.again) await notify("checkin", r, s, { others: (await peopleIn(s)).filter((id: string) => id !== me.id) });
+      return json({ ok: true, again: !!r.again, here: r.here, need: r.need, everyone: !!r.everyone });
+    }
+
+    case "late": {
+      const no = needGood() ?? await slow("late", 10, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(CALLED_OFF_S, 404);
+      const minutes = [5, 10, 15].includes(body.minutes) ? body.minutes : null;
+      if (minutes == null) return say("Pick 5, 10 or 15 minutes.");
+      const r = await lift(db, "lift_late", { p_session: body.id, p_lifter: me.id, p_minutes: minutes });
+      if (!r) return say(FAILED, 500);
+      const LATE_SAYS: Record<string, [number, string]> = {
+        bad: [400, "Pick 5, 10 or 15 minutes."], gone: [404, CALLED_OFF_S], not_in: [403, NOT_IN], closed: [409, CHECKIN_CLOSED],
+        early: [409, "You can send this from 2 hours before."], here: [409, "You're checked in already."], enough: [409, "You've told them three times. See you there."],
+      };
+      if (LATE_SAYS[r.code]) return json({ message: LATE_SAYS[r.code][1], code: r.code }, LATE_SAYS[r.code][0]);
+      if (r.code !== "ok") return say(FAILED, 500);
+      const s = await one(body.id);
+      await notify("late", r, s, { others: (await peopleIn(s)).filter((id: string) => id !== me.id) });
+      return json({ ok: true, minutes: r.minutes, sent: r.sent });
+    }
+
     case "seen": {
       const no = needMe() ?? await slow("seen", 60, 60); if (no) return no;
       await db.from("lift_notices").update({ read_at: nowIso() }).eq("lifter_id", me.id).is("read_at", null);
@@ -765,9 +809,15 @@ async function handle(req: Request): Promise<Response> {
       const { data: done } = await db.from("lift_reviews").select("session_id, subject_id").eq("reviewer_id", me.id).in("session_id", all);
       const had = new Set((done ?? []).map((d: any) => `${d.session_id}:${d.subject_id}`));
       const views = await decorate(rows ?? []);
+      // the review gate (SPEC 4.4): someone is listed from the start when we both checked in, otherwise once check-in has closed
+      const vids = views.map((v: any) => v.id);
+      const { data: ins } = vids.length ? await db.from("session_checkins").select("session_id, lifter_id").in("session_id", vids) : { data: [] };
+      const isHere = (sid: string, id: string) => (ins ?? []).some((c: any) => c.session_id === sid && c.lifter_id === id);
+      const at = nowDate();
       const items = views.map((v: any) => ({
         session: { id: v.id, focus: v.focus, gym: v.gym, date: v.date, start_min: v.start_min, tz: v.tz, starts_at: v.starts_at },
-        people: [v.host, ...v.partners].filter((p: any) => p.id && p.id !== me.id && !had.has(`${v.id}:${p.id}`)),
+        people: [v.host, ...v.partners].filter((p: any) => p.id && p.id !== me.id && !had.has(`${v.id}:${p.id}`)
+          && reviewReady(v.starts_at, isHere(v.id, me.id) && isHere(v.id, p.id), at)),
       })).filter((i: any) => i.people.length);
       return json({ items });
     }
@@ -782,6 +832,10 @@ async function handle(req: Request): Promise<Response> {
       if (!reviewOpen(s.starts_at, nowDate())) return say(Date.parse(s.starts_at) > nowMs() ? "You can review once the session has started." : `Reviews close ${REVIEW_LIMITS.windowDays} days after a session.`, 409);
       const people = await peopleIn(s);
       if (!people.includes(me.id) || !people.includes(body.subject_id)) return say("You can only review people you were in a session with.", 403);
+      // the review gate (SPEC 4.4): at the start when both of us checked in, otherwise once check-in has closed (T + 30)
+      const { data: ins } = await db.from("session_checkins").select("lifter_id").eq("session_id", s.id).in("lifter_id", [me.id, body.subject_id]);
+      const bothHere = new Set((ins ?? []).map((c: any) => c.lifter_id)).size === 2;
+      if (!reviewReady(s.starts_at, bothHere, nowDate())) return say(REVIEW_WAIT, 409);
       const { error } = await db.from("lift_reviews").insert({ session_id: s.id, reviewer_id: me.id, subject_id: body.subject_id, ...c.value });
       if (error?.code === "23505") return say("You've already reviewed them for this session.", 409);
       if (error) { console.error("review", error); return say("Couldn't save the review just now. Try again.", 500); }
@@ -918,7 +972,7 @@ async function handle(req: Request): Promise<Response> {
       const sw = await lift(db, "lift_sweep", { p_lifter: me.id });
       if (sw && ((sw.requests ?? []).length || (sw.asks ?? []).length)) await notify("sweep", { code: "ok", ...sw }, null);
       const box = await inbox();
-      return answer(r, meOut, people, { todo: box.todo, news: box.news });
+      return answer(r, meOut, people, { todo: box.todo, news: box.news, bar: nowItem(box, nowDate()) });
     }
 
     default:

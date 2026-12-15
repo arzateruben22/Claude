@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease } from "../../js/lockin.js";
+import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftCheckin, liftLate } from "../../js/lockin.js";
 import { lockRules } from "../../js/levels.js";
 
 let PGlite;
@@ -1055,6 +1055,84 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
     "changed", "would_be_late", "not_again", "crowded", "closing", "expired", "bad", "started", "cleared:request", "cleared:session", "cleared:ask",
     "open_to", "too_many", "host_busy", "release:session", "release:partner", "release:ask"];
   assert.deepEqual(want.filter((c) => !seen.has(c)), [], "every code was provoked through both");
+});
+
+await test("LS7.3#5 parity (LK4): lift_checkin and lift_late and their js/lockin.js twins give the same answers and leave the same rows", async () => {
+  const pg = await fresh(); await pg.exec(schema);
+  const R = lockRules();
+  const ids = [], people = {};
+  for (let i = 0; i < 6; i++) {
+    const [{ id }] = await rows(pg, "insert into auth.users (id) values (gen_random_uuid()) returning id");
+    await pg.query("insert into lifters (id, email, display_name, level, created_at, onboarded_at) values ($1, $2, $3, 'intermediate', now() - interval '30 days', now())", [id, `${i}@x.test`, `P${i}`]);
+    ids.push(id);
+  }
+  for (const l of await rows(pg, "select id, display_name, level, sex, banned_at, asks_from, created_at, onboarded_at from lifters")) {
+    people[l.id] = { ...l, created_at: l.created_at.toISOString(), onboarded_at: l.onboarded_at?.toISOString() ?? null };
+  }
+  let nextId = null;
+  const store = { sessions: [], partners: [], asks: [], blocks: [], presence: [], checkins: [], late: [], lifter: (id) => people[id] ?? null, newId: () => nextId };
+  const norm = (v) => JSON.parse(JSON.stringify(v), (k, x) => (typeof x === "string" && /^\d{4}-\d\d-\d\dT/.test(x) ? { t: Date.parse(x) } : x));
+  const same = (a, b, at) => {
+    if (a && b && typeof a === "object" && typeof b === "object") {
+      if ("t" in a && "t" in b) return assert.ok(Math.abs(a.t - b.t) < 3000, `${at}: ${a.t} vs ${b.t}`);
+      assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), at);
+      for (const k of Object.keys(a)) same(a[k], b[k], at + "." + k);
+      return;
+    }
+    assert.deepEqual(a, b, at);
+  };
+  const C_COLS = ["session_id", "lifter_id", "at", "near"], L_COLS = ["session_id", "lifter_id", "minutes", "sent", "at"];
+  const pick = (r, cols) => Object.fromEntries(cols.map((c) => [c, r[c] ?? null]));
+  const pgTable = async (t, cols) => (await rows(pg, `select to_jsonb(x) as j from ${t} x order by session_id, lifter_id`)).map((r) => norm(pick(r.j, cols)));
+  const jsTable = (arr, cols) => arr.slice().sort((a, b) => (a.session_id + a.lifter_id < b.session_id + b.lifter_id ? -1 : 1)).map((r) => norm(pick(r, cols)));
+  const sql = async (name, args) => (await rows(pg, `select ${name}(${args.map((_a, i) => `$${i + 1}`).join(", ")}) as r`,
+    args.map((a) => (a && typeof a === "object" ? JSON.stringify(a) : a))))[0].r;
+  const seen = new Set();
+  let step = 0;
+  const both = async (name, sqlArgs, twin) => {
+    step++;
+    const a = await sql(name, sqlArgs);
+    if (name === "lift_post" && a && a.id) nextId = a.id;
+    same(norm(twin(Date.now())), norm(a), `step ${step} ${name}`);
+    seen.add(name + ":" + a.code);
+    same(jsTable(store.checkins, C_COLS), await pgTable("session_checkins", C_COLS), `after step ${step} checkins`);
+    same(jsTable(store.late, L_COLS), await pgTable("session_late", L_COLS), `after step ${step} late`);
+    return a;
+  };
+  const at = (mins) => new Date(Date.now() + mins * 60000).toISOString();
+  const postRow = (mins, extra = {}) => { const t = at(mins); return { level: "intermediate", gym: "Iron Works", gym_id: null, gym_key: "tx:iron works", date: t.slice(0, 10), start_min: 600, tz: "UTC", starts_at: t, focus: "Legs", partners_wanted: 2, note: "", open_to: "everyone", ...extra }; };
+  const post = (host, row) => both("lift_post", [ids[host], row, R], (n) => liftPost(store, ids[host], row, R, n));
+  const join = (sid, who) => both("lift_join", [sid, ids[who], R, null], (n) => liftJoin(store, sid, ids[who], R, null, n));
+  const lock = (sid, host, who) => both("lift_lock", [sid, ids[host], ids[who], R], (n) => liftLock(store, sid, ids[host], ids[who], R, n));
+  const checkin = (sid, who, near = null) => both("lift_checkin", [sid, who == null ? null : ids[who], near, R], (n) => liftCheckin(store, sid, who == null ? null : ids[who], near, R, n));
+  const late = (sid, who, m) => both("lift_late", [sid, ids[who], m, R], (n) => liftLate(store, sid, ids[who], m, R, n));
+  const move = async (sid, mins) => { const t = at(mins); await pg.query("update lift_sessions set starts_at = $2 where id = $1", [sid, t]); store.sessions.find((x) => x.id === sid).starts_at = t; };
+
+  const s = (await post(0, postRow(24 * 60))).id;
+  await join(s, 1); await join(s, 2); await lock(s, 0, 1);
+  await checkin(s, 0);                                     // early
+  await late(s, 1, 5);                                     // early (a day out)
+  await move(s, 100);
+  await late(s, 1, 7);                                     // bad
+  await late(s, 2, 5);                                     // not_in: only waiting
+  await checkin(s, 2); await checkin(s, 3); await checkin(s, null);   // not_in
+  await late(s, 1, 5); await late(s, 1, 10); await late(s, 1, 15); await late(s, 1, 15);   // ok x3, enough
+  await move(s, 20);
+  await late(s, 0, 10);                                    // the host is committed too
+  await checkin(s, 1, true); await checkin(s, 1);          // ok, again
+  await late(s, 1, 5);                                     // here
+  await checkin(s, 0);                                     // everyone
+  await move(s, -31);
+  await checkin(s, 0); await late(s, 0, 5);                // closed
+  const t = (await post(4, postRow(25 * 60, { gym: "Forge", gym_key: "tx:forge", partners_wanted: 1 }))).id;
+  await join(t, 5); await lock(t, 4, 5);
+  await pg.query("update lift_sessions set status = 'cancelled', cancel_code = 'host' where id = $1", [t]);
+  Object.assign(store.sessions.find((x) => x.id === t), { status: "cancelled", cancel_code: "host" });
+  await checkin(t, 5); await late(t, 5, 5);                // gone
+  await checkin("00000000-0000-4000-8000-000000000000", 5); // gone
+  const want = ["early", "bad", "not_in", "ok", "enough", "here", "closed", "gone"];
+  for (const c of want) assert.ok([...seen].some((x) => x.endsWith(":" + c)), `provoked ${c}`);
+  assert.ok(seen.has("lift_checkin:early") && seen.has("lift_late:early") && seen.has("lift_checkin:closed") && seen.has("lift_late:closed"));
 });
 
 console.log(`sql: ${passed} checks passed`);

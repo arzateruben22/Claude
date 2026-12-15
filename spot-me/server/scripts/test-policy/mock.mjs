@@ -137,6 +137,7 @@ export function makeDb(seed = {}, users = {}) {
   // the twin's store over the mock's own tables (the function-owned tables are only written through it, I9)
   const store = () => ({
     sessions: T("lift_sessions"), partners: T("lift_partners"), asks: T("lift_asks"), blocks: T("lift_blocks"), presence: T("lifter_presence"),
+    checkins: T("session_checkins"), late: T("session_late"),
     lifter: (id) => T("lifters").find((l) => l.id === id) ?? null, newId,
   });
   const now = clockNow;
@@ -152,6 +153,8 @@ export function makeDb(seed = {}, users = {}) {
     lift_busy: (a) => twins.liftBusy(store(), a.p_lifter, a.p_at, a.p_except ?? null, { span: a.p_span }, now()),
     lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
     lift_release: (a) => twins.liftRelease(store(), a.p_lifter, a.p_rules, now()),
+    lift_checkin: (a) => twins.liftCheckin(store(), a.p_session, a.p_lifter, a.p_near ?? null, a.p_rules, now()),
+    lift_late: (a) => twins.liftLate(store(), a.p_session, a.p_lifter, a.p_minutes ?? null, a.p_rules, now()),
     presence_pulse: (a) => {
       db.calls.push(["presence_pulse", a.p_lifter ?? null, a.p_set ?? null]);
       return twins.presencePulse(store(), a.p_lifter ?? null, a.p_set ?? null, a.p_gym ?? "", a.p_gym_id ?? null, a.p_gym_key ?? "", a.p_rules ?? {}, now());
@@ -169,8 +172,8 @@ export function makeDb(seed = {}, users = {}) {
     // failRpc(fn): that function answers an error (as a dropped connection would) until failRpc(fn, false)
     failRpc: (fn, on = true) => (on ? failingRpcs.add(fn) : failingRpcs.delete(fn)),
     rpc: async (fn, args) => {
-      // the SQL functions that get their twin in a later slice (liftCheckin, liftLate in LK4; liftAsk,
-      // liftAskAnswer in LK7) fail loudly here rather than pass on a rule nobody ran
+      // the SQL functions that get their twin in a later slice (liftAsk, liftAskAnswer in LK7) fail loudly here
+      // rather than pass on a rule nobody ran
       if (!rpcs[fn]) throw new Error(`mock: no twin for ${fn} yet`);
       if (failingRpcs.has(fn)) return { data: null, error: { message: `mock: ${fn} failed` } };
       fill();

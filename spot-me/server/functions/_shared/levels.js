@@ -414,6 +414,57 @@ export function countdown(startsAt, now = new Date()) {
   return `in ${mm} min`;
 }
 
+/* ── check-in and running late (SPEC 4.3), and the review gate (4.4): the page mirrors lift_checkin / lift_late ── */
+/** The check-in window: { opens, closes } (ms), LOCK.checkinBeforeMin before the start to LOCK.checkinAfterMin after. */
+export const checkinWindow = (startsAt) => ({ opens: msOf(startsAt) - LOCK.checkinBeforeMin * MIN, closes: msOf(startsAt) + LOCK.checkinAfterMin * MIN });
+/** "early" | "open" | "closed". Both ends are inside the window. */
+export function canCheckIn(startsAt, now = new Date()) {
+  const { opens, closes } = checkinWindow(startsAt), n = msOf(now);
+  return n < opens ? "early" : n > closes ? "closed" : "open";
+}
+/** May I send "Running late"? "early" (before LOCK.lateFromMin) | "closed" (after check-in closes) | "here" | "enough" | "open". */
+export function canRunLate(startsAt, checkedIn, sent, now = new Date()) {
+  const n = msOf(now), t = msOf(startsAt);
+  if (n < t - LOCK.lateFromMin * MIN) return "early";
+  if (n > t + LOCK.checkinAfterMin * MIN) return "closed";
+  if (checkedIn) return "here";
+  if ((Number(sent) || 0) >= LOCK.lateMax) return "enough";
+  return "open";
+}
+/** The Locked in card is drawn from this alone: "ahead" | "soon" | "checkin" | "here" | "both" | "over" (first match). */
+export function lockPhase({ starts_at, me_here, all_here }, now = new Date()) {
+  const n = msOf(now), t = msOf(starts_at);
+  if (n > t + LOCK.checkinAfterMin * MIN) return "over";
+  if (me_here && all_here) return "both";
+  if (me_here) return "here";
+  if (n >= t - LOCK.checkinBeforeMin * MIN) return "checkin";
+  if (n >= t - LOCK.lateFromMin * MIN) return "soon";
+  return "ahead";
+}
+/** A review opens at the start when both checked in, otherwise only once check-in has closed (strictly after T + 30), so
+ *  nobody is called a no-show while they can still check in; and never past the review window. */
+export const reviewReady = (startsAt, bothHere, now = new Date()) =>
+  reviewOpen(startsAt, new Date(msOf(now))) && (!!bothHere || msOf(now) > msOf(startsAt) + LOCK.checkinAfterMin * MIN);
+/**
+ * The now-bar (SPEC 5.1) from an inbox read: an open check-in I haven't done, else the first thing waiting for my answer,
+ * else null. Sent with every pulse (the server's inbox and the demo's, identical), so Feed, Partners and You can show it
+ * without reading the whole inbox. { type: "checkin", id, focus, with, starts_at } | { type: "answer", id, focus, with }.
+ */
+export function nowItem(box, now = new Date()) {
+  const b = box || {};
+  const open = (b.locked || []).find((l) => !l.me_here && canCheckIn(l.session.starts_at, now) === "open");
+  if (open) {
+    const ppl = open.people || [];
+    return { type: "checkin", id: open.session.id, focus: open.session.focus, with: ppl.length ? `${(ppl[0] || {}).name || "Member"}${ppl.length > 1 ? ` +${ppl.length - 1}` : ""}` : "", starts_at: open.session.starts_at };
+  }
+  const a = (b.answer || []).find((x) => x.type === "request");
+  if (a) return { type: "answer", id: a.session.id, focus: a.session.focus, with: (a.from || {}).name || "Member" };
+  return null;
+}
+/** How many things on the inbox need me: answers waiting plus check-ins open that I haven't done (SPEC 3.3 `todo`). */
+export const todoOf = (box, now = new Date()) => ((box && box.answer) || []).length
+  + ((box && box.locked) || []).filter((l) => !l.me_here && canCheckIn(l.session.starts_at, now) === "open").length;
+
 
 /** What a presence row means right now: { status: "off" | "hidden" | "spot" | "gym" | "online", gym, until }. */
 export function presenceState(row, now = new Date()) {
@@ -475,7 +526,7 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release. result: the function's JSON answer (only
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed). result: the function's JSON answer (only
  * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
  * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
@@ -540,6 +591,12 @@ export function noticesFor(event, result, ctx = {}) {
       // only the member who sent the ask hears it closed (SPEC A5); an ask the released member sent just goes from its card
       if (c.kind === "ask" && c.other_asked) add(c.other_id, "ask_closed", `${c.ask_id}`, null, ctx.me, { why: "closed" });
     });
+  } else if (event === "checkin" && s) {
+    // lift_checkin (LK4): everyone else committed to the session (ctx.others) hears it once ("{Name} is here.", in-app only)
+    (ctx.others || []).forEach((id) => { if (id !== ctx.me) add(id, "here", `${sid}:${ctx.me}`, s, ctx.me); });
+  } else if (event === "late" && s) {
+    // lift_late: one notice per note sent (up to three), so an update is heard; the minutes ride in facts
+    (ctx.others || []).forEach((id) => { if (id !== ctx.me) add(id, "late", `${sid}:${ctx.me}:${result.sent}`, s, ctx.me, { minutes: result.minutes }); });
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {

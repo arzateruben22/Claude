@@ -11,7 +11,7 @@ import gymsData from "../js/gyms-data.js";
 import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
 import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
 import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
-  isLateCancel, canMove, clashes, countdown } from "../js/levels.js";
+  isLateCancel, canMove, clashes, countdown, checkinWindow, canCheckIn, canRunLate, lockPhase, reviewReady, nowItem, todoOf } from "../js/levels.js";
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 
 let passed = 0;
@@ -531,6 +531,69 @@ test("LS7.1#7 clashes: starts 89, 90 and -89 min apart → true, false, true; ca
   assert.deepEqual(canLock(req, s, 0, T0 - 30 * 60000), { ok: false, reason: "expired" });
   assert.deepEqual(canLock({ status: "declined" }, s, 0, early), { ok: false, reason: "expired" });
   assert.deepEqual(canLock(req, s, 0, T0), { ok: false, reason: "started" });
+});
+
+test("LS7.1#8 canCheckIn: T-31 early, T-30 open, T+30 open, T+31 closed; checkinWindow is T-30 to T+30", () => {
+  const at = (m) => T0 + m * 60000;
+  assert.deepEqual([-31, -30, 30, 31].map((m) => canCheckIn(atMin(0), at(m))), ["early", "open", "open", "closed"]);
+  assert.deepEqual(checkinWindow(atMin(0)), { opens: at(-30), closes: at(30) });
+});
+
+test("LS7.1#9 canRunLate: T-121 early, T-60 open, checked in here, 3 sent enough, T+31 closed", () => {
+  const at = (m) => T0 + m * 60000;
+  assert.equal(canRunLate(atMin(0), false, 0, at(-121)), "early");
+  assert.equal(canRunLate(atMin(0), false, 0, at(-60)), "open");
+  assert.equal(canRunLate(atMin(0), true, 0, at(-10)), "here");
+  assert.equal(canRunLate(atMin(0), false, 3, at(-10)), "enough");
+  assert.equal(canRunLate(atMin(0), false, 2, at(-10)), "open");
+  assert.equal(canRunLate(atMin(0), false, 0, at(31)), "closed");
+});
+
+test("LS7.1#10 lockPhase: ahead, soon, checkin, here, both, and over wins after T+30 even when both are here", () => {
+  const at = (m) => T0 + m * 60000, p = (m, me = false, all = false) => lockPhase({ starts_at: atMin(0), me_here: me, all_here: all }, at(m));
+  assert.equal(p(-121), "ahead");
+  assert.equal(p(-120), "soon"); assert.equal(p(-31), "soon");
+  assert.equal(p(-30), "checkin"); assert.equal(p(10), "checkin"); assert.equal(p(30, false, true), "checkin", "the others here, me not");
+  assert.equal(p(-20, true), "here"); assert.equal(p(-200, true), "here", "a check-in row at any time reads here");
+  assert.equal(p(-20, true, true), "both"); assert.equal(p(30, true, true), "both");
+  assert.equal(p(31, true, true), "over"); assert.equal(p(31), "over");
+});
+
+test("LS7.1#11 reviewReady: both here at T; one here at T+29; exactly T+30; T+30 min 1 s; T+15 days", () => {
+  const at = (m) => T0 + m * 60000;
+  assert.equal(reviewReady(atMin(0), true, at(0)), true);
+  assert.equal(reviewReady(atMin(0), true, at(-1)), false, "not before the start");
+  assert.equal(reviewReady(atMin(0), false, at(29)), false);
+  assert.equal(reviewReady(atMin(0), false, at(30)), false);
+  assert.equal(reviewReady(atMin(0), false, T0 + 30 * 60000 + 1000), true);
+  assert.equal(reviewReady(atMin(0), true, at(15 * 1440)), false);
+});
+
+test("LS5.1 nowItem and todoOf: an open check-in I haven't done first, then the first request; nothing else counts", () => {
+  const at = (m) => T0 + m * 60000;
+  const lockedAt = (m, me_here = false, people = [{ id: "d", name: "Dev P." }]) => ({ session: { id: "s" + m, focus: "Bench", starts_at: atMin(m) }, me_here, people });
+  const req = { type: "request", session: { id: "r1", focus: "Legs", starts_at: atMin(600) }, from: { id: "sam", name: "Sam O." } };
+  assert.deepEqual(nowItem({ locked: [lockedAt(12)], answer: [req] }, at(0)), { type: "checkin", id: "s12", focus: "Bench", with: "Dev P.", starts_at: atMin(12) });
+  assert.equal(todoOf({ locked: [lockedAt(12)], answer: [req] }, at(0)), 2);
+  assert.deepEqual(nowItem({ locked: [lockedAt(12, true)], answer: [req] }, at(0)), { type: "answer", id: "r1", focus: "Legs", with: "Sam O." });
+  assert.equal(todoOf({ locked: [lockedAt(12, true), lockedAt(45)], answer: [req] }, at(0)), 1, "done, and not open yet");
+  assert.equal(nowItem({ locked: [lockedAt(5, false, [{ name: "Maya L." }, { name: "Rhea K." }])] }, at(0)).with, "Maya L. +1");
+  assert.equal(nowItem({ locked: [lockedAt(45)], answer: [] }, at(0)), null);
+  assert.equal(nowItem(null), null); assert.equal(todoOf(null), 0);
+});
+
+test("LS3.4 noticesFor checkin and late: everyone else committed, once per person (here) and once per note (late); never the actor", () => {
+  const s = { id: "s1", host_id: "a", focus: "Legs", gym: "Iron Works", date: "2027-01-05", start_min: 1080, tz: "UTC" };
+  const ctx = { me: "b", session: s, names: { a: "Ana R.", b: "Ben P.", c: "Cal M." }, others: ["a", "c", "b"], at: T0 };
+  const here = noticesFor("checkin", { code: "ok", again: false, here: 1, need: 3 }, ctx);
+  assert.deepEqual(here.map((n) => [n.to, n.kind, n.ref]), [["a", "here", "s1:b"], ["c", "here", "s1:b"]]);
+  assert.equal(noticeLine(here[0]), "Ben P. is here.");
+  assert.deepEqual(noticesFor("checkin", { code: "ok", again: true }, ctx), [], "again tells nobody");
+  const late = noticesFor("late", { code: "ok", minutes: 10, sent: 2 }, ctx);
+  assert.deepEqual(late.map((n) => [n.to, n.kind, n.ref, n.facts.minutes]), [["a", "late", "s1:b:2", 10], ["c", "late", "s1:b:2", 10]]);
+  assert.equal(noticeLine(late[0]), "Ben P. is running 10 min late.");
+  assert.deepEqual(noticesFor("late", { code: "enough" }, ctx), []);
+  assert.equal(NOTICE_KINDS.here, "never"); assert.equal(NOTICE_KINDS.late, "now");
 });
 
 test("LS7.1#13 countdown: 2 d 4 h, 3 h 5 min, 12 min, 20 s, -8 min", () => {
