@@ -8745,7 +8745,8 @@ await group('venues-trips', async (use) => {
   });
   // (owner, 2026-12-15: "how do i drive on streets? make that option appear to naturally get off on the freeway and where
   // the entrance back is in game"): the freeway offers the next Anaheim exit; a tap routes you off it and onto the
-  // streets; on the streets the same place offers the way back to a freeway entrance
+  // streets (Auto-drive hands back at the exit ramp, so the test's cruise carries on down it); on the streets the same
+  // place offers the way back to a freeway entrance
   await check('streets: the freeway offers the next Anaheim exit (tap: routed off onto the streets); the streets offer the way back to an entrance', async () => {
     const set = await game(page, () => {
       const g = window.__game, ramp = g.net.paths[209], j = ramp.inc.find((k) => k.to.main);
@@ -8756,7 +8757,7 @@ await group('venues-trips', async (use) => {
     await page.locator('.street-prompt.exit').click();
     const routed = await game(page, () => ({ target: window.__game.routeTarget?.id ?? null }));
     expect(routed.target === set.ramp, `tap routed to ${routed.target}, not the exit ramp ${set.ramp} (${ex})`);
-    const city = await game(page, () => { const g = window.__game; g.setAutoDrive(true); let t = 0; while (t < 180 && !g.inAnaheim) { g.fastForward(1); t++; } g.setAutoDrive(false); return { t, city: g.inAnaheim }; });
+    const city = await game(page, () => { const g = window.__game; g.setAutoDrive(true); let t = 0; while (t < 180 && !g.inAnaheim) { g.fastForward(1, {}, g.autoDriving ? 0 : 15); t++; } g.setAutoDrive(false); return { t, city: g.inAnaheim }; });
     expect(city.city, `never reached the streets: ${JSON.stringify(city)}`);
     await page.waitForSelector('.street-prompt.entrance', { timeout: 60000 });
     const en = await page.evaluate(() => document.querySelector('.street-prompt.entrance').innerText.replace(/\s+/g, ' '));
