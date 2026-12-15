@@ -947,7 +947,7 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   .filters > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 2px; border: solid hsl(var(--muted-foreground)); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .2s ease; }
   .filters[open] > summary::after { rotate: 225deg; margin-top: 4px; }
   .chip-wrap { padding-right: 2px; }   /* a wrapping row needs no room for the scroll fade */
-  #view-board .board-head { align-items: center; margin: 2px 0 0; }
+  #view-board .board-head { align-items: center; margin: 2px 0 0; min-height: 44px; }   /* the same height with #postBtn hidden (one post control) */
   #postBtn { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .filters > summary::after { transition: none; } }
