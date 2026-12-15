@@ -37,7 +37,7 @@ const TAG = (process.argv.find((a) => a.startsWith('--tag=')) ?? '--tag=').slice
 /** a screenshot's file name with the run's tag: s1-door-noon.png, or s1-door-noon-r2.png with --tag=r2 */
 const png = (base) => (TAG ? `${base}-${TAG}.png` : `${base}.png`);
 const want = (g) => !only.length || only.includes(g);
-if (!existsSync(PAGE)) { console.error(`No build at ${PAGE}. Run \`npx vite build --config src/onfoot/vite.sportsbar.config.ts\` first.`); process.exit(2); }
+if (!existsSync(PAGE)) { console.error('Requires the on-foot build. Run npx vite build --config src/onfoot/vite.sportsbar.config.ts first.', PAGE); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
 
 const results = [], summary = {};
@@ -650,6 +650,20 @@ if (want('cross')) {
   }
 }
 
+// A diagnostics row must compare one simulation tick across the normal,
+// shadow and colour passes. Render two complete game frames at the new pose,
+// then stop between rows so guests cannot move while Playwright reads it.
+const settlePose = async (page) => page.evaluate(async (timeout) => {
+  const o = window.__onfoot, target = o.frames + 2, start = performance.now();
+  o.buildLotFolk();
+  o.freeze(false);
+  while (o.frames < target) {
+    if (performance.now() - start > timeout) throw new Error('Two game frames failed to render');
+    await new Promise(requestAnimationFrame);
+  }
+  o.freeze(true);
+}, T);
+
 // ------------------------------------------------------------------------------------------------ budgets at the poses
 if (want('budgets')) {
   const sizes = [[844, 390, ['door', 'tv-east', 'stall', 'patio', 'overhead']], [390, 844, ['door', 'overhead']]];
@@ -663,11 +677,22 @@ if (want('budgets')) {
       for (const pose of poses) {
         await check(`budgets ${w}x${h} ${q} ${pose}: the pass without people within the "without people or items" row; breakdown() within 1% of the pass; the maps once a frame`, async () => {
           const r = await H(page, `window.__onfoot.pose('${pose}')`);
-          await frames(page, 2);
-          const s = await H(page, 'window.__onfoot.stats()'), b = await H(page, 'window.__onfoot.breakdown()'), v = await H(page, 'window.__onfoot.vis()'), bud = await H(page, 'window.__onfoot.budget()');
+          await settlePose(page);
+          // Take both map measurements in the same simulation tick. Otherwise a
+          // guest can step out of the pool light between the two renders.
+          const { s, b, v, bud, mapsOff } = await page.evaluate(() => {
+            const o = window.__onfoot, s = o.stats(), b = o.breakdown(), v = o.vis(), bud = o.budget();
+            let mapsOff = null;
+            if (v.quality !== 'low') {
+              o.avatarCaster(false);
+              try { mapsOff = o.mapBy(); } finally { o.avatarCaster(true); }
+            }
+            return { s, b, v, bud, mapsOff };
+          });
           const av = b.groups.avatar ?? { calls: 0, tris: 0 };
-          // the row leaves out the people and the items: your avatar, and from S2a the staff and the six item meshes
-          const pi = ['avatar', 'staff', 'items'].reduce((acc, k) => ({ calls: acc.calls + (b.groups[k]?.calls ?? 0), tris: acc.tris + (b.groups[k]?.tris ?? 0) }), { calls: 0, tris: 0 });
+          // S1's static scenery row predates the guest meshes and crowd cards.
+          // Keep the populated pass and frame under S3's limits as well.
+          const pi = ['avatar', 'staff', 'items', 'people', 'cards'].reduce((acc, k) => ({ calls: acc.calls + (b.groups[k]?.calls ?? 0), tris: acc.tris + (b.groups[k]?.tris ?? 0) }), { calls: 0, tris: 0 });
           const lessCalls = s.pass.calls - pi.calls, lessTris = s.pass.tris - pi.tris;
           const [bc, bt] = bud.noPeople;
           const okPass = lessCalls <= bc && lessTris <= bt;
@@ -678,8 +703,7 @@ if (want('budgets')) {
           const post = s.frame.calls - s.pass.calls - aoC - mapsCalls, postTris = s.frame.tris - s.pass.tris - aoT - mapsTris;
           const once = q === 'low' ? Math.abs(s.frame.tris - s.pass.tris) <= s.pass.tris * 0.01 : post >= 0 && post <= 30 && Math.abs(postTris) <= s.frame.tris * 0.01;
           // your avatar's caster: the sun's map drops by its own triangles with its castShadow off
-          let casterDrop = null;
-          if (q !== 'low') { await H(page, 'window.__onfoot.avatarCaster(false)'); const s2 = await H(page, 'window.__onfoot.stats()'); await H(page, 'window.__onfoot.avatarCaster(true)'); casterDrop = s.maps.sun.tris - s2.maps.sun.tris; }
+          const casterDrop = q === 'low' ? null : s.maps.sun.tris - mapsOff.sun.total;
           const row = { pose, state: v.state, view: v.view, pass: s.pass, frame: s.frame, ao: s.ao, maps: s.maps, groups: b.groups, avatar: av, lessPeople: { calls: lessCalls, tris: lessTris }, budget: bud.noPeople, breakdown: b.total, post, postTris, casterDrop, parked: v.parked, yourCar: v.yourCar, frameMs: s.frameMs };
           summary.budgets[`${w}x${h}-${q}-${pose}`] = row;
           const gtxt = Object.entries(b.groups).map(([g2, x]) => `${g2} ${x.calls}/${fmt(x.tris)}`).join(', ');
@@ -691,11 +715,20 @@ if (want('budgets')) {
           // at Ultra, and Ultra's 16 pool-slot people's empty calls inside and overhead)
           const SUN = { high: { inside: [91, 181.0e3], outside: [126, 333.0e3], overhead: [126, 333.0e3] }, ultra: { inside: [136, 422.0e3], outside: [146, 604.7e3], overhead: [146, 604.7e3] } };
           if (q !== 'low') { const [mc, mt] = SUN[q][v.state]; expect(s.maps.sun.calls <= mc && s.maps.sun.tris <= mt, `the sun's map ${s.maps.sun.calls}/${fmt(s.maps.sun.tris)} > ${mc}/${fmt(mt)}`); }
-          // Ultra's pool spots: each map draws only its table and lamp; every other caster is an empty call
+          // S3 added up to eight players and watchers per table. Attribute
+          // every triangle, retaining S1's isolated table and lamp check.
           if (q === 'ultra' && v.state !== 'outside') for (const k of [1, 2]) {
-            const own = v.poolTris[k - 1];
-            const m = s.maps[`pool-${k}`]; expect(m && Math.abs(m.tris - own) <= 2, `pool-${k}'s map draws ${m?.tris} triangles, its table and lamp ${own}`);
+            const id = `pool-${k}`, m = s.maps[id], own = v.poolTris[k - 1];
+            const { total, by } = mapsOff[id], groups = Object.fromEntries(by);
+            const guests = groups['lod#'] ?? 0, members = v.people[`pool${k}`];
+            expect(members.length <= 8 && !v.people.castingNotLod1.length && (!guests || members.length), `${id} guests ${members}, bad casters ${v.people.castingNotLod1}`);
+            expect(groups['pool-#-table'] + groups['pool-#-light'] === own && own === 684, `${id} table + lamp ${JSON.stringify(groups)}`);
+            expect(m && total === m.tris && Math.abs(m.tris - guests - own) <= 2, `${id} draws ${m?.tris} triangles, expected ${guests} guest + ${own} table and lamp`);
+            expect(m.calls <= (v.state === 'inside' ? 177 : 187) && m.tris <= 98800, `${id} ${m.calls} calls / ${m.tris} triangles`);
           }
+          const limit = bud.budget;
+          expect(s.pass.calls <= limit.calls && s.pass.tris <= limit.tris, `populated pass ${s.pass.calls}/${s.pass.tris} > ${limit.calls}/${limit.tris}`);
+          expect(s.frame.calls <= limit.frameCalls && s.frame.tris <= limit.frameTris, `populated frame ${s.frame.calls}/${s.frame.tris} > ${limit.frameCalls}/${limit.frameTris}`);
           expect(okPass, `pass less the people and items ${lessCalls} calls, ${fmt(lessTris)} > ${bc}, ${fmt(bt)} (${gtxt})`);
           // the rows as drawn at the pose: the venue, all the streets and the trees, each within its allocation
           const A = bud.alloc, gv = b.groups.venue ?? { calls: 0, tris: 0 }, gt = b.groups.trees ?? { calls: 0, tris: 0 };
@@ -703,7 +736,7 @@ if (want('budgets')) {
           expect(gv.calls <= A.venue[0] && gv.tris <= A.venue[1], `the venue ${gv.calls}/${fmt(gv.tris)} > ${A.venue[0]}/${fmt(A.venue[1])}`);
           expect(gs.calls <= A.streets[0] && gs.tris <= A.streets[1], `the streets ${gs.calls}/${fmt(gs.tris)} > ${A.streets[0]}/${fmt(A.streets[1])}`);
           expect(gt.calls <= A.trees[0] && gt.tris <= A.trees[1], `the trees ${gt.calls}/${fmt(gt.tris)} > ${A.trees[0]}/${fmt(A.trees[1])}`);
-          return `${v.state}: pass ${s.pass.calls}/${fmt(s.pass.tris)}, less your avatar (${av.calls}/${fmt(av.tris)}) ${lessCalls}/${fmt(lessTris)} of ${bc}/${fmt(bt)}; frame ${s.frame.calls}/${fmt(s.frame.tris)}; maps ${Object.entries(s.maps).map(([n2, m]) => `${n2} ${m.calls}/${fmt(m.tris)}${m.frozen ? ' frozen' : ''}`).join(', ') || 'none'}; ${s.ao ? `AO pass ${s.ao.calls}/${fmt(s.ao.tris)}; ` : ''}post ${post}; caster ${casterDrop ?? '-'}; [${gtxt}]`;
+          return `${v.state}: pass ${s.pass.calls}/${fmt(s.pass.tris)}, less people and items (${pi.calls}/${fmt(pi.tris)}) ${lessCalls}/${fmt(lessTris)} of ${bc}/${fmt(bt)}; frame ${s.frame.calls}/${fmt(s.frame.tris)}; maps ${Object.entries(s.maps).map(([n2, m]) => `${n2} ${m.calls}/${fmt(m.tris)}${m.frozen ? ' frozen' : ''}`).join(', ') || 'none'}; ${s.ao ? `AO pass ${s.ao.calls}/${fmt(s.ao.tris)}; ` : ''}post ${post}; caster ${casterDrop ?? '-'}; [${gtxt}]`;
         });
       }
     }
@@ -747,19 +780,31 @@ if (want('shadows')) {
       });
       await H(page, 'window.__onfoot.setQuality("ultra")');
     }
-    for (const where of ['lot', 'walk']) for (const v of ['first', 'third']) {
+    // The original lot position now backs onto a parked car. Check both
+    // the pinched orbit here and the full orbit in the open lot junction.
+    for (const where of ['lot', 'walk', 'bumper']) for (const v of where === 'bumper' ? ['third'] : ['first', 'third']) {
       await check(`shadows ${q}: your avatar's shadow in ${v} person (${where}, noon, the sun behind the camera), and its caster in the sun's map`, async () => {
         await H(page, `(() => { const o = window.__onfoot; o.setClock('Sat', 12); o.view('${v}'); const f = o.frame(), g = (u, w) => [f.O[0] + u * f.A[0] + w * f.B[0], f.O[1] + u * f.A[1] + w * f.B[1]];
-          const p = '${where}' === 'lot' ? [o.yourCar().spawn.x + 2.5, o.yourCar().spawn.z - 3] : g(...[-1.6, 4]); o.go(p[0], p[1]);
+          const p = '${where}' === 'walk' ? g(-1.6, 4) : '${where}' === 'lot' && '${v}' === 'third'
+            ? [-6613.2, -9374.9] : [o.yourCar().spawn.x + 2.5, o.yourCar().spawn.z - 3];
+          o.go(p[0], p[1]);
           o.look(180, ${v === 'first' ? -38 : -14}); })()`);
-        await frames(page, 1);
-        const n = png(`s1-shadow-${q}-${v}-${where}-noon`); await shot(page, n);
-        const s = await H(page, 'window.__onfoot.stats()'); await H(page, 'window.__onfoot.avatarCaster(false)'); const s2 = await H(page, 'window.__onfoot.stats()'); await H(page, 'window.__onfoot.avatarCaster(true)');
-        const v2 = await H(page, 'window.__onfoot.vis()'), b = await H(page, 'window.__onfoot.breakdown()');
-        const drop = s.maps.sun.tris - s2.maps.sun.tris;
+        await settlePose(page);
+        const n = png(`s1-shadow-${q}-${v}-${where}-noon`); await page.screenshot({ path: path.join(OUT, n), timeout: 900000 });
+        const { v2, b, drop, distance } = await page.evaluate(() => {
+          const o = window.__onfoot, before = o.stats().maps.sun.tris;
+          o.avatarCaster(false);
+          let after;
+          try { after = o.stats().maps.sun.tris; } finally { o.avatarCaster(true); }
+          return { v2: o.vis(), b: o.breakdown(), drop: before - after, distance: o.talkCam().camToYou };
+        });
         expect(drop > 0, `no drop (${drop})`);
         if (v === 'first') expect(b.groups.avatar && b.groups.avatar.calls === 1 && b.groups.avatar.tris === 0, `avatar in the pass: ${JSON.stringify(b.groups.avatar)}`);
-        if (q === 'ultra' && v === 'third') expect(v2.avatar.lod === 0 && v2.avatar.caster.hidden && !v2.avatar.lod0CastShadow, JSON.stringify(v2.avatar));
+        if (v === 'third') {
+          expect(v2.avatar.caster.hidden && !v2.avatar.lod0CastShadow, JSON.stringify(v2.avatar));
+          if (where === 'bumper') expect(distance < 0.7 && v2.avatar.lod === 1 && b.groups.avatar.tris === 0, `obstructed orbit ${distance} m: ${JSON.stringify(v2.avatar)}`);
+          else expect(distance >= 0.7 && v2.avatar.lod === 0 && b.groups.avatar.tris > 0, `clear orbit ${distance} m: ${JSON.stringify(v2.avatar)}`);
+        }
         summary[`shadow-${q}-${v}-${where}`] = { drop, avatar: v2.avatar, pass: b.groups.avatar };
         return `${n}: the sun's map drops ${fmt(drop)} triangles with the caster off; the avatar in the pass ${JSON.stringify(b.groups.avatar)}; caster ${JSON.stringify(v2.avatar.caster)}`;
       });
@@ -774,7 +819,7 @@ if (want('cars')) {
   await check('cars: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
   const yours = {};
   for (const q of PRESETS) {
-    await H(page, `window.__onfoot.setQuality('${q}')`); await H(page, `window.__onfoot.pose('stall')`); await frames(page, 2);
+    await H(page, `window.__onfoot.setQuality('${q}')`); await H(page, `window.__onfoot.pose('stall')`); await settlePose(page);
     const b = await H(page, 'window.__onfoot.breakdown()'), v = await H(page, 'window.__onfoot.vis()'), p = await H(page, 'window.__onfoot.parkedList()'), c = await H(page, 'window.__onfoot.yourCarTris()');
     yours[q] = { car: c, drawn: b.groups['your-car'], parked: Object.fromEntries(Object.entries(b.groups).filter(([k]) => k.startsWith('parked'))), near: v.parked, list: p };
   }
@@ -803,11 +848,18 @@ if (want('cars')) {
     }
     return notes.join('; ');
   });
-  await check('cars: switching between HD and Ultra rebuilds the parked cars at the other quality with the same cars in the same stalls', async () => {
+  // Since the owner's December 8 car upgrade both presets use the high
+  // models. Ultra extends their reach from the nearest 12 to the nearest 36.
+  await check('cars: HD to Ultra upgrades distant models in place, preserving every stall, colour and kind', async () => {
     const a = yours.high?.list, b = yours.ultra?.list;
     expect(a && b, 'need HD and Ultra');
-    expect(a.quality !== b.quality && a.count === b.count && JSON.stringify(a.kinds) === JSON.stringify(b.kinds), `${JSON.stringify(a).slice(0, 200)} vs ${JSON.stringify(b).slice(0, 200)}`);
-    return `${a.count} cars, ${Object.entries(a.kinds).map(([k, v]) => `${k} ${v.n}`).join(', ')}, the same kinds and colours at '${a.quality}' and '${b.quality}'`;
+    expect(a.quality === 'high' && b.quality === 'high' && a.count === b.count && JSON.stringify(a.kinds) === JSON.stringify(b.kinds), `${JSON.stringify(a).slice(0, 200)} vs ${JSON.stringify(b).slice(0, 200)}`);
+    expect(a.placements.length === a.count && JSON.stringify(a.placements) === JSON.stringify(b.placements), 'a car moved, turned or changed colour');
+    for (const [row, cap] of [[yours.high.near, 12], [yours.ultra.near, 36]]) {
+      expect(row.near === cap && row.detailed === Math.min(cap, a.count) && row.far === a.count - row.detailed, `cap ${cap}: ${JSON.stringify(row)}`);
+    }
+    expect(yours.ultra.near.detailed > yours.high.near.detailed, 'no distant car upgraded');
+    return `${a.count} cars kept the same model, colour and transform, ${yours.high.near.detailed} → ${yours.ultra.near.detailed} detailed`;
   });
   await ctx.close().catch(() => {});
 }
@@ -827,12 +879,22 @@ if (want('cars')) {
 if (want('memory')) {
   const { ctx, page, errors } = await open([844, 390], 'quality=low&ultra=1&day=Sat&hour=21&hint=0');
   await check('memory: boots with no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
-  const read = async (q) => { await H(page, `(() => { const o = window.__onfoot; o.setQuality('${q}'); o.pose('overhead'); })()`); await frames(page, 2); const st = await H(page, 'window.__onfoot.stats()'); const people = await H(page, 'window.__onfoot.peopleGeometries ? window.__onfoot.peopleGeometries() : 0'); return { q, textures: st.textures, geometries: st.geometries - people, people, programs: st.programs }; };
+  const read = async (q) => {
+    await page.evaluate((quality) => {
+      const o = window.__onfoot; o.setQuality(quality); o.pose('overhead');
+    }, q);
+    await settlePose(page);
+    return page.evaluate((q) => {
+      const o = window.__onfoot, st = o.stats(), people = o.peopleGeometries();
+      return { q, textures: st.textures, geometries: st.geometries - people, people, programs: st.programs, lot: o.lotFolk() };
+    }, q);
+  };
   const seq = ['high', 'ultra', 'high', 'low'], rows = [await read('low')];
   for (let c = 0; c < 2; c++) for (const q of seq) rows.push(await read(q));
   summary.memory = rows;
   await check('memory: Low -> HD -> Ultra -> HD -> Low comes back to the same textures and geometries, round after round (the first round warms the game builders\' caches)', async () => {
     const start = rows[0], one = rows[4], two = rows[8];
+    for (const r of rows) expect(r.lot.ready && r.lot.folk.length === ({ low: 5, high: 10, ultra: 16 })[r.q], `${r.q} lot not fully built`);
     const txt = rows.map((r) => `${r.q} ${r.textures}t/${r.geometries}g` + (r.people ? ` (+${r.people}g people)` : '')).join(' -> ');
     for (let k = 2; k <= 4; k++) expect(rows[k + 4].textures === rows[k].textures && rows[k + 4].geometries === rows[k].geometries, `at ${rows[k].q} (step ${k}) the second round reads ${rows[k + 4].textures}t/${rows[k + 4].geometries}g, the first ${rows[k].textures}t/${rows[k].geometries}g: ${txt}`);
     expect(two.textures === one.textures && two.geometries === one.geometries, `the second round left ${two.textures - one.textures} textures and ${two.geometries - one.geometries} geometries more: ${txt}`);
@@ -964,8 +1026,17 @@ if (want('seamless')) {
   });
   await check('seamless: chat bubbles over heads inside on a Saturday night: some (at most 8), nearest first, each on screen and 44 px to tap, "Talk to <name>"; a tap on one opens that person\'s sheet (name, Talk first, View profile), with every bubble down; View profile opens their card; none overhead', async () => {
     await H(page, `window.__onfoot.pose('door')`); await frames(page, 4);
-    const t = await H(page, 'window.__onfoot.talkHeads()'), vp = page.viewportSize();
-    const npcs = await H(page, 'window.__onfoot.npcs()'), me = await H(page, 'window.__onfoot.pos()');
+    // The nearest guest can change while Playwright waits for a moving
+    // button to settle. Sample the distances and tap on the same frame.
+    const vp = page.viewportSize();
+    const { t, npcs } = await page.evaluate(() => {
+      const o = window.__onfoot;
+      o.freeze(true);
+      return { t: o.talkHeads(), npcs: o.npcs() };
+    });
+    try {
+      if (t.shown.length) await page.locator('#talk button.on').first().tap();
+    } finally { await H(page, 'window.__onfoot.freeze(false)'); }
     expect(t.shown.length >= 1 && t.shown.length <= 8, `${t.shown.length} bubbles`);
     for (const s of t.shown) {
       expect(s.box[0] >= 0 && s.box[1] >= 0 && s.box[0] + s.box[2] <= vp.width && s.box[1] + s.box[3] <= vp.height && s.box[2] >= 44 && s.box[3] >= 44, 'a bubble off screen or small: ' + JSON.stringify(s));
@@ -975,7 +1046,7 @@ if (want('seamless')) {
     expect(dist.every((d) => d !== null && d <= 10.5), 'a bubble over someone beyond 10 m: ' + JSON.stringify(dist));
     expect(dist.every((d, i) => i === 0 || dist[i - 1] <= d + 0.6), 'not nearest first: ' + JSON.stringify(dist));
     const first = t.shown[0], name = first.label.replace('Talk to ', '');
-    await page.click('#talk button.on'); await frames(page, 2);
+    await frames(page, 2);
     const sheet = await H(page, `(() => { const r = document.getElementById('radial'); return { on: r.classList.contains('on'), ps: r.classList.contains('ps'), name: r.querySelector('.pname')?.textContent, rows: [...r.querySelectorAll('.prow')].map((b) => b.dataset.key), lead: r.querySelector('.prow.lead')?.dataset.key, box: (() => { const b = r.querySelector('.psheet')?.getBoundingClientRect(); return b ? [b.x, b.y, b.width, b.height] : null; })() }; })()`);
     const during = await H(page, 'window.__onfoot.talkHeads()');
     expect(sheet.on && sheet.ps && sheet.name === name && sheet.rows.length >= 2 && sheet.rows[sheet.rows.length - 1] === 'card' && sheet.lead === sheet.rows[0], JSON.stringify(sheet));
@@ -1230,18 +1301,26 @@ if (want('seamless')) {
     const kbBox = await H(page, `(() => { const r = document.getElementById('chatBox').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
     expect(kbBox[1] <= page.viewportSize().height - 291 + 1, 'the box is under the keyboard: ' + kbBox);
     await H(page, `(() => { document.getElementById('fakeKb')?.remove(); document.getElementById('chatBox').style.setProperty('--kb', '0px'); })()`);
-    await page.keyboard.press('Enter'); await frames(page, 1);
-    const log = (await H(page, 'window.__onfoot.chat()')).log.at(-1);
-    expect(log && log.text === "hey, what's the score?" && log.to === name && log.reply, 'the line: ' + JSON.stringify(log));
-    let sp = await H(page, 'window.__onfoot.speech()'), w = 0;
-    while (!sp.lines.some((l) => l.who === `n${id}` && l.text === log.reply) && w++ < 40) { await page.waitForTimeout(150); sp = await H(page, 'window.__onfoot.speech()'); }
-    const mine = sp.lines.find((l) => l.who === 'you'), theirs = sp.lines.find((l) => l.who === `n${id}` && l.text === log.reply);
-    expect(mine && mine.text === "hey, what's the score?", 'your line: ' + JSON.stringify(sp.lines));
-    expect(theirs, `no reply from ${name}: ` + JSON.stringify(sp.lines));
-    const lag = (theirs.at - log.t) / 1000;
-    expect(lag >= 0.5 && lag <= 2, `the reply came ${lag.toFixed(2)} s after`);
-    await H(page, 'window.__onfoot.speechHold(true)'); await frames(page, 3);
-    sp = await H(page, 'window.__onfoot.speech()');
+    // The 800 ms reply uses a real timer. A SwiftShader frame can take
+    // longer than the lifetime of *both* lines. Leave that timer running
+    // while the GPU is idle, then hold the bubble clock for the screenshots.
+    await H(page, 'window.__onfoot.freeze(true)');
+    let log, lag;
+    try {
+      await page.keyboard.press('Enter');
+      log = (await H(page, 'window.__onfoot.chat()')).log.at(-1);
+      expect(log && log.text === "hey, what's the score?" && log.to === name && log.reply, 'the line: ' + JSON.stringify(log));
+      let sp = await H(page, 'window.__onfoot.speech()'), w = 0;
+      while (!sp.lines.some((l) => l.who === `n${id}` && l.text === log.reply) && w++ < 40) { await page.waitForTimeout(150); sp = await H(page, 'window.__onfoot.speech()'); }
+      const mine = sp.lines.find((l) => l.who === 'you'), theirs = sp.lines.find((l) => l.who === `n${id}` && l.text === log.reply);
+      expect(mine && mine.text === "hey, what's the score?", 'your line: ' + JSON.stringify(sp.lines));
+      expect(theirs, `no reply from ${name}: ` + JSON.stringify(sp.lines));
+      lag = (theirs.at - log.t) / 1000;
+      expect(lag >= 0.5 && lag <= 2, `the reply came ${lag.toFixed(2)} s after`);
+      await H(page, 'window.__onfoot.speechHold(true)');
+    } finally { await H(page, 'window.__onfoot.freeze(false)'); }
+    await frames(page, 4);
+    const sp = await H(page, 'window.__onfoot.speech()');
     const bubMine = sp.shown.find((q) => q.who === 'you'), bubTheirs = sp.shown.find((q) => q.who === `n${id}`);
     expect(bubMine && bubTheirs, 'the two bubbles on screen: ' + JSON.stringify(sp.shown));
     expect(sp.heard.includes("You: hey, what's the score?"), 'the live region: ' + JSON.stringify(sp.heard));
@@ -1251,8 +1330,10 @@ if (want('seamless')) {
     await H(page, 'window.__onfoot.speechHold(false)');
     // the filter and the cooldown
     await page.waitForTimeout(1600);
-    const m = await H(page, `window.__onfoot.say('what the shit is this')`);
-    const c = await H(page, `window.__onfoot.say('second line right away')`);
+    const [m, c] = await page.evaluate(() => [
+      window.__onfoot.say('what the shit is this'),
+      window.__onfoot.say('second line right away'),
+    ]);
     expect(m.shown && m.text === 'what the *** is this' && m.masked === 1, 'the filter: ' + JSON.stringify(m));
     expect(!c.shown && c.cooldown, 'the cooldown: ' + JSON.stringify(c));
     await page.waitForTimeout(1600);
@@ -1803,3 +1884,4 @@ await closeAll();
 const pass = results.filter((r) => r.ok).length;
 console.log(`\n${pass} of ${results.length} pass`);
 save();
+if (pass !== results.length) process.exitCode = 1;
