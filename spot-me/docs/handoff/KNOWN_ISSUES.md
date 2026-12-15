@@ -78,6 +78,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (LK4 review): the soon-phase note "Check-in opens" used the viewer's clock while the card's time and the
+  server's "Check-in opens at" sentence use the gym's; it now uses the gym's and names the zone when the clocks differ
+  (e2e `time zones: the joined session card`). "You're here. Waiting for Dev P.." lost its double full stop (e2e LS
+  e2e#10). SPEC 5.4 `over`: a session I never checked in to now reads "Check-in closed" under Review your partners for a
+  day after its start (`to_review` sends `session.me_here`, server and demo; test-lockin LS7.2#51/#52, test-demo LK4,
+  e2e LS e2e#13 SPEC 5.4 over). The now-bar's line is no longer a live region rewritten every 30 s: the bar is announced
+  once through a hidden status line (`#nbLive`) when it appears and on "You're here", and a redraw with the same words
+  leaves the line alone (e2e LS e2e#25).
 - Dec 2026 (LK4): **scan #27** a locked session vanished from Sessions the minute it started: it now stays, in its
   check-in phase, until 30 minutes after the start (e2e `scan#27`). **Scan #37** reviews (Didn't show included) opened at
   the start minute: `to_review` / `review` now open them at the start only once both people checked in, otherwise 30

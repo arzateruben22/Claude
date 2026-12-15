@@ -75,6 +75,11 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **LK4 review fixes (Dec 15, 2026).** All four review findings were real and are fixed: the soon note's check-in time is
+  on the gym's clock with its zone (it matched neither the card nor the server's sentence); "Waiting for Dev P." ends in
+  one full stop; a review row says "Check-in closed" when I never checked in (`to_review` sends `me_here`; shown for a
+  day after the start, so seeded and pre-check-in history stays quiet); the now-bar countdown is no longer a live region
+  (one hidden status line announces the bar and "You're here"). Cache v24. 311 unit tests, 275 e2e checks. Not deployed.
 - **LK4: check-in, running late, the review gate, the now-bar (Dec 15, 2026).** `I'm here` opens 30 minutes before
   the start and closes 30 after (`lift_checkin` / `liftCheckin`); it is the coral on Sessions and counts in the tab's
   number while open; the sample partner checks in a moment later, then "Both here. Go lift.". Running late: 5, 10 or 15
