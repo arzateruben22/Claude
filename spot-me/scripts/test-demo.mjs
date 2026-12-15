@@ -117,6 +117,22 @@ await test("GC Δ L18 a post at a real gym gets no sample requests", async () =>
   assert.deepEqual(db().autos, []);
 });
 
+await test("GC Δ L18 a post moved from a sample gym to a real gym gets no sample requests (LK2c review)", async () => {
+  await fresh(); ls.set("spotme.demo.fast", "0");   // the samples would ask after 2.5 s
+  const T = new Date(Date.now() + 30 * 3600e3);
+  const base = { level: "intermediate", date: ymdIn(T, "UTC"), start_min: 18 * 60, focus: "Legs", partners_wanted: 2, note: "", open_to: "everyone" };
+  const p = await api.post({ ...base, gym_id: "s0001", gym: "" });
+  assert.equal(db().autos.filter((a) => a.do === "request").length, 2);
+  await api.edit(p.session.id, { ...base, gym_id: "g00eh", gym: "" });
+  assert.deepEqual(db().autos.filter((a) => a.session_id === p.session.id && a.do === "request"), [], "the edit drops the queued asks");
+  // and an ask already queued never lands on a post that is now at a real gym, whatever moved it
+  const d = db(), sid = p.session.id;
+  d.autos.push({ id: "ax", at: 0, do: "request", who: "h3", session_id: sid }, { id: "ay", at: 0, do: "request", who: "h4", session_id: sid });
+  put(d);
+  await api.board();
+  assert.deepEqual(db().partners.filter((r) => r.session_id === sid), [], "no h3/h4 rows");
+});
+
 await test("LS D33 a post under 2 hours away is instant: the first Spot me gets the spot", async () => {
   await fresh();
   const T = new Date(Date.now() + 90 * 60000), m = minutesIn(T, "UTC");
@@ -192,6 +208,7 @@ await test("scan#12 #44 the samples renew when none is ahead, or on a new day, a
   const d2 = db(); d2.seededOn = "2000-01-01"; d2.sessions.find((s) => s.id === "s4").note = "stale"; put(d2);
   await api.board();
   assert.notEqual(db().sessions.find((s) => s.id === "s4").note, "stale");
+  assert.deepEqual((await api.toConfirm()).workouts.map((w) => w.id), ["w-tagme"], "Dev's tag-me workout survives the new day (LK2c review)");
   assert.equal(db().seededOn, ymdIn(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"));
 });
 
@@ -215,6 +232,17 @@ await test("scan#22 KNOWN#17 the seeded samples keep the app's rules", async () 
   }
   // the sample-to-sample links don't hide the seeded request and conversation with me
   assert.equal((await api.connections()).incoming.length, 1);
+});
+
+await test("scan#12 the confirm count reads the Test Day list's 14-day window (LK2c review)", async () => {
+  await fresh();
+  const now = await api.toConfirm();
+  assert.ok(now.results > 0, "seeded results to confirm");
+  const d = db();
+  for (const s of d.sessions) if (/^td-/.test(s.id)) s.starts_at = new Date(Date.parse(s.starts_at) - 16 * 864e5).toISOString();
+  put(d);
+  assert.equal((await api.testDays()).testDays.length, 0);
+  assert.equal((await api.toConfirm()).results, 0, "no count for results no list shows");
 });
 
 await test("LS 6.2 #5 Maya's board session starts at least 210 minutes after the seed", async () => {

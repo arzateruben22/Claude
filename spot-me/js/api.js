@@ -451,7 +451,8 @@ function reseed(old) {
   db.results.push(...(old.results || []).filter((r) => keptIds.has(r.session_id)));
   if (db.me) seedMine(db);
   if (old.workouts) {  // keep what you logged, your comments and your spots
-    db.workouts.push(...old.workouts.filter((w) => w.author === "me"));
+    // what you logged, and Dev's seeded "tag me" workout (confirmed or not): seedMine runs once per sign-in, never again
+    db.workouts.push(...old.workouts.filter((w) => w.author === "me" || w.id === "w-tagme"));
     db.comments.push(...(old.comments || []).filter((c) => c.author === "me" && db.workouts.some((w) => w.id === c.wid)));
     for (const [wid, who] of Object.entries(old.spots || {})) if (who.includes("me") && db.workouts.some((w) => w.id === wid)) (db.spots[wid] ||= []).push("me");
   }
@@ -779,6 +780,12 @@ function tellDemo(db, event, r, s, extra = {}, at = Date.now()) {
       facts: n.facts, created_at: new Date(at).toISOString(), read_at: null });
   }
 }
+/* Test Days I hosted or am in that started in the last 14 days, still open and not hidden: the server's myTestDayIds. The
+   confirm count and the Test Day list both read it, so the count never names results no list shows (scan #12). */
+function myTestDays(db, me, now = Date.now()) {
+  const since = now - 14 * 864e5;
+  return db.sessions.filter((s) => s.focus === TEST_DAY && s.status === "open" && !s.hidden && Date.parse(s.starts_at) <= now && Date.parse(s.starts_at) >= since && inSession(db, s, me));
+}
 let nextDue = Infinity, autoRan = false;   // when the ticker next has something to do; whether a read just did something
 function addAuto(db, what, who, sid, k = 1) {
   const at = Date.now() + demoDelay(k);
@@ -798,7 +805,8 @@ function runAutos(db, now = Date.now()) {
     const row = db.partners.find((p) => p.session_id === s.id && p.lifter_id === "me");
     if (a.do === "lock") tellDemo(db, "lock", liftLock(st, s.id, a.who, "me", rules, a.at), s, { me: a.who, target: "me", requested_at: row && row.requested_at, with: nameOf(db, a.who) }, a.at);
     else if (a.do === "decline") tellDemo(db, "decline", liftDrop(st, s.id, a.who, "me", "requested", null, rules, a.at), s, { me: a.who, target: "me", requested_at: row && row.requested_at }, a.at);
-    else if (a.do === "request") { const r = liftJoin(st, s.id, a.who, rules, null, a.at); tellDemo(db, "join", r, s, { me: a.who, locked: lockedIds(db, s.id).length }, a.at); }
+    // a post moved to a real gym, or made instant, since the ask was queued gets no sample asks (GC Δ L18)
+    else if (a.do === "request") { if (s.host_id !== "me" || s.instant || s.status !== "open" || !SAMPLE_GYMS.some((g) => g.id === s.gym_id)) continue; const r = liftJoin(st, s.id, a.who, rules, null, a.at); tellDemo(db, "join", r, s, { me: a.who, locked: lockedIds(db, s.id).length }, a.at); }
   }
   if (db.me) {
     const sw = liftSweep(lockStore(db), "me", lockRules(), now);
@@ -996,6 +1004,7 @@ const demoApi = {
     if (r.code === "below_locked") { const k = lockedIds(db, id).length; fail(`${k} ${k === 1 ? "person is" : "people are"} locked in. Spots can't go below that.`); }
     if (r.code !== "ok") fail(EDIT_SAYS[r.code] || "Couldn't save that.");
     if (!place && !same) { delete s.gym_id; delete s.gym_key; }
+    if (s.instant || !SAMPLE_GYMS.some((g) => g.id === s.gym_id)) db.autos = (db.autos || []).filter((a) => !(a.session_id === id && a.do === "request"));
     tellDemo(db, "edit", r, s);
     saveDemo(db); return { session: view(db, s, me), closed: (r.closed || []).length };
   },
@@ -1311,15 +1320,14 @@ const demoApi = {
     const db = demo(); const me = needMe(db);
     const since = addDays(todayIn(TZ), -14);
     const workouts = db.workouts.filter((w) => w.done_on >= since && w.author !== me.id && (w.with || []).includes(me.id) && !(w.confirmed || []).includes(me.id) && w.visibility !== "only_me" && !w.rejected && !w.hidden).map((w) => workoutView(db, w));
-    const mineIn = new Set(db.sessions.filter((s) => s.focus === TEST_DAY && !s.hidden && inSession(db, s, me.id)).map((s) => s.id));
+    const mineIn = new Set(myTestDays(db, me.id).map((s) => s.id));   // the same window as the Test Day list (scan #12)
     const results = db.results.filter((r) => r.status === "pending" && mineIn.has(r.session_id) && r.lifter_id !== me.id && r.entered_by !== me.id).length;
     return { workouts, results };
   },
   /** Test Days you hosted or joined that have started (last 14 days), with attendees and results. */
   async testDays() {
     const db = demo(); const me = needMe(db);
-    const since = Date.now() - 14 * 864e5;
-    const list = db.sessions.filter((s) => s.focus === TEST_DAY && !s.hidden && Date.parse(s.starts_at) <= Date.now() && Date.parse(s.starts_at) > since && s.status !== "cancelled" && inSession(db, s, me.id));
+    const list = myTestDays(db, me.id);
     return { testDays: list.sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((s) => testDayView(db, s)) };
   },
   async recordResult(sessionId, input) {
