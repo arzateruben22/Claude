@@ -505,4 +505,44 @@ await test("scan#21 Women's board lists only opted-in members", async () => {
   assert.ok(!JSON.stringify(await call("leaderboard", { kind: "maxes", event: "bench", tz: "UTC" })).includes('"sex"'), "rows carry no sex");
 });
 
+await test("scan#75 dismiss never undoes a moderator's hide (comment and session)", async () => {
+  const w = (await call("log_workout", { workout: lift(62, 5, { title: "Hide then dismiss" }) }, "tok-q")).workout.id;
+  await call("comment", { id: w, body: "Rude words here" }, "tok-p");
+  const cid = db.tables.workout_comments.find((c) => c.workout_id === w).id;
+  assert.equal((await call("report", { kind: "comment", id: cid, reason: "Unsafe or harassing" }, "tok-a")).status, 200);
+  const first = (await call("mod_reports", {}, "tok-m")).reports.find((x) => x.kind === "comment" && db.tables.lift_reports.find((y) => y.id === x.id).subject_id === cid);
+  assert.equal((await call("mod_resolve", { id: first.id, outcome: "actioned", hide: true }, "tok-m")).status, 200);
+  assert.ok(db.tables.workout_comments.find((c) => c.id === cid).hidden_at, "the moderator hid it");
+  // a member can't report it back into the queue
+  const again = await call("report", { kind: "comment", id: cid, reason: "Spam or fake" }, "tok-c");
+  assert.equal(again.status, 404); assert.equal(again.message, "That comment is gone.");
+  // and a report that got in anyway (filed before the hide, say) can't bring it back by Dismiss
+  const late = { comment: cid, session: "99999999-9999-4999-8999-999999999999" };
+  db.tables.lift_sessions.push({ id: late.session, host_id: Q, status: "open", focus: "Legs", gym: "Forge", date: addDays(today, 1), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() + 864e5).toISOString(), partners_wanted: 2, hidden_at: null });
+  db.tables.lift_reports.push({ id: "99999999-9999-4999-8999-000000000001", reporter_id: A, subject_type: "session", subject_id: late.session, reason: "Spam or fake", details: "", status: "open", created_at: new Date().toISOString() });
+  assert.equal((await call("mod_resolve", { id: "99999999-9999-4999-8999-000000000001", outcome: "actioned", hide: true }, "tok-m")).status, 200);
+  let k = 2;
+  for (const [kind, id] of Object.entries(late)) {
+    const rid = `99999999-9999-4999-8999-00000000000${k++}`;
+    db.tables.lift_reports.push({ id: rid, reporter_id: C, subject_type: kind, subject_id: id, reason: "Spam or fake", details: "", status: "open", created_at: new Date().toISOString() });
+    assert.equal((await call("mod_resolve", { id: rid, outcome: "dismissed" }, "tok-m")).status, 200);
+  }
+  assert.ok(db.tables.workout_comments.find((c) => c.id === cid).hidden_at, "the comment stays hidden");
+  assert.ok(db.tables.lift_sessions.find((s) => s.id === late.session).hidden_at, "the session stays off the board");
+});
+
+await test("scan#7 a cancel stamped after the start (from before delete refused it) leaves witnessed results on Verified maxes", async () => {
+  const sid = "45454545-4545-4545-8545-454545454545";
+  testDay(sid, C, "Late Cancel Gym", [P, Q]);
+  assert.equal((await call("record_result", { session_id: sid, lifter_id: P, event: "squat", value: 110, bodyweight_kg: 64 }, "tok-c")).status, 200);
+  const r = db.tables.test_results.find((x) => x.session_id === sid);
+  assert.equal((await call("confirm_result", { id: r.id }, "tok-q")).status, "confirmed");
+  const s = db.tables.lift_sessions.find((x) => x.id === sid);
+  Object.assign(s, { status: "cancelled", cancelled_at: new Date().toISOString() });
+  const names = async () => (await call("leaderboard", { kind: "maxes", event: "squat", gym: "Late Cancel Gym", tz: "UTC" })).rows.map((x) => x.member.name);
+  assert.deepEqual(await names(), ["Pia L."]);
+  s.cancelled_at = new Date(Date.parse(s.starts_at) - 6e4).toISOString();
+  assert.deepEqual(await names(), [], "called off before it started: off the board");
+});
+
 console.log(`train: ${passed} tests passed`);

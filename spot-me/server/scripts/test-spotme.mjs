@@ -497,4 +497,57 @@ await test("scan#59 a man can't post Women only", async () => {
   await call("delete", { id: ok.session.id }, "tok-k");
 });
 
+// ── Slice 1b review fixes ──
+const N = "c9c9c9c9-c9c9-4c9c-8c9c-c9c9c9c9c9c9", O = "d0d0d0d0-d0d0-4d0d-8d0d-d0d0d0d0d0d0";
+users["tok-n"] = { id: N, email: "nia@example.com", user_metadata: { name: "Nia Cole" } };
+users["tok-o"] = { id: O, email: "otto@example.com", user_metadata: { name: "Otto Lane" } };
+
+await test("scan#55 two calendar_link taps at once: one link, and the one shown works", async () => {
+  await call("board", {}, "tok-o");
+  const both = await Promise.all([call("calendar_link", {}, "tok-o"), call("calendar_link", {}, "tok-o")]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  const won = both.find((r) => r.status === 200);
+  assert.match(both.find((r) => r.status === 409).message, /already have a feed link/);
+  assert.equal((await calendar(new Request(won.url))).status, 200, "the link on the page serves the feed");
+});
+
+await test("scan#59 changing your profile can't leave you hosting the other group's session", async () => {
+  await call("profile_save", { stats: { sex: "female" } }, "tok-n");
+  const posted = await call("post", { session: session({ open_to: "women", gym: "Nia Gym" }) }, "tok-n");
+  assert.equal(posted.status, 200, posted.message);
+  for (const sex of ["male", null]) {
+    const r = await call("profile_save", { stats: { sex } }, "tok-n");
+    assert.equal(r.status, 409); assert.equal(r.message, "You're hosting a one-group session. Change it to Everyone first.");
+  }
+  assert.equal(db.tables.lifters.find((l) => l.id === N).sex, "female", "nothing saved");
+  assert.equal((await call("profile_save", { stats: { sex: "female" }, level: "beginner" }, "tok-n")).status, 200, "the same sex with other changes is fine");
+  assert.equal((await call("edit", { id: posted.session.id, session: session({ open_to: "everyone", gym: "Nia Gym" }) }, "tok-n")).status, 200);
+  assert.equal((await call("profile_save", { stats: { sex: "male" } }, "tok-n")).status, 200, "an Everyone session doesn't care");
+  await call("profile_save", { stats: { sex: "female" } }, "tok-n");
+  await call("delete", { id: posted.session.id }, "tok-n");
+});
+
+await test("scan#7 deleting a Test Day after it started is refused; its confirmed results stay", async () => {
+  const sid = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1";
+  db.tables.lift_sessions.push({ id: sid, host_id: O, status: "open", hidden_at: null, focus: "Test day", gym: "Forge", level: "advanced", date: ymdIn(new Date(Date.now() - 864e5), "UTC"), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8 });
+  (db.tables.test_results ??= []).push({ id: "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2", session_id: sid, lifter_id: N, entered_by: O, confirmed_by: A, event: "squat", value: 120, bodyweight_kg: 64, gym: "Forge", status: "confirmed" });
+  const r = await call("delete", { id: sid }, "tok-o");
+  assert.equal(r.status, 409); assert.equal(r.message, "This session has already started.");
+  const s = db.tables.lift_sessions.find((x) => x.id === sid);
+  assert.equal(s.status, "open"); assert.ok(!s.cancelled_at);
+  assert.equal(db.tables.test_results.find((x) => x.session_id === sid).status, "confirmed", "the witnessed result stays");
+});
+
+await test("scan#75 a session a moderator took down can't be reported back into the queue", async () => {
+  const p = await call("post", { session: session({ gym: "Hidden Gym" }) }, "tok-o");
+  assert.equal(p.status, 200, p.message);
+  db.tables.lift_sessions.find((x) => x.id === p.session.id).hidden_at = new Date().toISOString();
+  const r = await call("report", { kind: "session", id: p.session.id, reason: "Spam or fake" }, "tok-a");
+  assert.equal(r.status, 404); assert.equal(r.message, "That session is no longer on the board.");
+  assert.ok(!db.tables.lift_reports.some((x) => x.subject_id === p.session.id), "no report filed");
+  db.tables.lift_sessions.find((x) => x.id === p.session.id).hidden_at = null;
+  await call("delete", { id: p.session.id }, "tok-o");
+  assert.equal((await call("report", { kind: "session", id: p.session.id, reason: "Spam or fake" }, "tok-a")).status, 404, "called off: the same");
+});
+
 console.log(`server: ${passed} tests passed`);

@@ -61,7 +61,7 @@ export function makeDb(seed = {}, users = {}) {
   const from = (name) => {
     const q = { op: "select", filters: [], patch: null, rows: null, single: false, maybe: false, count: false, head: false, order: [], limit: null };
     const b = {
-      select(_c, o) { if (o?.count) { q.count = true; q.head = !!o.head; } return b; },
+      select(_c, o) { q.returning = true; if (o?.count) { q.count = true; q.head = !!o.head; } return b; },
       insert(r) { q.op = "insert"; q.rows = Array.isArray(r) ? r : [r]; return b; },
       update(p) { q.op = "update"; q.patch = p; return b; },
       delete() { q.op = "delete"; return b; },
@@ -95,7 +95,7 @@ export function makeDb(seed = {}, users = {}) {
         t.push(...added);
         return { data: q.single || q.maybe ? added[0] : added, error: null };
       }
-      if (q.op === "update") { hit().forEach((r) => Object.assign(r, q.patch)); return { data: null, error: null }; }
+      if (q.op === "update") { const h = hit(); h.forEach((r) => Object.assign(r, q.patch)); return { data: q.returning ? h.map((r) => ({ ...r })) : null, error: null }; }   // update().select() returns the rows it changed
       if (q.op === "delete") { hit().forEach((r) => t.splice(t.indexOf(r), 1)); return { data: null, error: null }; }
       if (failing.has(name)) return { data: null, count: null, error: { code: "57014", message: "canceling statement due to statement timeout" } };
       let rows = hit();

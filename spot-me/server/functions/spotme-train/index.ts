@@ -356,8 +356,10 @@ async function handle(req: Request): Promise<Response> {
         const { data } = await db.from("test_results").select("session_id, lifter_id, event, value, bodyweight_kg, gym").eq("status", "confirmed").limit(5000);
         // results from a Test Day that was called off or taken down don't count (scan #7)
         const sids = [...new Set((data ?? []).map((r: any) => r.session_id))];
-        const { data: off } = sids.length ? await db.from("lift_sessions").select("id, status, hidden_at").in("id", sids) : { data: [] };
-        const gone = new Set((off ?? []).filter(calledOff).map((x: any) => x.id));
+        // (a cancel stamped after the start, from before delete refused that, leaves its witnessed results standing)
+        const { data: off } = sids.length ? await db.from("lift_sessions").select("id, status, hidden_at, cancelled_at, starts_at").in("id", sids) : { data: [] };
+        const voided = (x: any) => !!x.hidden_at || (x.status !== "open" && !(x.cancelled_at && Date.parse(x.cancelled_at) >= Date.parse(x.starts_at)));
+        const gone = new Set((off ?? []).filter(voided).map((x: any) => x.id));
         const all = (data ?? []).filter((r: any) => !gone.has(r.session_id)).map((r: any) => ({ ...r, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg) }));
         const gym = typeof body.gym === "string" ? body.gym : "";
         const ranked = maxesBoard(all.filter((r) => !gym || r.gym === gym), event);
@@ -564,7 +566,7 @@ async function handle(req: Request): Promise<Response> {
       if (kind === "workout") { const w = await oneWorkout(body.id); if (!canSee(w, friends) || w.lifter_id === me.id) return say("That workout is gone.", 404); excerpt = `${w.title}: ${w.notes}`; }
       if (kind === "comment") {
         const { data: c } = await db.from("workout_comments").select("*").eq("id", body.id).maybeSingle();
-        if (!c || !canSee(await oneWorkout(c.workout_id), friends)) return say("That comment is gone.", 404); excerpt = c.body;
+        if (!c || c.hidden_at || !canSee(await oneWorkout(c.workout_id), friends)) return say("That comment is gone.", 404); excerpt = c.body;
       }
       if (kind === "message") {
         const { data: m } = await db.from("lift_messages").select("*").eq("id", body.id).maybeSingle();
@@ -668,9 +670,13 @@ async function handle(req: Request): Promise<Response> {
         if (r.subject_type === "message") who = (await db.from("lift_messages").select("sender_id").eq("id", r.subject_id).maybeSingle()).data?.sender_id;
         if (who && who !== me.id) await db.from("lifters").update({ banned_at: now }).eq("id", who);
       }
-      // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53)
+      // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53),
+      // never what a moderator took down: once any report on it was actioned, it stays hidden (scan #75)
       const status = body.outcome === "dismissed" ? "dismissed" : "actioned";
-      if (status === "dismissed" && body.hide !== true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: null }).eq("id", r.subject_id);
+      if (status === "dismissed" && body.hide !== true && table[r.subject_type]) {
+        const { count: acted } = await db.from("lift_reports").select("id", { count: "exact", head: true }).eq("subject_type", r.subject_type).eq("subject_id", r.subject_id).eq("status", "actioned");
+        if (!acted) await db.from(table[r.subject_type]).update({ hidden_at: null }).eq("id", r.subject_id);
+      }
       const resolution = String(body.note ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200) || null;
       await db.from("lift_reports").update({ status, resolved_at: now, resolution }).eq("subject_type", r.subject_type).eq("subject_id", r.subject_id).eq("status", "open");
       return json({ ok: true });

@@ -226,7 +226,14 @@ async function handle(req: Request): Promise<Response> {
         if (!st.ok) return say(st.reason);
         const { sex, ...rest } = st.value as any;
         patch.stats = rest;
-        if (body.stats && "sex" in body.stats) patch.sex = sex ?? null;
+        if (body.stats && "sex" in body.stats) {
+          patch.sex = sex ?? null;
+          // a one-group session needs a host in that group, after posting too (scan #59)
+          if (patch.sex !== (me.sex ?? null)) {
+            const { data: own } = await db.from("lift_sessions").select("open_to").eq("host_id", me.id).eq("status", "open").gt("starts_at", new Date().toISOString());
+            if ((own ?? []).some((s: any) => !canJoinOpenTo(s.open_to, patch.sex))) return say("You're hosting a one-group session. Change it to Everyone first.", 409);
+          }
+        }
       }
       if (body.contact !== undefined) patch.contact = cleanLine(body.contact, 80);
       if (Object.keys(patch).length) { await db.from("lifters").update(patch).eq("id", me.id); Object.assign(me, patch); }
@@ -281,13 +288,13 @@ async function handle(req: Request): Promise<Response> {
       const s = await one(body.id);
       if (!s || s.host_id !== me.id) return say("Only the host can delete this session.", 403);
       if (s.status !== "open") return json({ ok: true });
+      // once it has started it stays: calling off a finished Test Day would wipe its witnessed results (scan #7)
+      if (Date.parse(s.starts_at) <= Date.now()) return say("This session has already started.", 409);
       await db.from("lift_sessions").update({ status: "cancelled", cancelled_at: new Date().toISOString() }).eq("id", s.id);
-      if (Date.parse(s.starts_at) > Date.now()) {
-        for (const p of await emailsOf(await partnerIds(s.id))) {
-          await sendEmail(p.email, `Session off: ${s.focus} with ${shortName(me.display_name)}`, page("This session is off",
-            para(`${shortName(me.display_name)} called off the session you joined:`) + para(facts(s)) + para("There may be another one at your level on the board."),
-            site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
-        }
+      for (const p of await emailsOf(await partnerIds(s.id))) {
+        await sendEmail(p.email, `Session off: ${s.focus} with ${shortName(me.display_name)}`, page("This session is off",
+          para(`${shortName(me.display_name)} called off the session you joined:`) + para(facts(s)) + para("There may be another one at your level on the board."),
+          site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
       }
       return json({ ok: true });
     }
@@ -341,6 +348,8 @@ async function handle(req: Request): Promise<Response> {
       if (!REASONS.includes(reason)) return say("Pick a reason.");
       const details = String(body.text ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, LIMITS.reason);
       if (kind === "lifter" && body.id === me.id) return say("You can't report yourself.");
+      // a session a moderator took down (or that's called off) can't be reported back into the queue (scan #75)
+      if (kind === "session") { const s = await one(body.id); if (!s || s.hidden_at || s.status !== "open") return say("That session is no longer on the board.", 404); }
       const { error } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: kind, subject_id: body.id, reason, details });
       if (error && error.code !== "23505") { console.error("report", error); return say("Couldn't send the report just now. Try again.", 500); }
       if (error) return json({ ok: true });  // they already reported it: say thanks again, change nothing
@@ -372,9 +381,14 @@ async function handle(req: Request): Promise<Response> {
     case "calendar_link":
     case "calendar_reset": {
       const no = needMe() ?? await slow("calendar", 10, 60); if (no) return no;
-      if (body.action === "calendar_link" && me.feed_token_hash) return say("You already have a feed link. Replace it if you need a new one (the old one stops working).", 409);
+      const TAKEN = "You already have a feed link. Replace it if you need a new one (the old one stops working).";
+      if (body.action === "calendar_link" && me.feed_token_hash) return say(TAKEN, 409);
       const { token, tokenHash } = createFeedToken();
-      await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id);
+      if (body.action === "calendar_link") {
+        // only the first of two taps at once writes a hash; the other would show a link that's already dead (scan #55)
+        const { data: won } = await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id).is("feed_token_hash", null).select("id");
+        if (!won?.length) return say(TAKEN, 409);
+      } else await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id);
       const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
       return json({ url: `${base}/functions/v1/spotme-calendar?t=${token}` });
     }
