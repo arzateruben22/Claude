@@ -4,8 +4,9 @@ Owner, 2026-12-15: "keep getting as close to 100/100 for the objective of seamle
 venue performance, etc." Every round reads this file, works on the lowest-scoring lines, and re-scores only what it
 has proof for. Claude reviews each round and keeps or corrects the scores. A score without proof stays where it was.
 
-Scores are judgement against the "full marks" line, backed by the proof named. Last scored: 2026-12-15, by Claude,
-after Codex round 4 (#29-#33) was merged.
+Scores are judgement against the "full marks" line, backed by the proof named. Claude scored round 4 at 63/100.
+The 2026-12-15 round 5 proposal below assumes all four changes together, pending Claude's review. This branch
+carries 3a and the combined total. The changes to 2a and 1b are in #34 and #35. The handoff in #36 keeps 1a at 5.
 
 ## 1. Seamless world continuity (25)
 
@@ -29,7 +30,7 @@ after Codex round 4 (#29-#33) was merged.
 
 | Line | Pts | Now | Full marks | Gap today |
 | --- | ---: | ---: | --- | --- |
-| 3a Frame cost on foot within budget | 8 | 5 | Low/HD/Ultra at both venues inside the phone budget (draws, triangles, memory) with the crowd at Packed, 375 and 1440 | Diamond Ultra patio up to 3.8M triangles and ~500 draws (r4) |
+| 3a Frame cost on foot within budget | 8 | 6 | Low/HD/Ultra at both venues inside the phone budget (draws, triangles, memory) with the crowd at Packed, 375 and 1440 | [r5](control/gfx/r5-packed/) at 375, Ultra peaks fell to 281.8 and 291.8 MiB. The patio still hits 429 draws and 2.96M triangles. Wide Ultra exceeds 400 MiB at both venues. Several sports bar views still exceed their budgets. |
 | 3b Life and sound | 6 | 4 | Crowd that talks, moves, orders and sits; layered ambience (inside, music bleed, street) that changes by time | r4 added lot ambience and talk camera; not checked by ear |
 | 3c Lots, approaches and surroundings | 6 | 4 | Lots with real surfaces, lamps lighting the ground, varied parked cars, people walking to cars | r4 added parking court and lot detail; people to and from cars unverified |
 
@@ -49,7 +50,7 @@ after Codex round 4 (#29-#33) was merged.
 | 5b Load and transition time | 5 | 3 | Any venue or city entry under 2 s on a mid phone (software-render estimate scaled) | Not measured |
 | 5c Stability | 4 | 3 | WebGL context loss, quality switches and long sessions recover with no leak | r4 Diamond restore test; no long-session test |
 
-**Total: 63 / 100** (continuity 15/25, realism 14/25, venues 13/20, driving 11/15, phone 10/15)
+**Total: 66 / 100** (continuity 16/25, realism 15/25, venues 14/20, driving 11/15, phone 10/15)
 
 ## Rules for scoring
 
