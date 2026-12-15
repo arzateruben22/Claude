@@ -15065,3 +15065,10 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Cause, found with a frozen frame and one switch at a time: the box truck's and semi's flat panels used the cars' clearcoat paint and mirrored Ultra's low-resolution reflection probe (updated a face at a time), which read as blocky, speckled patches that changed frame to frame. AO and shadow bias tested: not the cause.
 - Fix: their bodies and trim on their own fully rough, non-metal material (roughness 1, reflection 0.7). Proof: `control/gfx/truck-panels-2026-12-15/`.
 - `--only=render` 33/34 (only the known watch band). Published to the main link as version 64 and the V&V direct link. Private.
+
+## 2026-12-15 ~2:40 PM PT: high-speed turning measured; no physics change shipped
+
+- Owner: easier turning when going super fast. `tests/fast-turn.mjs` (new) on the v64 build: full stick past 120 mph turns at 0.16-0.41 g (R 0.5-3.8 km) with 10-17 deg of body slip, Rossini GT and OC Hypercar.
+- Causes: `maxDelta()` under 1 deg of front lock past 120 mph; the arcade ESC's yaw target divided by (1 + 0.0009 v^2), about 8 at 200 mph.
+- Tried and reverted: a yaw floor in the ESC; +0.02/+0.035 rad lock at speed (0.6-0.75 g but 15-22 deg slip, heavy scrub, one spin at 200 mph); a velocity-toward-nose grip assist (no slip reduction). Live stays v64.
+- Queued as a Fable prompt in `PROJECT_OC_HANDOFF.md` (Fable queue); brief `owner-refs/briefs/fast-turn-2026-12-15.md`.
