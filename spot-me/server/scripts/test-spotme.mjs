@@ -308,6 +308,48 @@ await test("scan#3 limits: a member's own key; refused calls don't count; anonym
   db.tables.request_log = [];
 });
 
+await test("scan#3 scan#82 a refused post, edit or join uses up nothing; scan#69 disconnect and public reads are capped", async () => {
+  const log = () => (db.tables.request_log ??= []);
+  db.tables.request_log = [];
+  const G = "abababab-abab-4bab-8bab-abababababab"; users["tok-g"] = { id: G, email: "gil@example.com", user_metadata: { name: "Gil Moss" } };
+  const first = await call("post", { session: session({ gym: "Anvil" }) }, "tok-g");
+  assert.equal(first.status, 200, first.message);
+  for (let i = 0; i < 6; i++) assert.equal((await call("post", { session: session({ gym: "Anvil" }) }, "tok-g")).status, 409);
+  assert.equal(log().filter((r) => r.key === `post:m:${G}`).length, 1, "six 'already open' refusals, only the real post counted");
+  for (let i = 0; i < 4; i++) log().push({ key: `post:m:${G}`, at: new Date().toISOString() });   // 5 of 6 used
+  assert.equal((await call("delete", { id: first.session.id }, "tok-g")).status, 200);
+  const again = await call("post", { session: session({ gym: "Anvil" }) }, "tok-g");
+  assert.equal(again.status, 200, again.message);
+  // edit refused by the database (more joined than wanted) isn't counted
+  (db.tables.lift_partners ??= []).push({ session_id: again.session.id, lifter_id: A }, { session_id: again.session.id, lifter_id: B });
+  const edits = () => log().filter((r) => r.key === `edit:m:${G}`).length, before = edits();   // the delete above counted one
+  const below = await call("edit", { id: again.session.id, session: session({ gym: "Anvil", partners_wanted: 1 }) }, "tok-g");
+  assert.equal(below.status, 409); assert.equal(edits(), before, "a refused edit isn't counted");
+  // a full session refuses the join without using one up
+  const H = "acacacac-acac-4cac-8cac-acacacacacac"; users["tok-h"] = { id: H, email: "hal@example.com", user_metadata: { name: "Hal Byrd" } };
+  const fullJoin = await call("join", { id: again.session.id }, "tok-h");
+  assert.equal(fullJoin.status, 409); assert.equal(log().filter((r) => r.key === `join:m:${H}`).length, 0, "a refused join isn't counted");
+  db.tables.lift_partners = db.tables.lift_partners.filter((p) => p.session_id !== again.session.id);
+  assert.equal((await call("join", { id: again.session.id }, "tok-h")).status, 200);
+  assert.equal(log().filter((r) => r.key === `join:m:${H}`).length, 1, "a join that went ahead is counted");
+  await call("delete", { id: again.session.id }, "tok-g");
+  // disconnect has a limit now
+  for (let i = 0; i < 60; i++) log().push({ key: `disconnect:m:${G}`, at: new Date().toISOString() });
+  assert.equal((await call("disconnect", { id: A }, "tok-g")).status, 429);
+  // the public reads have a generous cap per address for visitors, per member when signed in
+  const gymWifi = { "cf-connecting-ip": "198.51.100.9" };
+  for (let i = 0; i < 300; i++) log().push({ key: "read:ip:198.51.100.9", at: new Date().toISOString() });
+  for (const action of ["board", "member"]) {
+    const r = await raw(JSON.stringify({ action, id: A }), undefined, gymWifi);
+    assert.equal(r.status, 429, action); assert.match(r.message, /few minutes/);
+  }
+  assert.equal((await raw(JSON.stringify({ action: "board" }), undefined, { "cf-connecting-ip": "203.0.113.9" })).status, 200, "another address");
+  assert.equal((await raw(JSON.stringify({ action: "board" }), "tok-g", gymWifi)).status, 200, "a member has their own count");
+  for (let i = 0; i < 300; i++) log().push({ key: `read:m:${G}`, at: new Date().toISOString() });
+  assert.equal((await call("connections", {}, "tok-g")).status, 429);
+  db.tables.request_log = [];
+});
+
 await test("scan#70 null body → 400; bad stats → 400; a crash answers with CORS", async () => {
   for (const b of ["null", "[1,2]", "7", "not json"]) {
     const r = await raw(b, "tok-a");

@@ -99,6 +99,7 @@ async function handle(req: Request): Promise<Response> {
   const needGood = () => needMe() ?? (me.banned_at ? say("Your account can't post right now. Contact the moderators if you think that's a mistake.", 403) : null);
   const needMod = () => needMe() ?? (me.role === "moderator" ? null : say("Moderators only.", 403));
   const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: send
   const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
   const pub = (l: any) => ({ id: l.id, name: shortName(l.display_name), level: l.level ?? null });
@@ -228,6 +229,7 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "feed": {
+      const no = await reading(); if (no) return no;
       const scope = ["all", "connections", "mine"].includes(body.scope) ? body.scope : "all";
       const limit = feedLimit(body.limit), before = body.before == null ? null : feedCursor(body.before);
       if (body.before != null && !(before && UUID.test(before.id))) return say("That page of the feed doesn't exist.");
@@ -261,6 +263,7 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "comments": {
+      const no = await reading(); if (no) return no;
       const w = await oneWorkout(body.id);
       if (!canSee(w, await connectedIds())) return say("That workout is gone.", 404);
       const { data } = await db.from("workout_comments").select("*").eq("workout_id", w.id).is("hidden_at", null).order("created_at");
@@ -313,12 +316,13 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "progress": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await reading(); if (no) return no;
       const { data } = await db.from("workouts").select("*").eq("lifter_id", me.id).order("done_on", { ascending: false }).limit(500);
       return json({ workouts: await views((data ?? []).sort(newest)) });
     }
 
     case "member_workouts": {
+      const no = await reading(); if (no) return no;
       if (!UUID.test(String(body.id))) return json({ workouts: [] });
       const friends = await connectedIds();
       const { data } = await db.from("workouts").select("*").eq("lifter_id", body.id).order("done_on", { ascending: false }).limit(60);
@@ -402,7 +406,7 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "test_days": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await reading(); if (no) return no;
       const sids = await myTestDayIds();
       const out = [];
       for (const id of sids) out.push(await testDayView(id));

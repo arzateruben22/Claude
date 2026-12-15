@@ -45,21 +45,38 @@ export function limitKey(req: Request, what: string, memberId?: string | null): 
 }
 
 /**
- * Say whether the caller has already made `max` calls of this kind in the last `minutes`; if not, note this one.
+ * Say whether the caller has already made `max` calls of this kind in the last `minutes` (only looks).
  * Fails open: if the table is missing or the database is slow, the call goes through (a backstop, not the lock).
  */
-export async function tooMany(db: any, req: Request, what: string, max: number, minutes: number, memberId?: string | null): Promise<boolean> {
+export async function atLimit(db: any, req: Request, what: string, max: number, minutes: number, memberId?: string | null): Promise<boolean> {
   const key = limitKey(req, what, memberId);
   if (!key) return false;
   const since = new Date(Date.now() - minutes * 60_000).toISOString();
   try {
     const { count } = await db.from("request_log").select("key", { count: "exact", head: true }).eq("key", key).gte("at", since);
-    if ((count ?? 0) >= max) return true;
+    return (count ?? 0) >= max;
+  } catch (e) {
+    console.error("request_log", String(e));
+    return false;
+  }
+}
+
+/** Write one call down. Used after the call went ahead, so a refusal (an open session, a full session) costs nothing. */
+export async function noteCall(db: any, req: Request, what: string, memberId?: string | null): Promise<void> {
+  const key = limitKey(req, what, memberId);
+  if (!key) return;
+  try {
     await db.from("request_log").insert({ key });
     if (Math.random() < 0.05) await db.from("request_log").delete().lt("at", new Date(Date.now() - 864e5).toISOString());
   } catch (e) {
     console.error("request_log", String(e));
   }
+}
+
+/** atLimit, and when not at it, note this call (for calls that can't be refused once they get this far). */
+export async function tooMany(db: any, req: Request, what: string, max: number, minutes: number, memberId?: string | null): Promise<boolean> {
+  if (await atLimit(db, req, what, max, minutes, memberId)) return true;
+  await noteCall(db, req, what, memberId);
   return false;
 }
 

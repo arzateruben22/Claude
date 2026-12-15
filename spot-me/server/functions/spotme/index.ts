@@ -35,7 +35,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
-import { tooMany, waitSentence } from "../_shared/guard.ts";
+import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
 
@@ -100,6 +100,10 @@ async function handle(req: Request): Promise<Response> {
   const needMe = () => (me ? null : say("Sign in first.", 401));
   const needGood = () => needMe() ?? (me.banned_at ? say("Your account can't post or join right now. Contact the moderators if you think that's a mistake.", 403) : null);
   const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  // for calls the database can still refuse (an open session, a full one): look first, count only once it went ahead
+  const full = async (what: string, max: number, minutes: number) => (await atLimit(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  const counted = (what: string) => noteCall(db, req, what, me?.id);
+  const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
   const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -181,6 +185,7 @@ async function handle(req: Request): Promise<Response> {
 
   switch (body.action) {
     case "board": {
+      const no = await reading(); if (no) return no;
       const { data } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
         .gt("starts_at", new Date().toISOString()).order("starts_at").limit(200);
       return json({ me: me ? meView() : null, sessions: await decorate(data ?? []) });
@@ -211,10 +216,11 @@ async function handle(req: Request): Promise<Response> {
       const no = needGood(); if (no) return no;
       const c = checkSession(body.session);
       if (!c.ok) return say(c.reason);
-      const busy = await slow("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
+      const busy = await full("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
       const { data, error } = await db.rpc("lift_post", { p_host: me.id, p_row: c.value });
       if (error) { console.error("post", error); return say("Couldn't post just now. Try again.", 500); }
       if (data?.reason === "open_exists") return say("You already have an open session. Edit or delete it to post a new one.", 409);
+      await counted("post");   // only a post that went up counts
       // the level they post at is a good hint for their profile when they haven't set one
       if (!me.level) await db.from("lifters").update({ level: c.value.level }).eq("id", me.id);
       const [s] = await decorate([await one(data.id)]);
@@ -228,10 +234,11 @@ async function handle(req: Request): Promise<Response> {
       if (!before || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
       const c = checkSession({ ...body.session, tz: before.tz });
       if (!c.ok) return say(c.reason);
-      const busy = await slow("edit", 20, 60); if (busy) return busy;
+      const busy = await full("edit", 20, 60); if (busy) return busy;
       const { data: r, error } = await db.rpc("lift_edit", { p_session: body.id, p_host: me.id, p_row: c.value });
       if (error) { console.error("edit", error); return say("Couldn't save just now. Try again.", 500); }
       if (r !== "ok") { const [st, m] = EDIT_SAYS[r] ?? [400, "Couldn't save that."]; return say(m, st); }
+      await counted("edit");
       const after = await one(body.id);
       const moved = before.starts_at !== after.starts_at || before.gym !== after.gym;
       if (moved) {
@@ -263,11 +270,12 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "join": {
-      const no = needGood() ?? needName() ?? await slow("join", 30, 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await full("join", 30, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
       const { data: r, error } = await db.rpc("lift_join", { p_session: body.id, p_lifter: me.id });
       if (error) { console.error("join", error); return say("Couldn't join just now. Try again.", 500); }
       if (r !== "ok") { const [st, m] = JOIN_SAYS[r] ?? [400, "Couldn't join that session."]; return say(m, st); }
+      await counted("join");
       const s = await one(body.id);
       const [view] = await decorate([s]);
       // tell the host once per person (a leave-and-rejoin doesn't send a second email)
@@ -341,6 +349,7 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "member": {
+      const no0 = await reading(); if (no0) return no0;
       if (!UUID.test(String(body.id))) return say("That member isn't here.", 404);
       const m = await memberView(body.id);
       return m ? json({ member: m }) : say("That member isn't here.", 404);
@@ -395,7 +404,7 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "disconnect": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("disconnect", 60, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return json({ ok: true });
       await db.from("lift_connections").delete().eq("requester_id", me.id).eq("addressee_id", body.id);
       const { data: theirs } = await db.from("lift_connections").select("status").eq("requester_id", body.id).eq("addressee_id", me.id).maybeSingle();
@@ -467,7 +476,7 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "connections": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await reading(); if (no) return no;
       const { data: mine } = await db.from("lift_connections").select("*").eq("requester_id", me.id);
       const { data: theirs } = await db.from("lift_connections").select("*").eq("addressee_id", me.id);
       const all = [...(mine ?? []), ...(theirs ?? [])];

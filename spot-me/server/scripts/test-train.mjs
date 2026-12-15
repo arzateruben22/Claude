@@ -346,6 +346,15 @@ await test("scan#69 writes that had no limit have one now; send waits for a name
   assert.equal((await call("settings_save", { email_ok: true }, "tok-a")).status, 429);
   assert.equal((await call("remove_result", { id: "00000000-0000-4000-8000-000000000999" }, "tok-a")).status, 429);
   assert.ok(db.tables.workouts.some((w) => w.id === w1), "still there");
+  // the public reads are capped too: per address signed out, per member signed in
+  for (let i = 0; i < 300; i++) db.tables.request_log.push({ key: "read:ip:198.51.100.7", at });
+  for (const action of ["feed", "comments", "member_workouts"]) {
+    const res = await train(new Request("https://x/functions/v1/spotme-train", { method: "POST", headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.7" }, body: JSON.stringify({ action, id: w1 }) }));
+    assert.equal(res.status, 429, action);
+  }
+  for (let i = 0; i < 300; i++) db.tables.request_log.push({ key: `read:m:${A}`, at });
+  for (const action of ["progress", "test_days", "feed"]) assert.equal((await call(action, {}, "tok-a")).status, 429, action);
+  assert.equal((await call("feed", {}, "tok-c")).status, 200, "another member has their own count");
   db.tables.request_log = [];
   // a member with no name yet can't message anyone, even a connection
   const N = "99999999-9999-4999-8999-999999999999";
