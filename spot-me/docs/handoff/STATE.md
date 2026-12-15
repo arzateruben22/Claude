@@ -75,6 +75,10 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2c review (Dec 15, 2026):** demo fixes. A post moved from a sample gym to a real gym (or made instant) gets
+  no sample asks (edit drops them; `runAutos` re-checks, GC Δ L18); the daily reseed keeps the seeded `w-tagme`
+  workout (scan #44); the confirm count uses the Test Day list's 14-day window (`myTestDays`, scan #12). Three demo
+  tests added (264 unit tests). Not deployed.
 - **Slice LK2c (Dec 15, 2026):** the demo requests and locks in like the live site, on the same `js/lockin.js` twins
   (store `db.v` 3, `db.autos` + `runAutos`, a 1-second `demoTicker`). Partners rows show Spot me, an Instant pill,
   Requested + Withdraw, Locked in + Open, Full, Not this time and why you're out; your own card says "2 people want in";

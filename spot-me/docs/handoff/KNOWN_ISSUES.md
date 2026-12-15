@@ -78,6 +78,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice LK2c review): three demo gaps. **Sample people still asked to join a post moved from a sample gym to a
+  real gym** (or made instant) before they asked: an edit now drops their queued asks, and `runAutos` checks the session
+  is still mine, open, not instant and at a sample gym before any ask lands (GC Δ L18). **The daily reseed threw away
+  Dev's seeded "tag me" workout** (`w-tagme`), so from the second day the confirm-a-partner flow was gone: the reseed
+  now keeps it with its confirmed state (scan #44). **The confirm count still counted Test Day results with no 14-day
+  window** (the second half of scan #12): `toConfirm` and `testDays` now read one `myTestDays` (open, not hidden, started
+  in the last 14 days), the server's `myTestDayIds`. Tests: `scripts/test-demo.mjs` (GC Δ L18 moved post, scan#12 #44,
+  scan#12 window).
 - Dec 2026 (Slice LK2c): the demo now requests and locks in like the live site, on the same `js/lockin.js` twins (store
   `db.v` 3). Spot me on a sample session sends a request; Maya locks you in, Rhea goes with someone else, Jonah never
   answers and the request runs out; a Test Day or a post under 2 hours away is in at once. A banned member can't post or
