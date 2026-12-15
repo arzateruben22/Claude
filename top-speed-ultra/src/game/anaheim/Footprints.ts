@@ -2,6 +2,8 @@ import { ShapeUtils, Vector2 } from 'three';
 import rows from '../../data/anaheim/footprints.json';
 import type { StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
+import type { Banner } from './Banners';
+import { parapet, storefront } from './Shopfronts';
 
 // tools/anaheim/footprints.mjs selects visible lots already carried by the
 // tile stream. The first two entries identify a lot in drive.json, followed
@@ -62,7 +64,7 @@ function cap(b:Batch,p:Vector2[],eave:number,top:number,colour:number) {
   }
 }
 
-export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
+export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []) {
   const row=plans.get(key(lot[0],lot[1]));
   if (!row) return false;
   const [x,z,H,look,F,roof,front]=row, p:Vector2[]=[];
@@ -84,8 +86,11 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
   const trim=look===OFFICE ? 0xcbd1cd : look===DECK ? 0xd8d1bf : 0xf5e5cb;
   const accent=canvas[seed%canvas.length], top=H/10;
   const pitched=(roof>=2 || (look===HOUSE && !roof)) && top>3.5;
-  const h=pitched ? top-Math.min(top*0.22,2.1) : top;
-  cap(b,p,h,top,pitched ? tile[seed%tile.length] : look===DECK ? 0x898783 : 0xa69d8f);
+  // Let the front parapet reach the measured maximum. A lower, recessed
+  // roof keeps the returns readable from the side, even across a whole block.
+  const returning=look===SHOP && !pitched && top>=5 && p[front].distanceTo(p[(front+1)%p.length])>6;
+  const h=pitched ? top-Math.min(top*0.22,2.1) : returning ? top-Math.min(top-4.25,.82+.36*(seed%4)) : top;
+  cap(b,p,h,pitched ? top : h,pitched ? tile[seed%tile.length] : look===DECK ? 0x898783 : 0xa69d8f);
 
   // Some lidar estimates and storey counts disagree. Keep the measured
   // height and give the glass at least a 2.35 m floor-to-floor spacing.
@@ -95,6 +100,9 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
     const a=p[i], c=p[(i+1)%p.length], w=a.distanceTo(c), half=w/2;
     const dx=(c.x-a.x)/w, dz=(c.y-a.y)/w, cx=(a.x+c.x)/2, cz=(a.y+c.y)/2;
     const main=i===front, glaze=main || w>=Math.max(5,length*(look===HOUSE ? 0.58 : look===HOTEL ? 0.32 : 0.43));
+    const shop=look===SHOP && h>=4.25 && w>=5.6;
+    // Long returns may face the road even when the main door opens into the lot.
+    const corner=shop && !main && glaze && w>=Math.max(9,length*.6);
     // The source ring is counter-clockwise in x,z. Positive depth projects
     // toward the street. Keep the lower vertices first for the glass shader.
     function panel(l:number,r:number,y:number,t:number,colour:number,depth=0.055,upper=depth) {
@@ -106,12 +114,14 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
     b.tone(0.55,0.55,1.02,1.02);
     if (!glaze) continue;
     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
+    if (main && returning) parapet(b,cx,cz,dz,-dx,span,h,top,seed,trim);
+    if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
     const lintel=look===HOUSE ? 0x664638 : trim;
     // Reuse the front cornice and one awning lip for a shop's two
     // returns. The upper clerestory and full-width canopy frame the glass.
-    if ((main && look===SHOP) || look===OFFICE)
+    if ((main && look===SHOP && !returning) || look===OFFICE)
       jambs(b,cx,cz,dz,-dx,span,Math.min(0.36,half-span),h-0.29,trim);
-    if (main ? look!==SHOP : look!==HOUSE) b.near(()=>{
+    if (main ? look!==SHOP : look!==HOUSE && !returning) b.near(()=>{
       panel(-half,half,h-0.29,h,lintel,0.415,0);
       b.tone(0.54,0.54,1,1);
     });
@@ -152,12 +162,13 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
 
     const glass=look===OFFICE ? 0x275269 : look===HOTEL ? 0x396e78 : 0x344955;
     for (let j=0;j<floors;j++) {
-      const y=j*step, light=(seed+i+3*j)%5<2;
+      const y=j*step, light=(shop && !j) || (seed+i+3*j)%5<2;
       const inset=look===OFFICE ? 0.23 : j>0 ? 0.83 : 0.35;
       const cap=look===OFFICE ? 0.24 : Math.max(0.46,step-3.25);
       panel(-span,span,y+inset,y+step-cap,light ? -glass : glass);
       b.glazing(span*2,seed+i+j);
-      if (main && j===0) b.tone(1,1,0.66,0.66);
+      if (shop && !j) b.tone(1.45,1.45,1.1,1.1);
+      else if (main && j===0) b.tone(1,1,0.66,0.66);
       if (j && main && (look===HOTEL || look===FLATS)) {
         b.near(()=>{
           panel(-span,span,y+0.38,y+0.83,look===HOTEL ? trim : accent,0.68,0.055);
@@ -178,6 +189,12 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
       panel(-span,span,h-1.85,h-0.84,0x486366);
       b.glazing(span*2,seed+i);
     }
+    if (corner) {
+      b.near(()=>{
+        panel(-span,span,2.53,3.05,accent,1.29,.08);
+        b.tone(1.45,1.45,.78,.78);
+      });
+    }
     if (main) {
       const bays=look===SHOP ? Math.min(4,Math.max(1,Math.round(w/11))) : 1;
       for (let j=0;j<bays;j++) {
@@ -189,8 +206,8 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[]) {
           b.glazing(6.7,seed+j); // two narrower door leaves
           b.tone(1,1,0.45,0.45);
           const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
-          const rise=district===0 ? 0.55 : district===1 ? 0.33 : 0.17;
-          panel(u-width,u+width,y-0.2,y+rise,colour,1.06,0.04);
+          const rise=shop ? .24 : district===0 ? 0.55 : district===1 ? 0.33 : 0.17;
+          panel(u-width,u+width,y-(shop ? .39 : .2),y+rise,colour,shop ? 1.34 : 1.06,0.04);
           b.tone(1.12,1.12,0.62,0.62);
           if (look!==SHOP) panel(u-width,u+width,y-0.34,y-0.2,colour,1.06);
           else if (j) {

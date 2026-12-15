@@ -3,6 +3,7 @@ import { finish, footprint, jambs, walls } from './Footprints';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import type { Banner } from './Banners';
+import { storefront, parapet } from './Shopfronts';
 import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
@@ -20,8 +21,8 @@ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   }
   return true;
 }
-function building(b:Batch,g:StreetGraph,data:number[]) {
-  if (footprint(b,g,data)) return;
+function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+  if (footprint(b,g,data,signs)) return;
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -46,13 +47,14 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
   // Separate the membrane from the stucco and put the raised mechanical
   // housing just behind the parapet. Its four sides share the wall basis.
   const roof=height+0.18, hvac=w*d>650;
+  const retail=!industrial && height>=4.6 && height<12 && w*d>110 && Math.min(w,d)>5;
   const rw=Math.min(6,w/6), rd=Math.min(3,d/6);
   function lid(hw:number,hd:number,y:number,colour:number) {
     const u=c*hw,v=-s*hw,a=s*hd,k=c*hd;
     b.quad(colour,x-u-a,y,z-v-k,x-u+a,y,z-v+k,x+u+a,y,z+v+k,x+u-a,y,z+v-k);
   }
   lid(w/2,d/2,roof,0x948f83);
-  if (hvac) b.near(()=>lid(rw,rd,roof+1.37,0xb9b8a8));
+  if (hvac && !retail) b.near(()=>lid(rw,rd,roof+1.37,0xb9b8a8));
 
   // Footprints have no door data. Put the fullest treatment on the side
   // facing a nearby mapped road. Both ends of a long block still get glass.
@@ -83,7 +85,7 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
     };
     panel(-half,half,-0.11,roof,paint,0);
     b.tone(0.54,0.54,1.04,1.04);
-    if (hvac) b.near(()=>{
+    if (hvac && !retail) b.near(()=>{
       const u=end ? rd : rw;
       panel(-u,u,roof,roof+1.37,0x828889,(end ? rw : rd)-depth);
       b.tone(0.39,0.39,1,1);
@@ -91,6 +93,10 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
     const span = half-Math.min(half*0.16,0.92);
     const lit = (seed+j)%4===0;
     const entry = Math.min(2.8,span*0.36);
+    if (main && retail) {
+      if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
+      storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
+    }
     // Retain the silhouette and panes across LODs. Reallocate the front
     // split panes to physical sills and the flat piers to splayed reveals.
     b.near(()=>{
@@ -102,7 +108,7 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
       const lo = industrial ? height*0.6 : base+(i ? 0.88 : 0.43);
       const hi = industrial ? lo+0.98 : base+Math.min(step-0.68,i ? 2.85 : 3.05);
       const tint = glass[district][(seed+j+i)%3];
-      const light = tall && main ? (i+seed)%3===0 : lit && i%2===0;
+      const light = retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0);
       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
       b.glazing(span*2,seed+j+i);
       if (main && !i) b.tone(1,1,0.66,0.66);
@@ -146,13 +152,13 @@ function building(b:Batch,g:StreetGraph,data:number[]) {
         }
         return;
       }
-      const cover = downtown ? span : Math.min(span,6.6);
+      const cover = downtown ? span : Math.min(span,retail ? 9 : 6.6);
       panel(-entry,entry,0.015,2.73,0x243a43,0.135);
       b.glazing(6.7,seed);
       b.tone(1,1,0.48,0.48);
       panel(-0.07,0.07,-0.08,2.64,coping,0.16);
-      panel(-cover,cover,2.7,2.94,accent,1.02);
-      panel(-cover,cover,2.94,downtown ? 3.42 : 3.22,downtown ? accent : coping,1.02,0.025);
+      panel(-cover,cover,2.56,2.85,accent,1.14);
+      panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
       b.tone(1.09,1.09,0.64,0.64);
       if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
       if (floors===1 && height>=5.5) {
@@ -167,16 +173,20 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
   // A dark soil inset in a warm stone surround, just above the -5 cm walk.
   // The base flares into the bed. Vary the lean of the narrower shaft.
   const u=Math.cos(seed), v=Math.sin(seed);
-  const lean=0.35+0.18*v, cx=x+lean*u, cz=z+lean*v;
-  const ring=(px:number,y:number,pz:number,r:number) => [
-    [px+r*u,y,pz+r*v], [px+r*v,y,pz-r*u],
-    [px-r*u,y,pz-r*v], [px-r*v,y,pz+r*u],
+  const lean=0.31+0.12*v, cx=x+lean*u, cz=z+lean*v;
+  const bed=(y:number,r:number) => [
+    x+r*u,y,z+r*v, x+r*v,y,z-r*u, x-r*u,y,z-r*v, x-r*v,y,z+r*u,
   ];
-  b.quad(0x938676,...ring(x,-0.037,z,0.96).flat());
-  b.quad(0x574639,...ring(x,-0.024,z,0.8).flat());
-  const foot=ring(x,-0.1,z,0.41), waist=ring(x,1.1,z,0.26), crown=ring(cx,h,cz,0.18);
-  for (let i=0;i<4;i++) {
-    const j=(i+1)%4;
+  b.quad(0x938676,...bed(-0.037,0.96));
+  b.quad(0x574639,...bed(-0.024,0.8));
+  // Keep the apparent width of the shaft with three broader faces.
+  const ring=(px:number,y:number,pz:number,r:number) => [0,1,2].map(i=>{
+    const a=seed-i*2*Math.PI/3;
+    return [px+r*Math.cos(a),y,pz+r*Math.sin(a)];
+  });
+  const foot=ring(x,-0.1,z,0.47), waist=ring(x,1.1,z,0.31), crown=ring(cx,h,cz,0.22);
+  for (let i=0;i<3;i++) {
+    const j=(i+1)%3;
     b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
     b.tone(0.54,0.68,1.16,0.94);
     b.rings(-0.1,1.1);
@@ -186,28 +196,37 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
-  // Older fans arch out and down. Stagger the edges along each blade:
-  // three triangles share the bend instead of meeting at a sharp elbow.
-  const bend=[0,1,2, 2,1,3, 2,3,4];
+  // Six broad, arching fans and four upright spears share a hub per tier.
+  // Alternate the depth of the droop and fork the long blades at the bend.
+  const fans=[cx,h,cz], faces:number[]=[], light=[0.42];
+  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
   for (let i=0;i<10;i++) {
-    const a=seed+i*2.4, dx=Math.cos(a), dz=Math.sin(a);
-    const k=i/9, span=2.3+0.62*Math.sin(4.2*k)+0.18*dz;
-    const tip=-1.49+3.3*k+0.15*dx, rise=0.92+0.29*dz+0.38*k;
-    const at=(t:number,side:number,y:number) => [cx+dx*span*t-dz*side,h+y,cz+dz*span*t+dx*side];
+    const a=seed+(i<6 ? i*Math.PI/3 : (i-6)*Math.PI/2+0.45);
+    const dx=Math.cos(a), dz=Math.sin(a);
+    const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
     if (i<6) {
-      const l=at(0.43,0.61,rise-0.18), r=at(0.63,-0.75,rise);
-      const end=at(0.82,0.5,0.6*rise+0.4*tip);
-      b.patch(i<3 ? 0x416a43 : 0x648b44,bend,
-        [cx,h,cz,...l,...r,...end,...at(1,-0.15,tip)],[0.49,1.23,0.90,1.1,0.65]);
-      // Split the outer edge of alternate fans into trailing leaflets.
-      if (i%2===0) b.near(()=>b.triangle(0x51753d,...l,...end,...at(0.92,0.83,tip-0.06)));
+      const span=3.11+0.13*dz, tip=(i%2 ? -0.62 : -1.41)+0.2*dx;
+      const rise=1.16+0.29*Math.sin(2*a);
+      const k=fans.length/3;
+      fans.push(...at(1.26,0.8,rise-0.25),...at(1.95,-0.88,rise),
+        ...at(2.58,0.54,0.65*rise+0.35*tip),...at(span,-0.22,tip));
+      faces.push(0,k,k+1, k+1,k,k+2, k+1,k+2,k+3);
+      light.push(1.26,0.88,1.18,0.53);
+      if(i%2===0) {
+        fans.push(...at(2.52,1.17,tip+0.33));
+        faces.push(k,k+4,k+2);
+        light.push(0.74);
+      }
     } else {
-      // Young, paler spears open above the fan.
-      b.quad(i<8 ? 0x799a46 : 0x92ac50,...at(0.58,0.6,rise),...at(1,0,tip),
-        ...at(0.53,-0.52,rise-0.19),cx,h,cz);
-      b.tone(1.15,1.32,0.96,0.43);
+      const k=spears.length/3, rise=1.59+0.22*dx;
+      spears.push(...at(1.14,0.78,rise),...at(1.93+0.25*dz,0,2.24+0.49*dx),
+        ...at(0.98,-0.7,rise-0.32));
+      tips.push(0,k,k+1, 0,k+1,k+2);
+      sun.push(1.22,1.36,0.78);
     }
   }
+  b.patch(0x5a893e,faces,fans,light);
+  b.patch(0x89a947,tips,spears,sun);
   // Dry cut bases under the live fronds are only distinct at street level.
   b.near(()=>{
     const skirt=[cx,h+0.17,cz];
@@ -222,34 +241,33 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
 // A flared bole and two offset rings share their corners and normals. The
 // underside is in leaf shade, with the palest new growth above the shoulder.
 export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
-  const angle=n*1.52, r=1.9+(n%7)*0.14;
+  const angle=n*1.52, r=2.67+(n%7)*0.1;
   const stem:number[]=[];
   for(let j=0;j<3;j++) {
     const a=angle+j*2*Math.PI/3, dx=Math.cos(a), dz=Math.sin(a);
     stem.push(x+dx*0.31,-0.1,z+dz*0.31,x+dx*0.16+0.12,h,z+dz*0.16);
   }
   b.patch(0x745a40,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,0,0,5,1],stem,[1,0.5,1,0.5,1,0.5]);
-  const crown=[x,h-1.55,z,x+0.32,h+2.16,z], faces:number[]=[], light=[0.39,1.35];
-  for(let j=0;j<10;j++) {
-    const a=angle+j*Math.PI/5, upper=j%2;
-    const scale=r*((upper ? 0.87 : 1.02)+0.12*Math.sin(3*a));
-    const y=(upper ? 1.17 : -0.69)+0.34*Math.sin(2*a);
+  // Offset the high point from the trunk and vary the shoulder height.
+  // A broad, uneven skyline stays legible behind the smaller street furniture.
+  const crown=[x,h-1.55,z,x+0.89*Math.cos(angle),h+2.67,z+0.89*Math.sin(angle)];
+  const faces:number[]=[], light=[0.36,1.41];
+  for(let j=0;j<8;j++) {
+    const a=angle+j*Math.PI/4, upper=j%2;
+    const scale=r*((upper ? 0.89 : 1.02)+0.09*Math.sin(3*a));
+    const y=(upper ? 1.48 : -0.64)+0.52*Math.sin(2*a);
     crown.push(x+Math.cos(a)*scale,h+y,z+Math.sin(a)*scale);
-    light.push((upper ? 1.15 : 0.73)+0.16*Math.cos(3*a));
+    light.push((upper ? 1.17 : 0.64)+0.21*Math.cos(3*a));
   }
-  for(let j=2;j<12;j+=2) {
-    const next=j===10 ? 2 : j+2;
+  for(let j=2;j<10;j+=2) {
+    const next=j===8 ? 2 : j+2;
     faces.push(0,j,next, j,j+1,next, next,j+1,next+1, 1,next+1,j+1);
   }
-  b.patch(n%3 ? 0x627e41 : 0x4f6d40,faces,crown,light);
-  // Two low sprays soften the skirt, without widening the planted area.
-  b.near(()=>{
-    for(const j of [2,6]) {
-      const a=angle+(j-1)*Math.PI/5;
-      b.triangle(0x49653b,...crown.slice(3*j,3*j+3),...crown.slice(3*j+6,3*j+9),
-        x+r*Math.cos(a),h-1.36,z+r*Math.sin(a));
-    }
-  });
+  b.patch(n%3 ? 0x709041 : 0x557f43,faces,crown,light);
+  // The lower spray shares the outline of the outer limbs.
+  const a=angle+Math.PI/4;
+  b.near(()=>b.triangle(0x49653b,...crown.slice(6,9),...crown.slice(12,15),
+    x+r*Math.cos(a),h-1.36,z+r*Math.sin(a)));
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
@@ -379,7 +397,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
     }
   }
 }
-export function blocks(b:Batch,id:number,graph:StreetGraph) {
+export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
   ballparkLots(b,id);
   if (id === CLAUDINA) cantina(b);
   if (id === key(-5141,-8388)) {
@@ -392,7 +410,7 @@ export function blocks(b:Batch,id:number,graph:StreetGraph) {
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
     if (data[0] === -66456 && data[1] === -93770) continue;
-    building(b,graph,data);
+    building(b,graph,data,signs);
   }
   resort(b,id,graph);
 }

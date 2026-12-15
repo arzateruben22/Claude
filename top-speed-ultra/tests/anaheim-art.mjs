@@ -117,7 +117,21 @@ for(const [name,x,z] of positions){
   const flags=[...city.banners.values()].flat();
   assert.equal(windows%4,0,name+' incomplete glazing');
   if(name==='Resort'||name==='Harbor') {
-    assert(flags.some(f=>!f.ballpark));
+    assert(flags.some(f=>!f.ballpark&&!f.shop));
+    const shops=flags.filter(f=>f.shop);
+    assert.deepEqual(new Set(shops.map(f=>f.shop.index)),new Set([0,1,2,3]));
+    for(const sign of shops) {
+      const faces=[],uv=[];
+      bannerPanels([sign],faces,uv);
+      assert.equal(uv.length,24);
+      // Both the fascia and the glass must face out, clear of the awning.
+      for(const k of [0,18]) {
+        const across=new Vector3(...faces.slice(k+3,k+6)).sub(new Vector3(...faces.slice(k,k+3)));
+        const up=new Vector3(...faces.slice(k+6,k+9)).sub(new Vector3(...faces.slice(k+3,k+6)));
+        assert(across.cross(up).dot(new Vector3(Math.sin(sign.h),0,Math.cos(sign.h)))>1);
+      }
+      assert(faces[1]>faces[25]);
+    }
     assert(windows>0);
   }
   if(name==='Gene Autry'||name==='State College') assert(flags.some(f=>f.ballpark));
