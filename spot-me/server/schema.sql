@@ -65,6 +65,20 @@ alter table lift_sessions add constraint lift_sessions_gym_ref check (length(gym
   or (gym_id is not null and gym_id ~ '^g[0-9a-z]{4}$' and gym_key = 'id:' || gym_id)));
 create index if not exists lift_sessions_gym_key on lift_sessions (gym_key, starts_at) where status = 'open' and hidden_at is null;
 
+-- A member's home gym (GYMS_CONNECT_SPEC 4 and 2, part A2's lifters lines; SPEC 1.3). Set only by profile_save, through the
+-- same placeFrom as a session, with the same key rule and constraint. Never sent to other members. home_gym_since: when the
+-- key last changed (null = never set, so the first one ever is outside the 1-per-10-minutes `place` limit). Keys are
+-- prefixed from the first write, so no bare key ever needs the 'tx:' update.
+alter table lifters add column if not exists home_gym       text not null default '' check (length(home_gym) <= 60);
+alter table lifters add column if not exists home_gym_id    text;
+alter table lifters add column if not exists home_gym_key   text not null default '';
+alter table lifters add column if not exists home_gym_since timestamptz;
+alter table lifters drop constraint if exists lifters_home_gym_ref;
+alter table lifters add constraint lifters_home_gym_ref check (length(home_gym_key) <= 72 and (
+     (home_gym_id is null and (home_gym_key = '' or home_gym_key ~ '^tx:.'))
+  or (home_gym_id is not null and home_gym_id ~ '^g[0-9a-z]{4}$' and home_gym_key = 'id:' || home_gym_id)));
+create index if not exists lifters_home_gym on lifters (home_gym_key);   -- plain for now; the alerts slice narrows it
+
 -- ── who joined (the "booking") ──
 create table if not exists lift_partners (
   session_id  uuid not null references lift_sessions (id) on delete cascade,

@@ -6,7 +6,10 @@
 //
 // POST { action: "board" }                              → { me, sessions, typed }    anyone (signed in adds me/mine/joined);
 //                                                                                     typed: gyms members typed in (open or last 30 days)
-// POST { action: "profile_save", name?, level? }        → { me }                     member
+// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id? } → { me }    member: the home gym goes through placeFrom
+//                                                                                     (a closed id only when unchanged); a new key
+//                                                                                     is one `place` call (1 per 10 min, the first
+//                                                                                     ever exempt); "" clears it. Never shown to others
 // POST { action: "post", session }                      → { session }                member: one upcoming open session each;
 //                                                                                     session.gym_id (a listed gym) or session.gym (typed),
 //                                                                                     decided by placeFrom (_shared/gyms.js)
@@ -53,6 +56,7 @@ const gyms = () => (gymIndex ??= makeIndex(gymsData as any));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
 const HIDE_AFTER_REPORTS = 3;
+const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 
 const JOIN_SAYS: Record<string, [number, string]> = {
   gone: [404, "That session is no longer on the board."],
@@ -116,7 +120,7 @@ async function handle(req: Request): Promise<Response> {
   const counted = (what: string) => noteCall(db, req, what, me?.id);
   const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true });
+  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "" });
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
   // ── connections: one row per pair, whoever asked first ──
@@ -253,7 +257,28 @@ async function handle(req: Request): Promise<Response> {
         }
       }
       if (body.contact !== undefined) patch.contact = cleanLine(body.contact, 80);
+      // the home gym (GC 4): what a session would store for it, the same rule; "" (and no id) clears it
+      let newPlace = false;
+      if (body.home_gym !== undefined || body.home_gym_id !== undefined) {
+        const clear = !String(body.home_gym ?? "").trim() && !body.home_gym_id;
+        let v: any = { gym: "", gym_id: null, gym_key: "" };
+        if (!clear) {
+          const place = placeFrom({ gym_id: body.home_gym_id, gym: body.home_gym }, gyms(), me.home_gym_id ?? null);
+          if (!place.ok) return say(place.reason);
+          v = place.value;
+        }
+        const was = me.home_gym_key ?? "";
+        if (v.gym_key !== was) {
+          // a home gym is a place (it will show who's at it): a new key is 1 per 10 minutes, shared with the live status;
+          // the first one ever, and clearing, are never refused. Checked before anything is saved.
+          if (v.gym_key && me.home_gym_since && await atLimit(db, req, "place", 1, 10, me.id)) return say(PLACE_WAIT, 429);
+          patch.home_gym_since = new Date().toISOString();
+          newPlace = !!v.gym_key;
+        }
+        Object.assign(patch, { home_gym: v.gym, home_gym_id: v.gym_id ?? null, home_gym_key: v.gym_key });
+      }
       if (Object.keys(patch).length) { await db.from("lifters").update(patch).eq("id", me.id); Object.assign(me, patch); }
+      if (newPlace) await counted("place");
       return json({ me: meView() });
     }
 

@@ -55,7 +55,7 @@ await test("visitors can read the board, but not post", async () => {
 
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
-  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false });
+  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "" });
 });
 
 await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {
@@ -637,6 +637,60 @@ await test("GC-2 ADDED BY MEMBERS: board lists typed gyms of open sessions (labe
   assert.ok(!b.typed.some((t) => /EoS Fitness/.test(t)), "a listed gym is not 'typed'");
   assert.ok(b.typed.includes("Iron Works"), "the typed gym of an open session");
   assert.ok(b.typed.every((t) => typeof t === "string"));
+});
+
+/* ── Slice G3: my gym (GYMS_CONNECT_SPEC 4, SPEC 7.2 #102 home gym half) ── */
+const G2 = users["tok-g2"].id;
+const lifter = (id) => db.tables.lifters.find((l) => l.id === id);
+const backdate = (min) => { for (const r of db.tables.request_log ?? []) r.at = new Date(Date.parse(r.at) - min * 60e3).toISOString(); };
+
+await test("LS7.2#102 (home gym half) the first home gym is free; a new one within 10 minutes is 429 and nothing is saved; 11 minutes on it's fine", async () => {
+  db.tables.request_log = [];
+  Object.assign(lifter(G2), { home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null });
+  const first = await call("profile_save", { home_gym_id: EOS_ANA, home_gym: "whatever the page said" }, "tok-g2");
+  assert.equal(first.status, 200, first.message);
+  assert.deepEqual([first.me.home_gym, first.me.home_gym_id, first.me.home_gym_key], ["EoS Fitness · Anaheim", EOS_ANA, "id:" + EOS_ANA]);
+  assert.ok(lifter(G2).home_gym_since, "since is stamped");
+  backdate(2);
+  const again = await call("profile_save", { home_gym: "Forge Barbell Club", name: "Hal Ito-Smith" }, "tok-g2");
+  assert.equal(again.status, 429); assert.equal(again.message, "You just changed gyms. Try again in a few minutes.");
+  assert.equal(lifter(G2).home_gym_key, "id:" + EOS_ANA, "the gym is unchanged");
+  assert.equal(lifter(G2).display_name, "Hal Ito", "and nothing else in that save went through");
+  const same = await call("profile_save", { home_gym_id: EOS_ANA, level: "advanced" }, "tok-g2");
+  assert.equal(same.status, 200, "the same gym again is not a change"); assert.equal(same.me.level, "advanced");
+  backdate(11);
+  const later = await call("profile_save", { home_gym: "Forge Barbell Club" }, "tok-g2");
+  assert.equal(later.status, 200, later.message);
+  assert.deepEqual([later.me.home_gym, later.me.home_gym_id, later.me.home_gym_key], ["Forge Barbell Club", null, "tx:forge barbell"]);
+  const cleared = await call("profile_save", { home_gym: "" }, "tok-g2");
+  assert.equal(cleared.status, 200, "clearing is never refused");
+  assert.deepEqual([cleared.me.home_gym, cleared.me.home_gym_id, cleared.me.home_gym_key], ["", null, ""]);
+  const soon = await call("profile_save", { home_gym_id: EOS_SA }, "tok-g2");
+  assert.equal(soon.status, 429, "a gym set again within 10 minutes of the last one is still a change");
+});
+
+await test("GC-S3 (profile_save half) a closed or retired home gym is refused; my unchanged closed home gym is kept; the gym rules apply", async () => {
+  db.tables.request_log = [];
+  Object.assign(lifter(G2), { home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null });
+  const shut = await call("profile_save", { home_gym_id: SHUT }, "tok-g2");
+  assert.equal(shut.status, 400); assert.equal(shut.message, `${SHUT_LABEL} is listed as closed. Pick another gym.`);
+  assert.equal((await call("profile_save", { home_gym_id: "gzzzz" }, "tok-g2")).status, 400, "retired");
+  assert.equal(lifter(G2).home_gym_key, "", "nothing written");
+  Object.assign(lifter(G2), { home_gym: SHUT_LABEL, home_gym_id: SHUT, home_gym_key: "id:" + SHUT, home_gym_since: new Date(Date.now() - 864e5).toISOString() });   // set before it closed
+  const kept = await call("profile_save", { home_gym_id: SHUT, home_gym: SHUT_LABEL, level: "elite" }, "tok-g2");
+  assert.equal(kept.status, 200, kept.message); assert.equal(kept.me.home_gym_id, SHUT); assert.equal(kept.me.level, "elite");
+  assert.equal((await call("profile_save", { home_gym: "24 Hour Fitness" }, "tok-g2")).message, "Which 24 Hour Fitness? Pick yours from the list.");
+  assert.equal((await call("profile_save", { home_gym: "Garage, call 714 555 0134" }, "tok-g2")).status, 400, "no contact details");
+  assert.equal((await call("profile_save", { home_gym: "Sample Barbell Club · Demo City" }, "tok-g2")).status, 400, "no demo sample gym");
+  assert.equal((await call("profile_save", { home_gym_id: EOS_ANA })).status, 401, "members only");
+  assert.equal(lifter(G2).home_gym_id, SHUT);
+});
+
+await test("GC-4 a home gym is never shown to anyone else: not on the board, not on a member profile", async () => {
+  const b = await call("board", {}, "tok-g1");
+  const m = await call("member", { id: G2 }, "tok-g1");
+  assert.ok(!/home_gym|Fitness 100/.test(JSON.stringify(b.sessions)) && !/home_gym/.test(JSON.stringify(m)), "no home gym in what others read");
+  assert.equal(b.me.home_gym, "", "my own is mine to see");
 });
 
 console.log(`server: ${passed} tests passed`);

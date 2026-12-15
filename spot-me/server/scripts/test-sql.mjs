@@ -140,4 +140,24 @@ await test("GC-Q2 (lift_sessions) the gym key constraint: id and key agree, samp
   assert.deepEqual((await rows(db, "select gym, gym_id, gym_key from lift_sessions where id = $1", [r.id]))[0], { gym: "Barbell Annex", gym_id: null, gym_key: "tx:barbell annex" });
 });
 
+await test("GC-Q1 GC-Q2 (lifters, G3) the home gym columns land on an older lifters table; the same key constraint holds there", async () => {
+  const old = await fresh();
+  await old.exec(`create table lifters (id uuid primary key references auth.users (id) on delete cascade, email text not null,
+    display_name text not null, level text, created_at timestamptz not null default now());`);
+  const [{ id }] = await rows(old, "insert into auth.users (id) values (gen_random_uuid()) returning id");
+  await old.query("insert into lifters (id, email, display_name) values ($1, 'o@x.test', 'Old')", [id]);
+  for (let i = 0; i < 3; i++) await old.exec(schema);
+  assert.deepEqual((await rows(old, "select home_gym, home_gym_id, home_gym_key, home_gym_since from lifters"))[0], { home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null });
+  assert.equal((await rows(old, "select indexname from pg_indexes where tablename = 'lifters' and indexname = 'lifters_home_gym'")).length, 1);
+  const who = await member(db);
+  const set = (gid, key, gym = "X Gym") => db.query("update lifters set home_gym = $2, home_gym_id = $3, home_gym_key = $4 where id = $1", [who, gym, gid, key]);
+  const no = async (gid, key, why) => { let bad = false; try { await set(gid, key); } catch (_e) { bad = true; } assert.ok(bad, why); };
+  await no("g00ip", "id:g00iq", "mismatched id and key");
+  await no(null, "id:g00ip", "an id: key with no id");
+  await no("s0001", "id:s0001", "a sample gym id");
+  await no(null, "barbell annex", "a bare key");
+  assert.ok(await refused(db, "update lifters set home_gym = $2 where id = $1", [who, "x".repeat(61)]), "61 characters");
+  await set("g00ip", "id:g00ip"); await set(null, "tx:barbell annex"); await set(null, "", "");
+});
+
 console.log(`sql: ${passed} checks passed`);
