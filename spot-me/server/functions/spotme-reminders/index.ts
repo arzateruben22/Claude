@@ -11,6 +11,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cronGate } from "../_shared/cron.ts";
+import { nowDate } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { shortName, whenLabel } from "../_shared/levels.js";
 
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
   if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status });
 
   const hours = Math.min(48, Math.max(1, Number(Deno.env.get("REMIND_HOURS") ?? 3) || 3));
-  const now = new Date();
+  const now = nowDate();
   const { data: soon } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
     .gt("starts_at", now.toISOString()).lte("starts_at", new Date(now.getTime() + hours * 36e5).toISOString());
   let reminded = 0;

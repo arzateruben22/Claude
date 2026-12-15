@@ -47,6 +47,12 @@ const likeRe = (pat) => {
   return new RegExp("^" + re + "$", "s");
 };
 
+// One clock, shared with the edge code (SPEC 7.4, D21): server/functions/_shared/clock.ts reads globalThis.__now too, so
+// db.at / db.tick move the board filter, the review window and the rate limits with the mock's own timestamps.
+// Tests that never touch it run on real time.
+const clockNow = () => (typeof globalThis.__now === "number" ? globalThis.__now : Date.now());
+const clockIso = () => new Date(clockNow()).toISOString();
+
 export function makeDb(seed = {}, users = {}) {
   const tables = {};
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
@@ -91,7 +97,7 @@ export function makeDb(seed = {}, users = {}) {
           if (pk && when(row) && t.some((x) => when(x) && pk.every((k) => x[k] === row[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
         }
         for (const r of q.rows) for (const c of Object.keys(r)) if (DROPPED[name]?.includes(c)) return { data: null, error: { code: "PGRST204", message: `column ${name}.${c} doesn't exist` } };
-        const added = q.rows.map((r) => ({ id: r.id ?? `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, created_at: new Date().toISOString(), ...DEFAULTS[name], ...(name === "request_log" ? { at: new Date().toISOString() } : {}), ...r }));
+        const added = q.rows.map((r) => ({ id: r.id ?? `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, created_at: clockIso(), ...DEFAULTS[name], ...(name === "request_log" ? { at: clockIso() } : {}), ...r }));
         t.push(...added);
         return { data: q.single || q.maybe ? added[0] : added, error: null };
       }
@@ -109,7 +115,7 @@ export function makeDb(seed = {}, users = {}) {
     };
     return b;
   };
-  const now = () => new Date().toISOString();
+  const now = clockIso;
   const rpcs = {
     lift_post({ p_host, p_row }) {
       if (T("lift_sessions").some((s) => s.host_id === p_host && s.status === "open" && !s.hidden_at && s.starts_at > now())) return { reason: "open_exists" };
@@ -145,6 +151,11 @@ export function makeDb(seed = {}, users = {}) {
     },
   };
   return {
+    // the clock: now() in ms; at(iso) pins it; tick(minutes) moves it (pinning real time first); realTime() lets it go
+    now: clockNow,
+    at: (iso) => { const ms = Date.parse(iso); if (Number.isNaN(ms)) throw new Error("mock: db.at needs a date, got " + iso); globalThis.__now = ms; },
+    tick: (minutes) => { globalThis.__now = clockNow() + minutes * 60_000; },
+    realTime: () => { delete globalThis.__now; },
     from, tables, failReads: (t, on = true) => (on ? failing.add(t) : failing.delete(t)),
     rpc: async (fn, args) => ({ data: rpcs[fn](args), error: null }),
     auth: {

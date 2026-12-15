@@ -10,6 +10,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { noteMiss, tooManyMisses } from "../_shared/guard.ts";
+import { nowMs } from "../_shared/clock.ts";
 import { buildFeed, hashFeedToken, type FeedSession } from "../_shared/calendar.ts";
 import { site } from "../_shared/mail.ts";
 import { shortName } from "../_shared/levels.js";
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
   const { data: me } = t.length >= 40 ? await db.from("lifters").select("id, display_name").eq("feed_token_hash", hashFeedToken(t)).maybeSingle() : { data: null };
   if (!me) { await noteMiss(db, req, "calendar"); return new Response("not found", { status: 404 }); }
 
-  const from = new Date(Date.now() - 14 * 864e5).toISOString(), to = new Date(Date.now() + 62 * 864e5).toISOString();
+  const from = new Date(nowMs() - 14 * 864e5).toISOString(), to = new Date(nowMs() + 62 * 864e5).toISOString();
   const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
   const joinedIds = (joined ?? []).map((j: any) => j.session_id);
   const { data: hosted } = await db.from("lift_sessions").select("*").eq("host_id", me.id).gte("starts_at", from).lte("starts_at", to);

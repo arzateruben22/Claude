@@ -8,6 +8,7 @@
 // STATUS:CANCELLED for a while so calendar apps remove them instead of keeping a stale copy.
 
 import { createHash, randomBytes } from "node:crypto";
+import { nowDate } from "./clock.ts";
 
 export const SESSION_MINUTES = 90;
 
@@ -72,7 +73,7 @@ function vevent(s: FeedSession, now: Date, site: string): string[] {
 }
 
 export function buildFeed(sessions: FeedSession[], opts: { now?: Date; site?: string; name?: string } = {}): string {
-  const now = opts.now ?? new Date();
+  const now = opts.now ?? nowDate();
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Spot Me//Sessions//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeText(opts.name ?? "Spot Me sessions")}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",

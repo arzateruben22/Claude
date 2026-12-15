@@ -44,6 +44,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
+import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
 import gymsData from "../_shared/gyms-data.js";
@@ -204,14 +205,14 @@ async function handle(req: Request): Promise<Response> {
     const o: any = OPEN_TO.find((x: any) => x.id === openTo);
     return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
   };
-  const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, new Date(), s.tz)} · ${s.gym}`;
+  const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`;
   const board = site() ? { href: `${site()}/#mine`, label: "Open my sessions" } : undefined;
 
   switch (body.action) {
     case "board": {
       const no = await reading(); if (no) return no;
       const { data } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
-        .gt("starts_at", new Date().toISOString()).order("starts_at").limit(200);
+        .gt("starts_at", nowIso()).order("starts_at").limit(200);
       // a banned host's session is off the board (scan #47); lift_join refuses it too
       const hosts = [...new Set((data ?? []).map((s: any) => s.host_id))];
       const { data: hl } = hosts.length ? await db.from("lifters").select("id, banned_at").in("id", hosts) : { data: [] };
@@ -219,7 +220,7 @@ async function handle(req: Request): Promise<Response> {
       // ADDED BY MEMBERS (GC 2): the distinct typed gyms of sessions open now or started in the last 30 days, so the second
       // lifter at the same garage gym picks the same text. Labels only: no names, no counts. A banned host's are left out.
       const { data: tx } = await db.from("lift_sessions").select("gym, host_id").eq("status", "open").is("hidden_at", null).is("gym_id", null)
-        .like("gym_key", "tx:%").gt("starts_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("starts_at", { ascending: false }).limit(1000);
+        .like("gym_key", "tx:%").gt("starts_at", new Date(nowMs() - 30 * 864e5).toISOString()).order("starts_at", { ascending: false }).limit(1000);
       const txHosts = [...new Set((tx ?? []).map((s: any) => s.host_id))].filter((h) => !hosts.includes(h));
       const { data: tl } = txHosts.length ? await db.from("lifters").select("id, banned_at").in("id", txHosts) : { data: [] };
       for (const l of tl ?? []) if ((l as any).banned_at) out.add((l as any).id);
@@ -251,7 +252,7 @@ async function handle(req: Request): Promise<Response> {
           patch.sex = sex ?? null;
           // a one-group session needs a host in that group, after posting too (scan #59)
           if (patch.sex !== (me.sex ?? null)) {
-            const { data: own } = await db.from("lift_sessions").select("open_to").eq("host_id", me.id).eq("status", "open").gt("starts_at", new Date().toISOString());
+            const { data: own } = await db.from("lift_sessions").select("open_to").eq("host_id", me.id).eq("status", "open").gt("starts_at", nowIso());
             if ((own ?? []).some((s: any) => !canJoinOpenTo(s.open_to, patch.sex))) return say("You're hosting a one-group session. Change it to Everyone first.", 409);
           }
         }
@@ -272,7 +273,7 @@ async function handle(req: Request): Promise<Response> {
           // a home gym is a place (it will show who's at it): a new key is 1 per 10 minutes, shared with the live status;
           // the first one ever, and clearing, are never refused. Checked before anything is saved.
           if (v.gym_key && me.home_gym_since && await atLimit(db, req, "place", 1, 10, me.id)) return say(PLACE_WAIT, 429);
-          patch.home_gym_since = new Date().toISOString();
+          patch.home_gym_since = nowIso();
           newPlace = !!v.gym_key;
         }
         Object.assign(patch, { home_gym: v.gym, home_gym_id: v.gym_id ?? null, home_gym_key: v.gym_key });
@@ -287,7 +288,7 @@ async function handle(req: Request): Promise<Response> {
       const sent = body.session && typeof body.session === "object" ? body.session : {};
       const place = placeFrom({ gym_id: sent.gym_id, gym: sent.gym }, gyms());   // a listed id wins over the text; a gym_key sent is never read
       if (!place.ok) return say(place.reason);
-      const c = checkSession(sent, new Date(), place.value);
+      const c = checkSession(sent, nowDate(), place.value);
       if (!c.ok) return say(c.reason);
       const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
@@ -310,7 +311,7 @@ async function handle(req: Request): Promise<Response> {
       // a gym listed as closed since it was posted is kept when it's the one already stored (GC 2, "A closed gym")
       const place = placeFrom({ gym_id: sent.gym_id, gym: sent.gym }, gyms(), before.gym_id ?? null);
       if (!place.ok) return say(place.reason);
-      const c = checkSession({ ...sent, tz: before.tz }, new Date(), place.value);
+      const c = checkSession({ ...sent, tz: before.tz }, nowDate(), place.value);
       if (!c.ok) return say(c.reason);
       const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("edit", 20, 60); if (busy) return busy;
@@ -341,8 +342,8 @@ async function handle(req: Request): Promise<Response> {
       if (!s || s.host_id !== me.id) return say("Only the host can delete this session.", 403);
       if (s.status !== "open") return json({ ok: true });
       // once it has started it stays: calling off a finished Test Day would wipe its witnessed results (scan #7)
-      if (Date.parse(s.starts_at) <= Date.now()) return say("This session has already started.", 409);
-      await db.from("lift_sessions").update({ status: "cancelled", cancelled_at: new Date().toISOString() }).eq("id", s.id);
+      if (Date.parse(s.starts_at) <= nowMs()) return say("This session has already started.", 409);
+      await db.from("lift_sessions").update({ status: "cancelled", cancelled_at: nowIso() }).eq("id", s.id);
       for (const p of await emailsOf(await partnerIds(s.id))) {
         await sendEmail(p.email, `Session off: ${s.focus} with ${shortName(me.display_name)}`, page("This session is off",
           para(`${shortName(me.display_name)} called off the session you joined:`) + para(facts(s)) + para("There may be another one at your level on the board."),
@@ -382,7 +383,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: was } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id).eq("lifter_id", me.id).maybeSingle();
       if (was) {
         await db.from("lift_partners").delete().eq("session_id", s.id).eq("lifter_id", me.id);
-        if (s.status === "open" && Date.parse(s.starts_at) > Date.now()) {
+        if (s.status === "open" && Date.parse(s.starts_at) > nowMs()) {
           const [host] = await emailsOf([s.host_id]);
           if (host) await sendEmail(host.email, `${shortName(me.display_name)} can't make your ${s.focus} session`, page("A spot opened up",
             para(`${shortName(me.display_name)} left your session, so it's open on the board again.`) + para(facts(s)), board));
@@ -412,7 +413,7 @@ async function handle(req: Request): Promise<Response> {
       const count = (good ?? []).length;
       let hidden = false;
       if (kind === "session" && count >= HIDE_AFTER_REPORTS) {
-        await db.from("lift_sessions").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
+        await db.from("lift_sessions").update({ hidden_at: nowIso() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
       const mod = Deno.env.get("MODERATOR_EMAIL");
@@ -467,20 +468,20 @@ async function handle(req: Request): Promise<Response> {
         // asking again after they said no, or after you cancelled or ended it: the row is reused quietly, never a new email.
         // A decline stays a decline: it only looks pending to you again (scan #52, GC-S23)
         if (link.status === "declined") await pair(db.from("lift_connections").update({ ended_at: null }));
-        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
+        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: nowIso() }));
         return json({ member: await memberView(body.id) });
       }
       if (link && link.requester_id === body.id) {
         if (link.status === "pending") {
           // they asked first: asking back is a yes
-          await db.from("lift_connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("requester_id", body.id).eq("addressee_id", me.id);
+          await db.from("lift_connections").update({ status: "accepted", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id);
           if (them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} accepted your request`, page("You're connected",
             para(`You and ${shortName(me.display_name)} are connected on Spot Me. You can now see each other's stats and contact line.`),
             site() ? { href: `${site()}/#people`, label: "See connections" } : undefined));
           return json({ member: await memberView(body.id) });
         }
         // their old request (you declined it, or it was withdrawn or ended): the same row becomes your request, in your name
-        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
+        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: nowIso() }));
       } else if (link) {
         return json({ member: await memberView(body.id) });   // already asked: no second email
       } else {
@@ -500,7 +501,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: link } = await db.from("lift_connections").select("*").eq("requester_id", body.id).eq("addressee_id", me.id).maybeSingle();
       if (!link || link.status !== "pending") return say("That request is gone.", 404);
       const accept = body.accept === true;
-      await db.from("lift_connections").update({ status: accept ? "accepted" : "declined", responded_at: new Date().toISOString() }).eq("requester_id", body.id).eq("addressee_id", me.id);
+      await db.from("lift_connections").update({ status: accept ? "accepted" : "declined", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id);
       if (accept) {
         const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
         if (them && them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} accepted your request`, page("You're connected",
@@ -516,7 +517,7 @@ async function handle(req: Request): Promise<Response> {
       // nothing is deleted and nobody is told (scan #52, GC-S23): my pending request → withdrawn, a connection → ended,
       // and a request they declined stays declined (it only stops showing as pending to me)
       const link = await linkWith(body.id);
-      const at = new Date().toISOString();
+      const at = nowIso();
       const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
       if (link?.status === "accepted") await pair(db.from("lift_connections").update({ status: "ended", ended_at: at }));
       else if (link?.status === "pending" && link.requester_id === me.id) await pair(db.from("lift_connections").update({ status: "withdrawn", ended_at: at }));
@@ -526,7 +527,7 @@ async function handle(req: Request): Promise<Response> {
 
     case "to_review": {
       const no = needMe(); if (no) return no;
-      const since = new Date(Date.now() - REVIEW_LIMITS.windowDays * 864e5).toISOString(), now = new Date().toISOString();
+      const since = new Date(nowMs() - REVIEW_LIMITS.windowDays * 864e5).toISOString(), now = nowIso();
       const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
       const ids = (joined ?? []).map((j: any) => j.session_id);
       const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).gte("starts_at", since).lte("starts_at", now);
@@ -550,7 +551,7 @@ async function handle(req: Request): Promise<Response> {
       const c = checkReview(body); if (!c.ok) return say(c.reason);
       const s = await one(body.session_id);
       if (!s || s.status === "cancelled") return say("That session isn't there anymore.", 404);
-      if (!reviewOpen(s.starts_at)) return say(Date.parse(s.starts_at) > Date.now() ? "You can review once the session has started." : `Reviews close ${REVIEW_LIMITS.windowDays} days after a session.`, 409);
+      if (!reviewOpen(s.starts_at, nowDate())) return say(Date.parse(s.starts_at) > nowMs() ? "You can review once the session has started." : `Reviews close ${REVIEW_LIMITS.windowDays} days after a session.`, 409);
       const people = await peopleIn(s);
       if (!people.includes(me.id) || !people.includes(body.subject_id)) return say("You can only review people you were in a session with.", 403);
       const { error } = await db.from("lift_reviews").insert({ session_id: s.id, reviewer_id: me.id, subject_id: body.subject_id, ...c.value });
@@ -568,7 +569,7 @@ async function handle(req: Request): Promise<Response> {
       if (!UUID.test(String(body.id))) return say("That review isn't there.", 404);
       const { data: r } = await db.from("lift_reviews").select("id, subject_id").eq("id", body.id).maybeSingle();
       if (!r || r.subject_id !== me.id) return say("You can only hide reviews about you.", 403);
-      await db.from("lift_reviews").update({ hidden_at: new Date().toISOString() }).eq("id", r.id);
+      await db.from("lift_reviews").update({ hidden_at: nowIso() }).eq("id", r.id);
       return json({ ok: true });
     }
 
