@@ -75,6 +75,14 @@ export class Traffic {
     // the preview's clearcoat paint with flake; the instance colour gives each car its own paint
     const bodyM = M.paint(0xffffff, 'phone', [], { key: 'traffic', flake: 0.2 });
     const trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    // the box truck's and the semi's big flat panels: painted sheet, semi-gloss, no clearcoat. The car paint mirrored
+    // the low-resolution reflection probe across a 7 m flat side as blocky, speckled patches on Ultra (owner, 2026-12-15:
+    // "the speckled blue stripe pattern on the truck's side"); curved car bodies hide that, flat boxes don't
+    // Fully rough, so they take only the reflection probe's most blurred level: Ultra's probe is a low-resolution cube
+    // updated a face at a time, and any sharper reading of it showed on a flat 3 x 7 m panel as blocky patches that
+    // changed frame to frame. (Off altogether the white boxes went dark grey: the probe is much of their light.)
+    const panelM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.7 });
+    const panelTrimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.7 });
     const glassM = new THREE.MeshStandardMaterial({ color: 0x0c1016, metalness: 0.85, roughness: 0.06, envMapIntensity: 1.4 });
     // The lamps (carModels lights()): lenses with alpha 1, their night glow with alpha 0. Blended as source +
     // destination x (1 - alpha): a lens covers what is behind it, a glow adds to it. The glow's colour is scaled by the
@@ -99,9 +107,9 @@ export class Traffic {
         const im = new THREE.InstancedMesh(g, m, n); im.count = 0; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
       };
-      const body = mk(c.body, bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+      const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? panelM : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, trimM, cap) : null });
+      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? panelTrimM : trimM, cap) : null });
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
     // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
