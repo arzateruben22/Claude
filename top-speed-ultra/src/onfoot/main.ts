@@ -130,27 +130,48 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
   const worldMeshes = kit.finish(world, kit.emitters, true);
-  // Append the finer geometry to the batch it already shares a material
-  // and shadow pass with. Low draws only the original prefix. Merge after
-  // the lamp bake so every vertex keeps its own lighting and UVs.
+  // Join only matching materials after the bake. The outer pavement stays
+  // separate from venue-concrete so the tap-wall occluder can still hide it.
+  // On Low the lamp poles and shed walls cast, but the street metal and
+  // neighbouring walls do not. Put those casters first in the joined ranges.
+  const lowShadows = new Map<THREE.Mesh, number>();
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
-  for (const surface of ['wood', 'steel', 'paint', 'plants']) {
-    const mesh = worldMeshes.find(m => m.name === 'venue-' + surface);
-    const detail = worldMeshes.find(m => m.name === (surface === 'plants' ? 'hq-venue-plants' : 'hq-' + surface));
-    if (!mesh || !detail || mesh.material !== detail.material || mesh.castShadow !== detail.castShadow) continue;
-    const merged = mergeGeometries([mesh.geometry, detail.geometry]);
-    if (!merged) continue;
-    detailRanges.push({ mesh, low: mesh.geometry.getAttribute('position').count });
+  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
+    const mesh = worldMeshes.find(m => m.name === base);
+    if (!mesh) return false;
+    const others = worldMeshes.filter(m => parts.includes(m.name));
+    if (others.length !== parts.length || others.some(m => mesh.material !== m.material ||
+        mesh.castShadow !== m.castShadow || mesh.receiveShadow !== m.receiveShadow || mesh.renderOrder !== m.renderOrder)) return false;
+    const merged = mergeGeometries([mesh.geometry, ...others.map(m => m.geometry)]);
+    if (!merged) return false;
+    const low = mesh.geometry.getAttribute('position').count;
+    if (range === 'shadow') lowShadows.set(mesh, low);
+    if (range === 'detail') detailRanges.push({ mesh, low });
     mesh.geometry.dispose();
-    detail.geometry.dispose();
     mesh.geometry = merged;
-    world.remove(detail);
-    worldMeshes.splice(worldMeshes.indexOf(detail), 1);
+    for (const part of others) {
+      part.geometry.dispose();
+      world.remove(part);
+      worldMeshes.splice(worldMeshes.indexOf(part), 1);
+    }
+    return true;
   }
+  append('roads', ['lot-asphalt'], 'all');
+  append('sidewalks', ['lot-concrete'], 'all');
+  append('shed-walls', ['buildings-tilt'], 'shadow');
+  const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel'], 'shadow');
+  append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
+  append('venue-wood', ['hq-wood'], 'detail');
+  append('venue-paint', ['hq-paint'], 'detail');
+  append('venue-plants', ['hq-venue-plants'], 'detail');
   // Pay for the additional seating, doors and canopy out of the static world buffers.
   // Keep positions, ray tests and large tiled UVs at full precision. Half floats preserve
   // the dark gradients in the linear colours as well as values above one in the lamp bake.
-  for (const m of worldMeshes) { packVenueBatch(m.geometry, true); trimVenueBatch(m); }
+  for (const m of worldMeshes) {
+    packVenueBatch(m.geometry, true);
+    const prefix = lowShadows.get(m);
+    trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
+  }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows

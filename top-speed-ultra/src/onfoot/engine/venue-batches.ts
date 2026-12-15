@@ -116,10 +116,10 @@ export function venueInstances(scene: THREE.Scene, eye: THREE.Camera, visit: (gr
 // runs of 32 triangles at build time. Trim only whole runs outside the view at
 // either end of a draw, preserving one call, winding, lighting and draw order.
 // Shadow cameras (especially the yard's small spot cones) use their OWN view.
-export function trimVenueBatch(m: THREE.Mesh) {
+export function trimVenueBatch(m: THREE.Mesh, shadowEnd?: () => number) {
   const g = m.geometry, pos = g.attributes.position, idx = g.index;
   const count = idx?.count ?? pos.count, step = 32 * 3;
-  if (count < 4 * step) return;
+  if (!shadowEnd && count < 4 * step) return;
   const boxes: THREE.Box3[] = [], v = new THREE.Vector3();
   for (let i = 0; i < count; i += step) {
     const box = new THREE.Box3();
@@ -128,9 +128,9 @@ export function trimVenueBatch(m: THREE.Mesh) {
   }
   const projection = new THREE.Matrix4(), view = new THREE.Frustum();
   let start = 0, length = 0;
-  function clip(camera: THREE.Camera) {
+  function clip(camera: THREE.Camera, end = count) {
     start = g.drawRange.start; length = g.drawRange.count;
-    const stop = Math.min(start + length, count);
+    const stop = Math.min(start + length, count, end);
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(m.matrixWorld));
     let a = Math.floor(start / step), b = Math.ceil(stop / step);
     while (a < b && !view.intersectsBox(boxes[a])) a++;
@@ -141,6 +141,6 @@ export function trimVenueBatch(m: THREE.Mesh) {
   const restore = () => g.setDrawRange(start, length);
   m.onBeforeRender = (_r, _s, camera) => clip(camera);
   // WebGLShadowMap in r160 passes the object before the two cameras.
-  m.onBeforeShadow = ((_r: unknown, _o: unknown, _c: unknown, shadowCamera: THREE.Camera) => clip(shadowCamera)) as unknown as THREE.Mesh['onBeforeShadow'];
+  m.onBeforeShadow = ((_r: unknown, _o: unknown, _c: unknown, shadowCamera: THREE.Camera) => clip(shadowCamera, shadowEnd?.())) as unknown as THREE.Mesh['onBeforeShadow'];
   m.onAfterRender = m.onAfterShadow = restore;
 }

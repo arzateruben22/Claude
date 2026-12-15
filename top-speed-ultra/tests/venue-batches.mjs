@@ -109,3 +109,23 @@ test('the two camera passes cull independently and leave the Low range intact', 
   m.onAfterRender();
   assert.deepEqual(g.drawRange, { start: 3, count: 4 * 96 - 6 });
 });
+
+test('joined building batches keep only their original Low shadow casters', () => {
+  const g = new T.BufferGeometry(), pts = [];
+  // Deliberately cut through one 32-triangle block.
+  for (let i = 0; i < 75; i++) pts.push(0, 0, -5, 1, 0, -5, 0, 1, -5);
+  g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+  const m = new T.Mesh(g), sun = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 100);
+  let low = true;
+  trimVenueBatch(m, () => low ? 99 : Infinity);
+  for (const size of [99, 225, 99]) {
+    m.onBeforeShadow(null, m, sun, sun);
+    assert.deepEqual(g.drawRange, { start: 0, count: size });
+    m.onAfterShadow();
+    assert.equal(g.drawRange.count, Infinity);
+    m.onBeforeRender(null, null, sun);
+    assert.deepEqual(g.drawRange, { start: 0, count: 225 });
+    m.onAfterRender();
+    low = !low;
+  }
+});
