@@ -24,9 +24,9 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     missing: asks to train have no cards (LK7). Notice emails
     go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
     (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
-    the cron is still hourly until LK8. The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
-    `asks_from` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
-    run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The demo seeds Dev's private session
+    the cron is still hourly until LK8. `usual_times`, `onboarded_at` and `asks_from` are written by the first run
+    and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` exist but nothing writes them yet (LK8). A member
+    who skipped or never saw the first run has no `onboarded_at`, so `lift_ask` answers `too_new` for them (asks arrive in LK7). The demo seeds Dev's private session
     (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2); Sam's ask arrives with LK7. Because Dev's session
     is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
     fresh demo until Dev's session is over (tap "Demo: jump to the end"). Deleting a started session with nobody locked
@@ -36,6 +36,17 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
     (11 to 25 minutes after posting), because nothing about a session changes after it starts (I7); a short listing grace
     for spotter posts, or prefilling the next 5-minute mark, is a page decision for LK9 / an improve-loop cycle.
+
+32. **Best matches: what LK6 leaves.** (1) Signed out, Partners shows no sort row at all (SPEC 5.2 wants "Soonest" with a
+    tap that asks to sign in): with it, the first lifter at 320 ends under the bottom bar (the KNOWN #5 check), and a
+    visitor has nothing to be matched on. (2) "You're partners" in a reason means an accepted connection today; once
+    Keep as partner replaces Connect (G7) it should mean a kept partner. (3) The first run opens only when the server says
+    `onboarded: false`; an older function that doesn't send the field never opens it (deliberate, so a half-deployed
+    backend can't pop it on every sign-in). (4) "Within 5 mi" stays nearest first in both sorts (its rows carry their
+    distance); the other sections follow the sort. (5) On a phone a row's reason line is one line, cut with an ellipsis
+    when three parts don't fit beside the Spot me button. (6) SPEC 4.5's `byMatch` puts rows I can still join first; a row
+    I've asked for or am locked into stays up there too (by its score), so after Spot me the row doesn't jump to the
+    end of the list, and out of the page, under the finger. Only full rows and rows closed to me sink.
 
 ### P2
 
@@ -91,6 +102,22 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     checked in Chromium (e2e); Safari on the owner's iPhone should show the same (Web Animations, ResizeObserver).
 
 ## Fixed
+
+- Dec 2026 (Slice LK6): **No first run and no Best matches (ROADMAP "Finding a partner").** After sign-in a new member
+  gets three skippable steps (`#startSheet`, `js/ask.js`): where you train (the gym picker, mode `home`; a pick moves on
+  by itself; prefilled with the gym picked on Partners before sign-in when the account has no home gym, never saved by
+  itself), your usual times (four chips), your level (with "Not sure? Work it out from your lifts"). Skip moves on;
+  closing skips the rest; one `profile_save` carries what was kept plus `onboarded: true`, so it opens once. Partners then
+  sorts by Best matches (`matchScore` / `matchReason` / `byMatch` in `levels.js`, from my own settings only, same gym =
+  equal `gym_key`), with a one-line reason under each row; the sort link flips to Soonest in place (kept on the phone);
+  "Set your gym and times for better matches" brings the first run back. The profile sheet gains Matching: home gym
+  through the picker with Remove, usual times, who can ask me to train (Everyone · Partners · Nobody), each saved on
+  change. Server: `profile_save` takes `usual_times`, `asks_from`, `tz`, `onboarded` through `checkPrefs` (a bad value
+  refuses the whole save), `board` adds `match` per row (accepted connections read once), `me` gains `usual_times`,
+  `asks_from`, `onboarded`. The demo uses the same rules. Also fixed: a test-demo check failed between 22:00 and 23:00 UTC
+  (the post it made rounded past midnight onto the wrong day). Tests: test-levels LS7.1#15-#19, GC-L9; test-spotme
+  LS7.2#102 (settings half), GC-S5; test-demo LK6; e2e LK6 x3, GC-E23 (with GC-E10), LS e2e#1 (with #21 at 320), #2, #3 at
+  320/390/1280, the first run's a11y.
 
 - Dec 2026 (LK5 review): **Shows up leaked and drifted in five places.** (1) The `"own profile"` select policy on `lifters`
   let a member read their own `lifters.rely` (late and no-show counts, moderators only) straight from PostgREST with the

@@ -35,7 +35,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
   90 min) · Need a spotter (45-minute ask, one-tap prefilled post, Got my spot). The server keeps it (`pulse`) and shows
   your gym only to people who share it; signed out you see counts only.
 - **Partners:** gym and time pickers, collapsible filters (several levels at once, Near my level, Women only / Men only,
-  search, Clear), compact rows (6 at a time + Show more), Spot me to join, Post a session (one open at a time), report.
+  search, Clear), compact rows (6 at a time + Show more), Spot me to join, Post a session (one open at a time), report;
+  signed in, Best matches (a reason under each row) or Soonest. A three-step first run after sign-in (gym, times, level).
 - **Sessions:** Review your partners (people you trained with in the last 14 days), hosting and joined sessions, edit/delete,
   add to calendar (.ics + private calendar feed), Test Days with witnessed results.
 - **You:** profile, stats and level (bumper-plate colours, standards by sex and bodyweight), progress charts, streaks,
@@ -74,6 +75,18 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 ## Log
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
+
+- **Slice LK6, First run and Best matches (Dec 15, 2026).** After sign-in a new member gets three skippable steps
+  (`#startSheet`, new `js/ask.js`): where you train (the gym picker; a pick moves on by itself; prefilled with a gym picked
+  on Partners before sign-in, never saved by itself), usual times, level (with a lifts estimate). Skip moves on, closing
+  skips the rest, one save marks it done. Partners then sorts by Best matches with a one-line reason under each row ("Your
+  gym · your usual time · your level", from my own settings only; same gym = same gym id), and a Best matches / Soonest
+  link flips it in place. Signed in, one line beside it says what's missing ("Set your gym and times for better matches",
+  or "Pick your gym"), in place of the Pick your gym card, so the first lifter stays above the fold at 320. The profile
+  sheet gains Matching: home gym (picker, Remove), usual times, who can ask me to train, each saved on change. Server:
+  `profile_save` takes `usual_times`, `asks_from`, `tz`, `onboarded` (`checkPrefs`), `board` adds `match` per row; the demo
+  uses the same rules. Deviations in KNOWN #32 (no sort row signed out; my requested or locked rows keep their place).
+  Also fixed a test-demo check that failed between 22:00 and 23:00 UTC, and the now-bar e2e check that failed when the minute turned. Cache v30. 367 unit tests, 315 e2e checks (68 accessibility). Not deployed.
 
 - **LK5 review (Dec 15, 2026).** Six findings checked, all real, all fixed: no browser policy on `lifters` any more (a
   member could read their own no-show counts with their JWT); a repeat no-show after a closed report opens it again
