@@ -10,7 +10,7 @@ import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nam
 import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
-import { initInbox, serverNow } from "./inbox.js";
+import { initInbox, initSessions, serverNow } from "./inbox.js";
 import { initReviews } from "./reviews.js";
 
 {
@@ -43,7 +43,7 @@ import { initReviews } from "./reviews.js";
   const SKEL = {   // shape: [classes on each row, a round avatar?, widths of its lines in %]
     feed: ["card", 1, [40, 75, 55]], partner: ["card", 1, [50, 75, 35]], session: ["card", 0, [35, 70, 50, 85, 60, 40]],
     review: ["card", 0, [55, 35, 70]], board: ["", 1, [55, 30]], inbox: ["card", 1, [35, 70]], comment: ["", 1, [30, 80]],
-    msg: ["", 0, [100]], member: ["", 0, [30, 85, 60, 100, 100, 45]], tile: ["tile", 0, [45, 60, 80]], chart: ["", 0, [100]], chip: ["", 0, [100]],
+    msg: ["", 0, [100]], request: ["card", 1, [45, 70, 40]], locked: ["card", 0, [30, 65, 45, 85]], member: ["", 0, [30, 85, 60, 100, 100, 45]], tile: ["tile", 0, [45, 60, 80]], chart: ["", 0, [100]], chip: ["", 0, [100]],
   };
   function skel(el, shape, n = 3, opts = {}) {
     if (!el) return () => {};
@@ -385,7 +385,7 @@ import { initReviews } from "./reviews.js";
         <div class="avatars"><span class="sr-only">Partners: ${names}.</span>${slots}</div>
         <span class="fill${full ? " is-full" : ""}" aria-label="${n} of ${s.partners_wanted} partners">${n}/${s.partners_wanted}</span>
       </div>
-      ${s.mine && s.requests > 0 ? `<p class="s-want"><a class="link-btn" href="#sessions">${s.requests} ${s.requests === 1 ? "person wants" : "people want"} in</a></p>` : ""}
+      ${s.mine && s.requests > 0 ? `<p class="s-want"><a class="link-btn" href="#sessions" data-to-answer>${s.requests} ${s.requests === 1 ? "person wants" : "people want"} in</a></p>` : ""}
       <div class="s-actions">${actions}</div>
     </li>`;
   }
@@ -471,21 +471,17 @@ import { initReviews } from "./reviews.js";
     if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym() });
     if (e.target.closest("[data-edit-mine]")) { const m = upcoming(state.sessions).find((s) => s.mine); if (m) openPost(m); }
   });
-  /* my upcoming sessions; the minute timer redraws only this list, so a session that has started leaves it (scan #6) */
-  function drawMineCards() {
-    if (!signedIn() || state.loading) return;
-    const mine = upcoming(state.sessions).filter((s) => s.mine || s.joined);
-    $("#mineCards").innerHTML = mine.length ? mine.map(card).join("") :
-      `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><a class="btn btn-primary" href="#partners">Find a partner</a></li>`;
-  }
+  /* Sessions is the inbox (js/inbox.js initSessions): it reads api.sessions() whenever the view is open, after any action
+     there, and when a pulse's counts move. Your post shows only while nobody is locked in (D45). */
   function drawMine() {
     const ins = signedIn();
     $("#mineSignedOut").hidden = ins; $("#mineSignedIn").hidden = !ins;
-    if (!ins || state.loading) return;
-    drawMineCards();
-    drawFeedBox();
-    train.drawTestDays();
+    if (!ins) { sessions.badge({}); return; }
+    if (state.loading) return;
+    if (curView() === "sessions") sessions.refresh();
   }
+  /* Test Days and the calendar feed sit under the inbox */
+  function drawExtras() { drawFeedBox(); train.drawTestDays(); }
 
   /* ════════════ actions on cards ════════════ */
   const byId = (id) => state.sessions.find((s) => s.id === id);
@@ -500,7 +496,8 @@ import { initReviews } from "./reviews.js";
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act;
     if (act === "post") return openPost();
-    const s = byId(b.closest("[data-id]")?.dataset.id); if (!s) return;
+    const cid = b.closest("[data-id]")?.dataset.id;
+    const s = byId(cid) || sessions.sessionOf(cid); if (!s) return;   // Sessions can show a post the board hasn't read yet
     if (act === "cal") return openCal(s);
     if (act === "offer-no") { state.offer = ""; return drawCards(); }
     if (act === "open") return openInSessions(s.id);
@@ -539,13 +536,24 @@ import { initReviews } from "./reviews.js";
     } catch (err) { if (!askName(err)) toast(err.reason || err.message); if (act === "join" || act === "offer-send" || act === "withdraw") await load(); }   // full or gone: the row shows what's true now (scan #4)
     finally { b.disabled = false; if (b.isConnected && b.textContent === "Sending...") b.textContent = label; }
   }
-  /* Open on a Locked in row: Sessions, scrolled to that session's card */
+  /* Open on a Locked in row: Sessions, scrolled to that session's Locked in card */
   function openInSessions(id) {
     nav("#sessions");
-    setTimeout(() => { const c = document.querySelector(`#mineCards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); c?.querySelector("button")?.focus({ preventScroll: true }); }, 350);
+    let tries = 0;
+    const find = () => { if (!sessions.scrollTo(id) && ++tries < 10) setTimeout(find, 150); };
+    setTimeout(find, 250);
   }
   $("#cards").addEventListener("click", onCardClick);
-  $("#mineCards").addEventListener("click", onCardClick);
+  $("#mineCards").addEventListener("click", (e) => {
+    // "2 people want in" on my own card: Needs your answer, on this screen
+    if (e.target.closest("[data-to-answer]")) { e.preventDefault(); const h = $("#answerHead"); if (h && !$("#answerWrap").hidden) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); } return; }
+    onCardClick(e);
+  });
+  $("#cards").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-to-answer]")) return;
+    e.preventDefault(); nav("#sessions");
+    setTimeout(() => { const h = $("#answerHead"); if (h && !$("#answerWrap").hidden) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); } }, 400);
+  });
 
   /* ════════════ post / edit sheet ════════════ */
   const postLevel = levelPicker($("#postLevels"), "plevel");
@@ -1176,7 +1184,8 @@ import { initReviews } from "./reviews.js";
     document.querySelectorAll("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     document.querySelectorAll(".tabs [data-view], .bottom-nav [data-view]").forEach((a) => { if (a.dataset.view === v || a.dataset.also === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if ((v === "partners" || v === "sessions") && !state.loading && Date.now() - state.loadedAt > STALE_MS) load();   // an app resumed hours later shows today's board (scan #4)
-    if (v === "sessions") { drawMine(); reviews.drawToReview(); }
+    if (v === "sessions") drawMine();
+    else if (prevView === "sessions") sessions.flush();   // a pass inside its 5 seconds is sent as the screen is left
     if (v === "feed") reviews.drawWall();
     if (v === "partners") { gymHash(); drawPeople(); train.drawInbox(); }
     train.show(v);
@@ -1197,8 +1206,15 @@ import { initReviews } from "./reviews.js";
   /* ════════════ who's online (js/online.js), on the one poll (js/inbox.js) ════════════ */
   const inbox = initInbox({
     view: () => (location.hash.slice(1).split("?")[0] || "feed"),
-    onAnswer: (r, sent) => online.take(r, sent),
+    onAnswer: (r, sent) => { online.take(r, sent); sessions.counts(r.inbox); },
     onFail: (n) => online.fail(n),
+  });
+  const curView = () => (location.hash.slice(1).split("?")[0] || "feed");
+  const sessions = initSessions({
+    $, esc, initials, toast, skel, confirmBox, nav, live: LIVE, view: curView, openMember: (id) => openMember(id), openCal: (s) => openCal(s),
+    openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(),
+    changed: () => load(), onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
+    showOnBoard: (id) => { nav("#partners"); setTimeout(() => { const c = document.querySelector(`#cards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); }, 400); },
   });
   const online = initOnline({
     $, esc, initials, toast, openMember, openSignin, pickGym, inbox, serverNow, getMe: () => state.me, homeOf: () => homeOf(state.me),
@@ -1214,13 +1230,13 @@ import { initReviews } from "./reviews.js";
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
     const home = homeOf(state.me), yg = $("#youGym");
     yg.hidden = !home; yg.textContent = home ? `Your gym: ${home.gym}` : "";
-    drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall(); if (location.hash === "#sessions") reviews.drawToReview();
+    drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall();
   }
   const STALE_MS = 30000;
   state.loadedAt = 0;
   async function load() {
     state.loadedAt = Date.now();
-    const done = [skel($("#cards"), "partner", 3), skel($("#mineCards"), "session", 1)];
+    const done = [skel($("#cards"), "partner", 3)];
     try {
       const r = await api.board();
       state.sessions = r.sessions || []; state.me = r.me || null; state.typed = r.typed || [];
@@ -1254,7 +1270,7 @@ import { initReviews } from "./reviews.js";
   const wake = () => { if (document.visibilityState === "visible" && !state.loading && Date.now() - state.loadedAt > STALE_MS) load(); };
   document.addEventListener("visibilitychange", wake);
   addEventListener("pageshow", (e) => { if (e.persisted) wake(); });
-  setInterval(() => { drawCards(); drawMineCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
+  setInterval(() => { drawCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
   /* demo: a sample person answered (locked me in, passed, asked to join my post) or a request ran out: redraw (SPEC 6.1) */
   demoTicker(() => document.dispatchEvent(new CustomEvent("spotme:inbox")));
   document.addEventListener("spotme:inbox", () => { if (!state.loading) load(); });

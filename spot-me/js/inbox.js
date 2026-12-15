@@ -7,8 +7,8 @@
 
    serverNow() = Date.now() + the skew measured from each answer's `now`, so countdowns follow the server's clock. */
 
-import { api, signedIn, viewerTz } from "./api.js";
-import { PRESENCE } from "./levels.js";
+import { api, signedIn, viewerTz, demoRunOut } from "./api.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -65,4 +65,349 @@ export function initInbox({ view, onAnswer = () => {}, onFail = () => {} }) {
   const touched = () => { const idle = Date.now() - lastAct > IDLE_MS; lastAct = Date.now(); if (idle) kick(); };
   for (const ev of ["pointerdown", "keydown", "scroll"]) addEventListener(ev, touched, { passive: true, capture: true });
   return { pulse, kick, viewChanged: schedule };
+}
+
+/* ════════════ Sessions is the inbox (SPEC 5.3, 5.4 at its slice-2 level, 5.1's badge) ════════════
+
+   One read (api.sessions()) draws: Needs your answer (request cards: Lock in · Not this time, with a 5-second Undo),
+   Locked in (one card per session I'm committed to: countdown, Add to calendar, Can't make it asked in place; a host's
+   card carries Edit note or spots and Call it off, so a session has one card and one delete path, D45), Waiting (my
+   requests, Withdraw), Review your partners (js/reviews.js), Your post (only while nobody is locked in), Recently (notice
+   lines, read two seconds after the view is seen). primaryOf() picks the one coral on the screen. The Sessions tab carries
+   the badge from inboxBadge(): a number while something needs an answer, a dot for unread news. */
+
+const PASS_MS = 5000, SEEN_MS = 2000, TOLD_MS = 1600, RECENT_N = 10, RECENT_MAX = 20;
+
+/** "12 min ago" for a notice line. */
+export function agoLabel(at, now = Date.now()) {
+  const m = Math.floor((now - Date.parse(at)) / 60000);
+  if (!(m >= 1)) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`;
+}
+/** The line above a session's request cards when more people asked than there are spots, or "". */
+export function rivalsLine(asked, spots) {
+  if (!(asked > spots) || spots < 1) return "";
+  return `${asked} people asked for ${spots} spot${spots === 1 ? "" : "s"}. ${spots === 1 ? "Locking one in" : `Locking ${spots} in`} closes the others.`;
+}
+
+/**
+ * ctx: { $, esc, initials, toast, skel, view(), openMember(id), openCal(s), openPost(s), confirmBox, nav, card(s) (the
+ * board's own session card, for Your post), whenOf(s), reviews ({ drawToReview() → items, setPrimary(on) }),
+ * extras() (Test Days and the calendar feed), changed() (reload the board), live }.
+ * Returns { refresh(), badge(counts), counts(c) (a pulse's inbox counts), flush(), scrollTo(id) }.
+ */
+export function initSessions(ctx) {
+  const { $, esc, initials, toast } = ctx;
+  let box = null, seq = 0, first = true, seenTimer = 0, recentAll = false, known = null;
+  const passing = new Map();   // "sid|who" → { timer, name, told }: Not this time, inside its 5 seconds (or just told)
+  const outOpen = new Set();   // locked cards whose Can't make it is open
+  const onView = () => ctx.view() === "sessions" && document.visibilityState === "visible";
+
+  /* ── the badge ── */
+  function badge(counts) {
+    const b = inboxBadge(counts || {});
+    known = { todo: Number((counts || {}).todo) || 0, news: Number((counts || {}).news) || 0 };
+    document.querySelectorAll("[data-todo-count]").forEach((el) => {
+      el.textContent = b.text; el.hidden = !b.text && !b.dot; el.classList.toggle("is-dot", !b.text && b.dot);
+      const a = el.closest("a");
+      if (a) { if (b.label) a.setAttribute("aria-label", `Sessions, ${b.label}`); else a.removeAttribute("aria-label"); }
+    });
+  }
+  /** A pulse's counts: the badge, and a fresh read when they moved while Sessions is open. */
+  function counts(c) {
+    if (!c) return;
+    const moved = !known || known.todo !== c.todo || known.news !== c.news;
+    badge(c);
+    if (moved && ctx.view() === "sessions" && box) refresh();
+  }
+
+  /* ── drawing ── */
+  const name = (p) => (p && p.name) || "Member";
+  const sample = (p) => (p && p.sample ? ` <span class="pill pill-xs">Sample</span>` : "");
+  const closesIn = (at) => { const c = countdown(at, serverNow()); return c.startsWith("in ") ? `Closes ${c}` : "Closing now"; };
+  function answerHtml(list, primary) {
+    const out = [];
+    let i = 0;
+    const groups = [];
+    for (const a of list) {
+      if (a.type !== "request") continue;   // asks to train arrive with their cards in slice LK7
+      const g = groups.find((x) => x.sid === a.session.id);
+      if (g) g.items.push(a); else groups.push({ sid: a.session.id, s: a.session, items: [a] });
+    }
+    for (const g of groups) {
+      const spots = Math.max(0, (g.s.partners_wanted || 1) - ((g.s.partners || []).length));
+      const line = rivalsLine(g.items.length, spots);
+      if (line) out.push(`<li class="rq-rivals small muted" data-rivals="${esc(g.sid)}">${esc(line)}</li>`);
+      for (const a of g.items) {
+        const key = `${g.sid}|${a.from.id}`, p = passing.get(key);
+        const coral = !p && primary && primary.type === "answer" && i === 0;
+        if (!p) i++;   // a card inside its Undo hands the coral to the next one
+        const lv = levelById(a.from.level);
+        const acts = p ? (p.told ? `<p class="rq-told" role="status">Told ${esc(name(a.from))}, kindly.</p>`
+          : `<p class="rq-passed" role="status">Passed. <button type="button" class="link-btn" data-act="undo">Undo</button></p>`)
+          : `<button type="button" class="btn ${coral ? "btn-brand" : "btn-primary"} btn-sm" data-act="lock">Lock in</button>
+             <button type="button" class="btn btn-secondary btn-sm" data-act="pass">Not this time</button>`;
+        out.push(`<li class="card rq-card" data-sid="${esc(g.sid)}" data-who="${esc(a.from.id)}">
+          <div class="rq-top"><button type="button" class="avatar rq-av" data-member="${esc(a.from.id)}"><span aria-hidden="true">${esc(initials(name(a.from)))}</span><span class="sr-only">${esc(name(a.from))}: see profile</span>${lv ? `<span class="dot ${esc(lv.id)}" aria-hidden="true"></span>` : ""}</button>
+            <p class="rq-who"><button type="button" class="who" data-member="${esc(a.from.id)}">${esc(name(a.from))}</button>${lv ? ` <span class="muted">· ${esc(lv.name)}</span>` : ""}${sample(a.from)}</p></div>
+          <p class="rq-what">wants to join ${esc(g.s.focus)} · ${esc(ctx.whenOf(g.s))}</p>
+          <p class="rq-when small muted" data-closes="${esc(a.closes_at || "")}">${esc(closesIn(a.closes_at || g.s.starts_at))}</p>
+          <div class="rq-acts">${acts}</div>
+          <p class="form-error" role="alert"></p>
+        </li>`);
+      }
+    }
+    return out.join("");
+  }
+  function lockedHtml(l, primary) {
+    const s = l.session, people = l.people || [];
+    const names = people.map(name);
+    const withWho = names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
+    const host = l.role === "host";
+    const hostName = host ? "" : name(s.host);
+    const lateOne = people.find((p) => p.late);
+    const note = lateOne ? `${name(lateOne)} is running ${lateOne.late} min late` : "";
+    const out = outOpen.has(s.id);
+    const links = host
+      ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>`
+      : `<button type="button" class="link-btn" data-act="out">Can't make it</button>`;
+    const panel = `<div class="lk-out" role="group" aria-labelledby="out-${esc(s.id)}">
+        <p id="out-${esc(s.id)}">${ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : "Can't make it? Your spot opens up again."}</p>
+        <div class="lk-out-acts"><button type="button" class="btn btn-secondary btn-sm" data-act="out-yes">Yes, I can't make it</button> <button type="button" class="link-btn" data-act="out-no">Keep my spot</button></div>
+      </div>`;
+    return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}">
+      <div class="lk-top"><span class="pill pill-ok">Locked in</span><span class="lk-count" data-starts="${esc(s.starts_at)}">${esc(countdown(s.starts_at, serverNow()))}</span></div>
+      <h3 class="lk-title">${esc(s.focus)} with ${people.length ? people.map((p, i) => (i < 2 ? `<button type="button" class="who" data-member="${esc(p.id)}">${esc(name(p))}</button>` : "")).filter(Boolean).join(", ") + (people.length > 2 ? ` +${people.length - 2}` : "") : esc(withWho || "your partner")}${people.some((p) => p.sample) ? ` <span class="pill pill-xs">Sample</span>` : ""}</h3>
+      <p class="lk-when"><time datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time></p>
+      <p class="lk-where small muted">${esc(s.gym)}</p>
+      ${note ? `<p class="lk-note">${esc(note)}</p>` : ""}
+      <div class="lk-acts"><button type="button" class="btn btn-primary" data-act="cal">Add to calendar</button></div>
+      ${out ? panel : `<div class="lk-links">${links}</div>`}
+      <p class="form-error" role="alert"></p>
+    </li>`;
+  }
+  function waitingHtml(w) {
+    const s = w.session;
+    const closes = w.closes_at ? fmtTime(minutesIn(new Date(Date.parse(w.closes_at)), s.tz || viewerTz)) : "";
+    return `<li class="wt-row" data-id="${esc(s.id)}">
+      <p class="wt-line">Asked to join <b>${esc(name(s.host))}'s</b> ${esc(s.focus)} · ${esc(ctx.whenOf(s))}${closes ? ` · closes ${esc(closes)}` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}</p>
+      <div class="wt-acts"><button type="button" class="link-btn" data-act="withdraw">Withdraw</button> ${ctx.live ? "" : `<button type="button" class="link-btn wt-demo" data-act="runout">Demo: let it run out</button>`}</div>
+    </li>`;
+  }
+  function recentHtml(list) {
+    const shown = list.slice(0, recentAll ? RECENT_MAX : RECENT_N);
+    return shown.map((r) => {
+      const go = r.session_id || (r.actor && r.actor.id && r.actor.id !== "me");
+      const inner = `<span class="nw-dot${r.read ? "" : " is-new"}" aria-hidden="true"></span><span class="nw-line">${esc(r.line)}${r.read ? "" : `<span class="sr-only"> (new)</span>`}</span><span class="nw-at small muted">${esc(agoLabel(r.at, serverNow()))}</span>`;
+      return `<li class="nw-item" data-nid="${esc(r.id)}">${go ? `<button type="button" class="nw-go" data-sid="${esc(r.session_id || "")}" data-actor="${esc((r.actor && r.actor.id) || "")}">${inner}</button>` : `<div class="nw-go">${inner}</div>`}</li>`;
+    }).join("") + (list.length > shown.length ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-act="more-recent">Show more</button></li>` : "");
+  }
+  function postHtml(b, primary, empty) {
+    if (b.hosting) return ctx.card(b.hosting);
+    const coral = primary && primary.type === "post";
+    const btn = `<button type="button" class="btn ${coral ? "btn-brand" : "btn-secondary"}" data-post-new>+ Post a session</button>`;
+    if (empty) return `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><div class="ib-empty-acts"><a class="btn btn-primary" href="#partners">Find a partner</a>${btn}</div></li>`;
+    return `<li class="ib-post">${btn}</li>`;
+  }
+  /* the one coral (primaryOf), with the requests I'm passing on set aside */
+  const primaryNow = () => primaryOf({ ...box, answer: (box.answer || []).filter((a) => a.type !== "request" || !passing.has(`${a.session.id}|${a.from.id}`)) }, lastReviews, serverNow());
+  let lastReviews = [];
+  function draw(b, reviews) {
+    box = b; lastReviews = reviews || [];
+    const primary = primaryNow();
+    const answer = (b.answer || []).filter((a) => a.type === "request");
+    const locked = b.locked || [], waiting = b.waiting || [], recent = b.recent || [];
+    $("#answerWrap").hidden = !answer.length;
+    $("#answerN").textContent = answer.length ? `· ${answer.length}` : "";
+    $("#answerList").innerHTML = answerHtml(answer, primary);
+    $("#lockedWrap").hidden = !locked.length;
+    $("#lockedList").innerHTML = locked.map((l) => lockedHtml(l, primary)).join("");
+    $("#waitingWrap").hidden = !waiting.length;
+    $("#waitingN").textContent = waiting.length ? `· ${waiting.length}` : "";
+    $("#waitingList").innerHTML = waiting.map(waitingHtml).join("");
+    const empty = !answer.length && !locked.length && !waiting.length && !b.hosting;
+    $("#postHead").hidden = !b.hosting;
+    $("#mineCards").innerHTML = postHtml(b, primary, empty);
+    $("#recentWrap").hidden = !recent.length;
+    $("#recentList").innerHTML = recentHtml(recent);
+    ctx.reviews.setPrimary(primary && primary.type === "review");
+    badge({ todo: b.todo, news: b.news });
+    if (b.news > 0) markSeenSoon();
+  }
+  /* two seconds after Sessions is open and on screen, the news is read: the dots and the tab's dot go */
+  function markSeenSoon() {
+    clearTimeout(seenTimer);
+    seenTimer = setTimeout(async () => {
+      if (!onView() || !box || !(box.news > 0)) return;
+      try { await api.seen(); } catch (_e) { return; }
+      box = { ...box, news: 0, recent: (box.recent || []).map((r) => ({ ...r, read: true })) };
+      document.querySelectorAll("#recentList .nw-dot.is-new").forEach((d) => d.classList.remove("is-new"));
+      document.querySelectorAll("#recentList .nw-line .sr-only").forEach((d) => d.remove());
+      badge({ todo: box.todo, news: 0 });
+    }, SEEN_MS);
+  }
+
+  /** Read the inbox and draw it (with Review your partners beside it). Signed out: nothing to read. */
+  async function refresh() {
+    if (!signedIn()) { box = null; badge({}); return; }
+    const n = ++seq;
+    const done = first ? ctx.skel($("#mineCards"), "locked", 2, { replace: true }) : () => {};
+    first = false;
+    try {
+      const [b, reviews] = await Promise.all([api.sessions(), ctx.reviews.drawToReview().catch(() => [])]);
+      if (n !== seq) return done(true);
+      done();
+      draw(b || {}, reviews || []);
+    } catch (err) {
+      if (n !== seq) return done(true);
+      done();
+      if (!box) draw({}, []);
+      toast(err.reason || err.message);
+    }
+    ctx.extras();
+  }
+
+  /* ── taps ── */
+  const errIn = (el, msg) => { const e = el && el.querySelector(".form-error"); if (e) e.textContent = msg; };
+  async function sendPass(key) {
+    const p = passing.get(key); if (!p || p.told) return;
+    clearTimeout(p.timer);
+    const [sid, who] = key.split("|");
+    try {
+      await api.decline(sid, who);
+      p.told = true; redrawCard();
+      setTimeout(() => { passing.delete(key); refresh(); }, TOLD_MS);
+    } catch (err) {
+      passing.delete(key); await refresh();
+      errIn(document.querySelector(`.rq-card[data-sid="${CSS.escape(sid)}"][data-who="${CSS.escape(who)}"]`), err.reason || err.message);
+    }
+  }
+  /* Needs your answer redrawn in place (a pass, an Undo, "Told"): the coral moves with it; the rest of the screen stays */
+  function redrawCard() {
+    if (!box) return;
+    const primary = primaryNow();
+    const answer = (box.answer || []).filter((a) => a.type === "request");
+    $("#answerList").innerHTML = answerHtml(answer, primary);
+    const reviewOn = primary && primary.type === "review", postOn = primary && primary.type === "post";
+    ctx.reviews.setPrimary(reviewOn);
+    const pb = $("#mineCards [data-post-new]");
+    if (pb) { pb.classList.toggle("btn-brand", postOn); pb.classList.toggle("btn-secondary", !postOn); }
+  }
+  /** Leaving the screen (or the page) sends every pass still inside its 5 seconds now. */
+  function flush() { for (const [key, p] of passing) if (!p.told) sendPass(key); }
+
+  $("#answerList").addEventListener("click", async (e) => {
+    const who = e.target.closest("[data-member]"); if (who) return ctx.openMember(who.dataset.member);
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const card = b.closest(".rq-card"); if (!card) return;
+    const sid = card.dataset.sid, id = card.dataset.who, key = `${sid}|${id}`;
+    const a = ((box && box.answer) || []).find((x) => x.type === "request" && x.session.id === sid && x.from.id === id);
+    const nm = name(a && a.from);
+    if (b.dataset.act === "pass") {
+      passing.set(key, { timer: setTimeout(() => sendPass(key), PASS_MS), name: nm, told: false });
+      redrawCard(); document.querySelector(`.rq-card[data-sid="${CSS.escape(sid)}"][data-who="${CSS.escape(id)}"] [data-act=undo]`)?.focus();
+      return;
+    }
+    if (b.dataset.act === "undo") {
+      const p = passing.get(key); if (p) clearTimeout(p.timer);
+      passing.delete(key); redrawCard(); document.querySelector(`.rq-card[data-sid="${CSS.escape(sid)}"][data-who="${CSS.escape(id)}"] [data-act=pass]`)?.focus();
+      return;
+    }
+    if (b.dataset.act === "lock") {
+      errIn(card, "");
+      card.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      b.textContent = "Locking in...";
+      try {
+        await api.lock(sid, id);
+        toast(`Locked in with ${nm}.`.replace(/\.\.$/, "."));
+        await ctx.changed();
+      } catch (err) {
+        b.textContent = "Lock in"; card.querySelectorAll("button").forEach((x) => { x.disabled = false; });
+        await refresh();
+        errIn(document.querySelector(`.rq-card[data-sid="${CSS.escape(sid)}"][data-who="${CSS.escape(id)}"]`) || card, err.reason || err.message);
+        if (!document.contains(card)) toast(err.reason || err.message);
+      }
+    }
+  });
+  $("#lockedList").addEventListener("click", async (e) => {
+    const who = e.target.closest("[data-member]"); if (who) return ctx.openMember(who.dataset.member);
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const card = b.closest(".lk-card"); const id = card && card.dataset.id;
+    const l = ((box && box.locked) || []).find((x) => x.session.id === id); if (!l) return;
+    const act = b.dataset.act, s = l.session;
+    if (act === "cal") return ctx.openCal(s);
+    if (act === "host-edit") return ctx.openPost(s);
+    if (act === "out" || act === "out-no") {
+      if (act === "out") outOpen.add(id); else outOpen.delete(id);
+      card.outerHTML = lockedHtml(l, null);
+      document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "out" ? "[data-act=out-yes]" : "[data-act=out]"}`)?.focus();
+      return;
+    }
+    if (act === "out-yes") {
+      b.disabled = true; b.textContent = "Telling them...";
+      try {
+        await api.cancel(id, { only: "locked" });
+        outOpen.delete(id);
+        toast(ctx.live ? `${name(s.host)} has been told.` : "You're out. Your spot is open again.");
+        await ctx.changed();
+      } catch (err) { b.disabled = false; b.textContent = "Yes, I can't make it"; errIn(card, err.reason || err.message); }
+      return;
+    }
+    if (act === "calloff") {
+      const people = l.people || [], first = name(people[0]);
+      const body = people.length === 1 ? `${first} is locked in and will be told now.` : `${people.length} people are locked in. They'll be told now.`;
+      if (!(await ctx.confirmBox("Call it off?", ctx.live ? body : body.replace(/ and will be told now\.| They'll be told now\./, " The session comes off for everyone."), "Call it off"))) return;
+      try { await api.remove(id); toast("Called off."); await ctx.changed(); }
+      catch (err) { errIn(document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"]`), err.reason || err.message); }
+    }
+  });
+  $("#waitingList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const row = b.closest(".wt-row"), id = row && row.dataset.id; if (!id) return;
+    if (b.dataset.act === "runout") { demoRunOut(id); await ctx.changed(); return; }
+    if (b.dataset.act === "withdraw") {
+      b.disabled = true; row.classList.add("is-gone");
+      try { await api.cancel(id, { only: "requested" }); toast("Request withdrawn."); }
+      catch (err) { row.classList.remove("is-gone"); b.disabled = false; toast(err.reason || err.message); }
+      setTimeout(() => ctx.changed(), 350);
+    }
+  });
+  $("#recentList").addEventListener("click", (e) => {
+    if (e.target.closest("[data-act=more-recent]")) { recentAll = true; $("#recentList").innerHTML = recentHtml((box && box.recent) || []); return; }
+    const g = e.target.closest("button.nw-go"); if (!g) return;
+    if (g.dataset.sid && scrollTo(g.dataset.sid)) return;
+    if (g.dataset.sid && ctx.onBoard(g.dataset.sid)) return ctx.showOnBoard(g.dataset.sid);
+    if (g.dataset.actor) ctx.openMember(g.dataset.actor);
+  });
+  /** Scroll to a session's card on this screen (a Locked in card, Your post, a request). True when there is one. */
+  function scrollTo(id) {
+    const c = document.querySelector(`#lockedList [data-id="${CSS.escape(id)}"], #mineCards [data-id="${CSS.escape(id)}"], #answerList [data-sid="${CSS.escape(id)}"]`);
+    if (!c) return false;
+    c.scrollIntoView({ block: "center" }); c.querySelector("button")?.focus({ preventScroll: true });
+    return true;
+  }
+  /* the countdowns follow the server's clock every 30 s; a card whose moment has passed (a request's hour, a start) is
+     read again, so what's on screen is what's true now */
+  setInterval(() => {
+    if (ctx.view() !== "sessions" || !box) return;
+    const now = serverNow();
+    document.querySelectorAll("#lockedList .lk-count").forEach((el) => { el.textContent = countdown(el.dataset.starts, now); });
+    document.querySelectorAll("#answerList .rq-when").forEach((el) => { if (el.dataset.closes) el.textContent = closesIn(el.dataset.closes); });
+    const past = (t) => t && Date.parse(t) <= now;
+    const due = (box.answer || []).some((a) => past(a.closes_at)) || (box.waiting || []).some((w) => past(w.closes_at))
+      || (box.locked || []).some((l) => past(l.closes_at)) || (box.hosting && past(box.hosting.starts_at));
+    if (due) refresh();
+  }, 30000);
+  addEventListener("pagehide", flush);
+  /** A session this screen shows (Your post, a Locked in card, a request's), as the inbox read it; null if none. */
+  function sessionOf(id) {
+    if (!box) return null;
+    if (box.hosting && box.hosting.id === id) return box.hosting;
+    const l = (box.locked || []).find((x) => x.session.id === id); if (l) return l.session;
+    const a = (box.answer || []).find((x) => x.type === "request" && x.session.id === id);
+    return a ? a.session : null;
+  }
+  return { refresh, badge, counts, flush, scrollTo, sessionOf };
 }

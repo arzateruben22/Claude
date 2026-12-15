@@ -29,7 +29,7 @@
       <nav class="tabs" aria-label="Views">
         <a href="#feed" data-view="feed" aria-current="page">Feed</a>
         <a href="#partners" data-view="partners">Partners <span class="tab-count" id="reqCount" hidden></span></a>
-        <a href="#sessions" data-view="sessions">Sessions</a>
+        <a href="#sessions" data-view="sessions">Sessions <span class="tab-count" data-todo-count hidden></span></a>
         <a href="#you" data-view="you">You</a>
         <a href="#mod" data-view="mod" data-mod-tab hidden>Moderate</a>
       </nav>
@@ -167,17 +167,35 @@
   <!-- ═══ MY SESSIONS ═══ -->
   <section id="view-mine" data-view-panel="sessions" hidden>
     <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page" id="sessionsTitle" tabindex="-1">Sessions</h1></div></div>
-    <div class="gutter container rv-wrap" id="reviewWrap" hidden>
-      <div class="rv-head"><h2 class="h3">Review your partners</h2><span class="small muted">Only people you trained with · 14 days</span></div>
-      <ul class="cards" id="reviewList"></ul>
-    </div>
-    <div class="gutter container sess-top"><h2 class="h3">Hosting and joined</h2><button type="button" class="btn btn-secondary btn-sm" data-post-new>+ Post a session</button></div>
     <div class="board gutter container">
       <div class="mine-list" id="mineSignedOut" hidden>
         <div class="empty"><h3>Sign in to see your sessions</h3><p class="muted small">Your sessions and the people joining you show here.</p><button type="button" class="btn btn-primary" data-open-signin>Sign in</button></div>
       </div>
       <div id="mineSignedIn" hidden>
-        <ul class="cards" id="mineCards"></ul>
+        <section class="ib-sec" id="answerWrap" aria-labelledby="answerHead" hidden>
+          <h2 class="h3 ib-head" id="answerHead" tabindex="-1">Needs your answer <span class="ib-n" id="answerN"></span></h2>
+          <ul class="cards" id="answerList"></ul>
+        </section>
+        <section class="ib-sec" id="lockedWrap" aria-labelledby="lockedHead" hidden>
+          <h2 class="h3 ib-head" id="lockedHead">Locked in</h2>
+          <ul class="cards" id="lockedList"></ul>
+        </section>
+        <section class="ib-sec" id="waitingWrap" aria-labelledby="waitingHead" hidden>
+          <h2 class="h3 ib-head" id="waitingHead">Waiting <span class="ib-n" id="waitingN"></span></h2>
+          <ul class="wt-list" id="waitingList"></ul>
+        </section>
+        <section class="ib-sec rv-wrap" id="reviewWrap" hidden>
+          <div class="rv-head"><h2 class="h3">Review your partners</h2><span class="small muted">Only people you trained with · 14 days</span></div>
+          <ul class="cards" id="reviewList"></ul>
+        </section>
+        <section class="ib-sec" id="postWrap" aria-label="Your post">
+          <h2 class="h3 ib-head" id="postHead" hidden>Your post</h2>
+          <ul class="cards" id="mineCards"></ul>
+        </section>
+        <section class="ib-sec" id="recentWrap" aria-labelledby="recentHead" hidden>
+          <h2 class="h3 ib-head" id="recentHead">Recently</h2>
+          <ul class="nw-list" id="recentList"></ul>
+        </section>
         <div class="stack" style="--stack-gap:12px;margin-top:28px" id="testDaysWrap" hidden>
           <h2 class="h3">Test Day results</h2>
           <p class="small muted">The host records each attendee's best single and weigh-in. Another attendee confirms each result before it counts on Verified maxes.</p>
@@ -560,7 +578,7 @@
 <nav class="bottom-nav bn-expand" aria-label="Views">
   <a href="#feed" data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="bn-label">Feed</span></a>
   <a href="#partners" data-view="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg><span class="bn-label">Partners</span><span class="tab-count" data-req-count hidden></span></a>
-  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span></a>
+  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span><span class="tab-count" data-todo-count hidden></span></a>
   <a href="#you" data-view="you" data-bottom-me><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg><span class="bn-label" data-me-label>You</span></a>
 </nav>
 

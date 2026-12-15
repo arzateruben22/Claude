@@ -18,7 +18,7 @@ export function initReviews(ctx) {
   /* ── Sessions tab: who you can review ── */
   async function drawToReview() {
     const wrap = $("#reviewWrap"); if (!wrap) return;
-    if (!signedIn()) { wrap.hidden = true; return; }
+    if (!signedIn()) { wrap.hidden = true; return []; }
     const done = skel($("#reviewList"), "review", 1, { show: wrap });
     try { items = (await api.toReview()).items; } catch (_e) { items = []; } finally { done(); }
     wrap.hidden = !items.length;
@@ -27,6 +27,16 @@ export function initReviews(ctx) {
         <div class="rv-people">${it.people.map((p) => `<button type="button" class="rv-person" data-review="${esc(p.id)}"><span class="sr-only">Review ${esc(p.name)}</span>
           <span class="avatar" aria-hidden="true">${esc(initials(p.name))}${p.level ? `<span class="dot ${esc(p.level)}"></span>` : ""}</span><span class="rv-pname" aria-hidden="true">${esc(p.name)}</span><span class="rv-cta" aria-hidden="true">Review</span></button>`).join("")}</div>
       </li>`).join("");
+    setPrimary(primary);
+    return items;
+  }
+  /* SPEC 5.3: when the first review is the Sessions screen's one primary action, its first person's Review is the coral */
+  let primary = false;
+  function setPrimary(on) {
+    primary = !!on;
+    document.querySelectorAll("#reviewList .rv-cta.btn-brand").forEach((c) => c.classList.remove("btn", "btn-brand", "rv-cta-on"));
+    const c = on && document.querySelector("#reviewList .rv-cta");
+    if (c) c.classList.add("btn", "btn-brand", "rv-cta-on");
   }
   $("#reviewList")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-review]"); if (!b) return;
@@ -201,5 +211,5 @@ export function initReviews(ctx) {
     $("#wallNote").hidden = LIVE;
   }
 
-  return { drawToReview, memberReviews, drawWall, start };
+  return { drawToReview, setPrimary, memberReviews, drawWall, start };
 }

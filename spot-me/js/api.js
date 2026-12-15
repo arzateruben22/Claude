@@ -12,7 +12,7 @@ import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
-  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED } from "./levels.js";
+  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn } from "./levels.js";
 import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
@@ -829,6 +829,19 @@ export function demoTicker(onChange) {
     if (Date.now() >= nextDue) { try { demo(); } catch (_e) { return; } }
     if (autoRan) { autoRan = false; onChange(); }
   }, 1000);
+}
+
+/** Demo only (SPEC 6.3, labelled on the page, never on the live site): a session I asked to join now starts in 59 minutes,
+ *  so my request's hour has come and the same sweep a real clock would run closes it. Moves only starts_at, date and
+ *  start_min (in the session's own zone); every consequence comes from the rules. */
+export function demoRunOut(id) {
+  if (LIVE) return false;
+  const db = demo(), s = db.sessions.find((x) => x.id === id);
+  if (!s || s.host_id === "me") return false;
+  const T = new Date(Date.now() + 59 * 60000);
+  Object.assign(s, { starts_at: T.toISOString(), date: ymdIn(T, s.tz || TZ), start_min: minutesIn(T, s.tz || TZ) });
+  runAutos(db); saveDemo(db);
+  return true;
 }
 
 /** Sessions in one read (SPEC 3.3, the server's inbox()): what needs my answer, what I'm locked into, what I'm waiting on,

@@ -794,7 +794,7 @@ export function initTrain(ctx) {
           <label><span class="small-label">Weigh-in (${u})</span><input class="field" name="bw" type="number" inputmode="decimal" step="any"></label>
         </div>
         <p class="form-error" data-tderr role="alert"></p>
-        <button type="submit" class="btn btn-brand btn-sm">Add result</button>
+        <button type="submit" class="btn btn-primary btn-sm">Add result</button>
         <p class="small muted">You can't confirm results you enter: another attendee does. Your own results need someone else too.</p>
       </form>` : ""}
     </li>`).join("");
