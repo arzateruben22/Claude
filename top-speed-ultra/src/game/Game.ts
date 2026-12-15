@@ -14,7 +14,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { addUltraGrade, configureOcclusion } from './render/ultraPost';
 import { VehicleShadows } from './render/vehicleShadows';
 import { ProbeDetails } from './render/probeDetails';
 import { ReflectionProbe } from './render/probe';
@@ -517,7 +517,7 @@ export class Game {
   aoFar = 200;
   aoTrafficNear = 60;
   private outputSat: THREE.IUniform<number> | null = null;   // the output pass's saturation, under cloud
-  private grade: ShaderPass | null = null;                    // Ultra's grade: vignette, edge aberration, film grain
+  private grade: ReturnType<typeof addUltraGrade> | null = null;   // Ultra's grade: vignette, edge aberration, film grain
   private settings: Settings;
   private raf = 0;
   private last = 0;
@@ -2145,8 +2145,7 @@ export class Game {
       c.addPass(new RenderPass(this.scene, this.camera));
       if (q.ao) {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
-        // (its AO and denoise targets are drawn full-screen: no depth buffers; the normal pass keeps its depth texture)
-        this.gtao.gtaoRenderTarget.depthBuffer = false; this.gtao.pdRenderTarget.depthBuffer = false;
+        configureOcclusion(this.gtao, this.renderer);
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
         // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
@@ -2189,33 +2188,9 @@ export class Game {
         hp.needsUpdate = true;
         c.addPass(this.bloom);
       }
-      // Ultra's grade, one small pass between the bloom and the output pass, on the linear HDR frame: a soft
-      // vignette, a chromatic aberration that is zero in the centre and about 1.5 px at the corners (red pushed out,
-      // blue pulled in, radially), and a faint film grain (about ±5 % of each pixel's own value) that moves with time
-      if (q.grade) {
-        this.grade = new ShaderPass({
-          uniforms: { tDiffuse: { value: null }, resolution: { value: new THREE.Vector2(size.x, size.y) }, time: { value: 0 }, aberration: { value: 1.5 }, grain: { value: 0.012 }, vignette: { value: 0.32 } },
-          vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-          fragmentShader: `
-            uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float time; uniform float aberration; uniform float grain; uniform float vignette;
-            varying vec2 vUv;
-            float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-            void main() {
-              vec2 c = vUv - 0.5;
-              float r2 = dot(c, c) * 2.0;                                   // 0 in the centre, 1 at the corners
-              vec2 off = c * r2 * 1.4142 * aberration / resolution;         // radial, |off| = aberration px at a corner
-              vec4 g = texture2D(tDiffuse, vUv);
-              vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, g.g, texture2D(tDiffuse, vUv - off).b);
-              float n = hash(gl_FragCoord.xy + vec2(fract(time * 7.31) * 977.0, fract(time * 3.17) * 613.0)) * 2.0 - 1.0;
-              col *= 1.0 + n * grain * 4.0;                                  // proportional: an added grain on the linear frame would lift the night's blacks to grey speckle (0.012 linear is about 28 levels near black after the sRGB curve)
-              col *= 1.0 - vignette * smoothstep(0.25, 1.1, r2);
-              gl_FragColor = vec4(col, g.a);
-            }`,
-        });
-        c.addPass(this.grade);
-      }
       // the output pass with a saturation control folded into its shader (no extra pass): the grade under cloud
       const out = new OutputPass(), sat: THREE.IUniform<number> = { value: 1 };
+      if (q.grade) this.grade = addUltraGrade(out, size);
       (out.uniforms as Record<string, THREE.IUniform>).saturation = sat;
       out.material.fragmentShader = out.material.fragmentShader
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
@@ -2235,7 +2210,7 @@ export class Game {
       this.warmTex.clear();
     }
     this.govLadder(false);                 // the preset's ladder, from the top: the effects as the preset has them
-    this.resize(true);                     // a new composer (and grade pass) takes the size even when the canvas kept it
+    this.resize(true);                     // a new composer (and grade) takes the size even when the canvas kept it
   }
   private warmTex = new Set<THREE.Texture>();   // what the last warm-ups uploaded (a preset switch lets go what is unused)
   // the composer, its buffers and every pass's own targets and materials (after a lost context: dropped, not disposed,
@@ -2517,7 +2492,7 @@ export class Game {
     if (this.renderer.getPixelRatio() !== pr) this.renderer.setPixelRatio(pr);   // it calls setSize too: one reallocation, not two
     this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(pr); this.composer?.setSize(w, h);
-    if (this.grade) (this.grade.uniforms.resolution.value as THREE.Vector2).set(w * pr, h * pr);
+    if (this.grade) this.grade.resolution.value.set(w * pr, h * pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     return true;
@@ -3019,7 +2994,7 @@ export class Game {
     this.car.setOutsideView(!seat);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
     if (this.outputSat) this.outputSat.value = this.env.saturation;
-    if (this.grade) this.grade.uniforms.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
+    if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
     this.renderReveal(dt);                              // the garage's reveal stage, under this frame's own render
     this.renderStills();                                // and the showroom's stills for the carousel's neighbours
