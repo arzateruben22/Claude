@@ -602,16 +602,18 @@ export function noticesFor(event, result, ctx = {}) {
     const text = String(ctx.text ?? "");
     add(ctx.target, "msg", `${ctx.me}:${ctx.target}:${ctx.first_id}`, null, ctx.me, { text: text.length > 60 ? text.slice(0, 59).trimEnd() + "…" : text });
   } else if (event === "block") {
-    // lift_block (G6): what it released is told as an ordinary removal or "can't make it", never late, never a block
-    const other = ctx.other;
+    // lift_block (G6): what it released is told as an ordinary removal or "can't make it", never late, never a block.
+    // No actor: the blocked member's lists drop everything a blocked actor wrote, and these lines must still show; the
+    // name rides in facts so the sentence reads the same, and the blocker's id never reaches them.
+    const other = ctx.other, name = nameOf(ctx.me);
     (result.released || []).forEach((c) => {
       const x = (ctx.sessions || {})[c.session_id] || null;
       if (!x || !c.was_locked) return;
       const priv = x.visibility === "private";
-      if (c.lifter_id === other) add(other, "session_off", `${x.id}:${other}`, x, ctx.me, { why: "removed" });
-      else if (c.host_id === other) add(other, "partner_out", `${x.id}:${ctx.me}:${at}`, x, ctx.me, { reason: null, private: priv, emptied: priv });
+      if (c.lifter_id === other) add(other, "session_off", `${x.id}:${other}`, x, null, { name, why: "removed" });
+      else if (c.host_id === other) add(other, "partner_out", `${x.id}:${ctx.me}:${at}`, x, null, { name, reason: null, private: priv, emptied: priv });
     });
-    (ctx.asks || []).forEach((a) => add(other, "ask_closed", `${a.id}`, null, ctx.me, { why: a.from_id === ctx.me ? "withdrawn" : "closed" }));
+    (ctx.asks || []).forEach((a) => add(other, "ask_closed", `${a.id}`, null, null, { name, why: a.from_id === ctx.me ? "withdrawn" : "closed" }));
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -737,6 +739,26 @@ export function chatSession(sessions, partners, a, b, now = new Date()) {
   }
   found.sort((x, y) => Number(y.live) - Number(x.live) || y.T - x.T);
   return found[0] ? { session: found[0].session, live: found[0].live } : null;
+}
+
+/**
+ * Session chats still open after the Locked in card has left Sessions (T + 30 min to T + 3 h, G6): [{ session, other }],
+ * the latest start first, so Sessions keeps a Message line for as long as the chat itself is open. The pairs chatSession()
+ * opens (host and a locked partner, the session open, not hidden, not removed); me: my id.
+ */
+export function chatsAfterCard(sessions, partners, me, now = new Date()) {
+  const n = msOf(now), out = [];
+  for (const s of sessions || []) {
+    if (!s || s.status !== "open" || s.hidden_at != null || s.hidden || s.cancel_code === "removed" || s.host_id == null) continue;
+    const T = msOf(s.starts_at);
+    if (!(n > T + LOCK.checkinAfterMin * MIN && n < T + CHAT.sessionAfterMin * MIN)) continue;
+    for (const p of partners || []) {
+      if (p.session_id !== s.id || p.status !== "locked" || p.locked_at == null || p.lifter_id === s.host_id) continue;
+      if (s.host_id === me) out.push({ session: s, other: p.lifter_id });
+      else if (p.lifter_id === me) out.push({ session: s, other: s.host_id });
+    }
+  }
+  return out.sort((a, b) => msOf(b.session.starts_at) - msOf(a.session.starts_at));
 }
 
 /**

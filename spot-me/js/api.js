@@ -13,7 +13,7 @@ import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, 
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
   partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
-  CHAT, QUICK, quickText, chatSession, chatState, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
+  CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
 import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
@@ -962,6 +962,13 @@ function demoInbox(db) {
       my_locked_at: x.host_id === me.id ? null : (myRows.find((r) => r.session_id === x.id) || {}).locked_at || null,   // the server's inbox(), identical
       opens_at: new Date(T - LOCK.checkinBeforeMin * 60000).toISOString(), closes_at: new Date(T + LOCK.checkinAfterMin * 60000).toISOString() };
   });
+  // session chats still open once the Locked in card has gone (T + 30 min to T + 3 h), as the server's inbox()
+  const chats = chatsAfterCard(db.sessions, db.partners, me.id, now).filter((c) => !hidden.has(c.other) && personOf(db, c.other)).map((c) => {
+    const x = c.session, p = person(c.other);
+    return { session: { id: x.id, focus: x.focus, gym: x.gym, date: String(x.date).slice(0, 10), start_min: x.start_min, tz: x.tz, starts_at: x.starts_at },
+      with: { id: p.id, name: p.name, level: p.level, sample: p.sample }, unread: unreadFrom(c.other),
+      closes_at: new Date(Date.parse(x.starts_at) + CHAT.sessionAfterMin * 60000).toISOString() };
+  });
   const waiting = joinedS.filter((x) => Date.parse(x.starts_at) > n && partnerState(myRows.find((r) => r.session_id === x.id), x, now) === "requested")
     .map((x) => ({ type: "request", session: views.get(x.id), closes_at: views.get(x.id).closes_at }));
   const post = hosted.find((x) => x.visibility === "board" && !x.hidden && Date.parse(x.starts_at) > n && !lockedIds(db, x.id).length);
@@ -972,7 +979,7 @@ function demoInbox(db) {
   const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
   const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
-  return { now: now.toISOString(), todo, news, answer, locked, waiting, hosting: post ? views.get(post.id) : null, recent, last };
+  return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last };
 }
 
 const demoApi = {
@@ -1571,7 +1578,8 @@ const demoApi = {
   async blocks() {
     const db = demo(); const me = needMe(db);
     return { blocks: (db.blocks || []).filter((b) => b.blocker_id === me.id && personOf(db, b.blocked_id)).sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .map((b) => ({ ...pub(personOf(db, b.blocked_id)), at: b.created_at, sample: b.blocked_id !== "me" })) };
+      .map((b) => ({ ...pub(personOf(db, b.blocked_id)), at: b.created_at, sample: b.blocked_id !== "me",
+        chat: pairMsgs(db, b.blocked_id).length > 0 && Date.now() < Date.parse(b.created_at) + CHAT.readDays * 864e5 })) };   // as the server's blocks
   },
   async saveSettings({ email_ok }) {
     const db = demo(); const me = needMe(db);

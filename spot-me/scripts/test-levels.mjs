@@ -13,7 +13,7 @@ import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENC
 import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
   isLateCancel, canMove, clashes, countdown, checkinWindow, canCheckIn, canRunLate, lockPhase, reviewReady, nowItem, todoOf } from "../js/levels.js";
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
-import { CHAT, QUICK, quickText, chatState, chatSession } from "../js/levels.js";
+import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -785,6 +785,20 @@ test("GC-L2 host and locked partner: open at T+179, closed at T+181, closed when
   assert.equal(chatSession(sessions, [{ ...rows[0], status: "requested", locked_at: null }], "h", "p", cAt(-30)), null, "a request never locked has no chat");
   assert.equal(chatSession(sessions, rows.slice(2), "h", "p", cAt(0)), null, "40 days ago: past the 30 days it stays readable");
 });
+test("G6 review: chatsAfterCard keeps a session chat in Sessions from T+30 (the card is gone) to T+3 h, host and locked partner only", () => {
+  const ss = [{ id: "s1", host_id: "h", status: "open", hidden_at: null, starts_at: C0 }];
+  const rows = [{ session_id: "s1", lifter_id: "p", status: "locked", locked_at: C0 }, { session_id: "s1", lifter_id: "q", status: "cancelled", locked_at: C0 }];
+  assert.deepEqual(chatsAfterCard(ss, rows, "h", cAt(30)), [], "T+30: the Locked in card still carries Message");
+  assert.deepEqual(chatsAfterCard(ss, rows, "h", cAt(31)).map((c) => [c.session.id, c.other]), [["s1", "p"]], "the host: the locked partner, not the one who left");
+  assert.deepEqual(chatsAfterCard(ss, rows, "p", cAt(179)).map((c) => c.other), ["h"], "the partner: the host");
+  assert.deepEqual(chatsAfterCard(ss, rows, "q", cAt(60)), [], "a lock that ended has no open chat");
+  assert.deepEqual(chatsAfterCard(ss, rows, "h", cAt(180)), [], "T+3 h: closed");
+  assert.deepEqual(chatsAfterCard([{ ...ss[0], status: "cancelled" }], rows, "h", cAt(60)), [], "called off");
+  assert.deepEqual(chatsAfterCard([{ ...ss[0], hidden_at: C0 }], rows, "h", cAt(60)), [], "taken down");
+  // agrees with chatState: every pair it lists is an open session chat at that moment
+  for (const m of [31, 90, 179]) for (const c of chatsAfterCard(ss, rows, "h", cAt(m)))
+    assert.equal(chatState({ session: chatSession(ss, rows, "h", c.other, cAt(m)), me: "h", other: c.other, now: cAt(m) }).mode, "session");
+});
 test("GC-L3 a fresh session chat: quick replies only until the other sends one, then typing opens", () => {
   assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [], now: cAt(-60) }).can_type, false);
   assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ sender_id: "a" }], now: cAt(-60) }).can_type, false, "my own chip doesn't open it");
@@ -821,6 +835,9 @@ test("G6 notices: a message is one msg line (name: first 60 characters, never em
   assert.ok(out.every((n) => n.to === "b"), "the blocker is told nothing");
   assert.ok(out.every((n) => !/block/i.test(JSON.stringify(n)) && !/block/i.test(noticeLine(n))), "no word of a block");
   assert.equal(noticeLine(out[1]), "Ana R. can't make it. That session is off.");
+  // the blocked member's lists drop a blocked actor's notices: these carry no actor, only the name in facts
+  assert.ok(out.every((n) => n.actor_id === null && n.facts.name === "Ana R."), "no actor id, the name kept");
+  assert.match(noticeLine(out[0]), /^You're no longer in Ana R\.'s session · /);
   assert.deepEqual(noticesFor("block", { ...r, again: true }, { me: "a", other: "b", sessions }), [], "again tells nobody");
 });
 

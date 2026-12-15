@@ -70,7 +70,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
@@ -346,6 +346,22 @@ async function handle(req: Request): Promise<Response> {
     const post = (hosted ?? []).find((x: any) => x.visibility === "board" && !x.hidden_at && Date.parse(x.starts_at) > n && !lockedOf(x.id).length);
     const hosting = post ? views.get(post.id) : null;
 
+    // session chats still open once the Locked in card has gone (T + 30 min to T + 3 h): a Message line each (G6)
+    const chatFrom = new Date(n - CHAT.sessionAfterMin * 60000).toISOString();
+    const { data: hostedC } = await db.from("lift_sessions").select("*").eq("host_id", me.id).eq("status", "open").gte("starts_at", chatFrom).lt("starts_at", from);
+    const lockedSids = [...new Set((myRows ?? []).filter((r: any) => r.status === "locked").map((r: any) => r.session_id))];
+    const { data: joinedC } = lockedSids.length ? await db.from("lift_sessions").select("*").in("id", lockedSids).eq("status", "open").gte("starts_at", chatFrom).lt("starts_at", from) : { data: [] };
+    const hostedCIds = (hostedC ?? []).map((x: any) => x.id);
+    const { data: onMineC } = hostedCIds.length ? await db.from("lift_partners").select("*").in("session_id", hostedCIds) : { data: [] };
+    const pairs = chatsAfterCard([...(hostedC ?? []), ...(joinedC ?? [])], [...(onMineC ?? []), ...(myRows ?? [])], me.id, now).filter((c: any) => !blocked.has(c.other));
+    const { data: chatPpl } = pairs.length ? await db.from("lifters").select("id, display_name, level").in("id", pairs.map((c: any) => c.other)) : { data: [] };
+    const chats = pairs.filter((c: any) => (chatPpl ?? []).some((l: any) => l.id === c.other)).map((c: any) => {
+      const l: any = (chatPpl ?? []).find((x: any) => x.id === c.other), x = c.session;
+      return { session: { id: x.id, focus: x.focus, gym: x.gym, date: String(x.date).slice(0, 10), start_min: x.start_min, tz: x.tz, starts_at: x.starts_at },
+        with: { id: l.id, name: shortName(l.display_name), level: l.level ?? null }, unread: unreadFrom(l.id),
+        closes_at: new Date(Date.parse(x.starts_at) + CHAT.sessionAfterMin * 60000).toISOString() };
+    });
+
     // recent: the newest notices a list shows (their own cards stand in for request_new, ask_new and starts_soon)
     const { data: notes } = await db.from("lift_notices").select("*").eq("lifter_id", me.id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
     const listed = (notes ?? []).filter((x: any) => !NOTICE_UNLISTED.includes(x.kind) && !(x.actor_id && blocked.has(x.actor_id)));
@@ -363,7 +379,7 @@ async function handle(req: Request): Promise<Response> {
       partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
     // answers waiting, plus check-ins open that I haven't done (demoInbox, identical)
     const todo = todoOf({ answer, locked }, now);
-    return { now: iso, todo, news, answer, locked, waiting, hosting, recent, last };
+    return { now: iso, todo, news, answer, locked, waiting, chats, hosting, recent, last };
   }
 
   const whenOf = (x: any) => whenLabel(String(x.date).slice(0, 10), x.start_min, nowDate(), x.tz);
@@ -948,9 +964,14 @@ async function handle(req: Request): Promise<Response> {
       const ids = (data ?? []).map((r: any) => r.blocked_id);
       const { data: ppl } = ids.length ? await db.from("lifters").select("id, display_name, level").in("id", ids) : { data: [] };
       const who = new Map((ppl ?? []).map((l: any) => [l.id, l]));
+      // the blocker keeps the thread, closed and reportable, for 30 days after the block (G6): `chat` says there is one
+      const { data: m1 } = ids.length ? await db.from("lift_messages").select("recipient_id").eq("sender_id", me.id).in("recipient_id", ids) : { data: [] };
+      const { data: m2 } = ids.length ? await db.from("lift_messages").select("sender_id").eq("recipient_id", me.id).in("sender_id", ids) : { data: [] };
+      const talked = new Set([...(m1 ?? []).map((m: any) => m.recipient_id), ...(m2 ?? []).map((m: any) => m.sender_id)]);
+      const keep = CHAT.readDays * 864e5, n = nowMs();
       return json({ blocks: (data ?? []).filter((r: any) => who.get(r.blocked_id)).map((r: any) => {
         const l: any = who.get(r.blocked_id);
-        return { id: l.id, name: shortName(l.display_name), level: l.level ?? null, at: r.created_at };
+        return { id: l.id, name: shortName(l.display_name), level: l.level ?? null, at: r.created_at, chat: talked.has(l.id) && n < Date.parse(r.created_at) + keep };
       }) });
     }
 

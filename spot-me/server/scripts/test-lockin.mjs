@@ -1489,6 +1489,14 @@ await test("GC-S26 A blocks B (locked into A's session 3 h ahead, an ask pending
   assert.equal(noticesTo(A).length, 0, "the blocker is told nothing");
   assert.ok(!/block/i.test(JSON.stringify(told)), "no word of a block in what B gets");
   assert.ok(net.emails.every((m) => !/block/i.test(m.subject + m.html)), "nor in an email");
+  // what B is told shows in B's own Recently (blockedIds holds A for B, so a notice with A as actor would vanish there)
+  const bs = await call("sessions", {}, "tok-b");
+  const offs = bs.recent.filter((x) => x.kind === "session_off");
+  assert.equal(offs.length, 2, JSON.stringify(bs.recent));
+  assert.ok(offs.every((x) => /^You're no longer in .+'s session · /.test(x.line) && x.actor === null), "an ordinary removal, no actor to open");
+  assert.ok(bs.recent.some((x) => x.kind === "ask_closed"), "the closed ask too");
+  assert.ok(bs.news >= 3, "and they count toward news");
+  assert.ok(!JSON.stringify(bs).includes(A), "the blocker's id never reaches B");
 });
 
 await test("GC-S27 A blocked B: B's member and thread are 404, send 403 closed, join on A's session 404 gone; A's thread is 200 closed; GC-S28 board, pulse, inbox and sessions leave the other out", async () => {
@@ -1539,6 +1547,42 @@ await test("GC-S29 block twice: again, nothing new; unblock deletes my row only,
   const self = await call("block", { id: A }, "tok-a");
   assert.deepEqual([self.status, self.message], [400, "That's you."]);
   assert.equal((await call("block", { id: B })).status, 401);
+});
+
+await test("G6 review: from T+30 (the Locked in card is gone) to T+3 h sessions lists the open session chat (chats: the other, unread), and the thread it opens is a session chat; a block takes it off; past T+3 h it's gone", async () => {
+  await chatStart();
+  const sid = mk(A, 300); lockedRow(sid, B);
+  assert.equal((await say("tok-b", A, { quick: "on_way" })).status, 200);
+  atT(sid, 20);
+  assert.deepEqual((await call("sessions", {}, "tok-a")).chats, [], "the card still carries Message");
+  atT(sid, 31);
+  const a = await call("sessions", {}, "tok-a");
+  assert.ok(!a.locked.some((l) => l.session.id === sid), "the card has left Sessions");
+  assert.deepEqual(a.chats.map((c) => [c.session.id, c.with.id, c.with.name, c.unread]), [[sid, B, "Ben P.", 1]]);
+  assert.equal(a.chats[0].closes_at, new Date(startsOf(sid) + 180 * 60000).toISOString());
+  assert.deepEqual((await call("sessions", {}, "tok-b")).chats.map((c) => [c.with.id, c.unread]), [[A, 0]], "the partner sees the host");
+  const t = await threadOf("tok-a", B);
+  assert.deepEqual([t.status, t.mode, t.session.id], [200, "session", sid]);
+  assert.equal((await say("tok-a", B, { quick: "thanks" })).status, 200, "Thanks for the session. still goes");
+  atT(sid, 181);
+  assert.deepEqual((await call("sessions", {}, "tok-a")).chats, [], "closed at T+3 h");
+  atT(sid, 60);
+  assert.equal((await call("block", { id: B }, "tok-a")).status, 200);
+  for (const tok of ["tok-a", "tok-b"]) assert.deepEqual((await call("sessions", {}, tok)).chats, [], "a block takes it off both sides");
+});
+
+await test("G6 review: the blocker's Privacy list says which blocked member has a thread to open (chat), for 30 days after the block; the thread reads closed with its messages", async () => {
+  await chatStart();
+  db.tables.lift_connections.push({ requester_id: A, addressee_id: C, status: "accepted", note: "", created_at: new Date(db.now()).toISOString() });
+  assert.equal((await say("tok-c", A, "See you Thursday")).status, 200);
+  assert.equal((await call("block", { id: C }, "tok-a")).status, 200);
+  assert.equal((await call("block", { id: D }, "tok-a")).status, 200);
+  const list = (await call("blocks", {}, "tok-a")).blocks;
+  assert.deepEqual(list.map((b) => [b.id, b.chat]).sort(), [[C, true], [D, false]].sort(), "D and I never talked: nothing to open");
+  const t = await threadOf("tok-a", C);
+  assert.deepEqual([t.status, t.mode, t.blocked, t.messages.length], [200, "closed", true, 1]);
+  db.tick(31 * 1440);
+  assert.equal((await call("blocks", {}, "tok-a")).blocks.find((b) => b.id === C).chat, false, "after 30 days the thread is gone");
 });
 
 await test("GC-S31 what thread, send, inbox, block and blocks answer holds no email, sex or contact line; GC-S32 no edge file writes lift_blocks except through lift_block (unblock deletes the member's own row)", async () => {
