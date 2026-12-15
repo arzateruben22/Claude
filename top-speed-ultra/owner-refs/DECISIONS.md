@@ -995,6 +995,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "Is round 5 merged yet?" -> status given (QC still running).
 
+- Owner (2026-12-15): "Any genuine improvements ?" (round 5) -> honest rating given from the before/after sheets and Codex numbers.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
