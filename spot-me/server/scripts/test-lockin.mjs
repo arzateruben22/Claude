@@ -97,12 +97,24 @@ await test("LS7.2#107 the board filter, the review window and call-off read the 
   db.tick(REVIEW_LIMITS.windowDays * 24 * 60);
   const late = await call("review", { session_id: s.id, subject_id: B, outcome: "great" }, "tok-a");
   assert.equal(late.status, 409); assert.equal(late.message, `Reviews close ${REVIEW_LIMITS.windowDays} days after a session.`);
+
+  // the written timestamp is the shared clock too, not the wall clock
+  db.realTime();
+  const second = await call("post", { session: { level: "intermediate", gym: "Iron Works", date: ymdIn(new Date(Date.now() + 2 * 864e5), "UTC"), start_min: 7 * 60, focus: "Pull", partners_wanted: 1, note: "Rows", tz: "UTC" } }, "tok-b");
+  assert.equal(second.status, 200, second.message);
+  db.at(new Date(Date.parse(second.session.starts_at) - 3 * 36e5).toISOString());
+  const gone = await call("delete", { id: second.session.id }, "tok-b");
+  assert.equal(gone.status, 200, gone.message);
+  const row = db.tables.lift_sessions.find((x) => x.id === second.session.id);
+  assert.equal(row.status, "cancelled");
+  assert.equal(row.cancelled_at, new Date(db.now()).toISOString(), "cancelled_at is the shared clock");
 });
 
 await test("LS-D21 no edge file reads the wall clock outside clock.ts, and the shared rule helpers are always handed now", async () => {
   const root = fileURLToPath(new URL("../functions/", import.meta.url));
   const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
-  const files = walk(root).filter((f) => f.endsWith(".ts"));
+  // the .ts edge code and the shared .js rule files it imports (gyms-data.js is data only)
+  const files = walk(root).filter((f) => /\.(ts|js)$/.test(f) && !f.endsWith("gyms-data.js"));
   assert.ok(files.length >= 6, "found the edge files");
   const bad = [];
   // the rule files shared with the page (levels.js, workouts.js) default to the wall clock, so the edge code passes `now`
@@ -110,7 +122,11 @@ await test("LS-D21 no edge file reads the wall clock outside clock.ts, and the s
   for (const f of files) {
     const name = relative(root, f), src = readFileSync(f, "utf8");
     if (name === join("_shared", "clock.ts")) continue;
-    src.split("\n").forEach((line, i) => { if (/Date\.now\(\)|new Date\(\s*\)/.test(line)) bad.push(`${name}:${i + 1} ${line.trim()}`); });
+    // Date.now, Date.now (), new Date, (new Date), new Date() — but not new Date(x)
+    src.split("\n").forEach((line, i) => {
+      if (f.endsWith(".js") && /\bnow = new Date\(\)/.test(line)) return; // the page-side default parameter; the edge always passes now
+      if (/\bDate\s*\.\s*now\b|\bnew\s+Date\b(?!\s*\(\s*[^)\s])/.test(line)) bad.push(`${name}:${i + 1} ${line.trim()}`);
+    });
     for (const h of HELPERS) {
       for (const m of src.matchAll(new RegExp(`\\b${h}\\(`, "g"))) {
         let depth = 1, j = m.index + m[0].length;
