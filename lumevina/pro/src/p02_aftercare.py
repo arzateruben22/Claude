@@ -126,7 +126,7 @@ PRINT_CSS = """
 .card{position:absolute;top:.75in;width:5in;height:7in;padding:.42in .42in .38in;
   --k:7pt;--t:37pt;--s:14pt;--b:10.6pt;--g1:7pt;--g2:15pt;--g3:14pt}
 .card.l{left:.5in}.card.r{left:5.5in}
-.crop{position:absolute;background:#9a8b90}
+.crop{position:absolute;background:#958d84}
 .a4 .sheet{width:297mm;height:210mm}
 """
 

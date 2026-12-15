@@ -36,7 +36,7 @@ CSS = """
 *{box-sizing:border-box}
 html,body{margin:0;background:#ddd}
 .art{width:1250px;height:1000px;position:relative;overflow:hidden;font-family:var(--sans);color:var(--ink);
-  background:radial-gradient(120% 90% at 85% 15%,#fbf7f7 0%,#f3e9eb 55%,#ecdfe2 100%)}
+  background:radial-gradient(120% 90% at 85% 15%,#fbfaf7 0%,#f1eee8 55%,#ebe6de 100%)}
 .art+.art{margin-top:10px}
 .mark{position:absolute;right:-40px;bottom:-60px;width:420px;opacity:.10}
 .brandline{position:absolute;left:70px;top:58px;display:flex;align-items:center;gap:16px;font-size:13px;
@@ -47,9 +47,9 @@ h1{font-family:var(--serif);font-weight:500;font-size:70px;line-height:.98;lette
 h1 i{color:var(--rose)}
 .sub{font-size:21px;line-height:1.45;color:var(--muted);font-weight:300;margin:22px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px}
-.chip{border:1.2px solid rgba(168,107,126,.55);color:var(--ink);border-radius:999px;padding:9px 18px 8px;
+.chip{border:1.2px solid rgba(107,98,90,.55);color:var(--ink);border-radius:999px;padding:9px 18px 8px;
   font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;background:rgba(255,255,255,.55)}
-.sheet{position:absolute;background:#fff;box-shadow:0 34px 60px -24px rgba(90,45,62,.42),0 4px 12px rgba(60,30,40,.10)}
+.sheet{position:absolute;background:#fff;box-shadow:0 34px 60px -24px rgba(64,58,52,.42),0 4px 12px rgba(50,45,40,.10)}
 .sheet img{display:block;width:100%;height:100%}
 .copy{position:absolute;left:70px;top:150px;width:470px}
 .price{position:absolute;left:70px;bottom:64px;font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
@@ -67,37 +67,37 @@ h1 i{color:var(--rose)}
 .feat h3{margin:2px 0 8px;font-family:var(--serif);font-size:34px;font-weight:600;line-height:1.05}
 .feat p{margin:0;font-size:20px;line-height:1.45;color:var(--muted);font-weight:300}
 .crop{position:absolute;left:70px;top:70px;width:640px;height:860px;overflow:hidden;background:#fff;border-radius:6px;
-  box-shadow:0 34px 60px -24px rgba(90,45,62,.42),0 4px 12px rgba(60,30,40,.10)}
+  box-shadow:0 34px 60px -24px rgba(64,58,52,.42),0 4px 12px rgba(50,45,40,.10)}
 .crop img{position:absolute;display:block}
 .pin{position:absolute;width:40px;height:40px;border-radius:50%;background:var(--rose);color:#fff;display:flex;
   align-items:center;justify-content:center;font-family:var(--serif);font-size:22px;font-weight:500;
-  box-shadow:0 0 0 7px rgba(168,107,126,.22)}
-.ipad{position:absolute;background:#1f1c1d;border-radius:44px;padding:26px;box-shadow:0 40px 70px -28px rgba(40,20,28,.55)}
+  box-shadow:0 0 0 7px rgba(107,98,90,.22)}
+.ipad{position:absolute;background:#1d1b19;border-radius:44px;padding:26px;box-shadow:0 40px 70px -28px rgba(40,34,28,.55)}
 .ipad .scr{width:100%;height:100%;border-radius:16px;overflow:hidden;background:#fff;position:relative}
 .ipad .scr img{width:100%;display:block}
-.phone{position:absolute;background:#1f1c1d;border-radius:46px;padding:12px;box-shadow:0 40px 70px -28px rgba(40,20,28,.55)}
+.phone{position:absolute;background:#1d1b19;border-radius:46px;padding:12px;box-shadow:0 40px 70px -28px rgba(40,34,28,.55)}
 .phone .scr{width:100%;height:100%;border-radius:36px;overflow:hidden;background:#fff}
 .phone .scr img{width:100%;height:100%;display:block;object-fit:cover}
 .laptop{position:absolute;left:330px;top:250px;width:860px}
-.laptop .lid{background:#1f1c1d;border-radius:22px 22px 0 0;padding:18px 18px 22px}
+.laptop .lid{background:#1d1b19;border-radius:22px 22px 0 0;padding:18px 18px 22px}
 .laptop .scr{background:#fff;height:500px;overflow:hidden;border-radius:4px}
-.laptop .base{height:22px;margin:0 -46px;background:linear-gradient(#d9d2d4,#bfb5b8);border-radius:0 0 18px 18px}
-.laptop .base::after{content:"";display:block;width:140px;height:8px;margin:0 auto;background:#a79ca0;border-radius:0 0 8px 8px}
+.laptop .base{height:22px;margin:0 -46px;background:linear-gradient(#d9d5cf,#bfb9b1);border-radius:0 0 18px 18px}
+.laptop .base::after{content:"";display:block;width:140px;height:8px;margin:0 auto;background:#a39c94;border-radius:0 0 8px 8px}
 .xl{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#222;height:100%;display:flex;flex-direction:column}
-.xl .bar{height:30px;background:#f1eff0;border-bottom:1px solid #d9d4d6;display:flex;align-items:center;gap:7px;padding:0 12px;font-size:11.5px;color:#555}
-.xl .bar i{width:10px;height:10px;border-radius:50%;background:#d9cfd2;display:inline-block}
+.xl .bar{height:30px;background:#f1efeb;border-bottom:1px solid #d9d5cf;display:flex;align-items:center;gap:7px;padding:0 12px;font-size:11.5px;color:#555}
+.xl .bar i{width:10px;height:10px;border-radius:50%;background:#d8d3cc;display:inline-block}
 .xl .bar span{margin-left:12px}
-.xl .fx{height:24px;border-bottom:1px solid #e3dfe0;display:flex;align-items:center;padding:0 10px;color:#777;font-size:11px;gap:14px}
+.xl .fx{height:24px;border-bottom:1px solid #e3e0db;display:flex;align-items:center;padding:0 10px;color:#777;font-size:11px;gap:14px}
 .xl .fx b{color:#999;font-weight:400;font-style:italic}
 .xl .body{flex:1;overflow:hidden;position:relative}
 .xl table{border-collapse:collapse;table-layout:fixed}
-.xl td,.xl th{border:1px solid #e6e2e3;height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:clip}
-.xl th{background:#f6f4f5;color:#888;font-weight:400;font-size:10px;text-align:center}
-.xl .tabs{height:28px;border-top:1px solid #d9d4d6;background:#f6f4f5;display:flex;align-items:stretch;font-size:11px}
-.xl .tabs span{padding:7px 14px;color:#666;border-right:1px solid #e1dcde}
-.xl .tabs span.on{background:#fff;color:#a86b7e;font-weight:bold;border-bottom:2px solid #a86b7e}
+.xl td,.xl th{border:1px solid #e6e3de;height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.xl th{background:#f6f4f2;color:#888;font-weight:400;font-size:10px;text-align:center}
+.xl .tabs{height:28px;border-top:1px solid #d9d5cf;background:#f6f4f2;display:flex;align-items:stretch;font-size:11px}
+.xl .tabs span{padding:7px 14px;color:#666;border-right:1px solid #e1ddd7}
+.xl .tabs span.on{background:#fff;color:#6b625a;font-weight:bold;border-bottom:2px solid #6b625a}
 .maker{position:absolute;left:0;top:0;right:0;bottom:0;display:grid;grid-template-columns:470px 1fr}
-.maker .pic{position:relative;background:linear-gradient(160deg,#ead9de,#f6eef0)}
+.maker .pic{position:relative;background:linear-gradient(160deg,#e9e4dc,#f6f4ef)}
 .maker .pic img{position:absolute;left:50%;top:50%;width:290px;transform:translate(-50%,-46%);opacity:.95}
 .maker .txt{padding:150px 80px 0 70px}
 .maker h1{font-size:64px}
@@ -348,7 +348,7 @@ def chips(items):
 
 
 def art(inner):
-    return '<div class="art"><img class="mark" src="%s">%s</div>' % (b64(os.path.join(ART, "mark-rose.png")), inner)
+    return '<div class="art"><img class="mark" src="%s">%s</div>' % (b64(os.path.join(ART, "mark-taupe.png")), inner)
 
 
 def doc(arts):
@@ -452,8 +452,8 @@ def use_phones(p, phone_pngs):
 def use_texts(p, lines):
     bubbles = "".join('<div style="align-self:%s;max-width:82%%;background:%s;color:%s;border-radius:20px;padding:10px 14px;'
                       'font-size:13.5px;line-height:1.35">%s</div>' % (
-                          "flex-end" if i % 2 else "flex-start", "#a86b7e" if i % 2 else "#efe9ea",
-                          "#fff" if i % 2 else "#2a2326", esc(t)) for i, t in enumerate(lines))
+                          "flex-end" if i % 2 else "flex-start", "#6b625a" if i % 2 else "#efece7",
+                          "#fff" if i % 2 else "#171717", esc(t)) for i, t in enumerate(lines))
     phone = ('<div class="phone" style="left:700px;top:120px;width:360px;height:760px;transform:rotate(3deg)"><div class="scr" '
              'style="display:flex;flex-direction:column;gap:10px;padding:70px 16px 16px;background:#fff;font-family:var(--sans)">'
              '%s</div></div>' % bubbles)
@@ -482,7 +482,7 @@ def maker(p, formats):
                 "Questions? Message us. We reply within one business day."]
     return ('<div class="art"><div class="maker"><div class="pic"><img src="%s"></div><div class="txt">%s'
             '<h1>Made in a <i>real studio</i></h1><div class="promise">%s</div></div></div></div>'
-            % (b64(os.path.join(ART, "mark-rose.png")), brandline("Lumevina Aesthetics"),
+            % (b64(os.path.join(ART, "mark-taupe.png")), brandline("Lumevina Aesthetics"),
                "".join("<div>%s</div>" % esc(x) for x in promises)))
 
 
@@ -605,10 +605,10 @@ def build(mods, dist, tmp, render, only=None):
 
 
 def shop_html():
-    mark = b64(os.path.join(ART, "mark-rose.png"))
+    mark = b64(os.path.join(ART, "mark-taupe.png"))
     css = """
 .banner{width:1680px;height:420px;position:relative;overflow:hidden;
-  background:radial-gradient(120% 140% at 80% 30%,#fbf7f7 0%,#f1e6e9 60%,#e9dce0 100%);display:flex;align-items:center}
+  background:radial-gradient(120% 140% at 80% 30%,#fbfaf7 0%,#efebe4 60%,#e8e3db 100%);display:flex;align-items:center}
 .banner img{position:absolute;right:120px;top:40px;height:360px;opacity:.85}
 .banner .t{margin-left:120px}
 .banner h1{font-family:var(--serif);font-weight:500;font-size:70px;letter-spacing:.2em;margin:0;line-height:1}

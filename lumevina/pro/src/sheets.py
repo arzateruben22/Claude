@@ -4,13 +4,13 @@ import json, os, subprocess, sys
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
-ROSE = "A86B7E"
-INKC = "2A2326"
-MUTEDC = "7A6D72"
+ROSE = "6B625A"
+INKC = "171717"
+MUTEDC = "7A7068"
 BLUE = "0000FF"
-BLUSH = "F7EEF1"
+BLUSH = "F3F1EC"
 YELLOW = "FFF2A8"
-HAIRC = "E7DDE0"
+HAIRC = "E6E1D8"
 
 F = "Arial"
 TITLE = Font(name=F, size=18, bold=True, color=INKC)

@@ -1,7 +1,7 @@
 """Lumevina Studio, paper edition: the look every printable shares.
 
 Print is white paper, so the site's noir palette flips: warm ink on white,
-a deeper rose that holds up in print, and the brand's original pair of
+a deeper taupe that holds up in print (Dec 15: the website's neutral palette), and the brand's original pair of
 typefaces (Cormorant Garamond for display, Jost for everything else).
 """
 import base64, os
@@ -9,13 +9,13 @@ import base64, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.normpath(os.path.join(HERE, "..", "..", "fonts"))
 
-INK = "#2a2326"       # warm near-black text
-MUTED = "#7a6d72"     # labels, captions
-RULE = "#cdbfc4"      # write-on lines
-HAIR = "#e7dde0"      # hairlines, table grid
-ROSE = "#a86b7e"      # accent: headings, marks (dark enough to print)
-BLUSH = "#f7eef1"     # the only fill, used sparingly
-GOLD = "#a9855c"      # tiny details
+INK = "#171717"       # warm near-black text
+MUTED = "#7a7068"     # labels, captions
+RULE = "#cfc9c1"      # write-on lines
+HAIR = "#e6e1d8"      # hairlines, table grid
+ROSE = "#6b625a"      # accent: headings, marks (dark enough to print)
+BLUSH = "#f3f1ec"     # the only fill, used sparingly
+GOLD = "#9a8e82"      # tiny details
 
 FACES = [("Cormorant Garamond", 400, "normal", "cormorant-garamond-latin-400-normal"),
          ("Cormorant Garamond", 400, "italic", "cormorant-garamond-latin-400-italic"),
