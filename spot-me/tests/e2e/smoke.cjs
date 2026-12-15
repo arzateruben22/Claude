@@ -2715,7 +2715,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       noErrors(p);
     });
     await check("Post starts at a time that doesn't clash with a session I'm locked into (the seeded private Leo session included)", async () => {
-      await signIn(p);
+      const p = await open(browser, "phone"); await signIn(p, { leo: true });   // its own page, Leo kept
       await p.goto(URL + "/#partners?gym=g00pb"); await p.waitForTimeout(1500);
       await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]"); await p.waitForTimeout(600);
       const [leo, at, min] = await p.evaluate(async () => {
@@ -2726,7 +2726,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       });
       assert.ok(leo, "the demo seeds a locked-in Leo session at sign-in");
       assert.ok(Math.abs(at - leo) >= 90 * 60000, `default ${min} clashes with Leo at ${new Date(leo).toISOString()}`);
-      await p.click("#postSheet [data-close]"); await p.waitForTimeout(300);
+      await p.context().close();
     });
     await check("G3 Post a session here opens the post sheet with that gym; with my own session up, the line says so and Edit it opens that session", async () => {
       await signIn(p); await dropLeo(p);   // the seeded Leo lock-in (115 min out) clashes with the default post time in the afternoon
