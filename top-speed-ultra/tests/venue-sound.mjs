@@ -1,11 +1,11 @@
 // node tests/venue-sound.mjs
 import { build } from 'esbuild';
-import { chromium } from 'playwright';
+import { venueBrowser } from './venue-browser.mjs';
 import assert from 'node:assert/strict';
 const { outputFiles } = await build({
   entryPoints: ['src/onfoot/lot57/ambience.ts'], bundle:true, format:'iife', globalName:'room', write:false,
 });
-const b = await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const b = await venueBrowser();
 try {
   const page = await b.newPage();
   const errors = [];

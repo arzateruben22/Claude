@@ -1,3 +1,4 @@
+// Requires the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.
 // Phase 1 checks for the on-foot page (PROJECT_OC_ON_FOOT.md, "Phase 1"). Drives dist/onfoot/index.html (build it
 // with `npx vite build --config src/onfoot/vite.config.ts`) in headless Chromium with SwiftShader through the
 // window.__onfoot hooks, and prints PASS or FAIL with the numbers each check saw. Screenshots: tests/out/onfoot/.
@@ -9,13 +10,13 @@
 //   node tests/onfoot.mjs --suffix=-r2        add a suffix to every screenshot's name (a re-shoot beside the old ones)
 //
 // One browser at a time (this machine is shared). A boot takes minutes in software rendering: be patient.
-import { chromium } from 'playwright';
+import { venueBrowser } from './venue-browser.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PAGE = path.join(ROOT, 'dist', 'onfoot', 'index.html');
+const PAGE = process.env.ONFOOT_HTML ? path.resolve(process.env.ONFOOT_HTML) : path.join(ROOT, 'dist', 'onfoot', 'index.html');
 const OUT = path.join(ROOT, 'tests', 'out', 'onfoot');
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
 const WALKS = Number((process.argv.find((a) => a.startsWith('--walks=')) ?? '--walks=1000').slice(8));
@@ -50,7 +51,7 @@ const T = 1500000;
 // one browser per group (closed at the group's end), so a crash in one group doesn't take the others with it
 let browser = null;
 async function open(size, query, touch) {
-  if (!browser || !browser.isConnected()) browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  if (!browser || !browser.isConnected()) browser = await venueBrowser();
   const ctx = await browser.newContext(touch ? { viewport: { width: size[0], height: size[1] }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: size[0], height: size[1] } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(T);

@@ -1,3 +1,4 @@
+// Requires the sports bar on-foot build. Run npx vite build --config src/onfoot/vite.sportsbar.config.ts first.
 // Phase S4 checks for the sports bar's page (PROJECT_OC_SPORTS_BAR.md, "### S4: maximum graphics and polish"). Drives
 // dist/sportsbar/sportsbar.html (build it with `npx vite build --config src/onfoot/vite.sportsbar.config.ts`) in
 // headless Chromium with SwiftShader through window.__onfoot and prints PASS or FAIL with the numbers each check saw.
@@ -20,7 +21,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PAGE0 = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
-const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
 const only = arg('only', '').split(',').filter(Boolean);
 // --page=<file>: a frozen copy of the build for a long run (so a rebuild meanwhile doesn't change what later groups load)
@@ -32,7 +32,7 @@ const TIMES = arg('times', 'noon,golden,night').split(',');
 const PLACES = arg('places', 'tv,bar,pool,freeway,exterior').split(',');
 const png = (base) => (TAG ? `${base}-${TAG}.png` : `${base}.png`);
 const want = (g) => !only.length || only.includes(g);
-if (!existsSync(PAGE)) { console.error(`No build at ${PAGE}.`); process.exit(2); }
+if (!existsSync(PAGE)) { console.error('Requires the sports bar on-foot build. Run npx vite build --config src/onfoot/vite.sportsbar.config.ts first.'); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
 
 const results = [], summary = {};
@@ -57,7 +57,10 @@ let browser = null;
 // art review found the first repair's portrait frames taken at DPR 1, not as a phone)
 const PHONE = (size) => size[0] < size[1];
 async function open(size, query, init) {
-  if (!browser || !browser.isConnected()) browser = await chromium.launch({ executablePath: existsSync(EXE) ? EXE : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  if (!browser || !browser.isConnected()) {
+    const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+    browser = await chromium.launch({args}).catch(() => chromium.launch({args, executablePath: '/opt/pw-browsers/chromium'}));
+  }
   const ctx = await browser.newContext(PHONE(size) ? { viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: size[0], height: size[1] } });
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();

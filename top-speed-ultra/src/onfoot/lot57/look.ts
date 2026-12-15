@@ -5,7 +5,7 @@
 //   HD     the realistic look: soft sun shadows (2048), multisampling, bloom on the lights after dark, a few real
 //          lights near you, the surfaces' relief (normal maps), a gentle grade and vignette.
 //   Ultra  as close as the browser gets: ambient occlusion (GTAO, strong in the yard's contact areas), bloom,
-//          multisampling, 4096 sun shadows, 16x anisotropic filtering, eight real lights near you and four of the
+//          multisampling, 4096 sun shadows (3072 on touch), 16x anisotropic filtering, eight lights nearby and four of the
 //          string lights' spots casting pools of light and shadows of their own after dark, reflections in the Shed's
 //          glass (lot57/glass.ts), the stronger relief, and a stronger, warmer rim and fill on the people.
 // On every preset: the mountains with form, the retro look's clouds, and golden hour's warm sky (lot57/sky.ts), the
@@ -100,17 +100,29 @@ export class Look {
    *  mesh back the material it wore before Low's toon look, so the release that follows disposes those (the game's car
    *  paint among them, shared with the game: left on, the venue's renderer stayed on its dispose listeners) */
   dispose() {
-    this.composer?.dispose(); this.composer = null; this.bloom = null; this.gtao = null; this.grade = null;
-    this.retro?.dispose(); this.retro = null;
+    this.releasePasses();
     this.toon.dispose();
+  }
+
+  private releasePasses() {
+    // Three r160's composer only owns the ping-pong buffers. The passes own their intermediate targets.
+    if (this.composer) {
+      for (const pass of this.composer.passes) pass.dispose();
+      // The r160 pass disposers omit these shader materials.
+      this.gtao?.gtaoMaterial.dispose(); this.gtao?.blendMaterial.dispose();
+      this.bloom?.materialHighPassFilter.dispose();
+      this.composer.dispose(); this.composer = null;
+      this.bloom = null; this.gtao = null; this.grade = null;
+    }
+    if (this.mirror) { this.scene.remove(this.mirror.mesh); this.mirror.dispose(); this.mirror = null; }
+    this.retro?.dispose(); this.retro = null;
   }
 
   /** build the frame for a preset; pr is the pixel ratio the page chose */
   apply(qq: Quality, pr: number) {
     const P = PIPE[qq], r = this.renderer;
     this.quality = qq;
-    this.composer?.dispose(); this.composer = null; this.bloom = null; this.gtao = null; this.grade = null;
-    this.retro?.dispose(); this.retro = null;
+    this.releasePasses();
     RIM_GAIN.value.set(P.rim, P.fill);
     // the sun's shadows: hard one-step texels on Low (the retro look), soft on HD and Ultra
     const type = P.retro ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
@@ -134,10 +146,15 @@ export class Look {
       this.lowCasters(false);
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: P.msaa });
       const c = new EffectComposer(r, rt);
+      // Only the scene uses 4x MSAA and depth. The cloned target (rt2) is the RenderPass destination.
+      c.renderTarget1.samples = 0;
+      c.renderTarget1.depthBuffer = false;
       const names: string[] = [];
       c.addPass(new RenderPass(this.scene, this.camera)); names.push('scene (render)');
       if (P.ao) {
         const g = new GTAOPass(this.scene, this.camera, size.x, size.y);
+        // Ambient occlusion reads the normal pass's depth texture. Both filters draw fullscreen.
+        g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
         // strong in the yard's contact areas: under the tables and benches, round the planters' and the Shed's feet,
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
         // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
@@ -151,6 +168,8 @@ export class Look {
       }
       if (P.bloom) {
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        this.bloom.renderTargetBright.depthBuffer = false;
+        for (const target of [...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) target.depthBuffer = false;
         // Ultra: what goes into the glow is capped, keeping its hue (a bulb's emissive is many times white, and blurred through the
         // bloom's short separable kernels its saturated edge took the kernels' square shape: square haloes round
         // the near bulbs)
@@ -176,9 +195,12 @@ export class Look {
     // sharper surfaces at a glancing angle: 16x anisotropic filtering on Ultra (where the GPU has it)
     setAnisotropy(this.scene, Math.min(P.aniso, r.capabilities.getMaxAnisotropy()));
     this.setSpots(P);
-    // Ultra: the Shed's glass reflects the yard (made the first time it's wanted)
-    if (P.mirror && !this.mirror) { this.mirror = new ShedMirror(); this.scene.add(this.mirror.mesh); }
-    if (this.mirror) this.mirror.mesh.visible = P.mirror;
+    // Ultra: the Shed's glass reflects the yard.
+    if (P.mirror) {
+      this.mirror = new ShedMirror();
+      this.mirror.mesh.visible = true;
+      this.scene.add(this.mirror.mesh);
+    }
     this.tune();
   }
 
@@ -260,7 +282,13 @@ export class Look {
       // what that frame drew without the look (a person's body or a held cup arriving, a parked car rebuilt) gets it
       // from the next frame: found in the renderer's own list of what it drew, not by walking the scene
       this.toon.catchUp(this.renderer.renderLists.get(this.scene, 0), this.lowCaster);
-    } else if (this.composer) this.composer.render();
+    } else if (this.composer) {
+      // GTAO changes the number of swaps. Start every frame on the target with scene depth and MSAA.
+      const c = this.composer;
+      c.readBuffer = c.renderTarget2;
+      c.writeBuffer = c.renderTarget1;
+      c.render();
+    }
     else this.renderer.render(this.scene, this.camera);
     this.sun.color.copy(this._sun); if (hemi) hemi.color.copy(this._hemi);
     if (ultraNight) { GLOW.a.value.setRGB(ga0r, ga0g, ga0b); if (this.poolMat) this.poolMat.opacity = po0; }
