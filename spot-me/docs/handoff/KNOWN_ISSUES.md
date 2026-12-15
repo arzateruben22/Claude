@@ -17,19 +17,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs in the demo and on Partners rows, but Sessions isn't the inbox yet (Slice LK2c → LK2d).** Spot me
-    sends a request (live and demo), the row shows Requested / Withdraw, Locked in / Open, Not this time, and samples
-    answer in the demo. What's still missing until LK2d: a host has no Lock in / Not this time buttons on the page (the
-    own card says "2 people want in" and links to Sessions, where nothing lists them yet; `api.lock` / `api.decline`
-    exist in both backends), no Locked in card, no Recently list (the notices are stored; e2e reads them through
-    `api.sessions()`), and no badge on the Sessions tab (`pulse` already returns `inbox: { todo, news }`). Don't fill
-    `js/config.js` for real members before LK2d. Notice emails go out at once, quiet hours included, until the 10-minute
-    cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`, `asks_from`,
-    `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6),
-    `lift_ask` answers `too_new` for everyone (asks arrive in LK7). `delete_account` still emails the host's locked
-    partners itself and `mod_resolve` doesn't yet call `lift_release` / `lift_call_off('removed')` (LK3). The demo's
-    seeded Dev (+25 min) and Leo (+115 min) locked sessions (SPEC 6.2 #1-#2) and Sam's ask arrive with the cards that
-    show them (LK2d/LK4/LK7).
+29. **The lock-in runs end to end on the page, at its slice-2 level (LK2d); backing out and the host's edit rules are
+    plain until LK3.** Sessions is the inbox now (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on
+    the tab). What's still missing: `Can't make it` on a Locked in card is the plain "Can't make it? {Host} will be told."
+    (no reason chips, no late warning, `late_ok` not sent; LK3); a host's `Edit note or spots` opens the ordinary post
+    sheet, whose gym, day and time controls aren't disabled yet (the server refuses a move once someone is locked in and
+    the sheet shows its sentence; LK3); no `Remove` per person on a host's card (LK3); no check-in, running late, ring or
+    tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet hours included,
+    until the 10-minute cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`,
+    `quiet_*`, `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set
+    by the first run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). `delete_account` still emails
+    the host's locked partners itself and `mod_resolve` doesn't yet call `lift_release` / `lift_call_off('removed')`
+    (LK3). The demo's seeded Dev (+25 min) and Leo (+115 min) locked sessions (SPEC 6.2 #1-#2) and Sam's ask arrive
+    with the slices that use them (LK3/LK4/LK7), and "Demo: jump to check-in / to the end" with LK4.
 
 30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time

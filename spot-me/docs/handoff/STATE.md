@@ -75,6 +75,20 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2d (Dec 15, 2026):** Sessions is the inbox (SPEC 5.3, 5.4 at its slice-2 level, 5.1's badge). Needs your
+  answer: a card per request (name opens the profile, level, Sample pill, "Closes in …", "2 people asked for 1 spot.
+  Locking one in closes the others.") with `Lock in` · `Not this time`; a pass waits 5 s with `Undo` (sent at once if
+  the screen or page is left), then "Told Sam, kindly." Locked in: one card per session I'm committed to (title with
+  everyone in it, a countdown that follows the server's clock, `Add to calendar`, `Can't make it` asked in place; a
+  host's card carries `Edit note or spots` and `Call it off`, and Your post shows only while nobody is locked in, D45).
+  Waiting: my requests, `Withdraw`, and in the demo "Demo: let it run out" (`demoRunOut`, SPEC 6.3). Recently: notice
+  lines with a coral dot until read (`seen` two seconds after the view is on screen), "Show more" up to 20. One coral
+  on the screen from `primaryOf` (the first review's Review becomes it when nothing else is due; Test Days' Add result
+  is bone now). The Sessions tab (header and bottom bar) shows a number while something needs an answer, a dot for
+  unread news, from every pulse and every inbox read; at 320 the current tab's count sits on its corner. Code:
+  `initSessions` in `js/inbox.js`; skeleton shapes `request`, `locked`. e2e: LS e2e#8, #9, #20, #27, the Locked in
+  card, Waiting and run-out, an LK2d live check (escaped names, `lock {id, lifter}`, `seen`); older checks moved to the
+  Locked in card. Tests: `npm test` 264, e2e 260/260. `sw.js` `spotme-v20`. Not deployed.
 - **Slice LK2c review (Dec 15, 2026):** demo fixes. A post moved from a sample gym to a real gym (or made instant) gets
   no sample asks (edit drops them; `runAutos` re-checks, GC Δ L18); the daily reseed keeps the seeded `w-tagme`
   workout (scan #44); the confirm count uses the Test Day list's 14-day window (`myTestDays`, scan #12). Three demo
