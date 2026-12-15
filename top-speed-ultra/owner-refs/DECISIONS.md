@@ -989,6 +989,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15 ~12:40 AM PT): "And what's included for round 4" -> answered with the round 4 contents (no change).
 
+- Owner (2026-12-15): "Push the latest live updates" -> v61 already holds everything merged; Codex round 5 branches (r5-door, r5-forecourt, r5-light, r5-packed) found on origin: QC, merge if they pass, then publish as v62 (this message is the go).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
