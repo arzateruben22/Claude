@@ -56,7 +56,7 @@ await test("LS7.3#4 privileges and RLS: every table has row level security; the 
   const off = await rows(db, "select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity");
   assert.deepEqual(off, [], "tables without RLS");
   const pol = await rows(db, "select tablename, policyname from pg_policies where schemaname = 'public'");
-  assert.deepEqual(pol.map((p) => `${p.tablename}:${p.policyname}`), ["lifters:own profile"], "the only browser policy: a member reads their own row");
+  assert.deepEqual(pol.map((p) => `${p.tablename}:${p.policyname}`), [], "no browser policy: every read goes through the edge functions (LK5 review)");
   for (const fn of LIFT_FUNCTIONS) {
     for (const role of ["anon", "authenticated", "public"]) {
       const [{ ok }] = await rows(db, `select has_function_privilege('${role}', '${fn}', 'execute') as ok`);
@@ -65,6 +65,24 @@ await test("LS7.3#4 privileges and RLS: every table has row level security; the 
     const [{ ok }] = await rows(db, `select has_function_privilege('service_role', '${fn}', 'execute') as ok`);
     assert.equal(ok, true, `service_role runs ${fn}`);
   }
+});
+
+await test("LK5 review: a member reading lifters with their own JWT (Supabase's default table grants) gets no row, so rely (no-show counts) never leaves the server", async () => {
+  const x = await fresh();
+  await x.exec(schema);
+  await x.exec("create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;");
+  await x.exec("grant usage on schema public to anon, authenticated; grant select on all tables in schema public to anon, authenticated;");
+  const id = await member(x);
+  await x.query(`update lifters set shows_up = true, rely = '{"kept":4,"late":1,"no_show":2,"counted":7,"partners":2}'::jsonb where id = $1`, [id]);
+  await x.exec(`set request.jwt.claim.sub = '${id}'; set role authenticated;`);
+  const mine = await rows(x, "select rely, shows_up from lifters");
+  await x.exec("reset role; reset request.jwt.claim.sub;");
+  assert.deepEqual(mine, [], "RLS on and no policy: nothing, not even their own row");
+  // an older database that still has the "own profile" policy loses it on the next run
+  await x.exec(`create policy "own profile" on lifters for select using (auth.uid() = id);`);
+  await x.exec(schema);
+  assert.deepEqual(await rows(x, "select policyname from pg_policies where schemaname = 'public'"), []);
+  await x.close();
 });
 
 await test("scan#129 role check on upgrade: an older lifters table gets the role check too", async () => {

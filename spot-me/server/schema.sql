@@ -263,7 +263,7 @@ create table if not exists request_log (
 );
 create index if not exists request_log_key_at on request_log (key, at);
 
--- ── row level security: on everywhere; members read only their own profile row ──
+-- ── row level security: on everywhere, and no policies: the browser reads nothing straight from the tables ──
 alter table lifters        enable row level security;
 alter table lift_sessions  enable row level security;
 alter table lift_partners  enable row level security;
@@ -278,8 +278,9 @@ alter table test_results   enable row level security;
 alter table lift_reviews   enable row level security;
 alter table sent_messages  enable row level security;
 alter table request_log    enable row level security;
+-- every read goes through the edge functions (service role). The old "own profile" policy let a member read their own
+-- lifters.rely (no-show and late counts, moderators only) with the public key and their JWT, so it goes (LK5 review)
 drop policy if exists "own profile" on lifters;
-create policy "own profile" on lifters for select using (auth.uid() = id);
 
 -- ── upgrading a database made from an earlier version of this file ──
 -- ("create table if not exists" leaves old tables alone, so new columns and wider checks are added here)
