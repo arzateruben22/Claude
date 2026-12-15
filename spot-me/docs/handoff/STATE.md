@@ -75,6 +75,17 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **LK4: check-in, running late, the review gate, the now-bar (Dec 15, 2026).** `I'm here` opens 30 minutes before
+  the start and closes 30 after (`lift_checkin` / `liftCheckin`); it is the coral on Sessions and counts in the tab's
+  number while open; the sample partner checks in a moment later, then "Both here. Go lift.". Running late: 5, 10 or 15
+  minutes from 2 hours before, three times, never once checked in (`lift_late` / `liftLate`; the others get a `late`
+  notice, emailed at once). The card shows a tracker (Requested · Locked in · Checked in · Reviewed) and stays until
+  T+30 (scan #27); reviews open at the start once both checked in, else at T+30 (`reviewReady`, scan #37). A one-line
+  now-bar on Feed, Partners and You while a check-in is open (or an answer waits). The demo seeds Dev's private session
+  (+25 min, SPEC 6.2 #1) and has "Demo: jump to check-in / to the end" (D47). Found on the way: the Can't make it panel
+  carried `data-late`, so a tap inside it was read as a late chip (fixed before commit); the bottom bar's Sessions count
+  now has a space before it, so its accessible name matches what shows. Tests: npm test 311 (levels 54, inbox 3, gyms
+  35, auth 20, demo 24, server 43, train 25, lock-in 81, sql 26), e2e 274/274. Not deployed.
 - **LK3 review fixes (Dec 15, 2026).** All six findings checked and real, all fixed: private-session `Can't make it`
   copy in the demo (the session is off, not "your spot opens"); release tells only an asker that their ask closed
   (`other_asked` from `lift_release` / `liftRelease`); an honest ban-saved sentence when the release fails; a moderator's

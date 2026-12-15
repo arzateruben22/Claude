@@ -17,18 +17,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-3 level (LK3); check-in, running late and asks are still
-    to come.** Sessions is the inbox (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on the tab).
-    Backing out, the host's edit rules and releases are done (LK3, see Fixed). What's still missing: until LK4 draws
-    `I'm here`, an open check-in is neither the coral (`primaryNow` in `js/inbox.js` passes `locked: []`) nor counted in
-    the inbox's `todo` (server `inbox()` and `demoInbox`, kept identical): restore both in LK4; no check-in, running
-    late, ring or tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet
-    hours included, until the 10-minute cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`,
-    `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until
-    `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The
-    demo seeds Leo's private session (+115 min, SPEC 6.2 #2); Dev's (+25 min, #1) and Sam's ask arrive with LK4/LK7, and
-    "Demo: jump to check-in / to the end" with LK4. Deleting a started session with nobody locked is still refused
-    (scan #7 decision), where SPEC 7.2 #33 says ok.
+29. **The lock-in runs end to end on the page, at its slice-4 level (LK4); asks, reminders, emails held for quiet
+    hours and reliability are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
+    coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
+    review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). What's still
+    missing: the ring is a text countdown, not a drawn `.lk-ring` (GF); asks to train have no cards (LK7). Notice emails
+    go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). A review of "Didn't
+    show" doesn't move `rely` yet (LK5). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
+    `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
+    run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The demo seeds Dev's private session
+    (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2); Sam's ask arrives with LK7. Because Dev's session
+    is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
+    fresh demo until Dev's session is over (tap "Demo: jump to the end"). Deleting a started session with nobody locked
+    is still refused (scan #7 decision), where SPEC 7.2 #33 says ok.
 
 30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
@@ -77,6 +78,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (LK4): **scan #27** a locked session vanished from Sessions the minute it started: it now stays, in its
+  check-in phase, until 30 minutes after the start (e2e `scan#27`). **Scan #37** reviews (Didn't show included) opened at
+  the start minute: `to_review` / `review` now open them at the start only once both people checked in, otherwise 30
+  minutes after (`reviewReady`, 409 "Reviews open 30 minutes after the start, or at the start once you've both checked
+  in."; test-lockin LS7.2#57, #107).
 - Dec 2026 (LK3 review): **six findings, all real.** (1) The demo's `Can't make it` on a private session (the seeded Leo
   one) said "Your spot opens up again" and toasted "Your spot is open again" though the whole session ends with its only
   partner (R7): it now says "The session is off for both of you." / "You're out. That session is off." (e2e#12). (2) A
