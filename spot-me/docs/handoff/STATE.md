@@ -75,6 +75,16 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2d review (Dec 15, 2026):** five findings, all fixed. (1) Inside a locked session's check-in window
+  Sessions had no coral and the tab counted a to-do with no button: until LK4 draws `I'm here`, `primaryNow` leaves
+  check-ins out and `todo` counts answers only (server `inbox()` and `demoInbox`, identical). (2) `Can't make it` never
+  sent `late_ok` and both backends defaulted it to true, so a late exit was stamped unwarned: the server and the demo now
+  treat a missing `late_ok` as false; the card sends false, and on `would_be_late` says "It's less than 2 hours away."
+  so the second yes sends true; the board's `Leave session` does the same with a second confirm; live errors now carry
+  the server's `code`. (3) The demo's Call it off sentence lost its period ("Sam O. is locked in The session...").
+  (4) 44px targets: the names in a Locked in title and the request avatar. (5) `scripts/test-inbox.mjs` covers
+  `agoLabel` and `rivalsLine`. Tests: `npm test` 269 (two lock-in, one demo, two inbox), e2e 263/263 (Call it off
+  text, late Can't make it, check-in window coral and badge, target sizes). `sw.js` `spotme-v21`. Not deployed.
 - **Slice LK2d (Dec 15, 2026):** Sessions is the inbox (SPEC 5.3, 5.4 at its slice-2 level, 5.1's badge). Needs your
   answer: a card per request (name opens the profile, level, Sample pill, "Closes in …", "2 people asked for 1 spot.
   Locking one in closes the others.") with `Lock in` · `Not this time`; a pass waits 5 s with `Undo` (sent at once if

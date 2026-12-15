@@ -20,7 +20,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 29. **The lock-in runs end to end on the page, at its slice-2 level (LK2d); backing out and the host's edit rules are
     plain until LK3.** Sessions is the inbox now (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on
     the tab). What's still missing: `Can't make it` on a Locked in card is the plain "Can't make it? {Host} will be told."
-    (no reason chips, no late warning, `late_ok` not sent; LK3); a host's `Edit note or spots` opens the ordinary post
+    (no reason chips yet, LK3). Inside 2 hours the page sends `late_ok: false`; the server and the demo treat a missing
+    `late_ok` as false too, so a late exit answers `would_be_late` and the card (or the board's Leave) says "It's less than
+    2 hours away" before a second yes sends it. Until LK4 draws `I'm here`, an open check-in is neither the coral
+    (`primaryNow` in `js/inbox.js` passes `locked: []`) nor counted in the inbox's `todo` (server `inbox()` and
+    `demoInbox`, kept identical): restore both in LK4; a host's `Edit note or spots` opens the ordinary post
     sheet, whose gym, day and time controls aren't disabled yet (the server refuses a move once someone is locked in and
     the sheet shows its sentence; LK3); no `Remove` per person on a host's card (LK3); no check-in, running late, ring or
     tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet hours included,
