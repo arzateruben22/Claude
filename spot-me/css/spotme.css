@@ -1259,7 +1259,7 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .lk-track .st-label { font-size: 10.5px; white-space: nowrap; }
 .lk-track .st.is-cur .st-dot { transform: none; box-shadow: 0 0 0 4px hsl(var(--foreground) / .08); }
 /* ── the gate on the Locked in card (slice GF, js/gate.js): one dotted stream per person into the countdown plate ── */
-.gate-scene { position: relative; margin: -2px 0 0; }
+.gate-scene { position: relative; isolation: isolate; margin: -2px 0 0; }
 .gate-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .gate-path { fill: none; stroke: hsl(var(--foreground) / .4); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: .01 5; }
 .gate-path.is-open { opacity: .3; }
@@ -1268,7 +1268,7 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .gate-path.is-here { stroke: hsl(var(--ok)); stroke-dasharray: none; stroke-width: 2; }
 .gate-mote { position: absolute; left: 0; top: 0; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: hsl(var(--brand)); box-shadow: 0 0 8px hsl(var(--brand) / .7); opacity: 0; pointer-events: none; will-change: transform, opacity; }
 .gate-mote.is-late { background: hsl(var(--warn)); box-shadow: 0 0 8px hsl(var(--warn) / .6); }
-.gate-p { position: absolute; display: grid; justify-items: center; gap: 2px; width: 76px; translate: -50% 0; text-align: center; }
+.gate-p { position: absolute; z-index: 1; display: grid; justify-items: center; gap: 2px; width: 76px; translate: -50% 0; text-align: center; }
 .gate-p .gate-av { width: 36px; height: 36px; font-size: 12.5px; }
 .gate-p.is-compact { width: 30px; }
 .gate-p.is-compact .gate-av { width: 30px; height: 30px; font-size: 11px; }
@@ -1289,7 +1289,7 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .gate-unit:empty { display: none; }
 .gate-plate.is-open { border-color: hsl(var(--brand) / .45); }
 .gate-plate.is-done { background: hsl(var(--ok)); border-color: hsl(var(--ok)); color: hsl(var(--background)); }
-.gate-plate.is-done .gate-ring { display: none; }
+.gate-plate.is-done .gate-ring, .gate-plate:not(.is-open) .gate-ring { display: none; }   /* a zero ring with round caps would paint a dot */
 .gate-plate.is-done .gate-unit { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .gate-mote { display: none; } }
 .lk-late { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

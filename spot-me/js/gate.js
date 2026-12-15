@@ -29,16 +29,23 @@ export function gateModel(l, phase, asking = [], myName = "") {
   const stateOf = (p) => (p.here ? "here" : p.late ? "late" : "locked");
   const others = people.map((p) => ({ id: p.id, name: p.name, state: stateOf(p), late: p.late || null, host: l.role !== "host" && p.id === hostId }));
   const req = l.role === "host" ? asking.map((a) => ({ id: a.from && a.from.id, name: (a.from && a.from.name) || "Member", state: "requested", late: null, host: false })) : [];
-  const open = Math.max(0, (Number(s.partners_wanted) || 1) - people.length - req.length);
+  // open seats from the server's spots_left (partners_wanted less everyone locked in, a blocked partner too: the people
+  // list leaves blocked ids out, G6), so the gate agrees with the board; requests waiting fill some of those seats
+  const left = Number.isFinite(s.spots_left) ? s.spots_left : (Number(s.partners_wanted) || 1) - people.length;
+  const open = Math.max(0, left - req.length);
   let right = [...others, ...req, ...Array.from({ length: open }, () => ({ id: null, name: "Open seat", state: "open", late: null, host: false }))];
-  let more = 0;
-  if (right.length > MAX_RIGHT) { more = right.length - (MAX_RIGHT - 1); right = right.slice(0, MAX_RIGHT - 1); }
+  let more = 0, moreIn = 0, moreReq = 0, moreOpen = 0;
+  if (right.length > MAX_RIGHT) {
+    const cut = right.slice(MAX_RIGHT - 1);
+    more = cut.length; right = right.slice(0, MAX_RIGHT - 1);
+    moreReq = cut.filter((p) => p.state === "requested").length; moreOpen = cut.filter((p) => p.state === "open").length; moreIn = more - moreReq - moreOpen;
+  }
   const T = ms(s.starts_at);
   return {
     id: s.id, phase, starts_at: s.starts_at,
     opens: T - LOCK.checkinBeforeMin * 60000, closes: T + LOCK.checkinAfterMin * 60000,
     me: { name: myName || "You", state: l.me_here ? "here" : l.me_late ? "late" : "locked", late: l.me_late || null },
-    right, more,
+    right, more, moreIn, moreReq, moreOpen,
   };
 }
 
@@ -64,8 +71,14 @@ const stateWord = (p) => (p.state === "late" ? `running ${p.late} min late` : ST
 const stateTag = (p) => (p.state === "late" ? `+${p.late} min` : p.state === "open" ? "" : p.state === "requested" ? "Requested" : p.state === "here" ? "Here" : "Locked in");
 /** The scene as one sentence for a screen reader: "You: here. Dev P. (host): running 5 min late. Starts in 28 min." */
 export function gateLabel(m, now = Date.now()) {
-  const who = [`You: ${stateWord(m.me)}`, ...m.right.map((p) => (p.state === "open" ? "An open seat" : `${p.name}${p.host ? " (host)" : ""}: ${stateWord(p)}`))];
-  if (m.more) who.push(`and ${m.more} more`);
+  const seen = m.right.filter((p) => p.state !== "open");
+  const who = [`You: ${stateWord(m.me)}`, ...seen.map((p) => `${p.name}${p.host ? " (host)" : ""}: ${stateWord(p)}`)];
+  // the "+N" round by kind, and every open seat (drawn or not) in one count: "1 more asked to join. 3 open seats."
+  if (m.moreIn) who.push(`${m.moreIn} more in the session`);
+  if (m.moreReq) who.push(`${m.moreReq} more asked to join`);
+  const open = m.right.length - seen.length + (m.moreOpen || 0);
+  if (open) who.push(open === 1 ? "An open seat" : `${open} open seats`);
+  if (m.more && !(m.moreIn || m.moreReq || m.moreOpen)) who.push(`${m.more} more`);
   const c = countdown(m.starts_at, new Date(ms(now)));
   const when = m.phase === "both" ? "Everyone's here." : c === "now" ? "Starts now." : /^started/.test(c) ? `${c[0].toUpperCase()}${c.slice(1)}.` : `Starts ${c}.`;
   return `${who.join(". ")}. ${when}`;
@@ -83,8 +96,7 @@ export function drawGate(el, m, now = Date.now()) {
   sweep();
   for (const g of live) if (g.el === el) { g.stop(); live.delete(g); }
   const compact = m.right.length + (m.more ? 1 : 0) > 1;
-  const rows = m.right.length + (m.more ? 1 : 0);
-  const H = compact ? Math.max(80, rows * 36 + 8) : 80;
+  const H = 80;   // one height for 1:1 and groups, so the card's main button stays on the first screen at 320
   const pl = plateOf(m, now);
   const person = (p, side, k) => `<span class="gate-p is-${p.state}${side === "r" && compact ? " is-compact" : ""}" data-side="${side}" data-k="${k}">
       <span class="avatar gate-av${p.state === "open" ? " open-slot" : ""}">${p.state === "open" ? "+" : p.state === "more" ? esc(`+${p.n}`) : esc(initials(p.name))}</span>${side === "r" && compact ? "" : `<span class="gate-nm">${esc(p.you ? "You" : p.name)}</span><span class="gate-st">${esc(stateTag(p))}</span>`}</span>`;
@@ -93,7 +105,7 @@ export function drawGate(el, m, now = Date.now()) {
       <svg class="gate-lines" aria-hidden="true"></svg>
       ${person({ ...m.me, you: true }, "l", 0)}${right.map((p, k) => person(p, "r", k)).join("")}
       <div class="gate-plate${pl.open ? " is-open" : ""}${pl.done ? " is-done" : ""}" data-starts="${esc(m.starts_at)}">
-        <svg class="gate-ring" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="32" pathLength="100" stroke-dasharray="${(pl.ring * 100).toFixed(1)} 100"/></svg>
+        <svg class="gate-ring" viewBox="0 0 68 68" aria-hidden="true"${pl.ring > 0 ? "" : ' style="visibility:hidden"'}><circle cx="34" cy="34" r="32" pathLength="100" stroke-dasharray="${(pl.ring * 100).toFixed(1)} 100"/></svg>
         ${pl.done ? `<svg class="gate-tick" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : `<span class="gate-count">${esc(pl.count)}</span>`}<span class="gate-unit">${esc(pl.unit)}</span>
       </div>
     </div>`;
@@ -110,12 +122,13 @@ export function drawGate(el, m, now = Date.now()) {
     const cx = W / 2, cy = H / 2, R = 34, still = reduced();
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     let d = "";
-    const rightN = right.length;
     people.forEach((p, i) => {
       const node = nodes[i], left = p.side === "l", small = !left && compact;
       const k = left ? 0 : i - 1;
-      const y = left ? (compact ? cy - 16 : 22) : small ? 18 + k * ((H - 36) / Math.max(1, rightN - 1)) : 22;
-      const x = left ? 40 : small ? W - 22 : W - 40;
+      // a group's right rounds sit in a 2 x 2 grid inside the 80 px scene, read left to right then down (the +N last)
+      const col = 1 - (k % 2), row = Math.floor(k / 2);
+      const y = left ? (compact ? cy - 16 : 22) : small ? 22 + row * 36 : 22;
+      const x = left ? 40 : small ? W - 22 - col * 36 : W - 40;
       node.style.left = `${x}px`; node.style.top = `${y - (small ? 15 : 18)}px`;
       const dir = left ? 1 : -1, x0 = x + dir * (small ? 19 : 22), x3 = cx - dir * (R + 4), span = x3 - x0;
       const P = [{ x: x0, y }, { x: x0 + span * 0.5, y }, { x: x0 + span * 0.8, y: cy }, { x: x3, y: cy }];
@@ -158,6 +171,8 @@ export function tickGates(root, models, now = Date.now()) {
     if (u && u.textContent !== pl.unit) u.textContent = pl.unit;
     plate.classList.toggle("is-open", pl.open);
     plate.querySelector(".gate-ring circle")?.setAttribute("stroke-dasharray", `${(pl.ring * 100).toFixed(1)} 100`);
+    // a zero-length dash with round caps paints a dot: no ring at all until check-in opens
+    const ring = plate.querySelector(".gate-ring"); if (ring) ring.style.visibility = pl.ring > 0 ? "" : "hidden";
     el.querySelector(".gate-scene")?.setAttribute("aria-label", gateLabel(m, now));
   }
 }
