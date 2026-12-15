@@ -15044,3 +15044,10 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Published the tested build (byte-identical) to the main link as version 62 and the V&V direct build (13,790,286 bytes). Both private.
 - Score: Codex proposes 63 -> 66 (2a 4->5, 1b 4->5, 3a 5->6); not yet re-checked by Claude.
 
+
+## 2026-12-15: v62 (round 5) checks finished after publish
+
+- Main suite (boot, render, perf, phone, modes, pursuit, venues, venues-trips, economy-lot57, economy-venue, nav-hud) 192/197 with two lanes running at once: the known watch band; Founder lights wake; phone's cluster redraw, "Go to lists all twenty carriageways" and "Go to: navigation line" (both 240 s waits for a button).
+- Re-run alone on the byte-identical v62 build: `--only=render` 33/34 (only the watch band; Founder lights PASS); `--only=phone` **40/40**. The four extra failures were load timing, not round 5.
+- `tests/transitions.mjs` PASS; `tests/anaheim.mjs` exit 0.
+- Still failing: the watch band (older than round 2) and onfoot's walker repaint.
