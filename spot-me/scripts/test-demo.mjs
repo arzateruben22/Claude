@@ -409,4 +409,38 @@ await test("LK4 the review gate in the demo: at T+5 with only me here the review
   assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "great" }), { ok: true });
 });
 
+await test("LK5 SPEC 6.2 #4 after sign-in You reads 2 of 5 (the past Test Days' check-ins); 3 once the Dev session is over with both here", async () => {
+  await fresh();
+  const me0 = (await api.board()).me;
+  assert.deepEqual([me0.shows_up, me0.kept], [false, 2]);
+  assert.ok(!("rely" in me0), "the counts stay off every answer");
+  const d = db(); d.sessions.find((x) => x.id === "lk-dev").starts_at = new Date(Date.now() - 5 * 60000).toISOString(); put(d);
+  await api.checkin("lk-dev"); await wait(120);   // Dev checks in
+  assert.equal((await api.board()).me.kept, 2, "pending until check-in closes");
+  const e = db(); e.sessions.find((x) => x.id === "lk-dev").starts_at = new Date(Date.now() - 31 * 60000).toISOString(); put(e);
+  assert.equal((await api.board()).me.kept, 3);
+});
+
+await test("LK5 Maya and Dev show the badge on the board, on a request card's person and on their profiles; others don't", async () => {
+  await fresh();
+  assert.equal((await row("s1")).host.shows_up, true, "Maya hosts s1");
+  assert.equal((await row("s2")).host.shows_up, false);
+  assert.equal((await api.member("h2")).member.shows_up, true);
+  assert.equal((await api.member("h5")).member.shows_up, false);
+  assert.equal((await api.member("me")).member.shows_up, false);
+});
+
+await test("scan#65 scan#92 a no-show review in the demo lands in the Moderate tab with the member's Shows up record; once per member", async () => {
+  await fresh();
+  mod.demoJump("lk-leo", "end");
+  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show", note: "Never came" }), { ok: true });
+  await api.demoModerator(true);
+  const q = (await api.modReports()).reports;
+  const r = q.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
+  assert.ok(r, "the no-show is in the queue");
+  assert.deepEqual([r.reason, r.text, r.reporter.id], ["No-show", "Never came", "me"]);
+  assert.deepEqual(Object.keys(r.subject.rely).sort(), ["counted", "kept", "late", "no_show"]);
+  assert.equal(q.filter((x) => x.kind === "lifter").length, 1, "only the no-show (no sample reports while one is open)");
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

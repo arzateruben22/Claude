@@ -1994,7 +1994,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.reload(); await p.waitForTimeout(1200); await go(p, "sessions");
       const c = '#lockedList .lk-card[data-id="s1"]';
       await p.click(`${c} [data-act=out]`); await p.waitForTimeout(200);
-      assert.match(await text(p, `${c} .lk-out p`), /^It's less than 2 hours away\. Your spot opens up again\.$/);
+      assert.match(await text(p, `${c} .lk-out p`), /^It's less than 2 hours away\. Your spot opens up again\. Late cancellations count against your Shows up badge\.$/, "LK5: the badge clause");
       const row = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).partners.find((r) => r.session_id === "s1" && r.lifter_id === "me"));
       assert.equal(row.status, "locked", "opening the panel writes nothing");
       await shot(p, "lk2d-390-late-out");
@@ -2484,7 +2484,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       const coralsBefore = await corals(); assert.ok(coralsBefore.length <= 1, `one coral at most: ${JSON.stringify(coralsBefore)}`);
       await p.click(`${leo} [data-act=out]`); await p.waitForTimeout(200);
       assert.equal(await count(p, `${leo} .lk-why [role=radio]`), 6, "six reason chips");
-      assert.match(await text(p, `${leo} .lk-out`), /^It's less than 2 hours away\. The session is off for both of you\. Tell Leo B\. why \(optional\) Not feeling well Work came up Can't get there Tweaked something Plans changed Something else Yes, I can't make it Keep my spot$/);
+      assert.match(await text(p, `${leo} .lk-out`), /^It's less than 2 hours away\. The session is off for both of you\. Late cancellations count against your Shows up badge\. Tell Leo B\. why \(optional\) Not feeling well Work came up Can't get there Tweaked something Plans changed Something else Yes, I can't make it Keep my spot$/);
       const small = await p.$$eval(`${leo} .lk-out button`, (a) => a.map((b) => [b.textContent, b.getBoundingClientRect().height]).filter((x) => x[1] < 44));
       assert.deepEqual(small, [], "44px targets");
       await p.click(`${leo} [data-why=work]`); await p.waitForTimeout(100);
@@ -3144,6 +3144,82 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(await p.$eval(".done-mark .ping", (x) => getComputedStyle(x).display), "none");
       assert.equal(await p.$eval(".done-mark path", (x) => getComputedStyle(x).strokeDashoffset), "0px");
     });
+    await p.context().close();
+  }
+
+  /* Slice LK5: Shows up. A quiet badge on rows, request cards and profiles (Maya and Dev have it in the demo), my own
+     "2 of 5" on You (the past Test Days' check-ins), and a no-show review lands in the Moderate tab with the member's record. */
+  for (const size of ["small", "phone", "desktop"]) {
+    const p = await open(browser, size);
+    await signIn(p);
+    await check(`LK5 ${size}: You reads 2 of 5 toward the Shows up badge, and nothing else about reliability`, async () => {
+      await go(p, "you");
+      assert.equal(await text(p, "#youRely"), "2 of 5 sessions kept toward your Shows up badge.");
+      assert.equal(await count(p, "#youBadges .pill-ok"), 0, "no badge yet");
+      await noHScroll(p);
+      await shot(p, `lk5-${size}-you`);
+    });
+    await check(`LK5 ${size}: Maya's row on Partners carries a quiet Shows up pill after her level; a host without it has none`, async () => {
+      await go(p, "partners"); await p.waitForTimeout(400);
+      const pills = await p.$$eval("#cards .p-card", (cs) => cs.map((c) => [c.querySelector(".p-name .who")?.textContent, c.querySelector(".p-up")?.textContent || ""]));
+      const maya = pills.find(([n]) => n === "Maya L."), rhea = pills.find(([n]) => n && n !== "Maya L." && n !== "Dev P.");
+      assert.ok(maya, "Maya's row is listed: " + JSON.stringify(pills)); assert.equal(maya[1], "Shows up");
+      if (rhea) assert.equal(rhea[1], "", `${rhea[0]} has no pill`);
+      assert.equal(await p.$eval("#cards .p-up", (x) => x.previousElementSibling.classList.contains("p-lv")), true, "after the level");
+      await noHScroll(p);
+      await shot(p, `lk5-${size}-partners`);
+    });
+    if (size !== "desktop") await check(`LK5 ${size}: Maya's profile: the Shows up pill is a 44px button that explains itself on tap`, async () => {
+      await p.click('#cards .p-card .who[data-member="h1"]'); await p.waitForSelector("#memberSheet[open]"); await p.waitForTimeout(500);
+      const b = await p.$eval("#memberBody .up-btn", (x) => ({ h: x.getBoundingClientRect().height, exp: x.getAttribute("aria-expanded"), t: x.textContent.trim() }));
+      assert.deepEqual([b.t, b.exp], ["Shows up", "false"]); assert.ok(b.h >= 44, `${b.h}px`);
+      assert.equal(await p.isVisible("#memberUpWhy"), false);
+      await p.click("#memberBody .up-btn");
+      assert.equal(await text(p, "#memberUpWhy"), "Shows up: kept 5 or more locked-in sessions.");
+      assert.equal(await p.getAttribute("#memberBody .up-btn", "aria-expanded"), "true");
+      await shot(p, `lk5-${size}-profile`);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    if (size === "phone") await check("scan#65 scan#92 LK5 a no-show review lands in the Moderate tab with the member's Shows up record", async () => {
+      await go(p, "sessions"); await p.waitForTimeout(400);
+      const who = await p.getAttribute("#reviewList .rv-person", "data-review");
+      await p.click("#reviewList .rv-person"); await p.waitForSelector("#reviewSheet[open]"); await p.waitForTimeout(300);
+      await p.click("#rvOutcome [data-out=no_show]"); await p.click("#rvNext"); await p.waitForTimeout(600);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      await p.evaluate(async () => { const { api } = await import(new URL("js/api.js", location.href).href); await api.demoModerator(true); });
+      await p.reload(); await p.waitForTimeout(1000); await go(p, "mod"); await p.waitForTimeout(600);
+      const cards = await p.$$eval("#modList .mod-card", (cs) => cs.map((c) => ({ text: c.textContent.replace(/\s+/g, " "), member: c.querySelector("[data-member]")?.dataset.member, rely: c.querySelector(".mod-rely")?.textContent || "" })));
+      const c = cards.find((x) => x.member === who && /No-show/.test(x.text));
+      assert.ok(c, "the no-show is in the queue: " + JSON.stringify(cards.map((x) => x.text.slice(0, 60))));
+      assert.match(c.rely, /^Shows up record: \d+ kept · \d+ late · \d+ no-show, of \d+ counted$/);
+      await noHScroll(p);
+      await p.evaluate((who) => [...document.querySelectorAll("#modList .mod-card")].find((c) => c.querySelector(`[data-member="${who}"]`) && /No-show/.test(c.textContent))?.scrollIntoView({ block: "center" }), who);
+      await shot(p, "lk5-390-moderate");
+    });
+    await check(`LK5 ${size}: no console errors`, async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    /* the request card's person carries the pill (Maya asks to join my session): a host's answer card, from the demo store */
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await check("LK5 390: a request from Maya on Needs your answer shows her Shows up pill after her level", async () => {
+      await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const r = await api.post({ focus: "Push", gym_id: "s0001", gym: "Sample Barbell Club · Demo City", date: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), start_min: 18 * 60, tz: "America/Los_Angeles", partners_wanted: 1, level: "intermediate", note: "" });
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        const sid = (r && r.session && r.session.id) || db.sessions.filter((s) => s.host_id === "me").at(-1).id;
+        const at = new Date().toISOString();
+        db.autos = (db.autos || []).filter((a) => a.session_id !== sid);   // the samples' own requests would race this one
+        db.partners.push({ session_id: sid, lifter_id: "h1", joined_at: at, status: "requested", requested_at: at, locked_at: null, ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1000); await go(p, "sessions"); await p.waitForTimeout(500);
+      const who = await p.$$eval("#answerList .rq-who", (xs) => xs.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+      assert.ok(who.some((t) => /^Maya L\. · Intermediate Shows up/.test(t)), JSON.stringify(who));
+      await shot(p, "lk5-390-request");
+    });
+    await check("LK5 request card: no console errors", async () => noErrors(p));
     await p.context().close();
   }
 

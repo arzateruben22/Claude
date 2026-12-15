@@ -32,13 +32,15 @@ test("rivalsLine: only when more people asked than there are spots", () => {
   assert.equal(rivalsLine(2, 0), "");
 });
 
-test("LK3 offWords: Delete / Call it off says who is told (nobody, people waiting, someone locked in) and when it's inside 2 hours; the demo says what happens instead", () => {
+test("LK3 LK5 offWords: Delete / Call it off says who is told (nobody, people waiting, someone locked in) and when it's inside 2 hours; the demo says what happens instead", () => {
   const far = new Date(NOW + 3 * 864e5).toISOString(), soon = new Date(NOW + 100 * 60e3).toISOString();
   assert.deepEqual(offWords({ startsAt: far, now: NOW, live: true }), { title: "Delete this session?", body: "It comes off the board straight away." });
   assert.deepEqual(offWords({ waiting: 2, startsAt: far, now: NOW, live: true }), { title: "Delete this session?", body: "2 people are waiting. They'll be told it's off." });
   assert.equal(offWords({ waiting: 1, startsAt: far, now: NOW, live: true }).body, "1 person is waiting. They'll be told it's off.");
   assert.deepEqual(offWords({ locked: ["Sam O."], waiting: 1, startsAt: far, now: NOW, live: true }), { title: "Call it off?", body: "Sam O. is locked in and will be told now." });
-  assert.equal(offWords({ locked: ["Sam O.", "Dev P."], startsAt: soon, now: NOW, live: true }).body, "Sam O. and Dev P. are locked in and will all be told now. It's less than 2 hours away.");
+  assert.equal(offWords({ locked: ["Sam O.", "Dev P."], startsAt: soon, now: NOW, live: true }).body, "Sam O. and Dev P. are locked in and will all be told now. It's less than 2 hours away. Late call-offs count against your Shows up badge.");
+  assert.equal(offWords({ waiting: 2, startsAt: soon, now: NOW, live: true }).body, "2 people are waiting. They'll be told it's off. It's less than 2 hours away.", "LK5: no badge clause when nobody is locked in");
+  assert.equal(offWords({ locked: ["Sam O."], startsAt: soon, now: NOW, live: false }).body, "Sam O. is locked in. The session comes off for everyone. It's less than 2 hours away. Late call-offs count against your Shows up badge.");
   assert.equal(offWords({ locked: ["Sam O."], startsAt: far, now: NOW, live: false }).body, "Sam O. is locked in. The session comes off for everyone.");
   assert.equal(andList(["A", "B", "C"]), "A, B and C"); assert.equal(andList(["A"]), "A"); assert.equal(andList([]), "");
 });
