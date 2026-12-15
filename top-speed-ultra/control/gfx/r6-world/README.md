@@ -37,21 +37,28 @@ Mean draws and triangles per frame, then peak estimated WebGL MiB. A single valu
 
 ### On foot with the driving page still open
 
-The first local roster increased the Diamond Boulevard peak from 522.1 to 523.8 MiB. The parked renderer now gives up the sun map and compositor targets. The driving view recreates them on return. Run `node tests/embedded-venue-moving.mjs <before.html> <after.html>`. The comparison reused the original twelve frames per venue and the combined round 6 game, including the reflection and sports bar changes. The earlier driving table isolates the roster change.
+Run `node tests/embedded-venue-moving.mjs <before.html> <after.html>`. At 375 × 812, DPR 1, start from High driving with traffic, then take two moving views per time and quality on foot. Diamond Boulevard was Packed. The bar targeted 60 guests. The final comparison reused the original twelve frames per venue against the combined build with #38, #40, #41 and #42. All 24 positions and guest counts matched. No HD draw count rose.
 
-The observer includes both contexts at 375 with High driving and live traffic, then two moving camera positions per time and quality on foot, with Packed at Diamond Boulevard and 60 guests at the bar. All 24 poses and crowd counts matched, and HD calls never went up. Total peak dropped from 522.1 to 461.1 MiB and 526.9 to 447.6 MiB respectively. Both still exceed the phone target.
+The first roster raised the Diamond Boulevard peak from 522.1 to 523.8 MiB. Releasing driving shadow and compositor targets reduced both lots to 461.1 and 447.6. Releasing reconstructible texture and buffer allocations helped once outside, but the first draw still overlapped two renderers. The last change in #38 schedules that draw at the door pose. Here are the measured peaks in MiB. The original walking comparison reset the counter after each clock change. The arrival and resume columns are separate captures covering those steps. This does not bound every transient during a preset change.
+
+| Location | First arrival trial | Final arrival | Walking before → after | Final resume |
+|---|---:|---:|---:|---:|
+| Diamond Boulevard | 411.3 | 292.0 | 522.1 → 292.7 | 296.1 |
+| Vega & Vinnie’s | 448.6 | 295.3 | 526.9 → 274.8 | 276.8 |
+
+Both returns had a live sky, moving traffic and zero WebGL errors or context losses. These are software allocation estimates, with little headroom on the simulated phone.
 
 | Lot | Mode | Mean calls | Mean triangles | Peak MiB |
 |---|---|---:|---:|---:|
-| Diamond | HD day | 140.5 → 128.5 | 406,006 → 353,614 | 425.6 → 366.0 |
-| Diamond | HD night | 135.5 → 127.5 | 393,762 → 342,838 | 425.6 → 366.1 |
-| Diamond | Low day | 77 → 75.5 | 122,451 → 122,701 | 380.9 → 321.4 |
-| Diamond | Low night | 77.5 → 76.5 | 116,869 → 117,929 | 380.9 → 321.4 |
-| Diamond | Ultra day | 292 → 248 | 1,194,379 → 829,533 | 490.0 → 429.1 |
-| Diamond | Ultra night | 340.5 → 287 | 1,783,006 → 1,037,937 | 522.1 → 461.1 |
-| V&V | HD day | 190 → 160.5 | 651,870 → 432,830 | 443.2 → 377.9 |
-| V&V | HD night | 202 → 165.5 | 618,655 → 429,242 | 443.8 → 378.8 |
-| V&V | Low day | 100.5 → 73 | 181,660 → 98,714 | 360.4 → 291.4 |
-| V&V | Low night | 98.5 → 80 | 157,692 → 94,818 | 360.9 → 291.8 |
-| V&V | Ultra day | 335.5 → 259.5 | 1,426,287 → 726,136 | 517.1 → 446.8 |
-| V&V | Ultra night | 300.5 → 249.5 | 1,136,999 → 744,786 | 526.9 → 447.6 |
+| Diamond | HD day | 140.5 → 128.5 | 406,006 → 353,614 | 425.6 → 197.7 |
+| Diamond | HD night | 135.5 → 127.5 | 393,762 → 342,838 | 425.6 → 197.7 |
+| Diamond | Low day | 77 → 75.5 | 122,451 → 122,701 | 380.9 → 153.0 |
+| Diamond | Low night | 77.5 → 76.5 | 116,869 → 117,929 | 380.9 → 153.0 |
+| Diamond | Ultra day | 292 → 248 | 1,194,379 → 829,533 | 490.0 → 260.7 |
+| Diamond | Ultra night | 340.5 → 288 | 1,783,006 → 1,038,001 | 522.1 → 292.7 |
+| V&V | HD day | 190 → 160.5 | 651,870 → 436,796 | 443.2 → 205.0 |
+| V&V | HD night | 202 → 165.5 | 618,655 → 429,242 | 443.8 → 206.0 |
+| V&V | Low day | 100.5 → 73 | 181,660 → 98,714 | 360.4 → 118.6 |
+| V&V | Low night | 98.5 → 80 | 157,692 → 94,818 | 360.9 → 119.0 |
+| V&V | Ultra day | 335.5 → 259.5 | 1,426,287 → 726,136 | 517.1 → 273.9 |
+| V&V | Ultra night | 300.5 → 249.5 | 1,136,999 → 744,786 | 526.9 → 274.8 |
