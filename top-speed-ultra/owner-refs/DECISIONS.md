@@ -1001,6 +1001,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "ETA" -> round 5 QC and v62 publish estimate given.
 
+- Owner (2026-12-15 ~7:15 AM PT): "Push everything asap" -> merge and publish round 5 as v62 once the Founder lights check re-runs clean, without waiting for the rest of the main suite (it keeps running; results reported after).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
