@@ -2000,6 +2000,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await openReview();
         await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(250); await p.click("#rvNext"); await p.waitForTimeout(250);
         await p.fill("#rvNote", "Kept the pace up");
+        const noteTop = await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top));
         const seen = await p.evaluate(() => {
           const next = document.querySelector("#rvNext"), skip = document.querySelector("#rvSkip");
           next.click(); const pending = [next.textContent, next.disabled, next.getAttribute("aria-busy"), skip.disabled, document.querySelector("#rvBack").disabled];
@@ -2011,8 +2012,59 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.ok(await p.isVisible(".rv-done"));
         assert.equal(await text(p, "#rvError"), "", "a second send answered");
         assert.equal(await p.$eval("#rvNext", (b) => b.disabled), false);
+        assert.equal(await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top)), noteTop, "BL-M18 Review sent keeps the sheet's height");
+        assert.ok(await p.isVisible("#rvFoot #rvClose") && await p.isVisible("#rvFoot #rvProfile"), "Done and See their profile sit in the footer");
+        assert.equal(await p.isVisible("#rvNext"), false); assert.equal(await p.isVisible("#rvBack"), false);
+        assert.equal(await count(p, "#reviewSheet .btn-primary:visible"), 1, "one primary button");
         await p.keyboard.press("Escape"); await p.waitForTimeout(500);
         assert.equal(await count(p, "#reviewList .rv-person"), n - 1);
+      });
+      const who = () => text(p, "#rvWho b");
+      await check("CS1 review: a send still running for one person never answers the sheet of the next", async () => {
+        await openReview(0); const first = await who();
+        await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(250); await p.click("#rvNext"); await p.waitForTimeout(250);
+        await p.evaluate(() => { window.__rvTest = { delay: 1500 }; });
+        await p.click("#rvNext"); assert.equal(await text(p, "#rvNext"), "Sending…");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        const names = await p.$$eval("#reviewList .rv-pname", (a) => a.map((x) => x.textContent));
+        const i = names.findIndex((x) => x !== first); assert.ok(i > 0, "someone else to review " + names);
+        await openReview(i); const second = await who(); assert.notEqual(second, first);
+        assert.equal(await p.$eval("#rvNext", (b) => b.disabled), false, "the new sheet isn't left disabled");
+        await p.click("#rvOutcome [data-out=good]");
+        assert.equal(await p.getAttribute("#rvOutcome [data-out=good]", "aria-pressed"), "true", "a pick works");
+        await p.waitForTimeout(1700);
+        assert.equal(await p.isVisible(".rv-done"), false, "Review sent showed for someone never reviewed");
+        assert.equal(await who(), second);
+        assert.equal(await text(p, "#rvNext"), "Continue");
+        assert.ok((await p.$$eval("#reviewList .rv-pname", (a) => a.map((x) => x.textContent))).includes(second), "the second person is still waiting");
+        /* the same when the first send fails: its error goes to a toast, not under the second person's controls */
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await openReview(0); const third = await who();
+        await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(250); await p.click("#rvNext"); await p.waitForTimeout(250);
+        await p.evaluate(() => { window.__rvTest = { delay: 1200, fail: "Network hiccup, try again." }; });
+        await p.click("#rvNext"); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        const names2 = await p.$$eval("#reviewList .rv-pname", (a) => a.map((x) => x.textContent));
+        await openReview(names2.findIndex((x) => x !== third)); await p.waitForTimeout(1300);
+        assert.equal(await text(p, "#rvError"), "", "the first send's error landed here");
+        assert.match(await text(p, "#toast"), new RegExp(`Your review of ${third} didn't send\\. Network hiccup`));
+        await p.evaluate(() => { window.__rvTest = null; });
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.waitForSelector("#toast:not(.is-on)", { state: "attached", timeout: 5000 });   // it sits over the sheet's buttons
+      });
+      await check("CS1 review: Skip on the Note step keeps the typed note when the send fails", async () => {
+        await openReview(0);
+        await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(250); await p.click("#rvNext"); await p.waitForTimeout(250);
+        await p.fill("#rvNote", "Great spotter, kept the pace");
+        await p.evaluate(() => { window.__rvTest = { fail: "Network hiccup, try again." }; });
+        await p.click("#rvSkip"); await p.waitForTimeout(300);
+        assert.match(await text(p, "#rvError"), /Network hiccup/);
+        assert.equal(await p.inputValue("#rvNote"), "Great spotter, kept the pace");
+        assert.equal(await text(p, "#rvCount"), "28/200");
+        await p.evaluate(() => { window.__rvTest = null; });
+        await p.click("#rvSkip"); await p.waitForTimeout(500);                 // Skip again, the send goes through: now the box empties
+        assert.ok(await p.isVisible(".rv-done"));
+        assert.equal(await p.inputValue("#rvNote"), ""); assert.equal(await text(p, "#rvCount"), "0/200");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(500);
       });
       await check("BL-B39 skipped steps after Didn't show; BL-B36 focus on Review sent, then on the next person", async () => {
         await go(p, "sessions");
@@ -2033,6 +2085,9 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await check(`BL-B29 ${size}: the error shows under its control, above the footer, and clears on edit`, async () => {
       await go(p, "sessions");
       await openReview();
+      const ring = await p.$eval("#rvOutcome [data-out=great]", (b) => { const a = b.getBoundingClientRect(), c = b.closest(".rv-panels"), k = c.getBoundingClientRect(), cs = getComputedStyle(c);
+        return [a.left - (k.left + parseFloat(cs.borderLeftWidth)), k.right - parseFloat(cs.borderRightWidth) - a.right]; });
+      assert.ok(ring[0] >= 4 && ring[1] >= 4, "the focus ring is clipped at the sides: room " + ring);
       await p.click("#rvNext"); await p.waitForTimeout(200);
       assert.match(await text(p, "#rvError"), /Pick how it went/);
       assert.equal(await p.$eval("#rvError", (e) => e.previousElementSibling.id), "rvOutcome");
@@ -2070,8 +2125,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await go(p, "sessions");
     await check("BL-B32 reduced motion: no ping disc over the Review sent check", async () => {
       await p.locator("#reviewList .rv-person").first().click(); await p.waitForTimeout(300);
-      await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.click("#rvSkip"); await p.click("#rvSkip"); await p.waitForTimeout(400);
+      await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.click("#rvSkip"); await p.waitForTimeout(200);
+      const noteTop = await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top));
+      await p.click("#rvSkip"); await p.waitForTimeout(400);
       assert.ok(await p.isVisible(".rv-done"));
+      assert.equal(await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top)), noteTop, "BL-M18 at 320: Review sent keeps the sheet's height");
       assert.equal(await p.$eval(".done-mark .ping", (x) => getComputedStyle(x).display), "none");
       assert.equal(await p.$eval(".done-mark path", (x) => getComputedStyle(x).strokeDashoffset), "0px");
     });
