@@ -1370,6 +1370,41 @@ await test("scan#65 scan#92 a no-show review appears in mod_reports (with no mod
   } finally { env.MODERATOR_EMAIL = mail; }
 });
 
+await test("LK5 review scan#92 a repeat no-show after the moderator closed the first report opens it again (no email set); an older closed report of another kind too", async () => {
+  await lockStart();
+  db.tables.lift_reviews = []; db.tables.session_checkins = []; db.tables.lift_reports = [];
+  lifterOf(W).role = "moderator";
+  const mail = env.MODERATOR_EMAIL; delete env.MODERATOR_EMAIL;
+  try {
+    const s1 = mk(A, 300); lockedRow(s1, B);
+    const s2 = mk(A, 900, { gym: "Forge", gym_key: "tx:forge" }); lockedRow(s2, B);
+    atT(s1, -5); await call("checkin", { id: s1 }, "tok-a");
+    atT(s1, 31);
+    assert.equal((await call("review", { session_id: s1, subject_id: B, outcome: "no_show", note: "first" }, "tok-a")).status, 200);
+    const q1 = (await call("mod_reports", {}, "tok-w", train)).reports;
+    assert.equal(q1.length, 1);
+    assert.equal((await call("mod_resolve", { id: q1[0].id, outcome: "dismissed", note: "talked to them" }, "tok-w", train)).status, 200);
+    assert.equal((await call("mod_reports", {}, "tok-w", train)).reports.length, 0, "closed");
+    atT(s2, -5); await call("checkin", { id: s2 }, "tok-a");
+    atT(s2, 31);
+    assert.equal((await call("review", { session_id: s2, subject_id: B, outcome: "no_show", note: "second" }, "tok-a")).status, 200);
+    const q2 = (await call("mod_reports", {}, "tok-w", train)).reports;
+    assert.equal(q2.length, 1, "the second no-show is in the queue");
+    assert.deepEqual([q2[0].reason, q2[0].text, q2[0].subject.member.id, q2[0].subject.rely.no_show], ["No-show", "second", B, 2]);
+    assert.equal(db.tables.lift_reports.length, 1, "still one row per reviewer and member");
+    assert.deepEqual([db.tables.lift_reports[0].resolved_at, db.tables.lift_reports[0].resolution], [null, null]);
+    // an older Harassment report by C on B, dismissed: C's no-show still reaches moderators
+    db.tables.lift_reports = [];
+    db.tables.lift_reports.push({ id: "99999999-9999-4999-8999-999999999999", reporter_id: C, subject_type: "lifter", subject_id: B, reason: "Unsafe or harassing", details: "old", status: "dismissed", created_at: new Date(db.now() - 864e5).toISOString(), resolved_at: new Date(db.now()).toISOString(), resolution: null });
+    const s3 = mk(C, 1500, { gym: "Anvil", gym_key: "tx:anvil" }); lockedRow(s3, B);
+    atT(s3, -5); await call("checkin", { id: s3 }, "tok-c");
+    atT(s3, 31);
+    assert.equal((await call("review", { session_id: s3, subject_id: B, outcome: "no_show" }, "tok-c")).status, 200);
+    const q3 = (await call("mod_reports", {}, "tok-w", train)).reports;
+    assert.deepEqual(q3.map((x) => [x.reason, x.text, x.reporter.id]), [["No-show", "", C]]);
+  } finally { env.MODERATOR_EMAIL = mail; }
+});
+
 await test("LS7.2#54 a declined requester: to_review doesn't list the session and review is refused", async () => {
   await lockStart();
   const sid = mk(A, 300, { partners_wanted: 2 });

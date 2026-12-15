@@ -443,4 +443,19 @@ await test("scan#65 scan#92 a no-show review in the demo lands in the Moderate t
   assert.equal(q.filter((x) => x.kind === "lifter").length, 1, "only the no-show (no sample reports while one is open)");
 });
 
+await test("LK5 review scan#92 in the demo: a repeat no-show after the moderator dismissed the first opens the report again", async () => {
+  await fresh();
+  mod.demoJump("lk-leo", "end");
+  await api.review("lk-leo", "h7", { outcome: "no_show", note: "first" });
+  await api.demoModerator(true);
+  const first = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
+  assert.deepEqual(await api.modResolve(first.id, { outcome: "dismissed" }), { ok: true });
+  assert.ok(!(await api.modReports()).reports.some((x) => x.kind === "lifter" && x.subject.member.id === "h7"), "closed");
+  const d = db(); d.reviews = d.reviews.filter((r) => !(r.session_id === "lk-leo" && r.about === "h7")); put(d);   // as a second session with Leo
+  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show", note: "second" }), { ok: true });
+  const again = (await api.modReports()).reports.filter((x) => x.kind === "lifter" && x.subject.member.id === "h7");
+  assert.deepEqual(again.map((x) => [x.reason, x.text, x.reporter.id]), [["No-show", "second", "me"]]);
+  assert.equal(db().reports.filter((x) => x.kind === "lifter" && x.subject === "h7" && x.reporter === "me").length, 1, "still one per reviewer and member");
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

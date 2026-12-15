@@ -1306,9 +1306,13 @@ const demoApi = {
     if (!reviewReady(s.starts_at, bothHere(db, s.id, me.id, subjectId), new Date())) fail("Reviews open 30 minutes after the start, or at the start once you've both checked in.");
     if ((db.reviews || []).some((r) => r.session_id === s.id && r.from === me.id && r.about === subjectId)) fail("You've already reviewed them for this session.");
     (db.reviews ||= []).push({ id: "rv" + Date.now(), session_id: s.id, from: me.id, about: subjectId, ...c.value, hidden: false, at: new Date().toISOString() });
-    // a no-show reaches the Moderate tab, as the server's lift_reports row (scan #65, #92): once per reviewer and member
-    if (c.value.outcome === "no_show" && !(db.reports ||= []).some((r) => r.kind === "lifter" && r.subject === subjectId && r.reporter === me.id))
-      db.reports.push({ id: "r" + Date.now(), kind: "lifter", subject: subjectId, reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), reporter: me.id, count: 1, status: "open" });
+    // a no-show reaches the Moderate tab, as the server's lift_reports row (scan #65, #92): one per reviewer and member,
+    // open again as this no-show once a moderator has closed it
+    if (c.value.outcome === "no_show") {
+      const had = (db.reports ||= []).find((r) => r.kind === "lifter" && r.subject === subjectId && r.reporter === me.id);
+      if (!had) db.reports.push({ id: "r" + Date.now(), kind: "lifter", subject: subjectId, reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), reporter: me.id, count: 1, status: "open" });
+      else if (had.status !== "open") Object.assign(had, { status: "open", reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), resolution: "" });
+    }
     saveDemo(db); return { ok: true };
   },
   async reviewHide(id) {

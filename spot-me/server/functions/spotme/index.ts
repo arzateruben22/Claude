@@ -893,9 +893,14 @@ async function handle(req: Request): Promise<Response> {
       if (error) { console.error("review", error); return say("Couldn't save the review just now. Try again.", 500); }
       if (c.value.outcome === "no_show") {
         // the Moderate tab, with or without email (scan #65, #92): a report on the member, the note as its details. One
-        // report per reporter and member (the unique key): a second no-show of the same person is already in the queue
+        // report per reporter and member (the unique key): while it is open the new no-show is already in the queue; once
+        // a moderator has closed it (or it was an older report of another kind, closed), it opens again as this no-show
         const { error: rep } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: "lifter", subject_id: body.subject_id, reason: "No-show", details: c.value.note ?? "" });
-        if (rep && rep.code !== "23505") console.error("review report", rep);
+        if (rep?.code === "23505") {
+          const { error: again } = await db.from("lift_reports").update({ status: "open", reason: "No-show", details: c.value.note ?? "", created_at: nowIso(), resolved_at: null, resolution: null })
+            .eq("reporter_id", me.id).eq("subject_type", "lifter").eq("subject_id", body.subject_id).neq("status", "open");
+          if (again) console.error("review report again", again);
+        } else if (rep) console.error("review report", rep);
         const mod = Deno.env.get("MODERATOR_EMAIL");
         if (mod) await sendEmail(mod, "No-show reported", page("A partner didn't show", para(`Member ${body.subject_id} was marked as a no-show by ${me.id}.`) + para(facts(s)) + (c.value.note ? para(`Note: ${c.value.note}`) : "")));
       }
