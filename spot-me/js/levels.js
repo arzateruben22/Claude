@@ -149,8 +149,8 @@ export const plainText = (text) => String(text ?? "").normalize("NFKC").replace(
 const TLD = "com|net|org|io|co|me|app|gg|ly|tv|uk|ca|au|de|fr|nl|mx|br|info|biz|xyz|link|site|online|club|fit|fitness|page|dev|ai|bio|ee|cc|ws|store|shop|social|fans|vip|lol|gl|gd|nu|be|us|to|tk|ml";
 const WEIGHTISH = /^(?:\d+(?:[.,]\d+)?(?:kg|kgs|k|lb|lbs|x\d+)?|rpe\d.*|rir\d.*|bw|bodyweight|the|gym|home|noon)$/i;
 // a handle word then a name: "ig mayalifts", "add me on insta maya.lifts". Ordinary words after it ("snap the hips",
-// "ig story was fire") are not a name.
-const NOT_HANDLE = "the|a|an|and|or|but|so|is|was|it|its|me|my|you|your|his|her|their|them|this|that|to|of|on|in|at|up|down|back|out|off|through|into|with|from|for|too|also|lol|haha|post|posts|story|stories|reel|reels|live|page|account|pic|pics|photo|photos|video|vid|hips|bar|elbows|lockout|city";
+// "ig story was fire", the gym chain "Snap Fitness") are not a name.
+const NOT_HANDLE = "the|a|an|and|or|but|so|is|was|it|its|me|my|you|your|his|her|their|them|this|that|to|of|on|in|at|up|down|back|out|off|through|into|with|from|for|too|also|lol|haha|post|posts|story|stories|reel|reels|live|page|account|pic|pics|photo|photos|video|vid|hips|bar|elbows|lockout|city|fitness|gym";
 const CONTACT = [
   /[^\s@]+@[^\s@]+\.[a-z]{2,}/i,                                                                            // email
   /[a-z0-9._-]+@(?:gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|proton(?:mail)?|aol|gmx)\b/i,                 // maya@gmail
@@ -160,7 +160,7 @@ const CONTACT = [
   /\+\d(?:[\s().-]*\d){7,}/,                                                                                // +44 20 7946 0958
   /(?<!\d)\d{3}[.-]\d{4}(?!\d)/,                                                                             // 555-0134
   /\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\s*[:@-]\s*@?[a-z0-9_.]{3,}/i,     // ig: maya.lifts
-  new RegExp(`\\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\\s+@?(?!(?:${NOT_HANDLE})\\b)(?=[a-z0-9_.]*[a-z_])[a-z0-9_.]{3,}`, "i"), // snap mayalifts
+  new RegExp(`\\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\\s+@?(?!(?:${NOT_HANDLE})(?![a-z0-9_]|\\.[a-z0-9_]))(?=[a-z0-9_.]*[a-z_])[a-z0-9_.]{3,}`, "i"), // snap mayalifts
 ];
 const LINKS = 5;   // CONTACT[0..4]: emails, links, domains (before the phone rule); then 2 phone rules; then handles
 // 10+ digits in one run split by spaces, dots, dashes or brackets. A phone when a group has 4+ digits, it opens with
@@ -199,12 +199,15 @@ export const needsName = (name) => !String(name ?? "").trim() || String(name).tr
 /**
  * Checks a posted or edited session. Returns { ok: true, value } or { ok: false, reason, field }.
  * value.starts_at is the ISO instant, worked out from date + start_min in the poster's time zone.
+ * place: the gym already decided by placeFrom (js/gyms.js: { gym, gym_id, gym_key, lat?, lng? }). Its text isn't checked
+ * again here (a listed label can hold a house number), and value carries the id, key and the gym's pin.
+ * This file imports nothing from the gym directory (GC-G25): the caller passes the place in.
  */
-export function checkSession(input, now = new Date()) {
+export function checkSession(input, now = new Date(), place = null) {
   const s = input || {};
   const level = String(s.level ?? "");
   if (levelIndex(level) < 0) return { ok: false, reason: "Pick a level.", field: "level" };
-  const gym = clean(s.gym, LIMITS.gym);
+  const gym = place ? String(place.gym) : clean(s.gym, LIMITS.gym);
   if (gym.length < 2) return { ok: false, reason: "Add the gym or place.", field: "gym" };
   if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.`, field: "gym" };
   const date = String(s.date ?? "");
@@ -218,7 +221,7 @@ export function checkSession(input, now = new Date()) {
   if (!Number.isInteger(partners) || partners < LIMITS.partnersMin || partners > most) return { ok: false, reason: `Partners wanted is 1 to ${most}.`, field: "partners" };
   const note = clean(s.note, LIMITS.note);
   if (note.length > LIMITS.note) return { ok: false, reason: `Keep the note under ${LIMITS.note} characters.`, field: "note" };
-  for (const [field, text] of [["gym", gym], ["note", note]]) {
+  for (const [field, text] of place ? [["note", note]] : [["gym", gym], ["note", note]]) {
     const hit = contactIn(text);
     if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.`, field };
   }
@@ -228,7 +231,9 @@ export function checkSession(input, now = new Date()) {
   const at = instantIn(date, start, tz);
   if (at.getTime() <= now.getTime()) return { ok: false, reason: "That time has already passed.", field: "time" };
   if (at.getTime() > now.getTime() + LIMITS.daysAhead * 864e5) return { ok: false, reason: `Post up to ${LIMITS.daysAhead} days ahead.`, field: "date" };
-  return { ok: true, value: { level, gym, date, start_min: start, focus, partners_wanted: partners, note, open_to: openTo, tz, starts_at: at.toISOString() } };
+  const value = { level, gym, date, start_min: start, focus, partners_wanted: partners, note, open_to: openTo, tz, starts_at: at.toISOString() };
+  if (place) Object.assign(value, { gym_id: place.gym_id || null, gym_key: place.gym_key || "", lat: place.lat ?? null, lng: place.lng ?? null });
+  return { ok: true, value };
 }
 
 /** A display name: one line, 1–40 characters. */

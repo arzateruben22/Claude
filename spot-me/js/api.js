@@ -12,16 +12,33 @@ import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY } from "./levels.js";
-import { demoSessions, demoPastTestDays, retimeOddSamples } from "./demo-seed.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
+export { SAMPLE_GYMS };
+const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
 
 const CFG = window.SPOTME_CONFIG || {};
 export const LIVE = /^https:\/\//.test(CFG.supabase || "") && !!CFG.key;
 const BASE = LIVE ? CFG.supabase.replace(/\/$/, "") : "";
 
+/* localStorage, plus this page's own copy for what the browser won't keep (storage blocked or full, scan #13/#116):
+   set() says whether the browser kept it, so a write that didn't happen is never reported as done; keep() holds a value
+   for this page only (the demo's samples), so reads still agree with each other while the page is open. */
+const mem = new Map();
 const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_e) { return null; } },
-  set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_e) { /* private mode */ } },
+  get(k) {
+    let raw = null;   // this page's copy wins while it exists: the stored one is older (it couldn't be overwritten)
+    if (mem.has(k)) raw = mem.get(k);
+    else { try { raw = localStorage.getItem(k); } catch (_e) { /* storage blocked */ } }
+    try { return JSON.parse(raw); } catch (_e) { return null; }
+  },
+  set(k, v) {
+    try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); mem.delete(k); return true; }
+    catch (_e) { return false; }   // the stored copy stays: after a reload an older copy beats none (the demo's whole store)
+  },
+  keep(k, v) { mem.set(k, JSON.stringify(v ?? null)); },
 };
+/** What the demo says when the browser won't save (private browsing, storage off or full). */
+export const NO_SAVE = "This browser isn't letting Spot Me save. Check private browsing or storage settings.";
 const fail = (reason) => { const e = new Error(reason); e.reason = reason; throw e; };
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (_e) { return "UTC"; } })();
 
@@ -29,8 +46,15 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 const AUTH_KEY = "spotme_auth";      // { access, refresh, expiresAt }
 const NAME_KEY = "spotme_auth_name"; // the name typed before the link was sent
 const KNOWN_KEY = "spotme_known";    // this device has signed in before, so the member already has a name
+const STARTED_KEY = "spotme_signin_at"; // when a sign-in was started here: a link only signs in without asking within the hour (scan #67)
+const LINK_MS = 3600e3;
+export const EMAIL_KEY = "spotme_signin_email"; // where the code was sent, so a reload (the Home Screen app killed while in Mail) still asks for it
+export const SIGNED_OUT = "You've been signed out. Sign in again.";
 let auth = LIVE ? store.get(AUTH_KEY) : null;
-let refreshTimer = null;
+let refreshTimer = null, refreshing = null, retry = { at: 0, token: null };   // after a 429/5xx, that refresh token isn't sent again before retry.at
+let lost = () => {};
+/** The page is told (once per loss) when the auth server says the session is over, so it can say so instead of quietly showing "Sign in". */
+export const onSignedOut = (cb) => { lost = typeof cb === "function" ? cb : () => {}; };
 
 const authCall = (path, body, token) => {
   const headers = { apikey: CFG.key, "Content-Type": "application/json" };
@@ -38,34 +62,56 @@ const authCall = (path, body, token) => {
   return fetch(BASE + "/auth/v1" + path, { method: body ? "POST" : "GET", headers, body: body ? JSON.stringify(body) : undefined })
     .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) { j.status = r.status; throw j; } return j; }));
 };
-const keepAuth = (a) => { auth = a; store.set(AUTH_KEY, a); };
+const keepAuth = (a) => { auth = a; reads.clear(); if (!store.set(AUTH_KEY, a)) store.keep(AUTH_KEY, a); };
 const tokensFrom = (j) => ({ access: j.access_token, refresh: j.refresh_token, expiresAt: Date.now() + (Number(j.expires_in) || 3600) * 1000 });
 const scheduleRefresh = () => { clearTimeout(refreshTimer); if (auth) refreshTimer = setTimeout(refresh, Math.max(5000, auth.expiresAt - Date.now() - 120000)); };
+/** Another tab or window may have refreshed (the refresh token rotates) or signed out: the stored tokens win. */
+function adopt() {
+  const s = store.get(AUTH_KEY);
+  if ((s && s.refresh) !== (auth && auth.refresh)) { auth = s && s.refresh ? s : null; reads.clear(); }
+}
+if (LIVE && typeof addEventListener === "function") addEventListener("storage", (e) => { if (e.key === AUTH_KEY) { mem.delete(AUTH_KEY); adopt(); scheduleRefresh(); } });
+/** One refresh at a time, shared by every caller (scan #2). Only a 400/401 from the auth server ends the session; offline,
+    429 and 5xx keep the tokens and try again in a minute. */
 function refresh() {
-  if (!auth || !auth.refresh) return Promise.resolve(null);
-  return authCall("/token?grant_type=refresh_token", { refresh_token: auth.refresh }).then((j) => {
-    keepAuth(tokensFrom(j)); scheduleRefresh(); return auth;
+  if (refreshing) return refreshing;
+  const had = auth && auth.refresh;
+  adopt();
+  if (!auth || !auth.refresh) { clearTimeout(refreshTimer); return Promise.resolve(null); }
+  if (auth.refresh !== had && auth.expiresAt - Date.now() > 60000) { scheduleRefresh(); return Promise.resolve(auth); }  // another tab just did it
+  if (auth.refresh === retry.token && Date.now() < retry.at) return Promise.resolve(auth);   // the auth server said "not now": wait out the minute
+  const used = auth.refresh;
+  refreshing = authCall("/token?grant_type=refresh_token", { refresh_token: used }).then((j) => {
+    retry = { at: 0, token: null }; keepAuth(tokensFrom(j)); scheduleRefresh(); return auth;
   }, (err) => {
-    if (err instanceof TypeError) { refreshTimer = setTimeout(refresh, 60000); return null; } // offline: try later
-    keepAuth(null); return null;
-  });
+    const status = err && err.status;
+    if (status === 400 || status === 401) {
+      adopt();
+      if (auth && auth.refresh !== used) { scheduleRefresh(); return auth; }   // another tab used it first and kept the new one
+      clearTimeout(refreshTimer); keepAuth(null); lost(SIGNED_OUT); return null;
+    }
+    retry = { at: Date.now() + 60000, token: used };
+    clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { retry = { at: 0, token: null }; refresh(); }, 60000); return auth;   // keep them; try again in a minute
+  }).finally(() => { refreshing = null; });
+  return refreshing;
 }
 const token = async () => {
+  adopt();   // re-read the stored token first: another tab may have refreshed or signed out
   if (!auth) return "";
   if (auth.expiresAt - Date.now() < 60000) await refresh();
   return auth ? auth.access : "";
 };
-
-/** The sign-in link lands here with #access_token=… (or #error_description=…). Returns an error sentence or "". */
-export async function arrive() {
-  if (!LIVE || !/access_token=|error_description=/.test(location.hash)) { if (auth) scheduleRefresh(); return ""; }
-  const q = Object.fromEntries(location.hash.slice(1).split("&").map((kv) => {
-    const i = kv.indexOf("="); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "))];
-  }));
-  try { history.replaceState(null, "", location.pathname + location.search + "#board"); } catch (_e) { /* old browser */ }
-  if (!q.access_token) return /expired/i.test(q.error_description || "") ? "That sign-in link has expired. Send yourself a new one." : "That sign-in link didn't work. Send yourself a new one.";
-  keepAuth(tokensFrom(q));
-  store.set(KNOWN_KEY, 1);
+/** The email inside an access token, to ask "Sign in as …?" (display only; the server checks the token itself). */
+function emailIn(jwt) {
+  try {
+    const b = String(jwt).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return String(JSON.parse(atob(b + "===".slice((b.length + 3) % 4))).email || "");
+  } catch (_e) { return ""; }
+}
+/** Tokens in hand (from the link or the code): keep them, and give a first-time member the name typed before. */
+async function arrived(tokens) {
+  keepAuth(tokens);
+  store.set(KNOWN_KEY, 1); store.set(STARTED_KEY, null); store.set(EMAIL_KEY, null);
   scheduleRefresh();
   const typed = store.get(NAME_KEY); store.set(NAME_KEY, null);
   // only a member who has no name yet gets the typed one: a returning member on a new device (or the home-screen app,
@@ -76,8 +122,51 @@ export async function arrive() {
       if (!b || !b.me || needsName(b.me.name)) await call("profile_save", { name: typed });
     } catch (_e) { /* name can be set later */ }
   }
+}
+
+/** The sign-in link lands here with #access_token=… (or #error_description=…). Returns an error sentence or "".
+    ask(email) → Promise<boolean>: a link from a sign-in this device didn't start in the last hour is only used if the
+    member says yes (scan #67); otherwise whoever is signed in stays signed in. */
+export async function arrive(ask) {
+  if (!LIVE || !/access_token=|error_description=/.test(location.hash)) { if (auth) scheduleRefresh(); return ""; }
+  const q = Object.fromEntries(location.hash.slice(1).split("&").map((kv) => {
+    const i = kv.indexOf("="); return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "))];
+  }));
+  try { history.replaceState(null, "", location.pathname + location.search + "#board"); } catch (_e) { /* old browser */ }
+  if (!q.access_token) return /expired/i.test(q.error_description || "") ? "That sign-in link has expired. Send yourself a new one." : "That sign-in link didn't work. Send yourself a new one.";
+  const started = Number(store.get(STARTED_KEY)) || 0;
+  if (!(Date.now() - started < LINK_MS && Date.now() >= started)) {
+    let yes = false;
+    try { yes = !!(ask && await ask(emailIn(q.access_token))); } catch (_e) { yes = false; }
+    if (!yes) { if (auth) scheduleRefresh(); return ""; }
+  }
+  await arrived(tokensFrom(q));
   return "";
 }
+
+/** Live: the 6-digit code from the sign-in email (the Home Screen app can't open the link: it has its own storage, scan #1). */
+export async function verifyCode(email, code) {
+  email = String(email || "").trim();
+  code = String(code || "").replace(/[\s-]/g, "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Add your email and we'll send the code.");
+  if (!/^\d{6,10}$/.test(code)) fail("Type the 6-digit code from the email.");
+  let j;
+  try { j = await authCall("/verify", { type: "email", email, token: code }); }
+  catch (err) {
+    fail(!err || !err.status ? "You seem to be offline. Try again in a moment."
+      : err.status === 429 ? "Too many tries. Wait a minute, then try again."
+      : "That code didn't work. Use the newest email, or send a new code.");
+  }
+  if (!j || !j.access_token) fail("That code didn't work. Use the newest email, or send a new code.");
+  await arrived(tokensFrom(j));
+  return { ok: true };
+}
+
+/** Live: the email a code was sent to in the last hour and not yet used, so sign-in reopens on the code field ("" if none). */
+export const pendingCode = () => {
+  const at = Number(store.get(STARTED_KEY)) || 0, e = store.get(EMAIL_KEY);
+  return LIVE && typeof e === "string" && e && Date.now() - at < LINK_MS && Date.now() >= at ? e : "";
+};
 
 /** Live: the first sign-in on a device must carry a name, so nobody starts out as "Member" (or, before, their email). */
 export const nameRequired = () => LIVE && !store.get(KNOWN_KEY);
@@ -85,7 +174,7 @@ export const nameRequired = () => LIVE && !store.get(KNOWN_KEY);
 /** Sends the magic link (live) or signs straight in (demo). A bad name throws with field "name". */
 export async function signIn(email, name) {
   email = String(email || "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Add your email and we'll send the link.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(LIVE ? "Add your email and we'll send the code." : "Add your email to sign in.");
   const blank = !String(name ?? "").trim();
   const n = blank ? { ok: true, value: "" } : checkName(name);
   const nameFail = (reason) => { const e = new Error(reason); e.reason = reason; e.field = "name"; throw e; };
@@ -93,10 +182,13 @@ export async function signIn(email, name) {
   if (blank && nameRequired()) nameFail(NAME_FIRST);
   if (LIVE) {
     if (n.value) store.set(NAME_KEY, n.value);
+    store.set(STARTED_KEY, Date.now()); store.set(EMAIL_KEY, email);
     try {
       await authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email, create_user: true, data: { name: n.value } });
     } catch (err) {
-      fail(err && err.status === 429 ? "A link was just sent. Check your email, or try again in a minute." : "Couldn't send the link just now. Try again in a minute.");
+      if (err && err.status === 429) { const e = new Error("An email was just sent. Check your inbox, or try again in a minute."); e.reason = e.message; e.pending = email; throw e; }
+      store.set(EMAIL_KEY, null);   // nothing was sent, so there's no code to wait for
+      fail("Couldn't send the email just now. Try again in a minute.");
     }
     return { sent: true };
   }
@@ -122,19 +214,19 @@ function seedMine(db, at = new Date()) {
   db.seededMine = true;
   const today = todayIn(TZ, at), now = at.getTime();
   // Dev logged yesterday's bench session and tagged you
-  db.workouts.push({ id: "w-tagme", author: "h2", sample: true, title: "Bench with a partner", done_on: addDays(today, -1), tz: TZ, gym: "Forge Barbell Club", feel: 4, visibility: "everyone",
+  db.workouts.push({ id: "w-tagme", author: "h2", sample: true, title: "Bench with a partner", done_on: addDays(today, -1), tz: TZ, gym: SB, feel: 4, visibility: "everyone",
     with: ["me"], confirmed: [], notes: "Sample: you spotted my top set. Confirm so it counts on the verified board?", lifts: [{ ex: "bench", sets: [{ reps: 3, kg: 132.5 }, { reps: 3, kg: 132.5 }, { reps: 3, kg: 132.5 }] }], cardio: [], duration_min: 60, prs: [], created_at: new Date(now - 20 * 36e5).toISOString() });
   // one you hosted (record results), one you went to (confirm other people's): when they were is in js/demo-seed.js
   const who = (p) => (p === "me" ? { ...db.me } : db.members[p]);
   const past = demoPastTestDays(at, TZ);
   for (const t of past) {
-    db.sessions.push({ id: t.id, sample: true, host: who(t.host), level: "intermediate", gym: t.gym, date: t.date, start_min: t.start_min, tz: TZ, starts_at: t.starts_at,
+    db.sessions.push({ id: t.id, sample: true, host: who(t.host), level: "intermediate", gym: t.gym, gym_id: t.gym_id, gym_key: t.gym_key, date: t.date, start_min: t.start_min, tz: TZ, starts_at: t.starts_at,
       focus: TEST_DAY, partners_wanted: 8, note: "Sample Test Day", open_to: "everyone", partners: t.partners.map(who), created_at: new Date(now - (t.daysAgo + 7) * 864e5).toISOString() });
   }
   const d = past.find((t) => t.id === "td-went").date;
   db.results.push(
-    { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: "Forge Barbell Club", done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
-    { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: "Forge Barbell Club", done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
+    { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
+    { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
   );
 }
 
@@ -147,7 +239,27 @@ export async function signOut() {
 }
 
 /* ════════════ live calls ════════════ */
+/* Reads the page asks for from several places at once (boot, tab switches, counts) share one request and its answer for
+   5 s (scan #23). Opening a thread (it marks it read) drops only the shared inbox; any other call except the plain look-ups
+   in LOOKS is a write: it empties this, so what follows it reads fresh. */
+const READS = new Set(["board", "connections", "inbox", "test_days", "to_review", "to_confirm", "reviews_wall"]);
+const THREAD = "thread";   // opening a thread marks it read: only the inbox's unread counts change
+const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports"]);   // reads that aren't shared and change nothing
+const READ_MS = 5000;
+const reads = new Map();   // key → { at, p }
 async function call(action, body = {}, fn = "spotme") {
+  if (LOOKS.has(action)) return send(action, body, fn);
+  if (action === THREAD) { for (const k of reads.keys()) if (k.includes("|inbox|")) reads.delete(k); return send(action, body, fn); }
+  if (!READS.has(action)) { reads.clear(); try { return await send(action, body, fn); } finally { reads.clear(); } }
+  const key = fn + "|" + action + "|" + JSON.stringify(body), hit = reads.get(key);
+  if (hit && Date.now() - hit.at < READ_MS) return hit.p;
+  const p = send(action, body, fn);
+  const row = { at: Date.now(), p };
+  reads.set(key, row);
+  p.catch(() => { if (reads.get(key) === row) reads.delete(key); });
+  return p;
+}
+async function send(action, body, fn) {
   const t = await token();
   const res = await fetch(BASE + "/functions/v1/" + fn, {
     method: "POST",
@@ -163,6 +275,7 @@ async function call(action, body = {}, fn = "spotme") {
 /* ════════════ demo ════════════ */
 const DEMO_KEY = "spotme_demo_v1";
 const SEED_V = 2;   // 2: sample sessions sit at gym hours (js/demo-seed.js). Older stores are tidied in demo(), never wiped.
+const STORE_V = 2;  // the store's shape (db.v): 2 = every session has gym_id / gym_key and samples train only at sample gyms
 function seed(now = new Date()) {
   // sample members: made-up people with made-up numbers, metric
   const H = (id, name, level, sex, stats, contact = "") => ({ id, name, level, sex, stats: { unit: "kg", ...stats }, contact, sex_boards: true });   // sample people, on the Women's/Men's boards
@@ -177,17 +290,17 @@ function seed(now = new Date()) {
   };
   // when each one happens (gym hours, always ahead of now) comes from js/demo-seed.js
   const sessions = demoSessions(now, TZ).map((r) => ({
-    id: r.id, sample: true, host: hosts[r.host], level: r.level, gym: r.gym, date: r.date, start_min: r.start_min, tz: r.tz,
+    id: r.id, sample: true, host: hosts[r.host], level: r.level, gym: r.gym, gym_id: r.gym_id, gym_key: r.gym_key, date: r.date, start_min: r.start_min, tz: r.tz,
     starts_at: r.starts_at, focus: r.focus, partners_wanted: r.want, note: r.note, open_to: r.open || "everyone",
     partners: r.partners.map((p) => hosts[p]), created_at: now.toISOString(),
   }));
-  return { seedV: SEED_V, sessions, me: null, reports: [], members: hosts, links: [], messages: [], results: sampleResults(hosts, now), ...sampleTraining(hosts, now) };
+  return { v: STORE_V, seedV: SEED_V, sessions, me: null, reports: [], members: hosts, links: [], messages: [], results: sampleResults(hosts, now), ...sampleTraining(hosts, now) };
 }
 
 /* Last month's sample Test Days: witnessed results that fill the Verified maxes board. */
 function sampleResults(hosts, now) {
   const day = addDays(todayIn(TZ, now), -24), out = [];
-  const at = { "Forge Barbell Club": ["h2", "h4", "h7", "h5"], "Iron Works, Main St": ["h1", "h3", "h6"] };
+  const at = { [SB]: ["h2", "h4", "h7", "h5"], [SF]: ["h1", "h3", "h6"] };
   let n = 0;
   for (const [gym, who] of Object.entries(at)) {
     who.forEach((id, i) => {
@@ -206,7 +319,7 @@ function sampleTraining(hosts, now) {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const today = todayIn(TZ, now);
   const r25 = (kg) => Math.max(2.5, Math.round(kg / 2.5) * 2.5);
-  const gyms = { h1: "Iron Works, Main St", h2: "Forge Barbell Club", h3: "Northside Community Gym", h4: "Forge Barbell Club", h5: "Iron Works, Main St", h6: "Campus Rec Center", h7: "Riverside Fitness" };
+  const gyms = { h1: SF, h2: SB, h3: SR, h4: SB, h5: SF, h6: SR, h7: SF };
   const plans = {
     push: (st, f) => [{ ex: "bench", top: st.bench }, { ex: "ohp", top: st.bench * 0.62 }, { ex: "incline", top: st.bench * 0.78 }],
     pull: (st, f) => [{ ex: "deadlift", top: st.deadlift }, { ex: "row", top: st.bench * 0.8 }, { ex: "curl", top: st.curl || st.bench * 0.25 }],
@@ -270,13 +383,63 @@ function demo() {
       db.comments.push(...(old.comments || []).filter((c) => c.author === "me" && db.workouts.some((w) => w.id === c.wid)));
       for (const [wid, who] of Object.entries(old.spots || {})) if (who.includes("me") && db.workouts.some((w) => w.id === wid)) (db.spots[wid] ||= []).push("me");
     }
-    saveDemo(db);
+    tidy(db);
   } else if (db.seedV !== SEED_V) {  // a store from before the gym-hours fix: keep everything, move a leftover "2:00 AM" sample
-    db.sessions = retimeOddSamples(db.sessions, new Date(), TZ); db.seedV = SEED_V; saveDemo(db);
+    db.sessions = retimeOddSamples(db.sessions, new Date(), TZ); db.seedV = SEED_V; tidy(db);
   }
-  if (!db.reviews) { db.reviews = sampleReviews(); saveDemo(db); }
+  if (!db.reviews) { db.reviews = sampleReviews(); tidy(db); }
+  if ((db.v || 1) < STORE_V) { upgradeDemo(db); tidy(db); }
   return db;
 }
+/* A store from before the gym directory (v < 2): the old sample gym names become the sample gyms, everywhere they're
+   printed, and every sample session gets its id and key. A member's own typed gyms keep their text and are keyed once the
+   directory has loaded (keyDemo). Safe to run twice. */
+function upgradeDemo(db) {
+  const to = (name) => { const id = OLD_SAMPLE_GYMS[name]; return id ? SAMPLE_GYMS.find((g) => g.id === id).label : name; };
+  for (const s of db.sessions || []) {
+    if (s.sample || OLD_SAMPLE_GYMS[s.gym]) s.gym = to(s.gym);
+    if (s.gym_key == null && sampleGym(s.gym).gym_id) Object.assign(s, sampleGym(s.gym));
+  }
+  for (const w of db.workouts || []) if (w.gym) w.gym = to(w.gym);
+  for (const r of db.results || []) if (r.gym) r.gym = to(r.gym);
+  db.v = STORE_V;
+}
+/* Sessions with no key yet (a member's own, typed before the directory): keyed with keyOf once the list is here. Until
+   then they show as before and match only by their text. */
+let keying = null;
+function keyDemo() {
+  const db = store.get(DEMO_KEY);
+  if (keying || !db || !(db.sessions || []).some((s) => s.gym_key == null)) return;
+  keying = gymsReady().then(({ g, ix }) => {
+    const db = demo();
+    for (const s of db.sessions) if (s.gym_key == null) { const k = sampleGym(s.gym).gym_key || g.keyOf(s.gym, ix); s.gym_key = k; s.gym_id = k.startsWith("id:") ? k.slice(3) : null; }
+    tidy(db);
+  }, () => {}).finally(() => { keying = null; });
+}
+/* What the demo stores for a sent { gym_id, gym }: a sample gym by its id or label, else placeFrom over the real directory
+   (the server's own rule). Without the directory (never loaded, offline) the text is kept and keyed later. */
+async function demoPlace(input, stored = null) {
+  const s = input || {};
+  const typed = String(s.gym ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  const sample = SAMPLE_GYMS.find((x) => x.id === s.gym_id) || (!s.gym_id && SAMPLE_GYMS.find((x) => x.label.toLowerCase() === typed));
+  if (sample) return { gym: sample.label, gym_id: sample.id, gym_key: "id:" + sample.id };
+  let d; try { d = await gymsReady(); } catch (_e) { return null; }
+  const r = d.g.placeFrom({ gym_id: s.gym_id, gym: s.gym }, d.ix, stored);
+  if (!r.ok) fail(r.reason);
+  return r.value;
+}
+
+/* ════════════ the gym directory (js/gyms-data.js + js/gyms.js), loaded once, lazily ════════════
+   Never imported by index.html: it's ~130 KB. Loaded when the picker opens, when a post is saved, or in idle time after the
+   first paint, and precached by sw.js so it works offline after one visit. A failed import() can stay failed for the life
+   of the page, so a failure is remembered and the picker offers a reload (GYMS_CONNECT_SPEC 3). */
+let gymsP = null, gymsLoaded = null;
+export function gymsReady() {
+  return gymsP ||= Promise.all([import("./gyms-data.js"), import("./gyms.js")])
+    .then(([d, g]) => (gymsLoaded = { g, ix: g.makeIndex(d.default), data: d.default }));
+}
+/** The directory if it has already loaded, else null (never starts a load). */
+export const gymsNow = () => gymsLoaded;
 /* Demo: partner reviews between sample members, as if they'd trained together. */
 function sampleReviews() {
   const at = (d) => new Date(Date.now() - d * 864e5).toISOString();
@@ -299,8 +462,12 @@ function reviewsAbout(db, id, self) {
   return { count: rows.length, great: rows.filter((r) => r.outcome === "great").length, tags,
     recent: rows.filter((r) => r.note).slice(0, 5).map((r) => ({ ...(self ? { id: r.id } : {}), from: shortName((personOf(db, r.from) || { name: "Member" }).name), outcome: r.outcome, tags: r.tags, note: r.note, at: r.at, sample: !!r.sample })) };
 }
-const saveDemo = (db) => store.set(DEMO_KEY, db);
-const meOut = (me) => ({ ...me, feed: !!me.feed, sex_boards: me.sex_boards === true });
+/** A change the member made: if the browser won't keep it, say so rather than report it done (scan #116). */
+const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
+/** Samples and tidying: kept for this page even when the browser won't store them. */
+const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
+const meOut = (me) => { const { home_gym_since: _s, place_at: _p, ...m } = me; return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "" }; };
+const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 const view = (s, me) => ({ ...s, host: pub(s.host), partners: s.partners.map(pub), mine: !!me && s.host.id === me.id, joined: !!me && s.partners.some((p) => p.id === me.id) });
 const needMe = (db) => { if (!db.me) fail("Sign in first."); return db.me; };
@@ -356,7 +523,7 @@ function demoReply(db, to) {
   setTimeout(() => {
     const d = demo(); if (!d.me || !isConnected(d, "me", to)) return;
     d.messages.push({ id: "msg" + Date.now(), from: to, to: "me", body: lines[Math.floor(Math.random() * lines.length)], at: new Date().toISOString(), read: false });
-    saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
+    tidy(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
   }, 2200);
 }
 function sampleReports(db) {
@@ -407,11 +574,28 @@ const needMod = (db) => { const me = needMe(db); if (me.role !== "moderator") fa
 
 const demoApi = {
   async board() {
-    const db = demo();
-    return { me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && !offBoard(db, s)).map((s) => view(s, db.me)) };
+    const db = demo(); keyDemo();
+    const month = Date.now() - 30 * 864e5;
+    const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && !s.cancelled && !offBoard(db, s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
+    return { me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && !offBoard(db, s)).map((s) => view(s, db.me)), typed };
   },
-  async saveProfile({ name, level, stats, contact, sex_boards }) {
+  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id }) {
+    // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
+    const homeSent = home_gym !== undefined || home_gym_id !== undefined;
+    const clearHome = homeSent && !String(home_gym ?? "").trim() && !home_gym_id;
+    const home = homeSent && !clearHome ? await demoPlace({ gym: home_gym, gym_id: home_gym_id }, (needMe(demo()).home_gym_id) || null) : null;
     const db = demo(); const me = needMe(db);
+    if (homeSent) {
+      if (!clearHome && !home) fail("The gym list didn't load. Check your connection and try again.");
+      const v = clearHome ? { gym: "", gym_id: null, gym_key: "" } : home;
+      if (v.gym_key !== (me.home_gym_key || "")) {
+        // timed from the last NEW gym (place_at, the twin of the server's counted("place")): clearing doesn't restart it
+        if (v.gym_key && me.home_gym_since && Date.now() - (Date.parse(me.place_at || 0) || 0) < 10 * 60e3) fail(PLACE_WAIT);
+        me.home_gym_since = new Date().toISOString();
+        if (v.gym_key) me.place_at = me.home_gym_since;
+      }
+      Object.assign(me, { home_gym: v.gym, home_gym_id: v.gym_id || null, home_gym_key: v.gym_key });
+    }
     if (name != null) {
       const n = checkName(name); if (!n.ok) fail(n.reason);
       if (me.banned && n.value !== me.name) fail("Your account can't change its name right now. Contact the moderators if you think that's a mistake.");
@@ -431,21 +615,27 @@ const demoApi = {
     saveDemo(db); return { me: meOut(me) };
   },
   async post(input) {
+    needMe(demo());
+    const place = await demoPlace(input);   // the directory may load first; the store is read after it
     const db = demo(); const me = needMe(db);
     if (myOpen(db, me)) fail("You already have an open session. Edit or delete it to post a new one.");
-    const c = checkSession({ ...input, tz: TZ }); if (!c.ok) fail(c.reason);
+    const c = checkSession({ ...input, tz: TZ }, new Date(), place); if (!c.ok) fail(c.reason);
     hostGroup(c.value.open_to, me);
     const s = { id: "m" + Date.now(), host: { ...me }, ...c.value, partners: [], created_at: new Date().toISOString() };
     db.sessions.push(s); saveDemo(db); return { session: view(s, me) };
   },
   async edit(id, input) {
+    const was = demo().sessions.find((x) => x.id === id);
+    const place = await demoPlace(input, was ? was.gym_id || null : null);
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can edit this session.");
-    const c = checkSession({ ...input, tz: s.tz || TZ }); if (!c.ok) fail(c.reason);
+    const c = checkSession({ ...input, tz: s.tz || TZ }, new Date(), place); if (!c.ok) fail(c.reason);
     hostGroup(c.value.open_to, me);
     if (c.value.partners_wanted < s.partners.length) fail(`${s.partners.length} people have joined. Partners wanted can't go below that.`);
-    Object.assign(s, c.value); saveDemo(db); return { session: view(s, me) };
+    Object.assign(s, c.value);
+    if (!place) { delete s.gym_id; delete s.gym_key; }   // no directory here yet: keyed once it loads
+    saveDemo(db); return { session: view(s, me) };
   },
   async remove(id) {
     const db = demo(); const me = needMe(db);
@@ -548,7 +738,7 @@ const demoApi = {
     else if (!link) db.links.push({ from: me.id, to: id, status: "pending", note: clean });
     saveDemo(db);
     // sample members say yes after a moment, so the demo can show a connection
-    setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
+    setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; tidy(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
     return { member: memberOf(db, id) };
   },
   async respond(id, accept) {
@@ -719,7 +909,7 @@ const demoApi = {
     db.results.push(r); saveDemo(db);
     // demo: another sample attendee confirms after a moment, so you can see the whole flow
     const witness = [s.host, ...s.partners].find((p) => p.id !== me.id && p.id !== r.lifter_id && db.members[p.id]);
-    if (witness) setTimeout(() => { const d = demo(); const x = d.results.find((y) => y.id === r.id); if (x && x.status === "pending") { settleResult(d, x, witness.id); saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:results")); } }, 2500);
+    if (witness) setTimeout(() => { const d = demo(); const x = d.results.find((y) => y.id === r.id); if (x && x.status === "pending") { settleResult(d, x, witness.id); tidy(d); document.dispatchEvent(new CustomEvent("spotme:results")); } }, 2500);
     return { testDay: testDayView(db, s) };
   },
   async removeResult(id) {
@@ -802,9 +992,9 @@ const demoApi = {
     if (on && !db.reports.some((r) => r.status === "open")) db.reports.push(...sampleReports(db));
     // and one flagged workout and one flagged Test Day result to review
     if (on && !db.workouts.some((w) => w.id === "w-flag")) {
-      db.workouts.push({ id: "w-flag", author: "h3", sample: true, title: "Huge day??", done_on: todayIn(TZ), tz: TZ, gym: "Northside Community Gym", visibility: "everyone", with: [], confirmed: [], notes: "Sample: new deadlift PR",
+      db.workouts.push({ id: "w-flag", author: "h3", sample: true, title: "Huge day??", done_on: todayIn(TZ), tz: TZ, gym: SR, visibility: "everyone", with: [], confirmed: [], notes: "Sample: new deadlift PR",
         lifts: [{ ex: "deadlift", sets: [{ reps: 3, kg: 300 }] }], cardio: [], duration_min: 50, prs: [], created_at: new Date().toISOString(), flags: [{ ex: "deadlift", why: "above_elite", value: 330, limit: 324 }] });
-      db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: "Campus Rec Center", done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
+      db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: SR, done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
     }
     saveDemo(db); return { me: meOut(me) };
   },
@@ -891,5 +1081,5 @@ const liveApi = {
 liveApi.report = (kind, id, reason, text) => call("report", { kind, id, reason, text }, kind === "session" || kind === "user" ? "spotme" : "spotme-train");
 
 export const api = LIVE ? liveApi : demoApi;
-export const signedIn = () => (LIVE ? !!auth : !!(store.get(DEMO_KEY) || {}).me);
+export const signedIn = () => (LIVE ? (adopt(), !!auth) : !!(store.get(DEMO_KEY) || {}).me);
 export const viewerTz = TZ;

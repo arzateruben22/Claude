@@ -28,7 +28,8 @@ export default { async fetch(req) {
   const u = new URL(req.url); let p = u.pathname;
   if (!FILES[p]) p = p.includes(".") ? p : "/index.html";
   const f = FILES[p]; if (!f) return new Response("Not found", { status: 404, headers: SEC });
-  const fresh = p === "/index.html" || p === "/sw.js" || p === "/manifest.webmanifest";
+  // the page, the worker and our code are always checked with the server, so a release never mixes new HTML with old JS (scan #112)
+  const fresh = p === "/index.html" || p === "/sw.js" || p === "/manifest.webmanifest" || p.startsWith("/js/") || p.startsWith("/css/");
   return new Response(f[1] ? bin(f[2]) : f[2], { headers: { ...SEC, "content-type": f[0], "cache-control": fresh ? "no-cache" : "public, max-age=300" } });
 } };
 """

@@ -75,6 +75,84 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G3 review (Dec 15, 2026):** five findings, all accepted. (1) A `#partners?gym=tx:` link's words now go through
+  the typed-gym rule (`checkGymText`: 60 characters, no contact details, no street, no sample or chain name) before
+  anything is shown or kept on the phone; a refused link changes nothing. (2) Its key is built from the words with
+  `typedKey`, as the server builds it, so a link that differs only in case or spacing is the same gym; the label is a
+  member's own text for that key (a session or a typed gym), also when the board arrives after the link (`relabelView`).
+  (3) The demo's 1-new-gym-per-10-minutes is timed from the last new gym (`me.place_at`, the twin of the server's
+  `counted("place")`), so clearing no longer restarts it. (4) One post control: when the list holds its own post button
+  (an empty gym's Post a session here, an empty board's + Post a session) the header's Post a session link is hidden.
+  (5) The gym view has a link: the address shows `#partners?gym=<id or tx:key>` (replaceState; re-synced when a sheet's
+  history entry comes off), and a link to the gym already shown is skipped, so a later pick isn't undone. Tests: npm test
+  unchanged (all pass); e2e 211 (+3: tx-link rule and normalised key, the demo's place timing, a live mixed-case link;
+  GC-E11, GC-E12, GC-E1 and the G2 live check now expect the link and the one post control). Not deployed.
+
+- **Slice G3, my gym (Dec 15, 2026):** Partners opens on the gym kept on this phone (`spotme.viewGym`, never sent), else
+  your home gym, else a small "Pick your gym" card (bone) above every open session. With a gym it's one scroll in
+  sections: AT {gym}, WITHIN 5 MI of the gym's listed pin (nearest first, "1.6 mi from EoS Fitness · Anaheim"), FARTHER
+  AWAY folded behind Show 12 more; a typed or sample gym has OTHER SESSIONS; demo samples only ever sit under SAMPLE
+  SESSIONS. An empty gym says "Nobody's posted at {gym} yet." with Post a session here (prefilled; coral only when no row
+  shows under it) or, with your session up, "You have a session up at … Edit it". `#partners?gym=<id|tx:key>` links pick
+  the gym (then the address goes back to `#partners`; a reload keeps it). Under the gym button: its street and "Make this
+  my gym" (asks before replacing another; You shows "Your gym: …"). Server: `lifters.home_gym`, `home_gym_id`,
+  `home_gym_key`, `home_gym_since` + `lifters_home_gym_ref`; `profile_save` takes a home gym through `placeFrom` (a closed
+  id only when unchanged), and a new key is one `place` call, 1 per 10 minutes, the first ever free; the demo mirrors it.
+  Not built: "Tell me when someone does" (needs alerts), Best matches order (LK6), GC-S5 (needs `match`). Tests: unit 160
+  (+4: LS7.2#102 home gym half, GC-S3 profile_save half, GC-4 privacy, GC-Q1/Q2 lifters), e2e 208 (+11: GC-E1 sections
+  half, GC-E11, GC-E12, GC-E24, G3 live sections, coral rule, Make this my gym, own-session line, the new-visitor card),
+  all passing. `CACHE` v11. Not deployed.
+- **Slice G2 review (Dec 15, 2026):** one finding, accepted: demo-era sample gyms (in `spotme.recentGyms` and
+  `spotme.lastPostGym` on the same origin) showed as Recent and pre-filled Post on the live site, and the server accepted
+  their label as typed text. Live, the picker and Post now drop sample picks; the server refuses a sample gym's label or
+  name. Tests: unit 156 (+1), e2e 197 (+2), all passing. Not deployed.
+- **Slice G2, gym picker (Dec 15, 2026):** Partners and Post pick a real gym from the LA/OC list instead of typing it.
+  The picker (`js/gympick.js`, `#gymSheet`) opens on a short list of at most 12 (sample gyms in the demo, recent picks,
+  gyms with sessions today, the nearest after Near me, a few checked chain clubs in your county) and one search finds
+  any of the 1,294 gyms by name, brand, city, street or zip, with typos forgiven. Post adds Use “…” for a gym that isn't
+  listed (checked with the server's rule: no street address, no contact details, a chain's bare name is refused).
+  Near me asks for location only when tapped and never stores or sends it. Offline it searches the saved list; a list
+  that never loaded offers Try again (a reload back into the picker). Sessions now carry `gym_id` and `gym_key` (schema
+  part A1 + constraint + index; `lift_post`/`lift_edit` store them); `post`/`edit` go through `placeFrom`, so a listed
+  gym's real address is no longer refused, two branches of a chain never mix, a closed gym is refused unless already
+  stored, and an edit to another branch emails partners while a relabel doesn't. `board` returns `typed` (gyms members
+  typed in). The demo's people train only at three made-up sample gyms (`s0001`-`s0003`, labelled Sample); old demo
+  stores are upgraded. `sw.js` `spotme-v10` precaches `gympick.js`. Tests: `npm test` 155 (server 40, sql 7, levels
+  29), e2e 195/195 at 8820. Not deployed.
+- **Slice G1 review fixes (Dec 15, 2026):** dotted handles after an ordinary word ("ig fitness.maya") are contact
+  details again; a gym typed in Hangul, Chinese or any script keys by its own letters, and "!!"/emoji are refused;
+  street names keep their direction and lettered avenue (24 rows re-cleaned: "Planet Fitness · Lancaster, E Avenue J");
+  the data ships `verified` ids (285) so G2's short list can leave dataset-only chain clubs out; credits say "many
+  chain clubs were checked". Data 131.1 KB, 40.9 KB gzipped. Not changed: shipped.json is still written by every build
+  (a `--release` flag is noted in `build.mjs` for the first deploy). Tests: `npm test` 145 (gyms 34), e2e 179/179 at
+  8820. Not deployed.
+- **Slice G1, gym directory (Dec 15, 2026):** the real LA/OC gym list now ships as a file the app can load and search
+  (nothing on screen uses it yet; the picker is Slice G2). `scripts/gyms/registry.json` is the source of truth (1,305
+  places from `gyms_master.json`: Overture Maps places + brand-page checks), `node scripts/gyms/build.mjs` writes
+  `js/gyms-data.js` and its server copy (1,294 gyms, 128.8 KB, 40.1 KB gzipped; lazy, precached in `sw.js` `spotme-v9`).
+  Held back (`ship: false`, kept in the registry): 2 duplicates and 9 places within 30 m of a chain club, to check by
+  hand. `js/gyms.js` (+ `_shared` copy): `fold`, `gymLabel`, `makeIndex`, `searchGyms`, `miles`, `checkGymText`,
+  `placeFrom`, `keyOf`, `typedKey`. The contact rule no longer reads the chain "Snap Fitness" as a Snapchat handle. The
+  footer credits "Gym places: Overture Maps Foundation"; `scripts/gyms/LICENSES.md` and the data file's header carry the
+  CDLA-Permissive-2.0 text. Tests: `npm test` 143 (gyms 32: GC-G1..G28 but G29, build rules, size budget), e2e 179/179
+  at 8820. Not deployed.
+- **Slice 1c review fixes (Dec 15, 2026):** an open message thread polls only the thread (no more connections + inbox
+  every 5 s); the installed app reopens sign-in on the code field when a code was emailed from it in the last hour, and a
+  429 on the send asks for the code too; a bad minute on `/token` sends one refresh, not one per call; with storage full
+  the page's own copy of the tokens (and the demo store) wins over the stale stored one. Rejected: deleting the stored copy
+  on a failed write (an old demo store beats none after a reload). Tests: `npm test` 108 (auth 20), e2e 175/175 at
+  8820. Not deployed.
+- **Slice 1c (Dec 15, 2026):** live sign-in emails a 6-digit code you type in the sheet, so it works inside the installed
+  iPhone app (the link still works on a computer; the owner adds `{{ .Token }}` to the Supabase email template, see
+  CONNECT.md); a bad minute on the auth server (offline, 429, 5xx) no longer signs you out, one refresh runs at a time and
+  a real sign-out says so; a sign-in link this device didn't ask for asks "Sign in as …?" first; Spot me tapped while
+  signed out comes back as "Join … ?" on the row (never sent by itself, gone after 30 minutes), and log, comment, message,
+  report and post reopen their sheet; Back closes the sheet instead of changing the view; sign-out and delete redraw the
+  view; the board reloads after a refused Spot me and when you come back to the app; Edit keeps the session's time; a
+  browser that won't save says so in the demo; long gym names wrap, leaderboard rows fit a 320 phone, the comment bar
+  isn't cut off, 44 px targets on Partners and Feed; the service worker never mixes a new page with old code and keeps
+  icons and fonts offline. Tests: npm test 102 (levels 24, auth 14, spotme 34, train 25, sql 5), e2e all passing. Not
+  deployed.
 - **Slice 1b review (Dec 15, 2026):** all four findings were real and are fixed, server and demo: Dismiss never brings
   back what a moderator hid (and hidden things can't be re-reported); a started session can't be deleted, so Test Day
   results stay; a double tap on "Create my feed link" makes one working link; changing your profile's sex while hosting

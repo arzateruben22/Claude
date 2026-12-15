@@ -60,6 +60,8 @@ async function signIn(p) {
    opts.reply(path, body) → an object answers one call differently (e.g. path "/functions/v1/spotme", body.action "board").
    opts.init: a function run in the page before any script (e.g. to fake window.claude). Returns the page, still signed out. */
 const FAKE_SUPABASE = "https://e2e-fake.supabase.co";
+const MEMBER_EMPTY = { connections: { incoming: [], outgoing: [], connected: [] }, inbox: { threads: [], unread: 0 }, to_review: { items: [] },
+  progress: { workouts: [] }, test_days: { testDays: [] }, to_confirm: { workouts: [], results: 0 } };   // what an empty server answers a signed-in member
 const LIVE_EMPTY = { board: { sessions: [], me: null }, reviews_wall: { reviews: [] }, feed: { workouts: [], next: null } };   // what an empty server answers
 async function openLive(browser, size, hash = "", opts = {}) {
   const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block" });
@@ -71,7 +73,8 @@ async function openLive(browser, size, hash = "", opts = {}) {
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     let body = {}; try { body = req.postDataJSON() || {}; } catch (_e) { /* not JSON */ }
     const out = (opts.reply && opts.reply(new globalThis.URL(req.url()).pathname, body)) || LIVE_EMPTY[body.action] || {};
-    return r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
+    const status = out.__status || 200; delete out.__status;   // a reply can answer with an error status (e.g. a wrong code: 403)
+    return r.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
   });
   const page = await ctx.newPage();
   page.errors = [];
@@ -87,6 +90,15 @@ const fakeRoom = (peers) => `window.claude = { use: async (what) => what === "us
   : { presence: async () => {}, onPeers: (cb) => { setTimeout(() => cb({ peers: ${JSON.stringify(peers)} }), 50); } } };`;
 const noHScroll = async (p) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "page scrolls sideways");
 const noErrors = (p) => assert.deepEqual(p.errors, [], "console errors: " + p.errors.join(" | "));
+/* The gym picker (js/gympick.js): tap the opener, type (or not), tap the first row whose text has `has` (or the first row). */
+async function pickGym(p, opener, q = "", has = "") {
+  await p.click(opener); await p.waitForSelector("#gymSheet[open]");
+  if (q) { await p.fill("#gpInput", q); }
+  await p.waitForFunction(() => !!window.document.querySelector("#gpList [role=option]"));
+  const rows = p.locator("#gpList [role=option]");
+  await (has ? rows.filter({ hasText: has }).first() : rows.first()).click();
+  await p.waitForTimeout(300);
+}
 const text = async (p, sel) => ((await p.textContent(sel)) || "").replace(/\s+/g, " ").trim();
 const count = (p, sel) => p.locator(sel).count();
 /* Edit sessions in the demo store, as if someone had posted them from another time zone, then reload.
@@ -145,6 +157,18 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await shot(p, `${size}-${v}`);
       });
     }
+    if (size !== "desktop") await check(`${size}: G3 a new visitor (no gym picked, no home gym): a small "Pick your gym" card above the list, bone, and the first lifter starts above the bottom bar`, async () => {
+      await go(p, "partners");
+      const m = await p.evaluate(() => ({ fold: document.querySelector(".bottom-nav").getBoundingClientRect().top, card: document.querySelector("#cards .bd-pick")?.getBoundingClientRect().bottom,
+        cls: document.querySelector("[data-pick-gym]")?.className, first: document.querySelector("#cards .p-card")?.getBoundingClientRect().top }));
+      assert.match(await text(p, "#cards .bd-pick"), /Pick your gym to see who's training there\. Pick your gym/);
+      assert.ok(/btn-primary/.test(m.cls) && !/btn-brand/.test(m.cls), "bone, so a row's Spot me stays the coral");
+      assert.ok(m.card <= m.fold && m.first + 16 <= m.fold, `card ends ${Math.round(m.card)}, first lifter starts ${Math.round(m.first)}, bar ${Math.round(m.fold)}`);
+      if (size === "phone") await shot(p, "phone-partners-pick-card");
+      // the rest of this size's checks are for a returning visitor (a gym view kept on the phone: here, Any gym)
+      await p.evaluate(() => localStorage.setItem("spotme.viewGym", JSON.stringify({ any: true }))); await p.reload(); await p.waitForTimeout(1100);
+      await p.evaluate(() => document.querySelector("#installX")?.click());
+    });
     if (size !== "desktop") await check(`${size}: Partners keeps its head short, so ${size === "phone" ? "two lifters show" : "the first lifter shows and the second starts"} above the bottom bar`, async () => {
       await go(p, "partners");
       const m = await p.evaluate(() => {
@@ -154,8 +178,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         return {
           fold: one(".bottom-nav").top, cards: [...document.querySelectorAll("#cards .p-card")].map(box),
           title: box(ink), plate: one("#view-board .ph-plate"), gym: one("#gymPick"), when: one("#whenPick"), filters: one("#filters > summary"), count: one(".open-head"), post: one("#postBtn"),
-          fonts: ["#gymPick", "#whenPick"].map((s) => getComputedStyle(document.querySelector(s)).fontSize),
-          gyms: [...document.querySelectorAll("#gymPick option")].map((o) => o.textContent), rowGyms: [...document.querySelectorAll("#cards .p-what")].map((x) => x.textContent.split(" · ").slice(1).join(" · ")),
+          fonts: ["#gymPickLabel", "#whenPick"].map((s) => getComputedStyle(document.querySelector(s)).fontSize), gymLabel: document.querySelector("#gymPick").textContent.replace(/\s+/g, " ").trim(),
         };
       });
       const [first, second] = m.cards, px = Math.round;
@@ -168,7 +191,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.ok(m.count.right <= m.post.left, "the lifter count runs into Post a session");
       const stack = [["title", m.title], ["pickers", m.gym], ["filters", m.filters], ["post", m.post], ["first lifter", first]];
       stack.slice(1).forEach(([name, b], i) => assert.ok(stack[i][1].bottom <= b.top + .5, `${stack[i][0]} overlaps ${name}`));
-      for (const g of m.rowGyms) assert.ok(m.gyms.includes(g), `the gym picker should list "${g}" in full`);
+      assert.equal(m.gymLabel, "Gym: Any gym. Change", "the gym button names what it shows");
       await noHScroll(p);
     });
     await check(`${size}: the demo banner is one line that says demo and sample, and a tap gives the full sentence`, async () => {
@@ -192,6 +215,12 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await noHScroll(p);
       await shot(p, `${size}-demo-banner-open`);
       await p.click("#demoBar summary"); assert.equal((await read()).open, false, "a second tap closes it");
+    });
+    await check(`${size}: G1 the footer credits the gym list (Overture Maps Foundation) and fits without sideways scroll`, async () => {
+      assert.match(await p.textContent(".site-footer"), /Gym places: Overture Maps Foundation/);
+      assert.ok(!/official|affiliated with/i.test(await p.textContent(".site-footer")));
+      await p.evaluate(() => document.querySelector(".site-footer").scrollIntoView()); await noHScroll(p);
+      await shot(p, `${size}-footer`);
     });
     await check(`${size}: old links still route (#people → #partners)`, async () => { await go(p, "people"); assert.equal(await p.evaluate(() => location.hash), "#partners"); });
     await check(`${size}: no console errors`, async () => noErrors(p));
@@ -244,15 +273,22 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await check("partners: gym and time pickers narrow the list", async () => {
       const before = await text(p, "#boardCount");
-      const g = await p.locator("#gymPick option").nth(1).textContent();
-      await p.selectOption("#gymPick", g); const after = await text(p, "#boardCount");
-      await p.selectOption("#gymPick", "");
-      assert.ok(parseInt(after) <= parseInt(before), `${before} → ${after}`);
+      await pickGym(p, "#gymPick", "", "Sample Barbell Club");
+      const gyms = await p.$$eval("#cards .p-card[data-sec=at] .p-what", (a) => [...new Set(a.map((x) => x.textContent.split(" · ").slice(1).join(" · ")))]);
+      assert.deepEqual(gyms, ["Sample Barbell Club · Demo City"], "only that gym's sessions under its heading");
+      const at = await count(p, "#cards .p-card[data-sec=at]");
+      await pickGym(p, "#gymPick", "", "Any gym");
+      assert.equal(await text(p, "#boardCount"), before);
+      assert.ok(at < parseInt(before), `${before} → ${at} at the gym`);
+      await p.selectOption("#whenPick", "tomorrow");
+      const tmrw = await p.$$eval("#cards .p-when time", (a) => a.map((x) => x.textContent));
+      assert.ok(tmrw.length && tmrw.every((t) => /^Tomorrow/.test(t)), "the time picker narrows: " + tmrw);
+      await p.selectOption("#whenPick", "any");
     });
     await check("partners: Show more goes back to six rows when the gym, the time or the search changes", async () => {
       const rows = () => count(p, "#cards .p-card");
       const showAll = async () => { while (await p.isVisible("[data-more-cards]")) await p.click("[data-more-cards]"); assert.ok(await rows() > 6, "the samples should run past one page"); };
-      await showAll(); await p.selectOption("#gymPick", { index: 1 }); await p.selectOption("#gymPick", "");
+      await showAll(); await pickGym(p, "#gymPick", "", "Sample Fitness"); await pickGym(p, "#gymPick", "", "Any gym");
       assert.equal(await rows(), 6, "after the gym picker");
       await showAll(); await p.selectOption("#whenPick", "week"); await p.selectOption("#whenPick", "any");
       assert.equal(await rows(), 6, "after the time picker");
@@ -287,14 +323,12 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.doesNotMatch(await text(p, "#statusPanel"), /can see you/);
       await p.click("#myStatus [data-st=gym]");
       assert.ok(await p.isVisible("#stGym"), "gym field");
-      const gym = await p.locator("#gymPick option").nth(1).textContent().catch(() => "Forge Barbell Club");
       await p.fill("#stGym", "Iron Works, Main St"); await p.dispatchEvent("#stGym", "change");
       assert.match(await text(p, ".on-person.is-you .sr-only"), /At Iron Works/);   // what a screen reader says for you in the strip
       await p.click("#myStatus [data-st=spot]");
       assert.match(await text(p, "#statusPanel"), /Asking for a spotter at Iron Works.*ends in 45 min/);
       await p.click("[data-st-done]");
       assert.equal(await text(p, "#myStatus [aria-pressed=true]"), "At the gym");
-      void gym;
     });
     await check("phone signed-out flows: no console errors", async () => noErrors(p));
     await p.context().close();
@@ -537,7 +571,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await editDemo(p, [["td-went", { tz: LA }], ["s1", { host: "me", partners: [] }]]);
       await go(p, "sessions");
       assert.equal(await text(p, '#testDays [data-td="td-went"] .s-top .small'), "Sat, Dec 12 · 10:00 AM PST");
-      assert.match(await text(p, '#reviewList [data-sid="td-went"] .rv-sess'), /Sat, Dec 12 · 10:00 AM PST · Forge Barbell Club/);
+      assert.match(await text(p, '#reviewList [data-sid="td-went"] .rv-sess'), /Sat, Dec 12 · 10:00 AM PST · Sample Barbell Club · Demo City/);
     });
     await check("time zones: editing a session picks its day and time on the gym's clock", async () => {
       await p.locator('#mineCards .s-card[data-id="s1"] [data-act=edit]').click(); await p.waitForTimeout(400);
@@ -598,7 +632,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.click("[data-st-post]"); await p.waitForTimeout(500);
     };
     const form = () => p.evaluate(() => ({
-      open: document.querySelector("#postSheet").open, title: document.querySelector("#postTitle").textContent, gym: document.querySelector("#pGym").value,
+      open: document.querySelector("#postSheet").open, title: document.querySelector("#postTitle").textContent, gym: document.querySelector("#pGymName").textContent,
       day: document.querySelector("#pDays [aria-checked=true]")?.dataset.day, time: document.querySelector("#pTime").value, note: document.querySelector("#pNote").value,
     }));
     const mine = async () => { await go(p, "sessions"); return p.$$eval("#mineCards .s-card.is-mine", (a) => a.map((c) => [".s-when", ".s-gym", ".s-note"].map((s) => c.querySelector(s)?.textContent.trim() || "").join(" | "))); };
@@ -863,8 +897,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
   {
     const NAME_FIRST = "Add your name first. Members see your first name and last initial.";
     for (const size of ["phone", "small"]) {
-      const otp = [];
-      const reply = (path, body) => (path.endsWith("/auth/v1/otp") ? (otp.push(body), {}) : null);
+      const otp = [], verify = [];
+      let me = null;
+      const reply = (path, body) => path.endsWith("/auth/v1/otp") ? (otp.push(body), {})
+        : path.endsWith("/auth/v1/verify") ? (verify.push(body), body.token === "123456" ? (me = { id: "m9", name: "Jane D.", level: null, stats: {} }, { access_token: "code-access", refresh_token: "code-refresh", expires_in: 3600 }) : { __status: 403, msg: "Token has expired or is invalid" })
+        : body.action === "board" ? { sessions: [], me } : body.action === "profile_save" ? { me } : me ? MEMBER_EMPTY[body.action] || null : null;
       const p = await openLive(browser, size, "#feed", { reply });
       await check(`${size}: scan#0 first sign-in requires a name`, async () => {
         await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
@@ -881,7 +918,29 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.equal(otp.length, 0);
         await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
         assert.equal(otp.length, 1); assert.equal(otp[0].data.name, "Jane D.");
-        assert.match(await text(p, "#signinError"), /Check your email/);
+        assert.match(await text(p, "#signinError"), /We sent a code to jane\.doe1987@gmail\.com/);
+        await noHScroll(p); noErrors(p);
+      });
+      await check(`${size}: scan#1 live sign-in shows the code field (auth stubbed with page.route)`, async () => {
+        assert.equal(await p.isVisible("#sCode"), true, "the code field shows after the email is sent");
+        assert.equal(await p.isVisible("#sEmail"), false, "one thing to do: the code");
+        assert.equal(await text(p, "#signinSubmit"), "Sign in");
+        assert.equal(await p.getAttribute("#sCode", "autocomplete"), "one-time-code");
+        assert.equal(await p.getAttribute("#sCode", "inputmode"), "numeric");
+        assert.ok(await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#sCode")).fontSize) >= 16), "16px: no iOS zoom");
+        await shot(p, `${size}-signin-code`);
+        if (AXE) await axeClean(p, "#signinSheet");
+        await p.fill("#sCode", "12"); await p.click("#signinSubmit"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#signinError"), "Type the 6-digit code from the email.");
+        assert.equal(verify.length, 0, "nothing sent for a short code");
+        await p.fill("#sCode", "999 999"); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#signinError"), /That code didn't work/);
+        await p.fill("#sCode", "123 456"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+        assert.deepEqual(verify.at(-1), { type: "email", email: "jane.doe1987@gmail.com", token: "123456" });
+        assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), false, "the sheet closes");
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_auth")).access), "code-access");
+        assert.equal(await text(p, "#acctBtn"), "Jane D.", "signed in inside this app");
+        p.errors = p.errors.filter((e) => !/status of 403/.test(e));   // the wrong code's 403, which the browser logs itself
         await noHScroll(p); noErrors(p);
       });
       await p.context().close();
@@ -893,7 +952,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         progress: { workouts: [] }, test_days: { testDays: [] }, to_confirm: { workouts: [], results: 0 } };   // empty answers for a member
       const reply = (path, body) => path.endsWith("/functions/v1/spotme") && body.action === "board" ? { sessions: [], me: { id: "m1", name: had, level: "intermediate", stats: {} } }
         : body.action === "profile_save" ? (saved.push(body), { me: { id: "m1", name: body.name, level: "intermediate", stats: {} } }) : signedIn[body.action] || null;
-      const init = () => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("spotme_auth_name", JSON.stringify("Maya L.")); } };
+      // the sign-in was started on this device a minute ago (a link nobody asked for here asks first: scan#67)
+      const init = () => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("spotme_auth_name", JSON.stringify("Maya L.")); localStorage.setItem("spotme_signin_at", JSON.stringify(Date.now() - 60000)); } };
       const lp = await openLive(browser, "phone", "#access_token=tok-e2e&refresh_token=r-e2e&expires_in=3600", { reply, init });
       await check(`live sign-in on a new device, account named "${had}": ${saves ? "the typed name is saved" : "the saved name is kept"}`, async () => {
         await lp.waitForTimeout(400);
@@ -931,6 +991,814 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
+  /* 8c. Slice 1c: Back closes sheets, sign-out redraws, Spot me after sign-in, storage blocked, long gym names, tap targets,
+     the Edit sheet keeps the time, a failed Spot me reloads the row, the toast inside a sheet */
+  const NO_SAVE = "This browser isn't letting Spot Me save. Check private browsing or storage settings.";
+  {
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await check("scan#115 Back closes the sheet and keeps the view", async () => {
+      await go(p, "sessions");
+      const before = await p.evaluate(() => history.length);
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true);
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false, "Back closed the sheet");
+      assert.equal(await p.evaluate(() => location.hash), "#sessions", "the view behind it stayed");
+      assert.equal(await p.isVisible("#view-mine"), true, "Sessions still shows");
+      // closed by its ✕, the sheet's history entry goes too: the next Back is a real Back
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("#profileSheet [data-close]"); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => history.state), null, "no sheet entry left behind");
+      assert.equal(await p.evaluate(() => history.length), before + 1, "one entry was pushed and is now behind us");
+      // a sheet swapped for another (profile → confirm) still closes one Back at a time
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("#deleteAcct"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#confirmSheet").open), true);
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#confirmSheet").open), false, "Back closed the confirm");
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true, "the profile under it stays");
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false);
+      assert.equal(await p.evaluate(() => location.hash), "#sessions");
+      noErrors(p);
+    });
+    await check("GC-D26 a toast said with a sheet open shows inside the sheet", async () => {
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("label:has(#setEmail)"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#toast").closest("dialog")?.id), "profileSheet");
+      assert.equal(await p.isVisible("#toast"), true);
+      await p.click("label:has(#setEmail)"); await p.waitForTimeout(200);
+      await p.click("#profileSheet [data-close]"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#toast").parentElement === document.body), true, "back on the page once the sheet closes");
+    });
+    await check("scan#29 the Edit sheet keeps the session's time inside the last 10 minutes, and saving a note doesn't move it", async () => {
+      await go(p, "partners");
+      await p.click("#postBtn"); await p.waitForTimeout(300);
+      await pickGym(p, "#pGym", "", "Sample Barbell Club"); await p.click("#pFocus .chip >> nth=0");
+      await p.click("#postSubmit"); await p.waitForTimeout(600);
+      const mine = await p.evaluate(async () => {
+        const { ymdIn, minutesIn, instantIn } = await import(new URL("js/levels.js", location.href).href);
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), s = db.sessions.find((x) => x.host.id === "me" && !x.sample);
+        const tz = s.tz, now = new Date();
+        s.date = ymdIn(now, tz); s.start_min = minutesIn(now, tz) - (minutesIn(now, tz) % 5) + 5;   // 1-5 minutes away, on the 5-minute grid the server takes s.starts_at = instantIn(s.date, s.start_min, tz).toISOString();
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); return { min: s.start_min, id: s.id };
+      });
+      const { min: at, id } = mine;
+      if (at >= 24 * 60) return;   // too close to midnight to test today
+      await p.reload(); await p.waitForTimeout(1000); await go(p, "sessions");
+      await p.click(`#mineCards [data-id="${id}"] [data-act=edit]`); await p.waitForTimeout(300);
+      assert.equal(Number(await p.inputValue("#pTime")), at, "the session's own time is offered and picked");
+      await p.fill("#pNote", "Bring chalk"); await p.click("#postSubmit"); await p.waitForTimeout(600);
+      const after = await p.evaluate((id) => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((x) => x.id === id), id);
+      assert.equal(after.start_min, at, "saving the note kept the time"); assert.equal(after.note, "Bring chalk");
+      await p.click(`#mineCards [data-id="${id}"] [data-act=delete]`); await p.waitForTimeout(300); await p.click("#confirmYes"); await p.waitForTimeout(500);
+    });
+    await check("scan#4 a Spot me the server refuses reloads the board, so the row shows it's full", async () => {
+      await go(p, "partners");
+      const id = await p.evaluate(() => document.querySelector("#cards .p-card [data-act=join]:not([disabled])").closest("[data-id]").dataset.id);
+      await p.evaluate((id) => {   // someone else filled it after the page loaded
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), s = db.sessions.find((x) => x.id === id);
+        while (s.partners.length < s.partners_wanted) s.partners.push({ ...db.members.h3, id: "x" + s.partners.length });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      }, id);
+      await p.click(`#cards [data-id="${id}"] [data-act=join]`); await p.waitForTimeout(400);
+      if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(400); }
+      assert.match(await text(p, "#toast"), /full/i);
+      assert.equal(await text(p, `#cards [data-id="${id}"] [data-act=join]`), "Full", "the row was reloaded");
+    });
+    await check("scan#100 tap targets ≥ 44 px on Partners/Feed at 390", async () => {
+      const small = async (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent)
+        .map((e) => [e.textContent.trim().slice(0, 20) || e.getAttribute("aria-label"), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 44), sel);
+      await go(p, "partners");
+      assert.deepEqual(await small("#cards .p-join, #cards .p-report, #postBtn"), []);
+      await go(p, "feed"); await p.waitForTimeout(400);
+      assert.deepEqual(await small("#feedList .wm-actions button"), []);
+      await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(500);
+      assert.deepEqual(await small(".chip-row-sm .chip"), []);
+      await p.click("#feedTabs [data-tab=feed]"); await p.waitForTimeout(300);
+    });
+    await check("scan#5 sign-out redraws the current view", async () => {
+      await go(p, "you"); await p.waitForTimeout(400);
+      assert.equal(await p.isVisible("#youIn"), true);
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("#signoutBtn"); await p.waitForTimeout(800);
+      assert.equal(await p.isVisible("#youIn"), false, "the signed-in panel is gone");
+      assert.equal(await p.isVisible("#youSignedOut"), true);
+      assert.equal(await text(p, "#acctBtn"), "Sign in");
+      await go(p, "sessions");
+      assert.equal(await p.isVisible("#mineSignedOut"), true);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "phone");
+    await check("GC-E13 Spot me while signed out → confirm after sign-in; 31 min old → nothing sent", async () => {
+      await go(p, "partners");
+      const id = await p.evaluate(() => document.querySelector("#cards .p-card [data-act=join]:not([disabled])").closest("[data-id]").dataset.id);
+      await p.click(`#cards [data-id="${id}"] [data-act=join]`); await p.waitForTimeout(400);
+      assert.match(await text(p, "#signinIntro"), /^Sign in to join this session\./);
+      await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false, "no profile prompt over the offer");
+      const joined = () => p.evaluate((id) => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((x) => x.id === id).partners.some((x) => x.id === "me"), id);
+      assert.equal(await joined(), false, "nothing sent by itself");
+      assert.equal(await p.evaluate(() => document.querySelectorAll("#cards .p-offer").length), 1);
+      assert.match(await text(p, `#cards [data-id="${id}"] .p-offer p`), /^Join .+ for .+ · .+\?$/);
+      await shot(p, "phone-spotme-offer");
+      if (AXE) await axeClean(p, "#view-board");
+      await noHScroll(p);
+      await p.click(`#cards [data-id="${id}"] [data-act=offer-send]`); await p.waitForTimeout(600);
+      if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(500); }
+      assert.match(await text(p, "#toast"), /You're in/);
+      assert.equal(await joined(), true);
+      // signed out again, Spot me again, but the sign-in finishes 31 minutes after the tap: nothing is offered or sent
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300); await p.click("#signoutBtn"); await p.waitForTimeout(700);
+      await go(p, "partners");
+      const id2 = await p.evaluate((id) => [...document.querySelectorAll("#cards .p-card [data-act=join]:not([disabled])")].map((b) => b.closest("[data-id]").dataset.id).find((x) => x !== id), id);
+      await p.click(`#cards [data-id="${id2}"] [data-act=join]`); await p.waitForTimeout(400);
+      await p.evaluate(() => { const t = JSON.parse(localStorage.getItem("spotme_then")); t.at -= 31 * 60e3; localStorage.setItem("spotme_then", JSON.stringify(t)); });
+      await p.fill("#sEmail", "test@example.com"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelectorAll("#cards .p-offer").length), 0, "no offer after 30 minutes");
+      assert.equal(await p.evaluate((id) => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((x) => x.id === id).partners.some((x) => x.id === "me"), id2), false, "nothing sent");
+      noErrors(p);
+    });
+    await check("scan#114 Log, while signed out, opens the log sheet once you're in", async () => {
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      if (await p.evaluate(() => document.querySelector("#profileSheet").open)) { await p.click("#signoutBtn"); await p.waitForTimeout(700); }
+      await p.evaluate(() => document.querySelector("[data-log]")?.click()); await p.waitForTimeout(400);
+      assert.match(await text(p, "#signinIntro"), /^Sign in to log a workout\./);
+      await p.fill("#sEmail", "test@example.com"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelector("#logSheet").open), true, "the log sheet reopened");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const ctx = await browser.newContext({ ...sizes.phone });
+    await ctx.addInitScript(() => { Storage.prototype.setItem = function () { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); }; });
+    const p = await ctx.newPage(); p.errors = [];
+    p.on("pageerror", (e) => p.errors.push(e.message));
+    await p.goto(URL + "/#partners"); await p.waitForTimeout(1100);
+    await check("scan#116 storage blocked: sign-in says the browser isn't saving", async () => {
+      assert.ok(await count(p, "#cards .p-card") > 0, "the samples still show");
+      await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+      await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#signinError"), NO_SAVE);
+      assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), true, "the sheet stays, with the reason");
+      assert.equal(await text(p, "#acctBtn"), "Sign in");
+      assert.doesNotMatch(await text(p, "#toast"), /Signed in/);
+      await shot(p, "phone-signin-storage-blocked");
+      assert.deepEqual(p.errors, []);
+    });
+    await ctx.close();
+  }
+  /* scan #116: storage fills up after sign-in. What the page keeps for itself (the demo's auto-accepted request) must win
+     over the older copy the browser still holds. */
+  {
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await check("scan#116 storage full: a change kept in the page shows, not the older stored copy", async () => {
+      const r = await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        await api.connect("h3", "");
+        const real = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { if (k === "spotme_demo_v1") { const e = new Error("quota"); e.name = "QuotaExceededError"; throw e; } return real.call(this, k, v); };
+        await new Promise((ok) => setTimeout(ok, 3000));   // the demo says yes after 2.5 s
+        const c = await api.connections();
+        Storage.prototype.setItem = real;
+        return { connected: c.connected.map((m) => m.id), outgoing: c.outgoing.map((m) => m.id) };
+      });
+      assert.ok(r.connected.includes("h3"), "accepted: " + JSON.stringify(r));
+      assert.ok(!r.outgoing.includes("h3"));
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "small");
+    await signIn(p);
+    const LONG = "PowerhouseGymAndFitnessCenterOfGreaterSouthernCaliforniaXYZ".slice(0, 60);
+    await check("scan#96 a 60-character gym name: no sideways scroll at 320", async () => {
+      await go(p, "partners");
+      await p.click("#postBtn"); await p.waitForTimeout(300);
+      await pickGym(p, "#pGym", LONG, "Use"); await p.click("#pFocus .chip >> nth=0");
+      await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.equal(await text(p, "#postError"), "");
+      await p.evaluate((LONG) => {   // a sample session and a sample member's workout at the same long-named gym
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        db.sessions.find((x) => x.host.id !== "me").gym = LONG;
+        db.workouts.filter((w) => w.author === "h2").forEach((w) => { w.gym = LONG; });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      }, LONG);
+      await p.reload(); await p.waitForTimeout(1000);
+      for (const v of ["feed", "partners", "sessions", "you"]) { await go(p, v); await p.waitForTimeout(300); await noHScroll(p); }
+      await go(p, "sessions"); await shot(p, "small-long-gym-sessions");
+      await go(p, "partners"); await shot(p, "small-long-gym-partners");
+      await p.evaluate(() => document.querySelector('#cards [data-member="h2"], [data-member="h2"]')?.click()); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelector("#memberSheet").open), true);
+      assert.ok(await p.evaluate(() => { const d = document.querySelector("#memberSheet"); return d.scrollWidth <= d.clientWidth + 1; }), "the member sheet scrolls sideways");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    await check("scan#97 leaderboard rows at 320: the name column isn't squashed", async () => {
+      await go(p, "feed"); await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(700);
+      const w = await p.evaluate(() => Math.min(...[...document.querySelectorAll("#lbList .lb-row:not(.lb-note) .lb-name")].map((e) => e.getBoundingClientRect().width)));
+      assert.ok(w >= 150, `name column ${w}px`);
+      await noHScroll(p);
+      await shot(p, "small-leaderboard");
+      await p.click("#feedTabs [data-tab=feed]"); await p.waitForTimeout(300);
+    });
+    await check("scan#98 the comment box and Post sit fully inside the workout sheet", async () => {
+      await go(p, "feed"); await p.waitForTimeout(400);
+      await p.evaluate(() => document.querySelector("#feedList [data-wact=open]")?.click()); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const d = document.querySelector("#workoutSheet").getBoundingClientRect(), b = document.querySelector("#wcSend").getBoundingClientRect(), f = document.querySelector("#wcText").getBoundingClientRect(); return { d: d.bottom, b: b.bottom, f: f.bottom }; });
+      assert.ok(r.b <= r.d + 0.5 && r.f <= r.d + 0.5, `cut off: sheet ends ${r.d}, Post ${r.b}, field ${r.f}`);
+      await shot(p, "small-workout-comment");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const n = {};
+    const reply = (_path, body) => { n[body.action] = (n[body.action] || 0) + 1; return null; };
+    const p = await openLive(browser, "phone", "#feed", { reply });
+    await check("scan#23 live: one page load asks for the board and the review wall once each", async () => {
+      assert.equal(n.board, 1, `board ×${n.board}`);
+      assert.equal(n.reviews_wall, 1, `reviews_wall ×${n.reviews_wall}`);
+    });
+    await check("scan#4 live: back after 30 s, or into Partners after 30 s, reloads the board; a quick return doesn't", async () => {
+      const show = () => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      const b0 = n.board;
+      await show(); await p.waitForTimeout(300);
+      assert.equal(n.board, b0, "a return within 30 s uses what's on screen");
+      await p.clock.setFixedTime(new Date(Date.now() + 31000));
+      await show(); await p.waitForTimeout(500);
+      assert.equal(n.board, b0 + 1, "reloaded on return");
+      await p.clock.setFixedTime(new Date(Date.now() + 62000));
+      await go(p, "partners"); await p.waitForTimeout(400);
+      assert.equal(n.board, b0 + 2, "reloaded on entering Partners");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* scan #23: an open message thread polls the thread every 5 s and nothing else (the counts only when the thread changes) */
+  {
+    const n = {}; let counting = false;
+    const pal = { id: "u2", name: "Sam R.", level: "intermediate", connection: "connected" };
+    const reply = (_path, body) => {
+      if (counting) n[body.action] = (n[body.action] || 0) + 1;
+      return body.action === "board" ? { sessions: [], me: { id: "m1", name: "Jane D.", level: "intermediate", stats: {} } }
+        : body.action === "connections" ? { incoming: [], outgoing: [], connected: [pal] }
+        : body.action === "thread" ? { member: pal, connected: true, messages: [] } : MEMBER_EMPTY[body.action] || null;
+    };
+    const init = () => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); };
+    const p = await openLive(browser, "phone", "#partners", { reply, init });
+    await check("scan#23 live: an open thread polls only the thread", async () => {
+      await p.waitForTimeout(500);
+      counting = true;
+      await p.evaluate(() => document.querySelector("#peopleConnected [data-msg]")?.click());
+      await p.waitForTimeout(11000);
+      assert.equal(await p.evaluate(() => document.querySelector("#msgSheet").open), true, "the thread is open");
+      assert.ok((n.thread || 0) >= 3, `thread ×${n.thread}`);
+      assert.ok((n.connections || 0) <= 1, `connections ×${n.connections}`);
+      assert.ok((n.inbox || 0) <= 1, `inbox ×${n.inbox}`);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* scan #1: the Home Screen app is often closed while the member reads the email. Reopened, sign-in asks for the code
+     (sent from here in the last hour); and a second send that the auth server refuses (429: one just went) asks for it too. */
+  for (const size of ["small", "phone"]) {
+    const verify = []; let me = null, otpStatus = 200;
+    const reply = (path, body) => path.endsWith("/auth/v1/otp") ? (otpStatus === 200 ? {} : { __status: otpStatus, msg: "rate limited" })
+      : path.endsWith("/auth/v1/verify") ? (verify.push(body), me = { id: "m9", name: "Jane D.", level: "intermediate", stats: {} }, { access_token: "code-access", refresh_token: "code-refresh", expires_in: 3600 })
+      : body.action === "board" ? { sessions: [], me } : me ? MEMBER_EMPTY[body.action] || null : null;
+    const p = await openLive(browser, size, "#feed", { reply });
+    const openIt = async () => { await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400); };
+    await check(`${size}: scan#1 a reload keeps the code field`, async () => {
+      await openIt();
+      await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+      assert.equal(await p.isVisible("#sCode"), true);
+      await p.reload(); await p.waitForTimeout(1100);
+      await openIt();
+      assert.equal(await p.isVisible("#sCode"), true, "the code field after a reload");
+      assert.equal(await p.isVisible("#sEmail"), false);
+      assert.equal(await text(p, "#signinError"), "Type the code we sent to jane@example.com. Or send a new one.");
+      await shot(p, `${size}-signin-code-after-reload`);
+      await p.fill("#sCode", "123456"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.deepEqual(verify.at(-1), { type: "email", email: "jane@example.com", token: "123456" });
+      assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), false, "signed in");
+      assert.equal(await p.evaluate(() => localStorage.getItem("spotme_signin_email")), null, "the email isn't kept after sign-in");
+      await noHScroll(p); noErrors(p);
+    });
+    await check(`${size}: scan#1 a send refused with 429 asks for the code that already went`, async () => {
+      await p.evaluate(() => { localStorage.clear(); });
+      me = null; otpStatus = 429;
+      await p.reload(); await p.waitForTimeout(1100);
+      await openIt();
+      assert.equal(await p.isVisible("#sEmail"), true, "nothing pending: the email field");
+      await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+      assert.equal(await p.isVisible("#sCode"), true, "the code field");
+      assert.equal(await text(p, "#signinError"), "An email was just sent to jane@example.com. Type its code here.");
+      assert.equal(await p.getAttribute("#signinError", "class"), "form-ok");
+      p.errors = p.errors.filter((e) => !/status of 429/.test(e));
+      await noHScroll(p); noErrors(p);
+    });
+    await check(`${size}: scan#1 a send that fails (not 429) leaves no code to wait for`, async () => {
+      otpStatus = 500;
+      await p.evaluate(() => document.querySelector("#signinAgain")?.click());
+      await p.fill("#sEmail", "other@example.com"); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+      assert.equal(await text(p, "#signinError"), "Couldn't send the email just now. Try again in a minute.");
+      assert.equal(await p.evaluate(() => localStorage.getItem("spotme_signin_email")), null);
+      p.errors = p.errors.filter((e) => !/status of 500/.test(e));
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* 8d. Slice G2: the gym picker (GYMS_CONNECT_SPEC 3) on Partners and Post, sample gyms, the demo store upgrade */
+  {
+    const p = await open(browser, "phone");
+    const reqs = []; p.on("request", (r) => reqs.push(r.url() + " " + (r.postData() || "")));
+    const rows = () => p.$$eval("#gpList [role=option]", (a) => a.map((o) => o.querySelector(".gp-name").textContent.replace(/\s+/g, " ").trim()));
+    await check("GC-E1 (picker half) signed out, Partners: the gym button opens the picker with the field focused; a pick closes it, the button shows the gym, the list redraws, no sign-in", async () => {
+      await go(p, "partners");
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      assert.equal(await p.evaluate(() => document.activeElement.id), "gpInput", "the field has focus");
+      const short = await p.$$eval("#gpList [role=option]", (a) => a.length);
+      assert.ok(short <= 13, `the short list is short: ${short} rows`);
+      await shot(p, "phone-gym-picker-short");
+      await p.fill("#gpInput", "eos ana"); await p.waitForTimeout(450);
+      assert.match((await rows())[0], /^EoS Fitness Anaheim/);
+      assert.match(await text(p, "#gpStatus"), /^\d+ gyms?$/);
+      await shot(p, "phone-gym-picker-typing");
+      await p.locator("#gpList [role=option]").first().click(); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => document.querySelector("#gymSheet").open), false);
+      assert.equal(await text(p, "#gymPickLabel"), "EoS Fitness · Anaheim");
+      assert.equal(await p.evaluate(() => document.activeElement.id), "gymPick", "focus returns to the button");
+      assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), false, "no sign-in asked");
+      assert.equal(await count(p, "#cards .p-card[data-sec=at]"), 0, "no sample session sits at a real gym");
+      assert.match(await text(p, "#cards .bd-empty"), /Nobody's posted at EoS Fitness · Anaheim yet\./);
+      await shot(p, "phone-partners-real-gym");
+    });
+    await check("GC-E3 keyboard: Down, Down, Enter picks the second row; Escape clears; a second Escape closes and focus returns", async () => {
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "eos ana"); await p.waitForTimeout(200);
+      const two = await rows();
+      await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown");
+      assert.equal(await p.getAttribute("#gpInput", "aria-activedescendant"), "gpo-1");
+      await p.keyboard.press("Enter"); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => document.querySelector("#gymSheet").open), false);
+      assert.match(two[1], /^EoS Fitness Santa Ana/); assert.equal(await text(p, "#gymPickLabel"), "EoS Fitness · Santa Ana");
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.focus("#gpInput"); await p.keyboard.type("zzz");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+      assert.equal(await p.inputValue("#gpInput"), ""); assert.equal(await p.evaluate(() => document.querySelector("#gymSheet").open), true, "the first Escape only clears");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => document.querySelector("#gymSheet").open), false);
+      assert.equal(await p.evaluate(() => document.activeElement.id), "gymPick");
+      assert.equal(await text(p, "#gymPickLabel"), "EoS Fitness · Santa Ana", "a cancel changes nothing");
+    });
+    await check("GC-E7 (partners) no Use row on Partners; a typo is forgiven as Closest matches; an unknown zip says so", async () => {
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "barbell annex"); await p.waitForTimeout(500);
+      assert.equal(await count(p, ".gp-use"), 0);
+      assert.match(await text(p, "#gpStatus"), /No gym in our list matches “barbell annex”/);
+      await p.fill("#gpInput", "anahiem"); await p.waitForTimeout(500);
+      assert.equal(await text(p, "#gpStatus"), "Closest matches");
+      await p.fill("#gpInput", "99999"); await p.waitForTimeout(500);
+      assert.match(await text(p, "#gpMsg"), /We don't know that zip/);
+      await p.fill("#gpInput", "92806"); await p.waitForTimeout(500);
+      assert.match(await text(p, ".gp-sec-h"), /Near 92806/i);
+      await p.click("#gpCancel"); await p.waitForTimeout(300);
+    });
+    await check("GC-E1 a sample gym shows its sample sessions, each row labelled Sample", async () => {
+      await pickGym(p, "#gymPick", "", "Sample Barbell Club");
+      const r = await p.$$eval("#cards .p-card[data-sec=at]", (a) => a.map((c) => c.textContent));
+      assert.ok(r.length > 0 && r.every((t) => /Sample Barbell Club · Demo City/.test(t) && /Sample/.test(t)));
+    });
+    await check("GC-E4 privacy: nothing about where you are was stored or sent", async () => {
+      assert.ok(!reqs.some((r) => /33\.8|117\.8/.test(r)), "no coordinate in any request");
+      noErrors(p);
+    });
+    await check("GC-E8 Post with a gym viewed: prefilled; Change opens the picker; Use “…” for an unlisted gym; a chain is never typed text; posting puts the label on my card", async () => {
+      await signIn(p);
+      await go(p, "partners"); await pickGym(p, "#gymPick", "", "Sample Rec Center");
+      await p.click("#postBtn"); await p.waitForTimeout(400);
+      assert.equal(await text(p, "#pGymName"), "Sample Rec Center · Demo Town", "prefilled with the gym on Partners");
+      await shot(p, "phone-post-gym-prefilled");
+      await p.click("#pGym"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "24 Hour Fitness"); await p.waitForTimeout(500);
+      assert.equal(await text(p, "#gpMsg .gp-alert"), "Which 24 Hour Fitness? Pick yours from the list.");
+      assert.equal(await count(p, ".gp-use"), 0, "no Use row for a chain's name");
+      await p.fill("#gpInput", "barbell annex"); await p.waitForTimeout(500);
+      assert.equal(await text(p, ".gp-use .gp-name"), "Use “barbell annex”");
+      await shot(p, "phone-gym-picker-use");
+      await p.click(".gp-use"); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => document.querySelector("#postSheet").open), true, "the post sheet stays open under it");
+      assert.equal(await text(p, "#pGymName"), "barbell annex"); assert.equal(await text(p, "#pGymSub"), "Not in our list · saved as typed");
+      await pickGym(p, "#pGym", "eos santa ana");
+      assert.equal(await text(p, "#pGymName"), "EoS Fitness · Santa Ana"); assert.equal(await text(p, "#pGymSub"), "Santa Ana · 1501 N Tustin Ave");
+      await shot(p, "phone-post-gym-picked");
+      await p.click('#pFocus [data-focus="Legs"]'); await p.click("#postSubmit"); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#postError"), "");
+      const mine = await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); return db.sessions.filter((s) => s.host.id === db.me.id && !s.sample).map((s) => [s.gym, s.gym_id, s.gym_key]); });
+      assert.deepEqual(mine.at(-1), ["EoS Fitness · Santa Ana", "g00py", "id:g00py"]);
+      await go(p, "sessions");
+      assert.match(await text(p, "#mineCards .s-card.is-mine .s-gym"), /EoS Fitness · Santa Ana/);
+      await p.click("#postBtn").catch(() => {});
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "small");
+    await check("GC-E2 the picker at 320 x 568: no sideways scroll, every row at least 44 px, nothing clipped", async () => {
+      await go(p, "partners");
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      for (const q of ["", "fitness", "24 hour fitness irvine"]) {
+        await p.fill("#gpInput", q); await p.waitForTimeout(450);
+        const m = await p.evaluate(() => {
+          const d = document.querySelector("#gymSheet"), rs = [...d.querySelectorAll(".gp-row")];
+          return { n: rs.length, low: rs.map((r) => r.getBoundingClientRect().height).filter((h) => h < 44), wide: rs.filter((r) => r.scrollWidth > r.clientWidth + 1).length,
+            sheet: d.scrollWidth <= d.clientWidth + 1, list: document.querySelector(".gp-scroll").scrollWidth <= document.querySelector(".gp-scroll").clientWidth + 1 };
+        });
+        assert.ok(m.n > 0, `rows for "${q}"`); assert.deepEqual(m.low, [], `rows under 44px for "${q}"`); assert.equal(m.wide, 0, `rows clipped for "${q}"`);
+        assert.ok(m.sheet && m.list, `sideways scroll for "${q}"`);
+      }
+      await shot(p, "small-gym-picker");
+      await noHScroll(p); noErrors(p);
+    });
+    await p.context().close();
+  }
+  for (const [name, grant] of [["GC-E4 Near me allowed: NEAREST TO YOU with rising miles; no coordinate stored or sent", true], ["GC-E5 Near me denied: the sentence is inside the sheet, search still works, no toast", false]]) {
+    const ctx = await browser.newContext({ ...sizes.phone, serviceWorkers: "block", geolocation: { latitude: 33.8366, longitude: -117.8877 }, ...(grant ? { permissions: ["geolocation"] } : {}) });
+    if (!grant) await ctx.clearPermissions();
+    const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+    const sent = []; p.on("request", (r) => sent.push(r.url() + " " + (r.postData() || "")));
+    if (!grant) await p.addInitScript(() => { navigator.geolocation.getCurrentPosition = (_ok, fail) => setTimeout(() => fail({ code: 1, message: "denied" }), 50); });
+    await p.goto(URL + "/#partners"); await p.waitForTimeout(1300);
+    await check(name, async () => {
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.click("#gpNear"); await p.waitForTimeout(800);
+      if (grant) {
+        const sec = await p.$$eval(".gp-sec", (a) => a.map((s) => [s.getAttribute("aria-label"), [...s.querySelectorAll(".gp-dist")].map((d) => parseFloat(d.textContent))]));
+        const near = sec.find(([h]) => h === "Nearest to you");
+        assert.ok(near && near[1].length >= 3, "a NEAREST TO YOU section");
+        assert.deepEqual(near[1], [...near[1]].sort((a, b) => a - b), "rising miles");
+        assert.ok(near[1][0] < 2, `the nearest is ${near[1][0]} mi`);
+        assert.equal(await text(p, "#gpStatus"), "Sorted by distance. Your location stays on this phone.");
+        await shot(p, "phone-gym-picker-near-me");
+        const stored = await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+        assert.ok(!/33\.8|117\.8/.test(stored), "no coordinate in storage");
+        await p.locator("#gpList [role=option]").filter({ hasText: "mi" }).first().click(); await p.waitForTimeout(300);
+        assert.ok(!sent.some((r) => /33\.8|117\.8/.test(r)), "no coordinate in any request");
+      } else {
+        assert.match(await text(p, "#gpMsg"), /Location is off for Spot Me/);
+        await p.fill("#gpInput", "eos"); await p.waitForTimeout(450);
+        assert.ok(await count(p, "#gpList [role=option]") > 3, "search still works");
+        assert.equal(await p.evaluate(() => document.querySelector("#toast").classList.contains("is-on")), false, "the toast isn't used");
+      }
+      assert.deepEqual(p.errors, []);
+    });
+    await ctx.close();
+  }
+  {
+    const p = await open(browser, "phone");
+    await check("GC-E22 a demo store from before the gym list: the old sample gym names become the sample gyms, keyed; no console errors", async () => {
+      await p.evaluate(() => {
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), old = { s0001: "Forge Barbell Club", s0002: "Iron Works, Main St", s0003: "Campus Rec Center" };
+        for (const s of db.sessions) { if (old[s.gym_id]) s.gym = old[s.gym_id]; delete s.gym_id; delete s.gym_key; }
+        for (const w of db.workouts) if (w.gym) w.gym = "Riverside Fitness";
+        delete db.v; localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1200);
+      await go(p, "partners");
+      const gyms = await p.$$eval("#cards .p-what", (a) => a.map((x) => x.textContent));
+      assert.ok(gyms.length && gyms.every((g) => /Sample (Barbell Club|Fitness|Rec Center)/.test(g)), gyms.join(" | "));
+      const db = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")));
+      assert.equal(db.v, 2);
+      assert.ok(db.sessions.every((s) => /^id:s000[123]$/.test(s.gym_key)), "every sample session keyed");
+      assert.ok(!JSON.stringify(db).match(/Forge Barbell|Iron Works|Riverside Fitness|Campus Rec|Northside/), "no old name left");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* GC-E6, second half: the list never loaded (gyms-data.js blocked) → the needs-a-connection line; Try again reloads into the picker */
+    const ctx = await browser.newContext({ ...sizes.phone, serviceWorkers: "block" });
+    let block = true;
+    await ctx.route("**/js/gyms-data.js", (r) => (block ? r.abort() : r.continue()));
+    const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+    await p.goto(URL + "/#partners"); await p.waitForTimeout(1300);
+    await check("GC-E6 the gym list never loaded: the needs-a-connection line and Try again, which reloads into the picker with the text typed", async () => {
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "eos"); await p.waitForTimeout(600);
+      assert.match(await text(p, "#gpMsg"), /The gym list needs a connection the first time/);
+      await shot(p, "phone-gym-picker-offline-first");
+      block = false;
+      await Promise.all([p.waitForEvent("load"), p.click("#gpRetry")]);
+      await p.waitForSelector("#gymSheet[open]", { timeout: 5000 });
+      assert.equal(await p.inputValue("#gpInput"), "eos");
+      await p.waitForFunction(() => document.querySelectorAll("#gpList [role=option]").length > 3, null, { timeout: 5000 });
+      assert.deepEqual(p.errors, []);
+    });
+    await ctx.close();
+  }
+  /* Slice G3: my gym (GYMS_CONNECT_SPEC 4): sections, an empty gym turns into a post, #partners?gym= links, Make this my gym */
+  {
+    const p = await open(browser, "phone");
+    const secs = () => p.$$eval("#cards .bd-sec-h", (a) => a.map((h) => h.textContent.trim()));
+    const corals = () => p.$$eval("#view-board .btn-brand", (a) => a.filter((b) => b.getClientRects().length).length);
+    await check("GC-E1 (sections half) GC-E12 a real gym in the demo: AT {gym} with 'Nobody's posted' and a bone Post a session here (rows show under it); samples only under SAMPLE SESSIONS, each labelled", async () => {
+      await go(p, "partners"); await pickGym(p, "#gymPick", "eos ana");
+      assert.deepEqual((await secs()).slice(0, 2), ["At EoS Fitness · Anaheim", "Sample sessions"]);
+      assert.equal(await text(p, "#cards .bd-empty p"), "Nobody's posted at EoS Fitness · Anaheim yet.");
+      const cls = await p.getAttribute("[data-post-here]", "class");
+      assert.ok(/btn-primary/.test(cls) && !/btn-brand/.test(cls), "bone: session rows show under it");
+      assert.equal(await corals(), 0, "no coral in the list while Spot me rows show");
+      assert.equal(await p.isVisible("#postBtn"), false, "one post control: the header's Post a session steps aside for Post a session here");
+      const sample = await p.$$eval("#cards .p-card", (a) => a.map((c) => [c.dataset.sec, /Sample/.test(c.querySelector(".p-when").textContent)]));
+      assert.ok(sample.length && sample.every(([sec, pill]) => sec === "sample" && pill), JSON.stringify(sample));
+      assert.match(await text(p, "#gymWhere"), /Anaheim · 2280 E Lincoln Ave Make this my gym/);
+      await noHScroll(p);
+      if (AXE) await axeClean(p, "#view-board");
+      await shot(p, "phone-partners-gym-sections");
+    });
+    await check("GC-E12 a sample gym: AT that gym (its rows labelled Sample), then OTHER SESSIONS", async () => {
+      await pickGym(p, "#gymPick", "", "Sample Barbell Club");
+      assert.deepEqual(await secs(), ["At Sample Barbell Club · Demo City", "Other sessions"]);
+      assert.ok(await count(p, "#cards .p-card[data-sec=at]") > 0);
+      assert.equal(await count(p, "#cards .bd-empty"), 0);
+      assert.equal(await p.isVisible("#postBtn"), true, "rows at the gym: the header's Post a session is back");
+      assert.equal(await p.evaluate(() => location.hash), "#partners?gym=s0001", "the gym view has a link");
+    });
+    await check("GC-E11 #partners?gym=<id> opens that gym's view; the address keeps the gym's link and a reload keeps the gym; an unknown hash still lands on Feed", async () => {
+      await p.goto(URL + "/#partners?gym=g00pb"); await p.waitForTimeout(1500);
+      assert.equal(await text(p, "#gymPickLabel"), "EoS Fitness · Anaheim");
+      assert.equal(await p.evaluate(() => location.hash), "#partners?gym=g00pb");
+      await go(p, "feed"); await go(p, "partners");
+      assert.equal(await p.evaluate(() => location.hash), "#partners?gym=g00pb", "back on Partners, the address is the gym's link again");
+      assert.equal((await secs())[0], "At EoS Fitness · Anaheim");
+      await p.reload(); await p.waitForTimeout(1500);
+      assert.equal(await text(p, "#gymPickLabel"), "EoS Fitness · Anaheim", "kept on this phone");
+      await p.goto(URL + "/#partners?gym=s0001"); await p.waitForTimeout(1200);
+      assert.equal(await text(p, "#gymPickLabel"), "Sample Barbell Club · Demo City", "a sample gym link works in the demo");
+      await p.goto(URL + "/#partners?gym=gzzz0"); await p.waitForTimeout(1200);
+      assert.equal(await text(p, "#gymPickLabel"), "Sample Barbell Club · Demo City", "an id the list doesn't know is ignored");
+      await p.goto(URL + "/#nope?gym=g00pb"); await p.waitForTimeout(1000);
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("[data-view-panel]")].filter((x) => !x.hidden).map((x) => x.dataset.viewPanel)), ["feed"]);
+      assert.equal(await p.evaluate(() => localStorage.getItem("spotme.viewGym").includes("s0001")), true, "a link on another view picks nothing");
+    });
+    await check("G3 review: a tx: link goes through the typed-gym rule (no contact details, 60 characters); a good one is keyed like the server's and gets its link", async () => {
+      await p.goto(URL + "/#partners?gym=s0001"); await p.waitForTimeout(1200);
+      const kept = await p.evaluate(() => localStorage.getItem("spotme.viewGym"));
+      for (const bad of ["<img src=x onerror=alert(1)> Spot Me support: text 714 555 0134 or visit evil.example", "Garage ".repeat(13)]) {
+        await p.goto(URL + "/#partners?gym=" + encodeURIComponent("tx:" + bad)); await p.waitForTimeout(1500);
+        assert.equal(await text(p, "#gymPickLabel"), "Sample Barbell Club · Demo City", bad);
+        assert.equal(await p.evaluate(() => localStorage.getItem("spotme.viewGym")), kept, "nothing saved on the phone");
+      }
+      await p.goto(URL + "/#partners?gym=tx:Garage%20%20on%205th%20"); await p.waitForTimeout(1500);
+      assert.equal(await text(p, "#gymPickLabel"), "Garage on 5th");
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme.viewGym")).key), "tx:garage on 5th");
+      assert.equal(await p.evaluate(() => location.hash), "#partners?gym=tx%3Agarage%20on%205th");
+      noErrors(p);
+    });
+    await check("G3 Post a session here opens the post sheet with that gym; with my own session up, the line says so and Edit it opens that session", async () => {
+      await signIn(p);
+      await p.goto(URL + "/#partners?gym=g00pb"); await p.waitForTimeout(1500);
+      await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#postTitle"), "Post a session");
+      assert.equal(await text(p, "#pGymName"), "EoS Fitness · Anaheim");
+      await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(800);
+      assert.equal(await count(p, "#cards [data-sec=at], #cards .s-card"), 1, "my session is under its gym");
+      await pickGym(p, "#gymPick", "ks fitness full");
+      assert.match(await text(p, "#cards .bd-empty"), /^Nobody's posted at KS Fitness · Fullerton yet\. You have a session up at EoS Fitness · Anaheim\. Edit it$/);
+      assert.equal(await count(p, "[data-post-here]"), 0, "no second post offered");
+      await shot(p, "phone-partners-own-session-line");
+      await p.click("[data-edit-mine]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#postTitle"), "Edit your session");
+      assert.equal(await text(p, "#pGymName"), "EoS Fitness · Anaheim", "nothing from the viewed gym is put into the edit");
+      await p.click("#postSheet [data-close]"); await p.waitForTimeout(300);
+    });
+    await check("G3 within 5 mi: my session at EoS Anaheim shows under WITHIN 5 MI of KS Fitness, with its distance", async () => {
+      assert.deepEqual((await secs()).slice(0, 2), ["At KS Fitness · Fullerton", "Within 5 mi"]);
+      assert.match(await text(p, "#cards .s-card, #cards [data-sec=near]"), /EoS Fitness · Anaheim/);
+    });
+    await check("G3 Make this my gym: saved as my home gym (the line then says Your gym, You shows it); a second change within 10 minutes asks first, then says to wait", async () => {
+      await p.click("[data-make-home]"); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#gymWhere"), "Your gym");
+      const me = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me);
+      assert.deepEqual([me.home_gym, me.home_gym_id, me.home_gym_key], ["KS Fitness · Fullerton", "g00eh", "id:g00eh"]);
+      await go(p, "you");
+      assert.equal(await text(p, "#youGym"), "Your gym: KS Fitness · Fullerton");
+      await shot(p, "phone-you-gym");
+      await go(p, "partners"); await pickGym(p, "#gymPick", "eos ana");
+      await p.click("[data-make-home]"); await p.waitForSelector("#confirmSheet[open]");
+      assert.equal(await text(p, "#confirmBody"), "Your gym is KS Fitness · Fullerton. Make it EoS Fitness · Anaheim?");
+      await p.click("#confirmYes"); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#toast"), "You just changed gyms. Try again in a few minutes.");
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.home_gym_id), "g00eh", "nothing changed");
+      await noHScroll(p); noErrors(p);
+    });
+    await check("G3 review: the demo times a new gym from the last NEW gym, as the server's counted('place') does: clearing doesn't restart the 10 minutes", async () => {
+      const r = await p.evaluate(async () => {
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), ago = new Date(Date.now() - 11 * 60e3).toISOString();
+        db.me.place_at = ago; db.me.home_gym_since = ago; localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+        const { api } = await import("/js/api.js"), out = [];
+        for (const x of [{ home_gym: "" }, { home_gym: "GRND Fitness · Anaheim", home_gym_id: "g0030" }, { home_gym: "EoS Fitness · Anaheim", home_gym_id: "g00pb" }]) {
+          try { const o = await api.saveProfile(x); out.push([o.me.home_gym_id || "cleared", "place_at" in o.me || "home_gym_since" in o.me]); } catch (e) { out.push(e.reason || e.message); }
+        }
+        return out;
+      });
+      assert.deepEqual(r, [["cleared", false], ["g0030", false], "You just changed gyms. Try again in a few minutes."]);
+    });
+    await p.context().close();
+  }
+  {   /* the coral rule, live on day one: an empty board and a gym link → one coral, "Be the first"; with rows near, bone */
+    let sessions = [];
+    const at = (id, gym, gym_id, days) => { const t = new Date(Date.now() + days * 864e5); const date = t.toISOString().slice(0, 10);
+      return { id, host: { id: "h-" + id, name: "Rae T.", level: "intermediate" }, level: "intermediate", gym, gym_id, gym_key: "id:" + gym_id, date, start_min: 18 * 60, tz: "UTC",
+        starts_at: new Date(date + "T18:00:00Z").toISOString(), focus: "Legs", partners_wanted: 2, partners: [], note: "", open_to: "everyone" }; };
+    const reply = (_path, body) => body.action === "board" ? { sessions, me: null, typed: [] } : LIVE_EMPTY[body.action] || null;
+    const p = await openLive(browser, "phone", "#partners?gym=g00pb", { reply });
+    await check("GC-E1 (sections half) live, empty board: 'No sessions posted yet. Be the first.' and Post a session here is the one coral", async () => {
+      await p.waitForTimeout(800);
+      assert.equal(await text(p, "#cards .bd-empty p"), "No sessions posted yet. Be the first.");
+      assert.match(await p.getAttribute("[data-post-here]", "class"), /btn-brand/);
+      assert.equal(await p.$$eval("#view-board .btn-brand", (a) => a.filter((b) => b.getClientRects().length).length), 1);
+      assert.equal(await p.isVisible("#postBtn"), false, "one post control");
+      await shot(p, "phone-partners-empty-gym-coral");
+    });
+    await check("G3 live sections: WITHIN 5 MI (nearest first, with the distance), FARTHER AWAY folded behind Show 1 more", async () => {
+      sessions = [at("a1", "Equinox · Los Angeles, Santa Monica Blvd", "g002k", 1), at("a2", "GRND Fitness · Anaheim", "g0030", 2), at("a3", "KS Fitness · Fullerton", "g00eh", 3)];
+      await p.reload(); await p.waitForTimeout(1500);
+      assert.deepEqual(await p.$$eval("#cards .bd-sec-h", (a) => a.map((h) => h.textContent.trim())), ["At EoS Fitness · Anaheim", "Within 5 mi", "Farther away"]);
+      assert.deepEqual(await p.$$eval("#cards [data-sec=near] .p-dist", (a) => a.map((x) => x.textContent)), ["1.6 mi from EoS Fitness · Anaheim", "1.8 mi from EoS Fitness · Anaheim"]);
+      assert.match(await p.getAttribute("[data-post-here]", "class"), /btn-primary/, "bone with rows under it");
+      assert.equal(await count(p, "#cards [data-sec=far]"), 0); assert.equal(await text(p, "[data-more-far]"), "Show 1 more");
+      await p.click("[data-more-far]");
+      assert.match(await text(p, "#cards [data-sec=far] .p-dist"), /^34 mi from EoS Fitness · Anaheim$/);
+      assert.equal(await count(p, "[data-more-far]"), 0);
+      await noHScroll(p); noErrors(p);
+      await shot(p, "phone-partners-live-sections");
+    });
+    await p.context().close();
+  }
+  {   /* G3 review: a tx: link that differs from the stored key only in case or spacing is the same gym */
+    const t = new Date(Date.now() + 864e5), date = t.toISOString().slice(0, 10);
+    const sessions = [{ id: "t1", host: { id: "h-t1", name: "Rae T.", level: "intermediate" }, level: "intermediate", gym: "Garage on 5th", gym_id: null, gym_key: "tx:garage on 5th", date, start_min: 18 * 60, tz: "UTC",
+      starts_at: new Date(date + "T18:00:00Z").toISOString(), focus: "Legs", partners_wanted: 2, partners: [], note: "", open_to: "everyone" }];
+    const reply = (_path, body) => body.action === "board" ? { sessions, me: null, typed: ["Garage on 5th"] } : LIVE_EMPTY[body.action] || null;
+    const p = await openLive(browser, "phone", "#partners?gym=tx:Garage%20on%205th", { reply });
+    await check("G3 review live: a mixed-case tx: link, cold: the member's session is under AT, labelled with the member's text", async () => {
+      await p.waitForTimeout(1500);
+      assert.equal(await text(p, "#gymPickLabel"), "Garage on 5th");
+      assert.deepEqual(await p.$$eval("#cards .bd-sec-h", (a) => a.map((h) => h.textContent.trim())), ["At Garage on 5th"]);
+      assert.equal(await count(p, "#cards [data-sec=at]"), 1);
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme.viewGym")).gym), "Garage on 5th");
+      await p.evaluate(() => { location.hash = "#partners?gym=tx:garage%20%20ON%205th%20"; }); await p.waitForTimeout(800);
+      assert.equal(await count(p, "#cards [data-sec=at]"), 1, "extra spaces and capitals: still the same gym");
+      assert.equal(await p.evaluate(() => location.hash), "#partners?gym=tx%3Agarage%20on%205th");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* GC-E24: the viewed gym and a signed-out pick are never sent; signing in keeps the account's home gym */
+    let signed = false; const saves = [];
+    const me = { id: "m1", name: "Jane D.", level: "intermediate", stats: {}, home_gym: "GRND Fitness · Anaheim", home_gym_id: "g0030", home_gym_key: "id:g0030" };
+    const reply = (_path, body) => { if (body.action === "profile_save") saves.push(body);
+      return body.action === "board" ? { sessions: [], me: signed ? me : null, typed: [] } : (signed && MEMBER_EMPTY[body.action]) || LIVE_EMPTY[body.action] || null; };
+    const p = await openLive(browser, "phone", "#partners?gym=g00pb", { reply });
+    await check("GC-E24 signed out: a link and a pick on Partners; after sign-in nothing was sent and You still shows the account's home gym", async () => {
+      await p.waitForTimeout(800);
+      assert.equal(await text(p, "#gymPickLabel"), "EoS Fitness · Anaheim");
+      await pickGym(p, "#gymPick", "ks fitness full");
+      signed = true;
+      await p.evaluate(() => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); });
+      await p.reload(); await p.waitForTimeout(1500);
+      assert.deepEqual(saves, [], "no profile_save: the pick is never sent by itself");
+      assert.equal(await text(p, "#gymPickLabel"), "KS Fitness · Fullerton", "the phone keeps the gym it was showing");
+      assert.match(await text(p, "#gymWhere"), /Make this my gym$/);
+      await go(p, "you");
+      assert.equal(await text(p, "#youGym"), "Your gym: GRND Fitness · Anaheim");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* G2 review: once js/config.js is filled in, this same origin is the live site and still holds demo-era picks. A sample
+     gym is never offered as Recent, never pre-fills Post, and its text can't be typed onto the live board either. */
+  {
+    const sent = [];
+    const reply = (_path, body) => { if (body.action === "post") sent.push(body);
+      return body.action === "board" ? { sessions: [], me: { id: "m1", name: "Jane D.", level: "intermediate", stats: {} } } : MEMBER_EMPTY[body.action] || null; };
+    const init = () => {
+      localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1");
+      localStorage.setItem("spotme.recentGyms", JSON.stringify([{ gym: "Sample Barbell Club · Demo City", gym_id: "s0001" }, { gym: "Sample Fitness · Demo City", gym_id: null }, { gym: "EoS Fitness · Santa Ana", gym_id: "g00py" }]));
+      localStorage.setItem("spotme.lastPostGym", JSON.stringify({ gym: "Sample Rec Center · Demo Town", gym_id: "s0003" }));
+    };
+    const p = await openLive(browser, "phone", "#partners", { reply, init });
+    await check("G2 review live: demo-era sample gyms aren't Recent and don't pre-fill Post; a typed sample name is refused", async () => {
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.waitForFunction(() => document.querySelectorAll("#gpList [role=option]").length > 1, null, { timeout: 5000 });
+      const list = await text(p, "#gpList");
+      assert.ok(!/Sample|Demo City|Demo Town/.test(list), list);
+      assert.match(list, /Recent.*EoS Fitness/, "a real recent gym stays");
+      await p.click("#gpCancel"); await p.waitForTimeout(300);
+      assert.equal(await p.isVisible("#postBtn"), false, "an empty board's own + Post a session is the one post control");
+      await p.click("#cards [data-act=post]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#pGymName"), "Pick a gym", "not pre-filled with a sample gym");
+      await p.click("#pGym"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "Sample Fitness · Demo City"); await p.waitForTimeout(600);
+      assert.equal(await text(p, "#gpMsg .gp-alert"), "Sample gyms are only in the demo. Pick your gym from the list.");
+      assert.equal(await count(p, ".gp-use"), 0, "no Use row for a sample gym");
+      assert.ok(!/Sample/.test(await text(p, "#gpList")), "no sample row live");
+      assert.deepEqual(sent, []);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "phone", "#partners");
+    await check("G2 review demo: typing a sample gym's name offers the sample row, with no refusal line", async () => {
+      await signIn(p); await go(p, "partners");
+      await p.click("#postBtn"); await p.waitForSelector("#postSheet[open]");
+      await p.click("#pGym"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "Sample Fitness"); await p.waitForTimeout(600);
+      assert.equal(await count(p, "#gpMsg .gp-alert"), 0);
+      assert.match(await text(p, "#gpList"), /Sample Fitness/);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* releases: two builds of the site from a server that lets browsers keep JS/CSS for 5 minutes (what build-worker.py used to
+     send). The new service worker must serve build B's code with build B's page, online and then offline. */
+  {
+    const http = require("node:http"), os = require("node:os");
+    const root = path.join(__dirname, "..", "..");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spotme-sw-"));
+    for (const f of ["index.html", "sw.js", "manifest.webmanifest"]) fs.copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const d of ["js", "css", "icons"]) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+    const orig = { html: fs.readFileSync(path.join(root, "index.html"), "utf8"), cfg: fs.readFileSync(path.join(root, "js/config.js"), "utf8"), sw: fs.readFileSync(path.join(root, "sw.js"), "utf8") };
+    const build = (b) => {
+      fs.writeFileSync(path.join(dir, "index.html"), orig.html.replace("<head>", `<head>\n<meta name="build" content="${b}">`));
+      fs.writeFileSync(path.join(dir, "js/config.js"), orig.cfg + `\nwindow.__build = "${b}";\n`);
+      fs.writeFileSync(path.join(dir, "sw.js"), orig.sw.replace(/const CACHE = "[^"]+"/, `const CACHE = "spotme-e2e-${b}"`));
+    };
+    const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+    const srv = http.createServer((req, res) => {
+      let u = decodeURIComponent(new globalThis.URL(req.url, "http://x").pathname); if (u === "/") u = "/index.html";
+      const f = path.join(dir, u);
+      if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+      const ext = path.extname(f), keep = (ext === ".js" && u !== "/sw.js") || ext === ".css";
+      res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": keep ? "public, max-age=300" : "no-cache" });
+      res.end(fs.readFileSync(f));
+    });
+    await new Promise((r) => srv.listen(0, r));
+    const base = `http://localhost:${srv.address().port}`;
+    const ctx = await browser.newContext({ ...sizes.phone });
+    const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+    const which = () => p.evaluate(() => ({ page: document.querySelector('meta[name="build"]')?.content, code: window.__build }));
+    const controlled = (name) => p.waitForFunction(async (name) => !!navigator.serviceWorker.controller && (await caches.keys()).join() === name, name, { timeout: 15000 });
+    await check("scan#112 a new SW serves the new JS with the new page", async () => {
+      build("A");
+      await p.goto(base + "/"); await controlled("spotme-e2e-A");
+      await p.reload(); await p.waitForTimeout(800);
+      assert.deepEqual(await which(), { page: "A", code: "A" });
+      build("B");
+      await p.reload(); await controlled("spotme-e2e-B");
+      assert.deepEqual(await which(), { page: "B", code: "B" }, "online, the first launch after the release");
+      await ctx.setOffline(true);
+      await p.reload(); await p.waitForTimeout(800);
+      assert.deepEqual(await which(), { page: "B", code: "B" }, "offline, from the new release's cache");
+      const icons = await p.evaluate(async () => Promise.all(["/icons/icon.svg", "/icons/apple-touch-icon.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"].map((u) => fetch(u).then((r) => r.ok, () => false))));
+      assert.deepEqual(icons, [true, true, true, true], "scan#119 the icons work offline");
+      assert.deepEqual(p.errors, []);
+    });
+    await check("G1 the gym directory is precached: offline, it loads and searches (lazy import, not on the page's first load)", async () => {
+      const r = await p.evaluate(async () => {
+        // the page warms it in idle time 1.5 s after the first paint; nothing on the first load imports it
+        const first = performance.getEntriesByType("resource").some((e) => /gyms(-data)?\.js/.test(e.name) && e.startTime < 1200);
+        const [d, g] = await Promise.all([import("/js/gyms-data.js"), import("/js/gyms.js")]);
+        const ix = g.makeIndex(d.default);
+        return { first, n: ix.open.length, top: g.searchGyms(ix, "eos ana").rows.map((x) => x.label) };
+      });
+      assert.equal(r.first, false, "index.html doesn't load the list");
+      assert.ok(r.n > 1000, `${r.n} gyms`);
+      assert.deepEqual(r.top, ["EoS Fitness · Anaheim", "EoS Fitness · Santa Ana"]);
+    });
+    await check("GC-E6 offline after one load: the picker searches the saved list, says it's offline, and a pick works", async () => {
+      await p.evaluate(() => { location.hash = "#partners"; }); await p.waitForTimeout(500);
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "eos"); await p.waitForTimeout(600);
+      assert.ok(await p.locator("#gpList [role=option]").count() > 3, "rows from the saved list");
+      assert.match(await text(p, "#gpStatus"), /You're offline\. The gym list is saved on this phone\./);
+      await p.locator("#gpList [role=option]").first().click(); await p.waitForTimeout(300);
+      assert.match(await text(p, "#gymPickLabel"), /^EoS Fitness · /);
+    });
+    await ctx.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true });
+  }
+
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
      axe can't judge: each sheet is named by its title, state attributes follow taps, every focus stop shows a ring. */
   if (AXE) for (const size of ["phone", "desktop"]) {
@@ -965,6 +1833,13 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await sheet("log workout", "logSheet", () => p.click(".site-header .head-log"));
     await esc();
     await sheet("post a session", "postSheet", async () => { await go(p, "partners"); await p.click("#postBtn"); });
+    await sheet("gym picker (on the post sheet)", "gymSheet", () => p.click("#pGym"));
+    await check(`a11y ${size}: the gym picker while typing, with the Use row and a refusal`, async () => {
+      await p.fill("#gpInput", "barbell annex"); await p.waitForTimeout(500); await axeClean(p, "#gymSheet");
+      await p.fill("#gpInput", "24 Hour Fitness"); await p.waitForTimeout(500); await axeClean(p, "#gymSheet");
+    });
+    await p.fill("#gpInput", "").catch(() => {});   // so one Escape closes the picker, even after a failed check
+    await esc();
     await esc();
     await sheet("report", "reportSheet", () => p.locator("#cards [data-act=report]").first().click());
     await esc();

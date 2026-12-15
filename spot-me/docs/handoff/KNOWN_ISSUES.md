@@ -25,6 +25,12 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P2
 
+25. Gym directory: 11 places are held back from the shipped list (`ship: false` in `scripts/gyms/registry.json`, each
+    with a `note`): 2 duplicates (Self Made Costa Mesa, Self Made Orange) and 9 within 30 m of a chain club (for example
+    Fitness Elite For Women at Crunch San Clemente's address), which can be a re-brand listed twice. Someone checks each
+    one; if both places are open, set `ship: true` and list the other id in `apart`. Nine shipped rows have no zip (never
+    guessed); a typed zip can't find them. The registry's licences are as the data team recorded them (Overture places:
+    CDLA-Permissive-2.0; 24 hand-added rows: facts only); GYMS_CONNECT_SPEC 2 asks for a person to confirm before release.
 16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
     name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
@@ -33,12 +39,16 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
-19. Partners rows: "Report" under "Spot me" is 26 px tall, under the 44 px tap target (`.p-side .p-report` in
-    `css/spotme.css`). Rows have no room for 44 + 44; move Report into the host's profile sheet or a row menu.
-20. Two coral buttons on one screen: the empty states' "+ Post a session" (`btn-brand` in `drawCards`, `js/board.js`) sits
-    under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
-21. Leaderboards at 320 px squeeze the name column: "Dev P." breaks one word per line and a row grows to 136 px
-    (`.lb-row` in `css/spotme.css`; the value column takes the room). Let the value drop under the name on small phones.
+20. Two coral buttons on one screen, what's left after Slice G3: Partners' list follows the one-coral rule (the flat
+    empty state's "+ Post a session" is bone; an empty gym's "Post a session here" is coral only when no session row shows
+    under it), but the header's coral "Log workout" (`.head-log`, `index.html`) is on every screen, so an empty gym on an
+    empty board still shows two. Decide whether the header button turns bone on Partners or the empty-gym one does.
+26. Partners for a new visitor (no gym picked, no home gym): the "Pick your gym" card (GYMS_CONNECT_SPEC 4) pushes the
+    second lifter about 6 px under the bottom bar at 390 × 664 and the first one partly under it at 320 × 568; returning
+    visitors (a gym kept on the phone, or Any gym) still see two lifters (390) / one (320). e2e checks both.
+27. Partners' sections sort soonest first within each section: Best matches order (SPEC 4.5) arrives with LK6. "Tell me
+    when someone does" under an empty gym waits for alerts (LK8/LK9). (G3 review: the address now keeps the gym's link,
+    `#partners?gym=<id or tx:key>`, so it can be copied; there is no Share button yet, so copying it is up to the browser.)
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
     664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
@@ -48,7 +58,102 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     feel, visibility) make every option its own Tab stop and don't move with the arrow keys. The ARIA radio pattern is
     one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
 
+26. Gym picker, what Slice G2 leaves for later slices: the gym Partners shows is kept only while the page is open (G3
+    keeps it on the phone and opens Partners on your gym); there is no home gym yet, so the picker has no YOUR GYM row
+    and the "chain clubs in your county" section shows only once you've picked a gym or allowed Near me (G3/G5); the
+    "At the gym" field (`#stGym`) and the first run still take free text (G5); the Partners header shows a long gym name on
+    one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
+    email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
+
 ## Fixed
+
+- Dec 2026 (Slice G3): **an empty gym was a dead end** ("Nothing matches yet" when a gym had no sessions, KNOWN #20's
+  empty state for this screen). Partners now opens on the gym kept on this phone or the home gym, in sections (AT {gym},
+  WITHIN 5 MI, FARTHER AWAY behind Show 12 more; SAMPLE / OTHER SESSIONS), and an empty gym offers "Post a session here"
+  (coral only with no row under it) or, with a session already up, "Edit it". Tests: e2e `GC-E1 (sections half)`,
+  `GC-E12`, `G3 live sections`, `G3 Post a session here …`.
+- Dec 2026 (Slice G2 review): **demo-era sample gyms can't reach the live board.** The demo origin becomes the live site
+  once `js/config.js` is filled in, and phones kept `spotme.recentGyms` / `spotme.lastPostGym` from the demo: the live
+  picker showed "Recent: Sample Barbell Club", Post pre-filled it, and the server took the label as typed text. Now
+  `isSample`/`usablePick` (`js/gympick.js`) drop sample picks live (Recent, `gymSub`, the Post pre-fill in `board.js`),
+  and `checkGymText` (`js/gyms.js` + `_shared`) refuses a sample gym's label or name ("Sample gyms are only in the demo.
+  Pick your gym from the list."; `SAMPLE_LABELS`, kept equal to `SAMPLE_GYMS` by a test); the demo still picks them by
+  id first (`demoPlace`). Tests: `G2 review: a demo sample gym's text…`, e2e `G2 review live` and `G2 review demo`.
+
+- Dec 2026 (Slice G2): **gyms are picked, not typed, and two branches of a chain stay apart.** Partners and Post use the
+  gym picker (`js/gympick.js`): a short list (at most 12) and one search over the LA/OC directory; sessions store
+  `gym_id` and `gym_key` (`'id:'+id` or `'tx:'+typed key`), set only by the server's `placeFrom`, and "same gym" is an
+  equal key. A listed gym's label is written by the server, so a real address with a house number ("Exercise Fitness 365"
+  at 17043 Lakewood Blvd) is no longer refused as a phone number; a chain's bare name ("24 Hour Fitness") is refused as
+  typed text; a closed or retired gym is refused unless it's the one already stored. The demo's people train only at
+  three clearly made-up sample gyms (`s0001`-`s0003`); two of the old sample names were real gyms. Old demo stores are
+  upgraded. Tests: `GC-S1`-`S4`, `S6`, `GC-Q1`/`Q2`, `GC-G23`, `GC-7`, e2e `GC-E1`-`E8`, `GC-E22`.
+
+- Dec 2026 (Slice G1 review): **four gaps the G1 review found.** (1) The "Snap Fitness" fix opened a hole: a dot after
+  an ordinary word counted as the end of a word, so "ig fitness.maya", "snap gym.rat22" and "ig the.maya" passed the
+  contact rule. The word after a handle word must now end with no letter, digit, "_" or ".letter" after it
+  (`js/levels.js` + `_shared`); test `G1-contact rule`. (2) A gym typed with no Latin letter ("코리아타운 헬스장", "健身房")
+  got the key `tx:` (the SQL check in G2 would refuse it, and every such gym would be "the same gym"); "!!" and emoji
+  too. `fold` now keeps letters of every script, and text with no letter or digit is refused ("Add the gym or place.")
+  and has no key; test `GC-G28 a name in any script`. (3) `cleanStreet` cut street-name parts: 24 rows lost a direction
+  or a lettered avenue ("1800 E Avenue J" → "1800 E Avenue", "43001 10th St W" → "43001 10th St") and one kept a unit
+  in front ("5, 17795 Sky Park Cir"); 8 labels used them ("Planet Fitness · Lancaster, E Avenue"). Fixed, the rows
+  re-cleaned at the same ladder rung, their pre-release shipped.json entries rewritten; test: every registry street is
+  `cleanStreet` of its source (GC-G2). (4) The data didn't say which rows were checked beyond the dataset (189 shipped
+  chain clubs are dataset-only), so G2's short list couldn't keep them out as the owner decided. The data now ships
+  `verified` (285 ids) and each gym has `.verified`; the header, README and LICENSES.md say "many chain clubs were
+  checked", not all. Test `G1-verified`.
+- Dec 2026 (Slice G1): **the chain "Snap Fitness" read as a Snapchat handle.** `contactIn("Snap Fitness · Orange")`
+  returned "Snap Fitness", so six real gyms' labels would have been refused as contact details. "fitness" and "gym" are
+  now ordinary words after a handle word (`NOT_HANDLE`, `js/levels.js`); "snap fitnessmaya" is still caught. Test:
+  `G1-contact rule` in `scripts/test-levels.mjs`; the directory build fails on any label the rule trips (GC-G1).
+- Dec 2026 (Slice 1c review): **four gaps the Slice 1c review found.** (1) scan #23's second half: an open message
+  thread polled `thread`, `connections` and `inbox` every 5 s, because `thread` counted as a write that emptied the shared
+  reads and `drawThread` redrew the counts on every poll. Now opening a thread drops only the shared inbox, and the counts
+  are redrawn only when the thread changed: an open thread asks for the thread alone. (2) scan #1 on the installed app:
+  if iOS closed the Home Screen app while the member read the email, sign-in reopened on the email field and a second
+  send got 429 with no field for the code. The email a code went to is kept for the hour (`spotme_signin_email`,
+  `pendingCode()`), so sign-in reopens on "Type the code we sent to {email}. Or send a new one."; a 429 on the send also
+  asks for the code ("An email was just sent to {email}. Type its code here."); a failed send or a sign-in forgets it.
+  (3) scan #2: a 429/5xx from `/token` now holds that refresh token back for the minute, so the calls made during a bad
+  minute send no more refreshes (they used to send one each). (4) scan #116: with storage full, the page's own copy now
+  wins over the older one the browser still holds, so a refreshed token is used (it used to resend the spent refresh
+  token and sign the member out) and the demo's kept changes show. Not taken from the review: removing the stored copy
+  when a write fails; after a reload an older demo store beats an empty one, and for tokens the outcome is the same.
+  Tests: `scripts/test-auth.mjs` `scan#23 opening a thread drops only the shared inbox …`, `scan#1 a code sent from here
+  in the last hour is still asked for after a reload`, `scan#1 a 429 from the email send …`, `scan#1 signing in with the
+  code clears the pending email`, `scan#2 refresh: during a bad minute, more calls send no more refreshes`, `scan#116
+  storage full: a refreshed token is kept in the page …`; e2e `scan#23 live: an open thread polls only the thread`,
+  `scan#1 a reload keeps the code field`, `scan#1 a send refused with 429 asks for the code that already went`, `scan#1 a
+  send that fails (not 429) leaves no code to wait for` (320 and 390), `scan#116 storage full: a change kept in the page
+  shows …`.
+- Dec 2026 (Slice 1c): **The page, offline, and sign-in on the installed iPhone app** (scan #1, #2, #4, #5, #29, #96,
+  #97, #98, #100 (all but the "Show me as" switch, which the presence slice rebuilds), #112, #113, #114, #115, #116, #13,
+  #23, #67, #119; open P2 #19 and #21). Live sign-in emails a 6-digit code: it's typed in the sheet (`POST /auth/v1/verify`),
+  so sign-in finishes inside the Home Screen app; the link still works on a computer. The email template must carry
+  `{{ .Token }}` (owner step in `CONNECT.md`). One token refresh at a time; offline, 429 and 5xx keep the tokens and retry
+  in a minute, only a 400/401 signs out, and the page says "You've been signed out. Sign in again."; tokens another tab
+  rotated are adopted. A `#access_token` link from a sign-in this device didn't start in the last hour asks "Sign in as
+  {email}?" first. Board, connections, inbox, test_days, to_review, to_confirm and reviews_wall share one request for 5 s
+  (any write clears that). The board reloads after a refused Spot me, on entering Partners/Sessions and on coming back to
+  the app, at most every 30 s. Sign-out and Delete account redraw the view you're on. The Edit sheet always offers the
+  session's own time. Back closes the top sheet (one history entry while sheets are open; `nav()` waits for it). Spot me
+  while signed out becomes "Join {host} for {focus} · {when}?" on the row after sign-in (kept across the link's reload,
+  dropped after 30 minutes, never sent by itself); log, comment, message, report and post reopen their sheet. A toast
+  with a sheet open shows inside the sheet. Demo: a save the browser refuses says "This browser isn't letting Spot Me
+  save. Check private browsing or storage settings." instead of "Signed in"/"Posted"; the samples still show. CSS: long
+  gym names wrap, leaderboard values drop under the name below 480 px, the comment bar sits on the sheet's edge, 44 px
+  targets (Partners Report and Spot me, feed actions, small chips, standalone links, steppers, summaries). Service worker
+  (`spotme-v8`): installs past the HTTP cache, our files are fetched `no-cache` and fall back to the cache only when the
+  network fails, the 2.5 s fallback is for opening the app only and such a launch gets its code from the same release;
+  all icons and the font files are cached; `build-worker.py` sends `no-cache` for `/js/` and `/css/`.
+  Tests: `scripts/test-auth.mjs` (14: `scan#2 …`, `scan#1 verify code stores tokens`, `scan#67 …`, `scan#23 …`); e2e
+  `scan#1 live sign-in shows the code field`, `scan#115 Back closes the sheet and keeps the view`, `scan#5 sign-out redraws
+  the current view`, `GC-E13 Spot me while signed out → confirm after sign-in; 31 min old → nothing sent`, `scan#114 Log
+  … reopens`, `scan#116 storage blocked …`, `scan#96 …`, `scan#97 …`, `scan#98 …`, `scan#100 …`, `scan#29 …`, `scan#4 …`,
+  `scan#23 live: one page load …`, `GC-D26 …`, `scan#112 a new SW serves the new JS with the new page`.
+  Still to prove on the real project and phone: the code arriving and working inside the installed app (CONNECT.md),
+  refresh-token rotation with two tabs and a 503.
 
 - Dec 2026 (Slice 1b review): **What the Slice 1b review found** (scan #75/#53, #7, #55/#79, #59, all reproduced on the
   mock first). Dismiss no longer undoes a moderator's hide: it clears `hidden_at` only when no report on that thing was
