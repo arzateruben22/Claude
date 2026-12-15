@@ -160,7 +160,7 @@ const CONTACT = [
   /\+\d(?:[\s().-]*\d){7,}/,                                                                                // +44 20 7946 0958
   /(?<!\d)\d{3}[.-]\d{4}(?!\d)/,                                                                             // 555-0134
   /\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\s*[:@-]\s*@?[a-z0-9_.]{3,}/i,     // ig: maya.lifts
-  new RegExp(`\\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\\s+@?(?!(?:${NOT_HANDLE})\\b)(?=[a-z0-9_.]*[a-z_])[a-z0-9_.]{3,}`, "i"), // snap mayalifts
+  new RegExp(`\\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\\s+@?(?!(?:${NOT_HANDLE})(?![a-z0-9_]|\\.[a-z0-9_]))(?=[a-z0-9_.]*[a-z_])[a-z0-9_.]{3,}`, "i"), // snap mayalifts
 ];
 const LINKS = 5;   // CONTACT[0..4]: emails, links, domains (before the phone rule); then 2 phone rules; then handles
 // 10+ digits in one run split by spaces, dots, dashes or brackets. A phone when a group has 4+ digits, it opens with

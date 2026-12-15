@@ -41,6 +41,14 @@ test("G1-contact rule: the chain 'Snap Fitness' is not a Snapchat handle; 'snap 
   assert.equal(contactIn("snap gym after work"), "");
   assert.equal(contactIn("snap fitnessmaya"), "snap fitnessmaya");
   assert.equal(contactIn("snap mayalifts"), "snap mayalifts");
+  // review G1: a dot after the ordinary word is part of a handle, not the end of a word
+  assert.equal(contactIn("ig fitness.maya"), "ig fitness.maya");
+  assert.equal(contactIn("snap gym.rat22"), "snap gym.rat22");
+  assert.equal(contactIn("ig the.maya"), "ig the.maya");
+  assert.equal(contactIn("tiktok fitness.jen"), "tiktok fitness.jen");
+  assert.equal(contactIn("Snap Fitness."), "");
+  assert.equal(contactIn("snap the hips"), "");
+  assert.equal(contactIn("ig story was fire"), "");
 });
 
 test("scan#0 the schema upgrade renames members whose name was made from their email", () => {
