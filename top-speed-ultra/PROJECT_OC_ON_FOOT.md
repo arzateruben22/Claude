@@ -1,5 +1,20 @@
 # Project OC: on foot
 
+## 2026-12-14 PT · Round 4 taproom update
+
+The public name comes from `LOT57_NAME`. The earlier Lot 57 references below describe the original proposal.
+Keep `lot57` in saved data, street matching and file names. Check the public name against local businesses
+and trademarks before release.
+
+The current hall has a forty-tap west bar, local scores and original driving art on the four TVs, and two long
+tables. Walk north through the aligned pedestrian gate to Orangewood, south through either raised door to
+the six-table terrace, or east onto the yard pavers. Car takes the back walk to the lot. A second press
+skips that walk. All three paths use the same scene, clock and collision grid.
+
+The four owner-supplied renders guided the interior. The two outdoor photos informed only the arrangement
+of tables, paths and shade. The game uses its own palette, lettering and citrus artwork. No reference image
+is bundled. This supersedes the original reference and layout notes below.
+
 This is the plan for getting out of the car and spending time at hangout spots, starting with one venue in Anaheim. It
 answers the owner's ask: "get out and socialize in local hangout spots like Golden Road ... and map it exactly with
 the streets of Anaheim", and the master prompt's item: a Sims-like walkable world with NPCs that look like they're

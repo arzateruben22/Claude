@@ -4376,6 +4376,7 @@ export class Game {
     this.ev.foot?.(true);
     try {
       this.foot = await mountVenue(vs.vr.venue.id, host, {
+        onContextRestored: (rebuild) => this.onContextRestored(rebuild),
         car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
         reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       });

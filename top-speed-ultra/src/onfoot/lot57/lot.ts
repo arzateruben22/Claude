@@ -42,8 +42,14 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   asphalt.grid(eastEdge, L.aisles[0] - L.aisleW / 2, PLAN.dupontEastKerb, L.aisles[0] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
   asphalt.grid(PLAN.dupontWestKerb, L.aisles[1] - L.aisleW / 2, westEdge, L.aisles[1] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
   asphalt.grid(eastEdge, L.aisles[1] - L.aisleW / 2, PLAN.dupontEastKerb, L.aisles[1] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
-  // the raised walk along the fence (a 0.15 m kerb onto the lot)
-  concrete.slab([[westEdge, (PLAN.lotWalk.z0 + PLAN.lotWalk.z1) / 2], [eastEdge, (PLAN.lotWalk.z0 + PLAN.lotWalk.z1) / 2]], PLAN.lotWalk.z1 - PLAN.lotWalk.z0, 0, 0.15, 0xc6c0b4, 0xa8a297);
+  // Wrap the raised walk around the side patio. Its two openings stay flush with the hall and yard.
+  const P = PLAN.patio, Wk = PLAN.lotWalk;
+  for (const [a, b, z] of [[westEdge, P.x0, Wk.z0], [P.x0, P.x1, P.z1], [P.x1, eastEdge, Wk.z0]]) {
+    concrete.slab([[a, (z + Wk.z1) / 2], [b, (z + Wk.z1) / 2]], Wk.z1 - z, 0, 0.15, 0xc6c0b4, 0xa8a297);
+  }
+  for (const [x, z0, z1] of [[P.x0, Wk.z0, P.z1], [P.x1, P.z1, Wk.z0]]) {
+    concrete.quad([x, 0, z0], [x, 0.15, z0], [x, 0.15, z1], [x, 0, z1], 0xa8a297);
+  }
   // the stalls
   const stalls: Stall[] = [];
   const W = L.stallW, n = Math.floor((eastEdge - 1 - (westEdge + 1)) / W), x0 = westEdge + 1 + ((eastEdge - 1 - (westEdge + 1)) - n * W) / 2;
@@ -93,10 +99,12 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
     col.push(circ(x, (mz0 + mz1) / 2, 0.35, 'pole', true));
   }
   for (const x of [-25.5, 0, 24.5, 49]) trees.push({ x, z: (mz0 + mz1) / 2, y: 0.13, s: 0.85 + r() * 0.15, kind: 'shade' });
-  // wall packs on the Shed's south wall and two bollard lights along the walk
-  for (const x of [-42, -28]) { heads.box(x, 4.2, PLAN.shed.z1 + 0.22, 0.4, 0.3, 0.18, 0xffffff); kit.light({ x, y: 4.1, z: PLAN.shed.z1 + 0.6, i: 30, ch: 1, reach: 16, down: 1 }); }
-  for (const x of [-30, 10, 34]) { steel.cyl(x, 0.15, PLAN.lotWalk.z0 + 0.8, 0.09, 0.09, 1.0, 8, 0x2b2e31); heads.cyl(x, 1.1, PLAN.lotWalk.z0 + 0.8, 0.1, 0.1, 0.12, 8, 0xffffff); kit.light({ x, y: 1.1, z: PLAN.lotWalk.z0 + 0.8, i: 4, ch: 1, reach: 6 }); col.push(circ(x, PLAN.lotWalk.z0 + 0.8, 0.14, 'bollard')); }
-  const door = { x: mine.x - 1.25, z: mine.z + 0.6 };
+  // Wall packs above the roll-ups, bollards outside the patio and along the walk.
+  for (const x of [-40.75, -28]) { heads.box(x, 5.4, PLAN.shed.z1 + 0.22, 0.4, 0.3, 0.18, 0xffffff); kit.light({ x, y: 5.3, z: PLAN.shed.z1 + 0.6, i: 30, ch: 1, reach: 16, down: 1 }); }
+  for (const x of [-19, 10, 34]) { steel.cyl(x, 0.15, PLAN.lotWalk.z0 + 0.8, 0.09, 0.09, 1.0, 8, 0x2b2e31); heads.cyl(x, 1.1, PLAN.lotWalk.z0 + 0.8, 0.1, 0.1, 0.12, 8, 0xffffff); kit.light({ x, y: 1.1, z: PLAN.lotWalk.z0 + 0.8, i: 4, ch: 1, reach: 6 }); col.push(circ(x, PLAN.lotWalk.z0 + 0.8, 0.14, 'bollard')); }
+  // Stand on the striped aisle outside the car collider and the walking
+  // grid's clearance band. Walking and the optional skip share this point.
+  const door = { x: mine.x - 1.55, z: mine.z + 0.6 };
   // P1d: oil stains on a third of the stalls (lot57/dress.ts)
   dressLot(kit, m, stalls);
   return { stalls, colliders: col, trees, mine, door };

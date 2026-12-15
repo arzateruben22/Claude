@@ -91,10 +91,7 @@ export function makeMats(board: Parameters<typeof T.labelsAtlas>[0]) {
     // the Shed: painted brick walls (P1d; the tilt-up panels before) and a corrugated, galvanised roof
     tilt: std({ map: S.paintedBrickTex(), roughness: 0.86 }),
     shedFloor: offset(std({ map: T.polishedTex(), roughness: 0.3, metalness: 0.0, envMapIntensity: 0.8 }), -2),
-    deck: std({ map: T.deckTex(), roughness: 0.62, metalness: 0.35 }),
     block: std({ map: T.blockTex(), roughness: 0.9 }),
-    // the Shed's inside: exposed brick behind the bar (the same brick as the planter wall, a little darker and warmer)
-    brickInside: std({ map: brickMap, roughness: 0.88 }),
     // a painted wainscot and trim inside (patina green), gloss enamel
     enamel: std({ roughness: 0.35, metalness: 0.05 }),
     mural: std({ map: T.muralTex(), roughness: 0.82 }),
@@ -181,7 +178,6 @@ export function setUltraMaps(m: Mats, on: boolean, ultra = on) {
   const u = m.ultraMaps ?? {}, d = m.detailMaps ?? {};
   set(m.pavers, u.pavers, 0.9, m.pavers.map!.repeat);
   set(m.brick, u.brick, 0.8, m.brick.map!.repeat);
-  set(m.brickInside, u.brick, 0.8, m.brickInside.map!.repeat);
   set(m.block, u.block, 0.6, m.block.map!.repeat);
   set(m.tilt, d.painted, 0.7, m.tilt.map!.repeat);
   set(m.roof, d.corrugated, 1.0, m.roof.map!.repeat);

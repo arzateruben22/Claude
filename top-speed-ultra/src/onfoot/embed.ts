@@ -14,6 +14,8 @@ import * as THREE from 'three';
 
 export type VenueQuality = 'low' | 'high' | 'ultra';
 export interface MountOptions {
+  /** The host's restore registry. Dispose the registration with the venue. */
+  onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
   car?: string; paint?: number;
   quality?: VenueQuality;
