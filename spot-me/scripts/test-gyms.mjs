@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import data from "../js/gyms-data.js";
-import { fold, makeIndex, searchGyms, checkGymText, placeFrom, keyOf, typedKey, miles, gymLabel, GYM_ID, GYM_TEXT, CLOSED } from "../js/gyms.js";
+import { fold, makeIndex, searchGyms, checkGymText, placeFrom, keyOf, typedKey, miles, gymLabel, GYM_ID, GYM_TEXT, CLOSED, SAMPLE_LABELS } from "../js/gyms.js";
+import { SAMPLE_GYMS } from "../js/demo-seed.js";
 import { contactIn } from "../js/levels.js";
 import { build, seed, cleanStreet, registryText, shippedText, PATHS, BUDGET, LICENCES } from "./gyms/build.mjs";
 
@@ -357,6 +358,19 @@ test("GC-G28 a name in any script keeps its letters as its key; text with no let
   assert.equal(searchGyms(ix, "코리아타운 헬스장").use, true, "the picker offers what the server accepts");
   assert.equal(typedKey("𠀀".repeat(80)).length, 138, "69 whole characters, never half of one");
   assert.equal(fold("EōS Fitness"), "eos fitness");
+});
+
+test("G2 review: a demo sample gym's text never reaches the live board, by label, name or with a sample id", () => {
+  assert.deepEqual(SAMPLE_LABELS, SAMPLE_GYMS.map((g) => g.label), "the server's list is the demo's");
+  for (const g of SAMPLE_GYMS) {
+    for (const t of [g.label, g.name, g.label.toUpperCase(), `  ${g.name.toLowerCase()} `]) {
+      assert.deepEqual(checkGymText(t, ix), { ok: false, reason: GYM_TEXT.sample }, t);
+      assert.deepEqual(placeFrom({ gym: t }, ix), { ok: false, reason: GYM_TEXT.sample }, t);
+    }
+    assert.deepEqual(placeFrom({ gym_id: g.id, gym: g.label }, ix), { ok: false, reason: GYM_TEXT.sample }, "an s id is ignored, then the text refused");
+  }
+  assert.equal(checkGymText("Sample Barbell Club Garage", ix).ok, true, "only the samples' own names");
+  assert.equal(keyOf(SAMPLE_GYMS[0].label, ix).startsWith("tx:"), true, "text already stored is still keyed");
 });
 
 test("GC-G2 the shipped file carries the licence text and the attribution, and no affiliation claim", () => {

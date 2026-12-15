@@ -6,7 +6,7 @@ import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, w
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady } from "./api.js";
-import { initGymPick, gymSub, placeKey, takeReopen } from "./gympick.js";
+import { initGymPick, gymSub, placeKey, takeReopen, usablePick } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -524,7 +524,7 @@ import { initReviews } from "./reviews.js";
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     // a new post starts at the gym Partners is showing, else the gym of my last post: usually no tap at all
     let last = null; try { last = JSON.parse(localStorage.getItem(LAST_POST_KEY)); } catch (_e) { /* none */ }
-    setPostGym(s ? sessionPlace(s) : state.gym || (last && typeof last.gym === "string" ? last : null));
+    setPostGym(s ? sessionPlace(s) : state.gym || (usablePick(last) ? last : null));   // never a demo-era sample gym once live
     gymsReady().then(drawPostGym, () => {});   // the second line ("Anaheim · 2280 E Lincoln Ave") once the list is here
     drawDays(s ? s.date : ymdIn(new Date(), post.tz));
     drawTimes(s ? s.start_min : undefined);

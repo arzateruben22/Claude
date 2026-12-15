@@ -24,8 +24,13 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const low = (t) => String(t ?? "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const mi = (n) => (n < 10 ? n.toFixed(1) : Math.round(n)) + " mi";
 
+/** A demo sample gym, by its id or its label. Once js/config.js is filled in, this same origin is the live site and still
+    holds demo-era picks (recent gyms, the last post's gym): those are dropped, never shown or sent. */
+export const isSample = (p) => /^s\d{4}$/.test(String((p && p.gym_id) || "")) || SAMPLE_GYMS.some((g) => g.label === (p && p.gym));
+/** A stored pick this site can use: { gym: text, gym_id? }, and no sample gym once live. */
+export const usablePick = (p) => !!p && typeof p.gym === "string" && !(LIVE && isSample(p));
 export function recentGyms() {
-  try { const r = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(r) ? r.filter((x) => x && typeof x.gym === "string").slice(0, 3) : []; } catch (_e) { return []; }
+  try { const r = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(r) ? r.filter(usablePick).slice(0, 3) : []; } catch (_e) { return []; }
 }
 function remember(p) {
   const keep = [{ gym: p.gym, gym_id: p.gym_id || null }, ...recentGyms().filter((x) => (x.gym_id || x.gym) !== (p.gym_id || p.gym))].slice(0, 3);
@@ -33,7 +38,7 @@ function remember(p) {
 }
 /** What a picked or stored gym looks like on the .gp-open button's second line. */
 export function gymSub(p) {
-  if (!p || !p.gym) return "";
+  if (!p || !p.gym || (LIVE && isSample(p))) return "";
   const sample = SAMPLE_GYMS.find((x) => x.id === p.gym_id);
   if (sample) return "Sample gym · demo only";
   const d = gymsNow(), g = d && p.gym_id && d.ix.all.get(p.gym_id);
@@ -124,6 +129,7 @@ export function initGymPick(host) {
     if (!LIVE) add("Sample gyms (demo)", SAMPLE_GYMS.map((g) => fromSample(g)), 3);
     const cur = run.current && run.current.gym ? run.current : null;
     const asRow = (p) => {
+      if (LIVE && isSample(p)) return null;
       const sample = SAMPLE_GYMS.find((x) => x.id === p.gym_id), g = G && p.gym_id && G.ix.all.get(p.gym_id);
       if (sample) return fromSample(sample);
       if (p.gym_id && !G) return { gym: p.gym, gym_id: p.gym_id, key: "id:" + p.gym_id, name: p.gym, sub: "" };   // the stored label, while the list loads
@@ -194,7 +200,7 @@ export function initGymPick(host) {
       if (run.mode === "post" && s.res.use && !s.res.zip) {
         const ok = G ? G.g.checkGymText(q, G.ix) : { ok: true, value: { gym: q.replace(/\s+/g, " "), gym_id: null } };
         if (ok.ok && !ok.value.gym_id) use = { use: true, gym: ok.value.gym, gym_id: null, key: ok.value.gym_key || "", name: `Use “${ok.value.gym}”`, sub: "Not in our list. Saved the way you typed it.", typed: true };
-        else if (!ok.ok) alert = ok.reason;
+        else if (!ok.ok && (LIVE || ok.reason !== G.g.GYM_TEXT.sample)) alert = ok.reason;   // demo: the sample row above is the answer
       }
       const total = s.res.total + n - s.res.rows.length;
       say = !G && run.failed ? "" : s.res.fuzzy ? "Closest matches" : s.res.zip && !s.res.unknownZip ? `Gyms nearest ${s.res.zip}`

@@ -1488,6 +1488,50 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await ctx.close();
   }
+  /* G2 review: once js/config.js is filled in, this same origin is the live site and still holds demo-era picks. A sample
+     gym is never offered as Recent, never pre-fills Post, and its text can't be typed onto the live board either. */
+  {
+    const sent = [];
+    const reply = (_path, body) => { if (body.action === "post") sent.push(body);
+      return body.action === "board" ? { sessions: [], me: { id: "m1", name: "Jane D.", level: "intermediate", stats: {} } } : MEMBER_EMPTY[body.action] || null; };
+    const init = () => {
+      localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1");
+      localStorage.setItem("spotme.recentGyms", JSON.stringify([{ gym: "Sample Barbell Club · Demo City", gym_id: "s0001" }, { gym: "Sample Fitness · Demo City", gym_id: null }, { gym: "EoS Fitness · Santa Ana", gym_id: "g00py" }]));
+      localStorage.setItem("spotme.lastPostGym", JSON.stringify({ gym: "Sample Rec Center · Demo Town", gym_id: "s0003" }));
+    };
+    const p = await openLive(browser, "phone", "#partners", { reply, init });
+    await check("G2 review live: demo-era sample gyms aren't Recent and don't pre-fill Post; a typed sample name is refused", async () => {
+      await p.click("#gymPick"); await p.waitForSelector("#gymSheet[open]");
+      await p.waitForFunction(() => document.querySelectorAll("#gpList [role=option]").length > 1, null, { timeout: 5000 });
+      const list = await text(p, "#gpList");
+      assert.ok(!/Sample|Demo City|Demo Town/.test(list), list);
+      assert.match(list, /Recent.*EoS Fitness/, "a real recent gym stays");
+      await p.click("#gpCancel"); await p.waitForTimeout(300);
+      await p.click("#postBtn"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#pGymName"), "Pick a gym", "not pre-filled with a sample gym");
+      await p.click("#pGym"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "Sample Fitness · Demo City"); await p.waitForTimeout(600);
+      assert.equal(await text(p, "#gpMsg .gp-alert"), "Sample gyms are only in the demo. Pick your gym from the list.");
+      assert.equal(await count(p, ".gp-use"), 0, "no Use row for a sample gym");
+      assert.ok(!/Sample/.test(await text(p, "#gpList")), "no sample row live");
+      assert.deepEqual(sent, []);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "phone", "#partners");
+    await check("G2 review demo: typing a sample gym's name offers the sample row, with no refusal line", async () => {
+      await signIn(p); await go(p, "partners");
+      await p.click("#postBtn"); await p.waitForSelector("#postSheet[open]");
+      await p.click("#pGym"); await p.waitForSelector("#gymSheet[open]");
+      await p.fill("#gpInput", "Sample Fitness"); await p.waitForTimeout(600);
+      assert.equal(await count(p, "#gpMsg .gp-alert"), 0);
+      assert.match(await text(p, "#gpList"), /Sample Fitness/);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
   /* releases: two builds of the site from a server that lets browsers keep JS/CSS for 5 minutes (what build-worker.py used to
      send). The new service worker must serve build B's code with build B's page, online and then offline. */
   {

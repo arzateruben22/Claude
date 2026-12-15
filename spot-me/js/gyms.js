@@ -29,7 +29,11 @@ export const GYM_TEXT = {
   digits: "Type the gym's name. A zip finds gyms near it.",
   street: "Leave the street address out. A name and a city is enough.",
   unknownZip: "We don't know that zip. Try a city.",
+  sample: "Sample gyms are only in the demo. Pick your gym from the list.",
 };
+/** The demo's made-up gyms (js/demo-seed.js SAMPLE_GYMS, kept equal by scripts/test-gyms.mjs). Their ids (s + 4) fail
+    GYM_ID, and their text is refused here, so a demo-era pick on the phone never reaches the live board as typed text. */
+export const SAMPLE_LABELS = ["Sample Barbell Club · Demo City", "Sample Fitness · Demo City", "Sample Rec Center · Demo Town"];
 const clean = (v) => plainText(v).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 /** A number then a street word: "410 N Oak Ave", "12345 Main St". A typed gym is often a garage; its address is a home. */
 const STREET = /\b\d+[a-z]?\s+(?:[a-z0-9.'-]+\s+){0,3}(?:st|street|ave|av|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|way|pl|place|ct|court|cir|circle|hwy|highway|pkwy|parkway|ter|terrace|trl|trail|sq|square|plz|plaza)\b\.?/i;
@@ -158,14 +162,16 @@ const listedFor = (ix, text) => ix.exact.get(fold(text)) || null;
 
 /**
  * Which gym a typed text names, the same on the phone and the server, in this order:
- * 1. a listed gym (before any other rule: labels can hold a house number); 2. 2–60 characters, not all digits;
+ * 1. a listed gym (before any other rule: labels can hold a house number), never a demo sample gym's name; 2. 2–60 characters, not all digits;
  * 3. no contact details; 4. no street address; 5. a chain's name never becomes typed text (pick the club);
  * 6. otherwise kept as typed. Returns { ok: true, value: { gym, gym_id, gym_key } } or { ok: false, reason, brand }.
  */
+const SAMPLE_TEXT = new Set(SAMPLE_LABELS.flatMap((l) => [fold(l), fold(l.split(" · ")[0])]));
 export function checkGymText(text, ix) {
   const t = clean(text);
   const g = listedFor(ix, t);
   if (g) return { ok: true, value: listed(g) };
+  if (SAMPLE_TEXT.has(fold(t))) return { ok: false, reason: GYM_TEXT.sample };
   if (t.length < 2) return { ok: false, reason: GYM_TEXT.empty };
   if (t.length > LIMITS.gym) return { ok: false, reason: GYM_TEXT.long };
   if (/^[\d\s-]+$/.test(t)) return { ok: false, reason: GYM_TEXT.digits };
