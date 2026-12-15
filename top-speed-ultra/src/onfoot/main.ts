@@ -768,6 +768,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
+    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;

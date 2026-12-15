@@ -502,6 +502,7 @@ async function main() {
     return cutState;
   };
   let cutNow: Record<string, boolean> = {};
+  let firstReflection = false;
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
     quality = qq;
@@ -604,7 +605,10 @@ async function main() {
     vis.update(camera, view, qq, nearPoint(), true);
     vis.applyCasting(qq);
     life.setQuality(qq, rebuildPeople);
-    barLook.setQuality(qq); barLook.bake(cubeAt, night); sound.setQuality(qq);
+    barLook.setQuality(qq);
+    firstReflection = !!embed?.crossing && !embed.crossing.presented;
+    if (!firstReflection) barLook.bake(cubeAt, night);
+    sound.setQuality(qq);
     renderer.compile(scene, camera);
   };
   /** the point the parked cars' near set is taken round: the overhead's target, or the camera (one object, reused) */
@@ -946,7 +950,9 @@ async function main() {
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
+    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
     if (frozen) { lastT = now; return; }
+    if (firstReflection) { firstReflection = false; barLook.bake(cubeAt, night); }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     const tf = performance.now();
     const look = input.poll(dt); bin.pollPad();

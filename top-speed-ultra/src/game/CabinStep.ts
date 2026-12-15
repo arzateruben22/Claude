@@ -29,7 +29,8 @@ export class CabinStep {
   private readonly seated = new Promise<void>(resolve => { this.back = resolve; });
 
   constructor(eye: PerspectiveCamera, car: Object3D, reduced: boolean,
-    readonly show: () => void, readonly resume: () => void) {
+    readonly show: () => void, readonly resume: () => void,
+    private readonly retire: () => void) {
     this.seat.copy(eye.position);
     this.seatLook.copy(eye.quaternion);
     this.seatFov = eye.fov;
@@ -64,6 +65,18 @@ export class CabinStep {
     eye.near = 0.05 + 0.30 * sway;
     eye.updateProjectionMatrix();
     if (this.returning && this.progress === 0) this.back();
+  }
+  private retired = false;
+  /** Called by the walking loop, once its scene exists. Keep drawing the
+   * driver until the door pose. Release its targets before the first walking
+   * draw, and present only after that draw completes in this same callback. */
+  canDrawLot() {
+    if (this.retired) return true;
+    this.ready = true;
+    if (this.progress < THRESHOLD) return false;
+    this.retired = true;
+    this.retire();
+    return true;
   }
   /** Called just after the normal walking rig, before visibility and rendering. */
   walk(eye: PerspectiveCamera, door: { x: number; z: number }, dt: number) {

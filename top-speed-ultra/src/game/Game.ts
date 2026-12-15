@@ -4399,7 +4399,6 @@ export class Game {
     const current = () => this.venueState === vs;
     const cross: CabinStep | undefined = this.city ? new CabinStep(this.camera, this.car.root, REDUCED_MOTION, () => {
       if (!current()) return;
-      this.hold(true);
       if (app) app.style.display = 'none';
       this.foot?.present();
     }, () => {
@@ -4410,7 +4409,7 @@ export class Game {
       this.frames++;
       this.updateCamera(1/60);
       this.draw(performance.now(), 1/60);
-    }) : undefined;
+    }, () => { if (current()) this.hold(true); }) : undefined;
     this.crossing = cross ?? null;
     if (!cross) {
       await fade(true);
@@ -4437,7 +4436,6 @@ export class Game {
       await mounted.ready;
       if (!current()) return false;
       if (cross) {
-        cross.ready = true;
         await cross.entered;
         if (!current()) return false;
       }
