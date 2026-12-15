@@ -20,6 +20,7 @@ import { configureTextures } from '../../../game/textures';
 import * as Props from '../../../game/road/props';
 import { buildPerson, Person } from '../../people';
 import { crowdPerson, castOf } from '../../cast';
+import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
 import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide';
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
@@ -187,14 +188,7 @@ async function main() {
   const worldMeshes = kit.finish(world, kit.emitters, true);
   // Keep world positions and tiled UVs at full precision. The baked light
   // and vertex tints fit in half floats, including highlights above one.
-  for (const { geometry } of worldMeshes) {
-    for (const channel of ['color', 'glow']) {
-      const source = geometry.getAttribute(channel);
-      const packed = new THREE.Float16BufferAttribute(source.array.length, 3);
-      for (let i = 0; i < source.array.length; i++) packed.array[i] = THREE.DataUtils.toHalfFloat(source.array[i]);
-      geometry.setAttribute(channel, packed);
-    }
-  }
+  for (const { geometry } of worldMeshes) packVenueBatch(geometry, false);
   const hiOnly = worldMeshes.filter((m) => m.name.endsWith('@hi'));
   const applyDetail = (qq: Quality) => { applyLod(worldMeshes, lodRanges, qq === 'low'); for (const m of hiOnly) m.visible = qq !== 'low'; };
   applyDetail(quality);
@@ -278,6 +272,7 @@ async function main() {
   const farCars = (qq: Quality): true | 'lod' => (qq !== 'low' ? true : 'lod');
   let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality));
   parked.group.userData.group = 'parked'; scene.add(parked.group);
+  const instancesInView = venueInstances(scene, camera, (pack) => { pack(parked.group); pack(treeGroup); });
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
@@ -1071,7 +1066,7 @@ async function main() {
       const m = o as THREE.Mesh;
       if ((m.isMesh || (o as THREE.Line).isLine || (o as THREE.Points).isPoints) && o.layers.test(camera.layers)) {
         const geo = m.geometry, mat = m.material as THREE.Material;
-        const inst = (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1;
+        const inst = (m as THREE.InstancedMesh).isInstancedMesh ? instancesInView(m as THREE.InstancedMesh) : 1;
         const ok = mat && (Array.isArray(mat) ? true : mat.visible) && inst > 0 && (!o.frustumCulled || frustum.intersectsObject(o));
         if (ok) {
           const name = o.name || o.parent?.name || o.type;

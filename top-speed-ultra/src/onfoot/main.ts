@@ -17,6 +17,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
@@ -148,14 +149,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // Pay for the additional seating, doors and canopy out of the static world buffers.
   // Keep positions, ray tests and large tiled UVs at full precision. Half floats preserve
   // the dark gradients in the linear colours as well as values above one in the lamp bake.
-  for (const { geometry } of worldMeshes) {
-    for (const key of ['normal', 'color', 'glow']) {
-      const source = geometry.getAttribute(key);
-      const packed = new THREE.Float16BufferAttribute(source.array.length, 3);
-      for (let i = 0; i < source.array.length; i++) packed.array[i] = THREE.DataUtils.toHalfFloat(source.array[i]);
-      geometry.setAttribute(key, packed);
-    }
-  }
+  for (const m of worldMeshes) { packVenueBatch(m.geometry, true); trimVenueBatch(m); }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows
@@ -202,6 +196,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra');
   let parkedFill: [number, number] = [0, 0];
   world.add(parked.group);
+  venueInstances(scene, camera, (pack) => {
+    pack(parked.group);
+    for (const child of world.children) if (child.name === 'trees') pack(child);
+  });
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
   const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
