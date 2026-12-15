@@ -75,6 +75,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **2026-12-15 release (cache spotme-v13):** slices 1c (code sign-in, service worker and page fixes) and G1-G3 (1,305 LA/OC gyms shipped as a file, gym picker on Partners and Post, My gym sections) merged and deployed to Cloudflare with the build-worker fallback (version 62753a93). npm test all green; e2e 211/211. Live files sha1-identical to the build.
+
 - **Slice G3 review (Dec 15, 2026):** five findings, all accepted. (1) A `#partners?gym=tx:` link's words now go through
   the typed-gym rule (`checkGymText`: 60 characters, no contact details, no street, no sample or chain name) before
   anything is shown or kept on the phone; a refused link changes nothing. (2) Its key is built from the words with
