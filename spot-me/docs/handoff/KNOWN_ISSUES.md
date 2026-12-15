@@ -77,6 +77,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (LK3 review): **six findings, all real.** (1) The demo's `Can't make it` on a private session (the seeded Leo
+  one) said "Your spot opens up again" and toasted "Your spot is open again" though the whole session ends with its only
+  partner (R7): it now says "The session is off for both of you." / "You're out. That session is off." (e2e#12). (2) A
+  ban or account deletion told the *recipient* of the released member's ask "Your ask to … closed.": `lift_release` and
+  `liftRelease` now return `other_asked`, and `noticesFor('release')` tells only an asker (SPEC A5; test-lockin #90,
+  test-levels, SQL parity). (3) `mod_resolve` ban: a failed release said "Nothing was changed" after `banned_at` was
+  written; it now says "The ban is saved, but their sessions couldn't be released just now. Try again." (retry is safe;
+  new lock-in test with a failing `lift_release` in the mock). (4) A moderator's take-down of a session that was already
+  called off or over didn't set `hidden_at` on the server (the demo did): `lift_call_off('removed')` and its twin now
+  hide it at any time (S6b; test-sql). (5) `Edit note or spots` left who it's for and the Test day chip on once people
+  had asked, and the server then refused the save: they are off now (`post.frozen`), and the sentence says "the time,
+  place and who it's for are fixed" (e2e#16). (6) At 320 the host's Locked in title could start a line with ", Rhea K.":
+  each name keeps its comma in a no-wrap `.lk-nm` (e2e host of several).
 - Dec 2026 (Slice LK3): **backing out, the host's edit rules and releases.** `Can't make it` on a Locked in card has
   six optional reason chips ("Tell {Host} why") and shows the late warning up front once the session is under 2 hours
   away (or as soon as it gets there, the 30 s ticker); one yes then sends `late_ok: true`, so the late flag is honest. A

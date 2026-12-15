@@ -75,6 +75,12 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **LK3 review fixes (Dec 15, 2026).** All six findings checked and real, all fixed: private-session `Can't make it`
+  copy in the demo (the session is off, not "your spot opens"); release tells only an asker that their ask closed
+  (`other_asked` from `lift_release` / `liftRelease`); an honest ban-saved sentence when the release fails; a moderator's
+  take-down hides a session that is no longer open; the edit sheet turns off who it's for and Test day once anyone has
+  asked; the Locked in title keeps each comma with its name at 320. `npm test` 289, e2e 267 (new assertions in e2e#12,
+  #16 and the host-of-several check). Not deployed.
 - **Slice LK3 (Dec 15, 2026): can't make it, call off, edit rules, release.** `Can't make it` has six optional reason
   chips and shows the late warning up front inside 2 hours (the 30 s ticker brings it in as the session gets there), so
   one yes sends an honest `late_ok`; a host of several gets `Remove` per person; `Edit note or spots` fixes gym, day and
