@@ -126,7 +126,8 @@ export class Cards {
     if (this.rt && this.size === size) return;
     this.rt?.dispose(); this.ss?.dispose();
     this.size = size; this.cw = cw; this.ch = ch; this.cols = Math.floor(size / cw); this.rows = Math.floor(size / ch);
-    this.rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    // The 3D body draws into ss with depth. Only a flat, depth-disabled copy touches the atlas.
+    this.rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     this.rt.texture.name = 'people-atlas';
     this.ss = new THREE.WebGLRenderTarget(cw * SS, ch * SS, { depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.downMat.uniforms.tSrc.value = this.ss.texture;

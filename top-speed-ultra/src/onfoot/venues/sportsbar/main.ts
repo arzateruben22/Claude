@@ -103,7 +103,8 @@ export function releaseS4() { s4Release(); }
 
 async function main() {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(coarse && quality === 'low'), stencil: false, powerPreference: 'high-performance' });
+  // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -506,11 +507,28 @@ async function main() {
     quality = qq;
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
-    env.setQuality(P.shadows, 2600);
+    const mobileUltra = coarse && qq === 'ultra';
+    env.setQuality(mobileUltra ? 2560 : P.shadows, 2600);
+    if (mobileUltra) {
+      // Keep the entire 88 m sun box at 3.44 cm per texel. The pool table maps stay at 1024.
+      const sc = env.sun.shadow.camera;
+      sc.left = sc.bottom = -44; sc.right = sc.top = 44;
+      sc.updateProjectionMatrix();
+    } else if (!P.shadows && env.sun.shadow.map) {
+      // Environment disables the sun on Low but keeps the previous target until another shadowed preset.
+      env.sun.shadow.map.dispose();
+      env.restoreShadows();
+    }
     renderer.shadowMap.enabled = P.shadows > 0;
     // release the old post chain: EffectComposer.dispose() frees only its two targets and its copy pass, so each pass
     // (the render pass, GTAO's targets and materials, bloom's mip chain, the output pass) is disposed first
-    if (composer) { for (const ps of composer.passes) if (ps !== barLook.grade) ps.dispose(); composer.dispose(); }
+    if (composer) {
+      for (const ps of composer.passes) if (ps !== barLook.grade) ps.dispose();
+      // r160 leaves these shader materials out of the pass disposers.
+      gtao?.gtaoMaterial.dispose(); gtao?.blendMaterial.dispose();
+      bloom?.materialHighPassFilter.dispose();
+      composer.dispose();
+    }
     composer = null; bloom = null; gtao = null;
     const pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
     renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
@@ -518,6 +536,9 @@ async function main() {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: P.msaa });
       const c = new EffectComposer(renderer, rt);
+      // The cloned target, rt2, receives the 3D scene. Only fullscreen passes write to rt1.
+      c.renderTarget1.samples = 0;
+      c.renderTarget1.depthBuffer = false;
       c.addPass(new RenderPass(scene, camera));
       if (P.ao) {
         // S4's repair: a wider radius and a stronger blend, so the contact shading under feet, tables and stools and
@@ -538,16 +559,25 @@ async function main() {
         // facing nowhere: the lot under the pools went near black at Ultra, and the mountains dark slate (S1).
         // Those sit out that pass; the AO then shades what is behind them, as the eye sees it.
         const g = gtao, base = g.overrideVisibility.bind(g);
+        // Both filters read depth from the normal pass's depth texture.
+        g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
         g.overrideVisibility = () => {
           base();
           scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; const mt = m.material; if (!m.geometry.attributes.normal || (!Array.isArray(mt) && !mt.depthWrite)) m.visible = false; });
         };
       }
-      if (P.bloom) { bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88); tuneBloom(); c.addPass(bloom); }
+      if (P.bloom) {
+        bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        bloom.renderTargetBright.depthBuffer = false;
+        for (const target of [...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) target.depthBuffer = false;
+        tuneBloom(); c.addPass(bloom);
+      }
       c.addPass(new OutputPass());
       if (!barLook.disposed) c.addPass(barLook.grade);                         // S4: the grade, in display space (look.ts)
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
       composer = c;
+      // Both target formats must be supported, including the multisampled scene.
+      guard.checkTarget(c.renderTarget2);
       guard.checkTarget(c.renderTarget1);
     }
     guard.soon();
@@ -875,7 +905,13 @@ async function main() {
     renderer.info.reset();
     // the shadow maps once a frame: the frame's first render draws them and clears the flag
     renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
-    if (barLook.retroOn) barLook.renderRetro(camera); else if (composer) composer.render(); else renderer.render(scene, camera);
+    if (barLook.retroOn) barLook.renderRetro(camera);
+    else if (composer) {
+      // GTAO changes the swap count. Always start the RenderPass on the target with depth and scene MSAA.
+      composer.readBuffer = composer.renderTarget2;
+      composer.writeBuffer = composer.renderTarget1;
+      composer.render();
+    } else renderer.render(scene, camera);
     frameStats.calls = renderer.info.render.calls; frameStats.tris = renderer.info.render.triangles;
     if (barLook.retroOn) barLook.catchUp(); else env.renderFlare();         // S4: no lens flare in the Retro look
   };
