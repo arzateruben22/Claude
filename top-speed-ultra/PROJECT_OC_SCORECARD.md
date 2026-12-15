@@ -12,7 +12,7 @@ after Codex round 4 (#29-#33) was merged.
 | Line | Pts | Now | Full marks | Gap today |
 | --- | ---: | ---: | --- | --- |
 | 1a Freeway ↔ city ↔ venue with no fade, load, teleport, pop or blank frame | 8 | 5 | Every handoff in `tests/transitions.mjs` and `tests/anaheim-park.mjs` is continuous on Low/High/Ultra, 375 and 1440, with traffic on | Venue walk-in still swaps renderers; the last driving frame is held while the walk loads (r4) |
-| 1b What you see from the car is what you walk into | 7 | 4 | The building, lot, signs, parked cars and people at both venues are the same objects in the same places in both views | Diamond Boulevard's driving facade sits one bay east of the walkable hall (r4 README); parked cars and people are generated separately per view |
+| 1b What you see from the car is what you walk into | 7 | 5 | The building, lot, signs, parked cars and people at both venues are the same objects in the same places in both views | [r5](control/gfx/r5-forecourt/) aligns the Diamond Boulevard hall (21.5 m error to zero), eight door spans, signs and bays. Vehicles and people still spawn separately. Verify the full Vega & Vinnie’s footprint. |
 | 1c Time, weather, traffic and people carry across every mode | 5 | 3 | Clock, sky, weather, crowd level and parked cars match when you park, walk in, walk out and drive off | Not measured end to end |
 | 1d No void or flat edge anywhere you can look | 5 | 3 | Every edge of every walkable and drivable area has frontage, terrain or sky behind it at Ultra | Venue lot edges and some street ends unchecked |
 
