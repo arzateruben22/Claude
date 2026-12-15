@@ -75,6 +75,19 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G3 review (Dec 15, 2026):** five findings, all accepted. (1) A `#partners?gym=tx:` link's words now go through
+  the typed-gym rule (`checkGymText`: 60 characters, no contact details, no street, no sample or chain name) before
+  anything is shown or kept on the phone; a refused link changes nothing. (2) Its key is built from the words with
+  `typedKey`, as the server builds it, so a link that differs only in case or spacing is the same gym; the label is a
+  member's own text for that key (a session or a typed gym), also when the board arrives after the link (`relabelView`).
+  (3) The demo's 1-new-gym-per-10-minutes is timed from the last new gym (`me.place_at`, the twin of the server's
+  `counted("place")`), so clearing no longer restarts it. (4) One post control: when the list holds its own post button
+  (an empty gym's Post a session here, an empty board's + Post a session) the header's Post a session link is hidden.
+  (5) The gym view has a link: the address shows `#partners?gym=<id or tx:key>` (replaceState; re-synced when a sheet's
+  history entry comes off), and a link to the gym already shown is skipped, so a later pick isn't undone. Tests: npm test
+  unchanged (all pass); e2e 211 (+3: tx-link rule and normalised key, the demo's place timing, a live mixed-case link;
+  GC-E11, GC-E12, GC-E1 and the G2 live check now expect the link and the one post control). Not deployed.
+
 - **Slice G3, my gym (Dec 15, 2026):** Partners opens on the gym kept on this phone (`spotme.viewGym`, never sent), else
   your home gym, else a small "Pick your gym" card (bone) above every open session. With a gym it's one scroll in
   sections: AT {gym}, WITHIN 5 MI of the gym's listed pin (nearest first, "1.6 mi from EoS Fitness · Anaheim"), FARTHER

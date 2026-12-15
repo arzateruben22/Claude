@@ -47,8 +47,8 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     second lifter about 6 px under the bottom bar at 390 × 664 and the first one partly under it at 320 × 568; returning
     visitors (a gym kept on the phone, or Any gym) still see two lifters (390) / one (320). e2e checks both.
 27. Partners' sections sort soonest first within each section: Best matches order (SPEC 4.5) arrives with LK6. "Tell me
-    when someone does" under an empty gym waits for alerts (LK8/LK9). `#partners?gym=` is applied once and the address
-    goes back to `#partners` (the gym is kept in `spotme.viewGym`), so the address bar doesn't show the link afterwards.
+    when someone does" under an empty gym waits for alerts (LK8/LK9). (G3 review: the address now keeps the gym's link,
+    `#partners?gym=<id or tx:key>`, so it can be copied; there is no Share button yet, so copying it is up to the browser.)
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
     664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
