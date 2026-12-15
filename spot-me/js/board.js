@@ -79,12 +79,13 @@ import { initReviews } from "./reviews.js";
   addEventListener("popstate", () => {
     if (hist.backing) {   // our own history.back() landed
       hist.backing = false;
+      gymHash();   // the entry under a sheet's can hold an older gym link (a pick was made in the sheet): show the gym shown now
       if (sheets.length) history.pushState({ sheet: 1 }, "");   // a sheet opened meanwhile
       if (hist.hash) { const h = hist.hash; hist.hash = ""; location.hash = h; }
       return;
     }
     const top = sheets.at(-1); if (!top) return;
-    hist.popping = true; top.close(); hist.popping = false;
+    hist.popping = true; top.close(); hist.popping = false; gymHash();
     if (sheets.length) history.pushState({ sheet: 1 }, "");   // Back closed one of two stacked sheets: the other still needs its entry
   });
   /** Go to a view. Waits for a sheet's history entry to come off first, so the two never cross. */
@@ -203,7 +204,17 @@ import { initReviews } from "./reviews.js";
   function setView(v, keep = true) {
     state.view = v;
     if (keep) try { localStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch (_e) { /* this page only */ }
+    gymHash();
     relist();
+  }
+  /** The gym's link: what #partners?gym= carries for a viewed gym (its id, else its normalized "tx:" key), "" for every gym. */
+  const linkOf = (g) => (g ? g.gym_id || (String(g.key || "").startsWith("tx:") ? g.key : "") : "");
+  /* Partners set to a gym is the gym view, and it gets a link (GYMS_CONNECT_SPEC 4): the address shows it, so it can be
+     copied or shared. replaceState: no history entry, no hashchange. */
+  function gymHash() {
+    if (!/^#partners(\?|$)/.test(location.hash)) return;
+    const l = linkOf(viewGym()), want = l ? "#partners?gym=" + encodeURIComponent(l) : "#partners";
+    if (location.hash !== want) history.replaceState(history.state, "", want);
   }
   /* the gym: a tap opens the picker (js/gympick.js); a pick redraws the list in place. "Same gym" is an equal key (two
      branches of one chain never match); a session nobody has keyed yet matches by its text. */
@@ -392,12 +403,12 @@ import { initReviews } from "./reviews.js";
         el.innerHTML = ask + `<li class="empty"><h3>${filtered ? "Nothing matches yet" : "No sessions posted yet"}</h3>
           <p class="muted small">${filtered ? "Try another gym, time or level. Or post the session you're looking for and people will find you." : "Post when and where you're lifting and people at your level can join."}</p>
           <button type="button" class="btn ${ask ? "btn-secondary" : "btn-primary"}" data-act="post">+ Post a session</button></li>`;
-        return;
+        return onePost();
       }
       // a short list: the first few, then "Show more" (the filters narrow it further)
       el.innerHTML = ask + shown.slice(0, state.showN).map((s) => personCard(s)).join("")
         + (shown.length > state.showN ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-more-cards>Show ${Math.min(PAGE, shown.length - state.showN)} more</button></li>` : "");
-      return;
+      return onePost();
     }
     const sec = gymSections(shown, g);
     const head = (t, id) => `<li class="bd-sec"><h3 class="bd-sec-h" id="${id}">${esc(t)}</h3></li>`;
@@ -424,8 +435,11 @@ import { initReviews } from "./reviews.js";
         ? `<p class="small muted">You have a session up at ${esc(mine.gym)}. <button type="button" class="link-btn" data-edit-mine>Edit it</button></p>`
         : `<button type="button" class="btn ${anyRow ? "btn-primary" : "btn-brand"}" data-post-here>Post a session here</button>`}</li>`;
     }
-    el.innerHTML = top + rows;
+    el.innerHTML = top + rows; onePost();
   }
+  /* one post control on the screen: when the list holds its own (an empty gym's Post a session here, an empty board's
+     + Post a session), the header's Post a session link steps aside */
+  const onePost = () => { $("#postBtn").hidden = !!$("#cards").querySelector("[data-post-here], [data-act=post]"); };
   $("#cards").addEventListener("click", (e) => {
     if (e.target.closest("[data-pick-gym]")) return choosePartnersGym();
     if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym() });
@@ -1045,13 +1059,27 @@ import { initReviews } from "./reviews.js";
   /* #partners?gym=g00ip (or ?gym=tx:garage%20on%205th%20anaheim): a link to a gym's view. The hash is split at "?" before
      VIEWS is matched; the gym becomes the viewed gym (kept on this phone, never sent), so a reload keeps it. An id the list
      doesn't know is ignored. */
+  /* A "tx:" link's label: the text a member typed for that key (a session on the board, or a typed gym), else "". */
+  function txLabel(key, g, ix) {
+    const s = upcoming(state.sessions).find((x) => x.gym_key === key);
+    return s ? s.gym : (state.typed || []).find((t) => g.keyOf(t, ix) === key) || "";
+  }
   function gymFromLink(q) {
     const v = new URLSearchParams(q).get("gym");
-    if (!v) return;
+    if (!v || v === linkOf(viewGym())) return;   // already showing it: a later route() doesn't undo a pick
     if (v.startsWith("tx:")) {
-      const s = upcoming(state.sessions).find((x) => x.gym_key === v);
-      const words = v.slice(3).trim();
-      if (words) setView({ gym: s ? s.gym : words.replace(/\b\p{L}/gu, (c) => c.toUpperCase()), gym_id: null, key: v });
+      // anyone can write a link: its words go through the same rule as typed gym text (60 characters, no contact details,
+      // no street, no sample or chain name), and the key is built from them the way the server builds it, so a link that
+      // differs only in case or spacing is the same gym. The label is a member's own text for that key when there is one.
+      const words = v.slice(3);
+      gymsReady().then(({ g, ix }) => {
+        if (!g.typedKey(words)) return;
+        const key = "tx:" + g.typedKey(words), known = txLabel(key, g, ix);
+        if (known) return setView({ gym: known, gym_id: null, key });
+        const c = g.checkGymText(words, ix);
+        if (!c.ok) return;
+        setView({ gym: c.value.gym, gym_id: c.value.gym_id || null, key: c.value.gym_key });
+      }, () => {});
       return;
     }
     const sample = !LIVE && SAMPLE_GYMS.find((g) => g.id === v);
@@ -1059,12 +1087,19 @@ import { initReviews } from "./reviews.js";
     if (!/^g[0-9a-z]{4}$/.test(v)) return;
     gymsReady().then(({ ix }) => { const g = ix.all.get(v); if (g) setView({ gym: g.label, gym_id: g.id, key: "id:" + g.id }); }, () => {});
   }
+  /* A viewed "tx:" gym opened from a link before the board came: once it has, the label is a member's own text for it. */
+  function relabelView() {
+    const v = state.view, d = gymsNow();
+    if (!v || v.any || v.gym_id || !String(v.key || "").startsWith("tx:") || !d) return;
+    const known = txLabel(v.key, d.g, d.ix);
+    if (known && known !== v.gym) { state.view = { ...v, gym: known }; try { localStorage.setItem(VIEW_KEY, JSON.stringify(state.view)); } catch (_e) { /* this page only */ } }
+  }
   function route() {
     let h = location.hash.slice(1);
     const qi = h.indexOf("?");
-    if (qi >= 0) {   // applied once, then the address is plain #partners: a later pick isn't undone by the next route()
+    if (qi >= 0) {   // a link to the gym already shown is skipped, so a later pick isn't undone by the next route()
       const q = h.slice(qi + 1); h = h.slice(0, qi);
-      if (h === "partners") { gymFromLink(q); history.replaceState(history.state, "", "#partners"); }
+      if (h === "partners") gymFromLink(q);
     }
     if (ALIAS[h]) { const to = ALIAS[h]; history.replaceState(null, "", "#" + to); if (h === "people") setTimeout(() => $("#yourPeople")?.scrollIntoView({ block: "start" }), 60); h = to; }
     const v = VIEWS.includes(h) ? h : "feed";
@@ -1073,7 +1108,7 @@ import { initReviews } from "./reviews.js";
     if ((v === "partners" || v === "sessions") && !state.loading && Date.now() - state.loadedAt > STALE_MS) load();   // an app resumed hours later shows today's board (scan #4)
     if (v === "sessions") { drawMine(); reviews.drawToReview(); }
     if (v === "feed") reviews.drawWall();
-    if (v === "partners") { drawPeople(); train.drawInbox(); }
+    if (v === "partners") { gymHash(); drawPeople(); train.drawInbox(); }
     train.show(v);
     if (prevView && prevView !== v) window.scrollTo(0, 0);
     prevView = v;
@@ -1116,6 +1151,7 @@ import { initReviews } from "./reviews.js";
     try {
       const r = await api.board();
       state.sessions = r.sessions || []; state.me = r.me || null; state.typed = r.typed || [];
+      relabelView();
     } catch (err) { toast(err.reason || err.message); }
     done.forEach((f) => f());
     state.loading = false;

@@ -466,7 +466,7 @@ function reviewsAbout(db, id, self) {
 const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
 /** Samples and tidying: kept for this page even when the browser won't store them. */
 const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
-const meOut = (me) => { const { home_gym_since: _s, ...m } = me; return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "" }; };
+const meOut = (me) => { const { home_gym_since: _s, place_at: _p, ...m } = me; return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "" }; };
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 const view = (s, me) => ({ ...s, host: pub(s.host), partners: s.partners.map(pub), mine: !!me && s.host.id === me.id, joined: !!me && s.partners.some((p) => p.id === me.id) });
@@ -589,8 +589,10 @@ const demoApi = {
       if (!clearHome && !home) fail("The gym list didn't load. Check your connection and try again.");
       const v = clearHome ? { gym: "", gym_id: null, gym_key: "" } : home;
       if (v.gym_key !== (me.home_gym_key || "")) {
-        if (v.gym_key && me.home_gym_since && Date.now() - Date.parse(me.home_gym_since) < 10 * 60e3) fail(PLACE_WAIT);
+        // timed from the last NEW gym (place_at, the twin of the server's counted("place")): clearing doesn't restart it
+        if (v.gym_key && me.home_gym_since && Date.now() - (Date.parse(me.place_at || 0) || 0) < 10 * 60e3) fail(PLACE_WAIT);
         me.home_gym_since = new Date().toISOString();
+        if (v.gym_key) me.place_at = me.home_gym_since;
       }
       Object.assign(me, { home_gym: v.gym, home_gym_id: v.gym_id || null, home_gym_key: v.gym_key });
     }
