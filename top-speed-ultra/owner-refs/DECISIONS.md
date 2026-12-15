@@ -1007,6 +1007,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "push any live updates as they go from chat if they make the game better and does this version have live anaheim streets to drive around ?" -> **Standing go:** publish each Codex round to the main and V&V direct links once it passes Claude's QC and is a genuine improvement (no separate go needed per round). Answered the Anaheim question (yes, Free Drive streets since v59).
 
+- Owner (2026-12-15): "send me the live link" -> gave the main and V&V direct links (v62).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
