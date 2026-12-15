@@ -75,6 +75,14 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK1a (Dec 15, 2026):** one clock (nothing visible). New `server/functions/_shared/clock.ts` (`nowMs`,
+  `nowDate`, `nowIso`); every `Date.now()` / `new Date()` in `spotme`, `spotme-train`, `spotme-reminders`,
+  `spotme-calendar`, `_shared/guard.ts` and `_shared/calendar.ts` goes through it, and `reviewOpen`, `checkSession`,
+  `whenLabel`, `todayIn` and `checkWorkout` are handed `now`. The mock gains `db.now/at/tick/realTime` over
+  `globalThis.__now` and stamps `created_at` / `request_log.at` from it. New `server/scripts/test-lockin.mjs` (5 tests,
+  in `npm test`). No page code changed, so no `CACHE` bump and no screenshots. npm test 165, e2e unchanged and green.
+  Not deployed.
+
 - **Slice G3 review (Dec 15, 2026):** five findings, all accepted. (1) A `#partners?gym=tx:` link's words now go through
   the typed-gym rule (`checkGymText`: 60 characters, no contact details, no street, no sample or chain name) before
   anything is shown or kept on the phone; a refused link changes nothing. (2) Its key is built from the words with

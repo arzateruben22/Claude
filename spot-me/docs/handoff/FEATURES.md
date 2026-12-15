@@ -44,4 +44,12 @@ Rate limiting for every write and the public reads: `server/functions/_shared/gu
 `limitKey`, `waitSentence`, table `request_log`): a member is counted by id (`what:m:<id>`), a visitor by IP (`what:ip:<ip>`,
 none when unknown); only calls that go ahead are written (`post`, `edit`, `join` note the call after the database said yes).
 Reads (`board`, `member`, `connections`, `feed`, `comments`, `progress`, `member_workouts`, `test_days`) share `read`, 300 per 10 min.
+
+One clock on the server (SPEC D21): every edge function, `guard.ts` and `calendar.ts` read the time through
+`server/functions/_shared/clock.ts` (`nowMs`, `nowDate`, `nowIso`; `globalThis.__now` or `Date.now()`), and hand `now`
+to the shared rule helpers that would otherwise read the wall clock (`reviewOpen`, `checkSession`, `whenLabel`,
+`todayIn`, `checkWorkout`, `upcoming`). The test database moves the same clock (`db.at(iso)`, `db.tick(minutes)`,
+`db.realTime()`, `db.now()` in `server/scripts/test-policy/mock.mjs`) and stamps `created_at` and `request_log.at` from
+it. Tests: `server/scripts/test-lockin.mjs` (`LS7.4 the mock clock …`, `LS7.2#107 (tooMany half) …` ×2, `LS7.2#107 the
+board filter, the review window and call-off …`, `LS-D21 no edge file reads the wall clock …`).
 Method names are from `js/api.js`; check there if one is missing, and add it to both backends.

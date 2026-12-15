@@ -67,6 +67,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice LK1a): **tests couldn't move time on the server.** The edge functions read `Date.now()` / `new Date()`
+  in the board filter, the review window, call-off, the calendar feed, reminders and the rate limits, and the mock had a
+  clock of its own, so a test that moved time moved only half the code (SPEC D21). Now everything reads
+  `server/functions/_shared/clock.ts`, which the mock moves (`db.at`, `db.tick`, `db.realTime`); inserts take
+  `created_at` and `request_log.at` from it. Production behaviour is unchanged (`Date.now()`). A test fails if any edge
+  file reads the wall clock outside `clock.ts`, or calls a shared rule helper without `now`. Tests: the five in
+  `server/scripts/test-lockin.mjs` (new). The `set` (presence) action SPEC 7.2 #107 names arrives with LK1b, so its
+  "21st in 10 minutes" check is proven today on the 10-minute wall-read limit and the home-gym place limit.
 - Dec 2026 (Slice G3): **an empty gym was a dead end** ("Nothing matches yet" when a gym had no sessions, KNOWN #20's
   empty state for this screen). Partners now opens on the gym kept on this phone or the home gym, in sections (AT {gym},
   WITHIN 5 MI, FARTHER AWAY behind Show 12 more; SAMPLE / OTHER SESSIONS), and an empty gym offers "Post a session here"
