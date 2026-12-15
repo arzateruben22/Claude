@@ -57,7 +57,7 @@ async function signIn(p) {
 /* Live mode with no backend: js/config.js is served filled in (a fake Supabase host), and every call to that host
    answers empty-but-valid JSON (LIVE_EMPTY's shape for the calls the page makes on its own, else {}), so the page
    boots as the live site would before anyone has posted anything.
-   opts.reply(path, body) → an object answers one call differently (e.g. path "/functions/v1/spotme", body.action "board").
+   opts.reply(path, body) → an object (or a promise of one: a slow network) answers one call differently (e.g. path "/functions/v1/spotme", body.action "board").
    opts.init: a function run in the page before any script (e.g. to fake window.claude). Returns the page, still signed out. */
 const FAKE_SUPABASE = "https://e2e-fake.supabase.co";
 const MEMBER_EMPTY = { connections: { incoming: [], outgoing: [], connected: [] }, inbox: { threads: [], unread: 0 }, to_review: { items: [] },
@@ -73,7 +73,7 @@ async function openLive(browser, size, hash = "", opts = {}) {
     const req = r.request();
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     let body = {}; try { body = req.postDataJSON() || {}; } catch (_e) { /* not JSON */ }
-    const out = (opts.reply && opts.reply(new globalThis.URL(req.url()).pathname, body)) || LIVE_EMPTY[body.action] || {};
+    const out = (opts.reply && await opts.reply(new globalThis.URL(req.url()).pathname, body)) || LIVE_EMPTY[body.action] || {};
     const status = out.__status || 200; delete out.__status;   // a reply can answer with an error status (e.g. a wrong code: 403)
     return r.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
   });
@@ -325,6 +325,23 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.match(await text(p, "#signinIntro"), /^Sign in so members can see your status\./);
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       assert.equal(await count(p, "#myStatus [aria-pressed=true]"), 0, "nothing is selected");
+    });
+    await check("LK1b review: the same phone hours later still sees sample people on (the samples are stamped again once their time is up)", async () => {
+      await p.evaluate(() => {
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), back = (t) => (t ? new Date(Date.parse(t) - 3 * 36e5).toISOString() : t);
+        for (const r of db.presence) Object.assign(r, { seen_at: back(r.seen_at), beats_from: back(r.beats_from), gym_until: back(r.gym_until), spot_until: back(r.spot_until) });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1100); await go(p, "feed");
+      assert.match(await text(p, "#onlineNote"), /^3 sample members on · 1 at the gym · 1 needs a spotter\. Sign in to see who\.$/);
+      // 3 minutes later (past Rhea's 150 s heartbeat window, inside the others' time) she is still on
+      await p.evaluate(() => {
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), back = (t) => (t ? new Date(Date.parse(t) - 3 * 60000).toISOString() : t);
+        for (const r of db.presence) Object.assign(r, { seen_at: back(r.seen_at), gym_until: back(r.gym_until), spot_until: back(r.spot_until) });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1100); await go(p, "feed");
+      assert.match(await text(p, "#onlineNote"), /^3 sample members on/);
     });
     await check("phone signed-out flows: no console errors", async () => noErrors(p));
     await p.context().close();
@@ -824,6 +841,56 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.context().close();
     }
     {
+      // live: answers land out of order. A heartbeat leaves, the network holds its answer 2 s, the member taps Online and
+      // gets the answer at once; the late heartbeat answer (computed before the tap) must not draw them hidden again
+      let mine = { status: "hidden", gym: "", gym_id: null, until: null, hidden: true, picked: false }, signed = false, hold = false;
+      const me = { id: "m1", name: "Jane D.", level: "intermediate", stats: {} };
+      const reply = async (path, body) => {
+        if (path.endsWith("/auth/v1/otp")) return {};
+        if (path.endsWith("/auth/v1/verify")) return { access_token: "a", refresh_token: "r", expires_in: 3600 };
+        if (body.action === "board") return { sessions: [], me: signed ? me : null };
+        if (body.action === "pulse") {
+          if (body.set === "online") mine = { ...mine, status: "online", hidden: false, picked: true };
+          if (body.set === "hidden") mine = { ...mine, status: "hidden", hidden: true, picked: true };
+          const snap = pulseOf([], signed ? { ...mine } : null);   // the server answers now...
+          if (!body.set && hold) { hold = false; await new Promise((r) => setTimeout(r, 2000)); }   // ...the network is slow
+          return snap;
+        }
+        return signed ? MEMBER_EMPTY[body.action] || null : null;
+      };
+      const p = await openLive(browser, "phone", "#feed", { reply });
+      await check("LK1b review: a late heartbeat answer never overwrites the status the member just tapped (Online, then Hide me)", async () => {
+        await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+        await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        signed = true;
+        await p.fill("#sCode", "123456"); await p.click("#signinSubmit"); await p.waitForTimeout(1200);
+        await p.evaluate(() => document.querySelector("#signinSheet").open && document.querySelector("#signinSheet").close());
+        await go(p, "feed"); await p.waitForTimeout(400);
+        assert.match(await text(p, "#onlineNote"), /You're hidden until you pick a status below\./);
+        hold = true;
+        await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));   // the page comes back: a heartbeat
+        await p.waitForTimeout(150);
+        await p.click("#myStatus [data-st=online]"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#statusPanel"), /Members who are signed in can see you're online\./);
+        await p.waitForTimeout(2200);   // the held answer lands
+        // (read at once: a waiting locator would sit until the next 30 s poll put it right)
+        assert.equal(await p.evaluate(() => document.querySelector("#myStatus [aria-pressed=true]")?.textContent || ""), "Online", "still Online after the late answer");
+        assert.match(await text(p, "#statusPanel"), /Members who are signed in can see you're online\./);
+        assert.doesNotMatch(await text(p, "#onlineNote"), /hidden until you pick/);
+        // the other way round: a heartbeat computed while Online lands after Hide me
+        hold = true;
+        await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await p.waitForTimeout(150);
+        await p.click("[data-st-hide]"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#statusPanel"), /You're hidden\. Nobody can see you\./);
+        await p.waitForTimeout(2200);
+        assert.match(await text(p, "#statusPanel"), /You're hidden\. Nobody can see you\./, "still hidden after the late answer");
+        assert.equal(await count(p, "#myStatus [aria-pressed=true]"), 0);
+      });
+      await check("live out-of-order answers: no console errors", async () => noErrors(p));
+      await p.context().close();
+    }
+    {
       const p = await open(browser, "phone", "#feed");
       await signIn(p); await go(p, "feed");
       await check("LS e2e#26: signed in, you're hidden until you pick; Online then lists you first", async () => {
@@ -843,6 +910,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await shot(p, "phone-demo-status-gym");
         await p.click("#myStatus [data-st=spot]"); await p.waitForTimeout(400);
         assert.match(await text(p, "#statusPanel"), /Asking for a spotter at Sample Fitness · Demo City 45 min left/);
+        const dev = p.locator("#onlineList .on-person", { hasText: "Dev" }).locator(".on-line");
+        assert.match(await dev.innerText(), /^Spotter · \d+m$/); assert.ok(await dev.isVisible(), "the countdown shows on a phone");
         await shot(p, "phone-demo-status-spot");
         await p.click("[data-st-hide]"); await p.waitForTimeout(400);
         assert.match(await text(p, "#statusPanel"), /You're hidden\. Nobody can see you\./);
@@ -852,10 +921,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.equal(await text(p, "#myStatus [aria-pressed=true]"), "Online");
       });
       await check("LS e2e#28: a sample at a gym shows as just Online until you're at that gym", async () => {
-        const maya = p.locator("#onlineList .on-person", { hasText: "Maya" });
-        assert.match(await maya.textContent(), /Online/); assert.doesNotMatch(await maya.textContent(), /Sample Fitness/);
+        const maya = p.locator("#onlineList .on-person", { hasText: "Maya" }), line = maya.locator(".on-line");
+        assert.equal(await line.innerText(), "Online"); assert.ok(await line.isVisible(), "the status line shows on a phone");
         await p.click("#myStatus [data-st=gym]"); await p.waitForTimeout(400);   // the gym I picked before
-        assert.match(await maya.textContent(), /At Sample Fitness/);
+        assert.equal(await line.innerText(), "At Sample Fitness"); assert.ok(await line.isVisible());   // the phone form drops the city
+        assert.equal(await line.getAttribute("title"), "At Sample Fitness · Demo City", "the title is the whole line");
         await shot(p, "phone-demo-online-strip");
       });
       await check("status buttons are at least 44px tall, and the panel doesn't scroll sideways", async () => {
@@ -881,6 +951,19 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.match(await text(p, "#statusPanel .form-error"), /\S/, "the wait shows in the panel");
         assert.match(await text(p, "#statusPanel"), /At Sample Fitness · Demo City/, "still at the home gym");
         await shot(p, "phone-demo-status-place-wait");
+      });
+      await check("LK1b review: At the gym during a spotter ask at another gym stays at that gym (never jumps back home)", async () => {
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.me.place_at = new Date(Date.now() - 11 * 60000).toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });
+        await p.evaluate(() => document.querySelector("#statusPanel .form-error")?.remove());
+        await pickGym(p, "[data-st-change]", "", "Sample Rec Center");
+        assert.match(await text(p, "#statusPanel"), /At Sample Rec Center/);
+        await p.click("#myStatus [data-st=spot]"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#statusPanel"), /Asking for a spotter at Sample Rec Center/);
+        await p.click("#myStatus [data-st=gym]"); await p.waitForTimeout(500);
+        assert.equal(await p.evaluate(() => !!document.querySelector("#gymSheet[open]")), false, "no picker");
+        assert.match(await text(p, "#statusPanel"), /At Sample Rec Center/);
+        await p.click("#myStatus [data-st=gym]"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#statusPanel"), /At Sample Rec Center/, "a second tap keeps it too");
       });
       await check("GC-E9: no console errors", async () => noErrors(p));
       await p.context().close();
@@ -914,7 +997,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await pickGym(p, "#myStatus [data-st=gym]", long, "Use");
         // w: the widest line box of the text (scrollWidth can count a clamped line's trailing space: 2 px over, nothing hidden)
         const lines = await p.$$eval("#onlineList .on-line", (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e);
-          return { t: e.textContent, title: e.title, w: Math.max(0, ...[...r.getClientRects()].map((x) => Math.ceil(x.width))), cw: e.clientWidth, ch: e.clientHeight, lh: parseFloat(getComputedStyle(e).lineHeight) }; }));
+          return { t: e.innerText, title: e.title, w: Math.max(0, ...[...r.getClientRects()].map((x) => Math.ceil(x.width))), cw: e.clientWidth, ch: e.clientHeight, lh: parseFloat(getComputedStyle(e).lineHeight) }; }));
         for (const l of lines) {
           assert.ok(l.w <= l.cw, `"${l.t}" is cut off sideways (${l.w} > ${l.cw})`);
           assert.equal(l.title, l.t, "the title is the full line");
@@ -935,6 +1018,14 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.ok(o <= 1, `panel overflows by ${o}px`);
         await noHScroll(p);
         await shot(p, "small-demo-status-spot");
+      });
+      await check("320: every status line in the strip shows on one line (the short form), the countdown included", async () => {
+        const lines = await p.$$eval("#onlineList .on-line", (els) => els.map((e) => ({ t: e.innerText, h: e.offsetHeight, lh: parseFloat(getComputedStyle(e).lineHeight), title: e.title, cut: e.scrollWidth > e.clientWidth + 1 })));
+        assert.ok(lines.length >= 3, "people show");
+        for (const l of lines) assert.ok(l.h > 0 && l.h < l.lh * 1.5 && l.t, `"${l.title}" shows on one line: ${JSON.stringify(l)}`);
+        assert.ok(lines.some((l) => /^Spotter · \d+m$/.test(l.t)), "a countdown shows: " + lines.map((l) => l.t));
+        for (const l of lines.filter((x) => /^Spotter/.test(x.t))) assert.ok(!l.cut, `"${l.t}" is cut off`);
+        await noHScroll(p);
       });
       await check("320 presence: no console errors", async () => noErrors(p));
       await p.context().close();

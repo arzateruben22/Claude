@@ -23,6 +23,9 @@ const IDLE_MS = 5 * 60000, IDLE_SEC = 120;
  */
 export function initInbox({ view, onAnswer = () => {}, onFail = () => {} }) {
   let timer = 0, lastAct = Date.now(), fails = 0, tzSent = false;
+  // answers can land out of order (a slow heartbeat, then a tap): only the newest is drawn, and a heartbeat that left
+  // before the latest status tap never overwrites the tap's answer
+  let seq = 0, shown = 0, lastSet = 0;
   const seconds = () => {
     if (!signedIn()) return view() === "feed" ? PRESENCE.idleSec : 0;
     if (Date.now() - lastAct > IDLE_MS) return IDLE_SEC;
@@ -37,13 +40,16 @@ export function initInbox({ view, onAnswer = () => {}, onFail = () => {} }) {
   async function pulse(body = {}) {
     const sent = { ...body };
     if (!tzSent && signedIn()) sent.tz = viewerTz;   // the first pulse of a visit carries the phone's zone (quiet hours later)
-    const t0 = Date.now();
+    const t0 = Date.now(), n = ++seq;
+    if (body.set) lastSet = n;
     try {
       const r = await api.pulse(sent);
       if (sent.tz) tzSent = true;
       const at = r && Date.parse(r.now);
       if (Number.isFinite(at)) skew = at - (t0 + Date.now()) / 2;
       fails = 0;
+      if (n < shown || (!body.set && n < lastSet)) return r;   // older than what is shown: dropped
+      shown = n;
       onAnswer(r || {}, body);
       return r;
     } catch (e) {
