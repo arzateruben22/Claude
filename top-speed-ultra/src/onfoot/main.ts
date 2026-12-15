@@ -80,7 +80,8 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
 async function main(registerRestore?: MountOptions['onContextRestored']) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(coarse && quality === 'low'), stencil: false, powerPreference: 'high-performance' });
+  // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -399,7 +400,14 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
     quality = qq;
-    env.setQuality(P.shadows, 2600);
+    const mobileUltra = coarse && qq === 'ultra';
+    env.setQuality(mobileUltra ? 3072 : P.shadows, 2600);
+    if (mobileUltra) {
+      // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
+      const sc = env.sun.shadow.camera;
+      sc.left = sc.bottom = -44; sc.right = sc.top = 44;
+      sc.updateProjectionMatrix();
+    }
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
     const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
