@@ -2,10 +2,11 @@
    Data comes from js/api.js (live or demo); the rules from js/levels.js. Everything typed by members
    reaches the page as text (esc / textContent), never as markup. */
 
-import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK } from "./levels.js";
+import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK,
+  countdown, isInstant, instantIn } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS } from "./api.js";
+import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS, demoTicker } from "./api.js";
 import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
@@ -295,27 +296,50 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ cards ════════════ */
   const pin = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
-  /* the Partners list: one compact row per open session, led by the host */
-  function personCard(s, dist = "", sec = "") {
-    if (s.mine || s.joined) return card(s);
-    const l = levelById(s.level);
+  /* A row's right side and the line under its name, by my state (SPEC 5.2): Spot me (+ Instant), Requested + Withdraw,
+     Locked in + Open, Full, Not this time, or Spot me again with a muted reason for the last time. */
+  const OUT_WHY = { timeout: (h) => `${h} didn't answer last time`, filled: () => "It was full", moved: () => "It moved", session_off: () => "It was called off" };
+  const closesAt = (s) => fmtTime(minutesIn(new Date(Date.parse(s.closes_at || s.starts_at)), s.tz || viewerTz));
+  /* a request session whose last hour has come, that I'm not part of, is left off the list: nothing can be done with it */
+  const doable = (s, now = Date.now()) => s.mine || !!s.my || s.instant || !s.closes_at || Date.parse(s.closes_at) > now;
+  function rowState(s) {
     const n = s.partners.length, full = n >= s.partners_wanted;
     const group = OPEN_TO.find((o) => o.id === s.open_to);
     const shut = !full && state.me && !canJoinOpenTo(s.open_to, state.me.sex);
+    const join = (label = "Spot me", off = false) => `<button type="button" class="btn btn-sm p-join" data-act="join" ${off ? "disabled aria-disabled=\"true\"" : ""}>${esc(label)}</button>`;
+    if (s.my === "locked") return { side: `<span class="pill pill-ok pill-xs p-state">Locked in</span>`,
+      line: `<p class="p-line">${esc(when(s))} · ${esc(countdown(s.starts_at, serverNow()))} <button type="button" class="link-btn" data-act="open">Open</button></p>` };
+    if (s.my === "requested") return { side: `<span class="pill pill-brand pill-xs p-state">Requested</span>`,
+      line: `<p class="p-line">Waiting for ${esc(s.host.name)} · closes ${esc(closesAt(s))} <button type="button" class="link-btn" data-act="withdraw">Withdraw</button></p>` };
+    if (s.my === "declined" || (s.my && s.can_again === false)) return { side: `<span class="p-state p-no">Not this time</span>`, line: "" };
+    if (full) return { side: join("Full", true), line: "" };
+    if (shut) return { side: join(group.name, true), line: "" };
+    const why = s.my === "out" && OUT_WHY[s.my_why] ? `<p class="p-line p-muted">${esc(OUT_WHY[s.my_why](s.host.name))}</p>` : "";
+    return { side: join(), line: why };
+  }
+  /* the Partners list: one compact row per open session, led by the host. Mine is the full card; a session I've asked to join
+     or am locked into stays a row (scan #121: a second tap never lands on a different button) */
+  function personCard(s, dist = "", sec = "") {
+    if (s.mine) return card(s);
+    const l = levelById(s.level);
+    const n = s.partners.length, full = n >= s.partners_wanted;
     const left = s.partners_wanted - n;
     const [day, clock] = whenParts(s);
-    const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
-    const offer = state.offer === s.id && !full && !shut;
-    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}"${sec ? ` data-sec="${sec}"` : ""}>
+    const group = OPEN_TO.find((o) => o.id === s.open_to);
+    const st = rowState(s);
+    const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.instant && !s.my && !full ? ` <span class="pill pill-xs p-instant">Instant</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
+    const offer = state.offer === s.id && !full && !s.my && st.side.includes('data-act="join"') && !st.side.includes("disabled");
+    // "· 3 left" never starts a line: the dot is held to the time with a no-break space, and the count wraps whole (scan #109)
+    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}"${sec ? ` data-sec="${sec}"` : ""}${s.my ? ` data-my="${esc(s.my)}"` : ""}>
       <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" ><span aria-hidden="true">${esc(initials(s.host.name))}</span><span class="sr-only">${esc(s.host.name)}: see profile</span><span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>${dist ? `<p class="p-dist">${esc(dist)}</p>` : ""}
-        <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time> <span class="p-nb">· ${full ? "full" : `${left} left`}</span>${tags}</p>
-        ${s.note ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
+        <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time>&nbsp;<span aria-hidden="true">·</span> <span class="p-nb p-left">${full ? "full" : `${left} left`}</span>${tags}</p>
+        ${st.line}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
       </div>
       <div class="p-side">
-        <button type="button" class="btn btn-sm p-join" data-act="join" ${full || shut ? "disabled aria-disabled=\"true\"" : ""}>${full ? "Full" : shut ? esc(group.name) : "Spot me"}</button>
+        ${st.side}
         <button type="button" class="icon-btn p-report" data-act="report" aria-label="Report this session or host">Report</button>
       </div>
       ${offer ? `<div class="p-offer" role="group" aria-labelledby="offer-${esc(s.id)}"><p id="offer-${esc(s.id)}">Join ${esc(s.host.name)} for ${esc(s.focus)} · ${esc(when(s))}?</p>
@@ -361,6 +385,7 @@ import { initReviews } from "./reviews.js";
         <div class="avatars"><span class="sr-only">Partners: ${names}.</span>${slots}</div>
         <span class="fill${full ? " is-full" : ""}" aria-label="${n} of ${s.partners_wanted} partners">${n}/${s.partners_wanted}</span>
       </div>
+      ${s.mine && s.requests > 0 ? `<p class="s-want"><a class="link-btn" href="#sessions">${s.requests} ${s.requests === 1 ? "person wants" : "people want"} in</a></p>` : ""}
       <div class="s-actions">${actions}</div>
     </li>`;
   }
@@ -390,7 +415,7 @@ import { initReviews } from "./reviews.js";
     const list = upcoming(state.sessions);
     drawGyms(); filterSummary(); drawTonight();
     const g = state.offer ? null : viewGym();
-    const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
+    const shown = list.filter((s) => doable(s) && matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
     const el = $("#cards");
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
@@ -464,7 +489,13 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ actions on cards ════════════ */
   const byId = (id) => state.sessions.find((s) => s.id === id);
+  /* a row redrawn under the finger (Spot me → Requested) ignores a second tap on its right side for a moment, so a double
+     tap can't land on whatever moved there (scan #121); the new Open / Withdraw link in the row's text answers at once */
+  let tapGuard = "";   // a timer clears it, not the clock (a page whose clock stands still would keep it forever)
+  const guardRow = (id) => { tapGuard = id; setTimeout(() => { if (tapGuard === id) tapGuard = ""; }, 600); };
   async function onCardClick(e) {
+    const rowId = e.target.closest("[data-id]")?.dataset.id;
+    if (rowId && rowId === tapGuard && e.target.closest(".p-side")) { e.preventDefault(); return; }
     const who = e.target.closest("[data-member]"); if (who) return openMember(who.dataset.member);
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act;
@@ -472,6 +503,7 @@ import { initReviews } from "./reviews.js";
     const s = byId(b.closest("[data-id]")?.dataset.id); if (!s) return;
     if (act === "cal") return openCal(s);
     if (act === "offer-no") { state.offer = ""; return drawCards(); }
+    if (act === "open") return openInSessions(s.id);
     if (!signedIn()) {
       if (act === "join") return openSignin("Sign in to join this session.", { join: s.id });
       return openSignin(act === "report" ? "Sign in to report." : "", act === "report" ? () => { const x = byId(s.id); if (x) openReport(x); } : null);
@@ -480,23 +512,37 @@ import { initReviews } from "./reviews.js";
     if (act === "report") return openReport(s);
     if (act === "offer-send") state.offer = "";
     b.disabled = true;
+    const label = b.textContent;
     try {
       if (act === "join" || act === "offer-send") {
         if (state.me && state.me.level && !isNear(state.me.level, s.level) &&
           !(await confirmBox("Different level", `This session is tagged ${levelById(s.level).name}, more than one step from your level. Join anyway?`, "Join anyway"))) return;
-        // the live server answers a request ("requested") unless the session is instant; the demo joins at once until LK2c
+        b.textContent = "Sending...";
+        // a request the host locks in, or in at once on an instant session (a Test Day, or under 2 hours away)
         const r = await api.join(s.id, s.starts_at);
-        toast(r && r.status === "requested" ? `Request sent. ${s.host.name} has until ${fmtTime(minutesIn(new Date(Date.parse(s.starts_at) - LOCK.requestCloseMin * 60000), s.tz))} to lock you in.` : `You're in. ${s.host.name} has been told.`);
+        guardRow(s.id);
+        toast(r && r.status === "requested"
+          ? (LIVE ? `Request sent. ${s.host.name} has until ${closesAt(s)} to lock you in.` : "Request sent. Sample members answer after a moment.")
+          : (LIVE ? `You're in. ${s.host.name} has been told.` : "You're in. In the demo, nobody is notified."));
+      } else if (act === "withdraw") {
+        await api.cancel(s.id, { only: "requested" });
+        guardRow(s.id);
+        toast("Request withdrawn.");
       } else if (act === "leave") {
-        if (!(await confirmBox("Leave this session?", `${s.host.name} will be told you can't make it.`, "Leave"))) return;
+        if (!(await confirmBox("Leave this session?", LIVE ? `${s.host.name} will be told you can't make it.` : "Your spot opens up again.", "Leave"))) return;
         await api.leave(s.id); toast("You've left the session.");
       } else if (act === "delete") {
         if (!(await confirmBox("Delete your session?", s.partners.length ? "Everyone who joined will be told it's off." : "It comes off the board straight away.", "Delete"))) return;
         await api.remove(s.id); toast("Session deleted.");
       }
       await load();
-    } catch (err) { if (!askName(err)) toast(err.reason || err.message); if (act === "join" || act === "offer-send") await load(); }   // full or gone: the row shows what's true now (scan #4)
-    finally { b.disabled = false; }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); if (act === "join" || act === "offer-send" || act === "withdraw") await load(); }   // full or gone: the row shows what's true now (scan #4)
+    finally { b.disabled = false; if (b.isConnected && b.textContent === "Sending...") b.textContent = label; }
+  }
+  /* Open on a Locked in row: Sessions, scrolled to that session's card */
+  function openInSessions(id) {
+    nav("#sessions");
+    setTimeout(() => { const c = document.querySelector(`#mineCards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); c?.querySelector("button")?.focus({ preventScroll: true }); }, 350);
   }
   $("#cards").addEventListener("click", onCardClick);
   $("#mineCards").addEventListener("click", onCardClick);
@@ -572,7 +618,16 @@ import { initReviews } from "./reviews.js";
     sel.innerHTML = opts.length ? opts.map((m) => `<option value="${m}">${fmtTime(m)}</option>`).join("") : `<option value="">No times left today</option>`;
     if (opts.includes(prev)) sel.value = String(prev);
     else if (opts.includes(18 * 60)) sel.value = String(18 * 60);
+    drawInstant();
   }
+  /* a new post under 2 hours away is instant: the sheet says so before it's posted (SPEC 5.3, D33). A Test Day always is,
+     and its own hint says how it works. */
+  function drawInstant() {
+    const min = Number($("#pTime").value), on = !state.editing && !!post.day && $("#pTime").value !== "" && post.focus !== TEST_DAY
+      && isInstant(post.focus, instantIn(post.day, min, post.tz), serverNow());
+    $("#pInstantHint").hidden = !on;
+  }
+  $("#pTime").addEventListener("change", drawInstant);
   $("#pDays").addEventListener("click", (e) => {
     const c = e.target.closest("[data-day]"); if (!c) return;
     $("#pDays").querySelectorAll("[data-day]").forEach((x) => { const on = x === c; x.setAttribute("aria-checked", on); });
@@ -589,7 +644,7 @@ import { initReviews } from "./reviews.js";
   $("#pFocus").innerHTML = FOCUS.map((f) => `<button type="button" class="chip" role="radio" data-focus="${esc(f)}" aria-checked="false">${esc(f)}</button>`).join("");
   const setFocus = (f) => {
     post.focus = f; $("#pFocus").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.focus === f; c.setAttribute("aria-checked", on); });
-    drawPartnerStepper(); setPartners(post.partners);
+    drawPartnerStepper(); setPartners(post.partners); drawInstant();
     $("#pFocusHint").textContent = f === TEST_DAY ? "A Test Day: weigh everyone in, then record each best single (and the mile) from My sessions once it starts. Another attendee confirms each result, and confirmed results go on the Verified maxes board." : "";
   };
   $("#pFocus").addEventListener("click", (e) => { const c = e.target.closest("[data-focus]"); if (c) setFocus(c.dataset.focus); });
@@ -678,10 +733,15 @@ import { initReviews } from "./reviews.js";
     const body = { level: postLevel.get(), gym: post.place ? post.place.gym : "", gym_id: post.place ? post.place.gym_id : null, date: post.day, start_min: Number($("#pTime").value), focus: post.focus, partners_wanted: post.partners, note: $("#pNote").value, open_to: post.openTo };
     const btn = $("#postSubmit"); btn.disabled = true; $("#postError").textContent = "";
     try {
-      if (state.editing) await api.edit(state.editing, body); else await api.post(body);
+      const r = state.editing ? await api.edit(state.editing, body) : await api.post(body);
       if (post.place) try { localStorage.setItem(LAST_POST_KEY, JSON.stringify({ gym: post.place.gym, gym_id: post.place.gym_id })); } catch (_e) { /* fine */ }
       closeSheet("postSheet");
-      toast(state.editing ? (ask && ask.on ? "Your session is now your spotter ask." : "Session updated.") : "Posted. You'll get an email when someone joins.");
+      // no email is promised: there is none yet, and none in the demo (scan #66, SPEC 3.2 post)
+      const posted = r && r.session && r.session.instant ? "Posted. The first to tap gets the spot."
+        : LIVE ? "Posted. Requests show up in your Sessions tab."
+        : r && r.samples ? "Posted. Two sample members will ask to join in a moment."
+        : `Posted. Sample members only ask to join at sample gyms: try it at ${SAMPLE_GYMS[0].name}.`;
+      toast(state.editing ? (ask && ask.on ? "Your session is now your spotter ask." : "Session updated.") : posted);
       await load();
     } catch (err) { $("#postError").textContent = err.reason || err.message; }
     finally { btn.disabled = false; }
@@ -1007,7 +1067,7 @@ import { initReviews } from "./reviews.js";
     if (!reason) { $("#reportError").textContent = "Pick a reason."; return; }
     try {
       await api.report(t[0], t[1], reason, $("#rText").value);
-      closeSheet("reportSheet"); toast("Thanks. A moderator will look at it.");
+      closeSheet("reportSheet"); toast(LIVE ? "Thanks. A moderator will look at it." : "Thanks. In the demo, reports stay on this phone.");
     } catch (err) { $("#reportError").textContent = err.reason || err.message; }
   });
 
@@ -1195,4 +1255,7 @@ import { initReviews } from "./reviews.js";
   document.addEventListener("visibilitychange", wake);
   addEventListener("pageshow", (e) => { if (e.persisted) wake(); });
   setInterval(() => { drawCards(); drawMineCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
+  /* demo: a sample person answered (locked me in, passed, asked to join my post) or a request ran out: redraw (SPEC 6.1) */
+  demoTicker(() => document.dispatchEvent(new CustomEvent("spotme:inbox")));
+  document.addEventListener("spotme:inbox", () => { if (!state.loading) load(); });
 }

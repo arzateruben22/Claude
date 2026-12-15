@@ -1151,3 +1151,22 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .bd-empty .link-btn { min-height: 44px; padding: 0; font-size: inherit; }
 .bd-more { padding-top: 8px; }
 .p-dist { margin: 0; font-size: 12.5px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+
+/* ═══════════ Request and lock on Partners rows (SPEC 5.2, Slice LK2c) ═══════════ */
+/* the right side by state: Spot me, or a pill in the same place and height, so Report never moves under a second tap (scan #121) */
+.p-side .p-state { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.p-side .pill.p-state { min-height: 0; height: 26px; margin-block: 9px; }
+.p-side .p-no { font-size: 12.5px; color: hsl(var(--muted-foreground)); padding: 0 4px; }
+/* the line under the name: "Waiting for Maya · closes 5:00 PM  Withdraw", "Tomorrow 6:00 PM · in 1 d 2 h  Open", or a muted reason */
+.p-line { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; font-size: 13px; line-height: 1.35; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.p-line .link-btn { min-height: 44px; display: inline-flex; align-items: center; font-size: 13.5px; color: hsl(var(--foreground)); }
+.p-muted { font-style: italic; }
+.p-instant { border-color: hsl(var(--ok) / .3); background: hsl(var(--ok) / .1); color: hsl(var(--ok)); }
+@media (max-width: 720px) { .p-when .pill-xs.p-instant { display: inline-block; } }
+@media (max-width: 360px) { .p-line, .p-note { grid-column: 2 / -1; } }
+/* own card: "2 people want in" */
+.s-want { margin: 0; }
+.s-want .link-btn { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; }
+/* post sheet: a post under 2 hours away is instant (SPEC 5.3, D33) */
+.p-instant-hint { display: block; margin: -4px 0 0; }
+.p-instant-hint[hidden] { display: none; }
