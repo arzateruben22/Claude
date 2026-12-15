@@ -75,6 +75,12 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **GF review (Dec 15, 2026).** Four reviewer findings, all real, all fixed. The gate keeps an 80 px scene for groups
+  (right rounds in a 2 x 2 grid), so `I'm here` stays above the bottom bar at 320 for a 5-seat group I host; the
+  check-in ring is hidden until check-in opens (no round-capped dot); open seats come from `spots_left`, so a seat a
+  blocked partner holds isn't drawn open; the sentence names what the +N holds ("1 more asked to join. An open seat.").
+  340 unit tests (2 new), 285 e2e checks (BL-GF 320 draws a group; the ring's visibility is read, not its attribute).
+  Not deployed.
 - **Slice GF, the gate (Dec 15, 2026).** GatewayFlow found its place: the top of each Locked in card on Sessions is now
   the gate (`js/gate.js`, new, in `sw.js` SHELL; cache v26). Me on the left, the host or partners on the right, then a
   request waiting on my post and open seats (dashed), each a dotted stream into a plate in the middle; a stream's style is

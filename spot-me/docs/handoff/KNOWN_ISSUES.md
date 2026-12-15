@@ -91,6 +91,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (GF review): **the gate grew for groups, drew a dot, counted seats wrong and said "and N more."** A session
+  with 2 or more people on the right stacked their rounds in one column and grew the scene to 116 to 152 px, so `I'm
+  here` slid under the bottom bar at 320; the rounds now sit in a 2 x 2 grid and the scene is 80 px for everyone (e2e
+  `BL-GF 320` now also draws a 5-seat group I host). Before check-in opened, the empty ring's round cap painted a coral
+  dot at 12 o'clock; the ring is now hidden until check-in opens. Open seats came from the people the inbox sends, which
+  leave a blocked partner out (G6), so a seat a blocked partner holds read "An open seat"; they now come from the
+  server's `spots_left`, as on the board. The screen-reader sentence ended in a lowercase "and 2 more." that hid what
+  the +N held; it now says "1 more asked to join. An open seat." (open seats counted once, drawn or not).
 - Dec 2026 (Slice GF): **the Locked in card's countdown was a line of text, and GatewayFlow was unused** (BL GatewayFlow,
   MASTER_PROMPT step 6; KNOWN #29's "the ring is a text countdown"). The card's top is now the gate (`js/gate.js`): one
   dotted stream per person into a plate with the countdown, the check-in ring and a tick when everyone is here, each
