@@ -4360,6 +4360,18 @@ export class Game {
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   // the game stops for the walk (its loop, its sound, its input) and starts again
   private hold(on: boolean) {
+    // The walking world has its own lighting and colour buffers. Once the
+    // local driving loop hands off, release just its re-renderable targets.
+    // Keep the displayed canvas, scene and programs. Three recreates targets
+    // on first bind, including the sun map at the current quality.
+    if (on && this.city && this.venueState?.phase === 'leaving') {
+      this.composer?.renderTarget1.dispose();
+      this.composer?.renderTarget2.dispose();
+      if (this.env.sun.shadow.map) {
+        this.env.sun.shadow.map.dispose();
+        this.env.restoreShadows();
+      }
+    }
     if (on) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); this.input.detach(); this.input.clear(); this.input.takeActions(); return; }
     this.input.attach(); this.input.clear(); this.input.takeActions();
     this.audio.start(); this.audio.resume();
