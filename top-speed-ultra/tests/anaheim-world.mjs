@@ -29,6 +29,18 @@ const {Color,Batch,District,cantina,cantinaSigns,lot57,BAR_FRAME,BAR_RING,BAR_PO
   COURT_CARS,TRAFFIC_SPECS,Kit,driverDoor,ORIGIN,buildLot,LotCars,loadSite,buildBarLot,BarCars} =
   await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 
+// Generated parked-model attribute and instance storage only. The browser
+// matrix measures the whole scene, including textures and render targets.
+function modelBytes(parked) {
+  const buffers=new Set();
+  parked.group.traverse(o=>{
+    if(!o.isInstancedMesh) return;
+    for(const a of [o.instanceColor,o.instanceMatrix,o.geometry.index,...Object.values(o.geometry.attributes)])
+      if(a)buffers.add(a.array.buffer);
+  });
+  return [...buffers].reduce((n,b)=>n+b.byteLength,0);
+}
+
 const site=await loadSite(), city=new District();
 assert.deepEqual(site.host,BAR_RING);
 for(const k of ['origin','A','B','rot']) assert.deepEqual(site.frame[k],BAR_FRAME[k]);
@@ -98,38 +110,48 @@ for(const [id,bar,x,z] of [['lot57',false,-5102.95,-8322.8],['stoppage',true,-66
     assert(dist([pose.stall.x+ox,pose.stall.z+oz-.15],[x,z])<1e-6);
     assert.equal(pose.stall.face,.7+Math.PI);
     assert(Math.abs(dist([pose.spawn.x+ox,pose.spawn.z+oz],[x,z])-Math.hypot(1.55,.55))<1e-6);
-    // Only the contact decal raster needs a DOM. The real matrices, colours,
-    // geometry, draw counts and colliders are exercised here without WebGL.
-    const ctx={fillRect(){},beginPath(){},roundRect(){},fill(){},ellipse(){}};
-    globalThis.document={createElement:()=>({getContext:()=>ctx})};
-    let parked;
-    try { parked=new Cars(stalls,'phone',3,bar?'lod':false,arrival); }
-    finally { delete globalThis.document; }
-    for(const [hour,share] of [[0,0],[1,1]]){
-      parked.fill(share,hour);
-      parked.update(0,0,true);
-      assert.equal(parked.colliders.length,cars.length);
-      assert.equal(parked.count,cars.length);
-      const placements=parked.placements();
-      const visible=[];
-      parked.group.traverse(o=>{
-        if(!o.isInstancedMesh || !o.instanceColor) return;
-        for(let i=0;i<o.count;i++) {
-          const m=o.instanceMatrix.array, j=i*16;
-          visible.push({model:o.name, x:m[j+12]+ox, z:m[j+14]+oz,
-            paint:new Color().fromArray(o.instanceColor.array,i*3).getHex()});
+    for(const quality of ['low','hd','ultra']){
+      // Only the contact decal raster needs a DOM. The real matrices, colours,
+      // geometry, draw counts and colliders are exercised here without WebGL.
+      const ctx={fillRect(){},beginPath(){},roundRect(){},fill(){},ellipse(){}};
+      globalThis.document={createElement:()=>({getContext:()=>ctx})};
+      let parked,auto;
+      const level=(bar?quality!=='low':quality==='ultra')?'high':'phone';
+      const far=bar?(quality==='low'?'lod':true):quality==='ultra';
+      try {
+        auto=new Cars(stalls,level,3,far);
+        parked=new Cars(stalls,level,3,far,arrival);
+      } finally { delete globalThis.document; }
+      const oldBytes=modelBytes(auto),bytes=modelBytes(parked);
+      auto.dispose();
+      assert(bytes<oldBytes,quality+' parking buffers grew');
+      if(!night)console.log(id,quality,'parking buffers',oldBytes,'to',bytes,'bytes');
+      for(const [hour,share] of [[0,0],[1,1]]){
+        parked.fill(share,hour);
+        parked.update(0,0,true);
+        assert.equal(parked.colliders.length,cars.length);
+        assert.equal(parked.count,cars.length);
+        const placements=parked.placements();
+        const visible=[];
+        parked.group.traverse(o=>{
+          if(!o.isInstancedMesh || !o.instanceColor) return;
+          for(let i=0;i<o.count;i++) {
+            const m=o.instanceMatrix.array, j=i*16;
+            visible.push({model:o.name, x:m[j+12]+ox, z:m[j+14]+oz,
+              paint:new Color().fromArray(o.instanceColor.array,i*3).getHex()});
+          }
+        });
+        assert.equal(visible.length,cars.length);
+        for(const c of cars){
+          const drawn=visible.find(p=>dist([c.x,c.z],[p.x,p.z])<.001);
+          assert(drawn && drawn.model.includes(c.kind) && drawn.paint===c.paint,c.id+' actual instance');
+          const p=placements.find(p=>p.id===c.id);
+          assert(p && p.kind===c.kind && p.paint===c.paint && p.face===c.face,c.id+' walking model');
+          assert(dist([p.x,p.z],[c.x,c.z])<.001,c.id+' parked offset');
         }
-      });
-      assert.equal(visible.length,cars.length);
-      for(const c of cars){
-        const drawn=visible.find(p=>dist([c.x,c.z],[p.x,p.z])<.001);
-        assert(drawn && drawn.model.includes(c.kind) && drawn.paint===c.paint,c.id+' actual instance');
-        const p=placements.find(p=>p.id===c.id);
-        assert(p && p.kind===c.kind && p.paint===c.paint && p.face===c.face,c.id+' walking model');
-        assert(dist([p.x,p.z],[c.x,c.z])<.001,c.id+' parked offset');
       }
+      parked.dispose();
     }
-    parked.dispose();
     arrival.elapsed+=.5;
     w.update(city.junctions,1,x,z,night,density,true);
     const returned=w.handoff(id);
