@@ -244,6 +244,11 @@ alter table lift_sessions drop constraint if exists lift_sessions_partners_wante
 alter table lift_sessions add constraint lift_sessions_partners_wanted_check check (partners_wanted between 1 and 12);
 alter table lift_reports drop constraint if exists lift_reports_subject_type_check;
 alter table lift_reports add constraint lift_reports_subject_type_check check (subject_type in ('session', 'lifter', 'workout', 'comment', 'message'));
+-- names made from an email before the fix (scan #0): the old fallback was the address's local part, cut to 40 characters.
+-- Those members become "Member" and are asked for a name before they join, connect or message. Runs once in effect:
+-- after it, no name equals its email's local part unless a member typed it in themselves since (then it asks again).
+update lifters set display_name = 'Member'
+  where display_name <> 'Member' and lower(display_name) = lower(left(split_part(email, '@', 1), 40));
 
 -- ── the three writes that must not race ──
 

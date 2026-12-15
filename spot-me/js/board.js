@@ -483,6 +483,7 @@ import { initReviews } from "./reviews.js";
     // live, first time on this device: the name is required, so nobody starts out nameless (scan #0)
     const need = nameRequired(), nm = $("#sName");
     nm.required = need; nm.setAttribute("aria-required", String(need)); nm.removeAttribute("aria-invalid");
+    $("#sNameHint").textContent = "Your first name and last initial. Never your email." + (need ? " Already a member? Your saved name is kept." : "");
     openSheet("signinSheet");
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-open-signin]")) openSignin(); });

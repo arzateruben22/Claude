@@ -765,7 +765,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await check(`${size}: scan#0 first sign-in requires a name`, async () => {
         await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
         assert.equal(await p.evaluate(() => document.querySelector("#sName").required), true, "required on a first live sign-in");
-        assert.equal(await text(p, "#sNameHint"), "Your first name and last initial. Never your email.");
+        assert.equal(await text(p, "#sNameHint"), "Your first name and last initial. Never your email. Already a member? Your saved name is kept.");
         await p.fill("#sEmail", "jane.doe1987@gmail.com"); await p.fill("#sName", "  "); await p.click("#signinSubmit"); await p.waitForTimeout(300);
         assert.equal(await text(p, "#signinError"), NAME_FIRST);
         assert.equal(await p.getAttribute("#sName", "aria-invalid"), "true");
@@ -781,6 +781,23 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await noHScroll(p); noErrors(p);
       });
       await p.context().close();
+    }
+    // a returning member on a new device (or the home-screen app) types a name to get the link; it never replaces theirs
+    for (const [had, saves] of [["Maya Lopez", false], ["Member", true]]) {
+      const saved = [];
+      const signedIn = { connections: { incoming: [], outgoing: [], connected: [] }, inbox: { threads: [], unread: 0 }, to_review: { items: [] },
+        progress: { workouts: [] }, test_days: { testDays: [] }, to_confirm: { workouts: [], results: 0 } };   // empty answers for a member
+      const reply = (path, body) => path.endsWith("/functions/v1/spotme") && body.action === "board" ? { sessions: [], me: { id: "m1", name: had, level: "intermediate", stats: {} } }
+        : body.action === "profile_save" ? (saved.push(body), { me: { id: "m1", name: body.name, level: "intermediate", stats: {} } }) : signedIn[body.action] || null;
+      const init = () => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("spotme_auth_name", JSON.stringify("Maya L.")); } };
+      const lp = await openLive(browser, "phone", "#access_token=tok-e2e&refresh_token=r-e2e&expires_in=3600", { reply, init });
+      await check(`live sign-in on a new device, account named "${had}": ${saves ? "the typed name is saved" : "the saved name is kept"}`, async () => {
+        await lp.waitForTimeout(400);
+        assert.deepEqual(saved.map((b) => b.name), saves ? ["Maya L."] : [], "profile_save only for an account with no name");
+        assert.equal(await lp.evaluate(() => localStorage.getItem("spotme_auth_name")), null, "the typed name isn't kept around");
+        noErrors(lp);
+      });
+      await lp.context().close();
     }
     const p = await open(browser, "phone");
     await check("GC-E13 (name half) blank name: the name field shows first", async () => {

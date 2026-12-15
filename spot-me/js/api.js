@@ -68,7 +68,14 @@ export async function arrive() {
   store.set(KNOWN_KEY, 1);
   scheduleRefresh();
   const typed = store.get(NAME_KEY); store.set(NAME_KEY, null);
-  if (typed) { try { await call("profile_save", { name: typed }); } catch (_e) { /* name can be set later */ } }
+  // only a member who has no name yet gets the typed one: a returning member on a new device (or the home-screen app,
+  // which has its own storage) keeps the name they already have
+  if (typed) {
+    try {
+      const b = await call("board");
+      if (!b || !b.me || needsName(b.me.name)) await call("profile_save", { name: typed });
+    } catch (_e) { /* name can be set later */ }
+  }
   return "";
 }
 
