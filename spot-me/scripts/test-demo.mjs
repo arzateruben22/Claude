@@ -105,7 +105,8 @@ await test("LK2c two sample people ask to join my post at a sample gym; locking 
   await api.lock(r.session.id, "h3");
   const after = await api.sessions();
   assert.equal(after.answer.length, 0, "the other request closed (filled)");
-  assert.equal(after.locked.length, 1); assert.equal(after.locked[0].people[0].name, "Sam O.");
+  const mine = after.locked.filter((l) => l.session.id === r.session.id);
+  assert.equal(mine.length, 1); assert.equal(mine[0].people[0].name, "Sam O.");
   assert.equal(db().partners.find((p) => p.lifter_id === "h4").end_code, "filled");
 });
 
@@ -135,7 +136,7 @@ await test("GC Δ L18 a post moved from a sample gym to a real gym gets no sampl
 
 await test("LS D33 a post under 2 hours away is instant: the first Spot me gets the spot", async () => {
   await fresh();
-  const T = new Date(Date.now() + 90 * 60000), m = minutesIn(T, "UTC");
+  const T = new Date(Date.now() + 20 * 60000), m = minutesIn(T, "UTC");   // 20 minutes: clear of the seeded Leo session (115 out)
   const r = await api.post({ level: "intermediate", gym_id: "s0002", gym: "", date: ymdIn(T, "UTC"), start_min: m - (m % 5), focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
   assert.equal(r.session.instant, true);
 });
@@ -280,6 +281,64 @@ await test("LK2d review: Can't make it inside 2 hours sends nothing late until l
   await api.cancel("s8", { only: "locked", late_ok: true });
   const r = db().partners.find((p) => p.session_id === "s8" && p.lifter_id === db().me.id);
   assert.equal(r.status, "cancelled"); assert.equal(r.late_cancel, true);
+});
+
+await test("LK3 SPEC 6.2 #2 sign-in seeds a private session with Leo 115 to 120 minutes out, locked two days ago: Can't make it is late, says so first, then ends it", async () => {
+  await fresh();
+  const leo = db().sessions.find((x) => x.id === "lk-leo");
+  assert.ok(leo, "seeded"); assert.equal(leo.visibility, "private"); assert.equal(leo.host_id, "h7");
+  const mins = (Date.parse(leo.starts_at) - Date.now()) / 60000;
+  assert.ok(mins > 110 && mins < 120, `${mins} minutes out`);
+  const box = await api.sessions();
+  const card = box.locked.find((l) => l.session.id === "lk-leo");
+  assert.equal(card.people[0].name, "Leo B."); assert.equal(card.role, "partner");
+  assert.ok(!(await api.board()).sessions.some((x) => x.id === "lk-leo"), "never on the board");
+  await assert.rejects(api.cancel("lk-leo", { only: "locked", reason: "work" }), (e) => e.code === "would_be_late");
+  assert.equal(db().partners.find((p) => p.session_id === "lk-leo").status, "locked", "nothing written unwarned");
+  const r = await api.cancel("lk-leo", { only: "locked", reason: "work", late_ok: true });
+  assert.equal(r.late, true);
+  const row = db().partners.find((p) => p.session_id === "lk-leo");
+  assert.deepEqual([row.status, row.cancel_reason, row.late_cancel], ["cancelled", "work", true]);
+  assert.equal(db().sessions.find((x) => x.id === "lk-leo").cancel_code, "empty", "a private session ends with its only partner");
+  await mod.signOut(); await mod.signIn("chris@example.com", "Chris Hall");
+  assert.ok(db().sessions.some((x) => x.id === "lk-leo-2" && x.status === "open"), "seeded again at the next sign-in");
+});
+
+await test("LK3 scan#9 demo: a moderator bans a sample I'm locked in with: the session is off, my card goes and Recently says so", async () => {
+  await fresh();
+  const d0 = db(); d0.sessions.find((x) => x.id === "s3").partners_wanted = 2; put(d0);   // room for me beside Leo
+  const s3 = await row("s3");
+  await api.join("s3", s3.starts_at); await wait(150);
+  assert.ok((await api.sessions()).locked.some((l) => l.session.id === "s3"), "Dev locked me in");
+  await api.demoModerator(true);
+  await api.report("session", "s3", "Unsafe or harassing", "");
+  const rep = (await api.modReports()).reports.find((x) => x.kind === "session");
+  await api.modResolve(rep.id, { outcome: "actioned", ban: true });
+  const box = await api.sessions();
+  assert.ok(!box.locked.some((l) => l.session.id === "s3"), "the card goes");
+  assert.ok(box.recent.some((x) => x.kind === "session_off" && /^Powerlifting with Dev P\. · .* is off\./.test(x.line)), JSON.stringify(box.recent.map((x) => x.line)));
+  assert.equal(db().sessions.find((x) => x.id === "s3").cancel_code, "account");
+  assert.ok(!(await api.board()).sessions.some((x) => x.host.id === "h2"), "nothing of Dev's on the board");
+});
+
+await test("LK3 S6a S6b demo: three reports only hide (my lock stays); a moderator's hide takes it down and tells me", async () => {
+  await fresh();
+  const s1 = await row("s1");
+  await api.join("s1", s1.starts_at); await wait(150);
+  assert.ok((await api.sessions()).locked.some((l) => l.session.id === "s1"), "Maya locked me in");
+  const d = db();
+  for (const who of ["h3", "h4", "h5"]) d.reports.push({ id: "r-" + who, kind: "session", subject: "s1", reason: "Spam or fake", text: "", at: new Date().toISOString(), reporter: who, count: 1, status: "open" });
+  d.sessions.find((x) => x.id === "s1").hidden = true; put(d);   // what the third report does
+  const hid = await api.sessions();
+  assert.ok(hid.locked.some((l) => l.session.id === "s1"), "hidden by reports: the card stays ".trim());
+  assert.equal(db().partners.find((p) => p.session_id === "s1" && p.lifter_id === "me").status, "locked");
+  await api.demoModerator(true);
+  await api.modResolve("r-h3", { outcome: "actioned", hide: true });
+  const box = await api.sessions();
+  assert.ok(!box.locked.some((l) => l.session.id === "s1"), "taken down: the card goes");
+  const mine = db().partners.find((p) => p.session_id === "s1" && p.lifter_id === "me");
+  assert.deepEqual([mine.status, mine.ended_by, mine.late_cancel], ["cancelled", "system", false]);
+  assert.ok(box.recent.some((x) => x.kind === "session_off" && /^Legs with Maya L\. · .* is off\./.test(x.line)));
 });
 
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

@@ -13,7 +13,7 @@ import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, 
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
   partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn } from "./levels.js";
-import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep } from "./lockin.js";
+import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -207,6 +207,7 @@ export async function signIn(email, name) {
   }
   db.me.role = db.me.role || "member"; if (db.me.email_ok == null) db.me.email_ok = true;
   seedMine(db);
+  seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
   saveDemo(db);
   return { sent: false };
@@ -234,6 +235,22 @@ function seedMine(db, at = new Date()) {
     { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
     { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
   );
+}
+
+/* SPEC 6.2 #2: a private session with Leo (an accepted ask, Leo hosts) starting 115 minutes after sign-in, locked two days
+   ago, so Can't make it shows the late warning (and its reasons) without touching anything else. Seeded again at a later
+   sign-in only when there is no Leo session ahead and nothing of mine is within 90 minutes of it. */
+function seedLeo(db, now = Date.now()) {
+  const ahead = (s) => s.status === "open" && /^lk-leo/.test(s.id) && Date.parse(s.starts_at) > now;
+  if (db.sessions.some(ahead)) return;
+  const T = new Date(Math.ceil((now + 115 * 60000) / 300000) * 300000);   // on a 5-minute mark, 115 to 120 minutes out
+  if (liftBusy(lockStore(db), "me", T, null, lockRules(), now) != null) return;
+  let id = "lk-leo", n = 2; while (db.sessions.some((s) => s.id === id)) id = `lk-leo-${n++}`;
+  const made = new Date(now - 2 * 864e5).toISOString(), g = SAMPLE_GYMS[0];
+  db.sessions.push(sessionRow({ id, sample: true, host: db.members.h7, level: "advanced", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id,
+    date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Lower", partners_wanted: 1, note: "",
+    open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
+  db.partners.push(lockedRow(id, "me", made));
 }
 
 export async function signOut() {
@@ -420,7 +437,7 @@ function demo() {
 /* The samples are rebuilt around today once a day, and whenever no sample session is ahead (a session of the visitor's own,
    however far out, never holds them back: scan #12, #44). */
 const needsReseed = (db) => db.seededOn !== todayIn(TZ)
-  || !db.sessions.some((s) => s.sample && s.status === "open" && !/^td-/.test(s.id) && Date.parse(s.starts_at) > Date.now());
+  || !db.sessions.some((s) => s.sample && s.status === "open" && s.visibility === "board" && !/^td-/.test(s.id) && Date.parse(s.starts_at) > Date.now());
 /* A fresh sample board and six weeks of sample training, keeping everything of the visitor's: their profile, links,
    messages, status, their own sessions (past ones too: reviews and results hang on them) and every sample session they
    asked to join or are in, with its rows, notices, reports, reviews, results, workouts, comments and spots. A kept sample
@@ -768,7 +785,7 @@ function busyFail(db, withId) {
 /** The notices a twin's answer turns into (noticesFor, as the server's notify), kept for me only: sample people read nothing.
  *  One row per person, kind and ref, as the lift_notices key, so a retry or a second tab tells nobody twice. */
 function tellDemo(db, event, r, s, extra = {}, at = Date.now()) {
-  if (!r || r.code !== "ok" || r.again) return;
+  if (!r || (!Array.isArray(r) && (r.code !== "ok" || r.again))) return;   // release answers a list
   const people = [db.me, ...Object.values(db.members)].filter(Boolean);
   const names = Object.fromEntries(people.map((p) => [p.id, shortName(p.name)])), levels = Object.fromEntries(people.map((p) => [p.id, p.level || null]));
   const sessions = Object.fromEntries(db.sessions.map((x) => [x.id, x]));
@@ -1415,6 +1432,7 @@ const demoApi = {
   },
   async deleteAccount() {
     const db = demo(); const me = needMe(db);
+    liftRelease(lockStore(db), me.id, lockRules(), Date.now());   // what the server runs first (its notices go to sample people)
     db.sessions = db.sessions.filter((s) => s.host_id !== me.id);
     db.partners = (db.partners || []).filter((p) => p.lifter_id !== me.id && db.sessions.some((s) => s.id === p.session_id));
     db.notices = []; db.autos = [];
@@ -1473,10 +1491,22 @@ const demoApi = {
     const sub = reportSubject(db, r);
     const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[r.kind];
     const item = list && list.find((x) => x.id === r.subject);
-    if (item && hide) item.hidden = true;
+    // a moderator taking a session down ends it for everyone in it and tells them (S6b); three reports only hid it (S6a)
+    if (item && hide && r.kind === "session") {
+      const res = liftCallOff(lockStore(db), item.id, null, "removed", lockRules(), Date.now());
+      item.hidden = true; item.hidden_at = item.hidden_at || new Date().toISOString();
+      tellDemo(db, "call_off", res, item, { me: null, why: "taken_down" });
+      db.autos = (db.autos || []).filter((a) => a.session_id !== item.id);
+    } else if (item && hide) item.hidden = true;
     // Dismiss puts back what the reports hid (scan #53), never what a moderator took down (scan #75)
     else if (item && outcome === "dismissed" && !db.reports.some((x) => x.kind === r.kind && x.subject === r.subject && x.status === "actioned")) item.hidden = false;
-    if (ban && sub && sub.member && db.members[sub.member.id]) db.members[sub.member.id].banned = true;
+    // a ban releases everything the member had ahead of them, as the server's lift_release (scan #9, #47, #76)
+    if (ban && sub && sub.member && db.members[sub.member.id]) {
+      const who = sub.member.id;
+      db.members[who].banned = true;
+      tellDemo(db, "release", liftRelease(lockStore(db), who, lockRules(), Date.now()), null, { me: who });
+      db.autos = (db.autos || []).filter((a) => a.who !== who);
+    }
     // one decision closes every open report on the same thing
     db.reports.forEach((x) => { if (x.status === "open" && x.kind === r.kind && x.subject === r.subject) { x.status = outcome === "dismissed" ? "dismissed" : "actioned"; x.resolution = String(note || "").slice(0, 200); } });
     saveDemo(db); return { ok: true };
