@@ -7,10 +7,13 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const out = 'tests/out/r4/park';
+const out = process.env.PARK_OUT || 'tests/out/r5/park';
+const wide = process.argv.includes('--wide');
+const results = [];
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 375, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
+const page = await browser.newPage({ viewport: wide ? { width: 1440, height: 810 } : { width: 375, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.setDefaultTimeout(1200000);
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
@@ -52,6 +55,26 @@ async function visit(id, link, s, lane) {
     while (g.frames === n) await new Promise(requestAnimationFrame);
     const image = t.cv.toDataURL('image/jpeg', .8);
     const state = { image, id: g.venue().id, phase: g.venue().phase, before: t.before, stopped: t.pose(), speed: g.phys.vx };
+    // Observe both directions, including a veil set and cleared between slow
+    // software frames. Count requested blackouts separately from the real pixels.
+    const audit = t.audit = { blackouts: 0, fades: 0, surfaces: 0, caption: false, sizes: 0 };
+    const observer = t.observer = new MutationObserver(() => {
+      const veil = document.querySelector('[data-veil]');
+      if (veil?.style.opacity === '1') audit.blackouts = 1;
+    });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true });
+    const cv = t.cv;
+    t.sizes = new MutationObserver(records => { audit.sizes += records.length; });
+    t.sizes.observe(cv, { attributeFilter: ['width','height'] });
+    const animate = Element.prototype.animate;
+    t.restore = () => { Element.prototype.animate = animate; };
+    Element.prototype.animate = function (keys, options) {
+      if (this.hasAttribute('data-arrival')) {
+        audit.surfaces++;
+        if (keys.some(k => Number(k.opacity) === 0)) audit.fades++;
+      }
+      return animate.call(this, keys, options);
+    };
     // Get out immediately after that render, before another drive frame can be presented.
     document.querySelector('.venue-park .getout').click();
     // Force a dimension mismatch synchronously, before the venue promise can
@@ -74,6 +97,7 @@ async function visit(id, link, s, lane) {
     const g = window.__game, layer = document.querySelector('[data-arrival]'), t = window.parkCheck;
     if (g.venue()?.phase !== 'leaving' || layer?.querySelector('canvas') !== t.cv || g.raf ||
         !layer.querySelector('[role=status]')?.textContent.includes(g.venue().name)) throw Error('Missing parked view during loading');
+    t.audit.caption = layer.querySelector('[role=status]').getBoundingClientRect().height > 2;
     const canvas = document.createElement('canvas');
     canvas.width = 48; canvas.height = 100;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -118,11 +142,15 @@ async function visit(id, link, s, lane) {
     const g = window.__game, t = window.parkCheck, rect = t.cv.getBoundingClientRect();
     if (t.cv !== g.renderer.domElement || t.cv.parentElement !== t.parent || rect.width < 370 || rect.height < 760 ||
         !g.inAnaheim || g.cam !== 'cockpit' || !g.raf || g.renderer.getContext().isContextLost()) throw Error('Cockpit not restored');
-    return t.pose();
+    t.observer.disconnect(); t.sizes.disconnect(); t.restore();
+    return { pose: t.pose(), audit: t.audit };
   });
-  assert.ok(Math.hypot(...resumed.map((v, i) => v - parked.before[i])) < .02, JSON.stringify({ resumed, before: parked.before }));
+  console.log(id, JSON.stringify(resumed.audit));
+  results.push(resumed.audit);
+  await page.screenshot({ type: 'jpeg', quality: 80, path: file('return') });
+  assert.ok(Math.hypot(...resumed.pose.map((v, i) => v - parked.before[i])) < .02, JSON.stringify({ resumed, before: parked.before }));
   assert.deepEqual(errors, []);
-  console.log('PASS', id, 'park in place, loading view, on foot, Drive at', resumed.map(n => n.toFixed(3)).join(', '));
+  console.log('PASS', id, 'park in place, loading view, on foot, Drive at', resumed.pose.map(n => n.toFixed(3)).join(', '));
 }
 
 try {
@@ -133,4 +161,11 @@ try {
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
   await visit('lot57', 880, 29, 2);
   await visit('stoppage', 745, 152, 1);
+  for (const r of results) {
+    assert.equal(r.blackouts, 0, 'black curtain on local return');
+    assert.equal(r.fades, 0, 'opacity fade across renderers');
+    assert.equal(r.caption, false, 'loading card over the road');
+    assert.equal(r.sizes, 0, 'stationary backing buffer was cleared');
+    assert.equal(r.surfaces, 2, 'one crossing in each direction');
+  }
 } finally { await browser.close(); }
