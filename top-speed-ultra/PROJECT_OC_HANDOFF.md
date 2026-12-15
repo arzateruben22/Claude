@@ -5,7 +5,7 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## 2026-12-14 19:17 PT · Round 4 review · #29 to #33
+## 2026-12-14 21:20 PT · Round 4 review · #29 to #33
 
 Merge into `claude/pursuit-one` only after review. #33 carries the shared log. Keep both the parking changes in #30 and the doorway and scene changes in #29 when integrating. The game keeps the internal `lot57` ID. The display string comes from the shared name constant.
 
@@ -13,6 +13,7 @@ Merge into `claude/pursuit-one` only after review. #33 carries the shared log. K
 - **Art and performance.** Check the patio’s bright path, pedestrians at the benches and arm overlap on a real phone. The High driving comparisons held draw calls steady. Some Ultra views cost more triangles. Review the 1440 taproom lot increase and profile frame time, memory and thermals on device. The shopfronts show from the curb side. There is less change where the mirror or a wall hides the shop. The district lighting and rendering changes in progress elsewhere are outside these branches.
 - **Driving.** Only the Hypercar got new readout positions. Other cars retain their previous hard-turn occlusion. Try the valet and both sprints with human drivers, more traffic seeds and red queues. Verify the stopped-time rule and the two portrait buttons with touch.
 - **QA.** The base build and #29 both missed one sidewalk-walker check. Check the path against the actual curb before changing a waypoint or reference. The same 22 sports-bar checks failed in the original and #30 across `--only=budgets,shadows,cars,memory`. Look at pool-table shadow maps, avatar LOD in third person, the parked-car triangle count and texture retention on repeated quality switches. The scene budget test still includes the guest crowd in the row labelled “without people”. Keep the original thresholds while investigating. See `tests/out/r4/{basebar-rest,bar-full,bar-rest}.log` locally. The original build is `341ecd3b`. The standalone sports-bar data check uses Python Shapely.
+- **Conversations.** The new third-person turn passed in Chromium. Keep checking the guest selection between pointer down and opening the sheet, speaker visibility as guests move, and the free-text line on slow frames. When the speech assertion missed the reply bubble the caption and live region still contained the reply. A fresh session passed with a different guest. Logs in `tests/out/r4/{original-interactions,verify-chat,pan-chat,pan-speech}.log`.
 
 ## 2026-12-14 07:33 PT · Six Anaheim outings in Free Drive · `codex/r3-activities`
 
