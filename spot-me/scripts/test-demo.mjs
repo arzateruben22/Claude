@@ -439,7 +439,7 @@ await test("scan#65 scan#92 a no-show review in the demo lands in the Moderate t
   const r = q.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
   assert.ok(r, "the no-show is in the queue");
   assert.deepEqual([r.reason, r.text, r.reporter.id], ["No-show", "Never came", "me"]);
-  assert.deepEqual(Object.keys(r.subject.rely).sort(), ["counted", "kept", "late", "no_show"]);
+  assert.deepEqual(r.subject.rely, { kept: 0, late: 0, no_show: 0, counted: 0 }, "neither of us checked in: nothing to count");
   assert.equal(q.filter((x) => x.kind === "lifter").length, 1, "only the no-show (no sample reports while one is open)");
 });
 
@@ -456,6 +456,38 @@ await test("LK5 review scan#92 in the demo: a repeat no-show after the moderator
   const again = (await api.modReports()).reports.filter((x) => x.kind === "lifter" && x.subject.member.id === "h7");
   assert.deepEqual(again.map((x) => [x.reason, x.text, x.reporter.id]), [["No-show", "second", "me"]]);
   assert.equal(db().reports.filter((x) => x.kind === "lifter" && x.subject === "h7" && x.reporter === "me").length, 1, "still one per reviewer and member");
+});
+
+await test("LK5 review: a sample badge holder's Moderate record agrees with the badge (Maya: kept 5 or more, 90% or better), and a no-show here moves both", async () => {
+  await fresh();
+  await api.demoModerator(true);
+  // Maya checked in at td-host: my no-show there contradicts her check-in, so it counts as nothing
+  assert.deepEqual(await api.review("td-host", "h1", { outcome: "no_show" }), { ok: true });
+  const maya = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h1");
+  assert.ok(maya.subject.rely.kept >= 5 && maya.subject.rely.kept / maya.subject.rely.counted >= 0.9, JSON.stringify(maya.subject.rely));
+  assert.equal(maya.subject.rely.no_show, 0);
+  assert.equal((await api.member("h1")).member.shows_up, true, "and she keeps the badge");
+  // Dev: exactly at the line (5 of 5); a no-show where he never checked in takes the badge away, on the card and on his profile
+  mod.demoJump("lk-dev", "checkin");
+  await api.checkin("lk-dev"); await wait(200);
+  mod.demoJump("lk-dev", "end");
+  const nb = db(); nb.checkins = nb.checkins.filter((c) => !(c.session_id === "lk-dev" && c.lifter_id === "h2")); nb.autos = (nb.autos || []).filter((a) => a.session_id !== "lk-dev"); put(nb);   // Dev never came
+  assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "no_show" }), { ok: true });
+  const dev = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h2");
+  assert.deepEqual(dev.subject.rely, { kept: 5, late: 0, no_show: 1, counted: 6 });
+  assert.equal((await api.member("h2")).member.shows_up, false, "5 of 6 is under 90%");
+});
+
+await test("LK5 review: I checked in and Leo never did; my no-show gives him exactly 0 kept, 0 late, 1 no-show of 1 counted on the Moderate card", async () => {
+  await fresh();
+  mod.demoJump("lk-leo", "checkin");
+  await api.checkin("lk-leo"); await wait(200);
+  mod.demoJump("lk-leo", "end");
+  const nb = db(); nb.checkins = nb.checkins.filter((c) => !(c.session_id === "lk-leo" && c.lifter_id === "h7")); nb.autos = (nb.autos || []).filter((a) => a.session_id !== "lk-leo"); put(nb);   // Leo never came
+  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show" }), { ok: true });
+  await api.demoModerator(true);
+  const r = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
+  assert.deepEqual(r.subject.rely, { kept: 0, late: 0, no_show: 1, counted: 1 });
 });
 
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

@@ -3180,10 +3180,31 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await shot(p, `lk5-${size}-profile`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     });
-    if (size === "phone") await check("scan#65 scan#92 LK5 a no-show review lands in the Moderate tab with the member's Shows up record", async () => {
+    await check(`LK5 ${size}: no console errors`, async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    /* the no-show in the Moderate tab: signed in with the seeded Leo session kept (it is mine to move in time) */
+    const p = await open(browser, "phone");
+    await signIn(p, { leo: true });
+    await check("scan#65 scan#92 LK5 a no-show review lands in the Moderate tab with the member's exact Shows up record (I checked in, Leo never did)", async () => {
+      // the Leo session: I check in, it ends, and Leo's (scripted) check-in is taken out, so he is a no-show I can count
+      const ok = await p.evaluate(async () => {
+        const mod = await import(new URL("js/api.js", location.href).href);
+        if (!mod.demoJump("lk-leo", "checkin")) return false;
+        await mod.api.checkin("lk-leo"); await new Promise((r) => setTimeout(r, 400));
+        mod.demoJump("lk-leo", "end");
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        db.checkins = db.checkins.filter((c) => !(c.session_id === "lk-leo" && c.lifter_id === "h7"));
+        db.autos = (db.autos || []).filter((a) => a.session_id !== "lk-leo");
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+        return true;
+      });
+      assert.ok(ok, "the Leo session is mine to move");
+      await p.reload(); await p.waitForTimeout(1000);
       await go(p, "sessions"); await p.waitForTimeout(400);
-      const who = await p.getAttribute("#reviewList .rv-person", "data-review");
-      await p.click("#reviewList .rv-person"); await p.waitForSelector("#reviewSheet[open]"); await p.waitForTimeout(300);
+      const who = "h7";
+      await p.click('#reviewList .rv-person[data-review="h7"]'); await p.waitForSelector("#reviewSheet[open]"); await p.waitForTimeout(300);
       await p.click("#rvOutcome [data-out=no_show]"); await p.click("#rvNext"); await p.waitForTimeout(600);
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       await p.evaluate(async () => { const { api } = await import(new URL("js/api.js", location.href).href); await api.demoModerator(true); });
@@ -3191,12 +3212,12 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       const cards = await p.$$eval("#modList .mod-card", (cs) => cs.map((c) => ({ text: c.textContent.replace(/\s+/g, " "), member: c.querySelector("[data-member]")?.dataset.member, rely: c.querySelector(".mod-rely")?.textContent || "" })));
       const c = cards.find((x) => x.member === who && /No-show/.test(x.text));
       assert.ok(c, "the no-show is in the queue: " + JSON.stringify(cards.map((x) => x.text.slice(0, 60))));
-      assert.match(c.rely, /^Shows up record: \d+ kept · \d+ late · \d+ no-show, of \d+ counted$/);
+      assert.equal(c.rely, "Shows up record: 0 kept · 0 late · 1 no-show, of 1 counted");
       await noHScroll(p);
       await p.evaluate((who) => [...document.querySelectorAll("#modList .mod-card")].find((c) => c.querySelector(`[data-member="${who}"]`) && /No-show/.test(c.textContent))?.scrollIntoView({ block: "center" }), who);
       await shot(p, "lk5-390-moderate");
     });
-    await check(`LK5 ${size}: no console errors`, async () => noErrors(p));
+    await check("LK5 the no-show in the Moderate tab: no console errors", async () => noErrors(p));
     await p.context().close();
   }
   {

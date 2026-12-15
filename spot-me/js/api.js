@@ -611,11 +611,16 @@ const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
 /** Samples and tidying: kept for this page even when the browser won't store them. */
 const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
 /* Shows up (LK5): counted from the store with the server's own commitsOf, so a late cancel or a no-show here moves it the
-   same way. The sample people's badges are part of the sample (Maya and Dev have it, SPEC 6.2). */
-const SAMPLE_SHOWS_UP = new Set(["h1", "h2"]);
-const relyOf = (db, id) => reliability(commitsOf(id, { sessions: db.sessions || [], partners: db.partners || [], checkins: db.checkins || [],
-  reviews: (db.reviews || []).map((r) => ({ session_id: r.session_id, reviewer_id: r.from, subject_id: r.about, outcome: r.outcome })) }));
-const showsUpOf = (db, id) => (id === "me" ? showsUp(relyOf(db, "me")) : SAMPLE_SHOWS_UP.has(id));
+   same way. Maya and Dev (SPEC 6.2) bring a sample record of sessions from before the store, added to what the store
+   counts, so their badge, the Moderate card's record and a no-show here all agree (LK5 review). */
+const SAMPLE_RELY = { h1: { kept: 6, late: 0, no_show: 0, counted: 6, partners: 3 }, h2: { kept: 5, late: 0, no_show: 0, counted: 5, partners: 2 } };
+const relyOf = (db, id) => {
+  const r = reliability(commitsOf(id, { sessions: db.sessions || [], partners: db.partners || [], checkins: db.checkins || [],
+    reviews: (db.reviews || []).map((x) => ({ session_id: x.session_id, reviewer_id: x.from, subject_id: x.about, outcome: x.outcome })) }));
+  const b = SAMPLE_RELY[id];
+  return b ? { kept: b.kept + r.kept, late: b.late + r.late, no_show: b.no_show + r.no_show, counted: b.counted + r.counted, partners: Math.max(b.partners, r.partners) } : r;
+};
+const showsUpOf = (db, id) => showsUp(relyOf(db, id));
 const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, ...m } = me; const r = db ? relyOf(db, me.id) : null;
   return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
     shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0 }; };
