@@ -526,7 +526,7 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed). result: the function's JSON answer (only
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed). result: the function's JSON answer (only
  * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
  * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
@@ -597,6 +597,21 @@ export function noticesFor(event, result, ctx = {}) {
   } else if (event === "late" && s) {
     // lift_late: one notice per note sent (up to three), so an update is heard; the minutes ride in facts
     (ctx.others || []).forEach((id) => { if (id !== ctx.me) add(id, "late", `${sid}:${ctx.me}:${result.sent}`, s, ctx.me, { minutes: result.minutes }); });
+  } else if (event === "send") {
+    // a chat message (G6): one notice per unread run, keyed by the run's first unread message; in-app only
+    const text = String(ctx.text ?? "");
+    add(ctx.target, "msg", `${ctx.me}:${ctx.target}:${ctx.first_id}`, null, ctx.me, { text: text.length > 60 ? text.slice(0, 59).trimEnd() + "…" : text });
+  } else if (event === "block") {
+    // lift_block (G6): what it released is told as an ordinary removal or "can't make it", never late, never a block
+    const other = ctx.other;
+    (result.released || []).forEach((c) => {
+      const x = (ctx.sessions || {})[c.session_id] || null;
+      if (!x || !c.was_locked) return;
+      const priv = x.visibility === "private";
+      if (c.lifter_id === other) add(other, "session_off", `${x.id}:${other}`, x, ctx.me, { why: "removed" });
+      else if (c.host_id === other) add(other, "partner_out", `${x.id}:${ctx.me}:${at}`, x, ctx.me, { reason: null, private: priv, emptied: priv });
+    });
+    (ctx.asks || []).forEach((a) => add(other, "ask_closed", `${a.id}`, null, ctx.me, { why: a.from_id === ctx.me ? "withdrawn" : "closed" }));
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -637,7 +652,7 @@ export function noticeLine(n, near = 0, now = new Date()) {
     case "ask_closed": return f.why === "withdrawn" ? `${name} took back the ask.` : f.why === "busy" ? "Closed: you're locked in at that time." : `Your ask to ${name} closed.`;
     case "gym_new": return `New at ${f.gym}: ${name} · ${f.focus} · ${when}.`;
     case "cleared": return `Your ${when} post came down because you're locked in${f.with ? ` with ${f.with}` : ""} then.`;
-    case "msg": return `${name} sent you a message.`;
+    case "msg": return f.text ? `${name}: ${f.text}` : `${name} sent you a message.`;
     case "keep_new": return `${name} wants to keep you as a partner.`;
     case "keep_yes": return `${name} kept you as a partner.`;
     default: return "";   // request_new, ask_new, starts_soon: their card is the notice
@@ -687,4 +702,61 @@ export function primaryOf(inbox, reviews, now = new Date()) {
   const r = (reviews || [])[0];
   if (r) return { type: "review", id: r.session ? r.session.id : null };
   return { type: "post", id: null };
+}
+
+/* ── session chat and blocks (GYMS_CONNECT_SPEC 1 and 6, slice G6) ──
+   A chat between a host and one person locked into that host's session opens with the lock and closes 3 hours after the
+   start, or at once when the lock ends or either blocks the other. Quick replies first: typing opens once the other person
+   has sent something. Partners (an accepted connection) keep today's open thread. */
+export const CHAT = { sessionAfterMin: 180, sessionMax: 200, partnerMax: 500, runMax: 3, perChat: 30, readDays: 30 };
+/** The six quick replies. The server writes a message's text from its id, so a quick reply is never typed words. */
+export const QUICK = { on_way: "On my way.", here_where: "I'm here. Where are you?", front_desk: "Meet at the front desk.",
+  squat_racks: "Meet by the squat racks.", see_you: "Sounds good. See you there.", thanks: "Thanks for the session." };
+/** A quick reply's sentence, or undefined for anything that isn't one of the six. */
+export const quickText = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(QUICK, id) ? QUICK[id] : undefined);
+export const CHAT_CLOSED = "This chat is closed.";
+export const CHAT_GONE = "That member isn't here.";
+
+/**
+ * The session two people share a chat in (pure; the server and the demo feed it the rows they read).
+ * sessions: rows ({ id, host_id, status, hidden_at, cancel_code, starts_at }); partners: rows ({ session_id, lifter_id,
+ * status, locked_at }). A chat exists between a host and a person who was locked into that host's session (never between
+ * two partners of the same host). Returns { session, live } for the live one (the lock still on, the session open and not
+ * hidden, before T + 3 h), else the newest one still readable (T + 3 h + 30 days), else null.
+ */
+export function chatSession(sessions, partners, a, b, now = new Date()) {
+  const n = msOf(now), after = CHAT.sessionAfterMin * MIN, keep = CHAT.readDays * 864e5;
+  const found = [];
+  for (const p of partners || []) {
+    if (p.locked_at == null || (p.lifter_id !== a && p.lifter_id !== b)) continue;
+    const s = (sessions || []).find((x) => x.id === p.session_id);
+    if (!s || s.host_id == null || s.host_id === p.lifter_id || (s.host_id !== a && s.host_id !== b)) continue;
+    const T = msOf(s.starts_at);
+    const live = p.status === "locked" && s.status === "open" && s.hidden_at == null && s.cancel_code !== "removed" && n < T + after;
+    if (live || n < T + after + keep) found.push({ session: s, live, T });
+  }
+  found.sort((x, y) => Number(y.live) - Number(x.live) || y.T - x.T);
+  return found[0] ? { session: found[0].session, live: found[0].live } : null;
+}
+
+/**
+ * What a chat allows right now: { mode: "partner" | "session" | "closed", can_type, wait, full, closes_at }.
+ * partner: an accepted connection; session: chatSession()'s answer (or null); blocked: either blocked the other;
+ * msgs: this chat's messages ({ sender_id } or the demo's { from }); me, other: the two ids.
+ * In a session chat I can type once the other has sent me something; 3 of mine in a row without an answer is `wait`,
+ * 30 of mine in the chat is `full`. Partners type freely (their limit is per hour, on the server).
+ */
+export function chatState({ partner = false, session = null, blocked = false, msgs = [], me, other, now = new Date() } = {}) {
+  const closed = { mode: "closed", can_type: false, wait: false, full: false, closes_at: null };
+  if (blocked) return closed;
+  if (partner) return { mode: "partner", can_type: true, wait: false, full: false, closes_at: null };
+  if (!session || !session.live) return closed;
+  const T = msOf(session.session ? session.session.starts_at : session.starts_at), closes = T + CHAT.sessionAfterMin * MIN;
+  if (msOf(now) >= closes) return closed;
+  const by = (m) => m.sender_id ?? m.from;
+  let run = 0, mine = 0, theirs = 0;
+  for (const m of msgs || []) {
+    if (by(m) === me) { run++; mine++; } else if (by(m) === other) { run = 0; theirs++; }
+  }
+  return { mode: "session", can_type: theirs > 0, wait: run >= CHAT.runMax, full: mine >= CHAT.perChat, closes_at: new Date(closes).toISOString() };
 }

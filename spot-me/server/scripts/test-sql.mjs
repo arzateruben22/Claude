@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftCheckin, liftLate } from "../../js/lockin.js";
+import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftCheckin, liftLate, liftBlock } from "../../js/lockin.js";
 import { lockRules } from "../../js/levels.js";
 
 let PGlite;
@@ -39,7 +39,7 @@ const LIFT_FUNCTIONS = ["lift_rule(jsonb, text, int)", "presence_pulse(uuid, tex
   "lift_join(uuid, uuid, jsonb, timestamptz)", "lift_lock(uuid, uuid, uuid, jsonb)", "lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean)",
   "lift_call_off(uuid, uuid, text, jsonb)", "lift_edit(uuid, uuid, jsonb, jsonb)", "lift_checkin(uuid, uuid, boolean, jsonb)",
   "lift_late(uuid, uuid, int, jsonb)", "lift_ask(uuid, uuid, jsonb, jsonb)", "lift_ask_answer(uuid, uuid, text, jsonb, text)",
-  "lift_sweep(uuid, jsonb)", "lift_release(uuid, jsonb)"];
+  "lift_sweep(uuid, jsonb)", "lift_release(uuid, jsonb)", "lift_block(uuid, uuid)"];
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("  ok  " + name); };
@@ -1133,6 +1133,98 @@ await test("LS7.3#5 parity (LK4): lift_checkin and lift_late and their js/lockin
   const want = ["early", "bad", "not_in", "ok", "enough", "here", "closed", "gone"];
   for (const c of want) assert.ok([...seen].some((x) => x.endsWith(":" + c)), `provoked ${c}`);
   assert.ok(seen.has("lift_checkin:early") && seen.has("lift_late:early") && seen.has("lift_checkin:closed") && seen.has("lift_late:closed"));
+});
+
+await test("GC-Q1 (part C) scan#127 lift_messages gains session_id, quick (checked) and the lift_messages_sent index, on a fresh and an older database", async () => {
+  const old = await fresh();
+  await old.exec(`create table lifters (id uuid primary key references auth.users (id) on delete cascade, email text not null, display_name text not null);
+    create table lift_messages (id uuid primary key default gen_random_uuid(), sender_id uuid not null references lifters (id) on delete cascade,
+      recipient_id uuid not null references lifters (id) on delete cascade, body text not null check (length(body) between 1 and 500), read_at timestamptz,
+      created_at timestamptz not null default now(), check (sender_id <> recipient_id));`);
+  await old.exec(schema); await old.exec(schema);
+  for (const pg of [db, old]) {
+    const cols = (await rows(pg, "select column_name from information_schema.columns where table_name = 'lift_messages'")).map((r) => r.column_name);
+    assert.ok(cols.includes("session_id") && cols.includes("quick"), cols.join());
+    const ix = (await rows(pg, "select indexdef from pg_indexes where tablename = 'lift_messages' and indexname = 'lift_messages_sent'"))[0];
+    assert.match(ix.indexdef, /\(sender_id, recipient_id, created_at DESC\)/);
+    const a = await member(pg), b = await member(pg);
+    await pg.query("insert into lift_messages (sender_id, recipient_id, body, quick) values ($1, $2, 'On my way.', 'on_way')", [a, b]);
+    assert.ok(await refused(pg, "insert into lift_messages (sender_id, recipient_id, body, quick) values ($1, $2, 'x', 'Call me!')", [a, b]), "a quick id outside ^[a-z_]{2,24}$");
+  }
+});
+
+await test("GC-Q3 lift_block: the S26 case (twice, then self): rows end blocked and never late, asks withdrawn, the connection ends, a private session is off; again; self. GC-Q5 the twin gives the same answers and rows", async () => {
+  const pg = await fresh(); await pg.exec(schema);
+  const ids = [];
+  for (let i = 0; i < 4; i++) ids.push(await member(pg));
+  const [A, B, C, D] = ids;
+  const people = Object.fromEntries(ids.map((id) => [id, { display_name: "Member", level: null, sex: null, banned_at: null }]));
+  const store = { sessions: [], partners: [], asks: [], blocks: [], presence: [], connections: [], lifter: (id) => people[id] ?? null, newId: () => null };
+  const norm = (v) => JSON.parse(JSON.stringify(v), (k, x) => (typeof x === "string" && /^\d{4}-\d\d-\d\dT/.test(x) ? { t: Math.round(Date.parse(x) / 5000) } : x));
+  const put = async (table, row) => {
+    const cols = Object.keys(row);
+    await pg.query(`insert into ${table} (${cols.join(", ")}) values (${cols.map((_c, i) => `$${i + 1}`).join(", ")})`, cols.map((c) => row[c]));
+    const arr = { lift_sessions: store.sessions, lift_partners: store.partners, lift_asks: store.asks, lift_connections: store.connections }[table];
+    arr.push({ ...row });
+  };
+  const at = (mins) => new Date(Date.now() + mins * 60000).toISOString();
+  const sess = (id, host, mins, vis = "board") => put("lift_sessions", { id, host_id: host, level: "intermediate", gym: "Forge", gym_key: "tx:forge", date: at(mins).slice(0, 10), start_min: 600, tz: "UTC",
+    starts_at: at(mins), focus: "Legs", partners_wanted: 2, note: "", open_to: "everyone", status: "open", visibility: vis, instant: false, cancel_code: null, updated_at: at(-60) });
+  const row = (sid, who, status) => put("lift_partners", { session_id: sid, lifter_id: who, status, joined_at: at(-60), requested_at: at(-60), locked_at: status === "locked" ? at(-50) : null, late_cancel: false });
+  const S1 = "11111111-0000-4000-8000-000000000001", S2 = "11111111-0000-4000-8000-000000000002", S3 = "11111111-0000-4000-8000-000000000003", S4 = "11111111-0000-4000-8000-000000000004";
+  await sess(S1, A, 180); await row(S1, B, "locked"); await row(S1, C, "locked");   // B locked into A's session 3 h ahead; C stays
+  await sess(S2, A, 2880, "private"); await row(S2, B, "locked");                  // a private one: off with B gone
+  await sess(S3, B, 600); await row(S3, A, "requested");                           // my own request to theirs
+  await sess(S4, A, -30); await row(S4, B, "locked");                              // already started: untouched
+  await put("lift_asks", { id: "22222222-0000-4000-8000-000000000001", from_id: B, to_id: A, gym: "Forge", gym_key: "tx:forge", date: at(3000).slice(0, 10), start_min: 600, tz: "UTC", starts_at: at(3000), focus: "Pull", status: "pending", expires_at: at(1440) });
+  await put("lift_asks", { id: "22222222-0000-4000-8000-000000000002", from_id: C, to_id: D, gym: "Forge", gym_key: "tx:forge", date: at(3000).slice(0, 10), start_min: 600, tz: "UTC", starts_at: at(3000), focus: "Pull", status: "pending", expires_at: at(1440) });
+  await put("lift_connections", { requester_id: A, addressee_id: B, status: "accepted" });
+  await put("lift_connections", { requester_id: C, addressee_id: A, status: "pending" });
+  const S_COLS = ["id", "status", "cancel_code", "cancelled_at"], P_COLS = ["session_id", "lifter_id", "status", "ended_at", "ended_by", "end_code", "late_cancel"];
+  const A_COLS = ["id", "status", "responded_at"], C_COLS = ["requester_id", "addressee_id", "status", "ended_at"], B_COLS = ["blocker_id", "blocked_id"];
+  const pick = (r, cols) => Object.fromEntries(cols.map((c) => [c, r[c] ?? null]));
+  const pgT = async (t, cols, key) => (await rows(pg, `select to_jsonb(x) as j from ${t} x order by ${key}`)).map((r) => norm(pick(r.j, cols)));
+  const jsT = (arr, cols, key) => arr.slice().sort((a, b) => { for (const k of key) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; }).map((r) => norm(pick(r, cols)));
+  const compare = async (at0) => {
+    assert.deepEqual(jsT(store.sessions, S_COLS, ["id"]), await pgT("lift_sessions", S_COLS, "id"), at0 + " sessions");
+    assert.deepEqual(jsT(store.partners, P_COLS, ["session_id", "lifter_id"]), await pgT("lift_partners", P_COLS, "session_id, lifter_id"), at0 + " partners");
+    assert.deepEqual(jsT(store.asks, A_COLS, ["id"]), await pgT("lift_asks", A_COLS, "id"), at0 + " asks");
+    assert.deepEqual(jsT(store.connections, C_COLS, ["requester_id", "addressee_id"]), await pgT("lift_connections", C_COLS, "requester_id, addressee_id"), at0 + " connections");
+    assert.deepEqual(jsT(store.blocks, B_COLS, ["blocker_id", "blocked_id"]), await pgT("lift_blocks", B_COLS, "blocker_id, blocked_id"), at0 + " blocks");
+  };
+  const both = async (a, b) => {
+    const r = (await rows(pg, "select lift_block($1, $2) as r", [a, b]))[0].r;
+    assert.deepEqual(norm(liftBlock(store, a, b, Date.now())), norm(r), "answers");
+    await compare(`block ${a === A ? "A" : "?"}`);
+    return r;
+  };
+  const r = await both(A, B);
+  assert.equal(r.code, "ok"); assert.equal(r.again, false);
+  assert.deepEqual(r.asks, ["22222222-0000-4000-8000-000000000001"]);
+  assert.deepEqual(r.released.map((x) => [x.session_id, x.lifter_id, x.was_locked]).sort(), [[S1, B, true], [S2, B, true], [S3, A, false]].sort());
+  const p = (sid, who) => store.partners.find((x) => x.session_id === sid && x.lifter_id === who);
+  assert.deepEqual([p(S1, B).status, p(S1, B).end_code, p(S1, B).late_cancel], ["cancelled", "blocked", false]);
+  assert.deepEqual([p(S3, A).status, p(S3, A).end_code], ["expired", "blocked"]);
+  assert.equal(p(S1, C).status, "locked"); assert.equal(p(S4, B).status, "locked", "a started session is left alone");
+  assert.deepEqual(store.sessions.filter((x) => x.status === "cancelled").map((x) => [x.id, x.cancel_code]), [[S2, "empty"]]);
+  assert.deepEqual(store.connections.map((c) => c.status), ["ended", "pending"], "A-B ends; C's request to A is another pair");
+  assert.equal(store.asks.find((x) => x.from_id === C).status, "pending");
+  const again = await both(A, B);
+  assert.deepEqual([again.again, again.released, again.asks], [true, [], []]);
+  await both(D, C);   // a pending connection between them would be withdrawn; their ask is
+  assert.equal(store.asks.find((x) => x.from_id === C).status, "withdrawn");
+  const self = (await rows(pg, "select lift_block($1, $1) as r", [A]))[0].r;
+  assert.deepEqual(self, { code: "self" }); assert.deepEqual(liftBlock(store, A, A, Date.now()), { code: "self" });
+  assert.equal((await rows(pg, "select lift_blocked($1, $2) as x", [B, A]))[0].x, true, "either way");
+});
+
+await test("GC-Q4 lift_blocks has RLS and no grants for the API roles; anon and authenticated can't run lift_block", async () => {
+  const [{ rls }] = await rows(db, "select relrowsecurity as rls from pg_class where relname = 'lift_blocks'");
+  assert.equal(rls, true);
+  for (const role of ["anon", "authenticated"]) {
+    for (const priv of ["select", "insert", "update", "delete"]) assert.equal((await rows(db, `select has_table_privilege('${role}', 'lift_blocks', '${priv}') as ok`))[0].ok, false, `${role} ${priv}`);
+    assert.equal((await rows(db, `select has_function_privilege('${role}', 'lift_block(uuid, uuid)', 'execute') as ok`))[0].ok, false);
+  }
 });
 
 console.log(`sql: ${passed} checks passed`);

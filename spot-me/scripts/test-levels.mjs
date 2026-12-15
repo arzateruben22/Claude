@@ -13,6 +13,7 @@ import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENC
 import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
   isLateCancel, canMove, clashes, countdown, checkinWindow, canCheckIn, canRunLate, lockPhase, reviewReady, nowItem, todoOf } from "../js/levels.js";
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
+import { CHAT, QUICK, quickText, chatState, chatSession } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -758,6 +759,69 @@ test("LS7.1#29 primaryOf: an open check-in, else the first answer, else the firs
   assert.deepEqual(primaryOf({ answer: [{ type: "ask", ask: { id: "k1" } }] }, [], AT), { type: "answer", id: "k1" });
   assert.deepEqual(primaryOf({}, reviews, AT), { type: "review", id: "s3" });
   assert.deepEqual(primaryOf({}, [], AT), { type: "post", id: null });
+});
+
+/* ── session chat (GYMS_CONNECT_SPEC 6 and 8, slice G6) ── */
+const C0 = "2027-05-03T18:00:00.000Z", cAt = (m) => new Date(Date.parse(C0) + m * 60000);
+const cLive = { session: { id: "s1", starts_at: C0 }, live: true };
+test("GC-L1 partners: chatState is partner, can type, no wait or cap", () => {
+  const st = chatState({ partner: true, session: null, me: "a", other: "b", msgs: Array.from({ length: 40 }, () => ({ sender_id: "a" })), now: cAt(0) });
+  assert.deepEqual(st, { mode: "partner", can_type: true, wait: false, full: false, closes_at: null });
+});
+test("GC-L2 host and locked partner: open at T+179, closed at T+181, closed when the lock ended or either blocked", () => {
+  const open = chatState({ session: cLive, me: "a", other: "b", now: cAt(179) });
+  assert.equal(open.mode, "session"); assert.equal(open.closes_at, cAt(180).toISOString());
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", now: cAt(181) }).mode, "closed");
+  assert.equal(chatState({ session: { ...cLive, live: false }, me: "a", other: "b", now: cAt(10) }).mode, "closed", "lock ended");
+  assert.equal(chatState({ session: cLive, blocked: true, me: "a", other: "b", now: cAt(10) }).mode, "closed", "blocked");
+  assert.equal(chatState({ partner: true, blocked: true, me: "a", other: "b" }).mode, "closed", "a block closes a partner thread too");
+  assert.equal(chatState({ session: null, me: "a", other: "b" }).mode, "closed", "strangers");
+  // chatSession: the live one; one partner of a host and another partner of the same host share none; a removed one is closed
+  const sessions = [{ id: "s1", host_id: "h", status: "open", hidden_at: null, starts_at: C0 }, { id: "s0", host_id: "h", status: "open", hidden_at: null, starts_at: cAt(-60 * 24 * 40).toISOString() }];
+  const rows = [{ session_id: "s1", lifter_id: "p", status: "locked", locked_at: C0 }, { session_id: "s1", lifter_id: "q", status: "locked", locked_at: C0 }, { session_id: "s0", lifter_id: "p", status: "locked", locked_at: C0 }];
+  assert.deepEqual(chatSession(sessions, rows, "h", "p", cAt(-30)), { session: sessions[0], live: true });
+  assert.equal(chatSession(sessions, rows, "p", "q", cAt(-30)), null, "two partners of one host have no chat");
+  assert.equal(chatSession(sessions, [{ ...rows[0], status: "cancelled" }], "h", "p", cAt(-30)).live, false, "a lock that ended: readable, closed");
+  assert.equal(chatSession(sessions, [{ ...rows[0], status: "requested", locked_at: null }], "h", "p", cAt(-30)), null, "a request never locked has no chat");
+  assert.equal(chatSession(sessions, rows.slice(2), "h", "p", cAt(0)), null, "40 days ago: past the 30 days it stays readable");
+});
+test("GC-L3 a fresh session chat: quick replies only until the other sends one, then typing opens", () => {
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [], now: cAt(-60) }).can_type, false);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ sender_id: "a" }], now: cAt(-60) }).can_type, false, "my own chip doesn't open it");
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ sender_id: "b" }], now: cAt(-60) }).can_type, true);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ from: "b" }], now: cAt(-60) }).can_type, true, "the demo's rows read the same");
+});
+test("GC-L4 three of mine since their last is wait; thirty of mine in the chat is full", () => {
+  const mine = (k) => Array.from({ length: k }, () => ({ sender_id: "a" }));
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: mine(2), now: cAt(0) }).wait, false);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: mine(3), now: cAt(0) }).wait, true);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [...mine(3), { sender_id: "b" }], now: cAt(0) }).wait, false, "their answer resets the run");
+  const thirty = []; for (let i = 0; i < 30; i++) thirty.push({ sender_id: "a" }, { sender_id: "b" });
+  const st = chatState({ session: cLive, me: "a", other: "b", msgs: thirty, now: cAt(0) });
+  assert.deepEqual([st.full, st.wait], [true, false]);
+  assert.deepEqual([CHAT.runMax, CHAT.perChat, CHAT.sessionMax, CHAT.partnerMax, CHAT.sessionAfterMin, CHAT.readDays], [3, 30, 200, 500, 180, 30]);
+});
+test("GC-L5 each QUICK id has its sentence; an unknown id has none", () => {
+  assert.deepEqual(Object.keys(QUICK), ["on_way", "here_where", "front_desk", "squat_racks", "see_you", "thanks"]);
+  for (const [id, text] of Object.entries(QUICK)) { assert.equal(quickText(id), text); assert.match(id, /^[a-z_]{2,24}$/, "fits lift_messages_quick_check"); }
+  assert.equal(QUICK.see_you, "Sounds good. See you there.");
+  for (const bad of ["nope", "", null, undefined, 3, "toString", "__proto__"]) assert.equal(quickText(bad), undefined, String(bad));
+});
+test("G6 notices: a message is one msg line (name: first 60 characters, never emailed); a block tells only what it released, never a block", () => {
+  const rows = noticesFor("send", { code: "ok" }, { me: "a", target: "b", first_id: "m1", text: "x".repeat(80), names: { a: "Ana R." }, at: new Date(C0) });
+  assert.equal(rows.length, 1); assert.deepEqual([rows[0].to, rows[0].kind, rows[0].ref], ["b", "msg", "a:b:m1"]);
+  assert.equal(noticeLine(rows[0]), `Ana R.: ${"x".repeat(59)}…`);
+  assert.equal(noticeLine({ kind: "msg", facts: { name: "Ana R.", text: "On my way." } }), "Ana R.: On my way.");
+  assert.equal(noticeEmail(rows[0]).policy, "never");
+  const sessions = { s1: { id: "s1", host_id: "a", visibility: "board", focus: "Legs", date: "2027-05-03", start_min: 600, tz: "UTC" }, s2: { id: "s2", host_id: "b", visibility: "private", focus: "Push", date: "2027-05-04", start_min: 600, tz: "UTC" } };
+  const r = { code: "ok", again: false, asks: ["k1", "k2"], released: [
+    { session_id: "s1", host_id: "a", lifter_id: "b", was_locked: true }, { session_id: "s2", host_id: "b", lifter_id: "a", was_locked: true }, { session_id: "s1", host_id: "a", lifter_id: "b", was_locked: false }] };
+  const out = noticesFor("block", r, { me: "a", other: "b", sessions, asks: [{ id: "k1", from_id: "a", to_id: "b" }, { id: "k2", from_id: "b", to_id: "a" }], names: { a: "Ana R." }, at: new Date(C0) });
+  assert.deepEqual(out.map((n) => [n.to, n.kind, n.facts.why ?? null]), [["b", "session_off", "removed"], ["b", "partner_out", null], ["b", "ask_closed", "withdrawn"], ["b", "ask_closed", "closed"]]);
+  assert.ok(out.every((n) => n.to === "b"), "the blocker is told nothing");
+  assert.ok(out.every((n) => !/block/i.test(JSON.stringify(n)) && !/block/i.test(noticeLine(n))), "no word of a block");
+  assert.equal(noticeLine(out[1]), "Ana R. can't make it. That session is off.");
+  assert.deepEqual(noticesFor("block", { ...r, again: true }, { me: "a", other: "b", sessions }), [], "again tells nobody");
 });
 
 console.log(`levels: ${passed} tests passed`);

@@ -19,9 +19,14 @@
 // POST { action: "progress" }                    → { workouts }                  member: their own log
 // POST { action: "member_workouts", id }         → { workouts }                  anyone: what they're allowed to see
 // POST { action: "leaderboard", metric, sex, scope, tz } → { rows, week_start }
-// POST { action: "inbox" }                       → { threads, unread }           member
-// POST { action: "thread", id }                  → { member, connected, messages }  member: marks them read
-// POST { action: "send", id, body }              → { message }                   connections only: a nudge email, once a day per pair
+// POST { action: "inbox" }                       → { threads, unread }           member: partner threads only, blocked pairs left out
+// POST { action: "thread", id }                  → { member, connected, mode, can_type, wait, full, closes_at, session, blocked, quick, messages }
+//                                                 member: marks them read. Partners, or a session chat (G6: a host and a person locked
+//                                                 into that host's session, open until 3 h after the start, readable 30 days); 404 when
+//                                                 they blocked me; my own block reads as closed for 30 days
+// POST { action: "send", id, quick? | body? }    → { message }                   good standing: chatState decides (quick replies until they
+//                                                 answer, 200 characters and no contact details in a session chat, 3 in a row, 30 a chat);
+//                                                 one msg notice per unread run; a nudge email, once a day per pair
 // POST { action: "report", kind, id, reason, text? } → { ok }                    workout | comment | message
 // POST { action: "settings_save", email_ok }     → { me }
 // POST { action: "delete_account" }              → { ok }                        lift_release first: everyone involved is told
@@ -44,7 +49,8 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, shortName, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
+import { checkName, shortName, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, CHAT, QUICK, quickText, chatSession, chatState, contactIn,
+  CHAT_CLOSED, CHAT_GONE, noticesFor } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
@@ -52,7 +58,7 @@ import { TEST_DAY } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
-import { lockedIds, lockedSessionIds, release, takeDown } from "../_shared/lockin.ts";
+import { lockedIds, lockedSessionIds, release, takeDown, tell } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -119,6 +125,26 @@ async function handle(req: Request): Promise<Response> {
     const { data: b } = await db.from("lift_connections").select("requester_id").eq("addressee_id", me.id).eq("status", "accepted");
     return new Set([...(a ?? []).map((r: any) => r.addressee_id), ...(b ?? []).map((r: any) => r.requester_id)]);
   }
+  // ── blocks and the session chat (G6) ──
+  const blockOf = async (a: string, b: string) => (await db.from("lift_blocks").select("*").eq("blocker_id", a).eq("blocked_id", b).maybeSingle()).data ?? null;
+  /** Everything a chat with `other` depends on: partners, the session we share a chat in, and blocks either way. */
+  async function chatOf(other: string) {
+    const cols = "session_id, lifter_id, status, locked_at";
+    const { data: r1 } = await db.from("lift_partners").select(cols).eq("lifter_id", other);
+    const { data: r2 } = await db.from("lift_partners").select(cols).eq("lifter_id", me.id);
+    const rows = [...(r1 ?? []), ...(r2 ?? [])].filter((r: any) => r.locked_at);
+    const sids = [...new Set(rows.map((r: any) => r.session_id))];
+    const { data: ss } = sids.length ? await db.from("lift_sessions").select("id, host_id, status, hidden_at, cancel_code, starts_at, focus, date, start_min, tz").in("id", sids) : { data: [] };
+    return { chat: chatSession(ss ?? [], rows, me.id, other, nowDate()), partner: (await connectedIds()).has(other), mine: await blockOf(me.id, other), theirs: await blockOf(other, me.id) };
+  }
+  async function pairMessages(other: string) {
+    const { data: a } = await db.from("lift_messages").select("*").eq("sender_id", me.id).eq("recipient_id", other);
+    const { data: b } = await db.from("lift_messages").select("*").eq("sender_id", other).eq("recipient_id", me.id);
+    return [...(a ?? []), ...(b ?? [])].sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)) || String(x.id).localeCompare(String(y.id)));
+  }
+  const stateOf = (f: any, all: any[], other: string) => chatState({ partner: f.partner, session: f.chat, blocked: !!(f.mine || f.theirs),
+    msgs: f.chat && f.chat.live && !f.partner ? all.filter((m: any) => m.session_id === f.chat.session.id) : [], me: me.id, other, now: nowDate() });
+
   const canSee = (w: any, friends: Set<string>) => !!w && (me?.id === w.lifter_id || (!w.hidden_at && (w.visibility === "everyone" || (w.visibility === "connections" && friends.has(w.lifter_id)))));
   async function oneWorkout(id: string) {
     if (!UUID.test(String(id))) return null;
@@ -508,12 +534,19 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "inbox": {
+      // the partner threads (an accepted connection); a session chat is reached from its Locked in card, and a blocked pair
+      // is never listed
       const no = needMe(); if (no) return no;
       const { data: out } = await db.from("lift_messages").select("*").eq("sender_id", me.id).order("created_at", { ascending: false }).limit(300);
       const { data: inn } = await db.from("lift_messages").select("*").eq("recipient_id", me.id).order("created_at", { ascending: false }).limit(300);
+      const friends = await connectedIds();
+      const { data: b1 } = await db.from("lift_blocks").select("blocked_id").eq("blocker_id", me.id);
+      const { data: b2 } = await db.from("lift_blocks").select("blocker_id").eq("blocked_id", me.id);
+      const blocked = new Set([...(b1 ?? []).map((r: any) => r.blocked_id), ...(b2 ?? []).map((r: any) => r.blocker_id)]);
       const threads = new Map<string, any>();
       for (const m of [...(out ?? []), ...(inn ?? [])]) {
         const other = m.sender_id === me.id ? m.recipient_id : m.sender_id;
+        if (!friends.has(other) || blocked.has(other)) continue;
         const t = threads.get(other) ?? { other, unread: 0, last: null };
         if (!t.last || m.created_at >= t.last.at) t.last = { body: m.body, at: m.created_at, mine: m.sender_id === me.id };
         if (m.recipient_id === me.id && !m.read_at) t.unread++;
@@ -527,33 +560,64 @@ async function handle(req: Request): Promise<Response> {
 
     case "thread": {
       const no = needMe(); if (no) return no;
-      if (!UUID.test(String(body.id))) return say("That member isn't here.", 404);
+      if (!UUID.test(String(body.id)) || body.id === me.id) return say(CHAT_GONE, 404);
       const { data: them } = await db.from("lifters").select("id, display_name, level").eq("id", body.id).maybeSingle();
-      if (!them) return say("That member isn't here.", 404);
-      const { data: a } = await db.from("lift_messages").select("*").eq("sender_id", me.id).eq("recipient_id", body.id);
-      const { data: b } = await db.from("lift_messages").select("*").eq("sender_id", body.id).eq("recipient_id", me.id);
-      const all = [...(a ?? []), ...(b ?? [])].sort((x, y) => String(x.created_at).localeCompare(String(y.created_at))).slice(-200);
-      if ((b ?? []).some((m: any) => !m.read_at)) await db.from("lift_messages").update({ read_at: nowIso() }).eq("sender_id", body.id).eq("recipient_id", me.id).is("read_at", null);
-      return json({ member: pub(them), connected: (await connectedIds()).has(body.id), messages: all.map((m: any) => ({ id: m.id, body: m.body, at: m.created_at, mine: m.sender_id === me.id })) });
+      if (!them) return say(CHAT_GONE, 404);
+      const f = await chatOf(body.id);
+      // the blocked member gets the same answer as for a member who isn't there (GC 1, S27)
+      if (f.theirs) return say(CHAT_GONE, 404);
+      const all = await pairMessages(body.id);
+      const st = stateOf(f, all, body.id);
+      // what may be read: partners, a session chat open or closed within 30 days, and my own block for 30 days after it
+      const keep = CHAT.readDays * 864e5;
+      const readable = f.partner || !!f.chat || (!!f.mine && nowMs() < Date.parse(f.mine.created_at) + keep);
+      const shown = readable ? all.slice(-200) : [];
+      if (shown.some((m: any) => m.recipient_id === me.id && !m.read_at)) await db.from("lift_messages").update({ read_at: nowIso() }).eq("sender_id", body.id).eq("recipient_id", me.id).is("read_at", null);
+      const s0 = f.chat ? f.chat.session : null;
+      return json({ member: pub(them), connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned_at, wait: st.wait, full: st.full, closes_at: st.closes_at,
+        session: s0 ? { id: s0.id, focus: s0.focus, date: String(s0.date).slice(0, 10), start_min: s0.start_min, tz: s0.tz } : null,
+        can_keep: false, blocked: !!f.mine, quick: QUICK,
+        messages: shown.map((m: any) => ({ id: m.id, body: m.body, at: m.created_at, mine: m.sender_id === me.id, quick: m.quick ?? null })) });
     }
 
     case "send": {
       const no = needGood() ?? needName() ?? await slow("message", 120, 60); if (no) return no;
-      if (!UUID.test(String(body.id)) || !(await connectedIds()).has(body.id)) return say("You can message people you're connected with.", 403);
-      const c = checkComment(body.body, WLIMITS.message);
-      if (!c.ok) return say(c.reason);
-      const { data: m, error } = await db.from("lift_messages").insert({ sender_id: me.id, recipient_id: body.id, body: c.value }).select("*").single();
+      if (!UUID.test(String(body.id)) || body.id === me.id) return say(CHAT_CLOSED, 403);
+      const { data: them } = await db.from("lifters").select("id, display_name, email, email_ok").eq("id", body.id).maybeSingle();
+      if (!them) return say(CHAT_CLOSED, 403);
+      const f = await chatOf(body.id);
+      const all = await pairMessages(body.id);
+      const st = stateOf(f, all, body.id);
+      // a stranger, a request not yet locked, a chat past T + 3 h, a lock that ended, a block either way: all closed
+      if (st.mode === "closed") return say(CHAT_CLOSED, 403);
+      const name = shortName(them.display_name);
+      const quick = body.quick == null ? null : String(body.quick);
+      let text = "";
+      if (quick != null) { text = quickText(quick) ?? ""; if (!text) return say("Pick one of the quick replies."); }
+      if (st.wait) return say(`Wait for ${name} to answer.`, 429);
+      if (st.full) return say("That's the limit for this chat. Pick it up at the gym.", 429);
+      if (quick == null) {
+        if (st.mode === "session" && !st.can_type) return say(`Quick replies until ${name} answers.`, 403);
+        const c = checkComment(body.body, st.mode === "partner" ? CHAT.partnerMax : CHAT.sessionMax);
+        if (!c.ok) return say(c.reason);
+        const hit = st.mode === "session" ? contactIn(c.value) : "";
+        if (hit) return say(`Take out "${hit}". Contact details are for partners you keep.`);
+        text = c.value;
+      }
+      const { data: m, error } = await db.from("lift_messages").insert({ sender_id: me.id, recipient_id: body.id, body: text,
+        session_id: st.mode === "session" ? f.chat!.session.id : null, quick }).select("*").single();
       if (error || !m) { console.error("send", error); return say("Couldn't send just now. Try again.", 500); }
+      // one msg notice per unread run: keyed by the first of my messages they haven't read yet (in-app only)
+      const unread = [...all, m].filter((x: any) => x.sender_id === me.id && !x.read_at);
+      const first = unread[0] ?? m;
+      await tell(db, noticesFor("send", { code: "ok" }, { me: me.id, target: body.id, first_id: first.id, text: first.body, names: { [me.id]: shortName(me.display_name) }, at: nowDate() }));
       // a nudge (never the message itself) at most once a day per pair
       const day = nowIso().slice(0, 10);
       const { error: dup } = await db.from("sent_messages").insert({ kind: "message_nudge", ref: `${me.id}:${body.id}:${day}` });
-      if (!dup) {
-        const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
-        if (them && them.email_ok !== false) await sendEmail(them.email, `New message from ${shortName(me.display_name)}`, page("You have a message",
-          para(`${shortName(me.display_name)} sent you a message on Spot Me.`) + para("Messages stay on Spot Me. Open People to read and reply."),
-          site() ? { href: `${site()}/#people`, label: "Read it" } : undefined));
-      }
-      return json({ message: { id: m.id, body: m.body, at: m.created_at, mine: true } });
+      if (!dup && them.email_ok !== false) await sendEmail(them.email, `New message from ${shortName(me.display_name)}`, page("You have a message",
+        para(`${shortName(me.display_name)} sent you a message on Spot Me.`) + para("Messages stay on Spot Me. Open Sessions to read and reply."),
+        site() ? { href: `${site()}/#sessions`, label: "Read it" } : undefined));
+      return json({ message: { id: m.id, body: m.body, at: m.created_at, mine: true, quick } });
     }
 
     case "report": {

@@ -72,12 +72,12 @@ export function makeDb(seed = {}, users = {}) {
       if (r.locked_at === undefined) r.locked_at = null;
     }
   };
-  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "" }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
+  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "" }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null, session_id: null, quick: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
     lift_sessions: { status: "open", hidden_at: null, cancelled_at: null, visibility: "board", instant: false, cancel_code: null, origin: "post", origin_id: null, gym_id: null, gym_key: "", open_to: "everyone", note: "" },
     // SPEC 7.4: a row a test builds without a status was an old instant join, so it means "locked"
     lift_partners: { status: "locked", ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false },
     lift_notices: { read_at: null, emailed_at: null, session_id: null, actor_id: null, facts: {} } }; // column defaults from schema.sql
-  const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"], lifter_presence: ["lifter_id"], lift_notices: ["lifter_id", "kind", "ref"] };
+  const UNIQUE = { lift_blocks: ["blocker_id", "blocked_id"], sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"], lifter_presence: ["lifter_id"], lift_notices: ["lifter_id", "kind", "ref"] };
   // partial unique indexes: the keys only count among rows the condition holds for (test_results_one_pending)
   const UNIQUE_WHERE = { test_results: [["session_id", "lifter_id", "event"], (r) => r.status === "pending"] };
   const DROPPED = { sent_messages: ["email"] };   // columns schema.sql no longer has: writing one is an error, as in Postgres
@@ -137,7 +137,7 @@ export function makeDb(seed = {}, users = {}) {
   // the twin's store over the mock's own tables (the function-owned tables are only written through it, I9)
   const store = () => ({
     sessions: T("lift_sessions"), partners: T("lift_partners"), asks: T("lift_asks"), blocks: T("lift_blocks"), presence: T("lifter_presence"),
-    checkins: T("session_checkins"), late: T("session_late"),
+    checkins: T("session_checkins"), late: T("session_late"), connections: T("lift_connections"),
     lifter: (id) => T("lifters").find((l) => l.id === id) ?? null, newId,
   });
   const now = clockNow;
@@ -153,6 +153,7 @@ export function makeDb(seed = {}, users = {}) {
     lift_busy: (a) => twins.liftBusy(store(), a.p_lifter, a.p_at, a.p_except ?? null, { span: a.p_span }, now()),
     lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
     lift_release: (a) => twins.liftRelease(store(), a.p_lifter, a.p_rules, now()),
+    lift_block: (a) => twins.liftBlock(store(), a.p_blocker, a.p_blocked, now()),
     lift_checkin: (a) => twins.liftCheckin(store(), a.p_session, a.p_lifter, a.p_near ?? null, a.p_rules, now()),
     lift_late: (a) => twins.liftLate(store(), a.p_session, a.p_lifter, a.p_minutes ?? null, a.p_rules, now()),
     presence_pulse: (a) => {
