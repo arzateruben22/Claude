@@ -53,3 +53,24 @@ test('delivery needs a stop and respects the distance earnings cap',()=>{
   r.step(.01,p(200,0),0,50,false,false);assert.equal(r.settle(false),0);
   drive(r);assert(!r.finished);r.step(.01,p(200,0),0,50,false,false);assert(r.settle(false)>0);
 });
+test('sprint clocks exclude stopped reds, keep all moving time and ordinary stops',()=>{
+  const r=new ActivityRun(route,'open');
+  r.step(1,p(0,0),0,30,false,false,true);
+  assert.equal(r.view(p(0)).waited,0,'pre-launch time counted');
+  r.step(1,p(10),1,30,false,false);
+  r.step(4,p(10,0),0,30,false,false);
+  assert.equal(r.elapsed,5,'unrelated stop discounted');
+  r.step(7,p(10,0),0,30,false,false,true);
+  assert.equal(r.elapsed,5);
+  assert(r.view(p(10)).waiting);
+  r.step(1,p(11,1),1,30,false,false,true);
+  assert.equal(r.elapsed,6,'rolling red discounted');
+  assert(!r.view(p(11)).waiting);
+  r.step(3,p(11,0),0,30,false,false);
+  assert.equal(r.elapsed,9,'green stop discounted');
+  assert.equal(r.view(p(11)).waited,7);
+  const d=new ActivityRun({...route,kind:'delivery'},'open');
+  d.step(2,p(10),1,30,false,false);
+  d.step(7,p(10,0),0,30,false,false,true);
+  assert.equal(d.elapsed,9,'non-sprint clock changed');
+});

@@ -11,6 +11,7 @@ export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin
 const aspect=(phase:number)=>phase<14 ? 0 : phase<17 ? 1 : 2;
 export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signalPhase(Math.PI/2,time));
 export const canDrive = (h:number, time:number) => signalPhase(h,time) < 14;
+export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))===2;
 export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
