@@ -35,7 +35,7 @@ Don't publish until this step is done: the listing says a licensed esthetician r
 In Shop Manager, go to Listings, then Add a listing.
 
 - [ ] **Photos:** upload `01-1.jpg` to `01-5.jpg` in that order. 01-1 is the cover.
-- [ ] **Title, description, 13 tags:** copy them from `dist/etsy/listings.csv`, row "Client Intake & Consent Kit".
+- [ ] **Title, description, 13 tags:** copy them from `dist/etsy/listings.csv`, the first row (key 01).
 - [ ] **About this listing:** I did · A finished product · Made to order. Type: **Digital files**.
 - [ ] **Category:** search "forms" and choose Paper & Party Supplies › Paper › Templates. Pick the closest match Etsy offers.
 - [ ] **Price** $24 · **Quantity** 999 · **Section** Client Forms.
