@@ -1,5 +1,5 @@
 // Getting out at a venue (PROJECT_OC_ON_FOOT.md Phase 3a, PROJECT_OC_SPORTS_BAR.md J1): the venue's own page, loaded
-// only when you get out (its own chunks, so the game's boot is unchanged; scripts/single-file.mjs folds them into the
+// on approach or at the door (scripts/single-file.mjs folds the chunks into the
 // single-file page), mounted over the paused game. Only the automatic trips to and from ramps use a blackout.
 import type { MountOptions, Mounted } from '../onfoot/embed';
 import type { VenueId } from './venues';
