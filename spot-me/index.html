@@ -166,7 +166,7 @@
 
   <!-- ═══ MY SESSIONS ═══ -->
   <section id="view-mine" data-view-panel="sessions" hidden>
-    <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page">Sessions</h1></div></div>
+    <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page" id="sessionsTitle" tabindex="-1">Sessions</h1></div></div>
     <div class="gutter container rv-wrap" id="reviewWrap" hidden>
       <div class="rv-head"><h2 class="h3">Review your partners</h2><span class="small muted">Only people you trained with · 14 days</span></div>
       <ul class="cards" id="reviewList"></ul>
@@ -422,18 +422,18 @@
     <ol class="steps" id="rvSteps"></ol>
     <div class="rv-who" id="rvWho"></div>
     <div class="rv-panels">
-      <section data-step="0"><h3 class="h3">How'd it go?</h3><div class="rv-outs" id="rvOutcome" role="group" aria-label="How it went"></div></section>
-      <section data-step="1" hidden><h3 class="h3">Any shout-outs?</h3><p class="small muted">Pick any that fit. They add up on their profile.</p><div class="chip-row chip-wrap" id="rvTags" role="group" aria-label="Shout-outs"></div></section>
-      <section data-step="2" hidden><h3 class="h3">Add a note <span class="muted" style="font-weight:400">(optional)</span></h3>
-        <textarea class="field" id="rvNote" maxlength="200" rows="3" placeholder="What made it a good session?"></textarea>
-        <span class="hint"><span id="rvCount">0/200</span> · Shown on their profile. No contact details.</span></section>
-      <section data-step="3" hidden class="rv-done">
+      <section data-step="0"><h3 class="h3" id="rvH0" tabindex="-1">How'd it go?</h3><div class="rv-outs" id="rvOutcome" role="group" aria-labelledby="rvH0"></div>
+        <p class="form-error" id="rvError" role="alert"></p></section>
+      <section data-step="1" inert><h3 class="h3" id="rvH1" tabindex="-1">Any shout-outs?</h3><p class="small muted">Pick any that fit. They add up on their profile.</p><div class="chip-row chip-wrap" id="rvTags" role="group" aria-labelledby="rvH1"></div></section>
+      <section data-step="2" inert><h3 class="h3" id="rvH2" tabindex="-1"><label for="rvNote">Add a note <span class="muted" style="font-weight:400">(optional)</span></label></h3>
+        <textarea class="field" id="rvNote" maxlength="200" rows="3" placeholder="What made it a good session?" aria-describedby="rvHint rvError"></textarea>
+        <span class="hint" id="rvHint"><span id="rvCount">0/200</span> · Shown on their profile. No contact details.</span></section>
+      <section data-step="3" inert class="rv-done">
         <span class="done-mark" aria-hidden="true"><span class="ping"></span><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <h3 class="h3">Review sent</h3><p class="small muted" id="rvDoneText"></p>
+        <h3 class="h3" id="rvH3" tabindex="-1">Review sent</h3><p class="small muted" id="rvDoneText"></p>
         <div class="row"><button type="button" class="btn btn-secondary" id="rvProfile">See their profile</button><button type="button" class="btn btn-primary" id="rvClose">Done</button></div>
       </section>
     </div>
-    <p class="form-error" id="rvError" role="alert"></p>
     <div class="sheet-foot rv-foot" id="rvFoot">
       <button type="button" class="btn btn-ghost" id="rvBack">← Back</button>
       <button type="button" class="link-btn small" id="rvSkip" hidden>Skip</button>

@@ -5,7 +5,7 @@
    - The 3D wall of recent reviews on the signed-out Feed.
    The server enforces every rule (only people who shared a started session, once each); the page just mirrors them. */
 import { api, LIVE, signedIn, viewerTz } from "./api.js";
-import { REVIEW_OUTCOMES, REVIEW_TAGS, REVIEW_LIMITS, whenLabel, levelById } from "./levels.js";
+import { REVIEW_OUTCOMES, REVIEW_TAGS, REVIEW_LIMITS, whenLabel, levelById, checkReview } from "./levels.js";
 
 const STEPS = ["How'd it go", "Shout-outs", "Note", "Done"];
 const tagName = (id) => (REVIEW_TAGS.find((t) => t.id === id) || { name: id }).name;
@@ -35,64 +35,119 @@ export function initReviews(ctx) {
     if (p) start(it.session, p);
   });
 
-  /* ── the four-step sheet ── */
-  function start(session, person) {
-    Object.assign(r, { step: 0, session, person, outcome: "", tags: [], note: "" });
-    $("#rvNote").value = ""; $("#rvError").textContent = "";
-    paint(1); openSheet("reviewSheet");
+  /* ── the four-step sheet ──
+     Built once: the stepper, the outcome buttons and the chips keep their nodes, so a pick only sets attributes (focus
+     stays on the button, BL B26/B27) and the stepper's transitions can play (M19). Steps share one grid cell (M18): the
+     sheet keeps one height; the step not shown is inert and hidden. Focus lands in each new step (M13). */
+  const LAST = STEPS.length - 1;
+  const CHECK = `<svg class="st-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  const finePointer = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  let busy = false, refreshing = null;
+  if ($("#rvSteps")) {
+    $("#rvSteps").innerHTML = STEPS.map((label, i) => `<li class="st"><span class="st-dot" aria-hidden="true"><span class="st-num">${i + 1}</span>${CHECK}</span><span class="st-label">${esc(label)}<span class="sr-only"></span></span>${i < LAST ? `<span class="st-line" aria-hidden="true"><i></i></span>` : ""}</li>`).join("");
+    $("#rvOutcome").innerHTML = REVIEW_OUTCOMES.map((o) => `<button type="button" class="rv-out out-${esc(o.id)}" data-out="${esc(o.id)}" aria-pressed="false"><b>${esc(o.name)}</b><span class="small">${esc(o.line)}</span></button>`).join("");
+    $("#rvTags").innerHTML = REVIEW_TAGS.map((t) => `<button type="button" class="chip" data-tag="${esc(t.id)}" aria-pressed="false">${esc(t.name)}</button>`).join("");
   }
-  function paint(dir = 1) {
-    const last = STEPS.length - 1;
-    $("#rvSteps").innerHTML = STEPS.map((label, i) => {
-      const done = i < r.step || r.step === last, cur = i === r.step && r.step !== last;
-      return `<li class="st${done ? " is-done" : ""}${cur ? " is-cur" : ""}"><span class="st-dot">${done ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : i + 1}</span><span class="st-label">${label}</span>${i < last ? `<span class="st-line"><i style="width:${i < r.step ? 100 : 0}%"></i></span>` : ""}</li>`;
-    }).join("");
-    $("#rvSteps").setAttribute("aria-label", `Step ${Math.min(r.step + 1, last)} of ${last}`);
-    const who = r.person ? r.person.name : "";
-    $("#rvWho").innerHTML = r.person ? `<span class="avatar">${esc(initials(who))}</span><span><b>${esc(who)}</b><span class="small muted">${esc(r.session.focus)} · ${esc(whenLabel(r.session.date, r.session.start_min, new Date(), r.session.tz || viewerTz, viewerTz))}</span></span>` : "";
-    $("#rvOutcome").innerHTML = REVIEW_OUTCOMES.map((o) => `<button type="button" class="rv-out out-${o.id}" data-out="${o.id}" aria-pressed="${r.outcome === o.id}"><b>${esc(o.name)}</b><span class="small">${esc(o.line)}</span></button>`).join("");
-    $("#rvTags").innerHTML = REVIEW_TAGS.map((t) => `<button type="button" class="chip" data-tag="${t.id}" aria-pressed="${r.tags.includes(t.id)}">${esc(t.name)}</button>`).join("");
-    $("#rvCount").textContent = `${$("#rvNote").value.length}/${REVIEW_LIMITS.note}`;
-    document.querySelectorAll("#reviewSheet [data-step]").forEach((p) => {
-      const on = +p.dataset.step === r.step;
-      p.hidden = !on;
-      if (on) { p.classList.remove("in-l", "in-r"); void p.offsetWidth; p.classList.add(dir > 0 ? "in-r" : "in-l"); }
-    });
-    $("#rvDoneText").textContent = r.outcome === "no_show"
-      ? "Thanks for telling us. Only the moderators see no-shows, and it helps keep the board reliable."
-      : `${who} will see it on their profile. Good reviews help people at your level find each other.`;
-    $("#rvFoot").hidden = r.step === last;
-    $("#rvBack").style.visibility = r.step === 0 ? "hidden" : "visible";
+
+  function start(session, person) {
+    /* the same person again before sending (a backdrop tap, Escape, Back): carry on where you were, typed note and all (B41) */
+    const resume = r.session && r.person && r.session.id === session.id && r.person.id === person.id && r.step < LAST;
+    if (!resume) { Object.assign(r, { step: 0, session, person, outcome: "", tags: [], note: "" }); $("#rvNote").value = ""; clearErr(); }
+    const who = person.name;
+    $("#rvWho").innerHTML = `<span class="avatar">${esc(initials(who))}</span><span><b>${esc(who)}</b><span class="small muted">${esc(session.focus)} · ${esc(whenLabel(session.date, session.start_min, new Date(), session.tz || viewerTz, viewerTz))}</span></span>`;
+    paint(0); openSheet("reviewSheet");
+  }
+  function clearErr() { const e = $("#rvError"); e.textContent = ""; $("#rvNote").removeAttribute("aria-invalid"); }
+  /* M12/B29: the message sits right under the control it's about, only that control shakes, and it's scrolled into view
+     above the sticky footer. field: the note itself is wrong (a local check), so it's marked invalid. */
+  function fail(msg, field = false) {
+    const at = r.step === 2 ? $("#rvNote") : $("#rvOutcome"), e = $("#rvError");
+    if (e.previousElementSibling !== at) at.after(e);
+    e.textContent = msg;
+    if (field && r.step === 2) at.setAttribute("aria-invalid", "true");
+    at.classList.remove("shake"); void at.offsetWidth; at.classList.add("shake");
+    e.scrollIntoView({ block: "nearest" });
+  }
+  /* M15/B31: one send at a time; Back and Skip wait too */
+  function setBusy(on) {
+    busy = on; const b = $("#rvNext");
+    b.disabled = on; b.setAttribute("aria-busy", String(on)); $("#rvBack").disabled = on; $("#rvSkip").disabled = on;
+    if (on) b.textContent = "Sending…"; else paintFoot();
+  }
+  function paintFoot() {
     const noShow = r.outcome === "no_show";
+    $("#rvFoot").hidden = r.step === LAST;
+    $("#rvBack").style.visibility = r.step === 0 ? "hidden" : "visible";
     $("#rvNext").textContent = r.step === 2 || (r.step === 0 && noShow) ? "Send review" : "Continue";
     $("#rvSkip").hidden = !(r.step === 1 || r.step === 2);
   }
-  const shake = () => { const p = $(`#reviewSheet [data-step="${r.step}"]`); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); };
+  /* the stepper: classes and attributes only (M19). After "Didn't show" Shout-outs and Note are skipped, not done (B39). */
+  function paintSteps() {
+    const done = r.step === LAST, noShow = r.outcome === "no_show", ol = $("#rvSteps");
+    [...ol.children].forEach((li, i) => {
+      const skip = noShow && (i === 1 || i === 2), isDone = !skip && (i < r.step || done), cur = i === r.step && !done;
+      li.classList.toggle("is-done", isDone); li.classList.toggle("is-cur", cur); li.classList.toggle("is-skip", skip);
+      if (cur) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+      li.querySelector(".sr-only").textContent = isDone ? " (done)" : skip ? " (skipped)" : "";
+    });
+    ol.setAttribute("aria-label", done ? "Review sent" : `Step ${r.step + 1} of ${LAST}: ${STEPS[r.step]}`);
+  }
+  function paintPicks() {
+    [...$("#rvOutcome").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.out === r.outcome)));
+    [...$("#rvTags").children].forEach((b) => b.setAttribute("aria-pressed", String(r.tags.includes(b.dataset.tag))));
+  }
+  /* dir: 1 forward, -1 back, 0 no move (open, resume). Only a real step change slides and moves focus. */
+  function paint(dir = 0) {
+    paintSteps(); paintPicks();
+    $("#rvCount").textContent = `${$("#rvNote").value.length}/${REVIEW_LIMITS.note}`;
+    document.querySelectorAll("#reviewSheet [data-step]").forEach((p) => {
+      const on = +p.dataset.step === r.step, was = !p.inert;
+      p.inert = !on;
+      if (!on || !dir || was) { if (!on) p.classList.remove("in-l", "in-r"); return; }
+      p.classList.remove("in-l", "in-r"); void p.offsetWidth; p.classList.add(dir > 0 ? "in-r" : "in-l");
+    });
+    $("#rvDoneText").textContent = r.outcome === "no_show"
+      ? "Thanks for telling us. Only the moderators see no-shows, and it helps keep the board reliable."
+      : `${r.person ? r.person.name : ""} will see it on their profile. Good reviews help people at your level find each other.`;
+    paintFoot();
+    /* on touch the optional note isn't focused (the keyboard stays down until they tap it) */
+    if (dir) (r.step === 2 && finePointer() ? $("#rvNote") : $(`#rvH${r.step}`)).focus({ preventScroll: true });
+  }
   async function send() {
-    $("#rvError").textContent = "";
-    const btn = $("#rvNext"); btn.disabled = true;
+    if (busy) return;
+    const note = $("#rvNote").value;
+    const c = checkReview({ outcome: r.outcome, tags: r.tags, note });      // M16: the server's own rule first, no round trip
+    if (!c.ok) return fail(c.reason, true);
+    clearErr(); setBusy(true);
     try {
-      await api.review(r.session.id, r.person.id, { outcome: r.outcome, tags: r.tags, note: $("#rvNote").value });
-      r.step = STEPS.length - 1; paint(1); drawToReview();
-    } catch (err) { $("#rvError").textContent = err.reason || err.message; shake(); }
-    btn.disabled = false;
+      await api.review(r.session.id, r.person.id, { outcome: r.outcome, tags: r.tags, note });
+      r.step = LAST; setBusy(false); paint(1);
+      refreshing = drawToReview();                                         // in the background: Done shows at once
+    } catch (err) { setBusy(false); fail(err.reason || err.message); }
   }
   function next() {
-    if (r.step === 0) {
-      if (!r.outcome) { $("#rvError").textContent = "Pick how it went."; return shake(); }
-      if (r.outcome === "no_show") return send();       // nothing to shout out; skip straight to sending
-    }
-    if (r.step === 2) return send();
-    $("#rvError").textContent = ""; r.step++; paint(1);
+    if (busy) return;
+    if (r.step === 0 && !r.outcome) return fail("Pick how it went.");
+    if (r.step === 2 || (r.step === 0 && r.outcome === "no_show")) return send();   // no_show: nothing to shout out
+    clearErr(); r.step++; paint(1);
   }
-  $("#rvOutcome")?.addEventListener("click", (e) => { const b = e.target.closest("[data-out]"); if (!b) return; r.outcome = b.dataset.out; $("#rvError").textContent = ""; paint(0); });
+  /* B26: a pick sets aria-pressed and the button's label; nothing is rebuilt, nothing slides, focus stays put */
+  $("#rvOutcome")?.addEventListener("click", (e) => { const b = e.target.closest("[data-out]"); if (!b || busy) return; r.outcome = b.dataset.out; clearErr(); paintPicks(); paintSteps(); paintFoot(); });
   $("#rvTags")?.addEventListener("click", (e) => { const b = e.target.closest("[data-tag]"); if (!b) return; const t = b.dataset.tag; r.tags = r.tags.includes(t) ? r.tags.filter((x) => x !== t) : [...r.tags, t]; b.setAttribute("aria-pressed", String(r.tags.includes(t))); });
-  $("#rvNote")?.addEventListener("input", () => { $("#rvCount").textContent = `${$("#rvNote").value.length}/${REVIEW_LIMITS.note}`; });
+  $("#rvNote")?.addEventListener("input", () => { $("#rvCount").textContent = `${$("#rvNote").value.length}/${REVIEW_LIMITS.note}`; if ($("#rvError").textContent) clearErr(); });   // B30
   $("#rvForm")?.addEventListener("submit", (e) => { e.preventDefault(); next(); });
-  $("#rvBack")?.addEventListener("click", () => { if (r.step > 0) { r.step--; $("#rvError").textContent = ""; paint(-1); } });
-  $("#rvSkip")?.addEventListener("click", () => { if (r.step === 1) { r.tags = []; r.step = 2; paint(1); } else if (r.step === 2) { $("#rvNote").value = ""; send(); } });
+  $("#rvBack")?.addEventListener("click", () => { if (r.step > 0 && !busy) { r.step--; clearErr(); paint(-1); } });
+  $("#rvSkip")?.addEventListener("click", () => { if (busy) return; if (r.step === 1) { r.tags = []; r.step = 2; clearErr(); paint(1); } else if (r.step === 2) { $("#rvNote").value = ""; send(); } });
   $("#rvClose")?.addEventListener("click", () => closeSheet("reviewSheet"));
   $("#rvProfile")?.addEventListener("click", () => { closeSheet("reviewSheet"); openMember(r.person.id); });
+  /* B36: the row that opened the sheet is gone after a review; hand focus to the next person waiting, else the page heading */
+  $("#reviewSheet")?.addEventListener("close", async () => {
+    if (r.step !== LAST) return;
+    await refreshing;
+    if (document.querySelector("dialog[open]")) return;                    // another sheet (their profile) has focus
+    const to = $("#reviewList .rv-person") || $("#sessionsTitle");
+    to?.focus({ preventScroll: true });
+  });
 
   /* ── a profile's reviews ── */
   function memberReviews(m) {

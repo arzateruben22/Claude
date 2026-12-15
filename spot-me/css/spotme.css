@@ -696,11 +696,19 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .steps { list-style: none; margin: 0; padding: 4px 0 2px; display: flex; }
 .steps .st { position: relative; flex: 1; display: grid; justify-items: center; gap: 6px; }
 .st-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid hsl(var(--input)); background: hsl(var(--card));
-  font: 700 12px/1 var(--font-display); color: hsl(var(--muted-foreground)); transition: background-color .3s, border-color .3s, color .3s, transform .3s cubic-bezier(.3,1.6,.5,1), box-shadow .3s; }
-.st-dot svg { width: 14px; height: 14px; animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+  font: 700 12px/1 var(--font-display); color: hsl(var(--muted-foreground)); transition: background-color .2s, border-color .2s, color .2s, transform .22s cubic-bezier(.3,1.6,.5,1), box-shadow .2s; }
+/* the stepper's nodes are built once (js/reviews.js): the number and the check cross-fade, so only the step just
+   completed pops; transform/opacity only (DESIGN 6) */
+.st-num, .st-dot .st-check { grid-area: 1 / 1; transition: transform .22s cubic-bezier(.3,1.6,.5,1), opacity .15s; }
+.st-dot .st-check { width: 14px; height: 14px; opacity: 0; transform: scale(0) rotate(-45deg); }
+.st.is-done .st-check { opacity: 1; transform: none; }
+.st.is-done .st-num { opacity: 0; transform: scale(.4); }
+.st.is-skip .st-dot, .st.is-skip .st-label { opacity: .45; }
+.st.is-skip .st-dot { border-style: dashed; }
 .st-label { font: 600 11px/1.2 var(--font-display); color: hsl(var(--muted-foreground)); text-align: center; }
 .st-line { position: absolute; top: 13px; left: calc(50% + 18px); right: calc(-50% + 18px); height: 2px; border-radius: 2px; background: hsl(var(--border)); overflow: hidden; }
-.st-line i { display: block; height: 100%; background: hsl(var(--brand)); transition: width .45s cubic-bezier(.65,0,.35,1); }
+.st-line i { display: block; height: 100%; background: hsl(var(--brand)); transform: scaleX(0); transform-origin: left; transition: transform .25s cubic-bezier(.65,0,.35,1); }
+.st.is-done .st-line i { transform: scaleX(1); }
 .st.is-cur .st-dot { border-color: hsl(var(--foreground)); color: hsl(var(--foreground)); transform: scale(1.08); box-shadow: 0 0 0 5px hsl(var(--foreground) / .08); }
 .st.is-cur .st-label, .st.is-done .st-label { color: hsl(var(--foreground)); }
 .st.is-done .st-dot { border-color: hsl(var(--brand)); background: hsl(var(--brand)); color: hsl(var(--on-brand)); }
@@ -709,12 +717,23 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .rv-who { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: hsl(var(--muted) / .6); }
 .rv-who .avatar { width: 40px; height: 40px; }
 .rv-who > span:last-child { display: grid; gap: 2px; }
-.rv-panels { min-height: 200px; overflow: hidden; }
-.rv-panels section { display: grid; gap: 12px; align-content: start; }
-.rv-panels .in-r { animation: slideR .38s cubic-bezier(.2,.8,.2,1); }
-.rv-panels .in-l { animation: slideL .38s cubic-bezier(.2,.8,.2,1); }
-@keyframes slideR { from { opacity: 0; transform: translateX(40px); filter: blur(2px); } }
-@keyframes slideL { from { opacity: 0; transform: translateX(-40px); filter: blur(2px); } }
+/* the steps share one grid cell, so the sheet keeps the height of its tallest step (BL M18); the others are inert and hidden */
+.rv-panels { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; overflow: clip; }   /* clip: focus and scrollIntoView can never scroll it sideways */
+.rv-panels > section { grid-area: 1 / 1; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.rv-panels > section[inert] { visibility: hidden; }
+.rv-panels .in-r { animation: slideR .22s cubic-bezier(.2,.8,.2,1); }
+.rv-panels .in-l { animation: slideL .22s cubic-bezier(.2,.8,.2,1); }
+@keyframes slideR { from { opacity: 0; transform: translateX(32px); } }
+@keyframes slideL { from { opacity: 0; transform: translateX(-32px); } }
+.rv-panels h3:focus, #sessionsTitle:focus { outline: none; }
+.rv-panels h3 label { font: inherit; cursor: pointer; }
+/* errors sit under their control, above the sticky footer (BL M12, B29) */
+#reviewSheet { scroll-padding-bottom: 96px; }
+.rv-panels .form-error { margin: 0; }
+.rv-panels .form-error:empty { display: none; }
+#rvNote[aria-invalid="true"] { border-color: hsl(var(--brand)); }
+.rv-foot .link-btn { min-height: 44px; padding-inline: 10px; margin-inline: -10px; }
+.rv-foot .btn[aria-busy="true"] { opacity: .75; cursor: progress; }
 .shake { animation: shake .36s; }
 @keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 .rv-outs { display: grid; gap: 8px; }
@@ -770,7 +789,7 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   .wall-copy { align-content: center; padding: 32px; }
   .wall-cols { height: 340px; border-top: 0; border-left: 1px solid hsl(var(--border)); }
 }
-@media (prefers-reduced-motion: reduce) { .wall-track { animation: none; } .rv-panels .in-r, .rv-panels .in-l, .shake, .done-mark, .done-mark .ping, .st-dot svg { animation: none; } .done-mark path { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .wall-track { animation: none; } .rv-panels .in-r, .rv-panels .in-l, .shake, .done-mark { animation: none; } .done-mark .ping { display: none; } .done-mark path { stroke-dashoffset: 0; } }
 
 /* ═══════════ a smaller Feed ═══════════ */
 .ph-compact .ph-inner { padding-block: 16px 14px; }
