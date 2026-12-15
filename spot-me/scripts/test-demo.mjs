@@ -263,4 +263,23 @@ await test("LS 1.5 Delete calls the session off (it stays in the store), and the
   void instantIn;
 });
 
+await test("LK2d review: Can't make it inside 2 hours sends nothing late until late_ok is true; an open check-in isn't in todo", async () => {
+  await fresh();
+  const s = await row("s8");
+  await api.join("s8", s.starts_at);
+  const move = (mins) => { const d = db(); const x = d.sessions.find((y) => y.id === "s8"); x.starts_at = new Date(Date.now() + mins * 60000).toISOString();
+    d.partners.find((p) => p.session_id === "s8" && p.lifter_id === d.me.id).locked_at = new Date(Date.now() - 3600e3).toISOString(); put(d); };
+  move(20);
+  const box = await api.sessions();
+  assert.ok(box.locked.some((l) => l.session.id === "s8"), "locked, inside the check-in window");
+  assert.equal(box.todo, 0, "no I'm here button yet (LK4), so no number");
+  move(60);
+  await assert.rejects(api.cancel("s8", { only: "locked" }), (e) => e.code === "would_be_late");
+  await assert.rejects(api.leave("s8"), (e) => e.code === "would_be_late");
+  assert.equal(db().partners.find((p) => p.session_id === "s8" && p.lifter_id === db().me.id).status, "locked", "nothing written");
+  await api.cancel("s8", { only: "locked", late_ok: true });
+  const r = db().partners.find((p) => p.session_id === "s8" && p.lifter_id === db().me.id);
+  assert.equal(r.status, "cancelled"); assert.equal(r.late_cancel, true);
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

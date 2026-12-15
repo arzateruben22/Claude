@@ -278,7 +278,7 @@ async function send(action, body, fn) {
   }).catch(() => null);
   if (!res) fail("You seem to be offline. Try again in a moment.");
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) fail(j.message || "Something went wrong. Try again.");
+  if (!res.ok) { const e = new Error(j.message || "Something went wrong. Try again."); e.reason = e.message; if (typeof j.code === "string") e.code = j.code; throw e; }
   return j;
 }
 
@@ -884,7 +884,7 @@ function demoInbox(db) {
   const news = notes.filter((x) => !x.read_at && noticeLine(x, 0, now)).length;
   const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
-  const todo = answer.length + locked.filter((l) => !l.me_here && n >= Date.parse(l.opens_at) && n <= Date.parse(l.closes_at)).length;
+  const todo = answer.length;   // open check-ins join the count when LK4 draws I'm here (the server's inbox(), identical)
   return { now: now.toISOString(), todo, news, answer, locked, waiting, hosting: post ? views.get(post.id) : null, recent, last };
 }
 
@@ -1089,7 +1089,7 @@ const demoApi = {
     const only = removing ? "locked" : opts.only === "requested" || opts.only === "locked" ? opts.only : null;
     const target = removing ? opts.lifter : me.id;
     const reason = typeof opts.reason === "string" ? opts.reason : null;
-    const r = liftDrop(lockStore(db), id, me.id, target, only, removing ? null : reason, lockRules(), Date.now(), opts.late_ok !== false);
+    const r = liftDrop(lockStore(db), id, me.id, target, only, removing ? null : reason, lockRules(), Date.now(), opts.late_ok === true);   // unwarned = not late-ok, as the server
     if (r.code === "gone") fail(GONE);
     if (r.code === "not_host") fail("Only the host can do that.");
     if (r.code === "no_row") fail("You're not in this session.");
@@ -1103,7 +1103,7 @@ const demoApi = {
     saveDemo(db); return { ok: true, late: !!r.late, session: s ? view(db, s, me) : null };
   },
   /** The old name for cancel (whatever my row is). */
-  async leave(id) { return demoApi.cancel(id); },
+  async leave(id, opts = {}) { return demoApi.cancel(id, opts); },
   async sessions() { const db = demo(); needMe(db); return demoInbox(db); },
   async seen() {
     const db = demo(); const me = needMe(db), at = new Date().toISOString();
@@ -1491,7 +1491,7 @@ const liveApi = {
   remove: (id) => call("delete", { id }),
   // seen: the start time the page showed, so a session the host just moved answers "moved" instead of a silent request
   join: (id, seen) => call("join", seen ? { id, seen } : { id }),
-  leave: (id) => call("leave", { id }),
+  leave: (id, opts = {}) => call("leave", { id, ...opts }),
   // the lock-in (SPEC 3.2, slice LK2b): the host locks a request in or passes; cancel withdraws a request, says "Can't make
   // it" on a lock (only: what the page showed), or with `lifter` removes a partner. Their demo twins arrive in LK2c.
   lock: (id, lifter) => call("lock", { id, lifter }),

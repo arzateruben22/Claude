@@ -103,6 +103,7 @@ export function initSessions(ctx) {
   let box = null, seq = 0, first = true, seenTimer = 0, recentAll = false, known = null;
   const passing = new Map();   // "sid|who" → { timer, name, told }: Not this time, inside its 5 seconds (or just told)
   const outOpen = new Set();   // locked cards whose Can't make it is open
+  const outLate = new Set();   // ...whose server answered would_be_late: the late sentence is on screen, the next tap sends late_ok
   const onView = () => ctx.view() === "sessions" && document.visibilityState === "visible";
 
   /* ── the badge ── */
@@ -173,8 +174,12 @@ export function initSessions(ctx) {
     const links = host
       ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>`
       : `<button type="button" class="link-btn" data-act="out">Can't make it</button>`;
+    const lateWarn = outLate.has(s.id);
+    const ask = lateWarn
+      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now.` : "Your spot opens up again."}`
+      : ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : "Can't make it? Your spot opens up again.";
     const panel = `<div class="lk-out" role="group" aria-labelledby="out-${esc(s.id)}">
-        <p id="out-${esc(s.id)}">${ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : "Can't make it? Your spot opens up again."}</p>
+        <p id="out-${esc(s.id)}">${ask}</p>
         <div class="lk-out-acts"><button type="button" class="btn btn-secondary btn-sm" data-act="out-yes">Yes, I can't make it</button> <button type="button" class="link-btn" data-act="out-no">Keep my spot</button></div>
       </div>`;
     return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}">
@@ -211,8 +216,9 @@ export function initSessions(ctx) {
     if (empty) return `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><div class="ib-empty-acts"><a class="btn btn-primary" href="#partners">Find a partner</a>${btn}</div></li>`;
     return `<li class="ib-post">${btn}</li>`;
   }
-  /* the one coral (primaryOf), with the requests I'm passing on set aside */
-  const primaryNow = () => primaryOf({ ...box, answer: (box.answer || []).filter((a) => a.type !== "request" || !passing.has(`${a.session.id}|${a.from.id}`)) }, lastReviews, serverNow());
+  /* the one coral (primaryOf), with the requests I'm passing on set aside. Check-ins are left out until LK4 draws I'm here
+     (a coral needs a button to land on); restore `locked` then, with the check-in count in the inbox's `todo`. */
+  const primaryNow = () => primaryOf({ ...box, locked: [], answer: (box.answer || []).filter((a) => a.type !== "request" || !passing.has(`${a.session.id}|${a.from.id}`)) }, lastReviews, serverNow());
   let lastReviews = [];
   function draw(b, reviews) {
     box = b; lastReviews = reviews || [];
@@ -340,7 +346,7 @@ export function initSessions(ctx) {
     if (act === "cal") return ctx.openCal(s);
     if (act === "host-edit") return ctx.openPost(s);
     if (act === "out" || act === "out-no") {
-      if (act === "out") outOpen.add(id); else outOpen.delete(id);
+      if (act === "out") outOpen.add(id); else { outOpen.delete(id); outLate.delete(id); }
       card.outerHTML = lockedHtml(l, null);
       document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "out" ? "[data-act=out-yes]" : "[data-act=out]"}`)?.focus();
       return;
@@ -348,17 +354,26 @@ export function initSessions(ctx) {
     if (act === "out-yes") {
       b.disabled = true; b.textContent = "Telling them...";
       try {
-        await api.cancel(id, { only: "locked" });
-        outOpen.delete(id);
+        // late_ok only once the late sentence has been on screen; the server answers would_be_late otherwise (LS7.2#100)
+        await api.cancel(id, { only: "locked", late_ok: outLate.has(id) });
+        outOpen.delete(id); outLate.delete(id);
         toast(ctx.live ? `${name(s.host)} has been told.` : "You're out. Your spot is open again.");
         await ctx.changed();
-      } catch (err) { b.disabled = false; b.textContent = "Yes, I can't make it"; errIn(card, err.reason || err.message); }
+      } catch (err) {
+        if (err.code === "would_be_late" && !outLate.has(id)) {
+          outLate.add(id); card.outerHTML = lockedHtml(l, null);
+          document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act=out-yes]`)?.focus();
+          return;
+        }
+        b.disabled = false; b.textContent = "Yes, I can't make it"; errIn(card, err.reason || err.message);
+      }
       return;
     }
     if (act === "calloff") {
       const people = l.people || [], first = name(people[0]);
-      const body = people.length === 1 ? `${first} is locked in and will be told now.` : `${people.length} people are locked in. They'll be told now.`;
-      if (!(await ctx.confirmBox("Call it off?", ctx.live ? body : body.replace(/ and will be told now\.| They'll be told now\./, " The session comes off for everyone."), "Call it off"))) return;
+      const who = people.length === 1 ? `${first} is locked in` : `${people.length} people are locked in`;
+      const body = ctx.live ? (people.length === 1 ? `${who} and will be told now.` : `${who}. They'll be told now.`) : `${who}. The session comes off for everyone.`;
+      if (!(await ctx.confirmBox("Call it off?", body, "Call it off"))) return;
       try { await api.remove(id); toast("Called off."); await ctx.changed(); }
       catch (err) { errIn(document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"]`), err.reason || err.message); }
     }

@@ -329,7 +329,7 @@ async function handle(req: Request): Promise<Response> {
     const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").order("created_at", { ascending: false }).limit(1);
     const last = lastRows?.[0] ? { gym: lastRows[0].gym, gym_id: lastRows[0].gym_id ?? null, start_min: lastRows[0].start_min, tz: lastRows[0].tz, focus: lastRows[0].focus, level: lastRows[0].level,
       partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
-    const todo = answer.length + locked.filter((l: any) => !l.me_here && n >= Date.parse(l.opens_at) && n <= Date.parse(l.closes_at)).length;
+    const todo = answer.length;   // open check-ins join the count when LK4 draws I'm here (demoInbox, identical)
     return { now: iso, todo, news, answer, locked, waiting, hosting, recent, last };
   }
 
@@ -588,7 +588,7 @@ async function handle(req: Request): Promise<Response> {
       const only = removing ? "locked" : body.only === "requested" || body.only === "locked" ? body.only : null;
       const target = removing ? body.lifter : me.id;
       const reason = typeof body.reason === "string" ? body.reason : null;   // not in CANCEL_REASONS: saved as null
-      const r = await lift(db, "lift_drop", { p_session: body.id, p_actor: me.id, p_target: target, p_only: only, p_reason: removing ? null : reason, p_late_ok: body.late_ok !== false });
+      const r = await lift(db, "lift_drop", { p_session: body.id, p_actor: me.id, p_target: target, p_only: only, p_reason: removing ? null : reason, p_late_ok: body.late_ok === true });   // unwarned is not late-ok: a late exit answers would_be_late
       if (!r) return say(FAILED, 500);
       if (r.code === "gone") return say(GONE, 404);
       if (r.code === "not_host") return say("Only the host can do that.", 403);

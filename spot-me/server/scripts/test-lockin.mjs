@@ -851,4 +851,29 @@ await test("C27 a host who deleted their account reads as Member; nobody can joi
   assert.equal(box.locked[0].session.host.name, "Member"); assert.equal(box.locked[0].session.host.id, null);
 });
 
+await test("LK2d review: Can't make it inside 2 hours without late_ok answers would_be_late and writes nothing; with late_ok it's a late cancel (leave too)", async () => {
+  await lockStart();
+  const sid = mk(A, 60);
+  lockedRow(sid, B); rowOf(sid, B).locked_at = new Date(db.now() - 3600e3).toISOString();   // locked an hour ago: past the grace
+  for (const [action, body] of [["cancel", { id: sid, only: "locked" }], ["cancel", { id: sid, only: "locked", late_ok: "yes" }], ["leave", { id: sid }]]) {
+    const r = await call(action, body, "tok-b");
+    assert.equal(r.status, 409, action); assert.equal(r.code, "would_be_late", action);
+    assert.equal(rowOf(sid, B).status, "locked", "nothing written"); assert.equal(rowOf(sid, B).late_cancel, false);
+  }
+  const ok = await call("cancel", { id: sid, only: "locked", late_ok: true }, "tok-b");
+  assert.equal(ok.status, 200, ok.message); assert.equal(ok.late, true); assert.equal(rowOf(sid, B).late_cancel, true);
+});
+
+await test("LK2d review: an open check-in isn't counted in todo until LK4 draws I'm here (the demo's twin is the same)", async () => {
+  await lockStart();
+  const sid = mk(A, 20);
+  lockedRow(sid, B);
+  for (const tok of ["tok-a", "tok-b"]) {
+    const box = await call("sessions", {}, tok);
+    assert.equal(box.locked.length, 1, tok); assert.ok(Date.parse(box.locked[0].opens_at) <= db.now(), "inside the check-in window");
+    assert.equal(box.todo, 0, tok);
+  }
+  assert.deepEqual((await call("pulse", {}, "tok-b")).inbox.todo, 0);
+});
+
 console.log(`lock-in: ${passed} tests passed`);

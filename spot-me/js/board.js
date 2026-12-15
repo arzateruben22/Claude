@@ -527,7 +527,14 @@ import { initReviews } from "./reviews.js";
         toast("Request withdrawn.");
       } else if (act === "leave") {
         if (!(await confirmBox("Leave this session?", LIVE ? `${s.host.name} will be told you can't make it.` : "Your spot opens up again.", "Leave"))) return;
-        await api.leave(s.id); toast("You've left the session.");
+        try { await api.leave(s.id, { late_ok: false }); }
+        catch (err) {
+          // inside 2 hours it's a late exit: say so, and only a second yes sends it
+          if (err.code !== "would_be_late") throw err;
+          if (!(await confirmBox("It's less than 2 hours away", LIVE ? `${s.host.name} will be told now.` : "Your spot opens up again.", "Leave anyway"))) return;
+          await api.leave(s.id, { late_ok: true });
+        }
+        toast("You've left the session.");
       } else if (act === "delete") {
         if (!(await confirmBox("Delete your session?", s.partners.length ? "Everyone who joined will be told it's off." : "It comes off the board straight away.", "Delete"))) return;
         await api.remove(s.id); toast("Session deleted.");
