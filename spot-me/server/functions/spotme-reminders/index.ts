@@ -1,8 +1,10 @@
 // Spot Me: Supabase Edge Function `spotme-reminders`. Run every hour by pg_cron (schema.sql, bottom).
 //
-// A reminder email to the host and every partner of each session starting within REMIND_HOURS (default 3),
-// once per person per session (the sent_messages ledger, as in Lumevina's client-reminders). Sessions nobody
-// joined are skipped: there's no one to meet. Members who turned email off (lifters.email_ok) are skipped.
+// A reminder email to the host and every partner locked in to each session starting within REMIND_HOURS (default 3),
+// once per person per session (the sent_messages ledger, as in Lumevina's client-reminders). A waiting request is not a
+// plan, so it gets no reminder; sessions nobody is locked into are skipped: there's no one to meet. Members who turned
+// email off (lifters.email_ok) are skipped. A session with someone locked in can't move (lift_edit: locked_in), so the
+// once-per-session key can't go stale (scan #35). Still hourly; the six-step 10-minute cron is LK8.
 //
 // POST {} + x-cron-key: <CRON_KEY>  → { reminded }
 // Deploy:  supabase functions deploy spotme-reminders --no-verify-jwt
@@ -13,6 +15,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { cronGate } from "../_shared/cron.ts";
 import { nowDate } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
+import { lockedIds } from "../_shared/lockin.ts";
 import { shortName, whenLabel } from "../_shared/levels.js";
 
 Deno.serve(async (req) => {
@@ -27,9 +30,8 @@ Deno.serve(async (req) => {
   let reminded = 0;
 
   for (const s of soon ?? []) {
-    const { data: links } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id);
-    const ids = (links ?? []).map((l: any) => l.lifter_id);
-    if (!ids.length) continue;
+    const ids = await lockedIds(db, s.id);
+    if (!ids.length || !s.host_id) continue;
     const { data: people } = await db.from("lifters").select("id, email, display_name, email_ok, banned_at").in("id", [s.host_id, ...ids]);
     const byId = new Map((people ?? []).map((p: any) => [p.id, p]));
     const host = byId.get(s.host_id);
@@ -45,7 +47,7 @@ Deno.serve(async (req) => {
       const ok = await sendEmail(p.email, `Lifting ${when}: ${s.focus} at ${s.gym}`, page(`${when}: ${s.focus}`,
         para(`${s.gym}. ${hosting ? "You're hosting" : `Hosted by ${shortName(host?.display_name)}`}. Lifting with: ${others}.`) +
         (s.note ? para(`Note: ${s.note}`) : "") +
-        para("Can't make it? Leave the session from the board so the others know."),
+        para("Can't make it? Say so in your Sessions tab so the others know."),
         site() ? { href: `${site()}/#mine`, label: "Open my sessions" } : undefined));
       if (ok) reminded++;
     }

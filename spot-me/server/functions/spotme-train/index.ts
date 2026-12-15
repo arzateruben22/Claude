@@ -52,6 +52,7 @@ import { TEST_DAY } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
+import { lockedIds, lockedSessionIds } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -151,20 +152,20 @@ async function handle(req: Request): Promise<Response> {
     });
   }
   // ── Test Days ──
-  const partnerIdsOf = async (sid: string) => ((await db.from("lift_partners").select("lifter_id").eq("session_id", sid)).data ?? []).map((p: any) => p.lifter_id);
+  // the partners locked in: a waiting or declined requester never enters or confirms a Test Day result (SPEC 3.6)
+  const partnerIdsOf = (sid: string) => lockedIds(db, sid);
   /** Test Days you hosted or joined that started in the last 14 days. A called-off or hidden one isn't listed (scan #7). */
   async function myTestDayIds(): Promise<string[]> {
     const since = new Date(nowMs() - 14 * 864e5).toISOString(), now = nowIso();
     const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now);
-    const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
-    const jids = (joined ?? []).map((j: any) => j.session_id);
+    const jids = await lockedSessionIds(db, me.id);
     const { data: js } = jids.length ? await db.from("lift_sessions").select("id").in("id", jids).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now) : { data: [] };
     return [...new Set([...(hosted ?? []), ...(js ?? [])].map((x: any) => x.id))];
   }
   async function testDayView(id: string) {
     const { data: s } = await db.from("lift_sessions").select("*").eq("id", id).maybeSingle();
     if (!s) return null;
-    const ids = [s.host_id, ...(await partnerIdsOf(id))];
+    const ids = [s.host_id, ...(await partnerIdsOf(id))].filter(Boolean);
     const { data: rs } = await db.from("test_results").select("*").eq("session_id", id).order("created_at");
     const who = await people([...ids, ...(rs ?? []).map((r: any) => r.confirmed_by)]);
     return {
@@ -603,8 +604,7 @@ async function handle(req: Request): Promise<Response> {
       // call off the sessions they're hosting, and tell the partners
       const { data: hosting } = await db.from("lift_sessions").select("*").eq("host_id", me.id).eq("status", "open").gt("starts_at", nowIso());
       for (const s of hosting ?? []) {
-        const { data: ps } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id);
-        const ids = (ps ?? []).map((p: any) => p.lifter_id);
+        const ids = await lockedIds(db, s.id);
         if (ids.length) {
           const { data: to } = await db.from("lifters").select("email, email_ok").in("id", ids);
           for (const p of (to ?? []).filter((x: any) => x.email_ok !== false)) {

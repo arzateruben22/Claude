@@ -1,8 +1,9 @@
-// An in-memory stand-in for the Supabase client: the query calls the Spot Me functions make, the three RPCs
-// (same rules as schema.sql), auth.getUser, and the unique keys that matter (sent_messages, lift_reports).
-// Grown from Lumevina's test-policy/mock.mjs. presence_pulse runs js/lockin.js, the same twin the demo runs (SPEC 4.9).
+// An in-memory stand-in for the Supabase client: the query calls the Spot Me functions make, the RPCs, auth.getUser,
+// and the unique keys that matter (sent_messages, lift_reports, lift_notices). Grown from Lumevina's test-policy/mock.mjs.
+// Every RPC runs its twin in js/lockin.js, the same file the demo runs (SPEC 4.9, 7.4): there are two implementations
+// of each rule (schema.sql and the twin, kept equal by test-sql's parity run), never a third one written here.
 
-import { presencePulse } from "../../../js/lockin.js";
+import * as twins from "../../../js/lockin.js";
 
 // PostgREST's logic-tree syntax, as supabase-js hands it over: or("a.eq.1,and(b.lt.2,c.is.null),d.in.(x,y)").
 // A value holding , . : ( ) is double-quoted. Like SQL, a comparison with a null column is never true. An operator this
@@ -60,8 +61,23 @@ export function makeDb(seed = {}, users = {}) {
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
   const T = (n) => (tables[n] ??= []);
   let n = 0;
-  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "" }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
-  const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"], lifter_presence: ["lifter_id"] };
+  const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
+  // rows a test pushes straight into db.tables skip DEFAULTS: give them the schema's defaults before anything reads them
+  const fill = () => {
+    for (const r of T("lift_sessions")) for (const [k, v] of Object.entries(DEFAULTS.lift_sessions)) if (r[k] === undefined) r[k] = k === "instant" ? r.focus === "Test day" : v;
+    for (const r of T("lift_partners")) {
+      for (const [k, v] of Object.entries(DEFAULTS.lift_partners)) if (r[k] === undefined) r[k] = v;
+      r.joined_at ??= clockIso(); r.requested_at ??= r.joined_at;
+      if (r.status === "locked" && r.locked_at == null) r.locked_at = r.joined_at;
+      if (r.locked_at === undefined) r.locked_at = null;
+    }
+  };
+  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "" }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
+    lift_sessions: { status: "open", hidden_at: null, cancelled_at: null, visibility: "board", instant: false, cancel_code: null, origin: "post", origin_id: null, gym_id: null, gym_key: "", open_to: "everyone", note: "" },
+    // SPEC 7.4: a row a test builds without a status was an old instant join, so it means "locked"
+    lift_partners: { status: "locked", ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false },
+    lift_notices: { read_at: null, emailed_at: null, session_id: null, actor_id: null, facts: {} } }; // column defaults from schema.sql
+  const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"], lifter_presence: ["lifter_id"], lift_notices: ["lifter_id", "kind", "ref"] };
   // partial unique indexes: the keys only count among rows the condition holds for (test_results_one_pending)
   const UNIQUE_WHERE = { test_results: [["session_id", "lifter_id", "event"], (r) => r.status === "pending"] };
   const DROPPED = { sent_messages: ["email"] };   // columns schema.sql no longer has: writing one is an error, as in Postgres
@@ -88,6 +104,7 @@ export function makeDb(seed = {}, users = {}) {
       then(res, rej) { return Promise.resolve(run()).then(res, rej); },
     };
     const run = () => {
+      fill();
       const t = T(name);
       const hit = () => t.filter((r) => q.filters.every((f) => f(r)));
       if (q.op === "insert") {
@@ -99,7 +116,7 @@ export function makeDb(seed = {}, users = {}) {
           if (pk && when(row) && t.some((x) => when(x) && pk.every((k) => x[k] === row[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
         }
         for (const r of q.rows) for (const c of Object.keys(r)) if (DROPPED[name]?.includes(c)) return { data: null, error: { code: "PGRST204", message: `column ${name}.${c} doesn't exist` } };
-        const added = q.rows.map((r) => ({ id: r.id ?? `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, created_at: clockIso(), ...DEFAULTS[name], ...(name === "request_log" ? { at: clockIso() } : {}), ...r }));
+        const added = q.rows.map((r) => ({ id: r.id ?? newId(), created_at: clockIso(), ...DEFAULTS[name], ...(name === "request_log" ? { at: clockIso() } : {}), ...r }));
         t.push(...added);
         return { data: q.single || q.maybe ? added[0] : added, error: null };
       }
@@ -117,46 +134,27 @@ export function makeDb(seed = {}, users = {}) {
     };
     return b;
   };
-  const now = clockIso;
+  // the twin's store over the mock's own tables (the function-owned tables are only written through it, I9)
+  const store = () => ({
+    sessions: T("lift_sessions"), partners: T("lift_partners"), asks: T("lift_asks"), blocks: T("lift_blocks"), presence: T("lifter_presence"),
+    lifter: (id) => T("lifters").find((l) => l.id === id) ?? null, newId,
+  });
+  const now = clockNow;
+  // name → the twin, with the SQL argument names (schema.sql signatures); p_rules is lockRules() from the edge code
   const rpcs = {
-    lift_post({ p_host, p_row }) {
-      if (T("lift_sessions").some((s) => s.host_id === p_host && s.status === "open" && !s.hidden_at && s.starts_at > now())) return { reason: "open_exists" };
-      const id = `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
-      T("lift_sessions").push({ id, host_id: p_host, ...p_row, status: "open", hidden_at: null, created_at: now(), updated_at: now() });
-      return { id };
+    lift_post: (a) => twins.liftPost(store(), a.p_host, a.p_row, a.p_rules, now()),
+    lift_join: (a) => twins.liftJoin(store(), a.p_session, a.p_lifter, a.p_rules, a.p_seen ?? null, now()),
+    lift_lock: (a) => twins.liftLock(store(), a.p_session, a.p_host, a.p_lifter, a.p_rules, now()),
+    lift_drop: (a) => twins.liftDrop(store(), a.p_session, a.p_actor, a.p_target, a.p_only ?? null, a.p_reason ?? null, a.p_rules, now(), a.p_late_ok ?? true),
+    lift_call_off: (a) => twins.liftCallOff(store(), a.p_session, a.p_actor ?? null, a.p_code, a.p_rules, now()),
+    lift_edit: (a) => twins.liftEdit(store(), a.p_session, a.p_host, a.p_row, a.p_rules, now()),
+    lift_sweep: (a) => twins.liftSweep(store(), a.p_lifter ?? null, a.p_rules, now()),
+    lift_busy: (a) => twins.liftBusy(store(), a.p_lifter, a.p_at, a.p_except ?? null, { span: a.p_span }, now()),
+    lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
+    presence_pulse: (a) => {
+      db.calls.push(["presence_pulse", a.p_lifter ?? null, a.p_set ?? null]);
+      return twins.presencePulse(store(), a.p_lifter ?? null, a.p_set ?? null, a.p_gym ?? "", a.p_gym_id ?? null, a.p_gym_key ?? "", a.p_rules ?? {}, now());
     },
-    lift_join({ p_session, p_lifter }) {
-      const s = T("lift_sessions").find((x) => x.id === p_session);
-      if (!s || s.status !== "open" || s.hidden_at) return "gone";
-      if (T("lifters").find((l) => l.id === s.host_id)?.banned_at) return "gone";   // a banned host's session is off the board
-      if (s.starts_at <= now()) return "started";
-      if (s.host_id === p_lifter) return "host";
-      if (s.open_to && s.open_to !== "everyone") {
-        const who = T("lifters").find((l) => l.id === p_lifter)?.sex;
-        if (!who || (s.open_to === "women" && who !== "female") || (s.open_to === "men" && who !== "male")) return "open_to";
-      }
-      const ps = T("lift_partners").filter((p) => p.session_id === p_session);
-      if (ps.some((p) => p.lifter_id === p_lifter)) return "already";
-      if (ps.length >= s.partners_wanted) return "full";
-      T("lift_partners").push({ session_id: p_session, lifter_id: p_lifter, joined_at: now() });
-      return "ok";
-    },
-    lift_edit({ p_session, p_host, p_row }) {
-      const s = T("lift_sessions").find((x) => x.id === p_session);
-      if (!s || s.host_id !== p_host) return "not_host";
-      if (s.status !== "open" || s.hidden_at) return "gone";
-      if (s.starts_at <= now()) return "started";
-      if (p_row.partners_wanted < T("lift_partners").filter((p) => p.session_id === p_session).length) return "below_joined";
-      const { tz: _tz, ...rest } = p_row;
-      Object.assign(s, rest, { updated_at: now() });
-      return "ok";
-    },
-  };
-  // the twin's store over the mock's own tables (function-owned: only presence_pulse writes lifter_presence, I9)
-  const twin = () => ({ presence: T("lifter_presence"), lifter: (id) => T("lifters").find((l) => l.id === id) ?? null });
-  rpcs.presence_pulse = ({ p_lifter, p_set, p_gym, p_gym_id, p_gym_key, p_rules }) => {
-    db.calls.push(["presence_pulse", p_lifter ?? null, p_set ?? null]);
-    return presencePulse(twin(), p_lifter ?? null, p_set ?? null, p_gym ?? "", p_gym_id ?? null, p_gym_key ?? "", p_rules ?? {}, clockNow());
   };
   const db = {
     calls: [],   // rpc calls in order: [name, ...] (the presence tests check what a refused call never reached)
@@ -166,12 +164,28 @@ export function makeDb(seed = {}, users = {}) {
     tick: (minutes) => { globalThis.__now = clockNow() + minutes * 60_000; },
     realTime: () => { delete globalThis.__now; },
     from, tables, failReads: (t, on = true) => (on ? failing.add(t) : failing.delete(t)),
-    rpc: async (fn, args) => ({ data: rpcs[fn](args), error: null }),
+    rpc: async (fn, args) => {
+      // the SQL functions that get their twin in a later slice (liftCheckin, liftLate in LK4; liftRelease in LK3; liftAsk,
+      // liftAskAnswer in LK7) fail loudly here rather than pass on a rule nobody ran
+      if (!rpcs[fn]) throw new Error(`mock: no twin for ${fn} yet`);
+      fill();
+      if (fn !== "presence_pulse") db.calls.push([fn]);
+      return { data: rpcs[fn](args ?? {}), error: null };
+    },
     auth: {
       getUser: async (jwt) => ({ data: { user: users[jwt] ?? null } }),
-      // deleting the auth user cascades to everything that references the member (schema.sql: on delete cascade)
+      // deleting the auth user cascades to everything that references the member (schema.sql: on delete cascade). C27 /
+      // scan #8: first the lifters_release trigger calls their upcoming hosted sessions off (cancel_code 'account', the
+      // twin of lift_call_off), then lift_sessions.host_id is set null, so past sessions, results and reviews stay
       admin: { deleteUser: async (id) => {
-        const refs = { lifters: ["id"], lift_sessions: ["host_id"], lift_partners: ["lifter_id"], lift_connections: ["requester_id", "addressee_id"], lift_messages: ["sender_id", "recipient_id"],
+        fill();
+        for (const s of T("lift_sessions").filter((x) => x.host_id === id && x.status === "open" && Date.parse(x.starts_at) > clockNow())) {
+          twins.liftCallOff(store(), s.id, null, "account", {}, clockNow());
+        }
+        for (const s of T("lift_sessions")) if (s.host_id === id) s.host_id = null;
+        for (const x of T("lift_notices")) if (x.actor_id === id) x.actor_id = null;
+        const refs = { lifters: ["id"], lift_partners: ["lifter_id"], lift_notices: ["lifter_id"], lift_asks: ["from_id", "to_id"], lift_blocks: ["blocker_id", "blocked_id"],
+          session_checkins: ["lifter_id"], session_late: ["lifter_id"], lift_connections: ["requester_id", "addressee_id"], lift_messages: ["sender_id", "recipient_id"],
           lift_reports: ["reporter_id"], lifter_presence: ["lifter_id"], workouts: ["lifter_id"], workout_spots: ["lifter_id"], workout_comments: ["lifter_id"], workout_confirms: ["lifter_id"], test_results: ["lifter_id"], lift_reviews: ["reviewer_id", "subject_id"] };
         for (const [t, cols] of Object.entries(refs)) tables[t] = T(t).filter((r) => !cols.some((c) => r[c] === id));
         const sids = new Set(T("lift_sessions").map((s) => s.id)), wids = new Set(T("workouts").map((w) => w.id));

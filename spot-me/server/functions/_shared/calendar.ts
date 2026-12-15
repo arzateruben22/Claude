@@ -1,6 +1,6 @@
 // Spot Me: calendar output, adapted from Bite Club's 05-code/calendar.ts (RFC 5545, tested there).
 //
-//   buildFeed         every session one member hosts or joined, served at their private feed URL
+//   buildFeed         every session one member hosts or is locked in to, served at their private feed URL
 //   createFeedToken   the secret part of that URL. Only its hash is stored; "show my link" makes a new one.
 //
 // DTSTART/DTEND are written in UTC from starts_at, so every calendar app shows the gym's local time
@@ -43,15 +43,19 @@ export interface FeedSession {
   hosting: boolean;
   hostName: string;
   partnerNames: string[];
+  locked?: boolean;   // someone is locked in with me (a partner's own lock, or a host with a locked partner)
   updated_at?: string;
 }
 
 function vevent(s: FeedSession, now: Date, site: string): string[] {
   const start = new Date(s.starts_at), end = new Date(start.getTime() + SESSION_MINUTES * 60_000);
-  const title = `Spot Me: ${s.focus}${s.hosting ? " (hosting)" : ` with ${s.hostName}`}`;
+  // "Locked in: Legs with Alex R." once someone is locked in (SPEC 3.6); a host's post nobody locked into is "(hosting)"
+  const title = s.hosting
+    ? (s.locked && s.partnerNames.length ? `Spot Me: Locked in: ${s.focus} with ${s.partnerNames.join(", ")}` : `Spot Me: ${s.focus} (hosting)`)
+    : `Spot Me: ${s.locked ? "Locked in: " : ""}${s.focus} with ${s.hostName}`;
   const who = s.hosting
-    ? (s.partnerNames.length ? `Joined: ${s.partnerNames.join(", ")}` : "No one has joined yet")
-    : `Host: ${s.hostName}${s.partnerNames.length ? `. Also joined: ${s.partnerNames.join(", ")}` : ""}`;
+    ? (s.partnerNames.length ? `Locked in: ${s.partnerNames.join(", ")}` : "Nobody is locked in yet")
+    : `Host: ${s.hostName}${s.partnerNames.length ? `. Also locked in: ${s.partnerNames.join(", ")}` : ""}`;
   const desc = [who, s.note ? `Note: ${s.note}` : "", "Use a spotter on heavy lifts and agree on a meeting spot inside the gym first."].filter(Boolean).join("\n");
   const lines = [
     "BEGIN:VEVENT",
