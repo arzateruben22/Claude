@@ -17,17 +17,17 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); asks, reminders and emails held for quiet
+29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); reminders and emails held for quiet
     hours are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
     coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
-    review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). What's still
-    missing: asks to train have no cards (LK7). Notice emails
+    review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). Asks to train
+    are done (LK7, see Fixed). Notice emails
     go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
     (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
     the cron is still hourly until LK8. `usual_times`, `onboarded_at` and `asks_from` are written by the first run
     and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` exist but nothing writes them yet (LK8). A member
-    who skipped or never saw the first run has no `onboarded_at`, so `lift_ask` answers `too_new` for them (asks arrive in LK7). The demo seeds Dev's private session
-    (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2); Sam's ask arrives with LK7. Because Dev's session
+    who skipped or never saw the first run has no `onboarded_at`, so `lift_ask` answers `too_new` for them and no profile offers them Ask to train. The demo seeds Dev's private session
+    (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2), and Sam asks shortly after sign-in. Because Dev's session
     is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
     fresh demo until Dev's session is over (tap "Demo: jump to the end"). Deleting a started session with nobody locked
     is still refused (scan #7 decision), where SPEC 7.2 #33 says ok.
@@ -47,6 +47,15 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     when three parts don't fit beside the Spot me button. (6) SPEC 4.5's `byMatch` puts rows I can still join first; a row
     I've asked for or am locked into stays up there too (by its score), so after Spot me the row doesn't jump to the
     end of the list, and out of the page, under the finger. Only full rows and rows closed to me sink.
+
+33. **Ask to train: what LK7 leaves.** (1) **Another time** opens my own ask sheet on When; their ask is declined
+    only when mine is sent (one `ask` with `instead_of`), so closing the sheet is the undo, not the 5-second Undo GC 3.6
+    describes. (2) The review's Done step has no "Train with Dev again?" button yet (SPEC 5.5; GC L15 puts Keep as partner
+    above it, so it lands with G7). (3) Connect still shows (bone) under Ask to train for strangers until G7 removes it
+    (GC D9). (4) The demo's `member.place` is always null (there is no live gym for a sample), so a demo ask is prefilled
+    from their board session or my listed home gym only. (5) A private session made by an ask is in the calendar feed
+    like any other locked session; SPEC 7.2 #64's calendar half has no unit test. (6) "Only partners can ask me" shows on
+    every Can't, also for someone already set to partners only (it then saves the same value again).
 
 ### P2
 
@@ -103,6 +112,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice LK7): **Asks to train had no screens (KNOWN #29).** Profiles offer Ask to train as their coral when
+  `can_ask` (GC L22: my setup done, a day old, and she has fewer than 2 strangers' asks waiting); the three-step ask sheet
+  sends no typed words (picker `ask` mode, `placeFrom` with `allow`); Sessions has ask cards (Lock in / Another time /
+  Can't with Undo and "Only partners can ask me") and waiting asks; Sam's seeded ask arrives in the demo. Tests:
+  LS7.2#58-#70, #106, GC-S33/S35/S36, GC-G29, demo LS e2e#14/#15/GC-E18 halves, e2e LS#14, #15, GC-E18.
 - Dec 2026 (Slice LK6): **No first run and no Best matches (ROADMAP "Finding a partner").** After sign-in a new member
   gets three skippable steps (`#startSheet`, `js/ask.js`): where you train (the gym picker, mode `home`; a pick moves on
   by itself; prefilled with the gym picked on Partners before sign-in when the account has no home gym, never saved by

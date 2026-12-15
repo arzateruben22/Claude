@@ -76,6 +76,22 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK7, Ask to train (Dec 15, 2026).** A profile's one coral now follows SPEC 5.5: their board session I can
+  join (Spot me on a compact row, "Ask to train another time" under it), else **Ask to train**, else "Asked · Pull · Sat
+  3:00 PM · answer by …" with Withdraw, else "Answer Sam's ask". The ask sheet (`#askSheet`, `js/ask.js`
+  `initAskSheet`) is three steps with no typing: Where (the picker's new `ask` mode: no Use row, typed text that matches
+  no listed gym says "Pick a gym from the list.", their own typed gyms offered under "Where they train"; filled in from
+  their open board session, else their visible live gym, else my listed home gym, never theirs), When (14-day strip,
+  quarter hours at least 2 h ahead, ASK_FOCUS chips), Send (summary, who sees it, the answer-by time, "No message needed.
+  You can chat once you're both locked in.", coral Send ask). Sessions shows ask cards (Lock in · Another time · Can't;
+  Can't has the 5 s Undo and the link "Only partners can ask me", which sets `asks_from` and says "Done.") and waiting
+  asks with Withdraw; the now-bar says "Sam O. asked you to train". Server: `ask`, `ask_respond`, `ask_withdraw`;
+  `member.can_ask` mirrors GC L22 (set up, a day old, at most 2 strangers' asks waiting) and `member.place`; Another time
+  is one `ask` with `instead_of` (declined `another_time`, no cool-off; their ask's gym may be kept). Twins `liftAsk`,
+  `liftAskAnswer` with PGlite parity. Demo: Sam asks shortly after sign-in; samples answer only asks at sample gyms
+  (Rhea: Another time and an ask back; Jonah never). Tests: LS7.1#20, #21, #26; LS7.2#58-#70, #106; LS7.3#5 parity;
+  GC-S33, S35, S36, G29; demo 5 new; e2e LS#14, #15, GC-E18. Not deployed.
+
 - **Slice LK6, First run and Best matches (Dec 15, 2026).** After sign-in a new member gets three skippable steps
   (`#startSheet`, new `js/ask.js`): where you train (the gym picker; a pick moves on by itself; prefilled with a gym picked
   on Partners before sign-in, never saved by itself), usual times, level (with a lifts estimate). Skip moves on, closing

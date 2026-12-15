@@ -70,7 +70,8 @@ async function signIn(p, opts = {}) {
 }
 const dropSeeded = (p, which) => p.evaluate((which) => {
   const db = JSON.parse(localStorage.getItem("spotme_demo_v1") || "null"); if (!db || !db.sessions) return;
-  const re = new RegExp(`^lk-(${["dev", "leo"].filter((k) => which[k]).join("|")})`), off = (id) => re.test(id || "");
+  const keys = ["dev", "leo"].filter((k) => which[k]);
+  const re = new RegExp(`^lk-(${keys.join("|")})`), off = (id) => keys.length > 0 && re.test(id || "");
   db.sessions = db.sessions.filter((s) => !off(s.id)); db.partners = (db.partners || []).filter((r) => !off(r.session_id));
   db.late = (db.late || []).filter((r) => !off(r.session_id)); db.autos = (db.autos || []).filter((a) => !off(a.session_id));
   if (which.sam) { db.asks = (db.asks || []).filter((a) => !/^ak-sam/.test(a.id)); db.autos = db.autos.filter((a) => a.do !== "ask_in"); db.notices = (db.notices || []).filter((n) => !/^ak-sam/.test(n.ref || "")); }
