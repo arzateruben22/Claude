@@ -75,6 +75,14 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **G6 review (Dec 15, 2026).** Three reviewer findings, all real, all fixed. `lift_messages_received (recipient_id,
+  created_at desc)` serves `inbox`'s received read and the account-delete cascade (scan #127's other half; test-sql
+  GC-Q1 now checks the plans). A block's own notices to the blocked member carry no actor (name kept in facts), so
+  "You're no longer in Ana R.'s session" shows in their Recently instead of only being emailed. A session chat is
+  reachable after its Locked in card leaves at T+30: Sessions has a "Session chat" line (`Message {name}`, open until
+  T+3 h; `chatsAfterCard`, `sessions.chats`), and Privacy > Blocked has `Open chat` beside Unblock for the blocker's
+  closed thread (30 days; `blocks[].chat`). The blocked-chat sentence lost a double full stop ("Maya L.."). 334 unit
+  tests, 280 e2e checks. Not deployed.
 - **G6: session chat and Block (Dec 15, 2026).** The Locked in card has `Message {name}` (an unread dot when they've
   written); the chat opens with six quick replies in one row, the text field appears once they've answered (200
   characters, contact details refused with "Contact details are for partners you keep"), three in a row then wait, 30

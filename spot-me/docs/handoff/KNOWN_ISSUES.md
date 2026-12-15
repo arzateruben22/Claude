@@ -79,12 +79,26 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     `can_keep: false` and nobody becomes a partner from a session chat (G7, which also brings the PARTNERS list; E19
     checks the board and Sessions instead). Session chats older than 30 days after their closing aren't purged by a
     cron yet (LK8); a blocked member's past Test Day results and Review your partners rows stay (they happened). A new
-    message still emails the existing "message waiting" nudge, not a per-run email policy.
+    message still emails the existing "message waiting" nudge, not a per-run email policy. The blocker's `Open chat`
+    (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
+    the block released started later (30 days after that session), reachable then only from a Recently line.
 
 ## Fixed
 
+- Dec 2026 (G6 review): **scan #127, the recipient half**: `inbox` reads my received messages by `recipient_id` and
+  the only index leading with it was partial (unread), so that read scanned the table. `lift_messages_received
+  (recipient_id, created_at desc)` serves it and the account-delete cascade (test-sql GC-Q1 part C now checks both
+  inbox reads plan on an index). **A block's own notices vanished for the blocked member**: they carried the blocker as
+  actor, and Sessions drops a blocked actor's notices, so "You're no longer in Ana R.'s session" was emailed but never
+  shown. They now carry no actor (the name stays in facts; the blocker's id never reaches them) (test-levels G6
+  notices, test-lockin GC-S26 reads B's Sessions). **The session chat had no way in from T+30 min to T+3 h** (the
+  Locked in card leaves at T+30): Sessions has a "Session chat" line with `Message {name}` until the chat closes
+  (`chatsAfterCard`, `sessions.chats`), and You > Profile > Privacy > Blocked has `Open chat` beside Unblock while the
+  blocker's closed thread is readable (`blocks[].chat`, 30 days after the block) (test-levels, test-lockin G6 review,
+  e2e G6 review at T+31 and GC-E19). The blocker's closed-chat sentence read "You blocked Maya L.. Unblock"; one
+  full stop now (e2e GC-E19).
 - Dec 2026 (G6): **scan #127** `lift_messages` had no index for a pair's thread: `lift_messages_sent (sender_id,
-  recipient_id, created_at desc)` (test-sql GC-Q1). Session chat: the person you're locked in with can be messaged from
+  recipient_id, created_at desc)` (test-sql GC-Q1); the recipient direction came in the G6 review (above). Session chat: the person you're locked in with can be messaged from
   the Locked in card, six quick replies first, typing once they've answered, 200 characters and no contact details,
   closed 3 hours after the start. Block or report sits in every chat's header; `lift_block` / `liftBlock` end pending
   and accepted connections, waiting asks and future sessions between the pair, and blocked pairs leave the board,
