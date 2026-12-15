@@ -634,7 +634,14 @@ import { initReviews } from "./reviews.js";
     const own = post.own && post.day === post.own.date ? post.own.start_min : null;
     if (own != null && !opts.includes(own)) { opts.push(own); opts.sort((a, b) => a - b); }
     sel.innerHTML = opts.length ? opts.map((m) => `<option value="${m}">${fmtTime(m)}</option>`).join("") : `<option value="">No times left today</option>`;
+    // a new pick starts at 6 PM, or the first time after (then before) it that doesn't clash with a session I'm locked into:
+    // the server refuses a post that does (lift_busy), so the sheet never offers one up front
+    const own2 = post.own && post.own.id, span = LOCK.sessionMin * 6e4;
+    const starts = [...(post.busy || []), ...(state.sessions || []).filter((s) => s.id !== own2 && s.starts_at && (s.my === "locked" || (s.mine && (s.partners || []).length))).map((s) => Date.parse(s.starts_at))];
+    const busy = (m) => starts.some((t) => Math.abs(t - +instantIn(post.day, m, post.tz)) < span);
+    const free = [...opts.filter((m) => m >= 18 * 60), ...opts.filter((m) => m < 18 * 60).reverse()].find((m) => !busy(m));
     if (opts.includes(prev)) sel.value = String(prev);
+    else if (free != null) sel.value = String(free);
     else if (opts.includes(18 * 60)) sel.value = String(18 * 60);
     drawInstant();
   }
@@ -645,11 +652,11 @@ import { initReviews } from "./reviews.js";
       && isInstant(post.focus, instantIn(post.day, min, post.tz), serverNow());
     $("#pInstantHint").hidden = !on;
   }
-  $("#pTime").addEventListener("change", drawInstant);
+  $("#pTime").addEventListener("change", () => { post.touched = true; drawInstant(); });
   $("#pDays").addEventListener("click", (e) => {
     const c = e.target.closest("[data-day]"); if (!c) return;
     $("#pDays").querySelectorAll("[data-day]").forEach((x) => { const on = x === c; x.setAttribute("aria-checked", on); });
-    post.day = c.dataset.day; drawTimes();
+    post.day = c.dataset.day; post.touched = true; drawTimes();
   });
   const drawPartnerStepper = () => {
     const opts = post.focus === TEST_DAY ? [2, 4, 8, 12] : [1, 2, 3, 4];
@@ -737,8 +744,15 @@ import { initReviews } from "./reviews.js";
     let last = null; try { last = JSON.parse(localStorage.getItem(LAST_POST_KEY)); } catch (_e) { /* none */ }
     setPostGym(s ? sessionPlace(s) : opts.place || viewGym() || (usablePick(last) ? last : null));   // never a demo-era sample gym once live
     gymsReady().then(drawPostGym, () => {});   // the second line ("Anaheim · 2280 E Lincoln Ave") once the list is here
+    post.touched = false; post.busy = [];
     drawDays(s ? s.date : ymdIn(new Date(), post.tz));
-    drawTimes(s ? s.start_min : undefined);
+    drawTimes(s ? s.start_min : -1);
+    // a new post: the sessions I'm locked into (private ones too, which the board doesn't list) keep the first time off a clash
+    if (!s && !opts.spotNow && state.me) api.sessions().then((b) => {
+      if (state.editing || post.touched || !$("#postSheet").open) return;
+      post.busy = ((b && b.locked) || []).map((x) => Date.parse(x.session && x.session.starts_at)).filter((t) => t > 0);
+      if (post.busy.length) drawTimes(-1);
+    }, () => {});
     post.partners = s ? s.partners_wanted : 1;
     setFocus(s ? s.focus : "");
     setPartners(s ? s.partners_wanted : post.partners);
