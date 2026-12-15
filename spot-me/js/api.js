@@ -466,7 +466,8 @@ function reviewsAbout(db, id, self) {
 const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
 /** Samples and tidying: kept for this page even when the browser won't store them. */
 const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
-const meOut = (me) => ({ ...me, feed: !!me.feed, sex_boards: me.sex_boards === true });
+const meOut = (me) => { const { home_gym_since: _s, ...m } = me; return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "" }; };
+const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 const view = (s, me) => ({ ...s, host: pub(s.host), partners: s.partners.map(pub), mine: !!me && s.host.id === me.id, joined: !!me && s.partners.some((p) => p.id === me.id) });
 const needMe = (db) => { if (!db.me) fail("Sign in first."); return db.me; };
@@ -578,8 +579,21 @@ const demoApi = {
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && !s.cancelled && !offBoard(db, s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
     return { me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && !offBoard(db, s)).map((s) => view(s, db.me)), typed };
   },
-  async saveProfile({ name, level, stats, contact, sex_boards }) {
+  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id }) {
+    // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
+    const homeSent = home_gym !== undefined || home_gym_id !== undefined;
+    const clearHome = homeSent && !String(home_gym ?? "").trim() && !home_gym_id;
+    const home = homeSent && !clearHome ? await demoPlace({ gym: home_gym, gym_id: home_gym_id }, (needMe(demo()).home_gym_id) || null) : null;
     const db = demo(); const me = needMe(db);
+    if (homeSent) {
+      if (!clearHome && !home) fail("The gym list didn't load. Check your connection and try again.");
+      const v = clearHome ? { gym: "", gym_id: null, gym_key: "" } : home;
+      if (v.gym_key !== (me.home_gym_key || "")) {
+        if (v.gym_key && me.home_gym_since && Date.now() - Date.parse(me.home_gym_since) < 10 * 60e3) fail(PLACE_WAIT);
+        me.home_gym_since = new Date().toISOString();
+      }
+      Object.assign(me, { home_gym: v.gym, home_gym_id: v.gym_id || null, home_gym_key: v.gym_key });
+    }
     if (name != null) {
       const n = checkName(name); if (!n.ok) fail(n.reason);
       if (me.banned && n.value !== me.name) fail("Your account can't change its name right now. Contact the moderators if you think that's a mistake.");

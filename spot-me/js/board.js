@@ -5,8 +5,8 @@
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady } from "./api.js";
-import { initGymPick, gymSub, placeKey, takeReopen, usablePick } from "./gympick.js";
+import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS } from "./api.js";
+import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -179,25 +179,70 @@ import { initReviews } from "./reviews.js";
     drawChips(); drawBarbell(); relist();
   }
   $("#chips").addEventListener("click", (e) => { const c = e.target.closest("[data-f]"); if (c) setFilter(c.dataset.f); });
-  state.gym = null; state.when = "any";   // state.gym: the gym Partners shows ({ gym, gym_id, key }) or null for any
+  state.when = "any";
   const PAGE = 6; state.showN = PAGE;
-  const relist = () => { state.showN = PAGE; drawCards(); };   // anything that changes what's listed starts again at the first page
+  const FAR_STEP = 12; state.farN = 0;   // FARTHER AWAY starts folded: "Show 12 more" opens it twelve at a time
+  const relist = () => { state.showN = PAGE; state.farN = 0; drawCards(); };   // anything that changes what's listed starts again at the first page
   $("#search").addEventListener("input", (e) => { state.query = e.target.value; relist(); });
-  $("#cards").addEventListener("click", (e) => { if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); } });
+  $("#cards").addEventListener("click", (e) => {
+    if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); }
+    if (e.target.closest("[data-more-far]")) { state.farN += FAR_STEP; drawCards(); }
+  });
+
+  /* ── the gym Partners shows (GYMS_CONNECT_SPEC 4) ──
+     The gym picked here this visit or kept from the last (localStorage "spotme.viewGym", links included), else my home gym,
+     else none. The viewed gym is kept on this phone only and never sent; only "Make this my gym" (a tap) saves a home gym.
+     state.view: null (nothing picked yet) | { any: true } | { gym, gym_id, key }. */
+  const VIEW_KEY = "spotme.viewGym";
+  state.view = (() => { try { const v = JSON.parse(localStorage.getItem(VIEW_KEY)); return v && (v.any === true ? { any: true } : usablePick(v) ? { gym: v.gym, gym_id: v.gym_id || null, key: v.key || "" } : null); } catch (_e) { return null; } })();
+  const homeOf = (me) => (me && me.home_gym ? { gym: me.home_gym, gym_id: me.home_gym_id || null, key: me.home_gym_key || "" } : null);
+  /** The gym Partners shows now ({ gym, gym_id, key }), or null for every gym. */
+  const viewGym = () => (state.view ? (state.view.any ? null : state.view) : homeOf(state.me));
+  const sameKey = (a, b) => !!a && !!b && (a.key && b.key ? a.key === b.key : sameText(a.gym, b.gym));
+  const isHome = (g) => !!g && sameKey(g, homeOf(state.me));
+  function setView(v, keep = true) {
+    state.view = v;
+    if (keep) try { localStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch (_e) { /* this page only */ }
+    relist();
+  }
   /* the gym: a tap opens the picker (js/gympick.js); a pick redraws the list in place. "Same gym" is an equal key (two
      branches of one chain never match); a session nobody has keyed yet matches by its text. */
   const pickGym = initGymPick({ openSheet, board: () => ({ sessions: upcoming(state.sessions), typed: state.typed || [] }) });
   const sameText = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
-  const gymOk = (s) => !state.gym || (state.gym.key && s.gym_key ? s.gym_key === state.gym.key : sameText(s.gym, state.gym.gym));
+  const atGym = (s, g) => !!g && (g.key && s.gym_key ? s.gym_key === g.key : sameText(s.gym, g.gym));
   async function choosePartnersGym(q) {
-    const r = await pickGym({ mode: "partners", current: state.gym, q });
+    const r = await pickGym({ mode: "partners", current: viewGym(), q });
     if (!r) return;
-    state.gym = r.any ? null : { gym: r.gym, gym_id: r.gym_id, key: r.key || placeKey(r) };
-    relist();
+    setView(r.any ? { any: true } : { gym: r.gym, gym_id: r.gym_id || null, key: r.key || placeKey(r) });
   }
   $("#gymPick").addEventListener("click", () => choosePartnersGym());
   $("#whenPick").addEventListener("change", (e) => { state.when = e.target.value; relist(); });
-  function drawGyms() { $("#gymPickLabel").textContent = state.gym ? state.gym.gym : "Any gym"; }
+  /** The header: the gym's label on the button; under it, unless it's my home gym, its street and "Make this my gym". */
+  function drawGyms() {
+    const g = viewGym(), line = $("#gymWhere");
+    $("#gymPickLabel").textContent = g ? g.gym : "Any gym";
+    if (!g) { line.hidden = true; line.innerHTML = ""; return; }
+    const home = isHome(g), sub = gymSub(g);
+    const html = home ? `<span class="bd-where-sub">Your gym</span>`
+      : `${sub ? `<span class="bd-where-sub">${esc(sub)}</span> ` : ""}<button type="button" class="link-btn bd-make" data-make-home>Make this my gym</button>`;
+    if (line.innerHTML !== html) line.innerHTML = html;
+    line.hidden = false;
+    if (g.gym_id && !gymsNow() && !isSample(g)) gymsReady().then(() => drawCards(), () => {});   // the street, and the sections, once the list is here
+  }
+  /* "Make this my gym": a tap, never by itself. Signed out, it asks to sign in first; an account that already has another
+     home gym is asked before it changes. A 429 (a gym changed in the last 10 minutes) says so. */
+  async function makeHome(g) {
+    if (!g) return;
+    if (!signedIn()) return openSignin(`Sign in to make ${g.gym} your gym.`, () => makeHome(g));
+    const was = homeOf(state.me);
+    if (sameKey(was, g)) return drawCards();
+    if (was && !(await confirmBox("Change your gym?", `Your gym is ${was.gym}. Make it ${g.gym}?`, "Make it my gym"))) return;
+    try {
+      const r = await api.saveProfile({ home_gym: g.gym, home_gym_id: g.gym_id || null });
+      state.me = r.me; toast(`${r.me.home_gym} is your gym.`); drawAll();
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); }
+  }
+  $("#gymWhere").addEventListener("click", (e) => { if (e.target.closest("[data-make-home]")) makeHome(viewGym()); });
   function whenOk(s) {
     if (state.when === "any") return true;
     const today = ymdIn(new Date(), s.tz);   // today at the gym, so the picker agrees with the "Today" on the row
@@ -239,7 +284,7 @@ import { initReviews } from "./reviews.js";
   /* ════════════ cards ════════════ */
   const pin = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
   /* the Partners list: one compact row per open session, led by the host */
-  function personCard(s) {
+  function personCard(s, dist = "", sec = "") {
     if (s.mine || s.joined) return card(s);
     const l = levelById(s.level);
     const n = s.partners.length, full = n >= s.partners_wanted;
@@ -249,11 +294,11 @@ import { initReviews } from "./reviews.js";
     const [day, clock] = whenParts(s);
     const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
     const offer = state.offer === s.id && !full && !shut;
-    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}">
+    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}"${sec ? ` data-sec="${sec}"` : ""}>
       <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" ><span aria-hidden="true">${esc(initials(s.host.name))}</span><span class="sr-only">${esc(s.host.name)}: see profile</span><span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
-        <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>
+        <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>${dist ? `<p class="p-dist">${esc(dist)}</p>` : ""}
         <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time> <span class="p-nb">· ${full ? "full" : `${left} left`}</span>${tags}</p>
         ${s.note ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
       </div>
@@ -307,25 +352,85 @@ import { initReviews } from "./reviews.js";
       <div class="s-actions">${actions}</div>
     </li>`;
   }
+  /* The list. With a gym shown (GYMS_CONNECT_SPEC 4), one scroll in sections: AT {gym}, then WITHIN 5 MI of the gym's
+     listed position (nearest gym first), then FARTHER AWAY folded behind "Show 12 more"; a gym with no position (typed, a
+     sample gym) has OTHER SESSIONS instead; the demo's sample sessions only ever sit under SAMPLE SESSIONS (never under a
+     real gym). An empty gym turns into a post, under its own heading. With no gym, the flat list, soonest first. */
+  const NEAR_MI = 5;
+  const shortMi = (n) => (n < 10 ? n.toFixed(1) : String(Math.round(n))) + " mi";
+  function gymSections(shown, g) {
+    const at = shown.filter((s) => atGym(s, g)), rest = shown.filter((s) => !atGym(s, g));
+    const G = gymsNow(), pin = G && g.gym_id && G.ix.all.get(g.gym_id);
+    if (!pin) return { at, other: rest };
+    const sample = rest.filter((s) => s.sample || isSample(s));
+    const placed = rest.filter((s) => !(s.sample || isSample(s))).map((s) => {
+      const p = s.gym_id && G.ix.all.get(s.gym_id);
+      const lat = p ? p.lat : s.lat, lng = p ? p.lng : s.lng;
+      return { s, d: lat != null && lng != null ? G.g.miles(pin, { lat, lng }) : Infinity };
+    });
+    const from = `from ${g.gym}`;
+    const within = placed.filter((x) => x.d <= NEAR_MI).sort((a, b) => a.d - b.d || Date.parse(a.s.starts_at) - Date.parse(b.s.starts_at));
+    const far = placed.filter((x) => x.d > NEAR_MI);   // soonest first, as the board comes
+    const say = (x) => (x.d < Infinity ? `${shortMi(x.d)} ${from}` : "");
+    return { at, within: within.map((x) => [x.s, say(x)]), far: far.map((x) => [x.s, say(x)]), sample };
+  }
   function drawCards() {
     const list = upcoming(state.sessions);
     drawGyms(); filterSummary(); drawTonight();
-    const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && gymOk(s) && whenOk(s));
+    const g = state.offer ? null : viewGym();
+    const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
     const el = $("#cards");
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
     $("#boardCount").textContent = `${hosts} lifter${hosts === 1 ? "" : "s"}`;
-    if (!shown.length) {
-      const filtered = state.filter.levels.length || state.filter.sex || state.query.trim() || state.gym || state.when !== "any";
-      el.innerHTML = `<li class="empty"><h3>${filtered ? "Nothing matches yet" : "No sessions posted yet"}</h3>
-        <p class="muted small">${filtered ? "Try another gym, time or level. Or post the session you're looking for and people will find you." : "Post when and where you're lifting and people at your level can join."}</p>
-        <button type="button" class="btn btn-brand" data-act="post">+ Post a session</button></li>`;
+    const filtered = state.filter.levels.length || state.filter.sex || state.query.trim() || state.when !== "any";
+    if (!g) {
+      // nobody has picked a gym on this phone and there's no home gym: one card asks for it (bone, so a row's Spot me
+      // stays the screen's coral), then every open session
+      const ask = !state.view && !homeOf(state.me) ? `<li class="card bd-pick"><p>Pick your gym to see who's training there.</p> <button type="button" class="btn btn-primary btn-sm" data-pick-gym>Pick your gym</button></li>` : "";
+      if (!shown.length) {
+        el.innerHTML = ask + `<li class="empty"><h3>${filtered ? "Nothing matches yet" : "No sessions posted yet"}</h3>
+          <p class="muted small">${filtered ? "Try another gym, time or level. Or post the session you're looking for and people will find you." : "Post when and where you're lifting and people at your level can join."}</p>
+          <button type="button" class="btn ${ask ? "btn-secondary" : "btn-primary"}" data-act="post">+ Post a session</button></li>`;
+        return;
+      }
+      // a short list: the first few, then "Show more" (the filters narrow it further)
+      el.innerHTML = ask + shown.slice(0, state.showN).map((s) => personCard(s)).join("")
+        + (shown.length > state.showN ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-more-cards>Show ${Math.min(PAGE, shown.length - state.showN)} more</button></li>` : "");
       return;
     }
-    // a short list: the first few, then "Show more" (the filters narrow it further)
-    el.innerHTML = shown.slice(0, state.showN).map(personCard).join("")
-      + (shown.length > state.showN ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-more-cards>Show ${Math.min(PAGE, shown.length - state.showN)} more</button></li>` : "");
+    const sec = gymSections(shown, g);
+    const head = (t, id) => `<li class="bd-sec"><h3 class="bd-sec-h" id="${id}">${esc(t)}</h3></li>`;
+    let rows = "";
+    const paged = (items, more) => items.slice(0, state.showN).map(more).join("")
+      + (items.length > state.showN ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-more-cards>Show ${Math.min(PAGE, items.length - state.showN)} more</button></li>` : "");
+    if (sec.within && sec.within.length) rows += head(`Within ${NEAR_MI} mi`, "secNear") + sec.within.map(([s, d]) => personCard(s, d, "near")).join("");
+    if (sec.sample && sec.sample.length) rows += head("Sample sessions", "secSample") + paged(sec.sample, (s) => personCard(s, "", "sample"));
+    if (sec.other && sec.other.length) rows += head("Other sessions", "secOther") + paged(sec.other, (s) => personCard(s, "", "other"));
+    if (sec.far && sec.far.length) {
+      const n = Math.min(state.farN, sec.far.length), left = sec.far.length - n;
+      rows += head("Farther away", "secFar") + sec.far.slice(0, n).map(([s, d]) => personCard(s, d, "far")).join("")
+        + (left ? `<li class="feed-more bd-more"><button type="button" class="btn btn-secondary btn-sm" data-more-far>Show ${Math.min(FAR_STEP, left)} more</button></li>` : "");
+    }
+    let top = head(`At ${g.gym}`, "secAt");
+    if (sec.at.length) top += sec.at.map((s) => personCard(s, "", "at")).join("");
+    else {
+      // an empty gym turns into a post. Coral only when no session row shows under it (one coral on screen, KNOWN #20)
+      const anyRow = rows.includes('class="card p-card') || rows.includes('class="card s-card');
+      const none = !list.length, unfiltered = list.some((s) => atGym(s, g));
+      const mine = list.find((s) => s.mine);
+      const say = none ? "No sessions posted yet. Be the first." : unfiltered && filtered ? `Nothing at ${g.gym} matches these filters.` : `Nobody's posted at ${g.gym} yet.`;
+      top += `<li class="bd-empty"><p>${esc(say)}</p> ${mine
+        ? `<p class="small muted">You have a session up at ${esc(mine.gym)}. <button type="button" class="link-btn" data-edit-mine>Edit it</button></p>`
+        : `<button type="button" class="btn ${anyRow ? "btn-primary" : "btn-brand"}" data-post-here>Post a session here</button>`}</li>`;
+    }
+    el.innerHTML = top + rows;
   }
+  $("#cards").addEventListener("click", (e) => {
+    if (e.target.closest("[data-pick-gym]")) return choosePartnersGym();
+    if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym() });
+    if (e.target.closest("[data-edit-mine]")) { const m = upcoming(state.sessions).find((s) => s.mine); if (m) openPost(m); }
+  });
   function drawMine() {
     const ins = signedIn();
     $("#mineSignedOut").hidden = ins; $("#mineSignedIn").hidden = !ins;
@@ -524,7 +629,7 @@ import { initReviews } from "./reviews.js";
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     // a new post starts at the gym Partners is showing, else the gym of my last post: usually no tap at all
     let last = null; try { last = JSON.parse(localStorage.getItem(LAST_POST_KEY)); } catch (_e) { /* none */ }
-    setPostGym(s ? sessionPlace(s) : state.gym || (usablePick(last) ? last : null));   // never a demo-era sample gym once live
+    setPostGym(s ? sessionPlace(s) : opts.place || viewGym() || (usablePick(last) ? last : null));   // never a demo-era sample gym once live
     gymsReady().then(drawPostGym, () => {});   // the second line ("Anaheim · 2280 E Lincoln Ave") once the list is here
     drawDays(s ? s.date : ymdIn(new Date(), post.tz));
     drawTimes(s ? s.start_min : undefined);
@@ -640,7 +745,7 @@ import { initReviews } from "./reviews.js";
     if (!s || s.mine || s.joined) { if (!s) toast("That session isn't on the board any more."); return !!s; }
     if (s.partners.length >= s.partners_wanted) { toast("That session filled up while you were signing in."); return true; }
     if (state.me && !canJoinOpenTo(s.open_to, state.me.sex)) return false;
-    state.offer = s.id; state.filter = { levels: [], sex: "" }; state.query = ""; state.gym = null; state.when = "any";
+    state.offer = s.id; state.filter = { levels: [], sex: "" }; state.query = ""; state.view = { any: true }; state.when = "any";   // for this page only: the kept gym comes back next visit
     $("#search").value = ""; $("#whenPick").value = "any";
     const shown = upcoming(state.sessions).filter((x) => matches(x, state.filter, "", state.me && state.me.level));
     state.showN = Math.max(PAGE, shown.findIndex((x) => x.id === s.id) + 1);
@@ -937,8 +1042,30 @@ import { initReviews } from "./reviews.js";
   /* ════════════ views (#board / #mine) ════════════ */
   const VIEWS = ["feed", "partners", "sessions", "you", "mod"];
   const ALIAS = { board: "partners", people: "partners", mine: "sessions", progress: "you", home: "feed" };   // older links keep working
+  /* #partners?gym=g00ip (or ?gym=tx:garage%20on%205th%20anaheim): a link to a gym's view. The hash is split at "?" before
+     VIEWS is matched; the gym becomes the viewed gym (kept on this phone, never sent), so a reload keeps it. An id the list
+     doesn't know is ignored. */
+  function gymFromLink(q) {
+    const v = new URLSearchParams(q).get("gym");
+    if (!v) return;
+    if (v.startsWith("tx:")) {
+      const s = upcoming(state.sessions).find((x) => x.gym_key === v);
+      const words = v.slice(3).trim();
+      if (words) setView({ gym: s ? s.gym : words.replace(/\b\p{L}/gu, (c) => c.toUpperCase()), gym_id: null, key: v });
+      return;
+    }
+    const sample = !LIVE && SAMPLE_GYMS.find((g) => g.id === v);
+    if (sample) return setView({ gym: sample.label, gym_id: sample.id, key: "id:" + sample.id });
+    if (!/^g[0-9a-z]{4}$/.test(v)) return;
+    gymsReady().then(({ ix }) => { const g = ix.all.get(v); if (g) setView({ gym: g.label, gym_id: g.id, key: "id:" + g.id }); }, () => {});
+  }
   function route() {
     let h = location.hash.slice(1);
+    const qi = h.indexOf("?");
+    if (qi >= 0) {   // applied once, then the address is plain #partners: a later pick isn't undone by the next route()
+      const q = h.slice(qi + 1); h = h.slice(0, qi);
+      if (h === "partners") { gymFromLink(q); history.replaceState(history.state, "", "#partners"); }
+    }
     if (ALIAS[h]) { const to = ALIAS[h]; history.replaceState(null, "", "#" + to); if (h === "people") setTimeout(() => $("#yourPeople")?.scrollIntoView({ block: "start" }), 60); h = to; }
     const v = VIEWS.includes(h) ? h : "feed";
     document.querySelectorAll("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
@@ -966,7 +1093,7 @@ import { initReviews } from "./reviews.js";
     $, esc, initials, toast, openMember, getMe: () => state.me,
     getGyms: () => [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b)),
     openAt: (g) => upcoming(state.sessions).filter((s) => s.gym.toLowerCase() === g.toLowerCase() && s.date === ymdIn(new Date(), s.tz)).length,
-    showGym: (g) => { const s = upcoming(state.sessions).find((x) => sameText(x.gym, g)); state.gym = s ? { gym: s.gym, gym_id: s.gym_id || null, key: s.gym_key || "" } : { gym: g, gym_id: null, key: "" }; state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); relist(); },
+    showGym: (g) => { const s = upcoming(state.sessions).find((x) => sameText(x.gym, g)); state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); setView(s ? { gym: s.gym, gym_id: s.gym_id || null, key: s.gym_key || "" } : { gym: g, gym_id: null, key: "" }); },
     spotPost: (g) => openPost(undefined, { spotNow: { gym: g } }),
   });
 
@@ -977,6 +1104,8 @@ import { initReviews } from "./reviews.js";
     $("[data-me-label]").textContent = "You";
     document.querySelectorAll("[data-mod-tab]").forEach((t) => { t.hidden = !(state.me && state.me.role === "moderator"); });
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
+    const home = homeOf(state.me), yg = $("#youGym");
+    yg.hidden = !home; yg.textContent = home ? `Your gym: ${home.gym}` : "";
     drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall(); if (location.hash === "#sessions") reviews.drawToReview();
   }
   const STALE_MS = 30000;

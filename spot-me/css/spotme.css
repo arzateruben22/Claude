@@ -960,9 +960,9 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   .ph-pickers .picker select { padding-left: 12px; }
   #view-board .board { padding-top: 6px; }
   #view-board .board-head { margin-top: 0; }
-  .p-card { grid-template-areas: "av name side" "av what side" "av when when"; gap: 2px 12px; }
+  .p-card { grid-template-areas: "av name side" "av what side" "av dist dist" "av when when"; gap: 2px 12px; }
   .p-body { display: contents; }
-  .p-av { grid-area: av; } .p-name { grid-area: name; } .p-what { grid-area: what; } .p-when { grid-area: when; } .p-side { grid-area: side; }
+  .p-av { grid-area: av; } .p-name { grid-area: name; } .p-what { grid-area: what; } .p-dist { grid-area: dist; } .p-when { grid-area: when; } .p-side { grid-area: side; }
 }
 
 /* post sheet: "you already have an open session", and the offer to turn it into the spotter ask (the tint of the spotter panel it came from) */
@@ -1103,3 +1103,23 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .gp-open-sub { font-size: 13.5px; line-height: 1.35; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
 .gp-field.is-empty .gp-label { color: hsl(var(--muted-foreground)); font-weight: 500; }
 .gp-change { flex: none; font: 600 14px/1 var(--font-display); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: hsl(var(--foreground) / .35); }
+
+/* ═══════════ My gym on Partners (GYMS_CONNECT_SPEC 4) ═══════════ */
+/* under the pickers: the viewed gym's street and "Make this my gym" (or "Your gym") */
+.bd-where { position: relative; z-index: 1; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: -4px 0 0; min-width: 0; font-size: 13.5px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.bd-where-sub { min-width: 0; overflow-wrap: anywhere; }
+.bd-where .bd-make { min-height: 44px; padding: 0; font-size: 14px; }
+/* no gym yet: one small card above the list */
+.bd-pick { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 8px 6px 14px; }
+.bd-pick p { margin: 0; flex: 1 1 10rem; font-size: 13.5px; line-height: 1.3; }
+.bd-pick .btn { min-height: 44px; }
+/* section heads in the one scroll: AT {GYM} · WITHIN 5 MI · FARTHER AWAY (OTHER / SAMPLE SESSIONS) */
+.bd-sec { list-style: none; padding: 14px 2px 2px; }
+.bd-sec:first-child { padding-top: 0; }
+.bd-sec-h { margin: 0; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+/* an empty gym turns into a post */
+.bd-empty { list-style: none; display: grid; justify-items: start; gap: 10px; padding: 14px 16px; border: 1px dashed hsl(var(--border)); border-radius: var(--radius-card); }
+.bd-empty p { margin: 0; overflow-wrap: anywhere; }
+.bd-empty .link-btn { min-height: 44px; padding: 0; font-size: inherit; }
+.bd-more { padding-top: 8px; }
+.p-dist { margin: 0; font-size: 12.5px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
