@@ -21,7 +21,7 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     hours and reliability are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
     coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
     review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). What's still
-    missing: the ring is a text countdown, not a drawn `.lk-ring` (GF); asks to train have no cards (LK7). Notice emails
+    missing: asks to train have no cards (LK7). Notice emails
     go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). A review of "Didn't
     show" doesn't move `rely` yet (LK5). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
     `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
@@ -83,8 +83,21 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
     the block released started later (30 days after that session), reachable then only from a Recently line.
 
+31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
+    (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
+    countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
+    when a card is drawn again with different people or states (a card drawn again for a panel keeps its gate). Only
+    checked in Chromium (e2e); Safari on the owner's iPhone should show the same (Web Animations, ResizeObserver).
+
 ## Fixed
 
+- Dec 2026 (Slice GF): **the Locked in card's countdown was a line of text, and GatewayFlow was unused** (BL GatewayFlow,
+  MASTER_PROMPT step 6; KNOWN #29's "the ring is a text countdown"). The card's top is now the gate (`js/gate.js`): one
+  dotted stream per person into a plate with the countdown, the check-in ring and a tick when everyone is here, each
+  stream styled by that person's state. The prototype's 320 px issues are fixed: the separate pill row and time line are
+  gone (the section heading already says Locked in; time and gym share one line, the gym gives way), so `I'm here` sits
+  above the bottom bar on an iPhone SE (e2e `BL-GF 320`), and the track labels never wrap. Left for later: the open-seat
+  gate on an empty Sessions tab (BL's second placement; LS 5.3's empty state already has one coral).
 - Dec 2026 (G6 review): **scan #127, the recipient half**: `inbox` reads my received messages by `recipient_id` and
   the only index leading with it was partial (unread), so that read scanned the table. `lift_messages_received
   (recipient_id, created_at desc)` serves it and the account-delete cascade (test-sql GC-Q1 part C now checks both

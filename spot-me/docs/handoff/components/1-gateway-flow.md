@@ -4,7 +4,14 @@
 
 Incorporate that how you see bets fit
 
-**What it became in Spot Me:** Not used. The 3D review wall covers the same welcome spot better.
+**What it became in Spot Me:** "the gate" at the top of every Locked in card on Sessions (`js/gate.js`, slice GF). The
+original's essence is kept (dotted streams leave both edges level and bend into one point, each carrying a slow dot), but
+each stream is a real person in the session: me on the left, the host or partners on the right (then a request waiting on
+my post, then open seats as dashed rounds), meeting at a plate with the countdown, the 60-minute check-in ring, then a tick
+once everyone is here. A stream's style is that person's state: requested (faint), locked in (dotted, a travelling dot),
+running late (amber, slower), here (solid green). Static SVG paths plus one Web Animation per dot (transform/opacity),
+paused off screen and in a hidden tab; reduced motion draws the streams still. The welcome spot stays with the 3D review
+wall; a "how it works" built from it would be an illustration with no real data.
 
 The app is vanilla JS with no React, shadcn, Tailwind or TypeScript, so it was ported, not installed. The original prompt and code follow, word for word, for reference.
 

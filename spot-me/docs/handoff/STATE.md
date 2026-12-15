@@ -75,6 +75,21 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice GF, the gate (Dec 15, 2026).** GatewayFlow found its place: the top of each Locked in card on Sessions is now
+  the gate (`js/gate.js`, new, in `sw.js` SHELL; cache v26). Me on the left, the host or partners on the right, then a
+  request waiting on my post and open seats (dashed), each a dotted stream into a plate in the middle; a stream's style is
+  that person's state (requested faint, locked in with a travelling dot, running late amber, here solid green). The plate
+  shows the countdown ("28 min / to go", "1 h 05", "2 d 4 h"), fills its ring across the 60-minute check-in window and
+  turns into a green tick with "All here". Built from the inbox entry and `lockPhase` alone (no new data, so no server or
+  demo change; `gateModel` takes the host's waiting requests from the same read); one picture for a screen reader
+  (`role="img"` with a sentence, no extra tab stops); dots are Web Animations on transform/opacity, paused off screen and
+  in a hidden tab, none with reduced motion; a card drawn again for a panel keeps its gate. The card lost its pill row
+  (the section heading says Locked in) and its separate time and gym lines (one line now; the gym gives way), so
+  `I'm here` stays above the bottom bar at 320 (iPhone SE) and the track labels never wrap. Tests: `scripts/test-inbox.mjs`
+  BL-GF gateModel (x2), plateOf, gateLabel; e2e `BL-GF one stream per person; styles follow state (seeded Dev card: late,
+  then here)`, a redrawn card keeps its gate, a host's requested and open seats, `BL-GF reduced motion: no animation`,
+  `BL-GF 320: no overflow; the card's main button is above the bottom bar` (and 1280). 338 unit tests, 285 e2e checks.
+  Not deployed.
 - **G6 review (Dec 15, 2026).** Three reviewer findings, all real, all fixed. `lift_messages_received (recipient_id,
   created_at desc)` serves `inbox`'s received read and the account-delete cascade (scan #127's other half; test-sql
   GC-Q1 now checks the plans). A block's own notices to the blocked member carry no actor (name kept in facts), so
