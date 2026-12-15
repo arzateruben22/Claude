@@ -75,6 +75,20 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G3, my gym (Dec 15, 2026):** Partners opens on the gym kept on this phone (`spotme.viewGym`, never sent), else
+  your home gym, else a small "Pick your gym" card (bone) above every open session. With a gym it's one scroll in
+  sections: AT {gym}, WITHIN 5 MI of the gym's listed pin (nearest first, "1.6 mi from EoS Fitness · Anaheim"), FARTHER
+  AWAY folded behind Show 12 more; a typed or sample gym has OTHER SESSIONS; demo samples only ever sit under SAMPLE
+  SESSIONS. An empty gym says "Nobody's posted at {gym} yet." with Post a session here (prefilled; coral only when no row
+  shows under it) or, with your session up, "You have a session up at … Edit it". `#partners?gym=<id|tx:key>` links pick
+  the gym (then the address goes back to `#partners`; a reload keeps it). Under the gym button: its street and "Make this
+  my gym" (asks before replacing another; You shows "Your gym: …"). Server: `lifters.home_gym`, `home_gym_id`,
+  `home_gym_key`, `home_gym_since` + `lifters_home_gym_ref`; `profile_save` takes a home gym through `placeFrom` (a closed
+  id only when unchanged), and a new key is one `place` call, 1 per 10 minutes, the first ever free; the demo mirrors it.
+  Not built: "Tell me when someone does" (needs alerts), Best matches order (LK6), GC-S5 (needs `match`). Tests: unit 160
+  (+4: LS7.2#102 home gym half, GC-S3 profile_save half, GC-4 privacy, GC-Q1/Q2 lifters), e2e 208 (+11: GC-E1 sections
+  half, GC-E11, GC-E12, GC-E24, G3 live sections, coral rule, Make this my gym, own-session line, the new-visitor card),
+  all passing. `CACHE` v11. Not deployed.
 - **Slice G2 review (Dec 15, 2026):** one finding, accepted: demo-era sample gyms (in `spotme.recentGyms` and
   `spotme.lastPostGym` on the same origin) showed as Recent and pre-filled Post on the live site, and the server accepted
   their label as typed text. Live, the picker and Post now drop sample picks; the server refuses a sample gym's label or

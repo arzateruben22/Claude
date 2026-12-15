@@ -39,8 +39,16 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
-20. Two coral buttons on one screen: the empty states' "+ Post a session" (`btn-brand` in `drawCards`, `js/board.js`) sits
-    under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
+20. Two coral buttons on one screen, what's left after Slice G3: Partners' list follows the one-coral rule (the flat
+    empty state's "+ Post a session" is bone; an empty gym's "Post a session here" is coral only when no session row shows
+    under it), but the header's coral "Log workout" (`.head-log`, `index.html`) is on every screen, so an empty gym on an
+    empty board still shows two. Decide whether the header button turns bone on Partners or the empty-gym one does.
+26. Partners for a new visitor (no gym picked, no home gym): the "Pick your gym" card (GYMS_CONNECT_SPEC 4) pushes the
+    second lifter about 6 px under the bottom bar at 390 × 664 and the first one partly under it at 320 × 568; returning
+    visitors (a gym kept on the phone, or Any gym) still see two lifters (390) / one (320). e2e checks both.
+27. Partners' sections sort soonest first within each section: Best matches order (SPEC 4.5) arrives with LK6. "Tell me
+    when someone does" under an empty gym waits for alerts (LK8/LK9). `#partners?gym=` is applied once and the address
+    goes back to `#partners` (the gym is kept in `spotme.viewGym`), so the address bar doesn't show the link afterwards.
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
     664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
@@ -59,6 +67,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice G3): **an empty gym was a dead end** ("Nothing matches yet" when a gym had no sessions, KNOWN #20's
+  empty state for this screen). Partners now opens on the gym kept on this phone or the home gym, in sections (AT {gym},
+  WITHIN 5 MI, FARTHER AWAY behind Show 12 more; SAMPLE / OTHER SESSIONS), and an empty gym offers "Post a session here"
+  (coral only with no row under it) or, with a session already up, "Edit it". Tests: e2e `GC-E1 (sections half)`,
+  `GC-E12`, `G3 live sections`, `G3 Post a session here …`.
 - Dec 2026 (Slice G2 review): **demo-era sample gyms can't reach the live board.** The demo origin becomes the live site
   once `js/config.js` is filled in, and phones kept `spotme.recentGyms` / `spotme.lastPostGym` from the demo: the live
   picker showed "Recent: Sample Barbell Club", Post pre-filled it, and the server took the label as typed text. Now
