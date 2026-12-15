@@ -311,7 +311,9 @@ export function initTrain(ctx) {
     const act = b.dataset.wact;
     if (act === "open") return openWorkout(w);
     if (act === "focus") return $("#wcText").focus();
-    if (!signedIn()) return openSignin(act === "spot" ? "Sign in to spot this workout." : "");
+    // signed out: report reopens its sheet once you're in; Spot is never sent by itself, the open workout just redraws (scan #114)
+    if (!signedIn()) return openSignin(act === "spot" ? "Sign in to spot this workout." : act === "report" ? "Sign in to report." : "",
+      act === "report" ? () => openReportFor([["workout", w.id, "This workout"], ["user", w.author.id, `The member, ${w.author.name}`]]) : null);
     if (act === "confirm") {
       b.disabled = true;
       try { await api.confirmWorkout(w.id); toast(`Confirmed. ${w.author.name}'s workout now counts as verified.`); await refreshAll(); if ($("#workoutSheet").open) openWorkout(findW(w.id) || w); }
@@ -459,7 +461,7 @@ export function initTrain(ctx) {
   });
 
   async function openLog() {
-    if (!signedIn()) return openSignin("Sign in to log a workout.");
+    if (!signedIn()) return openSignin("Sign in to log a workout.", () => openLog());
     closeSheet("createSheet");
     Object.assign(log, { lifts: [], cardio: [], day: today(), feel: null, with: [], vis: log.vis || "connections" });
     $("#lgTitle").value = ""; $("#lgMinutes").value = ""; $("#lgNotes").value = ""; $("#lgError").textContent = "";
@@ -500,7 +502,7 @@ export function initTrain(ctx) {
       toast(r.prs.length ? `New PR: ${prLabel(r.prs[0], u)}${r.prs.length > 1 ? ` (+${r.prs.length - 1} more)` : ""}.` : raised.length ? `Saved. Your ${raised.join(", ")} stat${raised.length > 1 ? "s were" : " was"} updated.` : "Workout saved.");
       feed.scope = feed.scope === "connections" ? "connections" : feed.scope;
       await refreshAll();
-      if (location.hash !== "#you" && location.hash !== "#feed" && location.hash !== "") location.hash = "#feed";
+      if (location.hash !== "#you" && location.hash !== "#feed" && location.hash !== "") ctx.nav("#feed");
     } catch (e2) { err.textContent = e2.reason || e2.message; }
     finally { btn.disabled = false; }
   });
@@ -664,7 +666,7 @@ export function initTrain(ctx) {
     return r.unread;
   }
   async function openThread(id) {
-    if (!signedIn()) return openSignin();
+    if (!signedIn()) return openSignin("Sign in to send a message.", () => openThread(id));
     msg.with = id; msg.last = null;   // null: the first answer is always drawn, an empty thread too
     $("#msgName").textContent = "…"; $("#msgList").innerHTML = ""; $("#msgError").textContent = ""; $("#msgText").value = "";
     closeSheet("memberSheet");
@@ -828,7 +830,7 @@ export function initTrain(ctx) {
   document.addEventListener("spotme:results", () => { if (location.hash === "#sessions") drawTestDays(); });
 
   /* ════════════ the + button: log or post ════════════ */
-  function openCreate() { if (!signedIn()) return openSignin(); openSheet("createSheet"); }
+  function openCreate() { if (!signedIn()) return openSignin("", () => openCreate()); openSheet("createSheet"); }
   $("#createSheet").addEventListener("click", (e) => {
     if (e.target.closest("[data-create-log]")) { closeSheet("createSheet"); openLog(); }
     if (e.target.closest("[data-create-post]")) { closeSheet("createSheet"); ctx.openPost(); }
@@ -856,7 +858,10 @@ export function initTrain(ctx) {
     }
     if (view === "mod") drawMod();
   }
+  /** After any sign-in: an open workout redraws for the member, so its comment box shows (scan #114). */
+  function afterSignin() { if ($("#workoutSheet").open && open.w) openWorkout(findW(open.w.id) || open.w); }
+  $("#wcSignin").addEventListener("click", () => openSignin("Sign in to comment.", () => { if ($("#workoutSheet").open) $("#wcText").focus(); else if (open.w) openWorkout(open.w).then(() => $("#wcText").focus()); }));
   async function onSignChange() { prog.items = null; feed.items = []; if (!signedIn() && feed.scope !== "all") feed.scope = "all"; await loadProgress(); }
 
-  return { show, openLog, openCreate, memberExtra, drawInbox, onSignChange, refreshAll, drawTestDays };
+  return { show, openLog, openCreate, memberExtra, drawInbox, onSignChange, afterSignin, refreshAll, drawTestDays };
 }

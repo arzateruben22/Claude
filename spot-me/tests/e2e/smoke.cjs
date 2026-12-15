@@ -60,6 +60,8 @@ async function signIn(p) {
    opts.reply(path, body) → an object answers one call differently (e.g. path "/functions/v1/spotme", body.action "board").
    opts.init: a function run in the page before any script (e.g. to fake window.claude). Returns the page, still signed out. */
 const FAKE_SUPABASE = "https://e2e-fake.supabase.co";
+const MEMBER_EMPTY = { connections: { incoming: [], outgoing: [], connected: [] }, inbox: { threads: [], unread: 0 }, to_review: { items: [] },
+  progress: { workouts: [] }, test_days: { testDays: [] }, to_confirm: { workouts: [], results: 0 } };   // what an empty server answers a signed-in member
 const LIVE_EMPTY = { board: { sessions: [], me: null }, reviews_wall: { reviews: [] }, feed: { workouts: [], next: null } };   // what an empty server answers
 async function openLive(browser, size, hash = "", opts = {}) {
   const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block" });
@@ -71,7 +73,8 @@ async function openLive(browser, size, hash = "", opts = {}) {
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     let body = {}; try { body = req.postDataJSON() || {}; } catch (_e) { /* not JSON */ }
     const out = (opts.reply && opts.reply(new globalThis.URL(req.url()).pathname, body)) || LIVE_EMPTY[body.action] || {};
-    return r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
+    const status = out.__status || 200; delete out.__status;   // a reply can answer with an error status (e.g. a wrong code: 403)
+    return r.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(out) });
   });
   const page = await ctx.newPage();
   page.errors = [];
@@ -863,8 +866,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
   {
     const NAME_FIRST = "Add your name first. Members see your first name and last initial.";
     for (const size of ["phone", "small"]) {
-      const otp = [];
-      const reply = (path, body) => (path.endsWith("/auth/v1/otp") ? (otp.push(body), {}) : null);
+      const otp = [], verify = [];
+      let me = null;
+      const reply = (path, body) => path.endsWith("/auth/v1/otp") ? (otp.push(body), {})
+        : path.endsWith("/auth/v1/verify") ? (verify.push(body), body.token === "123456" ? (me = { id: "m9", name: "Jane D.", level: null, stats: {} }, { access_token: "code-access", refresh_token: "code-refresh", expires_in: 3600 }) : { __status: 403, msg: "Token has expired or is invalid" })
+        : body.action === "board" ? { sessions: [], me } : body.action === "profile_save" ? { me } : me ? MEMBER_EMPTY[body.action] || null : null;
       const p = await openLive(browser, size, "#feed", { reply });
       await check(`${size}: scan#0 first sign-in requires a name`, async () => {
         await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
@@ -881,7 +887,29 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.equal(otp.length, 0);
         await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
         assert.equal(otp.length, 1); assert.equal(otp[0].data.name, "Jane D.");
-        assert.match(await text(p, "#signinError"), /Check your email/);
+        assert.match(await text(p, "#signinError"), /We sent a code to jane\.doe1987@gmail\.com/);
+        await noHScroll(p); noErrors(p);
+      });
+      await check(`${size}: scan#1 live sign-in shows the code field (auth stubbed with page.route)`, async () => {
+        assert.equal(await p.isVisible("#sCode"), true, "the code field shows after the email is sent");
+        assert.equal(await p.isVisible("#sEmail"), false, "one thing to do: the code");
+        assert.equal(await text(p, "#signinSubmit"), "Sign in");
+        assert.equal(await p.getAttribute("#sCode", "autocomplete"), "one-time-code");
+        assert.equal(await p.getAttribute("#sCode", "inputmode"), "numeric");
+        assert.ok(await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#sCode")).fontSize) >= 16), "16px: no iOS zoom");
+        await shot(p, `${size}-signin-code`);
+        if (AXE) await axeClean(p, "#signinSheet");
+        await p.fill("#sCode", "12"); await p.click("#signinSubmit"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#signinError"), "Type the 6-digit code from the email.");
+        assert.equal(verify.length, 0, "nothing sent for a short code");
+        await p.fill("#sCode", "999 999"); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#signinError"), /That code didn't work/);
+        await p.fill("#sCode", "123 456"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+        assert.deepEqual(verify.at(-1), { type: "email", email: "jane.doe1987@gmail.com", token: "123456" });
+        assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), false, "the sheet closes");
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_auth")).access), "code-access");
+        assert.equal(await text(p, "#acctBtn"), "Jane D.", "signed in inside this app");
+        p.errors = p.errors.filter((e) => !/status of 403/.test(e));   // the wrong code's 403, which the browser logs itself
         await noHScroll(p); noErrors(p);
       });
       await p.context().close();
@@ -893,7 +921,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         progress: { workouts: [] }, test_days: { testDays: [] }, to_confirm: { workouts: [], results: 0 } };   // empty answers for a member
       const reply = (path, body) => path.endsWith("/functions/v1/spotme") && body.action === "board" ? { sessions: [], me: { id: "m1", name: had, level: "intermediate", stats: {} } }
         : body.action === "profile_save" ? (saved.push(body), { me: { id: "m1", name: body.name, level: "intermediate", stats: {} } }) : signedIn[body.action] || null;
-      const init = () => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("spotme_auth_name", JSON.stringify("Maya L.")); } };
+      // the sign-in was started on this device a minute ago (a link nobody asked for here asks first: scan#67)
+      const init = () => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("spotme_auth_name", JSON.stringify("Maya L.")); localStorage.setItem("spotme_signin_at", JSON.stringify(Date.now() - 60000)); } };
       const lp = await openLive(browser, "phone", "#access_token=tok-e2e&refresh_token=r-e2e&expires_in=3600", { reply, init });
       await check(`live sign-in on a new device, account named "${had}": ${saves ? "the typed name is saved" : "the saved name is kept"}`, async () => {
         await lp.waitForTimeout(400);
@@ -929,6 +958,283 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       noErrors(p);
     });
     await p.context().close();
+  }
+
+  /* 8c. Slice 1c: Back closes sheets, sign-out redraws, Spot me after sign-in, storage blocked, long gym names, tap targets,
+     the Edit sheet keeps the time, a failed Spot me reloads the row, the toast inside a sheet */
+  const NO_SAVE = "This browser isn't letting Spot Me save. Check private browsing or storage settings.";
+  {
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await check("scan#115 Back closes the sheet and keeps the view", async () => {
+      await go(p, "sessions");
+      const before = await p.evaluate(() => history.length);
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true);
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false, "Back closed the sheet");
+      assert.equal(await p.evaluate(() => location.hash), "#sessions", "the view behind it stayed");
+      assert.equal(await p.isVisible("#view-mine"), true, "Sessions still shows");
+      // closed by its ✕, the sheet's history entry goes too: the next Back is a real Back
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("#profileSheet [data-close]"); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => history.state), null, "no sheet entry left behind");
+      assert.equal(await p.evaluate(() => history.length), before + 1, "one entry was pushed and is now behind us");
+      // a sheet swapped for another (profile → confirm) still closes one Back at a time
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("#deleteAcct"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#confirmSheet").open), true);
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#confirmSheet").open), false, "Back closed the confirm");
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true, "the profile under it stays");
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false);
+      assert.equal(await p.evaluate(() => location.hash), "#sessions");
+      noErrors(p);
+    });
+    await check("GC-D26 a toast said with a sheet open shows inside the sheet", async () => {
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("label:has(#setEmail)"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#toast").closest("dialog")?.id), "profileSheet");
+      assert.equal(await p.isVisible("#toast"), true);
+      await p.click("label:has(#setEmail)"); await p.waitForTimeout(200);
+      await p.click("#profileSheet [data-close]"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#toast").parentElement === document.body), true, "back on the page once the sheet closes");
+    });
+    await check("scan#29 the Edit sheet keeps the session's time inside the last 10 minutes, and saving a note doesn't move it", async () => {
+      await go(p, "partners");
+      await p.click("#postBtn"); await p.waitForTimeout(300);
+      await p.fill("#pGym", "Sample Barbell Club"); await p.click("#pFocus .chip >> nth=0");
+      await p.click("#postSubmit"); await p.waitForTimeout(600);
+      const mine = await p.evaluate(async () => {
+        const { ymdIn, minutesIn, instantIn } = await import(new URL("js/levels.js", location.href).href);
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), s = db.sessions.find((x) => x.host.id === "me" && !x.sample);
+        const tz = s.tz, now = new Date();
+        s.date = ymdIn(now, tz); s.start_min = minutesIn(now, tz) - (minutesIn(now, tz) % 5) + 5;   // 1-5 minutes away, on the 5-minute grid the server takes s.starts_at = instantIn(s.date, s.start_min, tz).toISOString();
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); return { min: s.start_min, id: s.id };
+      });
+      const { min: at, id } = mine;
+      if (at >= 24 * 60) return;   // too close to midnight to test today
+      await p.reload(); await p.waitForTimeout(1000); await go(p, "sessions");
+      await p.click(`#mineCards [data-id="${id}"] [data-act=edit]`); await p.waitForTimeout(300);
+      assert.equal(Number(await p.inputValue("#pTime")), at, "the session's own time is offered and picked");
+      await p.fill("#pNote", "Bring chalk"); await p.click("#postSubmit"); await p.waitForTimeout(600);
+      const after = await p.evaluate((id) => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((x) => x.id === id), id);
+      assert.equal(after.start_min, at, "saving the note kept the time"); assert.equal(after.note, "Bring chalk");
+      await p.click(`#mineCards [data-id="${id}"] [data-act=delete]`); await p.waitForTimeout(300); await p.click("#confirmYes"); await p.waitForTimeout(500);
+    });
+    await check("scan#4 a Spot me the server refuses reloads the board, so the row shows it's full", async () => {
+      await go(p, "partners");
+      const id = await p.evaluate(() => document.querySelector("#cards .p-card [data-act=join]:not([disabled])").closest("[data-id]").dataset.id);
+      await p.evaluate((id) => {   // someone else filled it after the page loaded
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), s = db.sessions.find((x) => x.id === id);
+        while (s.partners.length < s.partners_wanted) s.partners.push({ ...db.members.h3, id: "x" + s.partners.length });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      }, id);
+      await p.click(`#cards [data-id="${id}"] [data-act=join]`); await p.waitForTimeout(400);
+      if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(400); }
+      assert.match(await text(p, "#toast"), /full/i);
+      assert.equal(await text(p, `#cards [data-id="${id}"] [data-act=join]`), "Full", "the row was reloaded");
+    });
+    await check("scan#100 tap targets ≥ 44 px on Partners/Feed at 390", async () => {
+      const small = async (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent)
+        .map((e) => [e.textContent.trim().slice(0, 20) || e.getAttribute("aria-label"), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 44), sel);
+      await go(p, "partners");
+      assert.deepEqual(await small("#cards .p-join, #cards .p-report, #postBtn"), []);
+      await go(p, "feed"); await p.waitForTimeout(400);
+      assert.deepEqual(await small("#feedList .wm-actions button"), []);
+      await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(500);
+      assert.deepEqual(await small(".chip-row-sm .chip"), []);
+      await p.click("#feedTabs [data-tab=feed]"); await p.waitForTimeout(300);
+    });
+    await check("scan#5 sign-out redraws the current view", async () => {
+      await go(p, "you"); await p.waitForTimeout(400);
+      assert.equal(await p.isVisible("#youIn"), true);
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      await p.click("#signoutBtn"); await p.waitForTimeout(800);
+      assert.equal(await p.isVisible("#youIn"), false, "the signed-in panel is gone");
+      assert.equal(await p.isVisible("#youSignedOut"), true);
+      assert.equal(await text(p, "#acctBtn"), "Sign in");
+      await go(p, "sessions");
+      assert.equal(await p.isVisible("#mineSignedOut"), true);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "phone");
+    await check("GC-E13 Spot me while signed out → confirm after sign-in; 31 min old → nothing sent", async () => {
+      await go(p, "partners");
+      const id = await p.evaluate(() => document.querySelector("#cards .p-card [data-act=join]:not([disabled])").closest("[data-id]").dataset.id);
+      await p.click(`#cards [data-id="${id}"] [data-act=join]`); await p.waitForTimeout(400);
+      assert.match(await text(p, "#signinIntro"), /^Sign in to join this session\./);
+      await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false, "no profile prompt over the offer");
+      const joined = () => p.evaluate((id) => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((x) => x.id === id).partners.some((x) => x.id === "me"), id);
+      assert.equal(await joined(), false, "nothing sent by itself");
+      assert.equal(await p.evaluate(() => document.querySelectorAll("#cards .p-offer").length), 1);
+      assert.match(await text(p, `#cards [data-id="${id}"] .p-offer p`), /^Join .+ for .+ · .+\?$/);
+      await shot(p, "phone-spotme-offer");
+      if (AXE) await axeClean(p, "#view-board");
+      await noHScroll(p);
+      await p.click(`#cards [data-id="${id}"] [data-act=offer-send]`); await p.waitForTimeout(600);
+      if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(500); }
+      assert.match(await text(p, "#toast"), /You're in/);
+      assert.equal(await joined(), true);
+      // signed out again, Spot me again, but the sign-in finishes 31 minutes after the tap: nothing is offered or sent
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300); await p.click("#signoutBtn"); await p.waitForTimeout(700);
+      await go(p, "partners");
+      const id2 = await p.evaluate((id) => [...document.querySelectorAll("#cards .p-card [data-act=join]:not([disabled])")].map((b) => b.closest("[data-id]").dataset.id).find((x) => x !== id), id);
+      await p.click(`#cards [data-id="${id2}"] [data-act=join]`); await p.waitForTimeout(400);
+      await p.evaluate(() => { const t = JSON.parse(localStorage.getItem("spotme_then")); t.at -= 31 * 60e3; localStorage.setItem("spotme_then", JSON.stringify(t)); });
+      await p.fill("#sEmail", "test@example.com"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelectorAll("#cards .p-offer").length), 0, "no offer after 30 minutes");
+      assert.equal(await p.evaluate((id) => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((x) => x.id === id).partners.some((x) => x.id === "me"), id2), false, "nothing sent");
+      noErrors(p);
+    });
+    await check("scan#114 Log, while signed out, opens the log sheet once you're in", async () => {
+      await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(300);
+      if (await p.evaluate(() => document.querySelector("#profileSheet").open)) { await p.click("#signoutBtn"); await p.waitForTimeout(700); }
+      await p.evaluate(() => document.querySelector("[data-log]")?.click()); await p.waitForTimeout(400);
+      assert.match(await text(p, "#signinIntro"), /^Sign in to log a workout\./);
+      await p.fill("#sEmail", "test@example.com"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelector("#logSheet").open), true, "the log sheet reopened");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const ctx = await browser.newContext({ ...sizes.phone });
+    await ctx.addInitScript(() => { Storage.prototype.setItem = function () { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); }; });
+    const p = await ctx.newPage(); p.errors = [];
+    p.on("pageerror", (e) => p.errors.push(e.message));
+    await p.goto(URL + "/#partners"); await p.waitForTimeout(1100);
+    await check("scan#116 storage blocked: sign-in says the browser isn't saving", async () => {
+      assert.ok(await count(p, "#cards .p-card") > 0, "the samples still show");
+      await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+      await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#signinError"), NO_SAVE);
+      assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), true, "the sheet stays, with the reason");
+      assert.equal(await text(p, "#acctBtn"), "Sign in");
+      assert.doesNotMatch(await text(p, "#toast"), /Signed in/);
+      await shot(p, "phone-signin-storage-blocked");
+      assert.deepEqual(p.errors, []);
+    });
+    await ctx.close();
+  }
+  {
+    const p = await open(browser, "small");
+    await signIn(p);
+    const LONG = "PowerhouseGymAndFitnessCenterOfGreaterSouthernCaliforniaXYZ".slice(0, 60);
+    await check("scan#96 a 60-character gym name: no sideways scroll at 320", async () => {
+      await go(p, "partners");
+      await p.click("#postBtn"); await p.waitForTimeout(300);
+      await p.fill("#pGym", LONG); await p.click("#pFocus .chip >> nth=0");
+      await p.click("#postSubmit"); await p.waitForTimeout(600);
+      assert.equal(await text(p, "#postError"), "");
+      await p.evaluate((LONG) => {   // a sample session and a sample member's workout at the same long-named gym
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        db.sessions.find((x) => x.host.id !== "me").gym = LONG;
+        db.workouts.filter((w) => w.author === "h2").forEach((w) => { w.gym = LONG; });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      }, LONG);
+      await p.reload(); await p.waitForTimeout(1000);
+      for (const v of ["feed", "partners", "sessions", "you"]) { await go(p, v); await p.waitForTimeout(300); await noHScroll(p); }
+      await go(p, "sessions"); await shot(p, "small-long-gym-sessions");
+      await go(p, "partners"); await shot(p, "small-long-gym-partners");
+      await p.evaluate(() => document.querySelector('#cards [data-member="h2"], [data-member="h2"]')?.click()); await p.waitForTimeout(900);
+      assert.equal(await p.evaluate(() => document.querySelector("#memberSheet").open), true);
+      assert.ok(await p.evaluate(() => { const d = document.querySelector("#memberSheet"); return d.scrollWidth <= d.clientWidth + 1; }), "the member sheet scrolls sideways");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    await check("scan#97 leaderboard rows at 320: the name column isn't squashed", async () => {
+      await go(p, "feed"); await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(700);
+      const w = await p.evaluate(() => Math.min(...[...document.querySelectorAll("#lbList .lb-row:not(.lb-note) .lb-name")].map((e) => e.getBoundingClientRect().width)));
+      assert.ok(w >= 150, `name column ${w}px`);
+      await noHScroll(p);
+      await shot(p, "small-leaderboard");
+      await p.click("#feedTabs [data-tab=feed]"); await p.waitForTimeout(300);
+    });
+    await check("scan#98 the comment box and Post sit fully inside the workout sheet", async () => {
+      await go(p, "feed"); await p.waitForTimeout(400);
+      await p.evaluate(() => document.querySelector("#feedList [data-wact=open]")?.click()); await p.waitForTimeout(800);
+      const r = await p.evaluate(() => { const d = document.querySelector("#workoutSheet").getBoundingClientRect(), b = document.querySelector("#wcSend").getBoundingClientRect(), f = document.querySelector("#wcText").getBoundingClientRect(); return { d: d.bottom, b: b.bottom, f: f.bottom }; });
+      assert.ok(r.b <= r.d + 0.5 && r.f <= r.d + 0.5, `cut off: sheet ends ${r.d}, Post ${r.b}, field ${r.f}`);
+      await shot(p, "small-workout-comment");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {
+    const n = {};
+    const reply = (_path, body) => { n[body.action] = (n[body.action] || 0) + 1; return null; };
+    const p = await openLive(browser, "phone", "#feed", { reply });
+    await check("scan#23 live: one page load asks for the board and the review wall once each", async () => {
+      assert.equal(n.board, 1, `board ×${n.board}`);
+      assert.equal(n.reviews_wall, 1, `reviews_wall ×${n.reviews_wall}`);
+    });
+    await check("scan#4 live: back after 30 s, or into Partners after 30 s, reloads the board; a quick return doesn't", async () => {
+      const show = () => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      const b0 = n.board;
+      await show(); await p.waitForTimeout(300);
+      assert.equal(n.board, b0, "a return within 30 s uses what's on screen");
+      await p.clock.setFixedTime(new Date(Date.now() + 31000));
+      await show(); await p.waitForTimeout(500);
+      assert.equal(n.board, b0 + 1, "reloaded on return");
+      await p.clock.setFixedTime(new Date(Date.now() + 62000));
+      await go(p, "partners"); await p.waitForTimeout(400);
+      assert.equal(n.board, b0 + 2, "reloaded on entering Partners");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* releases: two builds of the site from a server that lets browsers keep JS/CSS for 5 minutes (what build-worker.py used to
+     send). The new service worker must serve build B's code with build B's page, online and then offline. */
+  {
+    const http = require("node:http"), os = require("node:os");
+    const root = path.join(__dirname, "..", "..");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spotme-sw-"));
+    for (const f of ["index.html", "sw.js", "manifest.webmanifest"]) fs.copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const d of ["js", "css", "icons"]) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+    const orig = { html: fs.readFileSync(path.join(root, "index.html"), "utf8"), cfg: fs.readFileSync(path.join(root, "js/config.js"), "utf8"), sw: fs.readFileSync(path.join(root, "sw.js"), "utf8") };
+    const build = (b) => {
+      fs.writeFileSync(path.join(dir, "index.html"), orig.html.replace("<head>", `<head>\n<meta name="build" content="${b}">`));
+      fs.writeFileSync(path.join(dir, "js/config.js"), orig.cfg + `\nwindow.__build = "${b}";\n`);
+      fs.writeFileSync(path.join(dir, "sw.js"), orig.sw.replace(/const CACHE = "[^"]+"/, `const CACHE = "spotme-e2e-${b}"`));
+    };
+    const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+    const srv = http.createServer((req, res) => {
+      let u = decodeURIComponent(new globalThis.URL(req.url, "http://x").pathname); if (u === "/") u = "/index.html";
+      const f = path.join(dir, u);
+      if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+      const ext = path.extname(f), keep = (ext === ".js" && u !== "/sw.js") || ext === ".css";
+      res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": keep ? "public, max-age=300" : "no-cache" });
+      res.end(fs.readFileSync(f));
+    });
+    await new Promise((r) => srv.listen(0, r));
+    const base = `http://localhost:${srv.address().port}`;
+    const ctx = await browser.newContext({ ...sizes.phone });
+    const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+    const which = () => p.evaluate(() => ({ page: document.querySelector('meta[name="build"]')?.content, code: window.__build }));
+    const controlled = (name) => p.waitForFunction(async (name) => !!navigator.serviceWorker.controller && (await caches.keys()).join() === name, name, { timeout: 15000 });
+    await check("scan#112 a new SW serves the new JS with the new page", async () => {
+      build("A");
+      await p.goto(base + "/"); await controlled("spotme-e2e-A");
+      await p.reload(); await p.waitForTimeout(800);
+      assert.deepEqual(await which(), { page: "A", code: "A" });
+      build("B");
+      await p.reload(); await controlled("spotme-e2e-B");
+      assert.deepEqual(await which(), { page: "B", code: "B" }, "online, the first launch after the release");
+      await ctx.setOffline(true);
+      await p.reload(); await p.waitForTimeout(800);
+      assert.deepEqual(await which(), { page: "B", code: "B" }, "offline, from the new release's cache");
+      const icons = await p.evaluate(async () => Promise.all(["/icons/icon.svg", "/icons/apple-touch-icon.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"].map((u) => fetch(u).then((r) => r.ok, () => false))));
+      assert.deepEqual(icons, [true, true, true, true], "scan#119 the icons work offline");
+      assert.deepEqual(p.errors, []);
+    });
+    await ctx.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true });
   }
 
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what

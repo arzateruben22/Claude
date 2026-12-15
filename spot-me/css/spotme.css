@@ -1012,3 +1012,46 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .skel-chip .skel-col { padding: 0; }
 .skel-chip .skel-bar { height: 44px; }
 @media (max-width: 360px) { .skel-partner { min-height: 125px; } .skel-session { min-height: 460px; } .skel-review { min-height: 203px; } .skel-board { min-height: 136px; } }
+
+/* ═══════════ Slice 1c: sign-in code, the row offer, long names, comment bar, tap targets ═══════════ */
+/* sign-in: the 6-digit code from the email (typed inside the installed app) */
+.code-field { font: 600 20px/1 var(--font-mono); letter-spacing: .3em; text-align: center; }
+.code-field::placeholder { letter-spacing: .3em; color: hsl(var(--muted-foreground) / .5); }
+.sheet-foot .signin-again { flex: 1 1 100%; justify-content: center; }
+/* Spot me tapped before signing in: the row asks once you're in (never sent by itself) */
+.p-card.has-offer { border-color: hsl(var(--brand) / .55); }
+.p-card.has-offer .p-join { display: none; }
+.p-offer { grid-column: 1 / -1; display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid hsl(var(--border)); }
+.p-offer p { margin: 0; font: 600 15px/1.35 var(--font-display); overflow-wrap: anywhere; }
+.p-offer-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.p-offer-acts .btn { min-height: 44px; padding-inline: 22px; }
+@media (prefers-reduced-motion: no-preference) { .p-card.has-offer .p-offer { animation: p-offer-in .22s ease-out; } }
+@keyframes p-offer-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* scan #96: a long gym name with no spaces wraps inside its line instead of widening the page */
+.s-gym > span, .tn-text, .tn-text > *, .rv-sess, .rv-sess > *, .td-card .s-focus, .w-who, .w-who > *, .p-what, .s-focus, .st-panel b { min-width: 0; overflow-wrap: anywhere; }
+.s-gym > span { flex: 1 1 auto; }
+
+/* scan #97: on phones the score sits under the name, so the name column gets the row's width */
+@media (max-width: 480px) {
+  .lb-row { grid-template-columns: 1.5rem auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; padding-block: 8px; }
+  .lb-row .avatar { grid-row: span 2; }
+  .lb-row .rank { grid-row: span 2; }
+  .lb-row .lb-val { grid-column: 3; justify-self: start; font-size: 14px; color: hsl(var(--foreground) / .9); }
+  .lb-row.lb-note { grid-template-columns: 1fr; }
+  .lb-gym { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+
+/* scan #98: the comment and message bars sit on the sheet's bottom edge, clear of the home indicator */
+.comment-form { bottom: 0; padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.sheet-inner:has(> .comment-form) { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+
+/* scan #100: 44px tap targets on phones */
+.p-side .p-report { min-height: 44px; padding: 0 10px; }
+.p-side { gap: 0; }
+.p-side .p-join { min-height: 44px; }
+#feedList .wm-actions .act-btn, #feedList .wm-actions .icon-btn { min-height: 44px; }
+.chip-row-sm .chip { min-height: 44px; }
+#postBtn, #rvSkip, .c-acts .link-btn, .signin-again, .p-offer-acts .link-btn, .rv-notes .link-btn, .lb-val .link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+.stepper button { height: 44px; }
+.how-verify summary, details.numbers summary { min-height: 44px; }

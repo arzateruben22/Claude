@@ -5,7 +5,7 @@
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, signOut, signedIn, viewerTz, nameRequired } from "./api.js";
+import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut } from "./api.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -25,7 +25,12 @@ import { initReviews } from "./reviews.js";
 
   /* ── toast ── */
   let toastTimer = 0;
-  const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), 3200); };
+  /* with a sheet open the page behind it is inert and under the backdrop, so the toast is drawn inside the top sheet (GC D26) */
+  const toast = (msg) => {
+    const t = $("#toast"), host = sheets.at(-1) || document.body;
+    if (t.parentElement !== host) host.append(t);
+    t.textContent = msg; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), 3200);
+  };
 
   /* ── skeletons (.skel in css/spotme.css): rows shaped like what's loading. The list is aria-busy at once; the rows, and
      "Loading" for screen readers, only come if it takes longer than SKEL_MS, so instant (demo) data never flashes.
@@ -49,16 +54,48 @@ import { initReviews } from "./reviews.js";
     return (superseded) => { clearTimeout(t); if (superseded) return; el.removeAttribute("aria-busy"); if (el.querySelector(":scope > .skel")) el.innerHTML = ""; };
   }
 
-  /* ── dialogs ── */
-  const openSheet = (id) => { const d = document.getElementById(id); if (!d.open) d.showModal(); return d; };
+  /* ── dialogs ──
+     Back closes the top sheet, never the view behind it (scan #115). While any sheet is open there is one extra history
+     entry (same address, state {sheet: 1}); Back pops it and the popstate closes the top sheet (no route(): the hash didn't
+     change). A sheet closed any other way (✕, Escape, a save) takes that entry back off with history.back(), once the last
+     sheet is gone. Until that Back lands, nav() holds hash changes, so the view change isn't undone by it. */
+  const sheets = [];                       // open sheets, the top one last
+  const hist = { backing: false, popping: false, hash: "" };
+  const hasEntry = () => !!(history.state && history.state.sheet);
+  if (hasEntry()) history.replaceState(null, "");   // a reload with a sheet's entry current: no sheet is open now
+  const openSheet = (id) => {
+    const d = document.getElementById(id);
+    if (!d.open) { d.showModal(); sheets.push(d); if (!hist.backing && !hasEntry()) history.pushState({ sheet: 1 }, ""); }
+    return d;
+  };
   const closeSheet = (id) => { const d = document.getElementById(id); if (d.open) d.close(); };
+  function sheetClosed(d) {
+    const i = sheets.indexOf(d); if (i >= 0) sheets.splice(i, 1);
+    const t = $("#toast"); if (t && t.parentElement === d) (sheets.at(-1) || document.body).append(t);   // a toast said as it closed stays on screen
+    if (hist.popping) return;
+    setTimeout(() => { if (!sheets.length && hasEntry() && !hist.backing) { hist.backing = true; history.back(); } }, 0);   // a sheet swapped for another keeps the entry
+  }
+  addEventListener("popstate", () => {
+    if (hist.backing) {   // our own history.back() landed
+      hist.backing = false;
+      if (sheets.length) history.pushState({ sheet: 1 }, "");   // a sheet opened meanwhile
+      if (hist.hash) { const h = hist.hash; hist.hash = ""; location.hash = h; }
+      return;
+    }
+    const top = sheets.at(-1); if (!top) return;
+    hist.popping = true; top.close(); hist.popping = false;
+    if (sheets.length) history.pushState({ sheet: 1 }, "");   // Back closed one of two stacked sheets: the other still needs its entry
+  });
+  /** Go to a view. Waits for a sheet's history entry to come off first, so the two never cross. */
+  const nav = (hash) => { if (hist.backing) hist.hash = hash; else location.hash = hash; };
   document.querySelectorAll("dialog.sheet").forEach((d) => {
     d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+    d.addEventListener("close", () => sheetClosed(d));
   });
   const confirmBox = (title, body, yes) => new Promise((res) => {
     const d = $("#confirmSheet");
     $("#confirmTitle").textContent = title; $("#confirmBody").textContent = body; $("#confirmYes").textContent = yes;
-    d.returnValue = ""; d.showModal();
+    d.returnValue = ""; openSheet("confirmSheet");
     d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true });
   });
 
@@ -203,7 +240,8 @@ import { initReviews } from "./reviews.js";
     const left = s.partners_wanted - n;
     const [day, clock] = whenParts(s);
     const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
-    return `<li class="card p-card" data-id="${esc(s.id)}">
+    const offer = state.offer === s.id && !full && !shut;
+    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}">
       <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" ><span aria-hidden="true">${esc(initials(s.host.name))}</span><span class="sr-only">${esc(s.host.name)}: see profile</span><span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
@@ -215,6 +253,8 @@ import { initReviews } from "./reviews.js";
         <button type="button" class="btn btn-sm p-join" data-act="join" ${full || shut ? "disabled aria-disabled=\"true\"" : ""}>${full ? "Full" : shut ? esc(group.name) : "Spot me"}</button>
         <button type="button" class="icon-btn p-report" data-act="report" aria-label="Report this session or host">Report</button>
       </div>
+      ${offer ? `<div class="p-offer" role="group" aria-labelledby="offer-${esc(s.id)}"><p id="offer-${esc(s.id)}">Join ${esc(s.host.name)} for ${esc(s.focus)} · ${esc(when(s))}?</p>
+        <div class="p-offer-acts"><button type="button" class="btn btn-brand btn-sm" data-act="offer-send">Join</button><button type="button" class="link-btn" data-act="offer-no">Not now</button></div></div>` : ""}
     </li>`;
   }
   function card(s) {
@@ -298,12 +338,17 @@ import { initReviews } from "./reviews.js";
     if (act === "post") return openPost();
     const s = byId(b.closest("[data-id]")?.dataset.id); if (!s) return;
     if (act === "cal") return openCal(s);
-    if (!signedIn()) return openSignin(act === "join" ? "Sign in to join this session." : "");
+    if (act === "offer-no") { state.offer = ""; return drawCards(); }
+    if (!signedIn()) {
+      if (act === "join") return openSignin("Sign in to join this session.", { join: s.id });
+      return openSignin(act === "report" ? "Sign in to report." : "", act === "report" ? () => { const x = byId(s.id); if (x) openReport(x); } : null);
+    }
     if (act === "edit") return openPost(s);
     if (act === "report") return openReport(s);
+    if (act === "offer-send") state.offer = "";
     b.disabled = true;
     try {
-      if (act === "join") {
+      if (act === "join" || act === "offer-send") {
         if (state.me && state.me.level && !isNear(state.me.level, s.level) &&
           !(await confirmBox("Different level", `This session is tagged ${levelById(s.level).name}, more than one step from your level. Join anyway?`, "Join anyway"))) return;
         await api.join(s.id); toast(`You're in. ${s.host.name} has been told.`);
@@ -315,7 +360,7 @@ import { initReviews } from "./reviews.js";
         await api.remove(s.id); toast("Session deleted.");
       }
       await load();
-    } catch (err) { if (!askName(err)) toast(err.reason || err.message); }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); if (act === "join" || act === "offer-send") await load(); }   // full or gone: the row shows what's true now (scan #4)
     finally { b.disabled = false; }
   }
   $("#cards").addEventListener("click", onCardClick);
@@ -367,6 +412,10 @@ import { initReviews } from "./reviews.js";
     const nowMin = post.day === ymdIn(new Date(), post.tz) ? minutesIn(new Date(), post.tz) : -1;
     const opts = [];
     for (let m = 4 * 60; m <= 23 * 60 + 45; m += 15) if (m > nowMin + 10) opts.push(m);
+    // editing: the session's own day keeps its own time on offer, even inside the last 10 minutes or off the quarter hour,
+    // so saving a note never moves the session (scan #29)
+    const own = post.own && post.day === post.own.date ? post.own.start_min : null;
+    if (own != null && !opts.includes(own)) { opts.push(own); opts.sort((a, b) => a - b); }
     sel.innerHTML = opts.length ? opts.map((m) => `<option value="${m}">${fmtTime(m)}</option>`).join("") : `<option value="">No times left today</option>`;
     if (opts.includes(prev)) sel.value = String(prev);
     else if (opts.includes(18 * 60)) sel.value = String(18 * 60);
@@ -435,7 +484,7 @@ import { initReviews } from "./reviews.js";
   for (const ev of ["input", "click"]) $("#postForm").addEventListener(ev, () => { if (ask && ask.on) drawAsk(); });
 
   function openPost(s, opts = {}) {
-    if (!signedIn()) return openSignin("Sign in to post a session.");
+    if (!signedIn()) return openSignin("Sign in to post a session.", () => openPost(s, opts));
     let mine = null;                           // asked for a new session with one open already: the sheet edits that one, and says so
     if (!s) { mine = upcoming(state.sessions).find((x) => x.mine) || null; s = mine || undefined; }
     ask = mine && opts.spotNow ? { s: mine, gym: opts.spotNow.gym || "", on: false } : null;
@@ -443,6 +492,7 @@ import { initReviews } from "./reviews.js";
     $("#postTitle").textContent = s ? "Edit your session" : "Post a session";
     $("#postSubmit").textContent = s ? "Save changes" : "Post session";
     post.tz = (s && s.tz) || viewerTz;
+    post.own = s ? { date: s.date, start_min: s.start_min } : null;
     const lead = mine && !ask ? "You have one open session. Edit it here, or delete it to post a new one." : "";
     $("#postIntro").textContent = s
       ? [lead, s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : lead ? "" : "Change anything until it starts.", zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
@@ -480,31 +530,89 @@ import { initReviews } from "./reviews.js";
     finally { btn.disabled = false; }
   });
 
-  /* ════════════ sign in ════════════ */
-  function openSignin(why) {
-    $("#signinIntro").textContent = (why ? why + " " : "") + (LIVE ? "We'll email you a one-tap sign-in link. No password." : "Demo: this signs you in straight away, and nothing is emailed.");
-    $("#signinSubmit").textContent = LIVE ? "Email me a sign-in link" : "Sign in";
+  /* ════════════ sign in ════════════
+     Live: "Email me a code" sends one email with a 6-digit code and a link. The code is typed here, so sign-in finishes
+     inside the installed iPhone app (which can't open the link: Mail opens Safari, which has its own storage, scan #1);
+     the link still works on a computer. Demo: signs straight in.
+     openSignin(why, next): what was tapped before signing in is offered back once signed in (scan #114, GC-E13).
+     next = a function (log, comment, message, report, post reopen their sheet) or { join: id }: Spot me becomes a
+     confirm on that row, kept across the link's reload, dropped after 30 minutes, and never sent by itself. */
+  const THEN_KEY = "spotme_then", THEN_MS = 30 * 60e3;
+  let then = null;
+  const signin = { stage: "email", email: "" };
+  function signinStage(stage) {
+    signin.stage = stage;
+    const code = stage === "code";
+    $("#sCodeWrap").hidden = !code; $("#sEmailWrap").hidden = code; $("#sNameWrap").hidden = code; $("#signinAgain").hidden = !code;
+    $("#sCode").required = code;
+    $("#signinSubmit").textContent = code ? "Sign in" : LIVE ? "Email me a code" : "Sign in";
+  }
+  function openSignin(why, next) {
+    then = typeof next === "function" ? next : null;
+    try { if (next && next.join) localStorage.setItem(THEN_KEY, JSON.stringify({ join: next.join, at: Date.now() })); else localStorage.removeItem(THEN_KEY); } catch (_e) { /* kept for this page only */ }
+    state.thenJoin = next && next.join ? { join: next.join, at: Date.now() } : null;
+    $("#signinIntro").textContent = (why ? why + " " : "") + (LIVE ? "We'll email you a 6-digit code. No password." : "Demo: this signs you in straight away, and nothing is emailed.");
     $("#signinError").textContent = ""; $("#signinError").className = "form-error";
     // live, first time on this device: the name is required, so nobody starts out nameless (scan #0)
     const need = nameRequired(), nm = $("#sName");
     nm.required = need; nm.setAttribute("aria-required", String(need)); nm.removeAttribute("aria-invalid");
     $("#sNameHint").textContent = "Your first name and last initial. Never your email." + (need ? " Already a member? Your saved name is kept." : "");
+    $("#sCode").value = ""; $("#sCode").removeAttribute("aria-invalid");
+    signinStage("email");
     openSheet("signinSheet");
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-open-signin]")) openSignin(); });
+  $("#signinAgain").addEventListener("click", () => { signinStage("email"); $("#signinError").textContent = ""; $("#sEmail").focus(); });
   $("#signinForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = $("#signinSubmit"); btn.disabled = true;
+    const btn = $("#signinSubmit"); if (btn.disabled) return; btn.disabled = true;
     try {
+      if (signin.stage === "code") { await verifyCode(signin.email, $("#sCode").value); await signedInNow(); return; }
       const r = await signIn($("#sEmail").value, $("#sName").value);
-      if (r.sent) { const m = $("#signinError"); m.className = "form-ok"; m.textContent = `Check your email: we sent a sign-in link to ${$("#sEmail").value.trim()}. Open it on this device.`; }
-      else { closeSheet("signinSheet"); toast("Signed in. Add your stats to get your level."); await train.onSignChange(); await load(); route(); if (!state.me.level) openProfile(); }
+      if (r.sent) {
+        signin.email = $("#sEmail").value.trim();
+        signinStage("code");
+        const m = $("#signinError"); m.className = "form-ok";
+        m.textContent = `We sent a code to ${signin.email}. Type it here. On a computer you can tap the link in the email instead.`;
+        $("#sCode").focus();
+      } else await signedInNow();
     } catch (err) {
       $("#signinError").className = "form-error"; $("#signinError").textContent = err.reason || err.message;
       if (err.field === "name") { $("#sName").setAttribute("aria-invalid", "true"); $("#sName").focus(); }
+      if (signin.stage === "code") { $("#sCode").setAttribute("aria-invalid", "true"); $("#sCode").focus(); }
     }
     finally { btn.disabled = false; }
   });
+  /** Signed in (demo, the code, or the link at boot): redraw everything for this member, then offer back what was tapped. */
+  async function signedInNow() {
+    const next = then; then = null;
+    closeSheet("signinSheet");
+    await train.onSignChange(); await load(); route();
+    train.afterSignin();
+    if (offerJoin()) return toast("Signed in.");
+    if (next) { toast("Signed in."); return next(); }
+    toast("Signed in. Add your stats to get your level.");
+    if (!state.me?.level) openProfile();
+  }
+  /** A Spot me tapped while signed out: the row asks "Join … ?" now that you're in. True when it did. */
+  function offerJoin() {
+    let t = state.thenJoin;
+    try { t = JSON.parse(localStorage.getItem(THEN_KEY)) || t; localStorage.removeItem(THEN_KEY); } catch (_e) { /* the page's copy */ }
+    state.thenJoin = null;
+    if (!t || !t.join || !signedIn() || !(Date.now() - t.at < THEN_MS && Date.now() >= t.at)) return false;
+    const s = byId(t.join);
+    if (!s || s.mine || s.joined) { if (!s) toast("That session isn't on the board any more."); return !!s; }
+    if (s.partners.length >= s.partners_wanted) { toast("That session filled up while you were signing in."); return true; }
+    if (state.me && !canJoinOpenTo(s.open_to, state.me.sex)) return false;
+    state.offer = s.id; state.filter = { levels: [], sex: "" }; state.query = ""; state.gym = ""; state.when = "any";
+    $("#search").value = ""; $("#whenPick").value = "any";
+    const shown = upcoming(state.sessions).filter((x) => matches(x, state.filter, "", state.me && state.me.level));
+    state.showN = Math.max(PAGE, shown.findIndex((x) => x.id === s.id) + 1);
+    if (location.hash !== "#partners") nav("#partners");
+    drawChips(); drawBarbell(); drawCards();
+    setTimeout(() => { const row = document.querySelector(`#cards [data-id="${CSS.escape(s.id)}"]`); row?.scrollIntoView({ block: "center" }); row?.querySelector("[data-act=offer-send]")?.focus({ preventScroll: true }); }, 80);
+    return true;
+  }
 
   /* ════════════ profile + stats ════════════ */
   const profLevel = levelPicker($("#profileLevels"), "prlevel");
@@ -575,7 +683,7 @@ import { initReviews } from "./reviews.js";
 
   /** opts.nameFirst: a join, request or message was refused for want of a name; the sheet opens on the name row. */
   function openProfile(opts) {
-    if (!signedIn()) return openSignin("Sign in to add your stats.");
+    if (!signedIn()) return openSignin("Sign in to add your stats.", () => openProfile(opts));
     const me = state.me || {}, nameFirst = !!(opts && opts.nameFirst === true);
     $("#prName").value = needsName(me.name) ? "" : me.name;
     const hint = $("#prNameHint");
@@ -613,18 +721,20 @@ import { initReviews } from "./reviews.js";
       state.me = r.me; closeSheet("profileSheet"); toast("Saved."); await load();
     } catch (err) { $("#profileError").textContent = err.reason || err.message; }
   });
-  $("#signoutBtn").addEventListener("click", async () => { await signOut(); closeSheet("profileSheet"); state.filter = { levels: [], sex: "" }; state.showN = PAGE; toast("Signed out."); await train.onSignChange(); await load(); });
+  /* signing out or deleting: the page forgets the member first, then redraws the view it's on (scan #5) */
+  const forgetMe = () => { state.me = null; state.offer = ""; state.filter = { levels: [], sex: "" }; state.showN = PAGE; };
+  $("#signoutBtn").addEventListener("click", async () => { await signOut(); closeSheet("profileSheet"); forgetMe(); toast("Signed out."); await train.onSignChange(); await load(); route(); });
   $("#setEmail").addEventListener("change", async (e) => {
     try { const r = await api.saveSettings({ email_ok: e.target.checked }); state.me = { ...state.me, ...r.me }; toast(e.target.checked ? "Emails on." : "Emails off. Sign-in links still arrive."); }
     catch (err) { e.target.checked = !e.target.checked; toast(err.reason || err.message); }
   });
   $("#setMod").addEventListener("change", async (e) => {
-    try { const r = await api.demoModerator(e.target.checked); state.me = r.me; drawAll(); toast(e.target.checked ? "Moderator view on. See the Moderate tab." : "Moderator view off."); if (e.target.checked) { closeSheet("profileSheet"); location.hash = "#mod"; } }
+    try { const r = await api.demoModerator(e.target.checked); state.me = r.me; drawAll(); toast(e.target.checked ? "Moderator view on. See the Moderate tab." : "Moderator view off."); if (e.target.checked) { closeSheet("profileSheet"); nav("#mod"); } }
     catch (err) { toast(err.reason || err.message); }
   });
   $("#deleteAcct").addEventListener("click", async () => {
     if (!(await confirmBox("Delete your account?", "This removes your profile, stats, workouts, comments, messages and connections for good. Sessions you're hosting are called off and partners are told. This can't be undone.", "Delete my account"))) return;
-    try { await api.deleteAccount(); if (LIVE) await signOut(); closeSheet("profileSheet"); toast("Your account has been deleted."); await train.onSignChange(); location.hash = "#feed"; await load(); }
+    try { await api.deleteAccount(); if (LIVE) await signOut(); closeSheet("profileSheet"); forgetMe(); toast("Your account has been deleted."); await train.onSignChange(); await load(); nav("#feed"); route(); }
     catch (err) { toast(err.reason || err.message); }
   });
 
@@ -797,6 +907,7 @@ import { initReviews } from "./reviews.js";
     const v = VIEWS.includes(h) ? h : "feed";
     document.querySelectorAll("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     document.querySelectorAll(".tabs [data-view], .bottom-nav [data-view]").forEach((a) => { if (a.dataset.view === v || a.dataset.also === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if ((v === "partners" || v === "sessions") && !state.loading && Date.now() - state.loadedAt > STALE_MS) load();   // an app resumed hours later shows today's board (scan #4)
     if (v === "sessions") { drawMine(); reviews.drawToReview(); }
     if (v === "feed") reviews.drawWall();
     if (v === "partners") { drawPeople(); train.drawInbox(); }
@@ -810,7 +921,7 @@ import { initReviews } from "./reviews.js";
   /* ════════════ the training side (js/train.js) ════════════ */
   const train = initTrain({
     $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, askName, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
-    getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(),
+    getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(), nav,
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */
   const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id) });
@@ -819,7 +930,7 @@ import { initReviews } from "./reviews.js";
     $, esc, initials, toast, openMember, getMe: () => state.me,
     getGyms: () => [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b)),
     openAt: (g) => upcoming(state.sessions).filter((s) => s.gym.toLowerCase() === g.toLowerCase() && s.date === ymdIn(new Date(), s.tz)).length,
-    showGym: (g) => { state.gym = upcoming(state.sessions).find((s) => s.gym.toLowerCase() === g.toLowerCase())?.gym || g; state.when = "today"; $("#whenPick").value = "today"; location.hash = "#partners"; relist(); },
+    showGym: (g) => { state.gym = upcoming(state.sessions).find((s) => s.gym.toLowerCase() === g.toLowerCase())?.gym || g; state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); relist(); },
     spotPost: (g) => openPost(undefined, { spotNow: { gym: g } }),
   });
 
@@ -832,7 +943,10 @@ import { initReviews } from "./reviews.js";
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
     drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall(); if (location.hash === "#sessions") reviews.drawToReview();
   }
+  const STALE_MS = 30000;
+  state.loadedAt = 0;
   async function load() {
+    state.loadedAt = Date.now();
     const done = [skel($("#cards"), "partner", 3), skel($("#mineCards"), "session", 1)];
     try {
       const r = await api.board();
@@ -845,10 +959,19 @@ import { initReviews } from "./reviews.js";
 
   $("#demoBar").hidden = LIVE;
   try { window.halftoneField && window.halftoneField($("#field")); } catch (_e) { /* decoration only */ }
+  // the auth server ended the session (a refresh token that was revoked or spent): say so, and show the signed-out page
+  onSignedOut((msg) => { forgetMe(); toast(msg); train.onSignChange().then(load).then(route); });
   route(); drawAll();
-  const linkError = await arrive();
+  const wasIn = signedIn();
+  const linkError = await arrive((email) => confirmBox(email ? `Sign in as ${email}?` : "Sign in with this link?",
+    wasIn ? "This link signs this device into that account instead of the one you're signed in to." : "This link wasn't asked for on this device. Only use it if you asked for it.", "Sign in"));
   if (linkError) { openSignin(); $("#signinError").textContent = linkError; }
   await load();
   route();
+  if (!wasIn && signedIn()) { await train.onSignChange(); route(); offerJoin(); }   // the link landed: offer back the Spot me tapped before
+  /* back from the background (an installed app is resumed, not reloaded): fresh data, at most every 30 s (scan #4) */
+  const wake = () => { if (document.visibilityState === "visible" && !state.loading && Date.now() - state.loadedAt > STALE_MS) load(); };
+  document.addEventListener("visibilitychange", wake);
+  addEventListener("pageshow", (e) => { if (e.persisted) wake(); });
   setInterval(() => { drawCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
 }
