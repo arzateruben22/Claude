@@ -877,6 +877,17 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### Fable prompt: easier turning at very high speed (queued 2026-12-15, owner ask)
+
+Read `owner-refs/briefs/fast-turn-2026-12-15.md` (owner's words, today's numbers, causes found, what was tried and
+reverted) and `src/game/vehicle/Physics.ts` (maxDelta, steerLock, the arcade stability control's rWant, the yaw and
+slip handling). Goal: with assists on, full stick past 120 mph carves near 0.8-0.9 g of the car's real grip with body
+slip under ~5 deg and little scrub, half stick about half, keyboard taps calm at 200+ mph; Sim (handling 1), drifts and
+low-speed handling unchanged; the same for every car (CLAUDE.md: never sell power). Proof: `node tests/fast-turn.mjs
+dist/artifact.html rossini-gt` and `oc-hyper` before/after (table in the brief), plus a curve-following run at 200 mph
+on a real freeway sweeper; then `npm test -- --only=boot,modes,pursuit,phone,perf` and the handling/drift checks in
+`tests/regression.mjs`. Log in PROJECT_OC_PROGRESS.md; branch `claude/pursuit-one`.
+
 ### Fable prompt: review the ads' consent, privacy and earning rules (queued 2026-12-09 ~3:05 PM PT by the ads session)
 
 > Adversarial review of the iPhone app's ads on `claude/pursuit-one` (CLAUDE.md "Ads (owner, 2026-12-09)";
