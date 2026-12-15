@@ -127,7 +127,7 @@
   <!-- ═══ PARTNERS (open sessions, then your people) ═══ -->
   <section id="view-board" data-view-panel="partners" hidden>
     <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page">Find a partner</h1><div class="ph-pickers">
-        <label class="picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="sr-only">Gym</span><select id="gymPick"><option value="">Any gym</option></select></label>
+        <button type="button" class="picker gp-open gp-head" id="gymPick" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="sr-only">Gym: </span><span class="gp-label" id="gymPickLabel">Any gym</span><span class="sr-only">. Change</span></button>
         <label class="picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="sr-only">When</span><select id="whenPick"><option value="any">Any time</option><option value="today">Today</option><option value="tonight">Tonight</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option></select></label>
       </div></div></div>
     <div class="board gutter container">
@@ -257,6 +257,27 @@
 </footer>
 
 <!-- ═══ POST / EDIT SHEET ═══ -->
+<!-- the gym picker (js/gympick.js): opens on a short list; the search finds any listed gym. It stacks on the post sheet. -->
+<dialog class="sheet gp-sheet" id="gymSheet" aria-labelledby="gpTitle">
+  <div class="gp-inner">
+    <h2 class="sr-only" id="gpTitle" tabindex="-1">Show sessions at</h2>
+    <div class="gp-top">
+      <label class="gp-search"><span class="sr-only">Gym, city or zip</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="field" id="gpInput" type="search" placeholder="Gym, city or zip" role="combobox" aria-expanded="true" aria-controls="gpList" aria-autocomplete="list" aria-activedescendant="" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60"></label>
+      <button type="button" class="link-btn gp-cancel" id="gpCancel">Cancel</button>
+    </div>
+    <div class="gp-chips"><button type="button" class="chip gp-near" id="gpNear" aria-pressed="false">Near me</button></div>
+    <p class="small muted gp-hint" id="gpHint">Type a gym, a city or a zip, or tap Near me. Near me uses your location on this phone only, to sort the list. It's never sent or saved.</p>
+    <p class="small muted gp-status" id="gpStatus" role="status"></p>
+    <div class="gp-msg" id="gpMsg" hidden></div>
+    <div class="gp-scroll" tabindex="0" role="region" aria-label="Gyms">
+      <div class="gp-list" id="gpList" role="listbox" aria-labelledby="gpTitle"></div>
+      <p class="gp-foot small muted" id="gpFoot">Gym names say where a session is. Spot Me isn't affiliated with any gym. Places: Overture Maps Foundation (CDLA-Permissive-2.0).</p>
+    </div>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="postSheet" aria-labelledby="postTitle">
   <form class="sheet-inner" id="postForm" novalidate>
     <div class="sheet-head">
@@ -274,8 +295,8 @@
     <div class="est-out" id="postStatsHint"></div>
 
     <div class="field-group">
-      <label class="label" for="pGym">Gym or place</label>
-      <input class="field" id="pGym" name="gym" maxlength="60" placeholder="e.g. Iron Works, Main St" autocomplete="off" required>
+      <span class="label" id="pGymLabel">Gym or place</span>
+      <button type="button" class="field gp-open gp-field" id="pGym" aria-haspopup="dialog" aria-describedby="pGymLabel"><span class="gp-open-text"><span class="gp-label" id="pGymName">Pick a gym</span><span class="gp-open-sub" id="pGymSub">Search the list, or type your own</span></span><span class="gp-change">Change</span></button>
     </div>
 
     <fieldset>

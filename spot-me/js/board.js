@@ -5,7 +5,8 @@
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode } from "./api.js";
+import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady } from "./api.js";
+import { initGymPick, gymSub, placeKey, takeReopen } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -178,18 +179,25 @@ import { initReviews } from "./reviews.js";
     drawChips(); drawBarbell(); relist();
   }
   $("#chips").addEventListener("click", (e) => { const c = e.target.closest("[data-f]"); if (c) setFilter(c.dataset.f); });
-  state.gym = ""; state.when = "any";
+  state.gym = null; state.when = "any";   // state.gym: the gym Partners shows ({ gym, gym_id, key }) or null for any
   const PAGE = 6; state.showN = PAGE;
   const relist = () => { state.showN = PAGE; drawCards(); };   // anything that changes what's listed starts again at the first page
   $("#search").addEventListener("input", (e) => { state.query = e.target.value; relist(); });
   $("#cards").addEventListener("click", (e) => { if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); } });
-  $("#gymPick").addEventListener("change", (e) => { state.gym = e.target.value; relist(); });
-  $("#whenPick").addEventListener("change", (e) => { state.when = e.target.value; relist(); });
-  function drawGyms() {
-    const gyms = [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b));
-    if (state.gym && !gyms.includes(state.gym)) gyms.unshift(state.gym);
-    $("#gymPick").innerHTML = `<option value="">Any gym</option>` + gyms.map((g) => `<option${g === state.gym ? " selected" : ""}>${esc(g)}</option>`).join("");
+  /* the gym: a tap opens the picker (js/gympick.js); a pick redraws the list in place. "Same gym" is an equal key (two
+     branches of one chain never match); a session nobody has keyed yet matches by its text. */
+  const pickGym = initGymPick({ openSheet, board: () => ({ sessions: upcoming(state.sessions), typed: state.typed || [] }) });
+  const sameText = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  const gymOk = (s) => !state.gym || (state.gym.key && s.gym_key ? s.gym_key === state.gym.key : sameText(s.gym, state.gym.gym));
+  async function choosePartnersGym(q) {
+    const r = await pickGym({ mode: "partners", current: state.gym, q });
+    if (!r) return;
+    state.gym = r.any ? null : { gym: r.gym, gym_id: r.gym_id, key: r.key || placeKey(r) };
+    relist();
   }
+  $("#gymPick").addEventListener("click", () => choosePartnersGym());
+  $("#whenPick").addEventListener("change", (e) => { state.when = e.target.value; relist(); });
+  function drawGyms() { $("#gymPickLabel").textContent = state.gym ? state.gym.gym : "Any gym"; }
   function whenOk(s) {
     if (state.when === "any") return true;
     const today = ymdIn(new Date(), s.tz);   // today at the gym, so the picker agrees with the "Today" on the row
@@ -302,7 +310,7 @@ import { initReviews } from "./reviews.js";
   function drawCards() {
     const list = upcoming(state.sessions);
     drawGyms(); filterSummary(); drawTonight();
-    const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && (!state.gym || s.gym === state.gym) && whenOk(s));
+    const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && gymOk(s) && whenOk(s));
     const el = $("#cards");
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
@@ -368,7 +376,23 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ post / edit sheet ════════════ */
   const postLevel = levelPicker($("#postLevels"), "plevel");
-  const post = { day: "", partners: 1, focus: "", openTo: "everyone", tz: viewerTz };   // tz: the clock the day and time are on (the session's own when editing)
+  const post = { day: "", partners: 1, focus: "", openTo: "everyone", tz: viewerTz, place: null };   // tz: the clock the day and time are on (the session's own when editing)
+  /* the post sheet's gym: a .gp-open button (two lines and "Change") that opens the picker. post.place = { gym, gym_id } */
+  const LAST_POST_KEY = "spotme.lastPostGym";   // the gym of my last post, on this phone only: the next post starts there
+  const sessionPlace = (s) => ({ gym: s.gym, gym_id: s.gym_id || null });
+  const placeFromText = (t) => { if (!t) return null; const s = upcoming(state.sessions).find((x) => sameText(x.gym, t)); return s ? sessionPlace(s) : { gym: t, gym_id: null }; };
+  function setPostGym(p) { post.place = p && p.gym ? { gym: p.gym, gym_id: p.gym_id || null, sub: p.sub || "" } : null; drawPostGym(); }
+  function drawPostGym() {
+    const p = post.place, b = $("#pGym");
+    $("#pGymName").textContent = p ? p.gym : "Pick a gym";
+    $("#pGymSub").textContent = p ? p.sub || gymSub(p) : "Search the list, or type your own";
+    b.classList.toggle("is-empty", !p);
+  }
+  async function choosePostGym(q) {
+    const r = await pickGym({ mode: "post", current: post.place, q });
+    if (r && r.gym) { setPostGym(r); $("#postError").textContent = ""; if (ask && ask.on) drawAsk(); }
+  }
+  $("#pGym").addEventListener("click", () => choosePostGym());
   function drawStatsHint() {
     const a = assess({ ...(state.me && state.me.stats), sex: state.me && state.me.sex });
     $("#postStatsHint").innerHTML = a.overall
@@ -456,7 +480,7 @@ import { initReviews } from "./reviews.js";
       html = `<p><b>You already have an open session</b><span class="small">${esc(when(s))} · ${esc(s.gym)}</span></p>
         <div class="ask-acts"><button type="button" class="btn btn-secondary btn-sm" data-ask="swap">Make it my spotter ask</button><button type="button" class="link-btn" data-ask="keep">Keep it as it is</button></div>`;
     } else {
-      const gym = $("#pGym").value.trim(), note = $("#pNote").value.trim(), min = Number($("#pTime").value);
+      const gym = post.place ? post.place.gym : "", note = $("#pNote").value.trim(), min = Number($("#pTime").value);
       const rows = [
         (post.day !== s.date || min !== s.start_min) && ["Starts", whenLabel(post.day, min, new Date(), post.tz, viewerTz), when(s)],
         gym !== s.gym && ["Gym", gym || "None", s.gym],
@@ -474,10 +498,10 @@ import { initReviews } from "./reviews.js";
     if (act === "keep") { closeSheet("postSheet"); return toast("No changes. Your session stays as it is."); }
     ask.on = act === "swap";
     if (ask.on) {
-      if (ask.gym) $("#pGym").value = ask.gym;
+      if (ask.gym) setPostGym(placeFromText(ask.gym));
       soonest(); if (!$("#pTime").value) { drawDays(s.date); drawTimes(s.start_min); }   // no times left today: the day and time stay
       $("#pNote").value = SPOT_NOTE;
-    } else { $("#pGym").value = s.gym; drawDays(s.date); drawTimes(s.start_min); $("#pNote").value = s.note || ""; }
+    } else { setPostGym(sessionPlace(s)); drawDays(s.date); drawTimes(s.start_min); $("#pNote").value = s.note || ""; }
     noteCount(); drawAsk();
     $("#postAsk [data-ask]").focus();
   });
@@ -498,7 +522,10 @@ import { initReviews } from "./reviews.js";
       ? [lead, s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : lead ? "" : "Change anything until it starts.", zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
       : "One open session at a time. You can edit or delete it until it starts.";
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
-    $("#pGym").value = s ? s.gym : "";
+    // a new post starts at the gym Partners is showing, else the gym of my last post: usually no tap at all
+    let last = null; try { last = JSON.parse(localStorage.getItem(LAST_POST_KEY)); } catch (_e) { /* none */ }
+    setPostGym(s ? sessionPlace(s) : state.gym || (last && typeof last.gym === "string" ? last : null));
+    gymsReady().then(drawPostGym, () => {});   // the second line ("Anaheim · 2280 E Lincoln Ave") once the list is here
     drawDays(s ? s.date : ymdIn(new Date(), post.tz));
     drawTimes(s ? s.start_min : undefined);
     post.partners = s ? s.partners_wanted : 1;
@@ -506,7 +533,7 @@ import { initReviews } from "./reviews.js";
     setPartners(s ? s.partners_wanted : post.partners);
     if (!s && opts.testDay) { setFocus(TEST_DAY); setPartners(8); }
     if (!s && opts.spotNow) {                // "Need a spotter" → a session starting as soon as the board allows
-      $("#pGym").value = opts.spotNow.gym || "";
+      setPostGym(placeFromText(opts.spotNow.gym || ""));
       soonest();
       setPartners(1);
     }
@@ -519,10 +546,11 @@ import { initReviews } from "./reviews.js";
   $("#postBtn").addEventListener("click", () => openPost());
   $("#postForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const body = { level: postLevel.get(), gym: $("#pGym").value, date: post.day, start_min: Number($("#pTime").value), focus: post.focus, partners_wanted: post.partners, note: $("#pNote").value, open_to: post.openTo };
+    const body = { level: postLevel.get(), gym: post.place ? post.place.gym : "", gym_id: post.place ? post.place.gym_id : null, date: post.day, start_min: Number($("#pTime").value), focus: post.focus, partners_wanted: post.partners, note: $("#pNote").value, open_to: post.openTo };
     const btn = $("#postSubmit"); btn.disabled = true; $("#postError").textContent = "";
     try {
       if (state.editing) await api.edit(state.editing, body); else await api.post(body);
+      if (post.place) try { localStorage.setItem(LAST_POST_KEY, JSON.stringify({ gym: post.place.gym, gym_id: post.place.gym_id })); } catch (_e) { /* fine */ }
       closeSheet("postSheet");
       toast(state.editing ? (ask && ask.on ? "Your session is now your spotter ask." : "Session updated.") : "Posted. You'll get an email when someone joins.");
       await load();
@@ -612,7 +640,7 @@ import { initReviews } from "./reviews.js";
     if (!s || s.mine || s.joined) { if (!s) toast("That session isn't on the board any more."); return !!s; }
     if (s.partners.length >= s.partners_wanted) { toast("That session filled up while you were signing in."); return true; }
     if (state.me && !canJoinOpenTo(s.open_to, state.me.sex)) return false;
-    state.offer = s.id; state.filter = { levels: [], sex: "" }; state.query = ""; state.gym = ""; state.when = "any";
+    state.offer = s.id; state.filter = { levels: [], sex: "" }; state.query = ""; state.gym = null; state.when = "any";
     $("#search").value = ""; $("#whenPick").value = "any";
     const shown = upcoming(state.sessions).filter((x) => matches(x, state.filter, "", state.me && state.me.level));
     state.showN = Math.max(PAGE, shown.findIndex((x) => x.id === s.id) + 1);
@@ -938,7 +966,7 @@ import { initReviews } from "./reviews.js";
     $, esc, initials, toast, openMember, getMe: () => state.me,
     getGyms: () => [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b)),
     openAt: (g) => upcoming(state.sessions).filter((s) => s.gym.toLowerCase() === g.toLowerCase() && s.date === ymdIn(new Date(), s.tz)).length,
-    showGym: (g) => { state.gym = upcoming(state.sessions).find((s) => s.gym.toLowerCase() === g.toLowerCase())?.gym || g; state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); relist(); },
+    showGym: (g) => { const s = upcoming(state.sessions).find((x) => sameText(x.gym, g)); state.gym = s ? { gym: s.gym, gym_id: s.gym_id || null, key: s.gym_key || "" } : { gym: g, gym_id: null, key: "" }; state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); relist(); },
     spotPost: (g) => openPost(undefined, { spotNow: { gym: g } }),
   });
 
@@ -958,7 +986,7 @@ import { initReviews } from "./reviews.js";
     const done = [skel($("#cards"), "partner", 3), skel($("#mineCards"), "session", 1)];
     try {
       const r = await api.board();
-      state.sessions = r.sessions || []; state.me = r.me || null;
+      state.sessions = r.sessions || []; state.me = r.me || null; state.typed = r.typed || [];
     } catch (err) { toast(err.reason || err.message); }
     done.forEach((f) => f());
     state.loading = false;
@@ -977,6 +1005,12 @@ import { initReviews } from "./reviews.js";
   await load();
   route();
   if (!wasIn && signedIn()) { await train.onSignChange(); route(); offerJoin(); }   // the link landed: offer back the Spot me tapped before
+  /* the gym list: warm in idle time after the first paint, so the picker opens with it there (it's precached by sw.js) */
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => gymsReady().catch(() => {})), 1500);
+  /* the picker's Try again reloaded the page (a failed import() stays failed for the page): open it again as it was */
+  const reopen = takeReopen();
+  if (reopen && reopen.mode === "post" && signedIn()) { openPost(); choosePostGym(reopen.q || ""); }
+  else if (reopen) { if (location.hash !== "#partners") nav("#partners"); choosePartnersGym(reopen.q || ""); }
   /* back from the background (an installed app is resumed, not reloaded): fresh data, at most every 30 s (scan #4) */
   const wake = () => { if (document.visibilityState === "visible" && !state.loading && Date.now() - state.loadedAt > STALE_MS) load(); };
   document.addEventListener("visibilitychange", wake);
