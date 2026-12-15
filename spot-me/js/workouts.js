@@ -157,7 +157,8 @@ export function checkWorkout(input, { tz = "UTC", now = new Date() } = {}) {
   }
   const feel = w.feel == null || w.feel === "" ? null : num(w.feel);
   if (feel != null && (!Number.isInteger(feel) || feel < 1 || feel > 5)) return bad("Pick how it felt.");
-  const withIds = [...new Set((Array.isArray(w.with) ? w.with : []).map(String))];
+  // "Only me" means nobody else sees it, so nobody is tagged on it (scan #11)
+  const withIds = visibility === "only_me" ? [] : [...new Set((Array.isArray(w.with) ? w.with : []).map(String))];
   if (withIds.length > WLIMITS.with) return bad(`Tag up to ${WLIMITS.with} people.`);
 
   return { ok: true, value: { title, done_on, tz, duration_min, gym, notes, feel, visibility, kind, lifts, cardio, with: withIds } };
@@ -169,10 +170,16 @@ function defaultTitle(kind, cardio) {
   return `Lift + ${c ? c.name.toLowerCase() : "cardio"}`;
 }
 
-export function checkComment(text, max = WLIMITS.comment) {
+/**
+ * A comment or a message. { contact: true } (comments on workouts, which strangers read) also refuses phone numbers,
+ * emails, links and handles; messages between partners leave it off, since that's where contact details belong.
+ */
+export function checkComment(text, max = WLIMITS.comment, { contact = false } = {}) {
   const t = String(text ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").replace(/[ \t]+/g, " ").trim();
   if (!t) return { ok: false, reason: "Write something first." };
   if (t.length > max) return { ok: false, reason: `Keep it under ${max} characters.` };
+  const hit = contact ? contactIn(t) : "";
+  if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay out of comments.` };
   return { ok: true, value: t };
 }
 
@@ -378,8 +385,8 @@ export function flagLabel(f, unit = "kg") {
   if (f.ex === "run") return `Run pace works out to a ${fmtDuration(f.value)} mile, well past elite`;
   return f.why === "above_elite" ? `${name} ${mass(f.value)} est. max is well past elite for your bodyweight` : `${name} jumped more than 10% past your best`;
 }
-/** Self-reported boards skip flagged workouts until someone vouches for them. */
-export const countsOnBoards = (w) => !w.hidden && (!(w.flags || []).length || !!w.verified || !!w.cleared);
+/** Self-reported boards skip flagged workouts until someone vouches for them. A moderator's "keep it off" is final (scan #54). */
+export const countsOnBoards = (w) => !w.hidden && !w.rejected && (!(w.flags || []).length || !!w.verified || !!w.cleared);
 
 /** Distinct training days in the last 28 days (the consistency board). */
 export function trainingDays(workouts, today) {

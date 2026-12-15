@@ -44,26 +44,36 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, shortName, whenLabel, LIMITS } from "../_shared/levels.js";
+import { checkName, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
 import { TEST_DAY } from "../_shared/levels.js";
-import { tooMany } from "../_shared/guard.ts";
+import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
 const HIDE_AFTER_REPORTS = 3;
 
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+
+// Anything that throws still answers with this function's own sentence and CORS headers (never the platform's bare 500).
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+  try { return await handle(req); } catch (e) {
+    console.error("spotme-train", String(e));
+    return new Response(JSON.stringify({ message: "Something went wrong. Try again." }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const say = (message: string, status = 400) => json({ message }, status);
   if (req.method !== "POST") return say("POST only", 405);
 
-  const body = await req.json().catch(() => ({}));
+  const parsed = await req.json().catch(() => null);
+  const body: any = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   // ── who is asking (null for a visitor) ──
@@ -73,11 +83,14 @@ Deno.serve(async (req) => {
     const { data } = await db.auth.getUser(jwt);
     const u = data?.user;
     if (u?.email) {
-      const { data: row } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      const { data: row, error: rowError } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      // a failed read is not a new member: carrying on would skip a ban and overwrite their stats
+      if (rowError) { console.error("lifters", rowError); return say("Couldn't load your profile just now. Try again.", 503); }
       me = row;
       if (!me) {
-        const fallback = checkName(u.user_metadata?.name || String(u.email).split("@")[0]);
-        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: fallback.ok ? fallback.value : "Member", level: null, email_ok: true, banned_at: null, role: "member", stats: {} };
+        // the name they typed at sign-in, or "Member" until they add one: never any part of their email
+        const typed = checkName(u.user_metadata?.name);
+        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: typed.ok ? typed.value : DEFAULT_NAME, level: null, email_ok: true, banned_at: null, role: "member", stats: {} };
         await db.from("lifters").insert(me);
       }
     }
@@ -85,13 +98,15 @@ Deno.serve(async (req) => {
   const needMe = () => (me ? null : say("Sign in first.", 401));
   const needGood = () => needMe() ?? (me.banned_at ? say("Your account can't post right now. Contact the moderators if you think that's a mistake.", 403) : null);
   const needMod = () => needMe() ?? (me.role === "moderator" ? null : say("Moderators only.", 403));
-  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.email)) ? say("That's a lot in a short time. Try again in a few minutes.", 429) : null;
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
+  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
+  const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: send
+  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true });
   const pub = (l: any) => ({ id: l.id, name: shortName(l.display_name), level: l.level ?? null });
   const people = async (ids: string[]) => {
     const uniq = [...new Set(ids)].filter(Boolean);
     if (!uniq.length) return new Map();
-    const { data } = await db.from("lifters").select("id, display_name, level, sex, stats, banned_at").in("id", uniq);
+    const { data } = await db.from("lifters").select("id, display_name, level, sex, stats, banned_at, show_on_sex_boards").in("id", uniq);
     return new Map((data ?? []).map((l: any) => [l.id, l]));
   };
 
@@ -129,20 +144,20 @@ Deno.serve(async (req) => {
         spots: sp.length, spotted: !!me && sp.some((s: any) => s.lifter_id === me.id),
         comments: (comments ?? []).filter((c: any) => c.workout_id === w.id).length,
         verified: cf.length > 0, confirmed_by: cf.map((id: string) => who.get(id)).filter(Boolean).map(pub),
-        can_confirm: !!me && w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && !cf.includes(me.id),
+        can_confirm: !!me && w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && !cf.includes(me.id) && !w.rejected_at && w.visibility !== "only_me",
         flags: !!me && (w.lifter_id === me.id || me.role === "moderator") ? (w.flags ?? []) : [], cleared: !!w.cleared_at,
       };
     });
   }
   // ── Test Days ──
   const partnerIdsOf = async (sid: string) => ((await db.from("lift_partners").select("lifter_id").eq("session_id", sid)).data ?? []).map((p: any) => p.lifter_id);
-  /** Test Days you hosted or joined that started in the last 14 days. */
+  /** Test Days you hosted or joined that started in the last 14 days. A called-off or hidden one isn't listed (scan #7). */
   async function myTestDayIds(): Promise<string[]> {
     const since = new Date(Date.now() - 14 * 864e5).toISOString(), now = new Date().toISOString();
-    const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).eq("focus", TEST_DAY).gte("starts_at", since).lte("starts_at", now);
+    const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now);
     const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
     const jids = (joined ?? []).map((j: any) => j.session_id);
-    const { data: js } = jids.length ? await db.from("lift_sessions").select("id").in("id", jids).eq("focus", TEST_DAY).gte("starts_at", since).lte("starts_at", now) : { data: [] };
+    const { data: js } = jids.length ? await db.from("lift_sessions").select("id").in("id", jids).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now) : { data: [] };
     return [...new Set([...(hosted ?? []), ...(js ?? [])].map((x: any) => x.id))];
   }
   async function testDayView(id: string) {
@@ -162,6 +177,8 @@ Deno.serve(async (req) => {
       })),
     };
   }
+  const calledOff = (s: any) => s.status !== "open" || !!s.hidden_at;
+  const CALLED_OFF = "That Test Day was called off.";
   /** A confirmed result is the best evidence there is: it raises the lifter's stats when it beats them. */
   async function raiseFrom(lifter: any, r: any) {
     const st = { ...(lifter.stats ?? {}) };
@@ -171,14 +188,22 @@ Deno.serve(async (req) => {
     if (ok.ok) { const { sex: _s, ...rest } = ok.value as any; await db.from("lifters").update({ stats: rest }).eq("id", lifter.id); }
   }
 
+  /** Open reports on one thing that count toward the automatic hide: a banned reporter's never do (scan #63). */
+  async function reportsCounting(kind: string, id: string): Promise<number> {
+    const { data } = await db.from("lift_reports").select("reporter_id").eq("subject_type", kind).eq("subject_id", id).eq("status", "open");
+    const who = await people((data ?? []).map((r: any) => r.reporter_id));
+    return (data ?? []).filter((r: any) => who.get(r.reporter_id) && !who.get(r.reporter_id).banned_at).length;
+  }
+
   const newest = (a: any, b: any) => String(b.done_on).localeCompare(String(a.done_on)) || String(b.created_at).localeCompare(String(a.created_at));
 
   switch (body.action) {
     case "log_workout": {
-      const no = needGood() ?? await slow("workout", 40, 24 * 60); if (no) return no;
+      const no = needGood(); if (no) return no;
       const tz = typeof body.workout?.tz === "string" && body.workout.tz.length < 60 ? body.workout.tz : "UTC";
       const c = checkWorkout(body.workout, { tz });
       if (!c.ok) return say(c.reason);
+      const busy = await slow("workout", 40, 24 * 60); if (busy) return busy;   // after the checks: a form mistake doesn't count
       const v: any = c.value;
       if (v.with.length) {
         const friends = await connectedIds();
@@ -205,7 +230,7 @@ Deno.serve(async (req) => {
     }
 
     case "delete_workout": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("delete_workout", 60, 60); if (no) return no;
       const w = await oneWorkout(body.id);
       if (!w || w.lifter_id !== me.id) return say("Only you can delete your workout.", 403);
       await db.from("workouts").delete().eq("id", w.id);
@@ -213,6 +238,7 @@ Deno.serve(async (req) => {
     }
 
     case "feed": {
+      const no = await reading(); if (no) return no;
       const scope = ["all", "connections", "mine"].includes(body.scope) ? body.scope : "all";
       const limit = feedLimit(body.limit), before = body.before == null ? null : feedCursor(body.before);
       if (body.before != null && !(before && UUID.test(before.id))) return say("That page of the feed doesn't exist.");
@@ -246,11 +272,13 @@ Deno.serve(async (req) => {
     }
 
     case "comments": {
+      const no = await reading(); if (no) return no;
       const w = await oneWorkout(body.id);
       if (!canSee(w, await connectedIds())) return say("That workout is gone.", 404);
       const { data } = await db.from("workout_comments").select("*").eq("workout_id", w.id).is("hidden_at", null).order("created_at");
       const who = await people((data ?? []).map((c: any) => c.lifter_id));
-      return json({ comments: (data ?? []).map((c: any) => ({
+      const shownC = (data ?? []).filter((c: any) => c.lifter_id === me?.id || !who.get(c.lifter_id)?.banned_at);   // banned authors drop out (scan #47)
+      return json({ comments: shownC.map((c: any) => ({
         id: c.id, body: c.body, created_at: c.created_at, author: who.get(c.lifter_id) ? pub(who.get(c.lifter_id)) : { id: c.lifter_id, name: "Member", level: null },
         mine: !!me && c.lifter_id === me.id, can_delete: !!me && (c.lifter_id === me.id || w.lifter_id === me.id),
       })) });
@@ -271,12 +299,12 @@ Deno.serve(async (req) => {
       const no = needGood() ?? await slow("comment", 60, 60); if (no) return no;
       const w = await oneWorkout(body.id);
       if (!canSee(w, await connectedIds())) return say("That workout is gone.", 404);
-      const c = checkComment(body.body);
+      const c = checkComment(body.body, WLIMITS.comment, { contact: true });   // strangers read comments: no contact details
       if (!c.ok) return say(c.reason);
       await db.from("workout_comments").insert({ workout_id: w.id, lifter_id: me.id, body: c.value });
       if (w.lifter_id !== me.id) {
         const day = new Date().toISOString().slice(0, 10);
-        const { error: dup } = await db.from("sent_messages").insert({ kind: "workout_comment", ref: `${w.id}:${day}`, email: null });
+        const { error: dup } = await db.from("sent_messages").insert({ kind: "workout_comment", ref: `${w.id}:${day}` });
         if (!dup) {
           const { data: owner } = await db.from("lifters").select("email, email_ok").eq("id", w.lifter_id).maybeSingle();
           if (owner && owner.email_ok !== false) await sendEmail(owner.email, `${shortName(me.display_name)} commented on ${w.title}`, page("New comment",
@@ -288,7 +316,7 @@ Deno.serve(async (req) => {
     }
 
     case "delete_comment": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("delete_comment", 60, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That comment is gone.", 404);
       const { data: c } = await db.from("workout_comments").select("*").eq("id", body.id).maybeSingle();
       const w = c ? await oneWorkout(c.workout_id) : null;
@@ -298,30 +326,41 @@ Deno.serve(async (req) => {
     }
 
     case "progress": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await reading(); if (no) return no;
       const { data } = await db.from("workouts").select("*").eq("lifter_id", me.id).order("done_on", { ascending: false }).limit(500);
       return json({ workouts: await views((data ?? []).sort(newest)) });
     }
 
     case "member_workouts": {
+      const no = await reading(); if (no) return no;
       if (!UUID.test(String(body.id))) return json({ workouts: [] });
+      // a banned member's workouts aren't served to anyone else (scan #47)
+      if (body.id !== me?.id && (await people([body.id])).get(body.id)?.banned_at) return json({ workouts: [] });
       const friends = await connectedIds();
       const { data } = await db.from("workouts").select("*").eq("lifter_id", body.id).order("done_on", { ascending: false }).limit(60);
       return json({ workouts: await views((data ?? []).filter((w: any) => canSee(w, friends)).sort(newest).slice(0, 30)) });
     }
 
     case "leaderboard": {
+      const no = await slow("board_read", 120, 10); if (no) return no;   // the heaviest read: up to 5000 rows a call
       const kind = ["maxes", "week", "consistency", "connections"].includes(body.kind) ? body.kind : "maxes";
       const sex = body.sex === "male" || body.sex === "female" ? body.sex : "";
       const tz = typeof body.tz === "string" && body.tz.length < 60 ? body.tz : "UTC";
       const today = todayIn(tz), start = weekStart(today);
-      const shown = (l: any) => l && !l.banned_at && (!sex || l.sex === sex);
+      // the Women's / Men's boards list only members who chose to be there (scan #21: the filter would tell anyone their sex)
+      const shown = (l: any) => l && !l.banned_at && (!sex || (l.sex === sex && l.show_on_sex_boards === true));
       const row = (l: any, value: number, extra: any = {}) => ({ member: pub(l), me: !!me && l.id === me.id, value, ...extra });
 
       if (kind === "maxes") {
         const event = ["total", "bench", "squat", "deadlift", "mile"].includes(body.event) ? body.event : "total";
-        const { data } = await db.from("test_results").select("lifter_id, event, value, bodyweight_kg, gym").eq("status", "confirmed").limit(5000);
-        const all = (data ?? []).map((r: any) => ({ ...r, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg) }));
+        const { data } = await db.from("test_results").select("session_id, lifter_id, event, value, bodyweight_kg, gym").eq("status", "confirmed").limit(5000);
+        // results from a Test Day that was called off or taken down don't count (scan #7)
+        const sids = [...new Set((data ?? []).map((r: any) => r.session_id))];
+        // (a cancel stamped after the start, from before delete refused that, leaves its witnessed results standing)
+        const { data: off } = sids.length ? await db.from("lift_sessions").select("id, status, hidden_at, cancelled_at, starts_at").in("id", sids) : { data: [] };
+        const voided = (x: any) => !!x.hidden_at || (x.status !== "open" && !(x.cancelled_at && Date.parse(x.cancelled_at) >= Date.parse(x.starts_at)));
+        const gone = new Set((off ?? []).filter(voided).map((x: any) => x.id));
+        const all = (data ?? []).filter((r: any) => !gone.has(r.session_id)).map((r: any) => ({ ...r, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg) }));
         const gym = typeof body.gym === "string" ? body.gym : "";
         const ranked = maxesBoard(all.filter((r) => !gym || r.gym === gym), event);
         const who = await people(ranked.map((r) => r.lifter_id));
@@ -332,15 +371,15 @@ Deno.serve(async (req) => {
       const since = kind === "consistency" ? addDays(today, -27) : start;
       const friends = await connectedIds();
       if (kind === "connections" && !me) return json({ rows: [], week_start: start });
-      let q = db.from("workouts").select("id, lifter_id, visibility, lifts, cardio, duration_min, done_on, flags, cleared_at").gte("done_on", since).is("hidden_at", null);
+      let q = db.from("workouts").select("id, lifter_id, visibility, lifts, cardio, duration_min, done_on, flags, cleared_at, rejected_at").gte("done_on", since).is("hidden_at", null).is("rejected_at", null);
       if (kind !== "connections") q = q.eq("visibility", "everyone");
       else q = q.in("lifter_id", [me.id, ...friends]);
       const { data } = await q.limit(5000);
       let ws = (data ?? []).filter((w: any) => w.visibility !== "only_me");
       const { data: cf } = ws.length ? await db.from("workout_confirms").select("workout_id").in("workout_id", ws.map((w: any) => w.id)) : { data: [] };
       const confirmed = new Set((cf ?? []).map((c: any) => c.workout_id));
-      ws = ws.map((w: any) => ({ ...w, verified: confirmed.has(w.id), cleared: !!w.cleared_at }));
-      ws = kind === "week" ? ws.filter((w: any) => w.verified) : ws.filter(countsOnBoards);
+      ws = ws.map((w: any) => ({ ...w, verified: confirmed.has(w.id), cleared: !!w.cleared_at, rejected: !!w.rejected_at }));
+      ws = kind === "week" ? ws.filter((w: any) => w.verified && !w.rejected) : ws.filter(countsOnBoards);
       const metric = ["volume_bw", "km", "minutes", "count"].includes(body.metric) ? body.metric : "volume_bw";
       const byLifter = new Map<string, any[]>();
       for (const w of ws) byLifter.set(w.lifter_id, [...(byLifter.get(w.lifter_id) ?? []), w]);
@@ -357,7 +396,8 @@ Deno.serve(async (req) => {
     case "confirm_workout": {
       const no = needGood() ?? await slow("confirm", 60, 60); if (no) return no;
       const w = await oneWorkout(body.id);
-      if (!w || w.lifter_id === me.id || !(w.with_ids ?? []).includes(me.id)) return say("Only a partner tagged on this workout can confirm it.", 403);
+      if (!w || w.lifter_id === me.id || !(w.with_ids ?? []).includes(me.id) || w.visibility === "only_me") return say("Only a partner tagged on this workout can confirm it.", 403);
+      if (w.rejected_at) return say("A moderator kept this workout off the boards.", 409);   // a confirm can't undo it (scan #54)
       if (!(await connectedIds()).has(w.lifter_id)) return say("You can confirm workouts for people you're connected with.", 403);
       const month = String(w.done_on).slice(0, 7);
       const { data: theirs } = await db.from("workouts").select("id, done_on").eq("lifter_id", w.lifter_id);
@@ -377,7 +417,8 @@ Deno.serve(async (req) => {
       const no = needMe(); if (no) return no;
       const since = addDays(todayIn("UTC"), -15);
       const { data: recent } = await db.from("workouts").select("*").gte("done_on", since).is("hidden_at", null).limit(2000);
-      const tagged = (recent ?? []).filter((w: any) => w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id));
+      // Only me stays only theirs; a workout a moderator kept off the boards has nothing to confirm (scan #11, #54)
+      const tagged = (recent ?? []).filter((w: any) => w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && w.visibility !== "only_me" && !w.rejected_at);
       const { data: done } = tagged.length ? await db.from("workout_confirms").select("workout_id").eq("lifter_id", me.id).in("workout_id", tagged.map((w: any) => w.id)) : { data: [] };
       const doneIds = new Set((done ?? []).map((c: any) => c.workout_id));
       const sids = await myTestDayIds();
@@ -386,7 +427,7 @@ Deno.serve(async (req) => {
     }
 
     case "test_days": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await reading(); if (no) return no;
       const sids = await myTestDayIds();
       const out = [];
       for (const id of sids) out.push(await testDayView(id));
@@ -397,6 +438,7 @@ Deno.serve(async (req) => {
       const no = needGood() ?? await slow("result", 120, 60); if (no) return no;
       const s = UUID.test(String(body.session_id)) ? (await db.from("lift_sessions").select("*").eq("id", body.session_id).maybeSingle()).data : null;
       if (!s || s.focus !== TEST_DAY || s.host_id !== me.id) return say("Only the host records Test Day results.", 403);
+      if (calledOff(s)) return say(CALLED_OFF, 409);
       if (Date.parse(s.starts_at) > Date.now()) return say("Record results once the Test Day has started.", 409);
       if (Date.now() - Date.parse(s.starts_at) > 7 * 864e5) return say("Results can be added for 7 days after a Test Day.", 409);
       const attendees = [s.host_id, ...(await partnerIdsOf(s.id))];
@@ -406,12 +448,14 @@ Deno.serve(async (req) => {
       // a correction replaces an unconfirmed entry for the same lift
       const { data: old } = await db.from("test_results").select("id, status").eq("session_id", s.id).eq("lifter_id", body.lifter_id).eq("event", c.value.event);
       for (const o of (old ?? []).filter((x: any) => x.status !== "confirmed")) await db.from("test_results").delete().eq("id", o.id);
-      await db.from("test_results").insert({ session_id: s.id, lifter_id: body.lifter_id, ...c.value, gym: s.gym, done_on: String(s.date).slice(0, 10), entered_by: me.id, status: "pending" });
+      // one pending row per lifter and lift (test_results_one_pending): a second tap that lands at once is that same save
+      const { error: dup } = await db.from("test_results").insert({ session_id: s.id, lifter_id: body.lifter_id, ...c.value, gym: s.gym, done_on: String(s.date).slice(0, 10), entered_by: me.id, status: "pending" });
+      if (dup && dup.code !== "23505") { console.error("record_result", dup); return say("Couldn't save the result just now. Try again.", 500); }
       return json({ ok: true });
     }
 
     case "remove_result": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("result", 120, 60); if (no) return no;
       const r = UUID.test(String(body.id)) ? (await db.from("test_results").select("*").eq("id", body.id).maybeSingle()).data : null;
       if (!r || r.entered_by !== me.id || r.status === "confirmed") return say("You can remove results you entered that aren't confirmed yet.", 403);
       await db.from("test_results").delete().eq("id", r.id);
@@ -421,8 +465,9 @@ Deno.serve(async (req) => {
     case "confirm_result": {
       const no = needGood() ?? await slow("result", 120, 60); if (no) return no;
       const r = UUID.test(String(body.id)) ? (await db.from("test_results").select("*").eq("id", body.id).maybeSingle()).data : null;
-      const s = r ? (await db.from("lift_sessions").select("id, host_id").eq("id", r.session_id).maybeSingle()).data : null;
+      const s = r ? (await db.from("lift_sessions").select("id, host_id, status, hidden_at").eq("id", r.session_id).maybeSingle()).data : null;
       if (!r || !s || ![s.host_id, ...(await partnerIdsOf(s.id))].includes(me.id)) return say("Only someone who was at the Test Day can confirm.", 403);
+      if (calledOff(s)) return say(CALLED_OFF, 409);
       if (r.lifter_id === me.id) return say("Someone else has to confirm your own result.", 403);
       if (r.entered_by === me.id) return say("Another attendee has to confirm the results you entered.", 403);
       if (r.status !== "pending") return json({ ok: true, status: r.status });
@@ -491,7 +536,7 @@ Deno.serve(async (req) => {
     }
 
     case "send": {
-      const no = needGood() ?? await slow("message", 120, 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await slow("message", 120, 60); if (no) return no;
       if (!UUID.test(String(body.id)) || !(await connectedIds()).has(body.id)) return say("You can message people you're connected with.", 403);
       const c = checkComment(body.body, WLIMITS.message);
       if (!c.ok) return say(c.reason);
@@ -499,7 +544,7 @@ Deno.serve(async (req) => {
       if (error || !m) { console.error("send", error); return say("Couldn't send just now. Try again.", 500); }
       // a nudge (never the message itself) at most once a day per pair
       const day = new Date().toISOString().slice(0, 10);
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "message_nudge", ref: `${me.id}:${body.id}:${day}`, email: null });
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "message_nudge", ref: `${me.id}:${body.id}:${day}` });
       if (!dup) {
         const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
         if (them && them.email_ok !== false) await sendEmail(them.email, `New message from ${shortName(me.display_name)}`, page("You have a message",
@@ -521,7 +566,7 @@ Deno.serve(async (req) => {
       if (kind === "workout") { const w = await oneWorkout(body.id); if (!canSee(w, friends) || w.lifter_id === me.id) return say("That workout is gone.", 404); excerpt = `${w.title}: ${w.notes}`; }
       if (kind === "comment") {
         const { data: c } = await db.from("workout_comments").select("*").eq("id", body.id).maybeSingle();
-        if (!c || !canSee(await oneWorkout(c.workout_id), friends)) return say("That comment is gone.", 404); excerpt = c.body;
+        if (!c || c.hidden_at || !canSee(await oneWorkout(c.workout_id), friends)) return say("That comment is gone.", 404); excerpt = c.body;
       }
       if (kind === "message") {
         const { data: m } = await db.from("lift_messages").select("*").eq("id", body.id).maybeSingle();
@@ -530,22 +575,22 @@ Deno.serve(async (req) => {
       const { error } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: kind, subject_id: body.id, reason, details });
       if (error && error.code !== "23505") { console.error("report", error); return say("Couldn't send the report just now. Try again.", 500); }
       if (error) return json({ ok: true });
-      const { count } = await db.from("lift_reports").select("id", { count: "exact", head: true }).eq("subject_type", kind).eq("subject_id", body.id).eq("status", "open");
+      const count = await reportsCounting(kind, body.id);
       let hidden = false;
-      if ((kind === "workout" || kind === "comment") && (count ?? 0) >= HIDE_AFTER_REPORTS) {
+      if ((kind === "workout" || kind === "comment") && count >= HIDE_AFTER_REPORTS) {
         await db.from(kind === "workout" ? "workouts" : "workout_comments").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
       const mod = Deno.env.get("MODERATOR_EMAIL");
       if (mod) await sendEmail(mod, `Report: ${reason} (${kind})${hidden ? " hidden" : ""}`, page(`New report: ${reason}`,
-        para(`A ${kind} was reported. Open reports on it: ${count ?? 1}.`) + para(`“${excerpt.slice(0, 300)}”`) + (details ? para(`What they said: ${details}`) : "") +
+        para(`A ${kind} was reported. Open reports on it from members in good standing: ${count}.`) + para(`“${excerpt.slice(0, 300)}”`) + (details ? para(`What they said: ${details}`) : "") +
         (hidden ? para(`It reached ${HIDE_AFTER_REPORTS} reports and is hidden.`) : "") + para("Decide in the Moderate tab on Spot Me."),
         site() ? { href: `${site()}/#mod`, label: "Open the queue" } : undefined));
       return json({ ok: true });
     }
 
     case "settings_save": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("settings", 30, 60); if (no) return no;
       const email_ok = body.email_ok === true;
       await db.from("lifters").update({ email_ok }).eq("id", me.id);
       me.email_ok = email_ok;
@@ -569,6 +614,9 @@ Deno.serve(async (req) => {
           }
         }
       }
+      // their rate-limit rows go too (keyed by member id; older rows were keyed by email)
+      await db.from("request_log").delete().like("key", `%:m:${me.id}`);
+      await db.from("request_log").delete().like("key", `%:email:${String(me.email ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}`);
       // the auth user goes; every row of theirs follows by "on delete cascade"
       const { error } = await db.auth.admin.deleteUser(me.id);
       if (error) { console.error("delete_account", error); return say("Couldn't delete the account just now. Try again, or contact the moderators.", 500); }
@@ -622,8 +670,13 @@ Deno.serve(async (req) => {
         if (r.subject_type === "message") who = (await db.from("lift_messages").select("sender_id").eq("id", r.subject_id).maybeSingle()).data?.sender_id;
         if (who && who !== me.id) await db.from("lifters").update({ banned_at: now }).eq("id", who);
       }
-      // one decision closes every open report on the same thing
+      // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53),
+      // never what a moderator took down: once any report on it was actioned, it stays hidden (scan #75)
       const status = body.outcome === "dismissed" ? "dismissed" : "actioned";
+      if (status === "dismissed" && body.hide !== true && table[r.subject_type]) {
+        const { count: acted } = await db.from("lift_reports").select("id", { count: "exact", head: true }).eq("subject_type", r.subject_type).eq("subject_id", r.subject_id).eq("status", "actioned");
+        if (!acted) await db.from(table[r.subject_type]).update({ hidden_at: null }).eq("id", r.subject_id);
+      }
       const resolution = String(body.note ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200) || null;
       await db.from("lift_reports").update({ status, resolved_at: now, resolution }).eq("subject_type", r.subject_type).eq("subject_id", r.subject_id).eq("status", "open");
       return json({ ok: true });
@@ -632,4 +685,4 @@ Deno.serve(async (req) => {
     default:
       return say("Unknown action.");
   }
-});
+}

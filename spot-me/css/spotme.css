@@ -183,6 +183,7 @@ details.est[open] summary::after { content: "–"; }
 .mine-list { display: grid; gap: 12px; }
 .feed-box { display: grid; gap: 10px; }
 .feed-box code { font: 500 12px/1.5 var(--font-mono); overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--radius-field); background: hsl(var(--muted) / .6); }
+.feed-box #feedBtn { white-space: normal; height: auto; min-height: 44px; padding-block: 10px; line-height: 1.25; text-align: center; }   /* "Replace my feed link (the old one stops working)" wraps on a 320 phone */
 
 /* toast */
 .toast {

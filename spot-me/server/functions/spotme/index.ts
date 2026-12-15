@@ -12,11 +12,13 @@
 // POST { action: "join", id }                           → { session }                member: the host is emailed
 // POST { action: "leave", id }                          → { session }                member: the host is emailed
 // POST { action: "report", kind, id, reason, text? }    → { ok }                     member: moderators are emailed; 3 reports hide a session
-// POST { action: "calendar_link" }                      → { url }                    member: a new private feed link (the old one stops working)
+// POST { action: "calendar_link" }                      → { url }                    member: makes the private feed link once (409 if there is one)
+// POST { action: "calendar_reset" }                     → { url }                    member: a new feed link; the old one stops working
 // POST { action: "member", id }                         → { member }                 anyone: name + level; stats and contact only for accepted connections
 // POST { action: "connect", id, note? }                 → { member }                 member: a request (or accepts theirs); they're emailed
 // POST { action: "respond", id, accept }                → { member }                 member: answer a request sent to you
-// POST { action: "disconnect", id }                     → { ok }                     member: remove a connection or cancel a request
+// POST { action: "disconnect", id }                     → { ok }                     member: cancel my request (withdrawn) or end a connection (ended);
+//                                                                                     rows are kept, a decline stays, nobody is told
 // POST { action: "connections" }                        → { incoming, outgoing, connected }
 // POST { action: "to_review" }                          → { items: [{ session, people }] }   member: partners from sessions in the last 14 days not yet reviewed
 // POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each
@@ -33,9 +35,9 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
+import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
-import { tooMany } from "../_shared/guard.ts";
+import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
 
@@ -58,14 +60,24 @@ const EDIT_SAYS: Record<string, [number, string]> = {
   below_joined: [409, "More people have joined than that. Partners wanted can't go below the number who joined."],
 };
 
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+
+// Anything that throws still answers with this function's own sentence and CORS headers (never the platform's bare 500).
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+  try { return await handle(req); } catch (e) {
+    console.error("spotme", String(e));
+    return new Response(JSON.stringify({ message: "Something went wrong. Try again." }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const say = (message: string, status = 400) => json({ message }, status);
   if (req.method !== "POST") return say("POST only", 405);
 
-  const body = await req.json().catch(() => ({}));
+  const parsed = await req.json().catch(() => null);
+  const body: any = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   // ── who is asking (null for a visitor) ──
@@ -75,19 +87,27 @@ Deno.serve(async (req) => {
     const { data } = await db.auth.getUser(jwt);
     const u = data?.user;
     if (u?.email) {
-      const { data: row } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      const { data: row, error: rowError } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      // a failed read is not a new member: carrying on would skip a ban and overwrite their stats
+      if (rowError) { console.error("lifters", rowError); return say("Couldn't load your profile just now. Try again.", 503); }
       me = row;
       if (!me) {
-        const fallback = checkName(u.user_metadata?.name || String(u.email).split("@")[0]);
-        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: fallback.ok ? fallback.value : "Member", level: null, email_ok: true, banned_at: null };
+        // the name they typed at sign-in, or "Member" until they add one: never any part of their email
+        const typed = checkName(u.user_metadata?.name);
+        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: typed.ok ? typed.value : DEFAULT_NAME, level: null, email_ok: true, banned_at: null };
         await db.from("lifters").insert(me);
       }
     }
   }
   const needMe = () => (me ? null : say("Sign in first.", 401));
   const needGood = () => needMe() ?? (me.banned_at ? say("Your account can't post or join right now. Contact the moderators if you think that's a mistake.", 403) : null);
-  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.email)) ? say("That's a lot in a short time. Try again in a few minutes.", 429) : null;
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
+  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  // for calls the database can still refuse (an open session, a full one): look first, count only once it went ahead
+  const full = async (what: string, max: number, minutes: number) => (await atLimit(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  const counted = (what: string) => noteCall(db, req, what, me?.id);
+  const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
+  const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
+  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true });
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
   // ── connections: one row per pair, whoever asked first ──
@@ -97,8 +117,10 @@ Deno.serve(async (req) => {
     const { data: b } = await db.from("lift_connections").select("*").eq("requester_id", other).eq("addressee_id", me.id).maybeSingle();
     return b;
   }
+  // a decline isn't revealed: the asker sees "outgoing" until they let it go (ended_at); withdrawn and ended rows are "none"
   const stateOf = (link: any) => !link ? "none" : link.status === "accepted" ? "connected"
-    : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming") : link.requester_id === me?.id ? "outgoing" : "none";
+    : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming")
+    : link.status === "declined" && link.requester_id === me?.id && !link.ended_at ? "outgoing" : "none";
   async function memberView(id: string) {
     const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact").eq("id", id).maybeSingle();
     if (!m) return null;
@@ -109,7 +131,8 @@ Deno.serve(async (req) => {
     return {
       id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection,
       note: connection === "incoming" ? link?.note ?? "" : "",
-      ...(open ? { sex: m.sex ?? null, stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
+      ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
+      ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
       reviews: await reviewSummary(id, self),
     };
   }
@@ -162,30 +185,55 @@ Deno.serve(async (req) => {
     const { data } = await db.from("lift_partners").select("lifter_id").eq("session_id", sid);
     return (data ?? []).map((p: any) => p.lifter_id);
   };
+  // a Women only / Men only session is hosted by someone in that group (scan #59)
+  const hostGroup = (openTo: string) => {
+    if (canJoinOpenTo(openTo, me.sex ?? null)) return null;
+    const o: any = OPEN_TO.find((x: any) => x.id === openTo);
+    return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
+  };
   const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, new Date(), s.tz)} · ${s.gym}`;
   const board = site() ? { href: `${site()}/#mine`, label: "Open my sessions" } : undefined;
 
   switch (body.action) {
     case "board": {
+      const no = await reading(); if (no) return no;
       const { data } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
         .gt("starts_at", new Date().toISOString()).order("starts_at").limit(200);
-      return json({ me: me ? meView() : null, sessions: await decorate(data ?? []) });
+      // a banned host's session is off the board (scan #47); lift_join refuses it too
+      const hosts = [...new Set((data ?? []).map((s: any) => s.host_id))];
+      const { data: hl } = hosts.length ? await db.from("lifters").select("id, banned_at").in("id", hosts) : { data: [] };
+      const out = new Set((hl ?? []).filter((l: any) => l.banned_at).map((l: any) => l.id));
+      return json({ me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => !out.has(s.host_id))) });
     }
 
     case "profile_save": {
       const no = needMe() ?? await slow("profile", 30, 60); if (no) return no;
       const patch: any = {};
-      if (body.name != null) { const n = checkName(body.name); if (!n.ok) return say(n.reason); patch.display_name = n.value; }
+      if (body.name != null) {
+        const n = checkName(body.name); if (!n.ok) return say(n.reason);
+        // a banned member keeps the name moderators and others know them by (scan #63)
+        if (me.banned_at && n.value !== me.display_name) return say("Your account can't change its name right now. Contact the moderators if you think that's a mistake.", 403);
+        patch.display_name = n.value;
+      }
+      if (body.sex_boards !== undefined) patch.show_on_sex_boards = body.sex_boards === true;
       if (body.level !== undefined) {
         if (body.level !== null && !levelById(body.level)) return say("Pick a level.");
         patch.level = body.level;
       }
       if (body.stats !== undefined) {
+        if (!body.stats || typeof body.stats !== "object" || Array.isArray(body.stats)) return say("Those stats didn't come through. Try again.");
         const st = checkStats(body.stats);
         if (!st.ok) return say(st.reason);
         const { sex, ...rest } = st.value as any;
         patch.stats = rest;
-        if (body.stats && "sex" in body.stats) patch.sex = sex ?? null;
+        if (body.stats && "sex" in body.stats) {
+          patch.sex = sex ?? null;
+          // a one-group session needs a host in that group, after posting too (scan #59)
+          if (patch.sex !== (me.sex ?? null)) {
+            const { data: own } = await db.from("lift_sessions").select("open_to").eq("host_id", me.id).eq("status", "open").gt("starts_at", new Date().toISOString());
+            if ((own ?? []).some((s: any) => !canJoinOpenTo(s.open_to, patch.sex))) return say("You're hosting a one-group session. Change it to Everyone first.", 409);
+          }
+        }
       }
       if (body.contact !== undefined) patch.contact = cleanLine(body.contact, 80);
       if (Object.keys(patch).length) { await db.from("lifters").update(patch).eq("id", me.id); Object.assign(me, patch); }
@@ -193,12 +241,15 @@ Deno.serve(async (req) => {
     }
 
     case "post": {
-      const no = needGood() ?? await slow("post", 6, 60); if (no) return no;
+      const no = needGood(); if (no) return no;
       const c = checkSession(body.session);
       if (!c.ok) return say(c.reason);
+      const group = hostGroup(c.value.open_to); if (group) return group;
+      const busy = await full("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
       const { data, error } = await db.rpc("lift_post", { p_host: me.id, p_row: c.value });
       if (error) { console.error("post", error); return say("Couldn't post just now. Try again.", 500); }
       if (data?.reason === "open_exists") return say("You already have an open session. Edit or delete it to post a new one.", 409);
+      await counted("post");   // only a post that went up counts
       // the level they post at is a good hint for their profile when they haven't set one
       if (!me.level) await db.from("lifters").update({ level: c.value.level }).eq("id", me.id);
       const [s] = await decorate([await one(data.id)]);
@@ -206,15 +257,18 @@ Deno.serve(async (req) => {
     }
 
     case "edit": {
-      const no = needGood() ?? await slow("edit", 20, 60); if (no) return no;
+      const no = needGood(); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
       const before = await one(body.id);
       if (!before || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
       const c = checkSession({ ...body.session, tz: before.tz });
       if (!c.ok) return say(c.reason);
+      const group = hostGroup(c.value.open_to); if (group) return group;
+      const busy = await full("edit", 20, 60); if (busy) return busy;
       const { data: r, error } = await db.rpc("lift_edit", { p_session: body.id, p_host: me.id, p_row: c.value });
       if (error) { console.error("edit", error); return say("Couldn't save just now. Try again.", 500); }
       if (r !== "ok") { const [st, m] = EDIT_SAYS[r] ?? [400, "Couldn't save that."]; return say(m, st); }
+      await counted("edit");
       const after = await one(body.id);
       const moved = before.starts_at !== after.starts_at || before.gym !== after.gym;
       if (moved) {
@@ -234,27 +288,28 @@ Deno.serve(async (req) => {
       const s = await one(body.id);
       if (!s || s.host_id !== me.id) return say("Only the host can delete this session.", 403);
       if (s.status !== "open") return json({ ok: true });
+      // once it has started it stays: calling off a finished Test Day would wipe its witnessed results (scan #7)
+      if (Date.parse(s.starts_at) <= Date.now()) return say("This session has already started.", 409);
       await db.from("lift_sessions").update({ status: "cancelled", cancelled_at: new Date().toISOString() }).eq("id", s.id);
-      if (Date.parse(s.starts_at) > Date.now()) {
-        for (const p of await emailsOf(await partnerIds(s.id))) {
-          await sendEmail(p.email, `Session off: ${s.focus} with ${shortName(me.display_name)}`, page("This session is off",
-            para(`${shortName(me.display_name)} called off the session you joined:`) + para(facts(s)) + para("There may be another one at your level on the board."),
-            site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
-        }
+      for (const p of await emailsOf(await partnerIds(s.id))) {
+        await sendEmail(p.email, `Session off: ${s.focus} with ${shortName(me.display_name)}`, page("This session is off",
+          para(`${shortName(me.display_name)} called off the session you joined:`) + para(facts(s)) + para("There may be another one at your level on the board."),
+          site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
       }
       return json({ ok: true });
     }
 
     case "join": {
-      const no = needGood() ?? await slow("join", 30, 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await full("join", 30, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
       const { data: r, error } = await db.rpc("lift_join", { p_session: body.id, p_lifter: me.id });
       if (error) { console.error("join", error); return say("Couldn't join just now. Try again.", 500); }
       if (r !== "ok") { const [st, m] = JOIN_SAYS[r] ?? [400, "Couldn't join that session."]; return say(m, st); }
+      await counted("join");
       const s = await one(body.id);
       const [view] = await decorate([s]);
       // tell the host once per person (a leave-and-rejoin doesn't send a second email)
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_join", ref: `${s.id}:${me.id}`, email: null });
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_join", ref: `${s.id}:${me.id}` });
       if (!dup) {
         const [host] = await emailsOf([s.host_id]);
         if (host) {
@@ -293,12 +348,18 @@ Deno.serve(async (req) => {
       if (!REASONS.includes(reason)) return say("Pick a reason.");
       const details = String(body.text ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, LIMITS.reason);
       if (kind === "lifter" && body.id === me.id) return say("You can't report yourself.");
+      // a session a moderator took down (or that's called off) can't be reported back into the queue (scan #75)
+      if (kind === "session") { const s = await one(body.id); if (!s || s.hidden_at || s.status !== "open") return say("That session is no longer on the board.", 404); }
       const { error } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: kind, subject_id: body.id, reason, details });
       if (error && error.code !== "23505") { console.error("report", error); return say("Couldn't send the report just now. Try again.", 500); }
       if (error) return json({ ok: true });  // they already reported it: say thanks again, change nothing
-      const { count } = await db.from("lift_reports").select("id", { count: "exact", head: true }).eq("subject_type", kind).eq("subject_id", body.id).eq("status", "open");
+      // only reporters in good standing count toward the automatic hide (scan #63)
+      const { data: open } = await db.from("lift_reports").select("reporter_id").eq("subject_type", kind).eq("subject_id", body.id).eq("status", "open");
+      const rids = (open ?? []).map((r: any) => r.reporter_id);
+      const { data: good } = rids.length ? await db.from("lifters").select("id").in("id", rids).is("banned_at", null) : { data: [] };
+      const count = (good ?? []).length;
       let hidden = false;
-      if (kind === "session" && (count ?? 0) >= HIDE_AFTER_REPORTS) {
+      if (kind === "session" && count >= HIDE_AFTER_REPORTS) {
         await db.from("lift_sessions").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
@@ -306,7 +367,7 @@ Deno.serve(async (req) => {
       if (mod) {
         const what = kind === "session" ? await one(body.id) : null;
         await sendEmail(mod, `Report: ${reason}${hidden ? " (session hidden)" : ""}`, page(`New report: ${reason}`,
-          para(`${kind === "session" ? "Session" : "Member"} ${body.id}, reported by member ${me.id}. Open reports on it: ${count ?? 1}.`) +
+          para(`${kind === "session" ? "Session" : "Member"} ${body.id}, reported by member ${me.id}. Open reports on it from members in good standing: ${count}.`) +
           (what ? para(`${facts(what)}. Note: ${what.note || "none"}`) : "") +
           (details ? para(`What they said: ${details}`) : "") +
           (hidden ? para(`The session reached ${HIDE_AFTER_REPORTS} reports and is hidden from the board. Clear lift_sessions.hidden_at to put it back.`) : "") +
@@ -315,22 +376,32 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    case "calendar_link": {
+    // the link is shown once, when it's made (only its hash is kept). Making it again would silently break the calendar
+    // that already subscribes to it (scan #55), so that's calendar_reset, which the page asks about first.
+    case "calendar_link":
+    case "calendar_reset": {
       const no = needMe() ?? await slow("calendar", 10, 60); if (no) return no;
+      const TAKEN = "You already have a feed link. Replace it if you need a new one (the old one stops working).";
+      if (body.action === "calendar_link" && me.feed_token_hash) return say(TAKEN, 409);
       const { token, tokenHash } = createFeedToken();
-      await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id);
+      if (body.action === "calendar_link") {
+        // only the first of two taps at once writes a hash; the other would show a link that's already dead (scan #55)
+        const { data: won } = await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id).is("feed_token_hash", null).select("id");
+        if (!won?.length) return say(TAKEN, 409);
+      } else await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id);
       const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
       return json({ url: `${base}/functions/v1/spotme-calendar?t=${token}` });
     }
 
     case "member": {
+      const no0 = await reading(); if (no0) return no0;
       if (!UUID.test(String(body.id))) return say("That member isn't here.", 404);
       const m = await memberView(body.id);
       return m ? json({ member: m }) : say("That member isn't here.", 404);
     }
 
     case "connect": {
-      const no = needGood() ?? await slow("connect", 20, 24 * 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await slow("connect", 20, 24 * 60); if (no) return no;
       if (!UUID.test(String(body.id)) || body.id === me.id) return say("Pick someone to connect with.");
       const note = cleanLine(body.note, 80);
       const hit = contactIn(note);
@@ -339,6 +410,14 @@ Deno.serve(async (req) => {
       if (!them) return say("That member isn't here.", 404);
       const link = await linkWith(body.id);
       if (link?.status === "accepted") return json({ member: await memberView(body.id) });
+      const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
+      if (link && link.requester_id === me.id && link.status !== "pending") {
+        // asking again after they said no, or after you cancelled or ended it: the row is reused quietly, never a new email.
+        // A decline stays a decline: it only looks pending to you again (scan #52, GC-S23)
+        if (link.status === "declined") await pair(db.from("lift_connections").update({ ended_at: null }));
+        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
+        return json({ member: await memberView(body.id) });
+      }
       if (link && link.requester_id === body.id) {
         if (link.status === "pending") {
           // they asked first: asking back is a yes
@@ -348,12 +427,14 @@ Deno.serve(async (req) => {
             site() ? { href: `${site()}/#people`, label: "See connections" } : undefined));
           return json({ member: await memberView(body.id) });
         }
-        // they declined you before: a fresh request from you starts over, in your name
-        await db.from("lift_connections").delete().eq("requester_id", body.id).eq("addressee_id", me.id);
+        // their old request (you declined it, or it was withdrawn or ended): the same row becomes your request, in your name
+        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
       } else if (link) {
-        return json({ member: await memberView(body.id) });   // already asked (or they declined): no second email
+        return json({ member: await memberView(body.id) });   // already asked: no second email
+      } else {
+        const { error } = await db.from("lift_connections").insert({ requester_id: me.id, addressee_id: body.id, status: "pending", note });
+        if (error) return json({ member: await memberView(body.id) });   // two taps at once: the pair index kept one
       }
-      await db.from("lift_connections").insert({ requester_id: me.id, addressee_id: body.id, status: "pending", note });
       if (them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} wants to connect on Spot Me`, page("New connection request",
         para(`${shortName(me.display_name)}${me.level ? ` (${levelById(me.level)?.name})` : ""} would like to connect.`) + (note ? para(`“${note}”`) : "") +
         para("Connected members see each other's stats and contact line. Say yes or no on the board."),
@@ -378,11 +459,16 @@ Deno.serve(async (req) => {
     }
 
     case "disconnect": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("disconnect", 20, 24 * 60); if (no) return no;
       if (!UUID.test(String(body.id))) return json({ ok: true });
-      await db.from("lift_connections").delete().eq("requester_id", me.id).eq("addressee_id", body.id);
-      const { data: theirs } = await db.from("lift_connections").select("status").eq("requester_id", body.id).eq("addressee_id", me.id).maybeSingle();
-      if (theirs?.status === "accepted") await db.from("lift_connections").delete().eq("requester_id", body.id).eq("addressee_id", me.id);
+      // nothing is deleted and nobody is told (scan #52, GC-S23): my pending request → withdrawn, a connection → ended,
+      // and a request they declined stays declined (it only stops showing as pending to me)
+      const link = await linkWith(body.id);
+      const at = new Date().toISOString();
+      const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
+      if (link?.status === "accepted") await pair(db.from("lift_connections").update({ status: "ended", ended_at: at }));
+      else if (link?.status === "pending" && link.requester_id === me.id) await pair(db.from("lift_connections").update({ status: "withdrawn", ended_at: at }));
+      else if (link?.status === "declined" && link.requester_id === me.id && !link.ended_at) await pair(db.from("lift_connections").update({ ended_at: at }));
       return json({ ok: true });
     }
 
@@ -426,7 +512,7 @@ Deno.serve(async (req) => {
     }
 
     case "review_hide": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("review_hide", 30, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That review isn't there.", 404);
       const { data: r } = await db.from("lift_reviews").select("id, subject_id").eq("id", body.id).maybeSingle();
       if (!r || r.subject_id !== me.id) return say("You can only hide reviews about you.", 403);
@@ -450,7 +536,7 @@ Deno.serve(async (req) => {
     }
 
     case "connections": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await reading(); if (no) return no;
       const { data: mine } = await db.from("lift_connections").select("*").eq("requester_id", me.id);
       const { data: theirs } = await db.from("lift_connections").select("*").eq("addressee_id", me.id);
       const all = [...(mine ?? []), ...(theirs ?? [])];
@@ -466,5 +552,4 @@ Deno.serve(async (req) => {
     default:
       return say("Unknown action.");
   }
-});
-
+}

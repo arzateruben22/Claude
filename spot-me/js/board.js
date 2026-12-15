@@ -2,10 +2,10 @@
    Data comes from js/api.js (live or demo); the rules from js/levels.js. Everything typed by members
    reaches the page as text (esc / textContent), never as markup. */
 
-import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo } from "./levels.js";
+import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, signOut, signedIn, viewerTz } from "./api.js";
+import { api, LIVE, arrive, signIn, signOut, signedIn, viewerTz, nameRequired } from "./api.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -285,7 +285,7 @@ import { initReviews } from "./reviews.js";
     const mine = upcoming(state.sessions).filter((s) => s.mine || s.joined);
     $("#mineCards").innerHTML = mine.length ? mine.map(card).join("") :
       `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><a class="btn btn-primary" href="#partners">Find a partner</a></li>`;
-    $("#feedBox").hidden = !LIVE;
+    drawFeedBox();
     train.drawTestDays();
   }
 
@@ -315,7 +315,7 @@ import { initReviews } from "./reviews.js";
         await api.remove(s.id); toast("Session deleted.");
       }
       await load();
-    } catch (err) { toast(err.reason || err.message); }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); }
     finally { b.disabled = false; }
   }
   $("#cards").addEventListener("click", onCardClick);
@@ -337,9 +337,14 @@ import { initReviews } from "./reviews.js";
   $("#pOpenTo").innerHTML = OPEN_TO.map((o) => `<button type="button" class="chip" role="radio" data-open="${o.id}" aria-checked="false">${o.name}</button>`).join("");
   const setOpenTo = (v) => {
     post.openTo = v;
-    $("#pOpenTo").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.open === v; c.setAttribute("aria-checked", on); });
+    // a one-group session is hosted by someone in that group (scan #59): only the option that fits your profile is offered
+    const sex = state.me && state.me.sex;
+    $("#pOpenTo").querySelectorAll(".chip").forEach((c) => {
+      const on = c.dataset.open === v; c.setAttribute("aria-checked", on);
+      c.hidden = !on && !canJoinOpenTo(c.dataset.open, sex);
+    });
     const o = OPEN_TO.find((x) => x.id === v);
-    $("#pOpenToHint").textContent = o.sex ? `Only members whose profile says ${o.sex === "female" ? "Women" : "Men"} can join.` : "";
+    $("#pOpenToHint").textContent = o.sex ? `Only members whose profile says ${o.sex === "female" ? "Women" : "Men"} can join. Shows you're ${o.sex === "female" ? "a woman" : "a man"} to everyone who sees the session.` : "";
   };
   $("#pOpenTo").addEventListener("click", (e) => { const c = e.target.closest("[data-open]"); if (c) setOpenTo(c.dataset.open); });
   function drawDays(selected) {
@@ -480,6 +485,10 @@ import { initReviews } from "./reviews.js";
     $("#signinIntro").textContent = (why ? why + " " : "") + (LIVE ? "We'll email you a one-tap sign-in link. No password." : "Demo: this signs you in straight away, and nothing is emailed.");
     $("#signinSubmit").textContent = LIVE ? "Email me a sign-in link" : "Sign in";
     $("#signinError").textContent = ""; $("#signinError").className = "form-error";
+    // live, first time on this device: the name is required, so nobody starts out nameless (scan #0)
+    const need = nameRequired(), nm = $("#sName");
+    nm.required = need; nm.setAttribute("aria-required", String(need)); nm.removeAttribute("aria-invalid");
+    $("#sNameHint").textContent = "Your first name and last initial. Never your email." + (need ? " Already a member? Your saved name is kept." : "");
     openSheet("signinSheet");
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-open-signin]")) openSignin(); });
@@ -490,7 +499,10 @@ import { initReviews } from "./reviews.js";
       const r = await signIn($("#sEmail").value, $("#sName").value);
       if (r.sent) { const m = $("#signinError"); m.className = "form-ok"; m.textContent = `Check your email: we sent a sign-in link to ${$("#sEmail").value.trim()}. Open it on this device.`; }
       else { closeSheet("signinSheet"); toast("Signed in. Add your stats to get your level."); await train.onSignChange(); await load(); route(); if (!state.me.level) openProfile(); }
-    } catch (err) { $("#signinError").className = "form-error"; $("#signinError").textContent = err.reason || err.message; }
+    } catch (err) {
+      $("#signinError").className = "form-error"; $("#signinError").textContent = err.reason || err.message;
+      if (err.field === "name") { $("#sName").setAttribute("aria-invalid", "true"); $("#sName").focus(); }
+    }
     finally { btn.disabled = false; }
   });
 
@@ -504,7 +516,17 @@ import { initReviews } from "./reviews.js";
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { set(b.dataset.v === get() && el.id === "prSex" ? "" : b.dataset.v); paint(); readout(); } });
     return paint;
   };
-  const paintSex = seg($("#prSex"), SEXES.map((x) => [x.id, x.name]), () => prof.sex, (v) => { prof.sex = v; });
+  const paintSex = seg($("#prSex"), SEXES.map((x) => [x.id, x.name]), () => prof.sex, (v) => { prof.sex = v; paintSexBoards(); });
+  /** "Show me on the Women's/Men's boards": off unless chosen (scan #21), and only once Men or Women is picked. */
+  function paintSexBoards() {
+    const box = $("#prSexBoards"), which = prof.sex === "female" ? "Women's" : prof.sex === "male" ? "Men's" : "Women's/Men's";
+    $("#prSexBoardsLabel").textContent = `Show me on the ${which} boards`;
+    box.disabled = !prof.sex;
+    if (!prof.sex) box.checked = false;
+    $("#prSexBoardsHint").textContent = prof.sex
+      ? `Off: you're on the Everyone boards only. On: anyone can see you on the ${which} boards.`
+      : "Pick Men or Women above first. Off: you're on the Everyone boards only.";
+  }
   const paintUnit = seg($("#prUnit"), [["kg", "kg / cm"], ["lb", "lb / ft"]], () => prof.unit, (v) => { const st = readStats(); prof.unit = v; fillStats(st); });
 
   /** The form → metric stats (blank fields left out). */
@@ -551,18 +573,31 @@ import { initReviews } from "./reviews.js";
   sheet.addEventListener("input", (e) => { if (e.target.closest(".stat-block")) readout(); });
   $("#profileLevels").addEventListener("change", () => { prof.touchedLevel = true; });
 
-  function openProfile() {
+  /** opts.nameFirst: a join, request or message was refused for want of a name; the sheet opens on the name row. */
+  function openProfile(opts) {
     if (!signedIn()) return openSignin("Sign in to add your stats.");
-    const me = state.me || {};
-    $("#prName").value = me.name || "";
+    const me = state.me || {}, nameFirst = !!(opts && opts.nameFirst === true);
+    $("#prName").value = needsName(me.name) ? "" : me.name;
+    const hint = $("#prNameHint");
+    hint.textContent = nameFirst ? NAME_FIRST : "Your first name and last initial. Never your email.";
+    hint.className = nameFirst ? "form-error" : "hint";
+    if (nameFirst) $("#prName").setAttribute("aria-invalid", "true"); else $("#prName").removeAttribute("aria-invalid");
     prof.sex = me.sex || ""; prof.unit = (me.stats && me.stats.unit) || "kg"; prof.touchedLevel = !!me.level;
     paintSex(); fillStats(me.stats || {});
+    $("#prSexBoards").checked = me.sex_boards === true; paintSexBoards();
     profLevel.set(me.level || assess({ ...(me.stats || {}), sex: me.sex }).overall || "");
     $("#prContact").value = me.contact || "";
     $("#setEmail").checked = me.email_ok !== false;
     $("#setModRow").hidden = LIVE; $("#setMod").checked = me.role === "moderator";
     $("#profileError").textContent = "";
     openSheet("profileSheet");
+    if (nameFirst) { $("#prName").scrollIntoView({ block: "center" }); $("#prName").focus(); }
+  }
+  /** A refusal for want of a name opens the name field in place. True when it did. */
+  function askName(err) {
+    if (!err || err.reason !== NAME_FIRST) return false;
+    openProfile({ nameFirst: true });
+    return true;
   }
   $("#levelBtn").addEventListener("click", openProfile);
   $("#acctBtn").addEventListener("click", () => (signedIn() ? openProfile() : openSignin()));
@@ -572,7 +607,9 @@ import { initReviews } from "./reviews.js";
     e.preventDefault();
     if ($("#st-mile").value.trim() && !parseMile($("#st-mile").value)) { $("#profileError").textContent = "Write your mile time like 8:30."; return; }
     try {
-      const r = await api.saveProfile({ name: $("#prName").value, level: profLevel.get() || null, stats: { ...readStats(), sex: prof.sex || null }, contact: $("#prContact").value });
+      // a member still called "Member" can save stats without a name; once asked for one, a blank is refused
+      const typed = $("#prName").value, keep = !typed.trim() && needsName((state.me || {}).name) && $("#prNameHint").className !== "form-error";
+      const r = await api.saveProfile({ name: keep ? undefined : typed, level: profLevel.get() || null, stats: { ...readStats(), sex: prof.sex || null }, contact: $("#prContact").value, sex_boards: !!prof.sex && $("#prSexBoards").checked });
       state.me = r.me; closeSheet("profileSheet"); toast("Saved."); await load();
     } catch (err) { $("#profileError").textContent = err.reason || err.message; }
   });
@@ -647,7 +684,7 @@ import { initReviews } from "./reviews.js";
       if (act === "decline") { await api.respond(memberId, false); toast("Declined. They won't be told."); }
       if (act === "cancel" || act === "remove") { await api.disconnect(memberId); toast(act === "cancel" ? "Request cancelled." : "Connection removed."); }
       await openMember(memberId); drawPeople();
-    } catch (err) { toast(err.reason || err.message); b.disabled = false; }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); b.disabled = false; }
   });
 
   async function drawPeople() {
@@ -725,14 +762,30 @@ import { initReviews } from "./reviews.js";
     a.download = "spot-me-session.ics"; document.body.append(a); a.click(); a.remove();
     toast("Calendar file downloaded. Open it to add the session.");
   });
+  /* The private calendar link is shown once, when it's made (only its hash is kept). Making another one breaks the
+     calendar already subscribed to it (scan #55), so after the first it's "Replace", behind a confirm. */
+  function drawFeedBox() {
+    const has = !!(state.me && state.me.feed);
+    $("#feedBtn").textContent = has ? "Replace my feed link (the old one stops working)" : "Create my feed link";
+    $("#feedBtn").dataset.replace = has ? "1" : "";
+  }
   $("#feedBtn").addEventListener("click", async () => {
+    const replace = !!$("#feedBtn").dataset.replace;
+    if (replace && !(await confirmBox("Replace your feed link?", "The link your calendar uses now stops working. You'll add the new one to your calendar again.", "Replace link"))) return;
+    if ($("#feedBtn").disabled) return;
+    $("#feedBtn").disabled = true;   // one link per tap: a second tap mid-call would make a link that's already dead (scan #55)
     try {
-      const r = await api.calendarLink();
+      const r = replace ? await api.calendarReset() : await api.calendarLink();
+      if (state.me) state.me.feed = true;
+      drawFeedBox();
       $("#feedUrl").textContent = r.url; $("#feedUrl").hidden = !r.url;
-      $("#feedNote").textContent = "Keep this link private: anyone with it can see your sessions. In Google Calendar: Other calendars → From URL.";
+      $("#feedNote").textContent = r.url
+        ? "Copy it now: it's shown only this once. Keep it private: anyone with it can see your sessions. In Google Calendar: Other calendars → From URL."
+        : "Demo: no real link is made here. Once Spot Me is connected, your private link shows here once, to copy into your calendar.";
       $("#feedNote").hidden = false;
-      try { await navigator.clipboard.writeText(r.url); toast("Feed link copied."); } catch (_e) { /* shown on the page */ }
+      if (r.url) try { await navigator.clipboard.writeText(r.url); toast("Feed link copied."); } catch (_e) { /* shown on the page */ }
     } catch (err) { toast(err.reason || err.message); }
+    finally { $("#feedBtn").disabled = false; }
   });
 
   /* ════════════ views (#board / #mine) ════════════ */
@@ -756,7 +809,7 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ the training side (js/train.js) ════════════ */
   const train = initTrain({
-    $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
+    $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, askName, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
     getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(),
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */

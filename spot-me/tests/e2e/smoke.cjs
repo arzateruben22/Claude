@@ -388,6 +388,110 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       const w = await p.$$eval(".bn-expand .bn-label", (a) => a.map((l) => Math.round(l.getBoundingClientRect().width)));
       assert.equal(w.filter((x) => x > 0).length, 1, "label widths " + w);
     });
+    await check("scan#55 feed link is created once; Replace asks first", async () => {
+      await go(p, "sessions");
+      assert.ok(await p.isVisible("#feedBox"), "the calendar feed box shows in the demo too");
+      assert.equal(await text(p, "#feedBtn"), "Create my feed link");
+      await p.locator("#feedBtn").scrollIntoViewIfNeeded(); await p.click("#feedBtn"); await p.waitForTimeout(300);
+      assert.match(await text(p, "#feedNote"), /^Demo: no real link/);
+      assert.equal(await text(p, "#feedBtn"), "Replace my feed link (the old one stops working)");
+      assert.ok(await p.$eval("#feedBtn", (b) => b.scrollWidth <= b.clientWidth + 1), "the label fits inside its button (it wraps on small phones)");
+      await shot(p, "phone-sessions-feed-link");
+      await p.click("#feedBtn"); await p.waitForTimeout(300);
+      assert.ok(await p.evaluate(() => document.querySelector("#confirmSheet").open), "Replace asks first");
+      assert.match(await text(p, "#confirmBody"), /stops working/);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      await p.reload(); await p.waitForTimeout(1100); await go(p, "sessions");
+      assert.equal(await text(p, "#feedBtn"), "Replace my feed link (the old one stops working)", "after a reload it still knows there's a link");
+      await noHScroll(p);
+    });
+    await check("scan#58 Test Days: no \"Anyone can report\" line", async () => {
+      await go(p, "feed"); await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(400);
+      assert.ok(!(await p.evaluate(() => document.body.textContent)).includes("Anyone can report"));
+    });
+    await check("scan#21 Women's/Men's boards: off until you choose, then you're listed", async () => {
+      await p.click("#lbKind [data-kind=consistency]"); await p.waitForTimeout(300);
+      await p.click("#lbFilter [data-sex=male]"); await p.waitForTimeout(400);
+      assert.ok(!(await p.$$eval("#lbList .lb-row .who", (a) => a.map((b) => b.textContent))).includes("You"), "not listed before opting in");
+      assert.match(await text(p, "#lbList .lb-note"), /Only members who chose to be on this board/);
+      await shot(p, "phone-boards-men-note");
+      await p.click("#lbList .lb-note [data-open-profile]"); await p.waitForTimeout(500);
+      assert.equal(await p.isChecked("#prSexBoards"), false, "off by default");
+      assert.equal(await text(p, "#prSexBoardsLabel"), "Show me on the Men's boards");
+      await p.locator("#prSexBoards").scrollIntoViewIfNeeded();
+      await shot(p, "phone-profile-sex-boards");
+      await p.check("#prSexBoards"); await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(700);
+      await go(p, "feed"); await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(300);
+      await p.click("#lbKind [data-kind=consistency]"); await p.waitForTimeout(300);
+      await p.click("#lbFilter [data-sex=male]"); await p.waitForTimeout(400);
+      assert.ok((await p.$$eval("#lbList .lb-row .who", (a) => a.map((b) => b.textContent))).includes("You"), "listed once chosen");
+      await p.click("#feedTabs [data-tab=feed]"); await p.waitForTimeout(300);
+    });
+    await check("scan#59 post: only the group that fits your profile, and the hint says what it shows", async () => {
+      await go(p, "partners"); await p.click("#postBtn"); await p.waitForTimeout(500);
+      const chips = await p.$$eval("#pOpenTo .chip", (a) => a.filter((c) => !c.hidden).map((c) => c.dataset.open));
+      assert.deepEqual(chips, ["everyone", "men"], "a Men profile isn't offered Women only");
+      await p.click("#pOpenTo [data-open=men]");
+      assert.match(await text(p, "#pOpenToHint"), /Shows you're a man to everyone who sees the session/);
+      await p.locator("#pOpenTo").scrollIntoViewIfNeeded();
+      await shot(p, "phone-post-open-to");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
+    await check("Slice 1b review: the demo keeps a moderator's hide, a started session, and the one-group rule", async () => {
+      const out = await p.evaluate(async () => {
+        const KEY = "spotme_demo_v1", before = localStorage.getItem(KEY);
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const err = async (f) => { try { await f(); return "ok"; } catch (e) { return e.reason || e.message; } };
+        const db = () => JSON.parse(localStorage.getItem(KEY));
+        const put = (f) => { const d = db(); f(d); localStorage.setItem(KEY, JSON.stringify(d)); };
+        const r = {};
+        // scan#75: hide by an actioned report, a re-report is refused, a stray report's Dismiss doesn't bring it back
+        await api.demoModerator(true);
+        const cid = db().comments[0].id, sid = db().sessions.find((x) => x.host.id !== "me").id;
+        for (const [kind, id] of [["comment", cid], ["session", sid]]) {
+          await api.report(kind, id, "Spam or fake", "");
+          const rep = db().reports.find((x) => x.kind === kind && x.subject === id && x.status === "open");
+          await api.modResolve(rep.id, { outcome: "actioned", hide: true });
+          r[kind + "Again"] = await err(() => api.report(kind, id, "Spam or fake", ""));
+          put((d) => d.reports.push({ id: "stray-" + kind, kind, subject: id, reason: "Spam or fake", text: "", at: new Date().toISOString(), reporter: "h2", count: 1, status: "open" }));
+          await api.modResolve("stray-" + kind, { outcome: "dismissed" });
+          r[kind + "Hidden"] = !!db()[kind === "comment" ? "comments" : "sessions"].find((x) => x.id === id).hidden;
+        }
+        // scan#7: a started session can't be deleted, and its results stay
+        put((d) => { d.sessions.push({ id: "past-td", host: { ...d.me }, focus: "Test day", gym: "Forge", level: "intermediate", date: "2026-01-01", start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 4, partners: [] });
+          d.results.push({ id: "past-res", session_id: "past-td", lifter_id: "me", event: "squat", value: 100, bodyweight_kg: 80, status: "confirmed" }); });
+        r.removePast = await err(() => api.remove("past-td"));
+        r.resultKept = db().results.some((x) => x.id === "past-res");
+        // scan#59: a Men-only host can't switch their profile away from Men
+        put((d) => { d.sessions = d.sessions.filter((x) => x.id !== "past-td"); d.sessions.push({ id: "men-only", host: { ...d.me }, focus: "Legs", gym: "Forge", level: "intermediate", date: "2099-01-01", start_min: 600, tz: "UTC", open_to: "men", starts_at: new Date(Date.now() + 864e5).toISOString(), partners_wanted: 2, partners: [] }); });
+        const me = (await api.board()).me;
+        r.sexChange = await err(() => api.saveProfile({ stats: { ...(me.stats || {}), sex: "female" } }));
+        r.sexKept = db().me.sex;
+        localStorage.setItem(KEY, before);
+        return r;
+      });
+      assert.equal(out.commentAgain, "That comment is gone."); assert.equal(out.sessionAgain, "That session is no longer on the board.");
+      assert.equal(out.commentHidden, true, "Dismiss didn't undo the moderator's hide (comment)");
+      assert.equal(out.sessionHidden, true, "Dismiss didn't undo the moderator's hide (session)");
+      assert.equal(out.removePast, "This session has already started."); assert.equal(out.resultKept, true);
+      assert.equal(out.sexChange, "You're hosting a one-group session. Change it to Everyone first."); assert.equal(out.sexKept, "male");
+    });
+    await check("scan#55 the feed button is off while the link is being made (no second, dead link)", async () => {
+      await go(p, "sessions");
+      await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const real = api.calendarReset; window.__feedCalls = 0;
+        api.calendarReset = (...a) => { window.__feedCalls++; return new Promise((res) => setTimeout(res, 500)).then(() => real.apply(api, a)); };
+        window.__restoreFeed = () => { api.calendarReset = real; };
+      });
+      await p.locator("#feedBtn").scrollIntoViewIfNeeded(); await p.click("#feedBtn"); await p.waitForTimeout(300);
+      await p.click("#confirmYes"); await p.waitForTimeout(100);
+      assert.equal(await p.$eval("#feedBtn", (b) => b.disabled), true, "off during the call");
+      await p.$eval("#feedBtn", (b) => b.click()); await p.waitForTimeout(800);
+      assert.equal(await p.evaluate(() => window.__feedCalls), 1, "one call for two taps");
+      assert.equal(await p.$eval("#feedBtn", (b) => b.disabled), false, "back on once it's done");
+      await p.evaluate(() => window.__restoreFeed());
+    });
     await check("phone signed-in flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
     await p.context().close();
   }
@@ -753,6 +857,78 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await check("in the room: no console errors", async () => noErrors(p));
       await ctx.close();
     }
+  }
+
+  /* 8b. names: nobody's email becomes their name, and nobody reaches anyone as "Member" (scan #0, GC-E13) */
+  {
+    const NAME_FIRST = "Add your name first. Members see your first name and last initial.";
+    for (const size of ["phone", "small"]) {
+      const otp = [];
+      const reply = (path, body) => (path.endsWith("/auth/v1/otp") ? (otp.push(body), {}) : null);
+      const p = await openLive(browser, size, "#feed", { reply });
+      await check(`${size}: scan#0 first sign-in requires a name`, async () => {
+        await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+        assert.equal(await p.evaluate(() => document.querySelector("#sName").required), true, "required on a first live sign-in");
+        assert.equal(await text(p, "#sNameHint"), "Your first name and last initial. Never your email. Already a member? Your saved name is kept.");
+        await p.fill("#sEmail", "jane.doe1987@gmail.com"); await p.fill("#sName", "  "); await p.click("#signinSubmit"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#signinError"), NAME_FIRST);
+        assert.equal(await p.getAttribute("#sName", "aria-invalid"), "true");
+        assert.equal(await p.evaluate(() => document.activeElement.id), "sName", "the name field has focus");
+        assert.equal(otp.length, 0, "no link was sent");
+        await shot(p, `${size}-signin-name-required`);
+        await p.fill("#sName", "Jane 714 555 0134"); await p.click("#signinSubmit"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#signinError"), 'Take out "714 555 0134". Your name is shown to other members.');
+        assert.equal(otp.length, 0);
+        await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        assert.equal(otp.length, 1); assert.equal(otp[0].data.name, "Jane D.");
+        assert.match(await text(p, "#signinError"), /Check your email/);
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+    // a returning member on a new device (or the home-screen app) types a name to get the link; it never replaces theirs
+    for (const [had, saves] of [["Maya Lopez", false], ["Member", true]]) {
+      const saved = [];
+      const signedIn = { connections: { incoming: [], outgoing: [], connected: [] }, inbox: { threads: [], unread: 0 }, to_review: { items: [] },
+        progress: { workouts: [] }, test_days: { testDays: [] }, to_confirm: { workouts: [], results: 0 } };   // empty answers for a member
+      const reply = (path, body) => path.endsWith("/functions/v1/spotme") && body.action === "board" ? { sessions: [], me: { id: "m1", name: had, level: "intermediate", stats: {} } }
+        : body.action === "profile_save" ? (saved.push(body), { me: { id: "m1", name: body.name, level: "intermediate", stats: {} } }) : signedIn[body.action] || null;
+      const init = () => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("spotme_auth_name", JSON.stringify("Maya L.")); } };
+      const lp = await openLive(browser, "phone", "#access_token=tok-e2e&refresh_token=r-e2e&expires_in=3600", { reply, init });
+      await check(`live sign-in on a new device, account named "${had}": ${saves ? "the typed name is saved" : "the saved name is kept"}`, async () => {
+        await lp.waitForTimeout(400);
+        assert.deepEqual(saved.map((b) => b.name), saves ? ["Maya L."] : [], "profile_save only for an account with no name");
+        assert.equal(await lp.evaluate(() => localStorage.getItem("spotme_auth_name")), null, "the typed name isn't kept around");
+        noErrors(lp);
+      });
+      await lp.context().close();
+    }
+    const p = await open(browser, "phone");
+    await check("GC-E13 (name half) blank name: the name field shows first", async () => {
+      await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+      await p.fill("#sEmail", "jane.doe1987@gmail.com"); await p.click("#signinSubmit"); await p.waitForTimeout(700);
+      if (await p.evaluate(() => document.querySelector("#profileSheet").open)) {
+        assert.equal(await p.inputValue("#prName"), "", "Member shows as an empty field with a placeholder, never the email");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      }
+      assert.ok(!(await p.evaluate(() => document.body.innerText)).includes("jane.doe1987"), "the email's local part is nowhere");
+      await go(p, "partners");
+      await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true, "the profile opens on the name");
+      assert.equal(await text(p, "#prNameHint"), NAME_FIRST);
+      assert.equal(await p.evaluate(() => document.activeElement.id), "prName");
+      assert.doesNotMatch(await text(p, "#toast"), /You're in/);
+      await shot(p, "phone-name-first");
+      await noHScroll(p);
+      await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(400);
+      assert.equal(await text(p, "#profileError"), "Add your name.", "asked for a name, a blank one isn't saved");
+      await p.fill("#prName", "Jane Doe"); await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(700);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false);
+      await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
+      assert.match(await text(p, "#toast"), /You're in/);
+      noErrors(p);
+    });
+    await p.context().close();
   }
 
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what

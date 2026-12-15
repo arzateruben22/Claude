@@ -5,7 +5,7 @@
   "description": "Spot Me: a lifting-partner board. Static front end + Supabase edge functions. No runtime dependencies.",
   "scripts": {
     "start": "python3 -m http.server 8811",
-    "test": "node scripts/test-levels.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-spotme.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-train.mjs",
+    "test": "node scripts/test-levels.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-spotme.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-train.mjs && node server/scripts/test-sql.mjs",
     "e2e": "node tests/e2e/smoke.cjs",
     "e2e:shots": "E2E_SHOTS=1 node tests/e2e/smoke.cjs"
   },
@@ -13,6 +13,7 @@
     "node": ">=22.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "axe-core": "^4.14.1"
   }
 }

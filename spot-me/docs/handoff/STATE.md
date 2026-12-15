@@ -48,8 +48,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 ## Tests
 
-- `npm test`: 48 unit tests (levels 17, spotme function 18, spotme-train function 13).
-- `npm run e2e`: 139 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
+- `npm test`: 82 unit tests (levels 24, spotme function 30, spotme-train function 23, SQL on PGlite 5).
+- `npm run e2e`: 148 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
   time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). 56 of them are accessibility:
   axe-core (`npm install` once) on every view and sheet at phone and desktop, sheet titles, state attributes, focus rings.
   All passing.
@@ -75,6 +75,29 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1b review (Dec 15, 2026):** all four findings were real and are fixed, server and demo: Dismiss never brings
+  back what a moderator hid (and hidden things can't be re-reported); a started session can't be deleted, so Test Day
+  results stay; a double tap on "Create my feed link" makes one working link; changing your profile's sex while hosting
+  a one-group session is refused. Tests: npm test 88 (24 + 34 + 25 + 5 checks), e2e all passing. Not deployed.
+- **Slice 1b (Dec 15, 2026):** a Test Day the host called off (or one taken down) takes no results and its results leave
+  Verified maxes; a double tap on a result saves one; "Only me" workouts tag nobody and never reach a partner; a
+  moderator's "keep it off the boards" holds after a partner confirms; Dismiss puts hidden things back; banned members'
+  reports don't count, they can't rename, their workouts and comments aren't shown and their sessions leave the board
+  (no joins, no reminders); the calendar feed link is made once and replacing it asks first; disconnect never deletes, so
+  a declined request can't be re-sent; Women's/Men's boards list only people who switch it on in their profile, sex is no
+  longer sent with profiles, and only a woman can post Women only (a man, Men only). New `server/scripts/test-sql.mjs`
+  runs the schema on PGlite (dev dependency) twice plus an upgrade. Tests: npm test 82 (levels 24, spotme 30, train 23,
+  sql 5), e2e 148. Not deployed.
+- **Slice 1a review fixes (Dec 15, 2026):** a refused post, edit or join (you already have an open session, the session
+  is full) no longer uses up your hourly allowance; disconnect and the public reads have a generous cap; signing in on a
+  new phone or the home-screen app keeps your saved name; the schema renames members whose name came from their email
+  (run it once on deploy); the contact rule lets "135-185-225-275" and "(100 102.5 105)" through and catches "ig mayalifts",
+  "maya@gmail", "youtu.be/…", "06 12 34 56 78" and dashed or slashed phone numbers. Not deployed.
+- **Slice 1a (Dec 15, 2026):** your email never becomes your name ("Member" until you add one; a live first sign-in asks
+  for it; joining, requests and messages wait for it and open the name field); phone numbers and handles stay out of names
+  and comments, while "5x5 @100kg", plate lists and dates pass; rate limits count each member on their own (not the gym's
+  Wi-Fi), ignore refused calls and say the real wait; no email kept in `sent_messages` or `request_log`; malformed calls
+  get a 400, a failed profile read a 503. `npm test` 61, e2e green. Not deployed.
 - **Handoff (Dec 2026):** e2e suite added (36 checks); service worker fixed (releases no longer mix old code with new pages;
   all files precached so it opens offline after one visit); `--ok` token fix; this documentation.
 - Earlier the same month: statuses that act; slim Feed and Partners lists; PR helix; multi-select filters and full gym names;

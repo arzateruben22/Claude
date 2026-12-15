@@ -47,9 +47,24 @@ await test("visitors can read the board, but not post", async () => {
 
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
-  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true });
+  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false });
+});
+
+await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {
   const c = await call("board", {}, "tok-c");
-  assert.equal(c.me.name, "cal");
+  assert.equal(c.me.name, "Member", "not 'cal' from cal@example.com");
+  assert.equal(db.tables.lifters.find((l) => l.id === C).display_name, "Member");
+  assert.ok(!JSON.stringify(db.tables.lifters.find((l) => l.id === C).display_name).includes("cal"));
+  const host = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  (db.tables.lift_sessions ??= []).push({ id: "e0000000-0000-4000-8000-000000000001", host_id: host, level: "beginner", gym: "Forge", date: tomorrow, start_min: 600, tz: "UTC", starts_at: new Date(Date.now() + 864e5).toISOString(), focus: "Legs", partners_wanted: 2, note: "", status: "open", hidden_at: null });
+  const no = await call("join", { id: "e0000000-0000-4000-8000-000000000001" }, "tok-c");
+  assert.equal(no.status, 400); assert.equal(no.message, "Add your name first. Members see your first name and last initial.");
+  assert.equal((await call("connect", { id: A }, "tok-c")).message, no.message, "connect waits for a name too");
+  assert.equal((db.tables.lift_partners ?? []).filter((p) => p.lifter_id === C).length, 0, "nothing was joined");
+  assert.equal((await call("profile_save", { name: "dm me cal" }, "tok-c")).message, 'Take out "dm me". Your name is shown to other members.');
+  assert.equal((await call("profile_save", { name: "Cal 714 555 0134" }, "tok-c")).status, 400);
+  assert.equal((await call("profile_save", { name: "Cal Ford" }, "tok-c")).me.name, "Cal Ford");
+  db.tables.lift_sessions = db.tables.lift_sessions.filter((x) => x.host_id !== host);
 });
 
 let sid;
@@ -166,6 +181,7 @@ await test("delete: host only; partners told; past sessions never on the board",
 
 await test("women-only sessions: only members whose profile says Women can join", async () => {
   db.tables.lifters.find((l) => l.id === D).banned_at = null;
+  db.tables.lifters.find((l) => l.id === B).sex = "female";
   const r = await call("post", { session: session({ open_to: "women", start_min: 20 * 60 }) }, "tok-b");
   assert.equal(r.session.open_to, "women");
   const no = await call("join", { id: r.session.id }, "tok-c");
@@ -189,7 +205,7 @@ await test("connections: request, accept, then stats and contact are visible; ne
   const yes = await call("respond", { id: D, accept: true }, "tok-b");
   assert.equal(yes.member.connection, "connected");
   const after = (await call("member", { id: B }, "tok-d")).member;
-  assert.equal(after.contact, "ig: bea.lifts"); assert.equal(after.stats.bench, 45.5); assert.equal(after.sex, "female");
+  assert.equal(after.contact, "ig: bea.lifts"); assert.equal(after.stats.bench, 45.5); assert.equal(after.sex, undefined, "scan#80 sex isn't sent, even to a connection");
   assert.equal((await call("connections", {}, "tok-d")).connected.length, 1);
   await call("disconnect", { id: B }, "tok-d");
   assert.equal((await call("member", { id: B }, "tok-d")).member.connection, "none");
@@ -235,7 +251,7 @@ await test("reviews: only people who shared a started session, once each; no-sho
   assert.deepEqual(m.reviews.tags, { on_time: 1, spotter: 1 });
   assert.equal(m.reviews.recent[0].from, "Alex R."); assert.equal(m.reviews.recent[0].id, undefined, "ids only for the member themselves");
   const wall = (await call("reviews_wall")).reviews;
-  assert.equal(wall.length, 1); assert.equal(wall[0].about.name, "cal"); assert.ok(!JSON.stringify(wall).includes("never came"));
+  assert.equal(wall.length, 1); assert.equal(wall[0].about.name, "Cal F."); assert.ok(!JSON.stringify(wall).includes("never came"));
   // the reviewed member can hide it; nobody else can
   const own = (await call("member", { id: C }, "tok-c")).member.reviews.recent[0];
   assert.equal((await call("review_hide", { id: own.id }, "tok-a")).status, 403);
@@ -252,6 +268,286 @@ await test("reviews: not before a session starts, not after 14 days, not on canc
   assert.equal((await call("review", { session_id: await mk(new Date(Date.now() + 36e5)), subject_id: C, outcome: "good" }, "tok-a")).status, 409);
   assert.equal((await call("review", { session_id: await mk(new Date(Date.now() - 15 * 864e5)), subject_id: C, outcome: "good" }, "tok-a")).status, 409);
   assert.equal((await call("review", { session_id: await mk(new Date(Date.now() - 36e5), "cancelled"), subject_id: C, outcome: "good" }, "tok-a")).status, 404);
+});
+
+const raw = async (bodyText, tok, headers = {}) => {
+  const res = await spotme(new Request("https://x/functions/v1/spotme", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...headers }, body: bodyText }));
+  return { status: res.status, cors: res.headers.get("Access-Control-Allow-Origin"), ...(await res.json()) };
+};
+
+await test("scan#3 limits: a member's own key; refused calls don't count; anonymous IP cap", async () => {
+  const log = () => (db.tables.request_log ??= []);
+  const F = "ffffffff-ffff-4fff-8fff-ffffffffffff"; users["tok-f"] = { id: F, email: "fay.ng1990@example.com", user_metadata: { name: "Fay Ng" } };
+  const gymWifi = { "cf-connecting-ip": "198.51.100.7" };
+  // a member is counted by their id alone: no email and no address is written down
+  db.tables.request_log = [];
+  await call("profile_save", { level: "beginner" }, "tok-f");
+  assert.deepEqual(log().map((r) => r.key), [`profile:m:${F}`]);
+  assert.ok(log().every((r) => !r.key.includes("@") && r.at), "member id key with a time, never an email");
+  // refused posts (form mistakes) don't use up the allowance
+  for (let i = 0; i < 10; i++) assert.equal((await call("post", { session: session({ partners_wanted: 9 }) }, "tok-f")).status, 400);
+  assert.equal(log().filter((r) => r.key === `post:m:${F}`).length, 0, "ten mistakes, nothing counted");
+  // at the cap: refused with the real wait, and the refusal isn't written down either
+  for (let i = 0; i < 6; i++) log().push({ key: `post:m:${F}`, at: new Date(Date.now() - 5 * 6e4).toISOString() });
+  const busy = await call("post", { session: session() }, "tok-f");
+  assert.equal(busy.status, 429); assert.equal(busy.message, "That's a lot in a short time. Try again in an hour.");
+  assert.equal(log().filter((r) => r.key === `post:m:${F}`).length, 6, "the 429 adds no row");
+  // another member on the same gym Wi-Fi isn't touched by it
+  const res = await spotme(new Request("https://x/functions/v1/spotme", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer tok-b", ...gymWifi }, body: JSON.stringify({ action: "profile_save", level: "intermediate" }) }));
+  assert.equal(res.status, 200);
+  // "try again in an hour" comes true: once the rows age out, the post goes through
+  log().forEach((r) => { if (r.key === `post:m:${F}`) r.at = new Date(Date.now() - 61 * 6e4).toISOString(); });
+  const ok = await call("post", { session: session({ gym: "Forge" }) }, "tok-f");
+  assert.equal(ok.status, 200, ok.message);
+  // a signed-out caller is counted by address; no address, no count (never one shared "unknown" bucket)
+  for (let i = 0; i < 60; i++) log().push({ key: "wall:ip:198.51.100.7", at: new Date().toISOString() });
+  const wall = await raw(JSON.stringify({ action: "reviews_wall" }), undefined, gymWifi);
+  assert.equal(wall.status, 429); assert.match(wall.message, /few minutes/);
+  assert.equal((await raw(JSON.stringify({ action: "reviews_wall" }), undefined, { "cf-connecting-ip": "203.0.113.4" })).status, 200);
+  assert.equal((await call("reviews_wall")).status, 200, "unknown address: not limited");
+  assert.equal((await call("reviews_wall", {}, "tok-b")).status, 200, "a member on that Wi-Fi has their own count");
+  db.tables.request_log = [];
+});
+
+await test("scan#3 scan#82 a refused post, edit or join uses up nothing; scan#69 disconnect and public reads are capped", async () => {
+  const log = () => (db.tables.request_log ??= []);
+  db.tables.request_log = [];
+  const G = "abababab-abab-4bab-8bab-abababababab"; users["tok-g"] = { id: G, email: "gil@example.com", user_metadata: { name: "Gil Moss" } };
+  const first = await call("post", { session: session({ gym: "Anvil" }) }, "tok-g");
+  assert.equal(first.status, 200, first.message);
+  for (let i = 0; i < 6; i++) assert.equal((await call("post", { session: session({ gym: "Anvil" }) }, "tok-g")).status, 409);
+  assert.equal(log().filter((r) => r.key === `post:m:${G}`).length, 1, "six 'already open' refusals, only the real post counted");
+  for (let i = 0; i < 4; i++) log().push({ key: `post:m:${G}`, at: new Date().toISOString() });   // 5 of 6 used
+  assert.equal((await call("delete", { id: first.session.id }, "tok-g")).status, 200);
+  const again = await call("post", { session: session({ gym: "Anvil" }) }, "tok-g");
+  assert.equal(again.status, 200, again.message);
+  // edit refused by the database (more joined than wanted) isn't counted
+  (db.tables.lift_partners ??= []).push({ session_id: again.session.id, lifter_id: A }, { session_id: again.session.id, lifter_id: B });
+  const edits = () => log().filter((r) => r.key === `edit:m:${G}`).length, before = edits();   // the delete above counted one
+  const below = await call("edit", { id: again.session.id, session: session({ gym: "Anvil", partners_wanted: 1 }) }, "tok-g");
+  assert.equal(below.status, 409); assert.equal(edits(), before, "a refused edit isn't counted");
+  // a full session refuses the join without using one up
+  const H = "acacacac-acac-4cac-8cac-acacacacacac"; users["tok-h"] = { id: H, email: "hal@example.com", user_metadata: { name: "Hal Byrd" } };
+  const fullJoin = await call("join", { id: again.session.id }, "tok-h");
+  assert.equal(fullJoin.status, 409); assert.equal(log().filter((r) => r.key === `join:m:${H}`).length, 0, "a refused join isn't counted");
+  db.tables.lift_partners = db.tables.lift_partners.filter((p) => p.session_id !== again.session.id);
+  assert.equal((await call("join", { id: again.session.id }, "tok-h")).status, 200);
+  assert.equal(log().filter((r) => r.key === `join:m:${H}`).length, 1, "a join that went ahead is counted");
+  await call("delete", { id: again.session.id }, "tok-g");
+  // disconnect has a limit now
+  for (let i = 0; i < 60; i++) log().push({ key: `disconnect:m:${G}`, at: new Date().toISOString() });
+  assert.equal((await call("disconnect", { id: A }, "tok-g")).status, 429);
+  // the public reads have a generous cap per address for visitors, per member when signed in
+  const gymWifi = { "cf-connecting-ip": "198.51.100.9" };
+  for (let i = 0; i < 300; i++) log().push({ key: "read:ip:198.51.100.9", at: new Date().toISOString() });
+  for (const action of ["board", "member"]) {
+    const r = await raw(JSON.stringify({ action, id: A }), undefined, gymWifi);
+    assert.equal(r.status, 429, action); assert.match(r.message, /few minutes/);
+  }
+  assert.equal((await raw(JSON.stringify({ action: "board" }), undefined, { "cf-connecting-ip": "203.0.113.9" })).status, 200, "another address");
+  assert.equal((await raw(JSON.stringify({ action: "board" }), "tok-g", gymWifi)).status, 200, "a member has their own count");
+  for (let i = 0; i < 300; i++) log().push({ key: `read:m:${G}`, at: new Date().toISOString() });
+  assert.equal((await call("connections", {}, "tok-g")).status, 429);
+  db.tables.request_log = [];
+});
+
+await test("scan#70 null body → 400; bad stats → 400; a crash answers with CORS", async () => {
+  for (const b of ["null", "[1,2]", "7", "not json"]) {
+    const r = await raw(b, "tok-a");
+    assert.equal(r.status, 400, b); assert.equal(r.message, "Unknown action."); assert.equal(r.cors, "*");
+  }
+  for (const stats of ["x", null, [1]]) assert.equal((await call("profile_save", { stats }, "tok-a")).status, 400, JSON.stringify(stats));
+  const rpc = db.rpc; db.rpc = async () => { throw new Error("connection reset"); };
+  try {
+    const r = await raw(JSON.stringify({ action: "post", session: session({ start_min: 20 * 60 }) }), "tok-b");
+    assert.equal(r.status, 500); assert.equal(r.cors, "*"); assert.equal(r.message, "Something went wrong. Try again.");
+  } finally { db.rpc = rpc; }
+});
+
+await test("scan#83 member read error → 503, never a fresh default member", async () => {
+  const before = JSON.stringify(db.tables.lifters);
+  db.failReads("lifters");
+  try {
+    const r = await call("post", { session: session() }, "tok-a");
+    assert.equal(r.status, 503); assert.equal(r.message, "Couldn't load your profile just now. Try again.");
+  } finally { db.failReads("lifters", false); }
+  assert.equal(JSON.stringify(db.tables.lifters), before, "no row written, no stats overwritten");
+});
+
+await test("scan#125 reminders keep no email address", async () => {
+  assert.ok((db.tables.sent_messages ?? []).length > 0);
+  assert.ok(db.tables.sent_messages.every((m) => !("email" in m)), "no email column written");
+});
+
+
+// ── Slice 1b: moderation, privacy of reads, the calendar link, disconnect ──
+const J = "a7a7a7a7-a7a7-4a7a-8a7a-a7a7a7a7a7a7", K = "b8b8b8b8-b8b8-4b8b-8b8b-b8b8b8b8b8b8";
+users["tok-j"] = { id: J, email: "jo@example.com", user_metadata: { name: "Jo Park" } };
+users["tok-k"] = { id: K, email: "kit@example.com", user_metadata: { name: "Kit Moss" } };
+const go = () => reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
+
+await test("scan#63 a banned member can't rename themselves; their reports don't count", async () => {
+  await call("board", {}, "tok-j");
+  db.tables.lifters.find((l) => l.id === J).banned_at = new Date().toISOString();
+  const r = await call("profile_save", { name: "Someone Else" }, "tok-j");
+  assert.equal(r.status, 403); assert.match(r.message, /can't change its name/);
+  assert.equal(db.tables.lifters.find((l) => l.id === J).display_name, "Jo Park");
+  assert.equal((await call("profile_save", { name: "Jo Park", level: "beginner" }, "tok-j")).status, 200, "saving the same name with other changes is fine");
+  // three reports, one of them from a banned member: the session stays up
+  const s = await call("post", { session: session({ gym: "Report Gym" }) }, "tok-k");
+  assert.equal(s.status, 200, s.message);
+  for (const t of ["tok-j", "tok-a", "tok-b"]) assert.equal((await call("report", { kind: "session", id: s.session.id, reason: "Spam or fake" }, t)).status, 200);
+  assert.ok((await call("board")).sessions.some((x) => x.id === s.session.id), "a banned reporter's report doesn't count toward the hide");
+  await call("report", { kind: "session", id: s.session.id, reason: "Spam or fake" }, "tok-c");
+  assert.ok(!(await call("board")).sessions.some((x) => x.id === s.session.id), "three in good standing hide it");
+  db.tables.lift_sessions.find((x) => x.id === s.session.id).hidden_at = null;
+  db.tables.lifters.find((l) => l.id === J).banned_at = null;
+});
+
+await test("scan#47 banned host's session not on board, join refused, no reminders", async () => {
+  const sidK = (await call("board", {}, "tok-k")).sessions.find((x) => x.mine).id;
+  db.tables.lifters.find((l) => l.id === K).banned_at = new Date().toISOString();
+  assert.ok(!(await call("board")).sessions.some((x) => x.id === sidK), "off the board");
+  const j = await call("join", { id: sidK }, "tok-j");
+  assert.equal(j.status, 404); assert.match(j.message, /no longer on the board/);
+  // one partner had joined before the ban: no reminder goes out for it
+  db.tables.lift_partners.push({ session_id: sidK, lifter_id: A, joined_at: new Date().toISOString() });
+  db.tables.lift_sessions.find((x) => x.id === sidK).starts_at = new Date(Date.now() + 36e5).toISOString();
+  net.emails.length = 0;
+  await go();
+  assert.ok(!net.emails.some((m) => /Report Gym/.test(m.subject)), "no reminders for a banned host's session");
+  db.tables.lifters.find((l) => l.id === K).banned_at = null;
+  assert.ok((await call("board")).sessions.some((x) => x.id === sidK), "back once the ban is lifted");
+  await call("delete", { id: sidK }, "tok-k");
+});
+
+await test("scan#55 calendar_link keeps the link; calendar_reset rotates", async () => {
+  assert.equal((await call("board", {}, "tok-j")).me.feed, false);
+  const first = await call("calendar_link", {}, "tok-j");
+  assert.equal(first.status, 200);
+  assert.equal((await call("board", {}, "tok-j")).me.feed, true, "the page knows there's a link (never the link itself)");
+  const again = await call("calendar_link", {}, "tok-j");
+  assert.equal(again.status, 409); assert.match(again.message, /already have a feed link/);
+  assert.equal((await calendar(new Request(first.url))).status, 200, "asking again didn't break the subscription");
+  const fresh = await call("calendar_reset", {}, "tok-j");
+  assert.equal(fresh.status, 200); assert.notEqual(fresh.url, first.url);
+  assert.equal((await calendar(new Request(first.url))).status, 404, "replacing it stops the old one");
+  assert.equal((await calendar(new Request(fresh.url))).status, 200);
+});
+
+await test("scan#52/GC-S23/GC-S24(disconnect) disconnect keeps rows; connect after decline is silent; 21st disconnect 429", async () => {
+  db.tables.request_log = [];
+  const row = () => db.tables.lift_connections.find((l) => [l.requester_id, l.addressee_id].sort().join() === [J, K].sort().join());
+  const seen = async (tok, id) => (await call("member", { id }, tok)).member.connection;
+  // a pending offer withdrawn: the row stays, nobody is told
+  net.emails.length = 0;
+  await call("connect", { id: K, note: "Train legs?" }, "tok-j");
+  assert.equal(net.emails.length, 1);
+  await call("disconnect", { id: K }, "tok-j");
+  assert.equal(row().status, "withdrawn"); assert.ok(row().ended_at);
+  assert.equal(await seen("tok-k", J), "none"); assert.equal(await seen("tok-j", K), "none");
+  assert.equal(net.emails.length, 1, "withdrawing tells nobody");
+  // she declines; he cancels and asks again, five times: she hears nothing more, and it stays declined
+  await call("connect", { id: K, note: "please" }, "tok-j");
+  assert.equal(net.emails.length, 1, "asking again on the same row sends no second email");
+  await call("respond", { id: J, accept: false }, "tok-k");
+  for (let i = 0; i < 5; i++) {
+    await call("disconnect", { id: K }, "tok-j");
+    assert.equal(row().status, "declined", "a declined row is never deleted");
+    assert.equal(await seen("tok-j", K), "none", "cancelled: it stops showing as pending to him");
+    await call("connect", { id: K, note: "pls answer " + i }, "tok-j");
+    assert.equal(await seen("tok-j", K), "outgoing", "and a decline still isn't revealed");
+  }
+  assert.equal(net.emails.length, 1, "no email to her after the decline");
+  assert.equal((await call("connections", {}, "tok-k")).incoming.length, 0, "and no incoming request");
+  assert.equal(db.tables.lift_connections.filter((l) => [l.requester_id, l.addressee_id].includes(J) && [l.requester_id, l.addressee_id].includes(K)).length, 1, "one row for the pair");
+  // an accepted pair: either side ending it keeps the row as ended
+  await call("connect", { id: J }, "tok-k");   // she changes her mind: her request, on the same row
+  assert.equal(row().requester_id, K); assert.equal(row().status, "pending");
+  await call("respond", { id: K, accept: true }, "tok-j");
+  assert.equal(row().status, "accepted");
+  await call("disconnect", { id: J }, "tok-k");
+  assert.equal(row().status, "ended"); assert.equal(await seen("tok-j", K), "none");
+  // 20 disconnects a day; the 21st is refused
+  db.tables.request_log = [];
+  for (let i = 0; i < 20; i++) assert.equal((await call("disconnect", { id: K }, "tok-j")).status, 200, "disconnect " + (i + 1));
+  const r21 = await call("disconnect", { id: K }, "tok-j");
+  assert.equal(r21.status, 429); assert.match(r21.message, /tomorrow|hours|minutes/);
+  db.tables.request_log = [];
+});
+
+await test("scan#21 Women's board opt-in is saved on the profile; member view has no sex", async () => {
+  const on = await call("profile_save", { sex_boards: true }, "tok-b");
+  assert.equal(on.me.sex_boards, true); assert.equal(db.tables.lifters.find((l) => l.id === B).show_on_sex_boards, true);
+  assert.equal((await call("profile_save", { sex_boards: false }, "tok-b")).me.sex_boards, false);
+  for (const tok of [undefined, "tok-a", "tok-d"]) assert.equal((await call("member", { id: B }, tok)).member.sex, undefined, `no sex for ${tok ?? "a visitor"}`);
+  assert.equal((await call("member", { id: B }, "tok-b")).member.sex, "female", "your own profile has it");
+});
+
+await test("scan#59 a man can't post Women only", async () => {
+  await call("profile_save", { stats: { sex: "male" } }, "tok-k");
+  const no = await call("post", { session: session({ open_to: "women", gym: "Women Gym" }) }, "tok-k");
+  assert.equal(no.status, 403); assert.equal(no.message, "To host a women-only session, your profile has to say Women.");
+  const unset = await call("post", { session: session({ open_to: "men", gym: "Men Gym" }) }, "tok-j");
+  assert.equal(unset.status, 403, "no sex on the profile: neither group");
+  const ok = await call("post", { session: session({ open_to: "men", gym: "Men Gym" }) }, "tok-k");
+  assert.equal(ok.status, 200, ok.message);
+  const edit = await call("edit", { id: ok.session.id, session: session({ open_to: "women", gym: "Men Gym" }) }, "tok-k");
+  assert.equal(edit.status, 403, "editing into the other group is refused too");
+  await call("delete", { id: ok.session.id }, "tok-k");
+});
+
+// ── Slice 1b review fixes ──
+const N = "c9c9c9c9-c9c9-4c9c-8c9c-c9c9c9c9c9c9", O = "d0d0d0d0-d0d0-4d0d-8d0d-d0d0d0d0d0d0";
+users["tok-n"] = { id: N, email: "nia@example.com", user_metadata: { name: "Nia Cole" } };
+users["tok-o"] = { id: O, email: "otto@example.com", user_metadata: { name: "Otto Lane" } };
+
+await test("scan#55 two calendar_link taps at once: one link, and the one shown works", async () => {
+  await call("board", {}, "tok-o");
+  const both = await Promise.all([call("calendar_link", {}, "tok-o"), call("calendar_link", {}, "tok-o")]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  const won = both.find((r) => r.status === 200);
+  assert.match(both.find((r) => r.status === 409).message, /already have a feed link/);
+  assert.equal((await calendar(new Request(won.url))).status, 200, "the link on the page serves the feed");
+});
+
+await test("scan#59 changing your profile can't leave you hosting the other group's session", async () => {
+  await call("profile_save", { stats: { sex: "female" } }, "tok-n");
+  const posted = await call("post", { session: session({ open_to: "women", gym: "Nia Gym" }) }, "tok-n");
+  assert.equal(posted.status, 200, posted.message);
+  for (const sex of ["male", null]) {
+    const r = await call("profile_save", { stats: { sex } }, "tok-n");
+    assert.equal(r.status, 409); assert.equal(r.message, "You're hosting a one-group session. Change it to Everyone first.");
+  }
+  assert.equal(db.tables.lifters.find((l) => l.id === N).sex, "female", "nothing saved");
+  assert.equal((await call("profile_save", { stats: { sex: "female" }, level: "beginner" }, "tok-n")).status, 200, "the same sex with other changes is fine");
+  assert.equal((await call("edit", { id: posted.session.id, session: session({ open_to: "everyone", gym: "Nia Gym" }) }, "tok-n")).status, 200);
+  assert.equal((await call("profile_save", { stats: { sex: "male" } }, "tok-n")).status, 200, "an Everyone session doesn't care");
+  await call("profile_save", { stats: { sex: "female" } }, "tok-n");
+  await call("delete", { id: posted.session.id }, "tok-n");
+});
+
+await test("scan#7 deleting a Test Day after it started is refused; its confirmed results stay", async () => {
+  const sid = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1";
+  db.tables.lift_sessions.push({ id: sid, host_id: O, status: "open", hidden_at: null, focus: "Test day", gym: "Forge", level: "advanced", date: ymdIn(new Date(Date.now() - 864e5), "UTC"), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8 });
+  (db.tables.test_results ??= []).push({ id: "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2", session_id: sid, lifter_id: N, entered_by: O, confirmed_by: A, event: "squat", value: 120, bodyweight_kg: 64, gym: "Forge", status: "confirmed" });
+  const r = await call("delete", { id: sid }, "tok-o");
+  assert.equal(r.status, 409); assert.equal(r.message, "This session has already started.");
+  const s = db.tables.lift_sessions.find((x) => x.id === sid);
+  assert.equal(s.status, "open"); assert.ok(!s.cancelled_at);
+  assert.equal(db.tables.test_results.find((x) => x.session_id === sid).status, "confirmed", "the witnessed result stays");
+});
+
+await test("scan#75 a session a moderator took down can't be reported back into the queue", async () => {
+  const p = await call("post", { session: session({ gym: "Hidden Gym" }) }, "tok-o");
+  assert.equal(p.status, 200, p.message);
+  db.tables.lift_sessions.find((x) => x.id === p.session.id).hidden_at = new Date().toISOString();
+  const r = await call("report", { kind: "session", id: p.session.id, reason: "Spam or fake" }, "tok-a");
+  assert.equal(r.status, 404); assert.equal(r.message, "That session is no longer on the board.");
+  assert.ok(!db.tables.lift_reports.some((x) => x.subject_id === p.session.id), "no report filed");
+  db.tables.lift_sessions.find((x) => x.id === p.session.id).hidden_at = null;
+  await call("delete", { id: p.session.id }, "tok-o");
+  assert.equal((await call("report", { kind: "session", id: p.session.id, reason: "Spam or fake" }, "tok-a")).status, 404, "called off: the same");
 });
 
 console.log(`server: ${passed} tests passed`);

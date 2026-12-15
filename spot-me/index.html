@@ -111,7 +111,7 @@
               <li><b>Verified maxes</b> come from <b>Test Days</b>: a meetup at a gym where the host weighs everyone in and records each best single (and the mile). Another attendee, not the lifter and not the host, confirms each result.</li>
               <li><b>Verified week</b> counts only workouts a tagged training partner confirmed. The same partner can confirm up to 4 of your workouts a month, so you need more than one friend.</li>
               <li><b>Consistency</b> and <b>Connections</b> are self-reported. Days trained are hard to fake by much, and your connections can see what you log.</li>
-              <li>Numbers far past elite for your bodyweight, or a jump of more than 10% over your best, are <b>flagged</b> and stay off every board until a partner confirms them or a moderator clears them. Anyone can report a result.</li>
+              <li>Numbers far past elite for your bodyweight, or a jump of more than 10% over your best, are <b>flagged</b> and stay off every board until a partner confirms them or a moderator clears them.</li>
             </ul></details>
         </div>
         <div id="challengesPane" hidden>
@@ -184,7 +184,7 @@
         <div class="card feed-box" id="feedBox" style="margin-top:16px">
           <h2 class="h3">Calendar feed</h2>
           <p class="small muted">Subscribe once in Google, Apple or Outlook Calendar and every session you host or join appears there automatically.</p>
-          <div class="row"><button type="button" class="btn btn-secondary btn-sm" id="feedBtn">Show my feed link</button></div>
+          <div class="row"><button type="button" class="btn btn-secondary btn-sm" id="feedBtn">Create my feed link</button></div>
           <code id="feedUrl" hidden></code>
           <p class="small muted" id="feedNote" hidden></p>
         </div>
@@ -326,7 +326,7 @@
     <div class="sheet-head"><h2 class="h2" id="signinTitle">Sign in to Spot Me</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
     <p class="small muted" id="signinIntro">We'll email you a one-tap sign-in link. No password.</p>
     <div class="field-group"><label class="label" for="sEmail">Email</label><input class="field" id="sEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></div>
-    <div class="field-group"><label class="label" for="sName">Your name</label><input class="field" id="sName" maxlength="40" autocomplete="name" placeholder="First name and last initial is fine"><span class="hint">Other members see your first name and last initial. Never your email.</span></div>
+    <div class="field-group"><label class="label" for="sName">Your name</label><input class="field" id="sName" maxlength="40" autocomplete="name" placeholder="Maya L." aria-describedby="sNameHint"><span class="hint" id="sNameHint">Your first name and last initial. Never your email.</span></div>
     <p class="form-error" id="signinError" role="alert"></p>
     <div class="sheet-foot"><button type="submit" class="btn btn-primary" id="signinSubmit">Email me a sign-in link</button></div>
   </form>
@@ -338,11 +338,12 @@
     <div class="sheet-head"><h2 class="h2" id="profileTitle">My profile and stats</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
     <p class="small muted">Put your real numbers. Your level comes from strength and running standards for your sex and bodyweight. Only people you connect with see your stats; everyone else sees your name and level.</p>
 
-    <div class="field-group"><label class="label" for="prName">Name other members see</label><input class="field" id="prName" maxlength="40" autocomplete="name"></div>
+    <div class="field-group"><label class="label" for="prName">Name other members see</label><input class="field" id="prName" maxlength="40" autocomplete="name" placeholder="Maya L." aria-describedby="prNameHint"><span class="hint" id="prNameHint">Your first name and last initial. Never your email.</span></div>
     <div class="two-col">
       <fieldset><legend class="label">Standards for</legend><div class="stepper" id="prSex" role="radiogroup" aria-label="Standards for"></div></fieldset>
       <fieldset><legend class="label">Units</legend><div class="stepper" id="prUnit" role="radiogroup" aria-label="Units"></div></fieldset>
     </div>
+    <label class="switch-row" id="prSexBoardsRow"><span><b id="prSexBoardsLabel">Show me on the Women's/Men's boards</b><span class="hint" id="prSexBoardsHint">Off: you're on the Everyone boards only. On: anyone can see which of the two boards you're on.</span></span><input type="checkbox" class="switch" id="prSexBoards"></label>
 
     <fieldset class="stat-block"><legend class="label">Body</legend>
       <div class="stat-grid-in">

@@ -50,6 +50,80 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice 1b review): **What the Slice 1b review found** (scan #75/#53, #7, #55/#79, #59, all reproduced on the
+  mock first). Dismiss no longer undoes a moderator's hide: it clears `hidden_at` only when no report on that thing was
+  ever actioned, and a hidden comment or a hidden or called-off session can't be reported again (404; the demo refuses
+  hidden workouts too). A host can't delete a session once it has started ("This session has already started.", 409),
+  so a finished Test Day's witnessed results can't be wiped; Verified maxes also keep results of a session whose cancel
+  is stamped after its start. Two `calendar_link` taps at once make one link: the write only lands while there's no hash
+  (`.is("feed_token_hash", null)`), the loser gets the 409, and the button is off while the call runs. Changing your
+  profile's sex while you host an upcoming Women only / Men only session is refused ("You're hosting a one-group
+  session. Change it to Everyone first."). The demo mirrors all four. The mock's `update().select()` now returns the
+  rows it changed, as PostgREST does.
+  Tests: `scan#75 dismiss never undoes a moderator's hide`, `scan#7 a cancel stamped after the start…` (train);
+  `scan#55 two calendar_link taps at once`, `scan#59 changing your profile…`, `scan#7 deleting a Test Day after it
+  started…`, `scan#75 a session a moderator took down…` (server); e2e `Slice 1b review: the demo keeps…`, `scan#55 the
+  feed button is off while the link is being made`.
+
+- Dec 2026 (Slice 1b): **Moderation, Test Day results, privacy of reads, the calendar link, disconnect** (scan #7, #86,
+  #58, #85 (the `record_result` half), #11, #54, #15, #78, #53, #75, #63, #47, #9, #76 (the read filters), #55, #79, #52,
+  #59, #21, #56, #80, #129). A Test Day the host called off, or one taken down, is no longer listed, takes no results
+  ("That Test Day was called off.") and its results leave Verified maxes; one pending result per lifter and lift
+  (`test_results_one_pending`), so a double tap stores one row. "Only me" tags nobody, and an older tagged one never
+  reaches the partner's confirm box or `confirm_workout`. A moderator's "keep it off" (`rejected_at`) holds on every board
+  and refuses a later confirm. Dismiss puts back the session, workout or comment the reports hid; reports from banned
+  members don't count toward the 3-report hide; a banned member can't rename; a banned member's workouts and comments
+  aren't served to others; a banned host's session leaves the board, can't be joined (`lift_join` answers `gone`) and
+  sends no reminders. The calendar feed link is made once ("Create my feed link"); after that the button is "Replace my
+  feed link (the old one stops working)" behind a confirm (`calendar_reset`), and the box shows in the demo too.
+  `disconnect` never deletes: my request becomes `withdrawn`, a connection `ended`, a declined request stays declined
+  (the asker just stops seeing it as pending), nobody is told, 20 a day; asking again reuses the row with no email.
+  Women's/Men's boards list only members who switch on "Show me on the Women's/Men's boards" (profile sheet, off by
+  default); member views no longer carry sex (your own still does); a Women only / Men only session needs a host whose
+  profile is in that group, the post sheet offers only that option and says it shows. The schema adds the role check on
+  the upgrade path. "Anyone can report a result" is gone from the Test Days explainer.
+  Still open from these findings: banning a member doesn't yet call off their upcoming sessions or take them out of
+  sessions they joined (LK3, `lift_release`); hiding a session doesn't email its partners (#76); the owner of auto-hidden
+  content isn't told (#53); Delete/Edit double emails (#85, LK2b).
+  Tests: `scan#7`, `scan#85`, `scan#11`, `scan#54`, `scan#53`, `scan#63`, `scan#47`, `scan#21` (train);
+  `scan#63`, `scan#47`, `scan#55`, `scan#52/GC-S23/GC-S24(disconnect)`, `scan#21`, `scan#59` (server); new
+  `server/scripts/test-sql.mjs` on PGlite: `LS7.3#1`, `LS7.3#4`, `scan#129`, `scan#85`, `scan#47`; e2e `scan#55`, `scan#58`,
+  `scan#21`, `scan#59`.
+
+- Dec 2026 (Slice 1a review): **What the Slice 1a review found** (scan #69, #3/#82, #0/#46/#72, #51, #62, all still
+  reproducing). Refused calls no longer use up the allowance: `guard.ts` splits `tooMany` into `atLimit` (looks) and
+  `noteCall` (writes), and `post`, `edit` and `join` write only after the database said yes, so five "You already have an
+  open session" refusals and a full session cost nothing. `disconnect` has a limit (60 an hour). The public reads
+  (`board`, `member`, `connections`; `feed`, `comments`, `progress`, `member_workouts`, `test_days`) share one generous cap,
+  300 per 10 minutes per member (per IP signed out). A returning member who signs in on a new device (or the home-screen
+  app, which has its own storage) keeps their name: `arrive()` sends the typed name only when the account is still
+  "Member", and the sign-in hint says "Already a member? Your saved name is kept." **One-time step on deploy:** the
+  schema's upgrade block now renames members whose name is their email's local part (the old fallback) to "Member", so
+  they're asked for a name; it is safe to re-run (a member who typed their email's local part as a name is asked again).
+  The contact rule passes dash, slash and bracket weight ladders ("135-185-225-275", "(100 102.5 105)") and catches
+  "ig mayalifts", "insta maya_lifts_22", "maya@gmail", "youtu.be/…", ".us" domains, "06 12 34 56 78", "714 555 01 34" and
+  phones written with en dashes, slashes or underscores; ordinary words after a handle word ("snap the hips", "ig story")
+  still pass. Tests: `scan#3 scan#82 …` (server), `scan#69` (train), `scan#0 the schema upgrade…`, `scan#51`, `scan#62`,
+  `GC-L11` (levels); e2e `live sign-in on a new device…` (both cases). Schema checked twice on a scratch Postgres 16.
+
+- Dec 2026 (Slice 1a): **Names, the contact rule and rate limits** (scan #0, #46, #72, #50, #88, #16, #51, #62, #3, #31, #48,
+  #82, #93, #125, #71, #69, #70, #83; the email half of #90). A blank sign-in name is stored as "Member" on both backends,
+  never the email's local part; a live first sign-in on a device requires the name; `join`, `connect` and `send` refuse with
+  "Add your name first…" while the name is "Member", and the page opens the profile sheet on the name field.
+  `contactIn` (`js/levels.js`) reads NFKC-normalised text with invisible characters removed and any script's digits as 0-9;
+  phones are 10+ digits (unless the run reads as a weight list) or 555-0134 / a leading +; handles skip weights and RPE
+  (`@100kg`, `@rpe8`); spelled-out emails, `(@handle)`, more domains and "ig: name" are caught. `checkName` adds the
+  handle-word list; `checkComment(…, { contact: true })` filters workout comments (partner messages stay unfiltered).
+  `guard.ts` `tooMany` keys a member by id only (no email in `request_log`), a visitor by IP (skipped when unknown), counts
+  before it writes and writes only calls that go ahead; `post`, `edit` and `log_workout` check the input first; the 429 says
+  the real wait; `review_hide`, `delete_workout`, `delete_comment`, `remove_result`, `settings_save` and `leaderboard`
+  have limits. `sent_messages.email` is dropped; `delete_account` clears the member's `request_log` rows. Both functions
+  answer a malformed body with 400, a failed read of the member's row with 503, and any crash with their own 500 + CORS.
+  The mock fills `request_log.at`, models SQL `like`, can fail a table's reads and rejects writes to dropped columns.
+  Tests: `scan#51`, `scan#62`, `GC-L11`, `GC-L8`, `GC-L12`, `GC-S34 (demo)` (levels); `GC-S34 (sign-in half)`, `scan#3`,
+  `scan#70`, `scan#83`, `scan#125` (server); `GC-S30`, `scan#69` and the account-deletion check (train); e2e
+  `scan#0 first sign-in requires a name` (390 and 320), `GC-E13 (name half)`.
+
 - Dec 2026 review: **Flaky accessibility check.** axe could run while a just-tapped status button was still fading (`.seg > *`
   transitions for .15 s) and report a 3.7:1 contrast that the colours at rest don't have. `axeClean` in `tests/e2e/smoke.cjs`
   now waits for running transitions and one-shot animations to finish (2 s at most) before every axe pass; the rules are unchanged.
