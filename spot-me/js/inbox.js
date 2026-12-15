@@ -8,7 +8,7 @@
    serverNow() = Date.now() + the skew measured from each answer's `now`, so countdowns follow the server's clock. */
 
 import { api, signedIn, viewerTz, demoRunOut, demoJump } from "./api.js";
-import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn } from "./levels.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -204,11 +204,14 @@ export function initSessions(ctx) {
     const ppl = l.people || [], s = l.session;
     const lateOne = ppl.find((p) => p.late && !p.here), hereOne = ppl.find((p) => p.here), notYet = ppl.filter((p) => !p.here).map(name);
     if (phase === "both") return ppl.length > 1 ? "Everyone's here. Go lift." : "Both here. Go lift.";
-    if (phase === "here") return `You're here. Waiting for ${andList(notYet)}.`;
+    if (phase === "here") { const w = andList(notYet); return `You're here. Waiting for ${w}${/\.$/.test(w) ? "" : "."}`; }   // "Dev P." ends the sentence itself
     if (several && phase === "checkin") return `${ppl.filter((p) => p.here).length + (l.me_here ? 1 : 0)} of ${ppl.length + 1} here`;
     if (lateOne) return `${name(lateOne)} is running ${lateOne.late} min late`;
     if (phase === "checkin") return hereOne ? `${name(hereOne)} is here` : `${andList(notYet)} ${notYet.length > 1 ? "haven't" : "hasn't"} checked in yet`;
-    if (phase === "soon") return `Check-in opens ${fmtTime(minutesIn(new Date(Date.parse(s.starts_at) - LOCK.checkinBeforeMin * 60000), viewerTz))}`;
+    if (phase === "soon") {   // on the gym's clock, like the card's time and the server's "Check-in opens at" sentence; named when the viewer's clock differs
+      const at = new Date(Date.parse(s.starts_at) - LOCK.checkinBeforeMin * 60000), tz = s.tz || viewerTz, min = minutesIn(at, tz), zone = zoneTag(ymdIn(at, tz), min, tz, viewerTz);
+      return `Check-in opens ${fmtTime(min)}${zone ? ` ${zone}` : ""}`;
+    }
     return "";
   }
   /** The tracker: Requested · Locked in · Checked in · Reviewed (the review stepper's look, as a static row). */
@@ -627,24 +630,25 @@ export const startsLabel = (startsAt, now) => { const c = countdown(startsAt, no
 export function initNowBar(ctx) {
   const { $, toast } = ctx;
   const el = $("#nowBar"), line = $("#nbLine"), btn = $("#nbBtn");
-  let item = null, doneUntil = 0, busy = false;
+  let item = null, doneUntil = 0, busy = false, said = "";
+  const live = $("#nbLive");
+  const say = (t) => { if (live) { live.textContent = ""; setTimeout(() => { live.textContent = t; }, 50); } };
   const showing = () => signedIn() && BAR_VIEWS.includes(ctx.view()) && (!!item || Date.now() < doneUntil);
   function draw() {
     const on = showing();
     el.hidden = !on; document.body.classList.toggle("has-now-bar", on);
     if (!on || Date.now() < doneUntil || busy) return;
     el.classList.remove("is-done"); btn.hidden = false; btn.disabled = false;
-    if (item.type === "checkin") {
-      line.textContent = `${item.focus}${item.with ? ` with ${item.with}` : ""} · ${startsLabel(item.starts_at, serverNow())}`;
-      btn.textContent = "I'm here";
-    } else {
-      line.textContent = `${item.with} wants to join ${item.focus}`;
-      btn.textContent = "View";
-    }
+    const txt = item.type === "checkin" ? `${item.focus}${item.with ? ` with ${item.with}` : ""} · ${startsLabel(item.starts_at, serverNow())}` : `${item.with} wants to join ${item.focus}`;
+    if (line.textContent !== txt) line.textContent = txt;   // not a live region: the countdown is never read out on its own
+    btn.textContent = item.type === "checkin" ? "I'm here" : "View";
+    // announce the moments that matter once: the bar appearing (or changing to another item), not every tick
+    const key = `${item.type}:${item.id}`;
+    if (key !== said) { said = key; say(txt); }
     el.dataset.type = item.type;
   }
   /** A pulse's bar item (null: nothing needs me now). */
-  function take(bar) { item = bar && (bar.type === "checkin" || bar.type === "answer") ? bar : null; draw(); }
+  function take(bar) { item = bar && (bar.type === "checkin" || bar.type === "answer") ? bar : null; if (!item) said = ""; draw(); }
   btn.addEventListener("click", async () => {
     if (!item || busy) return;
     const it = item;
@@ -657,7 +661,7 @@ export function initNowBar(ctx) {
     try {
       await api.checkin(it.id);
       busy = false; item = null; doneUntil = Date.now() + BAR_DONE_MS;
-      el.classList.add("is-done"); line.textContent = "You're here"; btn.hidden = true;
+      el.classList.add("is-done"); line.textContent = "You're here"; btn.hidden = true; say("You're here"); said = "";
       setTimeout(() => { doneUntil = 0; draw(); ctx.kick(); }, BAR_DONE_MS);
     } catch (err) {
       busy = false; btn.disabled = false; btn.textContent = "I'm here";
