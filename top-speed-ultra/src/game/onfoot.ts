@@ -1,6 +1,6 @@
 // Getting out at a venue (PROJECT_OC_ON_FOOT.md Phase 3a, PROJECT_OC_SPORTS_BAR.md J1): the venue's own page, loaded
 // only when you get out (its own chunks, so the game's boot is unchanged; scripts/single-file.mjs folds them into the
-// single-file page), mounted over the paused game; and the fade between the two.
+// single-file page), mounted over the paused game. Only the automatic trips to and from ramps use a blackout.
 import type { MountOptions, Mounted } from '../onfoot/embed';
 import type { VenueId } from './venues';
 
@@ -23,33 +23,42 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Keep the last parked frame on screen until the walk has actually drawn. Reuse
  *  the compositor surface, without a readback, snapshot or extra render target.
  *  The venue disables the game stylesheets, so this layer supplies its own layout. */
-export function parkedView(canvas: HTMLCanvasElement, name: string) {
+export function parkedView(canvas: HTMLCanvasElement, name: string, returning = false) {
   const parent = canvas.parentElement!, css = canvas.style.cssText;
   const layer = document.createElement('div'), note = document.createElement('div');
   layer.dataset.arrival = '';
   layer.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#13181d;touch-action:none';
   note.setAttribute('role', 'status');
-  note.textContent = 'Getting out at ' + name + '…';
-  note.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));width:max-content;max-width:90%;padding:12px 16px;background:#15191ef2;color:#fff;font:600 15px system-ui;border-radius:12px';
+  // The venue name was on the Park button. Keep the announcement for
+  // screen readers without putting a loading card over the road.
+  note.textContent = (returning ? 'Getting in at ' : 'Getting out at ') + name + '…';
+  note.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
   canvas.style.cssText = 'display:block;width:100%;height:100%;pointer-events:none';
   document.body.appendChild(layer);
   layer.append(canvas, note);
   let closed = false;
+  let motion: Animation | undefined;
   function close() {
     if (closed) return;
     closed = true;
+    motion?.cancel();
     parent.appendChild(canvas);
     canvas.style.cssText = css;
     layer.remove();
   }
-  async function reveal(reduced: boolean) {
+  // Step out on the driver's side. The cockpit moves right, uncovering
+  // the already-rendered lot. Reverse that same movement to get back in.
+  // Both surfaces stay opaque, including the first and last frames.
+  async function cross(reduced: boolean) {
     if (!reduced && !closed && layer.animate) {
-      const anim = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-in-out', fill: 'forwards' });
-      await anim.finished.catch(() => {});
+      motion = layer.animate([
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(100%)' },
+      ], { duration: 340, easing: 'cubic-bezier(.38,0,.32,1)', direction: returning ? 'reverse' : 'normal', fill: 'both' });
+      await motion.finished.catch(() => {});
     }
-    close();
   }
-  return { close, reveal };
+  return { close, cross };
 }
 
 export async function fade(on: boolean, ms = 360) {
