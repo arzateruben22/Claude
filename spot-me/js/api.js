@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { RELY, commitsOf, reliability, showsUp, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -621,9 +621,20 @@ const relyOf = (db, id) => {
   return b ? { kept: b.kept + r.kept, late: b.late + r.late, no_show: b.no_show + r.no_show, counted: b.counted + r.counted, partners: Math.max(b.partners, r.partners) } : r;
 };
 const showsUpOf = (db, id) => showsUp(relyOf(db, id));
-const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, ...m } = me; const r = db ? relyOf(db, me.id) : null;
+const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, ...m } = me; const r = db ? relyOf(db, me.id) : null;
   return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
-    shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0 }; };
+    shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0,
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at }; };
+/* Best matches (SPEC 4.5): the server's matchScore / matchReason on the same view, from my settings and my partners only */
+function withMatch(db, views) {
+  const me = db.me; if (!me) return views;
+  const self = meOut(me, db);
+  return views.map((v) => {
+    if (v.mine) return v;
+    const link = v.host && v.host.id ? linkOf(db, me.id, v.host.id) : null, ctx = { connected: !!link && link.status === "accepted" };
+    return { ...v, match: { score: matchScore(self, v, ctx), reason: matchReason(self, v, ctx) } };
+  });
+}
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 /** Who is in a session: the host and the people locked in (never a waiting or declined requester), as the server's peopleIn. */
@@ -851,7 +862,7 @@ function lockStore(db) {
   return {
     sessions: db.sessions, partners: (db.partners ||= []), asks: (db.asks ||= []), blocks: (db.blocks ||= []), presence: (db.presence ||= []),
     checkins: (db.checkins ||= []), late: (db.late ||= []),
-    lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: "everyone", created_at: null, onboarded_at: null } : null; },
+    lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: p.asks_from || "everyone", created_at: null, onboarded_at: p.onboarded_at || (id === "me" ? null : "2025-01-01T00:00:00Z") } : null; },
     newId: () => "m" + Date.now().toString(36) + (db.seq = (db.seq | 0) + 1),
   };
 }
@@ -1019,9 +1030,11 @@ const demoApi = {
     const hidden = blockedSet(db);   // a host I blocked: their sessions are left out (G6)
     const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s) && !hidden.has(s.host_id);
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
-    return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
+    return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: withMatch(db, db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me))), typed };
   },
-  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id }) {
+  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id, usual_times, asks_from, tz, onboarded }) {
+    // my training settings: the server's checkPrefs, before anything else is saved (a bad value refuses the whole save)
+    const pref = checkPrefs({ usual_times, asks_from, tz, onboarded }); if (!pref.ok) fail(pref.reason);
     // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
     const homeSent = home_gym !== undefined || home_gym_id !== undefined;
     const clearHome = homeSent && !String(home_gym ?? "").trim() && !home_gym_id;
@@ -1053,6 +1066,11 @@ const demoApi = {
       me.stats = rest; if ("sex" in stats) me.sex = sex || null;
     }
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const pv = pref.value;
+    if (pv.usual_times) me.usual_times = pv.usual_times;
+    if (pv.asks_from) me.asks_from = pv.asks_from;
+    if (pv.tz) me.tz = pv.tz;
+    if (pv.onboarded && !me.onboarded_at) me.onboarded_at = new Date().toISOString();   // once: the first run never opens again
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
     saveDemo(db); return { me: meOut(me, db) };
   },

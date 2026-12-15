@@ -3,7 +3,7 @@
    reaches the page as text (esc / textContent), never as markup. */
 
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK,
-  countdown, isInstant, instantIn, canMove, SHOWS_UP_WHY, LATE_BADGE } from "./levels.js";
+  countdown, isInstant, instantIn, canMove, SHOWS_UP_WHY, LATE_BADGE, byMatch, bySoonest } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS, demoTicker } from "./api.js";
@@ -12,6 +12,7 @@ import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initInbox, initSessions, initNowBar, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
+import { initFirstRun } from "./ask.js";
 
 {
   const $ = (s, el = document) => el.querySelector(s);
@@ -186,6 +187,20 @@ import { initReviews } from "./reviews.js";
   const PAGE = 6; state.showN = PAGE;
   const FAR_STEP = 12; state.farN = 0;   // FARTHER AWAY starts folded: "Show 12 more" opens it twelve at a time
   const relist = () => { state.showN = PAGE; state.farN = 0; drawCards(); };   // anything that changes what's listed starts again at the first page
+  /* Best matches or Soonest (SPEC 5.2): kept on this phone; signed out it is always Soonest */
+  const SORT_KEY = "spotme.sort";
+  state.sort = (() => { try { return localStorage.getItem(SORT_KEY) === "soon" ? "soon" : "best"; } catch (_e) { return "best"; } })();
+  const sortNow = () => (signedIn() && state.me ? state.sort : "soon");
+  function setSort(v) {
+    state.sort = v;
+    try { localStorage.setItem(SORT_KEY, v); } catch (_e) { /* this page only */ }
+    relist();
+  }
+  $("#pSort").addEventListener("click", () => {
+    if (!signedIn()) return openSignin("Sign in to see your best matches.");   // hidden signed out; kept for a sign-out under the finger
+    setSort(sortNow() === "best" ? "soon" : "best");
+  });
+  $("#pSetup").addEventListener("click", (e) => (e.currentTarget.dataset.mode === "pick" ? choosePartnersGym() : firstRun.open(0)));
   $("#search").addEventListener("input", (e) => { state.query = e.target.value; relist(); });
   $("#cards").addEventListener("click", (e) => {
     if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); }
@@ -336,7 +351,7 @@ import { initReviews } from "./reviews.js";
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span>${s.host.shows_up ? `<span class="pill pill-ok pill-xs p-up">Shows up</span>` : ""}</p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>${dist ? `<p class="p-dist">${esc(dist)}</p>` : ""}
         <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time>&nbsp;<span aria-hidden="true">·</span> <span class="p-nb p-left">${full ? "full" : `${left} left`}</span>${tags}</p>
-        ${st.line}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
+        ${st.line}${!st.line && s.match && s.match.reason ? `<p class="p-why clamp1"><span class="p-why-dot" aria-hidden="true"></span>${esc(s.match.reason)}</p>` : ""}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
       </div>
       <div class="p-side">
         ${st.side}
@@ -411,20 +426,37 @@ import { initReviews } from "./reviews.js";
     const say = (x) => (x.d < Infinity ? `${shortMi(x.d)} ${from}` : "");
     return { at, within: within.map((x) => [x.s, say(x)]), far: far.map((x) => [x.s, say(x)]), sample };
   }
+  /** The sort link's label, and "Set your gym and times for better matches" while I have neither (signed in only). */
+  function drawSort() {
+    const best = sortNow() === "best";
+    $("#pSortLabel").textContent = best ? "Best matches" : "Soonest";
+    const me = state.me, inn = signedIn() && !!me;
+    // a visitor has nothing to be matched on: the row stays out, so the first lifter keeps its place above the bar at 320 (KNOWN #5)
+    $("#pTools").hidden = !inn;
+    // signed in, one line beside the sort says what's missing (the "Pick your gym" card is for visitors, so the first lifter
+    // stays above the fold at 320): neither gym nor times → the first run; times but no gym shown → the picker
+    const bare = inn && !me.home_gym && !(me.usual_times || []).length, noGym = inn && !state.view && !homeOf(me);
+    const b = $("#pSetup");
+    b.hidden = !(bare || noGym);
+    b.dataset.mode = bare ? "setup" : "pick";
+    b.textContent = bare ? "Set your gym and times for better matches" : "Pick your gym";
+  }
   function drawCards() {
     const list = upcoming(state.sessions);
     drawGyms(); filterSummary(); drawTonight();
     const g = state.offer ? null : viewGym();
-    const shown = list.filter((s) => doable(s) && matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
+    const best = sortNow() === "best";
+    const shown = list.filter((s) => doable(s) && matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s)).sort(best ? byMatch : bySoonest);
     const el = $("#cards");
+    drawSort();
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
     $("#boardCount").textContent = `${hosts} lifter${hosts === 1 ? "" : "s"}`;
     const filtered = state.filter.levels.length || state.filter.sex || state.query.trim() || state.when !== "any";
     if (!g) {
-      // nobody has picked a gym on this phone and there's no home gym: one card asks for it (bone, so a row's Spot me
+      // a visitor who hasn't picked a gym on this phone: one card asks for it (signed in, the line beside the sort does; bone, so a row's Spot me
       // stays the screen's coral), then every open session
-      const ask = !state.view && !homeOf(state.me) ? `<li class="card bd-pick"><p>Pick your gym to see who's training there.</p> <button type="button" class="btn btn-primary btn-sm" data-pick-gym>Pick your gym</button></li>` : "";
+      const ask = !state.view && !homeOf(state.me) && $("#pTools").hidden ? `<li class="card bd-pick"><p>Pick your gym to see who's training there.</p> <button type="button" class="btn btn-primary btn-sm" data-pick-gym>Pick your gym</button></li>` : "";
       if (!shown.length) {
         el.innerHTML = ask + `<li class="empty"><h3>${filtered ? "Nothing matches yet" : "No sessions posted yet"}</h3>
           <p class="muted small">${filtered ? "Try another gym, time or level. Or post the session you're looking for and people will find you." : "Post when and where you're lifting and people at your level can join."}</p>
@@ -866,11 +898,12 @@ import { initReviews } from "./reviews.js";
     closeSheet("signinSheet");
     await train.onSignChange(); await load(); route();
     train.afterSignin();
-    if (offerJoin()) return toast("Signed in.");
+    if (offerJoin()) { toast("Signed in."); return startOnce(); }   // the offered row waits under the first run (GC-E13)
     if (next) { toast("Signed in."); return next(); }
-    toast("Signed in. Add your stats to get your level.");
-    if (!state.me?.level) openProfile();
+    if (!startOnce()) toast("Signed in.");   // the first run says enough by itself
   }
+  /** The first run, once: after sign-in when the account hasn't done or skipped it (SPEC 5.6). */
+  function startOnce() { if (!(signedIn() && state.me && state.me.onboarded === false)) return false; firstRun.open(0); return true; }
   /** A Spot me tapped while signed out: the row asks "Join … ?" now that you're in. True when it did. */
   function offerJoin() {
     let t = state.thenJoin;
@@ -975,6 +1008,7 @@ import { initReviews } from "./reviews.js";
     $("#setEmail").checked = me.email_ok !== false;
     $("#setModRow").hidden = LIVE; $("#setMod").checked = me.role === "moderator";
     $("#profileError").textContent = "";
+    firstRun.drawSettings();
     openSheet("profileSheet");
     document.dispatchEvent(new CustomEvent("spotme:profile"));   // Privacy > Blocked (js/train.js)
     if (nameFirst) { $("#prName").scrollIntoView({ block: "center" }); $("#prName").focus(); }
@@ -1274,6 +1308,21 @@ import { initReviews } from "./reviews.js";
     spotPost: (g) => openPost(undefined, { spotNow: g }),
   });
 
+  /* ════════════ first run and my training settings (js/ask.js) ════════════ */
+  const firstRun = initFirstRun({
+    $, esc, toast, openSheet, closeSheet, pickGym, gymSub, placeKey, api, getMe: () => state.me, setMe: (m) => { state.me = m; }, homeOf,
+    cardPick: () => (state.view && !state.view.any && state.view.gym ? { gym: state.view.gym, gym_id: state.view.gym_id || null, key: state.view.key || placeKey(state.view) } : null),
+    changed: () => load(),
+    finished: async ({ done, said, gym }) => {
+      if (done) { state.sort = "best"; try { localStorage.setItem(SORT_KEY, "best"); } catch (_e) { /* this page only */ } }
+      if (gym) { state.view = null; try { localStorage.removeItem(VIEW_KEY); } catch (_e) { /* this page only */ } }   // Partners opens on the gym I just set
+      await load();
+      if (!done) return;
+      if (curView() !== "partners") nav("#partners");
+      toast(said || "Set your gym and times any time from Partners.");
+    },
+  });
+
   /* ════════════ load + boot ════════════ */
   function drawAll() {
     const name = state.me && state.me.name;
@@ -1312,7 +1361,7 @@ import { initReviews } from "./reviews.js";
   if (linkError) { openSignin(); $("#signinError").textContent = linkError; }
   await load();
   route();
-  if (!wasIn && signedIn()) { await train.onSignChange(); route(); offerJoin(); }   // the link landed: offer back the Spot me tapped before
+  if (!wasIn && signedIn()) { await train.onSignChange(); route(); offerJoin(); startOnce(); }   // the link landed: offer back the Spot me tapped before, then the first run
   /* the gym list: warm in idle time after the first paint, so the picker opens with it there (it's precached by sw.js) */
   setTimeout(() => (window.requestIdleCallback || setTimeout)(() => gymsReady().catch(() => {})), 1500);
   /* the picker's Try again reloaded the page (a failed import() stays failed for the page): open it again as it was */

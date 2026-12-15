@@ -1358,3 +1358,51 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .up-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .up-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 999px; }
 .mod-rely { color: hsl(var(--muted-foreground)); }
+
+/* ── Best matches (LK6, SPEC 5.2): the sort link under the board head, the setup line, a reason under each row ── */
+.p-tools[hidden] { display: none; }
+.p-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin: -4px 0 6px; }
+.p-sort { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; text-decoration: none; color: hsl(var(--muted-foreground)); }
+.p-sort svg { width: 16px; height: 16px; flex: none; }
+.p-sort span { color: hsl(var(--foreground)); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: hsl(var(--foreground) / .35); }
+.p-setup { min-height: 44px; font-size: 14px; text-align: left; }
+.p-why { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.p-why-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--brand)); }
+@media (max-width: 360px) { .p-why { grid-column: 2 / -1; } }
+
+/* ── first run (#startSheet, SPEC 5.6): three skippable steps ── */
+.fr-sheet .sheet-inner { gap: 14px; }
+.fr-top { display: flex; align-items: flex-start; gap: 12px; }
+.fr-top .steps { flex: 1; min-width: 0; }
+.fr-skip { flex: none; min-height: 44px; padding: 0 4px; font-size: 14.5px; }
+.fr-step { display: grid; gap: 12px; }
+.fr-step[hidden] { display: none; }
+.fr-step .h2 { font-size: 1.35rem; outline: none; }
+.fr-how { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 600 12px/1.2 var(--font-display); color: hsl(var(--muted-foreground)); }
+.fr-how li { display: inline-flex; align-items: center; gap: 6px; }
+.fr-how li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--muted-foreground) / .6); }
+.fr-how li:first-child::before { background: hsl(var(--brand)); }
+.fr-how li:not(:last-child)::after { content: "→"; margin-left: 2px; opacity: .6; }
+.fr-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fr-time { display: grid; justify-items: start; align-content: center; gap: 2px; min-height: 56px; padding: 8px 14px; white-space: normal; text-align: left; border: 1px solid hsl(var(--border)); border-radius: var(--radius-field); background: hsl(var(--card)); color: hsl(var(--foreground)); font: inherit; cursor: pointer; }
+.fr-time b { font: 700 14.5px/1.2 var(--font-display); }
+.fr-time span { font-size: 12.5px; color: hsl(var(--muted-foreground)); }
+.fr-time[aria-pressed="true"] { border-color: hsl(var(--foreground) / .7); background: hsl(var(--muted)); }
+.fr-time[aria-pressed="true"] b::after { content: " ✓"; }
+.fr-est-btn { justify-self: start; min-height: 44px; font-size: 14px; }
+.fr-est { display: grid; gap: 10px; }
+.fr-est[hidden] { display: none; }
+.fr-est-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.fr-est-grid .field { font-size: 16px; }
+.fr-foot { justify-content: space-between; }
+
+/* ── my training settings on the profile sheet (SPEC 5.8) ── */
+.pr-row { display: grid; gap: 8px; }
+.pr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.pr-saved { font-size: 13px; color: hsl(var(--ok)); min-height: 1em; }
+.pr-row .hint .link-btn { min-height: 44px; display: inline-flex; align-items: center; margin-left: 4px; }
+.seg > [aria-checked="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+#prAsks > * { min-height: 44px; }
+.fr-time:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+/* a skipped first-run step keeps readable text (contrast); the dashed dot says it was skipped */
+.fr-top .st.is-skip .st-label { opacity: 1; color: hsl(var(--muted-foreground)); }

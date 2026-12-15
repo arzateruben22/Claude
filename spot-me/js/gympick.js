@@ -8,6 +8,7 @@
      mode "partners": "Any gym" first; only listed gyms and gyms with open sessions (no "Use what I typed").
      mode "post":     the last row while typing is Use “…” (checked with the server's own rule, checkGymText).
      mode "here":     the same as "post", for "At the gym" and "Need a spotter" (js/online.js): "Where are you training?"
+     mode "home":     the same as "post", for my home gym (first run step 1 and the profile sheet, js/ask.js): "Your gym"
    Location: asked for only when Near me is tapped, rounded, kept in this module for this page load. Never stored,
    never sent. Everything shown is text (esc). Every message is a line inside the sheet, never the toast. */
 
@@ -301,12 +302,12 @@ export function initGymPick(host) {
     { enableHighAccuracy: false, maximumAge: 600000, timeout: 8000 });
   });
 
-  /** Open the picker. opts: { mode: "partners" | "post" | "here", current: the gym shown now, q: text to start with }. */
+  /** Open the picker. opts: { mode: "partners" | "post" | "here" | "home", current: the gym shown now, q: text to start with }. */
   return function pickGym(opts = {}) {
     if (run) done(null);
     return new Promise((resolve) => {
-      run = { mode: ["post", "here"].includes(opts.mode) ? opts.mode : "partners", current: opts.current || null, resolve, opener: document.activeElement, rows: [], active: -1, failed: false };
-      $("#gpTitle").textContent = { post: "Gym for this session", here: "Where are you training?", partners: "Show sessions at" }[run.mode];
+      run = { mode: ["post", "here", "home"].includes(opts.mode) ? opts.mode : "partners", current: opts.current || null, resolve, opener: document.activeElement, rows: [], active: -1, failed: false };
+      $("#gpTitle").textContent = { post: "Gym for this session", here: "Where are you training?", home: "Your gym", partners: "Show sessions at" }[run.mode];
       input.value = opts.q || "";
       if (located === "denied" || located === "failed") located = "";
       draw();

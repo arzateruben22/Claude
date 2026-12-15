@@ -149,6 +149,8 @@
         <h2 class="h3 open-head"><span class="live-dot" aria-hidden="true"></span>Open to train <span class="small muted" id="boardCount" aria-live="polite"></span></h2>
         <button type="button" class="link-btn" id="postBtn">Post a session</button>
       </div>
+      <div class="p-tools" id="pTools" hidden><button type="button" class="link-btn p-sort" id="pSort" aria-describedby="pSortHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4m-3.5 3.5L17 4l3.5 3.5"/></svg><span id="pSortLabel">Soonest</span></button><span class="sr-only" id="pSortHint">Changes the order of the list</span>
+        <button type="button" class="link-btn p-setup" id="pSetup" hidden>Set your gym and times for better matches</button></div>
       <ul class="cards p-cards" id="cards"></ul>
       <p class="safety-line" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Meet inside the gym, use a spotter on heavy lifts, and only share contact details with people you've trained with.</span></p>
       <section class="your-people" id="yourPeople" aria-labelledby="yourPeopleHead">
@@ -426,6 +428,17 @@
 
     <div class="field-group"><label class="label" for="prContact">Contact for connections <span class="muted" style="font-weight:400">(optional)</span></label><input class="field" id="prContact" maxlength="80" placeholder="e.g. Instagram handle or a number"><span class="hint">Only people you've connected with see this. Never shown on the board.</span></div>
 
+    <fieldset class="settings pr-train" id="trainBox"><legend class="label">Matching</legend>
+      <div class="pr-row"><span class="pr-head"><b id="prGymHead">Home gym</b><span class="pr-saved" id="prGymSaved" role="status"></span></span>
+        <button type="button" class="field gp-open gp-field" id="prGym" aria-haspopup="dialog" aria-describedby="prGymHead prGymHint"><span class="gp-open-text"><span class="gp-label" id="prGymName">Pick your gym</span><span class="gp-open-sub" id="prGymSub">Search by name, brand or city</span></span><span class="gp-change">Change</span></button>
+        <span class="hint" id="prGymHint">Best matches start here. Only you see it. <button type="button" class="link-btn" id="prGymRemove" hidden>Remove</button></span></div>
+      <div class="pr-row"><span class="pr-head"><b id="prTimesHead">Usual times</b><span class="pr-saved" id="prTimesSaved" role="status"></span></span>
+        <div class="fr-times" id="prTimes" role="group" aria-labelledby="prTimesHead"></div></div>
+      <div class="pr-row"><span class="pr-head"><b id="prAsksHead">Who can ask me to train</b><span class="pr-saved" id="prAsksSaved" role="status"></span></span>
+        <div class="seg seg-sm" id="prAsks" role="radiogroup" aria-labelledby="prAsksHead"></div></div>
+      <p class="form-error" id="trainError" role="alert"></p>
+    </fieldset>
+
     <fieldset class="settings" id="privacyBox"><legend class="label">Privacy</legend>
       <div class="block-box"><span><b id="blockHead">Blocked</b><span class="hint">Blocked members can't see your sessions or profile, message you or ask you to train, and they aren't told. Block someone from a chat's Block or report.</span></span>
         <ul class="block-list" id="blockList" aria-labelledby="blockHead"></ul></div>
@@ -441,6 +454,44 @@
     <div class="sheet-foot">
       <button type="button" class="btn btn-ghost" id="signoutBtn">Sign out</button>
       <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ═══ FIRST RUN (three skippable steps, SPEC 5.6) ═══ -->
+<dialog class="sheet fr-sheet" id="startSheet" aria-labelledby="frTitle0">
+  <form class="sheet-inner" id="frForm" novalidate>
+    <div class="fr-top"><ol class="steps" id="frSteps"></ol><button type="button" class="link-btn fr-skip" id="frSkip">Skip</button></div>
+    <section class="fr-step" data-fr="0">
+      <ol class="fr-how" aria-label="How Spot Me works"><li>Find</li><li>Lock in</li><li>Train</li><li>Review</li></ol>
+      <h2 class="h2" id="frTitle0" tabindex="-1">Where do you train?</h2>
+      <p class="small muted" id="frGymHint">We'll show you people at your gym first. Only you see this.</p>
+      <button type="button" class="field gp-open gp-field" id="frGym" aria-haspopup="dialog" aria-describedby="frGymHint"><span class="gp-open-text"><span class="gp-label" id="frGymName">Pick your gym</span><span class="gp-open-sub" id="frGymSub">Search by name, brand or city</span></span><span class="gp-change">Change</span></button>
+    </section>
+    <section class="fr-step" data-fr="1" hidden>
+      <h2 class="h2" id="frTitle1" tabindex="-1">When do you usually train?</h2>
+      <p class="small muted">Pick any that fit.</p>
+      <div class="fr-times" id="frTimes" role="group" aria-labelledby="frTitle1"></div>
+    </section>
+    <section class="fr-step" data-fr="2" hidden>
+      <h2 class="h2" id="frTitle2" tabindex="-1">What's your level?</h2>
+      <div class="level-pick" id="frLevels" role="radiogroup" aria-labelledby="frTitle2"></div>
+      <button type="button" class="link-btn fr-est-btn" id="frEstBtn" aria-expanded="false" aria-controls="frEst">Not sure? Work it out from your lifts</button>
+      <div class="fr-est" id="frEst" hidden>
+        <p class="small muted">Best single rep for each, and your bodyweight, all in the same unit (kg or lb).</p>
+        <div class="fr-est-grid">
+          <div class="field-group"><label class="label small-label" for="frBw">Bodyweight</label><input class="field" id="frBw" type="number" inputmode="decimal" step="any" min="0"></div>
+          <div class="field-group"><label class="label small-label" for="frSq">Squat</label><input class="field" id="frSq" type="number" inputmode="decimal" step="any" min="0"></div>
+          <div class="field-group"><label class="label small-label" for="frBp">Bench press</label><input class="field" id="frBp" type="number" inputmode="decimal" step="any" min="0"></div>
+          <div class="field-group"><label class="label small-label" for="frDl">Deadlift</label><input class="field" id="frDl" type="number" inputmode="decimal" step="any" min="0"></div>
+        </div>
+        <div class="est-out" id="frEstOut" aria-live="polite" hidden></div>
+      </div>
+    </section>
+    <p class="form-error" id="frError" role="alert"></p>
+    <div class="sheet-foot fr-foot">
+      <button type="button" class="btn btn-ghost" id="frBack">Back</button>
+      <button type="submit" class="btn btn-primary" id="frNext">Next</button>
     </div>
   </form>
 </dialog>

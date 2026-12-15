@@ -92,8 +92,8 @@ await test("LS e2e#7 the Test Day still joins at once", async () => {
 
 await test("LK2c two sample people ask to join my post at a sample gym; locking one in closes the other", async () => {
   await fresh();
-  const T = new Date(Date.now() + 26 * 3600e3), tz = "UTC";
-  const date = ymdIn(T, tz), start = Math.ceil(minutesIn(T, tz) / 60) * 60 % 1440;
+  const T = new Date(Math.ceil((Date.now() + 26 * 3600e3) / 3600e3) * 3600e3), tz = "UTC";   // the next whole hour, its own date (late at night it is tomorrow's)
+  const date = ymdIn(T, tz), start = minutesIn(T, tz);
   const r = await api.post({ level: "intermediate", gym_id: "s0001", gym: "", date, start_min: start, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
   assert.equal(r.samples, true); assert.equal(r.session.instant, false);
   await wait(150);
@@ -488,6 +488,25 @@ await test("LK5 review: I checked in and Leo never did; my no-show gives him exa
   await api.demoModerator(true);
   const r = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
   assert.deepEqual(r.subject.rely, { kept: 0, late: 0, no_show: 1, counted: 1 });
+});
+
+await test("LK6 demo parity: the first run's one save, the server's prefs rule, the server's match on board rows (my partner Dev included)", async () => {
+  await fresh();
+  const { matchScore, matchReason } = await import("../js/levels.js");
+  assert.equal((await api.board()).me.onboarded, false, "a new member hasn't done the first run");
+  assert.ok((await api.board()).sessions.every((s) => s.mine || (s.match && typeof s.match.score === "number")), "every other row has a match");
+  await assert.rejects(api.saveProfile({ usual_times: ["dawn"], level: "elite" }), /Pick times from the list\./);
+  assert.equal(db().me.level, null, "nothing else in that save went through");
+  const r = await api.saveProfile({ home_gym_id: "s0001", home_gym: "", usual_times: ["weekends", "evenings"], asks_from: "nobody", level: "intermediate", onboarded: true });
+  assert.deepEqual([r.me.home_gym_key, r.me.usual_times, r.me.asks_from, r.me.level, r.me.onboarded], ["id:s0001", ["evenings", "weekends"], "nobody", "intermediate", true]);
+  assert.ok(!("onboarded_at" in r.me) && !("tz" in r.me));
+  const b = await api.board();
+  for (const s of b.sessions.filter((x) => !x.mine)) {
+    const ctx = { connected: s.host.id === "h2" };   // Dev: the demo's accepted connection
+    assert.deepEqual(s.match, { score: matchScore(b.me, s, ctx), reason: matchReason(b.me, s, ctx) }, s.id);
+  }
+  assert.ok(b.sessions.some((s) => /^Your gym/.test(s.match && s.match.reason || "")), "a row at my sample gym says so");
+  assert.ok(b.sessions.filter((s) => s.host.id === "h2").every((s) => /you're partners/i.test(s.match.reason) || s.match.reason.split(" · ").length === 3), "Dev is my partner");
 });
 
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);
