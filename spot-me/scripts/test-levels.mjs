@@ -23,6 +23,26 @@ test("browser and server use the same rules file", () => {
   assert.equal(e, f, "copy js/workouts.js to server/functions/_shared/workouts.js");
 });
 
+test("GC-G4 the gym directory and its rules are byte-identical on the server", () => {
+  for (const f of ["gyms.js", "gyms-data.js"]) {
+    const a = readFileSync(new URL(`../js/${f}`, import.meta.url), "utf8");
+    const b = readFileSync(new URL(`../server/functions/_shared/${f}`, import.meta.url), "utf8");
+    assert.equal(a, b, `copy js/${f} to server/functions/_shared/${f} (gyms-data.js: node scripts/gyms/build.mjs writes both)`);
+  }
+});
+
+test("GC-G25 js/levels.js imports nothing from gyms* (the directory loads lazily; the rules never wait for it)", () => {
+  const src = readFileSync(new URL("../js/levels.js", import.meta.url), "utf8");
+  assert.ok(!/\bimport\b[^;]*gyms/.test(src) && !/import\(\s*["'][^"']*gyms/.test(src));
+});
+
+test("G1-contact rule: the chain 'Snap Fitness' is not a Snapchat handle; 'snap fitnessmaya' still is", () => {
+  assert.equal(contactIn("Snap Fitness · Orange"), "");
+  assert.equal(contactIn("snap gym after work"), "");
+  assert.equal(contactIn("snap fitnessmaya"), "snap fitnessmaya");
+  assert.equal(contactIn("snap mayalifts"), "snap mayalifts");
+});
+
 test("scan#0 the schema upgrade renames members whose name was made from their email", () => {
   const sql = readFileSync(new URL("../server/schema.sql", import.meta.url), "utf8");
   const upgrade = sql.slice(sql.indexOf("-- ── upgrading a database"), sql.indexOf("-- ── the three writes"));

@@ -196,6 +196,12 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await shot(p, `${size}-demo-banner-open`);
       await p.click("#demoBar summary"); assert.equal((await read()).open, false, "a second tap closes it");
     });
+    await check(`${size}: G1 the footer credits the gym list (Overture Maps Foundation) and fits without sideways scroll`, async () => {
+      assert.match(await p.textContent(".site-footer"), /Gym places: Overture Maps Foundation/);
+      assert.ok(!/official|affiliated with/i.test(await p.textContent(".site-footer")));
+      await p.evaluate(() => document.querySelector(".site-footer").scrollIntoView()); await noHScroll(p);
+      await shot(p, `${size}-footer`);
+    });
     await check(`${size}: old links still route (#people → #partners)`, async () => { await go(p, "people"); assert.equal(await p.evaluate(() => location.hash), "#partners"); });
     await check(`${size}: no console errors`, async () => noErrors(p));
     await p.context().close();
@@ -1329,6 +1335,17 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       const icons = await p.evaluate(async () => Promise.all(["/icons/icon.svg", "/icons/apple-touch-icon.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"].map((u) => fetch(u).then((r) => r.ok, () => false))));
       assert.deepEqual(icons, [true, true, true, true], "scan#119 the icons work offline");
       assert.deepEqual(p.errors, []);
+    });
+    await check("G1 the gym directory is precached: offline, it loads and searches (lazy import, not on the page's first load)", async () => {
+      const r = await p.evaluate(async () => {
+        const first = performance.getEntriesByType("resource").some((e) => /gyms(-data)?\.js/.test(e.name));
+        const [d, g] = await Promise.all([import("/js/gyms-data.js"), import("/js/gyms.js")]);
+        const ix = g.makeIndex(d.default);
+        return { first, n: ix.open.length, top: g.searchGyms(ix, "eos ana").rows.map((x) => x.label) };
+      });
+      assert.equal(r.first, false, "index.html doesn't load the list");
+      assert.ok(r.n > 1000, `${r.n} gyms`);
+      assert.deepEqual(r.top, ["EoS Fitness · Anaheim", "EoS Fitness · Santa Ana"]);
     });
     await ctx.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true });
   }

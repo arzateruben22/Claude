@@ -149,8 +149,8 @@ export const plainText = (text) => String(text ?? "").normalize("NFKC").replace(
 const TLD = "com|net|org|io|co|me|app|gg|ly|tv|uk|ca|au|de|fr|nl|mx|br|info|biz|xyz|link|site|online|club|fit|fitness|page|dev|ai|bio|ee|cc|ws|store|shop|social|fans|vip|lol|gl|gd|nu|be|us|to|tk|ml";
 const WEIGHTISH = /^(?:\d+(?:[.,]\d+)?(?:kg|kgs|k|lb|lbs|x\d+)?|rpe\d.*|rir\d.*|bw|bodyweight|the|gym|home|noon)$/i;
 // a handle word then a name: "ig mayalifts", "add me on insta maya.lifts". Ordinary words after it ("snap the hips",
-// "ig story was fire") are not a name.
-const NOT_HANDLE = "the|a|an|and|or|but|so|is|was|it|its|me|my|you|your|his|her|their|them|this|that|to|of|on|in|at|up|down|back|out|off|through|into|with|from|for|too|also|lol|haha|post|posts|story|stories|reel|reels|live|page|account|pic|pics|photo|photos|video|vid|hips|bar|elbows|lockout|city";
+// "ig story was fire", the gym chain "Snap Fitness") are not a name.
+const NOT_HANDLE = "the|a|an|and|or|but|so|is|was|it|its|me|my|you|your|his|her|their|them|this|that|to|of|on|in|at|up|down|back|out|off|through|into|with|from|for|too|also|lol|haha|post|posts|story|stories|reel|reels|live|page|account|pic|pics|photo|photos|video|vid|hips|bar|elbows|lockout|city|fitness|gym";
 const CONTACT = [
   /[^\s@]+@[^\s@]+\.[a-z]{2,}/i,                                                                            // email
   /[a-z0-9._-]+@(?:gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|proton(?:mail)?|aol|gmx)\b/i,                 // maya@gmail

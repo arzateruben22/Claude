@@ -8,9 +8,9 @@
    - Fonts: the saved copy at once, refreshed in the background (fetched once at install too, so they work offline).
    Anything else (the database, sign-in) is never touched or cached.
    Release checklist: bump CACHE, and add any new file under js/ or css/ to SHELL so the app opens offline on day one. */
-const CACHE = "spotme-v8";
+const CACHE = "spotme-v9";
 const SHELL = ["/", "/css/style-kit.css", "/css/spotme.css", "/js/config.js", "/js/halftone.js", "/js/board.js", "/js/api.js",
-  "/js/train.js", "/js/online.js", "/js/reviews.js", "/js/helix.js", "/js/app.js", "/js/levels.js", "/js/standards.js", "/js/workouts.js", "/js/demo-seed.js",
+  "/js/train.js", "/js/online.js", "/js/reviews.js", "/js/helix.js", "/js/app.js", "/js/levels.js", "/js/standards.js", "/js/workouts.js", "/js/demo-seed.js", "/js/gyms.js", "/js/gyms-data.js",
   "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/icon.svg", "/icons/apple-touch-icon.png"];
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap";
 const FONTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
