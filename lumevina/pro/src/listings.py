@@ -59,7 +59,7 @@ CATALOG = {
              "A Start Here guide, including how to add your logo"],
             ["Fillable PDF, US Letter (8.5 x 11 in)", "Fillable PDF, A4",
              "Editable Word file (works in Microsoft Word, Google Docs and Pages)",
-             "Canva template link: opens your own copy in Canva (a free account works), plus a Canva-ready PDF"], legal=True),
+             "Canva-ready PDF: upload it to Canva (a free account works) and edit every page"], legal=True),
     },
     "02": {
         "title": "Aftercare Cards for Estheticians, 8 Printable 5x7 Cards and Phone Versions, Facial, Peel, Waxing, Lash Lift, Brow Lamination",

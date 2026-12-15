@@ -368,7 +368,7 @@ START = {
         ("Word file", "The same forms, fully editable: add your logo, change the wording, delete what you don't offer."),
         ("The forms", "Client Intake · Health History · consents for facials, acne facials, peels, dermaplaning, "
                       "microneedling, LED, waxing and tinting · Parent or Guardian · Photo Release · Policies"),
-        ("Canva", "**[Open the Canva template](https://canva.link/ixk1wr4tcijm1or)** for your own copy, or upload the Canva PDF."),
+        ("Canva PDF", "Upload it to Canva (a free account works) and edit every page there."),
     ],
     "tips": [
         "Type your studio's name on the STUDIO line at the top of each page.",

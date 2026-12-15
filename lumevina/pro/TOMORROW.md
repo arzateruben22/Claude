@@ -45,9 +45,11 @@ In Shop Manager, go to Listings, then Add a listing.
 - [ ] Preview the listing on your phone, then publish. Etsy charges $0.20.
 - [ ] **Launch sale, same day:** Marketing › Sales and discounts › 30% off for 14 days. Buyers see $24 crossed out and $16.80. After 14 days it goes back to $24 on its own.
 
-## 4b · Canva template link ✓ done
+## 4b · Canva (nothing to do)
 
-The link is in Start Here (the Canva line under "What's inside"). Before you publish, open https://canva.link/ixk1wr4tcijm1or in a private or incognito window. It should offer **Use template** (a copy for the buyer), not open your own design for editing. If it opens your design, make a new link from Share › More › **Template link** instead.
+Buyers upload the "For Canva" PDF to their own Canva, which works on a free account. A one-click template link
+needs Canva Pro. If you ever get Pro: Share › Template link › Create, then send the link over and it goes into
+Start Here. Keep your design's Collaboration link set to "Only you can access".
 
 ## 5 · The first week
 
