@@ -24,7 +24,7 @@
 // POST { action: "send", id, body }              → { message }                   connections only: a nudge email, once a day per pair
 // POST { action: "report", kind, id, reason, text? } → { ok }                    workout | comment | message
 // POST { action: "settings_save", email_ok }     → { me }
-// POST { action: "delete_account" }              → { ok }                        hosted sessions are called off, partners told
+// POST { action: "delete_account" }              → { ok }                        lift_release first: everyone involved is told
 // POST { action: "mod_reports" }                 → { reports }                   moderators
 // POST { action: "mod_resolve", id, outcome, hide?, ban?, note? } → { ok }       moderators
 //
@@ -44,7 +44,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
+import { checkName, shortName, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
@@ -52,7 +52,7 @@ import { TEST_DAY } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
-import { lockedIds, lockedSessionIds } from "../_shared/lockin.ts";
+import { lockedIds, lockedSessionIds, release, takeDown } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -601,20 +601,10 @@ async function handle(req: Request): Promise<Response> {
 
     case "delete_account": {
       const no = needMe() ?? await slow("delete", 5, 60); if (no) return no;
-      // call off the sessions they're hosting, and tell the partners
-      const { data: hosting } = await db.from("lift_sessions").select("*").eq("host_id", me.id).eq("status", "open").gt("starts_at", nowIso());
-      for (const s of hosting ?? []) {
-        const ids = await lockedIds(db, s.id);
-        if (ids.length) {
-          const { data: to } = await db.from("lifters").select("email, email_ok").in("id", ids);
-          for (const p of (to ?? []).filter((x: any) => x.email_ok !== false)) {
-            await sendEmail(p.email, `Session off: ${s.focus}`, page("This session is off",
-              para(`The host closed their Spot Me account, so the session you joined is off:`) +
-              para(`${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`) + para("There may be another one at your level on the board."),
-              site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
-          }
-        }
-      }
+      // everything ahead of them ends first, and the people it involved are told while their name can still be read
+      // (SPEC 3.6): their hosted sessions are called off, the hosts of sessions they were locked into hear they can't make
+      // it (scan #90), their requests and asks close. If this fails, nothing is deleted.
+      if (!(await release(db, me.id))) return say("Couldn't delete the account just now. Try again, or contact the moderators.", 500);
       // their rate-limit rows go too (keyed by member id; older rows were keyed by email)
       await db.from("request_log").delete().like("key", `%:m:${me.id}`);
       await db.from("request_log").delete().like("key", `%:email:${String(me.email ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}`);
@@ -663,14 +653,21 @@ async function handle(req: Request): Promise<Response> {
       if (!r) return say("That report is gone.", 404);
       const now = nowIso();
       const table: Record<string, string> = { session: "lift_sessions", workout: "workouts", comment: "workout_comments" };
-      if (body.hide === true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: now }).eq("id", r.subject_id);
+      // a moderator taking a session down ends it for everyone in it, and tells them (S6b); three reports only hide (S6a)
+      if (body.hide === true && r.subject_type === "session") { if (!(await takeDown(db, r.subject_id))) return say("Couldn't save that just now. Nothing was changed. Try again.", 500); }
+      else if (body.hide === true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: now }).eq("id", r.subject_id);
       if (body.ban === true) {
         let who = r.subject_type === "lifter" ? r.subject_id : null;
         if (r.subject_type === "session") who = (await db.from("lift_sessions").select("host_id").eq("id", r.subject_id).maybeSingle()).data?.host_id;
         if (r.subject_type === "workout") who = (await oneWorkout(r.subject_id))?.lifter_id;
         if (r.subject_type === "comment") who = (await db.from("workout_comments").select("lifter_id").eq("id", r.subject_id).maybeSingle()).data?.lifter_id;
         if (r.subject_type === "message") who = (await db.from("lift_messages").select("sender_id").eq("id", r.subject_id).maybeSingle()).data?.sender_id;
-        if (who && who !== me.id) await db.from("lifters").update({ banned_at: now }).eq("id", who);
+        // a ban releases everything they had ahead of them (scan #9, #47, #76): hosted sessions off, their locks and
+        // requests end, asks close, presence goes, and everyone involved is told
+        if (who && who !== me.id) {
+          await db.from("lifters").update({ banned_at: now }).eq("id", who);
+          if (!(await release(db, who))) return say("Couldn't save that just now. Nothing was changed. Try again.", 500);
+        }
       }
       // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53),
       // never what a moderator took down: once any report on it was actioned, it stays hidden (scan #75)

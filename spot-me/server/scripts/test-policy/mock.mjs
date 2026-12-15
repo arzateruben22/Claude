@@ -151,6 +151,7 @@ export function makeDb(seed = {}, users = {}) {
     lift_sweep: (a) => twins.liftSweep(store(), a.p_lifter ?? null, a.p_rules, now()),
     lift_busy: (a) => twins.liftBusy(store(), a.p_lifter, a.p_at, a.p_except ?? null, { span: a.p_span }, now()),
     lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
+    lift_release: (a) => twins.liftRelease(store(), a.p_lifter, a.p_rules, now()),
     presence_pulse: (a) => {
       db.calls.push(["presence_pulse", a.p_lifter ?? null, a.p_set ?? null]);
       return twins.presencePulse(store(), a.p_lifter ?? null, a.p_set ?? null, a.p_gym ?? "", a.p_gym_id ?? null, a.p_gym_key ?? "", a.p_rules ?? {}, now());
@@ -165,7 +166,7 @@ export function makeDb(seed = {}, users = {}) {
     realTime: () => { delete globalThis.__now; },
     from, tables, failReads: (t, on = true) => (on ? failing.add(t) : failing.delete(t)),
     rpc: async (fn, args) => {
-      // the SQL functions that get their twin in a later slice (liftCheckin, liftLate in LK4; liftRelease in LK3; liftAsk,
+      // the SQL functions that get their twin in a later slice (liftCheckin, liftLate in LK4; liftAsk,
       // liftAskAnswer in LK7) fail loudly here rather than pass on a rule nobody ran
       if (!rpcs[fn]) throw new Error(`mock: no twin for ${fn} yet`);
       fill();
@@ -175,13 +176,12 @@ export function makeDb(seed = {}, users = {}) {
     auth: {
       getUser: async (jwt) => ({ data: { user: users[jwt] ?? null } }),
       // deleting the auth user cascades to everything that references the member (schema.sql: on delete cascade). C27 /
-      // scan #8: first the lifters_release trigger calls their upcoming hosted sessions off (cancel_code 'account', the
-      // twin of lift_call_off), then lift_sessions.host_id is set null, so past sessions, results and reviews stay
+      // scan #8: first the lifters_release trigger runs lift_release (their upcoming hosted sessions are called off with
+      // cancel_code 'account', their requests and locks end), then lift_sessions.host_id is set null, so past sessions,
+      // results and reviews stay
       admin: { deleteUser: async (id) => {
         fill();
-        for (const s of T("lift_sessions").filter((x) => x.host_id === id && x.status === "open" && Date.parse(x.starts_at) > clockNow())) {
-          twins.liftCallOff(store(), s.id, null, "account", {}, clockNow());
-        }
+        twins.liftRelease(store(), id, {}, clockNow());   // the lifters_release trigger (schema.sql)
         for (const s of T("lift_sessions")) if (s.host_id === id) s.host_id = null;
         for (const x of T("lift_notices")) if (x.actor_id === id) x.actor_id = null;
         const refs = { lifters: ["id"], lift_partners: ["lifter_id"], lift_notices: ["lifter_id"], lift_asks: ["from_id", "to_id"], lift_blocks: ["blocker_id", "blocked_id"],

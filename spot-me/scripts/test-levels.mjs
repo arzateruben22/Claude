@@ -635,6 +635,26 @@ test("LS7.1#26 noticesFor: the right person, kind and ref for every answer; clos
   for (const n of all) for (const v of Object.values(n.facts)) assert.ok(!String(v).includes("@") && !contactIn(String(v ?? "")), `${n.kind}: ${v}`);
 });
 
+test("LK3 noticesFor(release): the people in a released member's sessions are told with that member's name; a waiting request tells its host nothing; the moderator's take-down reads as off, not called off", () => {
+  const sec = Math.floor(AT.getTime() / 1000);
+  const hosted = { ...NS, id: "s2", host_id: "b" }, theirs = { ...NS, id: "s1", host_id: "h" }, priv = { ...NS, id: "s4", host_id: "d", visibility: "private" }, waited = { ...NS, id: "s5", host_id: "c" };
+  const r = [{ kind: "session", session_id: "s2", told: [{ lifter_id: "c", was_locked: true }, { lifter_id: "d", was_locked: false }] },
+    { kind: "partner", session_id: "s1", host_id: "h", was_locked: true }, { kind: "partner", session_id: "s4", host_id: "d", was_locked: true },
+    { kind: "partner", session_id: "s5", host_id: "c", was_locked: false }, { kind: "ask", ask_id: "k1", other_id: "h" }];
+  const out = noticesFor("release", r, { me: "b", names: NAMES, at: AT, sessions: { s1: theirs, s2: hosted, s4: priv, s5: waited } });
+  assert.deepEqual(out.map((n) => [n.to, n.kind, n.ref, n.actor_id]), [["c", "session_off", "s2", "b"], ["d", "request_closed", `s2:d:${sec}:session_off`, "b"],
+    ["h", "partner_out", `s1:b:${sec}`, "b"], ["d", "partner_out", `s4:b:${sec}`, "b"], ["h", "ask_closed", "k1", "b"]]);
+  assert.match(noticeLine(out[0], 0, AT), /^Legs with Sam K\. · .* is off\.$/);
+  assert.equal(noticeLine(out[2], 0, AT), "Sam K. can't make it. The spot is open again.");
+  assert.equal(noticeLine(out[3], 0, AT), "Sam K. can't make it. That session is off.");
+  assert.equal(noticeLine(out[4], 0, AT), "Your ask to Sam K. closed.");
+  assert.deepEqual(noticesFor("release", [], { me: "b" }), []);
+  const down = noticesFor("call_off", { code: "ok", again: false, told: [{ lifter_id: "b", was_locked: true }] }, nctx({ me: null, why: "taken_down" }));
+  assert.deepEqual(down.map((n) => [n.to, n.kind, n.facts.why]), [["b", "session_off", "taken_down"]]);
+  assert.match(noticeLine(down[0], 2, AT), /^Legs with Maya L\. · .* is off\. 2 more near your level\.$/);
+  assert.equal(noticeEmail(down[0], AT).policy, "now");
+});
+
 test("LS7.1#27 noticeLine and noticeEmail: a line for every listed kind, \"\" for the unlisted ones; never-emailed kinds are never", () => {
   const f = { name: "Maya L.", focus: "Legs", gym: "Iron Works", date: "2027-05-04", start_min: 1080, tz: "UTC", minutes: 10, with: "Dev R." };
   for (const kind of Object.keys(NOTICE_KINDS)) {

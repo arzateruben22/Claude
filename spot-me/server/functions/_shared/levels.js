@@ -475,8 +475,9 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep. result: the function's JSON answer (only an
- * `ok` that isn't `again` tells anyone). ctx = { me (who acted), session (the row), target (lock / decline / remove),
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release. result: the function's JSON answer (only
+ * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
+ * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
  * { id: row } (for cleared[] and sweep), with (the name of whoever the new lock is with), at (now) }.
  * Returns [{ to, kind, ref, session_id, actor_id, facts }]. facts never hold an email, a contact line or a reliability number.
@@ -525,6 +526,19 @@ export function noticesFor(event, result, ctx = {}) {
     (result.told || []).forEach((t) => (t.was_locked
       ? add(t.lifter_id, "session_off", `${sid}`, s, s.host_id, { why: ctx.why || "host" })
       : add(t.lifter_id, "request_closed", `${sid}:${t.lifter_id}:${at}:session_off`, s, s.host_id, { why: "session_off" })));
+  } else if (event === "release") {
+    // lift_release (a ban, or an account about to go): ctx.me is that member; their name is snapshotted in each notice now
+    (result || []).forEach((c) => {
+      const x = (ctx.sessions || {})[c.session_id] || null;
+      if (c.kind === "session" && x) (c.told || []).forEach((t) => (t.was_locked
+        ? add(t.lifter_id, "session_off", `${x.id}`, x, ctx.me, { why: "account" })
+        : add(t.lifter_id, "request_closed", `${x.id}:${t.lifter_id}:${at}:session_off`, x, ctx.me, { why: "session_off" })));
+      if (c.kind === "partner" && x && c.was_locked) {
+        const priv = x.visibility === "private";
+        add(c.host_id, "partner_out", `${x.id}:${ctx.me}:${at}`, x, ctx.me, { reason: null, private: priv, emptied: priv });
+      }
+      if (c.kind === "ask") add(c.other_id, "ask_closed", `${c.ask_id}`, null, ctx.me, { why: "closed" });
+    });
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -553,7 +567,11 @@ export function noticeLine(n, near = 0, now = new Date()) {
       if (f.why === "busy") return f.with ? `Closed: you're locked in with ${f.with} at that time.` : "Closed: you're locked in at that time.";
       return "";
     case "partner_out": return `${name} can't make it${reason ? ` · ${reason}` : ""}. ${f.private || f.emptied ? "That session is off." : "The spot is open again."}`;
-    case "session_off": return f.why === "removed" ? `You're no longer in ${name}'s session · ${when}.` : `${name} called off ${f.focus} · ${when}.${tail(near)}`;
+    case "session_off":
+      if (f.why === "removed") return `You're no longer in ${name}'s session · ${when}.`;
+      // the host's account closed or was stopped, or a moderator took the session down: nobody "called it off"
+      if (f.why === "account" || f.why === "taken_down") return `${f.focus} with ${name} · ${when} is off.${tail(near)}`;
+      return `${name} called off ${f.focus} · ${when}.${tail(near)}`;
     case "late": return `${name} is running ${f.minutes} min late.`;
     case "here": return `${name} is here.`;
     case "ask_yes": return `${name} said yes. You're locked in · ${when}.`;

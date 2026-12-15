@@ -9,12 +9,15 @@
 //                        arrive with the 10-minute cron (LK8).
 //   lockedIds(db, id)    the people locked in to a session (never a waiting or declined requester)
 //   lockedSessionIds     the sessions a member is locked in to
+//   release(db, id)      lift_release for a member being banned or deleting their account, and its notices (LK3): the
+//                        people in their sessions are told while the member's name can still be read
+//   takeDown(db, id)     a moderator takes a session down: lift_call_off('removed'), and everyone in it is told
 //
 // No edge code writes lift_partners, session_checkins, session_late, lift_asks or lifter_presence directly (I9): only the
 // SQL functions do. test-lockin.mjs greps for it.
 
 // deno-lint-ignore-file no-explicit-any
-import { lockRules, noticeEmail, shortName } from "./levels.js";
+import { lockRules, noticeEmail, noticesFor, shortName } from "./levels.js";
 import { nowDate, nowIso } from "./clock.ts";
 import { page, para, sendEmail, site } from "./mail.ts";
 
@@ -74,4 +77,30 @@ export async function tell(db: any, rows: any[]): Promise<number> {
       site() ? { href: `${site()}/${LINK[r.kind] ?? "#sessions"}`, label: "Open Sessions" } : undefined));
   }
   return told;
+}
+
+/** Everything a member had ahead of them ends (SPEC R10, S9), and the people it involved are told (session_off,
+ *  request_closed, partner_out, ask_closed). Runs before the member's row goes, so each notice keeps their name. */
+export async function release(db: any, lifterId: string): Promise<any[] | null> {
+  const r = await lift(db, "lift_release", { p_lifter: lifterId });
+  if (!r) return null;
+  const sids = [...new Set(r.filter((c: any) => c.session_id).map((c: any) => c.session_id))];
+  const { data: rows } = sids.length ? await db.from("lift_sessions").select("*").in("id", sids) : { data: [] };
+  const sessions: Record<string, any> = {};
+  for (const x of rows ?? []) sessions[x.id] = x;
+  const { names, levels } = await peopleFacts(db, [lifterId, ...Object.values(sessions).map((x: any) => x.host_id)]);
+  await tell(db, noticesFor("release", r, { me: lifterId, sessions, names, levels, at: nowDate() }));
+  return r;
+}
+
+/** A moderator takes a session down (S6b): before the start every live row ends (never late) and each person is told. */
+export async function takeDown(db: any, sessionId: string): Promise<any | null> {
+  const r = await lift(db, "lift_call_off", { p_session: sessionId, p_actor: null, p_code: "removed" });
+  if (!r) return null;
+  const { data: s } = await db.from("lift_sessions").select("*").eq("id", sessionId).maybeSingle();
+  if (s) {
+    const { names, levels } = await peopleFacts(db, [s.host_id]);
+    await tell(db, noticesFor("call_off", r, { session: s, names, levels, at: nowDate(), why: "taken_down" }));
+  }
+  return r;
 }

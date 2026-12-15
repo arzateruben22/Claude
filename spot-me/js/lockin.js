@@ -11,8 +11,8 @@
              newId() → a fresh id (a post) }
    Times in rows are ISO strings; `now` is a Date, a number (ms) or an ISO string. Plain ES module, no DOM, no network.
    The locks of the SQL (lift_guard, row locks) have no equivalent here: these run one at a time. Everything else is the
-   same checks in the same order. liftCheckin / liftLate (LK4), liftRelease (LK3), liftAsk / liftAskAnswer (LK7) and
-   liftBlock (G6) arrive with their slices; their SQL is already checked by test-sql. */
+   same checks in the same order. liftCheckin / liftLate (LK4), liftAsk / liftAskAnswer (LK7) and liftBlock (G6) arrive
+   with their slices; their SQL is already checked by test-sql. */
 
 import { CANCEL_REASONS } from "./levels.js";
 
@@ -81,8 +81,8 @@ export function presencePulse(store, lifter, set, gym, gymId, gymKey, rules, now
   return { code, me: mine, people, counts };
 }
 
-/* ── lock-in (SPEC 1.3 / 4.9, slice LK2a): the twins of lift_blocked, lift_busy, lift_clear_offers, lift_post, lift_join,
-   lift_lock, lift_drop, lift_call_off, lift_edit, lift_sweep ── */
+/* ── lock-in (SPEC 1.3 / 4.9, slices LK2a and LK3): the twins of lift_blocked, lift_busy, lift_clear_offers, lift_post,
+   lift_join, lift_lock, lift_drop, lift_call_off, lift_edit, lift_sweep, lift_release ── */
 
 const MIN = 60000;
 const sessionOf = (store, id) => store.sessions.find((s) => s.id === id) || null;
@@ -367,4 +367,36 @@ export function liftSweep(store, lifter, rules, now) {
   requests.sort((a, b) => byId(a.session_id, b.session_id) || byId(a.lifter_id, b.lifter_id));
   asks.sort((a, b) => byId(a.id, b.id));
   return { requests, asks };
+}
+
+/** lift_release: a member is banned, or is about to delete their account. Everything they still had ahead of them ends:
+ *  the sessions they host are called off ("account"), their requests and locks end (code "account", never late; a private
+ *  session ends with its only partner), their pending asks expire, and their presence row goes.
+ *  Returns [{ kind: "session", session_id, told } | { kind: "partner", session_id, host_id, was_locked } | { kind: "ask", ask_id, other_id }].
+ *  (The SQL's UPDATE … RETURNING has no order; the twin lists by session id, then ask id: callers never rely on the order.) */
+export function liftRelease(store, lifter, rules, now) {
+  const n = ms(now), changed = [];
+  const hosted = store.sessions.filter((s) => s.host_id === lifter && lifter != null && s.status === "open" && ms(s.starts_at) > n)
+    .sort((a, b) => ms(a.starts_at) - ms(b.starts_at) || byId(a.id, b.id));
+  for (const s of hosted) {
+    const res = liftCallOff(store, s.id, null, "account", rules, n);
+    changed.push({ kind: "session", session_id: s.id, told: res.told ?? null });
+  }
+  const rows = store.partners
+    .filter((p) => { const s = sessionOf(store, p.session_id); return s && p.lifter_id === lifter && live(p) && ms(s.starts_at) > n; })
+    .sort((a, b) => byId(a.session_id, b.session_id));
+  for (const p of rows) {
+    const s = sessionOf(store, p.session_id);
+    end(p, p.status === "requested" ? "expired" : "cancelled", "system", "account", n);
+    if (s.visibility === "private" && s.status === "open") Object.assign(s, { status: "cancelled", cancelled_at: iso(n), cancel_code: "empty", updated_at: iso(n) });
+    changed.push({ kind: "partner", session_id: p.session_id, host_id: s.host_id, was_locked: p.locked_at != null });
+  }
+  const asks = (store.asks || []).filter((a) => a.status === "pending" && (a.from_id === lifter || a.to_id === lifter)).sort((a, b) => byId(a.id, b.id));
+  for (const a of asks) {
+    Object.assign(a, { status: "expired", responded_at: iso(n) });
+    changed.push({ kind: "ask", ask_id: a.id, other_id: a.from_id === lifter ? a.to_id : a.from_id });
+  }
+  const i = (store.presence || []).findIndex((r) => r.lifter_id === lifter);
+  if (i >= 0) store.presence.splice(i, 1);
+  return changed;
 }

@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep } from "../../js/lockin.js";
+import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease } from "../../js/lockin.js";
 import { lockRules } from "../../js/levels.js";
 
 let PGlite;
@@ -822,13 +822,13 @@ await test("GC-Q1 the whole lock-in block runs three times over an older databas
 });
 
 
-await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_call_off, lift_edit, lift_sweep, lift_busy, lift_clear_offers and their js/lockin.js twins give the same answers and leave the same rows", async () => {
+await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_call_off, lift_edit, lift_sweep, lift_busy, lift_clear_offers, lift_release and their js/lockin.js twins give the same answers and leave the same rows", async () => {
   const pg = await fresh(); await pg.exec(schema);
   const R = lockRules();
   const ids = [];
   const people = {};
-  // 0-7 and 11-26 settled members; 8-10 new accounts (3 hours old); 4 is a woman
-  for (let i = 0; i < 27; i++) {
+  // 0-7 and 11-29 settled members; 8-10 new accounts (3 hours old); 4 is a woman
+  for (let i = 0; i < 30; i++) {
     const [{ id }] = await rows(pg, "insert into auth.users (id) values (gen_random_uuid()) returning id");
     const age = i >= 8 && i <= 10 ? "3 hours" : "30 days";
     await pg.query(`insert into lifters (id, email, display_name, level, sex, created_at, onboarded_at) values ($1, $2, $3, 'intermediate', $4, now() - $5::interval, now())`,
@@ -1015,10 +1015,43 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
   await callOff(sN, null, "host"); await callOff(sN, 25, "host");
   await join(sN, 7);                                                           // gone
   await drop(sN, 26, 26, "locked", "travel");                                  // her own row is still hers to leave
+  // release (LK3): a member who hosts (someone locked in), is locked into a board session and a private one, has a
+  // request waiting and asks both ways, is banned; then a member with nothing at all. UPDATE … RETURNING has no order in
+  // SQL, so the two lists are compared sorted (nothing reads their order)
+  const byKey = (x) => `${x.kind}:${x.session_id ?? x.ask_id}`;
+  const release = async (who) => {
+    step++;
+    const a = await sql("lift_release", [ids[who], R]), b = liftRelease(store, ids[who], R, Date.now());
+    const sorted = (l) => norm(l).slice().sort((x, y) => (byKey(x) < byKey(y) ? -1 : byKey(x) > byKey(y) ? 1 : 0));
+    same(sorted(b), sorted(a), `step ${step} lift_release`);
+    for (const x of a) seen.add("release:" + x.kind);
+    await compareRows(`after step ${step} lift_release`);
+    return a;
+  };
+  await join(sW, 4); await lock(sW, 11, 4);                                   // 11's own board session, with her locked in
+  const sB = (await post(27, postRow(210 * 60 + 100, { gym: "Bgym", gym_key: "tx:bgym" }))).id;
+  await join(sB, 11); await lock(sB, 27, 11);
+  const sQ = (await post(28, postRow(240 * 60, { gym: "Qgym", gym_key: "tx:qgym" }))).id;
+  await join(sQ, 11);
+  const [{ id: sP }] = await rows(pg, `insert into lift_sessions (host_id, level, gym, gym_key, date, start_min, tz, starts_at, focus, partners_wanted, visibility, instant, origin)
+    values ($1, 'intermediate', 'Pgym', 'tx:pgym', $2, 600, 'UTC', $3, 'Pull', 1, 'private', false, 'ask') returning id`, [ids[29], at(260 * 60).slice(0, 10), at(260 * 60)]);
+  const [pRow] = await rows(pg, "select * from lift_sessions where id = $1", [sP]);
+  store.sessions.push(Object.fromEntries(S_COLS.map((c) => [c, pRow[c] instanceof Date ? pRow[c].toISOString() : pRow[c] ?? null])));
+  store.sessions.at(-1).date = at(260 * 60).slice(0, 10);
+  await pg.query("insert into lift_partners (session_id, lifter_id, status, requested_at, locked_at) values ($1, $2, 'locked', now(), now())", [sP, ids[11]]);
+  const [lp] = await rows(pg, "select * from lift_partners where session_id = $1", [sP]);
+  store.partners.push(Object.fromEntries(P_COLS.map((c) => [c, lp[c] instanceof Date ? lp[c].toISOString() : lp[c] ?? null])));
+  await addAsk(11, 18, 300 * 60, 280 * 60); await addAsk(19, 11, 310 * 60, 290 * 60);
+  await pg.query("update lifters set banned_at = now() where id = $1", [ids[11]]); people[ids[11]].banned_at = new Date().toISOString();
+  const rel = await release(11);
+  assert.deepEqual(rel.map((x) => x.kind).sort(), ["ask", "ask", "partner", "partner", "partner", "session"], "everything ahead of them");
+  assert.equal(store.sessions.find((x) => x.id === sP).cancel_code, "empty", "the private session ends with its only partner");
+  assert.deepEqual(await release(11), [], "twice: nothing left");
+  assert.deepEqual((await release(20)).map((x) => [x.kind, x.host_id]), [["partner", null]], "a request on a host-less session ends too (C27)");
   assert.ok(step >= 130, `${step} steps`);
   const want = ["id", "open_exists", "ok", "host", "gone", "not_host", "no_request", "full", "busy", "moved", "frozen", "locked_in", "below_locked",
     "changed", "would_be_late", "not_again", "crowded", "closing", "expired", "bad", "started", "cleared:request", "cleared:session", "cleared:ask",
-    "open_to", "too_many", "host_busy"];
+    "open_to", "too_many", "host_busy", "release:session", "release:partner", "release:ask"];
   assert.deepEqual(want.filter((c) => !seen.has(c)), [], "every code was provoked through both");
 });
 

@@ -29,10 +29,11 @@ const users = {
 globalThis.__db = makeDb({}, users);
 const db = globalThis.__db;
 await import("../functions/spotme/index.ts");
-const [spotme] = handlers;
+await import("../functions/spotme-train/index.ts");
+const [spotme, train] = handlers;
 
-const call = async (action, body = {}, tok) => {
-  const res = await spotme(new Request("https://x/functions/v1/spotme", {
+const call = async (action, body = {}, tok, fn = spotme) => {
+  const res = await fn(new Request("https://x/functions/v1/spotme", {
     method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify({ action, ...body }),
   }));
   // the HTTP status wins the `status` key; the body is also kept whole (join answers its own `status: "requested"`)
@@ -874,6 +875,265 @@ await test("LK2d review: an open check-in isn't counted in todo until LK4 draws 
     assert.equal(box.todo, 0, tok);
   }
   assert.deepEqual((await call("pulse", {}, "tok-b")).inbox.todo, 0);
+});
+
+
+/* ── Can't make it, call off, edit rules, release (SPEC 7.2 #24-#41, #89-#91, #100, #104; slice LK3) ── */
+const lockIn = async (sid, tok, who, host = "tok-a") => { await call("join", { id: sid }, tok); return call("lock", { id: sid, lifter: who }, host); };
+const ago = (sid, who, mins) => { rowOf(sid, who).locked_at = new Date(db.now() - mins * 60000).toISOString(); };
+/** The edit action's body: the session as stored, with `patch` on top. */
+const editOf = (sid, patch = {}) => {
+  const x = db.tables.lift_sessions.find((y) => y.id === sid);
+  return { id: sid, session: { level: x.level, gym: x.gym, date: x.date, start_min: x.start_min, focus: x.focus, partners_wanted: x.partners_wanted, note: x.note, open_to: x.open_to, ...patch } };
+};
+const lineOf = async (tok, kind) => ((await call("sessions", {}, tok)).recent.find((n) => n.kind === kind) || {}).line;
+
+await test("LS7.2#25 locked an hour ago, 100 min to go: Can't make it is late (late_cancel stamped) and B can't ask for it again", async () => {
+  await lockStart();
+  const sid = mk(A, 100);
+  lockedRow(sid, B); ago(sid, B, 60);
+  const r = await call("cancel", { id: sid, only: "locked", late_ok: true }, "tok-b");
+  assert.equal(r.status, 200, r.message); assert.equal(r.late, true); assert.equal(rowOf(sid, B).late_cancel, true);
+  assert.deepEqual([rowOf(sid, B).status, rowOf(sid, B).ended_by, rowOf(sid, B).end_code], ["cancelled", "partner", "cant_make_it"]);
+  const again = await call("join", { id: sid }, "tok-b");
+  assert.equal(again.status, 409); assert.equal(again.message, "This one's closed to you. There are others on the board.");
+});
+
+await test("LS7.2#26 #27 locked 2 minutes ago, 100 min to go: not late (the 5-minute grace); after the start: 409 started", async () => {
+  await lockStart();
+  const sid = mk(A, 100);
+  lockedRow(sid, B); ago(sid, B, 2);
+  const r = await call("cancel", { id: sid, only: "locked", late_ok: false }, "tok-b");
+  assert.equal(r.status, 200, r.message); assert.equal(r.late, false); assert.equal(rowOf(sid, B).late_cancel, false);
+  const s2 = mk(A, 30, { partners_wanted: 1 }); lockedRow(s2, C);
+  db.tick(31);
+  const st = await call("cancel", { id: s2, only: "locked", late_ok: true }, "tok-c");
+  assert.equal(st.status, 409); assert.equal(st.message, "It's already started. Say how it went in the review.");
+  assert.equal(rowOf(s2, C).status, "locked");
+});
+
+await test("LS7.2#28 a reason that isn't one of the six chips is saved as null (and never reaches the host's line)", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440);
+  lockedRow(sid, B);
+  const r = await call("cancel", { id: sid, only: "locked", reason: "<b>my ex is there</b>" }, "tok-b");
+  assert.equal(r.status, 200, r.message);
+  assert.equal(rowOf(sid, B).cancel_reason, null);
+  assert.equal(await lineOf("tok-a", "partner_out"), "Ben P. can't make it. The spot is open again.");
+  const ok = mk(C, 4 * 1440); lockedRow(ok, B);
+  await call("cancel", { id: ok, only: "locked", reason: "travel" }, "tok-b");
+  assert.equal(rowOf(ok, B).cancel_reason, "travel");
+  assert.equal(await lineOf("tok-c", "partner_out"), "Ben P. can't make it · Can't get there. The spot is open again.");
+});
+
+await test("LS7.2#29 the host removes a locked partner: they're told they're no longer in it and can't ask again; nobody else can remove", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440, { partners_wanted: 2 });
+  lockedRow(sid, B); lockedRow(sid, C);
+  const no = await call("cancel", { id: sid, lifter: C }, "tok-b");
+  assert.equal(no.status, 403); assert.equal(no.message, "Only the host can do that."); assert.equal(rowOf(sid, C).status, "locked");
+  net.emails.length = 0;
+  const r = await call("cancel", { id: sid, lifter: B }, "tok-a");
+  assert.equal(r.status, 200, r.message); assert.equal(r.session.spots_left, 1);
+  assert.deepEqual([rowOf(sid, B).status, rowOf(sid, B).ended_by, rowOf(sid, B).end_code], ["cancelled", "host", "removed"]);
+  assert.match(await lineOf("tok-b", "session_off"), /^You're no longer in Ana R\.'s session · /);
+  assert.deepEqual(net.emails.map((m) => m.to), ["ben@example.com"]);
+  assert.equal((await call("join", { id: sid }, "tok-b")).status, 409, "not_again");
+  assert.equal((await call("cancel", { id: sid, lifter: B }, "tok-a")).status, 200, "a second tap changes nothing");
+  assert.equal(noticesTo(B, "session_off").length, 1, "and tells nobody twice");
+});
+
+await test("LS7.2#31 #34 the host deletes: the locked partner gets Session off (and its email), the waiting one request_closed; someone else can't", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440, { partners_wanted: 2 });
+  lockedRow(sid, B); await call("join", { id: sid }, "tok-c");
+  const no = await call("delete", { id: sid }, "tok-b");
+  assert.equal(no.status, 403); assert.equal(no.message, "Only the host can delete this session.");
+  net.emails.length = 0;
+  const r = await call("delete", { id: sid }, "tok-a");
+  assert.equal(r.status, 200, r.message); assert.equal(r.late, false);
+  assert.equal(noticesTo(B, "session_off").length, 1); assert.equal(noticesTo(C, "request_closed").length, 1);
+  assert.equal(noticesTo(C, "request_closed")[0].facts.why, "session_off");
+  assert.deepEqual(net.emails.map((m) => [m.to, m.subject]), [["ben@example.com", "Session off: Legs with Ana R."]]);
+  const s = db.tables.lift_sessions.find((x) => x.id === sid);
+  assert.deepEqual([s.status, s.cancel_code], ["cancelled", "host"]);
+  assert.match(await lineOf("tok-b", "session_off"), /^Ana R\. called off Legs · /);
+});
+
+await test("LS7.2#32 #33 100 min to go: the host's delete is late (the locked row carries it, ended by the host); after the start it's refused", async () => {
+  await lockStart();
+  const sid = mk(A, 100); lockedRow(sid, B); ago(sid, B, 60);
+  const r = await call("delete", { id: sid }, "tok-a");
+  assert.equal(r.status, 200, r.message); assert.equal(r.late, true);
+  assert.deepEqual([rowOf(sid, B).late_cancel, rowOf(sid, B).ended_by, rowOf(sid, B).end_code], [true, "host", "session_off"]);
+  const s2 = mk(A, 30); lockedRow(s2, C);
+  const s3 = mk(C, 4 * 1440);
+  db.tick(31);
+  const st = await call("delete", { id: s2 }, "tok-a");
+  assert.equal(st.status, 409); assert.equal(st.message, "It's already started. Say how it went in the review.");
+  // nobody involved and not started: it simply comes down
+  assert.equal((await call("delete", { id: s3 }, "tok-c")).status, 200);
+});
+
+await test("LS7.2#35 #37 someone locked in: the note can change, the time and the gym can't; with someone waiting, who it's for is frozen", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440, { partners_wanted: 2 });
+  lockedRow(sid, B);
+  const note = await call("edit", editOf(sid, { note: "Bring chalk" }), "tok-a");
+  assert.equal(note.status, 200, note.message); assert.equal(note.session.note, "Bring chalk");
+  const fixed = "You're locked in with Ben P., so the time and place are fixed. Change the note or the spots, or call it off.";
+  const time = await call("edit", editOf(sid, { start_min: db.tables.lift_sessions.find((x) => x.id === sid).start_min + 60 }), "tok-a");
+  assert.equal(time.status, 409); assert.equal(time.message, fixed);
+  const gym = await call("edit", editOf(sid, { gym: "Forge Barbell" }), "tok-a");
+  assert.equal(gym.status, 409); assert.equal(gym.message, fixed);
+  const s2 = mk(C, 4 * 1440); await call("join", { id: s2 }, "tok-d");
+  const fz = await call("edit", editOf(s2, { open_to: "men" }), "tok-c");
+  assert.equal(fz.status, 409, fz.message); assert.equal(fz.message, "People are waiting or locked in, so who it's for can't change now.");
+});
+
+await test("LS7.2#36 two waiting, the host moves the time: both close as moved and are told the new time", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440, { partners_wanted: 2 });
+  await call("join", { id: sid }, "tok-b"); await call("join", { id: sid }, "tok-c");
+  const r = await call("edit", editOf(sid, { start_min: db.tables.lift_sessions.find((x) => x.id === sid).start_min + 60 }), "tok-a");
+  assert.equal(r.status, 200, r.message); assert.equal(r.closed, 2);
+  for (const [who, tok] of [[B, "tok-b"], [C, "tok-c"]]) {
+    assert.deepEqual([rowOf(sid, who).status, rowOf(sid, who).end_code], ["expired", "moved"]);
+    assert.match(await lineOf(tok, "request_closed"), /^Ana R\. moved the session to .*\. Ask again if that works\.$/);
+  }
+});
+
+await test("LS7.2#38 2 locked of 3 spots and 1 waiting: spots 1 is refused, spots 2 closes the waiting one as filled", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440, { partners_wanted: 3 });
+  lockedRow(sid, B); lockedRow(sid, C); await call("join", { id: sid }, "tok-d");
+  const one = await call("edit", editOf(sid, { partners_wanted: 1 }), "tok-a");
+  assert.equal(one.status, 409); assert.equal(one.message, "2 people are locked in. Spots can't go below that.");
+  const two = await call("edit", editOf(sid, { partners_wanted: 2 }), "tok-a");
+  assert.equal(two.status, 200, two.message); assert.equal(two.closed, 1);
+  assert.deepEqual([rowOf(sid, D).status, rowOf(sid, D).end_code], ["expired", "filled"]);
+  assert.equal(await lineOf("tok-d", "request_closed"), "That spot went to someone else.");
+});
+
+await test("LS7.2#39 #40 locked in at 6:00, B's own post at 6:30 is busy and at 7:30 goes up; a private session of B's doesn't count as the one open post", async () => {
+  await lockStart();
+  const sid = mk(A, 2 * 1440);
+  lockedRow(sid, B);
+  const T = new Date(db.tables.lift_sessions.find((x) => x.id === sid).starts_at);
+  const at = (m) => { const t = new Date(T.getTime() + m * 60000); return { date: t.toISOString().slice(0, 10), start_min: t.getUTCHours() * 60 + t.getUTCMinutes() }; };
+  const postAt = (m) => call("post", { session: { level: "intermediate", gym: "Forge Barbell", ...at(m), focus: "Push", partners_wanted: 1, note: "", open_to: "everyone", tz: "UTC" } }, "tok-b");
+  const busy = await postAt(30);
+  assert.equal(busy.status, 409); assert.match(busy.message, /^You're locked in at .* then\. You can't be in two places\.$/);
+  const priv = mk(B, 4 * 1440, { visibility: "private", origin: "ask" }); lockedRow(priv, C);
+  const ok = await postAt(90);
+  assert.equal(ok.status, 200, ok.message);
+  assert.equal(db.tables.lift_sessions.filter((x) => x.host_id === B && x.status === "open").length, 2, "the private one and the post");
+});
+
+await test("LS7.2#100 Can't make it 100 min out, locked 2 days ago: unwarned is would_be_late (nothing written, nobody told); warned is a late cancel; 3 days out unwarned is fine", async () => {
+  await lockStart();
+  const sid = mk(A, 100); lockedRow(sid, B); ago(sid, B, 2 * 1440);
+  const r = await call("cancel", { id: sid, only: "locked", late_ok: false, reason: "work" }, "tok-b");
+  assert.equal(r.status, 409); assert.equal(r.code, "would_be_late");
+  assert.equal(rowOf(sid, B).status, "locked"); assert.equal(noticesTo(A).length, 0);
+  const ok = await call("cancel", { id: sid, only: "locked", late_ok: true, reason: "work" }, "tok-b");
+  assert.equal(ok.status, 200); assert.equal(ok.late, true); assert.equal(rowOf(sid, B).late_cancel, true);
+  assert.equal(noticesTo(A, "partner_out").length, 1);
+  const far = mk(C, 3 * 1440); lockedRow(far, B); ago(far, B, 2 * 1440);
+  const f = await call("cancel", { id: far, only: "locked", late_ok: false }, "tok-b");
+  assert.equal(f.status, 200, f.message); assert.equal(f.late, false); assert.equal(rowOf(far, B).late_cancel, false);
+});
+
+await test("LS7.2#104 B can't make a private session (from an ask) and a board one, both A's: the lines read That session is off. / The spot is open again.", async () => {
+  await lockStart();
+  const priv = mk(A, 3 * 1440, { visibility: "private", origin: "ask" }); lockedRow(priv, B);
+  const board = mk(A, 5 * 1440); lockedRow(board, B);
+  assert.equal((await call("cancel", { id: priv, only: "locked", reason: "plans" }, "tok-b")).status, 200);
+  assert.equal((await call("cancel", { id: board, only: "locked" }, "tok-b")).status, 200);
+  const lines = (await call("sessions", {}, "tok-a")).recent.filter((n) => n.kind === "partner_out").map((n) => n.line).sort();
+  assert.deepEqual(lines, ["Ben P. can't make it · Plans changed. That session is off.", "Ben P. can't make it. The spot is open again."]);
+  const p = db.tables.lift_sessions.find((x) => x.id === priv);
+  assert.deepEqual([p.status, p.cancel_code], ["cancelled", "empty"]);
+});
+
+await test("LS7.2#91 S6a three reports only hide: B stays locked and keeps the card, nobody is told; S6b a moderator's take-down releases (never late) and tells everyone", async () => {
+  await lockStart();
+  db.tables.lift_reports = [];
+  db.tables.lifters.find((l) => l.id === W).role = "moderator";
+  const sid = mk(A, 100, { partners_wanted: 2 }); lockedRow(sid, B); ago(sid, B, 60);
+  await call("join", { id: sid }, "tok-c");   // waiting (a request session, 100 min out: requests are still open)
+  for (const t of ["tok-c", "tok-d", "tok-e"]) assert.equal((await call("report", { kind: "session", id: sid, reason: "Spam or fake" }, t)).status, 200);
+  const s = db.tables.lift_sessions.find((x) => x.id === sid);
+  assert.ok(s.hidden_at, "hidden by three reports");
+  assert.equal((await call("board", {}, "tok-d")).sessions.some((x) => x.id === sid), false, "off the board");
+  assert.equal(rowOf(sid, B).status, "locked");
+  assert.equal((await call("sessions", {}, "tok-b")).locked.some((l) => l.session.id === sid), true, "B's card stays");
+  assert.equal(noticesTo(B).length + noticesTo(C).length, 0, "nobody is told anything");
+  net.emails.length = 0;
+  const q = (await call("mod_reports", {}, "tok-w", train)).reports.find((x) => x.kind === "session");
+  const r = await call("mod_resolve", { id: q.id, outcome: "actioned", hide: true }, "tok-w", train);
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([rowOf(sid, B).status, rowOf(sid, B).ended_by, rowOf(sid, B).late_cancel], ["cancelled", "system", false], "released, never late");
+  assert.equal(rowOf(sid, C).status, "expired");
+  assert.match(await lineOf("tok-b", "session_off"), /^Legs with Ana R\. · .* is off\.( \d more near your level\.)?$/);
+  assert.equal(noticesTo(C, "request_closed").length, 1);
+  assert.deepEqual(net.emails.map((m) => m.to), ["ben@example.com"], "the Session off email to the locked partner");
+  assert.equal(s.cancel_code, "removed");
+  assert.equal((await call("sessions", {}, "tok-b")).locked.length, 0, "the card goes");
+});
+
+await test("LS7.2#90 scan#9 scan#47 scan#76 a moderator bans B: B's hosted session is off, B's lock and request end, asks close, presence goes, everyone is told; B's next join is 403", async () => {
+  await lockStart();
+  db.tables.lift_reports = []; db.tables.lifter_presence = [];
+  db.tables.lifters.find((l) => l.id === W).role = "moderator";
+  const hosted = mk(B, 3 * 1440); lockedRow(hosted, C);
+  const inA = mk(A, 4 * 1440); lockedRow(inA, B);
+  const req = mk(D, 5 * 1440); await call("join", { id: req }, "tok-b");
+  db.tables.lift_asks.push({ id: "a5a5a5a5-0000-4000-8000-000000000001", from_id: B, to_id: E, gym: "Iron Works", date: "2027-05-10", start_min: 600, tz: "UTC",
+    starts_at: "2027-05-10T10:00:00.000Z", focus: "Pull", status: "pending", expires_at: "2027-05-05T10:00:00.000Z", responded_at: null, created_at: new Date(db.now()).toISOString() });
+  assert.equal((await call("pulse", { set: "online" }, "tok-b")).status, 200);
+  assert.equal(db.tables.lifter_presence.filter((x) => x.lifter_id === B).length, 1);
+  assert.equal((await call("report", { kind: "session", id: hosted, reason: "Unsafe or harassing" }, "tok-c")).status, 200);
+  const q = (await call("mod_reports", {}, "tok-w", train)).reports.find((x) => x.kind === "session");
+  net.emails.length = 0;
+  assert.equal((await call("mod_resolve", { id: q.id, outcome: "actioned", ban: true }, "tok-w", train)).status, 200);
+  const h = db.tables.lift_sessions.find((x) => x.id === hosted);
+  assert.deepEqual([h.status, h.cancel_code], ["cancelled", "account"]);
+  assert.deepEqual([rowOf(inA, B).status, rowOf(inA, B).end_code, rowOf(inA, B).late_cancel], ["cancelled", "account", false]);
+  assert.deepEqual([rowOf(req, B).status, rowOf(req, B).end_code], ["expired", "account"]);
+  assert.equal(db.tables.lift_asks[0].status, "expired");
+  assert.equal(db.tables.lifter_presence.filter((x) => x.lifter_id === B).length, 0, "presence gone");
+  assert.match(await lineOf("tok-c", "session_off"), /^Legs with Ben P\. · .* is off\.( \d more near your level\.)?$/);
+  assert.equal(await lineOf("tok-a", "partner_out"), "Ben P. can't make it. The spot is open again.");
+  assert.deepEqual(noticesTo(D).map((n) => n.kind), ["request_new"], "a request that only waited tells its host nothing (its card goes)");
+  assert.equal(await lineOf("tok-e", "ask_closed"), "Your ask to Ben P. closed.");
+  assert.deepEqual(net.emails.map((m) => m.to).sort(), ["ana@example.com", "cal@example.com"]);
+  const j = await call("join", { id: mk(D, 6 * 1440) }, "tok-b");
+  assert.equal(j.status, 403); assert.match(j.message, /^Your account can't post or join right now/);
+  db.tables.lifters.find((l) => l.id === B).banned_at = null;
+});
+
+await test("LS7.2#89 scan#90 F deletes their account while locked into A's session and hosting one with C: A gets partner_out, C session_off, both name F; no row of F's remains", async () => {
+  await lockStart();
+  const F = "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2f2";
+  users["tok-f"] = { id: F, email: "fay@example.com", user_metadata: { name: "Fay Gold" } };
+  await call("board", {}, "tok-f");
+  db.tables.lifters.find((l) => l.id === F).created_at = "2027-01-01T00:00:00.000Z";
+  const inA = mk(A, 3 * 1440); lockedRow(inA, F);
+  const hosted = mk(F, 4 * 1440); lockedRow(hosted, C);
+  net.emails.length = 0;
+  const r = await call("delete_account", {}, "tok-f", train);
+  assert.equal(r.status, 200, r.message);
+  assert.equal(await lineOf("tok-a", "partner_out"), "Fay G. can't make it. The spot is open again.");
+  assert.match(await lineOf("tok-c", "session_off"), /^Legs with Fay G\. · .* is off\.( \d more near your level\.)?$/);
+  assert.deepEqual(net.emails.map((m) => m.to).sort(), ["ana@example.com", "cal@example.com"], "the host hears too (scan #90)");
+  assert.ok(!db.tables.lifters.some((l) => l.id === F));
+  assert.ok(!db.tables.lift_partners.some((p) => p.lifter_id === F));
+  assert.ok(!db.tables.lift_notices.some((n) => n.lifter_id === F || n.actor_id === F), "the notices keep the name, not the id");
+  const h = db.tables.lift_sessions.find((x) => x.id === hosted);
+  assert.deepEqual([h.host_id, h.status, h.cancel_code], [null, "cancelled", "account"]);
+  assert.equal(rowOf(hosted, C).status, "cancelled");
+  assert.equal((await call("sessions", {}, "tok-a")).hosting.spots_left, 1, "A's spot is open again");
 });
 
 console.log(`lock-in: ${passed} tests passed`);
