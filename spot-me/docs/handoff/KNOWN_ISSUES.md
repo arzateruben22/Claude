@@ -7,12 +7,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P0
 
-1. **Real presence only works inside the claude.ai artifact viewer.** The false claim is fixed (see Fixed: P0-1 mitigation):
-   on the website nothing says anyone can see you. What's left is presence itself: Supabase Realtime (a channel per gym,
-   plus a global one for the strip), sharing `{ n, lv, st, w, mid }` only for signed-in members. It plugs into
-   `js/online.js` as a fourth presence source next to `room`, `sample` and `none` (the interface is in the file's top
-   comment: `connect`, `share(presence)`, `onPeers(callback)`, `close`, plus `kind` and `real: true`); the drawing code and
-   the copy already follow `real`. Add an e2e check like "in the artifact viewer's room" with a fake Realtime channel.
 2. **Backend not connected.** No Supabase project yet, so the live site is demo-only (browser storage, fake sign-in).
    Also: the README's `supabase functions deploy` step assumes the CLI's `supabase/functions/` layout, but the code is
    in `server/functions/`. Use the symlink in `CONNECT.md` (untested) and correct the README once it works.
@@ -52,8 +46,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
     664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
-23. The "At the gym" field in the status panel (`.st-gym-pick input`, `css/spotme.css`) is 15 px, so an iPhone zooms in
-    when it's tapped. Make it 16 px and add it to a "fields are 16px" check.
 24. Radio groups (`role="radiogroup"`: day strips, Partners wanted, Open to, Focus, Standards for, Units, report reasons,
     feel, visibility) make every option its own Tab stop and don't move with the arrow keys. The ARIA radio pattern is
     one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
@@ -61,15 +53,22 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 26. Gym picker, what Slice G2 leaves for later slices: the gym Partners shows is kept only while the page is open (G3
     keeps it on the phone and opens Partners on your gym); there is no home gym yet, so the picker has no YOUR GYM row
     and the "chain clubs in your county" section shows only once you've picked a gym or allowed Near me (G3/G5); the
-    "At the gym" field (`#stGym`) and the first run still take free text (G5); the Partners header shows a long gym name on
+    first run still takes free text (G5; the "At the gym" field is gone: LK1b uses the picker); the Partners header shows a long gym name on
     one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
     email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
-27. Lock-in test owed by LK1b: LK1b must add `LS7.2#107 (tooMany half): the 21st presence set in 10 min → 429, after
-    db.tick(11) → ok` to `server/scripts/test-lockin.mjs`, next to the `reviews_wall` window test LK1a used in its place
-    (the `set` action doesn't exist yet, and LK1b's test list in the build plan doesn't name it).
-
 ## Fixed
 
+- Dec 2026 (Slice LK1b): **real presence** (P0 #1). Online / At the gym / Need a spotter now come from the server: one
+  polled `pulse` action (`spotme: pulse`, SQL `presence_pulse`, table `lifter_presence`) replaces the artifact room, which
+  let a page claim anything. You're hidden until you pick a status; At the gym shows 90 min, a spotter ask 45 min, Online
+  2.5 min after the last poll; sign-out sends `away`. A place shows only to someone who shares it (your home gym held
+  7 days, the gym you're at, a connection, or a partner in a session within 12 h); everyone else sees "Online". Signed out
+  you see counts only. Status sets: 20 per 10 min (the 21st waits; #27 closed); a new gym is one `place` (shared with the
+  home gym, 1 per 10 min). The status panel's 15 px "At the gym" field is gone: the gym picker asks "Where are you
+  training?" (P2 #23 closed). Tests: `server/scripts/test-lockin.mjs` LS7.2#71–#78, #93–#95, #98, #99, LS-I9;
+  `server/scripts/test-sql.mjs` LS7.3#1/#3/#4/#5 (parity with the `js/lockin.js` twin on Postgres);
+  `scripts/test-levels.mjs` LS7.1#1/#12/#14/#22/#23, LS4.6; e2e `LS e2e#17`, `#26`, `#28`, `GC-E9`, `live signed in`,
+  `spotter ask clock`.
 - Dec 2026 (Slice LK1a): **tests couldn't move time on the server.** The edge functions read `Date.now()` / `new Date()`
   in the board filter, the review window, call-off, the calendar feed, reminders and the rate limits, and the mock had a
   clock of its own, so a test that moved time moved only half the code (SPEC D21). Now everything reads

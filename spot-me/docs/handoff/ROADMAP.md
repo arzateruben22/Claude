@@ -7,9 +7,6 @@ Every item: data model and server rules first, tests, then UI in both backends (
 
 - Supabase project, schema, functions, secrets, `js/config.js` (runbook in `CONNECT.md`). Write `scripts/setup-supabase.mjs`
   so the whole thing is one command next time.
-- **Realtime presence** replacing the artifact room in `js/online.js`: Supabase Realtime presence channels: `presence:global`
-  for the strip, `presence:gym:<slug>` for "At the gym" and spotter asks. Track only signed-in members; payload
-  `{ id, name, level, status, gym, until }`. Spotter asks expire server-side too (a 45-minute TTL), not just in the page.
 - **Email** via Resend once there's a domain. **Web Push** for the installed app (iOS 16.4+ supports it when installed to
   the home screen): VAPID keys, a `push_subscriptions` table, opt-in after the first lock-in, never on first load.
 

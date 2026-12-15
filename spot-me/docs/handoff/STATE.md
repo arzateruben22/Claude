@@ -19,7 +19,7 @@ Snapshot written for the handoff (December 2026). Update the **Log** at the bott
 - [ ] Supabase project + access token (step 2: the owner hasn't created the account yet)
 - [ ] Schema run on a real Postgres (only tested against the mock so far)
 - [ ] Edge functions deployed, secrets set, `js/config.js` filled
-- [ ] Real presence (Supabase Realtime) for Online / At the gym / Need a spotter
+- [x] Real presence (server-verified `pulse`) for Online / At the gym / Need a spotter (needs the backend to go live)
 - [ ] Domain + Resend for sign-in links, reminders, join notices and moderator alerts
 - [ ] Moderator account (`update lifters set role = 'moderator' where email = '...'`)
 - [ ] Privacy policy and terms before real users (and before any payments)
@@ -31,9 +31,9 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 - **Feed:** "N lifters open today" card with the Online strip and "Show me as"; "This week's PRs" glass helix; slim workout
   cards (5 at a time + Show more); spots, comments, tagging partners, confirming workouts; Leaderboards and Challenges tabs.
-- **Show me as:** Online (just visible) · At the gym (which gym, who's there, today's sessions → See them) · Need a spotter
-  (45-minute ask, who's at your gym, one-tap prefilled post, Got my spot). Presence currently works only inside the
-  claude.ai artifact viewer; see KNOWN_ISSUES P0-1.
+- **Show me as:** hidden until you pick. Online · At the gym (picked in the gym picker; your home gym is one tap; shows
+  90 min) · Need a spotter (45-minute ask, one-tap prefilled post, Got my spot). The server keeps it (`pulse`) and shows
+  your gym only to people who share it; signed out you see counts only.
 - **Partners:** gym and time pickers, collapsible filters (several levels at once, Near my level, Women only / Men only,
   search, Clear), compact rows (6 at a time + Show more), Spot me to join, Post a session (one open at a time), report.
 - **Sessions:** Review your partners (people you trained with in the last 14 days), hosting and joined sessions, edit/delete,
@@ -75,6 +75,11 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK1b real presence (Dec 15, 2026):** the Online strip and "Show me as" now run on the server (`spotme: pulse`,
+  `lifter_presence`, `presence_pulse`) through one poll (`js/inbox.js`), not the artifact room. Signed in you're hidden
+  until you pick; At the gym uses the gym picker ("Where are you training?", your gym first); a place shows only to
+  people who share it; signed out sees counts; sign-out sends `away`. Demo runs the same rules on the `js/lockin.js` twin
+  with three Sample people. Old 15 px gym field removed. Tests: unit and e2e green (counts in CLAUDE.md). Not deployed.
 - **Slice LK1a review fixes (Dec 15, 2026):** nothing visible. The "no wall clock" test now also scans the shared
   `.js` rule files the edge imports and catches `new Date` without parentheses and `Date.now ()` with a space (it let
   four such reads through); call-off's `cancelled_at` is asserted to be the shared clock. KNOWN #27 records the 21st

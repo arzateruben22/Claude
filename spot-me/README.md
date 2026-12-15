@@ -155,10 +155,10 @@ Level filters combine (pick several), and Women only / Men only stacks on top.
 
 **Show me as:** *At the gym* asks which gym and shows today's open sessions there (**See them**). *Need a spotter* is a
 45-minute ask with one tap to post it to the board (gym, today, next slot, prefilled), and **Got my spot** to end it.
-Who's online is real only inside the claude.ai artifact viewer (its room): there the strip shows everyone with Spot Me
-open, and they see your status. On the website there is no presence yet: demo mode shows a preview with sample members
-(each labelled Sample) and live mode hides the strip, so nothing claims anyone can see you. Supabase Realtime plugs in
-as one more presence source in `js/online.js` when the backend exists.
+Who's online comes from the server (`spotme: pulse`, one poll every 30 s on the Feed): you're hidden until you pick a
+status, your gym shows only to people who share it (your home gym, the gym they're at, a connection, a training partner
+today), and signed out you see counts only. Demo mode runs the same rules in the browser with sample members (each
+labelled Sample).
 
 ## Partner reviews
 
