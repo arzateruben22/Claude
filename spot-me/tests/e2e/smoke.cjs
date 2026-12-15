@@ -418,7 +418,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.match(await text(p, row("s8")), /Locked in/);
       await p.click(`${row("s8")} [data-act=open]`); await p.waitForTimeout(700);
       assert.equal(await p.evaluate(() => location.hash), "#sessions");
-      assert.equal(await count(p, '#mineCards [data-id="s8"]'), 1);
+      assert.equal(await count(p, '#lockedList .lk-card[data-id="s8"]'), 1, "the Test Day is a Locked in card on Sessions");
     });
     await check("scan#121 a double tap on Spot me never opens the Report sheet: the row keeps its place and its height", async () => {
       await go(p, "partners");
@@ -669,8 +669,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await go(p, "partners");
       await p.locator(`${row} [data-act=join]`).click(); await p.waitForTimeout(500);
       await go(p, "sessions");
-      assert.equal(await text(p, '#mineCards .s-card[data-id="s1"] .s-when'), "Today 10:00 PM PST");
-      await p.locator('#mineCards .s-card[data-id="s1"] [data-act=cal]').click(); await p.waitForTimeout(400);
+      assert.equal(await text(p, '#lockedList .lk-card[data-id="s1"] .lk-when'), "Today 10:00 PM PST");
+      await p.locator('#lockedList .lk-card[data-id="s1"] [data-act=cal]').click(); await p.waitForTimeout(400);
       assert.match(await text(p, "#calWhat"), /· Today 10:00 PM PST ·/);
       assert.match(await p.getAttribute("#calGoogle", "href"), /dates=20261215T060000Z\/20261215T073000Z/);
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
@@ -962,6 +962,56 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.equal(joins[0].seen, s0.starts_at, "the start time the row showed");
         assert.equal(await text(p, "#toast"), "Request sent. Rae T. has until 5:00 PM to lock you in.");
         await shot(p, "phone-partners-request-sent");
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+    {
+      // LK2d, live: Sessions reads the server's inbox (action sessions), the badge follows the pulse's counts, Lock in sends
+      // lock { id, lifter }, and Recently is read (seen) two seconds after the view is on screen
+      const calls = [];
+      const t = new Date(Date.now() + 2 * 864e5), date = t.toISOString().slice(0, 10);
+      const mine = { id: "s-mine", host: { id: "m1", name: "Jane D.", level: "intermediate" }, level: "intermediate", gym: "Iron Works", gym_id: null, gym_key: "tx:iron works",
+        date, start_min: 18 * 60, tz: "UTC", starts_at: new Date(date + "T18:00:00Z").toISOString(), focus: "Legs", partners_wanted: 1, partners: [], note: "", open_to: "everyone",
+        mine: true, joined: false, instant: false, private: false, spots_left: 1, closes_at: new Date(date + "T17:00:00Z").toISOString(), my: null, requests: 1 };
+      let signed = false, locked = false, seen = false;
+      const me = { id: "m1", name: "Jane D.", level: "intermediate", stats: {} };
+      const from = { id: "m2", name: "Kai <b>R.</b>", level: "beginner", shows_up: false };
+      const inbox = () => ({ now: new Date().toISOString(), todo: locked ? 0 : 1, news: seen ? 0 : 1,
+        answer: locked ? [] : [{ type: "request", session: mine, from, requested_at: new Date().toISOString(), closes_at: mine.closes_at, rivals: 0 }],
+        locked: locked ? [{ session: { ...mine, partners: [from] }, role: "host", people: [{ ...from, here: false, late: null }], me_here: false, me_late: null, late_left: 3, opens_at: mine.starts_at, closes_at: mine.starts_at }] : [],
+        waiting: [], hosting: locked ? null : mine, recent: [{ id: "n1", kind: "joined", at: new Date(Date.now() - 12 * 60000).toISOString(), read: seen, session_id: "s-mine", actor: from, line: "Kai R. joined your Legs session." }], last: null });
+      const reply = (path, body) => {
+        if (path.endsWith("/auth/v1/otp")) return {};
+        if (path.endsWith("/auth/v1/verify")) return (signed = true, { access_token: "a", refresh_token: "r", expires_in: 3600 });
+        if (body.action) calls.push(body);
+        if (body.action === "board") return { sessions: signed ? [mine] : [], me: signed ? me : null, typed: [] };
+        if (body.action === "pulse") return { ...LIVE_EMPTY.pulse, now: new Date().toISOString(), inbox: signed ? { todo: locked ? 0 : 1, news: seen ? 0 : 1 } : null };
+        if (body.action === "sessions") return inbox();
+        if (body.action === "lock") return (locked = true, { session: { ...mine, partners: [from] }, closed: 0 });
+        if (body.action === "seen") return (seen = true, { ok: true });
+        return signed ? MEMBER_EMPTY[body.action] || null : null;
+      };
+      const p = await openLive(browser, "phone", "#feed", { reply });
+      await check("LK2d live: the tab shows the pulse's count; Sessions draws the server's inbox (escaped); Lock in sends lock {id, lifter}; seen after 2 s", async () => {
+        await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+        await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        await p.fill("#sCode", "123456"); await p.click("#signinSubmit"); await p.waitForTimeout(1200);
+        await p.evaluate(() => document.querySelector("#signinSheet").open && document.querySelector("#signinSheet").close());
+        await go(p, "feed"); await p.waitForTimeout(600);
+        assert.equal(await text(p, ".bottom-nav [data-todo-count]"), "1");
+        await go(p, "sessions"); await p.waitForTimeout(300);
+        assert.ok(calls.some((c) => c.action === "sessions"), "the inbox was read");
+        assert.equal(await text(p, "#answerList .rq-who .who"), "Kai <b>R.</b>", "a member's name is text, never markup");
+        assert.equal(await text(p, "#recentList .nw-line"), "Kai R. joined your Legs session. (new)");
+        assert.match(await text(p, "#recentList .nw-at"), /^1[12] min ago$/, await text(p, "#recentList"));
+        await p.waitForTimeout(2300);
+        assert.ok(calls.some((c) => c.action === "seen"), "seen sent two seconds after Sessions opened");
+        await p.click("#answerList [data-act=lock]"); await p.waitForTimeout(800);
+        const lk = calls.find((c) => c.action === "lock");
+        assert.deepEqual({ id: lk.id, lifter: lk.lifter }, { id: "s-mine", lifter: "m2" });
+        assert.equal(await count(p, '#lockedList .lk-card[data-id="s-mine"][data-role=host]'), 1);
+        assert.equal(await p.isVisible(".bottom-nav [data-todo-count]"), false, "nothing left to answer, nothing unread");
         await noHScroll(p); noErrors(p);
       });
       await p.context().close();
@@ -1798,6 +1848,148 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await p.context().close();
   }
+  {   /* LK2d: Sessions is the inbox. Requests arrive as cards, Lock in makes a Locked in card, one coral at every step */
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const corals = () => p.$$eval("#view-mine .btn-brand", (a) => a.filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()));
+    const oneCoral = async (what) => { const c = await corals(); assert.equal(c.length, 1, `${what}: corals ${JSON.stringify(c)}`); return c[0]; };
+    const tab = async () => p.$eval(".bottom-nav [data-todo-count]", (el) => ({ shown: !el.hidden && el.getClientRects().length > 0, text: el.textContent, dot: el.classList.contains("is-dot"), label: el.closest("a").getAttribute("aria-label") || "" }));
+    const waitTab = async (ok, ms = 5000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await tab(); if (ok(v)) return v; await p.waitForTimeout(200); } return v; };
+    const row = (id) => `#cards .p-card[data-id="${id}"]`;
+    const spotMe = async (id) => {
+      await go(p, "partners");
+      while (!(await p.$(row(id))) && await p.$("#cards [data-more-cards]")) { await p.click("#cards [data-more-cards]"); await p.waitForTimeout(200); }
+      await p.click(`${row(id)} [data-act=join]`); await p.waitForTimeout(300);
+      if (await p.isVisible("#confirmSheet[open]")) { await p.click("#confirmYes"); await p.waitForTimeout(300); }
+    };
+    await check("LS e2e#20 the Sessions tab shows a dot when there is only news (Maya locked me in), and nothing two seconds after Sessions opens", async () => {
+      await spotMe("s1");
+      const t = Date.now(); while (Date.now() - t < 4000 && !/Locked in/.test(await text(p, row("s1")))) await p.waitForTimeout(150);
+      const v = await waitTab((x) => x.shown && x.dot);
+      assert.ok(v.shown && v.dot && v.text === "", `a dot, no number: ${JSON.stringify(v)}`);
+      assert.equal(v.label, "Sessions, New in Sessions");
+      await go(p, "sessions");
+      assert.ok(await count(p, "#recentList .nw-dot.is-new") >= 1, "Recently marks the unread line");
+      assert.match(await text(p, "#recentList"), /Maya L\. locked you in · Legs · .* ago|Maya L\. locked you in · Legs · .*just now/);
+      await shot(p, "lk2d-390-recently-unread");
+      await p.waitForTimeout(2600);
+      assert.equal((await tab()).shown, false, "the dot goes once the news has been seen");
+      assert.equal(await count(p, "#recentList .nw-dot.is-new"), 0);
+    });
+    await check("LK2d Sessions: a Locked in card (title, countdown, Add to calendar as bone, Can't make it asked in place); Keep my spot puts it back", async () => {
+      const c = '#lockedList .lk-card[data-id="s1"]';
+      assert.match(await text(p, `${c} .lk-title`), /^Legs with Maya L\.(, Ana T\.)? Sample$/, "everyone locked in, and Sample");
+      assert.match(await text(p, `${c} .lk-count`), /^in (\d+ h \d{2} min|\d+ d \d+ h)$/);
+      assert.match(await p.getAttribute(`${c} [data-act=cal]`, "class"), /btn-primary/);
+      await p.click(`${c} [data-act=out]`); await p.waitForTimeout(200);
+      assert.match(await text(p, `${c} .lk-out`), /^Can't make it\? Your spot opens up again\. Yes, I can't make it Keep my spot$/);
+      await shot(p, "lk2d-390-cant-make-it");
+      await p.click(`${c} [data-act=out-no]`); await p.waitForTimeout(200);
+      assert.equal(await count(p, `${c} .lk-out`), 0); assert.equal(await count(p, `${c} [data-act=out]`), 1);
+    });
+    await check("LK2d Waiting: a request I sent is a row with Withdraw (it leaves, the board row is back to Spot me); Demo: let it run out tells me Jonah didn't answer", async () => {
+      await spotMe("s5"); await go(p, "sessions");
+      const w = '#waitingList .wt-row[data-id="s5"]';
+      assert.match(await text(p, w), /^Asked to join Jonah R\.'s \S.* · closes \d{1,2}:\d{2} (AM|PM) Sample Withdraw Demo: let it run out$/);
+      assert.match(await text(p, "#waitingHead"), /^Waiting · 1$/);
+      await shot(p, "lk2d-390-waiting");
+      await p.click(`${w} [data-act=withdraw]`); await p.waitForTimeout(900);
+      assert.match(await text(p, "#toast"), /^Request withdrawn\.$/);
+      assert.equal(await count(p, w), 0); assert.equal(await p.isVisible("#waitingWrap"), false);
+      await spotMe("s5"); await go(p, "sessions");
+      await p.click(`${w} [data-act=runout]`); await p.waitForTimeout(900);
+      assert.equal(await count(p, w), 0, "the request ran out");
+      assert.match(await text(p, "#recentList"), /Jonah R\. didn't answer in time for /);
+    });
+    await check("LS e2e#8 + #9 + #20 my post: two sample requests arrive (Sample pills, the asked-for-1-spot line, a number on the tab); Lock in on the first → the other leaves and a Locked in card appears; one coral at every step", async () => {
+      await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const { clashes, ymdIn, minutesIn } = await import(new URL("js/levels.js", location.href).href);
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        const mine = db.sessions.filter((s) => s.status === "open" && (s.host_id === "me" || db.partners.some((r) => r.session_id === s.id && r.lifter_id === "me" && (r.status === "locked" || r.status === "requested"))));
+        let at = new Date(Math.ceil((Date.now() + 24 * 3600e3) / 3600e3) * 3600e3);
+        while (mine.some((s) => clashes(s.starts_at, at))) at = new Date(at.getTime() + 3600e3);
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;   // the demo posts on the phone's clock
+        await api.post({ level: "intermediate", gym: "Sample Barbell Club · Demo City", gym_id: "s0001", date: ymdIn(at, tz), start_min: minutesIn(at, tz), focus: "Legs", partners_wanted: 1, note: "" });
+      });
+      await p.reload(); await p.waitForTimeout(1200); await go(p, "partners");
+      const v = await waitTab((x) => x.text === "2");
+      assert.equal(v.text, "2", `the tab counts the requests: ${JSON.stringify(v)}`);
+      assert.equal(v.label, "Sessions, 2 things need your answer");
+      await go(p, "sessions");
+      assert.equal(await count(p, "#answerList .rq-card"), 2);
+      assert.equal(await count(p, "#answerList .rq-card .pill"), 2, "each card says Sample");
+      assert.match(await text(p, "#answerList .rq-rivals"), /^2 people asked for 1 spot\. Locking one in closes the others\.$/);
+      assert.match(await text(p, "#answerList .rq-card .rq-what"), /^wants to join Legs · /);
+      assert.match(await text(p, "#answerList .rq-card .rq-when"), /^Closes in /);
+      assert.equal(await oneCoral("requests waiting"), "Lock in");
+      assert.equal(await p.$eval("#answerList .rq-card [data-act=lock]", (b) => b.classList.contains("btn-brand")), true, "the first card's Lock in is the coral");
+      assert.equal(await count(p, "#mineCards .s-card.is-mine"), 1, "Your post, while nobody is locked in");
+      await shot(p, "lk2d-390-requests");
+      const first = await p.$eval("#answerList .rq-card", (c) => c.dataset.who), name = await text(p, "#answerList .rq-card .rq-who .who");
+      await p.click("#answerList .rq-card [data-act=lock]"); await p.waitForTimeout(900);
+      assert.match(await text(p, "#toast"), new RegExp(`^Locked in with ${name.replace(/\./g, "\\.")}$`));
+      assert.equal(await p.isVisible("#answerWrap"), false, "the other card left with it");
+      const lk = p.locator("#lockedList .lk-card[data-role=host]");
+      assert.equal(await lk.count(), 1);
+      assert.match(await lk.locator(".lk-title").innerText(), new RegExp(`^Legs with ${name.replace(/\./g, "\\.")}`));
+      assert.match(await lk.locator(".lk-links").innerText(), /Edit note or spots\s+Call it off/);
+      assert.equal(await count(p, "#mineCards .s-card.is-mine"), 0, "Your post is gone: the Locked in card carries the session now (D45)");
+      assert.ok(first);
+      await oneCoral("after the lock");
+      const after = await waitTab((x) => x.text !== "2" && x.text !== "1");
+      assert.ok(!after.text, `the number dropped: ${JSON.stringify(after)}`);
+      await shot(p, "lk2d-390-locked-host");
+      await noHScroll(p);
+      await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(200); await noHScroll(p);
+      await p.setViewportSize({ width: 390, height: 664 });
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* LS e2e#27: Not this time waits 5 seconds with Undo; one coral throughout (e2e#9) */
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const corals = () => p.$$eval("#view-mine .btn-brand", (a) => a.filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()));
+    await check("LS e2e#27 Not this time → Passed. Undo → Undo → the card is back with both buttons; again without Undo → Told, kindly, and the card leaves", async () => {
+      await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const at = new Date(Date.now() + 2 * 86400e3); at.setHours(19, 0, 0, 0);
+        const ymd = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+        await api.post({ level: "intermediate", gym: "Sample Barbell Club · Demo City", gym_id: "s0001", date: ymd, start_min: 19 * 60, focus: "Push", partners_wanted: 1, note: "" });
+      });
+      await p.reload(); await p.waitForTimeout(1500); await go(p, "sessions");
+      const t = Date.now(); while (Date.now() - t < 4000 && await count(p, "#answerList .rq-card") < 2) await p.waitForTimeout(150);
+      assert.equal(await count(p, "#answerList .rq-card"), 2);
+      const last = "#answerList .rq-card:last-child";
+      const who = await p.$eval(last, (c) => c.dataset.who), card = `#answerList .rq-card[data-who="${who}"]`;
+      await p.click(`${card} [data-act=pass]`); await p.waitForTimeout(150);
+      assert.equal(await text(p, `${card} .rq-acts`), "Passed. Undo");
+      assert.deepEqual(await corals(), ["Lock in"], "the other card keeps the one coral");
+      await shot(p, "lk2d-390-passed-undo");
+      await p.click(`${card} [data-act=undo]`); await p.waitForTimeout(150);
+      assert.equal(await count(p, `${card} [data-act=lock]`), 1); assert.equal(await count(p, `${card} [data-act=pass]`), 1);
+      assert.deepEqual(await corals(), ["Lock in"]);
+      await p.waitForTimeout(5500);
+      assert.equal(await count(p, "#answerList .rq-card"), 2, "Undo sent nothing");
+      await p.click(`${card} [data-act=pass]`); await p.waitForTimeout(5300);
+      assert.match(await text(p, "#answerList"), /Told .*, kindly\./);
+      await p.waitForTimeout(2200);
+      assert.equal(await count(p, card), 0, "the card left");
+      assert.equal(await count(p, "#answerList .rq-card"), 1);
+      assert.deepEqual(await corals(), ["Lock in"]);
+      noErrors(p);
+    });
+    await check("LS e2e#27 a pass still inside its 5 seconds is sent when the screen is left", async () => {
+      await p.click("#answerList .rq-card [data-act=pass]"); await p.waitForTimeout(150);
+      await go(p, "partners"); await p.waitForTimeout(400);
+      const box = await p.evaluate(async () => (await (await import(new URL("js/api.js", location.href).href)).api.sessions()).answer.length);
+      assert.equal(box, 0);
+    });
+    await p.context().close();
+  }
   {
     const p = await open(browser, "phone");
     await check("GC-E22 a demo store from before the gym list: the old sample gym names become the sample gyms, keyed; no console errors", async () => {
@@ -2416,10 +2608,21 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await esc();
     await sheet("messages", "msgSheet", () => p.evaluate(() => document.querySelector("[data-msg]").click()));
     await esc();
-    await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
-    await sheet("calendar", "calSheet", async () => { await go(p, "sessions"); await p.locator("#mineCards [data-act=cal]").first().click(); });
+    await p.evaluate(async () => {   // the Test Day (joins at once: a Locked in card) and a post of my own (its Delete confirm)
+      const { api } = await import(new URL("js/api.js", location.href).href);
+      await api.join("s8");
+      const at = new Date(Date.now() + 3 * 86400e3); at.setHours(18, 0, 0, 0);
+      const ymd = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+      await api.post({ level: "intermediate", gym: "Sample Fitness · Demo City", gym_id: "s0002", date: ymd, start_min: 18 * 60, focus: "Pull", partners_wanted: 1, note: "" });
+    });
+    await sheet("calendar", "calSheet", async () => { await go(p, "sessions"); await p.locator("#lockedList [data-act=cal]").first().click(); });
     await esc();
-    await sheet("confirm (Leave session)", "confirmSheet", () => p.locator("#mineCards [data-act=leave]").first().click());
+    await check(`a11y ${size}: Sessions with a Locked in card, Your post, and Can't make it open`, async () => {
+      await p.locator("#lockedList [data-act=out]").first().click(); await p.waitForTimeout(200);
+      await axeClean(p, "#view-mine");
+      await p.locator("#lockedList [data-act=out-no]").first().click();
+    });
+    await sheet("confirm (Delete my post)", "confirmSheet", () => p.locator("#mineCards [data-act=delete]").first().click());
     await esc();
     await sheet("review stepper, step 1", "reviewSheet", () => p.locator("#reviewList .rv-person").first().click());
     await check(`a11y ${size}: the review stepper's error, steps 2 and 3, and done`, async () => {
