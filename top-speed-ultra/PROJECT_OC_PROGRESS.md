@@ -15034,3 +15034,13 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Published to the main link (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV) as version 61, and the V&V direct build (`VITE_START_VENUE=stoppage`, 13,783,657 bytes) to https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd. Both stay private (owner only).
 - The direct link's publish warned that a download link in the page does nothing in the viewer (that link has no `downloads` capability declared); not changed.
 
+## 2026-12-15 ~7:14 AM PT: Codex round 5 merged (f663ddc25) and v62 live (owner "Push everything asap")
+
+- Branches `codex/r5-light`, `r5-door`, `r5-forecourt`, `r5-packed`: no conflicts, nothing outside `top-speed-ultra/`. Test edits: onfoot.mjs browser fallback and `ONFOOT_HTML`; regression.mjs optional `--phone-seed`. Nothing loosened.
+- tsc clean; build 13,790,254 bytes; on-foot build ok.
+- `tests/onfoot.mjs` 82/83 (the known walker repaint). `anaheim-lamplight`, `anaheim-alignment`, `anaheim-probe`, `anaheim-park`, `diamond-doors`, `diamond-restore`: exit 0.
+- Main suite at publish: 126 checks in. Failures: the known watch band, and "the Founder Edition's lights wake" (the sampled sweep began at 0.49, so the read started mid-sweep under two parallel lanes; round 5 changes no car-light code). `--only=render` re-running; the suite's remaining groups, transitions and anaheim still running. Published before they finished, at the owner's asap go.
+- By eye (Codex sheets): Diamond forecourt now on the hall's footprint (clear gain); Anaheim lamp pools slightly brighter; venue frames unchanged (performance only).
+- Published the tested build (byte-identical) to the main link as version 62 and the V&V direct build (13,790,286 bytes). Both private.
+- Score: Codex proposes 63 -> 66 (2a 4->5, 1b 4->5, 3a 5->6); not yet re-checked by Claude.
+
