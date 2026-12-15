@@ -9,7 +9,6 @@ import { chromium } from 'playwright';
 
 const out = process.env.PARK_OUT || 'tests/out/r5/park';
 const wide = process.argv.includes('--wide');
-const results = [];
 mkdirSync(out, { recursive: true });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
