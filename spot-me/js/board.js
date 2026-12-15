@@ -2,7 +2,7 @@
    Data comes from js/api.js (live or demo); the rules from js/levels.js. Everything typed by members
    reaches the page as text (esc / textContent), never as markup. */
 
-import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
+import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS } from "./api.js";
@@ -479,7 +479,9 @@ import { initReviews } from "./reviews.js";
       if (act === "join" || act === "offer-send") {
         if (state.me && state.me.level && !isNear(state.me.level, s.level) &&
           !(await confirmBox("Different level", `This session is tagged ${levelById(s.level).name}, more than one step from your level. Join anyway?`, "Join anyway"))) return;
-        await api.join(s.id); toast(`You're in. ${s.host.name} has been told.`);
+        // the live server answers a request ("requested") unless the session is instant; the demo joins at once until LK2c
+        const r = await api.join(s.id, s.starts_at);
+        toast(r && r.status === "requested" ? `Request sent. ${s.host.name} has until ${fmtTime(minutesIn(new Date(Date.parse(s.starts_at) - LOCK.requestCloseMin * 60000), s.tz))} to lock you in.` : `You're in. ${s.host.name} has been told.`);
       } else if (act === "leave") {
         if (!(await confirmBox("Leave this session?", `${s.host.name} will be told you can't make it.`, "Leave"))) return;
         await api.leave(s.id); toast("You've left the session.");

@@ -744,6 +744,8 @@ const demoApi = {
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === id);
     if (!s) fail("That session is gone.");
+    // nothing changes once it has started, as on the server: the pairing stays for reviews (scan #6 #28 #49 #73)
+    if (Date.parse(s.starts_at) <= Date.now()) fail("It's already started. Say how it went in the review.");
     s.partners = s.partners.filter((p) => p.id !== me.id); saveDemo(db); return { session: view(s, me) };
   },
   async report(kind, id, reason, text) {
@@ -1124,8 +1126,16 @@ const liveApi = {
   post: (s) => call("post", { session: { ...s, tz: TZ } }),
   edit: (id, s) => call("edit", { id, session: s }),
   remove: (id) => call("delete", { id }),
-  join: (id) => call("join", { id }),
+  // seen: the start time the page showed, so a session the host just moved answers "moved" instead of a silent request
+  join: (id, seen) => call("join", seen ? { id, seen } : { id }),
   leave: (id) => call("leave", { id }),
+  // the lock-in (SPEC 3.2, slice LK2b): the host locks a request in or passes; cancel withdraws a request, says "Can't make
+  // it" on a lock (only: what the page showed), or with `lifter` removes a partner. Their demo twins arrive in LK2c.
+  lock: (id, lifter) => call("lock", { id, lifter }),
+  decline: (id, lifter) => call("decline", { id, lifter }),
+  cancel: (id, opts = {}) => call("cancel", { id, ...opts }),
+  sessions: () => call("sessions"),
+  seen: () => call("seen"),
   calendarLink: () => call("calendar_link"),
   calendarReset: () => call("calendar_reset"),
   member: (id) => call("member", { id }),

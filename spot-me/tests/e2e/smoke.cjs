@@ -841,6 +841,37 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.context().close();
     }
     {
+      // LK2b, live: Spot me on a request session sends the start time the page showed (seen), and the toast says it's a
+      // request the host locks in, not "You're in"
+      const joins = [];
+      const t = new Date(Date.now() + 2 * 864e5), date = t.toISOString().slice(0, 10);
+      const s0 = { id: "s-req", host: { id: "h-rae", name: "Rae T.", level: "intermediate", shows_up: false }, level: "intermediate", gym: "Iron Works", gym_id: null, gym_key: "tx:iron works",
+        date, start_min: 18 * 60, tz: "UTC", starts_at: new Date(date + "T18:00:00Z").toISOString(), focus: "Legs", partners_wanted: 1, partners: [], note: "", open_to: "everyone",
+        mine: false, joined: false, instant: false, private: false, spots_left: 1, closes_at: new Date(date + "T17:00:00Z").toISOString(), my: null, my_why: null, can_again: true, requests: 0, match: null };
+      let signed = false;
+      const me = { id: "m1", name: "Jane D.", level: "intermediate", stats: {} };
+      const reply = (path, body) => path.endsWith("/auth/v1/otp") ? {}
+        : path.endsWith("/auth/v1/verify") ? (signed = true, { access_token: "a", refresh_token: "r", expires_in: 3600 })
+        : body.action === "board" ? { sessions: [joins.length ? { ...s0, my: "requested" } : s0], me: signed ? me : null, typed: [] }
+        : body.action === "join" ? (joins.push(body), { session: { ...s0, my: "requested" }, status: "requested" })
+        : signed ? MEMBER_EMPTY[body.action] || null : null;
+      const p = await openLive(browser, "phone", "#partners", { reply });
+      await check("LK2b live: Spot me on a request session sends seen and says the host has until an hour before to lock you in", async () => {
+        await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+        await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        await p.fill("#sCode", "123456"); await p.click("#signinSubmit"); await p.waitForTimeout(1200);
+        await p.evaluate(() => document.querySelector("#signinSheet").open && document.querySelector("#signinSheet").close());
+        await go(p, "partners"); await p.waitForTimeout(500);
+        await p.click("#cards [data-id=s-req] [data-act=join]"); await p.waitForTimeout(600);
+        assert.equal(joins.length, 1, "one join sent");
+        assert.equal(joins[0].seen, s0.starts_at, "the start time the row showed");
+        assert.equal(await text(p, "#toast"), "Request sent. Rae T. has until 5:00 PM to lock you in.");
+        await shot(p, "phone-partners-request-sent");
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+    {
       // live: answers land out of order. A heartbeat leaves, the network holds its answer 2 s, the member taps Online and
       // gets the answer at once; the late heartbeat answer (computed before the tap) must not draw them hidden again
       let mine = { status: "hidden", gym: "", gym_id: null, until: null, hidden: true, picked: false }, signed = false, hold = false;
