@@ -76,7 +76,7 @@ import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
-import { lift, lockedIds, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
+import { lift, lockedIds, meView as sharedMeView, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
 
@@ -163,9 +163,7 @@ async function handle(req: Request): Promise<Response> {
   const counted = (what: string) => noteCall(db, req, what, me?.id);
   const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "",
-    // Shows up (LK5): the badge, and my own kept count capped at 5 (SPEC 3.1). The other counts in lifters.rely are moderators' only
-    shows_up: me.shows_up === true, kept: Math.min(5, Math.max(0, Number(me.rely?.kept) || 0)) });
+  const meView = () => sharedMeView(me);
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
   // ── blocks (G6): the people I blocked and the people who blocked me, read once per call ──

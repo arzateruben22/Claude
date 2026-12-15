@@ -107,6 +107,14 @@ export async function takeDown(db: any, sessionId: string): Promise<any | null> 
   return r;
 }
 
+/** A member's own profile as both functions answer it (board, profile_save, log_workout, settings_save): one shape, so a
+ *  write on either never drops a field the page shows. Shows up (LK5): the badge, and my own kept count capped at
+ *  RELY.minKept (SPEC 3.1); the other counts in lifters.rely are moderators' only and never leave here. */
+export function meView(me: any) {
+  return { id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "",
+    shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)) };
+}
+
 /** SPEC 3.6 refreshRely: that member's commitments in the last RELY.days (partner rows of theirs that were ever locked, and
  *  sessions they hosted that ever had someone locked in), with the check-ins and the reviews written about them. Writes
  *  lifters.shows_up and lifters.rely; idempotent. Called after a locked row ends, a call-off, a review, and by the cron

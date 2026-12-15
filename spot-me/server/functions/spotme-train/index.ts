@@ -58,7 +58,7 @@ import { TEST_DAY } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
-import { lockedIds, lockedSessionIds, release, takeDown, tell } from "../_shared/lockin.ts";
+import { lockedIds, lockedSessionIds, meView as sharedMeView, release, takeDown, tell } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -109,7 +109,7 @@ async function handle(req: Request): Promise<Response> {
   const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
   const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: send
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "" });
+  const meView = () => sharedMeView(me);   // the same shape as spotme's (shows_up and kept included, LK5 review)
   const pub = (l: any) => ({ id: l.id, name: shortName(l.display_name), level: l.level ?? null });
   const people = async (ids: string[]) => {
     const uniq = [...new Set(ids)].filter(Boolean);
