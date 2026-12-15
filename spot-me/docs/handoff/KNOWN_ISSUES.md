@@ -17,6 +17,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
+29. **Release rule (Slice LK2a → LK2b): never run `server/schema.sql` on a real project until LK2b ships.** The schema now
+    holds the lock-in functions: `lift_join`, `lift_edit` answer JSON (`{ code, … }`) and take new arguments, `lift_partners`
+    rows have a status, sessions can be private. The edge functions still read the old text answers (`spotme: join`,
+    `edit`) and the mock keeps its hand-written twins until LK2b switches them to `js/lockin.js`. LK2a and LK2b ship in one
+    release. The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist
+    but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new`
+    for everyone (asks arrive in LK7).
+
 ### P2
 
 25. Gym directory: 11 places are held back from the shipped list (`ship: false` in `scripts/gyms/registry.json`, each
@@ -55,11 +63,22 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     and the "chain clubs in your county" section shows only once you've picked a gym or allowed Near me (G3/G5); the
     first run still takes free text (G5; the "At the gym" field is gone: LK1b uses the picker); the Partners header shows a long gym name on
     one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
-    email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
+    email) compares gym keys in `spotme: edit`; `lift_edit` now answers `moved` itself (LK2a, by key; an old row with no
+    key by its text), and LK2b's `edit` action reads it from there.
 28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
 
 ## Fixed
+
+- Dec 2026 (Slice LK2a, in the database; members get it when LK2b switches the actions, see #29): **scan #45** no overlap
+  check: `lift_busy` inside every function that commits someone (join, lock, post, ask, yes to an ask) refuses a second
+  commitment within 90 minutes, whether locked in as a partner or hosting someone locked in (`LS7.3#3`, `scan#45 …`).
+  **scan #89, #126** a session switched to Women only / Men only kept people who don't qualify: `lift_edit` answers `frozen`
+  when who it's for (or Test Day) changes while anyone is locked in or waiting (`scan#45 scan#89 scan#126 …`, parity).
+  **scan #95** calling off didn't move the calendar SEQUENCE: `lift_call_off` sets `updated_at` (`scan#95 …`). **scan #8**
+  deleting an account that hosted sessions deleted other members' Test Day results and reviews: `lift_sessions.host_id` is
+  now `on delete set null`, so past sessions, their results and the reviews between the others stay, and every function
+  answers `gone` / `not_host` for a hostless session (`scan#8 C27 …`). Tests in `server/scripts/test-sql.mjs`.
 
 - Dec 2026 (Slice CS1 review): four review-sheet follow-ups. **A send kept running after the sheet closed answered the
   next person's sheet**: Send, Escape, open someone else, and the first reply showed "Review sent" for the second person

@@ -48,7 +48,7 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 ## Tests
 
-- `npm test`: 82 unit tests (levels 24, spotme function 30, spotme-train function 23, SQL on PGlite 5).
+- `npm test`: 210 unit tests (levels 43, gyms 35, auth 20, spotme function 43, spotme-train function 25, lock-in 19, SQL on PGlite 25).
 - `npm run e2e`: 148 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
   time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). 56 of them are accessibility:
   axe-core (`npm install` once) on every view and sheet at phone and desktop, sheet titles, state attributes, focus rings.
@@ -74,6 +74,16 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 ## Log
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
+
+- **Slice LK2a, the lock-in database (Dec 15, 2026):** nothing visible. `server/schema.sql` now holds the whole
+  request / lock / ask / check-in model (SPEC 1.3 with D3, D21-D24) with the gym deltas folded in (GC L1, L2, L4, L5,
+  L21-L23), blocks (the table and `lift_blocked`), `lift_notices` with all 19 kinds, and a deleted host no longer takes
+  other members' results and reviews (C27, scan #8). `js/lockin.js` has the JavaScript twins of the functions the next
+  slices need; `js/levels.js` has `CANCEL_REASONS` and the request/lock window rules. Closes scan #45, #89, #126, #95, #8
+  in the database (for members once LK2b switches the actions). **Release rule:** LK2a and LK2b ship together; don't run
+  the schema on a real project in between (KNOWN #29). The cron stays hourly until LK8 (setup-supabase schedules the
+  comment as written). Tests: npm test 210 (levels +7, SQL +14 including the 144 return-code checks and an 88-call
+  parity run); e2e 236 green. Not deployed.
 
 - **Slice CS1 review fixes (Dec 15, 2026):** all four reviewer findings were real and are fixed. A review send now
   belongs to the sheet that started it, so a late reply can't show "Review sent" (or an error) on another person's

@@ -53,4 +53,17 @@ to the shared rule helpers that would otherwise read the wall clock (`reviewOpen
 it. Tests: `server/scripts/test-lockin.mjs` (`LS7.4 the mock clock …`, `LS7.2#107 (tooMany half) …` ×2, `LS7.2#107 the
 board filter, the review window and call-off …` (also checks the written `cancelled_at`), `LS-D21 no edge file reads
 the wall clock …`, which scans the `.ts` edge code and the shared `.js` rule files).
+Lock-in in the database (Slice LK2a; the actions use it from LK2b): `server/schema.sql`'s lock-in block holds
+`lift_post`, `lift_join` (Spot me: a request, or locked at once on an instant session: a Test Day or under 2 hours ahead),
+`lift_lock`, `lift_drop`, `lift_call_off`, `lift_edit` (time and place fixed once anyone is locked in), `lift_checkin`,
+`lift_late`, `lift_ask`, `lift_ask_answer` (yes makes a private session), `lift_sweep`, `lift_release`, `lift_busy` (no two
+commitments within 90 min), `lift_clear_offers`, `lift_guard`, `lift_blocked`; tables `session_checkins`, `session_late`,
+`lift_asks`, `lift_notices`, `lift_blocks`; `lift_partners` rows carry `status` / `ended_*` (`lift_partners_shape`). Every
+window is decided on the database clock, with the numbers of `lockRules()` (`js/levels.js`: `LOCK`, `ASK`,
+`CANCEL_REASONS`, and the page's mirrors `isInstant`, `requestOpen`, `requestExpired`, `partnerState`, `partnerWhy`,
+`canAskAgain`, `canLock`, `isLateCancel`, `canMove`, `clashes`, `countdown`). `js/lockin.js` is the JavaScript twin
+(`liftBusy`, `liftClearOffers`, `liftPost`, `liftJoin`, `liftLock`, `liftDrop`, `liftCallOff`, `liftEdit`, `liftSweep`,
+`liftBlocked`, `presencePulse`) for the demo and the mock. Tests: `scripts/test-levels.mjs` (`LS7.1#1` … `#7`, `#13`),
+`server/scripts/test-sql.mjs` (`LS7.3#2` upgrade, `LS7.3#3` every return code, the GC deltas, `scan#8 C27`, `LS7.3#5`
+parity of SQL and twin over 88 calls).
 Method names are from `js/api.js`; check there if one is missing, and add it to both backends.
