@@ -75,6 +75,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **2026-12-15 release (cache spotme-v29):** LK4 (check-in, running late, review gate, now-bar), G6 (session chat and Block), GF (Locked in gate card), LK5 (shows up, no-shows to moderators) merged and deployed (version c0f99f9a). Fixes on merge: test-demo LK2c no longer wraps past 11 PM; the post-time e2e check keeps the seeded Leo session. npm test green; e2e 300/301 then the remaining check fixed and passing alone. Live files sha1-identical. Building switched to fast mode (one agent per slice, full checks once per slice) at the owner's request.
+
 - **LK5 review (Dec 15, 2026).** Six findings checked, all real, all fixed: no browser policy on `lifters` any more (a
   member could read their own no-show counts with their JWT); a repeat no-show after a closed report opens it again
   (server and demo); `spotme-train`'s `me` carries `shows_up` and `kept` (one shared `meView`), so logging a workout no
