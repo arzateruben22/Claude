@@ -51,5 +51,6 @@ to the shared rule helpers that would otherwise read the wall clock (`reviewOpen
 `todayIn`, `checkWorkout`, `upcoming`). The test database moves the same clock (`db.at(iso)`, `db.tick(minutes)`,
 `db.realTime()`, `db.now()` in `server/scripts/test-policy/mock.mjs`) and stamps `created_at` and `request_log.at` from
 it. Tests: `server/scripts/test-lockin.mjs` (`LS7.4 the mock clock …`, `LS7.2#107 (tooMany half) …` ×2, `LS7.2#107 the
-board filter, the review window and call-off …`, `LS-D21 no edge file reads the wall clock …`).
+board filter, the review window and call-off …` (also checks the written `cancelled_at`), `LS-D21 no edge file reads
+the wall clock …`, which scans the `.ts` edge code and the shared `.js` rule files).
 Method names are from `js/api.js`; check there if one is missing, and add it to both backends.

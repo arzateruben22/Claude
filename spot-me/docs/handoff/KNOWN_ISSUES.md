@@ -64,6 +64,9 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     "At the gym" field (`#stGym`) and the first run still take free text (G5); the Partners header shows a long gym name on
     one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
     email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
+27. Lock-in test owed by LK1b: LK1b must add `LS7.2#107 (tooMany half): the 21st presence set in 10 min → 429, after
+    db.tick(11) → ok` to `server/scripts/test-lockin.mjs`, next to the `reviews_wall` window test LK1a used in its place
+    (the `set` action doesn't exist yet, and LK1b's test list in the build plan doesn't name it).
 
 ## Fixed
 
@@ -72,9 +75,11 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
   clock of its own, so a test that moved time moved only half the code (SPEC D21). Now everything reads
   `server/functions/_shared/clock.ts`, which the mock moves (`db.at`, `db.tick`, `db.realTime`); inserts take
   `created_at` and `request_log.at` from it. Production behaviour is unchanged (`Date.now()`). A test fails if any edge
-  file reads the wall clock outside `clock.ts`, or calls a shared rule helper without `now`. Tests: the five in
+  file (the `.ts` code and the shared `.js` rule files it imports) reads the wall clock outside `clock.ts` (`Date.now`,
+  `Date.now ()`, `new Date`, `(new Date)`, `new Date()`; only the `.js` helpers' `now = new Date()` default is let
+  through), or calls a shared rule helper without `now`; call-off's written `cancelled_at` is checked against the clock. Tests: the five in
   `server/scripts/test-lockin.mjs` (new). The `set` (presence) action SPEC 7.2 #107 names arrives with LK1b, so its
-  "21st in 10 minutes" check is proven today on the 10-minute wall-read limit and the home-gym place limit.
+  "21st in 10 minutes" check is proven today on the 10-minute wall-read limit and the home-gym place limit (open #27).
 - Dec 2026 (Slice G3): **an empty gym was a dead end** ("Nothing matches yet" when a gym had no sessions, KNOWN #20's
   empty state for this screen). Partners now opens on the gym kept on this phone or the home gym, in sections (AT {gym},
   WITHIN 5 MI, FARTHER AWAY behind Show 12 more; SAMPLE / OTHER SESSIONS), and an empty gym offers "Post a session here"

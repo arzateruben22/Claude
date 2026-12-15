@@ -75,6 +75,10 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK1a review fixes (Dec 15, 2026):** nothing visible. The "no wall clock" test now also scans the shared
+  `.js` rule files the edge imports and catches `new Date` without parentheses and `Date.now ()` with a space (it let
+  four such reads through); call-off's `cancelled_at` is asserted to be the shared clock. KNOWN #27 records the 21st
+  presence `set` test LK1b owes. Tests: `test-lockin.mjs` (same 5, stronger); `npm test`, full e2e. Not deployed.
 - **Slice LK1a (Dec 15, 2026):** one clock (nothing visible). New `server/functions/_shared/clock.ts` (`nowMs`,
   `nowDate`, `nowIso`); every `Date.now()` / `new Date()` in `spotme`, `spotme-train`, `spotme-reminders`,
   `spotme-calendar`, `_shared/guard.ts` and `_shared/calendar.ts` goes through it, and `reviewOpen`, `checkSession`,
