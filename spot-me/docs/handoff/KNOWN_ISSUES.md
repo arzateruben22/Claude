@@ -33,12 +33,8 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
-19. Partners rows: "Report" under "Spot me" is 26 px tall, under the 44 px tap target (`.p-side .p-report` in
-    `css/spotme.css`). Rows have no room for 44 + 44; move Report into the host's profile sheet or a row menu.
 20. Two coral buttons on one screen: the empty states' "+ Post a session" (`btn-brand` in `drawCards`, `js/board.js`) sits
     under the header's coral "Log workout". Make the empty-state one secondary (DESIGN principle 1).
-21. Leaderboards at 320 px squeeze the name column: "Dev P." breaks one word per line and a row grows to 136 px
-    (`.lb-row` in `css/spotme.css`; the value column takes the room). Let the value drop under the name on small phones.
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
     664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
@@ -49,6 +45,34 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
 
 ## Fixed
+
+- Dec 2026 (Slice 1c): **The page, offline, and sign-in on the installed iPhone app** (scan #1, #2, #4, #5, #29, #96,
+  #97, #98, #100 (all but the "Show me as" switch, which the presence slice rebuilds), #112, #113, #114, #115, #116, #13,
+  #23, #67, #119; open P2 #19 and #21). Live sign-in emails a 6-digit code: it's typed in the sheet (`POST /auth/v1/verify`),
+  so sign-in finishes inside the Home Screen app; the link still works on a computer. The email template must carry
+  `{{ .Token }}` (owner step in `CONNECT.md`). One token refresh at a time; offline, 429 and 5xx keep the tokens and retry
+  in a minute, only a 400/401 signs out, and the page says "You've been signed out. Sign in again."; tokens another tab
+  rotated are adopted. A `#access_token` link from a sign-in this device didn't start in the last hour asks "Sign in as
+  {email}?" first. Board, connections, inbox, test_days, to_review, to_confirm and reviews_wall share one request for 5 s
+  (any write clears that). The board reloads after a refused Spot me, on entering Partners/Sessions and on coming back to
+  the app, at most every 30 s. Sign-out and Delete account redraw the view you're on. The Edit sheet always offers the
+  session's own time. Back closes the top sheet (one history entry while sheets are open; `nav()` waits for it). Spot me
+  while signed out becomes "Join {host} for {focus} · {when}?" on the row after sign-in (kept across the link's reload,
+  dropped after 30 minutes, never sent by itself); log, comment, message, report and post reopen their sheet. A toast
+  with a sheet open shows inside the sheet. Demo: a save the browser refuses says "This browser isn't letting Spot Me
+  save. Check private browsing or storage settings." instead of "Signed in"/"Posted"; the samples still show. CSS: long
+  gym names wrap, leaderboard values drop under the name below 480 px, the comment bar sits on the sheet's edge, 44 px
+  targets (Partners Report and Spot me, feed actions, small chips, standalone links, steppers, summaries). Service worker
+  (`spotme-v8`): installs past the HTTP cache, our files are fetched `no-cache` and fall back to the cache only when the
+  network fails, the 2.5 s fallback is for opening the app only and such a launch gets its code from the same release;
+  all icons and the font files are cached; `build-worker.py` sends `no-cache` for `/js/` and `/css/`.
+  Tests: `scripts/test-auth.mjs` (14: `scan#2 …`, `scan#1 verify code stores tokens`, `scan#67 …`, `scan#23 …`); e2e
+  `scan#1 live sign-in shows the code field`, `scan#115 Back closes the sheet and keeps the view`, `scan#5 sign-out redraws
+  the current view`, `GC-E13 Spot me while signed out → confirm after sign-in; 31 min old → nothing sent`, `scan#114 Log
+  … reopens`, `scan#116 storage blocked …`, `scan#96 …`, `scan#97 …`, `scan#98 …`, `scan#100 …`, `scan#29 …`, `scan#4 …`,
+  `scan#23 live: one page load …`, `GC-D26 …`, `scan#112 a new SW serves the new JS with the new page`.
+  Still to prove on the real project and phone: the code arriving and working inside the installed app (CONNECT.md),
+  refresh-token rotation with two tabs and a 503.
 
 - Dec 2026 (Slice 1b review): **What the Slice 1b review found** (scan #75/#53, #7, #55/#79, #59, all reproduced on the
   mock first). Dismiss no longer undoes a moderator's hide: it clears `hidden_at` only when no report on that thing was

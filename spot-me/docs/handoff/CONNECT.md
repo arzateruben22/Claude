@@ -108,7 +108,12 @@ recognises a SHA-256 of the value and otherwise sends the same value again. Supa
    Sign-in emails need it too: until the project has its own sender, Supabase's built-in mail only reaches the
    project's own team, two an hour. Dashboard → **Authentication → Emails → SMTP Settings**: host `smtp.resend.com`,
    port `465`, user `resend`, password = the Resend key, then raise the email rate limit.
-4. Optional: point the domain at the Worker (Workers → spot-me → Settings → Domains & Routes → Add custom domain) and
+4. **Sign-in email (owner, by hand):** Supabase dashboard → **Authentication → Emails → Templates → Magic Link**. Put the
+   code in the message next to the link, e.g. `<p>Your Spot Me code: <b>{{ .Token }}</b></p>` above `{{ .ConfirmationURL }}`,
+   and do the same in **Confirm signup** (a first sign-in uses that one). The installed iPhone app signs in only with the
+   code: a link opens Safari, which has its own storage (scan #1). Check it on the phone: Home Screen app → Sign in →
+   type the code.
+5. Optional: point the domain at the Worker (Workers → spot-me → Settings → Domains & Routes → Add custom domain) and
    update `SITE_URL` and the auth redirect URLs.
 
 ## Later

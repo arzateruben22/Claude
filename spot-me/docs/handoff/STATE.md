@@ -75,6 +75,17 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1c (Dec 15, 2026):** live sign-in emails a 6-digit code you type in the sheet, so it works inside the installed
+  iPhone app (the link still works on a computer; the owner adds `{{ .Token }}` to the Supabase email template, see
+  CONNECT.md); a bad minute on the auth server (offline, 429, 5xx) no longer signs you out, one refresh runs at a time and
+  a real sign-out says so; a sign-in link this device didn't ask for asks "Sign in as …?" first; Spot me tapped while
+  signed out comes back as "Join … ?" on the row (never sent by itself, gone after 30 minutes), and log, comment, message,
+  report and post reopen their sheet; Back closes the sheet instead of changing the view; sign-out and delete redraw the
+  view; the board reloads after a refused Spot me and when you come back to the app; Edit keeps the session's time; a
+  browser that won't save says so in the demo; long gym names wrap, leaderboard rows fit a 320 phone, the comment bar
+  isn't cut off, 44 px targets on Partners and Feed; the service worker never mixes a new page with old code and keeps
+  icons and fonts offline. Tests: npm test 102 (levels 24, auth 14, spotme 34, train 25, sql 5), e2e all passing. Not
+  deployed.
 - **Slice 1b review (Dec 15, 2026):** all four findings were real and are fixed, server and demo: Dismiss never brings
   back what a moderator hid (and hidden things can't be re-reported); a started session can't be deleted, so Test Day
   results stay; a double tap on "Create my feed link" makes one working link; changing your profile's sex while hosting
