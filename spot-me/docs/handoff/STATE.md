@@ -75,6 +75,18 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2b, request and lock on the server (Dec 15, 2026):** nothing visible in the demo. On the live path, Spot me
+  is now a request the host locks in (or passes on, in-app only); Test Days and posts under 2 hours away still lock you in
+  at once; nobody is double-booked; once a session has started nobody can leave, withdraw or delete it, so reviews and
+  no-show reports keep their pairing (scan #6, #28, #49, #73). New `spotme` actions `lock`, `decline`, `cancel` (`leave`
+  is its alias), `sessions` (the inbox), `seen`; `join` takes `seen` and answers `status`; `post`, `edit`, `delete` run
+  through `lift_post`, `lift_edit`, `lift_call_off`; `pulse` sweeps timed-out requests and returns the badge counts;
+  `member` adds `can_ask`, `ask`, `session`, `shows_up`. Who is told is `noticesFor` (`js/levels.js`), written once each
+  by `tell()` in the new `server/functions/_shared/lockin.ts`, so no email can be replayed (scan #84, #85). Waiting or
+  declined requesters never count as partners anywhere (reviews, Test Day results, calendar, reminders, presence). The
+  mock runs every RPC through `js/lockin.js`. The page sends `seen` and says "Request sent…" when the server answers a
+  request; the demo's Leave refuses a started session. KNOWN #29 rewritten (page and demo in LK2c/LK2d), #30 now tracks
+  the spotter post's other half. Tests: `npm test` 245, `npm run e2e` 237. Not deployed.
 - **Slice LK2a review (Dec 15, 2026):** nothing visible. A deleted host's upcoming sessions are now called off by the
   database itself (`lifters_release` trigger → `lift_release`), so they leave the board and their partners are free at
   that hour again; before, they stayed open with no host and kept partners double-booked. A null actor or a host-less

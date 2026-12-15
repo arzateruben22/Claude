@@ -6,8 +6,8 @@ server action (`spotme` or `spotme-train`) → tables. Add a row when you add a 
 | Feature | Page code | api | Server action | Tables |
 |---|---|---|---|---|
 | Partner board (rows, filters, pickers, paging; with a gym: sections AT / WITHIN 5 MI / FARTHER AWAY, SAMPLE or OTHER SESSIONS; the "Pick your gym" card; an empty gym's Post a session here or Edit it) | `board.js`: `drawCards`, `gymSections`, `personCard`, `drawChips`, `setFilter`, `whenOk`, `drawGyms`, `atGym` (same gym = equal `gym_key`; an unkeyed row by its text); `.bd-*` in `css/spotme.css`; rule `matches()` in `levels.js` | `board` (+ `typed`: gyms members typed in) | `spotme: board` | `lift_sessions`, `lift_partners`, `lifters` |
-| Post / edit / delete a session | `board.js`: `openPost`, post sheet handlers, `setOpenTo` (only the group that fits your profile is offered) | `post`, `edit`, `remove` | `post`, `edit` (a Women only / Men only host must be in that group), `delete` (refused once it has started); `board` and `lift_join` skip a banned host's session | `lift_sessions` |
-| Join / leave (Spot me) | `board.js`: `onCardClick` | `join`, `leave` | `join`, `leave` (+ email to host) | `lift_partners` |
+| Post / edit / delete a session | `board.js`: `openPost`, post sheet handlers, `setOpenTo` (only the group that fits your profile is offered) | `post`, `edit`, `remove` | `post` → `lift_post` (`busy` when locked in within 90 min), `edit` → `lift_edit` (time and place fixed once anyone is locked in, who it's for once anyone asked; waiting requests closed and told), `delete` → `lift_call_off` (refused once it has started; locked partners told `session_off`, waiting ones `request_closed`); a Women only / Men only host must be in that group; `board` and `lift_join` skip a banned host's session | `lift_sessions`, `lift_notices` |
+| Join / leave (Spot me), lock in, pass (live; demo twins in LK2c) | `board.js`: `onCardClick` (sends `seen`; toast says "Request sent. {Host} has until {time} to lock you in." on a request) | `join(id, seen)`, `leave`, `lock`, `decline`, `cancel`, `sessions`, `seen` (live only until LK2c) | `join` → `lift_join` (a request, or locked at once on a Test Day / a post under 2 h away), `lock` → `lift_lock`, `decline` / `cancel` / `leave` → `lift_drop`, `sessions` (the inbox, SPEC 3.3), `seen`; notices through `noticesFor` + `tell` (`_shared/lockin.ts`), once per person per event, emailed at once for the email kinds | `lift_partners`, `lift_notices` |
 | "N lifters open today" card | `board.js`: `drawTonight` | (board data) | | |
 | Online strip + Show me as (server-verified presence; one poll) | `online.js` (`initOnline`, `drawStrip`, `drawPanel`, `setStatus`, `presenceNote`), `inbox.js` (`initInbox`: 30 s Feed / 60 s elsewhere / 120 s idle, only while visible; only the newest answer is drawn; `serverNow`); gym picker mode `here` (`gympick.js`); rules `checkPresence`, `placeVisible`, `PRESENCE` in `levels.js`; demo twin `presencePulse` in `lockin.js` | `pulse` (`set`: online / gym / spot / hidden / away; first one carries `tz`) | `spotme: pulse` → SQL `presence_pulse` | `lifter_presence`, `lifters.tz`, `request_log` |
 | Names ("Member" until named; name before reaching anyone) | `board.js`: `openSignin` (`#sName`, required on a live first sign-in), `openProfile({ nameFirst })`, `askName`; rules `checkName`, `needsName`, `DEFAULT_NAME`, `NAME_FIRST` in `levels.js` | `signIn`, `nameRequired`, `saveProfile`; `join`, `connect`, `send` refuse while unnamed | "who is asking" block in `spotme` and `spotme-train`; `join`, `connect`, `send` | `lifters.display_name` |
@@ -53,6 +53,20 @@ to the shared rule helpers that would otherwise read the wall clock (`reviewOpen
 it. Tests: `server/scripts/test-lockin.mjs` (`LS7.4 the mock clock …`, `LS7.2#107 (tooMany half) …` ×2, `LS7.2#107 the
 board filter, the review window and call-off …` (also checks the written `cancelled_at`), `LS-D21 no edge file reads
 the wall clock …`, which scans the `.ts` edge code and the shared `.js` rule files).
+Lock-in on the server (Slice LK2b): every `spotme` write goes through one lift_* function via `lift()` in
+`server/functions/_shared/lockin.ts` (with `lockRules()`), and who is told comes from `noticesFor(event, result, ctx)` in
+`js/levels.js`, written once each by `tell()` (key `lifter_id, kind, ref`; the email kinds go out at once, claimed by
+`emailed_at`; quiet hours and the held mail come with the cron in LK8). `SessionView` adds `my`, `my_why`, `can_again`,
+`instant`, `private`, `spots_left`, `closes_at`, `requests`, `match` (null until LK6), `host.shows_up`; `partners` are the
+locked-in people only, a host who deleted their account reads "Member". `sessions` returns the inbox (`answer`, `locked`,
+`waiting`, `hosting`, `recent` with `noticeLine`, `last`, `todo`, `news`); `pulse` sweeps my timed-out requests
+(`lift_sweep`) and returns `inbox: { todo, news }`; `member` adds `shows_up`, `can_ask`, `ask`, `session`. Locked-only
+readers: `to_review` / `review` (`peopleIn` = host + locked), `spotme-train` Test Days (`lockedIds`,
+`lockedSessionIds`), the calendar feed ("Locked in: Legs with Alex R."; a session I left shows as cancelled), reminders.
+`levels.js` adds `NOTICE_KINDS`, `noticesFor`, `noticeLine`, `noticeEmail`, `inboxBadge`, `primaryOf`. The mock's `rpc`
+runs every function through `js/lockin.js` (no hand-written twins). Tests: `test-lockin.mjs` `LS7.2#1` … `#24`, `#30`,
+`#41` … `#45`, `#79`, `#80`, `#92`, `#101`, `GC-S1`, `GC-S37`, `scan#6…`, `scan#85`, `scan#35`, `C27`; `test-levels.mjs`
+`LS7.1#26` … `#29`; e2e `LK2b live: Spot me on a request session sends seen…`.
 Lock-in in the database (Slice LK2a; the actions use it from LK2b): `server/schema.sql`'s lock-in block holds
 `lift_post`, `lift_join` (Spot me: a request, or locked at once on an instant session: a Test Day or under 2 hours ahead),
 `lift_lock`, `lift_drop`, `lift_call_off`, `lift_edit` (time and place fixed once anyone is locked in), `lift_checkin`,

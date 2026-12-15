@@ -17,24 +17,21 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **Release rule (Slice LK2a → LK2b): never run `server/schema.sql` on a real project until LK2b ships.** The schema now
-    holds the lock-in functions: `lift_join`, `lift_edit` answer JSON (`{ code, … }`) and take new arguments, `lift_partners`
-    rows have a status, sessions can be private. The edge functions still read the old text answers (`spotme: join`,
-    `edit`) and the mock keeps its hand-written twins until LK2b switches them to `js/lockin.js`. LK2a and LK2b ship in one
-    release. The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist
-    but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new`
-    for everyone (asks arrive in LK7).
+29. **The lock-in is live on the server but not in the demo or on the page yet (Slice LK2b → LK2c/LK2d).** The live
+    `spotme` actions now take requests the host locks in (`join` answers `status: "requested"` unless the session is
+    instant), but the page has no Lock in / Not this time buttons, no Sessions inbox and no badge until LK2c/LK2d, and
+    `demoApi` still joins at once. Don't fill `js/config.js` for real members before LK2d: a host would see nobody to lock
+    in. The schema and the actions are now in step, so the LK2a release rule (never run `schema.sql` between LK2a and
+    LK2b) is over. Notice emails go out at once, quiet hours included, until the 10-minute cron holds them (LK8). The
+    lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist but
+    nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new`
+    for everyone (asks arrive in LK7). `delete_account` still emails the host's locked partners itself and `mod_resolve`
+    doesn't yet call `lift_release` / `lift_call_off('removed')` (LK3).
 
-30. **Scan #45, #89, #126, #95 and #8: database half done in LK2a; they close for members when LK2b switches the actions
-    and the mock.** In `server/schema.sql`: `lift_busy` inside every function that commits someone refuses a second
-    commitment within 90 minutes (#45); `lift_edit` answers `frozen` when who it's for (or Test Day) changes while anyone
-    is locked in or waiting (#89, #126); `lift_call_off` sets `updated_at` (#95); `lift_sessions.host_id` is `on delete
-    set null` and the `lifters_release` trigger runs `lift_release` before a lifters row goes, so past sessions, results
-    and reviews stay while upcoming sessions are called off (`cancel_code 'account'`) and their partners freed (#8, C27).
-    Tests: `LS7.3#3`, `scan#45 scan#89 scan#126 …`, `scan#95 …`, `scan#8 C27 …`, `LS7.3#5` parity. Still open in what
-    ships: the live `spotme: delete` action calls off without `updated_at`, the mock's `lift_join` has no busy check and
-    its `lift_edit` takes any `open_to`, `demoApi` is unchanged, and today's live schema still cascades on account delete.
-    Move this to Fixed in LK2b's docs commit.
+30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
+    so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
+    (11 to 25 minutes after posting), because nothing about a session changes after it starts (I7); a short listing grace
+    for spotter posts, or prefilling the next 5-minute mark, is a page decision for LK9 / an improve-loop cycle.
 
 ### P2
 
@@ -73,13 +70,24 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     keeps it on the phone and opens Partners on your gym); there is no home gym yet, so the picker has no YOUR GYM row
     and the "chain clubs in your county" section shows only once you've picked a gym or allowed Near me (G3/G5); the
     first run still takes free text (G5; the "At the gym" field is gone: LK1b uses the picker); the Partners header shows a long gym name on
-    one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
-    email) compares gym keys in `spotme: edit`; `lift_edit` now answers `moved` itself (LK2a, by key; an old row with no
-    key by its text), and LK2b's `edit` action reads it from there.
+    one clipped line (the picker and the post sheet show it whole). "Moved" on an edit is now `lift_edit`'s own answer
+    (by key; an old row with no key by its text): LK2b's `edit` closes waiting requests as `moved` and tells them in-app.
 28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
 
 ## Fixed
+
+- Dec 2026 (Slice LK2b): **request and lock on the server** (scan #6, #28, #49, #73, #84, #85 (the Delete/Edit half),
+  #35, #45, #89, #126, #95, #8 for members, and KNOWN #30 of LK2a). Once a session has started nobody can leave it,
+  withdraw from it or delete it ("It's already started. Say how it went in the review."), so the pairing stays for
+  reviews and no-show reports; the demo's Leave refuses a started session too. Every notice is written once per person
+  per event (`lift_notices` key), so a join/leave loop or two Delete taps at once email nobody twice; the "can't make it"
+  email goes only for a lock, and a re-request after a withdraw never emails the host again. A session with someone locked
+  in can't move, so its reminder key can't go stale (#35). The actions call the LK2a functions, so double booking (#45),
+  who-it's-for changes (#89, #126), the call-off `updated_at` (#95) and a deleted host's record (#8, C27; "Member" on the
+  page) now hold for members. A waiting or declined requester never counts as a partner (board, reviews, Test Day
+  results, calendar, reminders, presence pairing). Tests: `test-lockin.mjs` (50), `test-levels.mjs` `LS7.1#26-#29`,
+  `test-spotme.mjs` LS 7.0 rows, `test-train.mjs` (C27 on account delete); e2e `LK2b live: Spot me on a request session…`.
 
 - Dec 2026 (Slice CS1 review): four review-sheet follow-ups. **A send kept running after the sheet closed answered the
   next person's sheet**: Send, Escape, open someone else, and the first reply showed "Review sent" for the second person
