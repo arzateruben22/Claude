@@ -1015,6 +1015,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): Ultra screenshot -> "B) the speckled blue stripe pattern on the truck's side ... this one": remove the speckled (dithered) stripe on the box truck's side on Ultra.
 
+- Owner (2026-12-15): "lets also improve driving physics when going super fast so its eaier for users to turn" -> tune high-speed steering in the existing model (Opus-class small physics tuning).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
