@@ -5,7 +5,7 @@
 // parked cars are the bar's own ParkedCars (parked.ts, Lot 57's idea) on the bar's own stalls (local metres, every one facing 0 or pi) and your car is
 // Lot 57's yourCar, plus our own 152-triangle stand-in of it, built the way Lot 57's stand-in is built (L5).
 import * as THREE from 'three';
-import { Kit, P2, offsetLine } from '../../engine/geom';
+import { Batch, Kit, P2, offsetLine, rand } from '../../engine/geom';
 import { Collider, circ } from '../../engine/collide';
 import type { Stall } from '../../engine/lot';
 import type { Frame } from '../../engine/frame';
@@ -28,6 +28,36 @@ export function ribbonRing(pts: P2[], w: number): P2[] {
   return [...Lft, ...Rgt.reverse()];
 }
 
+// A cast stop, ramped up to the light-catching top and open underneath. The two
+// amber tabs stay readable at night in the same batch as the stall markings.
+function wheelStop(concrete: Batch, mark: Batch, x: number, z: number, face: number) {
+  const top = (side: number, end: number) => [x + end * 0.89, 0.139, z + side * 0.054];
+  const foot = (side: number, end: number) => [x + end * 0.9, 0.012, z + side * 0.115];
+  concrete.quad(top(-1, -1), top(1, -1), top(1, 1), top(-1, 1), 0xe4dfd1);
+  for (const s of [-1, 1]) {
+    concrete.quadTo(foot(s, -1), foot(s, 1), top(s, 1), top(s, -1), [0, 0, s], 0xcac2b4);
+    concrete.quadTo(foot(-1, s), foot(1, s), top(1, s), top(-1, s), [s, 0, 0], 0xa9a092);
+    const a = x + s * 0.61;
+    mark.quadTo([a - 0.095, 0.064, z + face * 0.095], [a + 0.095, 0.064, z + face * 0.095],
+      [a + 0.095, 0.12, z + face * 0.068], [a - 0.095, 0.12, z + face * 0.068], [0, 0, face], 0xffbd3d);
+  }
+}
+
+// Dark, ragged drips where the engine rests. Match the underlying aggregate's
+// UVs so the stain breaks up the repeat without covering the grain or cracks.
+function oil(asphalt: Batch, x: number, z: number, r: () => number) {
+  const size = 0.27 + r() * 0.31, tint = 0.19 + r() * 0.28;
+  const point = (a: number, d: number) => {
+    const u = x + Math.cos(a) * d, v = z - Math.sin(a) * d * 1.31;
+    const k = d ? 0.9 : tint;
+    asphalt.vert(u, 0.021, v, 0, 1, 0, k, k, k + 0.035, u / asphalt.uvScale, v / asphalt.uvScale);
+  };
+  const ring = Array.from({ length: 8 }, () => size * (0.55 + r() * 0.67));
+  for (let i = 0; i < ring.length; i++) {
+    point(0, 0); point(i * Math.PI / 4, ring[i]); point((i + 1) * Math.PI / 4, ring[(i + 1) % ring.length]);
+  }
+}
+
 export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lotF: P2[], stalls: Stall[], yours: Stall): BarLot {
   const asphalt = kit.get('lot-asphalt', m.asphalt, { uv: 6, ao: false });
   const mark = kit.get('venue-markings', m.marking, { ao: false });
@@ -39,7 +69,8 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
   const toL = (g: P2): P2 => F.toLocal(g[0], g[1]);
   const lot = lotF.map(([u, v]) => F.fromFrame(u, v));
   // the lot's asphalt (laid a touch under the street ribbons), and aisle 416 as ours
-  asphalt.cap(lot, 0.012, 0xffffff);
+  // Give the baked lamp cones samples across the lot, not just at its perimeter.
+  asphalt.plane(lot, [], (x, z) => [x, 0.012, z], [0, 1, 0], 0xffffff, 6.5);
   const aisle = aisle416(slice).map(toL), ribbon = ribbonRing(aisle, FRONT.aisle.w);
   asphalt.ribbon(aisle, FRONT.aisle.w, 0.016, 0xffffff);
   // one-way arrows down its middle, and the ride-share pick-up box opposite the door (s 6 to 12)
@@ -54,12 +85,22 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     mark.ribbon([[c[0] + ux * 1.2, c[1] + uz * 1.2], [c[0] + ux * 0.4 - px * 0.45, c[1] + uz * 0.4 - pz * 0.45]], 0.16, 0.03, 0xf2f0e8);
   }
   // the stalls: lines between them and a wheel stop in each (stalls face 0 or pi, 2.75 m x 5.5 m)
-  const W = 2.75, D = 5.5;
+  const W = 2.75, D = 5.5, r = rand(415), striped = new Set<string>();
   for (const s of stalls) {
-    for (const dx of [-W / 2, W / 2]) mark.box(s.x + dx, 0.03, s.z, 0.1, 0.005, D, 0xf2f0e8);
-    const nose = s.face === 0 ? s.z - D / 2 + 0.65 : s.z + D / 2 - 0.65;
-    concrete.box(s.x, 0.065, nose, 1.8, 0.13, 0.16, 0xd2ccc0);
-    if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1) mark.box(s.x, 0.031, z, 0.5, 0.005, 0.12, 0xc3f23a);
+    const dir = s.face === 0 ? 1 : -1;
+    // One coat per shared boundary. The end that tyres cross wears thin first.
+    for (const x of [s.x - W / 2, s.x + W / 2]) {
+      const key = s.row + '/' + x.toFixed(2);
+      if (striped.has(key)) continue;
+      striped.add(key);
+      const edge = s.z + dir * (D / 2 - 0.06 * r()), join = edge - dir * (0.35 + 0.7 * r());
+      mark.ribbon([[x, s.z - dir * D / 2], [x, join]], 0.1, 0.03, r() > 0.6 ? 0xd6d2c6 : 0xeeeae0);
+      mark.ribbon([[x, join + dir * r() * 0.04], [x, edge]], 0.094, 0.03, r() > 0.6 ? 0xaaa69e : 0xc9c6ba);
+    }
+    wheelStop(concrete, mark, s.x, s.z - dir * (D / 2 - 0.65), dir);
+    if (r() > 0.26) oil(asphalt, s.x + r() * 0.52 - 0.26, s.z + dir * (r() * 2.2 - 1.15), r);
+    if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1)
+      mark.ribbon([[s.x - 0.25, z], [s.x + 0.25, z]], 0.12, 0.031, 0xc3f23a);
   }
   // 6 m pole lights round the courtyard and by the front (ours)
   // (2026-12-09, the lot 30% smaller: it ends at LOT_CUT_X, -6640) the median's fourth pole (-6644) is gone with the

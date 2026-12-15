@@ -41,6 +41,7 @@ export class Embed {
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
+  onDispose(fn: () => void) { this.undo.push(fn); }
 
   /** run f (a constructor that puts listeners on window or document), keeping each listener so dispose takes it off */
   track<T>(f: () => T): T {

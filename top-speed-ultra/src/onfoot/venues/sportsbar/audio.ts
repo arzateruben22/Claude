@@ -25,7 +25,7 @@ import type { Quality } from '../../engine/mats';
 import type { Frame } from '../../engine/frame';
 import type { BarLife } from './life';
 import { drainSfx, type SfxEvent, type SfxKind } from './sfx';
-import { SCREENS, JUKEBOX } from './layout';
+import { SCREENS, JUKEBOX, MAIN_OUT, BACK_OUT } from './layout';
 
 /** the murmur's three voice formants in Hz (made once: the 0.5 s loop reads them without an allocation) */
 const FORMANTS: readonly number[] = [520, 1450, 2550];
@@ -59,7 +59,7 @@ export class BarAudio {
   private pink!: AudioBuffer;
   private murmur: Murmur[] = [];
   private bc!: { osc: OscillatorNode; f1: BiquadFilterNode; f2: BiquadFilterNode; gate: GainNode; level: GainNode; p: PannerNode; next: number };
-  private juke!: { gain: GainNode; p: PannerNode; radio: Radio; on: boolean };
+  private juke!: { gain: GainNode; lp: BiquadFilterNode; p: PannerNode; radio: Radio; on: boolean };
   private hum!: { gain: GainNode; p: PannerNode };
   private panners: PannerNode[] = [];
   private analysers = {} as Record<Bus | 'master', AnalyserNode>;
@@ -171,7 +171,7 @@ export class BarAudio {
       const gain = ctx.createGain(); gain.gain.value = 0; const p = this.panner(ctx, 3, 0.9); p.positionX.value = x; p.positionY.value = 1.1; p.positionZ.value = z;
       inp.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(gain); gain.connect(p); p.connect(this.bus.music);
       const radio = new Radio(() => this.ctx, () => inp, () => this.noise);
-      this.juke = { gain, p, radio, on: false };
+      this.juke = { gain, lp, p, radio, on: false };
     }
     // the freeway's hum
     {
@@ -257,7 +257,16 @@ export class BarAudio {
     // the jukebox: KFWY while open; louder on dance nights
     const wantJuke = open;
     if (wantJuke !== this.juke.on) { this.juke.on = wantJuke; if (wantJuke) this.juke.radio.tune(1); else this.juke.radio.stop(); }
-    this.juke.gain.gain.setTargetAtTime(wantJuke ? (h.dance() ? 0.55 : 0.28) : 0, now, 0.5);
+    // Outside, the doorway nearest the listener lets the treble and the beat through.
+    // Ease both over the threshold without playing a second copy of the music.
+    let leak = 1;
+    if (!inside) {
+      const [u, v] = h.F.toFrame(cam.position.x, cam.position.z);
+      const d = Math.min(Math.hypot(u - MAIN_OUT[0], v - MAIN_OUT[1]), Math.hypot(u - BACK_OUT[0], v - BACK_OUT[1]));
+      leak = 1 / (1 + .1 * d);
+    }
+    this.juke.lp.frequency.setTargetAtTime(640 + 4560 * leak, now, .22);
+    this.juke.gain.gain.setTargetAtTime(wantJuke ? (h.dance() ? 0.55 : 0.28) * (.38 + .62 * leak) : 0, now, 0.5);
     // the freeway: from the nearest point of the I-5's carriageways (every second), louder outside
     this.humT -= dt;
     if (this.humT <= 0 && h.freeway.length) {

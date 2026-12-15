@@ -1,0 +1,82 @@
+// Street distances. Keep reserved stalls in the existing opaque batch so
+// parking rows do not claim traffic slots or add a draw to the approach.
+import type { Batch } from './StreetMesh';
+
+const shell = [0,1,5,0,5,4, 1,2,6,1,6,5, 2,3,7,2,7,6, 3,0,4,3,4,7, 4,5,6,4,6,7];
+const tones = [.51,.51,.51,.51,1,1,1,1];
+
+// Eight shared corners for masonry with a rolled top and dark contact line.
+export function curb(b:Batch,x:number,y:number,z:number,w:number,h:number,d:number,a:number,c:number) {
+  const u=Math.cos(a)*w/2, v=-Math.sin(a)*w/2;
+  const i=Math.sin(a)*d/2, j=Math.cos(a)*d/2;
+  const ring=(t:number)=>[x-u-i,t,z-v-j,x-u+i,t,z-v+j,x+u+i,t,z+v+j,x+u-i,t,z+v-j];
+  b.patch(c,shell,[...ring(y-h/2),...ring(y+h/2)],tones);
+}
+
+// The lamp bake already samples ground vertices. Give the asphalt enough
+// samples to catch the pools between stalls, fading under the parked cars.
+export function asphalt(b:Batch,x0:number,z0:number,x1:number,z1:number,y:number) {
+  const nx=Math.ceil((x1-x0)/7), nz=Math.ceil((z1-z0)/7);
+  const corners:number[]=[], shade:number[]=[], index:number[]=[];
+  for (let j=0;j<=nz;j++) for (let i=0;i<=nx;i++) {
+    const k=shade.length;
+    corners.push(x0+(x1-x0)*i/nx,y,z0+(z1-z0)*j/nz);
+    shade.push(0.94+0.13*Math.sin(i*23+j*6)-0.13*Math.cos(j*1.9));
+    if (j<nz && i<nx) index.push(k,k+nx+1,k+nx+2,k,k+nx+2,k+1);
+  }
+  b.patch(0x5c5c5c,index,corners,shade);
+}
+
+export function pole(b:Batch,x:number,z:number,h:number,twin=true) {
+  const steel=0x393734;
+  b.quad(0xbdb7ab,x-.25,-.04,z,x+.25,-.04,z,x+.25,.55,z,x-.25,.55,z);
+  b.quad(0xbdb7ab,x,-.04,z-.25,x,-.04,z+.25,x,.55,z+.25,x,.55,z-.25);
+  // Crossed silhouettes and a tapered fluted shaft.
+  b.quad(steel,x-.11,.51,z,x+.11,.51,z,x+.076,h,z,x-.076,h,z);
+  b.quad(steel,x,.51,z-.11,x,.51,z+.11,x,h,z+.076,x,h,z-.076);
+  b.quad(steel,x-.95,h,z,x+.95,h,z,x+.95,h-.12,z,x-.95,h-.12,z);
+  for (const dx of twin?[-.86,.86]:[0]) {
+    const u=x+dx;
+    b.quad(steel,u-.37,h,z,u+.37,h,z,u+.37,h-.16,z,u-.37,h-.16,z);
+    b.quad(-0xffe3ae,u-.36,h-.16,z-.25,u-.36,h-.16,z+.25,u+.36,h-.16,z+.25,u+.36,h-.16,z-.25);
+    b.lamps.push({x:u,z});
+  }
+}
+
+const paints=[0xd5d6d3,0x213856,0x96332a,0x52636c,0xe8e5de,0x253635,0x31323d,0xb7a68c];
+// Parked silhouettes echo the on-foot sedans, coupes and tall SUVs. Several
+// rows can be seen side-on from the sidewalk, so keep the tyre profile.
+export function stall(b:Batch,x:number,z:number,face:number,y:number,car:number) {
+  const c=Math.cos(face), s=Math.sin(face);
+  const p=(u:number,h:number,v:number)=>[x+c*u+s*v,y+h,z-s*u+c*v];
+  if (car<0) {
+    // A cast stop seen from aisle height. Its sunlit ridge rises toward the nose.
+    b.quad(0xd2ccc0,...p(-.9,0,-2),...p(.9,0,-2),...p(.9,.13,-2.18),...p(-.9,.13,-2.18));
+    b.tone(.51,.51,1,1);
+    if (car===-2) {
+      b.quad(0x3a3937,...p(-.46,.006,-1.38),...p(-.21,.006,-.5),...p(.37,.006,-.78),...p(.22,.006,-1.52));
+      b.tone(1.46,1.81,1.1,.95);
+    }
+    return;
+  }
+  const kind=car%3, paint=paints[car%paints.length];
+  const roof=[1.44,1.34,1.77][kind], belt=kind===2 ? 1.03 : .87;
+  const nose=kind===1 ? 2.08 : 2.29, w=kind===2 ? .98 : .9;
+  const ring=(hw:number,h:number,a:number,d:number)=>[...p(-hw,h,a),...p(-hw,h,d),...p(hw,h,d),...p(hw,h,a)];
+  b.quad(0x2c2a29,...ring(w+.14,.007,-nose-.08,nose+.08));
+  b.patch(paint,shell,[...ring(w,.19,-nose,nose),...ring(w-.04,belt,-nose+.08,nose-.08)],tones);
+  const r=kind===2 ? 1.75 : .93;
+  b.patch(0x345061,shell.slice(0,-6),[...ring(w-.08,belt,-1.38,r+.36),...ring(w-.23,roof,-.59,r)],
+    [.24,.24,.24,.24,1.4,1.4,1.4,1.4]);
+  b.quad(paint,...ring(w-.23,roof,-.59,r));
+  for(const side of [-1,1]) {
+    const u=side*w;
+    for(const v of [-nose+.6,nose-.6]) {
+      const edge=(a:number,h:number)=>p(u+side*.02,h,v+a);
+      b.patch(0x1e2023,[0,1,2,0,2,3,0,3,4,0,4,5],
+        [...edge(-.33,.32),...edge(-.18,.02),...edge(.18,.02),...edge(.33,.32),...edge(.18,.61),...edge(-.18,.61)]);
+    }
+    b.quad(0x9f302b,...p(u*.5,belt-.21,nose-.05),...p(u*.94,belt-.21,nose-.05),
+      ...p(u*.94,belt-.05,nose-.06),...p(u*.5,belt-.05,nose-.06));
+  }
+}

@@ -185,6 +185,16 @@ async function main() {
   // Ultra; and the few HD-and-Ultra-only batches (names ending '@hi': the heaters' flicker flames, the mesh chair backs)
   const lodRanges = finishLod(kit);
   const worldMeshes = kit.finish(world, kit.emitters, true);
+  // Keep world positions and tiled UVs at full precision. The baked light
+  // and vertex tints fit in half floats, including highlights above one.
+  for (const { geometry } of worldMeshes) {
+    for (const channel of ['color', 'glow']) {
+      const source = geometry.getAttribute(channel);
+      const packed = new THREE.Float16BufferAttribute(source.array.length, 3);
+      for (let i = 0; i < source.array.length; i++) packed.array[i] = THREE.DataUtils.toHalfFloat(source.array[i]);
+      geometry.setAttribute(channel, packed);
+    }
+  }
   const hiOnly = worldMeshes.filter((m) => m.name.endsWith('@hi'));
   const applyDetail = (qq: Quality) => { applyLod(worldMeshes, lodRanges, qq === 'low'); for (const m of hiOnly) m.visible = qq !== 'low'; };
   applyDetail(quality);

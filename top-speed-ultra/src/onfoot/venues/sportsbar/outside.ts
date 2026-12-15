@@ -246,7 +246,8 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     const W = OUTSIDE.walkway, a = L(W.x0, W.z), b = L(W.x1, W.z);
     concrete.slab([a, b], W.w, 0, 0.15, 0xd8d2c6, 0xc2bcb0);
     // its score joints every 1.5 m
-    for (let x = Math.min(a[0], b[0]) + 1.5; x < Math.max(a[0], b[0]); x += 1.5) marks.box(x, 0.153, a[1], 0.025, 0.004, W.w - 0.06, 0x9a958a);
+    for (let x = Math.min(a[0], b[0]) + 1.5; x < Math.max(a[0], b[0]); x += 1.5)
+      marks.ribbon([[x, a[1] - W.w / 2 + 0.03], [x, a[1] + W.w / 2 - 0.03]], 0.025, 0.155, 0x9a958a);
     raised.push([[a[0], a[1] - W.w / 2], [b[0], b[1] - W.w / 2], [b[0], b[1] + W.w / 2], [a[0], a[1] + W.w / 2]]);
   }
   const ada: number[] = [];
@@ -259,8 +260,10 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     const s = stalls[bi], W = 2.75, D = 5.5;
     // the blue fill between the stall's lines (the owner's walkway photo), the white symbol on it
     marks.quadTo([s.x - W / 2 + 0.1, 0.031, s.z - D / 2 + 0.1], [s.x + W / 2 - 0.1, 0.031, s.z - D / 2 + 0.1], [s.x + W / 2 - 0.1, 0.031, s.z + D / 2 - 0.1], [s.x - W / 2 + 0.1, 0.031, s.z + D / 2 - 0.1], UP, 0x2456b0);
-    for (const dx of [-W / 2, W / 2]) marks.box(s.x + dx, 0.0325, s.z, 0.12, 0.005, D, 0x2a62c8);
-    marks.box(s.x, 0.0325, s.z + (s.face === 0 ? D / 2 - 0.06 : -D / 2 + 0.06), W, 0.005, 0.12, 0x2a62c8);
+    for (const x of [s.x - W / 2, s.x + W / 2])
+      marks.ribbon([[x, s.z - D / 2], [x, s.z + D / 2]], 0.12, 0.035, 0x2a62c8);
+    const tz = s.z + (s.face === 0 ? D / 2 - 0.06 : -D / 2 + 0.06);
+    marks.ribbon([[s.x - W / 2, tz], [s.x + W / 2, tz]], 0.12, 0.035, 0x2a62c8);
     // (the symbol above the markings' polygon offset, so the fill doesn't cover it)
     { const [gx2, gz2] = F.toGame(s.x, s.z + (s.face === 0 ? 0.9 : -0.9)); decal(gx2, gz2, 1.25, 1.1, 0.06, ATLAS.adaStall); }
     // the sign at the stall's head, past its wheel stop

@@ -2,8 +2,8 @@
 // aren't guests of the bar's crowd (crowd.ts) and never go in. Two kinds:
 //   - standers: one or two people at the aisle end of a stall (behind where a car's boot would be), the pair facing
 //     each other and talking, a single one idling (waiting on a ride, looking at a phone);
-//   - walkers: walk the walk grid's paths between stalls' aisle ends and the front walk outside the door, pause a few
-//     seconds at each end, and go on.
+//   - walkers: walk between the back door and an occupied stall on the walk grid,
+//     pausing a few seconds at each end.
 // How many follows the mode (Low 5, HD 10, Ultra 16) and the clock (a closed bar's lot has a third of them). Bodies
 // are the crowd's own casting at LOD 2 (the nearest few at LOD 1 on HD and Ultra), built one a frame after the page is
 // ready, kept out of the shadow maps as the crowd's are, with the avatar's outdoor fill after dark. Standers are
@@ -16,7 +16,8 @@ import { crowdPerson, CROWD_CAST } from '../../cast';
 import type { Quality } from '../../engine/mats';
 import type { Stall } from '../../engine/lot';
 import type { P2 } from '../../engine/geom';
-import { circ, Collider } from '../../engine/collide';
+import { circ, Collider, distTo } from '../../engine/collide';
+import { RADIUS } from '../../engine/walkgrid';
 import { apartFromSkin } from './dress';
 import { withFillRim } from './look';
 
@@ -25,6 +26,7 @@ interface Folk {
   kind: 'stand' | 'walk'; p: Person | null; seed: number; slot: number;
   x: number; z: number; heading: number; talk: boolean;
   path: P2[] | null; pi: number; wait: number; speed: number; lod1: boolean;
+  car?: P2; toCar?: boolean;
 }
 
 const COUNT: Record<Quality, number> = { low: 5, hd: 10, ultra: 16 };
@@ -40,16 +42,16 @@ export class LotFolk {
   private seed = 1;
   private fill = { value: new THREE.Color(0, 0, 0) };
   /** the aisle-end spots: one per stall, on the aisle side, clear of the car and inside the walk area */
-  private spots: { x: number; z: number; face: number }[] = [];
+  private spots: { x: number; z: number; stallZ: number; face: number }[] = [];
 
   /** cars: the parked cars' boxes now (a spot in or beside one is skipped; the fill changes with the hour) */
-  constructor(private grid: Grid, stalls: Stall[], avoid: { x: number; z: number }[], private door: P2, private cars: () => { ax: number; az: number; hx: number; hz: number; c: number; s: number }[] = () => []) {
+  constructor(private grid: Grid, stalls: Stall[], avoid: { x: number; z: number }[], private door: P2, private cars: () => Collider[] = () => []) {
     this.group.name = 'lot-folk'; this.group.userData.group = 'people';
     for (const s of stalls) {
       if (s.mine) continue;
       const sg = s.face === 0 ? 1 : -1, x = s.x, z = s.z + sg * (STALL_D / 2 + 0.75);
       if (!grid.inRegion(x, z) || avoid.some((a) => Math.hypot(a.x - x, a.z - z) < 5)) continue;
-      this.spots.push({ x, z, face: s.face === 0 ? Math.PI : 0 });
+      this.spots.push({ x, z, stallZ: s.z, face: s.face === 0 ? Math.PI : 0 });
     }
   }
   get count() { return this.folk.length; }
@@ -98,11 +100,45 @@ export class LotFolk {
   private lod1: boolean[] = [];
   /** every body built (for the shoots and tests) */
   get ready() { return this.folk.every((f) => !!f.p); }
-  /** a walker's next leg: from where it is to the door's walk or another stall's end */
+  // Resolve a return spot only after the clock's parked cars and standers are in
+  // the grid. Keep it for the visit. An hour/quality change reseeds both groups.
+  private parkedStop(f: Folk) {
+    const cars = this.cars();
+    let best: P2 | undefined, distance = Infinity;
+    for (const { x, z, stallZ } of this.spots) {
+      if (!this.grid.isFree(x, z) || this.folk.some((g) => g.car && g.car[0] === x && g.car[1] === z)) continue;
+      if (!cars.some((c) => Math.abs(c.ax - x) < 0.5 && Math.abs(c.az - stallZ) < 1.1)) continue;
+      const d = Math.hypot(x - f.x, z - f.z);
+      if (d < distance) { best = [x, z]; distance = d; }
+    }
+    return best;
+  }
+  // The grid tests cell centres. Its straight shortcuts can graze a bumper, and
+  // these walkers don't use the player's push-out. Shape only those corners, once
+  // per leg, with the actual rotated boxes. The extra margin covers half a step.
+  private clearBumpers(path: P2[]) {
+    const out = [path[0]], cars = this.cars(), h = { d: 0, nx: 0, nz: 0 }, margin = RADIUS + 0.07;
+    for (let i = 1; i < path.length; i++) {
+      const [x0, z0] = path[i - 1], dx = path[i][0] - x0, dz = path[i][1] - z0;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+      for (let j = 1; j <= steps; j++) {
+        let x = x0 + dx * j / steps, z = z0 + dz * j / steps, moved = false;
+        for (const c of cars) {
+          if (x < c.minx - margin || x > c.maxx + margin || z < c.minz - margin || z > c.maxz + margin) continue;
+          if (distTo(c, x, z, h).d >= margin) continue;
+          x += h.nx * (margin - h.d); z += h.nz * (margin - h.d); moved = true;
+        }
+        if (moved || j === steps) out.push([x, z]);
+      }
+    }
+    return out;
+  }
   private nextLeg(f: Folk, r: number) {
-    const to: P2 = r < 0.4 ? [this.door[0] + (r - 0.2) * 6, this.door[1]] : (() => { const s = this.spots[Math.floor(r * 7919) % this.spots.length]; return [s.x, s.z] as P2; })();
+    // Very quiet hours can leave no spare car. Return to the original aisle in that case.
+    f.car ??= this.parkedStop(f) ?? [f.x, f.z];
+    const to: P2 = f.toCar ? f.car : [this.door[0] + (r - 0.5) * 2.4, this.door[1]];
     const p = this.grid.path(f.x, f.z, to[0], to[1], 60000);
-    if (p && p.length > 1) { f.path = p; f.pi = 1; } else { f.path = null; f.wait = 4; }
+    if (p && p.length > 1) { f.path = this.clearBumpers(p); f.pi = 1; f.toCar = !f.toCar; } else { f.path = null; f.wait = 4; }
   }
   /** once a frame: build a body (at most one), walk the walkers, play each body's clip */
   update(dt: number, camX: number, camZ: number) {

@@ -168,7 +168,9 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
         for (let j = 0; j < N; j++) {
           const a0 = (j / N) * Math.PI, a1 = ((j + 1) / N) * Math.PI, p0 = Q(cx - Math.cos(a0) * 1.7, 2.6 + Math.sin(a0) * 0.7), p1 = Q(cx - Math.cos(a1) * 1.7, 2.6 + Math.sin(a1) * 0.7);
           if (lit) restWin.emit = [0, 0, 0.5];
-          restWin.quadTo(Q(cx, 2.6), p0, p1, p1, out, gHi);
+          // One triangle per arch segment. The fourth corner of a quad would only repeat p1.
+          if (area > 0) restWin.tri(Q(cx, 2.6), p0, p1, gHi);
+          else restWin.tri(Q(cx, 2.6), p1, p0, gHi);
           const q0 = Q(cx - Math.cos(a0) * 1.92, 2.6 + Math.sin(a0) * 0.9, 0.04), q1 = Q(cx - Math.cos(a1) * 1.92, 2.6 + Math.sin(a1) * 0.9, 0.04), r0 = Q(cx - Math.cos(a0) * 1.72, 2.6 + Math.sin(a0) * 0.72, 0.04), r1 = Q(cx - Math.cos(a1) * 1.72, 2.6 + Math.sin(a1) * 0.72, 0.04);
           paint.quadTo(r0, q0, q1, r1, out, 0x6e4b31);
         }
@@ -203,6 +205,17 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
           const [lx, , lz] = Q(tp + 0.27, 0, 0.12);
           lampsHi.box(lx, 3.05, lz, 0.22, 0.2, 0.16, 0x2a2833);
           lampsLo.quadTo(Q(tp + 0.16, 2.95, 0.2), Q(tp + 0.38, 2.95, 0.2), Q(tp + 0.38, 3.15, 0.2), Q(tp + 0.16, 3.15, 0.2), out, 0x2a2833);
+        }
+        // Occasional canvas shades in the court. Leave the tenant signs and arched
+        // transoms above them visible from the lot. Both sides show from the walk.
+        if (i < 3 && k % 3 !== 0) {
+          const colour = k % 2 ? 0x245b59 : 0xb26539;
+          const l = t - 0.06, r = t + 3.46;
+          const a = Q(l, 2.72, 0.1), b = Q(r, 2.72, 0.1), c = Q(r, 2.42, 1.08), d = Q(l, 2.42, 1.08);
+          paint.quadTo(a, b, c, d, [0, 1, 0], colour);
+          paint.quadTo(a, b, c, d, [0, -1, 0], 0x563f32);
+          paint.quadTo(d, c, Q(r, 2.24, 1.08), Q(l, 2.24, 1.08), out, colour);
+          paint.quadTo(Q(l, 2.29, 1.082), Q(r, 2.29, 1.082), Q(r, 2.25, 1.082), Q(l, 2.25, 1.082), out, 0xf4cf93);
         }
         // a tenant band over every bay (our own generic trades)
         // (2026-11-23: one over every bay, larger, so they read from the corner)
@@ -365,7 +378,34 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     if (w.id === 'north') {
       const sAt = (u: number) => (u - w.a[0]) / t[0], sl = sAt(LOT_SIGN.u0), sr = sAt(LOT_SIGN.u1);
       const y0 = LOT_SIGN.y0, y1 = y0 + (LOT_SIGN.u1 - LOT_SIGN.u0) / LOT_SIGN_ASPECT;
-      wordN.uvQuad(at(sl, -0.03, y0), at(sr, -0.03, y0), at(sr, -0.03, y1), at(sl, -0.03, y1), WORD_UV.lot);
+      // The sign rises a metre above the roof. Back it with a stepped parapet and
+      // continue the bronze cap over the entrance. Keep everything in the wall batch
+      // so the overhead cutaway also takes the canopy and cabinet off.
+      const trim = (a: number, b: number, off: number, depth: number, y: number, h: number, tint: number) => {
+        const [x, , z] = at((a + b) / 2, off, y);
+        S.full.box(x, y, z, Math.abs(b - a), h, depth, tint, wallRot);
+      };
+      trim(sr - 0.54, sl + 0.54, 0.12, 0.26, (TOP + y1 + 0.36) / 2, y1 + 0.36 - TOP, 0x3f3730);
+      trim(sr - 0.64, sl + 0.64, 0.09, 0.4, y1 + 0.37, 0.115, 0xad7647);
+      trim(sr - 0.1, sl + 0.1, -0.086, 0.16, (y0 + y1) / 2, y1 - y0 + 0.2, 0x5c4635);
+      wordN.uvQuad(at(sl, -0.18, y0), at(sr, -0.18, y0), at(sr, -0.18, y1), at(sl, -0.18, y1), WORD_UV.lot);
+      for (const u of [10.05, 24.82, 26.2]) {
+        for (let i = 0; i < 5; i++) {
+          const s = sAt(u + i * 0.22);
+          trim(s - 0.061, s + 0.061, -0.073, 0.14, 2.53, 3.08, i % 2 ? 0x875338 : 0xa06a43);
+        }
+      }
+      const d = doors.find((opening) => opening.id === 'back');
+      if (d) {
+        const a = d.s0 - 1.15, b = d.s1 + 0.32;
+        trim(a, b, -0.67, 1.36, 3.18, 0.24, 0x483b32);
+        trim(a, b, -1.36, 0.035, 3.21, 0.06, 0xc68c54);
+        S.full.emit = [0, 0, 2];
+        trim(a + 0.12, b - 0.12, -1.32, 0.09, 3.045, 0.045, 0xffe6bd);
+        S.full.emit = null;
+        const [x, , z] = at((d.s0 + d.s1) / 2, -0.84, 3);
+        kit.light({ x, y: 3, z, ch: 0, i: 24, reach: 7, down: 1.4 });
+      }
     }
     const outN: P2 = [-n[0], -n[1]];
     walls[w.id] = { full: [], cut: [], out: outN, mid };

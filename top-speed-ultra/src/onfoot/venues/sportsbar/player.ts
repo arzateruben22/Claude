@@ -38,6 +38,7 @@ export class BarPlayer extends Player {
   talkAt: THREE.Vector3 | null = null;
   /** the conversation blend: 0 the usual orbit, 1 the conversation's framing (eased both ways; at once with reduced motion) */
   private talkK = 0;
+  private orbitYaw = 0;
   /** the conversation blend now (the hooks) */
   get talkBlend() { return this.talkK; }
   /** this frame's look target in third person standing (the ceiling cap re-aims at it) */
@@ -79,7 +80,16 @@ export class BarPlayer extends Player {
     //     doesn't (at the closest it's at your head, and your body is hidden, as Lot 57 hides it under 0.7 m);
     //   - it pulls in at once and lets back out over about a quarter of a second
     const hx = this.x, hy = this.y + this.eye, hz = this.z, dt = Math.min(0.1, this.camDt);
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    // Accepting a Talk immediately faces the character toward the guest. Turn
+    // the orbit along the short arc, before evaluating the usual wall clearance.
+    const ta = this.talkAt;
+    if (ta && this.camEase >= 0 && !this.reducedMotion) {
+      const d = this.yaw - this.orbitYaw;
+      const delta = Math.atan2(Math.sin(d), Math.cos(d));
+      const step = Math.min(0.065, dt * 3.9);
+      this.orbitYaw += Math.max(-step, Math.min(step, delta));
+    } else this.orbitYaw = this.yaw;
+    const fx = Math.sin(this.orbitYaw), fz = Math.cos(this.orbitYaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     let dd = Infinity; for (const d of this.doorways) dd = Math.min(dd, Math.hypot(d[0] - hx, d[1] - hz));
     const nearT = Math.min(1, Math.max(0, (1.9 - dd) / 0.9)), wantK = nearT * nearT * (3 - 2 * nearT);
     this.doorK = this.camEase < 0 ? wantK : this.doorK + (wantK - this.doorK) * (1 - Math.exp(-dt * 6));
@@ -88,11 +98,13 @@ export class BarPlayer extends Player {
     // 0.2 m higher) and aimed between your head and theirs, so both faces show. Only while you face them (it fades as
     // you turn the look away), and the walls' clearance below applies
     // to it as to the usual orbit. Over about a second each way; with reduced motion it cuts
-    const ta = this.talkAt;
     let face = 0;
     if (ta) { const dx = ta.x - hx, dz = ta.z - hz, dl = Math.hypot(dx, dz); if (dl > 1e-3) { const c = (dx * fx + dz * fz) / dl; face = c > 0 ? c * c : 0; } }
-    const wantT = face;
-    this.talkK = this.camEase < 0 || this.reducedMotion ? wantT : this.talkK + (wantT - this.talkK) * (1 - Math.exp(-dt * 2.5));
+    // Eyes shift as a guest speaks. Allow about 14 degrees around their
+    // centre before fading the conversation out as the player looks away.
+    const wantT = Math.min(1, face / 0.94);
+    const blendDt = Math.min(dt, 0.055);
+    this.talkK = this.camEase < 0 || this.reducedMotion ? wantT : this.talkK + (wantT - this.talkK) * (1 - Math.exp(-blendDt * 2.5));
     // (a conversation by a door, say just inside it, takes over from the door's head-follow: that is for walking through
     // the opening, and a talk is stood still; the wall clearance below still keeps the lens off the jambs)
     const tk = this.talkK, dk = this.doorK * (1 - tk);
