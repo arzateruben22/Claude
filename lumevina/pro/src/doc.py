@@ -44,8 +44,13 @@ def esc(s):
 def inline(s):
     s = esc(s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+    links = []
+    def keep(m):
+        links.append('<a href="%s" style="color:inherit;text-decoration:underline">%s</a>' % (m.group(2), m.group(1)))
+        return "\x00%d\x00" % (len(links) - 1)
+    s = re.sub(r"\[(.+?)\]\((https?://[^)\s]+)\)", keep, s)
     s = re.sub(r"(?<![\w/])_(.+?)_(?![\w/])", r"<i>\1</i>", s)
-    return s
+    return re.sub(r"\x00(\d+)\x00", lambda m: links[int(m.group(1))], s)
 
 
 # ───────────────────────────── HTML ─────────────────────────────

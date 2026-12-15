@@ -45,12 +45,9 @@ In Shop Manager, go to Listings, then Add a listing.
 - [ ] Preview the listing on your phone, then publish. Etsy charges $0.20.
 - [ ] **Launch sale, same day:** Marketing › Sales and discounts › 30% off for 14 days. Buyers see $24 crossed out and $16.80. After 14 days it goes back to $24 on its own.
 
-## 4b · Canva template link (optional, about 20 min, makes the Canva version even easier)
+## 4b · Canva template link ✓ done
 
-- [ ] In Canva: Create a design › Import file › `files/Intake & Consent Kit - For Canva - US Letter.pdf`.
-- [ ] Flip through all 13 pages. If a font changed, set headings to **Cormorant Garamond** and body text to **Jost**.
-- [ ] Share › More › **Template link**, then copy the link.
-- [ ] Send the link over, and it gets added to the Start Here page as a button. Then re-upload Start Here to the listing.
+The link is in Start Here (the Canva line under "What's inside"). Before you publish, open https://canva.link/ixk1wr4tcijm1or in a private or incognito window. It should offer **Use template** (a copy for the buyer), not open your own design for editing. If it opens your design, make a new link from Share › More › **Template link** instead.
 
 ## 5 · The first week
 
