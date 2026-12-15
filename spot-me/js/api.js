@@ -655,7 +655,13 @@ const demoApi = {
     const set = c.value.set;
     let db = demo();
     const out = (r, me, people) => ({ now: new Date().toISOString(), code: r.code, me, people, counts: r.counts, inbox: null });
-    if (!db.presenceSeeded) { seedPresence(db); tidy(db); }
+    // the sample people: stamped again once their 90 minutes are over (the same phone hours later still sees a demo with
+    // people in it), and Rhea's heartbeat is refreshed on every pulse, signed in or not
+    const t = Date.now();
+    if (!db.presenceSeeded || !(db.presence || []).some((r) => /^h\d$/.test(r.lifter_id) && Date.parse(r.gym_until || 0) > t)) seedPresence(db, t);
+    const rhea = (db.presence || []).find((r) => r.lifter_id === "h4");
+    if (rhea) rhea.seen_at = new Date(t).toISOString();   // a sample who stays online while you look
+    tidy(db);
     if (!db.me || db.me.banned) {
       if (db.me && (set === "online" || set === "gym" || set === "spot")) fail("Your account can't post or join right now. Contact the moderators if you think that's a mistake.");
       return out(presencePulse(presenceStore(db), db.me && (set === "hidden" || set === "away") ? "me" : null, db.me ? set : null, "", null, "", lockRules(), Date.now()), null, []);
@@ -674,8 +680,6 @@ const demoApi = {
       }
     }
     const now = Date.now();
-    const rhea = (db.presence || []).find((r) => r.lifter_id === "h4");
-    if (rhea) rhea.seen_at = new Date(now).toISOString();   // a sample who stays online while you look
     const r = presencePulse(presenceStore(db), "me", set, place ? place.gym : "", place ? place.gym_id : null, place ? place.gym_key : "", lockRules(), now);
     if (r.code === "need_gym") fail(PRESENCE_GYM);
     if (newPlace && r.code === "ok") db.me.place_at = new Date(now).toISOString();

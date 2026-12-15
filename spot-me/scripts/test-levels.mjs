@@ -355,7 +355,7 @@ test("feed pages: the page size is capped, and a cursor is only ever a timestamp
 globalThis.window ??= {};
 const { minsLeft, personLine, presenceNote } = await import("../js/online.js");
 
-test("LK1b presence lines: minutes left round up and stop at 0; a place shows only when the server sent one", () => {
+test("LK1b presence lines: minutes left round up and stop at 0; a place shows only when the server sent one; the short phone form", () => {
   const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000, at = (m) => new Date(now + m * min).toISOString();
   assert.equal(minsLeft(at(45), now), 45); assert.equal(minsLeft(at(44.2), now), 45); assert.equal(minsLeft(at(0.01), now), 1);
   assert.equal(minsLeft(at(0), now), 0); assert.equal(minsLeft(null, now), 0);
@@ -364,6 +364,12 @@ test("LK1b presence lines: minutes left round up and stop at 0; a place shows on
   assert.equal(personLine({ status: "gym", gym: "Iron Works", until: at(30) }, now), "At Iron Works");
   assert.equal(personLine({ status: "gym", gym: "", until: at(30) }, now), "At the gym");
   assert.equal(personLine({ status: "online", gym: "", until: null }, now), "Online");
+  // the phone form (one line in a 76px column): the countdown first, the place without its city
+  assert.equal(personLine({ status: "spot", gym: "Iron Works · Anaheim", until: at(32) }, now, true), "Spotter · 32m");
+  assert.equal(personLine({ status: "spot", gym: "Iron Works", until: at(0) }, now, true), "Spotter");
+  assert.equal(personLine({ status: "gym", gym: "Iron Works · Anaheim", until: at(30) }, now, true), "At Iron Works");
+  assert.equal(personLine({ status: "gym", gym: "", until: at(30) }, now, true), "At the gym");
+  assert.equal(personLine({ status: "online", gym: "", until: null }, now, true), "Online");
 });
 
 test("LK1b presence note (SPEC 5.7): counts for a visitor, hidden until picked, a failed poll says so, never a false claim", () => {

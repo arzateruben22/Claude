@@ -549,6 +549,8 @@ details.numbers summary { cursor: pointer; font-size: 13px; color: hsl(var(--mut
 .on-line { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; line-height: 1.2; color: hsl(var(--muted-foreground)); }
 .st-spot .on-line { color: hsl(var(--brand)); }
 .st-gym .on-line { color: hsl(var(--warn)); }
+.on-line > .ol-short { display: none; }   /* phones show the short form of the status line, wider screens the full one */
+@media (max-width: 720px) { .on-line > .ol-full { display: none; } .on-line > .ol-short { display: inline; } }
 .on-sample { display: block; font: 500 9.5px/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
 
 /* ═══════════ app feel: installable app, touch details ═══════════ */
@@ -797,8 +799,8 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   #view-feed .page-head { display: none; }
   #view-feed .feed-side { display: none; }
   #view-feed .feed-layout { grid-template-columns: minmax(0, 1fr); }
-  #view-feed .tonight-card .on-line { display: none; }
-  #view-feed .tonight-card .on-person { width: 58px; }
+  #view-feed .tonight-card .on-line { font-size: 10.5px; }   /* one line, the short form (js/online.js personLine) */
+  #view-feed .tonight-card .on-person { width: 76px; }
   #view-feed .tonight-card .on-av { width: 38px; height: 38px; font-size: 13px; }
   #view-feed .tn-online { grid-template-columns: minmax(0, 1fr); }
   #view-feed .tn-status { justify-content: space-between; }

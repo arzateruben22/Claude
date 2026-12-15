@@ -20,12 +20,19 @@ export const STATUSES = [
 
 /** Minutes left until `until` on the server's clock, at least 1 while it hasn't passed; 0 once it has. */
 export const minsLeft = (until, now) => { const ms = Date.parse(until) - now; return ms > 0 ? Math.max(1, Math.ceil(ms / 60000)) : 0; };
-/** The line under a person in the strip. */
-export function personLine(p, now) {
-  if (p.status === "spot") { const m = minsLeft(p.until, now); return `Needs a spotter${p.gym ? ` · ${p.gym}` : ""}${m ? ` · ${m} min left` : ""}`; }
-  if (p.status === "gym") return p.gym ? `At ${p.gym}` : "At the gym";
+/** The line under a person in the strip. short: the phone form, one line in a 76px column ("Spotter · 32m",
+ *  "At Iron Works" without the city); the full line stays the title and what a screen reader hears. */
+export function personLine(p, now, short = false) {
+  const place = short && p.gym ? String(p.gym).split(" · ")[0] : p.gym;
+  if (p.status === "spot") {
+    const m = minsLeft(p.until, now);
+    return short ? `Spotter${m ? ` · ${m}m` : ""}` : `Needs a spotter${place ? ` · ${place}` : ""}${m ? ` · ${m} min left` : ""}`;
+  }
+  if (p.status === "gym") return place ? `At ${place}` : "At the gym";
   return "Online";
 }
+/** The strip's status line: the full form (wider screens) and the phone form; CSS shows one. */
+const lineHtml = (esc, p, now) => `<span class="ol-full">${esc(personLine(p, now))}</span><span class="ol-short">${esc(personLine(p, now, true))}</span>`;
 /** The note under the strip (SPEC 5.7's table), for one answer. */
 export function presenceNote({ signedIn: ins, live, me, people = [], counts, failed }) {
   if (failed) return "Can't reach the server. This may be out of date.";
@@ -67,7 +74,7 @@ export function initOnline(ctx) {
       return `<li><button type="button" class="on-person st-${esc(p.status)}${p.you ? " is-you" : ""}" data-online="${esc(p.key)}"><span class="sr-only">${esc(p.name)}, ${esc(line)}${p.sample ? ", sample" : ""}</span>
         <span class="avatar on-av" aria-hidden="true">${esc(initials(p.you ? (me && me.name) || "You" : p.name))}${lv}<i class="on-dot" aria-hidden="true"></i></span>
         <span class="on-name" aria-hidden="true">${esc(p.name)}</span>
-        <span class="on-line" title="${esc(line)}" aria-hidden="true" data-line="${esc(p.key)}">${esc(line)}</span>${p.sample ? `<span class="on-sample" aria-hidden="true">Sample</span>` : ""}</button></li>`;
+        <span class="on-line" title="${esc(line)}" aria-hidden="true" data-line="${esc(p.key)}">${lineHtml(esc, p, now)}</span>${p.sample ? `<span class="on-sample" aria-hidden="true">Sample</span>` : ""}</button></li>`;
     }).join("");
     const note = presenceNote({ signedIn: signedIn(), live: LIVE, me: last?.me || null, people, counts: last?.counts, failed });
     const n = $("#onlineNote"); n.textContent = note; n.hidden = !note;
@@ -143,7 +150,7 @@ export function initOnline(ctx) {
         const key = el.dataset.line, p = key === "you" ? { ...(mine || {}) } : (last.people || []).find((x) => "p-" + x.id === key);
         if (!p) return;
         const line = personLine(p, now);
-        if (el.textContent !== line) { el.textContent = line; el.title = line; }
+        if (el.title !== line) { el.innerHTML = lineHtml(esc, p, now); el.title = line; }
       });
     }, 30000);
   }
@@ -157,11 +164,11 @@ export function initOnline(ctx) {
     catch (err) { error = err.reason || err.message; }
     finally { busy = ""; draw(); }
   }
-  /** A gym for At the gym / Need a spotter: my home gym in one tap; else the one I'm showing; else the picker. */
+  /** A gym for At the gym / Need a spotter: the gym I'm showing now; else my home gym in one tap; else the last one; else the picker. */
   async function placeFor(set, forcePick) {
     const me = last?.me, home = homeOf();
     if (!forcePick) {
-      if (set === "spot" && me && (me.status === "gym" || me.status === "spot") && me.gym) return {};   // the gym I'm at now
+      if (me && (me.status === "gym" || me.status === "spot") && me.gym) return {};   // the gym I'm at now (never a jump back home)
       if (home && home.gym) return { gym: home.gym, gym_id: home.gym_id || null };
       if (me && me.gym) return {};                                                                    // the server keeps the last one
     }
