@@ -3,7 +3,7 @@
    is down or slower than 2.5 s, the saved copy instead. Fonts: the saved copy at once, refreshed in the background.
    Anything else (the database, sign-in) is never touched or cached.
    Release checklist: bump CACHE, and add any new file under js/ or css/ to SHELL so the app opens offline on day one. */
-const CACHE = "spotme-v7";
+const CACHE = "spotme-v8";
 const SHELL = ["/", "/css/style-kit.css", "/css/spotme.css", "/js/config.js", "/js/halftone.js", "/js/board.js", "/js/api.js",
   "/js/train.js", "/js/online.js", "/js/reviews.js", "/js/helix.js", "/js/app.js", "/js/levels.js", "/js/standards.js", "/js/workouts.js", "/js/demo-seed.js",
   "/manifest.webmanifest", "/icons/icon-192.png"];
