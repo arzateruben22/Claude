@@ -428,6 +428,7 @@ await test("scan#11 Only me never reaches a tagged partner", async () => {
 await test("scan#54 rejected stays off boards after a confirm", async () => {
   const w = (await call("log_workout", { workout: lift(80, 5, { with: [Q], title: "Pia bench" }) }, "tok-p")).workout.id;
   assert.equal((await call("mod_clear", { type: "workout", id: w, ok: false }, "tok-m")).status, 200);
+  assert.equal((await call("member_workouts", { id: P }, "tok-q")).workouts.find((x) => x.id === w).can_confirm, false, "no Confirm button on it");
   const r = await call("confirm_workout", { id: w }, "tok-q");
   assert.equal(r.status, 409); assert.match(r.message, /kept this workout off the boards/);
   db.tables.workout_confirms.push({ workout_id: w, lifter_id: Q, created_at: new Date().toISOString() });   // a confirm from before the decision

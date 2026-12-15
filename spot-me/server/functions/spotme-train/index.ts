@@ -144,7 +144,7 @@ async function handle(req: Request): Promise<Response> {
         spots: sp.length, spotted: !!me && sp.some((s: any) => s.lifter_id === me.id),
         comments: (comments ?? []).filter((c: any) => c.workout_id === w.id).length,
         verified: cf.length > 0, confirmed_by: cf.map((id: string) => who.get(id)).filter(Boolean).map(pub),
-        can_confirm: !!me && w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && !cf.includes(me.id),
+        can_confirm: !!me && w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && !cf.includes(me.id) && !w.rejected_at && w.visibility !== "only_me",
         flags: !!me && (w.lifter_id === me.id || me.role === "moderator") ? (w.flags ?? []) : [], cleared: !!w.cleared_at,
       };
     });

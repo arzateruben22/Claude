@@ -346,7 +346,7 @@ function workoutView(db, w) {
     with: (w.with || []).map((id) => personOf(db, id)).filter(Boolean).map(pub),
     spots: spots.length, spotted: !!me && spots.includes(me.id), comments: db.comments.filter((c) => c.wid === w.id && !c.hidden).length,
     verified: (w.confirmed || []).length > 0, confirmed_by: (w.confirmed || []).map((id) => personOf(db, id)).filter(Boolean).map(pub),
-    can_confirm: !!me && w.author !== me.id && (w.with || []).includes(me.id) && !(w.confirmed || []).includes(me.id),
+    can_confirm: !!me && w.author !== me.id && (w.with || []).includes(me.id) && !(w.confirmed || []).includes(me.id) && !w.rejected && w.visibility !== "only_me",
     flags: !!me && (w.author === me.id || me.role === "moderator") ? (w.flags || []) : [], cleared: !!w.cleared,
   };
 }
