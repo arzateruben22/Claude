@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ORIGIN, PARKING } from '../../onfoot/lot57/coords';
 import { signalPhase, type Approach } from './Signals';
 
 const COATS=[0xf1bd62,0x5c97ac,0xd56651,0xd8cec3,0x688f83,0x9577ae];
@@ -37,14 +38,16 @@ export class Crosswalks {
       if (i>=2) {
         // Friends talking under the marquee or on the cantina patio.
         const pair=i<4 ? -1 : 1, side=lane ? -1 : 1;
-        const x=lot ? -5141+pair*3.8+side*0.64 : -6615.01-pair*0.13+side*0.46;
+        const x=lot ? -5135+pair*4.5+side*0.64 : -6615.01-pair*0.13+side*0.46;
         const z=lot ? -8395.8 : -9338.7+pair*2.38;
         this.person(x,z,-side*Math.PI/2+0.1*Math.sin(time+i),0,lot ? 0.105 : 0.14,
           lane ? 0x905739 : 0xd99b72,COATS[i]);
         continue;
       }
       // The narrower entrance walk is clear between the two planters.
-      const length=lot ? (lane ? 27 : 25) : lane ? 27 : 3.2;
+      // Two metres of arc join the patio door to the striped walk.
+      const radius=4/Math.PI, straight=PARKING.crossX+37.5-radius;
+      const length=lot ? (lane ? 27 : straight+10) : lane ? 27 : 3.2;
       const duration=length/1.27, half=duration+2.5;
       const clock=(time+lane*4.7)%(2*half);
       const t=clock%half, forward=clock<half;
@@ -54,13 +57,12 @@ export class Crosswalks {
       if (lot && !lane) {
         // Under the south roll-ups, along the path beside the canopy,
         // then down the gate walk to the first parking row.
-        const turn=Math.min(Math.PI/2,Math.max(0,(d-17)*Math.PI/4));
-        const r=4/Math.PI;
-        x=-5102+Math.min(17,d)+r*Math.sin(turn);
-        z=-8340.56+r*(1-Math.cos(turn))+Math.max(0,d-19);
+        const turn=Math.min(Math.PI/2,Math.max(0,(d-straight)*Math.PI/4));
+        x=ORIGIN.x-37.5+Math.min(straight,d)+radius*Math.sin(turn);
+        z=-8340.56+radius*(1-Math.cos(turn))+Math.max(0,d-straight-2);
         h=Math.PI/2-turn;
       }
-      else if (lot) { x=-5128+d; z=-8397.05; h=Math.PI/2; }
+      else if (lot) { x=-5145+d; z=-8397.05; h=Math.PI/2; }
       else if (lane) { x=-6633+d; z=-9384.8; h=Math.PI/2; }
       else { x=-6614.1+0.0564*d; z=-9345.35-0.9984*d; h=Math.PI-0.0565; }
       this.person(x,z,h+(forward ? 0 : Math.PI),swing,lot ? 0.105 : lane ? 0.08 : 0.095,

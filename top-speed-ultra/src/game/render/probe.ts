@@ -19,6 +19,7 @@ export interface ProbeStats {
 
 interface ProbeView {
   far: number; skyFar: number; sky: THREE.Object3D[]; hide: THREE.Object3D[]; key: string;
+  district?: { clipTiles(camera: THREE.Camera | null): void } | null;
   details?: (centre: THREE.Vector3, refresh: boolean, leadSeconds: number) => THREE.Group;
 }
 
@@ -158,7 +159,13 @@ export class ReflectionProbe {
         scene.background = null;
         const details = o.details?.(this.centre, this.step === 0, leadSeconds);
         if (details) scene.add(details);
-        try { r.render(scene, cam); } finally {
+        // A lot can straddle two 160 m tiles. Broad bounding spheres alone submit
+        // entire blocks to the downward face. Test each face in its own frustum.
+        try {
+          o.district?.clipTiles(cam);
+          r.render(scene, cam);
+        } finally {
+          o.district?.clipTiles(null);
           if (details) scene.remove(details);
           scene.background = bg;
           for (const h of hidden) h.visible = true;

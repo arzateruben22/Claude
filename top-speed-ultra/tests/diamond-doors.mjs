@@ -1,18 +1,20 @@
-// Build with npx vite build --config src/onfoot/vite.config.ts, then node tests/diamond-doors.mjs.
+// Requires the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.
+import { existsSync } from 'node:fs';
 // The only placements are to set up a shot or a new test. The 10 frames in each strip follow
 // consecutive stick inputs with the venue's normal frame loop, camera and rendering.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { venueBrowser } from './venue-browser.mjs';
 
 const html = pathToFileURL(resolve(process.env.ONFOOT_HTML || 'dist/onfoot/index.html'));
+if (!existsSync(html)) throw new Error('Requires the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.');
 const quality = process.env.QUALITY || 'hd';
 html.search = new URLSearchParams({ quality, day: 'Tue', hour: '12', hint: '0' }).toString();
 const out = 'tests/out/r4/diamond-doors';
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await venueBrowser();
 const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.setDefaultTimeout(900000);
 const errors = [];

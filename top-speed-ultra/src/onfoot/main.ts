@@ -17,6 +17,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
@@ -79,7 +80,8 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
 async function main(registerRestore?: MountOptions['onContextRestored']) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(coarse && quality === 'low'), stencil: false, powerPreference: 'high-performance' });
+  // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -128,33 +130,47 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
   const worldMeshes = kit.finish(world, kit.emitters, true);
-  // Append the finer geometry to the batch it already shares a material
-  // and shadow pass with. Low draws only the original prefix. Merge after
-  // the lamp bake so every vertex keeps its own lighting and UVs.
+  // Join only matching materials after the bake. The outer pavement stays
+  // separate from venue-concrete so the tap-wall occluder can still hide it.
+  // On Low the lamp poles and shed walls cast, but the street metal and
+  // neighbouring walls do not. Put those casters first in the joined ranges.
+  const lowShadows = new Map<THREE.Mesh, number>();
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
-  for (const surface of ['wood', 'steel', 'paint', 'plants']) {
-    const mesh = worldMeshes.find(m => m.name === 'venue-' + surface);
-    const detail = worldMeshes.find(m => m.name === (surface === 'plants' ? 'hq-venue-plants' : 'hq-' + surface));
-    if (!mesh || !detail || mesh.material !== detail.material || mesh.castShadow !== detail.castShadow) continue;
-    const merged = mergeGeometries([mesh.geometry, detail.geometry]);
-    if (!merged) continue;
-    detailRanges.push({ mesh, low: mesh.geometry.getAttribute('position').count });
+  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
+    const mesh = worldMeshes.find(m => m.name === base);
+    if (!mesh) return false;
+    const others = worldMeshes.filter(m => parts.includes(m.name));
+    if (others.length !== parts.length || others.some(m => mesh.material !== m.material ||
+        mesh.castShadow !== m.castShadow || mesh.receiveShadow !== m.receiveShadow || mesh.renderOrder !== m.renderOrder)) return false;
+    const merged = mergeGeometries([mesh.geometry, ...others.map(m => m.geometry)]);
+    if (!merged) return false;
+    const low = mesh.geometry.getAttribute('position').count;
+    if (range === 'shadow') lowShadows.set(mesh, low);
+    if (range === 'detail') detailRanges.push({ mesh, low });
     mesh.geometry.dispose();
-    detail.geometry.dispose();
     mesh.geometry = merged;
-    world.remove(detail);
-    worldMeshes.splice(worldMeshes.indexOf(detail), 1);
+    for (const part of others) {
+      part.geometry.dispose();
+      world.remove(part);
+      worldMeshes.splice(worldMeshes.indexOf(part), 1);
+    }
+    return true;
   }
+  append('roads', ['lot-asphalt'], 'all');
+  append('sidewalks', ['lot-concrete'], 'all');
+  append('shed-walls', ['buildings-tilt'], 'shadow');
+  const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel'], 'shadow');
+  append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
+  append('venue-wood', ['hq-wood'], 'detail');
+  append('venue-paint', ['hq-paint'], 'detail');
+  append('venue-plants', ['hq-venue-plants'], 'detail');
   // Pay for the additional seating, doors and canopy out of the static world buffers.
   // Keep positions, ray tests and large tiled UVs at full precision. Half floats preserve
   // the dark gradients in the linear colours as well as values above one in the lamp bake.
-  for (const { geometry } of worldMeshes) {
-    for (const key of ['normal', 'color', 'glow']) {
-      const source = geometry.getAttribute(key);
-      const packed = new THREE.Float16BufferAttribute(source.array.length, 3);
-      for (let i = 0; i < source.array.length; i++) packed.array[i] = THREE.DataUtils.toHalfFloat(source.array[i]);
-      geometry.setAttribute(key, packed);
-    }
+  for (const m of worldMeshes) {
+    packVenueBatch(m.geometry, true);
+    const prefix = lowShadows.get(m);
+    trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
   }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
@@ -202,6 +218,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra');
   let parkedFill: [number, number] = [0, 0];
   world.add(parked.group);
+  venueInstances(scene, camera, (pack) => {
+    pack(parked.group);
+    for (const child of world.children) if (child.name === 'trees') pack(child);
+  });
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
   const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
@@ -401,7 +421,14 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
     quality = qq;
-    env.setQuality(P.shadows, 2600);
+    const mobileUltra = coarse && qq === 'ultra';
+    env.setQuality(mobileUltra ? 3072 : P.shadows, 2600);
+    if (mobileUltra) {
+      // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
+      const sc = env.sun.shadow.camera;
+      sc.left = sc.bottom = -44; sc.right = sc.top = 44;
+      sc.updateProjectionMatrix();
+    }
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
     const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);

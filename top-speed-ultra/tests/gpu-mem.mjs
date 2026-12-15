@@ -106,7 +106,11 @@ export function gpuMemInit() {
   window.__gpuMem = {
     snap(top = 0) {
       const tex = sum(st.tex), rb = sum(st.rb), buf = sum(st.buf), fb = fbBytes();
-      const out = { tex: MB(tex), rb: MB(rb), buf: MB(buf), fb: MB(fb), total: MB(tex + rb + buf + fb), peak: MB(Math.max(st.peak, tex + rb + buf + fb)), peakAt: st.peakAt, nTex: st.tex.size, nRb: st.rb.size, nBuf: st.buf.size, lost: st.lost };
+      const out = {
+        // Unrounded comparisons for paired captures. Keep the original MiB counters for the budget reports.
+        bytes: Math.round(tex + rb + buf + fb), bufferBytes: buf,
+        peakBytes: Math.round(Math.max(st.peak, tex + rb + buf + fb)),
+        tex: MB(tex), rb: MB(rb), buf: MB(buf), fb: MB(fb), total: MB(tex + rb + buf + fb), peak: MB(Math.max(st.peak, tex + rb + buf + fb)), peakAt: st.peakAt, nTex: st.tex.size, nRb: st.rb.size, nBuf: st.buf.size, lost: st.lost };
       if (top) {
         const g = new Map();
         for (const r of st.tex.values()) { const k = `tex ${r.w}x${r.h} ${r.fmt.toString(16)}${r.faces > 1 ? ' x' + r.faces : ''}${r.mips || r.storage ? ' mips' : ''}`; const e = g.get(k) || { n: 0, bytes: 0 }; e.n++; e.bytes += r.bytes; g.set(k, e); }

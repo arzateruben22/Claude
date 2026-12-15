@@ -58,7 +58,7 @@ export class Batch {
     for(let i=0;i<4;i++) {
       const j=start+i, k=j*3;
       this.paving[j*2+1]=(offset+(i===1 || i===2 ? bays : 0))*1024;
-      this.light[j]=lit ? (i<2 ? 78 : 182) : (i<2 ? 4 : 16);
+      this.light[j]=lit ? (i<2 ? 81 : 220) : (i<2 ? 4 : 16);
       if(i<2) {
         this.rgb[k]*=0.39;this.rgb[k+1]*=0.46;this.rgb[k+2]*=0.55;
       } else {
@@ -237,9 +237,13 @@ export class Batch {
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
-      if (road.label === 'Lot 57' && a >= 24) {
-        this.strip(p,a,b,-w-2.4,w+2.4,0.002,0x5c6064);
-        for (const side of [-1,1]) for (let i=a;i<b;i+=2.75) this.strip(p,i,i+0.12,side*4,side*9.4,0.016,0xe3e3cb);
+      if (road.label === 'Lot 57') {
+        // The lot emitter owns the parking rows, right up to the aisle.
+        // Only the Dupont mouth needs a wider apron for turning cars.
+        const edge=road.halfWidth(a);
+        this.strip(p,a,b,-edge,0,0,0x494c51);
+        this.strip(p,a,b,0,edge,0,0x494c51);
+        continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface
       // continuous at tile boundaries, including the edges of the medians.
@@ -251,7 +255,7 @@ export class Batch {
       // concrete joints under every lane, with 6 cm of overlap for curves.
       this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
       this.strip(p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
-      if (b <= start || a >= end || road.label === 'Lot 57') continue;
+      if (b <= start || a >= end) continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       // Append nearby paint and kerb faces last so a shorter draw range
       // is enough for the far version. Keep ramp guides at every distance.
@@ -303,9 +307,14 @@ export class Batch {
       let glow = 0;
       for (const lamp of this.lamps) {
         const d2 = (lamp.x-x)**2 + (lamp.z-z)**2;
-        if (d2 < 324) glow = Math.max(glow,1-d2/324);
+        if (d2 < 484) glow = Math.max(glow,1-d2/484);
       }
-      this.light[i] = Math.round(41*glow*glow*glow);
+      // A bright patch below the mast plus a softer skirt across the next
+      // lane. Sample both lobes before quantisation so the 8 m road strips
+      // keep their light between lamp stations. Pale concrete reflects more.
+      const skirt=glow*glow;
+      const bounce=y < -0.04 ? 144 : 112;
+      this.light[i] = Math.round(bounce*skirt*(0.48+0.52*skirt*skirt));
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
@@ -437,8 +446,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
         diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
       }
       #endif`).replace('#include <opaque_fragment>', `
-      outgoingLight += urbanNight * (glow * vec3(0.65,0.43,0.22)
-        + diffuseColor.rgb * (street.x == 0. ? vec3(0.05,0.068,0.096) : vec3(0.014,0.019,0.032)));
+      // Cool skylight separates silhouettes from the unlit stretches.
+      // Preserve the paint and asphalt colour under the warm street lamps.
+      vec3 spill = glow * vec3(0.65,0.43,0.22);
+      if (street.z >= -0.051 && street.z <= 0.2) {
+        spill = glow * (vec3(0.53,0.35,0.17) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
+      }
+      outgoingLight += urbanNight * (spill + diffuseColor.rgb
+        * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
       #include <opaque_fragment>`);
   };
   return mat;

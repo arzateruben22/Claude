@@ -228,7 +228,8 @@ export class PeopleView {
     [this.cw, this.ch] = this.T.cell;
     const maxW = Math.min(2048, renderer.capabilities.maxTextureSize);
     this.cols = Math.floor(maxW / this.cw); this.rows = Math.max(1, Math.ceil(cells / this.cols));
-    this.rt = new THREE.WebGLRenderTarget(this.cols * this.cw, this.rows * this.ch, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    // Only the supersampled cell needs depth. The atlas receives finished cells from a flat downsample pass.
+    this.rt = new THREE.WebGLRenderTarget(this.cols * this.cw, this.rows * this.ch, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     this.rt.texture.name = 'crowd-impostors';
     this.stats.atlas = [this.rt.width, this.rt.height];
     // the painting set: an orthographic camera on the card, a sky-and-ground fill and a key light from the front

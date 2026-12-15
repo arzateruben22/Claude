@@ -604,7 +604,7 @@ export class Game {
       ud.probeTris ??= ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * im.count;
       if (ud.probeTris > PROBE_HEAVY) hide.push(im);
     }
-    return { details: this.live.ao ? this.probeDetails : undefined, far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
+    return { district: this.city, details: this.live.ao ? this.probeDetails : undefined, far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
       key: `${this.settings.time}|${this.settings.weather}|${e.daylight.toFixed(2)}|${this.driving}` };
   }
   private probeTick(dt: number) {
@@ -2503,7 +2503,7 @@ export class Game {
   private resize(force = false): boolean {
     // The parked view is the last drive frame. Let CSS fit it during rotation.
     // Reallocating the buffer would clear it with the drive loop on hold.
-    if (this.arrival && !force) return false;
+    if (!force && (this.arrival || (this.city && this.footHost))) return false;
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     const q = this.preset(), dpr = window.devicePixelRatio || 1;
     // the preset's own pixel ratio on this screen (its floor: 0.5 as always, or the preset's own: Retro the screen's CSS
@@ -3030,7 +3030,7 @@ export class Game {
     const info = this.renderer.info, auto = info.autoReset;
     info.reset(); info.autoReset = false;
     // Restrict only the main High view. Mirrors, the sky inset, photo mode
-    // and reflection captures each need the complete resident set.
+    // and reflections use their own cameras. Never share a visibility mask.
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
     const {sky,stars,mountains}=this.env;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
@@ -4366,7 +4366,7 @@ export class Game {
     this.last = performance.now(); this.acc = 0;
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
-  /** Get out: fade, the game stops, and the venue's page loads over it; resolves true once you're standing there */
+  /** Hold the drive until the first real walking frame. */
   async getOut(): Promise<boolean> {
     const vs = this.venueState;
     if (!vs || vs.phase !== 'parked' || this.paused) return false;
@@ -4395,7 +4395,11 @@ export class Game {
       });
       if (!arrival) void fade(false, 300);
       await this.foot.ready;
-      if (arrival) { await arrival.reveal(REDUCED_MOTION); this.arrival = null; }
+      if (arrival) {
+        await arrival.cross(REDUCED_MOTION);
+        arrival.close();
+        if (this.arrival === arrival) this.arrival = null;
+      }
       if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue.id); }
       return true;
     } catch (e) {
@@ -4417,7 +4421,9 @@ export class Game {
     const app = this.host.parentElement; if (app) app.style.display = '';
     configureTextures(capPreset(QUALITY[this.settings.quality], this.dev).texture, this.renderer.capabilities.getMaxAnisotropy());
     this.ev.foot?.(false);
-    this.resize(true);
+    // Preserve the parked image until the first driving frame. A phone
+    // rotated on foot needs a fresh frame in the resized buffer immediately.
+    if (this.resize(!this.city) && this.city && !this.ctxLost) this.draw(performance.now(), 0);
   }
   // a quit or a new drive while parked or on foot: no fade, nothing to drive back to
   private leaveVenue() { if (!this.venueState) return; const foot = !!this.foot || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } }
@@ -4476,20 +4482,26 @@ export class Game {
     }
     return best;
   }
-  /** Drive: from the venue's Drive (or the car's Drive on): fade, the cockpit, the engine, the nearest on-ramp */
+  /** Resume locally at the parked pose. An automatic freeway trip returns via its nearest on-ramp. */
   async drive(): Promise<boolean> {
     const vs = this.venueState;
     if (!vs || (vs.phase !== 'foot' && vs.phase !== 'parked')) return false;
     const fromFoot = vs.phase === 'foot';
     vs.phase = 'returning'; this.navNow();
+    if (this.city) {
+      // Resume the exact view that was parked, including a free-look or exterior camera.
+      if (fromFoot) {
+        const arrival = this.arrival = parkedView(this.renderer.domElement, vs.vr.venue.name, true);
+        await arrival.cross(REDUCED_MOTION);
+        if (this.venueState !== vs) { arrival.close(); return false; }
+        this.leaveFoot();
+        this.hold(false);
+      }
+      this.venueState = null;
+      this.audio.start(); this.navNow(); return true;
+    }
     await fade(true);
     if (fromFoot) this.leaveFoot();
-    if (this.city) {
-      this.venueState = null;
-      this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
-      if (fromFoot) this.hold(false);
-      this.audio.start(); this.navNow(); await fade(false,420); return true;
-    }
     const ramp = this.onRampNear(vs.vr.exit);
     if (ramp) this.placeCar(ramp, 4, 0, 0);
     else { const m = this.lastMain ?? this.net.mains[0], pr = m.project(vs.vr.exit.x, vs.vr.exit.z, 0); this.placeCar(m, clamp(pr.s, 5, m.len - 5), 1, 0); }

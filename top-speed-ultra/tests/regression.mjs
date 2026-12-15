@@ -7385,6 +7385,14 @@ await group('phone', async (use) => {
     const PHONE_GPU_MB = 350, BACK_MB = 12;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
     await ctx.addInitScript(gpuMemInit);
+    // Optional replay of the same random sequence for a pair of frozen builds.
+    // Leave the ordinary phone run unseeded to keep covering different cars.
+    if (process.argv.includes('--phone-seed')) {
+      await ctx.addInitScript(() => {
+        let state = 0x6a31;
+        Math.random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
+      });
+    }
     const base = { quality: 'low', style: 'retro', qualityChosen: true, look: 'ultra', v: 6, adaptive: false, density: 'light', time: 'day', weather: 'clear', handling: HANDLING };
     await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html')) { localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] })); } }, base);
     const pg = await ctx.newPage();

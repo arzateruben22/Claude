@@ -35,11 +35,11 @@ export const ACTIVITY_ROUTES: ActivityRoute[] = [
   },
   {
     // The Claudina Way bar is Vega & Vinnie's. Leave the Lot 57 aisle
-    // southbound and follow the one-way Anaheim Way approach to its door.
-    id:'valet', kind:'delivery', name:'Claudina Valet', metres:2085,
+    // westbound and follow the one-way Anaheim Way approach to its door.
+    id:'valet', kind:'delivery', name:'Claudina Valet', metres:2079,
     points:[
-      gate(LOT57_NAME,-5141.97,-8361.79,0.0830),
-      gate(`Right · ${LOT57_NAME} exit`,-5157.78,-8319.88,-1.5838),
+      gate(LOT57_NAME,-5102.95,-8324.83,-1.5708),
+      gate(`${LOT57_NAME} exit`,-5157.73,-8319.70,-1.6137),
       gate('Right · Dupont Dr',-5160.53,-8366.12,-3.1311),
       gate('Left · Orangewood',-5180.53,-8423.47,-2.3411),
       gate('Cross State College',-5481.27,-8421.77,-1.5847),
