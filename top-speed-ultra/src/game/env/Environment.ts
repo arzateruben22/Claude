@@ -445,6 +445,9 @@ export class Environment {
   // the same program) so three's program cache keeps that program. The output target is still new each time (the old
   // map is in use until the swap).
   private pm: THREE.PMREMGenerator | null = null;
+  // The driving probe and sky use the same 256-face filter, sequentially
+  // on this renderer. Each owns its output, only the scratch target is shared.
+  reflectionFilter() { return this.pm ??= new THREE.PMREMGenerator(this.renderer); }
   private pmKeep: THREE.MeshBasicMaterial | null = null;
   // the environment map now if the sky has moved since it was made (the warm-up: behind the loading screen, not on
   // the run's first seconds)
@@ -458,8 +461,7 @@ export class Environment {
       r.setRenderTarget(t); r.compile(box, new THREE.PerspectiveCamera()); r.setRenderTarget(prev);
       t.dispose(); box.geometry.dispose();
     }
-    this.pm ??= new THREE.PMREMGenerator(r);
-    const rt = this.pm.fromScene(this.envScene, 0.02);
+    const rt = this.reflectionFilter().fromScene(this.envScene, 0.02);
     this.scene.environment = rt.texture;
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)
     this.envRT = rt;

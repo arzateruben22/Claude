@@ -561,7 +561,7 @@ export class Game {
   // the local reflection probe (render/probe.ts): the car's paint and glass reflect the place. High and Ultra only
   // (the presets with a composer: the probe's faces then use the main view's own programs), until the governor has
   // taken Bloom off; a step every frame on Ultra in full, every second frame below it, every third on a phone
-  readonly probe = new ReflectionProbe();
+  readonly probe = new ReflectionProbe(256, () => this.env.reflectionFilter());
   probeOff = false;                  // (tests and the before/after frames: the sky's map on the car, as before)
   private probeEvery(): number {
     if (this.probeOff || !this.composer || !this.live.bloom || this.style) return 0;
