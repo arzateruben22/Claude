@@ -446,13 +446,18 @@ import { initReviews } from "./reviews.js";
     if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym() });
     if (e.target.closest("[data-edit-mine]")) { const m = upcoming(state.sessions).find((s) => s.mine); if (m) openPost(m); }
   });
+  /* my upcoming sessions; the minute timer redraws only this list, so a session that has started leaves it (scan #6) */
+  function drawMineCards() {
+    if (!signedIn() || state.loading) return;
+    const mine = upcoming(state.sessions).filter((s) => s.mine || s.joined);
+    $("#mineCards").innerHTML = mine.length ? mine.map(card).join("") :
+      `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><a class="btn btn-primary" href="#partners">Find a partner</a></li>`;
+  }
   function drawMine() {
     const ins = signedIn();
     $("#mineSignedOut").hidden = ins; $("#mineSignedIn").hidden = !ins;
     if (!ins || state.loading) return;
-    const mine = upcoming(state.sessions).filter((s) => s.mine || s.joined);
-    $("#mineCards").innerHTML = mine.length ? mine.map(card).join("") :
-      `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><a class="btn btn-primary" href="#partners">Find a partner</a></li>`;
+    drawMineCards();
     drawFeedBox();
     train.drawTestDays();
   }
@@ -1189,5 +1194,5 @@ import { initReviews } from "./reviews.js";
   const wake = () => { if (document.visibilityState === "visible" && !state.loading && Date.now() - state.loadedAt > STALE_MS) load(); };
   document.addEventListener("visibilitychange", wake);
   addEventListener("pageshow", (e) => { if (e.persisted) wake(); });
-  setInterval(() => { drawCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
+  setInterval(() => { drawCards(); drawMineCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
 }

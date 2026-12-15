@@ -711,6 +711,8 @@ const demoApi = {
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can edit this session.");
+    // after the start nothing about a session changes, as on the server (lift_edit: started)
+    if (Date.parse(s.starts_at) <= Date.now()) fail("This session has already started, so it can't be changed.");
     const c = checkSession({ ...input, tz: s.tz || TZ }, new Date(), place); if (!c.ok) fail(c.reason);
     hostGroup(c.value.open_to, me);
     if (c.value.partners_wanted < s.partners.length) fail(`${s.partners.length} people have joined. Partners wanted can't go below that.`);
@@ -723,7 +725,7 @@ const demoApi = {
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can delete this session.");
     // once it has started it stays: calling off a finished Test Day would wipe its witnessed results (scan #7)
-    if (Date.parse(s.starts_at) <= Date.now()) fail("This session has already started.");
+    if (Date.parse(s.starts_at) <= Date.now()) fail("It's already started. Say how it went in the review.");
     db.sessions = db.sessions.filter((x) => x.id !== id);
     db.results = db.results.filter((r) => r.session_id !== id);   // a called-off Test Day keeps no results (scan #7)
     saveDemo(db); return { ok: true };

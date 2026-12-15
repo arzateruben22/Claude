@@ -508,6 +508,9 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         put((d) => { d.sessions.push({ id: "past-td", host: { ...d.me }, focus: "Test day", gym: "Forge", level: "intermediate", date: "2026-01-01", start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 4, partners: [] });
           d.results.push({ id: "past-res", session_id: "past-td", lifter_id: "me", event: "squat", value: 100, bodyweight_kg: 80, status: "confirmed" }); });
         r.removePast = await err(() => api.remove("past-td"));
+        // LK2b review (scan#6 demo half): a started session can't be moved either, as live (lift_edit: started)
+        r.editPast = await err(() => api.edit("past-td", { level: "intermediate", gym: "Forge", date: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), start_min: 19 * 60, focus: "Test day", partners_wanted: 4, note: "" }));
+        r.pastStill = db().sessions.find((x) => x.id === "past-td").date;
         r.resultKept = db().results.some((x) => x.id === "past-res");
         // scan#59: a Men-only host can't switch their profile away from Men
         put((d) => { d.sessions = d.sessions.filter((x) => x.id !== "past-td"); d.sessions.push({ id: "men-only", host: { ...d.me }, focus: "Legs", gym: "Forge", level: "intermediate", date: "2099-01-01", start_min: 600, tz: "UTC", open_to: "men", starts_at: new Date(Date.now() + 864e5).toISOString(), partners_wanted: 2, partners: [] }); });
@@ -520,7 +523,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(out.commentAgain, "That comment is gone."); assert.equal(out.sessionAgain, "That session is no longer on the board.");
       assert.equal(out.commentHidden, true, "Dismiss didn't undo the moderator's hide (comment)");
       assert.equal(out.sessionHidden, true, "Dismiss didn't undo the moderator's hide (session)");
-      assert.equal(out.removePast, "This session has already started."); assert.equal(out.resultKept, true);
+      assert.equal(out.removePast, "It's already started. Say how it went in the review."); assert.equal(out.resultKept, true);
+      assert.equal(out.editPast, "This session has already started, so it can't be changed."); assert.equal(out.pastStill, "2026-01-01");
       assert.equal(out.sexChange, "You're hosting a one-group session. Change it to Everyone first."); assert.equal(out.sexKept, "male");
     });
     await check("scan#55 the feed button is off while the link is being made (no second, dead link)", async () => {
@@ -1018,6 +1022,32 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         await shot(p, "phone-demo-status-ended");
       });
       await check("spotter ask clock: no console errors", async () => noErrors(p));
+      await ctx.close();
+    }
+    {
+      // LK2b review (scan#6 page half): once a session starts, the minute timer takes it off Sessions, so no Edit or Delete is offered
+      const ctx = await browser.newContext({ ...sizes.small });
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.clock.install();
+      await p.goto(URL + "/#sessions"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.clock.runFor(2000);
+      await p.evaluate(() => document.querySelector("#installX")?.click());
+      await signIn(p);
+      const wait = await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const at = new Date(Math.ceil((Date.now() + 20 * 60000) / 9e5) * 9e5);
+        const ymd = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+        await api.post({ level: "intermediate", gym: "Iron Works", date: ymd, start_min: at.getHours() * 60 + at.getMinutes(), focus: "Legs", partners_wanted: 1, note: "" });
+        return at.getTime() - Date.now();
+      });
+      await p.reload(); await p.clock.runFor(2000); await go(p, "sessions");
+      await check("scan#6 a started session leaves Sessions within a minute: no Edit, Delete or Leave on it", async () => {
+        const acts = () => p.$$eval("#mineCards [data-act]", (xs) => xs.map((x) => x.dataset.act));
+        assert.ok((await acts()).includes("edit"), "Edit before the start");
+        await p.clock.runFor(wait + 5 * 60000); await p.waitForTimeout(300);
+        assert.deepEqual((await acts()).filter((a) => ["edit", "delete", "leave"].includes(a)), []);
+        assert.match(await text(p, "#mineCards"), /Nothing booked yet/);
+      });
+      await check("scan#6 started session: no console errors", async () => noErrors(p));
       await ctx.close();
     }
     {
