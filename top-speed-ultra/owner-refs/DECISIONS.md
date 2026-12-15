@@ -1019,6 +1019,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "no its okay casue we need to release this app already after chats final update" -> high-speed turning deferred (Fable prompt stays queued, not to be run before release); next: Codex's final round, then release.
 
+- Owner (2026-12-15): first release is the **iPhone app**: "iphone app so adjust the hud menu and everything accordingly and the chad package with the car will be $12.99, the oc hyper car $9.99 and and the color slection, etc for any car, $4.99" -> prices: Chad Pack $12.99, OC Hypercar $9.99, colour selection (paints etc.) for any car $4.99; HUD and menus fitted to the iPhone app.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
