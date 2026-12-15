@@ -1021,6 +1021,13 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): first release is the **iPhone app**: "iphone app so adjust the hud menu and everything accordingly and the chad package with the car will be $12.99, the oc hyper car $9.99 and and the color slection, etc for any car, $4.99" -> prices: Chad Pack $12.99, OC Hypercar $9.99, colour selection (paints etc.) for any car $4.99; HUD and menus fitted to the iPhone app.
 
+## 2026-12-15 ~3:40 PM PT · Owner asks: should Online be free or paid?
+- Owner, verbatim: "and should online be free or paid ?"
+- Claude's answer (a recommendation, not decided): free. Online is roadmap only (no servers built), so nothing can be
+  sold for it now ("nothing is sold before it exists"). At launch, players come for free play and the store sells
+  cosmetics, the founder car and Remove ads. A paid lobby would split a small player base. The iPhone app hides the
+  Online switch (`SHOW_COMING_SOON` is off), so it isn't shown there. Waiting on the owner's call.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
