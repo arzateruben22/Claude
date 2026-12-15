@@ -7,7 +7,8 @@
 // and the new time reminds everyone again (scan #35). Still hourly; the six-step 10-minute cron is LK8.
 //
 // Then (SPEC 3.6 step 5, LK5) it recounts Shows up for everyone committed to a session whose check-in window closed in the
-// last 24 hours: before then every outcome is still pending, so this is where a kept session starts to count.
+// last 24 hours: before then every outcome is still pending, so this is where a kept session starts to count. And every
+// badge holder not recounted in the last day is recounted (up to 200 a run), so an old badge expires without new activity.
 //
 // POST {} + x-cron-key: <CRON_KEY>  → { reminded, refreshed }
 // Deploy:  supabase functions deploy spotme-reminders --no-verify-jwt
@@ -67,5 +68,11 @@ Deno.serve(async (req) => {
   }
   let refreshed = 0;
   for (const id of who) if (await refreshRely(db, id)) refreshed++;
+  // and the nightly part (SPEC 3.6): a badge holder with no new activity is recounted once a day, so commitments older
+  // than RELY.days drop out and the badge goes when it should (LK5 review). 200 a run, the stalest picked up next hour
+  const dayAgo = new Date(now.getTime() - 864e5).toISOString();
+  const { data: stale, error: staleError } = await db.from("lifters").select("id").eq("shows_up", true).lt("rely->>at", dayAgo).limit(200);
+  if (staleError) console.error("reminders stale badges", staleError);
+  for (const l of stale ?? []) if (!who.has(l.id) && await refreshRely(db, l.id)) refreshed++;
   return new Response(JSON.stringify({ reminded, refreshed }), { headers: { "Content-Type": "application/json" } });
 });

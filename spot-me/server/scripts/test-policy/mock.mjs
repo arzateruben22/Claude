@@ -82,6 +82,8 @@ export function makeDb(seed = {}, users = {}) {
   const UNIQUE_WHERE = { test_results: [["session_id", "lifter_id", "event"], (r) => r.status === "pending"] };
   const DROPPED = { sent_messages: ["email"] };   // columns schema.sql no longer has: writing one is an error, as in Postgres
   const failing = new Set();                       // db.failReads("lifters"): selects on it return an error, like a timeout
+  // a jsonb text field as PostgREST filters it ("rely->>at"): the field as text, null when missing
+  const cell = (r, k) => { const m = /^(\w+)->>(\w+)$/.exec(k); if (!m) return r[k]; const v = r[m[1]]?.[m[2]]; return v == null ? null : String(v); };
   const from = (name) => {
     const q = { op: "select", filters: [], patch: null, rows: null, single: false, maybe: false, count: false, head: false, order: [], limit: null };
     const b = {
@@ -93,10 +95,10 @@ export function makeDb(seed = {}, users = {}) {
       is(k, v) { q.filters.push((r) => (r[k] ?? null) === v); return b; },
       not(k, op, v) { if (op !== "is" || v !== null) throw new Error(`mock: not(${k}, ${op}) isn't modelled`); q.filters.push((r) => (r[k] ?? null) !== null); return b; },
       in(k, a) { q.filters.push((r) => a.includes(r[k])); return b; },
-      gt(k, v) { q.filters.push((r) => r[k] > v); return b; },
-      gte(k, v) { q.filters.push((r) => r[k] >= v); return b; },
-      lte(k, v) { q.filters.push((r) => r[k] <= v); return b; },
-      lt(k, v) { q.filters.push((r) => r[k] < v); return b; },
+      gt(k, v) { q.filters.push((r) => cell(r, k) != null && cell(r, k) > v); return b; },
+      gte(k, v) { q.filters.push((r) => cell(r, k) != null && cell(r, k) >= v); return b; },
+      lte(k, v) { q.filters.push((r) => cell(r, k) != null && cell(r, k) <= v); return b; },
+      lt(k, v) { q.filters.push((r) => cell(r, k) != null && cell(r, k) < v); return b; },
       neq(k, v) { q.filters.push((r) => r[k] !== v); return b; },
       like(k, pat) { q.filters.push((r) => r[k] != null && likeRe(pat).test(String(r[k]))); return b; },
       or(tree) { q.filters.push(logicTree(tree)); return b; },   // each or() is one more condition, ANDed with the rest

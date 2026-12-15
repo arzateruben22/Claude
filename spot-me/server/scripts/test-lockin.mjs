@@ -1434,6 +1434,27 @@ await test("LK5 review refreshRely: a failed read writes nothing (the badge and 
   assert.equal(r.kept, r.counted, "every counted session kept");
 });
 
+await test("LK5 review the nightly part: a badge holder with no new activity loses the badge once the 180 days have passed; a fresh one is left alone", async () => {
+  const { refreshRely } = await import("../functions/_shared/lockin.ts");
+  await lockStart();
+  db.tables.lift_reviews = []; db.tables.session_checkins = []; db.tables.lift_reports = [];
+  for (const l of db.tables.lifters) { l.shows_up = false; l.rely = {}; }
+  for (const [i, m] of [-2000, -3000, -4000, -6000, -8000].entries()) {
+    const sid = mk(A, m), p = i % 2 ? B : C; lockedRow(sid, p);
+    for (const who of [A, p]) db.tables.session_checkins.push({ session_id: sid, lifter_id: who, at: new Date(db.now()).toISOString() });
+  }
+  assert.equal((await refreshRely(db, A)).shows_up, true);
+  db.tick(12 * 60);
+  await cron();
+  assert.equal(lifterOf(A).rely.at, new Date(db.now() - 12 * 36e5).toISOString(), "recounted 12 hours ago: not again");
+  db.tick(181 * 1440);
+  const r = await cron();
+  assert.equal(lifterOf(A).shows_up, false, "every commitment is older than 180 days");
+  assert.equal(lifterOf(A).rely.counted, 0);
+  assert.ok(r.refreshed >= 1);
+  assert.equal(lifterOf(A).rely.at, new Date(db.now()).toISOString());
+});
+
 await test("LS7.2#54 a declined requester: to_review doesn't list the session and review is refused", async () => {
   await lockStart();
   const sid = mk(A, 300, { partners_wanted: 2 });
