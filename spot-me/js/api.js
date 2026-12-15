@@ -13,7 +13,7 @@ import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, 
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, instantIn, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
   partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
-  CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
+  CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE, sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "./levels.js";
 import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock, liftAsk, liftAskAnswer } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
@@ -198,10 +198,8 @@ export async function signIn(email, name) {
   const db = demo();
   db.me = { id: "me", name: n.value || DEFAULT_NAME, level: null, sex: null, stats: {}, contact: "", ...(db.me || {}) };   // never the email (scan #0)
   if (n.value) db.me.name = n.value;
-  // so the demo shows what an incoming request looks like
+  // no cold requests any more (G7): an existing partner with an unread message, so the feed and PARTNERS aren't empty
   const linked = (id) => db.links.some((l) => (l.from === id && l.to === "me") || (l.from === "me" && l.to === id));
-  if (!linked("h1")) db.links.push({ from: "h1", to: "me", status: "pending", note: "Sample: saw you're near my level, want to train legs sometime?" });
-  // and an existing connection with an unread message, so the feed and inbox aren't empty
   if (!linked("h2")) {
     db.links.push({ from: "me", to: "h2", status: "accepted", note: "" });
     db.messages.push({ id: "msg" + Date.now(), from: "h2", to: "me", body: "Sample: good lifting with you last week. Bench again Thursday?", at: new Date(Date.now() - 36e5).toISOString(), read: false });
@@ -213,6 +211,7 @@ export async function signIn(email, name) {
   seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
   seedSamAsk(db);     // once: Sam asks me to train, a moment after my first sign-in (SPEC 6.2 #3)
+  seedSamKeep(db);    // once: Sam offered to keep me as a partner after a session we trained 15 days ago (GC 7)
   saveDemo(db);
   return { sent: false };
 }
@@ -296,6 +295,24 @@ function seedSamAsk(db) {
   const at = Date.now() + demoDelay(1.2);
   (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_in", who: "h3" });
   nextDue = Math.min(nextDue, at);
+}
+
+/* GC 7 "An offer to me": a private session Sam hosted 15 days ago at a sample gym, with me locked in (past the 14-day review
+   window, and no check-ins, so it adds no review and counts toward nothing on Shows up), and Sam's offer to keep me as a
+   partner from it. Once per store. */
+function seedSamKeep(db, now = Date.now()) {
+  if (db.seededSamKeep) return;
+  db.seededSamKeep = true;
+  if (linkOf(db, "me", "h3")) return;
+  const T = new Date(instantIn(addDays(todayIn(TZ), -15), 18 * 60, TZ)), made = new Date(Date.parse(T.toISOString()) - 2 * 864e5).toISOString(), g = SAMPLE_GYMS[0];
+  const id = "lk-sam-past";
+  if (!db.sessions.some((x) => x.id === id)) {
+    db.sessions.push(sessionRow({ id, sample: true, host: db.members.h3, level: "beginner", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id,
+      date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Full body", partners_wanted: 1, note: "",
+      open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
+    db.partners.push(lockedRow(id, "me", made));
+  }
+  db.links.push({ from: "h3", to: "me", status: "pending", note: "", session_id: id, at: new Date(now - 36e5).toISOString() });
 }
 
 export async function signOut() {
@@ -710,10 +727,29 @@ function memberOf(db, id) {
       .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
     if (theirs) session = view(db, theirs, me);
   }
+  // keep as partner (G7), as the server's member: may I offer, whose offer waits, the chat between us
+  let keep = null, canKeepNow = false, thread = "none";
+  if (me && id !== me.id) {
+    const k = keepOf(db, id);
+    canKeepNow = canKeep(k.next) && !me.banned && !m.banned;
+    keep = link && link.status === "pending" ? (link.from === me.id ? "mine" : "theirs") : null;
+    thread = link && link.status === "accepted" ? "partner" : k.live ? "session" : "none";
+  }
   return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
-    can_ask: canAsk, ask, session, place: null,
+    can_ask: canAsk, ask, session, place: null, can_keep: canKeepNow, keep, thread,
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
+
+/** keepFacts (the server's, _shared/lockin.ts) on the demo store: the pair's link, the newest session we both committed to
+ *  that has started (sharedSession), what keep would do (keepNext), and whether a session chat between us is live. */
+function keepOf(db, other) {
+  const st = lockStore(db), row = linkOf(db, "me", other) || null;
+  const shared = sharedSession(st.sessions, st.partners, db.reviews || [], "me", other, new Date());
+  const chat = chatSession(st.sessions, st.partners.filter((p) => p.locked_at && (p.lifter_id === other || p.lifter_id === "me")), "me", other, new Date());
+  return { row, shared, next: keepNext(row, "me", shared), live: !!(chat && chat.live) };
+}
+/** Samples who keep back (GC 7): Maya does, 2.5 s later; Dev and the rest never do, so the one-sided case can be seen. */
+const KEEPS_BACK = new Set(["h1"]);
 
 /* ── training (demo) ── */
 const personOf = (db, id) => (id === "me" ? db.me : db.members[id]);
@@ -938,6 +974,15 @@ function runAutos(db, now = Date.now()) {
   if (due.length) { db.autos = db.autos.filter((a) => a.at > now); changed = true; }
   for (const a of due) {
     if (a.ask_id || a.do === "ask_in") { if (db.me) askAuto(db, a); continue; }
+    if (a.do === "keep_back") {
+      // a sample keeps me back (GC 7): my offer, still waiting, becomes a partnership, and I'm told as the server would
+      const l = db.me && linkOf(db, "me", a.who);
+      if (l && l.status === "pending" && l.from === "me" && !blockedSet(db).has(a.who)) {
+        Object.assign(l, { status: "accepted", responded: new Date(a.at).toISOString() });
+        tellDemo(db, "keep", { code: "ok", now: "accepted" }, null, { me: a.who, other: "me" }, a.at);
+      }
+      continue;
+    }
     const s = db.sessions.find((x) => x.id === a.session_id);
     if (!s) continue;
     const st = lockStore(db), rules = lockRules();
@@ -1074,6 +1119,22 @@ function demoInbox(db) {
   for (const a of (db.asks || []).filter((x) => x.to_id === me.id && liveAsk(x) && !hidden.has(x.from_id))) answer.push({ type: "ask", ask: askOut(db, a) });
   const deadline = (i) => Date.parse(i.type === "ask" ? i.ask.expires_at : i.closes_at || i.session.starts_at);
   answer.sort((a, b) => deadline(a) - deadline(b));
+  // keep as partner (G7, the server's inbox()): offers to me and old requests wait under the ones with a clock; PARTNERS
+  // lists my partners and my own offers still waiting, a blocked pair never
+  const otherOf = (l) => (l.from === me.id ? l.to : l.from);
+  const links = (db.links || []).filter((l) => (l.from === me.id || l.to === me.id) && (l.status === "pending" || l.status === "accepted") && !hidden.has(otherOf(l)) && personOf(db, otherOf(l)));
+  for (const l of links.filter((x) => x.status === "pending" && x.to === me.id && !(personOf(db, x.from) || {}).banned).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")))) {
+    const x = l.session_id ? db.sessions.find((y) => y.id === l.session_id) : null;
+    if (l.session_id) answer.push({ type: "keep", from: person(l.from), session: x ? { date: String(x.date).slice(0, 10), focus: x.focus } : null });
+    else answer.push({ type: "request_old", from: person(l.from), note: l.note || "" });
+  }
+  const partners = links.filter((l) => l.status === "accepted" || l.from === me.id).map((l) => {
+    const id = otherOf(l), msgs = l.status === "accepted" ? db.messages.filter((m) => (m.from === id && m.to === me.id) || (m.from === me.id && m.to === id)).sort((a, b) => b.at.localeCompare(a.at)) : [];
+    const x = l.session_id ? db.sessions.find((y) => y.id === l.session_id) : null, last = msgs[0];
+    return { person: person(id), offered: l.status === "pending", unread: l.status === "accepted" ? unreadFrom(id) : 0,
+      last: last ? { body: last.body, at: last.at, mine: last.from === me.id } : null, since: x ? String(x.date).slice(0, 10) : null,
+      at: last ? last.at : l.responded || l.at || "" };
+  }).sort((a, b) => Number(a.offered) - Number(b.offered) || String(b.at).localeCompare(String(a.at)));
   const here = db.checkins || [], late = db.late || [];
   const locked = committed.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x) => {
     const T = Date.parse(x.starts_at), lateOf = (id) => late.find((l) => l.session_id === x.id && l.lifter_id === id) || null;
@@ -1104,7 +1165,7 @@ function demoInbox(db) {
   const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
   const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
-  return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last };
+  return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last, partners };
 }
 
 const demoApi = {
@@ -1494,7 +1555,10 @@ const demoApi = {
       if (!had) db.reports.push({ id: "r" + Date.now(), kind: "lifter", subject: subjectId, reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), reporter: me.id, count: 1, status: "open" });
       else if (had.status !== "open") Object.assign(had, { status: "open", reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), resolution: "" });
     }
-    saveDemo(db); return { ok: true };
+    saveDemo(db);
+    // the Done step's one coral (C22), as the server: Keep when an offer would go out now, or theirs waits
+    const k = c.value.outcome === "no_show" || me.banned ? null : keepOf(db, subjectId);
+    return { ok: true, can_keep: !!k && (canKeep(k.next) || k.next === "accept") && !blockedSet(db).has(subjectId) };
   },
   async reviewHide(id) {
     const db = demo(), me = needMe(db);
@@ -1510,27 +1574,41 @@ const demoApi = {
     }) };
   },
   async member(id) { const db = demo(); if (db.me && blockedSet(db).has(id)) fail(CHAT_GONE); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
-  async connect(id, note) {
+  /** Keep as partner (G7), as the server's keep: after training together only; an offer, or a yes to theirs. No note. */
+  async keep(id) {
     const db = demo(); const me = needGood(db);
     if (needsName(me.name)) fail(NAME_FIRST);
-    if (!db.members[id]) fail("That member isn't here.");
-    const hit = contactIn(note); if (hit) fail(`Take out "${hit}". Share contact details once you're connected.`);
-    const link = linkOf(db, me.id, id), clean = String(note || "").slice(0, 80);
-    // as on the server: a row is never deleted; asking again reuses it quietly and a decline stays a decline (scan #52)
-    if (link && link.from === id && link.status === "pending") link.status = "accepted";
-    else if (link && link.from === me.id && link.status === "declined") link.ended = false;
-    else if (link && link.status !== "accepted" && link.status !== "pending") Object.assign(link, { from: me.id, to: id, status: "pending", note: clean, ended: false });
-    else if (!link) db.links.push({ from: me.id, to: id, status: "pending", note: clean });
+    if (id === me.id) fail("That's you.");
+    if (!db.members[id] || db.members[id].banned || blockedSet(db).has(id)) fail(CHAT_GONE);
+    const k = keepOf(db, id);
+    if (k.next === "not_trained") fail(KEEP_NOT_TRAINED);
+    if (k.next === "answered") fail(KEEP_ANSWERED);
+    let now = null;
+    const at = new Date().toISOString();
+    if (k.next === "insert") { db.links.push({ from: me.id, to: id, status: "pending", note: "", session_id: k.shared.id, at }); now = "pending"; }
+    else if (k.next === "reuse") { Object.assign(k.row, { from: me.id, to: id, status: "pending", note: "", session_id: k.shared.id, ended: false, at }); now = "pending"; }
+    else if (k.next === "accept") { Object.assign(k.row, { status: "accepted", ended: false, responded: at }); now = "accepted"; }
+    if (now) tellDemo(db, "keep", { code: "ok", now }, null, { me: "me", other: id, shared: k.shared });
+    if (now === "pending" && KEEPS_BACK.has(id)) {
+      const due = Date.now() + demoDelay(1);
+      (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at: due, do: "keep_back", who: id });
+      nextDue = Math.min(nextDue, due);
+    }
     saveDemo(db);
-    // sample members say yes after a moment, so the demo can show a connection
-    setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; tidy(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
-    return { member: memberOf(db, id) };
+    const l = linkOf(db, me.id, id);
+    return { member: memberOf(db, id), now: l && l.status === "accepted" ? "accepted" : "pending" };
   },
+  /** The old Connect, for one release: an alias of keep that ignores the note (no cold requests, scan #14). */
+  async connect(id) { return demoApi.keep(id); },
   async respond(id, accept) {
     const db = demo(); const me = needMe(db);
+    if (blockedSet(db).has(id)) fail(CHAT_GONE);
     const link = db.links.find((l) => l.from === id && l.to === me.id && l.status === "pending");
     if (!link) fail("That request is gone.");
-    link.status = accept ? "accepted" : "declined"; saveDemo(db); return { member: memberOf(db, id) };
+    if (accept && me.banned) fail(BANNED);   // a banned member may decline, never accept (GC-S17)
+    link.status = accept ? "accepted" : "declined"; link.responded = new Date().toISOString();
+    if (accept) tellDemo(db, "keep", { code: "ok", now: "accepted" }, null, { me: "me", other: id });
+    saveDemo(db); return { member: memberOf(db, id) };
   },
   /** Cancel my request (withdrawn) or end a connection (ended). Nothing is deleted and nobody is told. */
   async disconnect(id) {
@@ -1742,8 +1820,9 @@ const demoApi = {
     shown.forEach((m) => { if (m.to === me.id) m.read = true; });
     saveDemo(db);
     const s0 = f.chat ? f.chat.session : null;
+    const kn = !f.partner && !f.mine && !me.banned && s0 ? keepOf(db, id).next : "";   // the server's thread: Keep in a chat after training
     return { member: { ...pub(them), sample: id !== "me" }, connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned, wait: st.wait, full: st.full, closes_at: st.closes_at,
-      session: s0 ? { id: s0.id, focus: s0.focus, date: s0.date, start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null, can_keep: false, blocked: !!f.mine, quick: QUICK,
+      session: s0 ? { id: s0.id, focus: s0.focus, date: s0.date, start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null, can_keep: canKeep(kn) || kn === "accept", blocked: !!f.mine, quick: QUICK,
       messages: shown.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === me.id, quick: m.quick || null })) };
   },
   /** body: typed words, or { quick: id } for a quick reply (the server writes its text). */
@@ -1906,7 +1985,8 @@ const liveApi = {
   ask: (to, body = {}) => call("ask", { ...body, to }),
   askRespond: (id, accept, code = null) => call("ask_respond", { id, accept: !!accept, ...(code ? { code } : {}) }),
   askWithdraw: (id) => call("ask_withdraw", { id }),
-  connect: (id, note) => call("connect", { id, note }),
+  keep: (id) => call("keep", { id }),
+  connect: (id) => call("keep", { id }),
   respond: (id, accept) => call("respond", { id, accept }),
   disconnect: (id) => call("disconnect", { id }),
   connections: () => call("connections"),
