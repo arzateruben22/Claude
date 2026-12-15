@@ -10,6 +10,8 @@ import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, SAMPLE_GY
 import gymsData from "../js/gyms-data.js";
 import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
 import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
+import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
+  isLateCancel, canMove, clashes, countdown } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -448,9 +450,87 @@ test("GC-7 sample gyms: say so, aren't in the directory, aren't real ids, and ev
 test("LS7.1#1 every lift_rule(p_rules, 'key', n) default in schema.sql equals lockRules()[key]", () => {
   const sql = readFileSync(new URL("../server/schema.sql", import.meta.url), "utf8");
   const found = [...sql.matchAll(/lift_rule\(p_rules, '([a-z_]+)', (\d+)\)/g)];
-  assert.ok(found.length >= 5, "the presence defaults are there");
+  assert.ok(found.length >= 35, "the presence and lock-in defaults are there");
   const r = lockRules();
   for (const [, key, n] of found) assert.equal(r[key], Number(n), key);
+  const keys = new Set(found.map((f) => f[1]));
+  for (const k of ["span", "close", "instant", "late_cancel", "grace", "late_from", "late_max", "checkin_before", "checkin_after", "max_pending",
+    "max_my_pending", "ask_lead", "ask_days", "ask_ttl_h", "ask_close", "ask_max", "ask_cool_d", "new_h", "new_max", "not_again_d", "ask_strangers"]) {
+    assert.ok(keys.has(k), `schema.sql reads ${k}`);
+  }
+  // the cancel reasons and the lift_partners_shape check list the same six
+  const shape = sql.match(/cancel_reason in \(([^)]+)\)/)[1].match(/'([a-z]+)'/g).map((x) => x.slice(1, -1));
+  assert.deepEqual(shape, CANCEL_REASONS.map((c) => c.id));
+});
+
+const T0 = Date.parse("2027-04-01T17:00:00Z"), atMin = (m) => new Date(T0 + m * 60000).toISOString();
+const sess = (extra = {}) => ({ starts_at: atMin(0), instant: false, partners_wanted: 2, ...extra });
+
+test("LS7.1#2 isInstant: a Test Day; a session 119 min after posting; one 120 min after", () => {
+  assert.equal(isInstant("Test day", atMin(3 * 1440), atMin(0)), true);
+  assert.equal(isInstant("Legs", atMin(119), atMin(0)), true);
+  assert.equal(isInstant("Legs", atMin(120), atMin(0)), false);
+  assert.equal(minsToStart(atMin(0), T0 - 90 * 60000), 90);
+});
+
+test("LS7.1#3 requestOpen at T-61, T-60, T-59: true, false, false; requestExpired false, true, true; an instant session never expires", () => {
+  const s = sess(), row = { status: "requested" };
+  assert.equal(requestCloses(s.starts_at), T0 - 60 * 60000);
+  assert.deepEqual([-61, -60, -59].map((m) => requestOpen(s, T0 + m * 60000)), [true, false, false]);
+  assert.deepEqual([-61, -60, -59].map((m) => requestExpired(row, s, T0 + m * 60000)), [false, true, true]);
+  const inst = sess({ instant: true });
+  assert.equal(requestExpired(row, inst, T0 - 1000), false); assert.equal(requestOpen(inst, T0 - 1000), true); assert.equal(requestOpen(inst, T0), false);
+  assert.equal(requestExpired({ status: "locked" }, s, T0), false);
+});
+
+test("LS7.1#4 partnerState: none, requested, locked, declined, out; a request past the close is out with partnerWhy timeout", () => {
+  const s = sess(), early = T0 - 3 * 3600e3;
+  assert.deepEqual([null, { status: "requested" }, { status: "locked" }, { status: "declined", end_code: "declined" }, { status: "expired", end_code: "filled" }]
+    .map((r) => partnerState(r, s, early)), ["none", "requested", "locked", "declined", "out"]);
+  assert.equal(partnerState({ status: "cancelled", end_code: "withdrawn" }, s, early), "out");
+  assert.equal(partnerState({ status: "requested" }, s, T0 - 30 * 60000), "out");
+  assert.equal(partnerWhy({ status: "requested", end_code: null }, s, T0 - 30 * 60000), "timeout");
+  assert.equal(partnerWhy({ status: "expired", end_code: "filled" }, s, early), "filled");
+  assert.equal(partnerWhy({ status: "requested", end_code: null }, s, early), null);
+});
+
+test("LS7.1#5 canAskAgain: declined, ended by the host, late: no; withdrawn, filled: yes", () => {
+  assert.deepEqual([
+    { status: "declined", ended_by: "host", end_code: "declined" }, { status: "cancelled", ended_by: "host", end_code: "removed" },
+    { status: "cancelled", ended_by: "partner", end_code: "cant_make_it", late_cancel: true }, { status: "cancelled", ended_by: "partner", end_code: "withdrawn" },
+    { status: "expired", ended_by: "system", end_code: "filled" },
+  ].map(canAskAgain), [false, false, false, true, true]);
+  assert.equal(canAskAgain(null), true);
+});
+
+test("LS7.1#6 isLateCancel: T-121; T-119 locked 6 min ago; T-119 locked 4 min ago; T+1 → false, true, false, false", () => {
+  const lockedAgo = (now, m) => new Date(now - m * 60000).toISOString();
+  const at = (m) => T0 + m * 60000;
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(-121), 60), at(-121)), false);
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(-119), 6), at(-119)), true);
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(-119), 4), at(-119)), false);
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(1), 300), at(1)), false);
+});
+
+test("LS7.1#7 clashes: starts 89, 90 and -89 min apart → true, false, true; canMove and canLock mirror lift_edit and lift_lock", () => {
+  assert.equal(clashes(atMin(0), atMin(89)), true); assert.equal(clashes(atMin(0), atMin(90)), false); assert.equal(clashes(atMin(0), atMin(-89)), true);
+  assert.equal(LOCK.sessionMin, 90);
+  assert.equal(canMove(0), true); assert.equal(canMove(1), false);
+  const s = sess(), req = { status: "requested" }, early = T0 - 3 * 3600e3;
+  assert.deepEqual(canLock(req, s, 0, early), { ok: true });
+  assert.deepEqual(canLock(req, s, 2, early), { ok: false, reason: "full" });
+  assert.deepEqual(canLock(req, s, 0, T0 - 30 * 60000), { ok: false, reason: "expired" });
+  assert.deepEqual(canLock({ status: "declined" }, s, 0, early), { ok: false, reason: "expired" });
+  assert.deepEqual(canLock(req, s, 0, T0), { ok: false, reason: "started" });
+});
+
+test("LS7.1#13 countdown: 2 d 4 h, 3 h 5 min, 12 min, 20 s, -8 min", () => {
+  const before = (m) => T0 - m * 60000;
+  assert.equal(countdown(atMin(0), before(2 * 1440 + 4 * 60)), "in 2 d 4 h");
+  assert.equal(countdown(atMin(0), before(3 * 60 + 5)), "in 3 h 05 min");
+  assert.equal(countdown(atMin(0), before(12)), "in 12 min");
+  assert.equal(countdown(atMin(0), T0 - 20000), "now");
+  assert.equal(countdown(atMin(0), T0 + 8 * 60000), "started 8 min ago");
 });
 
 test("LS7.1#12 GC-L10 placeVisible compares gym keys: a home gym held 7 days, my live gym, a connection, a partner; nothing else", () => {

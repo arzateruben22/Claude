@@ -327,10 +327,21 @@ export function checkReview(input) {
 
 /* ── lock-in and presence: the numbers (SPEC 4.1). The SQL functions read them through lift_rule(p_rules, key, default);
    every default in schema.sql equals the value here (a unit test keeps the two in step). ── */
+/** LOCK: 90 min between two commitments; requests close 60 min before the start; a session under 120 min away (or a Test
+ *  Day) locks you in at once; backing out inside 120 min is late, except in the first 5 min after the lock; running late
+ *  from 120 min before, 5/10/15 min, 3 times; check-in from 30 min before to 30 after; 6 requests wait on one session, 5
+ *  of mine at a time. GC Δ L22/L23: an account under newAccountHours is new (it can't ask, and newMaxPending new accounts
+ *  at most wait on one session); a "Not this time" stops that member requesting the host's sessions for notAgainDays. */
 export const LOCK = { sessionMin: 90, requestCloseMin: 60, instantLeadMin: 120, lateCancelMin: 120, graceMin: 5,
   lateFromMin: 120, lateMinutes: [5, 10, 15], lateMax: 3, checkinBeforeMin: 30, checkinAfterMin: 30,
-  maxPending: 6, maxMyPending: 5 };
-export const ASK = { leadMin: 120, daysAhead: 14, ttlHours: 48, closeMin: 60, maxPending: 5, coolDays: 7 };
+  maxPending: 6, maxMyPending: 5, newAccountHours: 24, newMaxPending: 2, notAgainDays: 7 };
+/** ASK: at least 2 h ahead, at most 14 days; it lapses 48 h after asking or 1 h before the start; 5 of mine wait at once;
+ *  7 days' cooling-off after a no (not after "Another time"); 2 asks from non-partners at most wait for one person. */
+export const ASK = { leadMin: 120, daysAhead: 14, ttlHours: 48, closeMin: 60, maxPending: 5, coolDays: 7, strangerMax: 2 };
+/** Why a locked partner can't make it (optional chips; never free text between strangers). */
+export const CANCEL_REASONS = [
+  { id: "sick", name: "Not feeling well" }, { id: "work", name: "Work came up" }, { id: "travel", name: "Can't get there" },
+  { id: "injury", name: "Tweaked something" }, { id: "plans", name: "Plans changed" }, { id: "other", name: "Something else" } ];
 /** Presence: online for 150 s after the last heartbeat; At the gym 90 min; Need a spotter 45 min; at most 50 people listed;
  *  30 writes a minute (the brake); polled every 30 s on the Feed, 60 s elsewhere; a home gym shows other people's place
  *  only after it has been held 7 days (GC L10). partnerHours: a session we share starting within this many hours. */
@@ -343,9 +354,66 @@ export const lockRules = () => ({ span: LOCK.sessionMin, close: LOCK.requestClos
   checkin_before: LOCK.checkinBeforeMin, checkin_after: LOCK.checkinAfterMin, max_pending: LOCK.maxPending,
   max_my_pending: LOCK.maxMyPending, ask_lead: ASK.leadMin, ask_days: ASK.daysAhead, ask_ttl_h: ASK.ttlHours,
   ask_close: ASK.closeMin, ask_max: ASK.maxPending, ask_cool_d: ASK.coolDays, online_sec: PRESENCE.onlineSec,
-  gym_min: PRESENCE.gymMin, spot_min: PRESENCE.spotMin, list_max: PRESENCE.listMax, beat_max: PRESENCE.beatMax });
+  gym_min: PRESENCE.gymMin, spot_min: PRESENCE.spotMin, list_max: PRESENCE.listMax, beat_max: PRESENCE.beatMax,
+  new_h: LOCK.newAccountHours, new_max: LOCK.newMaxPending, not_again_d: LOCK.notAgainDays, ask_strangers: ASK.strangerMax });
 
+/* ── time windows for a request and a lock (SPEC 4.2). The same rules as the SQL functions, for the page; the server
+   decides on the database clock. ── */
+const MIN = 60000;
 const msOf = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(x));
+/** Minutes until the start (negative after it). Not rounded. */
+export const minsToStart = (startsAt, now = new Date()) => (msOf(startsAt) - msOf(now)) / MIN;
+/** Spot me locks you in at once: a Test Day, or less than LOCK.instantLeadMin from posting to the start (lift_post / lift_edit). */
+export const isInstant = (focus, startsAt, postedAt) => focus === TEST_DAY || msOf(startsAt) - msOf(postedAt) < LOCK.instantLeadMin * MIN;
+/** When a request closes: an hour before the start (ms). */
+export const requestCloses = (startsAt) => msOf(startsAt) - LOCK.requestCloseMin * MIN;
+/** May someone still ask to join? An instant session until it starts; otherwise until requests close. */
+export const requestOpen = (s, now = new Date()) => msOf(now) < (s && s.instant ? msOf(s.starts_at) : requestCloses(s.starts_at));
+/** A request whose hour has come, whether or not the row has been rewritten yet (I10). */
+export const requestExpired = (row, s, now = new Date()) =>
+  !!row && row.status === "requested" && !(s && s.instant) && msOf(now) >= requestCloses(s.starts_at);
+/** The one way to read a partner row: "none" | "requested" | "locked" | "declined" | "out". */
+export function partnerState(row, s, now = new Date()) {
+  if (!row) return "none";
+  if (row.status === "locked") return "locked";
+  if (row.status === "requested") return requestExpired(row, s, now) ? "out" : "requested";
+  if (row.status === "declined") return "declined";
+  return "out";
+}
+/** Why a row is out: "timeout" for a request whose hour came, else its end_code (null while live). */
+export const partnerWhy = (row, s, now = new Date()) => (requestExpired(row, s, now) ? "timeout" : (row && row.end_code) || null);
+/** May this person ask to join this session again? Not after a "Not this time", a removal by the host, or a late exit. */
+export const canAskAgain = (row) => !row || !(row.status === "declined" || row.ended_by === "host" || row.late_cancel);
+/** The host's Lock in button mirrors lift_lock: { ok: true } or { ok: false, reason: "started" | "expired" | "full" }. */
+export function canLock(row, s, lockedCount, now = new Date()) {
+  if (msOf(now) >= msOf(s.starts_at)) return { ok: false, reason: "started" };
+  if (!row || row.status !== "requested" || requestExpired(row, s, now)) return { ok: false, reason: "expired" };
+  if (lockedCount >= s.partners_wanted) return { ok: false, reason: "full" };
+  return { ok: true };
+}
+/** Would backing out now be late? Before the start, inside LOCK.lateCancelMin, and past the grace after locking. */
+export function isLateCancel(startsAt, lockedAt, now = new Date()) {
+  const n = msOf(now), t = msOf(startsAt);
+  return n < t && n > t - LOCK.lateCancelMin * MIN && n > msOf(lockedAt) + LOCK.graceMin * MIN;
+}
+/** May the host change the time or place? Only while nobody is locked in. */
+export const canMove = (lockedCount) => lockedCount === 0;
+/** Two starts too close to be committed to both (less than LOCK.sessionMin apart). */
+export const clashes = (a, b) => Math.abs(msOf(a) - msOf(b)) < LOCK.sessionMin * MIN;
+/** "in 2 d 4 h" · "in 3 h 05 min" · "in 12 min" · "now" (within a minute either side) · "started 8 min ago". */
+export function countdown(startsAt, now = new Date()) {
+  const m = minsToStart(startsAt, now);
+  if (Math.abs(m) < 1) return "now";
+  if (m < 0) {
+    const ago = Math.floor(-m);
+    return ago < 60 ? `started ${ago} min ago` : `started ${Math.floor(ago / 60)} h ago`;
+  }
+  const whole = Math.floor(m), d = Math.floor(whole / 1440), h = Math.floor((whole % 1440) / 60), mm = whole % 60;
+  if (d >= 1) return `in ${d} d ${h} h`;
+  if (h >= 1) return `in ${h} h ${pad(mm)} min`;
+  return `in ${mm} min`;
+}
+
 
 /** What a presence row means right now: { status: "off" | "hidden" | "spot" | "gym" | "online", gym, until }. */
 export function presenceState(row, now = new Date()) {
