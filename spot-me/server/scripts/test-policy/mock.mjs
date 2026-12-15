@@ -157,6 +157,8 @@ export function makeDb(seed = {}, users = {}) {
     lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
     lift_release: (a) => twins.liftRelease(store(), a.p_lifter, a.p_rules, now()),
     lift_block: (a) => twins.liftBlock(store(), a.p_blocker, a.p_blocked, now()),
+    lift_ask: (a) => twins.liftAsk(store(), a.p_from, a.p_to, a.p_row, a.p_rules, now()),
+    lift_ask_answer: (a) => twins.liftAskAnswer(store(), a.p_ask, a.p_actor ?? null, a.p_do, a.p_rules, now(), a.p_code ?? null),
     lift_checkin: (a) => twins.liftCheckin(store(), a.p_session, a.p_lifter, a.p_near ?? null, a.p_rules, now()),
     lift_late: (a) => twins.liftLate(store(), a.p_session, a.p_lifter, a.p_minutes ?? null, a.p_rules, now()),
     presence_pulse: (a) => {

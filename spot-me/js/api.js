@@ -7,14 +7,14 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
-import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
+import { TEST_DAY, instantIn, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
   partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
   CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
-import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock } from "./lockin.js";
+import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock, liftAsk, liftAskAnswer } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -212,6 +212,7 @@ export async function signIn(email, name) {
   seedDev(db);        // once per sign-in: locked in with Dev, 25 minutes out, check-in open, a late note from him (SPEC 6.2 #1)
   seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
+  seedSamAsk(db);     // once: Sam asks me to train, a moment after my first sign-in (SPEC 6.2 #3)
   saveDemo(db);
   return { sent: false };
 }
@@ -285,6 +286,16 @@ function seedLeo(db, now = Date.now()) {
     date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Lower", partners_wanted: 1, note: "",
     open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
   db.partners.push(lockedRow(id, "me", made));
+}
+
+/* SPEC 6.2 #3: Sam asks me to train, the day after tomorrow at 6:00 PM at a sample gym (my home gym when it is one), as an
+   auto so it arrives while I'm looking. Once per store. */
+function seedSamAsk(db) {
+  if (db.seededSamAsk) return;
+  db.seededSamAsk = true;
+  const at = Date.now() + demoDelay(1.2);
+  (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_in", who: "h3" });
+  nextDue = Math.min(nextDue, at);
 }
 
 export async function signOut() {
@@ -686,7 +697,21 @@ function memberOf(db, id) {
     : link.status === "accepted" ? "connected" : link.status === "pending" ? (link.from === me.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.from === me.id && !link.ended ? "outgoing" : "none";
   const open = connection === "self" || connection === "connected";
+  // SPEC 3.2 `member` (LK7), as the server: may I ask them to train, the ask waiting between us, their open board session
+  let ask = null, session = null, canAsk = false;
+  if (me && id !== me.id) {
+    const now = Date.now();
+    const a = (db.asks || []).find((x) => x.status === "pending" && ((x.from_id === me.id && x.to_id === id) || (x.from_id === id && x.to_id === me.id)));
+    if (a) ask = askOut(db, a);
+    const from = m.asks_from || "everyone";
+    canAsk = !me.banned && !m.banned && !a && (from === "everyone" || (from === "connections" && connection === "connected")) && !!me.onboarded_at
+      && (connection === "connected" || (db.asks || []).filter((x) => x.to_id === id && x.status === "pending" && Date.parse(x.expires_at) > now && x.from_id !== me.id && !isConnected(db, x.from_id, id)).length < ASK.strangerMax);
+    const theirs = m.banned ? null : db.sessions.filter((x) => x.host_id === id && x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > now)
+      .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
+    if (theirs) session = view(db, theirs, me);
+  }
   return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
+    can_ask: canAsk, ask, session, place: null,
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
 
@@ -847,6 +872,9 @@ const EDIT_SAYS = {
 };
 /** What each sample does with my request to join their session: Maya and the others lock me in, Rhea passes, Jonah never answers. */
 const REPLY = { h1: "lock", h2: "lock", h3: "lock", h4: "decline", h5: null, h6: "lock", h7: "lock" };
+/** What each sample does with my ask to train (SPEC 6.1, GC 7): yes, except Rhea, who answers Another time once (her own ask
+ *  back arrives after the delay), and Jonah, who never answers. Only for an ask at a sample gym (GC Δ L18). */
+const ASK_REPLY = { h1: "ask_yes", h2: "ask_yes", h3: "ask_yes", h4: "ask_other", h5: null, h6: "ask_yes", h7: "ask_yes" };
 /** Sample people ask to join my post at a sample gym: Sam after 4 s, Rhea after 7 s (two people, one spot). */
 const ASKERS = [["h3", 1.6], ["h4", 2.8]];
 /** How long a sample person takes: 2.5 s, or 50 ms with localStorage["spotme.demo.fast"] = "1" (the browser test sets it). */
@@ -862,6 +890,8 @@ function lockStore(db) {
   return {
     sessions: db.sessions, partners: (db.partners ||= []), asks: (db.asks ||= []), blocks: (db.blocks ||= []), presence: (db.presence ||= []),
     checkins: (db.checkins ||= []), late: (db.late ||= []),
+    // the demo's connections (db.links) as lift_connections rows, read-only here: an accepted one makes two people partners
+    connections: (db.links || []).map((l) => ({ requester_id: l.from, addressee_id: l.to, status: l.status })),
     lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: p.asks_from || "everyone", created_at: null, onboarded_at: p.onboarded_at || (id === "me" ? null : "2025-01-01T00:00:00Z") } : null; },
     newId: () => "m" + Date.now().toString(36) + (db.seq = (db.seq | 0) + 1),
   };
@@ -907,6 +937,7 @@ function runAutos(db, now = Date.now()) {
   const due = (db.autos || []).filter((a) => a.at <= now).sort((a, b) => a.at - b.at);
   if (due.length) { db.autos = db.autos.filter((a) => a.at > now); changed = true; }
   for (const a of due) {
+    if (a.ask_id || a.do === "ask_in") { if (db.me) askAuto(db, a); continue; }
     const s = db.sessions.find((x) => x.id === a.session_id);
     if (!s) continue;
     const st = lockStore(db), rules = lockRules();
@@ -930,6 +961,55 @@ function runAutos(db, now = Date.now()) {
   nextDue = Math.min(...(db.autos || []).map((a) => a.at), ...closes);
   if (changed) autoRan = true;
   return changed;
+}
+/** A sample person's part in an ask (runAutos): Sam's ask to me (ask_in), a yes, or Another time with their ask back
+ *  (ask_other, then ask_back after the delay). Each goes through the twin a real tap runs, and tells me as the server would. */
+function askAuto(db, a) {
+  const st = lockStore(db), rules = lockRules();
+  const row = (db.asks || []).find((x) => x.id === a.ask_id);
+  if (a.do === "ask_in" || a.do === "ask_back") {
+    const base = a.do === "ask_back" ? row : null;
+    if (a.do === "ask_back" && !base) return;
+    const g = base ? { gym: base.gym, gym_id: base.gym_id, gym_key: base.gym_key } : samplePlaceFor(db);
+    // Sam: the day after tomorrow at 6:00 PM; an ask back: the same hour the next day (or two hours later on the 14th day)
+    const at = base ? new Date(Date.parse(base.starts_at) + 864e5) : new Date(instantIn(addDays(todayIn(TZ), 2), 18 * 60, TZ));
+    const T = at.getTime() > a.at + ASK.daysAhead * 864e5 ? new Date(Date.parse(base.starts_at) + 2 * 3600000) : at;
+    const body = { ...g, date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: base ? base.focus : "Full body" };
+    if (a.do === "ask_in") st.newId = () => "ak-sam-" + (db.seq = (db.seq | 0) + 1);
+    const r = liftAsk(st, a.who, "me", body, rules, a.at);
+    if (r.code === "ok") tellDemo(db, "ask", r, null, { me: a.who, ask: db.asks.find((x) => x.id === r.id) }, a.at);
+    return;
+  }
+  if (!row || row.status !== "pending") return;
+  if (a.do === "ask_yes") {
+    const r = liftAskAnswer(st, row.id, a.who, "accept", rules, a.at);
+    tellDemo(db, "ask_answer", r, r.session_id ? db.sessions.find((x) => x.id === r.session_id) : null, { me: a.who, ask: { ...row }, with: nameOf(db, a.who) }, a.at);
+  } else if (a.do === "ask_other") {
+    const before = { ...row };
+    const r = liftAskAnswer(st, row.id, a.who, "decline", rules, a.at, "another_time");
+    tellDemo(db, "ask_answer", r, null, { me: a.who, ask: before, code: "another_time", back: true }, a.at);
+    if (r.code === "ok") { const at = a.at + demoDelay(); (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_back", who: a.who, ask_id: row.id }); nextDue = Math.min(nextDue, at); }
+  }
+}
+/** Where a sample person asks me: my home gym when it's a sample gym, else the first sample gym (never a real place, C18). */
+function samplePlaceFor(db) {
+  const home = db.me && SAMPLE_GYMS.find((g) => g.id === db.me.home_gym_id);
+  const g = home || SAMPLE_GYMS[0];
+  return { gym: g.label, gym_id: g.id, gym_key: "id:" + g.id };
+}
+/** An ask the way the server's askViewOf sends it (AskView, SPEC 3.1). */
+function askOut(db, a) {
+  const other = a.from_id === db.me.id ? a.to_id : a.from_id, p = personOf(db, other);
+  return { id: a.id, mine: a.from_id === db.me.id, with: { id: other, name: p ? shortName(p.name) : "Member", level: (p && p.level) || null, shows_up: showsUpOf(db, other), sample: other !== "me" },
+    gym: a.gym, gym_id: a.gym_id ?? null, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus,
+    status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
+}
+/** The server's ask_respond / ask_withdraw refusals, in its words. */
+function askAnswerFail(db, r, other) {
+  if (r.code === "busy") busyFail(db, r.with);
+  const name = nameOf(db, other);
+  if (r.code === "gone") fail(r.status === "accepted" ? `${name} already said yes. You're locked in.` : r.status === "withdrawn" ? `${name} took the ask back.` : "That ask is closed.");
+  fail({ not_yours: "That ask isn't yours to answer.", expired: "That ask ran out." }[r.code] || "That ask is closed.");
 }
 /** Demo only: every second, if something is due, do it and call onChange (the page redraws). The live site never runs it. */
 export function demoTicker(onChange) {
@@ -990,7 +1070,10 @@ function demoInbox(db) {
     const waiting = onMine.filter((r) => r.session_id === x.id && partnerState(r, x, now) === "requested" && !hidden.has(r.lifter_id)).sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
     for (const r of waiting) answer.push({ type: "request", session: views.get(x.id), from: person(r.lifter_id), requested_at: r.requested_at, closes_at: views.get(x.id).closes_at, rivals: waiting.length - 1 });
   }
-  answer.sort((a, b) => Date.parse(a.closes_at || a.session.starts_at) - Date.parse(b.closes_at || b.session.starts_at));
+  const liveAsk = (a) => a.status === "pending" && Date.parse(a.expires_at) > n;
+  for (const a of (db.asks || []).filter((x) => x.to_id === me.id && liveAsk(x) && !hidden.has(x.from_id))) answer.push({ type: "ask", ask: askOut(db, a) });
+  const deadline = (i) => Date.parse(i.type === "ask" ? i.ask.expires_at : i.closes_at || i.session.starts_at);
+  answer.sort((a, b) => deadline(a) - deadline(b));
   const here = db.checkins || [], late = db.late || [];
   const locked = committed.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x) => {
     const T = Date.parse(x.starts_at), lateOf = (id) => late.find((l) => l.session_id === x.id && l.lifter_id === id) || null;
@@ -1012,6 +1095,7 @@ function demoInbox(db) {
   });
   const waiting = joinedS.filter((x) => Date.parse(x.starts_at) > n && partnerState(myRows.find((r) => r.session_id === x.id), x, now) === "requested")
     .map((x) => ({ type: "request", session: views.get(x.id), closes_at: views.get(x.id).closes_at }));
+  for (const a of (db.asks || []).filter((x) => x.from_id === me.id && liveAsk(x) && !hidden.has(x.to_id))) waiting.push({ type: "ask", ask: askOut(db, a) });
   const post = hosted.find((x) => x.visibility === "board" && !x.hidden && Date.parse(x.starts_at) > n && !lockedIds(db, x.id).length);
   const notes = (db.notices || []).filter((x) => x.lifter_id === me.id && !NOTICE_UNLISTED.includes(x.kind) && !(x.actor_id && hidden.has(x.actor_id))).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
   const near = me.level ? db.sessions.filter((x) => x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > n && x.host_id !== me.id && isNear(me.level, x.level)).length : 0;
@@ -1194,6 +1278,78 @@ const demoApi = {
     tellDemo(db, "join", r, s, { locked: lockedIds(db, id).length });
     if (!r.again && r.status === "requested" && REPLY[s.host_id]) addAuto(db, REPLY[s.host_id], s.host_id, id);
     saveDemo(db); return { session: view(db, s, me), status: r.status };
+  },
+  /** Ask to train (SPEC 2.3, slice LK7): a listed or sample gym, or a typed one they use (their open session's), as the server's
+   *  placeFrom with allow. instead_of: their ask I answer with Another time (declined with no cool-off, then mine goes back). */
+  async ask(to, body = {}) {
+    const db = demo(); const me = needGood(db);
+    if (needsName(me.name)) fail(NAME_FIRST);
+    if (!me.level) fail("Set your level first.");
+    const them = personOf(db, to);
+    if (!them || to === me.id) fail(to === me.id ? "That's you." : "That member isn't here.");
+    if (blockedSet(db).has(to)) fail(`${nameOf(db, to)} isn't taking asks right now.`);
+    const allow = db.sessions.filter((x) => x.host_id === to && x.status === "open" && x.visibility === "board" && Date.parse(x.starts_at) > Date.now()).map((x) => x.gym_key).filter(Boolean);
+    const sample = SAMPLE_GYMS.find((g) => g.id === body.gym_id);
+    let place;
+    if (sample) place = { gym: sample.label, gym_id: sample.id, gym_key: "id:" + sample.id };
+    else {
+      let d; try { d = await gymsReady(); } catch (_e) { fail("The gym list needs a connection the first time. Try again."); }
+      const r = d.g.placeFrom({ gym_id: body.gym_id, gym: body.gym }, d.ix, null, allow);
+      if (!r.ok) fail(r.reason);
+      place = r.value;
+    }
+    const c = checkAsk(body, new Date(), place); if (!c.ok) fail(c.reason);
+    const st = lockStore(db), rules = lockRules(), now = Date.now();
+    let before = null, answered = null;
+    if (body.instead_of) {
+      before = (db.asks || []).find((x) => x.id === body.instead_of);
+      if (!before || before.to_id !== me.id || before.from_id !== to) fail("That ask isn't yours to answer.");
+      before = { ...before };
+      answered = liftAskAnswer(st, before.id, me.id, "decline", rules, now, "another_time");
+      if (answered.code !== "ok") askAnswerFail(db, answered, to);
+    }
+    const r = liftAsk(st, me.id, to, c.value, rules, now);
+    if (answered) tellDemo(db, "ask_answer", answered, null, { ask: before, code: "another_time", back: r.code === "ok" });
+    if (r.code === "busy") { saveDemo(db); busyFail(db, r.with); }
+    const nm = nameOf(db, to);
+    const SAYS = { self: "That's you.", closed: `${nm} isn't taking asks right now.`, too_new: "New accounts can ask a day after joining.",
+      too_soon: "Pick a time at least 2 hours from now.", too_far: "Pick a time in the next 14 days.",
+      pending: r.theirs ? `${nm} already asked you. Answer that one.` : `You've already asked ${nm.replace(/\.$/, "")}. Wait for the answer or withdraw it.`,
+      cooling: `You asked ${nm} recently. Give it a few days.`, too_many: `You have ${ASK.maxPending} asks waiting. Withdraw one first.` };
+    if (r.code !== "ok") { saveDemo(db); fail(SAYS[r.code] || FAILED); }
+    const row = db.asks.find((x) => x.id === r.id);
+    tellDemo(db, "ask", r, null, { ask: row });
+    // sample people answer only an ask at a sample gym (GC Δ L18): yes, Another time (Rhea), or never (Jonah)
+    if (ASK_REPLY[to] && SAMPLE_GYMS.some((g) => g.id === row.gym_id)) {
+      const at = now + demoDelay();
+      (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: ASK_REPLY[to], who: to, ask_id: row.id });
+      nextDue = Math.min(nextDue, at);
+    }
+    saveDemo(db); return { ask: askOut(db, row) };
+  },
+  /** Yes (I'm locked in with them: a private session) or no ("Can't"; code "another_time": no cool-off) to an ask to me. */
+  async askRespond(id, accept, code = null) {
+    const db = demo(); const me = accept ? needGood(db) : needMe(db);
+    const a = (db.asks || []).find((x) => x.id === id);
+    if (!a) fail("That ask is closed.");
+    const before = { ...a }, cd = !accept && code === "another_time" ? "another_time" : null;
+    const r = liftAskAnswer(lockStore(db), id, me.id, accept ? "accept" : "decline", lockRules(), Date.now(), cd);
+    if (r.code !== "ok") { saveDemo(db); askAnswerFail(db, r, a.from_id); }
+    const s = r.session_id ? db.sessions.find((x) => x.id === r.session_id) : null;
+    tellDemo(db, "ask_answer", r, accept ? s : null, { ask: before, code: cd, with: shortName(me.name) });
+    saveDemo(db); return { ask: askOut(db, a), session: s ? view(db, s, me) : null };
+  },
+  /** The asker takes it back. */
+  async askWithdraw(id) {
+    const db = demo(); const me = needMe(db);
+    const a = (db.asks || []).find((x) => x.id === id);
+    if (!a) fail("That ask is closed.");
+    const before = { ...a };
+    const r = liftAskAnswer(lockStore(db), id, me.id, "withdraw", lockRules(), Date.now());
+    if (r.code !== "ok") askAnswerFail(db, r, a.to_id);
+    tellDemo(db, "ask_answer", r, null, { ask: before });
+    db.autos = (db.autos || []).filter((x) => x.ask_id !== id);
+    saveDemo(db); return { ok: true };
   },
   /** The host locks a request in (my post, a sample asked). */
   async lock(id, lifter) {
@@ -1745,6 +1901,9 @@ const liveApi = {
   calendarLink: () => call("calendar_link"),
   calendarReset: () => call("calendar_reset"),
   member: (id) => call("member", { id }),
+  ask: (to, body = {}) => call("ask", { ...body, to }),
+  askRespond: (id, accept, code = null) => call("ask_respond", { id, accept: !!accept, ...(code ? { code } : {}) }),
+  askWithdraw: (id) => call("ask_withdraw", { id }),
   connect: (id, note) => call("connect", { id, note }),
   respond: (id, accept) => call("respond", { id, accept }),
   disconnect: (id) => call("disconnect", { id }),

@@ -438,6 +438,41 @@ export const LOCK = { sessionMin: 90, requestCloseMin: 60, instantLeadMin: 120, 
 /** ASK: at least 2 h ahead, at most 14 days; it lapses 48 h after asking or 1 h before the start; 5 of mine wait at once;
  *  7 days' cooling-off after a no (not after "Another time"); 2 asks from non-partners at most wait for one person. */
 export const ASK = { leadMin: 120, daysAhead: 14, ttlHours: 48, closeMin: 60, maxPending: 5, coolDays: 7, strangerMax: 2 };
+/** What an ask can be for: every focus but a Test Day (a Test Day is a group thing, posted on the board). */
+export const ASK_FOCUS = FOCUS.filter((f) => f !== TEST_DAY);
+/** When an ask lapses (ms): an hour before the start, or 48 hours after it was sent, whichever is first (SPEC 2.0). */
+export const askExpires = (startsAt, createdAt) => Math.min(msOfAsk(startsAt) - ASK.closeMin * 60000, msOfAsk(createdAt) + ASK.ttlHours * 3600000);
+/** A pending ask whose moment has come (the server writes it expired on the next touch or sweep). */
+export const askExpired = (ask, now = new Date()) => !!ask && ask.status === "pending" && msOfAsk(now) >= msOfAsk(ask.expires_at);
+const msOfAsk = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(x));
+/**
+ * An ask to train (SPEC 4.6): { gym, date, start_min, tz, focus } → { ok: true, value: { gym, gym_id, gym_key, date,
+ * start_min, tz, starts_at, focus } } or { ok: false, reason, field }. place: what placeFrom decided for the gym (the server
+ * always sends one; then the contact rule is placeFrom's). The lead time and the 14 days are friendly early answers: the
+ * database decides again on its own clock.
+ */
+export function checkAsk(input, now = new Date(), place = null) {
+  const s = input || {};
+  const gym = place ? String(place.gym) : clean(s.gym, LIMITS.gym);
+  if (gym.length < 2) return { ok: false, reason: "Pick a gym.", field: "gym" };
+  if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.`, field: "gym" };
+  if (!place) {
+    const hit = contactIn(gym);
+    if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.`, field: "gym" };
+  }
+  const focus = String(s.focus ?? "");
+  if (!ASK_FOCUS.includes(focus)) return { ok: false, reason: "Pick what you're training.", field: "focus" };
+  const date = String(s.date ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return { ok: false, reason: "Pick a day.", field: "date" };
+  const start = Number(s.start_min);
+  if (!Number.isInteger(start) || start < 0 || start > 1439 || start % 5) return { ok: false, reason: "Pick a time.", field: "time" };
+  const tz = validTz(s.tz) ? String(s.tz) : "UTC";
+  const at = instantIn(date, start, tz).getTime(), n = msOfAsk(now);
+  if (at < n + ASK.leadMin * 60000) return { ok: false, reason: "Pick a time at least 2 hours from now.", field: "time" };
+  if (at > n + ASK.daysAhead * 864e5) return { ok: false, reason: "Pick a time in the next 14 days.", field: "date" };
+  const value = { gym, gym_id: place ? place.gym_id || null : null, gym_key: place ? place.gym_key || "" : "", date, start_min: start, tz, starts_at: new Date(at).toISOString(), focus };
+  return { ok: true, value };
+}
 /** Why a locked partner can't make it (optional chips; never free text between strangers). */
 export const CANCEL_REASONS = [
   { id: "sick", name: "Not feeling well" }, { id: "work", name: "Work came up" }, { id: "travel", name: "Can't get there" },
@@ -623,7 +658,8 @@ export const LATE_BADGE = { cancel: "late cancellations count against your Shows
 /**
  * The now-bar (SPEC 5.1) from an inbox read: an open check-in I haven't done, else the first thing waiting for my answer,
  * else null. Sent with every pulse (the server's inbox and the demo's, identical), so Feed, Partners and You can show it
- * without reading the whole inbox. { type: "checkin", id, focus, with, starts_at } | { type: "answer", id, focus, with }.
+ * without reading the whole inbox. { type: "checkin", id, focus, with, starts_at } | { type: "answer", id, focus, with, ask? }
+ * (ask: an ask to train, id = the ask's id).
  */
 export function nowItem(box, now = new Date()) {
   const b = box || {};
@@ -632,7 +668,8 @@ export function nowItem(box, now = new Date()) {
     const ppl = open.people || [];
     return { type: "checkin", id: open.session.id, focus: open.session.focus, with: ppl.length ? `${(ppl[0] || {}).name || "Member"}${ppl.length > 1 ? ` +${ppl.length - 1}` : ""}` : "", starts_at: open.session.starts_at };
   }
-  const a = (b.answer || []).find((x) => x.type === "request");
+  const a = (b.answer || []).find((x) => x.type === "request" || x.type === "ask");
+  if (a && a.type === "ask") return { type: "answer", id: a.ask.id, focus: a.ask.focus, with: (a.ask.with || {}).name || "Member", ask: true };
   if (a) return { type: "answer", id: a.session.id, focus: a.session.focus, with: (a.from || {}).name || "Member" };
   return null;
 }
@@ -701,7 +738,7 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed). result: the function's JSON answer (only
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed) | ask (ctx.ask: the new row) | ask_answer (ctx.ask: the row before; ctx.session: the private session on a yes; ctx.code, ctx.back for Another time). result: the function's JSON answer (only
  * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
  * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
@@ -789,6 +826,25 @@ export function noticesFor(event, result, ctx = {}) {
       else if (c.host_id === other) add(other, "partner_out", `${x.id}:${ctx.me}:${at}`, x, null, { name, reason: null, private: priv, emptied: priv });
     });
     (ctx.asks || []).forEach((a) => add(other, "ask_closed", `${a.id}`, null, null, { name, why: a.from_id === ctx.me ? "withdrawn" : "closed" }));
+  } else if (event === "ask" && ctx.ask) {
+    // an ask to train (LK7): the person asked hears it once (its card is the notice; the email is "quiet")
+    const a = ctx.ask;
+    out.push({ to: a.to_id, kind: "ask_new", ref: `${result.id ?? a.id}`, session_id: null, actor_id: ctx.me || null,
+      facts: { name: nameOf(ctx.me), ...sessionFacts(a), level: (ctx.levels || {})[ctx.me] ?? null } });
+  } else if (event === "ask_answer" && ctx.ask) {
+    // yes: the asker hears it, with the new private session (ctx.session); no: "can't do that one" (in-app only), or for
+    // Another time "can't do that time" (and, when the ask back went out, "and asked you back"); withdrawn: the person asked
+    const a = ctx.ask;
+    if (result.status === "accepted") {
+      add(a.from_id, "ask_yes", `${a.id}`, s || null, a.to_id);
+      if (!s) out[out.length - 1].facts = { ...out[out.length - 1].facts, ...sessionFacts(a) };
+      cleared(result.cleared);
+    } else if (result.status === "declined") {
+      out.push({ to: a.from_id, kind: "ask_no", ref: `${a.id}`, session_id: null, actor_id: a.to_id,
+        facts: { name: nameOf(a.to_id), ...sessionFacts(a), ...(ctx.code === "another_time" ? { why: "another_time", back: !!ctx.back } : {}) } });
+    } else if (result.status === "withdrawn") {
+      add(a.to_id, "ask_closed", `${a.id}`, null, a.from_id, { why: "withdrawn" });
+    }
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -825,7 +881,7 @@ export function noticeLine(n, near = 0, now = new Date()) {
     case "late": return `${name} is running ${f.minutes} min late.`;
     case "here": return `${name} is here.`;
     case "ask_yes": return `${name} said yes. You're locked in · ${when}.`;
-    case "ask_no": return `${name} can't do that one.`;
+    case "ask_no": return f.why === "another_time" ? (f.back ? `${name} can't do that time and asked you back.` : `${name} can't do that time.`) : `${name} can't do that one.`;
     case "ask_closed": return f.why === "withdrawn" ? `${name} took back the ask.` : f.why === "busy" ? "Closed: you're locked in at that time." : `Your ask to ${name} closed.`;
     case "gym_new": return `New at ${f.gym}: ${name} · ${f.focus} · ${when}.`;
     case "cleared": return `Your ${when} post came down because you're locked in${f.with ? ` with ${f.with}` : ""} then.`;

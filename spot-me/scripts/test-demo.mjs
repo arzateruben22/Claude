@@ -24,7 +24,11 @@ const KEY = "spotme_demo_v1";
 const db = () => JSON.parse(ls.get(KEY));
 const put = (d) => ls.set(KEY, JSON.stringify(d));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const fresh = async (name = "Chris Hall") => { ls.clear(); ls.set("spotme.demo.fast", "1"); await mod.signIn("chris@example.com", name); };
+// Sam's seeded ask (LK7) is left out unless a check asks for it, so the older counts stay what they were
+const fresh = async (name = "Chris Hall", o = {}) => {
+  ls.clear(); ls.set("spotme.demo.fast", "1"); await mod.signIn("chris@example.com", name);
+  if (!o.sam) { const d = db(); d.autos = (d.autos || []).filter((a) => a.do !== "ask_in"); put(d); }
+};
 const row = async (id) => (await api.board()).sessions.find((s) => s.id === id);
 const lines = async () => (await api.sessions()).recent.map((r) => r.line);
 
@@ -507,6 +511,81 @@ await test("LK6 demo parity: the first run's one save, the server's prefs rule, 
   }
   assert.ok(b.sessions.some((s) => /^Your gym/.test(s.match && s.match.reason || "")), "a row at my sample gym says so");
   assert.ok(b.sessions.filter((s) => s.host.id === "h2").every((s) => /you're partners/i.test(s.match.reason) || s.match.reason.split(" · ").length === 3), "Dev is my partner");
+});
+
+/* ── ask to train (LK7) ── */
+const askFor = (to, days, extra = {}) => {
+  const T = new Date(Date.now() + days * 864e5), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const date = ymdIn(T, tz);
+  return { gym_id: "s0003", gym: "", date, start_min: 10 * 60, tz, focus: "Pull", ...extra };
+};
+const settled = async () => api.saveProfile({ level: "intermediate", onboarded: true });
+
+await test("LS e2e#15 (demo) Sam's seeded ask arrives under Needs your answer at a sample gym; Lock in makes a private session with him", async () => {
+  await fresh("Chris Hall", { sam: true }); await settled();
+  await wait(150);
+  const box = await api.sessions();
+  const a = box.answer.find((x) => x.type === "ask");
+  assert.ok(a, "Sam's ask is waiting"); assert.equal(a.ask.with.id, "h3"); assert.equal(a.ask.with.sample, true);
+  assert.ok(a.ask.gym_id.startsWith("s0"), "at a sample gym, never a real place");
+  assert.equal(box.todo, 2, "his ask and the seeded Dev check-in");
+  const r = await api.askRespond(a.ask.id, true);
+  assert.equal(r.session.private, true); assert.equal(r.ask.status, "accepted");
+  assert.ok((await api.sessions()).locked.some((l) => l.session.id === r.session.id && l.session.host.id === "h3"), "a Locked in card with Sam");
+  assert.ok(!(await api.board()).sessions.some((x) => x.id === r.session.id), "never on the board");
+});
+
+await test("LS e2e#15b (demo) Can't on Sam's ask: it leaves; he isn't told anything I can see; asking him then cools off only him", async () => {
+  await fresh("Chris Hall", { sam: true }); await settled();
+  await wait(150);
+  const a = (await api.sessions()).answer.find((x) => x.type === "ask");
+  await api.askRespond(a.ask.id, false);
+  assert.ok(!(await api.sessions()).answer.some((x) => x.type === "ask"));
+  assert.equal((await api.member("h3")).member.can_ask, true, "I may still ask him (only he cools off)");
+});
+
+await test("LS e2e#14 (demo) Ana: can_ask and her open session; the ask goes out at her session's sample gym; she says yes after the delay and we're locked in", async () => {
+  await fresh(); await settled();
+  const m = (await api.member("h6")).member;
+  assert.equal(m.can_ask, true); assert.equal(m.session.id, "s6"); assert.equal(m.ask, null);
+  const r = await api.ask("h6", askFor("h6", 3, { gym_id: m.session.gym_id }));
+  assert.equal(r.ask.mine, true); assert.equal(r.ask.status, "pending");
+  const again = (await api.member("h6")).member;
+  assert.equal(again.can_ask, false); assert.equal(again.ask.id, r.ask.id, "the profile shows the ask waiting");
+  assert.ok((await api.sessions()).waiting.some((w) => w.type === "ask" && w.ask.id === r.ask.id), "under Waiting");
+  await wait(150);
+  const box = await api.sessions();
+  assert.ok(box.locked.some((l) => l.session.private && l.session.host.id === "me" && l.people.some((p) => p.id === "h6")), "locked in with Ana");
+  assert.ok(box.recent.some((x) => /^Ana T\. said yes\. You're locked in · /.test(x.line)), "Recently: Ana said yes");
+});
+
+await test("GC-E18 (demo) Rhea answers Another time: her ask back arrives with my gym and focus; I answer hers with Another time and mine goes back; Jonah never answers", async () => {
+  await fresh(); await settled();
+  const mine = await api.ask("h4", askFor("h4", 3, { focus: "Legs" }));
+  await wait(120); await api.sessions(); await wait(120);
+  const box = await api.sessions();
+  assert.ok(box.recent.some((x) => x.line === "Rhea K. can't do that time and asked you back."), "Recently says so");
+  const back = box.answer.find((x) => x.type === "ask" && x.ask.with.id === "h4");
+  assert.ok(back, "her ask is waiting"); assert.equal(back.ask.gym_id, "s0003"); assert.equal(back.ask.focus, "Legs");
+  assert.ok(Date.parse(back.ask.starts_at) > Date.parse(mine.ask.starts_at), "another time");
+  const r2 = await api.ask("h4", askFor("h4", 5, { focus: "Legs", instead_of: back.ask.id }));
+  assert.equal(r2.ask.status, "pending", "no cool-off after Another time");
+  await api.ask("h5", askFor("h5", 4));
+  await wait(150);
+  assert.ok((await api.sessions()).waiting.some((w) => w.type === "ask" && w.ask.with.id === "h5"), "Jonah never answers");
+  await api.askWithdraw((await api.sessions()).waiting.find((w) => w.type === "ask" && w.ask.with.id === "h5").ask.id);
+  assert.ok(!(await api.sessions()).waiting.some((w) => w.type === "ask" && w.ask.with.id === "h5"), "withdrawn");
+});
+
+await test("GC-S33 / L22 (demo) the same rules as the server: a typed gym she doesn't use, a new account, a Test Day, 1 hour ahead", async () => {
+  await fresh();
+  await api.saveProfile({ level: "intermediate" });
+  assert.equal((await api.member("h6")).member.can_ask, false, "setup not done yet");
+  await assert.rejects(api.ask("h6", askFor("h6", 3)), /New accounts can ask a day after joining\./);
+  await settled();
+  await assert.rejects(api.ask("h6", askFor("h6", 3, { gym_id: null, gym: "you looked great today, say yes" })), /Pick a gym from the list\./);
+  await assert.rejects(api.ask("h6", askFor("h6", 3, { focus: "Test day" })), /Pick what you're training\./);
+  await assert.rejects(api.ask("h6", { ...askFor("h6", 0), date: ymdIn(new Date(Date.now() + 3600e3), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), start_min: minutesIn(new Date(Date.now() + 3600e3), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC") - (minutesIn(new Date(Date.now() + 3600e3), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC") % 5) }), /at least 2 hours/);
 });
 
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

@@ -32,6 +32,13 @@
 //                                                                                     "I'm here" from 30 min before to 30 after; the others told `here`
 // POST { action: "late", id, minutes }                  → { ok, minutes, sent }      locked in: 5, 10 or 15, from 2 h before, three times
 // POST { action: "sessions" }                           → the inbox (SPEC 3.3)       member
+// POST { action: "ask", to, gym_id?, gym, date, start_min, tz, focus, instead_of? } → { ask }   good standing, a name and a level:
+//                                                                                     ask someone to train (lift_ask); the gym is listed, or
+//                                                                                     a typed one they use (placeFrom's allow). instead_of:
+//                                                                                     their ask I answer with Another time (declined, no cool-off)
+// POST { action: "ask_respond", id, accept, code? }     → { ask, session }           the person asked: yes makes the private session;
+//                                                                                     no with code "another_time" starts no cool-off
+// POST { action: "ask_withdraw", id }                   → { ok }                     the asker takes it back
 // POST { action: "seen" }                               → { ok }                     member: my notices are read
 // POST { action: "report", kind, id, reason, text? }    → { ok }                     member: moderators are emailed; 3 reports hide a session
 // POST { action: "calendar_link" }                      → { url }                    member: makes the private feed link once (409 if there is one)
@@ -72,7 +79,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
@@ -189,6 +196,36 @@ async function handle(req: Request): Promise<Response> {
   const stateOf = (link: any) => !link ? "none" : link.status === "accepted" ? "connected"
     : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.requester_id === me?.id && !link.ended_at ? "outgoing" : "none";
+  /** Pending asks to this member, still live, from members who aren't her partners (GC Δ L22's count), mine left out. */
+  async function strangerAsks(id: string) {
+    const { data: rows } = await db.from("lift_asks").select("from_id, expires_at").eq("to_id", id).eq("status", "pending");
+    const froms = (rows ?? []).filter((r: any) => Date.parse(r.expires_at) > nowMs() && r.from_id !== me.id).map((r: any) => r.from_id);
+    if (!froms.length) return 0;
+    const { data: c1 } = await db.from("lift_connections").select("requester_id").eq("addressee_id", id).eq("status", "accepted").in("requester_id", froms);
+    const { data: c2 } = await db.from("lift_connections").select("addressee_id").eq("requester_id", id).eq("status", "accepted").in("addressee_id", froms);
+    const theirs = new Set([...(c1 ?? []).map((r: any) => r.requester_id), ...(c2 ?? []).map((r: any) => r.addressee_id)]);
+    return froms.filter((f: string) => !theirs.has(f)).length;
+  }
+  /** The gyms an ask to this member may name beside a listed one (GC 2 `ask` row, D27): the typed key of their open board
+   *  session, and their live gym's key when placeVisible lets me see it. live: that live gym, for the ask sheet's prefill.
+   *  Never their home gym, which is private. */
+  async function askPlaces(id: string, connected: boolean) {
+    const allow: string[] = [];
+    const { data: theirs } = await db.from("lift_sessions").select("gym_key").eq("host_id", id).eq("status", "open").is("hidden_at", null).eq("visibility", "board").gt("starts_at", nowIso()).limit(5);
+    for (const x of theirs ?? []) if (x.gym_key) allow.push(x.gym_key);
+    let live: any = null;
+    const { data: pr } = await db.from("lifter_presence").select("lifter_id, hidden, gym, gym_id, gym_key, gym_until").in("lifter_id", [id, me.id]);
+    const p: any = (pr ?? []).find((x: any) => x.lifter_id === id), mine: any = (pr ?? []).find((x: any) => x.lifter_id === me.id);
+    const at = (x: any) => !!x && !x.hidden && !!x.gym_until && Date.parse(x.gym_until) > nowMs() && !!x.gym_key;
+    if (at(p)) {
+      const viewer = { home_gym_key: me.home_gym_key ?? "", home_gym_since: me.home_gym_since ?? null, gym_key: at(mine) ? mine.gym_key : "" };
+      if (placeVisible(viewer, { gym: p.gym, gym_key: p.gym_key }, { connected }, nowDate())) {
+        live = { gym: p.gym, gym_id: p.gym_id ?? null, gym_key: p.gym_key };
+        allow.push(p.gym_key);
+      }
+    }
+    return { allow, live };
+  }
   async function memberView(id: string) {
     const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up").eq("id", id).maybeSingle();
     if (!m) return null;
@@ -207,13 +244,19 @@ async function handle(req: Request): Promise<Response> {
         gym: a.gym, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus, status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
       const from = m.asks_from ?? "everyone";
       canAsk = !me.banned_at && !m.banned_at && !a && (from === "everyone" || (from === "connections" && connection === "connected"));
+      // GC Δ L22, mirrored: my account is a day old and past setup; and, unless we're partners, she doesn't already have
+      // ASK.strangerMax asks waiting from members who aren't hers (lift_ask decides again)
+      if (canAsk && (!me.onboarded_at || (me.created_at && Date.parse(me.created_at) > nowMs() - LOCK.newAccountHours * 36e5))) canAsk = false;
+      if (canAsk && connection !== "connected" && await strangerAsks(id) >= ASK.strangerMax) canAsk = false;
     }
     if (me && !self) {
       const { data: theirs } = await db.from("lift_sessions").select("*").eq("host_id", id).eq("status", "open").is("hidden_at", null).eq("visibility", "board").gt("starts_at", nowIso()).order("starts_at").limit(1);
       if (theirs?.length && !m.banned_at) [session] = await decorate(theirs);
     }
+    // where an ask to them would be (GC 3.6): their open session's gym (in `session`), else their live gym when I may see it
+    const place = me && !self && !m.banned_at ? (await askPlaces(id, connection === "connected")).live : null;
     return {
-      id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session,
+      id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session, place,
       note: connection === "incoming" ? link?.note ?? "" : "",
       ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
       ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
@@ -432,6 +475,24 @@ async function handle(req: Request): Promise<Response> {
     return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
   };
   const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`;
+  // an answer (yes, no, withdraw) the database refused, in SPEC 3.2's words; name: the other person's short name
+  const answerSay = async (r: any, name: string) => {
+    if (r.code === "busy") return busySay(r.with);
+    if (r.code === "gone") return say(r.status === "accepted" ? `${name} already said yes. You're locked in.` : r.status === "withdrawn" ? `${name} took the ask back.` : "That ask is closed.", 409);
+    if (r.code === "not_yours") return say("That ask isn't yours to answer.", 403);
+    if (r.code === "expired") return say("That ask ran out.", 409);
+    if (r.code === "they_busy") return say("That ask is closed.", 409);   // never why: it would tell me when the asker is booked
+    return say("That ask is closed.", 400);
+  };
+  /** AskView (SPEC 3.1) of one row, from where I stand. */
+  async function askViewOf(a: any) {
+    if (!a) return null;
+    const other = a.from_id === me.id ? a.to_id : a.from_id;
+    const { data: l } = await db.from("lifters").select("id, display_name, level, shows_up").eq("id", other).maybeSingle();
+    return { id: a.id, mine: a.from_id === me.id, with: { id: other, name: l ? shortName(l.display_name) : "Member", level: l?.level ?? null, shows_up: l?.shows_up === true },
+      gym: a.gym, gym_id: a.gym_id ?? null, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus,
+      status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
+  }
 
   switch (body.action) {
     case "board": {
@@ -693,6 +754,87 @@ async function handle(req: Request): Promise<Response> {
     case "sessions": {
       const no = needMe(); if (no) return no;
       return json(await inbox());
+    }
+
+    // ask to train (SPEC 2.3, 3.2; slice LK7): a private proposal; the session exists only once they say yes.
+    // instead_of: the ask from them I'm answering with "Another time" (GC 5): it is declined with that code (no cooling-off
+    // for either of us) in the same call, and this ask goes back to them.
+    case "ask": {
+      const no = needGood() ?? needName(); if (no) return no;
+      if (!me.level) return say("Set your level first.");
+      const to = String(body.to ?? "");
+      if (!UUID.test(to)) return say("That member isn't here.", 404);
+      if (to === me.id) return say("That's you.");
+      const { data: them } = await db.from("lifters").select("id, display_name, banned_at").eq("id", to).maybeSingle();
+      if (!them) return say("That member isn't here.", 404);
+      const theirName = shortName(them.display_name);
+      const link = await linkWith(to);
+      const { allow } = await askPlaces(to, link?.status === "accepted");
+      // a listed gym, or a typed one they already use (their open session, their live gym I can see): nothing typed by me
+      // reaches a stranger's card (GC D27)
+      const place = placeFrom({ gym_id: body.gym_id, gym: body.gym }, gyms(), null, allow);
+      if (!place.ok) return say(place.reason);
+      const c = checkAsk(body, nowDate(), place.value);
+      if (!c.ok) return say(c.reason);
+      const busy = await full("ask", 10, 1440); if (busy) return busy;
+      let answered: any = null, before: any = null;
+      if (body.instead_of != null) {
+        if (!UUID.test(String(body.instead_of))) return say("That ask is closed.", 409);
+        const { data: prev } = await db.from("lift_asks").select("*").eq("id", body.instead_of).maybeSingle();
+        if (!prev || prev.to_id !== me.id || prev.from_id !== to) return say("That ask isn't yours to answer.", 403);
+        before = prev;
+        answered = await lift(db, "lift_ask_answer", { p_ask: prev.id, p_actor: me.id, p_do: "decline", p_code: "another_time" });
+        if (!answered) return say(FAILED, 500);
+        if (answered.code !== "ok") return answerSay(answered, theirName);
+      }
+      const r = await lift(db, "lift_ask", { p_from: me.id, p_to: to, p_row: c.value });
+      if (answered) await notify("ask_answer", answered, null, { ask: before, target: to, code: "another_time", back: r?.code === "ok" });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "busy") return busySay(r.with);
+      const ASK_SAYS: Record<string, [number, string]> = {
+        self: [400, "That's you."], closed: [403, `${theirName} isn't taking asks right now.`],
+        too_new: [403, "New accounts can ask a day after joining."],
+        too_soon: [400, "Pick a time at least 2 hours from now."], too_far: [400, "Pick a time in the next 14 days."],
+        pending: [409, r.theirs ? `${theirName} already asked you. Answer that one.` : `You've already asked ${theirName.replace(/\.$/, "")}. Wait for the answer or withdraw it.`],
+        cooling: [409, `You asked ${theirName} recently. Give it a few days.`],
+        too_many: [409, `You have ${ASK.maxPending} asks waiting. Withdraw one first.`],
+      };
+      if (r.code !== "ok") { const [st, m] = ASK_SAYS[r.code] ?? [400, FAILED]; return say(m, st); }
+      await counted("ask");
+      const { data: row } = await db.from("lift_asks").select("*").eq("id", r.id).maybeSingle();
+      await notify("ask", r, null, { ask: row, target: to });
+      return json({ ask: await askViewOf(row) });
+    }
+
+    // yes (good standing) or no ("Can't"; code "another_time" is a no with no cooling-off) to an ask sent to me
+    case "ask_respond": {
+      const accept = body.accept === true;
+      const no = (accept ? needGood() : needMe()) ?? await slow("answer", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say("That ask is closed.", 409);
+      const { data: a } = await db.from("lift_asks").select("*").eq("id", body.id).maybeSingle();
+      if (!a) return say("That ask is closed.", 409);
+      const code = !accept && body.code === "another_time" ? "another_time" : null;
+      const r = await lift(db, "lift_ask_answer", { p_ask: a.id, p_actor: me.id, p_do: accept ? "accept" : "decline", p_code: code });
+      if (!r) return say(FAILED, 500);
+      if (r.code !== "ok") return answerSay(r, await nameOf(a.from_id));
+      const s = r.session_id ? await one(r.session_id) : null;
+      await notify("ask_answer", r, accept ? s : null, { ask: a, target: a.from_id, code, with: shortName(me.display_name) });
+      const { data: after } = await db.from("lift_asks").select("*").eq("id", a.id).maybeSingle();
+      const [view] = s ? await decorate([s]) : [null];
+      return json({ ask: await askViewOf(after), session: view });
+    }
+
+    // the asker takes it back (a banned member may)
+    case "ask_withdraw": {
+      const no = needMe() ?? await slow("answer", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say("That ask is closed.", 409);
+      const { data: a } = await db.from("lift_asks").select("*").eq("id", body.id).maybeSingle();
+      if (!a) return say("That ask is closed.", 409);
+      const r = await lift(db, "lift_ask_answer", { p_ask: a.id, p_actor: me.id, p_do: "withdraw" });
+      if (!r) return say(FAILED, 500);
+      if (r.code !== "ok") return answerSay(r, await nameOf(a.to_id));
+      await notify("ask_answer", r, null, { ask: a, target: a.to_id });
+      return json({ ok: true });
     }
 
     // check-in and running late (SPEC 2.4 C1, C3; slice LK4): lift_checkin / lift_late decide; everyone else committed is told

@@ -30,6 +30,7 @@ export const GYM_TEXT = {
   street: "Leave the street address out. A name and a city is enough.",
   unknownZip: "We don't know that zip. Try a city.",
   sample: "Sample gyms are only in the demo. Pick your gym from the list.",
+  ask: "Pick a gym from the list.",
 };
 /** The demo's made-up gyms (js/demo-seed.js SAMPLE_GYMS, kept equal by scripts/test-gyms.mjs). Their ids (s + 4) fail
     GYM_ID, and their text is refused here, so a demo-era pick on the phone never reaches the live board as typed text. */
@@ -201,13 +202,21 @@ const listed = (g) => ({ gym: g.label, gym_id: g.id, gym_key: "id:" + g.id, lat:
  * What the server stores for a sent { gym_id, gym }. stored = the gym_id already saved on the row being edited (a session's,
  * my home gym's): a closed gym is kept only when it is that one. A listed open id wins over the text; an unknown or
  * malformed id is ignored (the text decides); a gym_key in the request is never read.
+ * allow (an ask, GC 2 / D27): the typed keys this ask may carry (the person asked's open board session, their live gym
+ * when I may see it). A listed open gym always passes; typed text only when its key is one of these, else GYM_TEXT.ask, so
+ * no typed words reach a stranger's card. null (every other caller): typed text is kept by checkGymText's rules.
  * Returns { ok: true, value: { gym, gym_id, gym_key, lat?, lng? } } or { ok: false, reason }.
  */
-export function placeFrom(sent, ix, stored = null) {
+export function placeFrom(sent, ix, stored = null, allow = null) {
   const s = sent || {};
   const id = typeof s.gym_id === "string" && GYM_ID.test(s.gym_id) ? s.gym_id : "";
   const known = id && (ix.all.get(id) || (ix.retired[id] != null ? { id, label: ix.retired[id], closed: "retired", retired: true } : null));
   const r = known ? { ok: true, value: known.retired ? { gym: known.label, gym_id: id, gym_key: "id:" + id } : listed(known) } : checkGymText(s.gym, ix);
+  if (Array.isArray(allow) && r.ok && !r.value.gym_id && !allow.includes(r.value.gym_key)) return { ok: false, reason: GYM_TEXT.ask };
+  if (Array.isArray(allow) && !r.ok && !s.gym_id && String(s.gym ?? "").trim()) {
+    // typed text the rules refuse (a brand, a street) is still "pick from the list" for an ask
+    return { ok: false, reason: GYM_TEXT.ask };
+  }
   if (!r.ok || !r.value.gym_id) return r;
   const g = ix.all.get(r.value.gym_id);
   const shut = g ? !!g.closed : true;

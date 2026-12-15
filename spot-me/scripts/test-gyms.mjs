@@ -1,4 +1,4 @@
-// Spot Me: the gym directory (js/gyms-data.js, generated) and its rules (js/gyms.js). GYMS_CONNECT_SPEC section 8, G1-G28.
+// Spot Me: the gym directory (js/gyms-data.js, generated) and its rules (js/gyms.js). GYMS_CONNECT_SPEC section 8, G1-G29.
 //   npm test   (or: node scripts/test-gyms.mjs)
 
 import assert from "node:assert/strict";
@@ -381,6 +381,17 @@ test("GC-G2 the shipped file carries the licence text and the attribution, and n
   assert.ok(!/official/i.test(head.replace(/brand's public club pages/, "")), "no 'official' wording");
   const lic = readFileSync(new URL("./gyms/LICENSES.md", import.meta.url), "utf8");
   assert.match(lic, /Community Data License Agreement - Permissive - Version 2\.0/); assert.match(lic, /Overture Maps Foundation/);
+});
+
+test("GC-G29 placeFrom for ask: a listed id; the recipient's typed session key; my own typed home gym she doesn't use is refused", () => {
+  const garage = checkGymText("Garage on 5th · Anaheim", ix).value.gym_key;
+  assert.equal(placeFrom({ gym_id: eosAna.id }, ix, null, []).value.gym_id, eosAna.id, "a listed gym: accepted");
+  assert.deepEqual(placeFrom({ gym: "Garage on 5th · Anaheim" }, ix, null, [garage]).value, { gym: "Garage on 5th · Anaheim", gym_id: null, gym_key: garage }, "her session's typed gym: accepted");
+  assert.equal(placeFrom({ gym: "Barbell Annex" }, ix, null, [garage]).reason, GYM_TEXT.ask, "my own typed gym she doesn't use");
+  assert.equal(placeFrom({ gym: "you looked great today, say yes" }, ix, null, []).reason, "Pick a gym from the list.", "no typed words reach a stranger");
+  assert.equal(placeFrom({ gym: "eos fitness · anaheim" }, ix, null, []).value.gym_id, eosAna.id, "text naming a listed gym becomes it");
+  assert.equal(placeFrom({ gym: "24 Hour Fitness" }, ix, null, []).reason, GYM_TEXT.ask, "a refused brand is still: pick from the list");
+  assert.equal(placeFrom({ gym: "Barbell Annex" }, ix).ok, true, "every other caller keeps typed text");
 });
 
 console.log(`gyms: ${passed} tests passed`);

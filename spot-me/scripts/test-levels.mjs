@@ -15,6 +15,7 @@ import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpe
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
 import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
+import { ASK, ASK_FOCUS, checkAsk, askExpires, askExpired } from "../js/levels.js";
 import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
@@ -975,6 +976,57 @@ test("LS7.1#19 checkPrefs: each field good and bad; only supplied keys come back
   assert.deepEqual(checkPrefs({ asks_from: "nobody" }).value, { asks_from: "nobody" }); assert.equal(checkPrefs({ asks_from: "friends" }).ok, false);
   assert.deepEqual(checkPrefs({ onboarded: true }).value, { onboarded: true }); assert.equal(checkPrefs({ onboarded: false }).ok, false, "the first run is never undone");
   assert.deepEqual(checkPrefs({ usual_times: undefined, asks_from: undefined }).value, {}, "undefined keys are not supplied");
+});
+
+test("LS7.1#20 checkAsk: a Test Day, a handle in the gym, 1 hour ahead and 15 days ahead are refused with their sentences; another time zone gives the right instant", () => {
+  const now = new Date("2027-03-01T12:00:00Z");
+  const base = { gym: "Iron Works", date: "2027-03-02", start_min: 600, tz: "UTC", focus: "Pull" };
+  assert.ok(!ASK_FOCUS.includes(TEST_DAY) && ASK_FOCUS.includes("Pull"));
+  assert.deepEqual(checkAsk({ ...base, focus: TEST_DAY }, now), { ok: false, reason: "Pick what you're training.", field: "focus" });
+  assert.match(checkAsk({ ...base, gym: "Iron Works @benlifts" }, now).reason, /^Take out "@benlifts"/);
+  assert.equal(checkAsk({ ...base, date: "2027-03-01", start_min: 13 * 60 }, now).reason, "Pick a time at least 2 hours from now.");
+  assert.equal(checkAsk({ ...base, date: "2027-03-16" }, now).reason, "Pick a time in the next 14 days.");
+  const la = checkAsk({ ...base, tz: "America/Los_Angeles", start_min: 7 * 60 }, now);
+  assert.equal(la.value.starts_at, "2027-03-02T15:00:00.000Z", "7:00 AM in Los Angeles");
+  assert.deepEqual(Object.keys(la.value).sort(), ["date", "focus", "gym", "gym_id", "gym_key", "start_min", "starts_at", "tz"]);
+  const placed = checkAsk({ ...base, gym: "ignored" }, now, { gym: "EoS Fitness · Anaheim", gym_id: "g00ip", gym_key: "id:g00ip" });
+  assert.deepEqual([placed.value.gym, placed.value.gym_id, placed.value.gym_key], ["EoS Fitness · Anaheim", "g00ip", "id:g00ip"], "placeFrom's gym wins");
+  assert.equal(checkAsk({ ...base, start_min: 601 }, now).reason, "Pick a time.");
+  assert.equal(checkAsk({ ...base, gym: "x" }, now).reason, "Pick a gym.");
+});
+
+test("LS7.1#21 askExpires: 10 days out → created + 48 h; 5 hours out → T - 60 min; askExpired flips at that instant", () => {
+  const made = Date.parse("2027-03-01T12:00:00Z");
+  assert.equal(askExpires(new Date(made + 10 * 864e5), made), made + ASK.ttlHours * 3600000);
+  const T = made + 5 * 3600000;
+  assert.equal(askExpires(new Date(T).toISOString(), new Date(made).toISOString()), T - ASK.closeMin * 60000);
+  const a = { status: "pending", expires_at: new Date(T - 3600000).toISOString() };
+  assert.equal(askExpired(a, T - 3600001), false); assert.equal(askExpired(a, T - 3600000), true);
+  assert.equal(askExpired({ ...a, status: "accepted" }, T), false, "only a pending ask expires");
+});
+
+test("LS7.1#26 (LK7) noticesFor ask: ask_new to the person asked; a yes is ask_yes with the private session and its cleared lines; a no is ask_no; Another time says so; a withdraw is ask_closed", () => {
+  const a = { id: "k1", from_id: "A", to_id: "B", gym: "Iron Works", date: "2027-03-02", start_min: 600, tz: "UTC", focus: "Pull", starts_at: "2027-03-02T10:00:00Z" };
+  const names = { A: "Ana R.", B: "Ben P." };
+  const n1 = noticesFor("ask", { code: "ok", id: "k1" }, { me: "A", ask: a, names, levels: { A: "intermediate" } });
+  assert.deepEqual(n1.map((x) => [x.to, x.kind, x.ref]), [["B", "ask_new", "k1"]]);
+  assert.equal(n1[0].facts.name, "Ana R."); assert.equal(n1[0].facts.focus, "Pull");
+  assert.equal(noticeLine(n1[0]), "", "its card is the notice");
+  const s = { id: "s9", host_id: "A", focus: "Pull", gym: "Iron Works", date: "2027-03-02", start_min: 600, tz: "UTC" };
+  const yes = noticesFor("ask_answer", { code: "ok", status: "accepted", session_id: "s9", cleared: [{ kind: "ask", ask_id: "k2", from_id: "C", to_id: "B", busy_id: "B" }] }, { me: "B", ask: a, session: s, names });
+  assert.deepEqual(yes.map((x) => [x.to, x.kind, x.session_id]), [["A", "ask_yes", "s9"], ["C", "ask_closed", null]]);
+  assert.match(noticeLine(yes[0], 0, new Date("2027-03-01T12:00:00Z")), /^Ben P\. said yes\. You're locked in · /);
+  const no = noticesFor("ask_answer", { code: "ok", status: "declined" }, { me: "B", ask: a, names });
+  assert.equal(noticeLine(no[0]), "Ben P. can't do that one.");
+  const other = noticesFor("ask_answer", { code: "ok", status: "declined" }, { me: "B", ask: a, names, code: "another_time", back: true });
+  assert.equal(noticeLine(other[0]), "Ben P. can't do that time and asked you back.");
+  assert.equal(noticeLine(noticesFor("ask_answer", { code: "ok", status: "declined" }, { me: "B", ask: a, names, code: "another_time" })[0]), "Ben P. can't do that time.");
+  const back = noticesFor("ask_answer", { code: "ok", status: "withdrawn" }, { me: "A", ask: a, names });
+  assert.deepEqual(back.map((x) => [x.to, x.kind]), [["B", "ask_closed"]]); assert.equal(noticeLine(back[0]), "Ana R. took back the ask.");
+  assert.deepEqual(noticesFor("ask_answer", { code: "ok", status: "declined", again: true }, { me: "B", ask: a, names }), [], "again tells nobody");
+  assert.equal(NOTICE_KINDS.ask_no, "never");
+  const bar = nowItem({ answer: [{ type: "ask", ask: { id: "k1", focus: "Pull", with: { name: "Ana R." } } }] }, new Date());
+  assert.deepEqual(bar, { type: "answer", id: "k1", focus: "Pull", with: "Ana R.", ask: true }, "the now-bar names an ask");
 });
 
 console.log(`levels: ${passed} tests passed`);
