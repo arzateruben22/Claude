@@ -50,6 +50,21 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice 1b review): **What the Slice 1b review found** (scan #75/#53, #7, #55/#79, #59, all reproduced on the
+  mock first). Dismiss no longer undoes a moderator's hide: it clears `hidden_at` only when no report on that thing was
+  ever actioned, and a hidden comment or a hidden or called-off session can't be reported again (404; the demo refuses
+  hidden workouts too). A host can't delete a session once it has started ("This session has already started.", 409),
+  so a finished Test Day's witnessed results can't be wiped; Verified maxes also keep results of a session whose cancel
+  is stamped after its start. Two `calendar_link` taps at once make one link: the write only lands while there's no hash
+  (`.is("feed_token_hash", null)`), the loser gets the 409, and the button is off while the call runs. Changing your
+  profile's sex while you host an upcoming Women only / Men only session is refused ("You're hosting a one-group
+  session. Change it to Everyone first."). The demo mirrors all four. The mock's `update().select()` now returns the
+  rows it changed, as PostgREST does.
+  Tests: `scan#75 dismiss never undoes a moderator's hide`, `scan#7 a cancel stamped after the start…` (train);
+  `scan#55 two calendar_link taps at once`, `scan#59 changing your profile…`, `scan#7 deleting a Test Day after it
+  started…`, `scan#75 a session a moderator took down…` (server); e2e `Slice 1b review: the demo keeps…`, `scan#55 the
+  feed button is off while the link is being made`.
+
 - Dec 2026 (Slice 1b): **Moderation, Test Day results, privacy of reads, the calendar link, disconnect** (scan #7, #86,
   #58, #85 (the `record_result` half), #11, #54, #15, #78, #53, #75, #63, #47, #9, #76 (the read filters), #55, #79, #52,
   #59, #21, #56, #80, #129). A Test Day the host called off, or one taken down, is no longer listed, takes no results

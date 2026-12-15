@@ -75,6 +75,10 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1b review (Dec 15, 2026):** all four findings were real and are fixed, server and demo: Dismiss never brings
+  back what a moderator hid (and hidden things can't be re-reported); a started session can't be deleted, so Test Day
+  results stay; a double tap on "Create my feed link" makes one working link; changing your profile's sex while hosting
+  a one-group session is refused. Tests: npm test 88 (24 + 34 + 25 + 5 checks), e2e all passing. Not deployed.
 - **Slice 1b (Dec 15, 2026):** a Test Day the host called off (or one taken down) takes no results and its results leave
   Verified maxes; a double tap on a result saves one; "Only me" workouts tag nobody and never reach a partner; a
   moderator's "keep it off the boards" holds after a partner confirms; Dismiss puts hidden things back; banned members'
