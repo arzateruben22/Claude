@@ -134,6 +134,7 @@ create table if not exists lift_messages (
 );
 create index if not exists lift_messages_pair on lift_messages (least(sender_id, recipient_id), greatest(sender_id, recipient_id), created_at desc);
 create index if not exists lift_messages_unread on lift_messages (recipient_id) where read_at is null;
+create index if not exists lift_messages_received on lift_messages (recipient_id, created_at desc);   -- inbox by recipient and the account-delete cascade (scan #127)
 
 -- ── reports (Bite Club shape) ──
 create table if not exists lift_reports (
@@ -290,12 +291,13 @@ alter table lift_connections add column if not exists session_id uuid references
 alter table lift_connections add column if not exists ended_at timestamptz;
 alter table lift_connections drop constraint if exists lift_connections_status_check;
 alter table lift_connections add constraint lift_connections_status_check check (status in ('pending', 'accepted', 'declined', 'withdrawn', 'ended'));
--- the session chat (GC part C, G6) on an older lift_messages; the index serves inbox and the thread read by sender (scan #127)
+-- the session chat (GC part C, G6) on an older lift_messages; lift_messages_sent serves the thread and inbox by sender, lift_messages_received inbox by recipient (scan #127)
 alter table lift_messages add column if not exists session_id uuid references lift_sessions (id) on delete set null;
 alter table lift_messages add column if not exists quick text;
 alter table lift_messages drop constraint if exists lift_messages_quick_check;
 alter table lift_messages add constraint lift_messages_quick_check check (quick is null or quick ~ '^[a-z_]{2,24}$');
 create index if not exists lift_messages_sent on lift_messages (sender_id, recipient_id, created_at desc);
+create index if not exists lift_messages_received on lift_messages (recipient_id, created_at desc);
 alter table sent_messages drop column if exists email;   -- addresses outlived deleted accounts (scan #125)
 alter table lift_sessions add column if not exists lat double precision;
 alter table lift_sessions add column if not exists lng double precision;

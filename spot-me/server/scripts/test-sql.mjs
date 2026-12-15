@@ -1135,7 +1135,7 @@ await test("LS7.3#5 parity (LK4): lift_checkin and lift_late and their js/lockin
   assert.ok(seen.has("lift_checkin:early") && seen.has("lift_late:early") && seen.has("lift_checkin:closed") && seen.has("lift_late:closed"));
 });
 
-await test("GC-Q1 (part C) scan#127 lift_messages gains session_id, quick (checked) and the lift_messages_sent index, on a fresh and an older database", async () => {
+await test("GC-Q1 (part C) scan#127 lift_messages gains session_id, quick (checked) and the lift_messages_sent and lift_messages_received indexes (both inbox directions planned on an index), on a fresh and an older database", async () => {
   const old = await fresh();
   await old.exec(`create table lifters (id uuid primary key references auth.users (id) on delete cascade, email text not null, display_name text not null);
     create table lift_messages (id uuid primary key default gen_random_uuid(), sender_id uuid not null references lifters (id) on delete cascade,
@@ -1147,6 +1147,16 @@ await test("GC-Q1 (part C) scan#127 lift_messages gains session_id, quick (check
     assert.ok(cols.includes("session_id") && cols.includes("quick"), cols.join());
     const ix = (await rows(pg, "select indexdef from pg_indexes where tablename = 'lift_messages' and indexname = 'lift_messages_sent'"))[0];
     assert.match(ix.indexdef, /\(sender_id, recipient_id, created_at DESC\)/);
+    const rx = (await rows(pg, "select indexdef from pg_indexes where tablename = 'lift_messages' and indexname = 'lift_messages_received'"))[0];
+    assert.match(rx.indexdef, /\(recipient_id, created_at DESC\)/);
+    // both directions of the inbox read use an index, not a scan of the table (the planner is told seq scans cost too much,
+    // so the answer names the cheapest index rather than depending on how many rows the test table holds)
+    await pg.exec("set enable_seqscan = off");
+    const plan = async (sql) => (await rows(pg, "explain " + sql)).map((r) => Object.values(r)[0]).join("\n");
+    const me = "00000000-0000-4000-8000-0000000000aa";
+    assert.match(await plan(`select * from lift_messages where recipient_id = '${me}' order by created_at desc limit 300`), /lift_messages_received/);
+    assert.match(await plan(`select * from lift_messages where sender_id = '${me}' order by created_at desc limit 300`), /lift_messages_sent/);
+    await pg.exec("reset enable_seqscan");
     const a = await member(pg), b = await member(pg);
     await pg.query("insert into lift_messages (sender_id, recipient_id, body, quick) values ($1, $2, 'On my way.', 'on_way')", [a, b]);
     assert.ok(await refused(pg, "insert into lift_messages (sender_id, recipient_id, body, quick) values ($1, $2, 'x', 'Call me!')", [a, b]), "a quick id outside ^[a-z_]{2,24}$");
