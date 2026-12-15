@@ -2292,7 +2292,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       noErrors(p);
     });
     await check("G3 Post a session here opens the post sheet with that gym; with my own session up, the line says so and Edit it opens that session", async () => {
-      await signIn(p);
+      await signIn(p); await dropLeo(p);   // the seeded Leo lock-in (115 min out) clashes with the default post time in the afternoon
       await p.goto(URL + "/#partners?gym=g00pb"); await p.waitForTimeout(1500);
       await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]");
       assert.equal(await text(p, "#postTitle"), "Post a session");
