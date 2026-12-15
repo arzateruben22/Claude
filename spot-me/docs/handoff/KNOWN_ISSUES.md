@@ -52,6 +52,20 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice G1 review): **four gaps the G1 review found.** (1) The "Snap Fitness" fix opened a hole: a dot after
+  an ordinary word counted as the end of a word, so "ig fitness.maya", "snap gym.rat22" and "ig the.maya" passed the
+  contact rule. The word after a handle word must now end with no letter, digit, "_" or ".letter" after it
+  (`js/levels.js` + `_shared`); test `G1-contact rule`. (2) A gym typed with no Latin letter ("코리아타운 헬스장", "健身房")
+  got the key `tx:` (the SQL check in G2 would refuse it, and every such gym would be "the same gym"); "!!" and emoji
+  too. `fold` now keeps letters of every script, and text with no letter or digit is refused ("Add the gym or place.")
+  and has no key; test `GC-G28 a name in any script`. (3) `cleanStreet` cut street-name parts: 24 rows lost a direction
+  or a lettered avenue ("1800 E Avenue J" → "1800 E Avenue", "43001 10th St W" → "43001 10th St") and one kept a unit
+  in front ("5, 17795 Sky Park Cir"); 8 labels used them ("Planet Fitness · Lancaster, E Avenue"). Fixed, the rows
+  re-cleaned at the same ladder rung, their pre-release shipped.json entries rewritten; test: every registry street is
+  `cleanStreet` of its source (GC-G2). (4) The data didn't say which rows were checked beyond the dataset (189 shipped
+  chain clubs are dataset-only), so G2's short list couldn't keep them out as the owner decided. The data now ships
+  `verified` (285 ids) and each gym has `.verified`; the header, README and LICENSES.md say "many chain clubs were
+  checked", not all. Test `G1-verified`.
 - Dec 2026 (Slice G1): **the chain "Snap Fitness" read as a Snapchat handle.** `contactIn("Snap Fitness · Orange")`
   returned "Snap Fitness", so six real gyms' labels would have been refused as contact details. "fitness" and "gym" are
   now ordinary words after a handle word (`NOT_HANDLE`, `js/levels.js`); "snap fitnessmaya" is still caught. Test:

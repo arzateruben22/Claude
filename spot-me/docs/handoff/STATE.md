@@ -75,6 +75,13 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G1 review fixes (Dec 15, 2026):** dotted handles after an ordinary word ("ig fitness.maya") are contact
+  details again; a gym typed in Hangul, Chinese or any script keys by its own letters, and "!!"/emoji are refused;
+  street names keep their direction and lettered avenue (24 rows re-cleaned: "Planet Fitness · Lancaster, E Avenue J");
+  the data ships `verified` ids (285) so G2's short list can leave dataset-only chain clubs out; credits say "many
+  chain clubs were checked". Data 131.1 KB, 40.9 KB gzipped. Not changed: shipped.json is still written by every build
+  (a `--release` flag is noted in `build.mjs` for the first deploy). Tests: `npm test` 145 (gyms 34), e2e 179/179 at
+  8820. Not deployed.
 - **Slice G1, gym directory (Dec 15, 2026):** the real LA/OC gym list now ships as a file the app can load and search
   (nothing on screen uses it yet; the picker is Slice G2). `scripts/gyms/registry.json` is the source of truth (1,305
   places from `gyms_master.json`: Overture Maps places + brand-page checks), `node scripts/gyms/build.mjs` writes
