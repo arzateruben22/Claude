@@ -4489,7 +4489,7 @@ export class Game {
     const fromFoot = vs.phase === 'foot';
     vs.phase = 'returning'; this.navNow();
     if (this.city) {
-      this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
+      // Resume the exact view that was parked, including a free-look or exterior camera.
       if (fromFoot) {
         const arrival = this.arrival = parkedView(this.renderer.domElement, vs.vr.venue.name, true);
         await arrival.cross(REDUCED_MOTION);
