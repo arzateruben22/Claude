@@ -8,7 +8,7 @@
    serverNow() = Date.now() + the skew measured from each answer's `now`, so countdowns follow the server's clock. */
 
 import { api, signedIn, viewerTz, demoRunOut } from "./api.js";
-import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn } from "./levels.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, CANCEL_REASONS, isLateCancel, LOCK } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -92,6 +92,28 @@ export function rivalsLine(asked, spots) {
   return `${asked} people asked for ${spots} spot${spots === 1 ? "" : "s"}. ${spots === 1 ? "Locking one in" : `Locking ${spots} in`} closes the others.`;
 }
 
+/** "Ana R. and Ben P." / "Ana R., Ben P. and Cal M." */
+export const andList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+/**
+ * The confirm for Delete / Call it off (SPEC 5.3): { title, body } from who is locked in (names), how many are waiting,
+ * and whether it starts within 2 hours. Live, people are told; the demo's sample people read nothing, so it says what
+ * happens instead. (The Shows up clause of a late call-off arrives with the badge, LK5.)
+ */
+export function offWords({ locked = [], waiting = 0, startsAt, now = Date.now(), live = false }) {
+  const late = Date.parse(startsAt) - now < LOCK.lateCancelMin * 60000 && Date.parse(startsAt) > now;
+  const lateLine = late ? " It's less than 2 hours away." : "";
+  const off = live ? "" : " The session comes off for everyone.";
+  if (locked.length) {
+    const who = locked.length === 1 ? `${locked[0]} is locked in` : `${andList(locked)} are locked in`;
+    return { title: "Call it off?", body: (live ? `${who} and ${locked.length === 1 ? "will" : "will all"} be told now.` : `${who}.${off}`) + lateLine };
+  }
+  if (waiting > 0) {
+    const who = waiting === 1 ? "1 person is waiting" : `${waiting} people are waiting`;
+    return { title: "Delete this session?", body: (live ? `${who}. They'll be told it's off.` : `${who}.${off}`) + lateLine };
+  }
+  return { title: "Delete this session?", body: "It comes off the board straight away." };
+}
+
 /**
  * ctx: { $, esc, initials, toast, skel, view(), openMember(id), openCal(s), openPost(s), confirmBox, nav, card(s) (the
  * board's own session card, for Your post), whenOf(s), reviews ({ drawToReview() → items, setPrimary(on) }),
@@ -104,6 +126,10 @@ export function initSessions(ctx) {
   const passing = new Map();   // "sid|who" → { timer, name, told }: Not this time, inside its 5 seconds (or just told)
   const outOpen = new Set();   // locked cards whose Can't make it is open
   const outLate = new Set();   // ...whose server answered would_be_late: the late sentence is on screen, the next tap sends late_ok
+  const outWhy = new Map();    // ...and the reason chip picked there (optional)
+  /* the late sentence shows when the window says so (isLateCancel on the server's clock, re-checked every 30 s while the
+     panel is open), or when the server said so; late_ok is sent exactly when it was on screen (LS7.2#100) */
+  const lateNow = (l) => outLate.has(l.session.id) || (!!l.my_locked_at && isLateCancel(l.session.starts_at, l.my_locked_at, serverNow()));
   const onView = () => ctx.view() === "sessions" && document.visibilityState === "visible";
 
   /* ── the badge ── */
@@ -174,20 +200,28 @@ export function initSessions(ctx) {
     const links = host
       ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>`
       : `<button type="button" class="link-btn" data-act="out">Can't make it</button>`;
-    const lateWarn = outLate.has(s.id);
+    const lateWarn = !host && out && lateNow(l);
     const ask = lateWarn
       ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now.` : "Your spot opens up again."}`
       : ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : "Can't make it? Your spot opens up again.";
-    const panel = `<div class="lk-out" role="group" aria-labelledby="out-${esc(s.id)}">
-        <p id="out-${esc(s.id)}">${ask}</p>
+    const why = outWhy.get(s.id) || "";
+    const panel = `<div class="lk-out${lateWarn ? " is-late" : ""}" role="group" aria-labelledby="out-${esc(s.id)}" data-late="${lateWarn ? 1 : 0}">
+        <p id="out-${esc(s.id)}" role="status">${ask}</p>
+        <p class="lk-why-label small muted" id="why-${esc(s.id)}">Tell ${esc(hostName)} why (optional)</p>
+        <div class="lk-why" role="radiogroup" aria-labelledby="why-${esc(s.id)}">${CANCEL_REASONS.map((c) => `<button type="button" class="chip" role="radio" aria-checked="${c.id === why}" data-why="${esc(c.id)}">${esc(c.name)}</button>`).join(" ")}</div>
         <div class="lk-out-acts"><button type="button" class="btn btn-secondary btn-sm" data-act="out-yes">Yes, I can't make it</button> <button type="button" class="link-btn" data-act="out-no">Keep my spot</button></div>
       </div>`;
+    /* a host of several people (a Test Day, or more than one spot): one line per person, each with Remove */
+    const several = host && (people.length > 1 || (s.partners_wanted || 1) > 1);
+    const state = (p) => (p.here ? "here" : p.late ? `${p.late} min late` : "locked in");
+    const ppl = several && people.length ? `<ul class="lk-ppl">${people.map((p) => `<li class="lk-person" data-who="${esc(p.id)}"><span>${esc(name(p))} <span class="muted">· ${esc(state(p))}</span></span> <button type="button" class="link-btn" data-act="remove" aria-label="Remove ${esc(name(p))}">Remove</button></li>`).join("")}</ul>` : "";
     return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}">
       <div class="lk-top"><span class="pill pill-ok">Locked in</span><span class="lk-count" data-starts="${esc(s.starts_at)}">${esc(countdown(s.starts_at, serverNow()))}</span></div>
       <h3 class="lk-title">${esc(s.focus)} with ${people.length ? people.map((p, i) => (i < 2 ? `<button type="button" class="who" data-member="${esc(p.id)}">${esc(name(p))}</button>` : "")).filter(Boolean).join(", ") + (people.length > 2 ? ` +${people.length - 2}` : "") : esc(withWho || "your partner")}${people.some((p) => p.sample) ? ` <span class="pill pill-xs">Sample</span>` : ""}</h3>
       <p class="lk-when"><time datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time></p>
       <p class="lk-where small muted">${esc(s.gym)}</p>
       ${note ? `<p class="lk-note">${esc(note)}</p>` : ""}
+      ${ppl}
       <div class="lk-acts"><button type="button" class="btn btn-primary" data-act="cal">Add to calendar</button></div>
       ${out ? panel : `<div class="lk-links">${links}</div>`}
       <p class="form-error" role="alert"></p>
@@ -339,6 +373,13 @@ export function initSessions(ctx) {
   });
   $("#lockedList").addEventListener("click", async (e) => {
     const who = e.target.closest("[data-member]"); if (who) return ctx.openMember(who.dataset.member);
+    const chip = e.target.closest("[data-why]");
+    if (chip) {   // a reason chip: pick it, or tap it again to clear it
+      const id = chip.closest(".lk-card").dataset.id, on = chip.getAttribute("aria-checked") !== "true";
+      if (on) outWhy.set(id, chip.dataset.why); else outWhy.delete(id);
+      chip.parentElement.querySelectorAll("[data-why]").forEach((c) => c.setAttribute("aria-checked", String(on && c === chip)));
+      return;
+    }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const card = b.closest(".lk-card"); const id = card && card.dataset.id;
     const l = ((box && box.locked) || []).find((x) => x.session.id === id); if (!l) return;
@@ -346,21 +387,22 @@ export function initSessions(ctx) {
     if (act === "cal") return ctx.openCal(s);
     if (act === "host-edit") return ctx.openPost(s);
     if (act === "out" || act === "out-no") {
-      if (act === "out") outOpen.add(id); else { outOpen.delete(id); outLate.delete(id); }
+      if (act === "out") outOpen.add(id); else { outOpen.delete(id); outLate.delete(id); outWhy.delete(id); }
       card.outerHTML = lockedHtml(l, null);
       document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "out" ? "[data-act=out-yes]" : "[data-act=out]"}`)?.focus();
       return;
     }
     if (act === "out-yes") {
+      const warned = card.querySelector(".lk-out")?.dataset.late === "1";
       b.disabled = true; b.textContent = "Telling them...";
       try {
         // late_ok only once the late sentence has been on screen; the server answers would_be_late otherwise (LS7.2#100)
-        await api.cancel(id, { only: "locked", late_ok: outLate.has(id) });
-        outOpen.delete(id); outLate.delete(id);
+        await api.cancel(id, { only: "locked", late_ok: warned, ...(outWhy.get(id) ? { reason: outWhy.get(id) } : {}) });
+        outOpen.delete(id); outLate.delete(id); outWhy.delete(id);
         toast(ctx.live ? `${name(s.host)} has been told.` : "You're out. Your spot is open again.");
         await ctx.changed();
       } catch (err) {
-        if (err.code === "would_be_late" && !outLate.has(id)) {
+        if (err.code === "would_be_late" && !warned) {
           outLate.add(id); card.outerHTML = lockedHtml(l, null);
           document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act=out-yes]`)?.focus();
           return;
@@ -369,11 +411,27 @@ export function initSessions(ctx) {
       }
       return;
     }
+    if (act === "remove") {
+      const who = b.closest(".lk-person")?.dataset.who, p = (l.people || []).find((x) => x.id === who); if (!p) return;
+      const soon = Date.parse(s.starts_at) - serverNow() < LOCK.lateCancelMin * 60000;
+      const body = `Remove ${name(p)} from this session? ${ctx.live ? "They'll be told." : "Their spot opens up again."}${soon ? " It's less than 2 hours away." : ""}`;
+      if (!(await ctx.confirmBox(`Remove ${name(p)}?`, body, "Remove"))) return;
+      const send = (late_ok) => api.cancel(id, { lifter: p.id, late_ok });
+      try {
+        try { await send(soon); }
+        catch (err) {
+          if (err.code !== "would_be_late") throw err;
+          if (!(await ctx.confirmBox("It's less than 2 hours away", `${name(p)} will be told now, and it counts as a late call-off.`, "Remove anyway"))) return;
+          await send(true);
+        }
+        toast(ctx.live ? `${name(p)} has been told.` : `${name(p)} is out. The spot is open again.`);
+        await ctx.changed();
+      } catch (err) { errIn(document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"]`), err.reason || err.message); }
+      return;
+    }
     if (act === "calloff") {
-      const people = l.people || [], first = name(people[0]);
-      const who = people.length === 1 ? `${first} is locked in` : `${people.length} people are locked in`;
-      const body = ctx.live ? (people.length === 1 ? `${who} and will be told now.` : `${who}. They'll be told now.`) : `${who}. The session comes off for everyone.`;
-      if (!(await ctx.confirmBox("Call it off?", body, "Call it off"))) return;
+      const w = offWords({ locked: (l.people || []).map(name), waiting: s.requests || 0, startsAt: s.starts_at, now: serverNow(), live: ctx.live });
+      if (!(await ctx.confirmBox(w.title, w.body, "Call it off"))) return;
       try { await api.remove(id); toast("Called off."); await ctx.changed(); }
       catch (err) { errIn(document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"]`), err.reason || err.message); }
     }
@@ -409,6 +467,17 @@ export function initSessions(ctx) {
     if (ctx.view() !== "sessions" || !box) return;
     const now = serverNow();
     document.querySelectorAll("#lockedList .lk-count").forEach((el) => { el.textContent = countdown(el.dataset.starts, now); });
+    // an open Can't make it panel whose late window was crossed meanwhile shows the warning by itself (SPEC 5.4)
+    for (const id of outOpen) {
+      const l = (box.locked || []).find((x) => x.session.id === id), card = document.querySelector(`#lockedList .lk-card[data-id="${CSS.escape(id)}"]`);
+      if (!l || !card) continue;
+      const shown = card.querySelector(".lk-out")?.dataset.late === "1";
+      if (shown !== lateNow(l)) {
+        const had = document.activeElement && card.contains(document.activeElement) ? document.activeElement.dataset.act || document.activeElement.dataset.why : null;
+        card.outerHTML = lockedHtml(l, null);
+        if (had) document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act="${had}"], .lk-card[data-id="${CSS.escape(id)}"] [data-why="${had}"]`)?.focus();
+      }
+    }
     document.querySelectorAll("#answerList .rq-when").forEach((el) => { if (el.dataset.closes) el.textContent = closesIn(el.dataset.closes); });
     const past = (t) => t && Date.parse(t) <= now;
     const due = (box.answer || []).some((a) => past(a.closes_at)) || (box.waiting || []).some((w) => past(w.closes_at))

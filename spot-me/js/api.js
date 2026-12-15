@@ -890,6 +890,7 @@ function demoInbox(db) {
     return { session: views.get(x.id), role: x.host_id === me.id ? "host" : "partner",
       people: peopleIn(db, x).filter((id) => id !== me.id).map((id) => ({ ...person(id), here: hereOf(id), late: (lateOf(id) || {}).minutes ?? null })),
       me_here: hereOf(me.id), me_late: (lateOf(me.id) || {}).minutes ?? null, late_left: Math.max(0, LOCK.lateMax - ((lateOf(me.id) || {}).sent || 0)),
+      my_locked_at: x.host_id === me.id ? null : (myRows.find((r) => r.session_id === x.id) || {}).locked_at || null,   // the server's inbox(), identical
       opens_at: new Date(T - LOCK.checkinBeforeMin * 60000).toISOString(), closes_at: new Date(T + LOCK.checkinAfterMin * 60000).toISOString() };
   });
   const waiting = joinedS.filter((x) => Date.parse(x.starts_at) > n && partnerState(myRows.find((r) => r.session_id === x.id), x, now) === "requested")

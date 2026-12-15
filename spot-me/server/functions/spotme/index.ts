@@ -301,6 +301,8 @@ async function handle(req: Request): Promise<Response> {
       return { session: views.get(x.id), role: x.host_id === me.id ? "host" : "partner",
         people: inIt.filter((id: string) => id !== me.id).map((id: string) => ({ ...person(id), here: hereOf(id), late: lateOf(id)?.minutes ?? null })),
         me_here: hereOf(me.id), me_late: lateOf(me.id)?.minutes ?? null, late_left: Math.max(0, LOCK.lateMax - (lateOf(me.id)?.sent ?? 0)),
+        // when I was locked in (a partner's own row; null for the host), so the page shows the late warning on time (SPEC 5.4)
+        my_locked_at: x.host_id === me.id ? null : (myRows ?? []).find((r: any) => r.session_id === x.id)?.locked_at ?? null,
         opens_at: new Date(T - LOCK.checkinBeforeMin * 60000).toISOString(), closes_at: new Date(T + LOCK.checkinAfterMin * 60000).toISOString() };
     });
 

@@ -3,14 +3,14 @@
    reaches the page as text (esc / textContent), never as markup. */
 
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK,
-  countdown, isInstant, instantIn } from "./levels.js";
+  countdown, isInstant, instantIn, canMove } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS, demoTicker } from "./api.js";
 import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
-import { initInbox, initSessions, serverNow } from "./inbox.js";
+import { initInbox, initSessions, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
 
 {
@@ -536,7 +536,9 @@ import { initReviews } from "./reviews.js";
         }
         toast("You've left the session.");
       } else if (act === "delete") {
-        if (!(await confirmBox("Delete your session?", s.partners.length ? "Everyone who joined will be told it's off." : "It comes off the board straight away.", "Delete"))) return;
+        // the sentence says who is told (SPEC 5.3): nobody involved, people waiting, someone locked in; and a late call-off
+        const w = offWords({ locked: (s.partners || []).map((x) => x.name), waiting: s.requests || 0, startsAt: s.starts_at, now: serverNow(), live: LIVE });
+        if (!(await confirmBox(w.title, w.body, (s.partners || []).length ? "Call it off" : "Delete"))) return;
         await api.remove(s.id); toast("Session deleted.");
       }
       await load();
@@ -620,6 +622,7 @@ import { initReviews } from "./reviews.js";
     }
     post.day = selected;
     drawTimes();
+    if (post.fixed) fixPlace();
   }
   function drawTimes(keep) {
     const sel = $("#pTime"), prev = keep ?? Number(sel.value);
@@ -717,9 +720,15 @@ import { initReviews } from "./reviews.js";
     post.tz = (s && s.tz) || viewerTz;
     post.own = s ? { date: s.date, start_min: s.start_min } : null;
     const lead = mine && !ask ? "You have one open session. Edit it here, or delete it to post a new one." : "";
+    // someone locked in: the time and place are fixed (canMove, the server's locked_in), so their controls are off
+    const locked = s ? (s.partners || []).map((x) => x.name) : [];
+    post.fixed = locked.length > 0 && !canMove(locked.length);
+    const waiting = s && !post.fixed && s.requests > 0 ? `${s.requests === 1 ? "Someone is" : `${s.requests} people are`} waiting. A new time or place closes their requests, and they're told.` : "";
     $("#postIntro").textContent = s
-      ? [lead, s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : lead ? "" : "Change anything until it starts.", zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
+      ? [lead, waiting || (lead || post.fixed ? "" : "Change anything until it starts."), zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
       : "One open session at a time. You can edit or delete it until it starts.";
+    $("#pFixed").textContent = post.fixed ? `Locked in with ${andList(locked)}, so the time and place are fixed.` : "";
+    $("#pFixed").hidden = !post.fixed;
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     // a new post starts at the gym Partners is showing, else the gym of my last post: usually no tap at all
     let last = null; try { last = JSON.parse(localStorage.getItem(LAST_POST_KEY)); } catch (_e) { /* none */ }
@@ -739,8 +748,16 @@ import { initReviews } from "./reviews.js";
     $("#pNote").value = s ? s.note : !s && opts.spotNow ? SPOT_NOTE : ""; noteCount();
     setOpenTo(s ? s.open_to || "everyone" : "everyone");
     drawStatsHint(); drawAsk();
+    fixPlace();
     $("#postError").textContent = "";
     openSheet("postSheet");
+  }
+  /** The gym, day and time controls are off while someone is locked in (post.fixed); on for everything else. */
+  function fixPlace() {
+    const off = !!(state.editing && post.fixed);
+    $("#pGym").disabled = off; $("#pTime").disabled = off;
+    $("#pDays").querySelectorAll("[data-day]").forEach((c) => { c.disabled = off; });
+    $("#pFixed").hidden = !off;
   }
   $("#postBtn").addEventListener("click", () => openPost());
   $("#postForm").addEventListener("submit", async (e) => {

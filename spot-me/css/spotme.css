@@ -1213,6 +1213,18 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .lk-out p { margin: 0; font-size: 14.5px; }
 .lk-out-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .lk-out-acts .link-btn { min-height: 44px; }
+.lk-why { display: flex; flex-wrap: wrap; gap: 8px; }
+.lk-why .chip { padding-inline: 12px; font-size: 14px; }
+.lk-why-label { margin: 2px 0 0; }
+.lk-out.is-late > p:first-child { color: hsl(var(--warn)); font-weight: 600; }
+/* a host's people, one line each with Remove */
+.lk-ppl { list-style: none; margin: 2px 0 0; padding: 0; display: grid; }
+.lk-person { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; }
+.lk-person > span { min-width: 0; overflow-wrap: anywhere; }
+.lk-person .link-btn { min-height: 44px; padding: 0 2px; font-size: 14px; flex: none; }
+/* the post sheet with someone locked in: the gym, day and time are fixed */
+.p-fixed { margin: 0; padding: 10px 12px; border-radius: var(--radius-field); background: hsl(var(--muted) / .6); color: hsl(var(--foreground)); }
+#postForm .gp-open:disabled, #pTime:disabled, #pDays .chip:disabled { opacity: .5; cursor: not-allowed; }
 /* what I'm waiting on */
 .wt-list, .nw-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .wt-row { display: grid; gap: 2px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid hsl(var(--border)); transition: opacity .3s; }
