@@ -4,7 +4,7 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
-## 2026-12-14 15:44 PT · Round 4 · five independent changes for review · offline only
+## 2026-12-14 16:40 PT · Round 4 · five independent changes for review · offline only
 
 Compared with `341ecd3b`. This entry in #33 covers #29–33 together to avoid five competing edits to this file. Each change has its own branch and a short report with matched quality-80 JPEGs under `control/gfx/r4-<topic>/`. The reports include High and Ultra draw counts, triangles and GPU estimates. The larger local captures and test logs are in `tests/out/r4/`.
 
@@ -24,7 +24,8 @@ Some initial driving runs retained different menu textures. For those comparison
 - Filtered `npm test` groups ran via `--only` and `--check`. Original `modes,render,perf` ran 4/5 then 1/2 on retry, both stopped at Start run. Original governor startup timed out. With longer local Playwright waits the original render and performance checks passed 15/16. The timed-out night screenshot then passed 2/2 including page errors. #31 cockpit render passed 2/2, #32 sky render 4/4, #33 modes 3/3. #32 governor startup also timed out, then passed 11/11. Only waiting limits changed in the local retries. The repository checks kept their limits and assertions.
 - Original `boot,venues,venues-trips,economy-lot57` ran 43/46, including 15/15 in the two venues blocks. Retro default, three trips and passport timed out. Each retry passed 2/2 with longer waits. #29 ran 35/37 with two Start run timeouts, then passed 15/15 on the venue retry. The three round trips and passport on #29 passed 4/4 on the longer run. #30 ran 5/6 with another Start run timeout, then 15/15 on retry.
 - Original standalone `node tests/onfoot.mjs` finished with 82 passes and one failure. Its Tuesday afternoon walker at z = −8399.891 was 0.109 m outside the test's 4 m tolerance around −8404. No assertion was changed. The first `node tests/sportsbar.mjs` attempt ended after two passes because the Python geometry dependency Shapely was missing. Installed Shapely only under the local test output and restarted the suite from the start.
-- Both changed standalone on-foot runs and the full sports-bar rerun are awaiting final counts.
+- Standalone checks were interrupted by the loss of the cloud command connection. On #29 the last visible `onfoot.mjs` output was in the desktop actions group, with no failure yet. The #30 on-foot run was queued behind it. Neither has a verified final count.
+- On #30 the sports-bar rerun passed 1,000 random walks and got through the Low, HD and Ultra doorway screenshots. At least 11 landscape budget checks failed by the time of the last inspection. They included the door, TV, parking stall, overhead and pool-table shadow passes. A matching run on the frozen original started with `--only=budgets,shadows,cars,memory`. That result was unavailable after disconnection, so the failures are unresolved. The passing Free Drive phone check does not cover these standalone views.
 
 ## 2026-12-14 ~1:10 PM PT · Lot 57 is Diamond Boulevard on screen (owner 2026-11-16; go-ahead 2026-12-14) · not published
 
