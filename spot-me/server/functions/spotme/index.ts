@@ -815,7 +815,8 @@ async function handle(req: Request): Promise<Response> {
       const isHere = (sid: string, id: string) => (ins ?? []).some((c: any) => c.session_id === sid && c.lifter_id === id);
       const at = nowDate();
       const items = views.map((v: any) => ({
-        session: { id: v.id, focus: v.focus, gym: v.gym, date: v.date, start_min: v.start_min, tz: v.tz, starts_at: v.starts_at },
+        // me_here: whether I checked in, so the row can say "Check-in closed" once the window has gone (SPEC 5.4, over)
+        session: { id: v.id, focus: v.focus, gym: v.gym, date: v.date, start_min: v.start_min, tz: v.tz, starts_at: v.starts_at, me_here: isHere(v.id, me.id) },
         people: [v.host, ...v.partners].filter((p: any) => p.id && p.id !== me.id && !had.has(`${v.id}:${p.id}`)
           && reviewReady(v.starts_at, isHere(v.id, me.id) && isHere(v.id, p.id), at)),
       })).filter((i: any) => i.people.length);

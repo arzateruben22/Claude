@@ -5,7 +5,8 @@
    - The 3D wall of recent reviews on the signed-out Feed.
    The server enforces every rule (only people who shared a started session, once each); the page just mirrors them. */
 import { api, LIVE, signedIn, viewerTz } from "./api.js";
-import { REVIEW_OUTCOMES, REVIEW_TAGS, REVIEW_LIMITS, whenLabel, levelById, checkReview } from "./levels.js";
+import { REVIEW_OUTCOMES, REVIEW_TAGS, REVIEW_LIMITS, LOCK, whenLabel, levelById, checkReview } from "./levels.js";
+import { serverNow } from "./inbox.js";
 
 const STEPS = ["How'd it go", "Shout-outs", "Note", "Done"];
 const tagName = (id) => (REVIEW_TAGS.find((t) => t.id === id) || { name: id }).name;
@@ -15,6 +16,9 @@ export function initReviews(ctx) {
   let items = [];                          // [{ session, people }]
   const r = { step: 0, session: null, person: null, outcome: "", tags: [], note: "" };
 
+  /** SPEC 5.4 (over): I never checked in and check-in has closed. Said for a day after the start, where the card just
+   *  was; older rows (and sessions from before check-in existed) don't carry the line. */
+  const closedHere = (s) => { const ago = serverNow() - Date.parse(s.starts_at); return s.me_here === false && ago > LOCK.checkinAfterMin * 60000 && ago < 864e5; };
   /* ── Sessions tab: who you can review ── */
   async function drawToReview() {
     const wrap = $("#reviewWrap"); if (!wrap) return;
@@ -23,7 +27,7 @@ export function initReviews(ctx) {
     try { items = (await api.toReview()).items; } catch (_e) { items = []; } finally { done(); }
     wrap.hidden = !items.length;
     $("#reviewList").innerHTML = items.map((it) => `<li class="card rv-item" data-sid="${esc(it.session.id)}">
-        <div class="rv-sess"><b>${esc(it.session.focus)}</b><span class="small muted">${esc(whenLabel(it.session.date, it.session.start_min, new Date(), it.session.tz || viewerTz, viewerTz))} · ${esc(it.session.gym)}</span></div>
+        <div class="rv-sess"><b>${esc(it.session.focus)}</b><span class="small muted">${esc(whenLabel(it.session.date, it.session.start_min, new Date(), it.session.tz || viewerTz, viewerTz))} · ${esc(it.session.gym)}</span>${closedHere(it.session) ? `<span class="small muted rv-closed">Check-in closed</span>` : ""}</div>
         <div class="rv-people">${it.people.map((p) => `<button type="button" class="rv-person" data-review="${esc(p.id)}"><span class="sr-only">Review ${esc(p.name)}</span>
           <span class="avatar" aria-hidden="true">${esc(initials(p.name))}${p.level ? `<span class="dot ${esc(p.level)}"></span>` : ""}</span><span class="rv-pname" aria-hidden="true">${esc(p.name)}</span><span class="rv-cta" aria-hidden="true">Review</span></button>`).join("")}</div>
       </li>`).join("");

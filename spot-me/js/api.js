@@ -1216,7 +1216,8 @@ const demoApi = {
     const done = new Set((db.reviews || []).filter((r) => r.from === me.id).map((r) => `${r.session_id}:${r.about}`));
     const items = db.sessions.filter((s) => s.status !== "cancelled" && reviewOpen(s.starts_at) && inSession(db, s, me.id))
       .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
-      .map((s) => ({ session: { id: s.id, focus: s.focus, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at },
+      .map((s) => ({ session: { id: s.id, focus: s.focus, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at,
+          me_here: (db.checkins || []).some((c) => c.session_id === s.id && c.lifter_id === me.id) },
         // the review gate (SPEC 4.4, the server's to_review): from the start when we both checked in, else after T + 30
         people: peopleIn(db, s).filter((id) => id !== me.id && !done.has(`${s.id}:${id}`) && reviewReady(s.starts_at, bothHere(db, s.id, me.id, id), new Date()))
           .map((id) => personOf(db, id)).filter(Boolean).map(pub) }))
