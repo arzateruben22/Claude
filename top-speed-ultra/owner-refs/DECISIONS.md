@@ -985,6 +985,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   prompt and give me back a master prompt to keep getting as close to 100/100 for the objective of seamless world
   continuity, visual realism, venue performance. etc."
 
+- Owner (2026-12-14 ~11:50 PM PT): "Provide me the live link" -> gave the main and V&V direct links (both v60, private). Then: "Push v4 or whatever to have the latest updates" -> go to publish round 4 as v61 to the main link and the V&V direct link.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
