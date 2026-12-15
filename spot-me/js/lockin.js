@@ -14,6 +14,8 @@
    same checks in the same order. liftCheckin / liftLate (LK4), liftRelease (LK3), liftAsk / liftAskAnswer (LK7) and
    liftBlock (G6) arrive with their slices; their SQL is already checked by test-sql. */
 
+import { CANCEL_REASONS } from "./levels.js";
+
 const ms = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(x));
 const iso = (n) => new Date(n).toISOString();
 const rule = (rules, key, dflt) => (rules && rules[key] != null && Number.isFinite(Number(rules[key])) ? Math.trunc(Number(rules[key])) : dflt);
@@ -223,7 +225,7 @@ export function liftLock(store, session, host, lifter, rules, now) {
   const n = ms(now);
   const s = sessionOf(store, session);
   if (!s || s.status !== "open" || s.hidden_at != null) return { code: "gone" };
-  if (!same(s.host_id, host)) return { code: "not_host" };
+  if (s.host_id == null || !same(s.host_id, host)) return { code: "not_host" };
   const T = ms(s.starts_at);
   if (T <= n) return { code: "started" };
   const r = rowOf(store, session, lifter);
@@ -250,10 +252,10 @@ export function liftLock(store, session, host, lifter, rules, now) {
 
 /** lift_drop: one person's row ends (withdraw, "Not this time", can't make it, removed by the host). */
 export function liftDrop(store, session, actor, target, only, reason, rules, now, lateOk = true) {
-  const n = ms(now), mine = actor === target;
+  const n = ms(now), mine = actor != null && actor === target;
   const s = sessionOf(store, session);
   if (!s) return { code: "gone" };
-  if (!mine && !same(s.host_id, actor)) return { code: "not_host" };
+  if (actor == null || (!mine && (s.host_id == null || s.host_id !== actor))) return { code: "not_host" };
   const r = rowOf(store, session, target);
   if (!r) return { code: "no_row" };
   if (!live(r)) return { code: "ok", was: r.status, now: r.status, late: r.late_cancel, again: true, emptied: false, host_id: s.host_id };
@@ -268,7 +270,7 @@ export function liftDrop(store, session, actor, target, only, reason, rules, now
   const late = n > T - rule(rules, "late_cancel", 120) * MIN && n > ms(r.locked_at) + rule(rules, "grace", 5) * MIN;
   if (late && !(lateOk ?? true)) return { code: "would_be_late" };
   end(r, "cancelled", mine ? "partner" : "host", mine ? "cant_make_it" : "removed", n);
-  r.cancel_reason = mine && ["sick", "work", "travel", "injury", "plans", "other"].includes(reason) ? reason : null;
+  r.cancel_reason = mine && CANCEL_REASONS.some((c) => c.id === reason) ? reason : null;
   r.late_cancel = late;
   let emptied = false;
   if (s.visibility === "private" && s.status === "open" && lockedIn(store, session) === 0) {
@@ -284,7 +286,7 @@ export function liftCallOff(store, session, actor, code, rules, now) {
   if (code == null || !["host", "account", "removed"].includes(code)) return { code: "bad" };
   const s = sessionOf(store, session);
   if (!s) return { code: "gone" };
-  if (code === "host" && !same(s.host_id, actor)) return { code: "not_host" };
+  if (code === "host" && (s.host_id == null || !same(s.host_id, actor))) return { code: "not_host" };
   if (s.status !== "open") return { code: "ok", again: true, late: false, told: [] };
   const T = ms(s.starts_at);
   let late = false;
@@ -314,7 +316,7 @@ export function liftEdit(store, session, host, row, rules, now) {
   const n = ms(now), at = ms(row.starts_at), want = Math.trunc(Number(row.partners_wanted));
   const newOpen = row.open_to ?? "everyone", newKey = row.gym_key ?? "";
   const s = sessionOf(store, session);
-  if (!s || !same(s.host_id, host)) return { code: "not_host" };
+  if (!s || s.host_id == null || !same(s.host_id, host)) return { code: "not_host" };
   if (s.status !== "open" || s.hidden_at != null) return { code: "gone" };
   if (s.visibility !== "board") return { code: "private" };
   if (ms(s.starts_at) <= n) return { code: "started" };

@@ -442,7 +442,8 @@ update lift_sessions set instant = true where focus = 'Test day' and not instant
 drop index if exists lift_sessions_board;
 create index if not exists lift_sessions_board2 on lift_sessions (starts_at) where status = 'open' and hidden_at is null and visibility = 'board';
 -- C27 / scan #8: a host who deletes their account no longer takes other members' Test Day results and reviews with them.
--- The session stays with no host ("Member" on the page); every function below answers gone / not_host for a null host.
+-- A past session stays with no host ("Member" on the page); the lifters_release trigger (after lift_release) calls their upcoming
+-- ones off first. Every function below answers gone / not_host for a null host or a null actor.
 alter table lift_sessions alter column host_id drop not null;
 alter table lift_sessions drop constraint if exists lift_sessions_host_id_fkey;
 alter table lift_sessions add constraint lift_sessions_host_id_fkey foreign key (host_id) references lifters (id) on delete set null;
@@ -754,7 +755,7 @@ begin
   perform lift_guard(array[p_host, p_lifter]);
   select * into s from lift_sessions where id = p_session for update;
   if not found or s.status <> 'open' or s.hidden_at is not null then return jsonb_build_object('code', 'gone'); end if;
-  if s.host_id is distinct from p_host then return jsonb_build_object('code', 'not_host'); end if;
+  if s.host_id is null or s.host_id is distinct from p_host then return jsonb_build_object('code', 'not_host'); end if;
   if s.starts_at <= now() then return jsonb_build_object('code', 'started'); end if;
   select * into r from lift_partners where session_id = p_session and lifter_id = p_lifter for update;
   if not found then return jsonb_build_object('code', 'no_request'); end if;
@@ -800,11 +801,11 @@ end $$;
 -- or { code: 'gone' | 'not_host' | 'no_row' | 'changed' (was) | 'started' | 'would_be_late' }
 create or replace function lift_drop(p_session uuid, p_actor uuid, p_target uuid, p_only text, p_reason text, p_rules jsonb default '{}'::jsonb, p_late_ok boolean default true) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s lift_sessions; r lift_partners; mine boolean := p_actor = p_target; late boolean := false; emptied boolean := false; nxt text;
+declare s lift_sessions; r lift_partners; mine boolean := coalesce(p_actor = p_target, false); late boolean := false; emptied boolean := false; nxt text;
 begin
   select * into s from lift_sessions where id = p_session for update;
   if not found then return jsonb_build_object('code', 'gone'); end if;
-  if not mine and s.host_id is distinct from p_actor then return jsonb_build_object('code', 'not_host'); end if;
+  if p_actor is null or (not mine and (s.host_id is null or s.host_id <> p_actor)) then return jsonb_build_object('code', 'not_host'); end if;
   select * into r from lift_partners where session_id = p_session and lifter_id = p_target for update;
   if not found then return jsonb_build_object('code', 'no_row'); end if;
   if r.status not in ('requested', 'locked') then
@@ -849,7 +850,7 @@ begin
   if p_code is null or p_code not in ('host', 'account', 'removed') then return jsonb_build_object('code', 'bad'); end if;
   select * into s from lift_sessions where id = p_session for update;
   if not found then return jsonb_build_object('code', 'gone'); end if;
-  if p_code = 'host' and s.host_id is distinct from p_actor then return jsonb_build_object('code', 'not_host'); end if;
+  if p_code = 'host' and (s.host_id is null or s.host_id is distinct from p_actor) then return jsonb_build_object('code', 'not_host'); end if;
   if s.status <> 'open' then return jsonb_build_object('code', 'ok', 'again', true, 'late', false, 'told', told); end if;
   if s.starts_at <= now() then
     if p_code = 'host' and exists (select 1 from lift_partners where session_id = p_session and status = 'locked') then
@@ -892,7 +893,7 @@ declare s lift_sessions; n int; q int; clash uuid; moved boolean; flip boolean; 
 begin
   perform lift_guard(array[p_host]);
   select * into s from lift_sessions where id = p_session for update;
-  if not found or s.host_id is distinct from p_host then return jsonb_build_object('code', 'not_host'); end if;
+  if not found or s.host_id is null or s.host_id is distinct from p_host then return jsonb_build_object('code', 'not_host'); end if;
   if s.status <> 'open' or s.hidden_at is not null then return jsonb_build_object('code', 'gone'); end if;
   if s.visibility <> 'board' then return jsonb_build_object('code', 'private'); end if;
   if s.starts_at <= now() then return jsonb_build_object('code', 'started'); end if;
@@ -1045,7 +1046,7 @@ begin
   perform lift_guard(array[a.from_id, a.to_id]);
   select * into a from lift_asks where id = p_ask for update;
   if not found then return jsonb_build_object('code', 'gone'); end if;
-  if (p_do = 'withdraw' and a.from_id <> p_actor) or (p_do <> 'withdraw' and a.to_id <> p_actor) then
+  if p_actor is null or (p_do = 'withdraw' and a.from_id <> p_actor) or (p_do <> 'withdraw' and a.to_id <> p_actor) then
     return jsonb_build_object('code', 'not_yours');
   end if;
   if (p_do = 'withdraw' and a.status = 'withdrawn') or (p_do = 'decline' and a.status = 'declined') or (p_do = 'accept' and a.status = 'accepted') then
@@ -1136,6 +1137,19 @@ begin
   delete from lifter_presence where lifter_id = p_lifter;
   return changed;
 end $$;
+
+-- Whatever deletes a lifters row (delete_account's deleteUser cascading from auth.users, an admin in the dashboard), what
+-- they had ahead of them is released first: their upcoming sessions are called off (cancel_code 'account', off the board),
+-- their requests and locks end, so nobody stays double-booked with a session whose host is gone (scan #8, C27).
+create or replace function lifters_release_on_delete() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform lift_release(old.id, '{}'::jsonb);
+  return old;
+end $$;
+drop trigger if exists lifters_release on lifters;
+create trigger lifters_release before delete on lifters for each row execute function lifters_release_on_delete();
+revoke all on function lifters_release_on_delete() from public, anon, authenticated;
 
 revoke all on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(uuid, timestamptz, uuid, int),
   lift_clear_offers(uuid, timestamptz, uuid, int), lift_post(uuid, jsonb, jsonb), lift_join(uuid, uuid, jsonb, timestamptz),

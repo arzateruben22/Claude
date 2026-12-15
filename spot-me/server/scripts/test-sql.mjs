@@ -516,6 +516,7 @@ await test("LS7.3#3 every return code of LS 1.4 on Postgres (the checks of check
   r = await fn("lift_ask_answer", ask1, U.c, "accept", {}); ok("answer: not yours", r.code === "not_yours", r);
   r = await fn("lift_ask_answer", ask1, U.a, "accept", {}); ok("answer: the asker can't accept", r.code === "not_yours", r);
   r = await fn("lift_ask_answer", ask1, U.b, "nope", {}); ok("answer: bad", r.code === "bad", r);
+  for (const d of ["accept", "decline", "withdraw"]) { r = await fn("lift_ask_answer", ask1, null, d, {}); ok(`answer: a null actor can't ${d}`, r.code === "not_yours", r); }
   // b has an unlocked post at the same time -> accepting takes it down
   await db.query("update lift_sessions set status = 'open', cancelled_at = null, cancel_code = null, starts_at = (select starts_at from lift_asks where id = $2) where id = $1", [hostB, ask1]);
   r = await fn("lift_ask_answer", ask1, U.b, "accept", {});
@@ -744,7 +745,7 @@ await test("GC-L23 a \"Not this time\" holds 7 days for all of that host's sessi
   assert.equal((await fn("lift_join", s3, U.g, {})).code, "ok", "a settled member isn't held back");
 });
 
-await test("scan#8 C27 deleting a host keeps past sessions, their results and reviews; a hostless session is gone to every function, and still binds its partners", async () => {
+await test("scan#8 C27 deleting a host keeps past sessions, their results and reviews; their upcoming sessions are called off and free their partners; a hostless or null actor fails closed in every function", async () => {
   const { db, U, fn, mk } = await lockDb();
   const [{ id: past }] = await rows(db, `insert into lift_sessions (host_id, level, gym, date, start_min, starts_at, focus, partners_wanted, instant)
     values ($1, 'intermediate', 'Forge', current_date - 2, 600, now() - interval '2 days', 'Test day', 4, true) returning id`, [U.a]);
@@ -761,16 +762,40 @@ await test("scan#8 C27 deleting a host keeps past sessions, their results and re
   assert.deepEqual(t, { status: "confirmed", entered_by: null, confirmed_by: U.c }, "the confirmed result stays");
   assert.equal((await rows(db, "select count(*)::int as n from lift_reviews where session_id = $1", [past]))[0].n, 2, "reviews between the others stay; the host's own go");
   assert.equal((await rows(db, "select count(*)::int as n from lift_partners where session_id = $1 and status = 'locked'", [past]))[0].n, 2);
-  // the upcoming one (deleted without lift_release first): every function fails closed
-  assert.equal((await fn("lift_join", ahead, U.e, {})).code, "gone");
-  assert.equal((await fn("lift_lock", ahead, U.e, U.d, {})).code, "not_host");
-  assert.equal((await fn("lift_edit", ahead, U.e, { starts_at: new Date().toISOString(), partners_wanted: 1, gym: "x" }, {})).code, "not_host");
-  assert.equal((await fn("lift_drop", ahead, U.e, U.d, null, null, {})).code, "not_host");
-  assert.equal((await fn("lift_call_off", ahead, U.e, "host", {})).code, "not_host");
-  assert.equal(await fn("lift_busy", U.d, new Date(Date.now() + 24 * 3600e3).toISOString(), null, 90), ahead, "lift_busy: the partner is still committed");
-  assert.equal(await fn("lift_busy", null, new Date(Date.now() + 24 * 3600e3).toISOString(), null, 90), null, "lift_busy: a null person is never busy");
-  const rel = await fn("lift_release", U.d, {});
-  assert.deepEqual(rel.map((x) => [x.kind, x.session_id, x.host_id, x.was_locked]), [["partner", ahead, null, true]], "lift_release with a null host");
+  // the upcoming one: the lifters_release trigger called it off before the row went, so it is off the board and frees D
+  const [up] = await rows(db, "select host_id, status, cancel_code from lift_sessions where id = $1", [ahead]);
+  assert.deepEqual(up, { host_id: null, status: "cancelled", cancel_code: "account" }, "the upcoming session is called off");
+  const [dRow] = await rows(db, "select status, end_code from lift_partners where session_id = $1 and lifter_id = $2", [ahead, U.d]);
+  assert.deepEqual(dRow, { status: "cancelled", end_code: "session_off" }, "the locked partner is released");
+  const tomorrow = new Date(Date.now() + 24 * 3600e3).toISOString();
+  assert.equal(await fn("lift_busy", U.d, tomorrow, null, 90), null, "lift_busy: the partner is free again");
+  assert.equal(await fn("lift_busy", null, tomorrow, null, 90), null, "lift_busy: a null person is never busy");
+  assert.equal((await rows(db, "select count(*)::int as n from lift_sessions where status = 'open' and hidden_at is null and visibility = 'board' and starts_at > now()"))[0].n, 0, "nothing of the host's left on the board");
+  const [after] = await rows(db, "select status, cancel_code from lift_sessions where id = $1", [past]);
+  assert.deepEqual(after, { status: "open", cancel_code: null }, "the past session is untouched");
+  assert.equal((await fn("lift_join", (await mk(U.c, 24 * 60 + 30, { gym: "Iron Works" })).id, U.d, {})).code, "ok", "D can join another session at that hour");
+  // a host-less open session (an older row, or one written by hand) is gone to every function, even for a null actor
+  const [{ id: orphan }] = await rows(db, `insert into lift_sessions (host_id, level, gym, date, start_min, starts_at, focus, partners_wanted)
+    values (null, 'intermediate', 'Forge', current_date + 3, 600, now() + interval '3 days', 'Legs', 2) returning id`);
+  await db.query("insert into lift_partners (session_id, lifter_id, status, locked_at) values ($1, $2, 'locked', now()), ($1, $3, 'requested', null)", [orphan, U.e, U.f]);
+  const edit = { starts_at: new Date(Date.now() + 3 * 24 * 3600e3).toISOString(), partners_wanted: 1, gym: "x" };
+  for (const actor of [U.g, null]) {
+    assert.equal((await fn("lift_lock", orphan, actor, U.f, {})).code, "not_host", `lock by ${actor}`);
+    assert.equal((await fn("lift_edit", orphan, actor, edit, {})).code, "not_host", `edit by ${actor}`);
+    assert.equal((await fn("lift_drop", orphan, actor, U.e, null, null, {})).code, "not_host", `drop by ${actor}`);
+    assert.equal((await fn("lift_drop", orphan, actor, U.f, null, null, {})).code, "not_host", `decline by ${actor}`);
+    assert.equal((await fn("lift_call_off", orphan, actor, "host", {})).code, "not_host", `call off by ${actor}`);
+  }
+  // a normally hosted session: a null actor is never the host and never "me"
+  const hosted = (await mk(U.b, 4 * 24 * 60, { partners_wanted: 3 })).id;
+  await fn("lift_join", hosted, U.e, {}); await fn("lift_join", hosted, U.f, {});
+  assert.equal((await fn("lift_lock", hosted, U.b, U.e, {})).code, "ok");
+  assert.equal((await fn("lift_lock", hosted, null, U.f, {})).code, "not_host");
+  assert.equal((await fn("lift_edit", hosted, null, edit, {})).code, "not_host");
+  assert.equal((await fn("lift_drop", hosted, null, U.e, null, null, {})).code, "not_host", "a null actor can't remove a locked partner");
+  assert.equal((await fn("lift_drop", hosted, null, U.f, null, null, {})).code, "not_host", "a null actor can't decline a request");
+  assert.equal((await fn("lift_call_off", hosted, null, "host", {})).code, "not_host");
+  assert.deepEqual((await rows(db, "select lifter_id, status from lift_partners where session_id = $1 order by status", [hosted])).map((r) => r.status), ["locked", "requested"], "nothing changed");
   assert.equal((await fn("lift_sweep", null, {})).requests.length, 0);
 });
 
@@ -802,10 +827,10 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
   const R = lockRules();
   const ids = [];
   const people = {};
-  // 0-7 settled members; 8-10 new accounts (3 hours old); 4 is a woman
-  for (let i = 0; i < 11; i++) {
+  // 0-7 and 11-26 settled members; 8-10 new accounts (3 hours old); 4 is a woman
+  for (let i = 0; i < 27; i++) {
     const [{ id }] = await rows(pg, "insert into auth.users (id) values (gen_random_uuid()) returning id");
-    const age = i >= 8 ? "3 hours" : "30 days";
+    const age = i >= 8 && i <= 10 ? "3 hours" : "30 days";
     await pg.query(`insert into lifters (id, email, display_name, level, sex, created_at, onboarded_at) values ($1, $2, $3, 'intermediate', $4, now() - $5::interval, now())`,
       [id, `${i}@x.test`, `P${i}`, i === 4 ? "female" : "male", age]);
     ids.push(id);
@@ -816,10 +841,8 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
   let nextId = null;
   const store = { sessions: [], partners: [], asks: [], blocks: [], presence: [], lifter: (id) => people[id] ?? null, newId: () => nextId };
 
-  // times become { t: ms }; arrays of objects are compared in a fixed order; two times agree within 3 s
+  // times become { t: ms }; arrays are compared in the order each side returns them (both sort: jsonb_agg … order by, byId); two times agree within 3 s
   const norm = (v) => JSON.parse(JSON.stringify(v), (k, x) => (typeof x === "string" && /^\d{4}-\d\d-\d\dT/.test(x) ? { t: Date.parse(x) } : x));
-  const canon = (v) => (Array.isArray(v) ? v.map(canon).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))
-    : v && typeof v === "object" && !("t" in v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, canon(x)])) : v);
   const same = (a, b, at) => {
     if (a && b && typeof a === "object" && typeof b === "object") {
       if ("t" in a && "t" in b) return assert.ok(Math.abs(a.t - b.t) < 3000, `${at}: ${a.t} vs ${b.t}`);
@@ -851,7 +874,7 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
     const a = await sql(name, sqlArgs);
     if (a && typeof a === "object" && a.id && name === "lift_post") nextId = a.id;
     const b = twin(Date.now());
-    same(canon(norm(b)), canon(norm(a)), `step ${step} ${name}`);
+    same(norm(b), norm(a), `step ${step} ${name}`);
     if (a && typeof a === "object") seen.add(a.code ?? a.reason ?? (a.id ? "id" : "?"));
     if (a && a.cleared) for (const c of a.cleared) seen.add("cleared:" + c.kind);
     await compareRows(`after step ${step} ${name}`);
@@ -861,11 +884,12 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
   const postRow = (mins, extra = {}) => { const t = at(mins); return { level: "intermediate", gym: "Iron Works", gym_id: null, gym_key: "tx:iron works", date: t.slice(0, 10), start_min: 600, tz: "UTC", starts_at: t, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone", ...extra }; };
   const post = (host, row) => both("lift_post", [ids[host], row, R], (n) => liftPost(store, ids[host], row, R, n));
   const join = (s, who, seen = null) => both("lift_join", [s, ids[who], R, seen], (n) => liftJoin(store, s, ids[who], R, seen, n));
-  const lock = (s, host, who) => both("lift_lock", [s, ids[host], ids[who], R], (n) => liftLock(store, s, ids[host], ids[who], R, n));
-  const drop = (s, actor, target, only, reason, lateOk = true) => both("lift_drop", [s, ids[actor], ids[target], only, reason, R, lateOk],
-    (n) => liftDrop(store, s, ids[actor], ids[target], only, reason, R, n, lateOk));
-  const callOff = (s, actor, code) => both("lift_call_off", [s, actor == null ? null : ids[actor], code, R], (n) => liftCallOff(store, s, actor == null ? null : ids[actor], code, R, n));
-  const edit = (s, host, row) => both("lift_edit", [s, ids[host], row, R], (n) => liftEdit(store, s, ids[host], row, R, n));
+  const id = (i) => (i == null ? null : ids[i]);   // null: no actor at all (it must never pass as the host or as "me")
+  const lock = (s, host, who) => both("lift_lock", [s, id(host), ids[who], R], (n) => liftLock(store, s, id(host), ids[who], R, n));
+  const drop = (s, actor, target, only, reason, lateOk = true) => both("lift_drop", [s, id(actor), ids[target], only, reason, R, lateOk],
+    (n) => liftDrop(store, s, id(actor), ids[target], only, reason, R, n, lateOk));
+  const callOff = (s, actor, code) => both("lift_call_off", [s, id(actor), code, R], (n) => liftCallOff(store, s, id(actor), code, R, n));
+  const edit = (s, host, row) => both("lift_edit", [s, id(host), row, R], (n) => liftEdit(store, s, id(host), row, R, n));
   const sweep = (who) => both("lift_sweep", [who == null ? null : ids[who], R], (n) => liftSweep(store, who == null ? null : ids[who], R, n));
   const busy = (who, when, except) => both("lift_busy", [ids[who], when, except, R.span], (n) => liftBusy(store, ids[who], when, except, R, n));
   const clear = (who, when, keep) => both("lift_clear_offers", [ids[who], when, keep, R.span], (n) => liftClearOffers(store, ids[who], when, keep, R, n));
@@ -961,9 +985,40 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
   await join(s7, 0);
   await pg.query("update lifters set banned_at = now() where id = $1", [ids[1]]); people[ids[1]].banned_at = new Date().toISOString();
   await join(s7, 7);
-  assert.ok(step >= 88, `${step} steps`);
+  // open_to: a man asks for a women-only session
+  const sW = (await post(11, postRow(90 * 60, { open_to: "women", gym: "Wgym", gym_key: "tx:wgym" }))).id;
+  await join(sW, 12);
+  // too_many: 12 already has 5 live requests elsewhere
+  for (const h of [13, 14, 15, 16, 17]) await join((await post(h, postRow((100 + (h - 13) * 3) * 60, { gym: "G" + h, gym_key: "tx:g" + h }))).id, 12);
+  const sC = (await post(18, postRow(118 * 60, { gym: "Cgym", gym_key: "tx:cgym" }))).id;
+  await join(sC, 12);                                                          // too_many
+  // crowded: 6 requests are waiting, settled members all
+  for (const w of [13, 14, 15, 16, 17, 19]) await join(sC, w);
+  await join(sC, 20);                                                          // crowded (max_pending)
+  // a fill closes several requests, in id order on both sides
+  await lock(sC, 18, 19);
+  // host_busy: 21 hosts sH (one partner locked, one waiting) and is locked into 23's session, which then moves onto sH's hour
+  const sH = (await post(21, postRow(130 * 60, { partners_wanted: 2, gym: "Hgym", gym_key: "tx:hgym" }))).id;
+  await join(sH, 22); await lock(sH, 21, 22); await join(sH, 24);
+  const sX = (await post(23, postRow(140 * 60, { gym: "Xgym", gym_key: "tx:xgym" }))).id;
+  await join(sX, 21); await lock(sX, 23, 21);
+  await move(sX, 130 * 60 + 30);
+  await lock(sH, 21, 24);                                                      // host_busy
+  // a null actor is never the host and never "me": on a hosted session, then on a host-less one (C27)
+  const sN = (await post(25, postRow(150 * 60, { partners_wanted: 3, gym: "Ngym", gym_key: "tx:ngym" }))).id;
+  await join(sN, 26); await join(sN, 20); await lock(sN, 25, 26);
+  await lock(sN, null, 20); await edit(sN, null, { ...postRow(150 * 60), starts_at: store.sessions.find((x) => x.id === sN).starts_at, note: "x" });
+  await drop(sN, null, 26, null, null); await drop(sN, null, 20, null, null); await callOff(sN, null, "host");
+  await pg.query("update lift_sessions set host_id = null where id = $1", [sN]); store.sessions.find((x) => x.id === sN).host_id = null;
+  await lock(sN, null, 20); await lock(sN, 25, 20); await edit(sN, null, { ...postRow(150 * 60), starts_at: store.sessions.find((x) => x.id === sN).starts_at });
+  await drop(sN, null, 26, null, null); await drop(sN, null, 20, null, null); await drop(sN, 25, 20, null, null);
+  await callOff(sN, null, "host"); await callOff(sN, 25, "host");
+  await join(sN, 7);                                                           // gone
+  await drop(sN, 26, 26, "locked", "travel");                                  // her own row is still hers to leave
+  assert.ok(step >= 130, `${step} steps`);
   const want = ["id", "open_exists", "ok", "host", "gone", "not_host", "no_request", "full", "busy", "moved", "frozen", "locked_in", "below_locked",
-    "changed", "would_be_late", "not_again", "crowded", "closing", "expired", "bad", "started", "cleared:request", "cleared:session", "cleared:ask"];
+    "changed", "would_be_late", "not_again", "crowded", "closing", "expired", "bad", "started", "cleared:request", "cleared:session", "cleared:ask",
+    "open_to", "too_many", "host_busy"];
   assert.deepEqual(want.filter((c) => !seen.has(c)), [], "every code was provoked through both");
 });
 

@@ -461,6 +461,9 @@ test("LS7.1#1 every lift_rule(p_rules, 'key', n) default in schema.sql equals lo
   // the cancel reasons and the lift_partners_shape check list the same six
   const shape = sql.match(/cancel_reason in \(([^)]+)\)/)[1].match(/'([a-z]+)'/g).map((x) => x.slice(1, -1));
   assert.deepEqual(shape, CANCEL_REASONS.map((c) => c.id));
+  // lift_drop stores only a listed reason: its list is the same six too (js/lockin.js reads CANCEL_REASONS itself)
+  const drop = sql.match(/p_reason in \(([^)]+)\)/)[1].match(/'([a-z]+)'/g).map((x) => x.slice(1, -1));
+  assert.deepEqual(drop, CANCEL_REASONS.map((c) => c.id), "lift_drop's reason list");
 });
 
 const T0 = Date.parse("2027-04-01T17:00:00Z"), atMin = (m) => new Date(T0 + m * 60000).toISOString();

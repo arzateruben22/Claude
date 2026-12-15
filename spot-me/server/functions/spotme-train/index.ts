@@ -618,7 +618,8 @@ async function handle(req: Request): Promise<Response> {
       // their rate-limit rows go too (keyed by member id; older rows were keyed by email)
       await db.from("request_log").delete().like("key", `%:m:${me.id}`);
       await db.from("request_log").delete().like("key", `%:email:${String(me.email ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}`);
-      // the auth user goes; every row of theirs follows by "on delete cascade"
+      // the auth user goes; every row of theirs follows by "on delete cascade". On the lock-in schema the lifters_release
+      // trigger first calls their upcoming sessions off and releases their partners (schema.sql, after lift_release)
       const { error } = await db.auth.admin.deleteUser(me.id);
       if (error) { console.error("delete_account", error); return say("Couldn't delete the account just now. Try again, or contact the moderators.", 500); }
       return json({ ok: true });
