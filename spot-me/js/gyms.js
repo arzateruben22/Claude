@@ -6,9 +6,11 @@
 
 import { contactIn, plainText, LIMITS } from "./levels.js";
 
-/** Folded text: lower case, accents off, "&" → "and", punctuation → spaces, a leading "the" dropped ("EōS" → "eos"). */
+/** Folded text: lower case, accents off, "&" → "and", punctuation → spaces, a leading "the" dropped ("EōS" → "eos").
+    Letters of every script are kept ("코리아타운 헬스장" stays itself), so a name in Hangul or Chinese has a key of its own. */
 export const fold = (text) => String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
-  .replace(/&/g, " and ").replace(/['’`.]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+  .replace(/&/g, " and ").replace(/['’`.]/g, "").replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim().replace(/^the /, "")
+  .normalize("NFC");
 
 /** Words a typed gym's key ignores, so "The Barbell Annex" and "barbell annex gym" are one gym. */
 const FILLER = new Set(["the", "gym", "fitness", "club", "studio"]);
@@ -16,7 +18,7 @@ const FILLER = new Set(["the", "gym", "fitness", "club", "studio"]);
 export function typedKey(text) {
   const f = fold(text);
   const kept = f.split(" ").filter((w) => w && !FILLER.has(w)).join(" ");
-  return (kept || f).slice(0, 69);
+  return [...(kept || f)].slice(0, 69).join("");   // whole characters: never half of an astral letter
 }
 
 export const GYM_ID = /^g[0-9a-z]{4}$/;
@@ -166,6 +168,7 @@ export function checkGymText(text, ix) {
   if (t.length < 2) return { ok: false, reason: GYM_TEXT.empty };
   if (t.length > LIMITS.gym) return { ok: false, reason: GYM_TEXT.long };
   if (/^[\d\s-]+$/.test(t)) return { ok: false, reason: GYM_TEXT.digits };
+  if (!typedKey(t)) return { ok: false, reason: GYM_TEXT.empty };   // "!!", "💪💪": no letter or digit to tell gyms apart
   const hit = contactIn(t);
   if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.` };
   if (STREET.test(plainText(t))) return { ok: false, reason: GYM_TEXT.street };
@@ -207,11 +210,14 @@ export function placeFrom(sent, ix, stored = null) {
 
 /**
  * The key of text already stored (old free-text rows; the cron and the demo store), skipping the input rules:
- * an exact listed match gets its id, anything else (refused text included) its typed key. "" for no text.
+ * an exact listed match gets its id, anything else (refused text included) its typed key. "" for no text, or text with
+ * no letter or digit ("!!"), which names no gym.
  */
 export function keyOf(text, ix) {
   const t = clean(text);
   if (!t) return "";
   const g = listedFor(ix, t);
-  return g ? "id:" + g.id : "tx:" + typedKey(t);
+  if (g) return "id:" + g.id;
+  const k = typedKey(t);
+  return k ? "tx:" + k : "";
 }

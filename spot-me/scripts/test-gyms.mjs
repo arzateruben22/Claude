@@ -316,6 +316,22 @@ test("GC-G28 typed keys drop the filler words; keyOf keys refused text without r
   assert.equal(gymLabel({ brand: null, name: "Iron Den", city: "Irvine", at: "" }), "Iron Den · Irvine");
 });
 
+test("GC-G28 a name in any script keeps its letters as its key; text with no letter or digit names no gym", () => {
+  assert.equal(checkGymText("코리아타운 헬스장", ix).value.gym_key, "tx:코리아타운 헬스장");
+  assert.equal(checkGymText("健身房", ix).value.gym_key, "tx:健身房");
+  assert.notEqual(checkGymText("월드 짐", ix).value.gym_key, checkGymText("코리아타운 헬스장", ix).value.gym_key, "two gyms, two keys");
+  for (const t of ["💪💪", "!!", "— · —"]) {
+    assert.deepEqual(checkGymText(t, ix), { ok: false, reason: GYM_TEXT.empty }, t);
+    assert.equal(placeFrom({ gym: t }, ix).ok, false, t);
+    assert.equal(searchGyms(ix, t).use, false, t);
+  }
+  assert.equal(keyOf("!!", ix), "");
+  assert.equal(keyOf("💪💪", ix), "");
+  assert.equal(searchGyms(ix, "코리아타운 헬스장").use, true, "the picker offers what the server accepts");
+  assert.equal(typedKey("𠀀".repeat(80)).length, 138, "69 whole characters, never half of one");
+  assert.equal(fold("EōS Fitness"), "eos fitness");
+});
+
 test("GC-G2 the shipped file carries the licence text and the attribution, and no affiliation claim", () => {
   const head = readFileSync(PATHS.data, "utf8").split("export default")[0];
   assert.match(head, /Overture Maps Foundation/); assert.match(head, /CDLA-Permissive-2\.0/);
