@@ -7,7 +7,10 @@
 // The registry is the source of truth. Ids (g + 4 of 0-9a-z) are given once and never reused or removed: a row that must
 // leave gets `retired` (its last label), a shut gym `closed` ("YYYY-MM"). `at` (the part of the label that tells branches
 // apart) is filled by the ladder the first time a row ships, then frozen. shipped.json keeps every id and label ever
-// shipped. Plain Node, no dependency. See docs: GYMS_CONNECT_SPEC section 2, and LICENSES.md beside this file.
+// shipped. Until a release build exists (planned: a --release flag that alone writes shipped.json), every build
+// rewrites shipped.json, so a data fix before the first deploy may also drop that row's entry from shipped.json: nothing
+// was really shipped yet. After the first deploy, never hand-edit shipped.json.
+// Plain Node, no dependency. See docs: GYMS_CONNECT_SPEC section 2, and LICENSES.md beside this file.
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -35,14 +38,18 @@ const BRANDS = {
   metroflex: { nicks: ["metroflex"] }, ufc: { nicks: ["ufc"] }, planet: { nicks: ["planet fitness"] },
 };
 
-/* "10250 Santa Monica Blvd Ste 3750" → "10250 Santa Monica Blvd"; "2180 Lincoln Avenue, Bldg. 4" → "2180 Lincoln Avenue" */
 const SUFFIX = "st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|way|pl|place|ct|court|cir|circle|hwy|highway|pkwy|parkway|plaza|plz|ctr|center|mall|sq|ter|trl";
+/* "10250 Santa Monica Blvd Ste 3750" → "10250 Santa Monica Blvd"; "2180 Lincoln Avenue, Bldg. 4" → "2180 Lincoln Avenue".
+   A direction or a letter that is part of the street's name stays: "43001 10th St W", "3101 E Garvey Ave N" and the
+   lettered avenues of Lancaster and Palmdale ("1800 E Avenue J"). A unit written first goes: "5, 17795 Sky Park Cir". */
 export function cleanStreet(s) {
-  let t = String(s || "").replace(/\s+/g, " ").trim();
+  let t = String(s || "").replace(/\s+/g, " ").trim().replace(/^\d+[a-z]?,\s*(?=\d)/i, "");
   t = t.replace(/[\s,]*(?:\b(?:ste|suite|unit|bldg|building|apt|spc|space|fl|floor|rm|room)\b\.?|#)\s*.*$/i, "");
-  t = t.replace(new RegExp(`(\\b(?:${SUFFIX})\\.?)\\s+(?:[a-z]|[a-z]?\\d+[a-z]?(?:[/-]\\d+[a-z]?)?)$`, "i"), "$1");
+  if (LETTERED_AVENUE.test(t)) return t;
+  t = t.replace(new RegExp(`(\\b(?:${SUFFIX})\\.?)\\s+(?![nsew]$)(?:[a-z]|[a-z]?\\d+[a-z]?(?:[/-]\\d+[a-z]?)?)$`, "i"), "$1");
   return t.replace(/[\s,]+$/, "");
 }
+const LETTERED_AVENUE = /^\d+[a-z]?\s+(?:[nsew]\.?\s+|west\s+|east\s+|north\s+|south\s+)?ave(?:nue)?\s+[a-z](?:-\d+)?$/i;
 export const streetName = (s) => String(s || "").replace(/^\d+[a-z]?(?:-\d+)?\s+/i, "");
 /* rows go out by city, then brand, then name: neighbours share words, so the file gzips smaller than in id order */
 const cmpRow = (a, b) => (a.city + "\u0000" + a.brand + "\u0000" + a.name + "\u0000" + a.id < b.city + "\u0000" + b.brand + "\u0000" + b.name + "\u0000" + b.id ? -1 : 1);

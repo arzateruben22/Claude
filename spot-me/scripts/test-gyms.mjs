@@ -114,6 +114,19 @@ test("GC-G2 a new source file: rows match their ids by Overture id, brand + stre
   assert.equal(cleanStreet("10250 Santa Monica Blvd Ste 3750"), "10250 Santa Monica Blvd");
   assert.equal(cleanStreet("2180 Lincoln Avenue, Bldg. 4"), "2180 Lincoln Avenue");
   assert.equal(cleanStreet("3164 E La Palma Ave A"), "3164 E La Palma Ave");
+  // review G1: a direction or a lettered avenue is the street's name, not a unit
+  for (const [raw, want] of [["1800 E Avenue J", "1800 E Avenue J"], ["1220 West Avenue K", "1220 West Avenue K"],
+    ["604 W Ave L #101", "604 W Ave L"], ["43001 10th St W", "43001 10th St W"], ["40125 10th St W Ste S", "40125 10th St W"],
+    ["3101 E Garvey Ave N", "3101 E Garvey Ave N"], ["3400 Cahuenga Blvd W", "3400 Cahuenga Blvd W"],
+    ["21770 Del Amo Cir E", "21770 Del Amo Cir E"], ["1724 Palos Verdes Dr N  Ste C", "1724 Palos Verdes Dr N"],
+    ["5, 17795 Sky Park Cir B", "17795 Sky Park Cir"], ["10832 Kyle St D", "10832 Kyle St"],
+    ["23166 Los Alisos Blvd 140", "23166 Los Alisos Blvd"], ["5241 Lincoln Ave B4/5", "5241 Lincoln Ave"]]) {
+    assert.equal(cleanStreet(raw), want, raw);
+  }
+  const source = new Map(JSON.parse(readFileSync(new URL("./gyms/gyms_master.json", import.meta.url), "utf8")).map((m) => [m.id, m]));
+  for (const r of registry.rows) assert.equal(r.street, cleanStreet(source.get(r.slug).street), `${r.id}: registry street is the cleaned source street`);
+  assert.equal(ix.all.get("g00ep").label, "Planet Fitness · Lancaster, E Avenue J");
+  assert.equal(ix.all.get("g009s").label, "Planet Fitness · Palmdale, 10th St W");
 });
 
 test("GC-G3 every place is inside LA and Orange counties; no two places of different brands within 30 m", () => {
