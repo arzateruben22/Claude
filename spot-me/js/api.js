@@ -12,8 +12,8 @@ import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
-  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn } from "./levels.js";
-import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy } from "./lockin.js";
+  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime } from "./levels.js";
+import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -207,6 +207,7 @@ export async function signIn(email, name) {
   }
   db.me.role = db.me.role || "member"; if (db.me.email_ok == null) db.me.email_ok = true;
   seedMine(db);
+  seedDev(db);        // once per sign-in: locked in with Dev, 25 minutes out, check-in open, a late note from him (SPEC 6.2 #1)
   seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
   saveDemo(db);
@@ -235,6 +236,24 @@ function seedMine(db, at = new Date()) {
     { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
     { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
   );
+}
+
+/* SPEC 6.2 #1: a private session with Dev (Dev hosts; his one board session stays his) starting 25 minutes after sign-in, on
+   a 5-minute mark, locked two days ago, so check-in is open straight away; Dev has already said he's running 5 minutes late.
+   He checks in 2.5 s after I do. Seeded again at a later sign-in only when no Dev session is ahead and nothing of mine is
+   within 90 minutes of it (Leo's, seeded after it, sits exactly 90 minutes later). */
+function seedDev(db, now = Date.now()) {
+  const ahead = (s) => s.status === "open" && /^lk-dev/.test(s.id) && Date.parse(s.starts_at) + LOCK.checkinAfterMin * 60000 > now;
+  if (db.sessions.some(ahead)) return;
+  const T = new Date(Math.ceil((now + 25 * 60000) / 300000) * 300000);   // 25 to 30 minutes out
+  if (liftBusy(lockStore(db), "me", T, null, lockRules(), now) != null) return;
+  let id = "lk-dev", n = 2; while (db.sessions.some((s) => s.id === id)) id = `lk-dev-${n++}`;
+  const made = new Date(now - 2 * 864e5).toISOString(), g = SAMPLE_GYMS[0];
+  db.sessions.push(sessionRow({ id, sample: true, host: db.members.h2, level: "advanced", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id,
+    date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Bench", partners_wanted: 1, note: "",
+    open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
+  db.partners.push(lockedRow(id, "me", made));
+  (db.late ||= []).push({ session_id: id, lifter_id: "h2", minutes: 5, sent: 1, at: new Date(now - 60000).toISOString() });
 }
 
 /* SPEC 6.2 #2: a private session with Leo (an accepted ask, Leo hosts) starting 115 minutes after sign-in, locked two days
@@ -295,7 +314,7 @@ async function send(action, body, fn) {
   }).catch(() => null);
   if (!res) fail("You seem to be offline. Try again in a moment.");
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(j.message || "Something went wrong. Try again."); e.reason = e.message; if (typeof j.code === "string") e.code = j.code; throw e; }
+  if (!res.ok) { const e = new Error(j.message || "Something went wrong. Try again."); e.reason = e.message; if (typeof j.code === "string") e.code = j.code; if (typeof j.opens_at === "string") e.opens_at = j.opens_at; throw e; }
   return j;
 }
 
@@ -583,6 +602,8 @@ const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null 
 const lockedIds = (db, sid) => (db.partners || []).filter((p) => p.session_id === sid && p.status === "locked").map((p) => p.lifter_id);
 const peopleIn = (db, s) => [s.host_id, ...lockedIds(db, s.id)].filter(Boolean);
 const inSession = (db, s, id) => peopleIn(db, s).includes(id);
+/** Both checked in to that session (the review gate). */
+const bothHere = (db, sid, a, b) => [a, b].every((id) => (db.checkins || []).some((c) => c.session_id === sid && c.lifter_id === id));
 /** A session the way the server's decorate() sends it (SessionView, SPEC 3.1): partners locked in only; my row read through
  *  partnerState; requests waiting, on my own sessions only. */
 function view(db, s, me, now = new Date()) {
@@ -771,6 +792,7 @@ function lockStore(db) {
   }
   return {
     sessions: db.sessions, partners: (db.partners ||= []), asks: (db.asks ||= []), blocks: (db.blocks ||= []), presence: (db.presence ||= []),
+    checkins: (db.checkins ||= []), late: (db.late ||= []),
     lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: "everyone", created_at: null, onboarded_at: null } : null; },
     newId: () => "m" + Date.now().toString(36) + (db.seq = (db.seq | 0) + 1),
   };
@@ -821,6 +843,8 @@ function runAutos(db, now = Date.now()) {
     const st = lockStore(db), rules = lockRules();
     const row = db.partners.find((p) => p.session_id === s.id && p.lifter_id === "me");
     if (a.do === "lock") tellDemo(db, "lock", liftLock(st, s.id, a.who, "me", rules, a.at), s, { me: a.who, target: "me", requested_at: row && row.requested_at, with: nameOf(db, a.who) }, a.at);
+    // a sample person checks in a moment after I do (SPEC 6.1): the same lift_checkin a real tap runs
+    else if (a.do === "checkin") tellDemo(db, "checkin", liftCheckin(st, s.id, a.who, null, rules, a.at), s, { me: a.who, others: peopleIn(db, s).filter((x) => x !== a.who) }, a.at);
     else if (a.do === "decline") tellDemo(db, "decline", liftDrop(st, s.id, a.who, "me", "requested", null, rules, a.at), s, { me: a.who, target: "me", requested_at: row && row.requested_at }, a.at);
     // a post moved to a real gym, or made instant, since the ask was queued gets no sample asks (GC Δ L18)
     else if (a.do === "request") { if (s.host_id !== "me" || s.instant || s.status !== "open" || !SAMPLE_GYMS.some((g) => g.id === s.gym_id)) continue; const r = liftJoin(st, s.id, a.who, rules, null, a.at); tellDemo(db, "join", r, s, { me: a.who, locked: lockedIds(db, s.id).length }, a.at); }
@@ -856,6 +880,19 @@ export function demoRunOut(id) {
   const db = demo(), s = db.sessions.find((x) => x.id === id);
   if (!s || s.host_id === "me") return false;
   const T = new Date(Date.now() + 59 * 60000);
+  Object.assign(s, { starts_at: T.toISOString(), date: ymdIn(T, s.tz || TZ), start_min: minutesIn(T, s.tz || TZ) });
+  runAutos(db); saveDemo(db);
+  return true;
+}
+
+/** Demo only (SPEC 6.3, labelled on the page, never on the live site): a locked session of mine jumps in time. "checkin": it
+ *  starts in 20 minutes (check-in is open); "end": it started 31 minutes ago (check-in has closed, the card leaves and the
+ *  review opens). Rewrites starts_at, date and start_min together (D47), so the card's day and time agree with its countdown. */
+export function demoJump(id, to) {
+  if (LIVE) return false;
+  const db = demo(), s = db.sessions.find((x) => x.id === id);
+  if (!s || !inSession(db, s, "me") || !["checkin", "end"].includes(to)) return false;
+  const T = new Date(Math.round((Date.now() + (to === "checkin" ? 20 : -31) * 60000) / 60000) * 60000);
   Object.assign(s, { starts_at: T.toISOString(), date: ymdIn(T, s.tz || TZ), start_min: minutesIn(T, s.tz || TZ) });
   runAutos(db); saveDemo(db);
   return true;
@@ -902,7 +939,7 @@ function demoInbox(db) {
   const news = notes.filter((x) => !x.read_at && noticeLine(x, 0, now)).length;
   const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
-  const todo = answer.length;   // open check-ins join the count when LK4 draws I'm here (the server's inbox(), identical)
+  const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
   return { now: now.toISOString(), todo, news, answer, locked, waiting, hosting: post ? views.get(post.id) : null, recent, last };
 }
 
@@ -994,7 +1031,7 @@ const demoApi = {
     const m = r.me;
     // the Sessions badge comes back with the list (my requests whose hour has come were closed by demo()'s sweep)
     const box = r.code === "slow" ? null : demoInbox(db);
-    return { ...out(r, { status: m.status, gym: m.gym, gym_id: m.gym_id, until: m.until, hidden: m.hidden, picked: m.picked }, people), inbox: box && { todo: box.todo, news: box.news } };
+    return { ...out(r, { status: m.status, gym: m.gym, gym_id: m.gym_id, until: m.until, hidden: m.hidden, picked: m.picked }, people), inbox: box && { todo: box.todo, news: box.news, bar: nowItem(box, new Date()) } };
   },
   async post(input) {
     needGood(demo());
@@ -1123,6 +1160,29 @@ const demoApi = {
   /** The old name for cancel (whatever my row is). */
   async leave(id, opts = {}) { return demoApi.cancel(id, opts); },
   async sessions() { const db = demo(); needMe(db); return demoInbox(db); },
+  /* check-in and running late (SPEC 2.4, slice LK4): the twins of lift_checkin / lift_late, the server's sentences; a sample
+     partner checks in a moment after I do (SPEC 6.1); sample people read nothing, so nobody else is told */
+  async checkin(id) {
+    const db = demo(); needGood(db);
+    const s = db.sessions.find((x) => x.id === id);
+    const r = liftCheckin(lockStore(db), id, "me", null, lockRules(), Date.now());
+    if (r.code === "gone") fail("This session was called off.");
+    if (r.code === "not_in") fail("You're not locked in to this session.");
+    if (r.code === "closed") fail("Check-in closed 30 minutes after the start.");
+    if (r.code === "early") { const e = new Error(`Check-in opens at ${fmtTime(minutesIn(new Date(r.opens_at), s.tz || TZ))}.`); e.reason = e.message; e.code = "early"; e.opens_at = r.opens_at; throw e; }
+    if (!r.again) for (const who of peopleIn(db, s)) if (who !== "me" && !(db.checkins || []).some((c) => c.session_id === id && c.lifter_id === who)) addAuto(db, "checkin", who, id);
+    saveDemo(db);
+    return { ok: true, again: !!r.again, here: r.here, need: r.need, everyone: !!r.everyone };
+  },
+  async late(id, minutes) {
+    const db = demo(); needGood(db);
+    const r = liftLate(lockStore(db), id, "me", [5, 10, 15].includes(minutes) ? minutes : null, lockRules(), Date.now());
+    const says = { bad: "Pick 5, 10 or 15 minutes.", gone: "This session was called off.", not_in: "You're not locked in to this session.", closed: "Check-in closed 30 minutes after the start.",
+      early: "You can send this from 2 hours before.", here: "You're checked in already.", enough: "You've told them three times. See you there." };
+    if (says[r.code]) { const e = new Error(says[r.code]); e.reason = e.message; e.code = r.code; throw e; }
+    saveDemo(db);
+    return { ok: true, minutes: r.minutes, sent: r.sent };
+  },
   async seen() {
     const db = demo(); const me = needMe(db), at = new Date().toISOString();
     for (const x of db.notices || []) if (x.lifter_id === me.id && !x.read_at) x.read_at = at;
@@ -1157,7 +1217,9 @@ const demoApi = {
     const items = db.sessions.filter((s) => s.status !== "cancelled" && reviewOpen(s.starts_at) && inSession(db, s, me.id))
       .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
       .map((s) => ({ session: { id: s.id, focus: s.focus, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at },
-        people: peopleIn(db, s).filter((id) => id !== me.id && !done.has(`${s.id}:${id}`)).map((id) => personOf(db, id)).filter(Boolean).map(pub) }))
+        // the review gate (SPEC 4.4, the server's to_review): from the start when we both checked in, else after T + 30
+        people: peopleIn(db, s).filter((id) => id !== me.id && !done.has(`${s.id}:${id}`) && reviewReady(s.starts_at, bothHere(db, s.id, me.id, id), new Date()))
+          .map((id) => personOf(db, id)).filter(Boolean).map(pub) }))
       .filter((i) => i.people.length);
     return { items };
   },
@@ -1174,6 +1236,7 @@ const demoApi = {
     if (!reviewOpen(s.starts_at)) fail(Date.parse(s.starts_at) > Date.now() ? "You can review once the session has started." : "Reviews close 14 days after a session.");
     const people = peopleIn(db, s);
     if (!people.includes(me.id) || !people.includes(subjectId)) fail("You can only review people you were in a session with.");
+    if (!reviewReady(s.starts_at, bothHere(db, s.id, me.id, subjectId), new Date())) fail("Reviews open 30 minutes after the start, or at the start once you've both checked in.");
     if ((db.reviews || []).some((r) => r.session_id === s.id && r.from === me.id && r.about === subjectId)) fail("You've already reviewed them for this session.");
     (db.reviews ||= []).push({ id: "rv" + Date.now(), session_id: s.id, from: me.id, about: subjectId, ...c.value, hidden: false, at: new Date().toISOString() });
     saveDemo(db); return { ok: true };
@@ -1529,6 +1592,8 @@ const liveApi = {
   decline: (id, lifter) => call("decline", { id, lifter }),
   cancel: (id, opts = {}) => call("cancel", { id, ...opts }),
   sessions: () => call("sessions"),
+  checkin: (id) => call("checkin", { id }),
+  late: (id, minutes) => call("late", { id, minutes }),
   seen: () => call("seen"),
   calendarLink: () => call("calendar_link"),
   calendarReset: () => call("calendar_reset"),

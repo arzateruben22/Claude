@@ -100,7 +100,7 @@ await test("LK2c two sample people ask to join my post at a sample gym; locking 
   const box = await api.sessions();
   assert.deepEqual(box.answer.map((a) => a.from.name).sort(), ["Rhea K.", "Sam O."], "Sam and Rhea asked");
   assert.equal(box.answer[0].rivals, 1);
-  assert.equal(box.todo, 2);
+  assert.equal(box.todo, 3, "two requests and the seeded Dev check-in");
   assert.equal((await row(r.session.id)).requests, 2, "own card: 2 people want in");
   await api.lock(r.session.id, "h3");
   const after = await api.sessions();
@@ -136,6 +136,7 @@ await test("GC Δ L18 a post moved from a sample gym to a real gym gets no sampl
 
 await test("LS D33 a post under 2 hours away is instant: the first Spot me gets the spot", async () => {
   await fresh();
+  const d = db(); d.sessions = d.sessions.filter((x) => x.id !== "lk-dev"); d.partners = d.partners.filter((x) => x.session_id !== "lk-dev"); put(d);   // the seeded Dev session sits 25 minutes out
   const T = new Date(Date.now() + 20 * 60000), m = minutesIn(T, "UTC");   // 20 minutes: clear of the seeded Leo session (115 out)
   const r = await api.post({ level: "intermediate", gym_id: "s0002", gym: "", date: ymdIn(T, "UTC"), start_min: m - (m % 5), focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
   assert.equal(r.session.instant, true);
@@ -264,7 +265,7 @@ await test("LS 1.5 Delete calls the session off (it stays in the store), and the
   void instantIn;
 });
 
-await test("LK2d review: Can't make it inside 2 hours sends nothing late until late_ok is true; an open check-in isn't in todo", async () => {
+await test("LK2d review: Can't make it inside 2 hours sends nothing late until late_ok is true; LK4 an open check-in counts in todo", async () => {
   await fresh();
   const s = await row("s8");
   await api.join("s8", s.starts_at);
@@ -273,7 +274,7 @@ await test("LK2d review: Can't make it inside 2 hours sends nothing late until l
   move(20);
   const box = await api.sessions();
   assert.ok(box.locked.some((l) => l.session.id === "s8"), "locked, inside the check-in window");
-  assert.equal(box.todo, 0, "no I'm here button yet (LK4), so no number");
+  assert.equal(box.todo, 2, "two open check-ins: this one and the seeded Dev session (LK4 draws I'm here)");
   move(60);
   await assert.rejects(api.cancel("s8", { only: "locked" }), (e) => e.code === "would_be_late");
   await assert.rejects(api.leave("s8"), (e) => e.code === "would_be_late");
@@ -339,6 +340,71 @@ await test("LK3 S6a S6b demo: three reports only hide (my lock stays); a moderat
   const mine = db().partners.find((p) => p.session_id === "s1" && p.lifter_id === "me");
   assert.deepEqual([mine.status, mine.ended_by, mine.late_cancel], ["cancelled", "system", false]);
   assert.ok(box.recent.some((x) => x.kind === "session_off" && /^Legs with Maya L\. · .* is off\./.test(x.line)));
+});
+
+await test("LK4 SPEC 6.2 #1 sign-in seeds a private session with Dev 25 to 30 minutes out with his late note; I'm here, then Dev checks in a moment later: Both here", async () => {
+  await fresh();
+  const dev = db().sessions.find((x) => x.id === "lk-dev"), leo = db().sessions.find((x) => x.id === "lk-leo");
+  assert.ok(dev, "seeded"); assert.equal(dev.host_id, "h2"); assert.equal(dev.visibility, "private");
+  const mins = (Date.parse(dev.starts_at) - Date.now()) / 60000;
+  assert.ok(mins > 24 && mins <= 30, `${mins} minutes out`);
+  assert.ok(Math.abs(Date.parse(leo.starts_at) - Date.parse(dev.starts_at)) >= 90 * 60000, "Dev and Leo at least 90 minutes apart");
+  let box = await api.sessions();
+  const card = box.locked.find((l) => l.session.id === "lk-dev");
+  assert.equal(card.people[0].late, 5, "Dev is running 5 min late");
+  assert.equal(card.me_here, false);
+  assert.ok(box.todo >= 1);
+  const p = await api.pulse({});
+  assert.deepEqual([p.inbox.bar.type, p.inbox.bar.id, p.inbox.bar.with], ["checkin", "lk-dev", "Dev P."], "the now-bar");
+  const r = await api.checkin("lk-dev");
+  assert.deepEqual([r.ok, r.again, r.here, r.need, r.everyone], [true, false, 1, 2, false]);
+  assert.equal((await api.checkin("lk-dev")).again, true, "twice is fine");
+  await wait(120);
+  box = await api.sessions();
+  const after = box.locked.find((l) => l.session.id === "lk-dev");
+  assert.deepEqual([after.me_here, after.people[0].here], [true, true], "Dev checked in after me");
+  assert.ok((await lines()).includes("Dev P. is here."));
+  assert.equal(box.todo, 0); assert.equal((await api.pulse({})).inbox.bar, null);
+  await assert.rejects(api.late("lk-dev", 5), /checked in already/);
+});
+
+await test("LK4 running late: 7 is refused, 10 is sent and counted, three at most; the sessions read says how many are left", async () => {
+  await fresh();
+  await assert.rejects(api.late("lk-leo", 7), /Pick 5, 10 or 15/);
+  assert.deepEqual(await api.late("lk-leo", 10), { ok: true, minutes: 10, sent: 1 });
+  await api.late("lk-leo", 5); await api.late("lk-leo", 15);
+  const card = (await api.sessions()).locked.find((l) => l.session.id === "lk-leo");
+  assert.deepEqual([card.me_late, card.late_left], [15, 0]);
+  await assert.rejects(api.late("lk-leo", 5), (e) => e.code === "enough");
+  await assert.rejects(api.checkin("lk-leo"), (e) => e.code === "early" && /^Check-in opens at \d{1,2}:\d\d [AP]M\.$/.test(e.message));
+});
+
+await test("LK4 SPEC 6.3 demo time jumps rewrite starts_at, date and start_min together; the end jump opens the review (check-in closed)", async () => {
+  await fresh();
+  assert.equal(mod.demoJump("lk-leo", "checkin"), true);
+  const leo = db().sessions.find((x) => x.id === "lk-leo");
+  const T = new Date(leo.starts_at);
+  assert.ok(Math.abs(T - Date.now() - 20 * 60000) < 61000, "starts in 20 minutes");
+  assert.deepEqual([leo.date, leo.start_min], [ymdIn(T, leo.tz), minutesIn(T, leo.tz)]);
+  assert.ok(!(await api.toReview()).items.some((i) => i.session.id === "lk-leo"));
+  await assert.rejects(api.review("lk-leo", "h7", { outcome: "great" }), /once the session has started/);
+  mod.demoJump("lk-leo", "end");
+  const box = await api.sessions();
+  assert.ok(!box.locked.some((l) => l.session.id === "lk-leo"), "the card leaves");
+  assert.deepEqual((await api.toReview()).items.find((i) => i.session.id === "lk-leo").people.map((p) => p.id), ["h7"]);
+  assert.equal(mod.demoJump("s4", "end"), false, "only my own sessions");
+});
+
+await test("LK4 the review gate in the demo: at T+5 with only me here the review waits; with both here it opens at the start", async () => {
+  await fresh();
+  const d = db(); const dev = d.sessions.find((x) => x.id === "lk-dev");
+  const T = new Date(Date.now() - 5 * 60000); dev.starts_at = T.toISOString(); put(d);
+  await api.checkin("lk-dev");
+  await assert.rejects(api.review("lk-dev", "h2", { outcome: "great" }), /Reviews open 30 minutes after the start/);
+  assert.ok(!(await api.toReview()).items.some((i) => i.session.id === "lk-dev"));
+  await wait(120);   // Dev checks in
+  assert.ok((await api.toReview()).items.some((i) => i.session.id === "lk-dev"));
+  assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "great" }), { ok: true });
 });
 
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);
