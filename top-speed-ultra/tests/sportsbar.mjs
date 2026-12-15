@@ -1,3 +1,4 @@
+// Requires the on-foot build. Run npx vite build --config src/onfoot/vite.sportsbar.config.ts first.
 // Phase S1 checks for the sports bar's page (PROJECT_OC_SPORTS_BAR.md, "### S1:"). Drives dist/sportsbar/sportsbar.html
 // (build it with `npx vite build --config src/onfoot/vite.sportsbar.config.ts`) in headless Chromium with SwiftShader
 // through the window.__onfoot hooks, and prints PASS or FAIL with the numbers each check saw. Screenshots go in
@@ -20,7 +21,7 @@
 //                                                      repair's shots sit beside the round they replace
 //
 // One browser at a time (this machine is shared by ten workflows). Frames here take seconds: be patient.
-import { chromium } from 'playwright';
+import { venueBrowser } from './venue-browser.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -29,7 +30,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const PAGE = process.env.BAR_HTML ? path.resolve(process.env.BAR_HTML) : path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');   // BAR_HTML: test another build (a frozen copy, while dist is rebuilt)
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
-const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
 const WALKS = Number((process.argv.find((a) => a.startsWith('--walks=')) ?? '--walks=1000').slice(8));
 const PRESETS = (process.argv.find((a) => a.startsWith('--presets=')) ?? '--presets=low,high,ultra').slice(10).split(',');
@@ -60,7 +60,7 @@ const T = 2400000;
 
 let browser = null;
 async function open(size, query, touch = false, init = null) {
-  if (!browser || !browser.isConnected()) browser = await chromium.launch({ executablePath: existsSync(EXE) ? EXE : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  if (!browser || !browser.isConnected()) browser = await venueBrowser();
   const ctx = await browser.newContext(touch ? { viewport: { width: size[0], height: size[1] }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: size[0], height: size[1] } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(T);
@@ -1799,6 +1799,7 @@ if (want('lot57')) {
     return `dist/onfoot/index.html ${m ? m[1] : '(built)'}`;
   });
 }
+await closeAll();
 const pass = results.filter((r) => r.ok).length;
 console.log(`\n${pass} of ${results.length} pass`);
 save();

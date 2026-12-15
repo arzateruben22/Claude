@@ -1,5 +1,6 @@
-// Build with npx vite build --config src/onfoot/vite.config.ts, then node tests/diamond-restore.mjs
-import { chromium } from 'playwright';
+// Requires the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.
+import { existsSync } from 'node:fs';
+import { venueBrowser } from './venue-browser.mjs';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -20,8 +21,9 @@ assert.equal(VENUES.find(v => v.id === 'lot57').name, LOT57_NAME);
 assert.equal(shownRoad(LOT57_ROAD), LOT57_NAME);
 console.log('PASS old Free Drive start, venue ID, road label');
 const url = pathToFileURL(resolve(process.argv[2] || 'dist/onfoot/index.html'));
+if (!existsSync(url)) throw new Error('Requires the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.');
 url.search = 'quality=high&day=Sat&hour=14&hint=0';
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await venueBrowser();
 try {
   const p = await b.newPage({ viewport: { width: 375, height: 812 } });
   const errors = [];
