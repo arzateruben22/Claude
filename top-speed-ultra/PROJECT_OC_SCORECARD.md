@@ -6,7 +6,7 @@ has proof for. Claude reviews each round and keeps or corrects the scores. A sco
 
 Scores are judgement against the "full marks" line, backed by the proof named. Claude scored round 4 at 63/100.
 The round 6 proposal starts at 66/100. The total below assumes #38 through #42 together, pending Claude’s review.
-The individual changes are in #38 (1a), #39 (1b), #40 (3a) and #41 (5a). #42 adds a device test and keeps 5c at 3.
+The individual changes are in #38 (1a), #39 (1b, 1c), #40 (3a) and #41 (5a). #42 adds a device test and keeps 5c at 3.
 
 ## 1. Seamless world continuity (25)
 
@@ -50,7 +50,7 @@ The individual changes are in #38 (1a), #39 (1b), #40 (3a) and #41 (5a). #42 add
 | 5b Load and transition time | 5 | 3 | Any venue or city entry under 2 s on a mid phone (software-render estimate scaled) | Not measured |
 | 5c Stability | 4 | 3 | WebGL context loss, quality switches and long sessions recover with no leak | [Round 6](control/gfx/r6-iphone/) completed a ten-minute browser drive with zero context losses and a copyable report. Real device runs, repeated transitions and recovery under memory pressure remain open. |
 
-**Total: 70 / 100** (continuity 18/25, realism 15/25, venues 15/20, driving 11/15, phone 11/15)
+**Total: 71 / 100** (continuity 19/25, realism 15/25, venues 15/20, driving 11/15, phone 11/15)
 
 ## Rules for scoring
 

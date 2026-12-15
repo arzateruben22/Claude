@@ -17,7 +17,7 @@ Each original build lacked the hidden control. Both updated widths passed. At 14
 
 ## Combined driving load
 
-Here are the joint results for the normal offline game with all five changes, before the final Retro TV re-entry fix. All 72 traffic frames matched. High draws held steady and the peak at 375 dropped by 9,954,960 bytes. The separate two-cycle phone check at DPR 3 passed 2/2 on each build with 284.8 → 270 MB peak and 95.4 MB after the second switch back to Low.
+Here are the joint results for the normal offline game with all five changes, rechecked on the final combined freeze `f108b7b88a04`. All 72 traffic frames matched. High draws held steady and the peak at 375 dropped by 9,954,960 bytes. The separate two-cycle phone check at DPR 3 passed 2/2 on each build with 284.8 → 270 MB peak and 95.4 MB after the second switch back to Low.
 
 ### Driving
 
