@@ -26,7 +26,7 @@ const sizes = {
 
 async function check(name, fn) {
   try { await fn(); results.push({ ok: true, name }); process.stdout.write("."); }
-  catch (e) { results.push({ ok: false, name, err: String(e && e.message || e).split("\n")[0] }); process.stdout.write("F"); }
+  catch (e) { results.push({ ok: false, name, err: String(e && e.message || e).split("\n")[0] }); process.stdout.write(process.env.E2E_VERBOSE ? `\nF ${name}: ${String(e && e.message || e).split("\n")[0]}\n` : "F"); }
 }
 /* opts.clock: install Playwright's clock (time runs, fastForward jumps it). opts.timezoneId: the viewer's time zone. opts.reducedMotion: "reduce" for the reduced-motion checks. opts.now: the page's clock stands still at this moment (timers still run). */
 async function open(browser, size, hash = "", opts = {}) {
@@ -47,14 +47,25 @@ async function open(browser, size, hash = "", opts = {}) {
 const go = async (p, view) => { await p.evaluate((v) => { location.hash = "#" + v; }, view); await p.waitForTimeout(600); await p.evaluate(() => scrollTo(0, 0)); };
 const noToast = (p) => p.evaluate(() => document.querySelector("#toast")?.classList.remove("is-on"));
 async function shot(p, name) { if (!SHOTS) return; fs.mkdirSync(OUT, { recursive: true }); await noToast(p); await p.waitForTimeout(250); await p.screenshot({ path: path.join(OUT, name + ".png") }); }
-async function signIn(p) {
+/* opts.dev / opts.leo: keep the seeded Dev (+25 min, check-in open, SPEC 6.2 #1) / Leo (+115 min, #2) session. Without
+   them both are taken out of the store, so a post or a Spot me soon after sign-in isn't refused as busy, whatever minute
+   the run starts on, and the checks written before LK4 see the inbox they were written for (no open check-in, no now-bar). */
+async function signIn(p, opts = {}) {
   await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
   await p.fill("#sEmail", "test@example.com"); await p.fill("#sName", "Chris Hall"); await p.click("#signinSubmit"); await p.waitForTimeout(700);
   if (await p.isVisible("#prSex [data-v=male]")) {
     await p.click("#prSex [data-v=male]"); await p.fill("#st-weight_kg", "80"); await p.fill("#st-bench", "100"); await p.fill("#st-squat", "140");
     await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(600);
   }
+  if (!opts.dev || !opts.leo) { await dropSeeded(p, { dev: !opts.dev, leo: !opts.leo }); await p.reload(); await p.waitForTimeout(700); }
 }
+const dropSeeded = (p, which) => p.evaluate((which) => {
+  const db = JSON.parse(localStorage.getItem("spotme_demo_v1") || "null"); if (!db || !db.sessions) return;
+  const re = new RegExp(`^lk-(${["dev", "leo"].filter((k) => which[k]).join("|")})`), off = (id) => re.test(id || "");
+  db.sessions = db.sessions.filter((s) => !off(s.id)); db.partners = (db.partners || []).filter((r) => !off(r.session_id));
+  db.late = (db.late || []).filter((r) => !off(r.session_id)); db.autos = (db.autos || []).filter((a) => !off(a.session_id));
+  localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+}, which);
 /* Live mode with no backend: js/config.js is served filled in (a fake Supabase host), and every call to that host
    answers empty-but-valid JSON (LIVE_EMPTY's shape for the calls the page makes on its own, else {}), so the page
    boots as the live site would before anyone has posted anything.
@@ -644,11 +655,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
-  /* 4. time zones: a viewer in New York just after midnight (Tue 15 Dec 2026), a gym in Los Angeles where it's still Monday 9:30 PM */
+  /* 4. time zones: a viewer in New York just after midnight (Tue 15 Dec 2026), a gym in Los Angeles where it's still Monday 9:20 PM */
   {
     const LA = "America/Los_Angeles";
-    const p = await open(browser, "phone", "#partners", { timezoneId: "America/New_York", now: "2026-12-15T05:30:00Z" });
-    // half an hour away: a last-minute post, so it's instant (a request session's last hour would leave it off the list)
+    const p = await open(browser, "phone", "#partners", { timezoneId: "America/New_York", now: "2026-12-15T05:20:00Z" });
+    // 40 minutes away (check-in, which takes Add to calendar's place, opens at 30): a last-minute post, so it's instant (a request session's last hour would leave it off the list)
     await editDemo(p, [["s1", { tz: LA, date: "2026-12-14", start_min: 22 * 60, instant: true }]]);
     const row = '#cards .p-card[data-id="s1"]';
     await check("time zones: a Partners row for a gym in another zone shows the gym's time and names the zone", async () => {
@@ -1987,17 +1998,109 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       const after = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).partners.find((r) => r.session_id === "s1" && r.lifter_id === "me"));
       assert.equal(after.late_cancel, true);
     });
-    await check("LK2d review: a locked session inside its check-in window keeps one coral on Sessions and no number on the tab (I'm here is LK4)", async () => {
+    await check("LK4: a locked session inside its check-in window: I'm here is the one coral on Sessions, and the open check-in is a number on the tab (LS3.3)", async () => {
       const sid = await p.getAttribute("#lockedList .lk-card[data-role=host]", "data-id");
       await moveDemo(sid, 20);
       await p.reload(); await p.waitForTimeout(1200); await go(p, "sessions");
       assert.equal(await count(p, `#lockedList .lk-card[data-id="${sid}"]`), 1);
       await oneCoral("in the check-in window");
+      assert.equal(await count(p, `#lockedList .lk-card[data-id="${sid}"] [data-act=here].btn-brand`), 1, "I'm here is the coral");
       const v = await tab();
-      assert.ok(!v.text, `no number on the tab: ${JSON.stringify(v)}`);
+      assert.equal(v.text, "1", `the open check-in counts: ${JSON.stringify(v)}`);
       await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(200);
       await oneCoral("at 320"); await noHScroll(p);
       await p.setViewportSize({ width: 390, height: 664 });
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* LK4: the seeded Dev session: running late, I'm here, Both here, the end of the session and its review; the now-bar */
+    const p = await open(browser, "phone");
+    await signIn(p, { dev: true, leo: true });
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const card = '#lockedList .lk-card[data-id="lk-dev"]';
+    const tabN = async () => Number((await p.$eval(".bottom-nav [data-todo-count]", (el) => (!el.hidden && el.getClientRects().length && !el.classList.contains("is-dot") ? el.textContent : ""))) || 0);
+    const brands = (sel) => p.$$eval(sel, (a) => a.filter((b) => b.getClientRects().length).length);
+    await check("LK4 seeded offsets: Dev starts 25 to 30 minutes after sign-in, Leo 115 to 120, at least 90 minutes apart", async () => {
+      const at = await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); const f = (id) => Date.parse(db.sessions.find((s) => s.id === id).starts_at); return { dev: f("lk-dev"), leo: f("lk-leo"), now: Date.now() }; });
+      const dev = (at.dev - at.now) / 60000, leo = (at.leo - at.now) / 60000;
+      assert.ok(dev > 20 && dev <= 30, `Dev in ${dev} min`); assert.ok(leo > 110 && leo <= 120, `Leo in ${leo} min`);
+      assert.ok(leo - dev >= 90, "90 minutes apart");
+    });
+    await check("LS e2e#25 the now-bar: one line with I'm here on Feed, Partners and You; none on Sessions; it adds no coral; no sideways scroll at 320 and 1280", async () => {
+      for (const v of ["feed", "partners", "you"]) {
+        await go(p, v); await p.waitForTimeout(300);
+        assert.equal(await count(p, ".now-bar:not([hidden])"), 1, `#${v}: one now-bar`);
+        assert.match(await text(p, "#nbLine"), /^Bench with Dev P\. · starts in \d+ min$/, `#${v}`);
+        assert.equal(await text(p, "#nbBtn"), "I'm here");
+        assert.equal(await brands(".now-bar .btn-brand"), 0, `#${v}: the now-bar adds no coral to the view's own`);
+      }
+      await go(p, "sessions");
+      assert.equal(await count(p, ".now-bar:not([hidden])"), 0, "no now-bar on Sessions");
+      await go(p, "feed");
+      for (const w of [320, 1280]) { await p.setViewportSize({ width: w, height: 700 }); await p.waitForTimeout(250); await noHScroll(p); }
+      await p.setViewportSize({ width: 390, height: 664 });
+      await shot(p, "lk4-390-feed-nowbar");
+    });
+    await check("LS e2e#11 Running late → 5, 10, 15 chips → 10 min → Told Dev P.: 10 min late", async () => {
+      await go(p, "sessions");
+      await p.click(`${card} [data-act=late]`); await p.waitForTimeout(200);
+      assert.deepEqual(await p.$$eval(`${card} .lk-late [data-late]`, (a) => a.map((b) => b.textContent)), ["5 min", "10 min", "15 min"]);
+      for (const b of await p.$$(`${card} .lk-late .chip`)) assert.ok((await b.boundingBox()).height >= 44, "44px chips");
+      await p.click(`${card} [data-late="10"]`); await p.waitForTimeout(700);
+      assert.match(await text(p, `${card} .lk-told`), /^Told Dev P\.: 10 min late\. Update$/);
+      const row = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).late.find((r) => r.session_id === "lk-dev" && r.lifter_id === "me"));
+      assert.equal(row.minutes, 10);
+      await shot(p, "lk4-390-late-told");
+    });
+    await check("LS e2e#10 I'm here is the coral → the You're here pill in place → shortly Both here; the tab number drops by one", async () => {
+      await go(p, "sessions");
+      assert.equal(await count(p, `${card} [data-act=here].btn-brand`), 1, "I'm here is the coral");
+      const before = await tabN();
+      assert.ok(before >= 1, `the open check-in counts: ${before}`);
+      await p.click(`${card} [data-act=here]`);
+      await p.waitForSelector(`${card} .lk-here .pill-ok`, { timeout: 3000 });
+      await p.waitForFunction((c) => /Both here/.test(document.querySelector(`${c} .lk-note`)?.textContent || ""), card, { timeout: 6000 });
+      assert.equal(await count(p, `${card} .lk-told`), 0, "the told line goes once I'm here");
+      const t = Date.now(); let after = await tabN(); while (after !== before - 1 && Date.now() - t < 4000) { await p.waitForTimeout(200); after = await tabN(); }
+      assert.equal(after, before - 1, "the tab number drops by one");
+      await shot(p, "lk4-390-both-here");
+      noErrors(p);
+    });
+    await check("LS e2e#13 Demo: jump to the end → the card leaves and Review your partners lists the session", async () => {
+      await p.click(`${card} [data-act=jump-end]`); await p.waitForTimeout(1200);
+      assert.equal(await count(p, card), 0, "the card leaves at T+30");
+      assert.equal(await count(p, '#reviewList [data-sid="lk-dev"]'), 1, "the review is open");
+      await shot(p, "lk4-390-review-open");
+      noErrors(p);
+    });
+    await check("scan#27 a started locked session stays on Sessions until 30 minutes after its start", async () => {
+      await p.evaluate(async () => {
+        const { ymdIn, minutesIn } = await import(new URL("js/levels.js", location.href).href);
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1")), s = db.sessions.find((x) => x.id === "lk-leo"), T = new Date(Date.now() - 10 * 60000);
+        Object.assign(s, { starts_at: T.toISOString(), date: ymdIn(T, s.tz), start_min: minutesIn(T, s.tz) });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1200); await go(p, "sessions");
+      const c = '#lockedList .lk-card[data-id="lk-leo"]';
+      assert.equal(await count(p, c), 1, "still listed 10 minutes in");
+      assert.equal(await p.getAttribute(c, "data-phase"), "checkin");
+      assert.equal(await count(p, `${c} [data-act=out]`), 0, "no Can't make it after the start");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* LS e2e#25: tapping I'm here on the now-bar */
+    const p = await open(browser, "phone");
+    await signIn(p, { dev: true, leo: true });
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    await check("LS e2e#25 I'm here on the now-bar → You're here, then the bar goes", async () => {
+      await go(p, "partners");
+      await p.click("#nbBtn");
+      await p.waitForFunction(() => /You're here/.test(document.querySelector("#nowBar")?.textContent || ""), null, { timeout: 3000 });
+      await p.waitForSelector("#nowBar", { state: "hidden", timeout: 8000 });
+      const row = await p.evaluate(() => (JSON.parse(localStorage.getItem("spotme_demo_v1")).checkins || []).find((r) => r.session_id === "lk-dev" && r.lifter_id === "me"));
+      assert.ok(row, "checked in");
       noErrors(p);
     });
     await p.context().close();
@@ -2046,7 +2149,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
   }
   {   /* LK3: Can't make it with a reason and an honest late warning (LS e2e#12); a host's Remove and fixed time and place (LS e2e#16) */
     const p = await open(browser, "phone", "", { clock: true });
-    await signIn(p);
+    await signIn(p, { leo: true });
     await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
     const store = () => p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")));
     const corals = () => p.$$eval("#view-mine .btn-brand", (a) => a.filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()));
