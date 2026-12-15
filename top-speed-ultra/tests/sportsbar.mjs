@@ -78,6 +78,21 @@ async function open(size, query, touch = false, init = null) {
 const closeAll = async () => { await browser?.close().catch(() => {}); browser = null; };
 const frames = async (page, n = 2) => { const f0 = await page.evaluate(() => window.__onfoot.frames); await page.waitForFunction((k) => window.__onfoot.frames >= k, f0 + n, { timeout: T, polling: 200 }); };
 async function shot(page, name) { await frames(page, 1); await page.screenshot({ path: path.join(OUT, name), timeout: 900000 }); return name; }
+// Door and pose albums need two actual draws (the settle frame and shot).
+// Let the page count both, then keep that exact frame for screenshot and
+// visibility inspection. A slow readback no longer advances the crowd.
+async function capturePose(page, name) {
+  await page.evaluate(async (timeout) => {
+    const o = window.__onfoot, frame = o.frames + 2, start = performance.now();
+    o.freeze(false);
+    while (o.frames < frame) {
+      if (performance.now() - start > timeout) throw Error('Timed out rendering the pose');
+      await new Promise(requestAnimationFrame);
+    }
+    o.freeze(true);
+  }, T);
+  await page.screenshot({ path: path.join(OUT, name), timeout: 900000 });
+}
 const H = (page, js) => page.evaluate(js);
 const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n));
 
@@ -639,8 +654,7 @@ if (want('cross')) {
             const door = '${door}', out = door === 'back' ? [0, 1] : [0, -1], c = door === 'main' ? [10.9, 0.38] : door === 'back' ? [7.6, 16.4] : [17.1, 0.35];   // (2026-12-08: the three doors; the main door at u 10.3 to 12.1 since the entrance moved west; u 20.75 to 22.55 on the storefront since that evening; u 10.0 to 11.8 since the mirror, 2026-12-09)
             const k = ${sideIn ? -1.4 : 0.6}, p = g(c[0] + out[0] * k, c[1] + out[1] * k); o.go(p[0], p[1]);
             const yaw = Math.atan2(out[0] * f.A[0] + out[1] * f.B[0], out[0] * f.A[1] + out[1] * f.B[1]) * 180 / Math.PI; o.look(yaw, -4); })()`);
-          await frames(page, 1);
-          const n = png(`s1-door-${door}-${sideIn ? 'in' : 'out'}-${q}-${hour}00`); await shot(page, n); names.push(n);
+          const n = png(`s1-door-${door}-${sideIn ? 'in' : 'out'}-${q}-${hour}00`); await capturePose(page, n); names.push(n);
           const v = await H(page, 'window.__onfoot.vis()'); summary[`door-${door}-${q}-${hour}-${sideIn ? 'in' : 'out'}`] = { state: v.state, parked: v.parked, yourCar: v.yourCar };
         }
         return names.join(', ');
@@ -942,8 +956,7 @@ if (want('shots')) {
         if (!FIXED.has(id)) await H(page, 'window.__onfoot.camera(null)');
         if (typeof s[3] === 'function') await H(page, `(() => { const o = window.__onfoot; (${s[3].toString()})(o); })()`); else await H(page, s[3]);
         await H(page, `window.__onfoot.setClock('Sat', ${hour})`);
-        await frames(page, 1);
-        const n = png(`s1-${size.join('x')}-${q}-${id}-${hour === 12 ? 'noon' : 'night'}`); await shot(page, n);
+        const n = png(`s1-${size.join('x')}-${q}-${id}-${hour === 12 ? 'noon' : 'night'}`); await capturePose(page, n);
         const st = await H(page, '(() => { const o = window.__onfoot, v = o.vis(); return { state: v.state, view: v.view, yourCar: v.yourCar, near: v.parked.near }; })()');
         return `${n}: ${st.view}, ${st.state}; parked near ${st.near}, your car ${st.yourCar}`;
       });
