@@ -5,8 +5,8 @@ venue performance, etc." Every round reads this file, works on the lowest-scorin
 has proof for. Claude reviews each round and keeps or corrects the scores. A score without proof stays where it was.
 
 Scores are judgement against the "full marks" line, backed by the proof named. Claude scored round 4 at 63/100.
-The 2026-12-15 round 5 proposal below assumes all four changes together, pending Claude's review. This branch
-carries 3a and the combined total. The changes to 2a and 1b are in #34 and #35. The handoff in #36 keeps 1a at 5.
+The round 6 proposal starts at 66/100. The total below assumes #38 through #42 together, pending Claude’s review.
+The individual changes are in #38 (1a), #39 (1b), #40 (3a) and #41 (5a). #42 adds a device test and keeps 5c at 3.
 
 ## 1. Seamless world continuity (25)
 
@@ -48,9 +48,9 @@ carries 3a and the combined total. The changes to 2a and 1b are in #34 and #35. 
 | --- | ---: | ---: | --- | --- |
 | 5a Memory and draw budget, moving camera, traffic on | 6 | 4 | Phone peak under 300 MB (ceiling 350), High draws not rising round to round | Peak 284.8 MB; High ~180 draws on Harbor |
 | 5b Load and transition time | 5 | 3 | Any venue or city entry under 2 s on a mid phone (software-render estimate scaled) | Not measured |
-| 5c Stability | 4 | 3 | WebGL context loss, quality switches and long sessions recover with no leak | r4 Diamond restore test; no long-session test |
+| 5c Stability | 4 | 3 | WebGL context loss, quality switches and long sessions recover with no leak | [Round 6](control/gfx/r6-iphone/) completed a ten-minute browser drive with zero context losses and a copyable report. Real device runs, repeated transitions and recovery under memory pressure remain open. |
 
-**Total: 66 / 100** (continuity 16/25, realism 15/25, venues 14/20, driving 11/15, phone 10/15)
+**Total: 70 / 100** (continuity 18/25, realism 15/25, venues 15/20, driving 11/15, phone 11/15)
 
 ## Rules for scoring
 
