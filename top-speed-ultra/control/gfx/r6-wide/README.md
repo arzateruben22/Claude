@@ -40,3 +40,20 @@ The extra time on the CPU at 1920 night (+8.1%) brought the 1920 average up 2.7%
 | 1920 night | [View](1920-night-before.jpg) | [View](1920-night-after.jpg) |
 | 2560 day | [View](2560-day-before.jpg) | [View](2560-day-after.jpg) |
 | 2560 night | [View](2560-night-before.jpg) | [View](2560-night-after.jpg) |
+
+## Phone and desktop cross-check
+
+The separate 375 and 1440 Free Drive run matched all 72 traffic frames on the two approaches and Harbor. High draw calls stayed flat on every sample including reflections. Peak 375 allocation fell by 3,654,000 bytes. The two GPU budget checks passed on both the baseline and the combined round build at 393 × 852, DPR 3. Peak across two switches fell from 284.8 to 270 MB, ending at the same 95.4 MB. This combined estimate includes #38’s filter scratch reuse. It covers driving only.
+
+### Driving
+
+Mean draws and triangles per frame, then peak estimated WebGL MiB. A single value means unchanged at the precision shown. Arrows run from base to candidate.
+
+| View | 375 calls | Tris | MiB | 1440 calls | Tris | MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Low day | 124.7 | 319,414 | 63.28 | 141.7 | 330,397 | 83.32 |
+| Low night | 128.0 | 319,776 | 63.28 | 144.7 | 330,711 | 83.32 |
+| High day | 157.7 | 457,896 | 166.82 | 174.7 | 475,943 | 231.86 |
+| High night | 161.0 | 459,042 | 166.99 | 176.0 | 470,703 | 231.86 |
+| Ultra day | 265.5 → 237.2 | 802,906 → 657,414 | 177.35 → 173.87 | 296.7 → 268.3 | 840,601 → 695,108 | 271.98 → 258.63 |
+| Ultra night | 268.8 → 240.5 | 804,167 → 658,675 | 177.55 → 174.07 | 297.8 → 269.5 | 835,759 → 690,267 | 271.98 → 258.63 |
