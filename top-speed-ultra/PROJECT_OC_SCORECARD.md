@@ -46,7 +46,7 @@ carries 3a and the combined total. The changes to 2a and 1b are in #34 and #35. 
 
 | Line | Pts | Now | Full marks | Gap today |
 | --- | ---: | ---: | --- | --- |
-| 5a Memory and draw budget, moving camera, traffic on | 6 | 5 | Phone peak under 300 MB (ceiling 350), High draws not rising round to round | [Round 6](control/gfx/r6-wide/) saves 27 draws and 143,955 triangles in each measured wide Ultra frame. High held steady. The driving phone check stayed under 300 MB. Both contexts together still exceed it on foot. Hardware cap applies. |
+| 5a Memory and draw budget, moving camera, traffic on | 6 | 5 | Phone peak under 300 MB (ceiling 350), High draws not rising round to round | [Round 6](control/gfx/r6-wide/) saves 27 draws and 143,955 triangles in each measured wide Ultra frame. High held steady. The driving phone check stayed under 300 MB. With #38 and #39, both measured transitions also fit at 375, DPR 1, with little room to spare. Hardware cap applies. |
 | 5b Load and transition time | 5 | 3 | Any venue or city entry under 2 s on a mid phone (software-render estimate scaled) | Not measured |
 | 5c Stability | 4 | 3 | WebGL context loss, quality switches and long sessions recover with no leak | r4 Diamond restore test; no long-session test |
 
