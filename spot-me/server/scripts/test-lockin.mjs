@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeDb, makeNet } from "./test-policy/mock.mjs";
-import { ymdIn, REVIEW_LIMITS } from "../functions/_shared/levels.js";
+import { ymdIn, REVIEW_LIMITS, PRESENCE } from "../functions/_shared/levels.js";
 
 const env = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon", RESEND_API_KEY: "re_test", SITE_URL: "https://spotme.test", MODERATOR_EMAIL: "mods@example.com", CRON_KEY: "k".repeat(32) };
 const handlers = [];
@@ -17,10 +17,14 @@ console.error = () => {};
 makeNet();
 
 const A = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1", B = "b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1", W = "e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1";
+const C = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1", D = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1", E = "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1";
 const users = {
   "tok-a": { id: A, email: "ana@example.com", user_metadata: { name: "Ana Ruiz" } },
   "tok-b": { id: B, email: "ben@example.com", user_metadata: { name: "Ben Park" } },
   "tok-w": { id: W, email: "wes@example.com", user_metadata: { name: "Wes Lane" } },
+  "tok-c": { id: C, email: "cal@example.com", user_metadata: { name: "Cal Moss" } },
+  "tok-d": { id: D, email: "dee@example.com", user_metadata: { name: "Dee Fox" } },
+  "tok-e": { id: E, email: "eli@example.com", user_metadata: { name: "Eli Stone" } },
 };
 globalThis.__db = makeDb({}, users);
 const db = globalThis.__db;
@@ -137,6 +141,213 @@ await test("LS-D21 no edge file reads the wall clock outside clock.ts, and the s
     }
   }
   assert.deepEqual(bad, []);
+});
+
+/* ════════════ presence (Slice LK1b): SPEC 2.5, 3.2 pulse, 7.2 #71-#78, #93-#95, #98 ════════════ */
+const pulse = (tok, body = {}) => call("pulse", body, tok);
+const listed = (r, id) => r.people.find((p) => p.id === id);
+const freshPresence = (at = "2027-04-01T17:00:00.000Z") => {
+  db.realTime(); db.at(at);
+  for (const t of ["request_log", "lifter_presence", "lift_connections", "lift_partners", "lift_sessions", "sent_messages"]) db.tables[t] = [];
+  for (const l of db.tables.lifters ?? []) Object.assign(l, { level: null, banned_at: null, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "" });
+};
+
+await test("LS7.2#71 signed out: pulse answers the counts only (no people, no me, no inbox) and writes nothing", async () => {
+  freshPresence();
+  await pulse("tok-a", { set: "online" });
+  const before = JSON.stringify(db.tables.lifter_presence);
+  const r = await pulse(null, { set: "gym", gym: "Iron Works" });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.people, r.me, r.inbox, r.counts], [[], null, null, { online: 1, gym: 0, spot: 0 }]);
+  assert.ok(Date.parse(r.now) === db.now(), "now is the server's clock");
+  assert.equal(JSON.stringify(db.tables.lifter_presence), before, "a visitor's set writes nothing");
+});
+
+await test("LS7.2#72 two members who picked Online see each other with exactly id, name, level, status, gym, until; nobody sees themselves", async () => {
+  freshPresence();
+  await pulse("tok-a", { set: "online" }); await pulse("tok-b", { set: "online" });
+  const a = await pulse("tok-a"), b = await pulse("tok-b");
+  assert.deepEqual(a.people.map((p) => p.id), [B]); assert.deepEqual(b.people.map((p) => p.id), [A]);
+  assert.deepEqual(Object.keys(a.people[0]).sort(), ["gym", "id", "level", "name", "status", "until"]);
+  assert.deepEqual(a.people[0], { id: B, name: "Ben P.", level: null, status: "online", gym: "", until: null });
+  assert.equal(a.me.status, "online"); assert.equal(a.me.picked, true);
+  assert.ok(!JSON.stringify(a).includes("ben@example.com"), "never an email");
+});
+
+await test("LS7.2#73 set gym: no gym → 400, a phone number as the gym → 400, \"Iron Works\" → At the gym for 90 minutes", async () => {
+  freshPresence();
+  const none = await pulse("tok-a", { set: "gym" });
+  assert.equal(none.status, 400); assert.equal(none.message, "Which gym? Pick it from the list or type its name.");
+  const phone = await pulse("tok-a", { set: "gym", gym: "Gym 714 555 0134" });
+  assert.equal(phone.status, 400); assert.match(phone.message, /Take out/);
+  const ok = await pulse("tok-a", { set: "gym", gym: "Iron Works" });
+  assert.equal(ok.status, 200, ok.message);
+  assert.equal(ok.me.status, "gym"); assert.equal(ok.me.gym, "Iron Works");
+  assert.equal(Date.parse(ok.me.until) - db.now(), PRESENCE.gymMin * 60000);
+  assert.equal(db.tables.lifter_presence.find((r) => r.lifter_id === A).gym_key, "tx:iron works", "the server keyed it (placeFrom)");
+});
+
+await test("LS7.2#74 a spotter ask ends on the server: 45 min, then At the gym, then gone at 90 with no heartbeat", async () => {
+  freshPresence();
+  await pulse("tok-b", { set: "gym", gym: "Iron Works" });   // B shares the gym, so B may see where A is
+  const r = await pulse("tok-a", { set: "spot", gym: "Iron Works" });
+  assert.equal(r.me.status, "spot"); assert.equal(Date.parse(r.me.until) - db.now(), 45 * 60000);
+  assert.equal(listed(await pulse("tok-b"), A).status, "spot");
+  db.tick(46);
+  assert.equal(listed(await pulse("tok-b"), A).status, "gym", "the ask ended by itself; At the gym is left");
+  db.tick(45);
+  assert.equal(listed(await pulse("tok-b"), A), undefined, "91 minutes on, no heartbeat: gone");
+});
+
+await test("LS7.2#75 Hide me: the others stop listing them and the counts drop", async () => {
+  freshPresence();
+  await pulse("tok-a", { set: "online" }); await pulse("tok-b", { set: "online" });
+  assert.equal((await pulse("tok-b")).counts.online, 2);
+  const h = await pulse("tok-a", { set: "hidden" });
+  assert.equal(h.me.status, "hidden"); assert.equal(h.me.hidden, true);
+  const b = await pulse("tok-b");
+  assert.equal(listed(b, A), undefined); assert.equal(b.counts.online, 1);
+});
+
+await test("LS7.2#76 the last heartbeat 151 s ago: no longer listed", async () => {
+  freshPresence();
+  await pulse("tok-a", { set: "online" }); await pulse("tok-b", { set: "online" });
+  db.tick(149 / 60);
+  assert.ok(listed(await pulse("tok-b"), A), "149 s: still on");
+  db.tick(2 / 60);
+  assert.equal(listed(await pulse("tok-b"), A), undefined, "151 s: off");
+});
+
+await test("LS7.2#77 a banned viewer gets the counts only; a banned member with a live status isn't listed; a banned member can still hide", async () => {
+  freshPresence();
+  await pulse("tok-a", { set: "gym", gym: "Iron Works" }); await pulse("tok-b", { set: "online" });
+  db.tables.lifters.find((l) => l.id === B).banned_at = new Date(db.now()).toISOString();
+  const b = await pulse("tok-b");
+  assert.deepEqual([b.people, b.me], [[], null]); assert.equal(b.counts.gym, 1);
+  db.tables.lifters.find((l) => l.id === A).banned_at = new Date(db.now()).toISOString();
+  db.tables.lifters.find((l) => l.id === B).banned_at = null;
+  const seen = await pulse("tok-b");
+  assert.equal(listed(seen, A), undefined); assert.equal(seen.counts.gym, 0);
+  const no = await pulse("tok-a", { set: "gym", gym: "Forge Barbell Club" });
+  assert.equal(no.status, 403); assert.match(no.message, /can't post or join right now/);
+  assert.equal(db.tables.lifter_presence.find((r) => r.lifter_id === A).gym, "Iron Works", "a banned member's set is not written");
+  assert.equal((await pulse("tok-a", { set: "hidden" })).status, 200);
+  assert.equal(db.tables.lifter_presence.find((r) => r.lifter_id === A).hidden, true, "backing out is always allowed");
+});
+
+await test("LS7.2#78 the brake: the 31st heartbeat in a minute still answers and writes nothing; LS7.2#107 (tooMany half) the 21st set in 10 min is 429, and db.tick(11) lets it through", async () => {
+  freshPresence();
+  await pulse("tok-a", { set: "online" });
+  for (let i = 0; i < 29; i++) assert.equal((await pulse("tok-a")).code, "ok");
+  const row = () => db.tables.lifter_presence.find((r) => r.lifter_id === A);
+  const seen = row().seen_at;
+  db.tick(0.2);
+  const r = await pulse("tok-a");
+  assert.equal(r.status, 200); assert.equal(r.code, "slow"); assert.equal(row().seen_at, seen, "seen_at unchanged");
+  db.tick(1);
+  assert.equal((await pulse("tok-a")).code, "ok", "the next minute writes again");
+  freshPresence();
+  for (let i = 0; i < 20; i++) { assert.equal((await pulse("tok-b", { set: i % 2 ? "online" : "hidden" })).status, 200); }
+  for (let i = 0; i < 20; i++) assert.equal((await pulse("tok-b", { set: "online" })).status, i < 10 ? 200 : 429, `set ${i + 1}`);
+  freshPresence();
+  for (let i = 0; i < 20; i++) { assert.equal((await pulse("tok-b", { set: "online" })).status, 200, `set ${i + 1}`); db.tick(0.1); }
+  const busy = await pulse("tok-b", { set: "online" });
+  assert.equal(busy.status, 429); assert.match(busy.message, /few minutes/);
+  assert.equal((await pulse("tok-b", { set: "hidden" })).status, 200, "hiding never waits");
+  assert.equal((await pulse("tok-b")).status, 200, "nor does a heartbeat");
+  db.tick(11);
+  assert.equal((await pulse("tok-b", { set: "online" })).status, 200, "11 minutes on the shared clock");
+});
+
+await test("LS7.2#93 where someone is shows only to: a home gym held 7 days, the same live gym, a connection, a session within 12 h; the rest see Online", async () => {
+  freshPresence();
+  // A is At the gym at Iron Works
+  await pulse("tok-a", { set: "gym", gym: "Iron Works" });
+  // B: home gym "iron works" (typed differently, same key), held 8 days; W: the same home gym set yesterday
+  await call("profile_save", { home_gym: "iron works" }, "tok-b");
+  db.tables.lifters.find((l) => l.id === B).home_gym_since = new Date(db.now() - 8 * 864e5).toISOString();
+  db.tick(11);
+  await call("profile_save", { home_gym: "Iron Works" }, "tok-w");
+  // C is at another gym; D is a connection; E joined A's session that starts in 3 hours
+  await pulse("tok-c", { set: "gym", gym: "Forge Barbell Club" });
+  await pulse("tok-d"); await pulse("tok-e");
+  db.tables.lift_connections.push({ requester_id: A, addressee_id: D, status: "accepted", note: "", created_at: new Date(db.now()).toISOString() });
+  const sid = "5e550000-0000-4000-8000-000000000093";
+  db.tables.lift_sessions.push({ id: sid, host_id: A, status: "open", hidden_at: null, starts_at: new Date(db.now() + 3 * 36e5).toISOString(), gym: "Iron Works", focus: "Legs" });
+  db.tables.lift_partners.push({ session_id: sid, lifter_id: E, joined_at: new Date(db.now()).toISOString() });
+  for (const [tok, sees] of [["tok-b", true], ["tok-d", true], ["tok-e", true], ["tok-c", false], ["tok-w", false]]) {
+    const a = listed(await pulse(tok), A);
+    if (sees) { assert.equal(a.status, "gym", tok); assert.equal(a.gym, "Iron Works", tok); assert.ok(a.until, tok); }
+    else assert.deepEqual(a, { id: A, name: "Ana R.", level: null, status: "online", gym: "", until: null }, tok);
+  }
+  // the session moves to 13 hours away: E no longer sees it; C moves to Iron Works: C sees it at once (mutual)
+  db.tables.lift_sessions[0].starts_at = new Date(db.now() + 13 * 36e5).toISOString();
+  assert.equal(listed(await pulse("tok-e"), A).gym, "", "a session 13 hours away");
+  db.tick(11);
+  assert.equal(listed(await pulse("tok-c", { set: "gym", gym: "Iron Works" }), A).gym, "Iron Works", "my own live status there");
+});
+
+await test("LS7.2#94 a member who never picked a status is neither listed nor counted; after Online, they are", async () => {
+  freshPresence();
+  await pulse("tok-b", { set: "online" });
+  const first = await pulse("tok-a");
+  assert.equal(first.me.status, "hidden"); assert.equal(first.me.picked, false);
+  let b = await pulse("tok-b");
+  assert.equal(listed(b, A), undefined); assert.equal(b.counts.online, 1);
+  await pulse("tok-a", { set: "online" });
+  b = await pulse("tok-b");
+  assert.ok(listed(b, A)); assert.equal(b.counts.online, 2);
+});
+
+await test("LS7.2#95 changing gyms is 1 per 10 minutes (shared with the home gym): another gym 2 min later is 429, 11 min later ok; the same gym and my home gym never wait", async () => {
+  freshPresence();
+  assert.equal((await pulse("tok-a", { set: "gym", gym: "Iron Works" })).status, 200, "the first gym");
+  db.tick(2);
+  const again = await pulse("tok-a", { set: "spot", gym: "Iron Works" });
+  assert.equal(again.status, 200, "the same gym is not a change");
+  const other = await pulse("tok-a", { set: "gym", gym: "Anvil Strength Lab" });
+  assert.equal(other.status, 429); assert.equal(other.message, "You just changed gyms. Try again in a few minutes.");
+  assert.equal(db.tables.lifter_presence.find((r) => r.lifter_id === A).gym, "Iron Works", "nothing saved");
+  db.tick(11);
+  assert.equal((await pulse("tok-a", { set: "gym", gym: "Anvil Strength Lab" })).status, 200);
+  // LS7.2#102 (pulse half): a home gym change counts too, and my home gym is never a new place
+  db.tick(11);
+  assert.equal((await call("profile_save", { home_gym: "Forge Barbell Club" }, "tok-a")).status, 200);
+  db.tick(1);
+  assert.equal((await pulse("tok-a", { set: "gym", gym: "Iron Works" })).status, 429, "shared with profile_save");
+  assert.equal((await pulse("tok-a", { set: "gym", gym: "Forge Barbell Club" })).status, 200, "my home gym is one tap");
+});
+
+await test("LS7.2#98 Hide me survives signing out; a visible member who signs out drops off at once and comes back on their next heartbeat", async () => {
+  freshPresence();
+  await pulse("tok-b", { set: "online" });
+  await pulse("tok-a", { set: "online" }); await pulse("tok-a", { set: "hidden" }); await pulse("tok-a", { set: "away" });
+  assert.equal(listed(await pulse("tok-b"), A), undefined);
+  const back = await pulse("tok-a");
+  assert.equal(back.me.hidden, true, "still hidden after signing in again");
+  assert.equal(listed(await pulse("tok-b"), A), undefined);
+  await pulse("tok-a", { set: "gym", gym: "Iron Works" });
+  await pulse("tok-a", { set: "away" });
+  const b = await pulse("tok-b");
+  assert.equal(listed(b, A), undefined, "no 150-second tail, and At the gym is cleared");
+  await pulse("tok-a");
+  assert.equal(listed(await pulse("tok-b"), A).status, "online", "listed again without a new choice");
+});
+
+await test("LS7.2#99 (pulse half) a valid tz is stored; a made-up one is ignored", async () => {
+  freshPresence();
+  await pulse("tok-a", { tz: "Europe/Berlin" });
+  assert.equal(db.tables.lifters.find((l) => l.id === A).tz, "Europe/Berlin");
+  assert.equal((await pulse("tok-a", { tz: "nope" })).status, 200);
+  assert.equal(db.tables.lifters.find((l) => l.id === A).tz, "Europe/Berlin");
+});
+
+await test("LS-I9 only presence_pulse writes lifter_presence: no edge file inserts, updates or deletes it", async () => {
+  const root = fileURLToPath(new URL("../functions/", import.meta.url));
+  const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+  const bad = walk(root).filter((f) => f.endsWith(".ts")).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/from\("lifter_presence"\)[^;]*?\.(insert|update|delete|upsert)\(/g)].map((m) => relative(root, f) + " " + m[1]));
+  assert.deepEqual(bad, []);
+  assert.ok(readFileSync(join(root, "spotme/index.ts"), "utf8").includes('db.rpc("presence_pulse"'), "the action calls the function");
 });
 
 console.log(`lock-in: ${passed} tests passed`);

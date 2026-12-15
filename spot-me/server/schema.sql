@@ -355,6 +355,107 @@ end $$;
 revoke all on function lift_post(uuid, jsonb), lift_join(uuid, uuid), lift_edit(uuid, uuid, jsonb) from public, anon, authenticated;
 grant execute on function lift_post(uuid, jsonb), lift_join(uuid, uuid), lift_edit(uuid, uuid, jsonb) to service_role;
 
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+-- Presence (LS 1.3 + GC A2, Slice LK1b): "Online", "At the gym" and "Need a spotter", verified and timed on the server.
+-- Facts with an end time; the status shown is worked out when it is read (LS 2.5), so a spotter ask ends after 45 minutes
+-- here even with the phone locked. Only presence_pulse writes lifter_presence (I9). Safe to re-run.
+-- ════════════════════════════════════════════════════════════════════════════════════════════════
+
+-- the member's own time zone (for quiet hours later): stored by the pulse action when the page sends a valid one
+alter table lifters add column if not exists tz text not null default '';
+
+create table if not exists lifter_presence (
+  lifter_id   uuid primary key references lifters (id) on delete cascade,
+  seen_at     timestamptz not null default now(),        -- last heartbeat from an open, visible page
+  hidden      boolean not null default true,             -- nobody is listed until they pick a status once; "Hide me" sets it back
+  picked      boolean not null default false,            -- has picked a status at least once (the page says "hidden until you pick")
+  gym         text not null default '' check (length(gym) <= 60),
+  gym_until   timestamptz,                               -- "At the gym" until then
+  spot_until  timestamptz,                               -- "Need a spotter" until then (45 minutes)
+  beats       int not null default 0,                    -- writes in the current minute (the brake)
+  beats_from  timestamptz not null default now()
+);
+alter table lifter_presence add column if not exists picked  boolean not null default false;
+alter table lifter_presence add column if not exists gym_id  text;
+alter table lifter_presence add column if not exists gym_key text not null default '';
+alter table lifter_presence drop constraint if exists lifter_presence_gym_ref;
+alter table lifter_presence add constraint lifter_presence_gym_ref check (length(gym_key) <= 72 and (
+     (gym_id is null and (gym_key = '' or gym_key ~ '^tx:.'))
+  or (gym_id is not null and gym_id ~ '^g[0-9a-z]{4}$' and gym_key = 'id:' || gym_id)));
+create index if not exists lifter_presence_seen on lifter_presence (seen_at);
+alter table lifter_presence enable row level security;
+
+-- The numbers come from lockRules() in js/levels.js (p_rules); the defaults below are the same numbers (test-levels checks).
+create or replace function lift_rule(p_rules jsonb, p_key text, p_default int) returns int
+language sql immutable as $$ select coalesce((p_rules ->> p_key)::int, p_default) $$;
+
+-- Presence. p_lifter null = a visitor (nothing is written). p_set: null (just "I'm still here") | 'online' | 'gym' | 'spot' | 'hidden'
+-- | 'away' (signing out: drops off the list now, keeps the hidden choice as it was). p_gym / p_gym_id / p_gym_key: what the
+-- edge function's placeFrom decided (listed or typed), stored together.
+-- { code: 'ok' | 'slow' | 'need_gym', me: { status, gym, gym_id, gym_key, until, hidden, picked } | null,
+--   people: [{ id, display_name, level, status, gym, gym_id, gym_key, until }], counts: { online, gym, spot } }
+-- Who may see a person's gym and until is decided by the edge function (placeVisible): this returns them for everyone.
+drop function if exists presence_pulse(uuid, text, text, jsonb);
+create or replace function presence_pulse(p_lifter uuid, p_set text, p_gym text, p_gym_id text, p_gym_key text, p_rules jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me lifter_presence; code text := 'ok'; people jsonb; counts jsonb; mine jsonb := null;
+  fresh interval := make_interval(secs => lift_rule(p_rules, 'online_sec', 150));
+  gym_for interval := make_interval(mins => lift_rule(p_rules, 'gym_min', 90));
+  spot_for interval := make_interval(mins => lift_rule(p_rules, 'spot_min', 45));
+  g text := left(btrim(coalesce(p_gym, '')), 60);
+begin
+  if p_lifter is not null then
+    insert into lifter_presence (lifter_id) values (p_lifter) on conflict (lifter_id) do nothing;
+    select * into me from lifter_presence where lifter_id = p_lifter for update;
+    if me.beats_from < now() - interval '1 minute' then me.beats := 0; me.beats_from := now(); end if;
+    if me.beats >= lift_rule(p_rules, 'beat_max', 30) then
+      code := 'slow';
+    elsif p_set in ('gym', 'spot') and length(g) < 2 and length(me.gym) < 2 then
+      code := 'need_gym';
+    else
+      if p_set in ('gym', 'spot') and length(g) >= 2 then me.gym := g; me.gym_id := nullif(p_gym_id, ''); me.gym_key := coalesce(p_gym_key, ''); end if;
+      if p_set = 'online' then me.hidden := false; me.picked := true; me.gym_until := null; me.spot_until := null;
+      elsif p_set = 'gym' then me.hidden := false; me.picked := true; me.gym_until := now() + gym_for; me.spot_until := null;
+      elsif p_set = 'spot' then me.hidden := false; me.picked := true; me.gym_until := now() + gym_for; me.spot_until := now() + spot_for;
+      elsif p_set = 'hidden' then me.hidden := true; me.picked := true; me.gym_until := null; me.spot_until := null;
+      elsif p_set = 'away' then me.gym_until := null; me.spot_until := null;
+      end if;
+      update lifter_presence set seen_at = case when p_set = 'away' then now() - fresh else now() end, hidden = me.hidden, picked = me.picked,
+        gym = me.gym, gym_id = me.gym_id, gym_key = me.gym_key, gym_until = me.gym_until, spot_until = me.spot_until,
+        beats = me.beats + 1, beats_from = me.beats_from
+      where lifter_id = p_lifter;
+    end if;
+    select jsonb_build_object(
+      'hidden', p.hidden, 'picked', p.picked, 'gym', p.gym, 'gym_id', p.gym_id, 'gym_key', p.gym_key,
+      'status', case when p.hidden then 'hidden' when p.spot_until > now() then 'spot' when p.gym_until > now() then 'gym' else 'online' end,
+      'until', case when p.hidden then null when p.spot_until > now() then p.spot_until when p.gym_until > now() then p.gym_until else null end)
+    into mine from lifter_presence p where p.lifter_id = p_lifter;
+  end if;
+  with live as (
+    select p.lifter_id, l.display_name, l.level, p.seen_at,
+      case when p.spot_until > now() then 'spot' when p.gym_until > now() then 'gym' else 'online' end as status,
+      case when p.spot_until > now() or p.gym_until > now() then p.gym else '' end as gym,
+      case when p.spot_until > now() or p.gym_until > now() then p.gym_id else null end as gym_id,
+      case when p.spot_until > now() or p.gym_until > now() then p.gym_key else '' end as gym_key,
+      case when p.spot_until > now() then p.spot_until when p.gym_until > now() then p.gym_until else null end as until
+    from lifter_presence p join lifters l on l.id = p.lifter_id
+    where not p.hidden and l.banned_at is null
+      and (p.seen_at > now() - fresh or p.gym_until > now() or p.spot_until > now())),
+  top as (
+    select * from live where lifter_id is distinct from p_lifter
+    order by case status when 'spot' then 0 when 'gym' then 1 else 2 end, seen_at desc
+    limit lift_rule(p_rules, 'list_max', 50))
+  select
+    (select coalesce(jsonb_agg(jsonb_build_object('id', lifter_id, 'display_name', display_name, 'level', level, 'status', status, 'gym', gym,
+       'gym_id', gym_id, 'gym_key', gym_key, 'until', until) order by case status when 'spot' then 0 when 'gym' then 1 else 2 end, seen_at desc), '[]'::jsonb) from top),
+    (select jsonb_build_object('online', count(*) filter (where status = 'online'), 'gym', count(*) filter (where status = 'gym'), 'spot', count(*) filter (where status = 'spot')) from live)
+  into people, counts;
+  return jsonb_build_object('code', code, 'me', mine, 'people', people, 'counts', counts);
+end $$;
+
+revoke all on function lift_rule(jsonb, text, int), presence_pulse(uuid, text, text, text, text, jsonb) from public, anon, authenticated;
+grant execute on function lift_rule(jsonb, text, int), presence_pulse(uuid, text, text, text, text, jsonb) to service_role;
+
 -- ── hourly reminders (pg_cron + pg_net, as in Lumevina). Fill in the project ref and store CRON_KEY in Vault first:
 --   select vault.create_secret('<the same value as the CRON_KEY function secret>', 'spotme_cron_key');
 -- select cron.schedule('spotme-reminders', '7 * * * *', $$

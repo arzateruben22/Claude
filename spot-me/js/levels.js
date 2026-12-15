@@ -52,7 +52,11 @@ export function estimateLevel(bodyweight, squat, bench, deadlift) {
 /* ── time ── */
 
 const pad = (n) => String(n).padStart(2, "0");
-const validTz = (tz) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch (_e) { return false; } };
+/** A time zone name this runtime accepts ("America/Los_Angeles"); "", a non-string and made-up names are false. */
+export function validTz(tz) {
+  if (typeof tz !== "string" || !tz || tz.length > 64) return false;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch (_e) { return false; }
+}
 
 /** "6:00 PM" from minutes after midnight. */
 export const fmtTime = (min) => `${(Math.floor(min / 60) % 12) || 12}:${pad(min % 60)} ${min >= 720 ? "PM" : "AM"}`;
@@ -319,4 +323,70 @@ export function checkReview(input) {
   const contact = contactIn(note);
   if (contact) return { ok: false, reason: `Leave contact details out of reviews ("${contact}").` };
   return { ok: true, value: { outcome, tags, note } };
+}
+
+/* ── lock-in and presence: the numbers (SPEC 4.1). The SQL functions read them through lift_rule(p_rules, key, default);
+   every default in schema.sql equals the value here (a unit test keeps the two in step). ── */
+export const LOCK = { sessionMin: 90, requestCloseMin: 60, instantLeadMin: 120, lateCancelMin: 120, graceMin: 5,
+  lateFromMin: 120, lateMinutes: [5, 10, 15], lateMax: 3, checkinBeforeMin: 30, checkinAfterMin: 30,
+  maxPending: 6, maxMyPending: 5 };
+export const ASK = { leadMin: 120, daysAhead: 14, ttlHours: 48, closeMin: 60, maxPending: 5, coolDays: 7 };
+/** Presence: online for 150 s after the last heartbeat; At the gym 90 min; Need a spotter 45 min; at most 50 people listed;
+ *  30 writes a minute (the brake); polled every 30 s on the Feed, 60 s elsewhere; a home gym shows other people's place
+ *  only after it has been held 7 days (GC L10). partnerHours: a session we share starting within this many hours. */
+export const PRESENCE = { onlineSec: 150, gymMin: 90, spotMin: 45, listMax: 50, beatMax: 30, pollSec: 30, idleSec: 60,
+  homeHoldDays: 7, partnerHours: 12, setMax: 20, setWindowMin: 10 };
+
+/** The numbers handed to every SQL function as p_rules. The keys are the ones lift_rule() reads in schema.sql. */
+export const lockRules = () => ({ span: LOCK.sessionMin, close: LOCK.requestCloseMin, instant: LOCK.instantLeadMin,
+  late_cancel: LOCK.lateCancelMin, grace: LOCK.graceMin, late_from: LOCK.lateFromMin, late_max: LOCK.lateMax,
+  checkin_before: LOCK.checkinBeforeMin, checkin_after: LOCK.checkinAfterMin, max_pending: LOCK.maxPending,
+  max_my_pending: LOCK.maxMyPending, ask_lead: ASK.leadMin, ask_days: ASK.daysAhead, ask_ttl_h: ASK.ttlHours,
+  ask_close: ASK.closeMin, ask_max: ASK.maxPending, ask_cool_d: ASK.coolDays, online_sec: PRESENCE.onlineSec,
+  gym_min: PRESENCE.gymMin, spot_min: PRESENCE.spotMin, list_max: PRESENCE.listMax, beat_max: PRESENCE.beatMax });
+
+const msOf = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(x));
+
+/** What a presence row means right now: { status: "off" | "hidden" | "spot" | "gym" | "online", gym, until }. */
+export function presenceState(row, now = new Date()) {
+  const n = msOf(now);
+  if (!row) return { status: "off", gym: "", until: null };
+  if (row.hidden) return { status: "hidden", gym: "", until: null };
+  if (row.spot_until && msOf(row.spot_until) > n) return { status: "spot", gym: row.gym, until: row.spot_until };
+  if (row.gym_until && msOf(row.gym_until) > n) return { status: "gym", gym: row.gym, until: row.gym_until };
+  if (row.seen_at && msOf(row.seen_at) > n - PRESENCE.onlineSec * 1000) return { status: "online", gym: "", until: null };
+  return { status: "off", gym: "", until: null };
+}
+
+export const PRESENCE_SETS = ["online", "gym", "spot", "hidden", "away"];
+export const PRESENCE_GYM = "Which gym? Pick it from the list or type its name.";
+/** Checks a presence call. set: absent (a heartbeat) or one of PRESENCE_SETS. gym: optional (the stored or home gym is
+ *  used); when sent for gym / spot it is trimmed, 2 to 60 characters, no contact details. Which gym it names (listed or
+ *  typed) is the server's placeFrom. Returns { ok: true, value: { set, gym } } or { ok: false, reason }. */
+export function checkPresence(input) {
+  const r = input || {};
+  const set = r.set == null || r.set === "" ? null : String(r.set);
+  if (set !== null && !PRESENCE_SETS.includes(set)) return { ok: false, reason: "Pick a status." };
+  let gym = "";
+  if (set === "gym" || set === "spot") {
+    gym = clean(r.gym, LIMITS.gym);
+    if (gym && gym.length < 2) return { ok: false, reason: PRESENCE_GYM };
+    if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.` };
+    const hit = gym && contactIn(gym);
+    if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off Spot Me: meet at the gym.` };
+  }
+  return { ok: true, value: { set, gym } };
+}
+
+/** May this viewer see where someone is (their gym and until)? Same gym = an equal, non-empty gym key ("id:…" / "tx:…").
+ *  viewer = { home_gym_key, home_gym_since, gym_key (my own live status's gym, or "") }; person = { gym, gym_key };
+ *  ctx = { connected, partner } (partner: we share a session starting within PRESENCE.partnerHours).
+ *  My home gym counts only once I have held it PRESENCE.homeHoldDays (GC L10): otherwise the exact directory would make
+ *  "same home gym" a one-tap way to watch one person. My live status counts at once (it is mutual). */
+export function placeVisible(viewer, person, ctx = {}, now = new Date()) {
+  if (!person || !person.gym || !person.gym_key) return false;
+  if (ctx.connected || ctx.partner) return true;
+  const v = viewer || {};
+  const held = !!v.home_gym_since && msOf(now) - msOf(v.home_gym_since) >= PRESENCE.homeHoldDays * 864e5;
+  return [held ? v.home_gym_key : "", v.gym_key].some((k) => !!k && k === person.gym_key);
 }

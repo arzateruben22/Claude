@@ -30,6 +30,11 @@
 // POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each
 // POST { action: "review_hide", id }                    → { ok }                     member: hide a review written about you
 // POST { action: "reviews_wall" }                       → { reviews }                anyone: recent public reviews (never no-shows)
+// POST { action: "pulse", set?, gym?, gym_id?, tz? }     → { now, code, me, people, counts, inbox }   presence (SPEC 3.2, 2.5):
+//                                                                                     anyone gets the counts; a signed-in member in good
+//                                                                                     standing also the list (short names; a gym and an
+//                                                                                     until only where placeVisible allows) and their own
+//                                                                                     status. set: online | gym | spot | hidden | away
 //
 // The training side (workouts, feed, messages, moderation, settings) is the `spotme-train` function.
 //
@@ -41,7 +46,8 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
+import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
+  checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
@@ -600,6 +606,89 @@ async function handle(req: Request): Promise<Response> {
         outgoing: ok.filter((m) => m.connection === "outgoing"),
         connected: ok.filter((m) => m.connection === "connected"),
       });
+    }
+
+    // presence (SPEC 3.2 pulse, 2.5): the heartbeat, the list and my status in one call. The database decides every time
+    // window (presence_pulse); this decides who may see a place (placeVisible) and keeps the list to short names.
+    case "pulse": {
+      const c = checkPresence(body); if (!c.ok) return say(c.reason);
+      const set = c.value.set;
+      const counts0 = { online: 0, gym: 0, spot: 0 };
+      const answer = (r: any, mine: any, people: any[]) => json({ now: nowIso(), code: r?.code ?? "ok", me: mine, people, counts: r?.counts ?? counts0, inbox: null });
+      const rpc = async (who: string | null, st: string | null, place: any) => {
+        const { data, error } = await db.rpc("presence_pulse", { p_lifter: who, p_set: st, p_gym: place?.gym ?? "", p_gym_id: place?.gym_id ?? null, p_gym_key: place?.gym_key ?? "", p_rules: lockRules() });
+        if (error) { console.error("pulse", error); return null; }
+        return data;
+      };
+      // visitors: the counts only (a read, limited like the other public reads)
+      if (!me) {
+        const no = await reading(); if (no) return no;
+        const r = await rpc(null, null, null); if (!r) return say("Couldn't reach the server. Try again.", 500);
+        return answer(r, null, []);
+      }
+      // a banned member: may still hide or sign out (backing out is always allowed), and sees the counts only
+      if (me.banned_at) {
+        if (set === "online" || set === "gym" || set === "spot") return needGood()!;
+        const r = await rpc(set === "hidden" || set === "away" ? me.id : null, set === "hidden" || set === "away" ? set : null, null);
+        if (!r) return say("Couldn't reach the server. Try again.", 500);
+        return answer(r, null, []);
+      }
+      // a status change is a write: 20 in 10 minutes (heartbeats have the database's own brake; hiding and signing out never wait)
+      if (set === "online" || set === "gym" || set === "spot") { const no = await slow("status", PRESENCE.setMax, PRESENCE.setWindowMin); if (no) return no; }
+      // the gym: the same rule as a session (placeFrom, listed or typed). A new gym is one `place` call, shared with the home
+      // gym (1 per 10 minutes): unless it is my home gym or the gym I'm already showing
+      let place: any = null, newPlace = false;
+      if ((set === "gym" || set === "spot") && (c.value.gym || body.gym_id)) {
+        const p = placeFrom({ gym_id: body.gym_id, gym: c.value.gym }, gyms());
+        if (!p.ok) return say(p.reason);
+        place = p.value;
+        const { data: was } = await db.from("lifter_presence").select("gym_key").eq("lifter_id", me.id).maybeSingle();
+        if (place.gym_key !== (was?.gym_key ?? "") && place.gym_key !== (me.home_gym_key ?? "")) {
+          if (await atLimit(db, req, "place", 1, 10, me.id)) return say(PLACE_WAIT, 429);
+          newPlace = true;
+        }
+      }
+      // the member's own time zone, for quiet hours: stored when valid and changed, never an error
+      if (validTz(body.tz) && body.tz !== me.tz) { await db.from("lifters").update({ tz: body.tz }).eq("id", me.id); me.tz = body.tz; }
+      const r = await rpc(me.id, set, place);
+      if (!r) return say("Couldn't reach the server. Try again.", 500);
+      if (r.code === "need_gym") return say(PRESENCE_GYM);
+      if (newPlace && r.code === "ok") await counted("place");
+      // who may see a place: people sharing my live gym, my home gym once held 7 days, connections, and people in a session
+      // with me that starts within 12 hours (or started under 90 minutes ago)
+      const ids = (r.people ?? []).map((p: any) => p.id);
+      const connected = new Set<string>(), partner = new Set<string>();
+      if (ids.length) {
+        const { data: l1 } = await db.from("lift_connections").select("requester_id, addressee_id").eq("requester_id", me.id).eq("status", "accepted").in("addressee_id", ids);
+        const { data: l2 } = await db.from("lift_connections").select("requester_id, addressee_id").eq("addressee_id", me.id).eq("status", "accepted").in("requester_id", ids);
+        for (const l of [...(l1 ?? []), ...(l2 ?? [])]) connected.add(l.requester_id === me.id ? l.addressee_id : l.requester_id);
+        const from = new Date(nowMs() - LOCK.sessionMin * 60000).toISOString(), to = new Date(nowMs() + PRESENCE.partnerHours * 36e5).toISOString();
+        const { data: joinedRows } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
+        const near = (q: any) => q.eq("status", "open").is("hidden_at", null).gte("starts_at", from).lte("starts_at", to);
+        const { data: hosted } = await near(db.from("lift_sessions").select("id, host_id").eq("host_id", me.id));
+        const jids = (joinedRows ?? []).map((x: any) => x.session_id);
+        const { data: joined } = jids.length ? await near(db.from("lift_sessions").select("id, host_id").in("id", jids)) : { data: [] };
+        const soon = [...(hosted ?? []), ...(joined ?? [])];
+        if (soon.length) {
+          const { data: rows } = await db.from("lift_partners").select("session_id, lifter_id").in("session_id", soon.map((x: any) => x.id));
+          for (const s0 of soon) {
+            const inIt = [s0.host_id, ...(rows ?? []).filter((x: any) => x.session_id === s0.id).map((x: any) => x.lifter_id)];
+            if (inIt.includes(me.id)) for (const id of inIt) if (id !== me.id) partner.add(id);
+          }
+        }
+      }
+      const mine = r.me;
+      const viewer = { home_gym_key: me.home_gym_key ?? "", home_gym_since: me.home_gym_since ?? null, gym_key: mine && (mine.status === "gym" || mine.status === "spot") ? mine.gym_key : "" };
+      const rank: Record<string, number> = { spot: 0, gym: 1, online: 2 };
+      const people = (r.people ?? []).map((p: any) => {
+        const base = { id: p.id, name: shortName(p.display_name), level: p.level ?? null };
+        return placeVisible(viewer, p, { connected: connected.has(p.id), partner: partner.has(p.id) }, nowDate())
+          ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id ?? null, until: p.until }
+          : { ...base, status: "online", gym: "", until: null };
+      // a place nobody may see isn't hinted at by the order either
+      }).sort((a: any, b: any) => rank[a.status] - rank[b.status] || (a.status === "online" ? a.name.localeCompare(b.name) : 0));
+      const meOut = mine ? { status: mine.status, gym: mine.gym, gym_id: mine.gym_id ?? null, until: mine.until, hidden: mine.hidden, picked: mine.picked } : null;
+      return answer(r, meOut, people);
     }
 
     default:

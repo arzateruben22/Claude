@@ -8,7 +8,8 @@ import { checkWorkout, checkComment, e1rm, summarize, findPRs, statsFrom, weeks,
 import { estimateLevel, isNear, checkSession, contactIn, needsName, DEFAULT_NAME, NAME_FIRST, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
 import gymsData from "../js/gyms-data.js";
-import { makeIndex, placeFrom } from "../js/gyms.js";
+import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
+import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -420,6 +421,72 @@ test("GC-7 sample gyms: say so, aren't in the directory, aren't real ids, and ev
     assert.ok(labels.includes(s.gym), s.gym); assert.equal(s.gym_key, "id:" + s.gym_id);
   }
   for (const [old, id] of Object.entries(OLD_SAMPLE_GYMS)) assert.ok(SAMPLE_GYMS.some((g) => g.id === id), old);
+});
+
+test("LS7.1#1 every lift_rule(p_rules, 'key', n) default in schema.sql equals lockRules()[key]", () => {
+  const sql = readFileSync(new URL("../server/schema.sql", import.meta.url), "utf8");
+  const found = [...sql.matchAll(/lift_rule\(p_rules, '([a-z_]+)', (\d+)\)/g)];
+  assert.ok(found.length >= 5, "the presence defaults are there");
+  const r = lockRules();
+  for (const [, key, n] of found) assert.equal(r[key], Number(n), key);
+});
+
+test("LS7.1#12 GC-L10 placeVisible compares gym keys: a home gym held 7 days, my live gym, a connection, a partner; nothing else", () => {
+  const now = Date.parse("2027-04-01T17:00:00Z"), days = (d) => new Date(now - d * 864e5).toISOString();
+  const at = { gym: "Iron Works", gym_key: "tx:" + typedKey("Iron Works") };
+  // LS7.1#12
+  assert.equal(placeVisible({ home_gym_key: "tx:" + typedKey("iron  works"), home_gym_since: days(8) }, at, {}, now), true, "same home gym typed differently");
+  assert.equal(placeVisible({ gym_key: at.gym_key }, at, {}, now), true, "my own live status there");
+  assert.equal(placeVisible({}, at, { connected: true }, now), true, "a connection");
+  assert.equal(placeVisible({}, at, { partner: true }, now), true, "a partner within 12 h");
+  assert.equal(placeVisible({ home_gym_key: "tx:forge", home_gym_since: days(30), gym_key: "tx:forge" }, at, {}, now), false, "none of these");
+  assert.equal(placeVisible({ gym_key: "" }, { gym: "", gym_key: "" }, { connected: true }, now), false, "a person with no place");
+  // GC-L10
+  const eos = { gym: "EoS Fitness · Anaheim", gym_key: "id:g00ip" };
+  assert.equal(placeVisible({ gym_key: "id:g00ip" }, eos, {}, now), true, "same listed gym");
+  assert.equal(placeVisible({ gym_key: "id:g00iq" }, eos, {}, now), false, "another branch of the chain");
+  assert.equal(placeVisible({ gym_key: "tx:barbell annex" }, { gym: "Barbell Annex", gym_key: "tx:barbell annex" }, {}, now), true, "typed, same");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: days(2) }, eos, {}, now), false, "home gym set 2 days ago");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: days(8) }, eos, {}, now), true, "home gym set 8 days ago");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: days(PRESENCE.homeHoldDays) }, eos, {}, now), true, "exactly 7 days");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: null }, eos, {}, now), false, "no since: not held");
+  assert.equal(placeVisible({ gym_key: "id:g00ip" }, eos, {}, now - 60000), true, "my live status set a minute ago");
+  assert.equal(placeVisible({ gym_key: "" }, { gym: "x", gym_key: "" }, {}, now), false, "an empty key matches nothing");
+});
+
+test("LS7.1#14 the typed gym key: \"Gold's Gym, Venice\", \"golds gym venice\" and \"The Gold’s Gym Venice\" are one gym; Iron Works isn't", () => {
+  const k = ["Gold's Gym, Venice", "golds gym venice", "The Gold’s Gym Venice"].map(typedKey);
+  assert.equal(new Set(k).size, 1, k.join(" | "));
+  assert.notEqual(typedKey("Iron Works"), k[0]);
+});
+
+test("LS7.1#22 presenceState: hidden beats a live spot; spot; spot over with gym left; a fresh heartbeat; a 151 s old one", () => {
+  const now = Date.parse("2027-04-01T17:00:00Z"), t = (s) => new Date(now + s * 1000).toISOString();
+  const states = [
+    { hidden: true, spot_until: t(600), gym_until: t(600), seen_at: t(0), gym: "Iron Works" },
+    { hidden: false, spot_until: t(600), gym_until: t(900), seen_at: t(-400), gym: "Iron Works" },
+    { hidden: false, spot_until: t(-1), gym_until: t(900), seen_at: t(-400), gym: "Iron Works" },
+    { hidden: false, spot_until: null, gym_until: null, seen_at: t(-10), gym: "Iron Works" },
+    { hidden: false, spot_until: null, gym_until: null, seen_at: t(-151), gym: "Iron Works" },
+  ].map((r) => presenceState(r, now));
+  assert.deepEqual(states.map((s) => s.status), ["hidden", "spot", "gym", "online", "off"]);
+  assert.equal(states[1].until, t(600)); assert.equal(states[3].gym, "", "Online shows no place"); assert.equal(presenceState(null, now).status, "off");
+});
+
+test("LS7.1#23 (validTz half) validTz: a real zone yes; \"\" and \"Mars/Base\" no", () => {
+  assert.equal(validTz("America/Los_Angeles"), true);
+  assert.equal(validTz(""), false); assert.equal(validTz("Mars/Base"), false); assert.equal(validTz(undefined), false); assert.equal(validTz(42), false);
+});
+
+test("LS4.6 checkPresence: the five sets or a heartbeat; a gym is optional, but 2 to 60 characters and no contact details when sent", () => {
+  assert.deepEqual(checkPresence({}), { ok: true, value: { set: null, gym: "" } });
+  for (const set of ["online", "gym", "spot", "hidden", "away"]) assert.equal(checkPresence({ set }).ok, true, set);
+  assert.equal(checkPresence({ set: "dance" }).reason, "Pick a status.");
+  assert.equal(checkPresence({ set: "gym", gym: "x" }).ok, false);
+  assert.equal(checkPresence({ set: "gym", gym: "x".repeat(61) }).ok, false);
+  assert.match(checkPresence({ set: "spot", gym: "Lot behind Iron Works text 714 555 0134" }).reason, /^Take out/);
+  assert.deepEqual(checkPresence({ set: "spot", gym: "  Iron   Works " }).value, { set: "spot", gym: "Iron Works" });
+  assert.equal(checkPresence({ set: "online", gym: "714 555 0134" }).value.gym, "", "a gym with Online is ignored");
 });
 
 console.log(`levels: ${passed} tests passed`);

@@ -1,6 +1,8 @@
 // An in-memory stand-in for the Supabase client: the query calls the Spot Me functions make, the three RPCs
 // (same rules as schema.sql), auth.getUser, and the unique keys that matter (sent_messages, lift_reports).
-// Grown from Lumevina's test-policy/mock.mjs.
+// Grown from Lumevina's test-policy/mock.mjs. presence_pulse runs js/lockin.js, the same twin the demo runs (SPEC 4.9).
+
+import { presencePulse } from "../../../js/lockin.js";
 
 // PostgREST's logic-tree syntax, as supabase-js hands it over: or("a.eq.1,and(b.lt.2,c.is.null),d.in.(x,y)").
 // A value holding , . : ( ) is double-quoted. Like SQL, a comparison with a null column is never true. An operator this
@@ -58,8 +60,8 @@ export function makeDb(seed = {}, users = {}) {
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
   const T = (n) => (tables[n] ??= []);
   let n = 0;
-  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
-  const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"] };
+  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "" }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
+  const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"], lifter_presence: ["lifter_id"] };
   // partial unique indexes: the keys only count among rows the condition holds for (test_results_one_pending)
   const UNIQUE_WHERE = { test_results: [["session_id", "lifter_id", "event"], (r) => r.status === "pending"] };
   const DROPPED = { sent_messages: ["email"] };   // columns schema.sql no longer has: writing one is an error, as in Postgres
@@ -150,7 +152,14 @@ export function makeDb(seed = {}, users = {}) {
       return "ok";
     },
   };
-  return {
+  // the twin's store over the mock's own tables (function-owned: only presence_pulse writes lifter_presence, I9)
+  const twin = () => ({ presence: T("lifter_presence"), lifter: (id) => T("lifters").find((l) => l.id === id) ?? null });
+  rpcs.presence_pulse = ({ p_lifter, p_set, p_gym, p_gym_id, p_gym_key, p_rules }) => {
+    db.calls.push(["presence_pulse", p_lifter ?? null, p_set ?? null]);
+    return presencePulse(twin(), p_lifter ?? null, p_set ?? null, p_gym ?? "", p_gym_id ?? null, p_gym_key ?? "", p_rules ?? {}, clockNow());
+  };
+  const db = {
+    calls: [],   // rpc calls in order: [name, ...] (the presence tests check what a refused call never reached)
     // the clock: now() in ms; at(iso) pins it; tick(minutes) moves it (pinning real time first); realTime() lets it go
     now: clockNow,
     at: (iso) => { const ms = Date.parse(iso); if (Number.isNaN(ms)) throw new Error("mock: db.at needs a date, got " + iso); globalThis.__now = ms; },
@@ -163,7 +172,7 @@ export function makeDb(seed = {}, users = {}) {
       // deleting the auth user cascades to everything that references the member (schema.sql: on delete cascade)
       admin: { deleteUser: async (id) => {
         const refs = { lifters: ["id"], lift_sessions: ["host_id"], lift_partners: ["lifter_id"], lift_connections: ["requester_id", "addressee_id"], lift_messages: ["sender_id", "recipient_id"],
-          lift_reports: ["reporter_id"], workouts: ["lifter_id"], workout_spots: ["lifter_id"], workout_comments: ["lifter_id"], workout_confirms: ["lifter_id"], test_results: ["lifter_id"], lift_reviews: ["reviewer_id", "subject_id"] };
+          lift_reports: ["reporter_id"], lifter_presence: ["lifter_id"], workouts: ["lifter_id"], workout_spots: ["lifter_id"], workout_comments: ["lifter_id"], workout_confirms: ["lifter_id"], test_results: ["lifter_id"], lift_reviews: ["reviewer_id", "subject_id"] };
         for (const [t, cols] of Object.entries(refs)) tables[t] = T(t).filter((r) => !cols.some((c) => r[c] === id));
         const sids = new Set(T("lift_sessions").map((s) => s.id)), wids = new Set(T("workouts").map((w) => w.id));
         tables.lift_partners = T("lift_partners").filter((p) => sids.has(p.session_id));
@@ -175,6 +184,7 @@ export function makeDb(seed = {}, users = {}) {
       } },
     },
   };
+  return db;
 }
 
 // The network: only the email service may be called.
