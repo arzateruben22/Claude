@@ -60,6 +60,7 @@ async function measure(site,html) {
     },site);
     console.log('Arrived',parked);
     assert(parked.id===site.id && parked.traffic>0 && parked.quality==='high');
+    await page.evaluate(()=>window.__gpuMem.resetPeak());
     await page.locator('.venue-park .getout').click();
     await page.waitForFunction(()=>window.__onfootError || window.__game.venue()?.phase==='foot' && window.__onfoot?.ready);
     const initial=await page.evaluate(()=>{
@@ -69,6 +70,11 @@ async function measure(site,html) {
       return o.stats().quality;
     });
     assert.equal(initial,'hd');
+    const peak=()=>page.evaluate(()=>{
+      const {total,peak,lost,peakAt}=window.__gpuMem.snap();
+      return {total,peak,lost,peakAt};
+    });
+    console.log('Arrival',site.id,JSON.stringify(await peak()));
     const rows=[];
     for(const q of ['hd','low','ultra']){
       if(q!=='hd')await page.evaluate(q=>window.__onfoot.setQuality(q),q);
@@ -107,6 +113,19 @@ async function measure(site,html) {
         }
       }
     }
+    await page.evaluate(async()=>{
+      window.__gpuMem.resetPeak();
+      window.__onfoot.freeze(false);
+      if (!await window.__game.drive()) throw Error('Could not resume driving');
+    });
+    await page.waitForFunction(()=>!window.__game.venue());
+    const returned=await page.evaluate(async()=>{
+      const g=window.__game, gl=g.renderer.getContext(), start=g.frames;
+      while(g.frames<start+2) await new Promise(requestAnimationFrame);
+      return {error:gl.getError(),lost:gl.isContextLost(),sky:!!g.scene.environment,traffic:g.traffic.cars.length};
+    });
+    assert(!returned.error && !returned.lost && returned.sky && returned.traffic>0,JSON.stringify(returned));
+    console.log('Resume',site.id,JSON.stringify(await peak()),JSON.stringify(returned));
     return rows;
   } finally {await ctx.close()}
 }

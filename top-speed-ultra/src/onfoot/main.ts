@@ -94,7 +94,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2600);
   camera.layers.enable(0);
   const env = new Environment(scene, renderer);
-  env.set('live', 'clear', true);
+  env.rainShelter = (x, z) => shedLight(x, z) > 0.5;
+  env.set('live', embed?.weather ?? 'clear', true);
   // The game's sky lights the scene through an environment map rendered from its sky over a plain beige ground disc,
   // and that disc doesn't darken at night: every wall here kept a daylight bounce from below at 21:00 (the business
   // park looked floodlit). The page dims that ground with the daylight, at runtime; the game's file is unchanged in
@@ -827,6 +828,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
     { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k); }
     // the sky, the sun's shadow box round you, the flare
+    env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
     patioSound.update(camera.position.x, camera.position.z, open, share, night, hud.paused);
@@ -1052,6 +1054,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car') }; },
     lotWorld() {
       return visitors && { cars: parked.placements(), ...visitors.report(),
+        weather: env.weather, wet: env.wet, hour: clock.hour, streaks: !!env.rainLines?.visible,
         driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
     },
     yourCar() { return { stall: G(lot.mine.x, lot.mine.z), door: G(lot.door.x, lot.door.z) }; },

@@ -14,7 +14,7 @@ carries 3a and the combined total. The changes to 2a and 1b are in #34 and #35. 
 | --- | ---: | ---: | --- | --- |
 | 1a Freeway ↔ city ↔ venue with no fade, load, teleport, pop or blank frame | 8 | 5 | Every handoff in `tests/transitions.mjs` and `tests/anaheim-park.mjs` is continuous on Low/High/Ultra, 375 and 1440, with traffic on | Venue walk-in still swaps renderers; the last driving frame is held while the walk loads (r4) |
 | 1b What you see from the car is what you walk into | 7 | 6 | The building, lot, signs, parked cars and people at both venues are the same objects in the same places in both views | [Round 6](control/gfx/r6-world/) aligns the player’s car, 21 parked cars, 10 lamps and walking visitors. Both live parking errors fell to zero. Rendering detail, light, background and automatic arrivals still differ. |
-| 1c Time, weather, traffic and people carry across every mode | 5 | 3 | Clock, sky, weather, crowd level and parked cars match when you park, walk in, walk out and drive off | Not measured end to end |
+| 1c Time, weather, traffic and people carry across every mode | 5 | 4 | Clock, sky, weather, crowd level and parked cars match when you park, walk in, walk out and drive off | [Round 6](control/gfx/r6-world/) kept 12:30, rain, wetness, both visitor IDs per site and all parked positions across both local visits. The full traffic simulation, crowd and changing weather cycle do not follow you through every mode. |
 | 1d No void or flat edge anywhere you can look | 5 | 3 | Every edge of every walkable and drivable area has frontage, terrain or sky behind it at Ultra | Venue lot edges and some street ends unchecked |
 
 ## 2. Visual realism (25)

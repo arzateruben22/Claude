@@ -1,10 +1,11 @@
 // Uses only the frozen single-file driving game, including its embedded walking modules.
-// node tests/venue-world.mjs <frozen-html> <tag>
+// node tests/venue-world.mjs <frozen-html> <tag> [--rain]
 import {venueBrowser} from './venue-browser.mjs';
 import {mkdirSync,writeFileSync,existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
+const rain=process.argv.includes('--rain');
 const [html,tag]=process.argv.slice(2);
 assert(html && existsSync(html) && tag && /^[\w-]+$/.test(tag));
 const out=resolve('tests/out/world',tag);
@@ -14,12 +15,12 @@ try {
 const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,deviceScaleFactor:1});
 page.setDefaultTimeout(1200000);
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-await page.addInitScript(()=>{
+await page.addInitScript((rain)=>{
   let seed=699;
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  localStorage.setItem('tsu.settings',JSON.stringify({v:6,quality:'low',style:'retro',qualityChosen:true,adaptive:false,start:'Anaheim: Harbor Blvd',density:'moderate',time:'day',weather:'clear'}));
+  localStorage.setItem('tsu.settings',JSON.stringify({v:6,quality:'low',style:'retro',qualityChosen:true,adaptive:false,start:'Anaheim: Harbor Blvd',density:'moderate',time:'day',weather:rain?'rain':'clear'}));
   localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality:'low',scale:1,target:60,skipped:true,at:'2026-11-24',rounds:[]}));
-});
+},rain);
 await page.goto(pathToFileURL(resolve(html)).href);
 await page.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
 await page.getByRole('radio',{name:/Free Drive/}).click();
@@ -39,7 +40,7 @@ for(const [id,link,s,lane,x,z,psi] of [
     const p=g.phys;
     p.x=x;p.z=z;p.psi=psi;g.city.time=7;g.stream(300);
     if(!g.arriveVenue())throw Error('No parking prompt');
-    return {x:p.x,z:p.z,face:p.psi+Math.PI,id:g.venue()?.id,traffic:g.traffic.cars.length};
+    return {weather:g.env.weather,wet:g.env.wet,x:p.x,z:p.z,face:p.psi+Math.PI,id:g.venue()?.id,traffic:g.traffic.cars.length};
   },{link,s,lane,x,z,psi});
   console.log('parked',parked);
   assert(parked.id===id&&parked.traffic>0);
@@ -94,12 +95,20 @@ for(const [id,link,s,lane,x,z,psi] of [
   await page.evaluate(async()=>{window.__onfoot.freeze(false);if(!await window.__game.drive())throw Error('Drive failed')});
   await page.waitForFunction(()=>!window.__game.venue());
   records.at(-1).back=await page.evaluate(site=>window.__game.city.walkers.handoff?.(site)??null,id);
+  records.at(-1).sky=await page.evaluate(()=>({weather:window.__game.env.weather,wet:window.__game.env.wet}));
   await page.setViewportSize({width:375,height:812});
 }
 writeFileSync(out+'/checks.json',JSON.stringify(records));
 assert.deepEqual(errors,[]);
-for(const {parked,foot,error,world,last,back} of records) {
+for(const {parked,foot,error,world,last,back,sky} of records) {
   const id=parked.id;
+  const expected=rain?'rain':'clear';
+  for(const view of [parked,foot.world,last,sky]){
+    assert.equal(view?.weather,expected,id+' changed weather');
+    assert(Math.abs(view.wet-parked.wet)<.01 && (rain?view.wet>.8:view.wet===0),id+' changed wetness');
+  }
+  assert.equal(foot.world.streaks,rain,id+" precipitation mismatch");
+  assert(Math.abs(foot.world.hour-12.5)<.02,id+' lost the driving clock');
   assert(error<.002,id+' car displaced '+error);
   assert(world && foot.world && foot.expected && last && back,id+' missing lot handoff');
   const {driver,cars,people,time}=foot.world;

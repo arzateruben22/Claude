@@ -120,7 +120,7 @@ async function main() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 2600);
   const env = new Environment(scene, renderer);
-  env.set('live', 'clear', true);
+  env.set('live', embed?.weather ?? 'clear', true);
   for (const o of [env.sky, env.clouds, env.mountains, env.stars]) o.userData.group = 'sky';
   // the game's sky lights the scene through an environment map over a plain ground disc that doesn't darken at night;
   // the page dims it with the daylight at runtime, as Lot 57's page does (the game's file is unchanged)
@@ -781,6 +781,7 @@ async function main() {
     return best;
   };
   const indoorAt = (x: number, z: number) => { const f = F.toFrame(x, z); return def.indoor(f[0], f[1]); };
+  env.rainShelter = indoorAt;
   /** walk to a tapped point. A point inside the unit that isn't free floor (the back bar, the counter, the lane), or a
    *  tap whose ray met something inside the unit, goes to the nearest free cell that is also inside, within 4 m of the
    *  tapped point (for a tap on the screen, one on your side of the point if there is one); with none, the tap is
@@ -1013,6 +1014,7 @@ async function main() {
     easeExposure(dt); flicker(simTime);
     parked.update(np.x, np.z);
     if (view === 'overhead') cutNow = setOverheadCut();
+    env.compactRain = quality !== 'ultra';
     env.update(dt, live ? new Date() : simDate);
     env.follow(_follow.set(view === 'overhead' ? overhead.target.x : player.x, player.y, view === 'overhead' ? overhead.target.z : player.z), camera, now / 1000, dt);
     streams.update(simTime, camera, night > 0.25, streamCars(quality), barLook.streamLook);
@@ -1478,6 +1480,7 @@ async function main() {
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car'), viewBtn: r('viewBtn') }; },
     lotWorld() {
       return visitors && { cars: parked.placements(), ...visitors.report(),
+        weather: env.weather, wet: env.wet, hour: clock.hour, streaks: !!env.rainLines?.visible,
         driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
     },
     yourCar() { return { stall: G(site.yourStall.x, site.yourStall.z), door: G(lot.door.x, lot.door.z), spawn: G(lot.spawn.x, lot.spawn.z), face: site.yourStall.face }; },
