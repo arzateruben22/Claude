@@ -75,6 +75,16 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK5, Shows up (Dec 15, 2026).** A quiet "Shows up" pill for lifters who keep their sessions (5 or more kept
+  of their last 20 counted in 180 days, 90% or better, with 2 or more partners): on Partners rows, request cards and
+  profiles (tap it for "Shows up: kept 5 or more locked-in sessions."). You shows my own line ("2 of 5 sessions kept
+  toward your Shows up badge.", no number once 5 are kept). Late warnings say late exits count against the badge. The
+  server counts with the shared `commitsOf` / `reliability` / `showsUp` (`refreshRely` after a lock ends, a call-off, a
+  review, and in the reminders cron once check-in has closed) and only the boolean leaves it; the counts appear on a
+  reported member's Moderate card. A "Didn't show" review is now a Moderate item (scan #65, #92), email or not. Demo: the
+  past Test Days carry check-ins (2 of 5), Maya and Dev have the badge. Cache v27. 350 unit tests, 299 e2e checks.
+  Not deployed.
+
 - **GF review (Dec 15, 2026).** Four reviewer findings, all real, all fixed. The gate keeps an 80 px scene for groups
   (right rounds in a 2 x 2 grid), so `I'm here` stays above the bottom bar at 320 for a 5-seat group I host; the
   check-in ring is hidden until check-in opens (no round-capped dot); open seats come from `spots_left`, so a seat a

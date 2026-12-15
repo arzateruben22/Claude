@@ -17,14 +17,15 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-4 level (LK4); asks, reminders, emails held for quiet
-    hours and reliability are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
+29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); asks, reminders and emails held for quiet
+    hours are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
     coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
     review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). What's still
     missing: asks to train have no cards (LK7). Notice emails
-    go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). A review of "Didn't
-    show" doesn't move `rely` yet (LK5). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
-    `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
+    go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
+    (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
+    the cron is still hourly until LK8. The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
+    `asks_from` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
     run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The demo seeds Dev's private session
     (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2); Sam's ask arrives with LK7. Because Dev's session
     is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
@@ -90,6 +91,20 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     checked in Chromium (e2e); Safari on the owner's iPhone should show the same (Web Animations, ResizeObserver).
 
 ## Fixed
+
+- Dec 2026 (Slice LK5): **No-show reviews never reached the Moderate tab (scan #65, #92), and Shows up didn't exist.** A
+  "Didn't show" review only emailed `MODERATOR_EMAIL`, so with email off (#4) no moderator ever saw it. `review` now also
+  files a `lift_reports` row (subject the partner, reason "No-show", details the note; a second no-show of the same person
+  by the same reviewer is already in the queue, the unique key), and the demo does the same. Shows up: `refreshRely`
+  (`_shared/lockin.ts`) counts a member's commitments with the shared `commitsOf` / `commitOutcome` / `reliability` /
+  `showsUp` (`levels.js`, SPEC 4.7) and writes `lifters.shows_up` and `lifters.rely`, after a lock ends, a call-off, a review
+  and in the reminders cron (check-in closed in the last 24 h). Only the boolean leaves the server: a quiet pill on Partners
+  rows, request cards and profiles (a 44 px button that explains itself), my own line on You ("2 of 5 sessions kept toward
+  your Shows up badge.", no number once 5 are kept), and the counts on a reported member's Moderate card. The late warnings
+  (Can't make it, Leave, Call it off with someone locked in, Remove) now say late exits count against the badge. Demo: the
+  two past Test Days carry check-ins, so You reads 2 of 5; Maya and Dev have the badge. Tests: `LS7.1#24`, `#25`, LK5
+  `commitsOf`, `relyLine`; `LS7.2#56`, `#96`, `scan#65 scan#92`; demo LK5 x3; e2e LK5 (You, rows, profile at 320/390/1280,
+  the request card, the Moderate tab).
 
 - Dec 2026 (GF review): **the gate grew for groups, drew a dot, counted seats wrong and said "and N more."** A session
   with 2 or more people on the right stacked their rounds in one column and grew the scene to 116 to 152 px, so `I'm
