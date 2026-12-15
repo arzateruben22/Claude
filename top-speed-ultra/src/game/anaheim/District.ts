@@ -117,6 +117,28 @@ export class District {
     return { path, s:clamp(s, Math.min(1,path.len/2), path.len), lane:path.label === 'Lot 57' ? 1 : Math.floor(path.lanes/2) };
   }
 
+  // A single overhanging building can extend the whole block's bounds by
+  // 20 m into the next street. Keep separate bounds for the core and the
+  // overhangs. Each complete triangle lives in one box, even across a corner.
+  // This only refines visibility. The tile remains a single GPU batch.
+  private readonly limits = new WeakMap<THREE.BufferGeometry, THREE.Box3[]>();
+  private tileBounds(id:number, geo:THREE.BufferGeometry) {
+    const boxes=[new THREE.Box3(),new THREE.Box3(),new THREE.Box3(),new THREE.Box3()];
+    const j=Math.round(id/1000), x=(id-j*1000)*TILE, z=j*TILE;
+    const p=geo.getAttribute('position'), idx=geo.index!;
+    const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3();
+    for(let k=0;k<idx.count;k+=3) {
+      a.fromBufferAttribute(p,idx.getX(k));
+      b.fromBufferAttribute(p,idx.getX(k+1));
+      c.fromBufferAttribute(p,idx.getX(k+2));
+      const region=Math.max(a.x,b.x,c.x)>x+TILE ? 1 : Math.min(a.x,b.x,c.x)<x ? 2 :
+        Math.min(a.z,b.z,c.z)<z || Math.max(a.z,b.z,c.z)>z+TILE ? 3 : 0;
+      boxes[region].expandByPoint(a).expandByPoint(b).expandByPoint(c);
+    }
+    const used=boxes.filter(box=>!box.isEmpty());
+    this.limits.set(geo,used);
+    return used;
+  }
   private readonly clip = new THREE.Matrix4();
   private readonly planes = new THREE.Frustum();
   // One sphere around a 160 m tile reaches far behind its frontage. Test the
@@ -128,11 +150,11 @@ export class District {
       this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.group.matrix);
       this.planes.setFromProjectionMatrix(this.clip);
     }
-    for(const m of this.active.values()) {
+    for(const [id,m] of this.active) {
       if(!camera) { m.visible=true; continue; }
-      const geo=m.geometry;
-      if(!geo.boundingBox) geo.computeBoundingBox();
-      m.visible=this.planes.intersectsBox(geo.boundingBox!);
+      const boxes=this.limits.get(m.geometry) ?? this.tileBounds(id,m.geometry);
+      m.visible=false;
+      for(const box of boxes) if(this.planes.intersectsBox(box)) { m.visible=true; break; }
     }
   }
 
