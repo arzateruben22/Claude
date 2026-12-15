@@ -14,6 +14,8 @@ import * as THREE from 'three';
 
 export type VenueQuality = 'low' | 'high' | 'ultra';
 export interface MountOptions {
+  /** The host's restore registry. Dispose the registration with the venue. */
+  onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
   car?: string; paint?: number;
   quality?: VenueQuality;
@@ -39,6 +41,7 @@ export class Embed {
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
+  onDispose(fn: () => void) { this.undo.push(fn); }
 
   /** run f (a constructor that puts listeners on window or document), keeping each listener so dispose takes it off */
   track<T>(f: () => T): T {

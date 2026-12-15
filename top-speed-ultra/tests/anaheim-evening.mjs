@@ -18,11 +18,11 @@ for(const [x,z] of [[-6595,-9352],[-5141,-8394]]) {
   city.stream(x,z,30);
   for(let tick=0;tick<=720;tick++) {
     const t=tick/10;
-    walkers.update(junctions,t,x,z,0,9);
+    walkers.update(junctions,t,x,z,0,0);
     const n=mesh.count, original=a.slice(0,16*n);
     assert(n>0);
-    for(const [density,people] of [[0,0],[2.2,2],[5,4],[9,6]]) {
-      walkers.update(junctions,t,x,z,1,density);
+    for(const [night,density,people] of [[0,9,2],[0,2.2,2],[1,0,0],[1,2.2,2],[1,5,4],[1,9,6]]) {
+      walkers.update(junctions,t,x,z,night,density);
       assert.equal(mesh.count,n+people*8);
       assert.deepEqual(a.subarray(0,16*n),original);
       assert(mesh.count<=160);
@@ -41,4 +41,4 @@ for(const [x,z] of [[-6595,-9352],[-5141,-8394]]) {
 walkers.update(new Map(),0,0,0,1,9,true);
 assert.equal(mesh.count,0);
 city.dispose();
-console.log('PASS night venues, unchanged crossings and density',samples);
+console.log('PASS day and night venues, unchanged crossings and density',samples);

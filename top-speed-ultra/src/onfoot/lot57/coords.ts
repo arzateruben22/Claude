@@ -23,6 +23,8 @@ export const SITE = { x0: -54, x1: 58, z0: -49, z1: 56.5 };
 // the site plan, local metres (game x = local + -5100, game z = local + -8350)
 export const PLAN = {
   shed: { x0: -48, x1: -20, z0: -44, z1: 8, eave: 7.2, peak: 9.4 },
+  patio: { x0: -48, x1: -20, z0: 8, z1: 17.45 },
+  backDoor: { z: -15.7, width: 2.2 },
   yard: { x0: -20, x1: 22, z0: -44, z1: 8 },
   lawn: { x0: 22, x1: 52, z0: -44, z1: -16 },
   trucks: { x0: 22, x1: 52, z0: -14, z1: 8 },
@@ -38,8 +40,16 @@ export const PLAN = {
 
 /** the Shed's inside (local), for "walking only indoors" */
 export const inShed = (x: number, z: number) => x > PLAN.shed.x0 && x < PLAN.shed.x1 && z > PLAN.shed.z0 && z < PLAN.shed.z1;
-/** inside the venue's fence (Shed, yard, lawn, trucks and the frontage strip) */
-export const inVenue = (x: number, z: number) => x > PLAN.shed.x0 && x < PLAN.eastFence.x && z > PLAN.frontage.z && z < PLAN.southFence.z;
+/** The side patio reaches farther south than the rest of the fenced yard. */
+export const inVenue = (x: number, z: number) => x > PLAN.shed.x0 && x < PLAN.eastFence.x && z > PLAN.frontage.z &&
+  z < (x < PLAN.patio.x1 ? PLAN.patio.z1 : PLAN.southFence.z);
+
+/** Signed distance to the Shed's walls, softened over a few steps either side of a threshold. */
+export function shedLight(x: number, z: number) {
+  const s = PLAN.shed, depth = Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z);
+  const k = Math.min(1, Math.max(0, 0.5 + depth / 4));
+  return k * k * (3 - 2 * k);
+}
 
 // the walkable edge for phase 1: the block inside the Dupont loop, and the Orangewood sidewalks from State College
 // Boulevard (game x about -5482) to the stadium-entrance signal (x about -4812)

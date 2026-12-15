@@ -1,0 +1,90 @@
+// node tests/anaheim-lot-arrival.mjs
+// Real driving geometry and walkers, with the on-foot car and front doors as landmarks.
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
+const {outputFiles}=await build({
+  stdin:{contents:`
+    export {District} from './src/game/anaheim/District';
+    export {Batch} from './src/game/anaheim/StreetMesh';
+    export {cantina} from './src/game/anaheim/Claudina';
+    export {lot57,paintTaproom,taproomSigns} from './src/game/anaheim/Lot57';
+    export {LOT57_NAME,LOT57_ROAD} from './src/game/venue-names';
+  `,resolveDir:process.cwd()},
+  format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
+  plugins:[{name:'raw',setup(b) {
+    b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
+  }}],
+});
+const {Batch,District,lot57,cantina,paintTaproom,taproomSigns,LOT57_NAME,LOT57_ROAD}=
+  await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+
+const words=[];
+paintTaproom(new Proxy({fillText:(word)=>words.push(word)},{get:(target,key)=>target[key]??(()=>{})}));
+assert.deepEqual(words,[LOT57_NAME.toUpperCase()]);
+const pos=[],uv=[];
+taproomSigns(pos,uv);
+assert.equal(pos.length,5*6*3);
+assert.equal(uv.length,5*6*2);
+// The original freestanding marquee and the new backing are both opaque.
+// Check that both faces sit outside them, with lettering facing the viewer.
+for(const [board,sign] of [[1,1],[2,-1]]) {
+  for(let i=0;i<6;i++) assert(sign*(pos[18*board+3*i+2]+8394)>.215);
+  assert(sign*(pos[18*board+6]-pos[18*board])>0);
+}
+for(let i=0;i<uv.length;i+=2) {
+  assert(uv[i]>.5 && uv[i]<1 && uv[i+1]>0 && uv[i+1]<.0625,'taproom panel enters another atlas cell');
+}
+
+const city=new District(), g=city.graph;
+const aisle=g.links.find(link=>link.label===LOT57_ROAD).path();
+// Caps are the frozen pre-change draw for each site, including a reserve
+// from these triangles for the additional daytime travellers and signs.
+for(const [emit,bytes,triangles,boards,x,z] of [
+  [cantina,103480,1755,1,-6595,-9352], [lot57,177520,3006,5,-5141,-8394]
+]) {
+  const b=new Batch();
+  emit(b,aisle);
+  const {geometry}=b.mesh();
+  const attributes=geometry.attributes, p=attributes.position;
+  let margin=Infinity,lit=0,unlit=0;
+  for(let i=0;i<p.count;i++) {
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+    if(Math.abs(y+.035)<.001) {
+      const light=attributes.streetLamp.getX(i);
+      if(light>.085) lit++;
+      if(light<.01) unlit++;
+    }
+    if(y<.015 || y>=5) continue; // festoons must be above the lane
+    for (const road of g.near(x,z)) margin=Math.min(margin,road.gap(x,z));
+  }
+  assert(margin>.9,'solid scenery in driving lanes '+margin);
+  assert(lit>2 && unlit>2,'missing night pools or flat floodlight');
+  const total=Object.values(attributes).reduce((sum,a)=>sum+a.array.byteLength,geometry.index.array.byteLength);
+  assert(total+boards*6*20<=bytes);
+  assert(geometry.index.count/3+boards*2+2*8*12<=triangles);
+  geometry.dispose();
+
+  // Use actual intersections and the live walk clock. Visitors travel to
+  // the parking rows, rather than only moving along a building facade.
+  city.stream(x,z,30);
+  const {walkers,junctions}=city;
+  walkers.update(junctions,0,x,z,0,0,false);
+  const first=walkers.mesh.count*16;
+  let car=false,door=false,returned=false;
+  for(let k=0;k<=500;k++){
+    walkers.update(junctions,k/10,x,z,0,5,false);
+    const i=first+(emit===cantina ? 128 : 0);
+    const a=walkers.mesh.instanceMatrix.array;
+    if(emit===lot57){
+      if(a[i+14]>-8333.4 && a[i+12]>-5085) car=true;
+      if(a[i+12]<-5101) {door=true; if(car) returned=true;}
+    }else{
+      if(a[i+12]>-6610 && Math.abs(a[i+14]+9384.8)<.1) car=true;
+      if(a[i+12]<-6632) {door=true; if(car) returned=true;}
+    }
+  }
+  assert(car&&door&&returned,emit.name+' walkers must reach both ends and turn back');
+  console.log('PASS',emit.name,margin.toFixed(2),'m lane clearance,',total,'bytes,',geometry.index.count/3,'triangles,',lit,'lit asphalt corners');
+}
+city.dispose();

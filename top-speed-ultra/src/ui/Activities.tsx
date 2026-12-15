@@ -51,17 +51,26 @@ function Result({ view, retry, exit }: { view: ActivityView; retry: () => void; 
     return () => d.close();
   }, []);
   const sprint = view.route.kind === 'sprint';
+  const result = sprint ? 'Sprint finished' : view.route.kind === 'photo' ? 'Photo taken' : 'Car delivered';
   return <dialog ref={dialog} className="activity-result" aria-labelledby="activity-name"
     onKeyDown={(e) => e.stopPropagation()} onCancel={(e) => { e.preventDefault(); exit(); }}>
     <div className="panel">
-      <span className="eyebrow">Anaheim · {sprint ? 'Finish' : view.route.kind === 'photo' ? 'Photo taken' : 'Delivered'}</span>
+      <div className="activity-outcome">
+        <span>{result}</span>
+        <span>{distance(view.route.metres)}</span>
+      </div>
       <h2 id="activity-name">{view.route.name}</h2>
-      {sprint && <strong>{clock(view.elapsed)}</strong>}
-      {sprint && <p>{view.board === 'Unranked' ? 'Unranked run' :
-        view.board + ' · ' + (view.record ? 'New local best' : view.best ? 'Local best ' + clock(view.best) : 'Time not saved')}</p>}
-      <p className="activity-earned">{view.reward ? '+' + view.reward + ' credits' : 'No credits earned'}</p>
-      <button type="button" className="btn primary" onClick={retry}>Try again</button>
-      <button type="button" className="btn" onClick={exit}>Keep driving</button>
+      {sprint && <div className="activity-time">
+        <strong>{clock(view.elapsed)}</strong>
+        <p>{view.board === 'Unranked' ? 'Unranked run' :
+          view.board + ' · ' + (view.record ? 'New local best' : view.best ? 'Local best ' + clock(view.best) : 'Time not saved')}</p>
+        {view.waited > 0 && <p>Red lights · {view.waited < .1 ? '<0.1' : view.waited.toFixed(1)} s excluded</p>}
+      </div>}
+      <p className="activity-earned">Credits earned <b>{view.reward ? '+' + view.reward : '0'}</b></p>
+      <div className="activity-actions">
+        <button type="button" className="btn primary" onClick={retry}>Try again</button>
+        <button type="button" className="btn" onClick={exit}>Keep driving</button>
+      </div>
     </div>
   </dialog>;
 }
@@ -105,7 +114,7 @@ export const ActivityHUD = forwardRef<ActivityHandle, { game: Game; onRetry: (id
           <b>{ready ? 'Gas to start' : distance(v.metres)}
             {sprint && !ready && <time>{clock(v.elapsed).slice(0, -2)}</time>}
           </b>
-          <span>{ready ? v.route.name : <>{action} · {v.target}</>}</span>
+          <span>{ready ? v.route.name : v.waiting ? 'Red light · Timer paused' : <>{action} · {v.target}</>}</span>
         </span>
       </>}
       <button type="button" className="activity-cancel" aria-label="Cancel activity" onClick={exit}>×</button>

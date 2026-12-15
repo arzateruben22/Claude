@@ -84,7 +84,7 @@ import { equippedPaint } from '../store/locker';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
-import { mountVenue, fade } from './onfoot';
+import { mountVenue, fade, parkedView } from './onfoot';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
@@ -1023,7 +1023,7 @@ export class Game {
 
   private ghostRun: MileRun | null = null;
   private stopMile() { this.ghostRun?.dispose(); this.ghostRun = null; }
-  private placeCar(path: Path, s: number, lane: number, speed: number) {
+  private placeCar(path: Path, s: number, lane: number, speed: number, parkInPlace = false) {
     this.stopMile();
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
     this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
@@ -1032,7 +1032,13 @@ export class Game {
     // carriageways count toward visits and interchange awards.
     if (this.city) this.lastMain = null;
     else if (path.main) { this.lastMain = path; this.visited.add(path.label); }
-    this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
+    if (parkInPlace) {
+      // A local arrival can be midway across a lane, turned or facing back down the street.
+      // Reset drivetrain and suspension in place, without snapping to lane zero.
+      const p = this.phys, { x, y, z, psi } = p;
+      p.placeAt(path, p.s, p.d, 0);
+      p.x = p.px = x; p.z = p.pz = z; p.y = y; p.psi = p.ppsi = psi;
+    } else this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
     this.phys.ext.fx = 0; this.phys.ext.fz = 0;
     this.jets?.clear();
     this.focusOnLand = false;                                   // a Focus Time queued in a hop is dropped by a reset
@@ -2495,6 +2501,9 @@ export class Game {
   // turn of an iPhone, every frame of a window or viewer-panel drag). Returns whether it changed (and so cleared) it.
   private applied = { w: 0, h: 0, pr: 0 };
   private resize(force = false): boolean {
+    // The parked view is the last drive frame. Let CSS fit it during rotation.
+    // Reallocating the buffer would clear it with the drive loop on hold.
+    if (this.arrival && !force) return false;
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     const q = this.preset(), dpr = window.devicePixelRatio || 1;
     // the preset's own pixel ratio on this screen (its floor: 0.5 as always, or the preset's own: Retro the screen's CSS
@@ -3302,7 +3311,8 @@ export class Game {
     if (this.city) {
       // Include the tick on which trackPath handed off the approach.
       this.city.time += dt*this.worldScale;
-      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,true,this.departure ? p : undefined);
+      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
+        true,this.departure ? p : undefined,this.outing?.route);
     }
     const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
@@ -3386,7 +3396,8 @@ export class Game {
       const run=this.outing;
       if (!this.city || this.autoDrive) this.exitActivity();
       else {
-        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued);
+        const red=run.route.kind==='sprint' && !p.airborne && p.speed<.1 && this.city.sprintRed(this.path,p,this.traffic.cars);
+        run.step(dt,p,c.throttle,this.earnCap,this.govTraffic > 0,IOS_APP && adHooks.run.continued,red);
         if (run.finished) this.settleActivity(run);
       }
     }
@@ -4305,6 +4316,7 @@ export class Game {
   venueState: { vr: VenueRamp; phase: 'parked' | 'leaving' | 'foot' | 'returning' } | null = null;
   private foot: Mounted | null = null;
   private footHost: HTMLDivElement | null = null;
+  private arrival: ReturnType<typeof parkedView> | null = null;
   /** where you are: null driving; else the venue, the ramp you came by and parked, getting out, on foot or driving off */
   venue() { const v = this.venueState; return v ? { id: v.vr.venue.id, name: v.vr.venue.name, phase: v.phase, ramp: v.vr.path.id, street: v.vr.exit.street, from: v.vr.exit.from } : null; }
   get venues() { return VENUES.map((v) => v.name); }
@@ -4321,13 +4333,15 @@ export class Game {
     this.venueState = { vr, phase: 'parked' };
     this.setRoute(null);
     this.input.clear();
-    this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0);
+    this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0, !!this.city);
     // (Auto-drive hands back on arrival as at any destination, in the same toast)
     const text = this.city ? 'Parked in Anaheim' : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
     this.lastVenueToast = text;
     // (the parked panel states "Drove <road> to <venue> · automatic parking from the exit" itself and keeps it up, so a toast of the
     // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
-    void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
+    if (this.city) {
+      if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
+    } else void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
     return true;
   }
   lastVenueToast = '';
@@ -4367,18 +4381,21 @@ export class Game {
     if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info'); }
     vs.phase = 'leaving'; this.navNow();
     this.audio.thump(3);                                          // the door
-    await fade(true);
+    const arrival = this.arrival = this.city ? parkedView(this.renderer.domElement, vs.vr.venue.name) : null;
+    if (!arrival) await fade(true);
     this.hold(true);
     const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); this.footHost = host;
     const app = this.host.parentElement; if (app) app.style.display = 'none';
     this.ev.foot?.(true);
     try {
       this.foot = await mountVenue(vs.vr.venue.id, host, {
+        onContextRestored: (rebuild) => this.onContextRestored(rebuild),
         car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
         reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       });
-      void fade(false, 300);                                      // the venue's own loading screen shows its progress
+      if (!arrival) void fade(false, 300);
       await this.foot.ready;
+      if (arrival) { await arrival.reveal(REDUCED_MOTION); this.arrival = null; }
       if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue.id); }
       return true;
     } catch (e) {
@@ -4392,6 +4409,7 @@ export class Game {
   }
   // the venue's page off (disposed: its renderer, people, listeners and hooks), the game's UI back
   private leaveFoot() {
+    this.arrival?.close(); this.arrival = null;
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }

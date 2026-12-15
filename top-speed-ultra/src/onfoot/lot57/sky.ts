@@ -49,10 +49,16 @@ float ridgesAt( vec3 P ) {
  * Attributes: normal, aHaze (how far off: the haze it wears), aT (0 the foot .. 1 the crest).
  */
 export function mountainGeometry(old: THREE.BufferGeometry): THREE.BufferGeometry {
-  const p = old.attributes.position, cols = p.count / 2;
+  const p = old.attributes.position;
+  // Environment now appends a second, lower ring after the far crest. This
+  // builder supplies its own foothills. Keep just the first turn of the horizon.
+  const R0 = Math.hypot(p.getX(1), p.getZ(1));
   const crest: number[] = [];
-  let R0 = 0;
-  for (let i = 0; i < cols; i++) { crest.push(p.getY(i * 2 + 1)); R0 = Math.max(R0, Math.hypot(p.getX(i * 2 + 1), p.getZ(i * 2 + 1))); }
+  for (let i = 1; i < p.count; i += 2) {
+    if (Math.abs(Math.hypot(p.getX(i), p.getZ(i)) - R0) > 0.1) break;
+    crest.push(p.getY(i));
+  }
+  const cols = crest.length;
   const back = (u: number) => { const x = u * (cols - 1), i = Math.min(cols - 2, Math.floor(x)), f = x - i; return crest[i] * (1 - f) + crest[i + 1] * f; };
   const pos: number[] = [], haze: number[] = [], tt: number[] = [], spr: number[] = [], idx: number[] = [];
   // [radius as a share of the far ring's, columns, haze, the share of the far crest's angle it may reach, its own crest, seed]
@@ -120,6 +126,10 @@ export class SkyDress {
     m.geometry = mountainGeometry(old);
     old.dispose();
     const mat = m.material as THREE.MeshBasicMaterial;
+    // The replacement uses aHaze and lighting instead of Environment's RGB
+    // attribute. Multiplying by the missing attribute blackened the entire range.
+    mat.vertexColors = false;
+    mat.needsUpdate = true;
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader

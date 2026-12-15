@@ -73,7 +73,7 @@ export function dressVenue(kit: Kit, m: Mats, col: Collider[], bulbs: THREE.Vect
   const steel = kit.get('venue-steel', m.steel, { cast: true });
   const wood = kit.get('venue-wood', m.wood, { uv: 1.6, cast: true });
   const labels = kit.get('venue-labels', m.labels, { uv: 1 });
-  const roof = kit.get('shed-awnings', m.roof, { uv: 2, cast: true });
+  const roof = kit.get('shed-roof', m.roof, { uv: 2, cast: true });
   const keg = kit.get('venue-kegs', m.keg, { uv: 1, cast: true });
   const neonCream = kit.get('neon-cream', m.neonCream, { glow: false, ao: false }), neonRed = kit.get('neon-red', m.neonRed, { glow: false, ao: false });
   const pools = kit.get('venue-pools', m.poolVenue, { glow: false, ao: false, order: 4 });

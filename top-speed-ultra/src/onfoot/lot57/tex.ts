@@ -3,6 +3,7 @@
 // board under the sign, and small sprites. Lot 57, Two Lane Tacos and Night Shift Noodles are ours (fictional).
 import * as THREE from 'three';
 import { canvasTex, rand } from './geom';
+import { blue, citrus, diamond, gold, nameplate, pursuitCard } from './hall-art';
 
 export const PAL = { teal: '#12333A', cream: '#F3E6C4', red: '#C8462F', patina: '#4F7F6A', brick: '#8E4A36' };
 const CONDENSED = '"Oswald", "Bebas Neue", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
@@ -12,7 +13,7 @@ const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 function condensed(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, px: number, weight = 800, align: 'left' | 'center' = 'center') {
   g.save();
   g.font = `${weight} ${px}px ${CONDENSED}`;
-  // (a long name, DIAMOND BLVD where LOT 57 stood: below half width the letters would read as slivers, so the size
+  // (a long name: below half width the letters would read as slivers, so the size
   // comes down instead and the squeeze stays at 0.5)
   const w0 = g.measureText(text).width;
   if (maxW / Math.max(1, w0) < 0.5) { px = Math.max(8, Math.floor(px * maxW / (0.5 * w0))); g.font = `${weight} ${px}px ${CONDENSED}`; }
@@ -199,62 +200,50 @@ export const ATLAS = {
   truck2: rectUV(512, 602, 512, 250),
   menu1: rectUV(0, 640, 256, 340),
   menu2: rectUV(256, 640, 256, 340),
-  wall: rectUV(512, 852, 512, 160),
+  wall: rectUV(6, 8, 500, 246),
+  tapCards: rectUV(518, 73, 500, 188),
+  freeway: rectUV(515, 872, 178, 100),
+  pursuit: rectUV(706, 872, 178, 100),
+  welcome: rectUV(900, 852, 120, 160),
 };
-
-/** the venue sign's glyph: three lane lines converging on a single bulb */
-function glyph(g: CanvasRenderingContext2D, cx: number, top: number, h: number, w: number) {
-  const by = top + h * 0.16;
-  g.save();
-  g.strokeStyle = PAL.cream; g.lineCap = 'round'; g.lineWidth = w * 0.07;
-  for (const k of [-1, 0, 1]) {
-    g.setLineDash(k === 0 ? [h * 0.12, h * 0.08] : []);
-    g.beginPath(); g.moveTo(cx + k * w * 0.5, top + h); g.lineTo(cx + k * w * 0.06, by + h * 0.14); g.stroke();
-  }
-  g.setLineDash([]);
-  const halo = g.createRadialGradient(cx, by, 0, cx, by, w * 0.3);
-  halo.addColorStop(0, 'rgba(255,236,190,0.95)'); halo.addColorStop(1, 'rgba(255,236,190,0)');
-  g.fillStyle = halo; g.beginPath(); g.arc(cx, by, w * 0.3, 0, 7); g.fill();
-  g.fillStyle = '#FFF4DA'; g.beginPath(); g.arc(cx, by, w * 0.1, 0, 7); g.fill();
-  g.restore();
-}
 
 export interface BoardRow { name: string; value: string }
 
 export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: string }) {
   return canvasTex(1024, 1024, (g) => {
-    // --- the sign cabinet (both faces use it): cream on teal, red on a cream band
-    g.fillStyle = PAL.teal; g.fillRect(0, 0, 512, 352);
-    g.strokeStyle = PAL.cream; g.lineWidth = 6; g.strokeRect(10, 10, 492, 332);
-    glyph(g, 92, 46, 196, 104);
-    g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD', 318, 236, 330, 230, 800);
-    g.fillStyle = PAL.cream; g.fillRect(24, 268, 464, 56);
-    g.fillStyle = PAL.red; condensed(g, 'TAPROOM · YARD · TRUCKS', 256, 312, 430, 46, 800);
+    // The top of the cabinet doubles as the panel above the taps and the sign over the door.
+    g.fillStyle = blue; g.fillRect(0, 0, 512, 352);
+    diamond(g, 256, 80, 131);
+    g.fillStyle = gold;
+    for (const x of [48, 348]) g.fillRect(x, 79, 116, 3);
+    condensed(g, nameplate, 256, 220, 470, 88);
+    g.fillRect(24, 266, 464, 62);
+    g.fillStyle = blue; condensed(g, 'TAPROOM · YARD · TRUCKS', 256, 312, 434, 46);
 
-    // --- the chalkboard menu behind the bar (our own items)
-    g.fillStyle = '#1d2321'; g.fillRect(512, 0, 512, 320);
+    // A stack of cards per five taps. Outside boards use the title and footer too.
     g.save(); g.translate(512, 0);
-    const rc = rand(77);
-    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(255,255,255,${rc() * 0.03})`; g.fillRect(rc() * 512, rc() * 320, 2, 2); }
-    g.strokeStyle = '#6b4a2e'; g.lineWidth = 14; g.strokeRect(7, 7, 498, 306);
-    g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD · ON TAP', 256, 58, 440, 44, 700);
-    // house styles under our own name only (no invented brand names that could belong to someone else)
-    const left = [['House Lager', '4.6%'], ['House Amber', '5.4%'], ['House Hazy IPA', '6.8%'], ['House Stout', '6.1%']];
-    const right = [['Zero-proof hazy', '0.0%'], ['Orangewood Fizz', 'soda'], ['Cucumber-lime agua fresca', ''], ['Horchata cold brew', '']];
-    // each column: the name from the left, its note right-aligned at the column's end, the name's type shrunk until
-    // the two can't touch (the long alcohol-free names used to run into their notes)
-    const column = (rows: string[][], x0: number, x1: number, name: string, note: string) => rows.forEach(([n, v], i) => {
-      const y = 112 + i * 44;
-      g.font = `500 20px ${SANS}`; const vw = v ? g.measureText(v).width + 12 : 0;
-      let px = 21; g.font = `500 ${px}px ${SANS}`;
-      while (px > 13 && g.measureText(n).width > x1 - x0 - vw) { px--; g.font = `500 ${px}px ${SANS}`; }
-      g.textAlign = 'left'; g.fillStyle = name; g.fillText(n, x0, y);
-      if (v) { g.font = `500 20px ${SANS}`; g.textAlign = 'right'; g.fillStyle = note; g.fillText(v, x1, y); }
+    g.fillStyle = '#161e25'; g.fillRect(0, 0, 512, 320);
+    g.fillStyle = gold; condensed(g, nameplate + ' · ON TAP', 256, 54, 468, 46, 700);
+    const taps = [
+      ['House', 'Lager', '4.6%', '#e6a253'], ['House', 'Amber', '5.4%', '#ca6348'],
+      ['Hazy', 'IPA', '6.8%', '#e69029'], ['House', 'Stout', '6.1%', '#ae896e'],
+      ['Zero-proof', 'hazy', '0.0%', '#95d7b6'], ['Orangewood', 'Fizz', 'Soda', '#edb84e'],
+      ['Cucumber', 'lime', 'Agua', '#92bf88'], ['Horchata', 'cold brew', 'Coffee', '#edc191'],
+    ];
+    taps.forEach(([first, second, note, accent], i) => {
+      const x = 39 + i * 62;
+      g.fillStyle = accent; g.fillRect(x - 27, 80, 54, 50);
+      g.fillStyle = '#112431'; condensed(g, String(i * 5 + 1).padStart(2, '0'), x, 120, 46, 46);
+      g.fillStyle = '#364149'; g.fillRect(x - 27, 135, 54, 71);
+      g.fillStyle = '#fff0c8'; condensed(g, first, x, 165, 50, 25); condensed(g, second, x, 193, 50, 26);
+      g.fillStyle = accent; condensed(g, note, x, 244, 51, 30);
+      g.fillRect(x - 26, 252, 52, 3);
+      const light = g.createRadialGradient(x, 74, 2, x, 74, 67);
+      light.addColorStop(0, '#fff3bfbb'); light.addColorStop(1, '#fff3bf00');
+      g.fillStyle = light; g.fillRect(x - 31, 74, 62, 70);
     });
-    column(left, 30, 238, PAL.cream, '#d9b77a');
-    column(right, 268, 486, '#cfe6d8', '#9fc7b0');
-    g.fillStyle = '#d98d78'; g.font = `600 18px ${SANS}`; g.textAlign = 'center';
-    g.fillText('Driving tonight? Everything on the right is alcohol-free.', 256, 296);
+    g.fillStyle = PAL.cream;
+    condensed(g, 'Driving tonight? Everything on the right is alcohol-free.', 256, 298, 480, 21, 600);
     g.restore();
 
     // --- the screen: the game's own local leaderboard, labelled as the game does
@@ -296,11 +285,13 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
     menu(0, 'TWO LANE TACOS', ['Birria tacos (3)', 'Asada tacos (3)', 'Quesabirria', 'Elote cup', 'Agua fresca', 'Horchata'], '#f1e3c2', '#5a1d12');
     menu(256, 'NIGHT SHIFT', ['Garlic noodles', 'Chili crisp noodles', 'Pork dumplings (6)', 'Veg dumplings (6)', 'Yuzu soda', 'Iced jasmine tea'], '#11282d', PAL.cream);
 
-    // --- a painted wall sign for the Shed's north face
-    g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(512, 852, 512, 160);
-    g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD', 640, 852 + 128, 220, 132, 800);
-    g.fillStyle = PAL.cream; g.font = `700 26px ${SANS}`; g.textAlign = 'left'; g.fillText('TAPROOM & YARD', 760, 852 + 86);
-    g.font = `500 20px ${SANS}`; g.fillText('a few minutes off the 57', 760, 852 + 118);
+    // Original Free Drive and Pursuit scenes, and the patio A-frame.
+    pursuitCard(g, 512, false); pursuitCard(g, 703, true);
+    g.fillStyle = blue; g.fillRect(896, 852, 128, 166);
+    g.fillStyle = gold; condensed(g, 'Welcome to', 960, 878, 105, 19);
+    diamond(g, 960, 899, 38);
+    nameplate.split(' ').forEach((word, i) => condensed(g, word, 960, 937 + 22 * i, 108, 23));
+    g.fillStyle = '#a4ead2'; g.fillRect(912, 970, 96, 2); condensed(g, 'Seat yourself', 960, 994, 108, 18);
   });
 }
 
@@ -320,21 +311,6 @@ export function readerTex() {
 }
 
 // ------------------------------------------------------------------ the Shed's inside
-/** the exposed roof deck seen from inside: corrugated steel painted dark, ribs every 0.15 m (2 m per repeat; white,
- *  so the vertex colour paints it) */
-export const deckTex = () => canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-  const rib = w / 13;
-  for (let k = 0; k < 13; k++) {
-    const x = k * rib, gr = g.createLinearGradient(x, 0, x + rib, 0);
-    gr.addColorStop(0, 'rgba(0,0,0,0.30)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.02)');
-    gr.addColorStop(0.62, 'rgba(0,0,0,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0.30)');
-    g.fillStyle = gr; g.fillRect(x, 0, rib, h);
-  }
-  grain(g, w, h, 5000, 81, 0.06);
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, h - 3, w, 3);       // a deck sheet's end lap every 2 m
-}, { repeat: true });
-
 /** a polished concrete floor: grey with soft trowel clouds and exposed fines, one saw cut per 4.5 m repeat */
 export const polishedTex = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#a9a39a'; g.fillRect(0, 0, w, h);
@@ -344,11 +320,20 @@ export const polishedTex = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = 'rgba(40,36,32,0.55)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);
 }, { repeat: true });
 
-/**
- * Our mural on the Shed's yard wall (7.2 m x 6 m): a SoCal dusk over a freeway, lane lines converging on the venue's
- * single bulb, palms, and LOT 57. Painted on concrete (grain and a little wear). Ours entirely.
- */
+// Two paintings share the former yard-wall canvas. Crop the west mural to the individual door bays.
+export const MURAL = {
+  yard: { u0: 0, v0: 0, u1: 384 / 600, v1: 320 / 500 },
+  hall: { u0: 0, v0: 322 / 500, u1: 1, v1: 1 },
+  orange: { u0: 0, v0: 322 / 500, u1: 156 / 600, v1: 1 },
+  sun: { u0: 424 / 600, v0: 322 / 500, u1: 1, v1: 1 },
+};
+
 export const muralTex = () => canvasTex(600, 500, (g, w, h) => {
+  citrus(g);
+  grain(g, w, 180, 9200, 42, 0.11);
+  // A SoCal dusk over the freeway, originally on the yard wall.
+  g.save(); g.translate(0, 180); g.scale(0.64, 0.64);
+  g.beginPath(); g.rect(0, 0, w, h); g.clip();
   const hz = h * 0.6;
   // sky bands: night teal at the top to a hot horizon (flat, poster-like bands, as a painted wall would have them)
   const bands = ['#12333A', '#1d4a4f', '#4F7F6A', '#c9a067', '#e8a056', '#d9683f', '#C8462F'];
@@ -385,12 +370,13 @@ export const muralTex = () => canvasTex(600, 500, (g, w, h) => {
   };
   palm(70, h * 0.98, h * 0.78, 18); palm(132, h * 0.98, h * 0.55, -10); palm(520, h * 0.98, h * 0.7, -22); palm(470, h * 0.98, h * 0.42, 8);
   // our name, stencil-painted across the top
-  g.fillStyle = PAL.cream; condensed(g, 'DIAMOND BLVD', w / 2, 96, 360, 112, 800);
+  g.fillStyle = gold; condensed(g, nameplate, w / 2, 96, 385, 85);
   g.font = `700 22px ${SANS}`; g.textAlign = 'center'; g.fillStyle = PAL.cream; g.fillText('TAPROOM · YARD · TRUCKS', w / 2, 128);
   // paint on concrete: grain, a few chips, the panel joint showing through
   grain(g, w, h, 18000, 93, 0.12); grain(g, w, h, 5000, 94, 0.08, true);
   const r = rand(95);
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(200,190,175,${0.2 + r() * 0.3})`; g.fillRect(r() * w, r() * h, 1 + r() * 4, 1 + r() * 3); }
+  g.restore();
 });
 
 /**

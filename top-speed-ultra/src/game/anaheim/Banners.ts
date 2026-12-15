@@ -1,8 +1,10 @@
 // Original street banners for the resort corridor and Platinum Triangle.
 // The two panels are rotated onto rows 22–23 of the existing sign canvas.
-export interface Banner { x:number; z:number; h:number; ballpark:boolean }
+import { paintStores, storePanels, type Shop } from './Shopfronts';
+export interface Banner { x:number; z:number; h:number; ballpark:boolean; shop?:Shop }
 
 export function paintBanners(c:CanvasRenderingContext2D) {
+  paintStores(c);
   for (const park of [false,true]) {
     c.save();
     c.translate(park ? 256 : 0,960);
@@ -41,7 +43,9 @@ export function paintBanners(c:CanvasRenderingContext2D) {
 }
 
 export function bannerPanels(banners:Banner[],pos:number[],uv:number[]) {
-  for(const {x,z,h,ballpark} of banners) {
+  for(const banner of banners) {
+    if (banner.shop) { storePanels(banner,banner.shop,pos,uv); continue; }
+    const {x,z,h,ballpark}=banner;
     const c=Math.cos(h),s=Math.sin(h);
     // Out over the sidewalk, from the upright towards the kerb.
     for(const face of [1,-1]) for(const i of [0,2,1,0,3,2]) {

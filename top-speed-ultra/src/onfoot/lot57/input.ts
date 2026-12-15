@@ -43,7 +43,7 @@ export class Input {
     // "Car": tap walks you back to your car; a long press skips the walk
     ui.car.addEventListener('pointerdown', () => { this.carHold = performance.now(); });
     ui.car.addEventListener('pointerup', () => { const held = this.carHold !== null && performance.now() - this.carHold > 550; this.carHold = null; this.actions.push(held ? 'carSkip' : 'car'); });
-    ui.car.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.actions.push('car'); } });
+    ui.car.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) this.actions.push('car'); } });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 

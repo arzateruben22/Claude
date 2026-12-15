@@ -2,6 +2,9 @@
 // building 61, its court and the frontage in onfoot/venues/sportsbar/{def,outside}.
 // Keep this in the district batch so driving past doesn't load the on-foot venue.
 import type { Batch } from './StreetMesh';
+import { BAR_SIGN } from '../../onfoot/venues/sportsbar/brand';
+import { PATIO_TABLES } from '../../onfoot/venues/sportsbar/layout';
+import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { key } from './StreetGraph';
 
 export const CLAUDINA = key(-6621.5,-9342.6);
@@ -9,6 +12,7 @@ const angle=Math.atan2(17.7,1), sn=Math.sin(angle), cs=Math.cos(angle);
 const front=(along:number,out:number)=>[-6616.5+cs*along+sn*out,-9333.8-sn*along+cs*out];
 // Frame (4,−16.3) on the patio side. The stone piers face the freeway and the patio.
 const pylon=[-6626.906,-9320.63], rotation=Math.atan2(0.4151,-0.9098);
+const arm=(u:number,v:number)=>[-6616.5-.9098*u+.4151*v,-9333.8-.4151*u-.9098*v];
 const outline=[[-6607.6,-9404.2],[-6665.7,-9404.7],[-6665.2,-9373.5],[-6615.5,-9351.5],
   [-6616.5,-9333.8],[-6684.6,-9365.8],[-6684.1,-9420],[-6607.4,-9421.9]];
 
@@ -24,95 +28,146 @@ export function cantina(b:Batch) {
     const [x,z]=outline[a],[u,v]=outline[c],[r,s]=outline[d],[j,k]=outline[e];
     b.quad(0x968d7b,x,4.28,z,u,4.28,v,r,4.28,s,j,4.28,k);
   }
-  b.quad(0x5a5756,-6666,-0.092,-9405,-6666,-0.092,-9373,-6601.5,-0.092,-9366.7,-6601.5,-0.092,-9405);
-  b.quad(0x635e5a,-6666,-0.092,-9374,-6616.3,-0.092,-9333.6,-6603.8,-0.092,-9359,-6601.5,-0.092,-9366.7);
-  b.quad(0x635e5a,-6616.4,-0.092,-9333.7,-6614.1,-0.092,-9322.7,-6603.8,-0.092,-9359,-6615.5,-0.092,-9351.5);
-  // The dark apron meets the outside edge of the sidewalk at both drives.
-  b.quad(0x64615f,-6603.8,-0.091,-9359,-6614.1,-0.091,-9322.7,-6600.9,-0.091,-9322.7,-6599,-0.091,-9359);
-  b.quad(0x64615f,-6601.5,-0.091,-9402,-6601.5,-0.091,-9366.7,-6599,-0.091,-9366.7,-6599,-0.091,-9402);
-  // The arcade turns into the parking court along the diagonal wall.
-  const heading=Math.atan2(22,-49.7);
-  for (let i=0;i<7;i++) {
-    const x=-6615.5-(i+0.5)*7.1,z=-9351.5-(i+0.5)*22/7;
-    b.box(x+0.11,1.65,z-0.25,6.1,3.42,0.67,heading,-0x62808b,i%3===0?42:13);
-    b.box(x+0.28,3.49,z-0.63,6.87,0.42,1.57,heading,trim);
-    b.box(x+0.27,3.21,z-0.6,2.6,0.11,0.49,heading,-0xffd689);
-    b.box(x+0.34,1.65,z-0.76,0.15,3.43,0.26,heading,trim);
-    b.box(x+3.29,1.67,z+0.95,0.72,3.53,1.31,heading,stone);
+  // Match the four on-foot rows along aisle 415, down to the reserved bay,
+  // central island and the gap at aisle 416. Keep the drives open to Claudina.
+  asphalt(b,-6640,-9404,-6601.5,-9366.3,-.035);
+  b.quad(0x555351,-6639,-.061,-9374,-6616.3,-.061,-9333.6,-6603.8,-.061,-9359,-6601.5,-.061,-9366.7);
+  b.quad(0x635e5a,-6616.4,-.065,-9333.7,-6614.1,-.065,-9322.7,-6603.8,-.065,-9359,-6615.5,-.065,-9351.5);
+  b.quad(0x64615f,-6603.8,-.04,-9359,-6614.1,-.04,-9322.7,-6600.9,-.04,-9322.7,-6599,-.04,-9359);
+  b.quad(0x64615f,-6601.5,-.041,-9402,-6601.5,-.041,-9366.7,-6599,-.041,-9366.7,-6599,-.041,-9402);
+  b.quad(0x788453,-6666,-.067,-9405,-6666,-.067,-9373,-6639.85,-.067,-9360,-6639.85,-.067,-9405);
+  curb(b,-6640,0,-9384,1.34,.3,38,0,0xc5b8a3);
+  for(let i=0;i<7;i++) {
+    panel(-6639.55,-9399+i*5,Math.PI/2,.14,4.98,1.2+(i%3)*.24,i%2?0x586244:0x4a5a31);
+    b.tone(.46,.5,1.18,1);
   }
-  // Walkway and alternating parking bays. The blue row adjoins the accessible entrance.
-  b.box(-6619.5,0,-9384.8,33,0.16,1.8,0,0xcbbfa8);
-  for (let i=0;i<17;i++) {
-    const x=-6659.35+i*2.75;
-    b.pad(x,-9399.6,0.11,5.4,0,0xe5dfcf);
-    if (i>11 && i<16) b.pad(x,-9369.1,2.48,5.3,0,0x3d7196);
-  }
-  for (let i=0;i<7;i++) {
-    const x=-6611.8-7.75*i;
-    b.box(x,1.6,-9404,6.3,3.25,0.52,0,i%3===1 ? -0x574638 : 0x34424a);
-    b.box(x,3.55,-9403.8,7.1,0.37,1.16,0,trim);
-    b.box(x+3.49,1.24,-9403.97,0.73,2.5,1.2,0,stone);
-  }
-  const f=(s:number,d:number,y:number,w:number,h:number,depth:number,colour:number,glow=255)=>{
-    const [x,z]=front(s,d);
-    b.box(x,y,z,w,h,depth,angle,colour,glow);
+  curb(b,-6619.5,0,-9384.8,33,0.16,1.8,0,0xcbbfa8);
+  const paint=(x:number,z:number,w:number,d:number,c=0xe5dfcf)=>{
+    b.quad(c,x-w/2,-.024,z-d/2,x-w/2,-.024,z+d/2,x+w/2,-.024,z+d/2,x+w/2,-.024,z-d/2);
+    b.tone(.61,.99,.87,.65);
   };
-  f(8.86,0.12,4.41,17.94,2.02,0.7,black);
-  f(8.86,0.18,5.45,18,0.13,0.73,trim);
-  f(8.85,0.12,1.92,17.7,2.83,0.29,-0x849dab,28);
-  f(8.85,0.18,0.39,17.7,0.91,0.53,stone);
-  for(const s of [0.2,2.8,5.6,8.4,11,13.2,15.5,17.45]) f(s,0.29,1.78,0.17,3.55,0.3,black);
-  for(const s of [12.12,14.34]) {
-    f(s,0.36,1.54,2.11,3.02,0.18,black);
-    f(s,0.47,1.64,1.79,2.54,0.09,-0x8a9fa7,45);
-    f(s,0.53,2.44,1.8,0.082,0.09,black);
-    f(s,0.54,0.59,1.84,0.48,0.08,trim);
-    f(s+0.68,0.53,1.31,0.08,0.55,0.07,0xedc784);
+  const cars=[[2,5],[1,4,7],[0,5],[1,6]];
+  [-9400.55,-9389.05,-9380.58,-9369.08].forEach((z,row)=>{
+    const n=row<2?13:12;
+    paint(-6603,z,.095,5.5);
+    for(let i=0;i<n;i++) {
+      if (row===3 && i>=2 && i<=4) continue;
+      const x=-6604.375-2.75*i;
+      if(row===3 && i===5) paint(x+1.375,z,.095,5.5);
+      paint(x-1.375,z,.095,5.5);
+      if(row===3 && (i===5||i===7)) paint(x,z,2.52,5.3,0x356aa5);
+      if(row===2 && i===3) for (let k=-2;k<=2;k++) paint(x,z+k*1.1,.5,.13,0xc3f23a);
+      stall(b,x,z,row%2?Math.PI:0,-.034,cars[row].includes(i) ? i+row*3 : i%3 ? -1 : -2);
+    }
+  });
+  for(const x of [-6605.75,-6619.5,-6630.5]) pole(b,x,-9383.5,6);
+  for(const [x,z] of [[-6632.6,-9363.5],[-6637,-9369],[-6620.5,-9328.8]]) pole(b,x,z,6,false);
+  // A single glazed plane in an inset bay, flanked by stone piers and
+  // shaded by a projecting valance. No hidden faces inside the strip.
+  function panel(x:number,z:number,a:number,y:number,w:number,h:number,color:number) {
+    const u=Math.cos(a)*w/2,v=-Math.sin(a)*w/2;
+    b.quad(color,x-u,y,z-v,x+u,y,z+v,x+u,y+h,z+v,x-u,y+h,z-v);
   }
-  f(8.8,1.49,0.005,18.1,0.18,3.2,-0xc4b69e,18);
-  f(8.8,3.14,0.04,18.1,0.13,0.14,0xe9dcca);
-  f(5,1.25,0.03,10,0.22,2.6,0x938675);
-  f(5,1.25,3.31,10.3,0.29,2.91,black);
-  f(5,2.3,0.55,10,1.04,0.48,-0xb56842,12);
-  f(5,2.3,1.2,10,0.63,0.59,-0x728047,9);
-  f(5,2.6,1.48,10,0.091,0.14,-0xfad299,32);
-  for(const s of [1.4,3.7,6.3,8.6]) {
-    f(s,0.97,2.62,0.58,0.14,0.35,-0xffce70);
-    f(s,0.97,2.92,0.06,0.49,0.06,trim);
+  function shop(x:number,z:number,a:number,i:number) {
+    const s=Math.sin(a), c=Math.cos(a);
+    panel(x+s*.15,z+c*.15,a,.04,6.55,3.16,i%3===1 ? -0x8f6644:0x425862);
+    b.glazing(6.55,i);
+    const cloth=[0x19565a,0x954b2a,0xbf873d,trim][i%4];
+    // The canopy's outside face, sloped roof and pier are visible from the drive.
+    b.quad(cloth,x-3.5*c,3.84,z+3.5*s,x+3.5*c,3.84,z-3.5*s,
+      x+3.5*c+1.49*s,3.43,z-3.5*s+1.49*c,x-3.5*c+1.49*s,3.43,z+3.5*s+1.49*c);
+    panel(x+s*1.49,z+c*1.49,a,3.229,7,.201,cloth);
+    panel(x+s*1.49,z+c*1.49,a,3.16,6.95,.069,0xf2c190);
+    panel(x+3.54*c+.91*s,z-3.54*s+.91*c,a,-.1,.72,3.75,stone);
+    panel(x+3.19*c+.46*s,z-3.19*s+.46*c,a+Math.PI/2,-.1,.9,3.75,trim);
   }
-  for(const s of [10.05,16.82]) {
-    f(s,0.78,2.68,0.36,0.68,0.29,black);
-    f(s,0.96,2.68,0.25,0.48,0.15,-0xffdc87);
-    f(s,1.55,0.5,0.91,0.88,0.83,-0xb96342,15);
-    f(s,1.55,0.92,0.99,0.15,0.91,0xe49c72);
-    for(const j of [-1,0,1]) f(s+0.35*j,1.58,1.17,0.41,j?0.77:1.18,0.66,-0x808847,10);
+  for(let i=0;i<7;i++) shop(-6611.8-7.75*i,-9404.2-.06*i,0,i);
+  for(let i=3;i<7;i++) shop(-6615.5-(i+.5)*7.1,-9351.5-(i+.5)*22/7,rotation,i+2);
+
+  // The on-foot venue wraps around the tip of the strip. The two doors
+  // open onto its north parking court and south patio, not onto Claudina.
+  const face=(u:number,v:number,y:number,w:number,h:number,color:number)=>{
+    const [x,z]=arm(u,v);
+    panel(x,z,rotation,y,w,h,color);
+  };
+  const piece=(u:number,v:number,y:number,w:number,h:number,d:number,color:number)=>{
+    const [x,z]=arm(u,v);
+    curb(b,x,y,z,w,h,d,rotation,color);
+  };
+  face(18.24,16.61,0,23.5,5.4,black);
+  face(15,-.48,0,30,5.4,black);
+  face(5.1,-.54,.39,9.55,2.62,-0x52737a);
+  b.glazing(9.55,4);
+  face(21,-.54,.39,16.2,2.62,-0x685444);
+  b.glazing(16.2,1);
+  for(const [u,v] of [[7.75,16.7],[10.9,-.65]]) {
+    face(u,v,0,2.12,2.8,0x121415);
+    for(const side of [-1,1]) {
+      const sign=Math.sign(v);
+      face(u+side*.455,v+sign*.034,.43,.82,2.19,-0x547987);
+      b.uplight(9,42);
+      face(u+side*.12,v+sign*.06,.91,.06,.58,0xecba69);
+      face(u+side*1.28,v+sign*.12,2.21,.19,.51,-0xffdd96);
+    }
   }
-  for (const s of [0.2,5,9.8]) f(s,2.33,1.9,0.16,2.75,0.15,black);
-  for(let i=0;i<=12;i++) f(0.27+i*0.79,2.48,3.07-0.17*Math.abs(Math.sin(i*Math.PI/6)),0.117,0.15,0.12,-0xffbc5b);
-  for(const s of [11,15.5]) f(s,1.46,0.48,0.12,1.11,0.12,0xae3c22);
+  piece(7.75,17.23,3.09,3.22,.22,1.33,black);
+  face(7.75,17.9,2.94,2.77,.082,-0xffcb86);
+  piece(18,16.74,3.8,10.4,3.12,.18,trim);
+  piece(11.3,-3.84,0,2.4,.25,7.5,0xcdbfab);
+  piece(21.2,-2.96,0,17.4,.25,5.37,0x9e7f6b);
+  face(22.29,-5.5,0,15.34,1.17,0x74482f);
+  face(22.29,-5.5,1.17,15.34,.09,0x201d21);
+  for(const u of [12.5,19.8,29.9]) face(u,-5.45,0,.14,3.18,black);
+  for(const [u,v] of PATIO_TABLES) {
+    const top=(i:number,j:number)=>{const [x,z]=arm(u+i*.53,v+j*.53);return [x,.86,z];};
+    b.quad(0xae773b,...top(-1,-1),...top(-1,1),...top(1,1),...top(1,-1));
+    face(u,v,.12,.19,.68,black);
+    for(const side of [-1,1]) face(u+side*.5,v-.68,.52,.42,.58,black);
+  }
+  for(let i=0;i<=20;i++) face(12.7+i*.84,-5.46,3.11-.24*Math.abs(Math.sin(i*Math.PI/10)),.13,.16,-0xffcf70);
+
+  const f=(s:number,d:number,y:number,w:number,h:number,colour:number)=>{
+    const [x,z]=front(s,d);
+    panel(x,z,angle,y,w,h,colour);
+  };
+  f(8.86,.08,0,17.93,5.4,black);
+  f(8.86,.14,5.37,18,.12,trim);
+  f(4.99,.11,.49,9.7,2.82,-0x627785);
+  b.glazing(9.7,1);
+  for (const s of [0.16,2.51,4.96,7.41,9.86]) f(s,.16,0,.16,3.48,black);
+  f(13.92,.17,.7,6.1,2.49,0x38353a);
+  f(13.92,.22,1.89,4.76,.114,-0xecba69);
+  curb(b,-6614.34,.005,-9342.45,18.1,.18,3.27,angle,0xc4b69e);
+  for(const s of [3.1,17.0]) {
+    const [x,z]=front(s,2.4);
+    curb(b,x,.47,z,1.2,.84,.66,angle,0xb96342);
+    curb(b,x,1.07,z,1.28,.53,.74,angle,0x758445);
+  }
   // Retain the cantina's two stone pillars, shield and illuminated open board.
   const [x,z]=pylon;
   for(const side of [-1,1]) {
     const u=x+side*1.42*Math.cos(rotation), v=z-side*1.42*Math.sin(rotation);
-    b.box(u,1.24,v,0.9,2.66,0.9,rotation,stone);
-    b.box(u,5.55,v,0.27,6.1,0.26,rotation,black);
+    curb(b,u,1.24,v,0.9,2.66,0.9,rotation,stone);
+    curb(b,u,5.55,v,0.27,6.1,0.26,rotation,black);
   }
-  b.box(x,5.51,z,2.9,6.25,0.22,rotation,black);
-  b.box(x,7.3,z,2.65,2.28,0.26,rotation,0xe9d3a0);
+  curb(b,x,5.51,z,2.9,6.25,0.22,rotation,black);
+  curb(b,x,7.3,z,2.65,2.28,0.26,rotation,0xe9d3a0);
   // Across the road, the low substation wall and narrow cypress row.
-  b.box(-6587.5,1.08,-9338.8,0.46,2.35,75.5,0,0xc1aa8d);
-  b.box(-6587.5,2.28,-9338.8,0.6,0.14,75.5,0,0xeadabd);
+  curb(b,-6587.5,1.08,-9338.8,0.46,2.35,75.5,0,0xc1aa8d);
+  curb(b,-6587.5,2.28,-9338.8,0.6,0.14,75.5,0,0xeadabd);
   for(let i=0;i<13;i++) {
-    b.box(-6587.5,1.15,-9375+i*6,0.79,2.57,0.76,0,0xdac4ab);
+    panel(-6587.93,-9375+i*6,-Math.PI/2,-.1,.76,2.54,0xdac4ab);
+    b.tone(.6,.6,1.01,1.01);
     const x=-6584.2,z=-9373+i*5.61,h=7.1+(i*5%7)*0.62;
-    for(let j=0;j<5;j++) {
-      const a=j*Math.PI*0.4,c=a+Math.PI*0.4;
-      const u=x+Math.sin(a),v=z+Math.cos(a),r=x+Math.sin(c),s=z+Math.cos(c);
-      const y=h*0.69;
-      b.quad(j%2 ? 0x475c31 : 0x394c31,x+1.38*Math.sin(a),0,z+1.38*Math.cos(a),
-        x+1.38*Math.sin(c),0,z+1.38*Math.cos(c),r,y,s,u,y,v);
-      b.triangle(j%2 ? 0x607844 : 0x4d6334,u,y,v,r,y,s,x+0.18,h,z);
+    const ring=(y:number,r:number)=>Array.from({length:4},(_,j)=>
+      [x+r*Math.sin(j*Math.PI*.5),y,z+r*Math.cos(j*Math.PI*.5)]).flat();
+    const faces:number[]=[];
+    for(let j=0;j<4;j++) {
+      const k=(j+1)%4;
+      faces.push(j,k,k+4,j,k+4,j+4,j+4,k+4,8);
     }
+    b.patch(i%2 ? 0x536337 : 0x475632,faces,[...ring(0,1.38),...ring(.69*h,1),x+.18,h,z],
+      [.38,.47,.56,.41,.91,1,.86,.97,1.31]);
   }
 }
 
@@ -124,7 +179,7 @@ export function paintCantina(c:CanvasRenderingContext2D) {
   c.textAlign='center'; c.textBaseline='middle';
   c.fillStyle='#1b1c20'; c.fillRect(0,0,512,40);
   c.fillStyle='#fff1cf'; c.font='italic bold 25px Georgia, serif';
-  c.fillText("Vega & Vinnie’s",128,14,228);
+  c.fillText(BAR_SIGN,128,14,228);
   c.font='bold 9px sans-serif'; c.fillText('S P O R T S   B A R   &   C A N T I N A',128,31,225);
   c.translate(256,0);
   c.fillStyle='#ffedc8';
@@ -146,7 +201,9 @@ export function cantinaSigns(pos:number[],uv:number[]) {
       uv.push((u+(right ? pixels-1 : 1))/1024,1-(i<2 ? 921 : 959)/1024);
     }
   }
-  const [x,z]=front(8.86,0.49);
+  const [courtX,courtZ]=arm(18,16.88);
+  board(courtX,courtZ,rotation,3.8,10,2.98,512,256);
+  const [x,z]=front(8.86,0.22);
   board(x,z,angle,4.4,12.1,1.93,512,256);
   for(const a of [rotation,rotation+Math.PI]) {
     const u=pylon[0]+0.16*Math.sin(a), v=pylon[1]+0.16*Math.cos(a);

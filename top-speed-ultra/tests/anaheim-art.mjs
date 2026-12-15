@@ -57,8 +57,12 @@ for(const side of [ground(-7840,-9600),ground(-8000,-9440)]) {
   for(const k of shared) assert.deepEqual(side.get(k),centre.get(k));
 }
 const pos=[],uv=[];cantinaSigns(pos,uv);
-assert.equal(pos.length,90);
-assert.equal(uv.length,60);
+// The courtyard has its own lot-facing board, plus the front board and
+// both faces of the pylon and reader. The signs reuse the existing atlas.
+assert.equal(pos.length,6*6*3);
+assert.equal(uv.length,6*6*2);
+assert.deepEqual(uv.slice(0,12),uv.slice(12,24));
+assert(Math.abs((pos[0]+pos[6])/2+6626)<.4 && Math.abs((pos[2]+pos[8])/2+9356.6)<.4);
 assert(uv.every(v=>v>=0 && v<=1));
 let farOmitted=0,trimOmitted=0;
 let peak=0,peakTri=0,prev=new Set(),checked=0;
@@ -117,7 +121,21 @@ for(const [name,x,z] of positions){
   const flags=[...city.banners.values()].flat();
   assert.equal(windows%4,0,name+' incomplete glazing');
   if(name==='Resort'||name==='Harbor') {
-    assert(flags.some(f=>!f.ballpark));
+    assert(flags.some(f=>!f.ballpark&&!f.shop));
+    const shops=flags.filter(f=>f.shop);
+    assert.deepEqual(new Set(shops.map(f=>f.shop.index)),new Set([0,1,2,3]));
+    for(const sign of shops) {
+      const faces=[],uv=[];
+      bannerPanels([sign],faces,uv);
+      assert.equal(uv.length,24);
+      // Both the fascia and the glass must face out, clear of the awning.
+      for(const k of [0,18]) {
+        const across=new Vector3(...faces.slice(k+3,k+6)).sub(new Vector3(...faces.slice(k,k+3)));
+        const up=new Vector3(...faces.slice(k+6,k+9)).sub(new Vector3(...faces.slice(k+3,k+6)));
+        assert(across.cross(up).dot(new Vector3(Math.sin(sign.h),0,Math.cos(sign.h)))>1);
+      }
+      assert(faces[1]>faces[25]);
+    }
     assert(windows>0);
   }
   if(name==='Gene Autry'||name==='State College') assert(flags.some(f=>f.ballpark));
