@@ -11,9 +11,11 @@
 //     textures are released, the renderer is disposed and its context dropped, the hooks go, and the game's
 //     stylesheets come back.
 import * as THREE from 'three';
+import type { CabinStep } from '../game/CabinStep';
 
 export type VenueQuality = 'low' | 'high' | 'ultra';
 export interface MountOptions {
+  crossing?: CabinStep;
   /** The host's restore registry. Dispose the registration with the venue. */
   onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
@@ -29,12 +31,13 @@ export interface MountOptions {
   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
   html?: string;
 }
-export interface Mounted { ready: Promise<void>; dispose(): void }
+export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
 
 type Disposable = { dispose(): void } | null | undefined;
 
 /** what main() needs from the host: the hooks to stop, release and drive */
 export class Embed {
+  crossing?: CabinStep;
   dead = false;
   onDrive: (() => void) | null = null;
   paint: number | undefined;
@@ -125,15 +128,39 @@ export function disposeTree(root: THREE.Object3D) {
  */
 export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) => Promise<void>): Mounted {
   const e = new Embed();
+  e.crossing = o.crossing;
+  let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   let restore: (() => void) | null = null;
   if (o.html) {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');
     const off: (HTMLStyleElement | HTMLLinkElement)[] = [];
-    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled) { s.disabled = true; off.push(s); }
+    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled) off.push(s);
     const style = document.createElement('style'); style.dataset.onfoot = '';
     style.textContent = Array.from(doc.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
     document.head.appendChild(style);
+    const staged = !!o.crossing;
+    // Stage under the game's active styles. The two stylesheets are never
+    // enabled together across a paint (both define .panel, .pill, etc.).
+    if (staged) {
+      style.disabled = true;
+      host.hidden = host.inert = true;
+      // The walking input also listens on window. A held accelerator or
+      // camera key must not move the new player while the lot is staging.
+      const gate = (event: Event) => { if (e.crossing?.active) event.stopImmediatePropagation(); };
+      for (const name of ['keydown','keyup','pointerdown','touchstart']) {
+        window.addEventListener(name, gate, true);
+        e.onDispose(() => window.removeEventListener(name, gate, true));
+      }
+    } else for (const s of off) s.disabled = true;
+    present = () => {
+      if (!staged || e.dead) return;
+      for (const s of off) s.disabled = true;
+      style.disabled = false;
+      host.querySelector<HTMLElement>('#loading')?.style.setProperty('display','none','important');
+      host.hidden = host.inert = false;
+      host.querySelector<HTMLElement>('#view')?.focus({ preventScroll: true });
+    };
     for (const n of Array.from(doc.body.childNodes)) {
       if (n.nodeType === 1 && /^(SCRIPT|NOSCRIPT)$/.test((n as Element).tagName)) continue;
       host.appendChild(document.importNode(n, true));
@@ -160,7 +187,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
     poll();
   }));
   return {
-    ready,
+    ready, present,
     dispose() {
       try { e.stop(); } finally {
         delete w.__onfoot;

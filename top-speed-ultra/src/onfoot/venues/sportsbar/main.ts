@@ -985,6 +985,7 @@ async function main() {
     bladeT += dt; if (open && bladeT > 4) { bladeT = 0; bladeN = (bladeN % 5) + 1; mats.bladeSign.draw(bladeN, null); }
     updateDoors(dt);
     const hide = placeCamera(dt);
+    embed?.crossing?.walk(camera, lot.door, dt);
     updateAvatar(dt, hide);
     life.update(dt, hide);
     lotFolk.update(hud.paused ? 0 : dt, camera.position.x, camera.position.z);
@@ -1010,6 +1011,7 @@ async function main() {
     }
     frameMs = performance.now() - tf;
     frames++;
+    embed?.crossing?.drawn();
   };
   /** (2026-12-09) the render guard saw this preset fail here: one preset down (Ultra to HD, HD to Low), said in a toast */
   const stepDown = (why: GuardReason) => {

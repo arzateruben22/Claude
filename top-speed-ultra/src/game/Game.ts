@@ -83,8 +83,9 @@ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Mat
 import { equippedPaint } from '../store/locker';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
-import { VENUES, Venue, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
-import { mountVenue, fade, parkedView } from './onfoot';
+import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
+import { mountVenue, fade, prepareVenue } from './onfoot';
+import { CabinStep } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
@@ -2501,9 +2502,9 @@ export class Game {
   // turn of an iPhone, every frame of a window or viewer-panel drag). Returns whether it changed (and so cleared) it.
   private applied = { w: 0, h: 0, pr: 0 };
   private resize(force = false): boolean {
-    // The parked view is the last drive frame. Let CSS fit it during rotation.
-    // Reallocating the buffer would clear it with the drive loop on hold.
-    if (!force && (this.arrival || (this.city && this.footHost))) return false;
+    // During the crossing both views keep their current size. Fit the new
+    // viewport in the same frame as the first driving draw on return.
+    if (!force && this.city && this.footHost) return false;
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
     const q = this.preset(), dpr = window.devicePixelRatio || 1;
     // the preset's own pixel ratio on this screen (its floor: 0.5 as always, or the preset's own: Retro the screen's CSS
@@ -2893,7 +2894,7 @@ export class Game {
     this.raf = requestAnimationFrame(this.frame);
     if (this.warming > 0) return;                                  // the warm-up draws its own hidden frames behind the loading screen
     // a steady 30 where the governor aims at it: every other display frame at 60 Hz (rendering only ever on rAF)
-    if (this.gov.target === T30 && this.govOn() && now - this.lastDrawn < T30 - 4) return;
+    if (!this.crossing && this.gov.target === T30 && this.govOn() && now - this.lastDrawn < T30 - 4) return;
     const t0 = performance.now();
     const interval = this.lastDrawn > 0 ? now - this.lastDrawn : 0; this.lastDrawn = now;
     this.frames++;
@@ -2923,6 +2924,7 @@ export class Game {
     }
     const alpha = this.paused || this.outing?.finished ? 1 : this.acc / DT;
     this.stream(1);
+    if (this.city && this.walkCode.size < 2 && !this.venueState && this.venueAllowed) this.preloadWalk();
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
     this.car.updateCockpit(dt, {
       delta: this.phys.delta, rpm: this.phys.rpm, gear: this.phys.gear, auto: this.phys.auto, limiter: this.phys.limiter,
@@ -3016,7 +3018,7 @@ export class Game {
     } else if (this.shadows) this.shadows.mesh.visible = false;
     if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
-    this.car.setOutsideView(!seat);
+    this.car.setOutsideView(!seat || (this.crossing?.progress ?? 0) > .47);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.uniforms.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
@@ -3660,6 +3662,10 @@ export class Game {
   private cabinSunO = { dir: null as unknown as THREE.Vector3, color: null as unknown as THREE.Color, intensity: 0, sky: null as unknown as THREE.Color, skyIntensity: 0 };
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
   private updateCamera(dt: number) {
+    if (this.crossing?.active) {
+      this.crossing.drive(this.camera, dt);
+      return;
+    }
     if (this.photo) return this.photo.frame(this.camera, this.car.root.position, this.phys.psi);
     const c = this.input.c, p = this.phys, portrait = this.camera.aspect < 0.95, view = this.view3();
     // Give the middle of the speed range more movement and ease into the
@@ -4316,7 +4322,15 @@ export class Game {
   venueState: { vr: VenueRamp; phase: 'parked' | 'leaving' | 'foot' | 'returning' } | null = null;
   private foot: Mounted | null = null;
   private footHost: HTMLDivElement | null = null;
-  private arrival: ReturnType<typeof parkedView> | null = null;
+  private crossing: CabinStep | null = null;
+  private readonly walkCode = new Set<VenueId>();
+  private preloadWalk() {
+    const {x,z} = this.phys;
+    const id = Math.hypot(x+5140,z+8340) < 200 ? 'lot57' : Math.hypot(x+6621,z+9343) < 200 ? 'stoppage' : null;
+    if (!id || this.walkCode.has(id)) return;
+    this.walkCode.add(id);
+    void prepareVenue(id).catch(() => this.walkCode.delete(id));
+  }
   /** where you are: null driving; else the venue, the ramp you came by and parked, getting out, on foot or driving off */
   venue() { const v = this.venueState; return v ? { id: v.vr.venue.id, name: v.vr.venue.name, phase: v.phase, ramp: v.vr.path.id, street: v.vr.exit.street, from: v.vr.exit.from } : null; }
   get venues() { return VENUES.map((v) => v.name); }
@@ -4366,7 +4380,7 @@ export class Game {
     this.last = performance.now(); this.acc = 0;
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
-  /** Hold the drive until the first real walking frame. */
+  /** Keep rendering the drive during the step down to the lot. */
   async getOut(): Promise<boolean> {
     const vs = this.venueState;
     if (!vs || vs.phase !== 'parked' || this.paused) return false;
@@ -4381,52 +4395,78 @@ export class Game {
     if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info'); }
     vs.phase = 'leaving'; this.navNow();
     this.audio.thump(3);                                          // the door
-    const arrival = this.arrival = this.city ? parkedView(this.renderer.domElement, vs.vr.venue.name) : null;
-    if (!arrival) await fade(true);
-    this.hold(true);
+    const app = this.host.parentElement;
+    const current = () => this.venueState === vs;
+    const cross: CabinStep | undefined = this.city ? new CabinStep(this.camera, this.car.root, REDUCED_MOTION, () => {
+      if (!current()) return;
+      this.hold(true);
+      if (app) app.style.display = 'none';
+      this.foot?.present();
+    }, () => {
+      if (!current() || this.crossing !== cross) return;
+      this.leaveFoot(true);
+      this.hold(false);
+      // Draw before the browser can present the newly exposed canvas.
+      this.frames++;
+      this.updateCamera(1/60);
+      this.draw(performance.now(), 1/60);
+    }) : undefined;
+    this.crossing = cross ?? null;
+    if (!cross) {
+      await fade(true);
+      if (!current()) return false;
+      this.hold(true);
+      if (app) app.style.display = 'none';
+    } else {
+      this.input.detach(); this.input.clear(); this.input.takeActions();
+    }
     const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); this.footHost = host;
-    const app = this.host.parentElement; if (app) app.style.display = 'none';
     this.ev.foot?.(true);
     try {
-      this.foot = await mountVenue(vs.vr.venue.id, host, {
+      const mounted = await mountVenue(vs.vr.venue.id, host, {
+        crossing: cross,
         onContextRestored: (rebuild) => this.onContextRestored(rebuild),
         car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
         reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       });
-      if (!arrival) void fade(false, 300);
-      await this.foot.ready;
-      if (arrival) {
-        await arrival.cross(REDUCED_MOTION);
-        arrival.close();
-        if (this.arrival === arrival) this.arrival = null;
+      if (!current()) {
+        mounted.dispose(); void mounted.ready.catch(() => {}); return false;
+      }
+      this.foot = mounted;
+      if (!cross) void fade(false, 300);
+      await mounted.ready;
+      if (!current()) return false;
+      if (cross) {
+        cross.ready = true;
+        await cross.entered;
+        if (!current()) return false;
       }
       if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue.id); }
       return true;
     } catch (e) {
+      if (!current()) return false;
       this.leaveFoot(); this.hold(false);
       if (this.venueState === vs) vs.phase = 'parked';
       this.navNow();
       this.ev.toast(`Couldn't open ${vs.vr.venue.name}: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad');
-      await fade(false);
+      if (!cross) await fade(false);
       return false;
     }
   }
   // the venue's page off (disposed: its renderer, people, listeners and hooks), the game's UI back
-  private leaveFoot() {
-    this.arrival?.close(); this.arrival = null;
+  private leaveFoot(stepping = false) {
+    if (!stepping) { this.crossing?.cancel(); this.crossing = null; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }
     this.footHost?.remove(); this.footHost = null;
     const app = this.host.parentElement; if (app) app.style.display = '';
     configureTextures(capPreset(QUALITY[this.settings.quality], this.dev).texture, this.renderer.capabilities.getMaxAnisotropy());
-    this.ev.foot?.(false);
-    // Preserve the parked image until the first driving frame. A phone
-    // rotated on foot needs a fresh frame in the resized buffer immediately.
-    if (this.resize(!this.city) && this.city && !this.ctxLost) this.draw(performance.now(), 0);
+    if (!stepping) this.ev.foot?.(false);
+    this.resize(!this.city);
   }
   // a quit or a new drive while parked or on foot: no fade, nothing to drive back to
-  private leaveVenue() { if (!this.venueState) return; const foot = !!this.foot || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } }
+  private leaveVenue() { if (!this.venueState) return; const foot = !!this.footHost || !!this.crossing || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } }
   // The venue passport while you walk (progress.ts): once a second the venue page's `passport()` hook says where you are, whether you
   // sit, order or talk and whether it is paused; the game turns that into stamps, active time, Road Points and (at Vega &
   // Vinnie's, for members) marketer cash. Standing still for 30 s counts as idle; sitting or talking counts for up to 10 min.
@@ -4491,11 +4531,16 @@ export class Game {
     if (this.city) {
       // Resume the exact view that was parked, including a free-look or exterior camera.
       if (fromFoot) {
-        const arrival = this.arrival = parkedView(this.renderer.domElement, vs.vr.venue.name, true);
-        await arrival.cross(REDUCED_MOTION);
-        if (this.venueState !== vs) { arrival.close(); return false; }
-        this.leaveFoot();
-        this.hold(false);
+        const cross = this.crossing;
+        if (cross) {
+          this.stopFootPoll();
+          await cross.returnToSeat();
+          if (this.venueState !== vs) return false;
+          this.crossing = null;
+          this.ev.foot?.(false);
+        } else {
+          this.leaveFoot(); this.hold(false);
+        }
       }
       this.venueState = null;
       this.audio.start(); this.navNow(); return true;

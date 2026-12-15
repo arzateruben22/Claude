@@ -1,0 +1,101 @@
+import { Euler, Quaternion, Vector3, type PerspectiveCamera, type Object3D } from 'three';
+
+const THRESHOLD = 0.58;
+const curve = (x: number) => x * x * (3 - 2 * x);
+
+/**
+ * One eye path, measured from the car's driver side. The world and walking
+ * scenes have different origins. They exchange the eye at the down step,
+ * while looking at the asphalt, before lifting to the walking eye height.
+ * No retained image, readback or extra render target.
+ */
+export class CabinStep {
+  progress = 0;
+  ready = false;
+  presented = false;
+  returning = false;
+  private seconds = 0;
+  private readonly seat = new Vector3();
+  private readonly seatLook = new Quaternion();
+  private readonly low = new Vector3();
+  private readonly look = new Quaternion();
+  private readonly roll = new Euler(0, 0, 0, 'YXZ');
+  private readonly seatFov: number;
+  private readonly yaw: number;
+  private readonly duration: number;
+  private done!: () => void;
+  readonly entered = new Promise<void>(resolve => { this.done = resolve; });
+  private back!: () => void;
+  private readonly seated = new Promise<void>(resolve => { this.back = resolve; });
+
+  constructor(eye: PerspectiveCamera, car: Object3D, reduced: boolean,
+    readonly show: () => void, readonly resume: () => void) {
+    this.seat.copy(eye.position);
+    this.seatLook.copy(eye.quaternion);
+    this.seatFov = eye.fov;
+    this.yaw = car.rotation.y + 1.17;
+    this.low.set(-1.55, 1.21, 0.75).applyQuaternion(car.quaternion).add(car.position);
+    this.duration = reduced ? 0.25 : 1.42;
+  }
+
+  get active() { return this.returning || this.progress < 1; }
+  private advance(dt: number) {
+    const seconds = Math.min(1 / 16, Math.max(1 / 144, dt));
+    this.seconds += seconds;
+    return seconds / this.duration;
+  }
+  /** On a cold mount the driver turns to check the opening, leaning
+   * progressively farther with a small moving shoulder/neck arc. */
+  drive(eye: PerspectiveCamera, dt: number) {
+    const d = this.advance(dt);
+    if (this.returning) this.progress = Math.max(0, this.progress - d);
+    else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + d);
+    else this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1));
+    const x = this.progress / THRESHOLD;
+    const sway = Math.sin(x * Math.PI);
+    const t = this.returning ? 0 : this.seconds;
+    const dip = 0.13 * sway;
+    eye.position.lerpVectors(this.seat, this.low, x * x);
+    eye.position.y -= dip + 0.016 * sway * Math.sin(t * 3.2);
+    this.look.setFromEuler(this.roll.set(-1.14, this.yaw + 0.095 * sway * Math.sin(t * 1.97),
+      -0.13 * sway, 'YXZ'));
+    eye.quaternion.slerpQuaternions(this.seatLook, this.look, curve(x));
+    eye.fov = this.seatFov + (57 - this.seatFov) * x;
+    eye.near = 0.05 + 0.30 * sway;
+    eye.updateProjectionMatrix();
+    if (this.returning && this.progress === 0) this.back();
+  }
+  /** Called just after the normal walking rig, before visibility and rendering. */
+  walk(eye: PerspectiveCamera, door: { x: number; z: number }, dt: number) {
+    if (this.progress < THRESHOLD || !this.active) return;
+    if (this.returning) this.progress = Math.max(THRESHOLD, this.progress - this.advance(dt));
+    else if (this.presented) this.progress = Math.min(1, this.progress + this.advance(dt));
+    const x = (this.progress - THRESHOLD) / (1 - THRESHOLD);
+    const k = 1 - curve(Math.min(1, x));
+    eye.position.x += (door.x - eye.position.x) * k;
+    eye.position.z += (door.z - eye.position.z) * k;
+    eye.position.y += (1.21 - eye.position.y) * k;
+    this.look.setFromEuler(this.roll.set(-1.14, this.yaw, 0, 'YXZ'));
+    eye.quaternion.slerp(this.look, k);
+    eye.fov += (57 - eye.fov) * k;
+    eye.updateProjectionMatrix();
+    if (this.progress === 1 && !this.returning) this.done();
+  }
+  /** Transfer visibility synchronously with a completed render. */
+  drawn() {
+    if (!this.active) return;
+    if (this.progress !== THRESHOLD) return;
+    if (!this.presented && !this.returning) {
+      this.presented = true;
+      this.show();
+    } else if (this.returning && this.presented) {
+      this.presented = false;
+      this.resume();
+    }
+  }
+  returnToSeat() {
+    this.returning = true;
+    return this.seated;
+  }
+  cancel() { this.done(); this.back(); }
+}

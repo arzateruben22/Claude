@@ -1,13 +1,13 @@
 // node tests/anaheim-park.mjs [frozen/top-speed-ultra.html]
-// Free Drive on the local streets. Compare the last parked WebGL frame with what Chromium
-// actually composites while the venue loads, including the change of parent and stylesheet.
+// Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
+// Run again with --wide for the desktop strip.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const out = process.env.PARK_OUT || 'tests/out/r5/park';
+const out = process.env.PARK_OUT || 'tests/out/r6/park';
 const wide = process.argv.includes('--wide');
 mkdirSync(out, { recursive: true });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -18,6 +18,37 @@ const errors = [];
 const results = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => {
+  // Observe every browser tick in both directions, including ticks on which
+  // neither renderer drew. Read WebGL pixels inside the presenting callback.
+  const raf = requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = cb => raf(t => {
+    const g = window.__game, a = g?.frames, b = window.__onfoot?.frames;
+    cb(t);
+    const audit = window.parkCheck?.film;
+    if (!audit || !g) return;
+    const phase = g.venue()?.phase;
+    const foot = document.getElementById('view');
+    const live = foot && foot.getBoundingClientRect().width && getComputedStyle(foot).visibility !== 'hidden';
+    const canvas = live ? foot : g.renderer.domElement;
+    const direction = phase === 'leaving' ? 'out' : phase === 'returning' ? 'back' : null;
+    if (!direction) return;
+    const frames = audit[direction];
+    let frame = frames.at(-1);
+    if (frame?.t !== t) {
+      frame = { t, kind:'held' };
+      frames.push(frame);
+    }
+    if ((live ? b === window.__onfoot?.frames : a === g.frames) || !canvas) return;
+    const {ctx,w,h} = audit;
+    ctx.drawImage(canvas,0,0,w,h);
+    const px = ctx.getImageData(0,0,w,h);
+    frame.kind=live?'walk':'drive';
+    frame.pixels=px;
+    frame.covered=!!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
+      !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
+    frame.cam=g.crossing?.progress;
+    frame.liveTraffic=g.traffic.cars.length;
+  });
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
@@ -68,66 +99,33 @@ async function visit(id, link, s, lane) {
     const cv = t.cv;
     t.sizes = new MutationObserver(records => { audit.sizes += records.length; });
     t.sizes.observe(cv, { attributeFilter: ['width','height'] });
-    const animate = Element.prototype.animate;
-    t.restore = () => { Element.prototype.animate = animate; };
-    Element.prototype.animate = function (keys, options) {
-      if (this.hasAttribute('data-arrival')) {
-        audit.surfaces++;
-        if (keys.some(k => Number(k.opacity) === 0)) audit.fades++;
-      }
-      const anim = animate.call(this, keys, options);
-      if (this.hasAttribute('data-arrival') && options?.direction === 'reverse') {
-        // Sample the last opaque compositor frame before the app takes the canvas back.
-        anim.pause();
-        anim.currentTime = options.duration - 1;
-        t.reverse = anim;
-      }
-      return anim;
-    };
-    // Get out immediately after that render, before another drive frame can be presented.
+    const w=innerWidth<500 ? 64 : 132, h=innerWidth<500 ? 132 : 74;
+    const c=document.createElement('canvas');
+    c.width=w; c.height=h;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(t.cv,0,0,w,h);
+    const parked=ctx.getImageData(0,0,w,h);
+    t.film={w,h,ctx,parked,out:[],back:[]};
+    t.curtain = new MutationObserver(records => {
+      for (const r of records) for (const node of r.addedNodes)
+        if (node.nodeType===1 && node.hasAttribute('data-arrival')) audit.surfaces++;
+    });
+    t.curtain.observe(document.body,{childList:true});
     document.querySelector('.venue-park .getout').click();
-    // Force a dimension mismatch synchronously, before the venue promise can
-    // resolve, so fast machines exercise the same resize path as a rotation.
-    const w = g.applied.w;
-    g.applied.w = 0;
+    // While the venue warms, a CSS resize must not clear the buffer.
+    const width=g.applied.w;
+    g.applied.w=0;
     window.dispatchEvent(new Event('resize'));
-    if (g.applied.w !== 0) throw Error('Parked buffer cleared while drive loop held');
-    g.applied.w = w;
+    if(g.applied.w!==0) throw Error('Driving buffer reallocated during the crossing');
+    g.applied.w=width;
     return state;
   });
   const file = name => resolve(out, id + '-' + name + '.jpg');
   writeFileSync(file('parked'), Buffer.from(parked.image.split(',')[1], 'base64'));
-  const screen = await page.screenshot({ type: 'jpeg', quality: 80, path: file('loading') });
   assert.equal(parked.id, id);
   assert.equal(parked.phase, 'parked');
   assert.equal(parked.speed, 0);
   assert.deepEqual(parked.stopped, parked.before);
-  await page.evaluate(() => {
-    const g = window.__game, layer = document.querySelector('[data-arrival]'), t = window.parkCheck;
-    if (g.venue()?.phase !== 'leaving' || layer?.querySelector('canvas') !== t.cv || g.raf ||
-        !layer.querySelector('[role=status]')?.textContent.includes(g.venue().name)) throw Error('Missing parked view during loading');
-    t.audit.caption = layer.querySelector('[role=status]').getBoundingClientRect().height > 2;
-  });
-  const compare = frame => page.evaluate(async images => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 48; canvas.height = 100;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const [a, b] = await Promise.all(images.map(async src => {
-      const image = new Image();
-      image.src = src; await image.decode();
-      ctx.drawImage(image, 0, 0, 48, 100);
-      // Exclude the new status caption. A solid backing colour must fail too.
-      const data = ctx.getImageData(1, 4, 46, 76).data;
-      const y = [];
-      for (let i = 0; i < data.length; i += 4) y.push((data[i] + 2 * data[i + 1] + data[i + 2]) / 4);
-      return y;
-    }));
-    const mean = values => values.reduce((sum, v) => sum + v, 0) / values.length, avg = mean(b);
-    return { error: mean(a.map((v, i) => Math.abs(v - b[i]))), contrast: Math.sqrt(mean(b.map(y => (y - avg) ** 2))) };
-  }, [parked.image, 'data:image/jpeg;base64,' + frame.toString('base64')]);
-  const loading = await compare(screen);
-  console.log(id, 'loading frame', loading);
-  assert.ok(loading.error < 10 && loading.contrast > 8, 'Parked view changed or went blank');
   await page.waitForFunction(() => window.__onfootError || window.__game.venue()?.phase !== 'leaving');
   const ready = await page.evaluate(() => {
     const g = window.__game, t = window.parkCheck, o = window.__onfoot;
@@ -145,13 +143,6 @@ async function visit(id, link, s, lane) {
     await page.evaluate(() => window.__onfoot.sim(90, true, true));
   }
   await page.locator('#onfoot-host #act.on').filter({ hasText: /^Drive$/ }).tap();
-  await page.waitForFunction(() => window.parkCheck.reverse || !window.__game.venue());
-  if (await page.evaluate(() => !!window.parkCheck.reverse)) {
-    const returning = await compare(await page.screenshot({ type: 'jpeg', quality: 80, path: file('reverse') }));
-    console.log(id, 'returning frame', returning);
-    assert.ok(returning.error < 10 && returning.contrast > 8, 'Drive view went blank during return');
-    await page.evaluate(() => window.parkCheck.reverse.play());
-  }
   await page.waitForFunction(n => {
     const g = window.__game, veil = document.querySelector('[data-veil]');
     return !g.venue() && !window.__onfoot && !document.querySelector('#onfoot-host') && g.frames >= n + 2 &&
@@ -161,15 +152,45 @@ async function visit(id, link, s, lane) {
     const g = window.__game, t = window.parkCheck, rect = t.cv.getBoundingClientRect();
     if (t.cv !== g.renderer.domElement || t.cv.parentElement !== t.parent || rect.width < 370 || rect.height < 760 ||
         !g.inAnaheim || g.cam !== 'cockpit' || !g.raf || g.renderer.getContext().isContextLost()) throw Error('Cockpit not restored');
-    t.observer.disconnect(); t.sizes.disconnect(); t.restore();
-    return { pose: t.pose(), audit: { ...t.audit, reverse: !!t.reverse } };
+    t.observer.disconnect(); t.sizes.disconnect(); t.curtain.disconnect();
+    const {w,h,out,back,parked}=t.film;
+    const film = document.createElement('canvas');
+    const cols=Math.min(12,Math.max(1,out.length,back.length));
+    const rows=n=>Math.max(1,Math.ceil(n/cols));
+    film.width=w*cols; film.height=h*(rows(out.length)+rows(back.length))+4;
+    const ctx=film.getContext('2d');
+    ctx.fillStyle='#091322';ctx.fillRect(0,0,film.width,film.height);
+    ctx.fillStyle='#66c0fc';ctx.fillRect(0,rows(out.length)*h,film.width,4);
+    function draw(frames,offset) {
+      let last=null, repeated=0, held=0, covered=0, min=1e9, travel=0;
+      for (let i=0;i<frames.length;i++) {
+        const f=frames[i], px=f.pixels??last??parked;
+        ctx.putImageData(px,(i%cols)*w,offset+Math.floor(i/cols)*h);
+        if (!f.pixels) held++;
+        if (f.covered) covered++;
+        let y=0,y2=0,d=0;
+        for(let j=0;j<px.data.length;j+=4){
+          const v=(px.data[j]+2*px.data[j+1]+px.data[j+2])/4;
+          y+=v; y2+=v*v;
+          if(last)d+=Math.abs(px.data[j]-last.data[j])+Math.abs(px.data[j+1]-last.data[j+1])+Math.abs(px.data[j+2]-last.data[j+2]);
+        }
+        min=Math.min(min,Math.sqrt(Math.max(0,y2/(w*h)-(y/(w*h))**2)));
+        if(last && !d)repeated++;
+        travel+=d/(3*w*h);last=px;
+      }
+      return {n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+    }
+    const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
+    const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];
+    return { pose:t.pose(), audit:{ ...t.audit,out:a,back:b }, jpeg };
   });
+  writeFileSync(file('strip'), Buffer.from(resumed.jpeg,'base64'));
   console.log(id, JSON.stringify(resumed.audit));
   results.push(resumed.audit);
   await page.screenshot({ type: 'jpeg', quality: 80, path: file('return') });
   assert.ok(Math.hypot(...resumed.pose.map((v, i) => v - parked.before[i])) < .02, JSON.stringify({ resumed, before: parked.before }));
   assert.deepEqual(errors, []);
-  console.log('PASS', id, 'park in place, loading view, on foot, Drive at', resumed.pose.map(n => n.toFixed(3)).join(', '));
+  console.log('PASS', id, 'park in place, walk and Drive at', resumed.pose.map(n => n.toFixed(3)).join(', '));
 }
 
 try {
@@ -184,10 +205,15 @@ try {
   for (const r of results) {
     assert.equal(r.blackouts, 0, 'black curtain on local return');
     assert.equal(r.fades, 0, 'opacity fade across renderers');
-    assert.equal(r.caption, false, 'loading card over the road');
     assert.equal(r.sizes, 0, 'stationary backing buffer was cleared');
-    assert.equal(r.surfaces, 2, 'one crossing in each direction');
-    assert.ok(r.reverse, 'missing return surface');
+    for (const side of [r.out,r.back]) {
+      assert.equal(side.held,0,'browser tick without a new visible render');
+      assert.equal(side.repeated,0,'repeated image');
+      assert.equal(side.covered,0,'overlay or loading card');
+      assert(side.drive>=3 && side.walk>=3 && side.travel>10,'both cameras must move');
+      assert(side.min>8,'low-contrast or blank image');
+    }
+    assert.equal(r.surfaces, 0, 'parked overlay');
   }
   for (const cam of ['hood', 'chase', 'free', 'cinematic']) {
     const actual = await page.evaluate(async name => {
