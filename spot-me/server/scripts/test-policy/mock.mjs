@@ -91,6 +91,7 @@ export function makeDb(seed = {}, users = {}) {
       delete() { q.op = "delete"; return b; },
       eq(k, v) { q.filters.push((r) => r[k] === v); return b; },
       is(k, v) { q.filters.push((r) => (r[k] ?? null) === v); return b; },
+      not(k, op, v) { if (op !== "is" || v !== null) throw new Error(`mock: not(${k}, ${op}) isn't modelled`); q.filters.push((r) => (r[k] ?? null) !== null); return b; },
       in(k, a) { q.filters.push((r) => a.includes(r[k])); return b; },
       gt(k, v) { q.filters.push((r) => r[k] > v); return b; },
       gte(k, v) { q.filters.push((r) => r[k] >= v); return b; },

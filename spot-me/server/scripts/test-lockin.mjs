@@ -1405,6 +1405,35 @@ await test("LK5 review scan#92 a repeat no-show after the moderator closed the f
   } finally { env.MODERATOR_EMAIL = mail; }
 });
 
+await test("LK5 review refreshRely: a failed read writes nothing (the badge and the record stay); 250 sessions read 100 ids at a time and still count", async () => {
+  const { refreshRely } = await import("../functions/_shared/lockin.ts");
+  await lockStart();
+  db.tables.lift_reviews = []; db.tables.session_checkins = []; db.tables.lift_reports = [];
+  const held = { kept: 6, late: 0, no_show: 0, counted: 6, partners: 2, at: "2027-01-01T00:00:00.000Z" };
+  Object.assign(lifterOf(A), { shows_up: true, rely: { ...held } });
+  const sid = mk(A, -600); lockedRow(sid, B);
+  db.tables.session_checkins.push({ session_id: sid, lifter_id: A, at: new Date(db.now()).toISOString() }, { session_id: sid, lifter_id: B, at: new Date(db.now()).toISOString() });
+  for (const t of ["session_checkins", "lift_partners", "lift_reviews"]) {
+    db.failReads(t);
+    try { assert.equal(await refreshRely(db, A), null, `${t} failed: nothing written`); } finally { db.failReads(t, false); }
+    assert.deepEqual([lifterOf(A).shows_up, lifterOf(A).rely], [true, held], `${t}: the badge and the record stay`);
+  }
+  // a long-time member: 250 locked sessions over 170 days (and 40 older ones), hosts A and C in turn, both checked in each time
+  db.tables.lift_sessions = []; db.tables.lift_partners = []; db.tables.session_checkins = [];
+  for (let i = 0; i < 290; i++) {
+    const host = i % 2 ? A : C, s2 = mk(host, -(i < 250 ? 60 + i * 980 : (181 + i - 250) * 1440));
+    lockedRow(s2, B);
+    for (const who of [host, B]) db.tables.session_checkins.push({ session_id: s2, lifter_id: who, at: new Date(db.now()).toISOString() });
+  }
+  let widest = 0;
+  const spy = { ...db, from: (n) => { const b = db.from(n), inn = b.in; b.in = (k, a) => { widest = Math.max(widest, a.length); return inn(k, a); }; return b; } };
+  const r = await refreshRely(spy, B);
+  assert.ok(widest > 0 && widest <= 100, `no in() list over 100 ids (widest ${widest})`);
+  assert.equal(r.shows_up, true); assert.equal(lifterOf(B).shows_up, true);
+  assert.deepEqual([r.no_show, r.late, r.partners], [0, 0, 2]);
+  assert.equal(r.kept, r.counted, "every counted session kept");
+});
+
 await test("LS7.2#54 a declined requester: to_review doesn't list the session and review is refused", async () => {
   await lockStart();
   const sid = mk(A, 300, { partners_wanted: 2 });

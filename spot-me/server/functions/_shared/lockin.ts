@@ -122,16 +122,23 @@ export function meView(me: any) {
 export async function refreshRely(db: any, lifterId: string | null | undefined): Promise<any | null> {
   if (!lifterId) return null;
   const since = new Date(nowMs() - RELY.days * 864e5).toISOString();
-  const { data: mine } = await db.from("lift_partners").select("session_id, locked_at").eq("lifter_id", lifterId);
-  const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", lifterId).gte("starts_at", since);
-  const ids = [...new Set([...(mine ?? []).filter((p: any) => p.locked_at).map((p: any) => p.session_id), ...(hosted ?? []).map((h: any) => h.id)])];
-  const { data: sessions } = ids.length ? await db.from("lift_sessions").select("id, host_id, starts_at, status, cancel_code").in("id", ids).gte("starts_at", since) : { data: [] };
-  const sids = (sessions ?? []).map((s: any) => s.id);
-  const { data: partners } = sids.length ? await db.from("lift_partners").select("session_id, lifter_id, status, locked_at, ended_by, late_cancel").in("session_id", sids) : { data: [] };
-  const { data: checkins } = sids.length ? await db.from("session_checkins").select("session_id, lifter_id").in("session_id", sids) : { data: [] };
-  const { data: reviews } = sids.length ? await db.from("lift_reviews").select("session_id, reviewer_id, subject_id, outcome").in("session_id", sids).eq("subject_id", lifterId) : { data: [] };
+  // a read that fails writes nothing (zeros would take a badge away until the next refresh); id lists go 100 at a time,
+  // so a long-time member's list never outgrows the request URL (LK5 review)
+  let failed = false;
+  const read = (r: any) => { if (r?.error) { failed = true; console.error("refreshRely", r.error); } return r?.data ?? []; };
+  const chunked = async (ids: string[], q: (part: string[]) => any) => { const out: any[] = []; for (let i = 0; i < ids.length && !failed; i += 100) out.push(...read(await q(ids.slice(i, i + 100)))); return out; };
+  const mine = read(await db.from("lift_partners").select("session_id, locked_at").eq("lifter_id", lifterId).not("locked_at", "is", null));
+  const hosted = read(await db.from("lift_sessions").select("id").eq("host_id", lifterId).gte("starts_at", since));
+  if (failed) return null;
+  const ids = [...new Set([...mine.filter((p: any) => p.locked_at).map((p: any) => p.session_id), ...hosted.map((h: any) => h.id)])] as string[];
+  const sessions = await chunked(ids, (part) => db.from("lift_sessions").select("id, host_id, starts_at, status, cancel_code").in("id", part).gte("starts_at", since));
+  const sids = sessions.map((s: any) => s.id);
+  const partners = await chunked(sids, (part) => db.from("lift_partners").select("session_id, lifter_id, status, locked_at, ended_by, late_cancel").in("session_id", part));
+  const checkins = await chunked(sids, (part) => db.from("session_checkins").select("session_id, lifter_id").in("session_id", part));
+  const reviews = await chunked(sids, (part) => db.from("lift_reviews").select("session_id, reviewer_id, subject_id, outcome").in("session_id", part).eq("subject_id", lifterId));
+  if (failed) return null;
   const now = nowDate();
-  const r = reliability(commitsOf(lifterId, { sessions: sessions ?? [], partners: partners ?? [], checkins: checkins ?? [], reviews: reviews ?? [] }), now);
+  const r = reliability(commitsOf(lifterId, { sessions, partners, checkins, reviews }), now);
   const rely = { ...r, at: now.toISOString() };
   const { error } = await db.from("lifters").update({ shows_up: showsUp(r), rely }).eq("id", lifterId);
   if (error) { console.error("refreshRely", error); return null; }
