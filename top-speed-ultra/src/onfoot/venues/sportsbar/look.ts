@@ -38,7 +38,7 @@ import { UNIT, POOL_TABLES } from './layout';
 
 /** Lot 57's toon materials, honouring the bar's `retroSkip` (a LOD 0 body's hair cap and hair cards, whose hooks don't
  *  fit a toon shader: the plan's O16): a mesh marked so keeps its own material at Low */
-class BarToon extends Toon {
+export class BarToon extends Toon {
   override one(mesh: THREE.Mesh): boolean {
     if (mesh.userData.retroSkip) return false;
     const was = mesh.material as THREE.Material;
@@ -47,6 +47,14 @@ class BarToon extends Toon {
     // over, so the thin glass and the door leaves (single-pass at HD and Ultra, mats.ts) were drawn twice each at Low,
     // back faces then front: 4 calls more in the pass for the same picture (flat panes)
     if (!Array.isArray(was) && was.forceSinglePass) (mesh.material as THREE.Material).forceSinglePass = true;
+    // Toon.sync follows the colour map only. On re-entry the cached TV
+    // material must also stop sampling the disposed broadcast for its glow.
+    if (mesh.name === 'bar-screens-tv') {
+      const tv = mesh.material as THREE.MeshToonMaterial;
+      const screen = was as THREE.MeshStandardMaterial;
+      tv.map = screen.map;
+      tv.emissiveMap = screen.emissiveMap;
+    }
     return true;
   }
 }

@@ -14,11 +14,12 @@ const { outputFiles } = await build({
     export * from './src/onfoot/engine/venue-batches';
     export { buildStreets as barStreets } from './src/onfoot/engine/streets';
     export { loadSite } from './src/onfoot/venues/sportsbar/def';
+    export { BarToon } from './src/onfoot/venues/sportsbar/look';
     export { LotFolk } from './src/onfoot/venues/sportsbar/lotfolk';
     export { cullFarStreets } from './src/onfoot/venues/sportsbar/street-culling';
   ` }, write: false, bundle: true, format: 'esm', platform: 'node', loader: { '.webp': 'dataurl' },
 });
-const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk } =
+const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk, BarToon } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 test('baked attributes and triangle order survive packing, including seams and repeated positions', () => {
@@ -194,4 +195,29 @@ test('each parking lot body releases its bone texture once on a preset change or
   people.dispose();
   assert.equal(releases.size, 46);
   for (const times of releases.values()) assert.equal(times, 1);
+});
+
+test('a reused Retro TV samples only the current broadcast after switching down', () => {
+  const toon = new BarToon({}), image = new T.Texture();
+  const screen = new T.MeshStandardMaterial({ map: image, emissiveMap: image });
+  const mesh = new T.Mesh(new T.PlaneGeometry(), screen);
+  mesh.name = 'bar-screens-tv';
+  toon.style(mesh);
+  const cached = mesh.material;
+  assert.notEqual(cached, screen);
+  for (let i = 0; i < 2; i++) {
+    toon.unstyle();
+    assert.equal(mesh.material, screen);
+    screen.map.dispose();
+    screen.map = screen.emissiveMap = new T.Texture();
+    toon.style(mesh);
+    toon.sync();
+    assert.equal(mesh.material, cached);
+    assert.equal(cached.map, screen.map);
+    assert.equal(cached.emissiveMap, screen.emissiveMap);
+  }
+  toon.dispose();
+  screen.map.dispose();
+  screen.dispose();
+  mesh.geometry.dispose();
 });
