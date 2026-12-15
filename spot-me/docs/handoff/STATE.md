@@ -75,6 +75,11 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK1b review fixes (Dec 15, 2026):** all five review findings were real and are fixed: out-of-order poll answers
+  (`inbox.js` draws only the newest answer, and never a heartbeat older than the latest tap), status lines visible on
+  phones (a short one-line form), "At the gym" no longer jumps to the home gym during a spotter ask elsewhere, the demo's
+  sample people are stamped again for a returning visitor, and the presence brake never holds Hide me or signing out
+  (SQL + twin). Tests: 189 unit (new assertions in LS7.2#78, LS7.3#5, presence lines), 221 e2e (5 new). Not deployed.
 - **Slice LK1b real presence (Dec 15, 2026):** the Online strip and "Show me as" now run on the server (`spotme: pulse`,
   `lifter_presence`, `presence_pulse`) through one poll (`js/inbox.js`), not the artifact room. Signed in you're hidden
   until you pick; At the gym uses the gym picker ("Where are you training?", your gym first); a place shows only to

@@ -58,6 +58,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
 ## Fixed
 
+- Dec 2026 (Slice LK1b review): four presence bugs. **A late poll answer overwrote a tap**: a heartbeat answered before
+  "Online" (or "Hide me") but delivered after it drew the old status for up to 2 minutes; `js/inbox.js` now numbers each
+  pulse and draws only the newest answer, and drops a heartbeat that left before the latest status tap. **Phones never
+  saw the status lines** (the strip's line was `display:none` under 720 px): they show now as one short line ("Spotter ·
+  32m", "At Iron Works" without the city; the full line stays the title and the screen-reader text). **"At the gym"
+  during a spotter ask at another gym jumped to the home gym**: it keeps the gym you're showing now. **The demo went
+  empty for a returning visitor** (sample presences were stamped only once): they are stamped again once their 90
+  minutes are over, and Rhea's heartbeat refreshes signed out too. Also: the 30-writes-a-minute brake held "Hide me" and
+  the sign-out `away` (the member stayed listed with no error); backing out is now never held (SQL `presence_pulse` and
+  `js/lockin.js`). Tests: `test-lockin.mjs` LS7.2#78 (31st write as hidden / away), `test-sql.mjs` LS7.3#5 (brake steps
+  in the parity run), `test-levels.mjs` presence lines (short form); e2e `LS e2e#17`, `LS e2e#28` (visible line),
+  `LK1b review: a late heartbeat answer…`, `…At the gym during a spotter ask…`, `…the same phone hours later…`,
+  `320: every status line…`.
 - Dec 2026 (Slice LK1b): **real presence** (P0 #1). Online / At the gym / Need a spotter now come from the server: one
   polled `pulse` action (`spotme: pulse`, SQL `presence_pulse`, table `lifter_presence`) replaces the artifact room, which
   let a page claim anything. You're hidden until you pick a status; At the gym shows 90 min, a spotter ask 45 min, Online
