@@ -61,6 +61,18 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice CS1 review): four review-sheet follow-ups. **A send kept running after the sheet closed answered the
+  next person's sheet**: Send, Escape, open someone else, and the first reply showed "Review sent" for the second person
+  (who was never reviewed), or put its error under their controls, and their sheet opened disabled. Each send now belongs
+  to the sheet that started it (`seq` in `js/reviews.js`); opening someone else lets go of the pending state, a late
+  success just refreshes the list and a late failure says so in a toast. **Skip on the Note step cleared the note before
+  sending**, so a failed send lost it (B41) with the counter still showing its length; the note now stays until the send
+  succeeds. **Review sent made the sheet jump** (25 px at 320, 89 px at 390) because the footer was hidden; See their
+  profile and Done now sit in the sticky footer, so the sheet keeps one height on every step. **The focus ring on the
+  full-width outcome buttons and chips was clipped at the sides** by the panels' `overflow: clip`; the panels now have
+  6 px of inline room. e2e `CS1 review: a send still running…`, `CS1 review: Skip … keeps the typed note`, `BL-M18` now
+  also measures Review sent (390 in `BL-B31`, 320 in `BL-B32`), `BL-B29` checks the ring's room (320 and 390). A
+  test-only `window.__rvTest` (`delay`, `fail`) is read by the demo `review` call only.
 - Dec 2026 (Slice CS1): **the review sheet keeps your place, sends once and shows its errors** (BL review-stepper; scan
   #118, the review-outcome part). Picking an outcome no longer rebuilds the buttons (focus stayed on `<body>`) or replays
   the slide (B26/B27); the stepper is built once, so its line fills by `transform` and only the step just finished pops

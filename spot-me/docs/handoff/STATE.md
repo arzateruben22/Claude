@@ -75,6 +75,12 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice CS1 review fixes (Dec 15, 2026):** all four reviewer findings were real and are fixed. A review send now
+  belongs to the sheet that started it, so a late reply can't show "Review sent" (or an error) on another person's
+  sheet, and the new sheet is never left disabled. Skip on the Note step keeps the typed note until the send succeeds.
+  Review sent keeps the sheet's height (See their profile and Done moved into the sticky footer). The focus ring on the
+  outcome buttons and chips is no longer clipped at the sides. Tests: npm test green; e2e adds 2 checks and extends
+  BL-M18/BL-B31/BL-B32/BL-B29. Not deployed.
 - **Slice CS1, review sheet fixes (Dec 15, 2026):** the four-step review sheet is built once (a pick keeps focus, nothing
   slides again, the stepper's line and check animate by transform), sends once with a pending state, shows its error under
   the control and above the footer and clears it on edit, checks the note locally first, marks skipped steps after
