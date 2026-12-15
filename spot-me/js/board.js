@@ -5,7 +5,7 @@
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut } from "./api.js";
+import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode } from "./api.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -559,7 +559,15 @@ import { initReviews } from "./reviews.js";
     $("#sNameHint").textContent = "Your first name and last initial. Never your email." + (need ? " Already a member? Your saved name is kept." : "");
     $("#sCode").value = ""; $("#sCode").removeAttribute("aria-invalid");
     signinStage("email");
+    // a code was emailed from here in the last hour (the Home Screen app may have been closed while the member read it): ask for it
+    const pend = pendingCode();
+    if (pend) codeStage(pend, `Type the code we sent to ${pend}. Or send a new one.`);
     openSheet("signinSheet");
+  }
+  function codeStage(email, say) {
+    signin.email = email;
+    signinStage("code");
+    const m = $("#signinError"); m.className = "form-ok"; m.textContent = say;
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-open-signin]")) openSignin(); });
   $("#signinAgain").addEventListener("click", () => { signinStage("email"); $("#signinError").textContent = ""; $("#sEmail").focus(); });
@@ -570,13 +578,13 @@ import { initReviews } from "./reviews.js";
       if (signin.stage === "code") { await verifyCode(signin.email, $("#sCode").value); await signedInNow(); return; }
       const r = await signIn($("#sEmail").value, $("#sName").value);
       if (r.sent) {
-        signin.email = $("#sEmail").value.trim();
-        signinStage("code");
-        const m = $("#signinError"); m.className = "form-ok";
-        m.textContent = `We sent a code to ${signin.email}. Type it here. On a computer you can tap the link in the email instead.`;
+        const email = $("#sEmail").value.trim();
+        codeStage(email, `We sent a code to ${email}. Type it here. On a computer you can tap the link in the email instead.`);
         $("#sCode").focus();
       } else await signedInNow();
     } catch (err) {
+      // the auth server says an email just went out: it holds a code, so ask for it
+      if (err.pending) { codeStage(err.pending, `An email was just sent to ${err.pending}. Type its code here.`); $("#sCode").focus(); return; }
       $("#signinError").className = "form-error"; $("#signinError").textContent = err.reason || err.message;
       if (err.field === "name") { $("#sName").setAttribute("aria-invalid", "true"); $("#sName").focus(); }
       if (signin.stage === "code") { $("#sCode").setAttribute("aria-invalid", "true"); $("#sCode").focus(); }

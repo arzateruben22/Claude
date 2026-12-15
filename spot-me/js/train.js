@@ -688,9 +688,9 @@ export function initTrain(ctx) {
       list.innerHTML = r.messages.length ? r.messages.map((m) => `<li class="bubble${m.mine ? " mine" : ""}" data-mid="${esc(m.id)}"><p>${esc(m.body)}</p><span class="small muted">${esc(ago(m.at))}${m.mine ? "" : ` · <button type="button" class="link-btn" data-report-msg>Report</button>`}</span></li>`).join("")
         : `<li class="muted small">Say hi. Keep plans inside the gym until you've met.</li>`;
       list.scrollTop = list.scrollHeight;
+      ctx.refreshCounts();   // only when the thread changed: the 5 s poll of an open thread asks for nothing else (scan #23)
     }
     $("#msgForm").hidden = !r.connected; $("#msgClosed").hidden = r.connected;
-    ctx.refreshCounts();
   }
   $("#msgList").addEventListener("click", (e) => { const b = e.target.closest("[data-report-msg]"); if (b) openReportFor([["message", b.closest("[data-mid]").dataset.mid, "This message"], ["user", msg.with, "The sender"]]); });
   $("#msgForm").addEventListener("submit", async (e) => {

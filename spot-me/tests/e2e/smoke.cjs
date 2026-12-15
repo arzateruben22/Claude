@@ -1123,6 +1123,28 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await ctx.close();
   }
+  /* scan #116: storage fills up after sign-in. What the page keeps for itself (the demo's auto-accepted request) must win
+     over the older copy the browser still holds. */
+  {
+    const p = await open(browser, "phone");
+    await signIn(p);
+    await check("scan#116 storage full: a change kept in the page shows, not the older stored copy", async () => {
+      const r = await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        await api.connect("h3", "");
+        const real = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { if (k === "spotme_demo_v1") { const e = new Error("quota"); e.name = "QuotaExceededError"; throw e; } return real.call(this, k, v); };
+        await new Promise((ok) => setTimeout(ok, 3000));   // the demo says yes after 2.5 s
+        const c = await api.connections();
+        Storage.prototype.setItem = real;
+        return { connected: c.connected.map((m) => m.id), outgoing: c.outgoing.map((m) => m.id) };
+      });
+      assert.ok(r.connected.includes("h3"), "accepted: " + JSON.stringify(r));
+      assert.ok(!r.outgoing.includes("h3"));
+      noErrors(p);
+    });
+    await p.context().close();
+  }
   {
     const p = await open(browser, "small");
     await signIn(p);
@@ -1186,6 +1208,80 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.clock.setFixedTime(new Date(Date.now() + 62000));
       await go(p, "partners"); await p.waitForTimeout(400);
       assert.equal(n.board, b0 + 2, "reloaded on entering Partners");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* scan #23: an open message thread polls the thread every 5 s and nothing else (the counts only when the thread changes) */
+  {
+    const n = {}; let counting = false;
+    const pal = { id: "u2", name: "Sam R.", level: "intermediate", connection: "connected" };
+    const reply = (_path, body) => {
+      if (counting) n[body.action] = (n[body.action] || 0) + 1;
+      return body.action === "board" ? { sessions: [], me: { id: "m1", name: "Jane D.", level: "intermediate", stats: {} } }
+        : body.action === "connections" ? { incoming: [], outgoing: [], connected: [pal] }
+        : body.action === "thread" ? { member: pal, connected: true, messages: [] } : MEMBER_EMPTY[body.action] || null;
+    };
+    const init = () => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); };
+    const p = await openLive(browser, "phone", "#partners", { reply, init });
+    await check("scan#23 live: an open thread polls only the thread", async () => {
+      await p.waitForTimeout(500);
+      counting = true;
+      await p.evaluate(() => document.querySelector("#peopleConnected [data-msg]")?.click());
+      await p.waitForTimeout(11000);
+      assert.equal(await p.evaluate(() => document.querySelector("#msgSheet").open), true, "the thread is open");
+      assert.ok((n.thread || 0) >= 3, `thread ×${n.thread}`);
+      assert.ok((n.connections || 0) <= 1, `connections ×${n.connections}`);
+      assert.ok((n.inbox || 0) <= 1, `inbox ×${n.inbox}`);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  /* scan #1: the Home Screen app is often closed while the member reads the email. Reopened, sign-in asks for the code
+     (sent from here in the last hour); and a second send that the auth server refuses (429: one just went) asks for it too. */
+  for (const size of ["small", "phone"]) {
+    const verify = []; let me = null, otpStatus = 200;
+    const reply = (path, body) => path.endsWith("/auth/v1/otp") ? (otpStatus === 200 ? {} : { __status: otpStatus, msg: "rate limited" })
+      : path.endsWith("/auth/v1/verify") ? (verify.push(body), me = { id: "m9", name: "Jane D.", level: "intermediate", stats: {} }, { access_token: "code-access", refresh_token: "code-refresh", expires_in: 3600 })
+      : body.action === "board" ? { sessions: [], me } : me ? MEMBER_EMPTY[body.action] || null : null;
+    const p = await openLive(browser, size, "#feed", { reply });
+    const openIt = async () => { await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400); };
+    await check(`${size}: scan#1 a reload keeps the code field`, async () => {
+      await openIt();
+      await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+      assert.equal(await p.isVisible("#sCode"), true);
+      await p.reload(); await p.waitForTimeout(1100);
+      await openIt();
+      assert.equal(await p.isVisible("#sCode"), true, "the code field after a reload");
+      assert.equal(await p.isVisible("#sEmail"), false);
+      assert.equal(await text(p, "#signinError"), "Type the code we sent to jane@example.com. Or send a new one.");
+      await shot(p, `${size}-signin-code-after-reload`);
+      await p.fill("#sCode", "123456"); await p.click("#signinSubmit"); await p.waitForTimeout(900);
+      assert.deepEqual(verify.at(-1), { type: "email", email: "jane@example.com", token: "123456" });
+      assert.equal(await p.evaluate(() => document.querySelector("#signinSheet").open), false, "signed in");
+      assert.equal(await p.evaluate(() => localStorage.getItem("spotme_signin_email")), null, "the email isn't kept after sign-in");
+      await noHScroll(p); noErrors(p);
+    });
+    await check(`${size}: scan#1 a send refused with 429 asks for the code that already went`, async () => {
+      await p.evaluate(() => { localStorage.clear(); });
+      me = null; otpStatus = 429;
+      await p.reload(); await p.waitForTimeout(1100);
+      await openIt();
+      assert.equal(await p.isVisible("#sEmail"), true, "nothing pending: the email field");
+      await p.fill("#sEmail", "jane@example.com"); await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+      assert.equal(await p.isVisible("#sCode"), true, "the code field");
+      assert.equal(await text(p, "#signinError"), "An email was just sent to jane@example.com. Type its code here.");
+      assert.equal(await p.getAttribute("#signinError", "class"), "form-ok");
+      p.errors = p.errors.filter((e) => !/status of 429/.test(e));
+      await noHScroll(p); noErrors(p);
+    });
+    await check(`${size}: scan#1 a send that fails (not 429) leaves no code to wait for`, async () => {
+      otpStatus = 500;
+      await p.evaluate(() => document.querySelector("#signinAgain")?.click());
+      await p.fill("#sEmail", "other@example.com"); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+      assert.equal(await text(p, "#signinError"), "Couldn't send the email just now. Try again in a minute.");
+      assert.equal(await p.evaluate(() => localStorage.getItem("spotme_signin_email")), null);
+      p.errors = p.errors.filter((e) => !/status of 500/.test(e));
       noErrors(p);
     });
     await p.context().close();

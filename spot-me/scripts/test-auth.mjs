@@ -115,6 +115,16 @@ await test("scan#23 a plain look-up (the feed) doesn't make shared reads ask aga
   assert.equal(calls.filter((c) => c.body.action === "reviews_wall").length, 1);
 });
 
+await test("scan#23 opening a thread drops only the shared inbox, not every shared read", async () => {
+  answer = (_p, body) => [200, { action: body.action, threads: [], unread: 0 }];
+  await api.api.join("s1"); calls.length = 0;   // a write first: nothing shared from the checks above
+  await api.api.connections(); await api.api.inbox();
+  await api.api.thread("u2");
+  await api.api.connections(); await api.api.inbox();
+  assert.equal(calls.filter((c) => c.body.action === "connections").length, 1, "connections still shared");
+  assert.equal(calls.filter((c) => c.body.action === "inbox").length, 2, "unread counts read again");
+});
+
 await test("scan#23 a failed read isn't kept", async () => {
   answer = () => [500, { message: "boom" }];
   await assert.rejects(api.api.toConfirm());
@@ -185,6 +195,68 @@ await test("scan#1 sending the email records that a sign-in started on this devi
   assert.equal(r.sent, true);
   assert.ok(Date.now() - Number(ls.get("spotme_signin_at")) < 5000);
   assert.ok(calls.some((c) => c.path.startsWith("/auth/v1/otp")));
+});
+
+await test("scan#1 a code sent from here in the last hour is still asked for after a reload", async () => {
+  assert.equal(api.pendingCode(), "maya@example.com", "the email the code went to");
+  ls.set("spotme_signin_at", JSON.stringify(Date.now() - 61 * 60e3));
+  assert.equal(api.pendingCode(), "", "not after the hour");
+  ls.set("spotme_signin_at", JSON.stringify(Date.now()));
+});
+
+await test("scan#1 a 429 from the email send says which email to look for; any other failure forgets it", async () => {
+  answer = () => [429, {}];
+  const e = await api.signIn("sam@example.com", "Sam R.").catch((x) => x);
+  assert.equal(e.pending, "sam@example.com");
+  assert.equal(api.pendingCode(), "sam@example.com");
+  answer = () => [500, {}];
+  await assert.rejects(api.signIn("sam@example.com", "Sam R."), /Couldn't send/);
+  assert.equal(api.pendingCode(), "");
+});
+
+await test("scan#1 signing in with the code clears the pending email", async () => {
+  answer = () => [200, {}];
+  await api.signIn("maya@example.com", "Maya L.");
+  assert.equal(api.pendingCode(), "maya@example.com");
+  answer = (path) => (path === "/auth/v1/verify" ? [200, { access_token: "access-12", refresh_token: "refresh-12", expires_in: 3600 }] : [200, {}]);
+  await api.verifyCode("maya@example.com", "123456");
+  assert.equal(api.pendingCode(), "");
+});
+
+await test("scan#2 refresh: during a bad minute, more calls send no more refreshes", async () => {
+  ls.set(AUTH_KEY, JSON.stringify(tokens(20, 30000)));
+  answer = (path) => (path.startsWith("/auth/v1/token") ? [503, {}] : [200, { workouts: [] }]);
+  await api.api.feed("all");
+  await api.api.feed("all"); await api.api.feed("all"); await api.api.feed("all");
+  assert.equal(calls.filter((c) => c.path.startsWith("/auth/v1/token")).length, 1, "one refresh request");
+  assert.equal(calls.filter((c) => c.path.startsWith("/functions")).length, 4, "the calls still go out, with the current token");
+  assert.ok(api.signedIn());
+  ls.set(AUTH_KEY, JSON.stringify(tokens(21, 30000)));   // a new token (another tab, a new sign-in) isn't held back by the old one's minute
+  answer = (path) => (path.startsWith("/auth/v1/token") ? [200, { access_token: "access-22", refresh_token: "refresh-22", expires_in: 3600 }] : [200, {}]);
+  await api.api.feed("all");
+  assert.equal(calls.filter((c) => c.path.startsWith("/auth/v1/token")).length, 2);
+  assert.equal(calls.at(-1).auth, "Bearer access-22");
+});
+
+await test("scan#116 storage full: a refreshed token is kept in the page and used, not the stale stored one", async () => {
+  ls.set(AUTH_KEY, JSON.stringify(tokens(30, 30000)));   // what the browser still has (it can't be overwritten)
+  const { setItem, removeItem } = globalThis.localStorage;
+  globalThis.localStorage.setItem = () => { const e = new Error("quota"); e.name = "QuotaExceededError"; throw e; };
+  globalThis.localStorage.removeItem = () => {};   // worst case: the stale copy can't be removed either
+  const spent = new Set();
+  answer = (path, body) => {
+    if (!path.startsWith("/auth/v1/token")) return [200, {}];
+    if (spent.has(body.refresh_token)) return [400, { msg: "Invalid Refresh Token: Already Used" }];
+    spent.add(body.refresh_token);
+    return [200, { access_token: "access-31", refresh_token: "refresh-31", expires_in: 3600 }];
+  };
+  try {
+    await api.api.feed("all");
+    await api.api.feed("all");
+    assert.deepEqual(calls.filter((c) => c.path.startsWith("/auth/v1/token")).map((c) => c.body.refresh_token), ["refresh-30"], "one refresh");
+    assert.deepEqual(calls.filter((c) => c.path.startsWith("/functions")).map((c) => c.auth), ["Bearer access-31", "Bearer access-31"]);
+    assert.ok(api.signedIn(), "still signed in");
+  } finally { Object.assign(globalThis.localStorage, { setItem, removeItem }); }
 });
 
 console.log(`auth: ${passed} checks passed`);

@@ -24,14 +24,14 @@ const BASE = LIVE ? CFG.supabase.replace(/\/$/, "") : "";
 const mem = new Map();
 const store = {
   get(k) {
-    let raw = null;
-    try { raw = localStorage.getItem(k); } catch (_e) { /* storage blocked */ }
-    if (raw == null && mem.has(k)) raw = mem.get(k);
+    let raw = null;   // this page's copy wins while it exists: the stored one is older (it couldn't be overwritten)
+    if (mem.has(k)) raw = mem.get(k);
+    else { try { raw = localStorage.getItem(k); } catch (_e) { /* storage blocked */ } }
     try { return JSON.parse(raw); } catch (_e) { return null; }
   },
   set(k, v) {
     try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); mem.delete(k); return true; }
-    catch (_e) { return false; }
+    catch (_e) { return false; }   // the stored copy stays: after a reload an older copy beats none (the demo's whole store)
   },
   keep(k, v) { mem.set(k, JSON.stringify(v ?? null)); },
 };
@@ -46,9 +46,10 @@ const NAME_KEY = "spotme_auth_name"; // the name typed before the link was sent
 const KNOWN_KEY = "spotme_known";    // this device has signed in before, so the member already has a name
 const STARTED_KEY = "spotme_signin_at"; // when a sign-in was started here: a link only signs in without asking within the hour (scan #67)
 const LINK_MS = 3600e3;
+export const EMAIL_KEY = "spotme_signin_email"; // where the code was sent, so a reload (the Home Screen app killed while in Mail) still asks for it
 export const SIGNED_OUT = "You've been signed out. Sign in again.";
 let auth = LIVE ? store.get(AUTH_KEY) : null;
-let refreshTimer = null, refreshing = null;
+let refreshTimer = null, refreshing = null, retry = { at: 0, token: null };   // after a 429/5xx, that refresh token isn't sent again before retry.at
 let lost = () => {};
 /** The page is told (once per loss) when the auth server says the session is over, so it can say so instead of quietly showing "Sign in". */
 export const onSignedOut = (cb) => { lost = typeof cb === "function" ? cb : () => {}; };
@@ -67,7 +68,7 @@ function adopt() {
   const s = store.get(AUTH_KEY);
   if ((s && s.refresh) !== (auth && auth.refresh)) { auth = s && s.refresh ? s : null; reads.clear(); }
 }
-if (LIVE && typeof addEventListener === "function") addEventListener("storage", (e) => { if (e.key === AUTH_KEY) { adopt(); scheduleRefresh(); } });
+if (LIVE && typeof addEventListener === "function") addEventListener("storage", (e) => { if (e.key === AUTH_KEY) { mem.delete(AUTH_KEY); adopt(); scheduleRefresh(); } });
 /** One refresh at a time, shared by every caller (scan #2). Only a 400/401 from the auth server ends the session; offline,
     429 and 5xx keep the tokens and try again in a minute. */
 function refresh() {
@@ -76,9 +77,10 @@ function refresh() {
   adopt();
   if (!auth || !auth.refresh) { clearTimeout(refreshTimer); return Promise.resolve(null); }
   if (auth.refresh !== had && auth.expiresAt - Date.now() > 60000) { scheduleRefresh(); return Promise.resolve(auth); }  // another tab just did it
+  if (auth.refresh === retry.token && Date.now() < retry.at) return Promise.resolve(auth);   // the auth server said "not now": wait out the minute
   const used = auth.refresh;
   refreshing = authCall("/token?grant_type=refresh_token", { refresh_token: used }).then((j) => {
-    keepAuth(tokensFrom(j)); scheduleRefresh(); return auth;
+    retry = { at: 0, token: null }; keepAuth(tokensFrom(j)); scheduleRefresh(); return auth;
   }, (err) => {
     const status = err && err.status;
     if (status === 400 || status === 401) {
@@ -86,7 +88,8 @@ function refresh() {
       if (auth && auth.refresh !== used) { scheduleRefresh(); return auth; }   // another tab used it first and kept the new one
       clearTimeout(refreshTimer); keepAuth(null); lost(SIGNED_OUT); return null;
     }
-    clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 60000); return auth;   // keep them; try again in a minute
+    retry = { at: Date.now() + 60000, token: used };
+    clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { retry = { at: 0, token: null }; refresh(); }, 60000); return auth;   // keep them; try again in a minute
   }).finally(() => { refreshing = null; });
   return refreshing;
 }
@@ -106,7 +109,7 @@ function emailIn(jwt) {
 /** Tokens in hand (from the link or the code): keep them, and give a first-time member the name typed before. */
 async function arrived(tokens) {
   keepAuth(tokens);
-  store.set(KNOWN_KEY, 1); store.set(STARTED_KEY, null);
+  store.set(KNOWN_KEY, 1); store.set(STARTED_KEY, null); store.set(EMAIL_KEY, null);
   scheduleRefresh();
   const typed = store.get(NAME_KEY); store.set(NAME_KEY, null);
   // only a member who has no name yet gets the typed one: a returning member on a new device (or the home-screen app,
@@ -157,6 +160,12 @@ export async function verifyCode(email, code) {
   return { ok: true };
 }
 
+/** Live: the email a code was sent to in the last hour and not yet used, so sign-in reopens on the code field ("" if none). */
+export const pendingCode = () => {
+  const at = Number(store.get(STARTED_KEY)) || 0, e = store.get(EMAIL_KEY);
+  return LIVE && typeof e === "string" && e && Date.now() - at < LINK_MS && Date.now() >= at ? e : "";
+};
+
 /** Live: the first sign-in on a device must carry a name, so nobody starts out as "Member" (or, before, their email). */
 export const nameRequired = () => LIVE && !store.get(KNOWN_KEY);
 
@@ -171,11 +180,13 @@ export async function signIn(email, name) {
   if (blank && nameRequired()) nameFail(NAME_FIRST);
   if (LIVE) {
     if (n.value) store.set(NAME_KEY, n.value);
-    store.set(STARTED_KEY, Date.now());
+    store.set(STARTED_KEY, Date.now()); store.set(EMAIL_KEY, email);
     try {
       await authCall("/otp?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { email, create_user: true, data: { name: n.value } });
     } catch (err) {
-      fail(err && err.status === 429 ? "An email was just sent. Check your inbox, or try again in a minute." : "Couldn't send the email just now. Try again in a minute.");
+      if (err && err.status === 429) { const e = new Error("An email was just sent. Check your inbox, or try again in a minute."); e.reason = e.message; e.pending = email; throw e; }
+      store.set(EMAIL_KEY, null);   // nothing was sent, so there's no code to wait for
+      fail("Couldn't send the email just now. Try again in a minute.");
     }
     return { sent: true };
   }
@@ -227,14 +238,16 @@ export async function signOut() {
 
 /* ════════════ live calls ════════════ */
 /* Reads the page asks for from several places at once (boot, tab switches, counts) share one request and its answer for
-   5 s (scan #23). Any other call except the plain look-ups in LOOKS is a write (opening a thread marks it read, too): it
-   empties this, so what follows it reads fresh. */
+   5 s (scan #23). Opening a thread (it marks it read) drops only the shared inbox; any other call except the plain look-ups
+   in LOOKS is a write: it empties this, so what follows it reads fresh. */
 const READS = new Set(["board", "connections", "inbox", "test_days", "to_review", "to_confirm", "reviews_wall"]);
+const THREAD = "thread";   // opening a thread marks it read: only the inbox's unread counts change
 const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports"]);   // reads that aren't shared and change nothing
 const READ_MS = 5000;
 const reads = new Map();   // key → { at, p }
 async function call(action, body = {}, fn = "spotme") {
   if (LOOKS.has(action)) return send(action, body, fn);
+  if (action === THREAD) { for (const k of reads.keys()) if (k.includes("|inbox|")) reads.delete(k); return send(action, body, fn); }
   if (!READS.has(action)) { reads.clear(); try { return await send(action, body, fn); } finally { reads.clear(); } }
   const key = fn + "|" + action + "|" + JSON.stringify(body), hit = reads.get(key);
   if (hit && Date.now() - hit.at < READ_MS) return hit.p;
