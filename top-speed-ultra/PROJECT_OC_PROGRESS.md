@@ -14993,3 +14993,17 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60-narrated.mp4` (28 s): the owner's ElevenLabs narrator, six lines on the cut (`tools/trailer/narrate.py`), music ducked under it. -14 LUFS. Not checked by ear; not posted.
 
 - (2026-12-14) Narrated trailer: music raised at the start (+15 dB 0-4 s, easing to 0 by 9 s); under the first lines about -21 LUFS, voice about 7 dB over. Mix -14.2 LUFS, -1.3 dBTP. Not checked by ear.
+
+## 2026-12-14 ~11:40 PM PT: Codex round 4 reviewed and merged (4b65e8bc5)
+
+- Branches, merged in order with no conflicts: `codex/r4-traffic`, `r4-diamond`, `r4-hypercar`, `r4-streets`, `r4-venues`. Nothing outside `top-speed-ultra/` changed; no new network calls.
+- tsc clean; build 13.78 MB; on-foot build ok.
+- `tests/regression.mjs` (boot, render, perf, phone, modes, pursuit, venues, venues-trips, economy-lot57, economy-venue, nav-hud): 195/197 first run. Failures:
+  - "blocky arms: watch band…": known, older than round 2.
+  - economy-venue passport check: a stale test. The pill left the V&V HUD on 2026-12-09 (owner, 3b06a80da) and the check still clicked it. The check now opens the card from the Tonight sheet's Passport row (303dcae92); economy-venue 4/4.
+- `tests/anaheim.mjs` exit 0; `tests/transitions.mjs` PASS.
+- `tests/onfoot.mjs`: 82/83. Fails "a walker repainted mid-walk walks on" (walk anim reads idle after repaint). Round 4 changes no crowd or animation file; not re-run on the round 3 build, so whether it predates round 4 is unconfirmed.
+- Codex checks: diamond-doors, diamond-restore, anaheim-card, anaheim-activities, anaheim-routes, anaheim-art, anaheim-lot-arrival, anaheim-evening, anaheim-park, venue-sky, venue-talk-camera, cockpit-reach, venue-sound, cockpit-visibility --turn: all exit 0.
+- By eye (Codex before/after sheets): Diamond taproom a large gain; venue arrivals modest; streets small; hypercar panels visible; traffic card cleaner.
+- Shopfront names (BOXKITE 86, COPPER LARK, MALLOW FINCH, RALLY REED): a web search found no Anaheim business by these names.
+- Not published.
