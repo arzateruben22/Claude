@@ -851,6 +851,11 @@ begin
   select * into s from lift_sessions where id = p_session for update;
   if not found then return jsonb_build_object('code', 'gone'); end if;
   if p_code = 'host' and (s.host_id is null or s.host_id is distinct from p_actor) then return jsonb_build_object('code', 'not_host'); end if;
+  -- a moderator's take-down hides a session at any time (S6b), one already over or called off too
+  if p_code = 'removed' and s.status <> 'open' then
+    update lift_sessions set hidden_at = coalesce(hidden_at, now()), updated_at = now() where id = p_session;
+    return jsonb_build_object('code', 'ok', 'again', true, 'late', false, 'told', told);
+  end if;
   if s.status <> 'open' then return jsonb_build_object('code', 'ok', 'again', true, 'late', false, 'told', told); end if;
   if s.starts_at <= now() then
     if p_code = 'host' and exists (select 1 from lift_partners where session_id = p_session and status = 'locked') then
@@ -1104,7 +1109,8 @@ begin
 end $$;
 
 -- A member is banned, or is about to delete their account: everything they still had ahead of them is released.
--- [{ kind: 'session', session_id, told } | { kind: 'partner', session_id, host_id, was_locked } | { kind: 'ask', ask_id, other_id }]
+-- [{ kind: 'session', session_id, told } | { kind: 'partner', session_id, host_id, was_locked } | { kind: 'ask', ask_id, other_id, other_asked }]
+-- (other_asked: the other member sent the ask; only an asker is told it closed)
 create or replace function lift_release(p_lifter uuid, p_rules jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare changed jsonb := '[]'::jsonb; r record; res jsonb;
@@ -1132,7 +1138,8 @@ begin
     where status = 'pending' and (from_id = p_lifter or to_id = p_lifter)
     returning id, from_id, to_id
   loop
-    changed := changed || jsonb_build_object('kind', 'ask', 'ask_id', r.id, 'other_id', case when r.from_id = p_lifter then r.to_id else r.from_id end);
+    changed := changed || jsonb_build_object('kind', 'ask', 'ask_id', r.id, 'other_id', case when r.from_id = p_lifter then r.to_id else r.from_id end,
+      'other_asked', r.from_id <> p_lifter);
   end loop;
   delete from lifter_presence where lifter_id = p_lifter;
   return changed;

@@ -635,12 +635,13 @@ test("LS7.1#26 noticesFor: the right person, kind and ref for every answer; clos
   for (const n of all) for (const v of Object.values(n.facts)) assert.ok(!String(v).includes("@") && !contactIn(String(v ?? "")), `${n.kind}: ${v}`);
 });
 
-test("LK3 noticesFor(release): the people in a released member's sessions are told with that member's name; a waiting request tells its host nothing; the moderator's take-down reads as off, not called off", () => {
+test("LK3 noticesFor(release): the people in a released member's sessions are told with that member's name; a waiting request tells its host nothing; only an asker hears an ask closed; the moderator's take-down reads as off, not called off", () => {
   const sec = Math.floor(AT.getTime() / 1000);
   const hosted = { ...NS, id: "s2", host_id: "b" }, theirs = { ...NS, id: "s1", host_id: "h" }, priv = { ...NS, id: "s4", host_id: "d", visibility: "private" }, waited = { ...NS, id: "s5", host_id: "c" };
   const r = [{ kind: "session", session_id: "s2", told: [{ lifter_id: "c", was_locked: true }, { lifter_id: "d", was_locked: false }] },
     { kind: "partner", session_id: "s1", host_id: "h", was_locked: true }, { kind: "partner", session_id: "s4", host_id: "d", was_locked: true },
-    { kind: "partner", session_id: "s5", host_id: "c", was_locked: false }, { kind: "ask", ask_id: "k1", other_id: "h" }];
+    { kind: "partner", session_id: "s5", host_id: "c", was_locked: false }, { kind: "ask", ask_id: "k1", other_id: "h", other_asked: true },
+    { kind: "ask", ask_id: "k2", other_id: "c", other_asked: false }];
   const out = noticesFor("release", r, { me: "b", names: NAMES, at: AT, sessions: { s1: theirs, s2: hosted, s4: priv, s5: waited } });
   assert.deepEqual(out.map((n) => [n.to, n.kind, n.ref, n.actor_id]), [["c", "session_off", "s2", "b"], ["d", "request_closed", `s2:d:${sec}:session_off`, "b"],
     ["h", "partner_out", `s1:b:${sec}`, "b"], ["d", "partner_out", `s4:b:${sec}`, "b"], ["h", "ask_closed", "k1", "b"]]);

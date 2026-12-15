@@ -1091,6 +1091,9 @@ await test("LS7.2#90 scan#9 scan#47 scan#76 a moderator bans B: B's hosted sessi
   const req = mk(D, 5 * 1440); await call("join", { id: req }, "tok-b");
   db.tables.lift_asks.push({ id: "a5a5a5a5-0000-4000-8000-000000000001", from_id: B, to_id: E, gym: "Iron Works", date: "2027-05-10", start_min: 600, tz: "UTC",
     starts_at: "2027-05-10T10:00:00.000Z", focus: "Pull", status: "pending", expires_at: "2027-05-05T10:00:00.000Z", responded_at: null, created_at: new Date(db.now()).toISOString() });
+  // and an ask C sent to B: only an asker hears their ask closed (SPEC A5)
+  db.tables.lift_asks.push({ id: "a5a5a5a5-0000-4000-8000-000000000002", from_id: C, to_id: B, gym: "Iron Works", date: "2027-05-11", start_min: 600, tz: "UTC",
+    starts_at: "2027-05-11T10:00:00.000Z", focus: "Push", status: "pending", expires_at: "2027-05-06T10:00:00.000Z", responded_at: null, created_at: new Date(db.now()).toISOString() });
   assert.equal((await call("pulse", { set: "online" }, "tok-b")).status, 200);
   assert.equal(db.tables.lifter_presence.filter((x) => x.lifter_id === B).length, 1);
   assert.equal((await call("report", { kind: "session", id: hosted, reason: "Unsafe or harassing" }, "tok-c")).status, 200);
@@ -1101,15 +1104,37 @@ await test("LS7.2#90 scan#9 scan#47 scan#76 a moderator bans B: B's hosted sessi
   assert.deepEqual([h.status, h.cancel_code], ["cancelled", "account"]);
   assert.deepEqual([rowOf(inA, B).status, rowOf(inA, B).end_code, rowOf(inA, B).late_cancel], ["cancelled", "account", false]);
   assert.deepEqual([rowOf(req, B).status, rowOf(req, B).end_code], ["expired", "account"]);
-  assert.equal(db.tables.lift_asks[0].status, "expired");
+  assert.deepEqual(db.tables.lift_asks.map((a) => a.status), ["expired", "expired"]);
   assert.equal(db.tables.lifter_presence.filter((x) => x.lifter_id === B).length, 0, "presence gone");
   assert.match(await lineOf("tok-c", "session_off"), /^Legs with Ben P\. · .* is off\.( \d more near your level\.)?$/);
   assert.equal(await lineOf("tok-a", "partner_out"), "Ben P. can't make it. The spot is open again.");
   assert.deepEqual(noticesTo(D).map((n) => n.kind), ["request_new"], "a request that only waited tells its host nothing (its card goes)");
-  assert.equal(await lineOf("tok-e", "ask_closed"), "Your ask to Ben P. closed.");
+  assert.deepEqual(noticesTo(E).map((n) => n.kind), [], "B asked E: E never asked, so E's card just goes");
+  assert.equal(await lineOf("tok-c", "ask_closed"), "Your ask to Ben P. closed.", "C asked B: C is told");
   assert.deepEqual(net.emails.map((m) => m.to).sort(), ["ana@example.com", "cal@example.com"]);
   const j = await call("join", { id: mk(D, 6 * 1440) }, "tok-b");
   assert.equal(j.status, 403); assert.match(j.message, /^Your account can't post or join right now/);
+  db.tables.lifters.find((l) => l.id === B).banned_at = null;
+});
+
+await test("LK3 review: a ban whose release fails says the ban is saved (not \"Nothing was changed\"); trying again releases", async () => {
+  await lockStart();
+  db.tables.lift_reports = [];
+  db.tables.lifters.find((l) => l.id === W).role = "moderator";
+  const inA = mk(A, 4 * 1440); lockedRow(inA, B);
+  const hosted = mk(B, 3 * 1440);
+  assert.equal((await call("report", { kind: "session", id: hosted, reason: "Unsafe or harassing" }, "tok-c")).status, 200);
+  const q = (await call("mod_reports", {}, "tok-w", train)).reports.find((x) => x.kind === "session");
+  db.failRpc("lift_release");
+  const r = await call("mod_resolve", { id: q.id, outcome: "actioned", ban: true }, "tok-w", train);
+  db.failRpc("lift_release", false);
+  assert.equal(r.status, 500);
+  assert.equal(r.message, "The ban is saved, but their sessions couldn't be released just now. Try again.");
+  assert.ok(db.tables.lifters.find((l) => l.id === B).banned_at, "the ban is written");
+  assert.equal(rowOf(inA, B).status, "locked", "not released yet");
+  const again = await call("mod_resolve", { id: q.id, outcome: "actioned", ban: true }, "tok-w", train);
+  assert.equal(again.status, 200, again.message);
+  assert.deepEqual([rowOf(inA, B).status, rowOf(inA, B).end_code], ["cancelled", "account"]);
   db.tables.lifters.find((l) => l.id === B).banned_at = null;
 });
 

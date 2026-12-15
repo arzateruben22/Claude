@@ -157,6 +157,7 @@ export function makeDb(seed = {}, users = {}) {
       return twins.presencePulse(store(), a.p_lifter ?? null, a.p_set ?? null, a.p_gym ?? "", a.p_gym_id ?? null, a.p_gym_key ?? "", a.p_rules ?? {}, now());
     },
   };
+  const failingRpcs = new Set();
   const db = {
     calls: [],   // rpc calls in order: [name, ...] (the presence tests check what a refused call never reached)
     // the clock: now() in ms; at(iso) pins it; tick(minutes) moves it (pinning real time first); realTime() lets it go
@@ -165,10 +166,13 @@ export function makeDb(seed = {}, users = {}) {
     tick: (minutes) => { globalThis.__now = clockNow() + minutes * 60_000; },
     realTime: () => { delete globalThis.__now; },
     from, tables, failReads: (t, on = true) => (on ? failing.add(t) : failing.delete(t)),
+    // failRpc(fn): that function answers an error (as a dropped connection would) until failRpc(fn, false)
+    failRpc: (fn, on = true) => (on ? failingRpcs.add(fn) : failingRpcs.delete(fn)),
     rpc: async (fn, args) => {
       // the SQL functions that get their twin in a later slice (liftCheckin, liftLate in LK4; liftAsk,
       // liftAskAnswer in LK7) fail loudly here rather than pass on a rule nobody ran
       if (!rpcs[fn]) throw new Error(`mock: no twin for ${fn} yet`);
+      if (failingRpcs.has(fn)) return { data: null, error: { message: `mock: ${fn} failed` } };
       fill();
       if (fn !== "presence_pulse") db.calls.push([fn]);
       return { data: rpcs[fn](args ?? {}), error: null };

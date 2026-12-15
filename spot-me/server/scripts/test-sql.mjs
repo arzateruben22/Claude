@@ -502,6 +502,7 @@ await test("LS7.3#3 every return code of LS 1.4 on Postgres (the checks of check
   r = await fn("lift_call_off", s6, U.a, "host", {}); ok("call off: locked partner is cancelled by host", r.code === "ok" && r.told.some((x) => x.lifter_id === U.e && x.was_locked), r);
   p = await part(s6, U.e); ok("call off: locked row is cancelled/session_off/host, not late 5 hours out", p.status === "cancelled" && p.ended_by === "host" && p.late_cancel === false, p);
   r = await fn("lift_call_off", s2, null, "removed", {}); ok("removed: hides and releases", r.code === "ok" && (await sess(s2)).hidden_at !== null && (await sess(s2)).cancel_code === "removed", r);
+  r = await fn("lift_call_off", s5, null, "removed", {}); ok("removed after the host called it off: still hidden (S6b: any time)", r.code === "ok" && r.again === true && (await sess(s5)).hidden_at !== null && (await sess(s5)).cancel_code === "host", r);
   p = await part(s2, U.b); ok("removed: locked row released by system", p.status === "cancelled" && p.ended_by === "system" && p.late_cancel === false, p);
   
   // ── asks ──
@@ -975,6 +976,7 @@ await test("LS7.3#5 parity: lift_post, lift_join, lift_lock, lift_drop, lift_cal
   await sweep(2);
   await callOff(s5, 7, "host"); await callOff(s5, 6, "nope"); await callOff(s5, 6, "host"); await callOff(s5, 6, "host");
   await callOff(s6, null, "removed");
+  await callOff(s5, null, "removed");                                          // taken down after it was called off: hidden all the same
   await move(s2, -5); await callOff(s2, 7, "host"); await drop(s2, 6, 6, null, null);
   // a banned requester can't be locked in; a banned host's session is gone; a blocked pair is gone
   const s7 = (await post(1, postRow(80 * 60, { partners_wanted: 3 }))).id;

@@ -537,7 +537,8 @@ export function noticesFor(event, result, ctx = {}) {
         const priv = x.visibility === "private";
         add(c.host_id, "partner_out", `${x.id}:${ctx.me}:${at}`, x, ctx.me, { reason: null, private: priv, emptied: priv });
       }
-      if (c.kind === "ask") add(c.other_id, "ask_closed", `${c.ask_id}`, null, ctx.me, { why: "closed" });
+      // only the member who sent the ask hears it closed (SPEC A5); an ask the released member sent just goes from its card
+      if (c.kind === "ask" && c.other_asked) add(c.other_id, "ask_closed", `${c.ask_id}`, null, ctx.me, { why: "closed" });
     });
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");

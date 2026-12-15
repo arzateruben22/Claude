@@ -666,7 +666,8 @@ async function handle(req: Request): Promise<Response> {
         // requests end, asks close, presence goes, and everyone involved is told
         if (who && who !== me.id) {
           await db.from("lifters").update({ banned_at: now }).eq("id", who);
-          if (!(await release(db, who))) return say("Couldn't save that just now. Nothing was changed. Try again.", 500);
+          // the ban is already written, so the sentence says so; trying again is safe (lift_release is idempotent)
+          if (!(await release(db, who))) return say("The ban is saved, but their sessions couldn't be released just now. Try again.", 500);
         }
       }
       // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53),

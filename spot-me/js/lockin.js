@@ -287,6 +287,11 @@ export function liftCallOff(store, session, actor, code, rules, now) {
   const s = sessionOf(store, session);
   if (!s) return { code: "gone" };
   if (code === "host" && (s.host_id == null || !same(s.host_id, actor))) return { code: "not_host" };
+  // a moderator's take-down hides a session at any time (S6b), one already over or called off too
+  if (code === "removed" && s.status !== "open") {
+    Object.assign(s, { hidden_at: s.hidden_at ?? iso(n), updated_at: iso(n) });
+    return { code: "ok", again: true, late: false, told: [] };
+  }
   if (s.status !== "open") return { code: "ok", again: true, late: false, told: [] };
   const T = ms(s.starts_at);
   let late = false;
@@ -372,7 +377,8 @@ export function liftSweep(store, lifter, rules, now) {
 /** lift_release: a member is banned, or is about to delete their account. Everything they still had ahead of them ends:
  *  the sessions they host are called off ("account"), their requests and locks end (code "account", never late; a private
  *  session ends with its only partner), their pending asks expire, and their presence row goes.
- *  Returns [{ kind: "session", session_id, told } | { kind: "partner", session_id, host_id, was_locked } | { kind: "ask", ask_id, other_id }].
+ *  Returns [{ kind: "session", session_id, told } | { kind: "partner", session_id, host_id, was_locked } | { kind: "ask", ask_id, other_id, other_asked }].
+ *  (other_asked: the other member sent the ask; only an asker is told it closed.)
  *  (The SQL's UPDATE … RETURNING has no order; the twin lists by session id, then ask id: callers never rely on the order.) */
 export function liftRelease(store, lifter, rules, now) {
   const n = ms(now), changed = [];
@@ -394,7 +400,7 @@ export function liftRelease(store, lifter, rules, now) {
   const asks = (store.asks || []).filter((a) => a.status === "pending" && (a.from_id === lifter || a.to_id === lifter)).sort((a, b) => byId(a.id, b.id));
   for (const a of asks) {
     Object.assign(a, { status: "expired", responded_at: iso(n) });
-    changed.push({ kind: "ask", ask_id: a.id, other_id: a.from_id === lifter ? a.to_id : a.from_id });
+    changed.push({ kind: "ask", ask_id: a.id, other_id: a.from_id === lifter ? a.to_id : a.from_id, other_asked: a.from_id !== lifter });
   }
   const i = (store.presence || []).findIndex((r) => r.lifter_id === lifter);
   if (i >= 0) store.presence.splice(i, 1);
