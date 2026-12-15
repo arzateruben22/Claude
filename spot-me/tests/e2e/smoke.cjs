@@ -688,6 +688,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.locator(`${row} [data-act=join]`).click(); await p.waitForTimeout(500);
       await go(p, "sessions");
       assert.equal(await text(p, '#lockedList .lk-card[data-id="s1"] .lk-when'), "Today 10:00 PM PST");
+      // LK4 review: in its soon phase the note's check-in time is on the gym's clock too, and names the zone (not 12:30 AM, the viewer's)
+      assert.equal(await p.getAttribute('#lockedList .lk-card[data-id="s1"]', "data-phase"), "soon");
+      assert.equal(await text(p, '#lockedList .lk-card[data-id="s1"] .lk-note'), "Check-in opens 9:30 PM PST");
+      const early = await p.evaluate(async () => { const { api } = await import(new URL("js/api.js", location.href).href); try { await api.checkin("s1"); return ""; } catch (e) { return e.message; } });
+      assert.equal(early, "Check-in opens at 9:30 PM.", "the same time as the server's own sentence");
       await p.locator('#lockedList .lk-card[data-id="s1"] [data-act=cal]').click(); await p.waitForTimeout(400);
       assert.match(await text(p, "#calWhat"), /· Today 10:00 PM PST ·/);
       assert.match(await p.getAttribute("#calGoogle", "href"), /dates=20261215T060000Z\/20261215T073000Z/);
@@ -2033,8 +2038,13 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.equal(await count(p, ".now-bar:not([hidden])"), 1, `#${v}: one now-bar`);
         assert.match(await text(p, "#nbLine"), /^Bench with Dev P\. · starts in \d+ min$/, `#${v}`);
         assert.equal(await text(p, "#nbBtn"), "I'm here");
+        assert.equal(await p.getAttribute("#nbLine", "role"), null, "the countdown line is not a live region (re-read every 30 s)");
+        assert.equal(await text(p, "#nbLive"), await text(p, "#nbLine"), "the bar is announced once, through its own status line");
         assert.equal(await brands(".now-bar .btn-brand"), 0, `#${v}: the now-bar adds no coral to the view's own`);
       }
+      await p.evaluate(() => { window.__nbWrites = 0; new MutationObserver((m) => { window.__nbWrites += m.length; }).observe(document.querySelector("#nbLine"), { childList: true, characterData: true, subtree: true }); });
+      await go(p, "feed"); await go(p, "partners"); await p.waitForTimeout(300);
+      if (/starts in \d+ min$/.test(await text(p, "#nbLine"))) assert.ok(await p.evaluate(() => window.__nbWrites) <= 1, "a redraw with the same words leaves the line alone (at most one write, if the minute turned)");
       await go(p, "sessions");
       assert.equal(await count(p, ".now-bar:not([hidden])"), 0, "no now-bar on Sessions");
       await go(p, "feed");
@@ -2058,8 +2068,11 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(await count(p, `${card} [data-act=here].btn-brand`), 1, "I'm here is the coral");
       const before = await tabN();
       assert.ok(before >= 1, `the open check-in counts: ${before}`);
+      await p.evaluate(() => localStorage.removeItem("spotme.demo.fast"));   // Dev takes 2.5 s, so the here phase can be read
       await p.click(`${card} [data-act=here]`);
       await p.waitForSelector(`${card} .lk-here .pill-ok`, { timeout: 3000 });
+      assert.match(await text(p, `${card} .lk-note`), /^You're here\. Waiting for Dev P\.$/, "one full stop after a short name");
+      await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
       await p.waitForFunction((c) => /Both here/.test(document.querySelector(`${c} .lk-note`)?.textContent || ""), card, { timeout: 6000 });
       assert.equal(await count(p, `${card} .lk-told`), 0, "the told line goes once I'm here");
       const t = Date.now(); let after = await tabN(); while (after !== before - 1 && Date.now() - t < 4000) { await p.waitForTimeout(200); after = await tabN(); }
@@ -2086,6 +2099,16 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(await count(p, c), 1, "still listed 10 minutes in");
       assert.equal(await p.getAttribute(c, "data-phase"), "checkin");
       assert.equal(await count(p, `${c} [data-act=out]`), 0, "no Can't make it after the start");
+      noErrors(p);
+    });
+    await check("LS e2e#13 SPEC 5.4 over: jump to the end without checking in → the review row says Check-in closed; a session I checked in to doesn't", async () => {
+      const c = '#lockedList .lk-card[data-id="lk-leo"]';
+      await p.click(`${c} [data-act=jump-end]`); await p.waitForTimeout(1200);
+      assert.equal(await count(p, c), 0, "the card leaves");
+      assert.equal(await text(p, '#reviewList [data-sid="lk-leo"] .rv-closed'), "Check-in closed");
+      assert.equal(await count(p, '#reviewList [data-sid="lk-dev"] .rv-closed'), 0, "I checked in to Dev's");
+      assert.equal(await count(p, '#reviewList [data-sid="td-went"] .rv-closed'), 0, "days-old rows don't carry it");
+      await noHScroll(p); await shot(p, "lk4-390-review-checkin-closed");
       noErrors(p);
     });
     await p.context().close();

@@ -1243,7 +1243,9 @@ await test("LS7.2#51 both checked in at T-10: a review at T-5 is refused, at T+1
   assert.equal((await call("review", { session_id: sid, subject_id: A, outcome: "great" }, "tok-b")).status, 409);
   assert.ok(!(await call("to_review", {}, "tok-b")).items.some((i) => i.session.id === sid));
   atT(sid, 1);
-  assert.deepEqual((await call("to_review", {}, "tok-b")).items.find((i) => i.session.id === sid).people.map((p) => p.id), [A]);
+  const it = (await call("to_review", {}, "tok-b")).items.find((i) => i.session.id === sid);
+  assert.deepEqual(it.people.map((p) => p.id), [A]);
+  assert.equal(it.session.me_here, true, "I checked in");
   assert.equal((await call("review", { session_id: sid, subject_id: A, outcome: "great" }, "tok-b")).status, 200);
 });
 
@@ -1259,7 +1261,9 @@ await test("LS7.2#52 only one checked in: the other's review at T+10 is refused 
   atT(sid, 30);
   assert.equal((await call("review", { session_id: sid, subject_id: B, outcome: "good" }, "tok-a")).status, 409, "at exactly T+30 check-in is still open");
   atT(sid, 31);
-  assert.equal((await call("to_review", {}, "tok-a")).items.find((i) => i.session.id === sid).people[0].id, B);
+  const it = (await call("to_review", {}, "tok-a")).items.find((i) => i.session.id === sid);
+  assert.equal(it.people[0].id, B);
+  assert.equal(it.session.me_here, false, "I never checked in: the page says Check-in closed (SPEC 5.4 over)");
   assert.equal((await call("review", { session_id: sid, subject_id: B, outcome: "good" }, "tok-a")).status, 200);
 });
 

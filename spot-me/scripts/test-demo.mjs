@@ -391,7 +391,9 @@ await test("LK4 SPEC 6.3 demo time jumps rewrite starts_at, date and start_min t
   mod.demoJump("lk-leo", "end");
   const box = await api.sessions();
   assert.ok(!box.locked.some((l) => l.session.id === "lk-leo"), "the card leaves");
-  assert.deepEqual((await api.toReview()).items.find((i) => i.session.id === "lk-leo").people.map((p) => p.id), ["h7"]);
+  const lr = (await api.toReview()).items.find((i) => i.session.id === "lk-leo");
+  assert.deepEqual(lr.people.map((p) => p.id), ["h7"]);
+  assert.equal(lr.session.me_here, false, "I never checked in: the row says Check-in closed (SPEC 5.4 over)");
   assert.equal(mod.demoJump("s4", "end"), false, "only my own sessions");
 });
 
@@ -403,7 +405,7 @@ await test("LK4 the review gate in the demo: at T+5 with only me here the review
   await assert.rejects(api.review("lk-dev", "h2", { outcome: "great" }), /Reviews open 30 minutes after the start/);
   assert.ok(!(await api.toReview()).items.some((i) => i.session.id === "lk-dev"));
   await wait(120);   // Dev checks in
-  assert.ok((await api.toReview()).items.some((i) => i.session.id === "lk-dev"));
+  assert.equal((await api.toReview()).items.find((i) => i.session.id === "lk-dev").session.me_here, true, "checked in: no Check-in closed");
   assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "great" }), { ok: true });
 });
 
