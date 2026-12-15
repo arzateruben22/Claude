@@ -28,9 +28,9 @@ async function check(name, fn) {
   try { await fn(); results.push({ ok: true, name }); process.stdout.write("."); }
   catch (e) { results.push({ ok: false, name, err: String(e && e.message || e).split("\n")[0] }); process.stdout.write("F"); }
 }
-/* opts.timezoneId: the viewer's time zone. opts.now: the page's clock stands still at this moment (timers still run). */
+/* opts.timezoneId: the viewer's time zone. opts.reducedMotion: "reduce" for the reduced-motion checks. opts.now: the page's clock stands still at this moment (timers still run). */
 async function open(browser, size, hash = "", opts = {}) {
-  const ctx = await browser.newContext({ ...sizes[size], ...(opts.timezoneId ? { timezoneId: opts.timezoneId } : {}) });
+  const ctx = await browser.newContext({ ...sizes[size], ...(opts.timezoneId ? { timezoneId: opts.timezoneId } : {}), ...(opts.reducedMotion ? { reducedMotion: opts.reducedMotion } : {}) });
   const page = await ctx.newPage();
   if (opts.now) await page.clock.setFixedTime(new Date(opts.now));
   page.errors = [];
@@ -1936,6 +1936,146 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.match(await text(p, "#gymPickLabel"), /^EoS Fitness · /);
     });
     await ctx.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  /* Slice CS1: the review sheet (BL review-stepper). Built once, so a pick keeps focus and nothing slides again; one send
+     at a time; errors under their control and above the sticky footer; skipped steps after "Didn't show"; focus lands in
+     each new step and on "Review sent"; a typed note survives an accidental close; no ping disc under reduced motion. */
+  for (const size of ["small", "phone"]) {
+    const p = await open(browser, size);
+    await signIn(p);
+    await go(p, "sessions");
+    const openReview = async (i = 0) => { await p.locator("#reviewList .rv-person").nth(i).click(); await p.waitForTimeout(350); };
+    const focused = () => p.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.dataset.out || document.activeElement.tagName));
+    const footTop = () => p.$eval("#rvFoot", (f) => f.getBoundingClientRect().top);
+    if (size === "phone") {
+      await check("BL-B26 picking an outcome keeps focus, no replayed slide", async () => {
+        await openReview();
+        await p.evaluate(() => { window.__outs = [...document.querySelectorAll("#rvOutcome [data-out]")]; window.__steps = [...document.querySelectorAll("#rvSteps .st")]; });
+        await p.focus("#rvOutcome [data-out=good]"); await p.keyboard.press("Space"); await p.waitForTimeout(100);
+        assert.equal(await focused(), "good", "focus stays on the button just picked");
+        assert.equal(await p.getAttribute("#rvOutcome [data-out=good]", "aria-pressed"), "true");
+        assert.equal(await p.getAttribute("#rvOutcome [data-out=great]", "aria-pressed"), "false");
+        assert.equal(await p.$eval('#reviewSheet [data-step="0"]', (s) => s.classList.contains("in-l") || s.classList.contains("in-r")), false, "the panel slid in again");
+        assert.ok(await p.evaluate(() => window.__outs.every((b) => b.isConnected) && window.__steps.every((b) => b.isConnected)), "the buttons and the stepper were rebuilt");
+        await p.click("#rvOutcome [data-out=no_show]"); assert.equal(await text(p, "#rvNext"), "Send review");
+        await p.click("#rvOutcome [data-out=great]"); assert.equal(await text(p, "#rvNext"), "Continue");
+        assert.equal(await p.$eval("#rvSteps", (o) => o.getAttribute("aria-label")), "Step 1 of 3: How'd it go");
+        assert.equal(await p.$eval("#rvSteps [aria-current=step]", (li) => [...li.parentNode.children].indexOf(li)), 0);
+      });
+      await check("BL-M13 focus lands in each new step; BL-M19 the line fills by transform and a finished step reads (done)", async () => {
+        await p.click("#rvNext"); await p.waitForTimeout(300);
+        assert.equal(await focused(), "rvH1");
+        assert.equal(await p.$eval("#rvSteps", (o) => o.getAttribute("aria-label")), "Step 2 of 3: Shout-outs");
+        assert.match(await p.$eval("#rvSteps .st:first-child", (li) => li.textContent), /\(done\)/);
+        assert.match(await p.$eval("#rvSteps .st:first-child .st-line i", (i) => getComputedStyle(i).transform), /matrix\(1, 0, 0, 1/);
+        assert.equal(await p.$eval("#rvSteps .st:first-child .st-line i", (i) => getComputedStyle(i).transitionProperty), "transform");
+        await p.click("#rvBack"); await p.waitForTimeout(300);
+        assert.equal(await focused(), "rvH0");
+      });
+      await check("BL-M18 the sheet keeps one height from step to step", async () => {
+        const tops = [];
+        tops.push(await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top)));
+        await p.click("#rvNext"); await p.waitForTimeout(300); tops.push(await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top)));
+        await p.click("#rvNext"); await p.waitForTimeout(300); tops.push(await p.$eval("#reviewSheet", (d) => Math.round(d.getBoundingClientRect().top)));
+        assert.equal(new Set(tops).size, 1, "sheet top " + tops);
+      });
+      await check("BL-B41 a typed note survives an accidental close; another person starts fresh", async () => {
+        await p.fill("#rvNote", "Kept the pace up");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        assert.equal(await p.isVisible("#reviewSheet"), false);
+        await openReview();
+        assert.ok(await p.isVisible("#rvNote"), "back on the note step");
+        assert.equal(await p.inputValue("#rvNote"), "Kept the pace up");
+        assert.equal(await p.getAttribute("#rvOutcome [data-out=great]", "aria-pressed"), "true");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await openReview(1);
+        assert.ok(await p.isVisible("#rvOutcome"), "a new person starts at How'd it go");
+        assert.equal(await p.inputValue("#rvNote"), "");
+        assert.equal(await count(p, "#rvOutcome [aria-pressed=true]"), 0);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      });
+      await check("BL-B31 double submit sends once (Send twice and Skip in one go), with a pending state", async () => {
+        const n = await count(p, "#reviewList .rv-person");
+        await openReview();
+        await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.waitForTimeout(250); await p.click("#rvNext"); await p.waitForTimeout(250);
+        await p.fill("#rvNote", "Kept the pace up");
+        const seen = await p.evaluate(() => {
+          const next = document.querySelector("#rvNext"), skip = document.querySelector("#rvSkip");
+          next.click(); const pending = [next.textContent, next.disabled, next.getAttribute("aria-busy"), skip.disabled, document.querySelector("#rvBack").disabled];
+          next.click(); skip.click(); document.querySelector("#rvForm").requestSubmit();
+          return pending;
+        });
+        assert.deepEqual(seen, ["Sending…", true, "true", true, true]);
+        await p.waitForTimeout(800);
+        assert.ok(await p.isVisible(".rv-done"));
+        assert.equal(await text(p, "#rvError"), "", "a second send answered");
+        assert.equal(await p.$eval("#rvNext", (b) => b.disabled), false);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(500);
+        assert.equal(await count(p, "#reviewList .rv-person"), n - 1);
+      });
+      await check("BL-B39 skipped steps after Didn't show; BL-B36 focus on Review sent, then on the next person", async () => {
+        await go(p, "sessions");
+        await openReview();
+        await p.click("#rvOutcome [data-out=no_show]");
+        const st = () => p.$$eval("#rvSteps .st", (a) => a.map((li) => [li.classList.contains("is-done"), li.classList.contains("is-skip"), li.querySelector(".sr-only").textContent.trim()]));
+        assert.deepEqual((await st()).slice(1, 3), [[false, true, "(skipped)"], [false, true, "(skipped)"]]);
+        await p.click("#rvNext"); await p.waitForTimeout(500);
+        assert.ok(await p.isVisible(".rv-done"));
+        assert.deepEqual(await st(), [[true, false, "(done)"], [false, true, "(skipped)"], [false, true, "(skipped)"], [true, false, "(done)"]]);
+        assert.equal(await p.$eval("#rvSteps", (o) => o.getAttribute("aria-label")), "Review sent");
+        assert.equal(await count(p, "#rvSteps [aria-current]"), 0);
+        assert.equal(await focused(), "rvH3", "focus on Review sent");
+        await p.click("#rvClose"); await p.waitForTimeout(400);
+        assert.equal(await p.evaluate(() => document.activeElement.classList.contains("rv-person") || document.activeElement.id === "sessionsTitle"), true, "focus went to " + await focused());
+      });
+    }
+    await check(`BL-B29 ${size}: the error shows under its control, above the footer, and clears on edit`, async () => {
+      await go(p, "sessions");
+      await openReview();
+      await p.click("#rvNext"); await p.waitForTimeout(200);
+      assert.match(await text(p, "#rvError"), /Pick how it went/);
+      assert.equal(await p.$eval("#rvError", (e) => e.previousElementSibling.id), "rvOutcome");
+      const r = await p.$eval("#rvError", (e) => e.getBoundingClientRect().toJSON());
+      assert.ok(r.height > 0 && r.bottom <= await footTop() + 1, `error ${r.top}-${r.bottom}, footer ${await footTop()}`);
+      await p.click("#rvOutcome [data-out=good]");
+      assert.equal(await text(p, "#rvError"), "", "cleared by a pick");
+      await p.click("#rvNext"); await p.waitForTimeout(300); await p.click("#rvNext"); await p.waitForTimeout(300);
+      await p.fill("#rvNote", "call me 555 123 4567"); await p.click("#rvNext"); await p.waitForTimeout(300);
+      assert.match(await text(p, "#rvError"), /contact details/i);
+      assert.equal(await p.$eval("#rvError", (e) => e.previousElementSibling.id), "rvNote");
+      assert.equal(await p.getAttribute("#rvNote", "aria-invalid"), "true");
+      assert.match(await p.getAttribute("#rvNote", "aria-describedby"), /rvError/);
+      const r2 = await p.$eval("#rvError", (e) => e.getBoundingClientRect().toJSON());
+      assert.ok(r2.height > 0 && r2.bottom <= await footTop() + 1, `error ${r2.top}-${r2.bottom}, footer ${await footTop()}`);
+      await p.type("#rvNote", "!");
+      assert.equal(await text(p, "#rvError"), "", "cleared on edit");
+      assert.equal(await p.getAttribute("#rvNote", "aria-invalid"), null);
+      assert.equal(await p.evaluate(() => document.querySelector("#rvNote").labels[0].textContent.trim()), "Add a note (optional)", "BL-M21 the note has a real label");
+      await noHScroll(p);
+    });
+    await check(`BL-B33 ${size}: Skip is at least 44 × 44`, async () => {
+      await p.click("#rvBack"); await p.waitForTimeout(300);
+      const b = await p.$eval("#rvSkip", (x) => x.getBoundingClientRect().toJSON());
+      assert.ok(b.width >= 44 && b.height >= 44, `${b.width}×${b.height}`);
+      await shot(p, `cs1-${size}-shoutouts`);
+    });
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    await check(`review sheet ${size}: no console errors`, async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "small", "", { reducedMotion: "reduce" });
+    await signIn(p);
+    await go(p, "sessions");
+    await check("BL-B32 reduced motion: no ping disc over the Review sent check", async () => {
+      await p.locator("#reviewList .rv-person").first().click(); await p.waitForTimeout(300);
+      await p.click("#rvOutcome [data-out=great]"); await p.click("#rvNext"); await p.click("#rvSkip"); await p.click("#rvSkip"); await p.waitForTimeout(400);
+      assert.ok(await p.isVisible(".rv-done"));
+      assert.equal(await p.$eval(".done-mark .ping", (x) => getComputedStyle(x).display), "none");
+      assert.equal(await p.$eval(".done-mark path", (x) => getComputedStyle(x).strokeDashoffset), "0px");
+    });
+    await p.context().close();
   }
 
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
