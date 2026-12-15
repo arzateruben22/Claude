@@ -51,13 +51,15 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 [Before and after](control/gfx/r3-cockpit/README.md)
 
+## v61 live (2026-12-15 ~12:33 AM PT): round 4 on the main and V&V direct links; owner go "Push v4 or whatever".
+
 ## Round 4 merged (2026-12-14 ~11:40 PM PT; not published, live is still v60)
 
 - Codex round 4 is in `claude/pursuit-one` (merge 4b65e8bc5): Diamond Boulevard taproom hall and exits, venue parking courts and the held arrival view, hypercar side panels, invented shopfronts, all 18 activity routes finish in traffic. Tests are in PROGRESS.
 - Next steps:
   - Codex: `codex-prompts/master.txt` (or `master-one-line.txt`), scored against `PROJECT_OC_SCORECARD.md` (63/100 now). Claude reviews each round with `codex-prompts/back-master.txt`.
   - Claude: no reserved lane. The earlier claim on night lighting and the High frame cost is released; the master prompt may pick it.
-- Publishing v61 needs the owner's go.
+- v61 published 2026-12-15 (see the line above).
 - Still failing: "blocky arms: watch band…" (older than round 2); onfoot "a walker repainted mid-walk walks on" (crowd code untouched by round 4; not re-run on the round 3 build).
 
 ## v60 live (2026-12-14 ~1:45 PM PT; owner "Yes")

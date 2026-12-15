@@ -15007,3 +15007,10 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - By eye (Codex before/after sheets): Diamond taproom a large gain; venue arrivals modest; streets small; hypercar panels visible; traffic card cleaner.
 - Shopfront names (BOXKITE 86, COPPER LARK, MALLOW FINCH, RALLY REED): a web search found no Anaheim business by these names.
 - Not published.
+
+## 2026-12-15 ~12:33 AM PT: v61 is live (round 4; owner "Push v4 or whatever to have the latest updates")
+
+- Built from `claude/pursuit-one` at f9b738795 (round 4 merge 4b65e8bc5 plus logs). `dist/artifact.html` 13,783,625 bytes; `--only=boot` 27/27 on it.
+- Published to the main link (https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV) as version 61, and the V&V direct build (`VITE_START_VENUE=stoppage`, 13,783,657 bytes) to https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd. Both stay private (owner only).
+- The direct link's publish warned that a download link in the page does nothing in the viewer (that link has no `downloads` capability declared); not changed.
+
