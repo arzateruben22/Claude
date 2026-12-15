@@ -999,6 +999,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "So are both venues drivable now without having to have the loading screen when getting off etc" -> answered: no loading screen at either venue once round 5 is live (held parked frame, no blackout or caption); not yet a continuous camera walk-out; live v61 still shows the "Getting out" note.
 
+- Owner (2026-12-15): "ETA" -> round 5 QC and v62 publish estimate given.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
