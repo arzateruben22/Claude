@@ -980,6 +980,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 ### 2026-12-14: turn the opening up further
 - Owner: "Yea turn it up" (the first half-second). Done: +20 dB more over 0-0.6 s, easing out by 2 s.
 
+### 2026-12-15: apply ChatGPT's passes, and a master prompt
+- Owner: "apply all all passes and update from chatgpt if they all pass qc and genuinely make the video game better
+  prompt and give me back a master prompt to keep getting as close to 100/100 for the objective of seamless world
+  continuity, visual realism, venue performance. etc."
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
