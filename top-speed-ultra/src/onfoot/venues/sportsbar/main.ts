@@ -8,6 +8,8 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { lotVisitors } from '../../engine/lot-visitors';
+import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -177,6 +179,13 @@ async function main() {
   const venue = buildBarVenue(kit, mats, F, room, site.restRing, site.unitOuter);
   await stage();
   const lot = buildBarLot(kit, mats, F, slice, site.lot, def.parking.stalls, site.yourStall);
+  const arrival = embed?.lotArrival;
+  if (arrival) {
+    const pose = driverDoor(arrival, F.origin);
+    site.yourStall = {...site.yourStall, ...pose.stall};
+    lot.door = pose.door;
+    lot.spawn = pose.spawn;
+  }
   // nothing taller than a sedan parks between where you get out and the board on the courtyard wall
   const sightStalls = markSightStalls(def.parking.stalls, [lot.spawn.x, lot.spawn.z], L(LOT_SIGN.u0, LOT_SIGN.v), L(LOT_SIGN.u1, LOT_SIGN.v));
   // Vega & Vinnie's outside from the owner's photos (outside.ts): the pylon, the street edge, the centre walkway, the substation's wall
@@ -271,7 +280,7 @@ async function main() {
   // at their far level ('lod', about 1,250 triangles), so no car is a dark stand-in at any quality; every car has
   // five-spoke rims up close and a soft contact shadow, and the lamps ride with the trim (the bar's own parked.ts)
   const farCars = (qq: Quality): true | 'lod' => (qq !== 'low' ? true : 'lod');
-  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality));
+  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality), arrival);
   parked.group.userData.group = 'parked'; scene.add(parked.group);
   const instancesInView = venueInstances(scene, camera, (pack) => { pack(parked.group); pack(treeGroup); });
   let parkedFill: [number, number] = [0, 0];
@@ -279,6 +288,7 @@ async function main() {
   const carId = yourCarId(choice.car);
   let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
+  const visitors = arrival && lotVisitors(arrival, F.origin, scene);
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
   const paintHex = (() => { let c = 0xb8b8b8; mine.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if ((o as THREE.Mesh).isMesh && mm && o.name.includes('paint') && mm.color) c = mm.color.getHex(); }); return c; })();
   const standinMat = mats.standin.clone(); standinMat.color.setHex(paintHex);
@@ -293,6 +303,13 @@ async function main() {
   const treeCols = def.trees.map((t) => circ(t.x, t.z, t.kind === 'palm' ? 0.36 : 0.3, 'tree', true));
   set.add(...streets.colliders, ...venue.colliders, ...lot.colliders, ...outside.colliders, mine.collider, ...venue.closedOnly, ...treeCols);
   const rings: P2[][] = [def.edge, lot.aisleRibbon, venue.region.front, venue.region.patio, venue.region.walk, venue.region.apron, venue.region.interior];
+  // A local arrival can be at the Claudina curb. Keep a path beside
+  // the parked car to the court drives, with the existing solid borders.
+  if (arrival && arrival.x > -6603) {
+    const east = Math.max(arrival.x + 3, -6597);
+    const north = Math.min(arrival.z - 3, -9398), south = Math.max(arrival.z + 3, -9360);
+    rings.push([toL(-6604, north), toL(east, north), toL(east, south), toL(-6604, south)]);
+  }
   let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
   for (const r of rings) for (const [x, z] of r) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
   const grid = new WalkGrid(Math.floor(bx0 - 3), Math.floor(bz0 - 3), Math.ceil(bx1 + 3), Math.ceil(bz1 + 3));
@@ -596,7 +613,7 @@ async function main() {
     if (parked.quality !== carQuality(qq) || parked.farDetail !== farCars(qq)) {
       // the same cars in the same stalls (same seed), built from the other set of models
       scene.remove(parked.group); disposeParked(parked);
-      parked = new ParkedCars(def.parking.stalls, carQuality(qq), 0, farCars(qq)); parked.group.userData.group = 'parked'; scene.add(parked.group);
+      parked = new ParkedCars(def.parking.stalls, carQuality(qq), 0, farCars(qq), arrival); parked.group.userData.group = 'parked'; scene.add(parked.group);
       parked.fill(...parkedFill); refreshDynamic();
     }
     avDirty = true;
@@ -948,6 +965,7 @@ async function main() {
     requestAnimationFrame(frame);
     if (frozen) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    if (!hud.paused) visitors?.advance(dt);
     const tf = performance.now();
     const look = input.poll(dt); bin.pollPad();
     for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
@@ -1458,6 +1476,10 @@ async function main() {
     toast() { return hud.toastText; },
     hint(on: boolean) { hud.hint(on); return hud.hintVisible; },
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car'), viewBtn: r('viewBtn') }; },
+    lotWorld() {
+      return visitors && { cars: parked.placements(), ...visitors.report(),
+        driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
+    },
     yourCar() { return { stall: G(site.yourStall.x, site.yourStall.z), door: G(lot.door.x, lot.door.z), spawn: G(lot.spawn.x, lot.spawn.z), face: site.yourStall.face }; },
     breakdown() { return breakdown(); },
     // ---- the bar's own hooks
@@ -1674,7 +1696,7 @@ async function main() {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { removeEventListener('resize', onResize); releaseS4(); s4Release = () => {}; em.release(renderer, scene, [person, parked, composer], [hud, barHud, bin]); };
+  if (em) em.cleanup = () => { removeEventListener('resize', onResize); releaseS4(); s4Release = () => {}; em.release(renderer, scene, [visitors, person, parked, composer], [hud, barHud, bin]); };
   { const t = document.querySelector('#place b'); if (t) t.textContent = BAR_NAME.toUpperCase(); }
   // a lost WebGL context (iOS drops it in the background): the venue's own canvas, in the game too (the venue draws on
   // its own renderer and canvas, not the game's, so the game's onContextRestored never fires for it). On the restore,

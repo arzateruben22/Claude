@@ -7,14 +7,12 @@ import { PATIO_TABLES } from '../../onfoot/venues/sportsbar/layout';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { key } from './StreetGraph';
 
-export const CLAUDINA = key(-6621.5,-9342.6);
-const angle=Math.atan2(17.7,1), sn=Math.sin(angle), cs=Math.cos(angle);
-const front=(along:number,out:number)=>[-6616.5+cs*along+sn*out,-9333.8-sn*along+cs*out];
-// Frame (4,−16.3) on the patio side. The stone piers face the freeway and the patio.
-const pylon=[-6626.906,-9320.63], rotation=Math.atan2(0.4151,-0.9098);
-const arm=(u:number,v:number)=>[-6616.5-.9098*u+.4151*v,-9333.8-.4151*u-.9098*v];
-const outline=[[-6607.6,-9404.2],[-6665.7,-9404.7],[-6665.2,-9373.5],[-6615.5,-9351.5],
-  [-6616.5,-9333.8],[-6684.6,-9365.8],[-6684.1,-9420],[-6607.4,-9421.9]];
+import { BAR_FRAME, BAR_POLES, BAR_POINT, BAR_RING as outline, BAR_ROWS, barGame as arm, barX, carAt, PYLON_AT } from './VenueLots';
+
+export const CLAUDINA = key(...BAR_POINT);
+const [fx,fz]=outline[4], angle=Math.atan2(fz-outline[3][1],outline[3][0]-fx), sn=Math.sin(angle), cs=Math.cos(angle);
+const front=(along:number,out:number)=>[fx+cs*along+sn*out,fz-sn*along+cs*out];
+const pylon=arm(...PYLON_AT), rotation=BAR_FRAME.rot;
 
 export function cantina(b:Batch) {
   const wall=0xcfae84, trim=0x44352d, black=0x222426, stone=0x95755b;
@@ -46,22 +44,21 @@ export function cantina(b:Batch) {
     b.quad(c,x-w/2,-.024,z-d/2,x-w/2,-.024,z+d/2,x+w/2,-.024,z+d/2,x+w/2,-.024,z-d/2);
     b.tone(.61,.99,.87,.65);
   };
-  const cars=[[2,5],[1,4,7],[0,5],[1,6]];
-  [-9400.55,-9389.05,-9380.58,-9369.08].forEach((z,row)=>{
+  BAR_ROWS.forEach((z,row)=>{
     const n=row<2?13:12;
     paint(-6603,z,.095,5.5);
     for(let i=0;i<n;i++) {
       if (row===3 && i>=2 && i<=4) continue;
-      const x=-6604.375-2.75*i;
+      const x=barX(i);
       if(row===3 && i===5) paint(x+1.375,z,.095,5.5);
       paint(x-1.375,z,.095,5.5);
       if(row===3 && (i===5||i===7)) paint(x,z,2.52,5.3,0x356aa5);
       if(row===2 && i===3) for (let k=-2;k<=2;k++) paint(x,z+k*1.1,.5,.13,0xc3f23a);
-      stall(b,x,z,row%2?Math.PI:0,-.034,cars[row].includes(i) ? i+row*3 : i%3 ? -1 : -2);
+      const car=carAt('stoppage',row,i);
+      stall(b,x,z,car?.face??(row%2?Math.PI:0),-.034,car??(i%3 ? -1 : -2));
     }
   });
-  for(const x of [-6605.75,-6619.5,-6630.5]) pole(b,x,-9383.5,6);
-  for(const [x,z] of [[-6632.6,-9363.5],[-6637,-9369],[-6620.5,-9328.8]]) pole(b,x,z,6,false);
+  for(const [x,z] of BAR_POLES) pole(b,x,z,6,z===-9383.5);
   // A single glazed plane in an inset bay, flanked by stone piers and
   // shaded by a projecting valance. No hidden faces inside the strip.
   function panel(x:number,z:number,a:number,y:number,w:number,h:number,color:number) {

@@ -1,5 +1,6 @@
 import type { Batch } from './StreetMesh';
 import { LOT57_NAME } from '../venue-names';
+import { carAt, MEDIAN_POLES } from './VenueLots';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { ORIGIN, PARKING, PLAN } from '../../onfoot/lot57/coords';
 
@@ -245,12 +246,11 @@ export function lot57(b:Batch) {
   const mid=(median.z0+median.z1)/2;
   box(5.5,.022,mid,100,.26,1.48,0xc9bfae);
   for(let i=0;i<9;i++) box(-39+11.1*i,.4,mid,11,i%2?.55:.81,1.04,i%2?0x516d3c:0x648150);
-  for(const x of [-38,-13,12,37]) pole(b,X+x,Z+mid,9.1);
+  for(const x of MEDIAN_POLES) pole(b,X+x,Z+mid,9.1,true,true);
   const paint=(x:number,z:number,w:number,d:number,c=cream)=>{
     b.quad(c,X+x-w/2,-.023,Z+z-d/2,X+x-w/2,-.023,Z+z+d/2,
       X+x+w/2,-.023,Z+z+d/2,X+x+w/2,-.023,Z+z-d/2);
   };
-  const cars=[[24,27,30,34],[25,28,33],[5,11,18],[8,17]];
   const w=lot.stallW;
   for(const [row,{z0,z1,face}] of rows.entries()) {
     const z=(z0+z1)/2;
@@ -263,8 +263,8 @@ export function lot57(b:Batch) {
         continue;
       }
       if(row===0 && i===gap-1) paint(x+w/2,z,2.46,5.32,0x335f97);
-      const car=cars[row].includes(i);
-      if(car || row<2) stall(b,X+x+w/2,Z+z,face,-.034,car ? i+row : i%4 ? -1 : -2);
+      const car=carAt('lot57',row,i);
+      if(car || row<2) stall(b,X+x+w/2,Z+z,face,-.034,car??(i%4 ? -1 : -2));
     }
   }
 }

@@ -1,5 +1,7 @@
 // Street distances. Keep reserved stalls in the existing opaque batch so
 // parking rows do not claim traffic slots or add a draw to the approach.
+import type { LotCar } from './VenueLots';
+import { TRAFFIC_SPECS } from '../../preview/traffic';
 import type { Batch } from './StreetMesh';
 
 const shell = [0,1,5,0,5,4, 1,2,6,1,6,5, 2,3,7,2,7,6, 3,0,4,3,4,7, 4,5,6,4,6,7];
@@ -27,13 +29,22 @@ export function asphalt(b:Batch,x0:number,z0:number,x1:number,z1:number,y:number
   b.patch(0x5c5c5c,index,corners,shade);
 }
 
-export function pole(b:Batch,x:number,z:number,h:number,twin=true) {
+export function pole(b:Batch,x:number,z:number,h:number,twin=true, northSouth=false) {
   const steel=0x393734;
   b.quad(0xbdb7ab,x-.25,-.04,z,x+.25,-.04,z,x+.25,.55,z,x-.25,.55,z);
   b.quad(0xbdb7ab,x,-.04,z-.25,x,-.04,z+.25,x,.55,z+.25,x,.55,z-.25);
   // Crossed silhouettes and a tapered fluted shaft.
   b.quad(steel,x-.11,.51,z,x+.11,.51,z,x+.076,h,z,x-.076,h,z);
   b.quad(steel,x,.51,z-.11,x,.51,z+.11,x,h,z+.076,x,h,z-.076);
+  if (northSouth) {
+    b.quad(steel,x,h,z-.95,x,h,z+.95,x,h-.12,z+.95,x,h-.12,z-.95);
+    for (const v of [z-.95,z+.95]) {
+      b.quad(steel,x,h,v-.43,x,h,v+.43,x,h-.16,v+.43,x,h-.16,v-.43);
+      b.quad(-0xffe3ae,x-.25,h-.16,v-.35,x-.25,h-.16,v+.35,x+.25,h-.16,v+.35,x+.25,h-.16,v-.35);
+      b.lamps.push({x,z:v});
+    }
+    return;
+  }
   b.quad(steel,x-.95,h,z,x+.95,h,z,x+.95,h-.12,z,x-.95,h-.12,z);
   for (const dx of twin?[-.86,.86]:[0]) {
     const u=x+dx;
@@ -43,13 +54,12 @@ export function pole(b:Batch,x:number,z:number,h:number,twin=true) {
   }
 }
 
-const paints=[0xd5d6d3,0x213856,0x96332a,0x52636c,0xe8e5de,0x253635,0x31323d,0xb7a68c];
 // Parked silhouettes echo the on-foot sedans, coupes and tall SUVs. Several
 // rows can be seen side-on from the sidewalk, so keep the tyre profile.
-export function stall(b:Batch,x:number,z:number,face:number,y:number,car:number) {
+export function stall(b:Batch,x:number,z:number,face:number,y:number,car:LotCar|-1|-2) {
   const c=Math.cos(face), s=Math.sin(face);
   const p=(u:number,h:number,v:number)=>[x+c*u+s*v,y+h,z-s*u+c*v];
-  if (car<0) {
+  if (typeof car==='number') {
     // A cast stop seen from aisle height. Its sunlit ridge rises toward the nose.
     b.quad(0xd2ccc0,...p(-.9,0,-2),...p(.9,0,-2),...p(.9,.13,-2.18),...p(-.9,.13,-2.18));
     b.tone(.51,.51,1,1);
@@ -59,19 +69,19 @@ export function stall(b:Batch,x:number,z:number,face:number,y:number,car:number)
     }
     return;
   }
-  const kind=car%3, paint=paints[car%paints.length];
-  const roof=[1.44,1.34,1.77][kind], belt=kind===2 ? 1.03 : .87;
-  const nose=kind===1 ? 2.08 : 2.29, w=kind===2 ? .98 : .9;
+  const {kind,paint}=car;
+  const {len,wid,roof,belt,wb,ws0,ws1,bl0,bl1}=TRAFFIC_SPECS[kind];
+  const nose=len/2, w=wid/2;
   const ring=(hw:number,h:number,a:number,d:number)=>[...p(-hw,h,a),...p(-hw,h,d),...p(hw,h,d),...p(hw,h,a)];
   b.quad(0x2c2a29,...ring(w+.14,.007,-nose-.08,nose+.08));
   b.patch(paint,shell,[...ring(w,.19,-nose,nose),...ring(w-.04,belt,-nose+.08,nose-.08)],tones);
-  const r=kind===2 ? 1.75 : .93;
-  b.patch(0x345061,shell.slice(0,-6),[...ring(w-.08,belt,-1.38,r+.36),...ring(w-.23,roof,-.59,r)],
+
+  b.patch(0x345061,shell.slice(0,-6),[...ring(w-.08,belt,ws0,bl1),...ring(w-.23,roof,ws1,bl0)],
     [.24,.24,.24,.24,1.4,1.4,1.4,1.4]);
-  b.quad(paint,...ring(w-.23,roof,-.59,r));
+  b.quad(paint,...ring(w-.23,roof,ws1,bl0));
   for(const side of [-1,1]) {
     const u=side*w;
-    for(const v of [-nose+.6,nose-.6]) {
+    for(const v of [-wb/2,wb/2]) {
       const edge=(a:number,h:number)=>p(u+side*.02,h,v+a);
       b.patch(0x1e2023,[0,1,2,0,2,3,0,3,4,0,4,5],
         [...edge(-.33,.32),...edge(-.18,.02),...edge(.18,.02),...edge(.33,.32),...edge(.18,.61),...edge(-.18,.61)]);

@@ -18,6 +18,7 @@ export interface MountOptions {
   onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
   car?: string; paint?: number;
+  lotArrival?: import('../game/anaheim/VenueLots').LotArrival;
   quality?: VenueQuality;
   /** the venue's clock: the device's (live) or a set day (0 Sunday) and hour */
   clock?: { live: true } | { live?: false; day: number; hour: number };
@@ -38,6 +39,7 @@ export class Embed {
   dead = false;
   onDrive: (() => void) | null = null;
   paint: number | undefined;
+  lotArrival?: MountOptions['lotArrival'];
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -126,6 +128,7 @@ export function disposeTree(root: THREE.Object3D) {
 export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) => Promise<void>): Mounted {
   const e = new Embed();
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
+  e.lotArrival = o.lotArrival;
   let restore: (() => void) | null = null;
   if (o.html) {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');

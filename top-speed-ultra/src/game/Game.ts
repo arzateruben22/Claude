@@ -4392,6 +4392,7 @@ export class Game {
         onContextRestored: (rebuild) => this.onContextRestored(rebuild),
         car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
         reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
+        lotArrival: this.city?.lotArrival(vid, this.phys),
       });
       if (!arrival) void fade(false, 300);
       await this.foot.ready;

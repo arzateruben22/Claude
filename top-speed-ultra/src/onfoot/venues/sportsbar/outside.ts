@@ -17,6 +17,7 @@
 // parking-rules sign; the accessible stalls moved to the stalls nearest the front door and the strip's corner.
 // It draws in the venue's existing batches (the chain-link alone adds one, outside-chain); the hedges, cypresses, pines
 // and palm undersides carry a coarse Low part and a fine HD/Ultra part in the same batch (lod.ts), so Low stays cheap.
+import { PYLON_AT } from '../../../game/anaheim/VenueLots';
 import { Batch, Kit, P2, pointInPoly } from '../../engine/geom';
 import { LOT_CUT_X } from './def';
 import { Collider, box as cbox, circ } from '../../engine/collide';
@@ -31,7 +32,7 @@ import { hedgeRun, pineCards } from './leaves';
 /** where the photos' pieces stand (game x, z), for the checks and the proof frames */
 export const OUTSIDE = {
   pylon: [-6602.3, -9368.6] as P2,               // where the pylon stood until 2026-12-08 (the street-edge hedge still runs past it)
-  pylonAt: [4, -16.3] as P2,  // (owner, 2026-12-08: "scoot the sign a little more to the right") u 7 to 4                        // (frame u, v) the pylon since 2026-12-08: by the freeway in front of the patio
+  pylonAt: PYLON_AT,  // (owner, 2026-12-08: "scoot the sign a little more to the right") u 7 to 4                        // (frame u, v) the pylon since 2026-12-08: by the freeway in front of the patio
   walkway: { x0: -6636.0, x1: -6603.0, z: -9384.8, w: 1.8 },
   stoneWall: { x: -6602.7, z0: -9358.6, z1: -9364.9 },
   backflow: [-6603.35, -9362.6] as P2,
