@@ -4,6 +4,18 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Codex round 6 · 2026-12-15 PT
+
+The five changes below start at `668e82a3` on `claude/pursuit-one`. The baseline is **66/100**. Score changes await the remaining measurements and Claude’s review. Chromium used SwiftShader, so the numbers estimate software rendering and WebGL allocation. There are no physical iPhone measurements.
+
+- #38 · [Walk from the seat](control/gfx/r6-walk/) · Four Low exit and return pairs, including both local venues at 375 and 1440. The new film test caught 100 held exit frames across the base runs. It found zero held, repeated or covered frames across 269 new ticks. The old overlay was a required behaviour in the original test. Its replacement checks a live render on every tick in both directions. Four camera rig checks passed. `tests/transitions.mjs` passed before and after.
+- #39 · [Local parking](control/gfx/r6-world/) · Both venue entrance offsets fell to zero from 6.750 m and 26.456 m. Both live comparisons passed. Day and night layout tests covered 21 parked cars, ten poles, two daytime and six evening visitors per venue. The roster and clock apply to local arrivals. The two renderers still use different assets.
+- #40 · [Sports bar](control/gfx/r6-bar/) · The first revision passed 40 of 41 targeted browser checks. The memory cycle still gained two textures. User-visible changes include lower scenery cost and releasing the parking crowd’s skeletons on quality switches. CPU batching tests went from 4/4 to 6/6. A failing check now exits 1. Scenery, player visibility, pool shadows and parked vehicle expectations follow the documented crowd and camera rules. Chat assertions observe the live buttons and the existing reply window.
+- #41 · [Wide Ultra](control/gfx/r6-wide/) · All six moving desktop comparisons passed. Every frame saved 27 draws and 143,955 triangles. Average wall time fell at 1440, 1920 and 2560. CPU time rose 2.7% on average at 1920. Three pass-level checks passed.
+- #42 · [Phone test](owner-refs/briefs/iphone-test.md) · An opt-in ten-minute I-405 drive records minute-by-minute frame time, draw calls, traffic and scale, plus estimated memory. Four sampler tests passed. The heat hint compares minutes 1–2 with 9–10. The game has no temperature reading.
+
+The combined source built. Base phone 2/2, venues 15/15 and on-foot portrait, crowd-phone and names 15/15 passed. The phone baseline peaked at 284.8 MB. The initial drive comparison rejected two Harbor frames after the menu’s steering carried over. Replaying the first pair with explicit controls kept the same exact-pose assertions. All 72 moving frames matched on the walk and shared-world changes, with no High draw increase or 375 peak increase. See each proof directory for the checks and cost tables.
+
 ## Codex round 5 · 2026-12-15 04:19 PT
 
 Compared four independent branches with `075dfd95` on `claude/pursuit-one`. This entry covers the whole round so the branches can be reviewed separately. Proposed combined score **63 → 66/100** pending Claude's review. Each linked report has four pairs of quality-80 JPEGs from frozen builds. Playwright ran headless Chromium with SwiftShader. GPU allocations are software estimates. These runs cannot establish iPhone thermals, frame time or battery life.

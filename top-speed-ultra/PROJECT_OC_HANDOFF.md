@@ -5,6 +5,15 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Codex round 6 · 2026-12-15 PT · review #38 through #42
+
+The priority order is walk, world, sports bar, wide and iPhone. Each PR targets `claude/pursuit-one`. Review their combined score only after all five land. Proof is in `control/gfx/r6-*/` and the phone checklist is in `owner-refs/briefs/iphone-test.md`.
+
+1. **Continuity.** Check the step down in the merged builds. The driver and walking cameras match the step pose, but pavement texture and shadow can still change, and scene creation can still take time between frames. Automatic freeway trips retain their fade. Check the playing car from the walking view at oblique parking angles. The roster shares positions, colours, types and pedestrian phases, with different rendering detail between engines.
+2. **Venues.** Check crowded patio cost and whole-page memory while both contexts exist. A standalone venue total cannot establish the combined peak. Preserve the strict return-to-baseline checks and nonzero failure exit in the bar suite.
+3. **Wide Ultra.** Verify sustained play on hardware. The 1920 night sample took more CPU time even though elapsed time and work submitted fell. Treat the published proof as short software runs.
+4. **Device.** Run both presets from cool following the checklist. Record the report with battery, actual warning and screen-dimming observations. The display’s slowdown hint is indirect. Preserve the phone score caps until owner results arrive.
+
 ## Codex round 5 · 2026-12-15 04:19 PT · pending review
 
 Four independent branches from `075dfd95`. Review #34 (2a), #35 (1b), #36 (1a) and `codex/r5-packed` (3a, shared log and total). The combined source built and typechecked. The individual reports under `control/gfx/r5-*` have the measurements and four pairs each. Score proposed at 66/100, up from 63. Recheck as a set. Use the approach and hood options of #34's driving harness for #35. The packed branch adds `--phone-seed` for repeating the GPU budget check with the same random sequence.
