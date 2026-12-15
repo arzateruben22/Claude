@@ -780,6 +780,10 @@ const demoApi = {
     return { items };
   },
   async review(sessionId, subjectId, input) {
+    /* e2e only (demo mode): a slow or failing send, to check the sheet that started it is the one that answers */
+    const t = typeof window !== "undefined" && window.__rvTest;
+    if (t && t.delay) await new Promise((ok) => setTimeout(ok, t.delay));
+    if (t && t.fail) fail(t.fail);
     const db = demo(), me = needMe(db);
     if (subjectId === me.id) fail("You can't review yourself.");
     const c = checkReview(input); if (!c.ok) fail(c.reason);

@@ -718,7 +718,9 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .rv-who .avatar { width: 40px; height: 40px; }
 .rv-who > span:last-child { display: grid; gap: 2px; }
 /* the steps share one grid cell, so the sheet keeps the height of its tallest step (BL M18); the others are inert and hidden */
-.rv-panels { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; overflow: clip; }   /* clip: focus and scrollIntoView can never scroll it sideways */
+/* clip: focus and scrollIntoView can never scroll it sideways. The 6px inline padding (pulled back by the margin) lets the
+   2px focus ring with its 2px offset show at the sides of the full-width outcome buttons and chips. */
+.rv-panels { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; overflow: clip; padding-inline: 6px; margin-inline: -6px; }
 .rv-panels > section { grid-area: 1 / 1; display: grid; gap: 12px; align-content: start; min-width: 0; }
 .rv-panels > section[inert] { visibility: hidden; }
 .rv-panels .in-r { animation: slideR .22s cubic-bezier(.2,.8,.2,1); }
@@ -745,6 +747,7 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .rv-foot { align-items: center; }
 .rv-foot .btn { flex: 0 1 auto; }
 .rv-foot #rvNext { margin-left: auto; min-width: 9rem; }
+.rv-foot #rvProfile, .rv-foot #rvClose { flex: 1 1 8rem; }
 .rv-done { justify-items: center; text-align: center; padding-top: 6px; }
 .done-mark { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: hsl(var(--ok)); color: hsl(var(--background));
   box-shadow: 0 8px 26px -6px hsl(var(--ok) / .7); animation: pop .5s cubic-bezier(.3,1.6,.5,1) .05s both; }

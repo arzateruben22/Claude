@@ -43,6 +43,7 @@ export function initReviews(ctx) {
   const CHECK = `<svg class="st-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   const finePointer = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
   let busy = false, refreshing = null;
+  let seq = 0;                             // which sheet a send belongs to: a reply for a sheet that's gone never paints this one
   if ($("#rvSteps")) {
     $("#rvSteps").innerHTML = STEPS.map((label, i) => `<li class="st"><span class="st-dot" aria-hidden="true"><span class="st-num">${i + 1}</span>${CHECK}</span><span class="st-label">${esc(label)}<span class="sr-only"></span></span>${i < LAST ? `<span class="st-line" aria-hidden="true"><i></i></span>` : ""}</li>`).join("");
     $("#rvOutcome").innerHTML = REVIEW_OUTCOMES.map((o) => `<button type="button" class="rv-out out-${esc(o.id)}" data-out="${esc(o.id)}" aria-pressed="false"><b>${esc(o.name)}</b><span class="small">${esc(o.line)}</span></button>`).join("");
@@ -52,7 +53,10 @@ export function initReviews(ctx) {
   function start(session, person) {
     /* the same person again before sending (a backdrop tap, Escape, Back): carry on where you were, typed note and all (B41) */
     const resume = r.session && r.person && r.session.id === session.id && r.person.id === person.id && r.step < LAST;
-    if (!resume) { Object.assign(r, { step: 0, session, person, outcome: "", tags: [], note: "" }); $("#rvNote").value = ""; clearErr(); }
+    if (!resume) {
+      seq++; Object.assign(r, { step: 0, session, person, outcome: "", tags: [], note: "" }); $("#rvNote").value = ""; clearErr();
+      if (busy) setBusy(false);                                          // a send for someone else may still be running
+    }
     const who = person.name;
     $("#rvWho").innerHTML = `<span class="avatar">${esc(initials(who))}</span><span><b>${esc(who)}</b><span class="small muted">${esc(session.focus)} · ${esc(whenLabel(session.date, session.start_min, new Date(), session.tz || viewerTz, viewerTz))}</span></span>`;
     paint(0); openSheet("reviewSheet");
@@ -74,9 +78,11 @@ export function initReviews(ctx) {
     b.disabled = on; b.setAttribute("aria-busy", String(on)); $("#rvBack").disabled = on; $("#rvSkip").disabled = on;
     if (on) b.textContent = "Sending…"; else paintFoot();
   }
+  /* the footer never collapses (M18): on Review sent it holds See their profile and Done instead of Back and Send */
   function paintFoot() {
-    const noShow = r.outcome === "no_show";
-    $("#rvFoot").hidden = r.step === LAST;
+    const noShow = r.outcome === "no_show", done = r.step === LAST;
+    $("#rvBack").hidden = done; $("#rvNext").hidden = done;
+    $("#rvProfile").hidden = !done; $("#rvClose").hidden = !done;
     $("#rvBack").style.visibility = r.step === 0 ? "hidden" : "visible";
     $("#rvNext").textContent = r.step === 2 || (r.step === 0 && noShow) ? "Send review" : "Continue";
     $("#rvSkip").hidden = !(r.step === 1 || r.step === 2);
@@ -113,17 +119,24 @@ export function initReviews(ctx) {
     /* on touch the optional note isn't focused (the keyboard stays down until they tap it) */
     if (dir) (r.step === 2 && finePointer() ? $("#rvNote") : $(`#rvH${r.step}`)).focus({ preventScroll: true });
   }
-  async function send() {
+  /* skipNote: Skip on the Note step sends without it, but the typed note stays in the box until the send succeeds */
+  async function send(skipNote = false) {
     if (busy) return;
-    const note = $("#rvNote").value;
+    const note = skipNote ? "" : $("#rvNote").value, mine = seq, who = r.person.name;
     const c = checkReview({ outcome: r.outcome, tags: r.tags, note });      // M16: the server's own rule first, no round trip
     if (!c.ok) return fail(c.reason, true);
     clearErr(); setBusy(true);
     try {
       await api.review(r.session.id, r.person.id, { outcome: r.outcome, tags: r.tags, note });
+      /* the sheet was opened for someone else meanwhile (start() already let go of busy; a send of theirs may be running) */
+      if (mine !== seq) { refreshing = drawToReview(); return; }
+      if (skipNote) $("#rvNote").value = "";
       r.step = LAST; setBusy(false); paint(1);
       refreshing = drawToReview();                                         // in the background: Done shows at once
-    } catch (err) { setBusy(false); fail(err.reason || err.message); }
+    } catch (err) {
+      if (mine !== seq) { toast(`Your review of ${who} didn't send. ${err.reason || err.message}`); return; }
+      setBusy(false); fail(err.reason || err.message);
+    }
   }
   function next() {
     if (busy) return;
@@ -137,7 +150,7 @@ export function initReviews(ctx) {
   $("#rvNote")?.addEventListener("input", () => { $("#rvCount").textContent = `${$("#rvNote").value.length}/${REVIEW_LIMITS.note}`; if ($("#rvError").textContent) clearErr(); });   // B30
   $("#rvForm")?.addEventListener("submit", (e) => { e.preventDefault(); next(); });
   $("#rvBack")?.addEventListener("click", () => { if (r.step > 0 && !busy) { r.step--; clearErr(); paint(-1); } });
-  $("#rvSkip")?.addEventListener("click", () => { if (busy) return; if (r.step === 1) { r.tags = []; r.step = 2; clearErr(); paint(1); } else if (r.step === 2) { $("#rvNote").value = ""; send(); } });
+  $("#rvSkip")?.addEventListener("click", () => { if (busy) return; if (r.step === 1) { r.tags = []; r.step = 2; clearErr(); paint(1); } else if (r.step === 2) send(true); });
   $("#rvClose")?.addEventListener("click", () => closeSheet("reviewSheet"));
   $("#rvProfile")?.addEventListener("click", () => { closeSheet("reviewSheet"); openMember(r.person.id); });
   /* B36: the row that opened the sheet is gone after a review; hand focus to the next person waiting, else the page heading */
