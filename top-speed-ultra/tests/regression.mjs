@@ -8726,6 +8726,46 @@ await group('venues-trips', async (use) => {
     writeFileSync(path.join(OUT, 'venues-roundtrips.json'), JSON.stringify(rows, null, 1));
     return `heap ${base.heapMB} MB before, then ${h.join(', ')} MB after each trip; game renderer geometries ${g.map((x) => x.geometries).join('/')} (scene graph ${g.map((x) => x.sceneGeo).join('/')}), textures ${g.map((x) => x.textures).join('/')}, programs ${g.map((x) => x.programs).join('/')}; venue renderer at ready ${rows.map((r) => `${r.venue.geometries} geo ${r.venue.textures} tex`).join(', ')}`;
   });
+  // (owner bug report, 2026-12-15: Drive on, then reverse, rolled off the start of the on-ramp onto the open map)
+  await check('venues: Drive on, then reverse: the on-ramp\'s start is a barrier (never off the map); forward drives on', async () => {
+    const r = [];
+    for (const pid of [124, 1142]) {
+      r.push(await game(page, async (pid) => {
+        const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage');
+        g.placeCar(g.net.paths[pid], pid === 1142 ? 290 : 200, 0, 0); g.arriveVenue();
+        const ok = await g.drive(), path = g.path;
+        let minS = 1e9, off = 0;
+        for (let k = 0; k < 15; k++) { g.fastForward(1, { throttle: 0, brake: 1 }); minS = Math.min(minS, g.phys.s); if (!g.city && g.net.surfaces(g.phys.x, g.phys.z, g.phys.y, 0.8, []).length === 0) off++; }
+        const s0 = g.phys.s; g.fastForward(4, { throttle: 1, brake: 0 });
+        return { ok, label: path.label, same: g.path === path || g.phys.s > s0, minS: +minS.toFixed(1), off, fwd: +(g.phys.s - s0).toFixed(1) };
+      }, pid));
+    }
+    expect(r.every((x) => x.ok && x.off === 0 && x.minS >= 1 && x.fwd > 20), JSON.stringify(r));
+    return r.map((x) => `${x.label}: reversed to s ${x.minS}, 0 frames off the road, then ${x.fwd} m forward`).join('; ');
+  });
+  // (owner, 2026-12-15: "how do i drive on streets? make that option appear to naturally get off on the freeway and where
+  // the entrance back is in game"): the freeway offers the next Anaheim exit; a tap routes you off it and onto the
+  // streets; on the streets the same place offers the way back to a freeway entrance
+  await check('streets: the freeway offers the next Anaheim exit (tap: routed off onto the streets); the streets offer the way back to an entrance', async () => {
+    const set = await game(page, () => {
+      const g = window.__game, ramp = g.net.paths[209], j = ramp.inc.find((k) => k.to.main);
+      g.placeCar(j.to, Math.max(5, j.toS - 900), 1, 26); return { main: j.to.label, ramp: ramp.id };
+    });
+    await page.waitForSelector('.street-prompt.exit', { timeout: 60000 });
+    const ex = await page.evaluate(() => document.querySelector('.street-prompt.exit').innerText.replace(/\s+/g, ' '));
+    await page.locator('.street-prompt.exit').click();
+    const routed = await game(page, () => ({ target: window.__game.routeTarget?.id ?? null }));
+    expect(routed.target === set.ramp, `tap routed to ${routed.target}, not the exit ramp ${set.ramp} (${ex})`);
+    const city = await game(page, () => { const g = window.__game; g.setAutoDrive(true); let t = 0; while (t < 180 && !g.inAnaheim) { g.fastForward(1); t++; } g.setAutoDrive(false); return { t, city: g.inAnaheim }; });
+    expect(city.city, `never reached the streets: ${JSON.stringify(city)}`);
+    await page.waitForSelector('.street-prompt.entrance', { timeout: 60000 });
+    const en = await page.evaluate(() => document.querySelector('.street-prompt.entrance').innerText.replace(/\s+/g, ' '));
+    await page.locator('.street-prompt.entrance').click();
+    const back = await game(page, () => ({ name: window.__game.routeName }));
+    expect(back.name && /back to the freeway/i.test(en), `entrance prompt "${en}", route "${back.name}"`);
+    await game(page, () => window.__game.navigateTo(null));
+    return `on ${set.main}: "${ex}"; tap routed to the exit, streets reached in ${city.t} s; then "${en}" routed to ${back.name}`;
+  });
 });
 // the phone, in a context of its own once the first has closed (booting a second game beside the first, still drawing,
 // timed out twice at a load of about 20: both share the one software GPU process)

@@ -226,6 +226,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [manualOn, setManualOn] = useState(false);
   // the venues (Game.arriveVenue, getOut, drive): on a venue's ramp, its name for the prompt; parked there, its name
   const [venueUi, setVenueUi] = useState({ prompt: '', parked: '', note: '' });
+  const [streetUi, setStreetUi] = useState<{ kind: string; label: string; sub: string } | null>(null);
   const getOutRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);                   // the pause screen's Resume: the keyboard lands on it
   const [navFrom, setNavFrom] = useState<Panel>(null);
@@ -293,6 +294,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       g = new Game(host.current, settings, {
         hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
           if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
+          setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind) => toast(text, kind),
         over: (r) => { setResult(r); setScreen('over'); },
@@ -812,6 +814,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {playing && venueUi.prompt && !venueUi.parked && (
         <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>
           <small>Park at</small><b>{venueUi.prompt}</b><i aria-hidden="true">›</i>
+        </button>
+      )}
+      {/* Anaheim's streets: the exit ahead on the freeway, or the way back to an entrance (tap to route) */}
+      {playing && streetUi && !venueUi.prompt && !venueUi.parked && (
+        <button type="button" className={'venue-prompt street-prompt ' + streetUi.kind} onClick={() => game.current?.takeStreetPrompt()} aria-label={`${streetUi.sub}: ${streetUi.label}`}>
+          <small>{streetUi.sub}</small><b>{streetUi.label}</b><i aria-hidden="true">›</i>
         </button>
       )}
       {playing && venueUi.parked && (

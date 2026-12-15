@@ -180,6 +180,9 @@ export interface Hud {
   // the venues (Phase 3a): on one of a venue's exit ramps, its name for the prompt (tap to park there); parked at a
   // venue, its name (Get out replaces the pedals); '' otherwise
   venuePrompt: string; parked: string;
+  // Anaheim's streets (owner, 2026-12-15: "make that option appear naturally"): on a freeway in Free Drive, the next
+  // exit to the streets ahead ('exit'); on the streets, the way back to a freeway entrance ('entrance'); tap to route
+  streetPrompt: { kind: 'exit' | 'entrance'; label: string; sub: string } | null;
   // parked: what happened, plainly ("Drove Orangewood Ave to Lot 57 · automatic parking from the exit"), kept on screen
   parkedNote: string;
   // the OC Hypercar: which tune runs ('' for another car), and its own systems (live only on the Unleashed tune in
@@ -3263,6 +3266,13 @@ export class Game {
       }
     } else {
       if (!p.airborne) this.trackPath();
+      // A road that starts from nothing drawn (a venue's on-ramp after Drive on, a freeway's first metre) ends behind
+      // you in a barrier: reversing stops there instead of rolling off the map (owner bug report, 2026-12-15)
+      const back = this.path;
+      if (!p.airborne && p.s < 1.5 && p.vx < 0 && !back.prev && !back.inc.some((j) => j.s < 6)) {
+        if (p.vx < -6) this.audio.thump(-p.vx);
+        p.placeAt(back, 1.5, clamp(p.d, back.paveL + 1, back.paveR - 1), 0);
+      }
       if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
       // A routed visit parks as before. Pass the optional Park prompt to drive the street.
       const district = this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[this.path.id];
@@ -4217,6 +4227,7 @@ export class Game {
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
       venuePrompt: !this.venueState && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
+      streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
       parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
       errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
@@ -4249,6 +4260,44 @@ export class Game {
   }
 
   get inAnaheim() { return !!this.city; }
+  /** the next exit onto Anaheim's streets within 2 km ahead on this freeway (Free Drive, nothing routed) */
+  private streetExitAhead() {
+    const p = this.phys, path = this.path;
+    if (this.city || !path.main || this.routeTarget || this.venueState || !this.venueAllowed) return null;
+    for (const j of path.out) {
+      if (j.s < p.s + 140) continue;
+      if (j.s > p.s + 2000) break;
+      if (ANAHEIM_EXITS[j.to.id]) return { ramp: j.to, dist: j.s - p.s };
+    }
+    return null;
+  }
+  private streetPrompt(): Hud['streetPrompt'] {
+    if (this.attract || this.over || this.venueState || this.streetChase || this.outing) return null;
+    if (this.city) {
+      if (this.streetRoute || this.mode !== 'free') return null;
+      return { kind: 'entrance', label: this.lastMain?.label ?? 'Freeway', sub: 'Back to the freeway' };
+    }
+    const ex = this.streetExitAhead();
+    if (!ex) return null;
+    const mi = ex.dist / 1609.34;
+    return { kind: 'exit', label: 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
+  }
+  /** a tap on the street prompt: guide to the exit ahead, or (on the streets) to the nearest entrance to your freeway */
+  takeStreetPrompt() {
+    if (this.city) {
+      const label = this.lastMain?.label;
+      const ok = !!label && this.navigateTo(label);
+      if (ok) this.ev.toast(`Follow the line to the ${label} entrance`, 'info');
+      return ok;
+    }
+    const ex = this.streetExitAhead();
+    if (!ex) return false;
+    const r = this.net.route(this.path, Math.max(0, this.phys.s), ex.ramp);
+    if (!r) return false;
+    this.route = r; this.routeTarget = ex.ramp; this.routeVenue = null; this.navNow();
+    this.ev.toast('Keep right · the exit puts you on Anaheim streets', 'info');
+    return true;
+  }
   get inAttract() { return this.attract; }
   // for the Feedback panel: the device and this drive, as numbers a player can paste to us. Nothing personal.
   report(): Report {
