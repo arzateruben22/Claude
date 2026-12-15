@@ -445,6 +445,81 @@ export function lockPhase({ starts_at, me_here, all_here }, now = new Date()) {
  *  nobody is called a no-show while they can still check in; and never past the review window. */
 export const reviewReady = (startsAt, bothHere, now = new Date()) =>
   reviewOpen(startsAt, new Date(msOf(now))) && (!!bothHere || msOf(now) > msOf(startsAt) + LOCK.checkinAfterMin * MIN);
+
+/* ── reliability (SPEC 2.4, 4.7; slice LK5). Only the boolean `shows_up` ever reaches another member; the counts stay on
+   the server (lifters.rely) and reach moderators only, on a reported member's queue item. ── */
+/** Shows up: of the last 20 counted commitments in 180 days, at least 5 kept, 90% or better, with 2 or more partners. */
+export const RELY = { days: 180, window: 20, minKept: 5, minRate: 0.9, minPartners: 2 };
+/** What the badge means, for the one-line explainer on a profile. */
+export const SHOWS_UP_WHY = "Shows up: kept 5 or more locked-in sessions.";
+
+/** One commitment, for one person: "kept" | "no_show" | "late" (count) | "excused" | "unknown" (don't) | "pending".
+ *  c = { starts_at, ended: null | { by_me, late }, here, other_here, said: ["great" | "good" | "no_show", ...], partner_ids }
+ *  `said`: reviews of this person, only no-shows from partners who checked in (commitsOf filters them). */
+export function commitOutcome(c, now = new Date()) {
+  if (c.ended) return c.ended.by_me && c.ended.late ? "late" : "excused";
+  if (msOf(now) <= msOf(c.starts_at) + LOCK.checkinAfterMin * MIN) return "pending";
+  const said = c.said || [];
+  if (said.includes("no_show")) return c.here ? "unknown" : "no_show";
+  if ((c.here && c.other_here) || said.some((o) => o === "great" || o === "good")) return "kept";
+  return "unknown";
+}
+
+/** The last RELY.window counted commitments in RELY.days: { kept, late, no_show, counted, partners }. */
+export function reliability(list, now = new Date()) {
+  const since = msOf(now) - RELY.days * 864e5;
+  const counted = (list || []).filter((c) => msOf(c.starts_at) >= since).map((c) => ({ c, o: commitOutcome(c, now) }))
+    .filter((x) => x.o === "kept" || x.o === "late" || x.o === "no_show")
+    .sort((a, b) => msOf(b.c.starts_at) - msOf(a.c.starts_at)).slice(0, RELY.window);
+  const n = (o) => counted.filter((x) => x.o === o).length;
+  const partners = new Set(counted.filter((x) => x.o === "kept").flatMap((x) => x.c.partner_ids || [])).size;
+  return { kept: n("kept"), late: n("late"), no_show: n("no_show"), counted: counted.length, partners };
+}
+
+/** The badge. The only thing about reliability another member can ever learn, and it is only ever good news. */
+export const showsUp = (r) => !!r && r.counted > 0 && r.kept >= RELY.minKept && r.kept / r.counted >= RELY.minRate && r.partners >= RELY.minPartners;
+
+/**
+ * One member's commitments from plain rows, so the server (refreshRely) and the demo count the same way.
+ * data = { sessions: [{ id, host_id, starts_at, status, cancel_code }], partners: lift_partners rows,
+ *          checkins: [{ session_id, lifter_id }], reviews: [{ session_id, reviewer_id, subject_id, outcome }] }.
+ * A commitment is a partner row of theirs that was ever locked, or a session they hosted that ever had someone locked in.
+ * A host's own late exit is a late call-off or a late Remove (their partners' rows say ended_by "host" with late_cancel).
+ */
+export function commitsOf(id, data = {}) {
+  const { sessions = [], partners = [], checkins = [], reviews = [] } = data;
+  const here = (sid, who) => checkins.some((c) => c.session_id === sid && c.lifter_id === who);
+  const out = [];
+  for (const s of sessions) {
+    const rows = partners.filter((p) => p.session_id === s.id && p.locked_at);
+    const mine = rows.find((p) => p.lifter_id === id), host = !!id && s.host_id === id;
+    if (!(host ? rows.length : mine)) continue;
+    let ended = null;
+    if (host) {
+      if (rows.some((p) => p.ended_by === "host" && p.late_cancel)) ended = { by_me: true, late: true };
+      else if (s.status === "cancelled") ended = { by_me: s.cancel_code === "host", late: false };
+      else if (!rows.some((p) => p.status === "locked")) ended = { by_me: false, late: false };
+    } else if (mine.status !== "locked") ended = { by_me: mine.ended_by === "partner", late: !!mine.late_cancel };
+    const others = [s.host_id, ...rows.filter((p) => p.status === "locked").map((p) => p.lifter_id)].filter((x) => x && x !== id);
+    const said = reviews.filter((r) => r.session_id === s.id && r.subject_id === id && others.includes(r.reviewer_id)
+      && (r.outcome !== "no_show" || here(s.id, r.reviewer_id))).map((r) => r.outcome);
+    out.push({ starts_at: s.starts_at, ended, here: here(s.id, id), other_here: others.some((o) => here(s.id, o)), said, partner_ids: others });
+  }
+  return out;
+}
+
+/** The member's own line on You (SPEC 5.8): positive only, and never a number once 5 are kept (5 alone isn't enough).
+ *  me = { shows_up, kept } where kept is already capped at 5 by the server. */
+export function relyLine(me) {
+  const m = me || {};
+  if (m.shows_up) return "You keep your sessions.";
+  const kept = Math.max(0, Math.min(RELY.minKept, Number(m.kept) || 0));
+  if (kept === 0) return "Lock in and check in to 5 sessions to earn the Shows up badge.";
+  if (kept < RELY.minKept) return `${kept} of 5 sessions kept toward your Shows up badge.`;
+  return "Keep locking in and checking in, with more than one partner, to earn the badge.";
+}
+/** The clause every late-exit warning gains once the badge exists (SPEC 5.3, 5.4). */
+export const LATE_BADGE = { cancel: "late cancellations count against your Shows up badge", calloff: "Late call-offs count against your Shows up badge." };
 /**
  * The now-bar (SPEC 5.1) from an inbox read: an open check-in I haven't done, else the first thing waiting for my answer,
  * else null. Sent with every pulse (the server's inbox and the demo's, identical), so Feed, Partners and You can show it

@@ -14,6 +14,7 @@ import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpe
   isLateCancel, canMove, clashes, countdown, checkinWindow, canCheckIn, canRunLate, lockPhase, reviewReady, nowItem, todoOf } from "../js/levels.js";
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
+import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -839,6 +840,71 @@ test("G6 notices: a message is one msg line (name: first 60 characters, never em
   assert.ok(out.every((n) => n.actor_id === null && n.facts.name === "Ana R."), "no actor id, the name kept");
   assert.match(noticeLine(out[0]), /^You're no longer in Ana R\.'s session · /);
   assert.deepEqual(noticesFor("block", { ...r, again: true }, { me: "a", other: "b", sessions }), [], "again tells nobody");
+});
+
+/* ── reliability (LK5) ── */
+test("LS7.1#24 commitOutcome: both here; me alone; Good with no check-in; no-show from a partner who checked in when I didn't; the same when I did; my late cancel; theirs; not over yet", () => {
+  const T = "2027-05-03T18:00:00.000Z", after = new Date(Date.parse(T) + 31 * 60000), c = (o) => ({ starts_at: T, ended: null, here: false, other_here: false, said: [], partner_ids: ["b"], ...o });
+  assert.equal(commitOutcome(c({ here: true, other_here: true }), after), "kept");
+  assert.equal(commitOutcome(c({ here: true }), after), "unknown");
+  assert.equal(commitOutcome(c({ said: ["good"] }), after), "kept");
+  assert.equal(commitOutcome(c({ said: ["no_show"], other_here: true }), after), "no_show");
+  assert.equal(commitOutcome(c({ said: ["no_show"], here: true, other_here: true }), after), "unknown");
+  assert.equal(commitOutcome(c({ ended: { by_me: true, late: true } }), after), "late");
+  assert.equal(commitOutcome(c({ ended: { by_me: false, late: true } }), after), "excused");
+  assert.equal(commitOutcome(c({ ended: { by_me: true, late: false } }), after), "excused", "an early exit doesn't count");
+  assert.equal(commitOutcome(c({ here: true, other_here: true }), new Date(Date.parse(T) + 30 * 60000)), "pending", "check-in is still open at T+30");
+});
+
+test("LS7.1#25 reliability and showsUp: 5 kept with 2 partners; 9 kept + 1 late; 8 kept + 2 against; 5 kept with 1 partner; 4 kept; only the newest 20 of 25 count; one from 200 days ago doesn't", () => {
+  const now = new Date("2027-05-03T12:00:00.000Z");
+  const at = (d) => new Date(now.getTime() - d * 864e5).toISOString();
+  const kept = (d, p = d % 2 ? "b" : "c") => ({ starts_at: at(d), ended: null, here: true, other_here: true, said: [], partner_ids: [p] });
+  const late = (d) => ({ starts_at: at(d), ended: { by_me: true, late: true }, said: [], partner_ids: ["b"] });
+  const noShow = (d) => ({ starts_at: at(d), ended: null, here: false, other_here: true, said: ["no_show"], partner_ids: ["b"] });
+  const days = (n, from = 1) => Array.from({ length: n }, (_, i) => i + from);
+  const five = days(5).map((d) => kept(d));
+  assert.deepEqual(reliability(five, now), { kept: 5, late: 0, no_show: 0, counted: 5, partners: 2 });
+  assert.equal(showsUp(reliability(five, now)), true);
+  assert.equal(showsUp(reliability([...days(9).map((d) => kept(d)), late(10)], now)), true, "9 of 10 is 90%");
+  assert.equal(showsUp(reliability([...days(8).map((d) => kept(d)), late(9), noShow(10)], now)), false, "80%");
+  assert.equal(showsUp(reliability(days(5).map((d) => kept(d, "b")), now)), false, "one partner only");
+  assert.equal(showsUp(reliability(days(4).map((d) => kept(d)), now)), false, "4 kept");
+  const r25 = reliability([...days(20).map((d) => kept(d)), ...days(5, 21).map(late)], now);
+  assert.deepEqual([r25.kept, r25.late, r25.counted], [20, 0, 20], "the 5 older late ones fall outside the newest 20");
+  const old = reliability([...days(4).map((d) => kept(d)), kept(200)], now);
+  assert.equal(old.kept, 4, "200 days ago is outside 180");
+  assert.equal(showsUp({ kept: 0, late: 0, no_show: 0, counted: 0, partners: 0 }), false);
+  assert.deepEqual(RELY, { days: 180, window: 20, minKept: 5, minRate: 0.9, minPartners: 2 });
+});
+
+test("LK5 commitsOf: a partner's and a host's commitments from plain rows (late, removed, called off, no-show only from someone who checked in)", () => {
+  const T = "2027-05-01T18:00:00.000Z", now = new Date("2027-05-03T12:00:00.000Z");
+  const row = (sid, who, o = {}) => ({ session_id: sid, lifter_id: who, status: "locked", locked_at: T, ended_by: null, late_cancel: false, ...o });
+  const data = {
+    sessions: [{ id: "s1", host_id: "h", starts_at: T, status: "open" }, { id: "s2", host_id: "h", starts_at: T, status: "open" },
+      { id: "s3", host_id: "h", starts_at: T, status: "cancelled", cancel_code: "host" }, { id: "s4", host_id: "x", starts_at: T, status: "open" },
+      { id: "s5", host_id: "h", starts_at: T, status: "open" }],
+    partners: [row("s1", "m"), row("s2", "m", { status: "cancelled", ended_by: "partner", late_cancel: true }), row("s3", "m", { status: "cancelled", ended_by: "host", late_cancel: true }),
+      row("s4", "m"), row("s5", "q", { status: "requested", locked_at: null })],
+    checkins: [{ session_id: "s1", lifter_id: "m" }, { session_id: "s1", lifter_id: "h" }, { session_id: "s4", lifter_id: "x" }],
+    reviews: [{ session_id: "s4", reviewer_id: "x", subject_id: "m", outcome: "no_show" }, { session_id: "s1", reviewer_id: "z", subject_id: "m", outcome: "no_show" }],
+  };
+  const out = (id) => commitsOf(id, data).map((c) => commitOutcome(c, now));
+  assert.deepEqual(out("m"), ["kept", "late", "excused", "no_show"], "kept; my late cancel; the host's late call-off; a no-show from a host who checked in");
+  assert.deepEqual(out("h"), ["kept", "excused", "late"], "s5 never had anyone locked in: not a commitment; the partner's late exit excuses the host; the host's late call-off is theirs");
+  assert.deepEqual(commitsOf("m", data)[0].said, [], "a no-show from someone who wasn't in the session is ignored");
+  assert.deepEqual(commitsOf("nobody", data), []);
+});
+
+test("LK5 relyLine: the badge, 0 kept, 3 of 5, 5 or more kept without the badge (no number); the explainer", () => {
+  assert.equal(relyLine({ shows_up: true, kept: 5 }), "You keep your sessions.");
+  assert.equal(relyLine({ shows_up: false, kept: 0 }), "Lock in and check in to 5 sessions to earn the Shows up badge.");
+  assert.equal(relyLine({}), "Lock in and check in to 5 sessions to earn the Shows up badge.");
+  assert.equal(relyLine({ kept: 3 }), "3 of 5 sessions kept toward your Shows up badge.");
+  assert.equal(relyLine({ kept: 5 }), "Keep locking in and checking in, with more than one partner, to earn the badge.");
+  assert.ok(!/\d/.test(relyLine({ kept: 9 })), "no number once 5 are kept");
+  assert.equal(SHOWS_UP_WHY, "Shows up: kept 5 or more locked-in sessions.");
 });
 
 console.log(`levels: ${passed} tests passed`);

@@ -76,7 +76,7 @@ import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
-import { lift, lockedIds, peopleFacts, tell } from "../_shared/lockin.ts";
+import { lift, lockedIds, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
 
@@ -163,7 +163,9 @@ async function handle(req: Request): Promise<Response> {
   const counted = (what: string) => noteCall(db, req, what, me?.id);
   const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "" });
+  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "",
+    // Shows up (LK5): the badge, and my own kept count capped at 5 (SPEC 3.1). The other counts in lifters.rely are moderators' only
+    shows_up: me.shows_up === true, kept: Math.min(5, Math.max(0, Number(me.rely?.kept) || 0)) });
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
   // ── blocks (G6): the people I blocked and the people who blocked me, read once per call ──
@@ -564,6 +566,10 @@ async function handle(req: Request): Promise<Response> {
       if (r.code !== "ok") return say(FAILED, 500);
       // a second tap (again) tells nobody twice (scan #85)
       await notify("call_off", r, await one(body.id));
+      if (!r.again && (r.told ?? []).some((t: any) => t.was_locked)) {
+        await refreshRely(db, me.id);
+        for (const t of r.told ?? []) if (t.was_locked) await refreshRely(db, t.lifter_id);
+      }
       return json({ ok: true, late: !!r.late });
     }
 
@@ -654,6 +660,8 @@ async function handle(req: Request): Promise<Response> {
       if (r.code !== "ok") return say(FAILED, 500);
       const s = await one(body.id);
       await notify(removing ? "remove" : "cancel", r, s, { target, reason });
+      // a lock that ended counts (or excuses) for the person who left and, for a Remove, for the host (SPEC 3.6)
+      if (r.was === "locked" && !r.again) { await refreshRely(db, target); if (removing) await refreshRely(db, me.id); }
       const [view] = s ? await decorate([s]) : [null];
       return json({ ok: true, late: !!r.late, session: view });
     }
@@ -884,9 +892,14 @@ async function handle(req: Request): Promise<Response> {
       if (error?.code === "23505") return say("You've already reviewed them for this session.", 409);
       if (error) { console.error("review", error); return say("Couldn't save the review just now. Try again.", 500); }
       if (c.value.outcome === "no_show") {
+        // the Moderate tab, with or without email (scan #65, #92): a report on the member, the note as its details. One
+        // report per reporter and member (the unique key): a second no-show of the same person is already in the queue
+        const { error: rep } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: "lifter", subject_id: body.subject_id, reason: "No-show", details: c.value.note ?? "" });
+        if (rep && rep.code !== "23505") console.error("review report", rep);
         const mod = Deno.env.get("MODERATOR_EMAIL");
         if (mod) await sendEmail(mod, "No-show reported", page("A partner didn't show", para(`Member ${body.subject_id} was marked as a no-show by ${me.id}.`) + para(facts(s)) + (c.value.note ? para(`Note: ${c.value.note}`) : "")));
       }
+      await refreshRely(db, body.subject_id);
       return json({ ok: true });
     }
 

@@ -701,7 +701,11 @@ async function handle(req: Request): Promise<Response> {
           if (m) { const a = (await people([m.sender_id])).get(m.sender_id); subject = { label: "Message", body: m.body, member: a ? pub(a) : { id: m.sender_id, name: "Member" }, hidden: false }; }
         } else {
           const a = (await people([r.subject_id])).get(r.subject_id);
-          if (a) subject = { label: "Member", body: "", member: pub(a), hidden: false };
+          // a reported member's Shows up counts (SPEC 3.6, LK5): here for moderators, and nowhere else
+          const { data: rl } = await db.from("lifters").select("rely").eq("id", r.subject_id).maybeSingle();
+          const c = rl?.rely ?? {};
+          if (a) subject = { label: "Member", body: "", member: pub(a), hidden: false,
+            rely: { kept: Number(c.kept) || 0, late: Number(c.late) || 0, no_show: Number(c.no_show) || 0, counted: Number(c.counted) || 0 } };
         }
         out.push({ id: r.id, kind: r.subject_type, reason: r.reason, text: r.details ?? "", at: r.created_at,
           count: reports.filter((x: any) => x.subject_type === r.subject_type && x.subject_id === r.subject_id).length,

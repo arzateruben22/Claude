@@ -12,13 +12,15 @@
 //   release(db, id)      lift_release for a member being banned or deleting their account, and its notices (LK3): the
 //                        people in their sessions are told while the member's name can still be read
 //   takeDown(db, id)     a moderator takes a session down: lift_call_off('removed'), and everyone in it is told
+//   refreshRely(db, id)  recounts one member's commitments (commitsOf, reliability, showsUp in levels.js) and writes
+//                        lifters.shows_up (the only fact that ever leaves the server) and lifters.rely (moderators only)
 //
 // No edge code writes lift_partners, session_checkins, session_late, lift_asks or lifter_presence directly (I9): only the
 // SQL functions do. test-lockin.mjs greps for it.
 
 // deno-lint-ignore-file no-explicit-any
-import { lockRules, noticeEmail, noticesFor, shortName } from "./levels.js";
-import { nowDate, nowIso } from "./clock.ts";
+import { commitsOf, lockRules, noticeEmail, noticesFor, RELY, reliability, shortName, showsUp } from "./levels.js";
+import { nowDate, nowIso, nowMs } from "./clock.ts";
 import { page, para, sendEmail, site } from "./mail.ts";
 
 /** One lift_* call. null when the database failed (the caller answers 500 with its own sentence). */
@@ -103,4 +105,27 @@ export async function takeDown(db: any, sessionId: string): Promise<any | null> 
     await tell(db, noticesFor("call_off", r, { session: s, names, levels, at: nowDate(), why: "taken_down" }));
   }
   return r;
+}
+
+/** SPEC 3.6 refreshRely: that member's commitments in the last RELY.days (partner rows of theirs that were ever locked, and
+ *  sessions they hosted that ever had someone locked in), with the check-ins and the reviews written about them. Writes
+ *  lifters.shows_up and lifters.rely; idempotent. Called after a locked row ends, a call-off, a review, and by the cron
+ *  for sessions whose check-in window has closed (before then every outcome is still pending). */
+export async function refreshRely(db: any, lifterId: string | null | undefined): Promise<any | null> {
+  if (!lifterId) return null;
+  const since = new Date(nowMs() - RELY.days * 864e5).toISOString();
+  const { data: mine } = await db.from("lift_partners").select("session_id, locked_at").eq("lifter_id", lifterId);
+  const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", lifterId).gte("starts_at", since);
+  const ids = [...new Set([...(mine ?? []).filter((p: any) => p.locked_at).map((p: any) => p.session_id), ...(hosted ?? []).map((h: any) => h.id)])];
+  const { data: sessions } = ids.length ? await db.from("lift_sessions").select("id, host_id, starts_at, status, cancel_code").in("id", ids).gte("starts_at", since) : { data: [] };
+  const sids = (sessions ?? []).map((s: any) => s.id);
+  const { data: partners } = sids.length ? await db.from("lift_partners").select("session_id, lifter_id, status, locked_at, ended_by, late_cancel").in("session_id", sids) : { data: [] };
+  const { data: checkins } = sids.length ? await db.from("session_checkins").select("session_id, lifter_id").in("session_id", sids) : { data: [] };
+  const { data: reviews } = sids.length ? await db.from("lift_reviews").select("session_id, reviewer_id, subject_id, outcome").in("session_id", sids).eq("subject_id", lifterId) : { data: [] };
+  const now = nowDate();
+  const r = reliability(commitsOf(lifterId, { sessions: sessions ?? [], partners: partners ?? [], checkins: checkins ?? [], reviews: reviews ?? [] }), now);
+  const rely = { ...r, at: now.toISOString() };
+  const { error } = await db.from("lifters").update({ shows_up: showsUp(r), rely }).eq("id", lifterId);
+  if (error) { console.error("refreshRely", error); return null; }
+  return { ...rely, shows_up: showsUp(r) };
 }

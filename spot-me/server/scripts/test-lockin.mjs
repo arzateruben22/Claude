@@ -719,7 +719,7 @@ await test("LK2b review scan#35 a lock ends, the session moves, a new partner lo
   const reminders = handlers[handlers.length - 1];
   const go = () => reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
   const sid = mk(A, 150); lockedRow(sid, B);
-  assert.deepEqual(await go(), { reminded: 2 });
+  assert.deepEqual(await go(), { reminded: 2, refreshed: 0 });
   assert.equal((await call("cancel", { id: sid }, "tok-b")).status, 200);
   const s = db.tables.lift_sessions.find((x) => x.id === sid);
   const tomorrow = new Date(Date.parse(s.starts_at) + 864e5).toISOString().slice(0, 10);
@@ -728,9 +728,9 @@ await test("LK2b review scan#35 a lock ends, the session moves, a new partner lo
   assert.equal((await call("join", { id: sid }, "tok-c")).json.status, "requested");
   assert.equal((await call("lock", { id: sid, lifter: C }, "tok-a")).status, 200);
   db.tick(24 * 60); net.emails.length = 0;
-  assert.deepEqual(await go(), { reminded: 2 });
+  assert.deepEqual(await go(), { reminded: 2, refreshed: 0 });
   assert.deepEqual(net.emails.map((m) => m.to).sort(), ["ana@example.com", "cal@example.com"]);
-  assert.deepEqual(await go(), { reminded: 0 }, "still once per person per start");
+  assert.deepEqual(await go(), { reminded: 0, refreshed: 0 }, "still once per person per start");
 });
 
 await test("scan#35 a session with someone locked in can't move, so its one reminder per person is never stale", async () => {
@@ -1280,6 +1280,94 @@ await test("LS7.2#53 (LK4 half) a no-show review: the reviewer checked in and th
   atT(s2, 1); net.emails.length = 0;
   assert.equal((await call("review", { session_id: s2, subject_id: B, outcome: "no_show" }, "tok-a")).status, 200, "a no-show is always accepted (moderators only)");
   assert.deepEqual(net.emails.map((m) => m.to), ["mods@example.com"]);
+});
+
+/* ── Shows up (LK5) ── */
+const cron = async () => {
+  if (!globalThis.__reminders) { await import("../functions/spotme-reminders/index.ts"); globalThis.__reminders = handlers[handlers.length - 1]; }
+  return globalThis.__reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
+};
+const lifterOf = (id) => db.tables.lifters.find((l) => l.id === id);
+
+await test("LS7.2#56 five kept sessions with two partners: refreshRely sets shows_up and the board shows host.shows_up; a late call-off and a no-show take it away; rely reaches the moderator queue and nowhere else", async () => {
+  await lockStart();
+  db.tables.lift_reviews = []; db.tables.session_checkins = []; db.tables.lift_reports = [];
+  for (const l of db.tables.lifters) { l.shows_up = false; l.rely = {}; }
+  lifterOf(W).role = "moderator";
+  const ids = [300, 600, 900, 1200, 1500].map((m) => mk(A, m, { gym: `Gym ${m}`, gym_key: `tx:gym ${m}` }));
+  ids.forEach((sid, i) => lockedRow(sid, i < 3 ? B : C));
+  for (const [i, sid] of ids.entries()) {
+    atT(sid, -5);
+    for (const tok of ["tok-a", i < 3 ? "tok-b" : "tok-c"]) assert.equal((await call("checkin", { id: sid }, tok)).status, 200);
+    atT(sid, 31);
+    const r = await cron();
+    assert.ok(r.refreshed >= 2, "the host and the partner (and anyone from the last 24 hours again)");
+  }
+  assert.equal(lifterOf(A).shows_up, true);
+  assert.deepEqual({ ...lifterOf(A).rely, at: undefined }, { kept: 5, late: 0, no_show: 0, counted: 5, partners: 2, at: undefined });
+  assert.equal(lifterOf(B).shows_up, false, "B kept 3 with one partner");
+  const me = (await call("board", {}, "tok-a")).me;
+  assert.deepEqual([me.shows_up, me.kept], [true, 5]);
+  assert.deepEqual([(await call("board", {}, "tok-b")).me.kept, (await call("board", {}, "tok-b")).me.shows_up], [3, false], "my own 3 of 5");
+  const next = mk(A, 600, { gym: "Later Gym", gym_key: "tx:later gym" });
+  assert.equal((await call("board", {}, "tok-d")).sessions.find((x) => x.id === next).host.shows_up, true, "host.shows_up on the board");
+  assert.equal((await call("member", { id: A }, "tok-d")).member.shows_up, true);
+  // a late call-off (locked well before, inside 2 hours) and a no-show while C checked in
+  const late = mk(A, 3000, { gym: "Late Gym", gym_key: "tx:late gym" }); lockedRow(late, B);
+  atT(late, -60);
+  const off = await call("delete", { id: late }, "tok-a");
+  assert.equal(off.status, 200, off.message); assert.equal(off.late, true);
+  assert.equal(lifterOf(A).rely.late, 1, "refreshed by the call-off");
+  assert.equal(lifterOf(B).rely.late, 0, "the host's call-off excuses the partner");
+  const ns = mk(A, 4500, { gym: "No Gym", gym_key: "tx:no gym" }); lockedRow(ns, C);
+  atT(ns, -5); assert.equal((await call("checkin", { id: ns }, "tok-c")).status, 200);
+  atT(ns, 31);
+  assert.equal((await call("review", { session_id: ns, subject_id: A, outcome: "no_show", note: "Waited 30 min" }, "tok-c")).status, 200);
+  assert.deepEqual({ ...lifterOf(A).rely, at: undefined }, { kept: 5, late: 1, no_show: 1, counted: 7, partners: 2, at: undefined });
+  assert.equal(lifterOf(A).shows_up, false, "5 of 7 is under 90%");
+  assert.equal((await call("member", { id: A }, "tok-d")).member.shows_up, false);
+  // moderators see the counts on the reported member; members never do
+  const q = (await call("mod_reports", {}, "tok-w", train)).reports.find((x) => x.kind === "lifter" && x.subject.member.id === A);
+  assert.deepEqual(q.subject.rely, { kept: 5, late: 1, no_show: 1, counted: 7 });
+  assert.equal(q.reason, "No-show"); assert.equal(q.text, "Waited 30 min");
+  const seen = JSON.stringify([await call("member", { id: A }, "tok-b"), await call("board", {}, "tok-b"), await call("sessions", {}, "tok-b"), await call("to_review", {}, "tok-c")]);
+  assert.ok(!/"rely"|"no_show":\s*\d|"counted"/.test(seen), "rely is in the moderator queue item and nowhere else");
+  assert.ok(!JSON.stringify((await call("board", {}, "tok-a")).me).includes("rely"), "my own view carries kept (capped) and the badge, never rely");
+});
+
+await test("LS7.2#96 only B checked in, no reviews: refreshRely counts the session as nothing (unknown) for either of them", async () => {
+  await lockStart();
+  db.tables.lift_reviews = []; db.tables.session_checkins = [];
+  for (const l of db.tables.lifters) { l.shows_up = false; l.rely = {}; }
+  const sid = mk(A, 300); lockedRow(sid, B);
+  atT(sid, -5); assert.equal((await call("checkin", { id: sid }, "tok-b")).status, 200);
+  atT(sid, 31);
+  assert.equal((await cron()).refreshed, 2);
+  for (const who of [A, B]) assert.deepEqual({ ...lifterOf(who).rely, at: undefined }, { kept: 0, late: 0, no_show: 0, counted: 0, partners: 0, at: undefined });
+  assert.equal(lifterOf(B).shows_up, false);
+});
+
+await test("scan#65 scan#92 a no-show review appears in mod_reports (with no moderator email set), once per reviewer and member; a Great review files nothing", async () => {
+  await lockStart();
+  db.tables.lift_reviews = []; db.tables.session_checkins = []; db.tables.lift_reports = [];
+  lifterOf(W).role = "moderator";
+  const mail = env.MODERATOR_EMAIL; delete env.MODERATOR_EMAIL;
+  try {
+    const s1 = mk(A, 300); lockedRow(s1, B);
+    const s2 = mk(A, 900, { gym: "Forge", gym_key: "tx:forge" }); lockedRow(s2, B);
+    atT(s1, -5); await call("checkin", { id: s1 }, "tok-a");
+    atT(s1, 31); net.emails.length = 0;
+    assert.equal((await call("review", { session_id: s1, subject_id: B, outcome: "no_show", note: "Never came" }, "tok-a")).status, 200);
+    assert.equal(net.emails.length, 0, "no email without MODERATOR_EMAIL");
+    const q = (await call("mod_reports", {}, "tok-w", train)).reports;
+    assert.equal(q.length, 1);
+    assert.deepEqual([q[0].kind, q[0].reason, q[0].text, q[0].subject.member.id, q[0].reporter.id], ["lifter", "No-show", "Never came", B, A]);
+    atT(s2, 31);
+    assert.equal((await call("review", { session_id: s2, subject_id: B, outcome: "no_show" }, "tok-a")).status, 200, "a second no-show of the same member is saved");
+    assert.equal(db.tables.lift_reports.length, 1, "and is already in the queue (one report per reviewer and member)");
+    assert.equal((await call("review", { session_id: s2, subject_id: A, outcome: "great" }, "tok-b")).status, 200);
+    assert.equal(db.tables.lift_reports.length, 1, "a Great review files nothing");
+  } finally { env.MODERATOR_EMAIL = mail; }
 });
 
 await test("LS7.2#54 a declined requester: to_review doesn't list the session and review is refused", async () => {
