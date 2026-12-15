@@ -6,8 +6,13 @@
    changes the arrays in the store in place. server/scripts/test-sql.mjs runs one list of scenarios through both and
    compares every answer and every row.
 
-   store = { presence: [rows with the SQL column names], lifter(id) → { display_name, level, banned_at } | null }
-   Times in rows are ISO strings; `now` is a Date, a number (ms) or an ISO string. Plain ES module, no DOM, no network. */
+   store = { sessions, partners, asks, blocks, presence: [rows with the SQL column names],
+             lifter(id) → { display_name, level, sex, banned_at, asks_from, created_at, onboarded_at } | null,
+             newId() → a fresh id (a post) }
+   Times in rows are ISO strings; `now` is a Date, a number (ms) or an ISO string. Plain ES module, no DOM, no network.
+   The locks of the SQL (lift_guard, row locks) have no equivalent here: these run one at a time. Everything else is the
+   same checks in the same order. liftCheckin / liftLate (LK4), liftRelease (LK3), liftAsk / liftAskAnswer (LK7) and
+   liftBlock (G6) arrive with their slices; their SQL is already checked by test-sql. */
 
 const ms = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(x));
 const iso = (n) => new Date(n).toISOString();
@@ -72,4 +77,292 @@ export function presencePulse(store, lifter, set, gym, gymId, gymKey, rules, now
   const counts = { online: 0, gym: 0, spot: 0 };
   for (const p of live) counts[p.status]++;
   return { code, me: mine, people, counts };
+}
+
+/* ── lock-in (SPEC 1.3 / 4.9, slice LK2a): the twins of lift_blocked, lift_busy, lift_clear_offers, lift_post, lift_join,
+   lift_lock, lift_drop, lift_call_off, lift_edit, lift_sweep ── */
+
+const MIN = 60000;
+const sessionOf = (store, id) => store.sessions.find((s) => s.id === id) || null;
+const rowOf = (store, session, lifter) => store.partners.find((p) => p.session_id === session && p.lifter_id === lifter) || null;
+const lockedIn = (store, session) => store.partners.filter((p) => p.session_id === session && p.status === "locked").length;
+const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const end = (p, status, by, code, n) => Object.assign(p, { status, ended_at: iso(n), ended_by: by, end_code: code });
+const same = (a, b) => (a ?? null) === (b ?? null);   // SQL: not (a is distinct from b)
+const live = (p) => p.status === "requested" || p.status === "locked";
+const blank = (x) => (x == null ? "" : String(x));
+const trimSp = (x) => blank(x).replace(/^ +| +$/g, "").toLowerCase();   // SQL lower(btrim(x))
+
+/** lift_blocked(a, b): either has blocked the other. */
+export function liftBlocked(store, a, b) {
+  return (store.blocks || []).some((x) => (x.blocker_id === a && x.blocked_id === b) || (x.blocker_id === b && x.blocked_id === a));
+}
+
+/** lift_busy: the id of a session this person is committed to (locked in, or hosting someone locked in) within LOCK.sessionMin
+ *  of `at`, or null. A report-hidden session still binds; a removed one doesn't. */
+export function liftBusy(store, lifter, at, except, rules, now) {
+  const n = ms(now), t = ms(at), span = rule(rules, "span", 90) * MIN;
+  if (lifter == null) return null;
+  const hit = store.sessions
+    .filter((s) => s.status === "open" && s.cancel_code !== "removed" && s.id !== except
+      && ms(s.starts_at) > t - span && ms(s.starts_at) < t + span && ms(s.starts_at) + span > n
+      && store.partners.some((p) => p.session_id === s.id && p.status === "locked" && (p.lifter_id === lifter || s.host_id === lifter)))
+    .sort((a, b) => ms(a.starts_at) - ms(b.starts_at) || byId(a.id, b.id))[0];
+  return hit ? hit.id : null;
+}
+
+/** lift_clear_offers: someone just became committed at `at` (session `keep`); what else they had on offer then closes. */
+export function liftClearOffers(store, lifter, at, keep, rules, now) {
+  const n = ms(now), t = ms(at), span = rule(rules, "span", 90) * MIN, lo = t - span, hi = t + span;
+  const inside = (x) => ms(x) > lo && ms(x) < hi;
+  const changed = [];
+  for (const p of store.partners) {
+    const s = sessionOf(store, p.session_id);
+    if (!s || p.lifter_id !== lifter || p.status !== "requested" || s.id === keep || !inside(s.starts_at)) continue;
+    end(p, "expired", "system", "busy", n);
+    changed.push({ kind: "request", session_id: p.session_id, lifter_id: lifter, host_id: s.host_id });
+  }
+  const mine = store.sessions
+    .filter((s) => s.host_id === lifter && lifter != null && s.status === "open" && s.id !== keep && ms(s.starts_at) > n && inside(s.starts_at)
+      && !store.partners.some((p) => p.session_id === s.id && p.status === "locked"))
+    .sort((a, b) => ms(a.starts_at) - ms(b.starts_at) || byId(a.id, b.id));
+  for (const s of mine) {
+    const told = [];
+    for (const p of store.partners) if (p.session_id === s.id && p.status === "requested") { end(p, "expired", "system", "session_off", n); told.push(p.lifter_id); }
+    Object.assign(s, { status: "cancelled", cancelled_at: iso(n), cancel_code: "busy", updated_at: iso(n) });
+    changed.push({ kind: "session", session_id: s.id, host_id: lifter, told: told.sort(byId) });
+  }
+  for (const a of store.asks || []) {
+    if (a.status !== "pending" || (a.from_id !== lifter && a.to_id !== lifter) || !inside(a.starts_at)) continue;
+    Object.assign(a, { status: "expired", responded_at: iso(n) });
+    changed.push({ kind: "ask", ask_id: a.id, from_id: a.from_id, to_id: a.to_id, busy_id: lifter });
+  }
+  return changed;
+}
+
+/** lift_post: { id } or { reason: "open_exists" | "busy", with }. row: the checked post, with gym, gym_id, gym_key from placeFrom. */
+export function liftPost(store, host, row, rules, now) {
+  const n = ms(now), at = ms(row.starts_at);
+  if (store.sessions.some((s) => s.host_id === host && s.status === "open" && s.hidden_at == null && s.visibility === "board" && ms(s.starts_at) > n)) {
+    return { reason: "open_exists" };
+  }
+  const clash = liftBusy(store, host, at, null, rules, n);
+  if (clash != null) return { reason: "busy", with: clash };
+  const id = store.newId();
+  store.sessions.push({
+    id, host_id: host, level: row.level ?? null, gym: row.gym ?? null, gym_id: row.gym_id || null, gym_key: row.gym_key ?? "",
+    date: row.date ?? null, start_min: row.start_min == null ? null : Math.trunc(Number(row.start_min)), tz: row.tz ?? null, starts_at: iso(at),
+    focus: row.focus ?? null, partners_wanted: Math.trunc(Number(row.partners_wanted)), note: row.note ?? "", open_to: row.open_to ?? "everyone",
+    lat: row.lat ?? null, lng: row.lng ?? null, status: "open", cancelled_at: null, hidden_at: null, created_at: iso(n), updated_at: iso(n),
+    visibility: "board", instant: row.focus === "Test day" || at - n < rule(rules, "instant", 120) * MIN,
+    cancel_code: null, origin: "post", origin_id: null,
+  });
+  return { id };
+}
+
+/** lift_join (Spot me): see schema.sql for every code. seen: the start time the page was showing, or null. */
+export function liftJoin(store, session, lifter, rules, seen, now) {
+  const n = ms(now), closes = rule(rules, "close", 60) * MIN, fresh = rule(rules, "new_h", 24) * 3600000;
+  const s0 = sessionOf(store, session);
+  const h = s0 ? s0.host_id : null;
+  if (h == null) return { code: "gone" };
+  if (liftBlocked(store, h, lifter)) return { code: "gone" };
+  const s = s0;
+  if (s.host_id == null || s.status !== "open" || s.hidden_at != null || s.visibility !== "board") return { code: "gone" };
+  const host = store.lifter(s.host_id);
+  if (host && host.banned_at != null) return { code: "gone" };
+  if (s.host_id === lifter) return { code: "host" };
+  const T = ms(s.starts_at);
+  if (T <= n) return { code: "started" };
+  const r = rowOf(store, session, lifter);
+  if (r && r.status === "locked") return { code: "ok", status: "locked", again: true, host_id: s.host_id };
+  if (r && r.status === "requested" && !s.instant && n < T - closes) return { code: "ok", status: "requested", again: true, host_id: s.host_id };
+  if (seen != null && ms(seen) !== T) return { code: "moved", starts_at: s.starts_at };
+  if (r && (r.status === "declined" || r.ended_by === "host" || r.late_cancel)) return { code: "not_again" };
+  const since = n - rule(rules, "not_again_d", 7) * 864e5;
+  if (store.partners.some((p) => { const x = sessionOf(store, p.session_id); return x && x.host_id === s.host_id && p.lifter_id === lifter && p.status === "declined" && ms(p.ended_at) > since; })) {
+    return { code: "not_again" };
+  }
+  if (s.open_to !== "everyone") {
+    const who = (store.lifter(lifter) || {}).sex ?? null;
+    if (who == null || (s.open_to === "women" && who !== "female") || (s.open_to === "men" && who !== "male")) return { code: "open_to" };
+  }
+  const k = lockedIn(store, session);
+  if (k >= s.partners_wanted) return { code: "full" };
+  const clash = liftBusy(store, lifter, T, session, rules, n);
+  if (clash != null) return { code: "busy", with: clash };
+  const put = (status) => {
+    const vals = { status, requested_at: iso(n), locked_at: status === "locked" ? iso(n) : null, ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false };
+    if (r) Object.assign(r, vals); else store.partners.push({ session_id: session, lifter_id: lifter, joined_at: iso(n), ...vals });
+  };
+  let closed = [], cleared = [];
+  if (s.instant) {
+    if (liftBusy(store, s.host_id, T, session, rules, n) != null) return { code: "gone" };
+    put("locked");
+    if (k + 1 >= s.partners_wanted) {
+      for (const p of store.partners) if (p.session_id === session && p.status === "requested") { end(p, "expired", "system", "filled", n); closed.push(p.lifter_id); }
+      closed.sort(byId);
+    }
+    cleared = [...liftClearOffers(store, lifter, T, session, rules, n), ...liftClearOffers(store, s.host_id, T, session, rules, n)];
+    return { code: "ok", status: "locked", again: false, host_id: s.host_id, closed, cleared };
+  }
+  if (n >= T - closes) return { code: "closing" };
+  if (store.partners.filter((p) => p.session_id === session && p.status === "requested" && p.lifter_id !== lifter).length >= rule(rules, "max_pending", 6)) return { code: "crowded" };
+  const isNew = (id) => { const l = store.lifter(id); return !!l && l.created_at != null && ms(l.created_at) > n - fresh; };
+  if (isNew(lifter) && store.partners.filter((p) => p.session_id === session && p.status === "requested" && p.lifter_id !== lifter && isNew(p.lifter_id)).length >= rule(rules, "new_max", 2)) {
+    return { code: "crowded" };
+  }
+  if (store.partners.filter((p) => { const x = sessionOf(store, p.session_id); return x && p.lifter_id === lifter && p.status === "requested" && p.session_id !== session && n < ms(x.starts_at) - closes; }).length
+      >= rule(rules, "max_my_pending", 5)) return { code: "too_many" };
+  put("requested");
+  return { code: "ok", status: "requested", again: false, host_id: s.host_id, closed, cleared };
+}
+
+/** lift_lock: the host locks a request in; if that fills the session, the other requests close as filled. */
+export function liftLock(store, session, host, lifter, rules, now) {
+  const n = ms(now);
+  const s = sessionOf(store, session);
+  if (!s || s.status !== "open" || s.hidden_at != null) return { code: "gone" };
+  if (!same(s.host_id, host)) return { code: "not_host" };
+  const T = ms(s.starts_at);
+  if (T <= n) return { code: "started" };
+  const r = rowOf(store, session, lifter);
+  if (!r) return { code: "no_request" };
+  if (r.status === "locked") return { code: "ok", status: "locked", again: true, closed: [], cleared: [] };
+  if (r.status !== "requested") return { code: "no_request", was: r.status, why: r.end_code };
+  if (n >= T - rule(rules, "close", 60) * MIN) { end(r, "expired", "system", "timeout", n); return { code: "expired" }; }
+  const who = store.lifter(lifter);
+  if (who && who.banned_at != null) { end(r, "expired", "system", "account", n); return { code: "no_request", was: "expired", why: "account" }; }
+  const k = lockedIn(store, session);
+  if (k >= s.partners_wanted) return { code: "full" };
+  if (liftBusy(store, lifter, T, session, rules, n) != null) { end(r, "expired", "system", "busy", n); return { code: "busy" }; }
+  const clash = liftBusy(store, host, T, session, rules, n);
+  if (clash != null) return { code: "host_busy", with: clash };
+  Object.assign(r, { status: "locked", locked_at: iso(n) });
+  const closed = [];
+  if (k + 1 >= s.partners_wanted) {
+    for (const p of store.partners) if (p.session_id === session && p.status === "requested") { end(p, "expired", "system", "filled", n); closed.push(p.lifter_id); }
+    closed.sort(byId);
+  }
+  const cleared = [...liftClearOffers(store, lifter, T, session, rules, n), ...liftClearOffers(store, host, T, session, rules, n)];
+  return { code: "ok", status: "locked", again: false, closed, cleared };
+}
+
+/** lift_drop: one person's row ends (withdraw, "Not this time", can't make it, removed by the host). */
+export function liftDrop(store, session, actor, target, only, reason, rules, now, lateOk = true) {
+  const n = ms(now), mine = actor === target;
+  const s = sessionOf(store, session);
+  if (!s) return { code: "gone" };
+  if (!mine && !same(s.host_id, actor)) return { code: "not_host" };
+  const r = rowOf(store, session, target);
+  if (!r) return { code: "no_row" };
+  if (!live(r)) return { code: "ok", was: r.status, now: r.status, late: r.late_cancel, again: true, emptied: false, host_id: s.host_id };
+  if (only != null && r.status !== only) return { code: "changed", was: r.status };
+  if (r.status === "requested") {
+    const nxt = mine ? "cancelled" : "declined";
+    end(r, nxt, mine ? "partner" : "host", mine ? "withdrawn" : "declined", n);
+    return { code: "ok", was: "requested", now: nxt, late: false, again: false, emptied: false, host_id: s.host_id };
+  }
+  const T = ms(s.starts_at);
+  if (T <= n) return { code: "started" };
+  const late = n > T - rule(rules, "late_cancel", 120) * MIN && n > ms(r.locked_at) + rule(rules, "grace", 5) * MIN;
+  if (late && !(lateOk ?? true)) return { code: "would_be_late" };
+  end(r, "cancelled", mine ? "partner" : "host", mine ? "cant_make_it" : "removed", n);
+  r.cancel_reason = mine && ["sick", "work", "travel", "injury", "plans", "other"].includes(reason) ? reason : null;
+  r.late_cancel = late;
+  let emptied = false;
+  if (s.visibility === "private" && s.status === "open" && lockedIn(store, session) === 0) {
+    Object.assign(s, { status: "cancelled", cancelled_at: iso(n), cancel_code: "empty", updated_at: iso(n) });
+    emptied = true;
+  }
+  return { code: "ok", was: "locked", now: "cancelled", late, again: false, emptied, private: s.visibility === "private", host_id: s.host_id };
+}
+
+/** lift_call_off: the whole session ends ("host" | "account" | "removed"). */
+export function liftCallOff(store, session, actor, code, rules, now) {
+  const n = ms(now);
+  if (code == null || !["host", "account", "removed"].includes(code)) return { code: "bad" };
+  const s = sessionOf(store, session);
+  if (!s) return { code: "gone" };
+  if (code === "host" && !same(s.host_id, actor)) return { code: "not_host" };
+  if (s.status !== "open") return { code: "ok", again: true, late: false, told: [] };
+  const T = ms(s.starts_at);
+  let late = false;
+  const told = [];
+  if (T <= n) {
+    if (code === "host" && lockedIn(store, session) > 0) return { code: "started" };
+  } else {
+    late = code === "host" && n > T - rule(rules, "late_cancel", 120) * MIN;
+    const grace = rule(rules, "grace", 5) * MIN;
+    for (const p of store.partners) {
+      if (p.session_id !== session || !live(p)) continue;
+      const wasLocked = p.locked_at != null, was = p.status;
+      const lateOne = was === "locked" && late && n > ms(p.locked_at) + grace;
+      end(p, was === "requested" ? "expired" : "cancelled", was === "locked" && code === "host" ? "host" : "system", "session_off", n);
+      p.late_cancel = lateOne;
+      told.push({ lifter_id: p.lifter_id, was_locked: wasLocked });
+    }
+    told.sort((a, b) => byId(a.lifter_id, b.lifter_id));
+  }
+  if (code === "removed") Object.assign(s, { hidden_at: s.hidden_at ?? iso(n), cancel_code: "removed", updated_at: iso(n) });
+  else Object.assign(s, { status: "cancelled", cancelled_at: iso(n), cancel_code: code, updated_at: iso(n) });
+  return { code: "ok", again: false, late, told };
+}
+
+/** lift_edit: time and place are fixed once anyone is locked in; who it's for and Test Day once anyone has asked. */
+export function liftEdit(store, session, host, row, rules, now) {
+  const n = ms(now), at = ms(row.starts_at), want = Math.trunc(Number(row.partners_wanted));
+  const newOpen = row.open_to ?? "everyone", newKey = row.gym_key ?? "";
+  const s = sessionOf(store, session);
+  if (!s || !same(s.host_id, host)) return { code: "not_host" };
+  if (s.status !== "open" || s.hidden_at != null) return { code: "gone" };
+  if (s.visibility !== "board") return { code: "private" };
+  if (ms(s.starts_at) <= n) return { code: "started" };
+  const k = lockedIn(store, session);
+  const q = store.partners.filter((p) => p.session_id === session && p.status === "requested").length;
+  const moved = at !== ms(s.starts_at) || (s.gym_key === "" ? trimSp(row.gym) !== trimSp(s.gym) : newKey !== s.gym_key);
+  const flip = (row.focus === "Test day") !== (s.focus === "Test day");
+  if (moved && k > 0) return { code: "locked_in" };
+  if ((newOpen !== s.open_to || flip) && k + q > 0) return { code: "frozen" };
+  if (want < k) return { code: "below_locked" };
+  if (moved) {
+    const clash = liftBusy(store, host, at, session, rules, n);
+    if (clash != null) return { code: "busy", with: clash };
+  }
+  let why = null;
+  const closed = [];
+  if (q > 0 && (moved || want === k)) {
+    why = moved ? "moved" : "filled";
+    for (const p of store.partners) if (p.session_id === session && p.status === "requested") { end(p, "expired", "system", why, n); closed.push(p.lifter_id); }
+    closed.sort(byId);
+  }
+  Object.assign(s, {
+    level: row.level ?? null, gym: row.gym ?? null, gym_id: row.gym_id || null, gym_key: newKey, date: row.date ?? null,
+    start_min: row.start_min == null ? null : Math.trunc(Number(row.start_min)), starts_at: iso(at), focus: row.focus ?? null, partners_wanted: want,
+    note: row.note ?? "", open_to: newOpen, lat: row.lat ?? null, lng: row.lng ?? null,
+    instant: moved || flip ? row.focus === "Test day" || at - n < rule(rules, "instant", 120) * MIN : s.instant,
+    updated_at: iso(n),
+  });
+  return { code: "ok", moved, why, closed };
+}
+
+/** lift_sweep: requests whose hour has come and asks that ran out (everyone's with lifter null, else that member's). */
+export function liftSweep(store, lifter, rules, now) {
+  const n = ms(now), closes = rule(rules, "close", 60) * MIN;
+  const requests = [], asks = [];
+  for (const p of store.partners) {
+    const s = sessionOf(store, p.session_id);
+    if (!s || p.status !== "requested" || s.instant || n < ms(s.starts_at) - closes) continue;
+    if (!(lifter == null || p.lifter_id === lifter || s.host_id === lifter)) continue;
+    end(p, "expired", "system", "timeout", n);
+    requests.push({ session_id: p.session_id, lifter_id: p.lifter_id, host_id: s.host_id });
+  }
+  for (const a of store.asks || []) {
+    if (a.status !== "pending" || n < ms(a.expires_at) || !(lifter == null || a.from_id === lifter || a.to_id === lifter)) continue;
+    Object.assign(a, { status: "expired", responded_at: iso(n) });
+    asks.push({ id: a.id, from_id: a.from_id, to_id: a.to_id });
+  }
+  requests.sort((a, b) => byId(a.session_id, b.session_id) || byId(a.lifter_id, b.lifter_id));
+  asks.sort((a, b) => byId(a.id, b.id));
+  return { requests, asks };
 }
