@@ -40,22 +40,26 @@ def desc(hook, included, formats, extra=None, legal=False):
 
 CATALOG = {
     "01": {
-        "title": "Esthetician Intake and Consent Forms Kit, 8 Fillable PDF and Word Spa Forms, Facial, Chemical Peel, Waxing, Dermaplaning",
+        "title": "Esthetician Consent Forms Kit, 13 Fillable PDF, Word and Canva Forms, Intake, Facial, Peel, Microneedling, Waxing, Lash Tint",
         "price": 24.00, "section": "Client Forms",
         "tags": ["esthetician forms", "client intake form", "consent form", "facial consent form", "spa intake form",
-                 "skincare forms", "chemical peel form", "waxing consent", "dermaplaning form", "fillable pdf form",
-                 "salon forms", "esthetician gift", "beauty business"],
+                 "canva esthetician", "chemical peel form", "waxing consent", "microneedling form", "fillable pdf form",
+                 "lash tint consent", "esthetician gift", "beauty business"],
         "description": desc(
-            "Every form a new client signs, written by a licensed esthetician and ready to use today. Clients can fill "
-            "them in on an iPad, or you can print them. Edit every word in the Word version.",
+            "Every form your clients sign, written by a licensed esthetician and ready to use today. Clients can fill "
+            "them in on an iPad, or you can print them. Edit every word in Word or Canva, and add your own logo.",
             ["Client Intake: contact details, skin goals, skin type questions and current routine",
              "Health History: 14 yes/no questions (isotretinoin, retinoids, pregnancy, cold sores and more), allergies and medications",
-             "Facial Treatment Consent", "Chemical Peel Consent, with patch test and studio notes",
-             "Dermaplaning Consent", "Waxing Consent, with areas", "Photo Release with sharing choices",
+             "Facial Treatment Consent", "Acne Facial and Extractions Consent",
+             "Chemical Peel Consent, with patch test and studio notes", "Dermaplaning Consent",
+             "Microneedling Consent", "LED Light Therapy Consent", "Waxing Consent, with areas",
+             "Lash and Brow Tint Consent, with patch test",
+             "Parent or Guardian Consent for clients under 18", "Photo Release with sharing choices",
              "Studio Policies: deposits, cancellations, late arrivals, refunds and privacy",
-             "A Start Here guide"],
+             "A Start Here guide, including how to add your logo"],
             ["Fillable PDF, US Letter (8.5 x 11 in)", "Fillable PDF, A4",
-             "Editable Word file (works in Microsoft Word, Google Docs and Pages)"], legal=True),
+             "Editable Word file (works in Microsoft Word, Google Docs and Pages)",
+             "Canva-ready PDF: upload it to Canva (free account) and edit every page"], legal=True),
     },
     "02": {
         "title": "Aftercare Cards for Estheticians, 8 Printable 5x7 Cards and Phone Versions, Facial, Peel, Waxing, Lash Lift, Brow Lamination",
@@ -189,7 +193,7 @@ CATALOG = {
         "description": desc(
             "Everything you need to run your studio like a pro, in one download: the forms, the cards, the menu, the "
             "numbers and the plan. Eight products plus a bonus, for about half the price of buying them one by one.",
-            ["Client Intake and Consent Kit (8 forms)", "Aftercare Card Set (8 cards)",
+            ["Client Intake and Consent Kit (13 forms)", "Aftercare Card Set (8 cards)",
              "Skin Analysis and Treatment Record", "Service Menu and Price List with 40 descriptions",
              "Membership Pricing Calculator", "Bookkeeping and Profit Tracker",
              "Rebooking and Membership Scripts", "Open Your Studio 90-Day Planner",

@@ -1,4 +1,4 @@
-"""01 · Client Intake & Consent Kit: eight forms a studio hands every new client."""
+"""01 · Client Intake & Consent Kit: thirteen forms a studio hands its clients."""
 
 SLUG = "01-intake-consent-kit"
 NAME = "Client Intake & Consent Kit"
@@ -182,6 +182,129 @@ WAX = consent("Waxing Consent", "Waxing _Consent_", READ, [
    "future visits. I can ask to stop the service at any time.",
    "Studio notes · wax used, areas, how the skin responded")
 
+EXTRACT = consent("Acne Facial Consent", "Acne Facial & Extractions _Consent_", READ, [NAME_ROW], [
+    ("About your treatment", [
+        "An acne facial may include deep cleansing, exfoliation, softening, manual extractions of blackheads and "
+        "clogged pores, high frequency or LED light, and a calming mask.",
+        "Extractions are done with clean, gloved fingertips or a sterile extractor. My esthetician won't extract "
+        "deep, painful or cystic breakouts, and I can ask to skip extractions at any time.",
+        "I've told my esthetician about any " + RETINOIDS + ", benzoyl peroxide, acne medication or antibiotics, "
+        "and I haven't taken isotretinoin (Accutane) in the past 12 months.",
+    ]),
+    ("What to expect", [
+        "My skin may look red or blotchy for a few hours to a day. Extractions can leave small marks or scabs, and "
+        "on deeper skin tones they can leave dark marks that take weeks to fade.",
+        "New breakouts can appear in the days after a treatment as congestion comes to the surface.",
+        "I won't pick or squeeze my skin at home. I'll follow the aftercare and home routine I'm given and wear "
+        "SPF 30 or higher every day.",
+        "Acne has many causes. Facials can help, but results vary and no specific result has been promised to me. "
+        "My esthetician may refer me to a dermatologist, especially for painful, cystic or scarring acne.",
+    ]),
+], "I've read and understood this form, my questions have been answered, and I consent to acne facials and "
+   "extractions today and at future visits. I can ask to stop the treatment at any time.",
+   "Studio notes · areas extracted, products and devices used, how the skin responded")
+
+LED = consent("LED Light Therapy Consent", "LED Light Therapy _Consent_", READ, [
+    NAME_ROW,
+    ("checks", "Light used", ["Red", "Blue", "Near-infrared", "Combination"], "light", 4),
+], [
+    ("Before your treatment", [
+        "I've told my esthetician about any medication or supplement that makes skin sensitive to light, such as "
+        "some antibiotics (doxycycline, tetracycline), isotretinoin, St. John's wort and some acne or blood "
+        "pressure medications.",
+        "I don't have epilepsy or seizures triggered by light, an active skin cancer or a light-sensitive "
+        "condition such as lupus or porphyria. If I'm pregnant, I've said so.",
+        "I've told my esthetician if I have eye conditions, migraines triggered by light, or recent retinoids, "
+        "peels or laser on the area.",
+    ]),
+    ("What to expect", [
+        "I'll wear the eye protection I'm given for the whole treatment and won't look directly at the light.",
+        "LED is gentle and doesn't burn or peel the skin. Some people notice mild warmth, temporary redness or "
+        "dryness afterward.",
+        "LED usually works best as a series of sessions alongside a good home routine. Results vary, and no "
+        "specific result has been promised to me.",
+    ]),
+], "I've read and understood this form, my questions have been answered, and I consent to LED light therapy today "
+   "and at future visits. I can ask to stop the treatment at any time.",
+   "Studio notes · light, time, distance, area, how the skin responded")
+
+NEEDLE = consent("Microneedling Consent", "Microneedling _Consent_", READ, [
+    NAME_ROW,
+    ("fields", [("Device and needle depth (esthetician fills in)", 2.6, "device"), ("Area", 1.2, "needle_area")]),
+], [
+    ("Before your treatment", [
+        "Microneedling uses a sterile, single-use needle cartridge to make tiny channels in the skin. I understand "
+        "the depth allowed for estheticians depends on the state, and my esthetician works within it.",
+        "I'm not pregnant or breastfeeding, I haven't taken isotretinoin (Accutane) in the past 12 months, and I've "
+        "stopped " + RETINOIDS + " and exfoliating acids for at least 5 days before today.",
+        "I don't have active acne, cold sores, rosacea flares, eczema, an infection, open wounds or a sunburn on "
+        "the area. I've told my esthetician if I scar easily or form keloids, take blood thinners, or have "
+        "diabetes or a condition that slows healing.",
+    ]),
+    ("What to expect", [
+        "My skin will be red, like a sunburn, for 1 to 3 days, and may feel tight, warm or swollen. Pinpoint "
+        "bleeding during the treatment can happen.",
+        "Possible reactions include bruising, breakouts, flaking, infection, cold sore flare-ups and, rarely, "
+        "darkening of the skin or scarring.",
+        "For 24 hours I'll skip makeup, heavy sweating and swimming. For 5 days I'll avoid retinoids, acids, "
+        "scrubs and direct sun, and I'll wear SPF 30 or higher every day.",
+        "Most people need a series of treatments. Results vary, and no specific result has been promised to me.",
+    ]),
+], "I've read and understood this form, my questions have been answered, and I consent to microneedling today. "
+   "I can ask to stop the treatment at any time.",
+   "Studio notes · device, depth, passes, serum used, how the skin responded")
+
+TINT = consent("Lash & Brow Tint Consent", "Lash & Brow Tint _Consent_", READ, [
+    NAME_ROW,
+    ("checks", "Service", ["Brow tint", "Lash tint", "Both"], "tint", 3),
+    ("checks", "Patch test", ["Done on ___, at least 48 hours ago", "Offered, and I declined"],
+     "tint_patch", 2),
+], [
+    ("Before your tint", [
+        "I've told my esthetician about any allergy to hair dye, tint or PPD, and any reaction to a tint in the past.",
+        "I don't have an eye infection, pink eye, a stye, or irritated or broken skin around the eyes, and I haven't "
+        "had eye surgery in the past 6 months.",
+        "I've removed my contact lenses, and I understand I should keep my eyes closed during a lash tint.",
+    ]),
+    ("What to expect", [
+        "Tint can cause stinging, watering eyes, redness or temporary staining of the skin. An allergic reaction "
+        "can cause itching, swelling or a rash. If that happens, I'll rinse the area, tell the studio and see a "
+        "doctor.",
+        "In the United States, no dye is FDA-approved for tinting eyelashes or eyebrows. I've been told this and "
+        "choose to go ahead.",
+        "Color varies with my hair and skin, and fades over 3 to 6 weeks. No specific result has been promised to me.",
+    ]),
+], "I've read and understood this form, my questions have been answered, and I consent to lash and brow tinting "
+   "today and at future visits. I can ask to stop the service at any time.",
+   "Studio notes · tint, color mix, time on, patch test date, how the skin responded")
+
+MINOR = {"name": "Guardian Consent", "blocks": [
+    ("title", "Parent or Guardian _Consent_", "For clients under 18. A parent or legal guardian fills in and "
+     "signs this form before the first visit."),
+    ("h", "About the client"),
+    ("fields", [("Client's full name", 2.6, "minor_name"), ("Date of birth", 1.3, "minor_dob")]),
+    ("h", "About you"),
+    ("fields", [("Parent or guardian's name", 2.6, "guardian_name"), ("Relationship", 1.3, "relationship")]),
+    ("fields", [("Mobile", 1.6, "guardian_phone"), ("Email", 2.3, "guardian_email")]),
+    ("h", "Services you approve"),
+    ("checks", "", ["Facials", "Acne facials and extractions", "Brow wax", "Face wax", "Body wax ___",
+                    "Lash or brow tint", "Dermaplaning", "LED light therapy", "Other ___"], "approved", 3),
+    ("h", "During visits"),
+    ("checks", "", ["I'll stay in the room for every service",
+                    "I'll stay in the studio, but not in the room",
+                    "My child may attend on their own"], "present", 1),
+    ("h", "Your consent"),
+    ("initial", "I'm the parent or legal guardian of this client. I've completed the Health History with them, "
+                "and the information is true and complete.", "guardian_1"),
+    ("initial", "I've read the consent form for each service I've approved, and I understand its risks and "
+                "aftercare. I'll help my child follow the aftercare at home.", "guardian_2"),
+    ("initial", "I understand the esthetician may decline or stop a service if it isn't safe or suitable "
+                "that day, and that some services aren't offered to minors at all.", "guardian_3"),
+    ("initial", "This consent stays in effect until the client turns 18 or I withdraw it in writing.", "guardian_4"),
+    ("sign", [("Parent or guardian signature", 3, "signature"), ("Date", 1.2, "sign_date")]),
+    ("sign", [("Esthetician", 3, "esthetician"), ("Date", 1.2, "esthetician_date")]),
+]}
+
 PHOTO = {"name": "Photo Release", "blocks": [
     ("title", "Photo _Release_", "Before-and-after photos help me track your progress. You decide how they're "
      "used, and you can change your mind at any time by telling me in writing."),
@@ -236,22 +359,28 @@ POLICY = {"name": "Studio Policies", "blocks": [
 ]}
 
 DOC = {"title": NAME, "header": "studio", "foot": "Client intake & consent",
-       "pages": [INTAKE, HEALTH, FACIAL, PEEL, DERMA, WAX, PHOTO, POLICY]}
+       "pages": [INTAKE, HEALTH, FACIAL, EXTRACT, PEEL, DERMA, NEEDLE, LED, WAX, TINT, MINOR, PHOTO, POLICY]}
 
 START = {
     "inside": [
-        ("Fillable PDF", "All eight forms. Clients can fill them in on an iPad or phone, or you can print them. "
+        ("Fillable PDF", "All thirteen forms. Clients can fill them in on an iPad or phone, or you can print them. "
                          "US Letter and A4 are both included."),
         ("Word file", "The same forms, fully editable: add your logo, change the wording, delete what you don't offer."),
-        ("The forms", "Client Intake · Health History · Facial Consent · Chemical Peel Consent · Dermaplaning "
-                      "Consent · Waxing Consent · Photo Release · Studio Policies"),
+        ("The forms", "Client Intake · Health History · consents for facials, acne facials, peels, dermaplaning, "
+                      "microneedling, LED, waxing and tinting · Parent or Guardian · Photo Release · Policies"),
+        ("Canva PDF", "A plain copy to upload to Canva and edit there."),
     ],
     "tips": [
-        "Open the Word file and put your studio's name (or logo) at the top of each page.",
+        "Type your studio's name on the STUDIO line at the top of each page.",
         "Read every form and match it to your services, your state's rules and your own policies. Delete anything "
         "you don't offer.",
-        "Change the policy numbers (deposit, notice, fees) to your own.",
-        "Save it as a PDF for clients, or keep using the fillable PDF as it is.",
+        "Change the policy numbers (deposit, notice, fees) to your own. A short Etsy review helps our small studio.",
+    ],
+    "extra": [
+        ("h", "Add your logo"),
+        ("p", "**Word:** Insert, Pictures, then In Front of Text, and drag it into place. **Canva:** drag your logo "
+              "from Uploads onto each page. **Fillable PDF:** in Adobe Acrobat (not the free Reader), Edit PDF, "
+              "then Add image."),
     ],
     "legal": True,
 }
@@ -260,5 +389,6 @@ START = {
 def build(c):
     c.pdf(DOC, "Intake & Consent Kit - Fillable - US Letter.pdf", "letter", fillable=True)
     c.pdf(DOC, "Intake & Consent Kit - Fillable - A4.pdf", "a4", fillable=True)
+    c.pdf(DOC, "Intake & Consent Kit - For Canva - US Letter.pdf", "letter")
     c.docx(DOC, "Intake & Consent Kit - Editable Word.docx")
     c.start_here()

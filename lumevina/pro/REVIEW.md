@@ -17,6 +17,12 @@ made), then `python3 build.py` rebuilds everything, photos included.
 - [ ] Studio Policies: $25 deposit, 24 hours' notice, 50% late fee, 15 minutes late. These are
       examples for buyers, but they should be sensible.
 - [ ] Photo Release: the three choices.
+- [ ] **New (Dec 15):** Acne Facial & Extractions Consent: what you will and won't extract, and the note about dark marks on deeper skin tones.
+- [ ] **New:** Microneedling Consent. As far as I know, California's board treats microneedling as outside an esthetician's scope (worth confirming), so this form is for buyers in states that allow it. Check the 5-day retinoid rule, the 1–3 days of redness and the aftercare. If you'd rather not sell a form for a service you don't do, say so and it comes out.
+- [ ] **New:** LED Light Therapy Consent: the light-sensitizing medications and the conditions listed.
+- [ ] **New:** Lash & Brow Tint Consent: the 48-hour patch test, the 6 months after eye surgery, and the line that no dye is FDA-approved for lashes or brows in the US. Check your board's rules on tinting too.
+- [ ] **New:** Parent or Guardian Consent: the services a parent can approve, and whether they stay in the room.
+- [ ] The listings say "the tools she uses in her own studio." If you don't offer microneedling, LED or tinting, should that line say "built from the forms she uses in her own studio"?
 
 ## 02 · Aftercare Cards
 - [ ] Every timing on all 8 cards (24 hours, 48 hours, 7 days, 3 to 5 weeks and so on).

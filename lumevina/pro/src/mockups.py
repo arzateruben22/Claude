@@ -109,7 +109,7 @@ h1 i{color:var(--rose)}
 
 
 def page_png(pdf, idx, out, dpi=150):
-    if not os.path.exists(out):
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(pdf):
         d = pymupdf.open(pdf)
         d[idx].get_pixmap(dpi=dpi, alpha=False).save(out)
         d.close()
@@ -206,13 +206,14 @@ def plans(dist, tmp):
     s1 = "01-intake-consent-kit"
     pdf1 = f(s1, "Intake & Consent Kit - Fillable - US Letter.pdf")
     P["01"] = dict(
-        pdf=pdf1, fan=[0, 1, 3], headline="Client Intake _& Consent_ Kit",
-        sub="Eight forms every new client signs, written by a licensed esthetician.",
-        chips=["Fillable PDF", "Word", "Letter + A4"],
-        inside=[(pdf1, i, n) for i, n in enumerate(["Client Intake", "Health History", "Facial Consent",
-                                                    "Chemical Peel Consent", "Dermaplaning Consent", "Waxing Consent",
+        pdf=pdf1, fan=[0, 1, 4], headline="Client Intake _& Consent_ Kit",
+        sub="Thirteen forms your clients sign, written by a licensed esthetician.",
+        chips=["Fillable PDF", "Word", "Canva"],
+        inside=[(pdf1, i, n) for i, n in enumerate(["Client Intake", "Health History", "Facial", "Acne Facial",
+                                                    "Chemical Peel", "Dermaplaning", "Microneedling", "LED Light",
+                                                    "Waxing", "Lash & Brow Tint", "Parent or Guardian",
                                                     "Photo Release", "Studio Policies"])],
-        detail=(pdf1, 3, (0.0, 0.03, 0.94), ["Before your peel", "What to expect", "Patch test"],
+        detail=(pdf1, 4, (0.0, 0.03, 0.94), ["Before your peel", "What to expect", "Patch test"],
                 [("Initial each statement", "Clients initial every risk and instruction, so nothing is missed."),
                  ("Before and after", "What to avoid before a peel, and exactly what to expect after."),
                  ("Patch test and notes", "Record the patch test, the peel, layers and how the skin responded.")]),
@@ -374,13 +375,16 @@ def inside(p, tiles, cols=None, title="What&rsquo;s <i>inside</i>"):
         cols, w = 3, 225
     elif n <= 8:
         cols, w = 4, 200
+    elif n > 10:
+        cols, w = 7, 150
     else:
         cols, w = 5, 180
     t = "".join('<div class="tile"><div class="sheet" style="aspect-ratio:%s"><img src="%s"></div><p>%s</p></div>'
                 % (ar, b64(png), esc(label)) for png, label, ar in tiles)
     return art(brandline("What's inside") + '<div class="top"><h1>%s</h1></div>'
-               '<div class="grid" style="grid-template-columns:repeat(%d,%dpx);justify-content:center;top:%dpx">%s</div>'
-               % (title, cols, w, 250 if n > 3 else 300, t))
+               '<div class="grid" style="grid-template-columns:repeat(%d,%dpx);justify-content:center;top:%dpx;%s">%s</div>'
+               % (title, cols, w, 300 if n > 10 else 250 if n > 3 else 300,
+                  "column-gap:10px;row-gap:40px" if n > 10 else "", t))
 
 
 def find_pins(pdf, idx, strings):

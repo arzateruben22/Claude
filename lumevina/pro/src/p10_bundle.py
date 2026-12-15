@@ -8,7 +8,7 @@ MAX_ZIP = 19.0e6          # Etsy takes files up to 20 MB each, five per listing
 
 START = {
     "inside": [
-        ("Client Intake & Consent Kit", "Eight fillable forms, plus Word versions."),
+        ("Client Intake & Consent Kit", "Thirteen fillable forms, plus Word and Canva versions."),
         ("Aftercare Card Set", "Eight 5 x 7 cards, print sheets, phone versions and Word."),
         ("Skin Analysis & Treatment Record", "Face map, visit log and progress map."),
         ("Service Menu & Price List", "Menu, price list and a 40-description library."),
