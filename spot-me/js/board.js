@@ -723,11 +723,14 @@ import { initReviews } from "./reviews.js";
     // someone locked in: the time and place are fixed (canMove, the server's locked_in), so their controls are off
     const locked = s ? (s.partners || []).map((x) => x.name) : [];
     post.fixed = locked.length > 0 && !canMove(locked.length);
-    const waiting = s && !post.fixed && s.requests > 0 ? `${s.requests === 1 ? "Someone is" : `${s.requests} people are`} waiting. A new time or place closes their requests, and they're told.` : "";
+    // once anyone has asked, who it's for and Test Day stay as they are (the server's frozen), so those choices are off too
+    post.frozen = !!s && locked.length + (s.requests || 0) > 0;
+    post.wasTestDay = !!s && s.focus === TEST_DAY;
+    const waiting = s && !post.fixed && s.requests > 0 ? `${s.requests === 1 ? "Someone is" : `${s.requests} people are`} waiting. A new time or place closes their requests, and they're told. Who it's for stays as it is.` : "";
     $("#postIntro").textContent = s
       ? [lead, waiting || (lead || post.fixed ? "" : "Change anything until it starts."), zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
       : "One open session at a time. You can edit or delete it until it starts.";
-    $("#pFixed").textContent = post.fixed ? `Locked in with ${andList(locked)}, so the time and place are fixed.` : "";
+    $("#pFixed").textContent = post.fixed ? `Locked in with ${andList(locked)}, so the time, place and who it's for are fixed.` : "";
     $("#pFixed").hidden = !post.fixed;
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     // a new post starts at the gym Partners is showing, else the gym of my last post: usually no tap at all
@@ -752,11 +755,14 @@ import { initReviews } from "./reviews.js";
     $("#postError").textContent = "";
     openSheet("postSheet");
   }
-  /** The gym, day and time controls are off while someone is locked in (post.fixed); on for everything else. */
+  /** The gym, day and time controls are off while someone is locked in (post.fixed); who it's for and a switch to or from
+   *  Test Day are off once anyone has asked (post.frozen, the server's frozen): the picked choice stays readable. */
   function fixPlace() {
-    const off = !!(state.editing && post.fixed);
+    const off = !!(state.editing && post.fixed), frozen = !!(state.editing && post.frozen);
     $("#pGym").disabled = off; $("#pTime").disabled = off;
     $("#pDays").querySelectorAll("[data-day]").forEach((c) => { c.disabled = off; });
+    $("#pOpenTo").querySelectorAll("[data-open]").forEach((c) => { c.disabled = frozen && c.dataset.open !== post.openTo; });
+    $("#pFocus").querySelectorAll("[data-focus]").forEach((c) => { c.disabled = frozen && (c.dataset.focus === TEST_DAY) !== post.wasTestDay; });
     $("#pFixed").hidden = !off;
   }
   $("#postBtn").addEventListener("click", () => openPost());

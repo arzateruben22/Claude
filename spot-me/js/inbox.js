@@ -201,9 +201,11 @@ export function initSessions(ctx) {
       ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>`
       : `<button type="button" class="link-btn" data-act="out">Can't make it</button>`;
     const lateWarn = !host && out && lateNow(l);
+    // a private session (an accepted ask) ends with its only partner (R7), so the demo can't say the spot opens again
+    const off = s.private ? "The session is off for both of you." : "Your spot opens up again.";
     const ask = lateWarn
-      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now.` : "Your spot opens up again."}`
-      : ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : "Can't make it? Your spot opens up again.";
+      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now.` : off}`
+      : ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : `Can't make it? ${off}`;
     const why = outWhy.get(s.id) || "";
     const panel = `<div class="lk-out${lateWarn ? " is-late" : ""}" role="group" aria-labelledby="out-${esc(s.id)}" data-late="${lateWarn ? 1 : 0}">
         <p id="out-${esc(s.id)}" role="status">${ask}</p>
@@ -217,7 +219,7 @@ export function initSessions(ctx) {
     const ppl = several && people.length ? `<ul class="lk-ppl">${people.map((p) => `<li class="lk-person" data-who="${esc(p.id)}"><span>${esc(name(p))} <span class="muted">· ${esc(state(p))}</span></span> <button type="button" class="link-btn" data-act="remove" aria-label="Remove ${esc(name(p))}">Remove</button></li>`).join("")}</ul>` : "";
     return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}">
       <div class="lk-top"><span class="pill pill-ok">Locked in</span><span class="lk-count" data-starts="${esc(s.starts_at)}">${esc(countdown(s.starts_at, serverNow()))}</span></div>
-      <h3 class="lk-title">${esc(s.focus)} with ${people.length ? people.map((p, i) => (i < 2 ? `<button type="button" class="who" data-member="${esc(p.id)}">${esc(name(p))}</button>` : "")).filter(Boolean).join(", ") + (people.length > 2 ? ` +${people.length - 2}` : "") : esc(withWho || "your partner")}${people.some((p) => p.sample) ? ` <span class="pill pill-xs">Sample</span>` : ""}</h3>
+      <h3 class="lk-title">${esc(s.focus)} with ${people.length ? people.slice(0, 2).map((p, i, a) => `<span class="lk-nm"><button type="button" class="who" data-member="${esc(p.id)}">${esc(name(p))}</button>${i < a.length - 1 ? "," : ""}</span>`).join(" ") + (people.length > 2 ? ` +${people.length - 2}` : "") : esc(withWho || "your partner")}${people.some((p) => p.sample) ? ` <span class="pill pill-xs">Sample</span>` : ""}</h3>
       <p class="lk-when"><time datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time></p>
       <p class="lk-where small muted">${esc(s.gym)}</p>
       ${note ? `<p class="lk-note">${esc(note)}</p>` : ""}
@@ -399,7 +401,7 @@ export function initSessions(ctx) {
         // late_ok only once the late sentence has been on screen; the server answers would_be_late otherwise (LS7.2#100)
         await api.cancel(id, { only: "locked", late_ok: warned, ...(outWhy.get(id) ? { reason: outWhy.get(id) } : {}) });
         outOpen.delete(id); outLate.delete(id); outWhy.delete(id);
-        toast(ctx.live ? `${name(s.host)} has been told.` : "You're out. Your spot is open again.");
+        toast(ctx.live ? `${name(s.host)} has been told.` : s.private ? "You're out. That session is off." : "You're out. Your spot is open again.");
         await ctx.changed();
       } catch (err) {
         if (err.code === "would_be_late" && !warned) {
