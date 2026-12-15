@@ -1245,7 +1245,7 @@ import { initReviews } from "./reviews.js";
   const curView = () => (location.hash.slice(1).split("?")[0] || "feed");
   const sessions = initSessions({
     $, esc, initials, toast, skel, confirmBox, nav, live: LIVE, view: curView, openMember: (id) => openMember(id), openCal: (s) => openCal(s),
-    openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(),
+    openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(), myName: () => (state.me && state.me.name) || "",
     changed: () => load(), onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
     showOnBoard: (id) => { nav("#partners"); setTimeout(() => { const c = document.querySelector(`#cards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); }, 400); },
   });

@@ -8,6 +8,7 @@
    serverNow() = Date.now() + the skew measured from each answer's `now`, so countdowns follow the server's clock. */
 
 import { api, signedIn, viewerTz, demoRunOut, demoJump } from "./api.js";
+import { gateModel, drawGate, tickGates } from "./gate.js";
 import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn } from "./levels.js";
 
 let skew = 0;
@@ -277,14 +278,12 @@ export function initSessions(ctx) {
       : phase === "here" || (phase === "both" && !rv) ? `<p class="lk-here"><span class="pill pill-ok">${TICK} You're here</span></p>`
       : rv ? `<button type="button" class="btn btn-secondary" data-act="review" data-who="${esc(rv.id)}">Review ${esc(rv.name)}</button>`
       : `<button type="button" class="btn btn-primary" data-act="cal">Add to calendar</button>`;
-    const count = phase === "here" || phase === "both" ? `<span class="lk-count is-here">${TICK} Here</span>` : `<span class="lk-count" data-starts="${esc(s.starts_at)}">${esc(countdown(s.starts_at, now))}</span>`;
     const demo = ctx.live ? "" : `<p class="lk-demo">${phase === "ahead" || phase === "soon" ? `<button type="button" class="link-btn" data-act="jump-checkin">Demo: jump to check-in</button> ` : ""}<button type="button" class="link-btn" data-act="jump-end">Demo: jump to the end</button></p>`;
     const linksRow = out ? panel : lateOpen ? chips : (told || links) ? `<div class="lk-links">${told ? `<p class="lk-told" role="status">${told}</p>` : ""}${links}</div>` : "";
     return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}" data-phase="${phase}">
-      <div class="lk-top"><span class="pill pill-ok">Locked in</span>${count}</div>
+      <div class="gate" data-gate="${esc(s.id)}"></div>
       <h3 class="lk-title">${esc(s.focus)} with ${people.length ? people.slice(0, 2).map((p, i, a) => `<span class="lk-nm"><button type="button" class="who" data-member="${esc(p.id)}">${esc(name(p))}</button>${i < a.length - 1 ? "," : ""}</span>`).join(" ") + (people.length > 2 ? ` +${people.length - 2}` : "") : esc(withWho || "your partner")}${people.some((p) => p.sample) ? ` <span class="pill pill-xs">Sample</span>` : ""}</h3>
-      <p class="lk-when"><time datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time></p>
-      <p class="lk-where small muted">${esc(s.gym)}</p>
+      <p class="lk-meta"><time class="lk-when" datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time> <span class="lk-where" title="${esc(s.gym)}">· ${esc(s.gym)}</span></p>
       ${trackHtml(l, phase, reviewed)}
       ${note ? `<p class="lk-note${phase === "here" || phase === "both" || (/ is here$/.test(note)) ? " is-ok" : ""}">${esc(note)}</p>` : ""}
       ${ppl}
@@ -293,6 +292,26 @@ export function initSessions(ctx) {
       <p class="form-error" role="alert"></p>
       ${demo}
     </li>`;
+  }
+  /* the gate (slice GF, js/gate.js): the card's top scene, from the same entry and lockPhase, plus anyone asking for a seat */
+  const askingFor = (id) => ((box && box.answer) || []).filter((a) => a.type === "request" && a.session && a.session.id === id);
+  const modelOf = (l) => gateModel(l, phaseOf(l), askingFor(l.session.id), ctx.myName ? ctx.myName() : "");
+  const sigOf = (m) => JSON.stringify([m.phase, m.me, m.right, m.more]);
+  function mountGate(l) {
+    const el = document.querySelector(`#lockedList .gate[data-gate="${CSS.escape(l.session.id)}"]`);
+    if (!el) return;
+    const m = modelOf(l);
+    el.dataset.sig = sigOf(m);
+    drawGate(el, m, serverNow());
+  }
+  /** A card drawn again in place (a panel opened, a chip sent): its gate stays as it was (its dots keep their place) unless
+   *  what it shows changed, then it is drawn again. */
+  function putCard(card, l, primary) {
+    const old = card.querySelector(".gate");
+    card.outerHTML = lockedHtml(l, primary);
+    const fresh = document.querySelector(`#lockedList .gate[data-gate="${CSS.escape(l.session.id)}"]`);
+    if (old && fresh && old.dataset.sig === sigOf(modelOf(l))) fresh.replaceWith(old);
+    else mountGate(l);
   }
   function waitingHtml(w) {
     const s = w.session;
@@ -342,6 +361,7 @@ export function initSessions(ctx) {
     $("#answerList").innerHTML = answerHtml(answer, primary);
     $("#lockedWrap").hidden = !locked.length;
     $("#lockedList").innerHTML = locked.map((l) => lockedHtml(l, primary)).join("");
+    locked.forEach(mountGate);
     $("#waitingWrap").hidden = !waiting.length;
     $("#waitingN").textContent = waiting.length ? `· ${waiting.length}` : "";
     $("#waitingList").innerHTML = waiting.map(waitingHtml).join("");
@@ -481,7 +501,7 @@ export function initSessions(ctx) {
       const r = await api.late(id, Number(chip.dataset.late));
       latePick.delete(id);
       Object.assign(l, { me_late: r.minutes, late_left: Math.max(0, LOCK.lateMax - r.sent) });
-      card.outerHTML = lockedHtml(l, primaryNow());
+      putCard(card, l, primaryNow());
       document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] .lk-told`)?.focus?.();
       toast(`${otherName(l)} has been told.`);
       ctx.changed();
@@ -509,7 +529,7 @@ export function initSessions(ctx) {
     if (act === "here") return checkIn(l, b);
     if (act === "late" || act === "late-x") {   // the chips take the links row's place, in the card
       if (act === "late") latePick.add(id); else latePick.delete(id);
-      card.outerHTML = lockedHtml(l, primaryNow());
+      putCard(card, l, primaryNow());
       document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "late" ? "[data-late]" : "[data-act=late]"}`)?.focus();
       return;
     }
@@ -522,7 +542,7 @@ export function initSessions(ctx) {
     if (act === "host-edit") return ctx.openPost(s);
     if (act === "out" || act === "out-no") {
       if (act === "out") outOpen.add(id); else { outOpen.delete(id); outLate.delete(id); outWhy.delete(id); }
-      card.outerHTML = lockedHtml(l, null);
+      putCard(card, l, null);
       document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "out" ? "[data-act=out-yes]" : "[data-act=out]"}`)?.focus();
       return;
     }
@@ -537,7 +557,7 @@ export function initSessions(ctx) {
         await ctx.changed();
       } catch (err) {
         if (err.code === "would_be_late" && !warned) {
-          outLate.add(id); card.outerHTML = lockedHtml(l, null);
+          outLate.add(id); putCard(card, l, null);
           document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act=out-yes]`)?.focus();
           return;
         }
@@ -600,7 +620,7 @@ export function initSessions(ctx) {
   setInterval(() => {
     if (ctx.view() !== "sessions" || !box) return;
     const now = serverNow();
-    document.querySelectorAll("#lockedList .lk-count[data-starts]").forEach((el) => { el.textContent = countdown(el.dataset.starts, now); });
+    tickGates($("#lockedList"), (box.locked || []).map(modelOf), now);
     // a card whose phase moved on (check-in opened, the start passed) is drawn again from lockPhase; one past T+30 is read again
     // (the coral may move with it, so the screen is drawn again; open panels and chips stay open)
     const moved = (box.locked || []).some((l) => {
@@ -615,7 +635,7 @@ export function initSessions(ctx) {
       const shown = card.querySelector(".lk-out")?.dataset.late === "1";
       if (shown !== lateNow(l)) {
         const had = document.activeElement && card.contains(document.activeElement) ? document.activeElement.dataset.act || document.activeElement.dataset.why : null;
-        card.outerHTML = lockedHtml(l, null);
+        putCard(card, l, null);
         if (had) document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act="${had}"], .lk-card[data-id="${CSS.escape(id)}"] [data-why="${had}"]`)?.focus();
       }
     }
