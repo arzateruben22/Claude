@@ -92,10 +92,26 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (LK5 review): **Shows up leaked and drifted in five places.** (1) The `"own profile"` select policy on `lifters`
+  let a member read their own `lifters.rely` (late and no-show counts, moderators only) straight from PostgREST with the
+  public key and their JWT, and poll it to work out who marked them a no-show. The app never read it, so the policy is
+  dropped and no browser policy is left (`test-sql`: a member as `authenticated` reads no row). (2) A repeat no-show after
+  a moderator had closed the first report (or after any older closed report by the same person on that member) was
+  dropped silently by the unique key; `review` now opens that report again as the no-show, server and demo (scan #92).
+  (3) Live only: `spotme-train`'s `me` (log_workout, settings_save) had no `shows_up` or `kept`, so logging a workout
+  wiped the pill and the You line; both functions now share one `meView` (`_shared/lockin.ts`). (4) `refreshRely` wrote
+  zeros when a read failed, and sent every session id a member was ever locked into in one URL; it now writes nothing on a
+  failed read and reads ids 100 at a time. (5) A badge never expired without new activity; the cron also recounts badge
+  holders not recounted in a day (200 a run). The demo's sample badges (Maya, Dev) now come from a sample record added to
+  what the store counts, so the Moderate card agrees with the badge; the e2e asserts the exact record
+  ("0 kept · 0 late · 1 no-show, of 1 counted"). Tests: `LS7.3#4` and the RLS check in test-sql; test-lockin LK5 review
+  x3; test-train `me` shape; test-demo LK5 review x3; e2e scan#65 scan#92 LK5.
+
 - Dec 2026 (Slice LK5): **No-show reviews never reached the Moderate tab (scan #65, #92), and Shows up didn't exist.** A
   "Didn't show" review only emailed `MODERATOR_EMAIL`, so with email off (#4) no moderator ever saw it. `review` now also
   files a `lift_reports` row (subject the partner, reason "No-show", details the note; a second no-show of the same person
-  by the same reviewer is already in the queue, the unique key), and the demo does the same. Shows up: `refreshRely`
+  by the same reviewer is already in the queue while the first is open, the unique key; see the LK5 review entry for a
+  closed one), and the demo does the same. Shows up: `refreshRely`
   (`_shared/lockin.ts`) counts a member's commitments with the shared `commitsOf` / `commitOutcome` / `reliability` /
   `showsUp` (`levels.js`, SPEC 4.7) and writes `lifters.shows_up` and `lifters.rely`, after a lock ends, a call-off, a review
   and in the reminders cron (check-in closed in the last 24 h). Only the boolean leaves the server: a quiet pill on Partners

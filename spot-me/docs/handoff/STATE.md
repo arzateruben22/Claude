@@ -75,6 +75,13 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **LK5 review (Dec 15, 2026).** Six findings checked, all real, all fixed: no browser policy on `lifters` any more (a
+  member could read their own no-show counts with their JWT); a repeat no-show after a closed report opens it again
+  (server and demo); `spotme-train`'s `me` carries `shows_up` and `kept` (one shared `meView`), so logging a workout no
+  longer wipes the pill on the live site; `refreshRely` writes nothing on a failed read and reads ids 100 at a time; the
+  cron recounts stale badge holders so a badge expires after 180 days idle; the demo's sample badges come from a sample
+  record the Moderate card agrees with, and the e2e asserts the exact record. Cache v28. 358 unit tests, 300 e2e checks. Not deployed.
+
 - **Slice LK5, Shows up (Dec 15, 2026).** A quiet "Shows up" pill for lifters who keep their sessions (5 or more kept
   of their last 20 counted in 180 days, 90% or better, with 2 or more partners): on Partners rows, request cards and
   profiles (tap it for "Shows up: kept 5 or more locked-in sessions."). You shows my own line ("2 of 5 sessions kept
