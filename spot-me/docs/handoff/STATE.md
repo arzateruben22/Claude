@@ -75,6 +75,15 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2c (Dec 15, 2026):** the demo requests and locks in like the live site, on the same `js/lockin.js` twins
+  (store `db.v` 3, `db.autos` + `runAutos`, a 1-second `demoTicker`). Partners rows show Spot me, an Instant pill,
+  Requested + Withdraw, Locked in + Open, Full, Not this time and why you're out; your own card says "2 people want in";
+  the Post sheet says when a post will be instant (D33). Maya locks you in, Rhea declines, Jonah never answers; Sam and
+  Rhea ask to join a post at a sample gym. Demo copy promises no emails (scan #66); a banned member can't post or join
+  (scan #120); the seeded board is clock-proof and reseeds with the visitor's sessions kept (scan #12, #44, D29); sample
+  data rules hold (scan #22, KNOWN #17); a double tap can't land on the redrawn row (scan #121); "· 3 left" never wraps
+  alone (scan #109). Leo's Pull sample session is gone so the Test Day has its own host. Tests: `npm test` 261 (new
+  `scripts/test-demo.mjs`, 14), e2e 251/251. `sw.js` `spotme-v19`. Not deployed.
 - **Slice LK2b review (Dec 15, 2026):** on a Test Day (or any post under 2 hours away), joining and cancelling over and
   over now emails the host once per person, not every time, and a re-join shows in the host's Recently (scan #84). A host
   whose partner cancelled, who then moved the session and locked someone new, is reminded for the new time (scan #35).

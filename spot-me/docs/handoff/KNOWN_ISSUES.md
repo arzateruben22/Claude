@@ -17,16 +17,19 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in is live on the server but not in the demo or on the page yet (Slice LK2b → LK2c/LK2d).** The live
-    `spotme` actions now take requests the host locks in (`join` answers `status: "requested"` unless the session is
-    instant), but the page has no Lock in / Not this time buttons, no Sessions inbox and no badge until LK2c/LK2d, and
-    `demoApi` still joins at once. Don't fill `js/config.js` for real members before LK2d: a host would see nobody to lock
-    in. The schema and the actions are now in step, so the LK2a release rule (never run `schema.sql` between LK2a and
-    LK2b) is over. Notice emails go out at once, quiet hours included, until the 10-minute cron holds them (LK8). The
-    lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist but
-    nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new`
-    for everyone (asks arrive in LK7). `delete_account` still emails the host's locked partners itself and `mod_resolve`
-    doesn't yet call `lift_release` / `lift_call_off('removed')` (LK3).
+29. **The lock-in runs in the demo and on Partners rows, but Sessions isn't the inbox yet (Slice LK2c → LK2d).** Spot me
+    sends a request (live and demo), the row shows Requested / Withdraw, Locked in / Open, Not this time, and samples
+    answer in the demo. What's still missing until LK2d: a host has no Lock in / Not this time buttons on the page (the
+    own card says "2 people want in" and links to Sessions, where nothing lists them yet; `api.lock` / `api.decline`
+    exist in both backends), no Locked in card, no Recently list (the notices are stored; e2e reads them through
+    `api.sessions()`), and no badge on the Sessions tab (`pulse` already returns `inbox: { todo, news }`). Don't fill
+    `js/config.js` for real members before LK2d. Notice emails go out at once, quiet hours included, until the 10-minute
+    cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`, `asks_from`,
+    `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6),
+    `lift_ask` answers `too_new` for everyone (asks arrive in LK7). `delete_account` still emails the host's locked
+    partners itself and `mod_resolve` doesn't yet call `lift_release` / `lift_call_off('removed')` (LK3). The demo's
+    seeded Dev (+25 min) and Leo (+115 min) locked sessions (SPEC 6.2 #1-#2) and Sam's ask arrive with the cards that
+    show them (LK2d/LK4/LK7).
 
 30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
@@ -45,8 +48,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
     name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
     `spotme-reminders/index.ts`, `spotme-train/index.ts`.
-17. Sample data breaks its own rule: one sample host (`h4` in `js/demo-seed.js`) has two upcoming open sessions (Olympic
-    lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
 20. Two coral buttons on one screen, what's left after Slice G3: Partners' list follows the one-coral rule (the flat
@@ -77,6 +78,16 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice LK2c): the demo now requests and locks in like the live site, on the same `js/lockin.js` twins (store
+  `db.v` 3). Spot me on a sample session sends a request; Maya locks you in, Rhea goes with someone else, Jonah never
+  answers and the request runs out; a Test Day or a post under 2 hours away is in at once. A banned member can't post or
+  join in the demo either (scan #120). Demo toasts no longer promise emails or that anyone "has been told", and a report
+  says it stays on this phone (scan #66). The seeded board no longer breaks with the clock: Maya's session is at least
+  3.5 hours out and the store reseeds when no sample session is ahead, carrying the visitor's own sessions over (scan #12,
+  #44). Sample results never name the lifter as their own witness and confirmations stay under the monthly pair cap; the
+  Test Day has its own host, so no sample host has two open sessions (scan #22, KNOWN #17). A double tap on Spot me no
+  longer lands on the Report button of the redrawn row (scan #121), and "· 3 left" never starts a line on its own
+  (scan #109). Tests: `scripts/test-demo.mjs`, LS e2e #4–#7, #23.
 - Dec 2026 (Slice LK2b review): four holes the review found in LK2b's fixes. **A join/cancel loop still emailed the host
   every time** on an instant session (a Test Day, or any post under 2 hours away in its 5-minute grace): each cancel was a
   new `partner_out` notice with its own email, and a re-join after a cancel wrote no notice, so the host's Recently ended
