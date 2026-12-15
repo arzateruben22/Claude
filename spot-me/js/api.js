@@ -7,13 +7,14 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
-  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn } from "./levels.js";
-import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy } from "./lockin.js";
+  partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
+  CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
+import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -207,6 +208,8 @@ export async function signIn(email, name) {
   }
   db.me.role = db.me.role || "member"; if (db.me.email_ok == null) db.me.email_ok = true;
   seedMine(db);
+  seedRely(db);       // once: check-ins on the two past Test Days, so You reads "2 of 5" (SPEC 6.2 #4)
+  seedDev(db);        // once per sign-in: locked in with Dev, 25 minutes out, check-in open, a late note from him (SPEC 6.2 #1)
   seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
   saveDemo(db);
@@ -235,6 +238,37 @@ function seedMine(db, at = new Date()) {
     { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
     { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
   );
+}
+
+/* SPEC 6.2 #4: check-in rows for me and for the host on the two past Test Days that seedMine creates (on the one I hosted,
+   Maya's: commitOutcome counts a check-in only when someone else checked in too), so the You tab reads "2 of 5 sessions
+   kept toward your Shows up badge", and 3 once the Dev session is over with both checked in. Once per store. */
+function seedRely(db) {
+  if (db.seededRely) return;
+  db.seededRely = true;
+  db.checkins ||= [];
+  for (const [sid, who] of [["td-host", "me"], ["td-host", "h1"], ["td-went", "me"], ["td-went", "h4"]]) {
+    const s = db.sessions.find((x) => x.id === sid);
+    if (s && !db.checkins.some((c) => c.session_id === sid && c.lifter_id === who)) db.checkins.push({ session_id: sid, lifter_id: who, at: s.starts_at, near: null });
+  }
+}
+
+/* SPEC 6.2 #1: a private session with Dev (Dev hosts; his one board session stays his) starting 25 minutes after sign-in, on
+   a 5-minute mark, locked two days ago, so check-in is open straight away; Dev has already said he's running 5 minutes late.
+   He checks in 2.5 s after I do. Seeded again at a later sign-in only when no Dev session is ahead and nothing of mine is
+   within 90 minutes of it (Leo's, seeded after it, sits exactly 90 minutes later). */
+function seedDev(db, now = Date.now()) {
+  const ahead = (s) => s.status === "open" && /^lk-dev/.test(s.id) && Date.parse(s.starts_at) + LOCK.checkinAfterMin * 60000 > now;
+  if (db.sessions.some(ahead)) return;
+  const T = new Date(Math.ceil((now + 25 * 60000) / 300000) * 300000);   // 25 to 30 minutes out
+  if (liftBusy(lockStore(db), "me", T, null, lockRules(), now) != null) return;
+  let id = "lk-dev", n = 2; while (db.sessions.some((s) => s.id === id)) id = `lk-dev-${n++}`;
+  const made = new Date(now - 2 * 864e5).toISOString(), g = SAMPLE_GYMS[0];
+  db.sessions.push(sessionRow({ id, sample: true, host: db.members.h2, level: "advanced", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id,
+    date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Bench", partners_wanted: 1, note: "",
+    open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
+  db.partners.push(lockedRow(id, "me", made));
+  (db.late ||= []).push({ session_id: id, lifter_id: "h2", minutes: 5, sent: 1, at: new Date(now - 60000).toISOString() });
 }
 
 /* SPEC 6.2 #2: a private session with Leo (an accepted ask, Leo hosts) starting 115 minutes after sign-in, locked two days
@@ -295,7 +329,7 @@ async function send(action, body, fn) {
   }).catch(() => null);
   if (!res) fail("You seem to be offline. Try again in a moment.");
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(j.message || "Something went wrong. Try again."); e.reason = e.message; if (typeof j.code === "string") e.code = j.code; throw e; }
+  if (!res.ok) { const e = new Error(j.message || "Something went wrong. Try again."); e.reason = e.message; if (typeof j.code === "string") e.code = j.code; if (typeof j.opens_at === "string") e.opens_at = j.opens_at; throw e; }
   return j;
 }
 
@@ -464,7 +498,7 @@ function reseed(old) {
   for (const k of ["me", "messages", "presence", "reviews", "reports", "notices", "asks", "checkins", "late", "blocks"]) if (old[k] !== undefined) db[k] = old[k];
   db.links = [...db.links, ...(old.links || []).filter((l) => l.from === "me" || l.to === "me")];
   db.autos = (old.autos || []).filter((a) => keptIds.has(a.session_id));
-  db.seq = old.seq | 0; db.presenceSeeded = !!old.presenceSeeded; db.seededMine = !!old.seededMine;   // your Hide me stays as you chose it
+  db.seq = old.seq | 0; db.presenceSeeded = !!old.presenceSeeded; db.seededMine = !!old.seededMine; db.seededRely = !!old.seededRely;   // your Hide me stays as you chose it
   db.results.push(...(old.results || []).filter((r) => keptIds.has(r.session_id)));
   if (db.me) seedMine(db);
   if (old.workouts) {  // keep what you logged, your comments and your spots
@@ -576,13 +610,28 @@ function reviewsAbout(db, id, self) {
 const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
 /** Samples and tidying: kept for this page even when the browser won't store them. */
 const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
-const meOut = (me) => { const { home_gym_since: _s, place_at: _p, ...m } = me; return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "" }; };
+/* Shows up (LK5): counted from the store with the server's own commitsOf, so a late cancel or a no-show here moves it the
+   same way. Maya and Dev (SPEC 6.2) bring a sample record of sessions from before the store, added to what the store
+   counts, so their badge, the Moderate card's record and a no-show here all agree (LK5 review). */
+const SAMPLE_RELY = { h1: { kept: 6, late: 0, no_show: 0, counted: 6, partners: 3 }, h2: { kept: 5, late: 0, no_show: 0, counted: 5, partners: 2 } };
+const relyOf = (db, id) => {
+  const r = reliability(commitsOf(id, { sessions: db.sessions || [], partners: db.partners || [], checkins: db.checkins || [],
+    reviews: (db.reviews || []).map((x) => ({ session_id: x.session_id, reviewer_id: x.from, subject_id: x.about, outcome: x.outcome })) }));
+  const b = SAMPLE_RELY[id];
+  return b ? { kept: b.kept + r.kept, late: b.late + r.late, no_show: b.no_show + r.no_show, counted: b.counted + r.counted, partners: Math.max(b.partners, r.partners) } : r;
+};
+const showsUpOf = (db, id) => showsUp(relyOf(db, id));
+const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, ...m } = me; const r = db ? relyOf(db, me.id) : null;
+  return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
+    shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0 }; };
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 /** Who is in a session: the host and the people locked in (never a waiting or declined requester), as the server's peopleIn. */
 const lockedIds = (db, sid) => (db.partners || []).filter((p) => p.session_id === sid && p.status === "locked").map((p) => p.lifter_id);
 const peopleIn = (db, s) => [s.host_id, ...lockedIds(db, s.id)].filter(Boolean);
 const inSession = (db, s, id) => peopleIn(db, s).includes(id);
+/** Both checked in to that session (the review gate). */
+const bothHere = (db, sid, a, b) => [a, b].every((id) => (db.checkins || []).some((c) => c.session_id === sid && c.lifter_id === id));
 /** A session the way the server's decorate() sends it (SessionView, SPEC 3.1): partners locked in only; my row read through
  *  partnerState; requests waiting, on my own sessions only. */
 function view(db, s, me, now = new Date()) {
@@ -593,7 +642,7 @@ function view(db, s, me, now = new Date()) {
   const hosting = !!me && s.host_id === me.id;
   const { partners: _old, ...rest } = s;
   return {
-    ...rest, host: { ...pub(personOf(db, s.host_id) || s.host), shows_up: false }, gym_id: s.gym_id ?? null, gym_key: s.gym_key ?? "", note: s.note ?? "", open_to: s.open_to || "everyone",
+    ...rest, host: { ...pub(personOf(db, s.host_id) || s.host), shows_up: showsUpOf(db, s.host_id) }, gym_id: s.gym_id ?? null, gym_key: s.gym_key ?? "", note: s.note ?? "", open_to: s.open_to || "everyone",
     partners, mine: hosting, joined: my === "locked", instant: !!s.instant, private: s.visibility === "private",
     spots_left: Math.max(0, s.partners_wanted - partners.length), closes_at: s.instant ? null : new Date(requestCloses(s.starts_at)).toISOString(),
     my, my_why: my === "declined" || my === "out" ? partnerWhy(row, s, now) : null, can_again: canAskAgain(row),
@@ -626,7 +675,7 @@ function memberOf(db, id) {
     : link.status === "accepted" ? "connected" : link.status === "pending" ? (link.from === me.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.from === me.id && !link.ended ? "outgoing" : "none";
   const open = connection === "self" || connection === "connected";
-  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, note: connection === "incoming" ? link.note : "", sample: id !== "me",
+  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
 
@@ -658,6 +707,33 @@ function demoReply(db, to) {
     tidy(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
   }, 2200);
 }
+/* ── the session chat and blocks (G6), as the server's chatOf / stateOf ── */
+/** Blocked either way with me: the people the demo leaves out of the board, presence, profiles and Sessions. */
+const blockedSet = (db) => new Set((db.blocks || []).flatMap((b) => (b.blocker_id === "me" ? [b.blocked_id] : b.blocked_id === "me" ? [b.blocker_id] : [])));
+function demoChat(db, other) {
+  const st = lockStore(db);
+  const rows = st.partners.filter((p) => p.locked_at && (p.lifter_id === other || p.lifter_id === "me"));
+  const mine = (db.blocks || []).find((b) => b.blocker_id === "me" && b.blocked_id === other) || null;
+  const theirs = (db.blocks || []).find((b) => b.blocker_id === other && b.blocked_id === "me") || null;
+  return { chat: chatSession(st.sessions, rows, "me", other, new Date()), partner: isConnected(db, "me", other), mine, theirs };
+}
+const pairMsgs = (db, other) => db.messages.filter((m) => (m.from === "me" && m.to === other) || (m.from === other && m.to === "me"))
+  .sort((a, b) => a.at.localeCompare(b.at) || String(a.id).localeCompare(String(b.id)));
+const demoState = (f, all, other) => chatState({ partner: f.partner, session: f.chat, blocked: !!(f.mine || f.theirs),
+  msgs: f.chat && f.chat.live && !f.partner ? all.filter((m) => m.session_id === f.chat.session.id) : [], me: "me", other, now: new Date() });
+/** Demo (GYMS_CONNECT_SPEC 7): 2.2 s after my first quick reply in a session chat, the sample answers with one, so typing
+ *  opens. Through the same send rules (chatState), so a closed or blocked chat gets nothing. */
+function sampleChip(to) {
+  setTimeout(() => {
+    const d = demo(); if (!d.me) return;
+    const f = demoChat(d, to), all = pairMsgs(d, to), st = demoState(f, all, "me");
+    if (st.mode !== "session" || all.some((m) => m.from === to)) return;
+    d.messages.push({ id: "msg" + Date.now(), from: to, to: "me", body: QUICK.see_you, quick: "see_you", session_id: f.chat.session.id, at: new Date().toISOString(), read: false });
+    tellDemo(d, "send", { code: "ok" }, null, { me: to, target: "me", first_id: d.messages.at(-1).id, text: QUICK.see_you });
+    tidy(d); document.dispatchEvent(new CustomEvent("spotme:messages"));
+  }, demoDelay(0.88));
+}
+
 function sampleReports(db) {
   const w = db.workouts.find((x) => x.sample && x.visibility === "everyone");
   const c = db.comments[0];
@@ -674,7 +750,10 @@ function reportSubject(db, r) {
   if (r.kind === "workout") { const w = db.workouts.find((x) => x.id === r.subject); return w ? { label: `Workout: ${w.title}`, body: w.notes, member: pub(personOf(db, w.author)), hidden: !!w.hidden } : null; }
   if (r.kind === "comment") { const c = db.comments.find((x) => x.id === r.subject); return c ? { label: "Comment", body: c.body, member: pub(personOf(db, c.author)), hidden: !!c.hidden } : null; }
   if (r.kind === "message") { const m = db.messages.find((x) => x.id === r.subject); return m ? { label: "Message", body: m.body, member: pub(personOf(db, m.from)), hidden: false } : null; }
-  const m = personOf(db, r.subject); return m ? { label: "Member", body: "", member: pub(m), hidden: false } : null;
+  // a reported member's Shows up counts, for moderators only (LK5), as the server's queue item
+  const m = personOf(db, r.subject); if (!m) return null;
+  const { kept, late, no_show, counted } = relyOf(db, r.subject);
+  return { label: "Member", body: "", member: pub(m), hidden: false, rely: { kept, late, no_show, counted } };
 }
 function testDayView(db, s) {
   const me = db.me, people = peopleIn(db, s);
@@ -771,6 +850,7 @@ function lockStore(db) {
   }
   return {
     sessions: db.sessions, partners: (db.partners ||= []), asks: (db.asks ||= []), blocks: (db.blocks ||= []), presence: (db.presence ||= []),
+    checkins: (db.checkins ||= []), late: (db.late ||= []),
     lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: "everyone", created_at: null, onboarded_at: null } : null; },
     newId: () => "m" + Date.now().toString(36) + (db.seq = (db.seq | 0) + 1),
   };
@@ -821,6 +901,8 @@ function runAutos(db, now = Date.now()) {
     const st = lockStore(db), rules = lockRules();
     const row = db.partners.find((p) => p.session_id === s.id && p.lifter_id === "me");
     if (a.do === "lock") tellDemo(db, "lock", liftLock(st, s.id, a.who, "me", rules, a.at), s, { me: a.who, target: "me", requested_at: row && row.requested_at, with: nameOf(db, a.who) }, a.at);
+    // a sample person checks in a moment after I do (SPEC 6.1): the same lift_checkin a real tap runs
+    else if (a.do === "checkin") tellDemo(db, "checkin", liftCheckin(st, s.id, a.who, null, rules, a.at), s, { me: a.who, others: peopleIn(db, s).filter((x) => x !== a.who) }, a.at);
     else if (a.do === "decline") tellDemo(db, "decline", liftDrop(st, s.id, a.who, "me", "requested", null, rules, a.at), s, { me: a.who, target: "me", requested_at: row && row.requested_at }, a.at);
     // a post moved to a real gym, or made instant, since the ask was queued gets no sample asks (GC Δ L18)
     else if (a.do === "request") { if (s.host_id !== "me" || s.instant || s.status !== "open" || !SAMPLE_GYMS.some((g) => g.id === s.gym_id)) continue; const r = liftJoin(st, s.id, a.who, rules, null, a.at); tellDemo(db, "join", r, s, { me: a.who, locked: lockedIds(db, s.id).length }, a.at); }
@@ -861,6 +943,19 @@ export function demoRunOut(id) {
   return true;
 }
 
+/** Demo only (SPEC 6.3, labelled on the page, never on the live site): a locked session of mine jumps in time. "checkin": it
+ *  starts in 20 minutes (check-in is open); "end": it started 31 minutes ago (check-in has closed, the card leaves and the
+ *  review opens). Rewrites starts_at, date and start_min together (D47), so the card's day and time agree with its countdown. */
+export function demoJump(id, to) {
+  if (LIVE) return false;
+  const db = demo(), s = db.sessions.find((x) => x.id === id);
+  if (!s || !inSession(db, s, "me") || !["checkin", "end"].includes(to)) return false;
+  const T = new Date(Math.round((Date.now() + (to === "checkin" ? 20 : -31) * 60000) / 60000) * 60000);
+  Object.assign(s, { starts_at: T.toISOString(), date: ymdIn(T, s.tz || TZ), start_min: minutesIn(T, s.tz || TZ) });
+  runAutos(db); saveDemo(db);
+  return true;
+}
+
 /** Sessions in one read (SPEC 3.3, the server's inbox()): what needs my answer, what I'm locked into, what I'm waiting on,
  *  my post while nobody is locked in, Recently from my notices. Derived from the rows at read time, never from notices. */
 function demoInbox(db) {
@@ -872,14 +967,16 @@ function demoInbox(db) {
   const rowSids = new Set(myRows.filter((r) => r.status === "requested" || r.status === "locked").map((r) => r.session_id));
   const joinedS = db.sessions.filter((x) => rowSids.has(x.id) && open(x) && x.host_id !== me.id);
   const onMine = db.partners.filter((p) => hosted.some((x) => x.id === p.session_id));
-  const person = (id) => { const p = personOf(db, id); return { id, name: p ? shortName(p.name) : "Member", level: (p && p.level) || null, shows_up: false, sample: id !== "me" }; };
+  const person = (id) => { const p = personOf(db, id); return { id, name: p ? shortName(p.name) : "Member", level: (p && p.level) || null, shows_up: showsUpOf(db, id), sample: id !== "me" }; };
   const all = [...hosted, ...joinedS];
   const views = new Map(all.map((x) => [x.id, view(db, x, me, now)]));
   const isLocked = (x) => (x.host_id === me.id ? onMine : myRows).some((r) => r.session_id === x.id && r.status === "locked");
   const committed = all.filter((x) => Date.parse(x.starts_at) + LOCK.checkinAfterMin * 60000 >= n && isLocked(x));
+  const hidden = blockedSet(db);   // a blocked pair is left out on both sides (G6)
+  const unreadFrom = (id) => db.messages.filter((m) => m.from === id && m.to === me.id && !m.read).length;
   const answer = [];
   for (const x of hosted) {
-    const waiting = onMine.filter((r) => r.session_id === x.id && partnerState(r, x, now) === "requested").sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
+    const waiting = onMine.filter((r) => r.session_id === x.id && partnerState(r, x, now) === "requested" && !hidden.has(r.lifter_id)).sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
     for (const r of waiting) answer.push({ type: "request", session: views.get(x.id), from: person(r.lifter_id), requested_at: r.requested_at, closes_at: views.get(x.id).closes_at, rivals: waiting.length - 1 });
   }
   answer.sort((a, b) => Date.parse(a.closes_at || a.session.starts_at) - Date.parse(b.closes_at || b.session.starts_at));
@@ -887,32 +984,42 @@ function demoInbox(db) {
   const locked = committed.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x) => {
     const T = Date.parse(x.starts_at), lateOf = (id) => late.find((l) => l.session_id === x.id && l.lifter_id === id) || null;
     const hereOf = (id) => here.some((h) => h.session_id === x.id && h.lifter_id === id);
+    const others = peopleIn(db, x).filter((id) => id !== me.id && !hidden.has(id));
     return { session: views.get(x.id), role: x.host_id === me.id ? "host" : "partner",
-      people: peopleIn(db, x).filter((id) => id !== me.id).map((id) => ({ ...person(id), here: hereOf(id), late: (lateOf(id) || {}).minutes ?? null })),
+      people: others.map((id) => ({ ...person(id), here: hereOf(id), late: (lateOf(id) || {}).minutes ?? null, unread: unreadFrom(id) })),
+      unread: others.reduce((k, id) => k + unreadFrom(id), 0),
       me_here: hereOf(me.id), me_late: (lateOf(me.id) || {}).minutes ?? null, late_left: Math.max(0, LOCK.lateMax - ((lateOf(me.id) || {}).sent || 0)),
       my_locked_at: x.host_id === me.id ? null : (myRows.find((r) => r.session_id === x.id) || {}).locked_at || null,   // the server's inbox(), identical
       opens_at: new Date(T - LOCK.checkinBeforeMin * 60000).toISOString(), closes_at: new Date(T + LOCK.checkinAfterMin * 60000).toISOString() };
   });
+  // session chats still open once the Locked in card has gone (T + 30 min to T + 3 h), as the server's inbox()
+  const chats = chatsAfterCard(db.sessions, db.partners, me.id, now).filter((c) => !hidden.has(c.other) && personOf(db, c.other)).map((c) => {
+    const x = c.session, p = person(c.other);
+    return { session: { id: x.id, focus: x.focus, gym: x.gym, date: String(x.date).slice(0, 10), start_min: x.start_min, tz: x.tz, starts_at: x.starts_at },
+      with: { id: p.id, name: p.name, level: p.level, sample: p.sample }, unread: unreadFrom(c.other),
+      closes_at: new Date(Date.parse(x.starts_at) + CHAT.sessionAfterMin * 60000).toISOString() };
+  });
   const waiting = joinedS.filter((x) => Date.parse(x.starts_at) > n && partnerState(myRows.find((r) => r.session_id === x.id), x, now) === "requested")
     .map((x) => ({ type: "request", session: views.get(x.id), closes_at: views.get(x.id).closes_at }));
   const post = hosted.find((x) => x.visibility === "board" && !x.hidden && Date.parse(x.starts_at) > n && !lockedIds(db, x.id).length);
-  const notes = (db.notices || []).filter((x) => x.lifter_id === me.id && !NOTICE_UNLISTED.includes(x.kind)).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+  const notes = (db.notices || []).filter((x) => x.lifter_id === me.id && !NOTICE_UNLISTED.includes(x.kind) && !(x.actor_id && hidden.has(x.actor_id))).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
   const near = me.level ? db.sessions.filter((x) => x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > n && x.host_id !== me.id && isNear(me.level, x.level)).length : 0;
   const recent = notes.slice(0, 20).map((x) => ({ id: x.id, kind: x.kind, at: x.created_at, read: !!x.read_at, session_id: x.session_id, actor: x.actor_id ? person(x.actor_id) : null, line: noticeLine(x, near, now) })).filter((x) => x.line);
   const news = notes.filter((x) => !x.read_at && noticeLine(x, 0, now)).length;
   const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
-  const todo = answer.length;   // open check-ins join the count when LK4 draws I'm here (the server's inbox(), identical)
-  return { now: now.toISOString(), todo, news, answer, locked, waiting, hosting: post ? views.get(post.id) : null, recent, last };
+  const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
+  return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last };
 }
 
 const demoApi = {
   async board() {
     const db = demo(); keyDemo();
     const month = Date.now() - 30 * 864e5;
-    const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s);
+    const hidden = blockedSet(db);   // a host I blocked: their sessions are left out (G6)
+    const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s) && !hidden.has(s.host_id);
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
-    return { now: new Date().toISOString(), me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
+    return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
   },
   async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id }) {
     // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
@@ -947,7 +1054,7 @@ const demoApi = {
     }
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
-    saveDemo(db); return { me: meOut(me) };
+    saveDemo(db); return { me: meOut(me, db) };
   },
   async pulse(input = {}) {
     const c = checkPresence(input); if (!c.ok) fail(c.reason);
@@ -984,7 +1091,8 @@ const demoApi = {
     if (newPlace && r.code === "ok") db.me.place_at = new Date(now).toISOString();
     const viewer = { home_gym_key: db.me.home_gym_key || "", home_gym_since: db.me.home_gym_since || null, gym_key: r.me.status === "gym" || r.me.status === "spot" ? r.me.gym_key : "" };
     const rank = { spot: 0, gym: 1, online: 2 };
-    const people = r.people.map((p) => {
+    const hidden = blockedSet(db);
+    const people = r.people.filter((p) => !hidden.has(p.id)).map((p) => {
       const base = { id: p.id, name: shortName(p.display_name), level: p.level, sample: /^h\d$/.test(p.id) };
       return placeVisible(viewer, p, { connected: isConnected(db, "me", p.id), partner: sharesSoon(db, p.id, now) }, now)
         ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id, until: p.until }
@@ -994,7 +1102,7 @@ const demoApi = {
     const m = r.me;
     // the Sessions badge comes back with the list (my requests whose hour has come were closed by demo()'s sweep)
     const box = r.code === "slow" ? null : demoInbox(db);
-    return { ...out(r, { status: m.status, gym: m.gym, gym_id: m.gym_id, until: m.until, hidden: m.hidden, picked: m.picked }, people), inbox: box && { todo: box.todo, news: box.news } };
+    return { ...out(r, { status: m.status, gym: m.gym, gym_id: m.gym_id, until: m.until, hidden: m.hidden, picked: m.picked }, people), inbox: box && { todo: box.todo, news: box.news, bar: nowItem(box, new Date()) } };
   },
   async post(input) {
     needGood(demo());
@@ -1123,6 +1231,29 @@ const demoApi = {
   /** The old name for cancel (whatever my row is). */
   async leave(id, opts = {}) { return demoApi.cancel(id, opts); },
   async sessions() { const db = demo(); needMe(db); return demoInbox(db); },
+  /* check-in and running late (SPEC 2.4, slice LK4): the twins of lift_checkin / lift_late, the server's sentences; a sample
+     partner checks in a moment after I do (SPEC 6.1); sample people read nothing, so nobody else is told */
+  async checkin(id) {
+    const db = demo(); needGood(db);
+    const s = db.sessions.find((x) => x.id === id);
+    const r = liftCheckin(lockStore(db), id, "me", null, lockRules(), Date.now());
+    if (r.code === "gone") fail("This session was called off.");
+    if (r.code === "not_in") fail("You're not locked in to this session.");
+    if (r.code === "closed") fail("Check-in closed 30 minutes after the start.");
+    if (r.code === "early") { const e = new Error(`Check-in opens at ${fmtTime(minutesIn(new Date(r.opens_at), s.tz || TZ))}.`); e.reason = e.message; e.code = "early"; e.opens_at = r.opens_at; throw e; }
+    if (!r.again) for (const who of peopleIn(db, s)) if (who !== "me" && !(db.checkins || []).some((c) => c.session_id === id && c.lifter_id === who)) addAuto(db, "checkin", who, id);
+    saveDemo(db);
+    return { ok: true, again: !!r.again, here: r.here, need: r.need, everyone: !!r.everyone };
+  },
+  async late(id, minutes) {
+    const db = demo(); needGood(db);
+    const r = liftLate(lockStore(db), id, "me", [5, 10, 15].includes(minutes) ? minutes : null, lockRules(), Date.now());
+    const says = { bad: "Pick 5, 10 or 15 minutes.", gone: "This session was called off.", not_in: "You're not locked in to this session.", closed: "Check-in closed 30 minutes after the start.",
+      early: "You can send this from 2 hours before.", here: "You're checked in already.", enough: "You've told them three times. See you there." };
+    if (says[r.code]) { const e = new Error(says[r.code]); e.reason = e.message; e.code = r.code; throw e; }
+    saveDemo(db);
+    return { ok: true, minutes: r.minutes, sent: r.sent };
+  },
   async seen() {
     const db = demo(); const me = needMe(db), at = new Date().toISOString();
     for (const x of db.notices || []) if (x.lifter_id === me.id && !x.read_at) x.read_at = at;
@@ -1156,8 +1287,11 @@ const demoApi = {
     const done = new Set((db.reviews || []).filter((r) => r.from === me.id).map((r) => `${r.session_id}:${r.about}`));
     const items = db.sessions.filter((s) => s.status !== "cancelled" && reviewOpen(s.starts_at) && inSession(db, s, me.id))
       .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
-      .map((s) => ({ session: { id: s.id, focus: s.focus, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at },
-        people: peopleIn(db, s).filter((id) => id !== me.id && !done.has(`${s.id}:${id}`)).map((id) => personOf(db, id)).filter(Boolean).map(pub) }))
+      .map((s) => ({ session: { id: s.id, focus: s.focus, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at,
+          me_here: (db.checkins || []).some((c) => c.session_id === s.id && c.lifter_id === me.id) },
+        // the review gate (SPEC 4.4, the server's to_review): from the start when we both checked in, else after T + 30
+        people: peopleIn(db, s).filter((id) => id !== me.id && !done.has(`${s.id}:${id}`) && reviewReady(s.starts_at, bothHere(db, s.id, me.id, id), new Date()))
+          .map((id) => personOf(db, id)).filter(Boolean).map(pub) }))
       .filter((i) => i.people.length);
     return { items };
   },
@@ -1174,8 +1308,16 @@ const demoApi = {
     if (!reviewOpen(s.starts_at)) fail(Date.parse(s.starts_at) > Date.now() ? "You can review once the session has started." : "Reviews close 14 days after a session.");
     const people = peopleIn(db, s);
     if (!people.includes(me.id) || !people.includes(subjectId)) fail("You can only review people you were in a session with.");
+    if (!reviewReady(s.starts_at, bothHere(db, s.id, me.id, subjectId), new Date())) fail("Reviews open 30 minutes after the start, or at the start once you've both checked in.");
     if ((db.reviews || []).some((r) => r.session_id === s.id && r.from === me.id && r.about === subjectId)) fail("You've already reviewed them for this session.");
     (db.reviews ||= []).push({ id: "rv" + Date.now(), session_id: s.id, from: me.id, about: subjectId, ...c.value, hidden: false, at: new Date().toISOString() });
+    // a no-show reaches the Moderate tab, as the server's lift_reports row (scan #65, #92): one per reviewer and member,
+    // open again as this no-show once a moderator has closed it
+    if (c.value.outcome === "no_show") {
+      const had = (db.reports ||= []).find((r) => r.kind === "lifter" && r.subject === subjectId && r.reporter === me.id);
+      if (!had) db.reports.push({ id: "r" + Date.now(), kind: "lifter", subject: subjectId, reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), reporter: me.id, count: 1, status: "open" });
+      else if (had.status !== "open") Object.assign(had, { status: "open", reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), resolution: "" });
+    }
     saveDemo(db); return { ok: true };
   },
   async reviewHide(id) {
@@ -1191,7 +1333,7 @@ const demoApi = {
       return { from: pub(a), about: pub(b), outcome: r.outcome, tags: r.tags, note: r.note, at: r.at, sample: !!r.sample };
     }) };
   },
-  async member(id) { const db = demo(); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
+  async member(id) { const db = demo(); if (db.me && blockedSet(db).has(id)) fail(CHAT_GONE); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
   async connect(id, note) {
     const db = demo(); const me = needGood(db);
     if (needsName(me.name)) fail(NAME_FIRST);
@@ -1241,7 +1383,7 @@ const demoApi = {
     const patch = statsFrom(w, me.stats || {});
     if (Object.keys(patch).length) me.stats = { ...(me.stats || {}), ...patch };
     db.workouts.push(w); saveDemo(db);
-    return { workout: workoutView(db, w), prs: w.prs, stats: patch, me: meOut(me) };
+    return { workout: workoutView(db, w), prs: w.prs, stats: patch, me: meOut(me, db) };
   },
   async deleteWorkout(id) {
     const db = demo(); const me = needMe(db);
@@ -1397,11 +1539,13 @@ const demoApi = {
     return { ok: true, status: r.status };
   },
   async inbox() {
+    // partner threads only (an accepted connection), a blocked pair never (the server's inbox)
     const db = demo(); const me = needMe(db);
-    const threads = new Map();
+    const threads = new Map(), hidden = blockedSet(db);
     for (const m of db.messages) {
       if (m.from !== me.id && m.to !== me.id) continue;
       const other = m.from === me.id ? m.to : m.from;
+      if (!isConnected(db, me.id, other) || hidden.has(other)) continue;
       const t = threads.get(other) || { member: pub(personOf(db, other) || { id: other, name: "Member" }), unread: 0, last: null };
       if (!t.last || m.at > t.last.at) t.last = { body: m.body, at: m.at, mine: m.from === me.id };
       if (m.to === me.id && !m.read) t.unread++;
@@ -1412,24 +1556,71 @@ const demoApi = {
   },
   async thread(id) {
     const db = demo(); const me = needMe(db);
-    const msgs = db.messages.filter((m) => (m.from === me.id && m.to === id) || (m.from === id && m.to === me.id)).sort((a, b) => a.at.localeCompare(b.at));
-    msgs.forEach((m) => { if (m.to === me.id) m.read = true; });
+    const them = id !== me.id && personOf(db, id);
+    if (!them) fail(CHAT_GONE);
+    const f = demoChat(db, id);
+    if (f.theirs) fail(CHAT_GONE);
+    const all = pairMsgs(db, id), st = demoState(f, all, id);
+    const readable = f.partner || !!f.chat || (!!f.mine && Date.now() < Date.parse(f.mine.created_at) + CHAT.readDays * 864e5);
+    const shown = readable ? all.slice(-200) : [];
+    shown.forEach((m) => { if (m.to === me.id) m.read = true; });
     saveDemo(db);
-    return { member: memberOf(db, id), connected: isConnected(db, me.id, id), messages: msgs.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === me.id })) };
+    const s0 = f.chat ? f.chat.session : null;
+    return { member: { ...pub(them), sample: id !== "me" }, connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned, wait: st.wait, full: st.full, closes_at: st.closes_at,
+      session: s0 ? { id: s0.id, focus: s0.focus, date: s0.date, start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null, can_keep: false, blocked: !!f.mine, quick: QUICK,
+      messages: shown.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === me.id, quick: m.quick || null })) };
   },
+  /** body: typed words, or { quick: id } for a quick reply (the server writes its text). */
   async send(id, body) {
-    const db = demo(); const me = needMe(db);
+    const db = demo(); const me = needGood(db);
     if (needsName(me.name)) fail(NAME_FIRST);
-    if (!isConnected(db, me.id, id)) fail("You can message people you're connected with.");
-    const c = checkComment(body, WLIMITS.message); if (!c.ok) fail(c.reason);
-    const m = { id: "msg" + Date.now(), from: me.id, to: id, body: c.value, at: new Date().toISOString(), read: false };
+    const them = id !== me.id && personOf(db, id);
+    if (!them) fail(CHAT_CLOSED);
+    const f = demoChat(db, id), all = pairMsgs(db, id), st = demoState(f, all, id);
+    if (st.mode === "closed") fail(CHAT_CLOSED);
+    const name = shortName(them.name);
+    const quick = body && typeof body === "object" ? String(body.quick ?? "") : null;
+    let text = "";
+    if (quick != null) { text = quickText(quick) || ""; if (!text) fail("Pick one of the quick replies."); }
+    if (st.wait) fail(`Wait for ${name} to answer.`);
+    if (st.full) fail("That's the limit for this chat. Pick it up at the gym.");
+    if (quick == null) {
+      if (st.mode === "session" && !st.can_type) fail(`Quick replies until ${name} answers.`);
+      const c = checkComment(body, st.mode === "partner" ? CHAT.partnerMax : CHAT.sessionMax); if (!c.ok) fail(c.reason);
+      const hit = st.mode === "session" ? contactIn(c.value) : "";
+      if (hit) fail(`Take out "${hit}". Contact details are for partners you keep.`);
+      text = c.value;
+    }
+    const m = { id: "msg" + Date.now(), from: me.id, to: id, body: text, quick, session_id: st.mode === "session" ? f.chat.session.id : null, at: new Date().toISOString(), read: false };
     db.messages.push(m); saveDemo(db);
-    if (db.members[id]) demoReply(db, id);
-    return { message: { id: m.id, body: m.body, at: m.at, mine: true } };
+    if (db.members[id]) { if (st.mode === "session") sampleChip(id); else demoReply(db, id); }
+    return { message: { id: m.id, body: m.body, at: m.at, mine: true, quick } };
+  },
+  /** Block (G6): silent, through the twin the server runs; what it released goes to sample people (who read nothing). */
+  async block(id) {
+    const db = demo(); const me = needMe(db);
+    if (id === me.id) fail("That's you.");
+    if (!personOf(db, id) || (db.blocks || []).some((b) => b.blocker_id === id && b.blocked_id === me.id)) fail(CHAT_GONE);
+    const r = liftBlock(lockStore(db), me.id, id, Date.now());
+    const l = linkOf(db, me.id, id);   // the demo's own connection rows (lift_connections on the server)
+    if (l && (l.status === "accepted" || l.status === "pending")) { l.status = l.status === "accepted" ? "ended" : "withdrawn"; l.ended = true; }
+    saveDemo(db);
+    return { ok: true, again: !!r.again };
+  },
+  async unblock(id) {
+    const db = demo(); const me = needMe(db);
+    db.blocks = (db.blocks || []).filter((b) => !(b.blocker_id === me.id && b.blocked_id === id));
+    saveDemo(db); return { ok: true };
+  },
+  async blocks() {
+    const db = demo(); const me = needMe(db);
+    return { blocks: (db.blocks || []).filter((b) => b.blocker_id === me.id && personOf(db, b.blocked_id)).sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((b) => ({ ...pub(personOf(db, b.blocked_id)), at: b.created_at, sample: b.blocked_id !== "me",
+        chat: pairMsgs(db, b.blocked_id).length > 0 && Date.now() < Date.parse(b.created_at) + CHAT.readDays * 864e5 })) };   // as the server's blocks
   },
   async saveSettings({ email_ok }) {
     const db = demo(); const me = needMe(db);
-    me.email_ok = !!email_ok; saveDemo(db); return { me: meOut(me) };
+    me.email_ok = !!email_ok; saveDemo(db); return { me: meOut(me, db) };
   },
   async deleteAccount() {
     const db = demo(); const me = needMe(db);
@@ -1443,6 +1634,7 @@ const demoApi = {
     db.messages = db.messages.filter((m) => m.from !== me.id && m.to !== me.id);
     db.results = db.results.filter((r) => r.lifter_id !== me.id);
     db.links = db.links.filter((l) => l.from !== me.id && l.to !== me.id);
+    db.blocks = (db.blocks || []).filter((b) => b.blocker_id !== me.id && b.blocked_id !== me.id);
     db.me = null; saveDemo(db); return { ok: true };
   },
   /** Demo only: six weeks of sample training in your name, so the charts have something to show. */
@@ -1465,7 +1657,7 @@ const demoApi = {
         lifts: [{ ex: "deadlift", sets: [{ reps: 3, kg: 300 }] }], cardio: [], duration_min: 50, prs: [], created_at: new Date().toISOString(), flags: [{ ex: "deadlift", why: "above_elite", value: 330, limit: 324 }] });
       db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: SR, done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
     }
-    saveDemo(db); return { me: meOut(me) };
+    saveDemo(db); return { me: meOut(me, db) };
   },
   async modFlags() {
     const db = demo(); needMod(db);
@@ -1529,6 +1721,8 @@ const liveApi = {
   decline: (id, lifter) => call("decline", { id, lifter }),
   cancel: (id, opts = {}) => call("cancel", { id, ...opts }),
   sessions: () => call("sessions"),
+  checkin: (id) => call("checkin", { id }),
+  late: (id, minutes) => call("late", { id, minutes }),
   seen: () => call("seen"),
   calendarLink: () => call("calendar_link"),
   calendarReset: () => call("calendar_reset"),
@@ -1562,7 +1756,10 @@ const liveApi = {
   modClear: (type, id, ok) => call("mod_clear", { type, id, ok }, "spotme-train"),
   inbox: () => call("inbox", {}, "spotme-train"),
   thread: (id) => call("thread", { id }, "spotme-train"),
-  send: (id, body) => call("send", { id, body }, "spotme-train"),
+  send: (id, body) => call("send", body && typeof body === "object" ? { id, quick: body.quick } : { id, body }, "spotme-train"),
+  block: (id) => call("block", { id }),
+  unblock: (id) => call("unblock", { id }),
+  blocks: () => call("blocks"),
   saveSettings: (p) => call("settings_save", p, "spotme-train"),
   deleteAccount: () => call("delete_account", {}, "spotme-train"),
   modReports: () => call("mod_reports", {}, "spotme-train"),

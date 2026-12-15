@@ -184,6 +184,10 @@
           <h2 class="h3 ib-head" id="waitingHead">Waiting <span class="ib-n" id="waitingN"></span></h2>
           <ul class="wt-list" id="waitingList"></ul>
         </section>
+        <section class="ib-sec" id="chatAfterWrap" aria-labelledby="chatAfterHead" hidden>
+          <h2 class="h3 ib-head" id="chatAfterHead">Session chat</h2>
+          <ul class="wt-list" id="chatAfterList"></ul>
+        </section>
         <section class="ib-sec rv-wrap" id="reviewWrap" hidden>
           <div class="rv-head"><h2 class="h3">Review your partners</h2><span class="small muted">Only people you trained with · 14 days</span></div>
           <ul class="cards" id="reviewList"></ul>
@@ -219,6 +223,7 @@
       <h2 class="h2" id="youName">Your progress</h2>
       <div class="row" id="youBadges"></div>
       <p class="small muted" id="youGym" hidden></p>
+      <p class="small muted" id="youRely" hidden></p>
       <div class="row"><button type="button" class="btn btn-brand" data-log>+ Log a workout</button><button type="button" class="btn btn-secondary" data-open-profile-btn>Profile, stats &amp; settings</button></div>
     </div>
     <div class="board gutter container">
@@ -421,6 +426,11 @@
 
     <div class="field-group"><label class="label" for="prContact">Contact for connections <span class="muted" style="font-weight:400">(optional)</span></label><input class="field" id="prContact" maxlength="80" placeholder="e.g. Instagram handle or a number"><span class="hint">Only people you've connected with see this. Never shown on the board.</span></div>
 
+    <fieldset class="settings" id="privacyBox"><legend class="label">Privacy</legend>
+      <div class="block-box"><span><b id="blockHead">Blocked</b><span class="hint">Blocked members can't see your sessions or profile, message you or ask you to train, and they aren't told. Block someone from a chat's Block or report.</span></span>
+        <ul class="block-list" id="blockList" aria-labelledby="blockHead"></ul></div>
+    </fieldset>
+
     <fieldset class="settings"><legend class="label">Settings</legend>
       <label class="switch-row"><span><b>Emails</b><span class="hint">Join notices, session reminders, connection requests and a nudge when a message is waiting. Sign-in links always arrive.</span></span><input type="checkbox" class="switch" id="setEmail"></label>
       <label class="switch-row" id="setModRow" hidden><span><b>Moderator view (demo)</b><span class="hint">Try the moderator tools with sample reports.</span></span><input type="checkbox" class="switch" id="setMod"></label>
@@ -563,23 +573,37 @@
 <!-- ═══ MESSAGES ═══ -->
 <dialog class="sheet" id="msgSheet" aria-labelledby="msgName">
   <div class="sheet-inner msg-inner">
-    <div class="sheet-head"><h2 class="h2" id="msgName">Message</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-head cx-head">
+      <div class="cx-who"><h2 class="h2" id="msgName">Message</h2><p class="small muted cx-sub" id="msgSub" hidden></p></div>
+      <button type="button" class="link-btn cx-block" id="msgBlockBtn" aria-expanded="false" aria-controls="msgBlock">Block or report</button>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="cx-panel" id="msgBlock" role="group" aria-labelledby="msgBlockAsk" hidden>
+      <p id="msgBlockAsk"></p>
+      <div class="cx-acts"><button type="button" class="btn btn-secondary btn-sm" id="msgBlockYes">Block</button><button type="button" class="btn btn-secondary btn-sm" id="msgBlockReport">Block and report</button></div>
+      <div class="cx-acts"><button type="button" class="link-btn" id="msgReportOnly">Report only</button><button type="button" class="link-btn" id="msgBlockNo">Cancel</button></div>
+    </div>
     <ul class="msg-list" id="msgList" aria-live="polite"></ul>
-    <form class="comment-form" id="msgForm" novalidate>
+    <p class="small muted cx-hint" id="msgHint" hidden></p>
+    <div class="qr-row" id="msgQuick" role="group" aria-label="Quick replies" hidden></div>
+    <form class="comment-form" id="msgForm" novalidate hidden>
       <label class="sr-only" for="msgText">Message</label>
       <textarea class="field" id="msgText" maxlength="500" rows="1" placeholder="Message" autocomplete="off"></textarea>
       <button type="submit" class="btn btn-brand btn-sm" id="msgSend">Send</button>
     </form>
-    <p class="small muted" id="msgClosed" hidden>You're no longer connected, so you can't send messages here.</p>
+    <p class="small muted cx-closed" id="msgClosed" hidden></p>
     <p class="form-error" id="msgError" role="alert"></p>
   </div>
 </dialog>
+
+<!-- the now-bar (SPEC 5.1): on Feed, Partners and You while a check-in is open or a request waits for my answer -->
+<aside class="now-bar" id="nowBar" aria-label="Right now" hidden><p class="nb-line" id="nbLine"></p><p class="sr-only" id="nbLive" role="status"></p><button type="button" class="btn btn-primary btn-sm" id="nbBtn"></button></aside>
 
 <!-- phone navigation: a bottom tab bar, like most fitness apps -->
 <nav class="bottom-nav bn-expand" aria-label="Views">
   <a href="#feed" data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="bn-label">Feed</span></a>
   <a href="#partners" data-view="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg><span class="bn-label">Partners</span><span class="tab-count" data-req-count hidden></span></a>
-  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span><span class="tab-count" data-todo-count hidden></span></a>
+  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span> <span class="tab-count" data-todo-count hidden></span></a>
   <a href="#you" data-view="you" data-bottom-me><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg><span class="bn-label" data-me-label>You</span></a>
 </nav>
 

@@ -119,18 +119,22 @@ create table if not exists lift_connections (
 create unique index if not exists lift_connections_pair on lift_connections (least(requester_id, addressee_id), greatest(requester_id, addressee_id));
 create index if not exists lift_connections_addressee on lift_connections (addressee_id, status);
 
--- ── messages between accepted connections ──
+-- ── messages: between partners (accepted connections), and the session chat between a host and a person locked into
+-- that host's session (GC part C, slice G6: session_id set, quick replies first) ──
 create table if not exists lift_messages (
   id            uuid primary key default gen_random_uuid(),
   sender_id     uuid not null references lifters (id) on delete cascade,
   recipient_id  uuid not null references lifters (id) on delete cascade,
   body          text not null check (length(body) between 1 and 500),
+  session_id    uuid references lift_sessions (id) on delete set null,   -- null: partners
+  quick         text constraint lift_messages_quick_check check (quick is null or quick ~ '^[a-z_]{2,24}$'),   -- a QUICK id; null: typed
   read_at       timestamptz,
   created_at    timestamptz not null default now(),
   check (sender_id <> recipient_id)
 );
 create index if not exists lift_messages_pair on lift_messages (least(sender_id, recipient_id), greatest(sender_id, recipient_id), created_at desc);
 create index if not exists lift_messages_unread on lift_messages (recipient_id) where read_at is null;
+create index if not exists lift_messages_received on lift_messages (recipient_id, created_at desc);   -- inbox by recipient and the account-delete cascade (scan #127)
 
 -- ── reports (Bite Club shape) ──
 create table if not exists lift_reports (
@@ -259,7 +263,7 @@ create table if not exists request_log (
 );
 create index if not exists request_log_key_at on request_log (key, at);
 
--- ── row level security: on everywhere; members read only their own profile row ──
+-- ── row level security: on everywhere, and no policies: the browser reads nothing straight from the tables ──
 alter table lifters        enable row level security;
 alter table lift_sessions  enable row level security;
 alter table lift_partners  enable row level security;
@@ -274,8 +278,9 @@ alter table test_results   enable row level security;
 alter table lift_reviews   enable row level security;
 alter table sent_messages  enable row level security;
 alter table request_log    enable row level security;
+-- every read goes through the edge functions (service role). The old "own profile" policy let a member read their own
+-- lifters.rely (no-show and late counts, moderators only) with the public key and their JWT, so it goes (LK5 review)
 drop policy if exists "own profile" on lifters;
-create policy "own profile" on lifters for select using (auth.uid() = id);
 
 -- ── upgrading a database made from an earlier version of this file ──
 -- ("create table if not exists" leaves old tables alone, so new columns and wider checks are added here)
@@ -287,6 +292,13 @@ alter table lift_connections add column if not exists session_id uuid references
 alter table lift_connections add column if not exists ended_at timestamptz;
 alter table lift_connections drop constraint if exists lift_connections_status_check;
 alter table lift_connections add constraint lift_connections_status_check check (status in ('pending', 'accepted', 'declined', 'withdrawn', 'ended'));
+-- the session chat (GC part C, G6) on an older lift_messages; lift_messages_sent serves the thread and inbox by sender, lift_messages_received inbox by recipient (scan #127)
+alter table lift_messages add column if not exists session_id uuid references lift_sessions (id) on delete set null;
+alter table lift_messages add column if not exists quick text;
+alter table lift_messages drop constraint if exists lift_messages_quick_check;
+alter table lift_messages add constraint lift_messages_quick_check check (quick is null or quick ~ '^[a-z_]{2,24}$');
+create index if not exists lift_messages_sent on lift_messages (sender_id, recipient_id, created_at desc);
+create index if not exists lift_messages_received on lift_messages (recipient_id, created_at desc);
 alter table sent_messages drop column if exists email;   -- addresses outlived deleted accounts (scan #125)
 alter table lift_sessions add column if not exists lat double precision;
 alter table lift_sessions add column if not exists lng double precision;
@@ -545,8 +557,8 @@ create table if not exists lift_notices (
 create index if not exists lift_notices_inbox on lift_notices (lifter_id, created_at desc);
 create index if not exists lift_notices_unsent on lift_notices (created_at) where emailed_at is null;
 
--- ── blocks (GC part D; C6): the table and the check now, so join and ask refuse a blocked pair from day one.
--- lift_block() and its UI come with the session chat (G6). ──
+-- ── blocks (GC part D; C6): the table and lift_blocked came first (LK2a), so join and ask refuse a blocked pair from
+-- day one; lift_block() came with the session chat (G6). Only lift_block writes this table. ──
 create table if not exists lift_blocks (
   blocker_id  uuid not null references lifters (id) on delete cascade,
   blocked_id  uuid not null references lifters (id) on delete cascade,
@@ -1108,6 +1120,43 @@ begin
   return jsonb_build_object('requests', reqs, 'asks', asks);
 end $$;
 
+-- One member blocks another (GC part D, slice G6). Silent: their connection ends (accepted → ended, pending → withdrawn),
+-- pending asks between them are withdrawn, every request or lock between them in a session not yet started ends with
+-- end_code 'blocked' and never late, and a private session left with nobody locked in is off.
+-- { code: 'ok', again, released: [{ session_id, host_id, lifter_id, was_locked }], asks: [ids] } or { code: 'self' }
+create or replace function lift_block(p_blocker uuid, p_blocked uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int; released jsonb; asks jsonb;
+begin
+  if p_blocker = p_blocked then return jsonb_build_object('code', 'self'); end if;
+  perform lift_guard(array[p_blocker, p_blocked]);
+  insert into lift_blocks (blocker_id, blocked_id) values (p_blocker, p_blocked) on conflict do nothing;
+  get diagnostics n = row_count;
+  update lift_connections set status = case when status = 'accepted' then 'ended' else 'withdrawn' end, ended_at = now()
+  where status in ('pending', 'accepted')
+    and least(requester_id, addressee_id) = least(p_blocker, p_blocked) and greatest(requester_id, addressee_id) = greatest(p_blocker, p_blocked);
+  with gone as (
+    update lift_asks set status = 'withdrawn', responded_at = now()
+    where status = 'pending' and ((from_id = p_blocker and to_id = p_blocked) or (from_id = p_blocked and to_id = p_blocker))
+    returning id)
+  select coalesce(jsonb_agg(id order by id), '[]'::jsonb) into asks from gone;
+  with gone as (
+    update lift_partners p set status = case when p.status = 'requested' then 'expired' else 'cancelled' end,
+      ended_at = now(), ended_by = 'system', end_code = 'blocked', late_cancel = false
+    from lift_sessions s
+    where s.id = p.session_id and p.status in ('requested', 'locked') and s.starts_at > now()
+      and ((s.host_id = p_blocker and p.lifter_id = p_blocked) or (s.host_id = p_blocked and p.lifter_id = p_blocker))
+    returning p.session_id, s.host_id, p.lifter_id, (p.locked_at is not null) as was_locked)
+  select coalesce(jsonb_agg(jsonb_build_object('session_id', session_id, 'host_id', host_id, 'lifter_id', lifter_id, 'was_locked', was_locked)
+    order by session_id, lifter_id), '[]'::jsonb)
+  into released from gone;
+  update lift_sessions s set status = 'cancelled', cancelled_at = now(), cancel_code = 'empty', updated_at = now()
+  where s.visibility = 'private' and s.status = 'open' and s.starts_at > now() and s.host_id in (p_blocker, p_blocked)
+    and not exists (select 1 from lift_partners p where p.session_id = s.id and p.status = 'locked')
+    and exists (select 1 from lift_partners p where p.session_id = s.id and p.end_code = 'blocked');
+  return jsonb_build_object('code', 'ok', 'again', n = 0, 'released', released, 'asks', asks);
+end $$;
+
 -- A member is banned, or is about to delete their account: everything they still had ahead of them is released.
 -- [{ kind: 'session', session_id, told } | { kind: 'partner', session_id, host_id, was_locked } | { kind: 'ask', ask_id, other_id, other_asked }]
 -- (other_asked: the other member sent the ask; only an asker is told it closed)
@@ -1162,13 +1211,15 @@ revoke all on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(u
   lift_clear_offers(uuid, timestamptz, uuid, int), lift_post(uuid, jsonb, jsonb), lift_join(uuid, uuid, jsonb, timestamptz),
   lift_lock(uuid, uuid, uuid, jsonb), lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean), lift_call_off(uuid, uuid, text, jsonb),
   lift_edit(uuid, uuid, jsonb, jsonb), lift_checkin(uuid, uuid, boolean, jsonb), lift_late(uuid, uuid, int, jsonb),
-  lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb)
+  lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb),
+  lift_block(uuid, uuid)
   from public, anon, authenticated;
 grant execute on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(uuid, timestamptz, uuid, int),
   lift_clear_offers(uuid, timestamptz, uuid, int), lift_post(uuid, jsonb, jsonb), lift_join(uuid, uuid, jsonb, timestamptz),
   lift_lock(uuid, uuid, uuid, jsonb), lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean), lift_call_off(uuid, uuid, text, jsonb),
   lift_edit(uuid, uuid, jsonb, jsonb), lift_checkin(uuid, uuid, boolean, jsonb), lift_late(uuid, uuid, int, jsonb),
-  lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb)
+  lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb),
+  lift_block(uuid, uuid)
   to service_role;
 
 -- ── hourly reminders (pg_cron + pg_net, as in Lumevina). scripts/setup-supabase.mjs schedules the block below as written.

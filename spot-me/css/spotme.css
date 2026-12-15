@@ -450,8 +450,37 @@ details.numbers summary { cursor: pointer; font-size: 13px; color: hsl(var(--mut
 .comment-form .field { flex: 1; height: 44px; }
 .comment-form textarea.field { resize: none; padding-top: 11px; max-height: 120px; }
 .comment-form .btn { flex: none; }
-.msg-inner { grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: min(70dvh, 640px); }
-.msg-list { list-style: none; margin: 0; padding: 4px 2px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 55dvh; }
+.msg-inner { display: flex; flex-direction: column; gap: 10px; min-height: min(70dvh, 640px); max-height: min(94dvh, 900px); }
+.msg-list { list-style: none; margin: 0; padding: 4px 2px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.msg-inner .form-error:empty { display: none; }
+.msg-inner .comment-form { position: static; padding-block: 0; }
+.msg-inner .comment-form textarea.field { min-height: 44px; }
+/* the session chat (G6): Block or report always in the header; one scrolling row of quick replies; the closed line */
+.cx-head { gap: 8px; }
+.cx-who { flex: 1; min-width: 0; }
+.cx-who .h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-sub { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-block { flex: none; min-height: 44px; padding: 0 4px; font-size: 14px; }
+.cx-panel { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid hsl(var(--border)); border-radius: var(--radius-card); background: hsl(var(--muted) / .45); font-size: 14.5px; }
+.cx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.cx-acts .link-btn { min-height: 44px; padding: 0 2px; font-size: 14.5px; }
+.cx-hint, .cx-closed { margin: 0; }
+.qr-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 0; flex: none; max-width: 100%; }
+.qr-row::-webkit-scrollbar { display: none; }
+.qr-row .chip { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; }
+.cx-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: hsl(var(--primary)); vertical-align: middle; }
+.lk-p-acts { display: flex; gap: 14px; flex: none; }
+/* You > Privacy > Blocked */
+.block-box { display: grid; gap: 8px; }
+.block-box > span { display: grid; gap: 3px; font-size: 14.5px; }
+.block-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.block-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; }
+.block-row > span { min-width: 0; overflow-wrap: anywhere; }
+/* a short screen (the keyboard is up): the chat keeps the latest bubble, the chips and the field in view */
+@media (max-height: 420px) {
+  .msg-inner { padding-top: 10px; gap: 6px; }
+  .msg-inner .cx-sub { display: none; }
+}
 .bubble { max-width: 82%; align-self: flex-start; display: grid; gap: 3px; }
 .bubble p { padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: hsl(var(--muted)); font-size: 14.5px; overflow-wrap: anywhere; white-space: pre-line; }
 .bubble.mine { align-self: flex-end; justify-items: end; }
@@ -1199,14 +1228,14 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .rq-card .form-error, .lk-card .form-error { margin: 0; }
 /* the Locked in card */
 .lk-card { display: grid; gap: 6px; padding: 16px; border-color: hsl(var(--ok) / .35); }
-.lk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.lk-count { font: 600 14px/1 var(--font-display); color: hsl(var(--foreground)); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lk-title { margin: 4px 0 0; font: 600 1.1rem/1.3 var(--font-display); overflow-wrap: anywhere; }
+.lk-title { margin: 0; font: 600 1.1rem/1.3 var(--font-display); overflow-wrap: anywhere; }
 .lk-title .lk-nm { white-space: nowrap; }   /* a name keeps its comma: a line never starts with ", " */
 .lk-title .who { display: inline-block; min-height: 44px; line-height: 44px; margin: -11px 0; }   /* a 44px target; the negative margin keeps the title's line height */
-.lk-when, .lk-where { margin: 0; overflow-wrap: anywhere; }
+.lk-meta { margin: 0; display: flex; gap: 0 6px; font-size: 14.5px; white-space: nowrap; }
+.lk-when { flex: none; }
+.lk-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: hsl(var(--muted-foreground)); }   /* one line: the gym gives way, the time never does */
 .lk-note { margin: 2px 0 0; font-size: 14px; color: hsl(var(--warn)); }
-.lk-acts { margin-top: 8px; }
+.lk-acts { margin-top: 4px; }
 .lk-acts .btn { width: 100%; height: 48px; }
 .lk-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .lk-links .link-btn { min-height: 44px; padding: 0; font-size: 14.5px; }
@@ -1218,6 +1247,75 @@ dialog.gp-sheet { height: min(94dvh, 900px); }
 .lk-why .chip { padding-inline: 12px; font-size: 14px; }
 .lk-why-label { margin: 2px 0 0; }
 .lk-out.is-late > p:first-child { color: hsl(var(--warn)); font-weight: 600; }
+/* LK4: check-in, running late, the tracker (SPEC 5.4) */
+.lk-note.is-ok { color: hsl(var(--ok)); }
+.lk-here { margin: 0; display: flex; justify-content: center; align-items: center; min-height: 48px; }
+.lk-here .pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 14.5px; }
+.lk-track { margin: 4px 0 0; padding: 2px 0 0; }
+.lk-track .st { gap: 4px; }
+.lk-track .st-dot { width: 18px; height: 18px; border-width: 1.5px; }
+.lk-track .st-dot svg { width: 11px; height: 11px; }
+.lk-track .st-line { top: 8px; left: calc(50% + 12px); right: calc(-50% + 12px); }
+.lk-track .st-label { font-size: 10.5px; white-space: nowrap; }
+.lk-track .st.is-cur .st-dot { transform: none; box-shadow: 0 0 0 4px hsl(var(--foreground) / .08); }
+/* ── the gate on the Locked in card (slice GF, js/gate.js): one dotted stream per person into the countdown plate ── */
+.gate-scene { position: relative; isolation: isolate; margin: -2px 0 0; }
+.gate-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.gate-path { fill: none; stroke: hsl(var(--foreground) / .4); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: .01 5; }
+.gate-path.is-open { opacity: .3; }
+.gate-path.is-requested, .gate-path.is-more { opacity: .55; }
+.gate-path.is-late { stroke: hsl(var(--warn) / .85); }
+.gate-path.is-here { stroke: hsl(var(--ok)); stroke-dasharray: none; stroke-width: 2; }
+.gate-mote { position: absolute; left: 0; top: 0; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: hsl(var(--brand)); box-shadow: 0 0 8px hsl(var(--brand) / .7); opacity: 0; pointer-events: none; will-change: transform, opacity; }
+.gate-mote.is-late { background: hsl(var(--warn)); box-shadow: 0 0 8px hsl(var(--warn) / .6); }
+.gate-p { position: absolute; z-index: 1; display: grid; justify-items: center; gap: 2px; width: 76px; translate: -50% 0; text-align: center; }
+.gate-p .gate-av { width: 36px; height: 36px; font-size: 12.5px; }
+.gate-p.is-compact { width: 30px; }
+.gate-p.is-compact .gate-av { width: 30px; height: 30px; font-size: 11px; }
+.gate-p.is-here .gate-av { box-shadow: 0 0 0 2px hsl(var(--ok)); }
+.gate-p.is-late .gate-av { box-shadow: 0 0 0 2px hsl(var(--warn)); }
+.gate-p.is-requested .gate-av { opacity: .7; border-style: dashed; }
+.gate-p.is-more .gate-av { background: transparent; color: hsl(var(--muted-foreground)); font-size: 10.5px; }
+.gate-nm { max-width: 100%; font: 600 12px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-st { font: 500 9.5px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.gate-p.is-here .gate-st { color: hsl(var(--ok)); }
+.gate-p.is-late .gate-st { color: hsl(var(--warn)); }
+.gate-plate { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; translate: -50% -50%; display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: 50%;
+  background: radial-gradient(circle, hsl(var(--background)) 0 30%, hsl(var(--muted)) 31% 100%); border: 2px solid hsl(var(--border)); }
+.gate-ring { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); rotate: -90deg; pointer-events: none; }
+.gate-ring circle { fill: none; stroke: hsl(var(--brand)); stroke-width: 3; stroke-linecap: round; }
+.gate-count { position: relative; font: 800 12.5px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.gate-unit { position: relative; font: 500 8.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.gate-unit:empty { display: none; }
+.gate-plate.is-open { border-color: hsl(var(--brand) / .45); }
+.gate-plate.is-done { background: hsl(var(--ok)); border-color: hsl(var(--ok)); color: hsl(var(--background)); }
+.gate-plate.is-done .gate-ring, .gate-plate:not(.is-open) .gate-ring { display: none; }   /* a zero ring with round caps would paint a dot */
+.gate-plate.is-done .gate-unit { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .gate-mote { display: none; } }
+.lk-late { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lk-late .chip { min-height: 44px; padding-inline: 14px; font-size: 14.5px; }
+.lk-late .lk-late-x { min-width: 44px; justify-content: center; }
+.lk-told { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font-size: 14.5px; color: hsl(var(--muted-foreground)); flex-basis: 100%; }
+.lk-told .link-btn { min-height: 44px; padding: 0; }
+.lk-demo { margin: 0; display: flex; flex-wrap: wrap; gap: 0 16px; border-top: 1px dashed hsl(var(--border)); padding-top: 2px; }
+.lk-demo .link-btn { min-height: 44px; padding: 0; font-size: 13px; color: hsl(var(--muted-foreground)); }
+/* the now-bar (SPEC 5.1): one line above the tab bar on Feed, Partners and You while a check-in is open or an answer waits */
+.now-bar { position: fixed; z-index: 34; left: 50%; translate: -50% 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100vw - 24px));
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 6px 6px 16px; border-radius: 16px;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--ok) / .45); box-shadow: 0 10px 32px hsl(0 0% 0% / .35); }
+.now-bar[hidden] { display: none; }
+.now-bar .nb-line { flex: 1; min-width: 0; margin: 0; font: 600 14.5px/1.3 var(--font-display); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.now-bar .nb-line .muted { font-weight: 500; }
+.now-bar .btn { flex: none; min-height: 44px; }
+.now-bar.is-done { border-color: hsl(var(--ok)); }
+.now-bar.is-done .nb-line { color: hsl(var(--ok)); }
+body.has-now-bar { padding-bottom: 84px; }
+body.has-now-bar .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 720px) {
+  .now-bar { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  body.has-now-bar { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+  body.has-now-bar .toast { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+}
 /* a host's people, one line each with Remove */
 .lk-ppl { list-style: none; margin: 2px 0 0; padding: 0; display: grid; }
 .lk-person { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; }
@@ -1252,3 +1350,11 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .ib-sec.rv-wrap { padding-top: 0; }
 /* the smallest phones: the current tab's count sits on its corner, so "Sessions" keeps its whole label */
 @media (max-width: 360px) { .bn-expand > [aria-current="page"] .tab-count { position: absolute; top: 2px; right: 4px; left: auto; } }
+/* You > Privacy > Blocked: Open chat (the blocker's closed thread, 30 days) beside Unblock (G6 review) */
+.bl-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+
+/* Shows up (LK5): a quiet badge. On a profile the pill is a 44px button that shows its one-line explainer. */
+.p-up { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; }
+.up-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.up-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 999px; }
+.mod-rely { color: hsl(var(--muted-foreground)); }

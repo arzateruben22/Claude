@@ -11,8 +11,10 @@ import gymsData from "../js/gyms-data.js";
 import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
 import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
 import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
-  isLateCancel, canMove, clashes, countdown } from "../js/levels.js";
+  isLateCancel, canMove, clashes, countdown, checkinWindow, canCheckIn, canRunLate, lockPhase, reviewReady, nowItem, todoOf } from "../js/levels.js";
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
+import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
+import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -533,6 +535,69 @@ test("LS7.1#7 clashes: starts 89, 90 and -89 min apart → true, false, true; ca
   assert.deepEqual(canLock(req, s, 0, T0), { ok: false, reason: "started" });
 });
 
+test("LS7.1#8 canCheckIn: T-31 early, T-30 open, T+30 open, T+31 closed; checkinWindow is T-30 to T+30", () => {
+  const at = (m) => T0 + m * 60000;
+  assert.deepEqual([-31, -30, 30, 31].map((m) => canCheckIn(atMin(0), at(m))), ["early", "open", "open", "closed"]);
+  assert.deepEqual(checkinWindow(atMin(0)), { opens: at(-30), closes: at(30) });
+});
+
+test("LS7.1#9 canRunLate: T-121 early, T-60 open, checked in here, 3 sent enough, T+31 closed", () => {
+  const at = (m) => T0 + m * 60000;
+  assert.equal(canRunLate(atMin(0), false, 0, at(-121)), "early");
+  assert.equal(canRunLate(atMin(0), false, 0, at(-60)), "open");
+  assert.equal(canRunLate(atMin(0), true, 0, at(-10)), "here");
+  assert.equal(canRunLate(atMin(0), false, 3, at(-10)), "enough");
+  assert.equal(canRunLate(atMin(0), false, 2, at(-10)), "open");
+  assert.equal(canRunLate(atMin(0), false, 0, at(31)), "closed");
+});
+
+test("LS7.1#10 lockPhase: ahead, soon, checkin, here, both, and over wins after T+30 even when both are here", () => {
+  const at = (m) => T0 + m * 60000, p = (m, me = false, all = false) => lockPhase({ starts_at: atMin(0), me_here: me, all_here: all }, at(m));
+  assert.equal(p(-121), "ahead");
+  assert.equal(p(-120), "soon"); assert.equal(p(-31), "soon");
+  assert.equal(p(-30), "checkin"); assert.equal(p(10), "checkin"); assert.equal(p(30, false, true), "checkin", "the others here, me not");
+  assert.equal(p(-20, true), "here"); assert.equal(p(-200, true), "here", "a check-in row at any time reads here");
+  assert.equal(p(-20, true, true), "both"); assert.equal(p(30, true, true), "both");
+  assert.equal(p(31, true, true), "over"); assert.equal(p(31), "over");
+});
+
+test("LS7.1#11 reviewReady: both here at T; one here at T+29; exactly T+30; T+30 min 1 s; T+15 days", () => {
+  const at = (m) => T0 + m * 60000;
+  assert.equal(reviewReady(atMin(0), true, at(0)), true);
+  assert.equal(reviewReady(atMin(0), true, at(-1)), false, "not before the start");
+  assert.equal(reviewReady(atMin(0), false, at(29)), false);
+  assert.equal(reviewReady(atMin(0), false, at(30)), false);
+  assert.equal(reviewReady(atMin(0), false, T0 + 30 * 60000 + 1000), true);
+  assert.equal(reviewReady(atMin(0), true, at(15 * 1440)), false);
+});
+
+test("LS5.1 nowItem and todoOf: an open check-in I haven't done first, then the first request; nothing else counts", () => {
+  const at = (m) => T0 + m * 60000;
+  const lockedAt = (m, me_here = false, people = [{ id: "d", name: "Dev P." }]) => ({ session: { id: "s" + m, focus: "Bench", starts_at: atMin(m) }, me_here, people });
+  const req = { type: "request", session: { id: "r1", focus: "Legs", starts_at: atMin(600) }, from: { id: "sam", name: "Sam O." } };
+  assert.deepEqual(nowItem({ locked: [lockedAt(12)], answer: [req] }, at(0)), { type: "checkin", id: "s12", focus: "Bench", with: "Dev P.", starts_at: atMin(12) });
+  assert.equal(todoOf({ locked: [lockedAt(12)], answer: [req] }, at(0)), 2);
+  assert.deepEqual(nowItem({ locked: [lockedAt(12, true)], answer: [req] }, at(0)), { type: "answer", id: "r1", focus: "Legs", with: "Sam O." });
+  assert.equal(todoOf({ locked: [lockedAt(12, true), lockedAt(45)], answer: [req] }, at(0)), 1, "done, and not open yet");
+  assert.equal(nowItem({ locked: [lockedAt(5, false, [{ name: "Maya L." }, { name: "Rhea K." }])] }, at(0)).with, "Maya L. +1");
+  assert.equal(nowItem({ locked: [lockedAt(45)], answer: [] }, at(0)), null);
+  assert.equal(nowItem(null), null); assert.equal(todoOf(null), 0);
+});
+
+test("LS3.4 noticesFor checkin and late: everyone else committed, once per person (here) and once per note (late); never the actor", () => {
+  const s = { id: "s1", host_id: "a", focus: "Legs", gym: "Iron Works", date: "2027-01-05", start_min: 1080, tz: "UTC" };
+  const ctx = { me: "b", session: s, names: { a: "Ana R.", b: "Ben P.", c: "Cal M." }, others: ["a", "c", "b"], at: T0 };
+  const here = noticesFor("checkin", { code: "ok", again: false, here: 1, need: 3 }, ctx);
+  assert.deepEqual(here.map((n) => [n.to, n.kind, n.ref]), [["a", "here", "s1:b"], ["c", "here", "s1:b"]]);
+  assert.equal(noticeLine(here[0]), "Ben P. is here.");
+  assert.deepEqual(noticesFor("checkin", { code: "ok", again: true }, ctx), [], "again tells nobody");
+  const late = noticesFor("late", { code: "ok", minutes: 10, sent: 2 }, ctx);
+  assert.deepEqual(late.map((n) => [n.to, n.kind, n.ref, n.facts.minutes]), [["a", "late", "s1:b:2", 10], ["c", "late", "s1:b:2", 10]]);
+  assert.equal(noticeLine(late[0]), "Ben P. is running 10 min late.");
+  assert.deepEqual(noticesFor("late", { code: "enough" }, ctx), []);
+  assert.equal(NOTICE_KINDS.here, "never"); assert.equal(NOTICE_KINDS.late, "now");
+});
+
 test("LS7.1#13 countdown: 2 d 4 h, 3 h 5 min, 12 min, 20 s, -8 min", () => {
   const before = (m) => T0 - m * 60000;
   assert.equal(countdown(atMin(0), before(2 * 1440 + 4 * 60)), "in 2 d 4 h");
@@ -695,6 +760,151 @@ test("LS7.1#29 primaryOf: an open check-in, else the first answer, else the firs
   assert.deepEqual(primaryOf({ answer: [{ type: "ask", ask: { id: "k1" } }] }, [], AT), { type: "answer", id: "k1" });
   assert.deepEqual(primaryOf({}, reviews, AT), { type: "review", id: "s3" });
   assert.deepEqual(primaryOf({}, [], AT), { type: "post", id: null });
+});
+
+/* ── session chat (GYMS_CONNECT_SPEC 6 and 8, slice G6) ── */
+const C0 = "2027-05-03T18:00:00.000Z", cAt = (m) => new Date(Date.parse(C0) + m * 60000);
+const cLive = { session: { id: "s1", starts_at: C0 }, live: true };
+test("GC-L1 partners: chatState is partner, can type, no wait or cap", () => {
+  const st = chatState({ partner: true, session: null, me: "a", other: "b", msgs: Array.from({ length: 40 }, () => ({ sender_id: "a" })), now: cAt(0) });
+  assert.deepEqual(st, { mode: "partner", can_type: true, wait: false, full: false, closes_at: null });
+});
+test("GC-L2 host and locked partner: open at T+179, closed at T+181, closed when the lock ended or either blocked", () => {
+  const open = chatState({ session: cLive, me: "a", other: "b", now: cAt(179) });
+  assert.equal(open.mode, "session"); assert.equal(open.closes_at, cAt(180).toISOString());
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", now: cAt(181) }).mode, "closed");
+  assert.equal(chatState({ session: { ...cLive, live: false }, me: "a", other: "b", now: cAt(10) }).mode, "closed", "lock ended");
+  assert.equal(chatState({ session: cLive, blocked: true, me: "a", other: "b", now: cAt(10) }).mode, "closed", "blocked");
+  assert.equal(chatState({ partner: true, blocked: true, me: "a", other: "b" }).mode, "closed", "a block closes a partner thread too");
+  assert.equal(chatState({ session: null, me: "a", other: "b" }).mode, "closed", "strangers");
+  // chatSession: the live one; one partner of a host and another partner of the same host share none; a removed one is closed
+  const sessions = [{ id: "s1", host_id: "h", status: "open", hidden_at: null, starts_at: C0 }, { id: "s0", host_id: "h", status: "open", hidden_at: null, starts_at: cAt(-60 * 24 * 40).toISOString() }];
+  const rows = [{ session_id: "s1", lifter_id: "p", status: "locked", locked_at: C0 }, { session_id: "s1", lifter_id: "q", status: "locked", locked_at: C0 }, { session_id: "s0", lifter_id: "p", status: "locked", locked_at: C0 }];
+  assert.deepEqual(chatSession(sessions, rows, "h", "p", cAt(-30)), { session: sessions[0], live: true });
+  assert.equal(chatSession(sessions, rows, "p", "q", cAt(-30)), null, "two partners of one host have no chat");
+  assert.equal(chatSession(sessions, [{ ...rows[0], status: "cancelled" }], "h", "p", cAt(-30)).live, false, "a lock that ended: readable, closed");
+  assert.equal(chatSession(sessions, [{ ...rows[0], status: "requested", locked_at: null }], "h", "p", cAt(-30)), null, "a request never locked has no chat");
+  assert.equal(chatSession(sessions, rows.slice(2), "h", "p", cAt(0)), null, "40 days ago: past the 30 days it stays readable");
+});
+test("G6 review: chatsAfterCard keeps a session chat in Sessions from T+30 (the card is gone) to T+3 h, host and locked partner only", () => {
+  const ss = [{ id: "s1", host_id: "h", status: "open", hidden_at: null, starts_at: C0 }];
+  const rows = [{ session_id: "s1", lifter_id: "p", status: "locked", locked_at: C0 }, { session_id: "s1", lifter_id: "q", status: "cancelled", locked_at: C0 }];
+  assert.deepEqual(chatsAfterCard(ss, rows, "h", cAt(30)), [], "T+30: the Locked in card still carries Message");
+  assert.deepEqual(chatsAfterCard(ss, rows, "h", cAt(31)).map((c) => [c.session.id, c.other]), [["s1", "p"]], "the host: the locked partner, not the one who left");
+  assert.deepEqual(chatsAfterCard(ss, rows, "p", cAt(179)).map((c) => c.other), ["h"], "the partner: the host");
+  assert.deepEqual(chatsAfterCard(ss, rows, "q", cAt(60)), [], "a lock that ended has no open chat");
+  assert.deepEqual(chatsAfterCard(ss, rows, "h", cAt(180)), [], "T+3 h: closed");
+  assert.deepEqual(chatsAfterCard([{ ...ss[0], status: "cancelled" }], rows, "h", cAt(60)), [], "called off");
+  assert.deepEqual(chatsAfterCard([{ ...ss[0], hidden_at: C0 }], rows, "h", cAt(60)), [], "taken down");
+  // agrees with chatState: every pair it lists is an open session chat at that moment
+  for (const m of [31, 90, 179]) for (const c of chatsAfterCard(ss, rows, "h", cAt(m)))
+    assert.equal(chatState({ session: chatSession(ss, rows, "h", c.other, cAt(m)), me: "h", other: c.other, now: cAt(m) }).mode, "session");
+});
+test("GC-L3 a fresh session chat: quick replies only until the other sends one, then typing opens", () => {
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [], now: cAt(-60) }).can_type, false);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ sender_id: "a" }], now: cAt(-60) }).can_type, false, "my own chip doesn't open it");
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ sender_id: "b" }], now: cAt(-60) }).can_type, true);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [{ from: "b" }], now: cAt(-60) }).can_type, true, "the demo's rows read the same");
+});
+test("GC-L4 three of mine since their last is wait; thirty of mine in the chat is full", () => {
+  const mine = (k) => Array.from({ length: k }, () => ({ sender_id: "a" }));
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: mine(2), now: cAt(0) }).wait, false);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: mine(3), now: cAt(0) }).wait, true);
+  assert.equal(chatState({ session: cLive, me: "a", other: "b", msgs: [...mine(3), { sender_id: "b" }], now: cAt(0) }).wait, false, "their answer resets the run");
+  const thirty = []; for (let i = 0; i < 30; i++) thirty.push({ sender_id: "a" }, { sender_id: "b" });
+  const st = chatState({ session: cLive, me: "a", other: "b", msgs: thirty, now: cAt(0) });
+  assert.deepEqual([st.full, st.wait], [true, false]);
+  assert.deepEqual([CHAT.runMax, CHAT.perChat, CHAT.sessionMax, CHAT.partnerMax, CHAT.sessionAfterMin, CHAT.readDays], [3, 30, 200, 500, 180, 30]);
+});
+test("GC-L5 each QUICK id has its sentence; an unknown id has none", () => {
+  assert.deepEqual(Object.keys(QUICK), ["on_way", "here_where", "front_desk", "squat_racks", "see_you", "thanks"]);
+  for (const [id, text] of Object.entries(QUICK)) { assert.equal(quickText(id), text); assert.match(id, /^[a-z_]{2,24}$/, "fits lift_messages_quick_check"); }
+  assert.equal(QUICK.see_you, "Sounds good. See you there.");
+  for (const bad of ["nope", "", null, undefined, 3, "toString", "__proto__"]) assert.equal(quickText(bad), undefined, String(bad));
+});
+test("G6 notices: a message is one msg line (name: first 60 characters, never emailed); a block tells only what it released, never a block", () => {
+  const rows = noticesFor("send", { code: "ok" }, { me: "a", target: "b", first_id: "m1", text: "x".repeat(80), names: { a: "Ana R." }, at: new Date(C0) });
+  assert.equal(rows.length, 1); assert.deepEqual([rows[0].to, rows[0].kind, rows[0].ref], ["b", "msg", "a:b:m1"]);
+  assert.equal(noticeLine(rows[0]), `Ana R.: ${"x".repeat(59)}…`);
+  assert.equal(noticeLine({ kind: "msg", facts: { name: "Ana R.", text: "On my way." } }), "Ana R.: On my way.");
+  assert.equal(noticeEmail(rows[0]).policy, "never");
+  const sessions = { s1: { id: "s1", host_id: "a", visibility: "board", focus: "Legs", date: "2027-05-03", start_min: 600, tz: "UTC" }, s2: { id: "s2", host_id: "b", visibility: "private", focus: "Push", date: "2027-05-04", start_min: 600, tz: "UTC" } };
+  const r = { code: "ok", again: false, asks: ["k1", "k2"], released: [
+    { session_id: "s1", host_id: "a", lifter_id: "b", was_locked: true }, { session_id: "s2", host_id: "b", lifter_id: "a", was_locked: true }, { session_id: "s1", host_id: "a", lifter_id: "b", was_locked: false }] };
+  const out = noticesFor("block", r, { me: "a", other: "b", sessions, asks: [{ id: "k1", from_id: "a", to_id: "b" }, { id: "k2", from_id: "b", to_id: "a" }], names: { a: "Ana R." }, at: new Date(C0) });
+  assert.deepEqual(out.map((n) => [n.to, n.kind, n.facts.why ?? null]), [["b", "session_off", "removed"], ["b", "partner_out", null], ["b", "ask_closed", "withdrawn"], ["b", "ask_closed", "closed"]]);
+  assert.ok(out.every((n) => n.to === "b"), "the blocker is told nothing");
+  assert.ok(out.every((n) => !/block/i.test(JSON.stringify(n)) && !/block/i.test(noticeLine(n))), "no word of a block");
+  assert.equal(noticeLine(out[1]), "Ana R. can't make it. That session is off.");
+  // the blocked member's lists drop a blocked actor's notices: these carry no actor, only the name in facts
+  assert.ok(out.every((n) => n.actor_id === null && n.facts.name === "Ana R."), "no actor id, the name kept");
+  assert.match(noticeLine(out[0]), /^You're no longer in Ana R\.'s session · /);
+  assert.deepEqual(noticesFor("block", { ...r, again: true }, { me: "a", other: "b", sessions }), [], "again tells nobody");
+});
+
+/* ── reliability (LK5) ── */
+test("LS7.1#24 commitOutcome: both here; me alone; Good with no check-in; no-show from a partner who checked in when I didn't; the same when I did; my late cancel; theirs; not over yet", () => {
+  const T = "2027-05-03T18:00:00.000Z", after = new Date(Date.parse(T) + 31 * 60000), c = (o) => ({ starts_at: T, ended: null, here: false, other_here: false, said: [], partner_ids: ["b"], ...o });
+  assert.equal(commitOutcome(c({ here: true, other_here: true }), after), "kept");
+  assert.equal(commitOutcome(c({ here: true }), after), "unknown");
+  assert.equal(commitOutcome(c({ said: ["good"] }), after), "kept");
+  assert.equal(commitOutcome(c({ said: ["no_show"], other_here: true }), after), "no_show");
+  assert.equal(commitOutcome(c({ said: ["no_show"], here: true, other_here: true }), after), "unknown");
+  assert.equal(commitOutcome(c({ ended: { by_me: true, late: true } }), after), "late");
+  assert.equal(commitOutcome(c({ ended: { by_me: false, late: true } }), after), "excused");
+  assert.equal(commitOutcome(c({ ended: { by_me: true, late: false } }), after), "excused", "an early exit doesn't count");
+  assert.equal(commitOutcome(c({ here: true, other_here: true }), new Date(Date.parse(T) + 30 * 60000)), "pending", "check-in is still open at T+30");
+});
+
+test("LS7.1#25 reliability and showsUp: 5 kept with 2 partners; 9 kept + 1 late; 8 kept + 2 against; 5 kept with 1 partner; 4 kept; only the newest 20 of 25 count; one from 200 days ago doesn't", () => {
+  const now = new Date("2027-05-03T12:00:00.000Z");
+  const at = (d) => new Date(now.getTime() - d * 864e5).toISOString();
+  const kept = (d, p = d % 2 ? "b" : "c") => ({ starts_at: at(d), ended: null, here: true, other_here: true, said: [], partner_ids: [p] });
+  const late = (d) => ({ starts_at: at(d), ended: { by_me: true, late: true }, said: [], partner_ids: ["b"] });
+  const noShow = (d) => ({ starts_at: at(d), ended: null, here: false, other_here: true, said: ["no_show"], partner_ids: ["b"] });
+  const days = (n, from = 1) => Array.from({ length: n }, (_, i) => i + from);
+  const five = days(5).map((d) => kept(d));
+  assert.deepEqual(reliability(five, now), { kept: 5, late: 0, no_show: 0, counted: 5, partners: 2 });
+  assert.equal(showsUp(reliability(five, now)), true);
+  assert.equal(showsUp(reliability([...days(9).map((d) => kept(d)), late(10)], now)), true, "9 of 10 is 90%");
+  assert.equal(showsUp(reliability([...days(8).map((d) => kept(d)), late(9), noShow(10)], now)), false, "80%");
+  assert.equal(showsUp(reliability(days(5).map((d) => kept(d, "b")), now)), false, "one partner only");
+  assert.equal(showsUp(reliability(days(4).map((d) => kept(d)), now)), false, "4 kept");
+  const r25 = reliability([...days(20).map((d) => kept(d)), ...days(5, 21).map(late)], now);
+  assert.deepEqual([r25.kept, r25.late, r25.counted], [20, 0, 20], "the 5 older late ones fall outside the newest 20");
+  const old = reliability([...days(4).map((d) => kept(d)), kept(200)], now);
+  assert.equal(old.kept, 4, "200 days ago is outside 180");
+  assert.equal(showsUp({ kept: 0, late: 0, no_show: 0, counted: 0, partners: 0 }), false);
+  assert.deepEqual(RELY, { days: 180, window: 20, minKept: 5, minRate: 0.9, minPartners: 2 });
+});
+
+test("LK5 commitsOf: a partner's and a host's commitments from plain rows (late, removed, called off, no-show only from someone who checked in)", () => {
+  const T = "2027-05-01T18:00:00.000Z", now = new Date("2027-05-03T12:00:00.000Z");
+  const row = (sid, who, o = {}) => ({ session_id: sid, lifter_id: who, status: "locked", locked_at: T, ended_by: null, late_cancel: false, ...o });
+  const data = {
+    sessions: [{ id: "s1", host_id: "h", starts_at: T, status: "open" }, { id: "s2", host_id: "h", starts_at: T, status: "open" },
+      { id: "s3", host_id: "h", starts_at: T, status: "cancelled", cancel_code: "host" }, { id: "s4", host_id: "x", starts_at: T, status: "open" },
+      { id: "s5", host_id: "h", starts_at: T, status: "open" }],
+    partners: [row("s1", "m"), row("s2", "m", { status: "cancelled", ended_by: "partner", late_cancel: true }), row("s3", "m", { status: "cancelled", ended_by: "host", late_cancel: true }),
+      row("s4", "m"), row("s5", "q", { status: "requested", locked_at: null })],
+    checkins: [{ session_id: "s1", lifter_id: "m" }, { session_id: "s1", lifter_id: "h" }, { session_id: "s4", lifter_id: "x" }],
+    reviews: [{ session_id: "s4", reviewer_id: "x", subject_id: "m", outcome: "no_show" }, { session_id: "s1", reviewer_id: "z", subject_id: "m", outcome: "no_show" }],
+  };
+  const out = (id) => commitsOf(id, data).map((c) => commitOutcome(c, now));
+  assert.deepEqual(out("m"), ["kept", "late", "excused", "no_show"], "kept; my late cancel; the host's late call-off; a no-show from a host who checked in");
+  assert.deepEqual(out("h"), ["kept", "excused", "late"], "s5 never had anyone locked in: not a commitment; the partner's late exit excuses the host; the host's late call-off is theirs");
+  assert.deepEqual(commitsOf("m", data)[0].said, [], "a no-show from someone who wasn't in the session is ignored");
+  assert.deepEqual(commitsOf("nobody", data), []);
+});
+
+test("LK5 relyLine: the badge, 0 kept, 3 of 5, 5 or more kept without the badge (no number); the explainer", () => {
+  assert.equal(relyLine({ shows_up: true, kept: 5 }), "You keep your sessions.");
+  assert.equal(relyLine({ shows_up: false, kept: 0 }), "Lock in and check in to 5 sessions to earn the Shows up badge.");
+  assert.equal(relyLine({}), "Lock in and check in to 5 sessions to earn the Shows up badge.");
+  assert.equal(relyLine({ kept: 3 }), "3 of 5 sessions kept toward your Shows up badge.");
+  assert.equal(relyLine({ kept: 5 }), "Keep locking in and checking in, with more than one partner, to earn the badge.");
+  assert.ok(!/\d/.test(relyLine({ kept: 9 })), "no number once 5 are kept");
+  assert.equal(SHOWS_UP_WHY, "Shows up: kept 5 or more locked-in sessions.");
 });
 
 console.log(`levels: ${passed} tests passed`);

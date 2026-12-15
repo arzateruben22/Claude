@@ -414,6 +414,132 @@ export function countdown(startsAt, now = new Date()) {
   return `in ${mm} min`;
 }
 
+/* ── check-in and running late (SPEC 4.3), and the review gate (4.4): the page mirrors lift_checkin / lift_late ── */
+/** The check-in window: { opens, closes } (ms), LOCK.checkinBeforeMin before the start to LOCK.checkinAfterMin after. */
+export const checkinWindow = (startsAt) => ({ opens: msOf(startsAt) - LOCK.checkinBeforeMin * MIN, closes: msOf(startsAt) + LOCK.checkinAfterMin * MIN });
+/** "early" | "open" | "closed". Both ends are inside the window. */
+export function canCheckIn(startsAt, now = new Date()) {
+  const { opens, closes } = checkinWindow(startsAt), n = msOf(now);
+  return n < opens ? "early" : n > closes ? "closed" : "open";
+}
+/** May I send "Running late"? "early" (before LOCK.lateFromMin) | "closed" (after check-in closes) | "here" | "enough" | "open". */
+export function canRunLate(startsAt, checkedIn, sent, now = new Date()) {
+  const n = msOf(now), t = msOf(startsAt);
+  if (n < t - LOCK.lateFromMin * MIN) return "early";
+  if (n > t + LOCK.checkinAfterMin * MIN) return "closed";
+  if (checkedIn) return "here";
+  if ((Number(sent) || 0) >= LOCK.lateMax) return "enough";
+  return "open";
+}
+/** The Locked in card is drawn from this alone: "ahead" | "soon" | "checkin" | "here" | "both" | "over" (first match). */
+export function lockPhase({ starts_at, me_here, all_here }, now = new Date()) {
+  const n = msOf(now), t = msOf(starts_at);
+  if (n > t + LOCK.checkinAfterMin * MIN) return "over";
+  if (me_here && all_here) return "both";
+  if (me_here) return "here";
+  if (n >= t - LOCK.checkinBeforeMin * MIN) return "checkin";
+  if (n >= t - LOCK.lateFromMin * MIN) return "soon";
+  return "ahead";
+}
+/** A review opens at the start when both checked in, otherwise only once check-in has closed (strictly after T + 30), so
+ *  nobody is called a no-show while they can still check in; and never past the review window. */
+export const reviewReady = (startsAt, bothHere, now = new Date()) =>
+  reviewOpen(startsAt, new Date(msOf(now))) && (!!bothHere || msOf(now) > msOf(startsAt) + LOCK.checkinAfterMin * MIN);
+
+/* ── reliability (SPEC 2.4, 4.7; slice LK5). Only the boolean `shows_up` ever reaches another member; the counts stay on
+   the server (lifters.rely) and reach moderators only, on a reported member's queue item. ── */
+/** Shows up: of the last 20 counted commitments in 180 days, at least 5 kept, 90% or better, with 2 or more partners. */
+export const RELY = { days: 180, window: 20, minKept: 5, minRate: 0.9, minPartners: 2 };
+/** What the badge means, for the one-line explainer on a profile. */
+export const SHOWS_UP_WHY = "Shows up: kept 5 or more locked-in sessions.";
+
+/** One commitment, for one person: "kept" | "no_show" | "late" (count) | "excused" | "unknown" (don't) | "pending".
+ *  c = { starts_at, ended: null | { by_me, late }, here, other_here, said: ["great" | "good" | "no_show", ...], partner_ids }
+ *  `said`: reviews of this person, only no-shows from partners who checked in (commitsOf filters them). */
+export function commitOutcome(c, now = new Date()) {
+  if (c.ended) return c.ended.by_me && c.ended.late ? "late" : "excused";
+  if (msOf(now) <= msOf(c.starts_at) + LOCK.checkinAfterMin * MIN) return "pending";
+  const said = c.said || [];
+  if (said.includes("no_show")) return c.here ? "unknown" : "no_show";
+  if ((c.here && c.other_here) || said.some((o) => o === "great" || o === "good")) return "kept";
+  return "unknown";
+}
+
+/** The last RELY.window counted commitments in RELY.days: { kept, late, no_show, counted, partners }. */
+export function reliability(list, now = new Date()) {
+  const since = msOf(now) - RELY.days * 864e5;
+  const counted = (list || []).filter((c) => msOf(c.starts_at) >= since).map((c) => ({ c, o: commitOutcome(c, now) }))
+    .filter((x) => x.o === "kept" || x.o === "late" || x.o === "no_show")
+    .sort((a, b) => msOf(b.c.starts_at) - msOf(a.c.starts_at)).slice(0, RELY.window);
+  const n = (o) => counted.filter((x) => x.o === o).length;
+  const partners = new Set(counted.filter((x) => x.o === "kept").flatMap((x) => x.c.partner_ids || [])).size;
+  return { kept: n("kept"), late: n("late"), no_show: n("no_show"), counted: counted.length, partners };
+}
+
+/** The badge. The only thing about reliability another member can ever learn, and it is only ever good news. */
+export const showsUp = (r) => !!r && r.counted > 0 && r.kept >= RELY.minKept && r.kept / r.counted >= RELY.minRate && r.partners >= RELY.minPartners;
+
+/**
+ * One member's commitments from plain rows, so the server (refreshRely) and the demo count the same way.
+ * data = { sessions: [{ id, host_id, starts_at, status, cancel_code }], partners: lift_partners rows,
+ *          checkins: [{ session_id, lifter_id }], reviews: [{ session_id, reviewer_id, subject_id, outcome }] }.
+ * A commitment is a partner row of theirs that was ever locked, or a session they hosted that ever had someone locked in.
+ * A host's own late exit is a late call-off or a late Remove (their partners' rows say ended_by "host" with late_cancel).
+ */
+export function commitsOf(id, data = {}) {
+  const { sessions = [], partners = [], checkins = [], reviews = [] } = data;
+  const here = (sid, who) => checkins.some((c) => c.session_id === sid && c.lifter_id === who);
+  const out = [];
+  for (const s of sessions) {
+    const rows = partners.filter((p) => p.session_id === s.id && p.locked_at);
+    const mine = rows.find((p) => p.lifter_id === id), host = !!id && s.host_id === id;
+    if (!(host ? rows.length : mine)) continue;
+    let ended = null;
+    if (host) {
+      if (rows.some((p) => p.ended_by === "host" && p.late_cancel)) ended = { by_me: true, late: true };
+      else if (s.status === "cancelled") ended = { by_me: s.cancel_code === "host", late: false };
+      else if (!rows.some((p) => p.status === "locked")) ended = { by_me: false, late: false };
+    } else if (mine.status !== "locked") ended = { by_me: mine.ended_by === "partner", late: !!mine.late_cancel };
+    const others = [s.host_id, ...rows.filter((p) => p.status === "locked").map((p) => p.lifter_id)].filter((x) => x && x !== id);
+    const said = reviews.filter((r) => r.session_id === s.id && r.subject_id === id && others.includes(r.reviewer_id)
+      && (r.outcome !== "no_show" || here(s.id, r.reviewer_id))).map((r) => r.outcome);
+    out.push({ starts_at: s.starts_at, ended, here: here(s.id, id), other_here: others.some((o) => here(s.id, o)), said, partner_ids: others });
+  }
+  return out;
+}
+
+/** The member's own line on You (SPEC 5.8): positive only, and never a number once 5 are kept (5 alone isn't enough).
+ *  me = { shows_up, kept } where kept is already capped at 5 by the server. */
+export function relyLine(me) {
+  const m = me || {};
+  if (m.shows_up) return "You keep your sessions.";
+  const kept = Math.max(0, Math.min(RELY.minKept, Number(m.kept) || 0));
+  if (kept === 0) return "Lock in and check in to 5 sessions to earn the Shows up badge.";
+  if (kept < RELY.minKept) return `${kept} of 5 sessions kept toward your Shows up badge.`;
+  return "Keep locking in and checking in, with more than one partner, to earn the badge.";
+}
+/** The clause every late-exit warning gains once the badge exists (SPEC 5.3, 5.4). */
+export const LATE_BADGE = { cancel: "late cancellations count against your Shows up badge", calloff: "Late call-offs count against your Shows up badge." };
+/**
+ * The now-bar (SPEC 5.1) from an inbox read: an open check-in I haven't done, else the first thing waiting for my answer,
+ * else null. Sent with every pulse (the server's inbox and the demo's, identical), so Feed, Partners and You can show it
+ * without reading the whole inbox. { type: "checkin", id, focus, with, starts_at } | { type: "answer", id, focus, with }.
+ */
+export function nowItem(box, now = new Date()) {
+  const b = box || {};
+  const open = (b.locked || []).find((l) => !l.me_here && canCheckIn(l.session.starts_at, now) === "open");
+  if (open) {
+    const ppl = open.people || [];
+    return { type: "checkin", id: open.session.id, focus: open.session.focus, with: ppl.length ? `${(ppl[0] || {}).name || "Member"}${ppl.length > 1 ? ` +${ppl.length - 1}` : ""}` : "", starts_at: open.session.starts_at };
+  }
+  const a = (b.answer || []).find((x) => x.type === "request");
+  if (a) return { type: "answer", id: a.session.id, focus: a.session.focus, with: (a.from || {}).name || "Member" };
+  return null;
+}
+/** How many things on the inbox need me: answers waiting plus check-ins open that I haven't done (SPEC 3.3 `todo`). */
+export const todoOf = (box, now = new Date()) => ((box && box.answer) || []).length
+  + ((box && box.locked) || []).filter((l) => !l.me_here && canCheckIn(l.session.starts_at, now) === "open").length;
+
 
 /** What a presence row means right now: { status: "off" | "hidden" | "spot" | "gym" | "online", gym, until }. */
 export function presenceState(row, now = new Date()) {
@@ -475,7 +601,7 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release. result: the function's JSON answer (only
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed). result: the function's JSON answer (only
  * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
  * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
@@ -540,6 +666,29 @@ export function noticesFor(event, result, ctx = {}) {
       // only the member who sent the ask hears it closed (SPEC A5); an ask the released member sent just goes from its card
       if (c.kind === "ask" && c.other_asked) add(c.other_id, "ask_closed", `${c.ask_id}`, null, ctx.me, { why: "closed" });
     });
+  } else if (event === "checkin" && s) {
+    // lift_checkin (LK4): everyone else committed to the session (ctx.others) hears it once ("{Name} is here.", in-app only)
+    (ctx.others || []).forEach((id) => { if (id !== ctx.me) add(id, "here", `${sid}:${ctx.me}`, s, ctx.me); });
+  } else if (event === "late" && s) {
+    // lift_late: one notice per note sent (up to three), so an update is heard; the minutes ride in facts
+    (ctx.others || []).forEach((id) => { if (id !== ctx.me) add(id, "late", `${sid}:${ctx.me}:${result.sent}`, s, ctx.me, { minutes: result.minutes }); });
+  } else if (event === "send") {
+    // a chat message (G6): one notice per unread run, keyed by the run's first unread message; in-app only
+    const text = String(ctx.text ?? "");
+    add(ctx.target, "msg", `${ctx.me}:${ctx.target}:${ctx.first_id}`, null, ctx.me, { text: text.length > 60 ? text.slice(0, 59).trimEnd() + "…" : text });
+  } else if (event === "block") {
+    // lift_block (G6): what it released is told as an ordinary removal or "can't make it", never late, never a block.
+    // No actor: the blocked member's lists drop everything a blocked actor wrote, and these lines must still show; the
+    // name rides in facts so the sentence reads the same, and the blocker's id never reaches them.
+    const other = ctx.other, name = nameOf(ctx.me);
+    (result.released || []).forEach((c) => {
+      const x = (ctx.sessions || {})[c.session_id] || null;
+      if (!x || !c.was_locked) return;
+      const priv = x.visibility === "private";
+      if (c.lifter_id === other) add(other, "session_off", `${x.id}:${other}`, x, null, { name, why: "removed" });
+      else if (c.host_id === other) add(other, "partner_out", `${x.id}:${ctx.me}:${at}`, x, null, { name, reason: null, private: priv, emptied: priv });
+    });
+    (ctx.asks || []).forEach((a) => add(other, "ask_closed", `${a.id}`, null, null, { name, why: a.from_id === ctx.me ? "withdrawn" : "closed" }));
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -580,7 +729,7 @@ export function noticeLine(n, near = 0, now = new Date()) {
     case "ask_closed": return f.why === "withdrawn" ? `${name} took back the ask.` : f.why === "busy" ? "Closed: you're locked in at that time." : `Your ask to ${name} closed.`;
     case "gym_new": return `New at ${f.gym}: ${name} · ${f.focus} · ${when}.`;
     case "cleared": return `Your ${when} post came down because you're locked in${f.with ? ` with ${f.with}` : ""} then.`;
-    case "msg": return `${name} sent you a message.`;
+    case "msg": return f.text ? `${name}: ${f.text}` : `${name} sent you a message.`;
     case "keep_new": return `${name} wants to keep you as a partner.`;
     case "keep_yes": return `${name} kept you as a partner.`;
     default: return "";   // request_new, ask_new, starts_soon: their card is the notice
@@ -630,4 +779,81 @@ export function primaryOf(inbox, reviews, now = new Date()) {
   const r = (reviews || [])[0];
   if (r) return { type: "review", id: r.session ? r.session.id : null };
   return { type: "post", id: null };
+}
+
+/* ── session chat and blocks (GYMS_CONNECT_SPEC 1 and 6, slice G6) ──
+   A chat between a host and one person locked into that host's session opens with the lock and closes 3 hours after the
+   start, or at once when the lock ends or either blocks the other. Quick replies first: typing opens once the other person
+   has sent something. Partners (an accepted connection) keep today's open thread. */
+export const CHAT = { sessionAfterMin: 180, sessionMax: 200, partnerMax: 500, runMax: 3, perChat: 30, readDays: 30 };
+/** The six quick replies. The server writes a message's text from its id, so a quick reply is never typed words. */
+export const QUICK = { on_way: "On my way.", here_where: "I'm here. Where are you?", front_desk: "Meet at the front desk.",
+  squat_racks: "Meet by the squat racks.", see_you: "Sounds good. See you there.", thanks: "Thanks for the session." };
+/** A quick reply's sentence, or undefined for anything that isn't one of the six. */
+export const quickText = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(QUICK, id) ? QUICK[id] : undefined);
+export const CHAT_CLOSED = "This chat is closed.";
+export const CHAT_GONE = "That member isn't here.";
+
+/**
+ * The session two people share a chat in (pure; the server and the demo feed it the rows they read).
+ * sessions: rows ({ id, host_id, status, hidden_at, cancel_code, starts_at }); partners: rows ({ session_id, lifter_id,
+ * status, locked_at }). A chat exists between a host and a person who was locked into that host's session (never between
+ * two partners of the same host). Returns { session, live } for the live one (the lock still on, the session open and not
+ * hidden, before T + 3 h), else the newest one still readable (T + 3 h + 30 days), else null.
+ */
+export function chatSession(sessions, partners, a, b, now = new Date()) {
+  const n = msOf(now), after = CHAT.sessionAfterMin * MIN, keep = CHAT.readDays * 864e5;
+  const found = [];
+  for (const p of partners || []) {
+    if (p.locked_at == null || (p.lifter_id !== a && p.lifter_id !== b)) continue;
+    const s = (sessions || []).find((x) => x.id === p.session_id);
+    if (!s || s.host_id == null || s.host_id === p.lifter_id || (s.host_id !== a && s.host_id !== b)) continue;
+    const T = msOf(s.starts_at);
+    const live = p.status === "locked" && s.status === "open" && s.hidden_at == null && s.cancel_code !== "removed" && n < T + after;
+    if (live || n < T + after + keep) found.push({ session: s, live, T });
+  }
+  found.sort((x, y) => Number(y.live) - Number(x.live) || y.T - x.T);
+  return found[0] ? { session: found[0].session, live: found[0].live } : null;
+}
+
+/**
+ * Session chats still open after the Locked in card has left Sessions (T + 30 min to T + 3 h, G6): [{ session, other }],
+ * the latest start first, so Sessions keeps a Message line for as long as the chat itself is open. The pairs chatSession()
+ * opens (host and a locked partner, the session open, not hidden, not removed); me: my id.
+ */
+export function chatsAfterCard(sessions, partners, me, now = new Date()) {
+  const n = msOf(now), out = [];
+  for (const s of sessions || []) {
+    if (!s || s.status !== "open" || s.hidden_at != null || s.hidden || s.cancel_code === "removed" || s.host_id == null) continue;
+    const T = msOf(s.starts_at);
+    if (!(n > T + LOCK.checkinAfterMin * MIN && n < T + CHAT.sessionAfterMin * MIN)) continue;
+    for (const p of partners || []) {
+      if (p.session_id !== s.id || p.status !== "locked" || p.locked_at == null || p.lifter_id === s.host_id) continue;
+      if (s.host_id === me) out.push({ session: s, other: p.lifter_id });
+      else if (p.lifter_id === me) out.push({ session: s, other: s.host_id });
+    }
+  }
+  return out.sort((a, b) => msOf(b.session.starts_at) - msOf(a.session.starts_at));
+}
+
+/**
+ * What a chat allows right now: { mode: "partner" | "session" | "closed", can_type, wait, full, closes_at }.
+ * partner: an accepted connection; session: chatSession()'s answer (or null); blocked: either blocked the other;
+ * msgs: this chat's messages ({ sender_id } or the demo's { from }); me, other: the two ids.
+ * In a session chat I can type once the other has sent me something; 3 of mine in a row without an answer is `wait`,
+ * 30 of mine in the chat is `full`. Partners type freely (their limit is per hour, on the server).
+ */
+export function chatState({ partner = false, session = null, blocked = false, msgs = [], me, other, now = new Date() } = {}) {
+  const closed = { mode: "closed", can_type: false, wait: false, full: false, closes_at: null };
+  if (blocked) return closed;
+  if (partner) return { mode: "partner", can_type: true, wait: false, full: false, closes_at: null };
+  if (!session || !session.live) return closed;
+  const T = msOf(session.session ? session.session.starts_at : session.starts_at), closes = T + CHAT.sessionAfterMin * MIN;
+  if (msOf(now) >= closes) return closed;
+  const by = (m) => m.sender_id ?? m.from;
+  let run = 0, mine = 0, theirs = 0;
+  for (const m of msgs || []) {
+    if (by(m) === me) { run++; mine++; } else if (by(m) === other) { run = 0; theirs++; }
+  }
+  return { mode: "session", can_type: theirs > 0, wait: run >= CHAT.runMax, full: mine >= CHAT.perChat, closes_at: new Date(closes).toISOString() };
 }

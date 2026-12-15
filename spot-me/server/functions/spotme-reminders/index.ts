@@ -6,7 +6,11 @@
 // email off (lifters.email_ok) are skipped. The ledger key holds the start time: a lock can end and the session then move,
 // and the new time reminds everyone again (scan #35). Still hourly; the six-step 10-minute cron is LK8.
 //
-// POST {} + x-cron-key: <CRON_KEY>  → { reminded }
+// Then (SPEC 3.6 step 5, LK5) it recounts Shows up for everyone committed to a session whose check-in window closed in the
+// last 24 hours: before then every outcome is still pending, so this is where a kept session starts to count. And every
+// badge holder not recounted in the last day is recounted (up to 200 a run), so an old badge expires without new activity.
+//
+// POST {} + x-cron-key: <CRON_KEY>  → { reminded, refreshed }
 // Deploy:  supabase functions deploy spotme-reminders --no-verify-jwt
 // Secrets: CRON_KEY (24+ characters), REMIND_HOURS (optional), RESEND_API_KEY, FROM_EMAIL, SITE_URL
 
@@ -15,8 +19,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { cronGate } from "../_shared/cron.ts";
 import { nowDate } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
-import { lockedIds } from "../_shared/lockin.ts";
-import { shortName, whenLabel } from "../_shared/levels.js";
+import { lockedIds, refreshRely } from "../_shared/lockin.ts";
+import { LOCK, shortName, whenLabel } from "../_shared/levels.js";
 
 Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -52,5 +56,23 @@ Deno.serve(async (req) => {
       if (ok) reminded++;
     }
   }
-  return new Response(JSON.stringify({ reminded }), { headers: { "Content-Type": "application/json" } });
+  // step 5: Shows up for the sessions whose check-in closed in the last 24 hours (a called-off one never had anyone left)
+  const closedTo = new Date(now.getTime() - LOCK.checkinAfterMin * 60000);
+  const { data: closed } = await db.from("lift_sessions").select("id, host_id").eq("status", "open")
+    .gt("starts_at", new Date(closedTo.getTime() - 24 * 36e5).toISOString()).lte("starts_at", closedTo.toISOString());
+  const who = new Set<string>();
+  for (const s of closed ?? []) {
+    const ids = await lockedIds(db, s.id);
+    if (!ids.length) continue;
+    for (const id of [s.host_id, ...ids]) if (id) who.add(id);
+  }
+  let refreshed = 0;
+  for (const id of who) if (await refreshRely(db, id)) refreshed++;
+  // and the nightly part (SPEC 3.6): a badge holder with no new activity is recounted once a day, so commitments older
+  // than RELY.days drop out and the badge goes when it should (LK5 review). 200 a run, the stalest picked up next hour
+  const dayAgo = new Date(now.getTime() - 864e5).toISOString();
+  const { data: stale, error: staleError } = await db.from("lifters").select("id").eq("shows_up", true).lt("rely->>at", dayAgo).limit(200);
+  if (staleError) console.error("reminders stale badges", staleError);
+  for (const l of stale ?? []) if (!who.has(l.id) && await refreshRely(db, l.id)) refreshed++;
+  return new Response(JSON.stringify({ reminded, refreshed }), { headers: { "Content-Type": "application/json" } });
 });

@@ -17,18 +17,20 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-3 level (LK3); check-in, running late and asks are still
-    to come.** Sessions is the inbox (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on the tab).
-    Backing out, the host's edit rules and releases are done (LK3, see Fixed). What's still missing: until LK4 draws
-    `I'm here`, an open check-in is neither the coral (`primaryNow` in `js/inbox.js` passes `locked: []`) nor counted in
-    the inbox's `todo` (server `inbox()` and `demoInbox`, kept identical): restore both in LK4; no check-in, running
-    late, ring or tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet
-    hours included, until the 10-minute cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`,
-    `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until
-    `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The
-    demo seeds Leo's private session (+115 min, SPEC 6.2 #2); Dev's (+25 min, #1) and Sam's ask arrive with LK4/LK7, and
-    "Demo: jump to check-in / to the end" with LK4. Deleting a started session with nobody locked is still refused
-    (scan #7 decision), where SPEC 7.2 #33 says ok.
+29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); asks, reminders and emails held for quiet
+    hours are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
+    coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
+    review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). What's still
+    missing: asks to train have no cards (LK7). Notice emails
+    go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
+    (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
+    the cron is still hourly until LK8. The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
+    `asks_from` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
+    run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The demo seeds Dev's private session
+    (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2); Sam's ask arrives with LK7. Because Dev's session
+    is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
+    fresh demo until Dev's session is over (tap "Demo: jump to the end"). Deleting a started session with nobody locked
+    is still refused (scan #7 decision), where SPEC 7.2 #33 says ok.
 
 30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
@@ -74,9 +76,99 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (by key; an old row with no key by its text): LK2b's `edit` closes waiting requests as `moved` and tells them in-app.
 28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
+29. Session chat, what Slice G6 leaves for later slices: there is no Keep button yet, so `thread` always answers
+    `can_keep: false` and nobody becomes a partner from a session chat (G7, which also brings the PARTNERS list; E19
+    checks the board and Sessions instead). Session chats older than 30 days after their closing aren't purged by a
+    cron yet (LK8); a blocked member's past Test Day results and Review your partners rows stay (they happened). A new
+    message still emails the existing "message waiting" nudge, not a per-run email policy. The blocker's `Open chat`
+    (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
+    the block released started later (30 days after that session), reachable then only from a Recently line.
+
+31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
+    (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
+    countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
+    when a card is drawn again with different people or states (a card drawn again for a panel keeps its gate). Only
+    checked in Chromium (e2e); Safari on the owner's iPhone should show the same (Web Animations, ResizeObserver).
 
 ## Fixed
 
+- Dec 2026 (LK5 review): **Shows up leaked and drifted in five places.** (1) The `"own profile"` select policy on `lifters`
+  let a member read their own `lifters.rely` (late and no-show counts, moderators only) straight from PostgREST with the
+  public key and their JWT, and poll it to work out who marked them a no-show. The app never read it, so the policy is
+  dropped and no browser policy is left (`test-sql`: a member as `authenticated` reads no row). (2) A repeat no-show after
+  a moderator had closed the first report (or after any older closed report by the same person on that member) was
+  dropped silently by the unique key; `review` now opens that report again as the no-show, server and demo (scan #92).
+  (3) Live only: `spotme-train`'s `me` (log_workout, settings_save) had no `shows_up` or `kept`, so logging a workout
+  wiped the pill and the You line; both functions now share one `meView` (`_shared/lockin.ts`). (4) `refreshRely` wrote
+  zeros when a read failed, and sent every session id a member was ever locked into in one URL; it now writes nothing on a
+  failed read and reads ids 100 at a time. (5) A badge never expired without new activity; the cron also recounts badge
+  holders not recounted in a day (200 a run). The demo's sample badges (Maya, Dev) now come from a sample record added to
+  what the store counts, so the Moderate card agrees with the badge; the e2e asserts the exact record
+  ("0 kept · 0 late · 1 no-show, of 1 counted"). Tests: `LS7.3#4` and the RLS check in test-sql; test-lockin LK5 review
+  x3; test-train `me` shape; test-demo LK5 review x3; e2e scan#65 scan#92 LK5.
+
+- Dec 2026 (Slice LK5): **No-show reviews never reached the Moderate tab (scan #65, #92), and Shows up didn't exist.** A
+  "Didn't show" review only emailed `MODERATOR_EMAIL`, so with email off (#4) no moderator ever saw it. `review` now also
+  files a `lift_reports` row (subject the partner, reason "No-show", details the note; a second no-show of the same person
+  by the same reviewer is already in the queue while the first is open, the unique key; see the LK5 review entry for a
+  closed one), and the demo does the same. Shows up: `refreshRely`
+  (`_shared/lockin.ts`) counts a member's commitments with the shared `commitsOf` / `commitOutcome` / `reliability` /
+  `showsUp` (`levels.js`, SPEC 4.7) and writes `lifters.shows_up` and `lifters.rely`, after a lock ends, a call-off, a review
+  and in the reminders cron (check-in closed in the last 24 h). Only the boolean leaves the server: a quiet pill on Partners
+  rows, request cards and profiles (a 44 px button that explains itself), my own line on You ("2 of 5 sessions kept toward
+  your Shows up badge.", no number once 5 are kept), and the counts on a reported member's Moderate card. The late warnings
+  (Can't make it, Leave, Call it off with someone locked in, Remove) now say late exits count against the badge. Demo: the
+  two past Test Days carry check-ins, so You reads 2 of 5; Maya and Dev have the badge. Tests: `LS7.1#24`, `#25`, LK5
+  `commitsOf`, `relyLine`; `LS7.2#56`, `#96`, `scan#65 scan#92`; demo LK5 x3; e2e LK5 (You, rows, profile at 320/390/1280,
+  the request card, the Moderate tab).
+
+- Dec 2026 (GF review): **the gate grew for groups, drew a dot, counted seats wrong and said "and N more."** A session
+  with 2 or more people on the right stacked their rounds in one column and grew the scene to 116 to 152 px, so `I'm
+  here` slid under the bottom bar at 320; the rounds now sit in a 2 x 2 grid and the scene is 80 px for everyone (e2e
+  `BL-GF 320` now also draws a 5-seat group I host). Before check-in opened, the empty ring's round cap painted a coral
+  dot at 12 o'clock; the ring is now hidden until check-in opens. Open seats came from the people the inbox sends, which
+  leave a blocked partner out (G6), so a seat a blocked partner holds read "An open seat"; they now come from the
+  server's `spots_left`, as on the board. The screen-reader sentence ended in a lowercase "and 2 more." that hid what
+  the +N held; it now says "1 more asked to join. An open seat." (open seats counted once, drawn or not).
+- Dec 2026 (Slice GF): **the Locked in card's countdown was a line of text, and GatewayFlow was unused** (BL GatewayFlow,
+  MASTER_PROMPT step 6; KNOWN #29's "the ring is a text countdown"). The card's top is now the gate (`js/gate.js`): one
+  dotted stream per person into a plate with the countdown, the check-in ring and a tick when everyone is here, each
+  stream styled by that person's state. The prototype's 320 px issues are fixed: the separate pill row and time line are
+  gone (the section heading already says Locked in; time and gym share one line, the gym gives way), so `I'm here` sits
+  above the bottom bar on an iPhone SE (e2e `BL-GF 320`), and the track labels never wrap. Left for later: the open-seat
+  gate on an empty Sessions tab (BL's second placement; LS 5.3's empty state already has one coral).
+- Dec 2026 (G6 review): **scan #127, the recipient half**: `inbox` reads my received messages by `recipient_id` and
+  the only index leading with it was partial (unread), so that read scanned the table. `lift_messages_received
+  (recipient_id, created_at desc)` serves it and the account-delete cascade (test-sql GC-Q1 part C now checks both
+  inbox reads plan on an index). **A block's own notices vanished for the blocked member**: they carried the blocker as
+  actor, and Sessions drops a blocked actor's notices, so "You're no longer in Ana R.'s session" was emailed but never
+  shown. They now carry no actor (the name stays in facts; the blocker's id never reaches them) (test-levels G6
+  notices, test-lockin GC-S26 reads B's Sessions). **The session chat had no way in from T+30 min to T+3 h** (the
+  Locked in card leaves at T+30): Sessions has a "Session chat" line with `Message {name}` until the chat closes
+  (`chatsAfterCard`, `sessions.chats`), and You > Profile > Privacy > Blocked has `Open chat` beside Unblock while the
+  blocker's closed thread is readable (`blocks[].chat`, 30 days after the block) (test-levels, test-lockin G6 review,
+  e2e G6 review at T+31 and GC-E19). The blocker's closed-chat sentence read "You blocked Maya L.. Unblock"; one
+  full stop now (e2e GC-E19).
+- Dec 2026 (G6): **scan #127** `lift_messages` had no index for a pair's thread: `lift_messages_sent (sender_id,
+  recipient_id, created_at desc)` (test-sql GC-Q1); the recipient direction came in the G6 review (above). Session chat: the person you're locked in with can be messaged from
+  the Locked in card, six quick replies first, typing once they've answered, 200 characters and no contact details,
+  closed 3 hours after the start. Block or report sits in every chat's header; `lift_block` / `liftBlock` end pending
+  and accepted connections, waiting asks and future sessions between the pair, and blocked pairs leave the board,
+  pulse, member profiles and Sessions; You > Profile > Privacy lists them with Unblock (test-levels GC-L1..L5,
+  test-lockin GC-S9..S17, S26..S29, S31, S32, test-sql GC-Q3..Q5, e2e GC-E14, GC-E19).
+- Dec 2026 (LK4 review): the soon-phase note "Check-in opens" used the viewer's clock while the card's time and the
+  server's "Check-in opens at" sentence use the gym's; it now uses the gym's and names the zone when the clocks differ
+  (e2e `time zones: the joined session card`). "You're here. Waiting for Dev P.." lost its double full stop (e2e LS
+  e2e#10). SPEC 5.4 `over`: a session I never checked in to now reads "Check-in closed" under Review your partners for a
+  day after its start (`to_review` sends `session.me_here`, server and demo; test-lockin LS7.2#51/#52, test-demo LK4,
+  e2e LS e2e#13 SPEC 5.4 over). The now-bar's line is no longer a live region rewritten every 30 s: the bar is announced
+  once through a hidden status line (`#nbLive`) when it appears and on "You're here", and a redraw with the same words
+  leaves the line alone (e2e LS e2e#25).
+- Dec 2026 (LK4): **scan #27** a locked session vanished from Sessions the minute it started: it now stays, in its
+  check-in phase, until 30 minutes after the start (e2e `scan#27`). **Scan #37** reviews (Didn't show included) opened at
+  the start minute: `to_review` / `review` now open them at the start only once both people checked in, otherwise 30
+  minutes after (`reviewReady`, 409 "Reviews open 30 minutes after the start, or at the start once you've both checked
+  in."; test-lockin LS7.2#57, #107).
 - Dec 2026 (LK3 review): **six findings, all real.** (1) The demo's `Can't make it` on a private session (the seeded Leo
   one) said "Your spot opens up again" and toasted "Your spot is open again" though the whole session ends with its only
   partner (R7): it now says "The session is off for both of you." / "You're out. That session is off." (e2e#12). (2) A

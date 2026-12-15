@@ -323,6 +323,23 @@ await test("moderators: only they see the queue; one decision closes every repor
   db.tables.lifters.find((l) => l.id === A).banned_at = null;
 });
 
+await test("LK5 review: log_workout and settings_save answer the same me as the board (shows_up and kept, kept capped at 5; never rely)", async () => {
+  const c = db.tables.lifters.find((l) => l.id === C);
+  const was = { shows_up: c.shows_up, rely: c.rely };
+  Object.assign(c, { shows_up: true, rely: { kept: 7, late: 1, no_show: 2, counted: 10, partners: 3 } });
+  try {
+    const r = await call("log_workout", { workout: lift(40, 5, { visibility: "only_me" }) }, "tok-c");
+    assert.equal(r.status, 200, r.message);
+    assert.deepEqual([r.me.shows_up, r.me.kept], [true, 5]);
+    assert.deepEqual(Object.keys(r.me).sort(), ["contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "name", "role", "sex", "sex_boards", "shows_up", "stats"]);
+    const s = await call("settings_save", { email_ok: true }, "tok-c");
+    assert.deepEqual([s.me.shows_up, s.me.kept], [true, 5]);
+    assert.ok(!/rely|no_show|counted/.test(JSON.stringify([r.me, s.me])), "the counts stay on the server");
+    c.shows_up = false; c.rely = {};
+    assert.deepEqual([(await call("settings_save", { email_ok: true }, "tok-c")).me.shows_up, (await call("settings_save", { email_ok: true }, "tok-c")).me.kept], [false, 0]);
+  } finally { Object.assign(c, was); }
+});
+
 await test("settings and account deletion", async () => {
   assert.equal((await call("settings_save", { email_ok: false }, "tok-b")).me.email_ok, false);
   net.emails.length = 0;

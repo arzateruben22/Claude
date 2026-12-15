@@ -75,6 +75,76 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **LK5 review (Dec 15, 2026).** Six findings checked, all real, all fixed: no browser policy on `lifters` any more (a
+  member could read their own no-show counts with their JWT); a repeat no-show after a closed report opens it again
+  (server and demo); `spotme-train`'s `me` carries `shows_up` and `kept` (one shared `meView`), so logging a workout no
+  longer wipes the pill on the live site; `refreshRely` writes nothing on a failed read and reads ids 100 at a time; the
+  cron recounts stale badge holders so a badge expires after 180 days idle; the demo's sample badges come from a sample
+  record the Moderate card agrees with, and the e2e asserts the exact record. Cache v28. 358 unit tests, 300 e2e checks. Not deployed.
+
+- **Slice LK5, Shows up (Dec 15, 2026).** A quiet "Shows up" pill for lifters who keep their sessions (5 or more kept
+  of their last 20 counted in 180 days, 90% or better, with 2 or more partners): on Partners rows, request cards and
+  profiles (tap it for "Shows up: kept 5 or more locked-in sessions."). You shows my own line ("2 of 5 sessions kept
+  toward your Shows up badge.", no number once 5 are kept). Late warnings say late exits count against the badge. The
+  server counts with the shared `commitsOf` / `reliability` / `showsUp` (`refreshRely` after a lock ends, a call-off, a
+  review, and in the reminders cron once check-in has closed) and only the boolean leaves it; the counts appear on a
+  reported member's Moderate card. A "Didn't show" review is now a Moderate item (scan #65, #92), email or not. Demo: the
+  past Test Days carry check-ins (2 of 5), Maya and Dev have the badge. Cache v27. 350 unit tests, 299 e2e checks.
+  Not deployed.
+
+- **GF review (Dec 15, 2026).** Four reviewer findings, all real, all fixed. The gate keeps an 80 px scene for groups
+  (right rounds in a 2 x 2 grid), so `I'm here` stays above the bottom bar at 320 for a 5-seat group I host; the
+  check-in ring is hidden until check-in opens (no round-capped dot); open seats come from `spots_left`, so a seat a
+  blocked partner holds isn't drawn open; the sentence names what the +N holds ("1 more asked to join. An open seat.").
+  340 unit tests (2 new), 285 e2e checks (BL-GF 320 draws a group; the ring's visibility is read, not its attribute).
+  Not deployed.
+- **Slice GF, the gate (Dec 15, 2026).** GatewayFlow found its place: the top of each Locked in card on Sessions is now
+  the gate (`js/gate.js`, new, in `sw.js` SHELL; cache v26). Me on the left, the host or partners on the right, then a
+  request waiting on my post and open seats (dashed), each a dotted stream into a plate in the middle; a stream's style is
+  that person's state (requested faint, locked in with a travelling dot, running late amber, here solid green). The plate
+  shows the countdown ("28 min / to go", "1 h 05", "2 d 4 h"), fills its ring across the 60-minute check-in window and
+  turns into a green tick with "All here". Built from the inbox entry and `lockPhase` alone (no new data, so no server or
+  demo change; `gateModel` takes the host's waiting requests from the same read); one picture for a screen reader
+  (`role="img"` with a sentence, no extra tab stops); dots are Web Animations on transform/opacity, paused off screen and
+  in a hidden tab, none with reduced motion; a card drawn again for a panel keeps its gate. The card lost its pill row
+  (the section heading says Locked in) and its separate time and gym lines (one line now; the gym gives way), so
+  `I'm here` stays above the bottom bar at 320 (iPhone SE) and the track labels never wrap. Tests: `scripts/test-inbox.mjs`
+  BL-GF gateModel (x2), plateOf, gateLabel; e2e `BL-GF one stream per person; styles follow state (seeded Dev card: late,
+  then here)`, a redrawn card keeps its gate, a host's requested and open seats, `BL-GF reduced motion: no animation`,
+  `BL-GF 320: no overflow; the card's main button is above the bottom bar` (and 1280). 338 unit tests, 285 e2e checks.
+  Not deployed.
+- **G6 review (Dec 15, 2026).** Three reviewer findings, all real, all fixed. `lift_messages_received (recipient_id,
+  created_at desc)` serves `inbox`'s received read and the account-delete cascade (scan #127's other half; test-sql
+  GC-Q1 now checks the plans). A block's own notices to the blocked member carry no actor (name kept in facts), so
+  "You're no longer in Ana R.'s session" shows in their Recently instead of only being emailed. A session chat is
+  reachable after its Locked in card leaves at T+30: Sessions has a "Session chat" line (`Message {name}`, open until
+  T+3 h; `chatsAfterCard`, `sessions.chats`), and Privacy > Blocked has `Open chat` beside Unblock for the blocker's
+  closed thread (30 days; `blocks[].chat`). The blocked-chat sentence lost a double full stop ("Maya L.."). 334 unit
+  tests, 280 e2e checks. Not deployed.
+- **G6: session chat and Block (Dec 15, 2026).** The Locked in card has `Message {name}` (an unread dot when they've
+  written); the chat opens with six quick replies in one row, the text field appears once they've answered (200
+  characters, contact details refused with "Contact details are for partners you keep"), three in a row then wait, 30
+  per chat, closed 3 hours after the start. `Block or report` in every chat header; blocking ends what you had booked
+  together ahead and hides each from the other on the board, pulse, profiles and Sessions; You > Profile > Privacy lists
+  blocked members with Unblock. SQL part C (`lift_messages.session_id`, `quick`, index `lift_messages_sent`, scan #127)
+  and `lift_block` with its twin `liftBlock`. Demo: a sample answers a quick reply after 2.2 s. Keep (G7) not built.
+  Cache v25. 331 unit tests, 279 e2e checks. Not deployed.
+- **LK4 review fixes (Dec 15, 2026).** All four review findings were real and are fixed: the soon note's check-in time is
+  on the gym's clock with its zone (it matched neither the card nor the server's sentence); "Waiting for Dev P." ends in
+  one full stop; a review row says "Check-in closed" when I never checked in (`to_review` sends `me_here`; shown for a
+  day after the start, so seeded and pre-check-in history stays quiet); the now-bar countdown is no longer a live region
+  (one hidden status line announces the bar and "You're here"). Cache v24. 311 unit tests, 275 e2e checks. Not deployed.
+- **LK4: check-in, running late, the review gate, the now-bar (Dec 15, 2026).** `I'm here` opens 30 minutes before
+  the start and closes 30 after (`lift_checkin` / `liftCheckin`); it is the coral on Sessions and counts in the tab's
+  number while open; the sample partner checks in a moment later, then "Both here. Go lift.". Running late: 5, 10 or 15
+  minutes from 2 hours before, three times, never once checked in (`lift_late` / `liftLate`; the others get a `late`
+  notice, emailed at once). The card shows a tracker (Requested · Locked in · Checked in · Reviewed) and stays until
+  T+30 (scan #27); reviews open at the start once both checked in, else at T+30 (`reviewReady`, scan #37). A one-line
+  now-bar on Feed, Partners and You while a check-in is open (or an answer waits). The demo seeds Dev's private session
+  (+25 min, SPEC 6.2 #1) and has "Demo: jump to check-in / to the end" (D47). Found on the way: the Can't make it panel
+  carried `data-late`, so a tap inside it was read as a late chip (fixed before commit); the bottom bar's Sessions count
+  now has a space before it, so its accessible name matches what shows. Tests: npm test 311 (levels 54, inbox 3, gyms
+  35, auth 20, demo 24, server 43, train 25, lock-in 81, sql 26), e2e 274/274. Not deployed.
 - **2026-12-15 release (cache spotme-v23):** lock-in slices CS1, LK1a, LK1b, LK2a-d, LK3 merged (request and lock, Sessions inbox, Can't make it / call off / release) and deployed with the build-worker fallback (version af504406). Fix on merge: Post a session starts at a time that doesn't clash with a session I'm locked into (the demo's seeded Leo session made the first afternoon post fail). npm test green; e2e 266/268 with the two service-worker update checks passing 3/3 when run alone (they time out only while another e2e runs on the machine). Live files sha1-identical.
 
 - **LK3 review fixes (Dec 15, 2026).** All six findings checked and real, all fixed: private-session `Can't make it`

@@ -6,13 +6,12 @@
    changes the arrays in the store in place. server/scripts/test-sql.mjs runs one list of scenarios through both and
    compares every answer and every row.
 
-   store = { sessions, partners, asks, blocks, presence: [rows with the SQL column names],
+   store = { sessions, partners, asks, blocks, presence, checkins, late, connections (liftBlock only): [rows with the SQL column names],
              lifter(id) → { display_name, level, sex, banned_at, asks_from, created_at, onboarded_at } | null,
              newId() → a fresh id (a post) }
    Times in rows are ISO strings; `now` is a Date, a number (ms) or an ISO string. Plain ES module, no DOM, no network.
    The locks of the SQL (lift_guard, row locks) have no equivalent here: these run one at a time. Everything else is the
-   same checks in the same order. liftCheckin / liftLate (LK4), liftAsk / liftAskAnswer (LK7) and liftBlock (G6) arrive
-   with their slices; their SQL is already checked by test-sql. */
+   same checks in the same order. liftAsk / liftAskAnswer arrive with LK7; their SQL is already checked by test-sql. */
 
 import { CANCEL_REASONS } from "./levels.js";
 
@@ -405,4 +404,85 @@ export function liftRelease(store, lifter, rules, now) {
   const i = (store.presence || []).findIndex((r) => r.lifter_id === lifter);
   if (i >= 0) store.presence.splice(i, 1);
   return changed;
+}
+
+/* ── check-in and running late (SPEC 2.4, slice LK4): the twins of lift_checkin and lift_late. store.checkins and
+   store.late hold the session_checkins and session_late rows ── */
+const committedTo = (store, s, lifter) => lifter != null
+  && store.partners.some((p) => p.session_id === s.id && p.status === "locked" && (p.lifter_id === lifter || (s.host_id != null && s.host_id === lifter)));
+
+/** lift_checkin: "I'm here", from LOCK.checkinBeforeMin before the start to LOCK.checkinAfterMin after; once per person.
+ *  { code: "ok", again, here, need, everyone } or { code: "gone" | "not_in" | "early" (opens_at) | "closed" }. */
+export function liftCheckin(store, session, lifter, near, rules, now) {
+  const n = ms(now);
+  const s = sessionOf(store, session);
+  if (!s || s.status !== "open" || s.cancel_code === "removed") return { code: "gone" };   // report-hidden still works
+  if (!committedTo(store, s, lifter)) return { code: "not_in" };
+  const T = ms(s.starts_at), opens = T - rule(rules, "checkin_before", 30) * MIN;
+  if (n < opens) return { code: "early", opens_at: iso(opens) };
+  if (n > T + rule(rules, "checkin_after", 30) * MIN) return { code: "closed" };
+  const rows = (store.checkins ||= []);
+  const had = rows.some((c) => c.session_id === session && c.lifter_id === lifter);
+  if (!had) rows.push({ session_id: session, lifter_id: lifter, at: iso(n), near: near ?? null });
+  const need = lockedIn(store, session) + 1;
+  const here = rows.filter((c) => c.session_id === session && ((s.host_id != null && c.lifter_id === s.host_id)
+    || store.partners.some((p) => p.session_id === session && p.lifter_id === c.lifter_id && p.status === "locked"))).length;
+  return { code: "ok", again: had, here, need, everyone: here >= need };
+}
+
+/** lift_late: "Running late" 5, 10 or 15 minutes, from LOCK.lateFromMin before the start until check-in closes, three
+ *  times at most. { code: "ok", minutes, sent } or { code: "bad" | "gone" | "not_in" | "early" | "closed" | "here" | "enough" }. */
+export function liftLate(store, session, lifter, minutes, rules, now) {
+  const n = ms(now);
+  if (minutes == null || ![5, 10, 15].includes(minutes)) return { code: "bad" };
+  const s = sessionOf(store, session);
+  if (!s || s.status !== "open" || s.cancel_code === "removed") return { code: "gone" };
+  if (!committedTo(store, s, lifter)) return { code: "not_in" };
+  const T = ms(s.starts_at);
+  if (n < T - rule(rules, "late_from", 120) * MIN) return { code: "early" };
+  if (n > T + rule(rules, "checkin_after", 30) * MIN) return { code: "closed" };
+  if ((store.checkins || []).some((c) => c.session_id === session && c.lifter_id === lifter)) return { code: "here" };
+  const rows = (store.late ||= []);
+  const r = rows.find((x) => x.session_id === session && x.lifter_id === lifter);
+  if (!r) { rows.push({ session_id: session, lifter_id: lifter, minutes, sent: 1, at: iso(n) }); return { code: "ok", minutes, sent: 1 }; }
+  if (r.sent >= rule(rules, "late_max", 3)) return { code: "enough" };
+  Object.assign(r, { minutes, sent: r.sent + 1, at: iso(n) });
+  return { code: "ok", minutes, sent: r.sent };
+}
+
+/* ── blocks (GYMS_CONNECT_SPEC 6 part D, slice G6): the twin of lift_block. store.connections holds the lift_connections
+   rows (the demo keeps its own links and passes none) ── */
+
+/** lift_block: blocker blocks blocked. Silent: their connection ends (accepted → ended, pending → withdrawn), pending asks
+ *  between them are withdrawn, every request or lock between them in a session not yet started ends with end_code
+ *  "blocked" and never late, and a private session left with nobody locked in is off.
+ *  { code: "ok", again, released: [{ session_id, host_id, lifter_id, was_locked }], asks: [ids] } or { code: "self" }. */
+export function liftBlock(store, blocker, blocked, now) {
+  const n = ms(now);
+  if (blocker === blocked) return { code: "self" };
+  const blocks = (store.blocks ||= []);
+  const again = blocks.some((b) => b.blocker_id === blocker && b.blocked_id === blocked);
+  if (!again) blocks.push({ blocker_id: blocker, blocked_id: blocked, created_at: iso(n) });
+  const pair = (x, y) => (x === blocker && y === blocked) || (x === blocked && y === blocker);
+  for (const c of store.connections || []) {
+    if ((c.status === "pending" || c.status === "accepted") && pair(c.requester_id, c.addressee_id)) Object.assign(c, { status: c.status === "accepted" ? "ended" : "withdrawn", ended_at: iso(n) });
+  }
+  const asks = [];
+  for (const a of store.asks || []) if (a.status === "pending" && pair(a.from_id, a.to_id)) { Object.assign(a, { status: "withdrawn", responded_at: iso(n) }); asks.push(a.id); }
+  asks.sort(byId);
+  const released = [];
+  for (const p of store.partners) {
+    const s = sessionOf(store, p.session_id);
+    if (!s || !live(p) || !(ms(s.starts_at) > n) || !pair(s.host_id, p.lifter_id)) continue;
+    end(p, p.status === "requested" ? "expired" : "cancelled", "system", "blocked", n);
+    p.late_cancel = false;
+    released.push({ session_id: p.session_id, host_id: s.host_id, lifter_id: p.lifter_id, was_locked: p.locked_at != null });
+  }
+  released.sort((a, b) => byId(a.session_id, b.session_id) || byId(a.lifter_id, b.lifter_id));
+  for (const s of store.sessions) {
+    if (s.visibility !== "private" || s.status !== "open" || !(ms(s.starts_at) > n) || (s.host_id !== blocker && s.host_id !== blocked)) continue;
+    if (lockedIn(store, s.id) > 0 || !store.partners.some((p) => p.session_id === s.id && p.end_code === "blocked")) continue;
+    Object.assign(s, { status: "cancelled", cancelled_at: iso(n), cancel_code: "empty", updated_at: iso(n) });
+  }
+  return { code: "ok", again, released, asks };
 }

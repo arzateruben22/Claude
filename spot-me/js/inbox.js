@@ -7,8 +7,9 @@
 
    serverNow() = Date.now() + the skew measured from each answer's `now`, so countdowns follow the server's clock. */
 
-import { api, signedIn, viewerTz, demoRunOut } from "./api.js";
-import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, CANCEL_REASONS, isLateCancel, LOCK } from "./levels.js";
+import { api, signedIn, viewerTz, demoRunOut, demoJump } from "./api.js";
+import { gateModel, drawGate, tickGates } from "./gate.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn, LATE_BADGE } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -97,11 +98,12 @@ export const andList = (names) => (names.length > 1 ? `${names.slice(0, -1).join
 /**
  * The confirm for Delete / Call it off (SPEC 5.3): { title, body } from who is locked in (names), how many are waiting,
  * and whether it starts within 2 hours. Live, people are told; the demo's sample people read nothing, so it says what
- * happens instead. (The Shows up clause of a late call-off arrives with the badge, LK5.)
+ * happens instead. A late call-off of someone locked in names the Shows up badge (LK5).
  */
 export function offWords({ locked = [], waiting = 0, startsAt, now = Date.now(), live = false }) {
   const late = Date.parse(startsAt) - now < LOCK.lateCancelMin * 60000 && Date.parse(startsAt) > now;
-  const lateLine = late ? " It's less than 2 hours away." : "";
+  // only a lock ended late counts against the badge, so the clause comes only with someone locked in
+  const lateLine = late ? ` It's less than 2 hours away.${locked.length ? ` ${LATE_BADGE.calloff}` : ""}` : "";
   const off = live ? "" : " The session comes off for everyone.";
   if (locked.length) {
     const who = locked.length === 1 ? `${locked[0]} is locked in` : `${andList(locked)} are locked in`;
@@ -127,6 +129,7 @@ export function initSessions(ctx) {
   const outOpen = new Set();   // locked cards whose Can't make it is open
   const outLate = new Set();   // ...whose server answered would_be_late: the late sentence is on screen, the next tap sends late_ok
   const outWhy = new Map();    // ...and the reason chip picked there (optional)
+  const latePick = new Set();  // locked cards whose Running late chips are open
   /* the late sentence shows when the window says so (isLateCancel on the server's clock, re-checked every 30 s while the
      panel is open), or when the server said so; late_ok is sent exactly when it was on screen (LS7.2#100) */
   const lateNow = (l) => outLate.has(l.session.id) || (!!l.my_locked_at && isLateCancel(l.session.starts_at, l.my_locked_at, serverNow()));
@@ -178,7 +181,7 @@ export function initSessions(ctx) {
              <button type="button" class="btn btn-secondary btn-sm" data-act="pass">Not this time</button>`;
         out.push(`<li class="card rq-card" data-sid="${esc(g.sid)}" data-who="${esc(a.from.id)}">
           <div class="rq-top"><button type="button" class="avatar rq-av" data-member="${esc(a.from.id)}"><span aria-hidden="true">${esc(initials(name(a.from)))}</span><span class="sr-only">${esc(name(a.from))}: see profile</span>${lv ? `<span class="dot ${esc(lv.id)}" aria-hidden="true"></span>` : ""}</button>
-            <p class="rq-who"><button type="button" class="who" data-member="${esc(a.from.id)}">${esc(name(a.from))}</button>${lv ? ` <span class="muted">· ${esc(lv.name)}</span>` : ""}${sample(a.from)}</p></div>
+            <p class="rq-who"><button type="button" class="who" data-member="${esc(a.from.id)}">${esc(name(a.from))}</button>${lv ? ` <span class="muted">· ${esc(lv.name)}</span>` : ""}${a.from.shows_up ? ` <span class="pill pill-ok pill-xs">Shows up</span>` : ""}${sample(a.from)}</p></div>
           <p class="rq-what">wants to join ${esc(g.s.focus)} · ${esc(ctx.whenOf(g.s))}</p>
           <p class="rq-when small muted" data-closes="${esc(a.closes_at || "")}">${esc(closesIn(a.closes_at || g.s.starts_at))}</p>
           <div class="rq-acts">${acts}</div>
@@ -188,23 +191,73 @@ export function initSessions(ctx) {
     }
     return out.join("");
   }
+  /* ── the Locked in card (SPEC 5.4), drawn from lockPhase() alone: ahead · soon · checkin · here · both (over: gone) ── */
+  const allHere = (l) => (l.people || []).length > 0 && (l.people || []).every((p) => p.here);
+  const phaseOf = (l) => lockPhase({ starts_at: l.session.starts_at, me_here: !!l.me_here, all_here: allHere(l) }, serverNow());
+  const TICK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  /** The person this card says "Dev" for: the host for a partner; the one partner (or "Maya +1") for a host. */
+  const otherName = (l) => {
+    const ppl = l.people || [];
+    if (l.role !== "host") return name(l.session.host);
+    return ppl.length > 1 ? `${name(ppl[0])} +${ppl.length - 1}` : name(ppl[0]);
+  };
+  /** The note line for a phase: who is here, who is late, who hasn't checked in yet; for a host of several, "2 of 4 here". */
+  function noteOf(l, phase, several) {
+    const ppl = l.people || [], s = l.session;
+    const lateOne = ppl.find((p) => p.late && !p.here), hereOne = ppl.find((p) => p.here), notYet = ppl.filter((p) => !p.here).map(name);
+    if (phase === "both") return ppl.length > 1 ? "Everyone's here. Go lift." : "Both here. Go lift.";
+    if (phase === "here") { const w = andList(notYet); return `You're here. Waiting for ${w}${/\.$/.test(w) ? "" : "."}`; }   // "Dev P." ends the sentence itself
+    if (several && phase === "checkin") return `${ppl.filter((p) => p.here).length + (l.me_here ? 1 : 0)} of ${ppl.length + 1} here`;
+    if (lateOne) return `${name(lateOne)} is running ${lateOne.late} min late`;
+    if (phase === "checkin") return hereOne ? `${name(hereOne)} is here` : `${andList(notYet)} ${notYet.length > 1 ? "haven't" : "hasn't"} checked in yet`;
+    if (phase === "soon") {   // on the gym's clock, like the card's time and the server's "Check-in opens at" sentence; named when the viewer's clock differs
+      const at = new Date(Date.parse(s.starts_at) - LOCK.checkinBeforeMin * 60000), tz = s.tz || viewerTz, min = minutesIn(at, tz), zone = zoneTag(ymdIn(at, tz), min, tz, viewerTz);
+      return `Check-in opens ${fmtTime(min)}${zone ? ` ${zone}` : ""}`;
+    }
+    return "";
+  }
+  /** The tracker: Requested · Locked in · Checked in · Reviewed (the review stepper's look, as a static row). */
+  function trackHtml(l, phase, reviewed) {
+    const at = [true, true, !!l.me_here, reviewed];
+    const cur = phase === "checkin" ? 2 : (phase === "both" && !reviewed && Date.parse(l.session.starts_at) <= serverNow()) ? 3 : -1;
+    const labels = ["Requested", "Locked in", "Checked in", "Reviewed"];
+    return `<ol class="steps lk-track" aria-label="Where this session is">${labels.map((t, i) => `<li class="st${at[i] ? " is-done" : ""}${i === cur ? " is-cur" : ""}"${i === cur ? ` aria-current="step"` : ""}><span class="st-dot" aria-hidden="true">${at[i] ? TICK : ""}</span><span class="st-label">${t}<span class="sr-only">${at[i] ? " (done)" : ""}</span></span>${i < 3 ? `<span class="st-line" aria-hidden="true"><i></i></span>` : ""}</li>`).join("")}</ol>`;
+  }
+  /** Whom I can review on this card now (the server's to_review says the gate is open), or null. */
+  const reviewWho = (l) => {
+    const it = lastReviews.find((x) => x.session && x.session.id === l.session.id);
+    return it && it.people && it.people[0] ? it.people[0] : null;
+  };
   function lockedHtml(l, primary) {
     const s = l.session, people = l.people || [];
     const names = people.map(name);
     const withWho = names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
     const host = l.role === "host";
     const hostName = host ? "" : name(s.host);
-    const lateOne = people.find((p) => p.late);
-    const note = lateOne ? `${name(lateOne)} is running ${lateOne.late} min late` : "";
-    const out = outOpen.has(s.id);
-    const links = host
-      ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>`
-      : `<button type="button" class="link-btn" data-act="out">Can't make it</button>`;
+    const now = serverNow(), started = Date.parse(s.starts_at) <= now;
+    const phase = phaseOf(l);
+    const several = host && (people.length > 1 || (s.partners_wanted || 1) > 1);
+    const note = noteOf(l, phase, several);
+    const out = outOpen.has(s.id), lateOpen = latePick.has(s.id);
+    const lateState = canRunLate(s.starts_at, !!l.me_here, LOCK.lateMax - (Number(l.late_left) || 0), now);
+    const told = l.me_late && !l.me_here && lateState !== "closed" ? (l.late_left > 0 ? `Told ${esc(otherName(l))}: ${esc(l.me_late)} min late. <button type="button" class="link-btn" data-act="late">Update</button>` : "You've told them. See you there.") : "";
+    const lateLink = lateState === "open" && !l.me_late ? `<button type="button" class="link-btn" data-act="late">Running late</button>` : "";
+    const before = !started;
+    /* the session chat (G6): Message {name}, with a dot while something they sent is unread; a host of several gets one per person */
+    const dot = (n) => (n > 0 ? `<span class="cx-dot" aria-hidden="true"></span><span class="sr-only"> (new message)</span>` : "");
+    const msgTo = host ? (people.length === 1 ? people[0] : null) : (s.host && s.host.id ? { ...s.host, unread: l.unread || 0 } : null);
+    const msgLink = msgTo ? `<button type="button" class="link-btn lk-msg" data-act="msg-session" data-msg="${esc(msgTo.id)}">Message ${esc(name(msgTo))}${dot(msgTo.unread)}</button>` : "";
+    const links = [
+      msgLink,
+      lateLink,
+      host ? (before ? `<button type="button" class="link-btn" data-act="host-edit">Edit note or spots</button> <button type="button" class="link-btn" data-act="calloff">Call it off</button>` : "")
+        : (before && phase !== "here" && phase !== "both" ? `<button type="button" class="link-btn" data-act="out">Can't make it</button>` : ""),
+    ].filter(Boolean).join(" ");
     const lateWarn = !host && out && lateNow(l);
     // a private session (an accepted ask) ends with its only partner (R7), so the demo can't say the spot opens again
     const off = s.private ? "The session is off for both of you." : "Your spot opens up again.";
     const ask = lateWarn
-      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now.` : off}`
+      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now, and ${LATE_BADGE.cancel}.` : `${off} Late cancellations count against your Shows up badge.`}`
       : ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : `Can't make it? ${off}`;
     const why = outWhy.get(s.id) || "";
     const panel = `<div class="lk-out${lateWarn ? " is-late" : ""}" role="group" aria-labelledby="out-${esc(s.id)}" data-late="${lateWarn ? 1 : 0}">
@@ -213,21 +266,53 @@ export function initSessions(ctx) {
         <div class="lk-why" role="radiogroup" aria-labelledby="why-${esc(s.id)}">${CANCEL_REASONS.map((c) => `<button type="button" class="chip" role="radio" aria-checked="${c.id === why}" data-why="${esc(c.id)}">${esc(c.name)}</button>`).join(" ")}</div>
         <div class="lk-out-acts"><button type="button" class="btn btn-secondary btn-sm" data-act="out-yes">Yes, I can't make it</button> <button type="button" class="link-btn" data-act="out-no">Keep my spot</button></div>
       </div>`;
+    const chips = `<div class="lk-late" role="group" aria-labelledby="late-${esc(s.id)}"><span class="sr-only" id="late-${esc(s.id)}">How late? ${esc(otherName(l))} will be told.</span>${LOCK.lateMinutes.map((m) => `<button type="button" class="chip" data-late="${m}">${m} min</button>`).join(" ")} <button type="button" class="chip lk-late-x" data-act="late-x" aria-label="Not late after all">×</button></div>`;
     /* a host of several people (a Test Day, or more than one spot): one line per person, each with Remove */
-    const several = host && (people.length > 1 || (s.partners_wanted || 1) > 1);
-    const state = (p) => (p.here ? "here" : p.late ? `${p.late} min late` : "locked in");
-    const ppl = several && people.length ? `<ul class="lk-ppl">${people.map((p) => `<li class="lk-person" data-who="${esc(p.id)}"><span>${esc(name(p))} <span class="muted">· ${esc(state(p))}</span></span> <button type="button" class="link-btn" data-act="remove" aria-label="Remove ${esc(name(p))}">Remove</button></li>`).join("")}</ul>` : "";
-    return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}">
-      <div class="lk-top"><span class="pill pill-ok">Locked in</span><span class="lk-count" data-starts="${esc(s.starts_at)}">${esc(countdown(s.starts_at, serverNow()))}</span></div>
+    const state = (p) => (p.here ? "here" : p.late ? `${p.late} min late` : phase === "checkin" || started ? "not yet" : "locked in");
+    const ppl = several && people.length ? `<ul class="lk-ppl">${people.map((p) => `<li class="lk-person" data-who="${esc(p.id)}"><span>${esc(name(p))} <span class="muted">· ${esc(state(p))}</span></span><span class="lk-p-acts">${people.length > 1 ? `<button type="button" class="link-btn" data-act="msg-session" data-msg="${esc(p.id)}" aria-label="Message ${esc(name(p))}">Message${dot(p.unread)}</button>` : ""}${before ? ` <button type="button" class="link-btn" data-act="remove" aria-label="Remove ${esc(name(p))}">Remove</button>` : ""}</span></li>`).join("")}</ul>` : "";
+    /* the phase's main button: Add to calendar until check-in opens; I'm here (the screen's coral when primaryOf says so);
+       the green pill once I'm here; Review {name} once we're both here and it has started */
+    const coral = primary && primary.type === "checkin" && primary.id === s.id;
+    const rv = phase === "both" && started ? reviewWho(l) : null;
+    const reviewed = phase === "both" && started && !rv;
+    const main = phase === "checkin" ? `<button type="button" class="btn ${coral ? "btn-brand" : "btn-primary"}" data-act="here">I'm here</button>`
+      : phase === "here" || (phase === "both" && !rv) ? `<p class="lk-here"><span class="pill pill-ok">${TICK} You're here</span></p>`
+      : rv ? `<button type="button" class="btn btn-secondary" data-act="review" data-who="${esc(rv.id)}">Review ${esc(rv.name)}</button>`
+      : `<button type="button" class="btn btn-primary" data-act="cal">Add to calendar</button>`;
+    const demo = ctx.live ? "" : `<p class="lk-demo">${phase === "ahead" || phase === "soon" ? `<button type="button" class="link-btn" data-act="jump-checkin">Demo: jump to check-in</button> ` : ""}<button type="button" class="link-btn" data-act="jump-end">Demo: jump to the end</button></p>`;
+    const linksRow = out ? panel : lateOpen ? chips : (told || links) ? `<div class="lk-links">${told ? `<p class="lk-told" role="status">${told}</p>` : ""}${links}</div>` : "";
+    return `<li class="card lk-card" data-id="${esc(s.id)}" data-role="${host ? "host" : "partner"}" data-phase="${phase}">
+      <div class="gate" data-gate="${esc(s.id)}"></div>
       <h3 class="lk-title">${esc(s.focus)} with ${people.length ? people.slice(0, 2).map((p, i, a) => `<span class="lk-nm"><button type="button" class="who" data-member="${esc(p.id)}">${esc(name(p))}</button>${i < a.length - 1 ? "," : ""}</span>`).join(" ") + (people.length > 2 ? ` +${people.length - 2}` : "") : esc(withWho || "your partner")}${people.some((p) => p.sample) ? ` <span class="pill pill-xs">Sample</span>` : ""}</h3>
-      <p class="lk-when"><time datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time></p>
-      <p class="lk-where small muted">${esc(s.gym)}</p>
-      ${note ? `<p class="lk-note">${esc(note)}</p>` : ""}
+      <p class="lk-meta"><time class="lk-when" datetime="${esc(s.starts_at)}">${esc(ctx.whenOf(s))}</time> <span class="lk-where" title="${esc(s.gym)}">· ${esc(s.gym)}</span></p>
+      ${trackHtml(l, phase, reviewed)}
+      ${note ? `<p class="lk-note${phase === "here" || phase === "both" || (/ is here$/.test(note)) ? " is-ok" : ""}">${esc(note)}</p>` : ""}
       ${ppl}
-      <div class="lk-acts"><button type="button" class="btn btn-primary" data-act="cal">Add to calendar</button></div>
-      ${out ? panel : `<div class="lk-links">${links}</div>`}
+      <div class="lk-acts">${main}</div>
+      ${linksRow}
       <p class="form-error" role="alert"></p>
+      ${demo}
     </li>`;
+  }
+  /* the gate (slice GF, js/gate.js): the card's top scene, from the same entry and lockPhase, plus anyone asking for a seat */
+  const askingFor = (id) => ((box && box.answer) || []).filter((a) => a.type === "request" && a.session && a.session.id === id);
+  const modelOf = (l) => gateModel(l, phaseOf(l), askingFor(l.session.id), ctx.myName ? ctx.myName() : "");
+  const sigOf = (m) => JSON.stringify([m.phase, m.me, m.right, m.more]);
+  function mountGate(l) {
+    const el = document.querySelector(`#lockedList .gate[data-gate="${CSS.escape(l.session.id)}"]`);
+    if (!el) return;
+    const m = modelOf(l);
+    el.dataset.sig = sigOf(m);
+    drawGate(el, m, serverNow());
+  }
+  /** A card drawn again in place (a panel opened, a chip sent): its gate stays as it was (its dots keep their place) unless
+   *  what it shows changed, then it is drawn again. */
+  function putCard(card, l, primary) {
+    const old = card.querySelector(".gate");
+    card.outerHTML = lockedHtml(l, primary);
+    const fresh = document.querySelector(`#lockedList .gate[data-gate="${CSS.escape(l.session.id)}"]`);
+    if (old && fresh && old.dataset.sig === sigOf(modelOf(l))) fresh.replaceWith(old);
+    else mountGate(l);
   }
   function waitingHtml(w) {
     const s = w.session;
@@ -237,11 +322,22 @@ export function initSessions(ctx) {
       <div class="wt-acts"><button type="button" class="link-btn" data-act="withdraw">Withdraw</button> ${ctx.live ? "" : `<button type="button" class="link-btn wt-demo" data-act="runout">Demo: let it run out</button>`}</div>
     </li>`;
   }
+  /* a session chat still open after its Locked in card has gone (T + 30 min to T + 3 h, G6): one quiet line, Message {name} */
+  function chatAfterHtml(c) {
+    const s = c.session, until = fmtTime(minutesIn(new Date(Date.parse(c.closes_at)), s.tz || viewerTz));
+    const dot = c.unread > 0 ? `<span class="cx-dot" aria-hidden="true"></span><span class="sr-only"> (new message)</span>` : "";
+    return `<li class="wt-row ca-row" data-id="${esc(s.id)}">
+      <p class="wt-line">${esc(s.focus)} with <b>${esc(name(c.with))}</b>${sample(c.with)} · open until ${esc(until)}</p>
+      <div class="wt-acts"><button type="button" class="link-btn lk-msg" data-msg="${esc(c.with.id)}">Message ${esc(name(c.with))}${dot}</button></div>
+    </li>`;
+  }
   function recentHtml(list) {
     const shown = list.slice(0, recentAll ? RECENT_MAX : RECENT_N);
     return shown.map((r) => {
       const go = r.session_id || (r.actor && r.actor.id && r.actor.id !== "me");
       const inner = `<span class="nw-dot${r.read ? "" : " is-new"}" aria-hidden="true"></span><span class="nw-line">${esc(r.line)}${r.read ? "" : `<span class="sr-only"> (new)</span>`}</span><span class="nw-at small muted">${esc(agoLabel(r.at, serverNow()))}</span>`;
+      // a message line opens that chat (G6); the others go to their session or their person
+      if (r.kind === "msg" && r.actor && r.actor.id) return `<li class="nw-item" data-nid="${esc(r.id)}"><button type="button" class="nw-go" data-msg="${esc(r.actor.id)}">${inner}</button></li>`;
       return `<li class="nw-item" data-nid="${esc(r.id)}">${go ? `<button type="button" class="nw-go" data-sid="${esc(r.session_id || "")}" data-actor="${esc((r.actor && r.actor.id) || "")}">${inner}</button>` : `<div class="nw-go">${inner}</div>`}</li>`;
     }).join("") + (list.length > shown.length ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-act="more-recent">Show more</button></li>` : "");
   }
@@ -252,23 +348,27 @@ export function initSessions(ctx) {
     if (empty) return `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><div class="ib-empty-acts"><a class="btn btn-primary" href="#partners">Find a partner</a>${btn}</div></li>`;
     return `<li class="ib-post">${btn}</li>`;
   }
-  /* the one coral (primaryOf), with the requests I'm passing on set aside. Check-ins are left out until LK4 draws I'm here
-     (a coral needs a button to land on); restore `locked` then, with the check-in count in the inbox's `todo`. */
-  const primaryNow = () => primaryOf({ ...box, locked: [], answer: (box.answer || []).filter((a) => a.type !== "request" || !passing.has(`${a.session.id}|${a.from.id}`)) }, lastReviews, serverNow());
+  /* the one coral (primaryOf): an open check-in's I'm here, else the first Lock in (the requests I'm passing on set aside),
+     else the first Review, else Post */
+  const primaryNow = () => primaryOf({ ...box, answer: (box.answer || []).filter((a) => a.type !== "request" || !passing.has(`${a.session.id}|${a.from.id}`)) }, lastReviews, serverNow());
   let lastReviews = [];
   function draw(b, reviews) {
     box = b; lastReviews = reviews || [];
     const primary = primaryNow();
     const answer = (b.answer || []).filter((a) => a.type === "request");
-    const locked = b.locked || [], waiting = b.waiting || [], recent = b.recent || [];
+    const locked = (b.locked || []).filter((l) => phaseOf(l) !== "over"), waiting = b.waiting || [], recent = b.recent || [];
     $("#answerWrap").hidden = !answer.length;
     $("#answerN").textContent = answer.length ? `· ${answer.length}` : "";
     $("#answerList").innerHTML = answerHtml(answer, primary);
     $("#lockedWrap").hidden = !locked.length;
     $("#lockedList").innerHTML = locked.map((l) => lockedHtml(l, primary)).join("");
+    locked.forEach(mountGate);
     $("#waitingWrap").hidden = !waiting.length;
     $("#waitingN").textContent = waiting.length ? `· ${waiting.length}` : "";
     $("#waitingList").innerHTML = waiting.map(waitingHtml).join("");
+    const chats = b.chats || [];
+    $("#chatAfterWrap").hidden = !chats.length;
+    $("#chatAfterList").innerHTML = chats.map(chatAfterHtml).join("");
     const empty = !answer.length && !locked.length && !waiting.length && !b.hosting;
     $("#postHead").hidden = !b.hosting;
     $("#mineCards").innerHTML = postHtml(b, primary, empty);
@@ -373,6 +473,44 @@ export function initSessions(ctx) {
       }
     }
   });
+  /** I'm here (SPEC 5.4): "Checking in..." → the green pill in the same place; the tab's number drops by one. Too early:
+   *  the button says when it opens, and the card is read again at that moment. */
+  async function checkIn(l, b) {
+    const s = l.session, card = b.closest(".lk-card");
+    errIn(card, "");
+    b.disabled = true; b.textContent = "Checking in...";
+    try {
+      await api.checkin(s.id);
+      toast(ctx.live ? `Checked in. ${otherName(l)} can see you're here.` : `Checked in. ${otherName(l)} will see you're here.`);
+      await ctx.changed();
+    } catch (err) {
+      if (err.code === "early" && err.opens_at) {
+        const wait = Math.max(0, Date.parse(err.opens_at) - serverNow());
+        b.textContent = `Opens in ${Math.max(1, Math.ceil(wait / 60000))} min`;
+        setTimeout(() => refresh(), wait + 1000);
+        return;
+      }
+      b.disabled = false; b.textContent = "I'm here"; errIn(card, err.reason || err.message);
+    }
+  }
+  /** Running late: a chip sends 5, 10 or 15 minutes; the row becomes "Told Dev: 10 min late." */
+  async function sendLate(chip) {
+    const card = chip.closest(".lk-card"), id = card && card.dataset.id;
+    const l = ((box && box.locked) || []).find((x) => x.session.id === id); if (!l) return;
+    card.querySelectorAll(".lk-late .chip").forEach((c) => { c.disabled = true; });
+    try {
+      const r = await api.late(id, Number(chip.dataset.late));
+      latePick.delete(id);
+      Object.assign(l, { me_late: r.minutes, late_left: Math.max(0, LOCK.lateMax - r.sent) });
+      putCard(card, l, primaryNow());
+      document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] .lk-told`)?.focus?.();
+      toast(`${otherName(l)} has been told.`);
+      ctx.changed();
+    } catch (err) {
+      card.querySelectorAll(".lk-late .chip").forEach((c) => { c.disabled = false; });
+      errIn(card, err.reason || err.message);
+    }
+  }
   $("#lockedList").addEventListener("click", async (e) => {
     const who = e.target.closest("[data-member]"); if (who) return ctx.openMember(who.dataset.member);
     const chip = e.target.closest("[data-why]");
@@ -382,15 +520,30 @@ export function initSessions(ctx) {
       chip.parentElement.querySelectorAll("[data-why]").forEach((c) => c.setAttribute("aria-checked", String(on && c === chip)));
       return;
     }
+    const lateChip = e.target.closest(".lk-late [data-late]");   // not the Can't make it panel, which carries data-late too
+    if (lateChip) return sendLate(lateChip);
     const b = e.target.closest("[data-act]"); if (!b) return;
     const card = b.closest(".lk-card"); const id = card && card.dataset.id;
     const l = ((box && box.locked) || []).find((x) => x.session.id === id); if (!l) return;
     const act = b.dataset.act, s = l.session;
     if (act === "cal") return ctx.openCal(s);
+    if (act === "here") return checkIn(l, b);
+    if (act === "late" || act === "late-x") {   // the chips take the links row's place, in the card
+      if (act === "late") latePick.add(id); else latePick.delete(id);
+      putCard(card, l, primaryNow());
+      document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "late" ? "[data-late]" : "[data-act=late]"}`)?.focus();
+      return;
+    }
+    if (act === "review") {
+      const p = (l.people || []).find((x) => x.id === b.dataset.who) || reviewWho(l);
+      if (p) ctx.reviews.start({ id: s.id, focus: s.focus, gym: s.gym, date: s.date, start_min: s.start_min, tz: s.tz, starts_at: s.starts_at }, { id: p.id, name: name(p), level: p.level || null });
+      return;
+    }
+    if (act === "jump-checkin" || act === "jump-end") { demoJump(id, act === "jump-checkin" ? "checkin" : "end"); await ctx.changed(); return; }
     if (act === "host-edit") return ctx.openPost(s);
     if (act === "out" || act === "out-no") {
       if (act === "out") outOpen.add(id); else { outOpen.delete(id); outLate.delete(id); outWhy.delete(id); }
-      card.outerHTML = lockedHtml(l, null);
+      putCard(card, l, null);
       document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] ${act === "out" ? "[data-act=out-yes]" : "[data-act=out]"}`)?.focus();
       return;
     }
@@ -405,7 +558,7 @@ export function initSessions(ctx) {
         await ctx.changed();
       } catch (err) {
         if (err.code === "would_be_late" && !warned) {
-          outLate.add(id); card.outerHTML = lockedHtml(l, null);
+          outLate.add(id); putCard(card, l, null);
           document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act=out-yes]`)?.focus();
           return;
         }
@@ -416,14 +569,14 @@ export function initSessions(ctx) {
     if (act === "remove") {
       const who = b.closest(".lk-person")?.dataset.who, p = (l.people || []).find((x) => x.id === who); if (!p) return;
       const soon = Date.parse(s.starts_at) - serverNow() < LOCK.lateCancelMin * 60000;
-      const body = `Remove ${name(p)} from this session? ${ctx.live ? "They'll be told." : "Their spot opens up again."}${soon ? " It's less than 2 hours away." : ""}`;
+      const body = `Remove ${name(p)} from this session? ${ctx.live ? "They'll be told." : "Their spot opens up again."}${soon ? ` It's less than 2 hours away. ${LATE_BADGE.calloff}` : ""}`;
       if (!(await ctx.confirmBox(`Remove ${name(p)}?`, body, "Remove"))) return;
       const send = (late_ok) => api.cancel(id, { lifter: p.id, late_ok });
       try {
         try { await send(soon); }
         catch (err) {
           if (err.code !== "would_be_late") throw err;
-          if (!(await ctx.confirmBox("It's less than 2 hours away", `${name(p)} will be told now, and it counts as a late call-off.`, "Remove anyway"))) return;
+          if (!(await ctx.confirmBox("It's less than 2 hours away", `${name(p)} will be told now, and it counts as a late call-off against your Shows up badge.`, "Remove anyway"))) return;
           await send(true);
         }
         toast(ctx.live ? `${name(p)} has been told.` : `${name(p)} is out. The spot is open again.`);
@@ -468,7 +621,14 @@ export function initSessions(ctx) {
   setInterval(() => {
     if (ctx.view() !== "sessions" || !box) return;
     const now = serverNow();
-    document.querySelectorAll("#lockedList .lk-count").forEach((el) => { el.textContent = countdown(el.dataset.starts, now); });
+    tickGates($("#lockedList"), (box.locked || []).map(modelOf), now);
+    // a card whose phase moved on (check-in opened, the start passed) is drawn again from lockPhase; one past T+30 is read again
+    // (the coral may move with it, so the screen is drawn again; open panels and chips stay open)
+    const moved = (box.locked || []).some((l) => {
+      const card = document.querySelector(`#lockedList .lk-card[data-id="${CSS.escape(l.session.id)}"]`);
+      return !!card && (card.dataset.phase !== phaseOf(l) || (Date.parse(l.session.starts_at) <= now && !!card.querySelector("[data-act=calloff], [data-act=out], [data-act=remove]")));
+    });
+    if (moved) draw(box, lastReviews);
     // an open Can't make it panel whose late window was crossed meanwhile shows the warning by itself (SPEC 5.4)
     for (const id of outOpen) {
       const l = (box.locked || []).find((x) => x.session.id === id), card = document.querySelector(`#lockedList .lk-card[data-id="${CSS.escape(id)}"]`);
@@ -476,7 +636,7 @@ export function initSessions(ctx) {
       const shown = card.querySelector(".lk-out")?.dataset.late === "1";
       if (shown !== lateNow(l)) {
         const had = document.activeElement && card.contains(document.activeElement) ? document.activeElement.dataset.act || document.activeElement.dataset.why : null;
-        card.outerHTML = lockedHtml(l, null);
+        putCard(card, l, null);
         if (had) document.querySelector(`.lk-card[data-id="${CSS.escape(id)}"] [data-act="${had}"], .lk-card[data-id="${CSS.escape(id)}"] [data-why="${had}"]`)?.focus();
       }
     }
@@ -496,4 +656,59 @@ export function initSessions(ctx) {
     return a ? a.session : null;
   }
   return { refresh, badge, counts, flush, scrollTo, sessionOf };
+}
+
+/* ════════════ the now-bar (SPEC 5.1) ════════════
+   One line pinned above the tab bar on Feed, Partners and You (never on Sessions, where the card is on screen), only while
+   something needs me now. Its item comes with every pulse (nowItem on the server's inbox): an open check-in → "Bench with
+   Dev P. · starts in 12 min" + I'm here (checks in right there; the bar reads "You're here" for 3 s and goes); else a request
+   waiting → "Sam O. wants to join Legs" + View. Its button is bone, so every screen keeps one coral. */
+const BAR_VIEWS = ["feed", "partners", "you"], BAR_DONE_MS = 3000;
+/** "starts in 12 min" · "starts now" · "started 8 min ago" */
+export const startsLabel = (startsAt, now) => { const c = countdown(startsAt, now); return c.startsWith("started") ? c : `starts ${c}`; };
+/** ctx: { $, toast, view(), nav(hash), scrollTo(id) (Sessions), kick() (pulse now) }. Returns { take(bar), draw() }. */
+export function initNowBar(ctx) {
+  const { $, toast } = ctx;
+  const el = $("#nowBar"), line = $("#nbLine"), btn = $("#nbBtn");
+  let item = null, doneUntil = 0, busy = false, said = "";
+  const live = $("#nbLive");
+  const say = (t) => { if (live) { live.textContent = ""; setTimeout(() => { live.textContent = t; }, 50); } };
+  const showing = () => signedIn() && BAR_VIEWS.includes(ctx.view()) && (!!item || Date.now() < doneUntil);
+  function draw() {
+    const on = showing();
+    el.hidden = !on; document.body.classList.toggle("has-now-bar", on);
+    if (!on || Date.now() < doneUntil || busy) return;
+    el.classList.remove("is-done"); btn.hidden = false; btn.disabled = false;
+    const txt = item.type === "checkin" ? `${item.focus}${item.with ? ` with ${item.with}` : ""} · ${startsLabel(item.starts_at, serverNow())}` : `${item.with} wants to join ${item.focus}`;
+    if (line.textContent !== txt) line.textContent = txt;   // not a live region: the countdown is never read out on its own
+    btn.textContent = item.type === "checkin" ? "I'm here" : "View";
+    // announce the moments that matter once: the bar appearing (or changing to another item), not every tick
+    const key = `${item.type}:${item.id}`;
+    if (key !== said) { said = key; say(txt); }
+    el.dataset.type = item.type;
+  }
+  /** A pulse's bar item (null: nothing needs me now). */
+  function take(bar) { item = bar && (bar.type === "checkin" || bar.type === "answer") ? bar : null; if (!item) said = ""; draw(); }
+  btn.addEventListener("click", async () => {
+    if (!item || busy) return;
+    const it = item;
+    if (it.type === "answer") {
+      ctx.nav("#sessions");
+      for (const ms of [300, 900, 1800]) setTimeout(() => ctx.scrollTo(it.id), ms);
+      return;
+    }
+    busy = true; btn.disabled = true; btn.textContent = "Checking in...";
+    try {
+      await api.checkin(it.id);
+      busy = false; item = null; doneUntil = Date.now() + BAR_DONE_MS;
+      el.classList.add("is-done"); line.textContent = "You're here"; btn.hidden = true; say("You're here"); said = "";
+      setTimeout(() => { doneUntil = 0; draw(); ctx.kick(); }, BAR_DONE_MS);
+    } catch (err) {
+      busy = false; btn.disabled = false; btn.textContent = "I'm here";
+      toast(err.reason || err.message);
+      ctx.kick();
+    }
+  });
+  setInterval(() => { if (item && item.type === "checkin" && !el.hidden && Date.now() >= doneUntil && !busy) draw(); }, 30000);
+  return { take, draw };
 }
