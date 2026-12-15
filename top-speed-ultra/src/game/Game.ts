@@ -604,7 +604,7 @@ export class Game {
       ud.probeTris ??= ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * im.count;
       if (ud.probeTris > PROBE_HEAVY) hide.push(im);
     }
-    return { details: this.live.ao ? this.probeDetails : undefined, far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
+    return { district: this.city, details: this.live.ao ? this.probeDetails : undefined, far, skyFar: this.camera.far, sky: [e.mapSky, e.stars, e.mountains, e.clouds, e.lampRing] as THREE.Object3D[], hide,
       key: `${this.settings.time}|${this.settings.weather}|${e.daylight.toFixed(2)}|${this.driving}` };
   }
   private probeTick(dt: number) {
@@ -3030,7 +3030,7 @@ export class Game {
     const info = this.renderer.info, auto = info.autoReset;
     info.reset(); info.autoReset = false;
     // Restrict only the main High view. Mirrors, the sky inset, photo mode
-    // and reflection captures each need the complete resident set.
+    // and reflections use their own cameras. Never share a visibility mask.
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
     const {sky,stars,mountains}=this.env;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
