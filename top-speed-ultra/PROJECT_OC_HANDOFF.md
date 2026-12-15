@@ -877,7 +877,7 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
-### Fable prompt: easier turning at very high speed (queued 2026-12-15, owner ask)
+### Fable prompt: easier turning at very high speed (queued 2026-12-15, owner ask; DEFERRED by the owner the same day until after release)
 
 Read `owner-refs/briefs/fast-turn-2026-12-15.md` (owner's words, today's numbers, causes found, what was tried and
 reverted) and `src/game/vehicle/Physics.ts` (maxDelta, steerLock, the arcade stability control's rWant, the yaw and

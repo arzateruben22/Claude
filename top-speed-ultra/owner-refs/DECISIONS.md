@@ -1017,6 +1017,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "lets also improve driving physics when going super fast so its eaier for users to turn" -> tune high-speed steering in the existing model (Opus-class small physics tuning).
 
+- Owner (2026-12-15): "no its okay casue we need to release this app already after chats final update" -> high-speed turning deferred (Fable prompt stays queued, not to be run before release); next: Codex's final round, then release.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
