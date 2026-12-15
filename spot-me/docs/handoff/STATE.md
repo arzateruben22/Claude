@@ -75,6 +75,11 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1a (Dec 15, 2026):** your email never becomes your name ("Member" until you add one; a live first sign-in asks
+  for it; joining, requests and messages wait for it and open the name field); phone numbers and handles stay out of names
+  and comments, while "5x5 @100kg", plate lists and dates pass; rate limits count each member on their own (not the gym's
+  Wi-Fi), ignore refused calls and say the real wait; no email kept in `sent_messages` or `request_log`; malformed calls
+  get a 400, a failed profile read a 503. `npm test` 61, e2e green. Not deployed.
 - **Handoff (Dec 2026):** e2e suite added (36 checks); service worker fixed (releases no longer mix old code with new pages;
   all files precached so it opens offline after one visit); `--ok` token fix; this documentation.
 - Earlier the same month: statuses that act; slim Feed and Partners lists; PR helix; multi-select filters and full gym names;

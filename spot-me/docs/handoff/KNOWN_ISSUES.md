@@ -50,6 +50,24 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice 1a): **Names, the contact rule and rate limits** (scan #0, #46, #72, #50, #88, #16, #51, #62, #3, #31, #48,
+  #82, #93, #125, #71, #69, #70, #83; the email half of #90). A blank sign-in name is stored as "Member" on both backends,
+  never the email's local part; a live first sign-in on a device requires the name; `join`, `connect` and `send` refuse with
+  "Add your name first…" while the name is "Member", and the page opens the profile sheet on the name field.
+  `contactIn` (`js/levels.js`) reads NFKC-normalised text with invisible characters removed and any script's digits as 0-9;
+  phones are 10+ digits (unless the run reads as a weight list) or 555-0134 / a leading +; handles skip weights and RPE
+  (`@100kg`, `@rpe8`); spelled-out emails, `(@handle)`, more domains and "ig: name" are caught. `checkName` adds the
+  handle-word list; `checkComment(…, { contact: true })` filters workout comments (partner messages stay unfiltered).
+  `guard.ts` `tooMany` keys a member by id only (no email in `request_log`), a visitor by IP (skipped when unknown), counts
+  before it writes and writes only calls that go ahead; `post`, `edit` and `log_workout` check the input first; the 429 says
+  the real wait; `review_hide`, `delete_workout`, `delete_comment`, `remove_result`, `settings_save` and `leaderboard`
+  have limits. `sent_messages.email` is dropped; `delete_account` clears the member's `request_log` rows. Both functions
+  answer a malformed body with 400, a failed read of the member's row with 503, and any crash with their own 500 + CORS.
+  The mock fills `request_log.at`, models SQL `like`, can fail a table's reads and rejects writes to dropped columns.
+  Tests: `scan#51`, `scan#62`, `GC-L11`, `GC-L8`, `GC-L12`, `GC-S34 (demo)` (levels); `GC-S34 (sign-in half)`, `scan#3`,
+  `scan#70`, `scan#83`, `scan#125` (server); `GC-S30`, `scan#69` and the account-deletion check (train); e2e
+  `scan#0 first sign-in requires a name` (390 and 320), `GC-E13 (name half)`.
+
 - Dec 2026 review: **Flaky accessibility check.** axe could run while a just-tapped status button was still fading (`.seg > *`
   transitions for .15 s) and report a 3.7:1 contrast that the colours at rest don't have. `axeClean` in `tests/e2e/smoke.cjs`
   now waits for running transitions and one-shot animations to finish (2 s at most) before every axe pass; the rules are unchanged.

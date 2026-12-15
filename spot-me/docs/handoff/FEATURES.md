@@ -10,6 +10,8 @@ server action (`spotme` or `spotme-train`) → tables. Add a row when you add a 
 | Join / leave (Spot me) | `board.js`: `onCardClick` | `join`, `leave` | `join`, `leave` (+ email to host) | `lift_partners` |
 | "N lifters open today" card | `board.js`: `drawTonight` | (board data) | | |
 | Online strip + Show me as | `online.js` (`initOnline`, `drawPanel`, `setStatus`) | none yet: artifact room only (KNOWN_ISSUES P0-1) | none | none |
+| Names ("Member" until named; name before reaching anyone) | `board.js`: `openSignin` (`#sName`, required on a live first sign-in), `openProfile({ nameFirst })`, `askName`; rules `checkName`, `needsName`, `DEFAULT_NAME`, `NAME_FIRST` in `levels.js` | `signIn`, `nameRequired`, `saveProfile`; `join`, `connect`, `send` refuse while unnamed | "who is asking" block in `spotme` and `spotme-train`; `join`, `connect`, `send` | `lifters.display_name` |
+| Contact rule (no phones, emails, links, handles in public text) | `contactIn`, `plainText` in `levels.js`; `checkComment(…, { contact: true })` in `workouts.js` | every write that carries text | `post`, `edit`, `connect`, `review`, `log_workout`, `comment` | |
 | Profile, stats, level | `board.js`: `openProfile`, `readStats`, `statList`; rules in `standards.js`, `levels.js` | `saveProfile`, `member`, `memberWorkouts` | `profile_save`, `member`, `spotme-train: member_workouts` | `lifters` |
 | Connections ("Your partners") | `board.js`: `drawPeople`, `openMember` | `connect`, `respond`, `disconnect`, `connections` | same names | `lift_connections` |
 | Messages | `train.js`: `drawInbox`, `openThread`, `drawThread` | `inbox`, `thread`, `send` | `spotme-train: inbox`, `thread`, `send` | `lift_messages` |
@@ -30,5 +32,6 @@ server action (`spotme` or `spotme-train`) → tables. Add a row when you add a 
 | Install / offline | `app.js`, `sw.js`, `manifest.webmanifest` | | | |
 | Routing | `board.js`: `route` (`VIEWS`, `ALIAS`), `drawAll`, `load` | | | |
 
-Rate limiting for every write: `server/functions/_shared/guard.ts` (`tooMany`, table `request_log`).
+Rate limiting for every write: `server/functions/_shared/guard.ts` (`tooMany`, `limitKey`, `waitSentence`, table `request_log`):
+a member is counted by id (`what:m:<id>`), a visitor by IP (`what:ip:<ip>`, none when unknown); only calls that go ahead are written.
 Method names are from `js/api.js`; check there if one is missing, and add it to both backends.
