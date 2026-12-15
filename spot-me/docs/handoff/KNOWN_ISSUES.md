@@ -46,6 +46,26 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice 1c review): **four gaps the Slice 1c review found.** (1) scan #23's second half: an open message
+  thread polled `thread`, `connections` and `inbox` every 5 s, because `thread` counted as a write that emptied the shared
+  reads and `drawThread` redrew the counts on every poll. Now opening a thread drops only the shared inbox, and the counts
+  are redrawn only when the thread changed: an open thread asks for the thread alone. (2) scan #1 on the installed app:
+  if iOS closed the Home Screen app while the member read the email, sign-in reopened on the email field and a second
+  send got 429 with no field for the code. The email a code went to is kept for the hour (`spotme_signin_email`,
+  `pendingCode()`), so sign-in reopens on "Type the code we sent to {email}. Or send a new one."; a 429 on the send also
+  asks for the code ("An email was just sent to {email}. Type its code here."); a failed send or a sign-in forgets it.
+  (3) scan #2: a 429/5xx from `/token` now holds that refresh token back for the minute, so the calls made during a bad
+  minute send no more refreshes (they used to send one each). (4) scan #116: with storage full, the page's own copy now
+  wins over the older one the browser still holds, so a refreshed token is used (it used to resend the spent refresh
+  token and sign the member out) and the demo's kept changes show. Not taken from the review: removing the stored copy
+  when a write fails; after a reload an older demo store beats an empty one, and for tokens the outcome is the same.
+  Tests: `scripts/test-auth.mjs` `scan#23 opening a thread drops only the shared inbox …`, `scan#1 a code sent from here
+  in the last hour is still asked for after a reload`, `scan#1 a 429 from the email send …`, `scan#1 signing in with the
+  code clears the pending email`, `scan#2 refresh: during a bad minute, more calls send no more refreshes`, `scan#116
+  storage full: a refreshed token is kept in the page …`; e2e `scan#23 live: an open thread polls only the thread`,
+  `scan#1 a reload keeps the code field`, `scan#1 a send refused with 429 asks for the code that already went`, `scan#1 a
+  send that fails (not 429) leaves no code to wait for` (320 and 390), `scan#116 storage full: a change kept in the page
+  shows …`.
 - Dec 2026 (Slice 1c): **The page, offline, and sign-in on the installed iPhone app** (scan #1, #2, #4, #5, #29, #96,
   #97, #98, #100 (all but the "Show me as" switch, which the presence slice rebuilds), #112, #113, #114, #115, #116, #13,
   #23, #67, #119; open P2 #19 and #21). Live sign-in emails a 6-digit code: it's typed in the sheet (`POST /auth/v1/verify`),

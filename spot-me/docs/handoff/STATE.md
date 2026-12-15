@@ -75,6 +75,12 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1c review fixes (Dec 15, 2026):** an open message thread polls only the thread (no more connections + inbox
+  every 5 s); the installed app reopens sign-in on the code field when a code was emailed from it in the last hour, and a
+  429 on the send asks for the code too; a bad minute on `/token` sends one refresh, not one per call; with storage full
+  the page's own copy of the tokens (and the demo store) wins over the stale stored one. Rejected: deleting the stored copy
+  on a failed write (an old demo store beats none after a reload). Tests: `npm test` 108 (auth 20), e2e 175/175 at
+  8820. Not deployed.
 - **Slice 1c (Dec 15, 2026):** live sign-in emails a 6-digit code you type in the sheet, so it works inside the installed
   iPhone app (the link still works on a computer; the owner adds `{{ .Token }}` to the Supabase email template, see
   CONNECT.md); a bad minute on the auth server (offline, 429, 5xx) no longer signs you out, one refresh runs at a time and
