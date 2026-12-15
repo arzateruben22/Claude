@@ -17,23 +17,18 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-2 level (LK2d); backing out and the host's edit rules are
-    plain until LK3.** Sessions is the inbox now (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on
-    the tab). What's still missing: `Can't make it` on a Locked in card is the plain "Can't make it? {Host} will be told."
-    (no reason chips yet, LK3). Inside 2 hours the page sends `late_ok: false`; the server and the demo treat a missing
-    `late_ok` as false too, so a late exit answers `would_be_late` and the card (or the board's Leave) says "It's less than
-    2 hours away" before a second yes sends it. Until LK4 draws `I'm here`, an open check-in is neither the coral
-    (`primaryNow` in `js/inbox.js` passes `locked: []`) nor counted in the inbox's `todo` (server `inbox()` and
-    `demoInbox`, kept identical): restore both in LK4; a host's `Edit note or spots` opens the ordinary post
-    sheet, whose gym, day and time controls aren't disabled yet (the server refuses a move once someone is locked in and
-    the sheet shows its sentence; LK3); no `Remove` per person on a host's card (LK3); no check-in, running late, ring or
-    tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet hours included,
-    until the 10-minute cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`, `alerts_on`,
-    `quiet_*`, `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set
-    by the first run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). `delete_account` still emails
-    the host's locked partners itself and `mod_resolve` doesn't yet call `lift_release` / `lift_call_off('removed')`
-    (LK3). The demo's seeded Dev (+25 min) and Leo (+115 min) locked sessions (SPEC 6.2 #1-#2) and Sam's ask arrive
-    with the slices that use them (LK3/LK4/LK7), and "Demo: jump to check-in / to the end" with LK4.
+29. **The lock-in runs end to end on the page, at its slice-3 level (LK3); check-in, running late and asks are still
+    to come.** Sessions is the inbox (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on the tab).
+    Backing out, the host's edit rules and releases are done (LK3, see Fixed). What's still missing: until LK4 draws
+    `I'm here`, an open check-in is neither the coral (`primaryNow` in `js/inbox.js` passes `locked: []`) nor counted in
+    the inbox's `todo` (server `inbox()` and `demoInbox`, kept identical): restore both in LK4; no check-in, running
+    late, ring or tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet
+    hours included, until the 10-minute cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`,
+    `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until
+    `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The
+    demo seeds Leo's private session (+115 min, SPEC 6.2 #2); Dev's (+25 min, #1) and Sam's ask arrive with LK4/LK7, and
+    "Demo: jump to check-in / to the end" with LK4. Deleting a started session with nobody locked is still refused
+    (scan #7 decision), where SPEC 7.2 #33 says ok.
 
 30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
@@ -81,6 +76,20 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
 
 ## Fixed
+
+- Dec 2026 (Slice LK3): **backing out, the host's edit rules and releases.** `Can't make it` on a Locked in card has
+  six optional reason chips ("Tell {Host} why") and shows the late warning up front once the session is under 2 hours
+  away (or as soon as it gets there, the 30 s ticker); one yes then sends `late_ok: true`, so the late flag is honest. A
+  host of several sees each person with `Remove` (they're told; late clause inside 2 h). `Edit note or spots` disables
+  gym, day and time once someone is locked in and says so; Delete / Call it off sentences name who will be told.
+  **Hosts weren't told when a partner deleted their account** (scan #90): `delete_account` now runs `lift_release`
+  first (hosted sessions called off and everyone told, rows cancelled with a `partner_out` to the host, asks closed);
+  a **ban** (`mod_resolve`) releases the same way (scan #9, #47); a **moderator's hide** takes a session down with
+  `lift_call_off('removed')` and tells everyone, while three reports only hide it (scan #76, session and lock half);
+  call-off stays idempotent through `tell`'s unique key (scan #85). JS twin `liftRelease` in `js/lockin.js` (demo and
+  mock), parity in `server/scripts/test-sql.mjs`. Tests: `test-lockin.mjs` LS7.2 #25-#41, #89-#91, #100, #104;
+  `test-levels.mjs` release notices; `test-demo.mjs` Leo seed, ban, hide; `test-inbox.mjs` `offWords`; e2e LS e2e#12,
+  #16, the auto late warning, host of several.
 
 - Dec 2026 (Slice LK2c review): three demo gaps. **Sample people still asked to join a post moved from a sample gym to a
   real gym** (or made instant) before they asked: an edit now drops their queued asks, and `runAutos` checks the session

@@ -75,6 +75,16 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK3 (Dec 15, 2026): can't make it, call off, edit rules, release.** `Can't make it` has six optional reason
+  chips and shows the late warning up front inside 2 hours (the 30 s ticker brings it in as the session gets there), so
+  one yes sends an honest `late_ok`; a host of several gets `Remove` per person; `Edit note or spots` fixes gym, day and
+  time once someone is locked in and says so; Delete / Call it off sentences name who is told (`offWords`). Server:
+  `delete_account` runs `lift_release` first and tells hosts and partners (scan #90); a ban releases (scan #9, #47); a
+  moderator's hide calls the session off as `removed` and tells everyone, three reports only hide (scan #76); call-off
+  idempotent (scan #85). New `release` / `takeDown` in `_shared/lockin.ts`, JS twin `liftRelease`, `noticesFor('release')`.
+  Demo seeds Leo's private session at +115 min (SPEC 6.2 #2). Cache spotme-v22. Tests: `npm test` 288 (lock-in 69, demo
+  20, levels 48, inbox 3, sql parity with release), e2e 267/267 (LS e2e#12, #16, auto late warning, host of
+  several). Not deployed.
 - **Slice LK2d review (Dec 15, 2026):** five findings, all fixed. (1) Inside a locked session's check-in window
   Sessions had no coral and the tab counted a to-do with no button: until LK4 draws `I'm here`, `primaryNow` leaves
   check-ins out and `todo` counts answers only (server `inbox()` and `demoInbox`, identical). (2) `Can't make it` never
