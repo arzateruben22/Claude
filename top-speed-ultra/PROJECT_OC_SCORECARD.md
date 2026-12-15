@@ -20,7 +20,7 @@ after Codex round 4 (#29-#33) was merged.
 
 | Line | Pts | Now | Full marks | Gap today |
 | --- | ---: | ---: | --- | --- |
-| 2a Light and materials, day, dusk and night | 8 | 4 | Night streets read as lit (lamp pools, lit windows, headlight spill); materials hold up at 2 m and 60 m | Anaheim lamp pools too weak (`41*glow^3`, StreetMesh); night Pursuit is very dark |
+| 2a Light and materials, day, dusk and night | 8 | 5 | Night streets read as lit (lamp pools, lit windows, headlight spill); materials hold up at 2 m and 60 m | [r5](control/gfx/r5-light/) lifts the High night road sample from 122 to 149 at 375, unchanged by day. Pursuit still has dark stretches. Material detail at 2 m and 60 m needs a separate pass. |
 | 2b City detail from the driver's seat (20-80 m) | 6 | 3 | A player notices the difference without being told: silhouettes, bays, signs, trees at 60 m | r4 shopfronts are a small visible change |
 | 2c People and crowds | 6 | 3 | Faces and bodies hold up at 2-3 m; a crowd reads as a crowd at 20 m at night | People further than the nearest table are small and dim; only ~10-17 drawn as bodies |
 | 2d Cars and cockpits | 5 | 4 | Every cockpit readable in hard turns; car exteriors hold up in the hero camera | Hypercar fixed in r4 (worst 27%); other cars' side panels still up to 100% hidden at full lock |

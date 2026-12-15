@@ -1,4 +1,4 @@
-// node tests/anaheim-moving.mjs <frozen-html> <run> [before-run] [--approach]
+// node tests/anaheim-moving.mjs <frozen-html> <run> [before-run] [--approach|--hood]
 // Drive in actual Free Drive, live moderate traffic. The normal Game.frame runs on a deterministic 100ms clock.
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -9,8 +9,10 @@ import {gpuMemInit} from './gpu-mem.mjs';
 const here=fileURLToPath(new URL('.',import.meta.url));
 import { chromium } from 'playwright';
 const args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
-const [game,tag,base]=process.argv.slice(2).filter(arg => arg !== '--approach');
-const approach=process.argv.includes('--approach');
+const [game,tag,base]=process.argv.slice(2).filter(arg => arg !== '--approach' && arg !== '--hood');
+const approach=process.argv.includes('--approach'), hood=process.argv.includes('--hood');
+assert(!(approach && hood));
+const camera=hood?'hood':'cockpit';
 const valid = s => /^[-A-Za-z0-9_]+$/.test(s);
 assert(game && tag && valid(tag) && (!base || (valid(base) && base!==tag)), 'Expected frozen HTML and distinct run names');
 const folder=join(here,'out','r5','lotdrive');
@@ -21,6 +23,8 @@ const hash=createHash('sha256').update(readFileSync(game)).digest('hex');
 const log=(...args)=>console.log(new Date().toISOString(),...args);
 const poses=[375,1440].flatMap(width=>{
   const height=width===375?812:810;
+  // Extra matched pair for the frontage, clear of the interior mirror.
+  if (hood) return [{name:'awning',id:629,s:5,lane:3,width,height,yaw:-.655}];
   if (approach) return [{name:'dupont',id:630,s:3,lane:1,width,height,yaw:.90},{name:'orangewood',id:629,s:5,lane:3,width,height,yaw:-.85}];
   return [{name:'harbor',id:27,s:227,lane:1,width,height,yaw:0},{name:'diamond',id:880,s:25.45,lane:2,width,height,yaw:-.42},{name:'vinnie',id:745,s:147.45,lane:1,width,height,yaw:-.59}];
 });
@@ -47,14 +51,14 @@ try{
   await page.getByRole('radio',{name:/Free Drive/}).click();
   await page.getByRole('button',{name:'Start run',exact:true}).click();
   await page.waitForFunction(()=>!window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
-  log('ready',await page.evaluate(async()=>{
+  log('ready',await page.evaluate(async camera=>{
     const g=window.__game;
     await g.warmIdle();g.hold(true);
     if(!g.inAnaheim||g.mode!=='free'||g.attract)throw Error('Not in Free Drive');
-    g.setCam('cockpit');g.camBlend=1;
+    g.setCam(camera);g.camBlend=1;
     return [g.driving,g.settings.quality,g.settings.density,g.isCovered,g.isPaused];
-  }));
-  for(const quality of ['low','high','ultra']){
+  },camera));
+  for(const quality of hood ? ['high'] : ['low','high','ultra']){
       await page.setViewportSize({width:375,height:812});
       const warm=await page.evaluate(async quality=>{
         const g=window.__game;g.resize();
@@ -68,7 +72,7 @@ try{
         if(page.viewportSize().width!==width)await page.setViewportSize({width,height});
         for (const time of ['day','night']){
           const key=[quality,spot.name,width,time].join('-');
-          const {image,...row}=await page.evaluate(({id,s,lane,yaw,time})=>{
+          const {image,...row}=await page.evaluate(({id,s,lane,yaw,time,camera})=>{
             const g=window.__game,p=g.phys,r=g.renderer,gl=r.getContext(),c=g.camera;
             g.resize();g.leaveCity();g.enterCity(id===27?{x:-7914,z:-9380,h:0}:[880,629,630].includes(id)?{x:-5137,z:-8322,h:3.066}:{x:-6598,z:-9389,h:.008});
             const city=g.city,path=city.graph.links[id].path();
@@ -86,7 +90,7 @@ try{
             c.fov=60;
             g.updateCamera(5);c.updateProjectionMatrix();
             g.last=g.lastDrawn=1000;
-            if(g.isCovered||g.isPaused||g.attract||g.cam!=='cockpit'||g.warming)throw Error('Inactive game');
+            if(g.isCovered||g.isPaused||g.attract||g.cam!==camera||g.warming)throw Error('Inactive game');
             const frames=[],pixel=new Uint8Array(4);
             window.__gpuMem.resetPeak();
             for(let step=1;step<=2;step++){
@@ -106,13 +110,13 @@ try{
                 geo:info.memory.geometries,tex:info.memory.textures,gpu:gpu.bytes,peak:gpu.peakBytes,buf:gpu.bufferBytes,lost:gpu.lost,ms});
             }
             return {id,s,yaw,lane,path:path.label,time,light:g.env.daylight,quality:g.settings.quality,style:g.settings.style,adaptive:g.settings.adaptive,phone:g.dev.phone,mode:g.mode,cam:g.cam,density:g.density,car:g.driving,width:gl.canvas.width,height:gl.canvas.height,frames,image:gl.canvas.toDataURL('image/jpeg',.8)};
-          },{...spot,time});
+          },{...spot,time,camera});
           const jpg=Buffer.from(image.split(',')[1],'base64');writeFileSync(join(out,key+'.jpg'),jpg);
           rows.push({key,...row});
           writeFileSync(join(out,'metrics.json'),JSON.stringify({hash,rows,errors})+'\n');
           log(key,JSON.stringify(row),jpg.length);
           assert(jpg.length>3000 && jpg.length<400000);
-          assert.deepEqual([row.width,row.height,row.quality,row.style,row.adaptive,row.phone,row.mode,row.cam,row.density],[width,height,quality,quality==='low'?'retro':'standard',false,true,'free','cockpit','moderate']);
+          assert.deepEqual([row.width,row.height,row.quality,row.style,row.adaptive,row.phone,row.mode,row.cam,row.density],[width,height,quality,quality==='low'?'retro':'standard',false,true,'free',camera,'moderate']);
           for(const [i,r] of row.frames.entries()){
             assert(r.traffic>0&&r.drawn>0&&r.moving>0&&r.calls>0&&r.tris>0&&r.gpu>0&&!r.lost&&r.pose[4]>2&&r.tiles===25);
             assert.equal(r.perfCalls,r.calls+r.probeCalls);assert.equal(r.perfTris,r.tris+r.probeTris);
@@ -126,7 +130,7 @@ try{
         }
       }
   }
-  assert.equal(rows.length,approach ? 24 : 36);
+  assert.equal(rows.length,hood ? 4 : approach ? 24 : 36);
 } finally { await browser.close(); }
 
 if (base) {
