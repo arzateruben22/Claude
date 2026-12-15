@@ -7,7 +7,7 @@
 
 | Rows | `licence` | Source |
 |---|---|---|
-| Rows with an Overture id (`oid`) | `CDLA-Permissive-2.0` | Overture Maps Foundation, places theme, release 2026-11-18.0 (overturemaps.org), filtered to gyms in Los Angeles and Orange counties. Chain clubs were then checked one by one against each brand's public club pages (December 2026) and the branch names, streets and positions corrected by hand. |
+| Rows with an Overture id (`oid`) | `CDLA-Permissive-2.0` | Overture Maps Foundation, places theme, release 2026-11-18.0 (overturemaps.org), filtered to gyms in Los Angeles and Orange counties. Many chain clubs were then checked one by one against each brand's public club pages (December 2026) and their branch names, streets and positions corrected by hand; the rest are as the dataset has them. |
 | Rows without an Overture id (24 today) | `facts` | Added by hand from a brand's public location page: the facts only (name, street, city, zip, position), typed by a person. No text, images or logos copied. |
 
 Attribution, wherever the list is shown or shared: **"Places: Overture Maps Foundation."** It appears in the data file's

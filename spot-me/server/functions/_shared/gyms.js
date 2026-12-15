@@ -59,11 +59,12 @@ export function makeIndex(data) {
   const brands = data.brands.map(([key, name, nicks = "", loose = "", open = 0]) => ({
     key, name, nicks: nicks ? nicks.split("|") : [], loose: loose ? loose.split("|") : [], open: !!open }));
   const cities = data.cities.map(([name, county]) => ({ name, county }));
-  const closed = data.closed || {}, aka = data.aka || {};
+  const closed = data.closed || {}, aka = data.aka || {}, verified = new Set(data.verified || []);
   const all = new Map(), open = [];
   for (const [id, b, name, c, street = "", at = "", zip = "", lat, lng] of data.rows) {
     const brand = b >= 0 ? brands[b] : null, city = cities[c].name;
-    const g = { id, brand, name, city, county: cities[c].county, street, at, zip, lat, lng, closed: closed[id] || "", aka: aka[id] || [] };
+    const g = { id, brand, name, city, county: cities[c].county, street, at, zip, lat, lng, closed: closed[id] || "", aka: aka[id] || [],
+      verified: verified.has(id) };   // checked beyond the dataset: may stand in the picker's short list unasked
     g.label = gymLabel(g); g.line = gymLine(g); g.key = fold(g.label);
     g.wordsA = words(name, brand ? brand.name : "", ...(brand ? brand.nicks : []), city, ...g.aka);
     g.wordsB = words(street, zip);

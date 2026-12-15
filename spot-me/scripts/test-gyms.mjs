@@ -129,6 +129,20 @@ test("GC-G2 a new source file: rows match their ids by Overture id, brand + stre
   assert.equal(ix.all.get("g009s").label, "Planet Fitness · Palmdale, 10th St W");
 });
 
+test("G1-verified the data says which rows were checked beyond the dataset; dataset-only chain clubs say no", () => {
+  assert.equal(byLabel("EoS Fitness · Anaheim").verified, true, "checked on the brand's club page");
+  const unchecked = registry.rows.filter((r) => r.ship && r.brand && r.evidence === "dataset");
+  assert.ok(unchecked.length > 100, "many chain rows are dataset-only");
+  for (const r of unchecked) assert.equal(ix.all.get(r.id).verified, false, r.id);
+  assert.equal(ix.all.get("g000b").verified, false, "Planet Fitness Crenshaw & Slauson: not checked on the web");
+  assert.equal(ix.all.has("g0059"), false, "LA Fitness Santa Ana - S Plaza Dr (unverified, weak) is held back");
+  const shippedVerified = registry.rows.filter((r) => r.ship && !r.retired && r.evidence !== "dataset").map((r) => r.id).sort();
+  assert.deepEqual(data.verified, shippedVerified);
+  assert.equal([...ix.all.values()].filter((g) => g.verified).length, shippedVerified.length);
+  assert.ok(!/Chain clubs checked against/.test(readFileSync(PATHS.data, "utf8")), "no claim that every chain club was checked");
+  assert.match(readFileSync(PATHS.data, "utf8"), /Many chain clubs\n\/\/ were checked/);
+});
+
 test("GC-G3 every place is inside LA and Orange counties; no two places of different brands within 30 m", () => {
   for (const g of ix.all.values()) {
     assert.ok(g.lat > 33.2 && g.lat < 34.85 && g.lng > -118.95 && g.lng < -117.41, g.label);
