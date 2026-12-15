@@ -93,7 +93,7 @@ await test("LS e2e#7 the Test Day still joins at once", async () => {
 await test("LK2c two sample people ask to join my post at a sample gym; locking one in closes the other", async () => {
   await fresh();
   const T = new Date(Date.now() + 26 * 3600e3), tz = "UTC";
-  const date = ymdIn(T, tz), start = Math.ceil(minutesIn(T, tz) / 60) * 60 % 1440;
+  const date = ymdIn(T, tz), start = Math.floor(minutesIn(T, tz) / 60) * 60;   // floor: a ceil past 11 PM wrapped to midnight of the same date, a day early (it then clashed with the seeded Leo session)
   const r = await api.post({ level: "intermediate", gym_id: "s0001", gym: "", date, start_min: start, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
   assert.equal(r.samples, true); assert.equal(r.session.instant, false);
   await wait(150);
