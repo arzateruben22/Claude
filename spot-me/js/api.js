@@ -12,7 +12,9 @@ import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
 import { TEST_DAY } from "./levels.js";
-import { demoSessions, demoPastTestDays, retimeOddSamples } from "./demo-seed.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
+export { SAMPLE_GYMS };
+const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
 
 const CFG = window.SPOTME_CONFIG || {};
 export const LIVE = /^https:\/\//.test(CFG.supabase || "") && !!CFG.key;
@@ -212,19 +214,19 @@ function seedMine(db, at = new Date()) {
   db.seededMine = true;
   const today = todayIn(TZ, at), now = at.getTime();
   // Dev logged yesterday's bench session and tagged you
-  db.workouts.push({ id: "w-tagme", author: "h2", sample: true, title: "Bench with a partner", done_on: addDays(today, -1), tz: TZ, gym: "Forge Barbell Club", feel: 4, visibility: "everyone",
+  db.workouts.push({ id: "w-tagme", author: "h2", sample: true, title: "Bench with a partner", done_on: addDays(today, -1), tz: TZ, gym: SB, feel: 4, visibility: "everyone",
     with: ["me"], confirmed: [], notes: "Sample: you spotted my top set. Confirm so it counts on the verified board?", lifts: [{ ex: "bench", sets: [{ reps: 3, kg: 132.5 }, { reps: 3, kg: 132.5 }, { reps: 3, kg: 132.5 }] }], cardio: [], duration_min: 60, prs: [], created_at: new Date(now - 20 * 36e5).toISOString() });
   // one you hosted (record results), one you went to (confirm other people's): when they were is in js/demo-seed.js
   const who = (p) => (p === "me" ? { ...db.me } : db.members[p]);
   const past = demoPastTestDays(at, TZ);
   for (const t of past) {
-    db.sessions.push({ id: t.id, sample: true, host: who(t.host), level: "intermediate", gym: t.gym, date: t.date, start_min: t.start_min, tz: TZ, starts_at: t.starts_at,
+    db.sessions.push({ id: t.id, sample: true, host: who(t.host), level: "intermediate", gym: t.gym, gym_id: t.gym_id, gym_key: t.gym_key, date: t.date, start_min: t.start_min, tz: TZ, starts_at: t.starts_at,
       focus: TEST_DAY, partners_wanted: 8, note: "Sample Test Day", open_to: "everyone", partners: t.partners.map(who), created_at: new Date(now - (t.daysAgo + 7) * 864e5).toISOString() });
   }
   const d = past.find((t) => t.id === "td-went").date;
   db.results.push(
-    { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: "Forge Barbell Club", done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
-    { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: "Forge Barbell Club", done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
+    { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
+    { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
   );
 }
 
@@ -273,6 +275,7 @@ async function send(action, body, fn) {
 /* ════════════ demo ════════════ */
 const DEMO_KEY = "spotme_demo_v1";
 const SEED_V = 2;   // 2: sample sessions sit at gym hours (js/demo-seed.js). Older stores are tidied in demo(), never wiped.
+const STORE_V = 2;  // the store's shape (db.v): 2 = every session has gym_id / gym_key and samples train only at sample gyms
 function seed(now = new Date()) {
   // sample members: made-up people with made-up numbers, metric
   const H = (id, name, level, sex, stats, contact = "") => ({ id, name, level, sex, stats: { unit: "kg", ...stats }, contact, sex_boards: true });   // sample people, on the Women's/Men's boards
@@ -287,17 +290,17 @@ function seed(now = new Date()) {
   };
   // when each one happens (gym hours, always ahead of now) comes from js/demo-seed.js
   const sessions = demoSessions(now, TZ).map((r) => ({
-    id: r.id, sample: true, host: hosts[r.host], level: r.level, gym: r.gym, date: r.date, start_min: r.start_min, tz: r.tz,
+    id: r.id, sample: true, host: hosts[r.host], level: r.level, gym: r.gym, gym_id: r.gym_id, gym_key: r.gym_key, date: r.date, start_min: r.start_min, tz: r.tz,
     starts_at: r.starts_at, focus: r.focus, partners_wanted: r.want, note: r.note, open_to: r.open || "everyone",
     partners: r.partners.map((p) => hosts[p]), created_at: now.toISOString(),
   }));
-  return { seedV: SEED_V, sessions, me: null, reports: [], members: hosts, links: [], messages: [], results: sampleResults(hosts, now), ...sampleTraining(hosts, now) };
+  return { v: STORE_V, seedV: SEED_V, sessions, me: null, reports: [], members: hosts, links: [], messages: [], results: sampleResults(hosts, now), ...sampleTraining(hosts, now) };
 }
 
 /* Last month's sample Test Days: witnessed results that fill the Verified maxes board. */
 function sampleResults(hosts, now) {
   const day = addDays(todayIn(TZ, now), -24), out = [];
-  const at = { "Forge Barbell Club": ["h2", "h4", "h7", "h5"], "Iron Works, Main St": ["h1", "h3", "h6"] };
+  const at = { [SB]: ["h2", "h4", "h7", "h5"], [SF]: ["h1", "h3", "h6"] };
   let n = 0;
   for (const [gym, who] of Object.entries(at)) {
     who.forEach((id, i) => {
@@ -316,7 +319,7 @@ function sampleTraining(hosts, now) {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const today = todayIn(TZ, now);
   const r25 = (kg) => Math.max(2.5, Math.round(kg / 2.5) * 2.5);
-  const gyms = { h1: "Iron Works, Main St", h2: "Forge Barbell Club", h3: "Northside Community Gym", h4: "Forge Barbell Club", h5: "Iron Works, Main St", h6: "Campus Rec Center", h7: "Riverside Fitness" };
+  const gyms = { h1: SF, h2: SB, h3: SR, h4: SB, h5: SF, h6: SR, h7: SF };
   const plans = {
     push: (st, f) => [{ ex: "bench", top: st.bench }, { ex: "ohp", top: st.bench * 0.62 }, { ex: "incline", top: st.bench * 0.78 }],
     pull: (st, f) => [{ ex: "deadlift", top: st.deadlift }, { ex: "row", top: st.bench * 0.8 }, { ex: "curl", top: st.curl || st.bench * 0.25 }],
@@ -385,8 +388,58 @@ function demo() {
     db.sessions = retimeOddSamples(db.sessions, new Date(), TZ); db.seedV = SEED_V; tidy(db);
   }
   if (!db.reviews) { db.reviews = sampleReviews(); tidy(db); }
+  if ((db.v || 1) < STORE_V) { upgradeDemo(db); tidy(db); }
   return db;
 }
+/* A store from before the gym directory (v < 2): the old sample gym names become the sample gyms, everywhere they're
+   printed, and every sample session gets its id and key. A member's own typed gyms keep their text and are keyed once the
+   directory has loaded (keyDemo). Safe to run twice. */
+function upgradeDemo(db) {
+  const to = (name) => { const id = OLD_SAMPLE_GYMS[name]; return id ? SAMPLE_GYMS.find((g) => g.id === id).label : name; };
+  for (const s of db.sessions || []) {
+    if (s.sample || OLD_SAMPLE_GYMS[s.gym]) s.gym = to(s.gym);
+    if (s.gym_key == null && sampleGym(s.gym).gym_id) Object.assign(s, sampleGym(s.gym));
+  }
+  for (const w of db.workouts || []) if (w.gym) w.gym = to(w.gym);
+  for (const r of db.results || []) if (r.gym) r.gym = to(r.gym);
+  db.v = STORE_V;
+}
+/* Sessions with no key yet (a member's own, typed before the directory): keyed with keyOf once the list is here. Until
+   then they show as before and match only by their text. */
+let keying = null;
+function keyDemo() {
+  const db = store.get(DEMO_KEY);
+  if (keying || !db || !(db.sessions || []).some((s) => s.gym_key == null)) return;
+  keying = gymsReady().then(({ g, ix }) => {
+    const db = demo();
+    for (const s of db.sessions) if (s.gym_key == null) { const k = sampleGym(s.gym).gym_key || g.keyOf(s.gym, ix); s.gym_key = k; s.gym_id = k.startsWith("id:") ? k.slice(3) : null; }
+    tidy(db);
+  }, () => {}).finally(() => { keying = null; });
+}
+/* What the demo stores for a sent { gym_id, gym }: a sample gym by its id or label, else placeFrom over the real directory
+   (the server's own rule). Without the directory (never loaded, offline) the text is kept and keyed later. */
+async function demoPlace(input, stored = null) {
+  const s = input || {};
+  const typed = String(s.gym ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  const sample = SAMPLE_GYMS.find((x) => x.id === s.gym_id) || (!s.gym_id && SAMPLE_GYMS.find((x) => x.label.toLowerCase() === typed));
+  if (sample) return { gym: sample.label, gym_id: sample.id, gym_key: "id:" + sample.id };
+  let d; try { d = await gymsReady(); } catch (_e) { return null; }
+  const r = d.g.placeFrom({ gym_id: s.gym_id, gym: s.gym }, d.ix, stored);
+  if (!r.ok) fail(r.reason);
+  return r.value;
+}
+
+/* ════════════ the gym directory (js/gyms-data.js + js/gyms.js), loaded once, lazily ════════════
+   Never imported by index.html: it's ~130 KB. Loaded when the picker opens, when a post is saved, or in idle time after the
+   first paint, and precached by sw.js so it works offline after one visit. A failed import() can stay failed for the life
+   of the page, so a failure is remembered and the picker offers a reload (GYMS_CONNECT_SPEC 3). */
+let gymsP = null, gymsLoaded = null;
+export function gymsReady() {
+  return gymsP ||= Promise.all([import("./gyms-data.js"), import("./gyms.js")])
+    .then(([d, g]) => (gymsLoaded = { g, ix: g.makeIndex(d.default), data: d.default }));
+}
+/** The directory if it has already loaded, else null (never starts a load). */
+export const gymsNow = () => gymsLoaded;
 /* Demo: partner reviews between sample members, as if they'd trained together. */
 function sampleReviews() {
   const at = (d) => new Date(Date.now() - d * 864e5).toISOString();
@@ -520,8 +573,10 @@ const needMod = (db) => { const me = needMe(db); if (me.role !== "moderator") fa
 
 const demoApi = {
   async board() {
-    const db = demo();
-    return { me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && !offBoard(db, s)).map((s) => view(s, db.me)) };
+    const db = demo(); keyDemo();
+    const month = Date.now() - 30 * 864e5;
+    const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && !s.cancelled && !offBoard(db, s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
+    return { me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && !offBoard(db, s)).map((s) => view(s, db.me)), typed };
   },
   async saveProfile({ name, level, stats, contact, sex_boards }) {
     const db = demo(); const me = needMe(db);
@@ -544,21 +599,27 @@ const demoApi = {
     saveDemo(db); return { me: meOut(me) };
   },
   async post(input) {
+    needMe(demo());
+    const place = await demoPlace(input);   // the directory may load first; the store is read after it
     const db = demo(); const me = needMe(db);
     if (myOpen(db, me)) fail("You already have an open session. Edit or delete it to post a new one.");
-    const c = checkSession({ ...input, tz: TZ }); if (!c.ok) fail(c.reason);
+    const c = checkSession({ ...input, tz: TZ }, new Date(), place); if (!c.ok) fail(c.reason);
     hostGroup(c.value.open_to, me);
     const s = { id: "m" + Date.now(), host: { ...me }, ...c.value, partners: [], created_at: new Date().toISOString() };
     db.sessions.push(s); saveDemo(db); return { session: view(s, me) };
   },
   async edit(id, input) {
+    const was = demo().sessions.find((x) => x.id === id);
+    const place = await demoPlace(input, was ? was.gym_id || null : null);
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can edit this session.");
-    const c = checkSession({ ...input, tz: s.tz || TZ }); if (!c.ok) fail(c.reason);
+    const c = checkSession({ ...input, tz: s.tz || TZ }, new Date(), place); if (!c.ok) fail(c.reason);
     hostGroup(c.value.open_to, me);
     if (c.value.partners_wanted < s.partners.length) fail(`${s.partners.length} people have joined. Partners wanted can't go below that.`);
-    Object.assign(s, c.value); saveDemo(db); return { session: view(s, me) };
+    Object.assign(s, c.value);
+    if (!place) { delete s.gym_id; delete s.gym_key; }   // no directory here yet: keyed once it loads
+    saveDemo(db); return { session: view(s, me) };
   },
   async remove(id) {
     const db = demo(); const me = needMe(db);
@@ -915,9 +976,9 @@ const demoApi = {
     if (on && !db.reports.some((r) => r.status === "open")) db.reports.push(...sampleReports(db));
     // and one flagged workout and one flagged Test Day result to review
     if (on && !db.workouts.some((w) => w.id === "w-flag")) {
-      db.workouts.push({ id: "w-flag", author: "h3", sample: true, title: "Huge day??", done_on: todayIn(TZ), tz: TZ, gym: "Northside Community Gym", visibility: "everyone", with: [], confirmed: [], notes: "Sample: new deadlift PR",
+      db.workouts.push({ id: "w-flag", author: "h3", sample: true, title: "Huge day??", done_on: todayIn(TZ), tz: TZ, gym: SR, visibility: "everyone", with: [], confirmed: [], notes: "Sample: new deadlift PR",
         lifts: [{ ex: "deadlift", sets: [{ reps: 3, kg: 300 }] }], cardio: [], duration_min: 50, prs: [], created_at: new Date().toISOString(), flags: [{ ex: "deadlift", why: "above_elite", value: 330, limit: 324 }] });
-      db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: "Campus Rec Center", done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
+      db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: SR, done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
     }
     saveDemo(db); return { me: meOut(me) };
   },

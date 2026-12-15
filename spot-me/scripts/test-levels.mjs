@@ -6,7 +6,9 @@ import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
 import { checkWorkout, checkComment, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
 import { estimateLevel, isNear, checkSession, contactIn, needsName, DEFAULT_NAME, NAME_FIRST, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
-import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS } from "../js/demo-seed.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
+import gymsData from "../js/gyms-data.js";
+import { makeIndex, placeFrom } from "../js/gyms.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -393,5 +395,31 @@ test("spotter ask clock: runs only while an ask is up and the page is shown; an 
     assert.equal(joined.session.joined, true);
   });
 }
+
+test("GC-G23 GC-S1 checkSession with a place from placeFrom: no text rules on a listed label (a house number isn't a phone), and the id, key and pin ride along", () => {
+  const ix = makeIndex(gymsData), place = placeFrom({ gym_id: "g00sf" }, ix);
+  assert.ok(place.ok);
+  const day = ymdIn(new Date(Date.now() + 2 * 864e5), "UTC");
+  const r = checkSession({ level: "beginner", gym: "ignored, text 714 555 0134", date: day, start_min: 600, focus: "Legs", partners_wanted: 1, tz: "UTC" }, new Date(), place.value);
+  assert.ok(r.ok, r.reason);
+  assert.equal(r.value.gym, "Exercise Fitness 365 · Bellflower"); assert.equal(r.value.gym_id, "g00sf"); assert.equal(r.value.gym_key, "id:g00sf");
+  assert.equal(typeof r.value.lat, "number");
+  const noPlace = checkSession({ level: "beginner", gym: "text me 714 555 0134", date: day, start_min: 600, focus: "Legs", partners_wanted: 1, tz: "UTC" });
+  assert.equal(noPlace.ok, false, "without a place, the gym text is still checked");
+});
+
+test("GC-7 sample gyms: say so, aren't in the directory, aren't real ids, and every sample session and Test Day is at one", () => {
+  const ix = makeIndex(gymsData);
+  for (const g of SAMPLE_GYMS) {
+    assert.match(g.label, /^Sample /); assert.match(g.id, /^s\d{4}$/);
+    assert.ok(!ix.all.has(g.id), "not a listed id");
+    assert.equal(placeFrom({ gym_id: g.id, gym: "x y" }, ix).value.gym_id, null, "the server's id rule ignores an s id");
+  }
+  const now = new Date("2026-12-14T20:07:00Z"), labels = SAMPLE_GYMS.map((g) => g.label);
+  for (const s of [...demoSessions(now, "America/Los_Angeles"), ...demoPastTestDays(now, "America/Los_Angeles")]) {
+    assert.ok(labels.includes(s.gym), s.gym); assert.equal(s.gym_key, "id:" + s.gym_id);
+  }
+  for (const [old, id] of Object.entries(OLD_SAMPLE_GYMS)) assert.ok(SAMPLE_GYMS.some((g) => g.id === id), old);
+});
 
 console.log(`levels: ${passed} tests passed`);

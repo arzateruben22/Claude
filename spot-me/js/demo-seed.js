@@ -8,6 +8,23 @@
 import { instantIn, ymdIn, minutesIn, TEST_DAY } from "./levels.js";
 import { addDays } from "./workouts.js";
 
+/**
+ * The demo's gyms (GYMS_CONNECT_SPEC 7). Clearly made up, so no sample person is ever shown training at a real place.
+ * They live only here and in the demo backend (js/api.js), never in js/gyms-data.js, and have no position, so "Near me"
+ * only ever shows real gyms at true distances. The server's id rule (g + 4) refuses an s id: they can't reach the live database.
+ */
+export const SAMPLE_GYMS = [
+  { id: "s0001", name: "Sample Barbell Club", city: "Demo City", label: "Sample Barbell Club · Demo City" },
+  { id: "s0002", name: "Sample Fitness", city: "Demo City", label: "Sample Fitness · Demo City" },
+  { id: "s0003", name: "Sample Rec Center", city: "Demo Town", label: "Sample Rec Center · Demo Town" },
+];
+const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
+/** The id and key a sample gym's label stands for ({} for any other text). */
+export const sampleGym = (label) => { const g = SAMPLE_GYMS.find((x) => x.label === label); return g ? { gym_id: g.id, gym_key: "id:" + g.id } : {}; };
+/** Today's sample gyms in older demo stores, and the sample gym each one becomes (upgradeDemo, js/api.js). */
+export const OLD_SAMPLE_GYMS = { "Forge Barbell Club": "s0001", "Iron Works, Main St": "s0002", "Riverside Fitness": "s0002",
+  "Northside Community Gym": "s0003", "Campus Rec Center": "s0003" };
+
 /** Samples never start outside open..close (minutes after midnight, gym time) or sooner than `lead` minutes from now. */
 export const DEMO_HOURS = { open: 5 * 60 + 30, close: 21 * 60 + 30, lead: 30 };
 
@@ -20,14 +37,14 @@ const mornings = (ymd) => (weekend(ymd) ? [10 * 60, 10 * 60 + 30, 11 * 60, 11 * 
          { d, am }              d days from today, early on a weekday (am) and 3½ hours later at the weekend
          { weekend: m }         the first Saturday or Sunday at least three days out */
 const ROWS = [
-  { host: "h1", level: "intermediate", gym: "Iron Works, Main St", when: { soon: "pm" }, focus: "Legs", want: 2, partners: ["h6"], note: "Squats then RDLs. Happy to spot and share a rack." },
-  { host: "h3", level: "beginner", gym: "Northside Community Gym", when: { soon: "am" }, focus: "Full body", want: 2, partners: [], note: "Still learning the bench setup. Patient people welcome." },
-  { host: "h2", level: "advanced", gym: "Forge Barbell Club", when: { d: 1, m: 17 * 60 + 30 }, focus: "Powerlifting", want: 1, partners: ["h7"], note: "Heavy singles on bench. Need a confident spotter." },
-  { host: "h4", level: "elite", gym: "Forge Barbell Club", when: { d: 2, am: 6 * 60 }, focus: "Olympic lifts", want: 3, partners: [], note: "Meet prep: snatch and clean & jerk doubles." },
-  { host: "h5", level: "intermediate", gym: "Iron Works, Main St", when: { d: 3, m: 18 * 60 + 30 }, focus: "Upper", want: 2, partners: ["h1"], note: "" },
-  { host: "h6", level: "beginner", gym: "Campus Rec Center", when: { d: 4, m: 17 * 60 }, focus: "Arms & shoulders", want: 1, partners: [], note: "Easy session, good vibes only.", open: "women" },
-  { host: "h7", level: "advanced", gym: "Riverside Fitness", when: { d: 5, m: 19 * 60 }, focus: "Pull", want: 4, partners: ["h2"], note: "Weighted pull-ups and rows." },
-  { host: "h4", level: "advanced", gym: "Forge Barbell Club", when: { weekend: 10 * 60 }, focus: TEST_DAY, want: 8, partners: ["h2", "h5"], note: "Monthly Test Day: weigh in, then bench, squat, deadlift singles. Mile on the track after." },
+  { host: "h1", level: "intermediate", gym: SF, when: { soon: "pm" }, focus: "Legs", want: 2, partners: ["h6"], note: "Squats then RDLs. Happy to spot and share a rack." },
+  { host: "h3", level: "beginner", gym: SR, when: { soon: "am" }, focus: "Full body", want: 2, partners: [], note: "Still learning the bench setup. Patient people welcome." },
+  { host: "h2", level: "advanced", gym: SB, when: { d: 1, m: 17 * 60 + 30 }, focus: "Powerlifting", want: 1, partners: ["h7"], note: "Heavy singles on bench. Need a confident spotter." },
+  { host: "h4", level: "elite", gym: SB, when: { d: 2, am: 6 * 60 }, focus: "Olympic lifts", want: 3, partners: [], note: "Meet prep: snatch and clean & jerk doubles." },
+  { host: "h5", level: "intermediate", gym: SF, when: { d: 3, m: 18 * 60 + 30 }, focus: "Upper", want: 2, partners: ["h1"], note: "" },
+  { host: "h6", level: "beginner", gym: SR, when: { d: 4, m: 17 * 60 }, focus: "Arms & shoulders", want: 1, partners: [], note: "Easy session, good vibes only.", open: "women" },
+  { host: "h7", level: "advanced", gym: SF, when: { d: 5, m: 19 * 60 }, focus: "Pull", want: 4, partners: ["h2"], note: "Weighted pull-ups and rows." },
+  { host: "h4", level: "advanced", gym: SB, when: { weekend: 10 * 60 }, focus: TEST_DAY, want: 8, partners: ["h2", "h5"], note: "Monthly Test Day: weigh in, then bench, squat, deadlift singles. Mile on the track after." },
 ];
 
 /** The sample board for this moment: eight sessions with their day, time and the real instant they start (ids s1 to s8). */
@@ -44,7 +61,7 @@ export function demoSessions(now, tz) {
   };
   return ROWS.map((r, i) => {
     const { when, ...row } = r, { d, m } = place(when), date = addDays(today, d);
-    return { id: "s" + (i + 1), ...row, date, start_min: m, tz, starts_at: instantIn(date, m, tz).toISOString() };
+    return { id: "s" + (i + 1), ...row, ...sampleGym(row.gym), date, start_min: m, tz, starts_at: instantIn(date, m, tz).toISOString() };
   });
 }
 
@@ -56,11 +73,11 @@ export function demoSessions(now, tz) {
 export function demoPastTestDays(now, tz) {
   const today = ymdIn(now, tz);
   return [
-    { id: "td-host", host: "me", partners: ["h1", "h6", "h5"], daysAgo: 2, gym: "Iron Works, Main St" },
-    { id: "td-went", host: "h4", partners: ["me", "h2", "h7"], daysAgo: 3, gym: "Forge Barbell Club" },
+    { id: "td-host", host: "me", partners: ["h1", "h6", "h5"], daysAgo: 2, gym: SF },
+    { id: "td-went", host: "h4", partners: ["me", "h2", "h7"], daysAgo: 3, gym: SB },
   ].map((p) => {
     const date = addDays(today, -p.daysAgo), m = weekend(date) ? 10 * 60 : 18 * 60;
-    return { ...p, date, start_min: m, starts_at: instantIn(date, m, tz).toISOString() };
+    return { ...p, ...sampleGym(p.gym), date, start_min: m, starts_at: instantIn(date, m, tz).toISOString() };
   });
 }
 

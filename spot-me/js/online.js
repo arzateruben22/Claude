@@ -14,7 +14,7 @@
    presence only opens that member's public card. */
 
 import { levelById, shortName } from "./levels.js";
-import { LIVE } from "./api.js";
+import { LIVE, SAMPLE_GYMS } from "./api.js";
 
 export const STATUSES = [
   { id: "online", name: "Online", line: "Online" },
@@ -25,8 +25,8 @@ const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0];
 const KEY = "spotme.status";
 
 const SAMPLE = [
-  { key: "s-h1", mid: "h1", name: "Maya L.", level: "intermediate", st: "gym", where: "Iron Works, Main St" },
-  { key: "s-h2", mid: "h2", name: "Dev P.", level: "advanced", st: "spot", where: "Forge Barbell Club" },
+  { key: "s-h1", mid: "h1", name: "Maya L.", level: "intermediate", st: "gym", where: SAMPLE_GYMS[1].label },
+  { key: "s-h2", mid: "h2", name: "Dev P.", level: "advanced", st: "spot", where: SAMPLE_GYMS[0].label },
   { key: "s-h4", mid: "h4", name: "Rhea K.", level: "elite", st: "online", where: "" },
 ];
 
