@@ -2082,7 +2082,32 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.ok(v.sw <= v.iw, `no sideways scroll (${v.sw} > ${v.iw})`);
       await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(300);
     });
-    await check("GC-E19 Block from the chat header: confirm, Maya leaves the board and Sessions; You > Privacy lists her; Unblock lists her no more", async () => {
+    await check("G6 review: at T+31 (the Locked in card is gone) Sessions still has Message Maya L. under Session chat; it opens the session chat and Thanks for the session. goes; 320 wide, no sideways scroll", async () => {
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      await go(p, "sessions");
+      await p.click(`${card} [data-act=jump-end]`); await p.waitForTimeout(600);   // the demo's start moves to 31 minutes ago
+      assert.equal(await count(p, card), 0, "the Locked in card has left Sessions");
+      assert.equal(await p.isVisible("#chatAfterWrap"), true);
+      const link = p.locator("#chatAfterList [data-msg=h1]");
+      assert.match(await link.textContent(), /^\s*Message Maya L\./);
+      assert.match(await text(p, "#chatAfterList"), /^Legs with Maya L\. Sample · open until \d{1,2}:\d\d [AP]M/);
+      const h = await link.evaluate((b) => b.getBoundingClientRect().height);
+      assert.ok(h >= 44, `the link is ${h}px tall`);
+      await shot(p, "g6r-390-session-chat-after");
+      await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(200);
+      await noHScroll(p); await shot(p, "g6r-320-session-chat-after");
+      await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(200);
+      await link.click(); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#msgSheet").open), true);
+      assert.match(await text(p, "#msgSub"), /^Legs · /);
+      assert.equal(await p.isVisible("#msgClosed"), false, "still open");
+      const n = (await bubbles()).length;
+      await p.click("#msgQuick [data-quick=thanks]");
+      assert.ok(await waitFor(async () => (await bubbles()).length === n + 1), "sent");
+      assert.match((await bubbles()).at(-1).text, /Thanks for the session\./);
+      noErrors(p);
+    });
+    await check("GC-E19 Block from the chat header: confirm, Maya leaves the board and Sessions; You > Privacy lists her with Open chat (closed, readable) and Unblock; Unblock lists her no more", async () => {
       await p.click("#msgBlockBtn"); await p.waitForTimeout(300);
       assert.equal(await p.isVisible("#msgBlock"), true);
       assert.match(await text(p, "#msgBlockAsk"), /Maya L\./);
@@ -2096,14 +2121,28 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.doesNotMatch(await text(p, "#cards"), /Maya L\./, "board");
       await go(p, "sessions");
       assert.equal(await count(p, card), 0, "no Locked in card with Maya");
-      for (const sel of ["#answerList", "#lockedList", "#waitingList", "#recentList"]) assert.doesNotMatch(await text(p, sel), /Maya L\./, sel);   // past Test Day results and reviews stay: they happened
+      for (const sel of ["#answerList", "#lockedList", "#waitingList", "#chatAfterList", "#recentList"]) assert.doesNotMatch(await text(p, sel), /Maya L\./, sel);   // past Test Day results and reviews stay: they happened
       await go(p, "partners");
       assert.doesNotMatch(await text(p, "#inboxList"), /Maya L\./, "no thread in Messages");
       await go(p, "you");
       await p.click("[data-open-profile-btn]"); await p.waitForTimeout(600);
       await waitFor(async () => (await text(p, "#blockList")) !== "");
-      assert.match(await text(p, "#blockList"), /^Maya L\. Sample ?Unblock$/);
+      assert.match(await text(p, "#blockList"), /^Maya L\. Sample ?Open chat ?Unblock$/);
       await p.evaluate(() => document.querySelector("#privacyBox").scrollIntoView({ block: "center" })); await shot(p, "g6-390-privacy-blocked");
+      for (const b of await p.$$("#blockList button")) { const r = await b.boundingBox(); assert.ok(r.height >= 44, `${await b.textContent()} is ${r.height}px tall`); }
+      await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(200);
+      await noHScroll(p); await shot(p, "g6r-320-privacy-blocked");
+      await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(200);
+      await p.click("#blockList [data-msg=h1]"); await p.waitForTimeout(600);
+      assert.equal(await p.evaluate(() => document.querySelector("#msgSheet").open), true, "the blocker's thread opens");
+      assert.ok((await bubbles()).length >= 3, "its messages are there");
+      assert.equal(await p.isVisible("#msgClosed"), true, "read as closed");
+      assert.match(await text(p, "#msgClosed"), /^You blocked Maya L\. Unblock in /, "one full stop after the initial");
+      assert.equal(await p.isVisible("#msgForm"), false); assert.equal(await p.isVisible("#msgQuick"), false);
+      assert.ok(await count(p, "#msgList .bubble:not(.mine) [data-report-msg]") > 0, "Report on her bubbles");
+      await shot(p, "g6r-390-blocker-thread");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true, "back on Privacy");
       await p.click("#blockList [data-unblock]"); await p.waitForTimeout(600);
       assert.match(await text(p, "#toast"), /^Maya L\. is unblocked\.$/);
       await waitFor(async () => (await text(p, "#blockList")) === "Nobody.");

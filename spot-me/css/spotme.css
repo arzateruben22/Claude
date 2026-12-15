@@ -1317,3 +1317,5 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .ib-sec.rv-wrap { padding-top: 0; }
 /* the smallest phones: the current tab's count sits on its corner, so "Sessions" keeps its whole label */
 @media (max-width: 360px) { .bn-expand > [aria-current="page"] .tab-count { position: absolute; top: 2px; right: 4px; left: auto; } }
+/* You > Privacy > Blocked: Open chat (the blocker's closed thread, 30 days) beside Unblock (G6 review) */
+.bl-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }

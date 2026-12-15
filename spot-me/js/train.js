@@ -719,7 +719,7 @@ export function initTrain(ctx) {
       : r.mode === "session" && !r.can_type ? `Quick replies until ${who()} answers.` : "";
     $("#msgHint").hidden = !hint; $("#msgHint").textContent = hint;
     const after = s && s.starts_at && Date.now() >= Date.parse(s.starts_at) + CHAT.sessionAfterMin * 60000;   // a session chat past its 3 hours
-    const closed = r.blocked ? `You blocked ${who()}. Unblock in Profile, stats & settings, under Privacy.`
+    const closed = r.blocked ? `You blocked ${who().replace(/\.$/, "")}. Unblock in Profile, stats & settings, under Privacy.`
       : s && after ? "This chat closed after your session." : "This chat is closed.";
     $("#msgClosed").hidden = open; $("#msgClosed").textContent = open ? "" : closed;
   }
@@ -780,7 +780,7 @@ export function initTrain(ctx) {
     const ul = $("#blockList"); if (!ul || !signedIn()) return;
     let r; try { r = await api.blocks(); } catch (_e) { ul.innerHTML = `<li class="small muted">Couldn't load this just now.</li>`; return; }
     const list = (r && Array.isArray(r.blocks)) ? r.blocks : [];   // a live backend that answers nothing yet: nobody
-    ul.innerHTML = list.length ? list.map((b) => `<li class="block-row" data-bid="${esc(b.id)}"><span>${esc(b.name)}${b.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}</span><button type="button" class="btn btn-ghost btn-sm" data-unblock aria-label="Unblock ${esc(b.name)}">Unblock</button></li>`).join("")
+    ul.innerHTML = list.length ? list.map((b) => `<li class="block-row" data-bid="${esc(b.id)}"><span>${esc(b.name)}${b.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}</span><span class="bl-acts">${b.chat ? `<button type="button" class="btn btn-ghost btn-sm" data-msg="${esc(b.id)}" aria-label="Open chat with ${esc(b.name)}">Open chat</button>` : ""}<button type="button" class="btn btn-ghost btn-sm" data-unblock aria-label="Unblock ${esc(b.name)}">Unblock</button></span></li>`).join("")
       : `<li class="small muted">Nobody.</li>`;
   }
   $("#blockList").addEventListener("click", async (e) => {

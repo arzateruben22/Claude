@@ -302,6 +302,15 @@ export function initSessions(ctx) {
       <div class="wt-acts"><button type="button" class="link-btn" data-act="withdraw">Withdraw</button> ${ctx.live ? "" : `<button type="button" class="link-btn wt-demo" data-act="runout">Demo: let it run out</button>`}</div>
     </li>`;
   }
+  /* a session chat still open after its Locked in card has gone (T + 30 min to T + 3 h, G6): one quiet line, Message {name} */
+  function chatAfterHtml(c) {
+    const s = c.session, until = fmtTime(minutesIn(new Date(Date.parse(c.closes_at)), s.tz || viewerTz));
+    const dot = c.unread > 0 ? `<span class="cx-dot" aria-hidden="true"></span><span class="sr-only"> (new message)</span>` : "";
+    return `<li class="wt-row ca-row" data-id="${esc(s.id)}">
+      <p class="wt-line">${esc(s.focus)} with <b>${esc(name(c.with))}</b>${sample(c.with)} · open until ${esc(until)}</p>
+      <div class="wt-acts"><button type="button" class="link-btn lk-msg" data-msg="${esc(c.with.id)}">Message ${esc(name(c.with))}${dot}</button></div>
+    </li>`;
+  }
   function recentHtml(list) {
     const shown = list.slice(0, recentAll ? RECENT_MAX : RECENT_N);
     return shown.map((r) => {
@@ -336,6 +345,9 @@ export function initSessions(ctx) {
     $("#waitingWrap").hidden = !waiting.length;
     $("#waitingN").textContent = waiting.length ? `· ${waiting.length}` : "";
     $("#waitingList").innerHTML = waiting.map(waitingHtml).join("");
+    const chats = b.chats || [];
+    $("#chatAfterWrap").hidden = !chats.length;
+    $("#chatAfterList").innerHTML = chats.map(chatAfterHtml).join("");
     const empty = !answer.length && !locked.length && !waiting.length && !b.hosting;
     $("#postHead").hidden = !b.hosting;
     $("#mineCards").innerHTML = postHtml(b, primary, empty);
