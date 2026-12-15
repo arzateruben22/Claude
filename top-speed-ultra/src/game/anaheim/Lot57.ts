@@ -1,14 +1,16 @@
 import type { Batch } from './StreetMesh';
 import { LOT57_NAME } from '../venue-names';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
-import type { Path } from '../world/Path';
+import { ORIGIN, PARKING, PLAN } from '../../onfoot/lot57/coords';
 
-// Street-scale companion to onfoot/lot57/venue. The driveable aisle occupies
-// the west of the site, so the Shed sits one bay east, with the yard wrapping
-// round to the marquee. Local metres from the marquee, +z toward the driver.
-const X = -5141, Z = -8394;
+// Use the walkable venue's metres, right down to the individual parking
+// bays. All the driving geometry stays in the existing street batch.
+const { x:X, z:Z } = ORIGIN;
+const { shed, frontage, sign, southFence, lot } = PLAN;
+const entrance = (frontage.gate[0]+frontage.gate[1])/2;
+const lotGate = (southFence.gate[0]+southFence.gate[1])/2;
 const brick = 0x8e4a36, cream = 0xf3e6c4, teal = 0x003652;
-const gold = 0xe7b850, steel = 0x293538, lit = -cream;
+const steel = 0x293538, lit = -cream;
 
 // The south, street and Orangewood faces share the spare strip below the
 // cantina's atlas cells. No extra texture or dependence on the interior.
@@ -29,22 +31,26 @@ export function paintTaproom(c:CanvasRenderingContext2D) {
 }
 
 export function taproomSigns(pos:number[],uv:number[]) {
-  function board(x:number,z:number,y:number,w:number,h:number,s:number,c:number) {
+  function board(x:number,z:number,y:number,w:number,h:number,s:number,c:number,u0=514,u1=1022) {
     for (const i of [0,3,2,0,2,1]) {
       const right=i===1 || i===2, u=(right ? .5 : -.5)*w;
       pos.push(X+x+c*u,y+(i<2 ? .5 : -.5)*h,Z+z-s*u);
-      uv.push((right ? 1022 : 514)/1024,(i<2 ? 62 : 2)/1024);
+      uv.push((right ? u1 : u0)/1024,(i<2 ? 62 : 2)/1024);
     }
   }
-  board(28.5,-.31,5.13,12.9,2.1,0,-1);
-  // The existing marquee core in Blocks extends 19 cm toward the aisle.
-  board(0,.22,4.14,10.3,1.82,0,1);
-  board(0,-.24,4.14,10.3,1.82,0,-1);
-  board(28.5,52.23,5.9,12.9,1.87,0,1);
-  board(14.19,26,5.78,11.7,1.72,-1,0);
+  board(-31.5,shed.z0-.19,5.1,10.5,1.9,0,-1);
+  board(entrance,frontage.z-.16,3.72,4.2,1.02,0,-1);
+  board(lotGate,southFence.z+.06,2.95,2.4,.56,0,1);
+  // The corner cabinet is almost square. Stack the glyph above the
+  // lettering on each face, using two crops from the same atlas strip.
+  for (const n of [Math.SQRT1_2,-Math.SQRT1_2]) {
+    const x=sign.x+n*.31,z=sign.z-n*.31;
+    board(x,z,4.93,4.2,.84,n,-n,582,1022);
+    board(x,z,6.09,1.8,1.66,n,-n,514,582);
+  }
 }
 
-export function lot57(b:Batch,aisle?:Path) {
+export function lot57(b:Batch) {
   function box(x:number,y:number,z:number,w:number,h:number,d:number,c:number) {
     curb(b,X+x,y,Z+z,w,h,d,0,c);
   }
@@ -58,47 +64,49 @@ export function lot57(b:Batch,aisle?:Path) {
   }
   // Five north-light teeth. Dark reveals, individually glazed clerestories
   // and cream coping break up the roofline from the low driving camera.
-  const west = 14.5, east = 42.5;
-  box(28.5,3.55,26,28,7.3,52,brick);
-  box(28.5,6.8,26,28.18,0.35,52.18,cream);
-  box(28.5,0.28,26,28.16,0.65,52.16,0x613329);
+  const {x0:west,x1:east,z0:north,z1:south,eave,peak}=shed;
+  const centre=(west+east)/2, depth=south-north, step=depth/5;
+  box(centre,3.55,north+depth/2,east-west,7.3,depth,brick);
+  box(centre,6.8,north+depth/2,28.18,.35,52.18,cream);
+  box(centre,.28,north+depth/2,28.16,.65,52.16,0x613329);
   for (let i=0;i<5;i++) {
-    const z = i*10.4, v = Z+z, end = v+10.4;
+    const z=north+i*step, v=Z+z, end=v+step;
     for (const edge of [X+west,X+east])
-      b.triangle(0x783f31,edge,7.2,v,edge,9.4,v,edge,7.2,end);
-    b.quad(0xb9b8af,X+west,9.4,v,X+west,7.2,end,X+east,7.2,end,X+east,9.4,v);
-    front(28.5,7.2,z,28,2.2,steel);
+      b.triangle(0x783f31,edge,eave,v,edge,peak,v,edge,eave,end);
+    b.quad(0xb9b8af,X+west,peak,v,X+west,eave,end,X+east,eave,end,X+east,peak,v);
+    front(centre,eave,z,28,peak-eave,steel);
     b.quad(i%2 ? -0x6c939e : 0x558293,X+west,7.38,v-.04,X+east,7.38,v-.04,
       X+east,9.22,v-.04,X+west,9.22,v-.04);
     b.glazing(28,i);
-    front(28.5,9.3,z-.14,28.42,.2,steel);
-    const bay = z+5.2;
-    for (const x of [west,east]) {
-      const dir = x===west ? -1 : 1;
-      // Recessed roller doors and hoods on the yard, high windows over
-      // the taproom and a deep covered entrance beside the parking bays.
-      const door = x===east ? i<4 : i===2;
-      const y = door ? 0.12 : 4.66, h = door ? 4.14 : 1.45;
-      side(x+dir*0.1,y,bay,6.6,h,steel);
-      for (let k=-1;k<=1;k++)
-        side(x+dir*0.14,y+0.13,bay+2.1*k,1.95,h-0.26,k===0 || door ? -0x53737b : 0x385862);
-      if (door) {
-        side(x+dir*0.18,2.88,bay,6.6,0.12,steel);
-        box(x+dir*0.87,4.39,bay,1.89,0.28,7,teal);
-        side(x+dir*1.87,4.23,bay,6.92,.19,lit);
-      }
-      side(x+dir*.18,0,z+.22,.33,6.6,0x733928);
-    }
+    front(centre,9.3,z-.14,28.42,.2,steel);
   }
-  box(28.5,5.13,-0.12,13,2.85,0.28,teal);
-  box(14.41,5.78,26,0.31,1.9,11.9,teal);
-  for (const x of [19.5,28.5,37.5]) {
-    const door = x===28.5;
-    const w = door ? 4.2 : 7.6, y = door ? 0.1 : 0.81;
-    front(x,y,-0.09,w,3.24-y,steel);
-    for (let i=0;i<4;i++) front(x+(i-1.5)*w/4,y+0.09,-0.14,w/4-0.15,3.02-y,i===1 || door ? -0x587880 : 0x3c6069);
-    box(x,3.44,-0.73,w+0.55,0.22,1.54,teal);
-    front(x,3.37,-1.54,w+.5,.13,cream);
+  // The west wall has three high windows. Only the yard side has a
+  // pedestrian door between the roll-ups.
+  side(west-.1,0,north+depth/2,depth,6.62,0x104665);
+  for (const z of [-39,-13,-5]) {
+    side(west-.13,4.9,z,5,1.4,steel);
+    for (const d of [-1.2,1.2]) side(west-.15,5,z+d,2.22,1.2,-0x53737b);
+  }
+  for (const z of [-38.2,-29.2,-20.2,-11.2]) {
+    side(east+.1,.08,z,4.2,4.14,steel);
+    for (let k=-1;k<=1;k++) side(east+.14,.18,z+1.36*k,1.25,3.96,-0x53737b);
+    side(east+.18,2.88,z,4.2,.12,steel);
+    box(east+.37,4.55,z,.5,.6,4.6,teal);
+    side(east+.64,4.25,z,4.5,.1,lit);
+  }
+  side(east+.14,0,PLAN.backDoor.z,PLAN.backDoor.width,2.8,steel);
+  for (const d of [-.52,.52]) side(east+.16,.1,PLAN.backDoor.z+d,.96,2.6,-0x53737b);
+  box(-31.5,5.1,north-.09,10.6,3.28,.16,teal);
+  // Window and door spans face the same openings in the planter wall.
+  for (const [x,w] of [[-42.7,7],[-35,2.8],[-26.2,8.8]]) {
+    const door=x===-35,y=door ? .1 : .9, h=(door ? 2.8 : 3.4)-y;
+    front(x,y,north-.09,w,h,steel);
+    const n=door ? 2 : 4;
+    for(let i=0;i<n;i++) front(x+(i-(n-1)/2)*w/n,y+.09,north-.14,w/n-.15,h-.2,i===1||door ? -0x587880 : 0x3c6069);
+    if(door) {
+      box(x,3.04,north-.73,w+.55,.22,1.54,teal);
+      front(x,2.97,north-1.54,w+.5,.13,cream);
+    }
   }
 
   // Sagging festoon cables with pendant lamps, using the same night
@@ -156,108 +164,107 @@ export function lot57(b:Batch,aisle?:Path) {
   }
   // Yard paving, tables on turf and peaked sails suspended between
   // light posts. Leave the paver walk clear from the roll-ups to the gate.
-  box(59.25,0,26,33.5,.19,52,0xba9481);
-  box(61.3,.07,26,28.8,.091,42,0x739353);
-  for(const z of [11,25,39]) for(const x of [50,57,64,71]) table(x,z,(x+z)%3===1);
-  for(const z of [1,18,35,51]) {
-    festoon(44.6,74.7,z);
-    side(59.6,0,z,.16,6,steel);
-    front(59.6,0,z,.16,6,steel);
-    if(z===51) break;
+  box(1,0,-17,42,.19,54,0xba9481);
+  box(1.75,.07,-19.5,33.5,.091,41,0x739353);
+  for(const [i,z] of [-33,-19,-5].entries()) {
+    for(const [j,x] of [-12,-3,6,15].entries()) table(x,z,(i+j)%3===1);
+  }
+  for(const z of [-43,-26,-9,7]) {
+    festoon(-14.8,18.2,z);
+    side(1.7,0,z,.16,6,steel);
+    front(1.7,0,z,.16,6,steel);
+    if(z===7) break;
     const v=Z+z;
     for(const i of [0,1]) {
-      const u=X+44.6+i*15;
-      b.triangle(i===1 ? 0x19746e : 0x244e65,u,5.45,v,u,5.95,v+16,u+15,5.6,v+16);
-      if(z===18) b.triangle(0xecc98f,u,5.45,v,u+15,5.6,v+16,u+15,5.98,v);
+      const u=X-14.8+i*16.5;
+      b.triangle(i===1 ? 0x19746e : 0x244e65,u,5.45,v,u,5.95,v+16,u+16.5,5.6,v+16);
+      if(z===-26) b.triangle(0xecc98f,u,5.45,v,u+16.5,5.6,v+16,u+16.5,5.98,v);
     }
-
   }
-  for(const x of [45.8,58.1,73.4]) palm(x,52.45,8.7);
-  // South wall. Glazed roll-ups, the walk, plank benches, two parasols
-  // and the long steel canopy at the same offsets as the walkable hall.
-  for(const x of [18.5,25]) {
-    front(x,.1,52.11,4.61,4.72,steel);
+  for(const [x,h] of [[-14.8,9.4],[1.55,8.3],[10,10.2],[20.1,8.8]]) palm(x,8.6,h);
+  // South wall, sectional doors and the canopy over the six patio tables.
+  for(const x of [-44,-37.5]) {
+    front(x,.1,south+.11,4.61,4.72,steel);
     for(const dx of [-1.47,0,1.47]) {
-      front(x+dx,.12,52.16,1.36,4.44,-0x325965);
+      front(x+dx,.12,south+.16,1.36,4.44,-0x325965);
       b.uplight(28,77);
     }
-    for(const y of [2.98,3.85]) front(x,y,52.2,4.64,.081,0xbbc6c8);
-    box(x,4.73,52.28,4.78,.22,.58,steel);
+    for(const y of [2.98,3.85]) front(x,y,south+.2,4.64,.081,0xbbc6c8);
+    box(x,4.73,south+.28,4.78,.22,.58,steel);
   }
-  box(28.5,5.9,52.08,13.1,1.98,.22,teal);
-  box(28.5,0,56.95,28,.2,9.8,0xbfb39f);
-  box(28.5,.08,58.38,28,.068,5.56,0x6c8e50);
-  for(let i=0;i<6;i++) table(17.05+4.45*i,58.35,i<2||i===5);
-  for(const x of [23.7,36.9]) for(const z of [55.84,60.72]) {
+  box(centre,0,12.95,28,.2,9.8,0xbfb39f);
+  box(centre,.08,14.38,28,.068,5.56,0x6c8e50);
+  for(let i=0;i<6;i++) table(-45.45+4.45*i,14.35,i<2||i===5);
+  for(const x of [-38.8,-29.88,-25.43]) for(const z of [11.84,16.72]) {
     front(x,0,z,.14,3.48,steel); side(x,0,z,.14,3.48,steel);
   }
-  box(30.4,3.48,58.28,14.3,.21,5.52,0x344249);
-  front(30.4,3.32,61.07,14.3,.09,0xdcae71);
-  for(const x of [19.26,22.73,41.39]) palm(x,60.8,x===41.39?7:8.6);
-  front(28.5,.11,61.46,28,1.04,0x815f46);
-  front(28.5,1.15,61.46,28,.089,0xe5be7d);
+  box(-32.1,3.48,14.28,14.3,.21,5.52,0x344249);
+  front(-32.1,3.32,17.07,14.3,.09,0xdcae71);
+  for(const x of [-43.24,-39.77,-21.11]) palm(x,16.8,x< -40?8.6:7);
+  front(centre,.11,PLAN.patio.z1,28,1.04,0x815f46);
+  front(centre,1.15,PLAN.patio.z1,28,.089,0xe5be7d);
 
-  // The marquee carries the venue artwork on both sides. Setting the
-  // footway back also clears the rounded driveway end.
-  box(31,0,-3,90,0.21,6,0xc8bcaa);
-  box(0,0,0.7,21.8,0.19,1.4,0xbdb5a7);
-  // Extend the paving below the painted end bay. The curb stays beyond
-  // the rounded end cap used by the driving physics.
-  b.pad(X,Z+6,21.8,9.2,0,0x636667);
-  box(0,4.14,-.17,10.4,1.85,.09,teal);
-  box(0,5.14,0,10.8,0.22,0.78,teal);
-  box(0,3.12,0,10.57,0.15,0.6,gold);
-  for (const x of [-8.1,8.1]) table(x,-1.25,true);
-  for (const z of [5,23,42]) festoon(-11.3,11.93,z);
+  // Both gates, the diagonal pylon and the forecourt share the on-foot
+  // positions. Leave a second break in the planter at the hall entrance.
+  const f=frontage.z;
+  box(0,0,-47.5,106,.21,7,0xc8bcaa);
+  for(const [a,d] of [[west,-36.4],[-33.6,frontage.gate[0]],[frontage.gate[1],frontage.x1]]) {
+    const x=(a+d)/2,w=d-a;
+    front(x,0,f,w,.93,brick);
+    front(x,.93,f,w+.1,.14,cream);
+    front(x,1.07,f,w-.25,.34,0x567546);
+  }
+  for(const x of [-4.2,4.2]) box(x,2.3,f,.3,4.6,.3,steel);
+  box(entrance,4.45,f,8.7,.42,.28,steel);
+  box(entrance,3.72,f,4.3,1.1,.24,teal);
+  for(const d of [-1.45,1.45]) {
+    const v=d*Math.SQRT1_2;
+    box(sign.x+v,2.1,sign.z+v,.3,4.2,.3,teal);
+  }
+  curb(b,X+sign.x,5.6,Z+sign.z,.6,3.06,4.36,Math.PI/4,teal);
+  curb(b,X+sign.x,7.18,Z+sign.z,.66,.1,4.46,Math.PI/4,cream);
 
-  // The four rows south of the hall have the same stall widths, depths,
-  // crossing, median and entrance walk as the player's on-foot lot.
-  asphalt(b,X+12.35,Z+61.85,X+76,Z+100.4,-.035);
-  box(13.45,0,30.6,1.88,.21,62,0xbba992);
-  box(59.3,0,56.97,33.65,.21,9.9,0xbba992);
-  box(44.18,.022,81,62.9,.26,1.48,0xc9bfae);
-  for(let i=0;i<11;i++) box(16.54+5.52*i,.4,81,5.48,i%2?.55:.81,1.04,i%2?0x516d3c:0x648150);
-  for(const x of [23,48,73]) pole(b,X+x,Z+81,9.1);
+  b.lamps.push({x:X+sign.x,z:Z+sign.z},{x:X+entrance,z:Z+f});
+
+  const g=southFence.z;
+  b.lamps.push({x:X+lotGate,z:Z+g});
+  for(const x of southFence.gate) box(x,1.33,g,.12,2.66,.12,steel);
+  box(lotGate,2.65,g,6.2,.1,.1,steel);
+  box(lotGate,2.95,g,2.5,.62,.1,teal);
+  for(const [a,d] of [[east,southFence.gate[0]],[southFence.gate[1],southFence.x1]]) {
+    front((a+d)/2,0,g,d-a,1.8,0x815f46);
+    front((a+d)/2,1.8,g,d-a,.1,cream);
+  }
+
+  // Use the same four rows as the foot build. The first few spaces are
+  // kept clear where the Dupont apron bends into the north aisle.
+  const {westEdge,eastEdge,median,rows,gap,n,x0,crossX}=PARKING;
+  asphalt(b,X+westEdge,Z+lot.z0,X+eastEdge,Z+lot.z1,-.035);
+  box(west-1.05,0,-13.4,1.88,.21,62,0xbba992);
+  box((east+eastEdge)/2,0,13.925,eastEdge-east,.21,7.85,0xbba992);
+  const mid=(median.z0+median.z1)/2;
+  box(5.5,.022,mid,100,.26,1.48,0xc9bfae);
+  for(let i=0;i<9;i++) box(-39+11.1*i,.4,mid,11,i%2?.55:.81,1.04,i%2?0x516d3c:0x648150);
+  for(const x of [-38,-13,12,37]) pole(b,X+x,Z+mid,9.1);
   const paint=(x:number,z:number,w:number,d:number,c=cream)=>{
     b.quad(c,X+x-w/2,-.023,Z+z-d/2,X+x-w/2,-.023,Z+z+d/2,
       X+x+w/2,-.023,Z+z+d/2,X+x+w/2,-.023,Z+z-d/2);
   };
-  const cars=[[0,3,4,7,17],[2,6,11],[1,5],[4,9]];
-  for(let row=0;row<4;row++) {
-    const z=[64.6,77.4,84.6,97.4][row];
-    for(let i=0;i<=21;i++) {
-      const x=15.6+2.75*i;
-      paint(x,z,.104,5.5);
-      if(i===21) break;
-      if(row===0 && i===14) {
-        for(let k=-4;k<=4;k++) paint(x+1.375,z+.6*k,2.55,.3);
-      } else {
-        if(row===0 && i===13) paint(x+1.375,z,2.46,5.32,0x335f97);
-        stall(b,X+x+1.375,Z+z,row%2 ? Math.PI : 0,-.034,cars[row].includes(i) ? i+row : i%4 ? -1 : -2);
+  const cars=[[24,27,30,34],[25,28,33],[5,11,18],[8,17]];
+  const w=lot.stallW;
+  for(const [row,{z0,z1,face}] of rows.entries()) {
+    const z=(z0+z1)/2;
+    for(let i=row===1?6:0;i<=n;i++) {
+      const x=x0+i*w;
+      paint(x,z,.104,lot.stallD);
+      if(i===n) break;
+      if(row===0 && i===gap) {
+        for(let k=-4;k<=4;k++) paint(crossX,z+.6*k,2.55,.3);
+        continue;
       }
+      if(row===0 && i===gap-1) paint(x+w/2,z,2.46,5.32,0x335f97);
+      const car=cars[row].includes(i);
+      if(car || row<2) stall(b,X+x+w/2,Z+z,face,-.034,car ? i+row : i%4 ? -1 : -2);
     }
-  }
-  // Follow the same stations as the stall dividers in Batch. These are
-  // outside the full four-lane collision strip, including through the bend.
-  if (aisle) for (let s=32;s+8<=aisle.len;s+=8) {
-    for (const dir of [-1,1]) {
-      for (let i=0;i<3;i++) {
-        const p = aisle.at(s+1.35+2.75*i,dir*9.1);
-        const u=Math.sin(p.h)*.87, v=Math.cos(p.h)*.87;
-        b.quad(0xe0d9c5,p.x-u,.02,p.z-v,p.x+u,.02,p.z+v,p.x+u+dir*.16,.18,p.z+v,p.x-u+dir*.16,.18,p.z-v);
-        b.tone(.6,.6,1,1);
-      }
-      const q = aisle.at(s+4,dir*10.95);
-      const u=Math.sin(q.h)*2.8,v=Math.cos(q.h)*2.8;
-      b.quad(0xaa7861,q.x-u,0,q.z-v,q.x+u,0,q.z+v,q.x+u,.5,q.z+v,q.x-u,.5,q.z-v);
-      b.quad(s%16 ? 0x688649 : 0x4f694a,q.x-u,.5,q.z-v,q.x+u,.5,q.z+v,
-        q.x+u+dir*.3,.91,q.z+v,q.x-u+dir*.3,.91,q.z-v);
-      b.tone(.51,.51,1.21,1.21);
-    }
-  }
-  for (const [x,w] of [[-8.5,6.8],[10.2,9.7],[20.5,10],[36.4,10],[57.5,19],[71.5,8]]) {
-    front(x,0,-5,w,.93,brick);
-    front(x,.93,-5,w+.1,.14,cream);
-    front(x,1.07,-5,w-.25,.34,0x567546);
   }
 }

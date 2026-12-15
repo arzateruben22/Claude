@@ -60,9 +60,11 @@ function course(route,graph,density) {
     // Open the entry to the diagonal turn from Orangewood. Two offset
     // lane centres would otherwise give the guide a corner at the gutter.
     // In traffic leave room for the cars parked along the curb lane of
-    // Orangewood and Anaheim Way. Keep clear of the ramp on the left.
+    // Orangewood and Anaheim Way. Link 635 has curb parking right after
+    // the median, before the end of the bend. Move over as it starts.
     const guidePoint = s => {
-      const laneChange = !density ? 0 : id===624 || id===635 ? Math.max(0,Math.min(1,(s-16)/26,(path.len-s-6)/28))
+      const laneChange = !density ? 0 : id===624 || id===635
+        ? Math.max(0,Math.min(1,(s-(id===635 ? 4 : 16))/26,(path.len-s-6)/28))
         : id===790 ? Math.max(0,Math.min(1,(s-24)/35))
         : [791,773,777,772].includes(id) ? 1
         : id===698 ? Math.max(0,1-s/30)*.5 : 0;
@@ -107,6 +109,8 @@ function drive(route,density,delay=0) {
   const car=new CarPhysics(), run=new ActivityRun(route,'open');
   const start=route.points[0], initial=graph.locate(start.x,start.z,start.h);
   let {path}=initial;
+  // The turn onto Dupont is the last point of the first, metre-spaced leg.
+  const exitIndex=Math.ceil(path.len-initial.s);
   car.placeAt(path,initial.s,path.laneCenter(path.laneOf(initial.d)),0);
   let along=0,tick=0,peak=0;
   const finish=guide.at(-1), timed=route.kind==='sprint';
@@ -133,12 +137,12 @@ function drive(route,density,delay=0) {
         speed=Math.min(speed,Math.sqrt(Math.max(0,8*space)));
       }
       // Yield at the end of the parking aisle until there's a turning gap.
-      if(route.id==='valet' && along>=25 && along<=55) {
-        const exit=guide[64];
+      if(route.id==='valet' && along>=exitIndex-39 && along<=exitIndex-9) {
+        const exit=guide[exitIndex];
         for(const c of cars) {
           const toExit=(exit.x-c.x)*Math.sin(c.h)+(exit.z-c.z)*Math.cos(c.h);
           if (c.v<1 || toExit < -6 || gap(c,exit)>50 || Math.abs(Math.sin(c.h-car.psi))<.4) continue;
-          if(toExit/c.v < (64-along)/4.5 + 3) speed=Math.min(speed,Math.sqrt(7*Math.max(0,54-along)));
+          if(toExit/c.v < (exitIndex-along)/4.5 + 3) speed=Math.min(speed,Math.sqrt(7*Math.max(0,exitIndex-10-along)));
         }
       }
       if(tick<=delay*120) speed=0;

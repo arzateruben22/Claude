@@ -1,3 +1,4 @@
+import { LOT_START } from '../../onfoot/lot57/coords';
 import type { Network } from '../world/Network';
 import type { Path } from '../world/Path';
 import type { Venue } from '../venues';
@@ -26,7 +27,7 @@ export class StreetDirections {
     if ('exits' in target) {
       this.label=target.name;
       const lot=target.id==='lot57';
-      const x=lot ? -5140 : -6621, z=lot ? -8340 : -9343;
+      const {x,z}=lot ? LOT_START : {x:-6621, z:-9343};
       // End on the venue street inside the existing Park prompt. A
       // parallel road within the same radius isn't an arrival.
       for(const road of graph.near(x,z)) {
