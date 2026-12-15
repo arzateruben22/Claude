@@ -43,7 +43,7 @@ export const CARDIO = EXERCISES.filter((e) => e.kind === "cardio");
 
 export const VISIBILITY = [
   { id: "everyone", name: "Everyone", blurb: "Anyone on Spot Me, and leaderboards" },
-  { id: "connections", name: "Connections", blurb: "Only people you're connected with" },
+  { id: "connections", name: "Partners", blurb: "Only the partners you keep" },
   { id: "only_me", name: "Only me", blurb: "Just for your log and charts" },
 ];
 export const FEELS = ["Rough", "Meh", "Solid", "Strong", "Flying"];
@@ -338,7 +338,7 @@ export const BOARD_KINDS = [
   { id: "maxes", name: "Verified maxes", blurb: "Best single lifts and mile times from Test Days, confirmed by another attendee." },
   { id: "week", name: "Verified week", blurb: "This week's workouts that a training partner confirmed." },
   { id: "consistency", name: "Consistency", blurb: "Days trained in the last 4 weeks. Self-reported, but hard to fake by much." },
-  { id: "connections", name: "Connections", blurb: "You and the people you're connected with, self-reported. Friends keep each other honest." },
+  { id: "connections", name: "Partners", blurb: "You and the partners you keep, self-reported. Partners keep each other honest." },
 ];
 export function boardScore(workouts, metric, weightKg) {
   let v = 0;

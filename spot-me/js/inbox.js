@@ -163,11 +163,18 @@ export function initSessions(ctx) {
     const groups = [];
     for (const a of list) {
       if (a.type === "ask") { groups.push({ ask: a.ask }); continue; }
+      if (a.type === "keep" || a.type === "request_old") { groups.push({ keep: a }); continue; }
       if (a.type !== "request") continue;
       const g = groups.find((x) => x.sid === a.session.id);
       if (g) g.items.push(a); else groups.push({ sid: a.session.id, s: a.session, items: [a] });
     }
     for (const g of groups) {
+      if (g.keep) {
+        const coral = primary && primary.type === "answer" && i === 0;
+        i++;
+        out.push(keepCardHtml(g.keep, coral));
+        continue;
+      }
       if (g.ask) {
         const k = g.ask, p = passing.get(`ask|${k.id}`);
         const coral = !p && primary && primary.type === "answer" && i === 0;
@@ -221,6 +228,34 @@ export function initSessions(ctx) {
     </li>`;
   }
   let onlyDone = false;
+  /* a keep offer (G7, GC 5): "Sam wants to keep you as a partner · trained together Dec 15": Keep · Not now. No note.
+     An old request from before Keep reads "Earlier request" with the note it was sent with (already theirs to see). */
+  const dayLabel = (ymd) => { const d = new Date(`${ymd}T12:00:00Z`); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }); };
+  function keepCardHtml(a, coral) {
+    const w = a.from || {}, lv = levelById(w.level), old = a.type === "request_old";
+    const what = old ? "Earlier request to connect" : `wants to keep you as a partner${a.session && a.session.date ? ` · trained together ${dayLabel(a.session.date)}` : ""}`;
+    return `<li class="card rq-card kp-row" data-keep="${esc(w.id)}" data-who="${esc(w.id)}">
+      <div class="rq-top"><button type="button" class="avatar rq-av" data-member="${esc(w.id)}"><span aria-hidden="true">${esc(initials(name(w)))}</span><span class="sr-only">${esc(name(w))}: see profile</span>${lv ? `<span class="dot ${esc(lv.id)}" aria-hidden="true"></span>` : ""}</button>
+        <p class="rq-who"><button type="button" class="who" data-member="${esc(w.id)}">${esc(name(w))}</button>${lv ? ` <span class="muted">· ${esc(lv.name)}</span>` : ""}${w.shows_up ? ` <span class="pill pill-ok pill-xs">Shows up</span>` : ""}${sample(w)}</p></div>
+      <p class="rq-what">${esc(what)}</p>
+      ${old && a.note ? `<p class="quote small">“${esc(a.note)}”</p>` : ""}
+      <div class="rq-acts"><button type="button" class="btn ${coral ? "btn-brand" : "btn-primary"} btn-sm" data-act="keep-yes">${old ? "Accept" : "Keep"}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-act="keep-no">${old ? "Decline" : "Not now"}</button></div>
+      <p class="form-error" role="alert"></p>
+    </li>`;
+  }
+  /* PARTNERS (G7, GC D10): one row per partner (the last message, or when we trained), my offers still waiting as
+     "Offered · waiting" with Withdraw. A row opens their profile; Message opens the thread (a dot while it's unread). */
+  function partnerHtml(x) {
+    const p = x.person || {}, lv = levelById(p.level);
+    const line = x.offered ? "Offered · waiting" : x.last ? `${x.last.mine ? "You: " : ""}${x.last.body}` : x.since ? `Trained together ${dayLabel(x.since)}` : "Partner";
+    const dot = x.unread > 0 ? `<span class="cx-dot" aria-hidden="true"></span><span class="sr-only"> (${x.unread} new)</span>` : "";
+    return `<li class="pt-row${x.unread > 0 ? " is-unread" : ""}" data-who="${esc(p.id)}">
+      <button type="button" class="pt-go" data-member="${esc(p.id)}"><span class="avatar" aria-hidden="true">${esc(initials(name(p)))}${lv ? `<span class="dot ${esc(lv.id)}"></span>` : ""}</span>
+        <span class="pt-mid"><span class="pt-name">${esc(name(p))}${sample(p)}</span><span class="small muted pt-line">${esc(line)}</span></span></button>
+      ${x.offered ? `<button type="button" class="link-btn pt-act" data-act="pt-withdraw">Withdraw</button>` : `<button type="button" class="link-btn pt-act" data-msg="${esc(p.id)}">Message${dot}</button>`}
+    </li>`;
+  }
   /* ── the Locked in card (SPEC 5.4), drawn from lockPhase() alone: ahead · soon · checkin · here · both (over: gone) ── */
   const allHere = (l) => (l.people || []).length > 0 && (l.people || []).every((p) => p.here);
   const phaseOf = (l) => lockPhase({ starts_at: l.session.starts_at, me_here: !!l.me_here, all_here: allHere(l) }, serverNow());
@@ -387,9 +422,9 @@ export function initSessions(ctx) {
   }
   /* the one coral (primaryOf): an open check-in's I'm here, else the first Lock in (the requests I'm passing on set aside),
      else the first Review, else Post */
-  const passed = (a) => (a.type === "ask" ? passing.has(`ask|${a.ask.id}`) : a.type === "request" && passing.has(`${a.session.id}|${a.from.id}`));
+  const passed = (a) => (a.type === "ask" ? passing.has(`ask|${a.ask.id}`) : a.type === "request" ? passing.has(`${a.session.id}|${a.from.id}`) : false);
   const primaryNow = () => primaryOf({ ...box, answer: (box.answer || []).filter((a) => !passed(a)) }, lastReviews, serverNow());
-  const answerable = (b) => (b.answer || []).filter((a) => a.type === "request" || a.type === "ask");
+  const answerable = (b) => (b.answer || []).filter((a) => ["request", "ask", "keep", "request_old"].includes(a.type));
   let lastReviews = [];
   function draw(b, reviews) {
     box = b; lastReviews = reviews || [];
@@ -413,6 +448,11 @@ export function initSessions(ctx) {
     $("#mineCards").innerHTML = postHtml(b, primary, empty);
     $("#recentWrap").hidden = !recent.length;
     $("#recentList").innerHTML = recentHtml(recent);
+    const mates = b.partners || [];
+    $("#partnersWrap").hidden = false;
+    $("#partnersN").textContent = mates.length ? `· ${mates.length}` : "";
+    $("#ptList").innerHTML = mates.length ? mates.map(partnerHtml).join("")
+      : `<li class="pt-empty small muted">Train with someone, then keep them as a partner. They'll show here.</li>`;
     ctx.reviews.setPrimary(primary && primary.type === "review");
     badge({ todo: b.todo, news: b.news });
     if (b.news > 0) markSeenSoon();
@@ -448,6 +488,7 @@ export function initSessions(ctx) {
       toast(err.reason || err.message);
     }
     ctx.extras();
+    if (wantPartners > Date.now() && n === seq && toPartners()) wantPartners = 0;
   }
 
   /* ── taps ── */
@@ -493,6 +534,7 @@ export function initSessions(ctx) {
     const who = e.target.closest("[data-member]"); if (who) return ctx.openMember(who.dataset.member);
     const b = e.target.closest("[data-act]"); if (!b) return;
     if (b.closest(".ak-card")) return onAsk(b, b.closest(".ak-card"));
+    if (b.closest(".kp-row")) return onKeep(b, b.closest(".kp-row"));
     const card = b.closest(".rq-card"); if (!card) return;
     const sid = card.dataset.sid, id = card.dataset.who, key = `${sid}|${id}`;
     const a = ((box && box.answer) || []).find((x) => x.type === "request" && x.session.id === sid && x.from.id === id);
@@ -522,6 +564,34 @@ export function initSessions(ctx) {
         if (!document.contains(card)) toast(err.reason || err.message);
       }
     }
+  });
+  /* a keep card: Keep (or Accept, an old request) makes partners; Not now (Decline) tells nobody */
+  async function onKeep(b, card) {
+    const id = card.dataset.keep, yes = b.dataset.act === "keep-yes";
+    const a = ((box && box.answer) || []).find((x) => (x.type === "keep" || x.type === "request_old") && x.from.id === id);
+    const nm = name(a && a.from);
+    errIn(card, "");
+    card.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try {
+      await api.respond(id, yes);
+      toast(yes ? `You and ${nm} are partners now.` : `Not now. ${nm} isn't told.`);
+      await ctx.changed();
+    } catch (err) {
+      card.querySelectorAll("button").forEach((x) => { x.disabled = false; });
+      await refresh();
+      errIn(document.querySelector(`.kp-row[data-keep="${CSS.escape(id)}"]`) || card, err.reason || err.message);
+      if (!document.contains(card)) toast(err.reason || err.message);
+    }
+  }
+  /* PARTNERS: a row opens the profile; Withdraw takes back my offer (nobody is told) */
+  $("#ptList").addEventListener("click", async (e) => {
+    const w = e.target.closest("[data-act=pt-withdraw]");
+    if (w) {
+      const id = w.closest("[data-who]").dataset.who; w.disabled = true;
+      try { await api.disconnect(id); toast("Offer withdrawn."); await refresh(); } catch (err) { w.disabled = false; toast(err.reason || err.message); }
+      return;
+    }
+    const m = e.target.closest("[data-member]"); if (m) ctx.openMember(m.dataset.member);
   });
   /* an ask card's buttons: Lock in (a private locked session; the card becomes a Locked in card), Another time (the ask
      sheet on When, answering this one), Can't (Passed · Undo for 5 s, then "Told Sam, kindly."), Only partners can ask me */
@@ -752,7 +822,16 @@ export function initSessions(ctx) {
     const a = (box.answer || []).find((x) => x.type === "request" && x.session.id === id);
     return a ? a.session : null;
   }
-  return { refresh, badge, counts, flush, scrollTo, sessionOf };
+  /** PARTNERS on screen once the inbox has been drawn (an old #people link, scan #122); false until then. */
+  /* an old #people link (scan #122): PARTNERS is scrolled to once Sessions has drawn, for a few seconds after the link */
+  let wantPartners = 0;
+  function goPartners() { wantPartners = Date.now() + 8000; if (box && toPartners()) wantPartners = Date.now() + 1500; }
+  function toPartners() {
+    if (!box || $("#partnersWrap").hidden) return false;
+    $("#partnersWrap").scrollIntoView({ block: "start" }); $("#partnersHead").focus({ preventScroll: true });
+    return true;
+  }
+  return { refresh, badge, counts, flush, scrollTo, sessionOf, toPartners, goPartners };
 }
 
 /* ════════════ the now-bar (SPEC 5.1) ════════════
