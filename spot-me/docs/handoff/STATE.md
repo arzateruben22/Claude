@@ -75,6 +75,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **2026-12-15 release (cache spotme-v23):** lock-in slices CS1, LK1a, LK1b, LK2a-d, LK3 merged (request and lock, Sessions inbox, Can't make it / call off / release) and deployed with the build-worker fallback (version af504406). Fix on merge: Post a session starts at a time that doesn't clash with a session I'm locked into (the demo's seeded Leo session made the first afternoon post fail). npm test green; e2e 266/268 with the two service-worker update checks passing 3/3 when run alone (they time out only while another e2e runs on the machine). Live files sha1-identical.
+
 - **LK3 review fixes (Dec 15, 2026).** All six findings checked and real, all fixed: private-session `Can't make it`
   copy in the demo (the session is off, not "your spot opens"); release tells only an asker that their ask closed
   (`other_asked` from `lift_release` / `liftRelease`); an honest ban-saved sentence when the release fails; a moderator's
