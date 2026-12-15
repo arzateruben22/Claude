@@ -11,7 +11,8 @@ import { LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoin
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
-import { TEST_DAY } from "./levels.js";
+import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK } from "./levels.js";
+import { presencePulse } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -204,6 +205,7 @@ export async function signIn(email, name) {
   }
   db.me.role = db.me.role || "member"; if (db.me.email_ok == null) db.me.email_ok = true;
   seedMine(db);
+  seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
   saveDemo(db);
   return { sent: false };
 }
@@ -231,11 +233,15 @@ function seedMine(db, at = new Date()) {
 }
 
 export async function signOut() {
+  // presence first, while the token still works: off the list at once, Hide me kept as chosen (SPEC 2.5 P8). Best effort.
   if (LIVE) {
+    if (auth) await Promise.race([send("pulse", { set: "away" }, "spotme").catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     if (auth) authCall("/logout", {}, auth.access).catch(() => {});
     clearTimeout(refreshTimer); keepAuth(null); return;
   }
-  const db = demo(); db.me = null; saveDemo(db);
+  const db = demo();
+  if (db.me) presencePulse(presenceStore(db), "me", "away", "", null, "", lockRules(), Date.now());
+  db.me = null; saveDemo(db);
 }
 
 /* ════════════ live calls ════════════ */
@@ -244,7 +250,7 @@ export async function signOut() {
    in LOOKS is a write: it empties this, so what follows it reads fresh. */
 const READS = new Set(["board", "connections", "inbox", "test_days", "to_review", "to_confirm", "reviews_wall"]);
 const THREAD = "thread";   // opening a thread marks it read: only the inbox's unread counts change
-const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports"]);   // reads that aren't shared and change nothing
+const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports", "pulse"]);   // pulse: polled, and a status change doesn't change any shared read   // reads that aren't shared and change nothing
 const READ_MS = 5000;
 const reads = new Map();   // key → { at, p }
 async function call(action, body = {}, fn = "spotme") {
@@ -377,6 +383,7 @@ function demo() {
   if (!db || !db.members || !db.workouts || !db.results || !Array.isArray(db.sessions) || !db.sessions.some((s) => Date.parse(s.starts_at) > Date.now())) {
     const old = db || {}; db = seed();
     db.me = old.me || null; db.links = old.links || []; db.messages = old.messages || [];
+    db.presence = old.presence || []; db.presenceSeeded = !!old.presenceSeeded;   // your Hide me stays as you chose it
     if (db.me) seedMine(db);
     if (old.workouts) {  // keep what you logged, your comments and your spots
       db.workouts.push(...old.workouts.filter((w) => w.author === "me"));
@@ -572,6 +579,35 @@ function raiseFromResult(p, r) {
 }
 const needMod = (db) => { const me = needMe(db); if (me.role !== "moderator") fail("Moderators only."); return me; };
 
+/* ── presence in the demo (SPEC 6.2 #6): the same twin as the server (js/lockin.js) on db.presence, and the same placeVisible.
+   Three sample members, stamped at sign-in: Maya at the gym, Dev asking for a spotter (it really ends after 45 minutes and
+   falls back to At the gym), Rhea online (her heartbeat is refreshed on each pulse). Only you see your status. ── */
+function seedPresence(db, now = Date.now()) {
+  const at = (m) => new Date(now + m * 60000).toISOString();
+  const g = (i) => ({ gym: SAMPLE_GYMS[i].label, gym_id: SAMPLE_GYMS[i].id, gym_key: "id:" + SAMPLE_GYMS[i].id });
+  const row = (id, extra) => ({ lifter_id: id, seen_at: at(0), hidden: false, picked: true, gym: "", gym_id: null, gym_key: "", gym_until: null, spot_until: null, beats: 0, beats_from: at(0), ...extra });
+  db.presence = (db.presence || []).filter((r) => !/^h\d$/.test(r.lifter_id));
+  db.presence.push(
+    row("h1", { ...g(1), gym_until: at(PRESENCE.gymMin) }),
+    row("h2", { ...g(0), gym_until: at(PRESENCE.gymMin), spot_until: at(PRESENCE.spotMin) }),
+    row("h4", {}),
+  );
+  db.presenceSeeded = true;
+}
+const presenceStore = (db) => ({
+  presence: (db.presence ||= []),
+  lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, banned_at: p.banned ? "banned" : null } : null; },
+});
+/** Is someone in a session with me (host or joined) that starts within PRESENCE.partnerHours, or started under 90 min ago? */
+function sharesSoon(db, id, now) {
+  return db.sessions.some((s) => {
+    const t = Date.parse(s.starts_at);
+    if (s.cancelled || t < now - LOCK.sessionMin * 60000 || t > now + PRESENCE.partnerHours * 36e5) return false;
+    const inIt = [s.host.id, ...s.partners.map((p) => p.id)];
+    return inIt.includes("me") && inIt.includes(id);
+  });
+}
+
 const demoApi = {
   async board() {
     const db = demo(); keyDemo();
@@ -613,6 +649,47 @@ const demoApi = {
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
     db.sessions.forEach((s) => { if (s.host.id === me.id) s.host = { ...me }; s.partners = s.partners.map((p) => (p.id === me.id ? { ...me } : p)); });
     saveDemo(db); return { me: meOut(me) };
+  },
+  async pulse(input = {}) {
+    const c = checkPresence(input); if (!c.ok) fail(c.reason);
+    const set = c.value.set;
+    let db = demo();
+    const out = (r, me, people) => ({ now: new Date().toISOString(), code: r.code, me, people, counts: r.counts, inbox: null });
+    if (!db.presenceSeeded) { seedPresence(db); tidy(db); }
+    if (!db.me || db.me.banned) {
+      if (db.me && (set === "online" || set === "gym" || set === "spot")) fail("Your account can't post or join right now. Contact the moderators if you think that's a mistake.");
+      return out(presencePulse(presenceStore(db), db.me && (set === "hidden" || set === "away") ? "me" : null, db.me ? set : null, "", null, "", lockRules(), Date.now()), null, []);
+    }
+    // the gym: the server's rule (demoPlace); a new gym is 1 per 10 minutes, shared with the home gym, unless it is the
+    // home gym or the one already shown
+    let place = null, newPlace = false;
+    if ((set === "gym" || set === "spot") && (c.value.gym || input.gym_id)) {
+      place = await demoPlace({ gym: c.value.gym, gym_id: input.gym_id });
+      if (!place) fail("The gym list didn't load. Check your connection and try again.");
+      db = demo();
+      const mine = (db.presence || []).find((r) => r.lifter_id === "me");
+      if (place.gym_key !== ((mine && mine.gym_key) || "") && place.gym_key !== (db.me.home_gym_key || "")) {
+        if (Date.now() - (Date.parse(db.me.place_at || 0) || 0) < 10 * 60e3) fail(PLACE_WAIT);
+        newPlace = true;
+      }
+    }
+    const now = Date.now();
+    const rhea = (db.presence || []).find((r) => r.lifter_id === "h4");
+    if (rhea) rhea.seen_at = new Date(now).toISOString();   // a sample who stays online while you look
+    const r = presencePulse(presenceStore(db), "me", set, place ? place.gym : "", place ? place.gym_id : null, place ? place.gym_key : "", lockRules(), now);
+    if (r.code === "need_gym") fail(PRESENCE_GYM);
+    if (newPlace && r.code === "ok") db.me.place_at = new Date(now).toISOString();
+    const viewer = { home_gym_key: db.me.home_gym_key || "", home_gym_since: db.me.home_gym_since || null, gym_key: r.me.status === "gym" || r.me.status === "spot" ? r.me.gym_key : "" };
+    const rank = { spot: 0, gym: 1, online: 2 };
+    const people = r.people.map((p) => {
+      const base = { id: p.id, name: shortName(p.display_name), level: p.level, sample: /^h\d$/.test(p.id) };
+      return placeVisible(viewer, p, { connected: isConnected(db, "me", p.id), partner: sharesSoon(db, p.id, now) }, now)
+        ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id, until: p.until }
+        : { ...base, status: "online", gym: "", until: null };
+    }).sort((a, b) => rank[a.status] - rank[b.status] || (a.status === "online" ? a.name.localeCompare(b.name) : 0));
+    tidy(db);
+    const m = r.me;
+    return out(r, { status: m.status, gym: m.gym, gym_id: m.gym_id, until: m.until, hidden: m.hidden, picked: m.picked }, people);
   },
   async post(input) {
     needMe(demo());
@@ -1052,6 +1129,7 @@ const liveApi = {
   review: (sessionId, subjectId, r) => call("review", { session_id: sessionId, subject_id: subjectId, ...r }),
   reviewHide: (id) => call("review_hide", { id }),
   reviewsWall: () => call("reviews_wall"),
+  pulse: (p = {}) => call("pulse", p),
   logWorkout: (w) => call("log_workout", { workout: { ...w, tz: TZ } }, "spotme-train"),
   deleteWorkout: (id) => call("delete_workout", { id }, "spotme-train"),
   feed: (scope, { limit, before } = {}) => call("feed", { scope, limit, before }, "spotme-train"),

@@ -9,6 +9,7 @@ import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nam
 import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
+import { initInbox, serverNow } from "./inbox.js";
 import { initReviews } from "./reviews.js";
 
 {
@@ -218,7 +219,7 @@ import { initReviews } from "./reviews.js";
   }
   /* the gym: a tap opens the picker (js/gympick.js); a pick redraws the list in place. "Same gym" is an equal key (two
      branches of one chain never match); a session nobody has keyed yet matches by its text. */
-  const pickGym = initGymPick({ openSheet, board: () => ({ sessions: upcoming(state.sessions), typed: state.typed || [] }) });
+  const pickGym = initGymPick({ openSheet, board: () => ({ sessions: upcoming(state.sessions), typed: state.typed || [] }), home: () => homeOf(state.me) });
   const sameText = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
   const atGym = (s, g) => !!g && (g.key && s.gym_key ? s.gym_key === g.key : sameText(s.gym, g.gym));
   async function choosePartnersGym(q) {
@@ -500,6 +501,8 @@ import { initReviews } from "./reviews.js";
   const LAST_POST_KEY = "spotme.lastPostGym";   // the gym of my last post, on this phone only: the next post starts there
   const sessionPlace = (s) => ({ gym: s.gym, gym_id: s.gym_id || null });
   const placeFromText = (t) => { if (!t) return null; const s = upcoming(state.sessions).find((x) => sameText(x.gym, t)); return s ? sessionPlace(s) : { gym: t, gym_id: null }; };
+  /** The gym of a spotter ask ({ gym, gym_id } from the server) for the post sheet. */
+  const spotPlace = (g) => (g && g.gym_id ? { gym: g.gym, gym_id: g.gym_id } : placeFromText(g && g.gym));
   function setPostGym(p) { post.place = p && p.gym ? { gym: p.gym, gym_id: p.gym_id || null, sub: p.sub || "" } : null; drawPostGym(); }
   function drawPostGym() {
     const p = post.place, b = $("#pGym");
@@ -617,7 +620,7 @@ import { initReviews } from "./reviews.js";
     if (act === "keep") { closeSheet("postSheet"); return toast("No changes. Your session stays as it is."); }
     ask.on = act === "swap";
     if (ask.on) {
-      if (ask.gym) setPostGym(placeFromText(ask.gym));
+      if (ask.gym && ask.gym.gym) setPostGym(spotPlace(ask.gym));
       soonest(); if (!$("#pTime").value) { drawDays(s.date); drawTimes(s.start_min); }   // no times left today: the day and time stay
       $("#pNote").value = SPOT_NOTE;
     } else { setPostGym(sessionPlace(s)); drawDays(s.date); drawTimes(s.start_min); $("#pNote").value = s.note || ""; }
@@ -630,7 +633,7 @@ import { initReviews } from "./reviews.js";
     if (!signedIn()) return openSignin("Sign in to post a session.", () => openPost(s, opts));
     let mine = null;                           // asked for a new session with one open already: the sheet edits that one, and says so
     if (!s) { mine = upcoming(state.sessions).find((x) => x.mine) || null; s = mine || undefined; }
-    ask = mine && opts.spotNow ? { s: mine, gym: opts.spotNow.gym || "", on: false } : null;
+    ask = mine && opts.spotNow ? { s: mine, gym: opts.spotNow, on: false } : null;
     state.editing = s ? s.id : null;
     $("#postTitle").textContent = s ? "Edit your session" : "Post a session";
     $("#postSubmit").textContent = s ? "Save changes" : "Post session";
@@ -652,7 +655,7 @@ import { initReviews } from "./reviews.js";
     setPartners(s ? s.partners_wanted : post.partners);
     if (!s && opts.testDay) { setFocus(TEST_DAY); setPartners(8); }
     if (!s && opts.spotNow) {                // "Need a spotter" → a session starting as soon as the board allows
-      setPostGym(placeFromText(opts.spotNow.gym || ""));
+      setPostGym(spotPlace(opts.spotNow));
       soonest();
       setPartners(1);
     }
@@ -1110,6 +1113,7 @@ import { initReviews } from "./reviews.js";
     if (v === "feed") reviews.drawWall();
     if (v === "partners") { gymHash(); drawPeople(); train.drawInbox(); }
     train.show(v);
+    if (prevView !== v) inbox.viewChanged();   // the poll: 30 s on the Feed, 60 s elsewhere
     if (prevView && prevView !== v) window.scrollTo(0, 0);
     prevView = v;
   }
@@ -1123,13 +1127,15 @@ import { initReviews } from "./reviews.js";
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */
   const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id) });
-  /* ════════════ who's online (js/online.js) ════════════ */
+  /* ════════════ who's online (js/online.js), on the one poll (js/inbox.js) ════════════ */
+  const inbox = initInbox({
+    view: () => (location.hash.slice(1).split("?")[0] || "feed"),
+    onAnswer: (r, sent) => online.take(r, sent),
+    onFail: (n) => online.fail(n),
+  });
   const online = initOnline({
-    $, esc, initials, toast, openMember, getMe: () => state.me,
-    getGyms: () => [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b)),
-    openAt: (g) => upcoming(state.sessions).filter((s) => s.gym.toLowerCase() === g.toLowerCase() && s.date === ymdIn(new Date(), s.tz)).length,
-    showGym: (g) => { const s = upcoming(state.sessions).find((x) => sameText(x.gym, g)); state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); setView(s ? { gym: s.gym, gym_id: s.gym_id || null, key: s.gym_key || "" } : { gym: g, gym_id: null, key: "" }); },
-    spotPost: (g) => openPost(undefined, { spotNow: { gym: g } }),
+    $, esc, initials, toast, openMember, openSignin, pickGym, inbox, serverNow, getMe: () => state.me, homeOf: () => homeOf(state.me),
+    spotPost: (g) => openPost(undefined, { spotNow: g }),
   });
 
   /* ════════════ load + boot ════════════ */
@@ -1156,6 +1162,7 @@ import { initReviews } from "./reviews.js";
     done.forEach((f) => f());
     state.loading = false;
     drawAll();
+    inbox.kick();   // presence for whoever is signed in now (and the counts for a visitor)
   }
 
   $("#demoBar").hidden = LIVE;
@@ -1175,7 +1182,7 @@ import { initReviews } from "./reviews.js";
   /* the picker's Try again reloaded the page (a failed import() stays failed for the page): open it again as it was */
   const reopen = takeReopen();
   if (reopen && reopen.mode === "post" && signedIn()) { openPost(); choosePostGym(reopen.q || ""); }
-  else if (reopen) { if (location.hash !== "#partners") nav("#partners"); choosePartnersGym(reopen.q || ""); }
+  else if (reopen && reopen.mode !== "here") { if (location.hash !== "#partners") nav("#partners"); choosePartnersGym(reopen.q || ""); }
   /* back from the background (an installed app is resumed, not reloaded): fresh data, at most every 30 s (scan #4) */
   const wake = () => { if (document.visibilityState === "visible" && !state.loading && Date.now() - state.loadedAt > STALE_MS) load(); };
   document.addEventListener("visibilitychange", wake);

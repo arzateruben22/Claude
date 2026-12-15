@@ -9,7 +9,7 @@ import { estimateLevel, isNear, checkSession, contactIn, needsName, DEFAULT_NAME
 import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
 import gymsData from "../js/gyms-data.js";
 import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
-import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE } from "../js/levels.js";
+import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -353,24 +353,30 @@ test("feed pages: the page size is capped, and a cursor is only ever a timestamp
 
 // js/online.js reads the page's config through js/api.js; a bare window is enough for its pure rules
 globalThis.window ??= {};
-const { presenceKind, spotClock } = await import("../js/online.js");
+const { minsLeft, personLine, presenceNote } = await import("../js/online.js");
 
-test("presence: the artifact room is real; the website shows samples in demo and nothing in live mode", () => {
-  assert.equal(presenceKind({ room: true, live: false }), "room");
-  assert.equal(presenceKind({ room: true, live: true }), "room");
-  assert.equal(presenceKind({ room: false, live: false }), "sample");
-  assert.equal(presenceKind({ room: false, live: true }), "none");
+test("LK1b presence lines: minutes left round up and stop at 0; a place shows only when the server sent one", () => {
+  const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000, at = (m) => new Date(now + m * min).toISOString();
+  assert.equal(minsLeft(at(45), now), 45); assert.equal(minsLeft(at(44.2), now), 45); assert.equal(minsLeft(at(0.01), now), 1);
+  assert.equal(minsLeft(at(0), now), 0); assert.equal(minsLeft(null, now), 0);
+  assert.equal(personLine({ status: "spot", gym: "Iron Works", until: at(30) }, now), "Needs a spotter · Iron Works · 30 min left");
+  assert.equal(personLine({ status: "spot", gym: "", until: at(30) }, now), "Needs a spotter · 30 min left");
+  assert.equal(personLine({ status: "gym", gym: "Iron Works", until: at(30) }, now), "At Iron Works");
+  assert.equal(personLine({ status: "gym", gym: "", until: at(30) }, now), "At the gym");
+  assert.equal(personLine({ status: "online", gym: "", until: null }, now), "Online");
 });
 
-test("spotter ask clock: runs only while an ask is up and the page is shown; an ask that ended while hidden ends on return", () => {
-  const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000;
-  assert.equal(spotClock("spot", now + 45 * min, now, false), "tick");
-  assert.equal(spotClock("spot", now + 45 * min, now, true), "off", "hidden: no timer");
-  assert.equal(spotClock("gym", now + 45 * min, now, false), "off", "no ask: no timer");
-  assert.equal(spotClock("online", 0, now, false), "off");
-  assert.equal(spotClock("spot", now - 1, now, false), "expire", "back after it ended: it ends now");
-  assert.equal(spotClock("spot", now, now, false), "expire");
-  assert.equal(spotClock("spot", now - min, now, true), "expire", "ended: says so whatever the page");
+test("LK1b presence note (SPEC 5.7): counts for a visitor, hidden until picked, a failed poll says so, never a false claim", () => {
+  const counts = { online: 2, gym: 1, spot: 1 };
+  assert.equal(presenceNote({ signedIn: false, live: true, me: null, counts }), "4 online · 1 at the gym · 1 needs a spotter. Sign in to see who.");
+  assert.equal(presenceNote({ signedIn: false, live: false, me: null, counts }), "4 sample members on · 1 at the gym · 1 needs a spotter. Sign in to see who.");
+  assert.equal(presenceNote({ signedIn: false, live: true, me: null, counts: { online: 0, gym: 0, spot: 0 } }), "Nobody's on right now.");
+  assert.equal(presenceNote({ signedIn: true, live: true, me: { status: "hidden", picked: false }, people: [], counts }), "You're hidden until you pick a status below.");
+  assert.equal(presenceNote({ signedIn: true, live: false, me: { status: "online", picked: true }, people: [{}], counts }), "Demo: these are sample people. Only you can see your status.");
+  assert.equal(presenceNote({ signedIn: true, live: true, me: { status: "online", picked: true }, people: [], counts, failed: true }), "Can't reach the server. This may be out of date.");
+  for (const live of [true, false]) for (const ins of [true, false]) {
+    assert.doesNotMatch(presenceNote({ signedIn: ins, live, me: ins ? { status: "online", picked: true } : null, people: [], counts }), /(members|people|others|everyone)[^.]*can see you/i);
+  }
 });
 
 // The demo backend in js/api.js, run here with a stand-in browser (localStorage, location): the same rules as the server.
@@ -390,6 +396,16 @@ test("spotter ask clock: runs only while an ask is up and the page is shown; an 
   let named = ""; try { await api.saveProfile({ name: "Jane 714 555 0134" }); } catch (e) { named = e.reason; }
   await api.saveProfile({ name: "Jane Doe" });
   const joined = await api.join(open.id);
+  const first = await api.pulse({});
+  const shown = await api.pulse({ set: "online" });
+  let noGym = ""; try { await api.pulse({ set: "gym" }); } catch (e) { noGym = e.reason; }
+  test("LK1b (demo) pulse: hidden until picked; Online shows me; At the gym with no gym asks which; samples are labelled", () => {
+    assert.equal(first.me.status, "hidden"); assert.equal(first.me.picked, false);
+    assert.equal(shown.me.status, "online"); assert.equal(shown.me.picked, true);
+    assert.equal(noGym, PRESENCE_GYM);
+    assert.ok(shown.people.length >= 1 && shown.people.every((p) => p.sample === true), "every demo person is a sample");
+    assert.ok(Number.isFinite(Date.parse(shown.now)));
+  });
   test("GC-S34 (demo) join refused until named; the name rule matches the server", () => {
     assert.equal(refused, NAME_FIRST);
     assert.equal(named, 'Take out "714 555 0134". Your name is shown to other members.');
