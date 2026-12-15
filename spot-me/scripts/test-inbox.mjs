@@ -93,4 +93,24 @@ test("BL-GF gateLabel: the scene as one sentence for a screen reader (who, each 
   assert.equal(gateLabel(gateModel(entry({ me_here: true, people: [{ id: "dev", name: "Dev P.", here: true }] }), "both"), NOW), "You: here. Dev P. (host): here. Everyone's here.");
 });
 
+test("BL-GF review: open seats come from the server's spots_left, so a seat a blocked partner holds is not drawn as open", () => {
+  const host = (sess, ppl, asking = []) => gateModel(entry({ role: "host", session: { id: "s9", starts_at: at(300), host: { id: "me" }, ...sess }, people: ppl }), "ahead", asking);
+  assert.deepEqual(host({ partners_wanted: 1, spots_left: 0 }, []).right, [], "h3 locked in, then blocked: no open seat");
+  assert.deepEqual(host({ partners_wanted: 3, spots_left: 1 }, [{ id: "m", name: "Maya L." }]).right.map((p) => p.state), ["locked", "open"], "one blocked partner of two: one seat left");
+  assert.deepEqual(host({ partners_wanted: 3, spots_left: 2 }, [], [{ from: { id: "a", name: "Ana T." } }]).right.map((p) => p.state), ["requested", "open"], "a request fills one of the seats left");
+  const partner = gateModel(entry({ session: { id: "s1", starts_at: at(25), partners_wanted: 2, spots_left: 1, host: { id: "dev" } } }), "ahead");
+  assert.deepEqual(partner.right.map((p) => p.state), ["late", "open"], "a partner's card: the host and the seat left");
+});
+
+test("BL-GF review: the +N round in the sentence names its kinds, each a capitalised sentence", () => {
+  const ppl = [{ id: "s", name: "Sam O." }, { id: "r", name: "Rhea K." }, { id: "j", name: "Jonah R." }];
+  const m = gateModel(entry({ role: "host", session: { id: "s9", starts_at: at(19), partners_wanted: 5, spots_left: 2, host: { id: "me" } }, people: ppl }), "ahead", [{ from: { id: "z", name: "Zed A." } }]);
+  assert.deepEqual([m.more, m.moreIn, m.moreReq, m.moreOpen], [2, 0, 1, 1], "3 drawn; the +2 holds Zed's request and an open seat");
+  assert.equal(gateLabel(m, NOW), "You: locked in. Sam O.: locked in. Rhea K.: locked in. Jonah R.: locked in. 1 more asked to join. An open seat. Starts in 19 min.");
+  const big = gateModel(entry({ role: "host", session: { id: "s9", starts_at: at(19), partners_wanted: 8, spots_left: 7, host: { id: "me" } }, people: [ppl[0]] }), "ahead");
+  assert.equal(gateLabel(big, NOW), "You: locked in. Sam O.: locked in. 7 open seats. Starts in 19 min.", "open seats drawn and behind the +N, counted once");
+  const six = gateModel(entry({ role: "host", session: { id: "s9", starts_at: at(19), partners_wanted: 6, spots_left: 1, host: { id: "me" } }, people: [...ppl, { id: "t", name: "Tia M." }, { id: "u", name: "Uma V." }] }), "ahead");
+  assert.equal(gateLabel(six, NOW), "You: locked in. Sam O.: locked in. Rhea K.: locked in. Jonah R.: locked in. 2 more in the session. An open seat. Starts in 19 min.");
+});
+
 console.log(`inbox: ${passed} tests passed`);

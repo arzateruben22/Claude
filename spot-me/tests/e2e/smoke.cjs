@@ -2258,6 +2258,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       running: document.getAnimations().filter((a) => s.contains(a.effect && a.effect.target) && a.playState === "running").length,
       count: (s.querySelector(".gate-count") || {}).textContent || "", unit: s.querySelector(".gate-unit").textContent,
       ring: Number((s.querySelector(".gate-ring circle").getAttribute("stroke-dasharray") || "0").split(" ")[0]),
+      ringShown: ((r) => getComputedStyle(r).display !== "none" && getComputedStyle(r).visibility !== "hidden")(s.querySelector(".gate-ring")),
       plate: s.querySelector(".gate-plate").className, role: s.getAttribute("role"), label: s.getAttribute("aria-label"),
     }));
     await check("BL-GF one stream per person; styles follow state (seeded Dev card: late, then here)", async () => {
@@ -2268,6 +2269,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.equal(g.motes, 2, "a travelling dot on each stream still on its way"); assert.equal(g.running, 2);
       assert.match(g.count, /^\d+ min$/); assert.equal(g.unit, "to go");
       assert.ok(g.ring > 0 && g.ring < 20, `check-in is open: the ring has started to fill (${g.ring})`); assert.match(g.plate, /is-open/);
+      assert.equal(g.ringShown, true, "the ring shows while check-in is open");
       assert.equal(g.role, "img");
       assert.match(g.label, /^You: locked in\. Dev P\. \(host\): running 5 min late\. Starts in \d+ min\.$/);
       assert.equal(await text(p, `${card} .gate-p[data-side=r] .gate-st`), "+5 min");
@@ -2325,6 +2327,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.deepEqual(g.paths, ["is-locked", "is-locked", "is-requested", "is-open"]);
       assert.equal(g.motes, 2, "dots only on locked streams");
       assert.match(g.count, /^[45] h \d{2}$/); assert.equal(g.ring, 0, "check-in isn't open");
+      assert.equal(g.ringShown, false, "no ring (and no stray round-capped dot at 12 o'clock) before check-in opens");
+      assert.equal((await gate('#lockedList .lk-card[data-id="lk-leo"]')).ringShown, false, "Leo's, 1 h 55 out: no ring either");
       assert.match(g.label, /^You: locked in\. Leo B\.: locked in\. Dev P\.: asked to join\. An open seat\. Starts in \d h \d{2} min\.$/);
       await p.$eval(c, (el) => el.scrollIntoView({ block: "center" })); await shot(p, "gf-390-host-seats");
       await noHScroll(p);
@@ -2366,6 +2370,36 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.ok(m.sw <= 0, "the card doesn't scroll sideways");
       await noHScroll(p);
       await shot(p, "gf-320-dev-checkin");
+      /* review: a group I host (5 seats, 3 partners locked in, check-in open) keeps the 80 px scene, rounds in a 2 x 2 grid */
+      await p.evaluate(async () => {
+        const { instantIn, ymdIn, minutesIn } = await import(new URL("js/levels.js", location.href).href);
+        const db = JSON.parse(localStorage.getItem("spotme_demo_v1"));
+        const base = db.sessions.find((s) => s.id === "lk-dev");
+        const T = new Date(Date.now() + 20 * 60e3), now = new Date(Date.now() - 2 * 86400e3).toISOString();
+        const s = { ...base, id: "gf-group", host_id: "me", host: { ...db.me }, partners_wanted: 5, visibility: "board", private: false, status: "open", instant: false, date: ymdIn(T, base.tz), start_min: minutesIn(T, base.tz) };
+        s.starts_at = instantIn(s.date, s.start_min, s.tz).toISOString();
+        db.sessions.push(s);
+        for (const id of ["h3", "h4", "h5"]) db.partners.push({ session_id: "gf-group", lifter_id: id, joined_at: now, status: "locked", requested_at: now, locked_at: now });
+        localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+      });
+      await p.reload(); await p.waitForTimeout(1200); await go(p, "sessions");
+      const gc = '#lockedList .lk-card[data-id="gf-group"]';
+      const q = await p.$eval(gc, (card) => {
+        card.scrollIntoView({ block: "start" });
+        const r = card.getBoundingClientRect(), nav = document.querySelector(".bottom-nav").getBoundingClientRect(), b = card.querySelector(".lk-acts .btn").getBoundingClientRect();
+        const rounds = [...card.querySelectorAll(".gate-p[data-side=r]")].map((x) => x.getBoundingClientRect());
+        const overlap = rounds.some((a, i) => rounds.some((c, j) => j > i && a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5));
+        const sc = card.querySelector(".gate-scene").getBoundingClientRect();
+        const inside = rounds.every((x) => x.top >= sc.top - 0.5 && x.bottom <= sc.bottom + 0.5 && x.left >= r.left && x.right <= r.right);
+        return { btn: b.bottom, nav: nav.top, h: sc.height, n: rounds.length, overlap, inside, label: card.querySelector(".gate-scene").getAttribute("aria-label") };
+      });
+      assert.equal(q.h, 80, "the scene stays 80 px for a group");
+      assert.equal(q.n, 4, "3 partners and 2 open seats: 3 rounds and a +2");
+      assert.ok(!q.overlap && q.inside, "the 4 rounds sit in a 2 x 2 grid inside the scene, none overlapping");
+      assert.ok(q.btn <= q.nav, `I'm here ends at ${q.btn}, the bottom bar starts at ${q.nav}`);
+      assert.match(q.label, /^You: locked in\. Sam O\.: locked in\. [^.]+\.: locked in\. [^.]+\.: locked in\. 2 open seats\. Starts in \d+ min\.$/);
+      await noHScroll(p);
+      await shot(p, "gf-320-host-group");
       await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(400);
       await noHScroll(p);
       const g = await p.$eval(`${c} .gate-scene`, (s) => { const r = s.getBoundingClientRect(), pl = s.querySelector(".gate-plate").getBoundingClientRect(); return { mid: Math.abs((pl.left + pl.right) / 2 - (r.left + r.right) / 2), paths: s.querySelectorAll(".gate-path").length, vb: s.querySelector(".gate-lines").getAttribute("viewBox") }; });
