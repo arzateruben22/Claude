@@ -12,6 +12,7 @@
 // comes true. Old rows are cleared on the way through, so the table stays small.
 
 // deno-lint-ignore-file no-explicit-any
+import { nowMs } from "./clock.ts";
 
 /** The caller's address, as the platform saw it. */
 export const ipOf = (req: Request) =>
@@ -25,7 +26,7 @@ export const ipOf = (req: Request) =>
  */
 export async function tooManyMisses(db: any, req: Request, what: string, max: number, minutes: number): Promise<boolean> {
   try {
-    const since = new Date(Date.now() - minutes * 60_000).toISOString();
+    const since = new Date(nowMs() - minutes * 60_000).toISOString();
     const { count } = await db.from("request_log").select("key", { count: "exact", head: true }).eq("key", `${what}:miss:${ipOf(req)}`).gte("at", since);
     return (count ?? 0) >= max;
   } catch (e) {
@@ -51,7 +52,7 @@ export function limitKey(req: Request, what: string, memberId?: string | null): 
 export async function atLimit(db: any, req: Request, what: string, max: number, minutes: number, memberId?: string | null): Promise<boolean> {
   const key = limitKey(req, what, memberId);
   if (!key) return false;
-  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  const since = new Date(nowMs() - minutes * 60_000).toISOString();
   try {
     const { count } = await db.from("request_log").select("key", { count: "exact", head: true }).eq("key", key).gte("at", since);
     return (count ?? 0) >= max;
@@ -67,7 +68,7 @@ export async function noteCall(db: any, req: Request, what: string, memberId?: s
   if (!key) return;
   try {
     await db.from("request_log").insert({ key });
-    if (Math.random() < 0.05) await db.from("request_log").delete().lt("at", new Date(Date.now() - 864e5).toISOString());
+    if (Math.random() < 0.05) await db.from("request_log").delete().lt("at", new Date(nowMs() - 864e5).toISOString());
   } catch (e) {
     console.error("request_log", String(e));
   }

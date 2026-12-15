@@ -7,12 +7,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P0
 
-1. **Real presence only works inside the claude.ai artifact viewer.** The false claim is fixed (see Fixed: P0-1 mitigation):
-   on the website nothing says anyone can see you. What's left is presence itself: Supabase Realtime (a channel per gym,
-   plus a global one for the strip), sharing `{ n, lv, st, w, mid }` only for signed-in members. It plugs into
-   `js/online.js` as a fourth presence source next to `room`, `sample` and `none` (the interface is in the file's top
-   comment: `connect`, `share(presence)`, `onPeers(callback)`, `close`, plus `kind` and `real: true`); the drawing code and
-   the copy already follow `real`. Add an e2e check like "in the artifact viewer's room" with a fake Realtime channel.
 2. **Backend not connected.** No Supabase project yet, so the live site is demo-only (browser storage, fake sign-in).
    Also: the README's `supabase functions deploy` step assumes the CLI's `supabase/functions/` layout, but the code is
    in `server/functions/`. Use the symlink in `CONNECT.md` (untested) and correct the README once it works.
@@ -22,6 +16,24 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 4. **No email until there's a domain.** Sign-in links, join notices, reminders and moderator alerts need Resend + a domain.
 
 ### P1
+
+29. **The lock-in runs end to end on the page, at its slice-3 level (LK3); check-in, running late and asks are still
+    to come.** Sessions is the inbox (Needs your answer, Locked in, Waiting, Your post, Recently, a badge on the tab).
+    Backing out, the host's edit rules and releases are done (LK3, see Fixed). What's still missing: until LK4 draws
+    `I'm here`, an open check-in is neither the coral (`primaryNow` in `js/inbox.js` passes `locked: []`) nor counted in
+    the inbox's `todo` (server `inbox()` and `demoInbox`, kept identical): restore both in LK4; no check-in, running
+    late, ring or tracker on the card (LK4, GF); asks to train have no cards (LK7). Notice emails go out at once, quiet
+    hours included, until the 10-minute cron holds them (LK8). The lifters columns `usual_times`, `onboarded_at`,
+    `alerts_on`, `quiet_*`, `asks_from`, `shows_up`, `rely` exist but nothing writes them yet (LK6-LK8); until
+    `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The
+    demo seeds Leo's private session (+115 min, SPEC 6.2 #2); Dev's (+25 min, #1) and Sam's ask arrive with LK4/LK7, and
+    "Demo: jump to check-in / to the end" with LK4. Deleting a started session with nobody locked is still refused
+    (scan #7 decision), where SPEC 7.2 #33 says ok.
+
+30. **Scan #30 (spotter post) only half closed.** A "Need a spotter → Post it to the board" post is under 2 hours away,
+    so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
+    (11 to 25 minutes after posting), because nothing about a session changes after it starts (I7); a short listing grace
+    for spotter posts, or prefilling the next 5-minute mark, is a page decision for LK9 / an improve-loop cycle.
 
 ### P2
 
@@ -35,8 +47,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
     name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
     `spotme-reminders/index.ts`, `spotme-train/index.ts`.
-17. Sample data breaks its own rule: one sample host (`h4` in `js/demo-seed.js`) has two upcoming open sessions (Olympic
-    lifts and the Test Day), which a real member can't have. Give the Test Day a host with no other open session.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
 20. Two coral buttons on one screen, what's left after Slice G3: Partners' list follows the one-coral rule (the flat
@@ -52,8 +62,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
     664 × 390 landscape, then set `"any"`. axe can't see this (it reads only stylesheets).
-23. The "At the gym" field in the status panel (`.st-gym-pick input`, `css/spotme.css`) is 15 px, so an iPhone zooms in
-    when it's tapped. Make it 16 px and add it to a "fields are 16px" check.
 24. Radio groups (`role="radiogroup"`: day strips, Partners wanted, Open to, Focus, Standards for, Units, report reasons,
     feel, visibility) make every option its own Tab stop and don't move with the arrow keys. The ARIA radio pattern is
     one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
@@ -61,12 +69,146 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 26. Gym picker, what Slice G2 leaves for later slices: the gym Partners shows is kept only while the page is open (G3
     keeps it on the phone and opens Partners on your gym); there is no home gym yet, so the picker has no YOUR GYM row
     and the "chain clubs in your county" section shows only once you've picked a gym or allowed Near me (G3/G5); the
-    "At the gym" field (`#stGym`) and the first run still take free text (G5); the Partners header shows a long gym name on
-    one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
-    email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
+    first run still takes free text (G5; the "At the gym" field is gone: LK1b uses the picker); the Partners header shows a long gym name on
+    one clipped line (the picker and the post sheet show it whole). "Moved" on an edit is now `lift_edit`'s own answer
+    (by key; an old row with no key by its text): LK2b's `edit` closes waiting requests as `moved` and tells them in-app.
+28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
+    rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
 
 ## Fixed
 
+- Dec 2026 (LK3 review): **six findings, all real.** (1) The demo's `Can't make it` on a private session (the seeded Leo
+  one) said "Your spot opens up again" and toasted "Your spot is open again" though the whole session ends with its only
+  partner (R7): it now says "The session is off for both of you." / "You're out. That session is off." (e2e#12). (2) A
+  ban or account deletion told the *recipient* of the released member's ask "Your ask to … closed.": `lift_release` and
+  `liftRelease` now return `other_asked`, and `noticesFor('release')` tells only an asker (SPEC A5; test-lockin #90,
+  test-levels, SQL parity). (3) `mod_resolve` ban: a failed release said "Nothing was changed" after `banned_at` was
+  written; it now says "The ban is saved, but their sessions couldn't be released just now. Try again." (retry is safe;
+  new lock-in test with a failing `lift_release` in the mock). (4) A moderator's take-down of a session that was already
+  called off or over didn't set `hidden_at` on the server (the demo did): `lift_call_off('removed')` and its twin now
+  hide it at any time (S6b; test-sql). (5) `Edit note or spots` left who it's for and the Test day chip on once people
+  had asked, and the server then refused the save: they are off now (`post.frozen`), and the sentence says "the time,
+  place and who it's for are fixed" (e2e#16). (6) At 320 the host's Locked in title could start a line with ", Rhea K.":
+  each name keeps its comma in a no-wrap `.lk-nm` (e2e host of several).
+- Dec 2026 (Slice LK3): **backing out, the host's edit rules and releases.** `Can't make it` on a Locked in card has
+  six optional reason chips ("Tell {Host} why") and shows the late warning up front once the session is under 2 hours
+  away (or as soon as it gets there, the 30 s ticker); one yes then sends `late_ok: true`, so the late flag is honest. A
+  host of several sees each person with `Remove` (they're told; late clause inside 2 h). `Edit note or spots` disables
+  gym, day and time once someone is locked in and says so; Delete / Call it off sentences name who will be told.
+  **Hosts weren't told when a partner deleted their account** (scan #90): `delete_account` now runs `lift_release`
+  first (hosted sessions called off and everyone told, rows cancelled with a `partner_out` to the host, asks closed);
+  a **ban** (`mod_resolve`) releases the same way (scan #9, #47); a **moderator's hide** takes a session down with
+  `lift_call_off('removed')` and tells everyone, while three reports only hide it (scan #76, session and lock half);
+  call-off stays idempotent through `tell`'s unique key (scan #85). JS twin `liftRelease` in `js/lockin.js` (demo and
+  mock), parity in `server/scripts/test-sql.mjs`. Tests: `test-lockin.mjs` LS7.2 #25-#41, #89-#91, #100, #104;
+  `test-levels.mjs` release notices; `test-demo.mjs` Leo seed, ban, hide; `test-inbox.mjs` `offWords`; e2e LS e2e#12,
+  #16, the auto late warning, host of several.
+
+- Dec 2026 (Slice LK2c review): three demo gaps. **Sample people still asked to join a post moved from a sample gym to a
+  real gym** (or made instant) before they asked: an edit now drops their queued asks, and `runAutos` checks the session
+  is still mine, open, not instant and at a sample gym before any ask lands (GC Δ L18). **The daily reseed threw away
+  Dev's seeded "tag me" workout** (`w-tagme`), so from the second day the confirm-a-partner flow was gone: the reseed
+  now keeps it with its confirmed state (scan #44). **The confirm count still counted Test Day results with no 14-day
+  window** (the second half of scan #12): `toConfirm` and `testDays` now read one `myTestDays` (open, not hidden, started
+  in the last 14 days), the server's `myTestDayIds`. Tests: `scripts/test-demo.mjs` (GC Δ L18 moved post, scan#12 #44,
+  scan#12 window).
+- Dec 2026 (Slice LK2c): the demo now requests and locks in like the live site, on the same `js/lockin.js` twins (store
+  `db.v` 3). Spot me on a sample session sends a request; Maya locks you in, Rhea goes with someone else, Jonah never
+  answers and the request runs out; a Test Day or a post under 2 hours away is in at once. A banned member can't post or
+  join in the demo either (scan #120). Demo toasts no longer promise emails or that anyone "has been told", and a report
+  says it stays on this phone (scan #66). The seeded board no longer breaks with the clock: Maya's session is at least
+  3.5 hours out and the store reseeds when no sample session is ahead, carrying the visitor's own sessions over (scan #12,
+  #44). Sample results never name the lifter as their own witness and confirmations stay under the monthly pair cap; the
+  Test Day has its own host, so no sample host has two open sessions (scan #22, KNOWN #17). A double tap on Spot me no
+  longer lands on the Report button of the redrawn row (scan #121), and "· 3 left" never starts a line on its own
+  (scan #109). Tests: `scripts/test-demo.mjs`, LS e2e #4–#7, #23.
+- Dec 2026 (Slice LK2b review): four holes the review found in LK2b's fixes. **A join/cancel loop still emailed the host
+  every time** on an instant session (a Test Day, or any post under 2 hours away in its 5-minute grace): each cancel was a
+  new `partner_out` notice with its own email, and a re-join after a cancel wrote no notice, so the host's Recently ended
+  on "can't make it" while the person was locked in again (scan #84). `tell()` now emails `joined` and `partner_out` once
+  per person per session (`sent_messages` `joined_mail` / `partner_out_mail`); the in-app rows stay one per event, and
+  `joined` is keyed by time, so a re-join shows. **The host lost the reminder after a session moved** once its lock
+  ended (the lock can end, then the session can move): the reminder key now holds the start time (scan #35). **The demo
+  moved a started session** (live refuses): demo Edit now refuses with the live sentence, and demo Delete uses the live
+  "It's already started. Say how it went in the review." (scan #6's demo half). **Sessions kept offering Edit and Delete
+  on a started session** until a reload: the minute timer now redraws Your sessions too, so it leaves the list (scan #6's
+  page half). **A private (ask) session's typed gym name reached the public `typed` list**, signed-out visitors included:
+  the query now keeps board sessions only. Tests: `test-lockin.mjs` `LK2b review scan#84`, `LK2b review scan#35`,
+  `LS7.2#42` (typed); e2e `scan#7` (demo edit refused), `scan#6 a started session leaves Sessions within a minute`.
+
+- Dec 2026 (Slice LK2b): **request and lock on the server** (scan #6, #28, #49, #73, #84, #85 (the Delete/Edit half),
+  #35, #45, #89, #126, #95, #8 for members, and KNOWN #30 of LK2a). Once a session has started nobody can leave it,
+  withdraw from it or delete it ("It's already started. Say how it went in the review."), so the pairing stays for
+  reviews and no-show reports; the demo's Leave refuses a started session too. Every notice is written once per person
+  per event (`lift_notices` key), so a join/leave loop or two Delete taps at once email nobody twice; the "can't make it"
+  email goes only for a lock, and a re-request after a withdraw never emails the host again (the join/cancel loop on an
+  instant session was closed in the LK2b review, above). A session with someone locked in can't move (#35; the review
+  added the start time to the reminder key for a lock that ends before a move). The actions call the LK2a functions, so double booking (#45),
+  who-it's-for changes (#89, #126), the call-off `updated_at` (#95) and a deleted host's record (#8, C27; "Member" on the
+  page) now hold for members. A waiting or declined requester never counts as a partner (board, reviews, Test Day
+  results, calendar, reminders, presence pairing). Tests: `test-lockin.mjs` (50), `test-levels.mjs` `LS7.1#26-#29`,
+  `test-spotme.mjs` LS 7.0 rows, `test-train.mjs` (C27 on account delete); e2e `LK2b live: Spot me on a request session…`.
+
+- Dec 2026 (Slice CS1 review): four review-sheet follow-ups. **A send kept running after the sheet closed answered the
+  next person's sheet**: Send, Escape, open someone else, and the first reply showed "Review sent" for the second person
+  (who was never reviewed), or put its error under their controls, and their sheet opened disabled. Each send now belongs
+  to the sheet that started it (`seq` in `js/reviews.js`); opening someone else lets go of the pending state, a late
+  success just refreshes the list and a late failure says so in a toast. **Skip on the Note step cleared the note before
+  sending**, so a failed send lost it (B41) with the counter still showing its length; the note now stays until the send
+  succeeds. **Review sent made the sheet jump** (25 px at 320, 89 px at 390) because the footer was hidden; See their
+  profile and Done now sit in the sticky footer, so the sheet keeps one height on every step. **The focus ring on the
+  full-width outcome buttons and chips was clipped at the sides** by the panels' `overflow: clip`; the panels now have
+  6 px of inline room. e2e `CS1 review: a send still running…`, `CS1 review: Skip … keeps the typed note`, `BL-M18` now
+  also measures Review sent (390 in `BL-B31`, 320 in `BL-B32`), `BL-B29` checks the ring's room (320 and 390). A
+  test-only `window.__rvTest` (`delay`, `fail`) is read by the demo `review` call only.
+- Dec 2026 (Slice CS1): **the review sheet keeps your place, sends once and shows its errors** (BL review-stepper; scan
+  #118, the review-outcome part). Picking an outcome no longer rebuilds the buttons (focus stayed on `<body>`) or replays
+  the slide (B26/B27); the stepper is built once, so its line fills by `transform` and only the step just finished pops
+  (B28/B38/M19), with `aria-current="step"`, "(done)" for screen readers and a "Step 2 of 3: Shout-outs" label (B35);
+  after "Didn't show", Shout-outs and Note read as skipped (dashed, "(skipped)"), never done (B39). Slides are 220 ms,
+  transform/opacity only (B37). Send has a pending state and a guard; Back and Skip wait too (M15/B31: two taps used to
+  give "Review sent" with "You've already reviewed them" under it). The error sits under its control, above the sticky
+  footer, the note checks itself with `checkReview` before the round trip, only that control shakes, and it clears on
+  edit (M12/M16/B29/B30). The note has a real label, its hint and error (`aria-describedby`, `aria-invalid`) (M21/B34);
+  Skip is 44 px (B33); no ping disc under reduced motion (B32); focus lands on each new step's heading (the note on a
+  mouse), on "Review sent", and after closing on the next person to review or the Sessions heading (M13/B36); closing by
+  accident and reopening the same person keeps your answers and note (B41); every step shares one grid cell, so the sheet
+  keeps one height (M18; no exit animation). Left for G7: the Done step's buttons (Keep / Review next, BL M14). e2e
+  `BL-B26`, `BL-M13`, `BL-M18`, `BL-B41`, `BL-B31`, `BL-B39`, `BL-B29` (320 and 390), `BL-B33`, `BL-B32`.
+- Dec 2026 (Slice LK1b review): four presence bugs. **A late poll answer overwrote a tap**: a heartbeat answered before
+  "Online" (or "Hide me") but delivered after it drew the old status for up to 2 minutes; `js/inbox.js` now numbers each
+  pulse and draws only the newest answer, and drops a heartbeat that left before the latest status tap. **Phones never
+  saw the status lines** (the strip's line was `display:none` under 720 px): they show now as one short line ("Spotter ·
+  32m", "At Iron Works" without the city; the full line stays the title and the screen-reader text). **"At the gym"
+  during a spotter ask at another gym jumped to the home gym**: it keeps the gym you're showing now. **The demo went
+  empty for a returning visitor** (sample presences were stamped only once): they are stamped again once their 90
+  minutes are over, and Rhea's heartbeat refreshes signed out too. Also: the 30-writes-a-minute brake held "Hide me" and
+  the sign-out `away` (the member stayed listed with no error); backing out is now never held (SQL `presence_pulse` and
+  `js/lockin.js`). Tests: `test-lockin.mjs` LS7.2#78 (31st write as hidden / away), `test-sql.mjs` LS7.3#5 (brake steps
+  in the parity run), `test-levels.mjs` presence lines (short form); e2e `LS e2e#17`, `LS e2e#28` (visible line),
+  `LK1b review: a late heartbeat answer…`, `…At the gym during a spotter ask…`, `…the same phone hours later…`,
+  `320: every status line…`.
+- Dec 2026 (Slice LK1b): **real presence** (P0 #1). Online / At the gym / Need a spotter now come from the server: one
+  polled `pulse` action (`spotme: pulse`, SQL `presence_pulse`, table `lifter_presence`) replaces the artifact room, which
+  let a page claim anything. You're hidden until you pick a status; At the gym shows 90 min, a spotter ask 45 min, Online
+  2.5 min after the last poll; sign-out sends `away`. A place shows only to someone who shares it (your home gym held
+  7 days, the gym you're at, a connection, or a partner in a session within 12 h); everyone else sees "Online". Signed out
+  you see counts only. Status sets: 20 per 10 min (the 21st waits; #27 closed); a new gym is one `place` (shared with the
+  home gym, 1 per 10 min). The status panel's 15 px "At the gym" field is gone: the gym picker asks "Where are you
+  training?" (P2 #23 closed). Tests: `server/scripts/test-lockin.mjs` LS7.2#71–#78, #93–#95, #98, #99, LS-I9;
+  `server/scripts/test-sql.mjs` LS7.3#1/#3/#4/#5 (parity with the `js/lockin.js` twin on Postgres);
+  `scripts/test-levels.mjs` LS7.1#1/#12/#14/#22/#23, LS4.6; e2e `LS e2e#17`, `#26`, `#28`, `GC-E9`, `live signed in`,
+  `spotter ask clock`.
+- Dec 2026 (Slice LK1a): **tests couldn't move time on the server.** The edge functions read `Date.now()` / `new Date()`
+  in the board filter, the review window, call-off, the calendar feed, reminders and the rate limits, and the mock had a
+  clock of its own, so a test that moved time moved only half the code (SPEC D21). Now everything reads
+  `server/functions/_shared/clock.ts`, which the mock moves (`db.at`, `db.tick`, `db.realTime`); inserts take
+  `created_at` and `request_log.at` from it. Production behaviour is unchanged (`Date.now()`). A test fails if any edge
+  file (the `.ts` code and the shared `.js` rule files it imports) reads the wall clock outside `clock.ts` (`Date.now`,
+  `Date.now ()`, `new Date`, `(new Date)`, `new Date()`; only the `.js` helpers' `now = new Date()` default is let
+  through), or calls a shared rule helper without `now`; call-off's written `cancelled_at` is checked against the clock. Tests: the five in
+  `server/scripts/test-lockin.mjs` (new). The `set` (presence) action SPEC 7.2 #107 names arrives with LK1b, so its
+  "21st in 10 minutes" check is proven today on the 10-minute wall-read limit and the home-gym place limit (open #27).
 - Dec 2026 (Slice G3): **an empty gym was a dead end** ("Nothing matches yet" when a gym had no sessions, KNOWN #20's
   empty state for this screen). Partners now opens on the gym kept on this phone or the home gym, in sections (AT {gym},
   WITHIN 5 MI, FARTHER AWAY behind Show 12 more; SAMPLE / OTHER SESSIONS), and an empty gym offers "Post a session here"

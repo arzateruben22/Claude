@@ -1,8 +1,10 @@
 // Spot Me: Supabase Edge Function `spotme-reminders`. Run every hour by pg_cron (schema.sql, bottom).
 //
-// A reminder email to the host and every partner of each session starting within REMIND_HOURS (default 3),
-// once per person per session (the sent_messages ledger, as in Lumevina's client-reminders). Sessions nobody
-// joined are skipped: there's no one to meet. Members who turned email off (lifters.email_ok) are skipped.
+// A reminder email to the host and every partner locked in to each session starting within REMIND_HOURS (default 3),
+// once per person per session (the sent_messages ledger, as in Lumevina's client-reminders). A waiting request is not a
+// plan, so it gets no reminder; sessions nobody is locked into are skipped: there's no one to meet. Members who turned
+// email off (lifters.email_ok) are skipped. The ledger key holds the start time: a lock can end and the session then move,
+// and the new time reminds everyone again (scan #35). Still hourly; the six-step 10-minute cron is LK8.
 //
 // POST {} + x-cron-key: <CRON_KEY>  → { reminded }
 // Deploy:  supabase functions deploy spotme-reminders --no-verify-jwt
@@ -11,7 +13,9 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cronGate } from "../_shared/cron.ts";
+import { nowDate } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
+import { lockedIds } from "../_shared/lockin.ts";
 import { shortName, whenLabel } from "../_shared/levels.js";
 
 Deno.serve(async (req) => {
@@ -20,15 +24,14 @@ Deno.serve(async (req) => {
   if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status });
 
   const hours = Math.min(48, Math.max(1, Number(Deno.env.get("REMIND_HOURS") ?? 3) || 3));
-  const now = new Date();
+  const now = nowDate();
   const { data: soon } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
     .gt("starts_at", now.toISOString()).lte("starts_at", new Date(now.getTime() + hours * 36e5).toISOString());
   let reminded = 0;
 
   for (const s of soon ?? []) {
-    const { data: links } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id);
-    const ids = (links ?? []).map((l: any) => l.lifter_id);
-    if (!ids.length) continue;
+    const ids = await lockedIds(db, s.id);
+    if (!ids.length || !s.host_id) continue;
     const { data: people } = await db.from("lifters").select("id, email, display_name, email_ok, banned_at").in("id", [s.host_id, ...ids]);
     const byId = new Map((people ?? []).map((p: any) => [p.id, p]));
     const host = byId.get(s.host_id);
@@ -37,14 +40,14 @@ Deno.serve(async (req) => {
     for (const id of [s.host_id, ...ids]) {
       const p = byId.get(id);
       if (!p || p.email_ok === false) continue;
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_reminder", ref: `${s.id}:${id}` });   // the ref names the person; no email is ever kept
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_reminder", ref: `${s.id}:${id}:${Date.parse(s.starts_at)}` });   // the person and the start (a moved session reminds again, scan #35); no email is ever kept
       if (dup) continue;
       const others = [s.host_id, ...ids].filter((x) => x !== id).map((x) => shortName(byId.get(x)?.display_name)).join(", ");
       const hosting = id === s.host_id;
       const ok = await sendEmail(p.email, `Lifting ${when}: ${s.focus} at ${s.gym}`, page(`${when}: ${s.focus}`,
         para(`${s.gym}. ${hosting ? "You're hosting" : `Hosted by ${shortName(host?.display_name)}`}. Lifting with: ${others}.`) +
         (s.note ? para(`Note: ${s.note}`) : "") +
-        para("Can't make it? Leave the session from the board so the others know."),
+        para("Can't make it? Say so in your Sessions tab so the others know."),
         site() ? { href: `${site()}/#mine`, label: "Open my sessions" } : undefined));
       if (ok) reminded++;
     }

@@ -40,7 +40,9 @@ const call = async (action, body = {}, tok) => {
   const res = await spotme(new Request("https://x/functions/v1/spotme", {
     method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify({ action, ...body }),
   }));
-  return { status: res.status, ...(await res.json()) };
+  // the HTTP status wins the `status` key; the body is also kept whole (join answers its own `status: "requested"`)
+  const json = await res.json();
+  return { ...json, status: res.status, json };
 };
 const tomorrow = ymdIn(new Date(Date.now() + 864e5), "UTC");
 const session = (o = {}) => ({ level: "intermediate", gym: "Iron Works", date: tomorrow, start_min: 18 * 60, focus: "Legs", partners_wanted: 2, note: "Squats", tz: "UTC", ...o });
@@ -94,36 +96,44 @@ await test("one open session per host", async () => {
   assert.equal(r.status, 409); assert.match(r.message, /already have an open session/);
 });
 
-await test("join: emails the host once; full sessions refuse; host can't join their own", async () => {
+await test("LS7.0 join: a request emails the host once; the host locks people in; full sessions refuse; host can't join their own", async () => {
   assert.equal((await call("join", { id: sid }, "tok-a")).status, 409);
   net.emails.length = 0;
   const j = await call("join", { id: sid }, "tok-b");
-  assert.equal(j.status, 200); assert.equal(j.session.joined, true); assert.equal(j.session.partners.length, 1);
-  assert.equal(net.emails.length, 1); assert.equal(net.emails[0].to, "alex@example.com"); assert.match(net.emails[0].subject, /Bea C\. joined/);
-  assert.equal((await call("join", { id: sid }, "tok-b")).status, 409, "already joined");
-  await call("join", { id: sid }, "tok-c");
+  assert.equal(j.status, 200); assert.equal(j.json.status, "requested"); assert.equal(j.session.joined, false); assert.equal(j.session.partners.length, 0);
+  assert.equal(j.session.my, "requested");
+  assert.equal(net.emails.length, 1); assert.equal(net.emails[0].to, "alex@example.com"); assert.match(net.emails[0].subject, /Bea C\. wants to join/);
+  const again = await call("join", { id: sid }, "tok-b");
+  assert.equal(again.status, 200, "asking twice is safe"); assert.equal(again.json.status, "requested");
+  assert.equal(db.tables.lift_partners.filter((p) => p.session_id === sid && p.lifter_id === B).length, 1, "still one row");
+  assert.equal(net.emails.length, 1, "still one email");
+  assert.equal((await call("join", { id: sid }, "tok-c")).json.status, "requested");
+  for (const who of [B, C]) assert.equal((await call("lock", { id: sid, lifter: who }, "tok-a")).status, 200);
   const full = await call("join", { id: sid }, "tok-d");
   assert.equal(full.status, 409); assert.match(full.message, /full/);
+  assert.equal((await call("board", {}, "tok-d")).sessions[0].partners.length, 2, "both locked in");
 });
 
-await test("leave frees the spot and tells the host; rejoining doesn't email again", async () => {
+await test("LS7.0 leave frees the spot and tells the host once; asking again is a request the host locks in again", async () => {
   net.emails.length = 0;
   const l = await call("leave", { id: sid }, "tok-c");
-  assert.equal(l.session.partners.length, 1); assert.match(net.emails[0].subject, /can't make/);
+  assert.equal(l.status, 200, l.message); assert.equal(l.session.partners.length, 1); assert.match(net.emails[0].subject, /can't make/);
   net.emails.length = 0;
-  await call("join", { id: sid }, "tok-c");
-  assert.equal(net.emails.length, 0, "join notice goes once per person");
+  const back = await call("join", { id: sid }, "tok-c");
+  assert.equal(back.json.status, "requested", "an early can't-make-it may ask again");
+  assert.equal(net.emails.length, 0, "the request notice goes once per person per session");
+  assert.equal((await call("lock", { id: sid, lifter: C }, "tok-a")).status, 200);
 });
 
-await test("edit: host only, can't drop below who joined, partners told about a new time", async () => {
+await test("LS7.0 edit: host only, spots can't go below who's locked in, time and place fixed once anyone is locked in", async () => {
   assert.equal((await call("edit", { id: sid, session: session() }, "tok-b")).status, 403);
   assert.match((await call("edit", { id: sid, session: session({ partners_wanted: 1 }) }, "tok-a")).message, /can't go below/);
   net.emails.length = 0;
   const e = await call("edit", { id: sid, session: session({ start_min: 19 * 60, partners_wanted: 3 }) }, "tok-a");
-  assert.equal(e.status, 200); assert.equal(e.session.start_min, 19 * 60);
-  assert.deepEqual(net.emails.map((m) => m.to).sort(), ["bea@example.com", "cal@example.com"]);
-  net.emails.length = 0;
-  await call("edit", { id: sid, session: session({ start_min: 19 * 60, partners_wanted: 3, note: "new note" }) }, "tok-a");
+  assert.equal(e.status, 409); assert.match(e.message, /You're locked in with Bea C\. and Cal F\., so the time and place are fixed/);
+  assert.equal(net.emails.length, 0, "nothing moved, nobody emailed");
+  const n = await call("edit", { id: sid, session: session({ partners_wanted: 3, note: "new note" }) }, "tok-a");
+  assert.equal(n.status, 200, n.message); assert.equal(n.session.note, "new note");
   assert.equal(net.emails.length, 0, "a note change alone doesn't email");
 });
 
@@ -143,10 +153,10 @@ await test("reminders: once per person, only sessions with partners, behind the 
   db.tables.lift_sessions.find((s) => s.id === sid).starts_at = new Date(Date.now() + 2 * 36e5).toISOString();
   const go = () => reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
   net.emails.length = 0;
-  assert.deepEqual(await go(), { reminded: 3 });
+  assert.equal((await go()).reminded, 3, "the host and the two locked in");
   assert.deepEqual(net.emails.map((m) => m.to).sort(), ["alex@example.com", "bea@example.com", "cal@example.com"]);
   assert.match(net.emails.find((m) => m.to === "alex@example.com").text, /You(&#39;|')re hosting/);
-  assert.deepEqual(await go(), { reminded: 0 }, "second run sends nothing");
+  assert.equal((await go()).reminded, 0, "second run sends nothing");
 });
 
 await test("calendar feed: hashed token, hosted + joined sessions, wrong token refused", async () => {
@@ -157,7 +167,7 @@ await test("calendar feed: hashed token, hosted + joined sessions, wrong token r
   const ok = await calendar(new Request(url));
   const ics = await ok.text();
   assert.equal(ok.status, 200);
-  assert.match(ics, /BEGIN:VCALENDAR/); assert.match(ics, /SUMMARY:Spot Me: Legs with Alex R\./);
+  assert.match(ics, /BEGIN:VCALENDAR/); assert.match(ics, /SUMMARY:Spot Me: Locked in: Legs with Alex R\./);
   assert.ok(ics.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75), "lines folded at 75 bytes");
   assert.equal((await calendar(new Request("https://x/spotme-calendar?t=" + "x".repeat(43)))).status, 404);
 });
@@ -540,7 +550,7 @@ await test("scan#7 deleting a Test Day after it started is refused; its confirme
   db.tables.lift_sessions.push({ id: sid, host_id: O, status: "open", hidden_at: null, focus: "Test day", gym: "Forge", level: "advanced", date: ymdIn(new Date(Date.now() - 864e5), "UTC"), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8 });
   (db.tables.test_results ??= []).push({ id: "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2", session_id: sid, lifter_id: N, entered_by: O, confirmed_by: A, event: "squat", value: 120, bodyweight_kg: 64, gym: "Forge", status: "confirmed" });
   const r = await call("delete", { id: sid }, "tok-o");
-  assert.equal(r.status, 409); assert.equal(r.message, "This session has already started.");
+  assert.equal(r.status, 409); assert.equal(r.message, "It's already started. Say how it went in the review.");
   const s = db.tables.lift_sessions.find((x) => x.id === sid);
   assert.equal(s.status, "open"); assert.ok(!s.cancelled_at);
   assert.equal(db.tables.test_results.find((x) => x.session_id === sid).status, "confirmed", "the witnessed result stays");
@@ -627,9 +637,15 @@ await test("GC-S6 edit: a new label for the same listed gym isn't a move; anothe
   const same = await call("edit", { id: r.session.id, session: session({ gym_id: IRV_ICD }) }, "tok-g1");
   assert.equal(same.status, 200); assert.equal(same.session.gym, "24 Hour Fitness · Irvine, Irvine Center Drive");
   assert.equal(net.emails.length, 0, "same id: not moved, nobody emailed");
+  const G2 = "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2f2";
+  const row = () => db.tables.lift_partners.find((p) => p.session_id === r.session.id && p.lifter_id === G2);
+  assert.equal(row().status, "requested", "same id: Hal's request still waits (lift_edit: not moved)");
   const other = await call("edit", { id: r.session.id, session: session({ gym_id: IRV_JAM }) }, "tok-g1");
-  assert.equal(other.session.gym_key, "id:" + IRV_JAM);
-  assert.deepEqual(net.emails.map((m) => m.to), ["hal@example.com"], "the other branch: moved, the partner is told");
+  assert.equal(other.status, 200, other.message); assert.equal(other.session.gym_key, "id:" + IRV_JAM); assert.equal(other.closed, 1);
+  assert.deepEqual([row().status, row().end_code], ["expired", "moved"], "the other branch: moved, the waiting request closes");
+  const told = db.tables.lift_notices.filter((n) => n.lifter_id === G2 && n.kind === "request_closed");
+  assert.equal(told.length, 1); assert.equal(told[0].facts.why, "moved");
+  assert.equal(net.emails.length, 0, "request_closed is in-app only");
 });
 
 await test("GC-2 ADDED BY MEMBERS: board lists typed gyms of open sessions (labels only), never listed ones", async () => {

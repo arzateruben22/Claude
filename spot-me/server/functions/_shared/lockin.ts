@@ -1,0 +1,106 @@
+// Spot Me: the thin layer between the edge functions and the lock-in SQL (SPEC 3, slice LK2b).
+//
+//   lift(db, fn, args)   calls one of the lift_* functions with lockRules() as p_rules (the numbers live in levels.js)
+//   tell(db, rows)       writes notices (noticesFor's rows) one at a time; a duplicate key means that person was already
+//                        told, so a retry, a double tap or a second tab tells nobody twice (scan #84, #85). A new notice
+//                        whose kind has an email goes out at once and is stamped emailed_at first (the claim), so one
+//                        notice is one email at most. A joined or partner_out email goes once per person per session
+//                        (sent_messages), so a join/cancel loop emails the host once each. Quiet hours and the held mail
+//                        arrive with the 10-minute cron (LK8).
+//   lockedIds(db, id)    the people locked in to a session (never a waiting or declined requester)
+//   lockedSessionIds     the sessions a member is locked in to
+//   release(db, id)      lift_release for a member being banned or deleting their account, and its notices (LK3): the
+//                        people in their sessions are told while the member's name can still be read
+//   takeDown(db, id)     a moderator takes a session down: lift_call_off('removed'), and everyone in it is told
+//
+// No edge code writes lift_partners, session_checkins, session_late, lift_asks or lifter_presence directly (I9): only the
+// SQL functions do. test-lockin.mjs greps for it.
+
+// deno-lint-ignore-file no-explicit-any
+import { lockRules, noticeEmail, noticesFor, shortName } from "./levels.js";
+import { nowDate, nowIso } from "./clock.ts";
+import { page, para, sendEmail, site } from "./mail.ts";
+
+/** One lift_* call. null when the database failed (the caller answers 500 with its own sentence). */
+export async function lift(db: any, fn: string, args: Record<string, unknown>): Promise<any | null> {
+  const { data, error } = await db.rpc(fn, { ...args, p_rules: lockRules() });
+  if (error) { console.error(fn, error); return null; }
+  return data;
+}
+
+export async function lockedIds(db: any, sessionId: string): Promise<string[]> {
+  const { data } = await db.from("lift_partners").select("lifter_id").eq("session_id", sessionId).eq("status", "locked");
+  return (data ?? []).map((p: any) => p.lifter_id);
+}
+
+export async function lockedSessionIds(db: any, lifterId: string): Promise<string[]> {
+  const { data } = await db.from("lift_partners").select("session_id").eq("lifter_id", lifterId).eq("status", "locked");
+  return (data ?? []).map((p: any) => p.session_id);
+}
+
+/** Short names and levels for notices: { names: { id: "Maya L." }, levels: { id: level } }. A missing member is "Member". */
+export async function peopleFacts(db: any, ids: (string | null | undefined)[]) {
+  const list = [...new Set(ids.filter(Boolean))] as string[];
+  const { data } = list.length ? await db.from("lifters").select("id, display_name, level").in("id", list) : { data: [] };
+  const names: Record<string, string> = {}, levels: Record<string, string | null> = {};
+  for (const l of data ?? []) { names[l.id] = shortName(l.display_name); levels[l.id] = l.level ?? null; }
+  return { names, levels };
+}
+
+const LINK: Record<string, string> = { request_new: "#sessions", joined: "#sessions", locked: "#sessions", partner_out: "#sessions", session_off: "#partners" };
+
+/** Kinds whose email goes once per person per session, however often they join and cancel (scan #84). */
+const ONCE_MAIL = ["joined", "partner_out"];
+
+/** Writes each notice once; returns how many were new. */
+export async function tell(db: any, rows: any[]): Promise<number> {
+  let told = 0;
+  for (const r of rows) {
+    const { data, error } = await db.from("lift_notices").insert({
+      lifter_id: r.to, kind: r.kind, ref: String(r.ref).slice(0, 160), session_id: r.session_id ?? null, actor_id: r.actor_id ?? null, facts: r.facts ?? {},
+    }).select("id").single();
+    if (error) { if (error.code !== "23505") console.error("tell", error); continue; }
+    told++;
+    const mail = noticeEmail(r, nowDate());
+    if (mail.policy === "never") continue;
+    const { data: who } = await db.from("lifters").select("email, email_ok").eq("id", r.to).maybeSingle();
+    if (!who?.email || who.email_ok === false) continue;
+    // the claim: only the call that stamps it sends it
+    const { data: mine } = await db.from("lift_notices").update({ emailed_at: nowIso() }).eq("id", data.id).is("emailed_at", null).select("id");
+    if (!mine?.length) continue;
+    // a join/cancel loop writes a notice each time (the feed stays true) but emails the host once per person per session
+    if (ONCE_MAIL.includes(r.kind) && r.session_id && r.actor_id) {
+      const { error: dup } = await db.from("sent_messages").insert({ kind: `${r.kind}_mail`, ref: `${r.session_id}:${r.actor_id}` });
+      if (dup) { if (dup.code !== "23505") console.error("tell ledger", dup); continue; }
+    }
+    await sendEmail(who.email, mail.subject, page(mail.subject, para(mail.line),
+      site() ? { href: `${site()}/${LINK[r.kind] ?? "#sessions"}`, label: "Open Sessions" } : undefined));
+  }
+  return told;
+}
+
+/** Everything a member had ahead of them ends (SPEC R10, S9), and the people it involved are told (session_off,
+ *  request_closed, partner_out, ask_closed). Runs before the member's row goes, so each notice keeps their name. */
+export async function release(db: any, lifterId: string): Promise<any[] | null> {
+  const r = await lift(db, "lift_release", { p_lifter: lifterId });
+  if (!r) return null;
+  const sids = [...new Set(r.filter((c: any) => c.session_id).map((c: any) => c.session_id))];
+  const { data: rows } = sids.length ? await db.from("lift_sessions").select("*").in("id", sids) : { data: [] };
+  const sessions: Record<string, any> = {};
+  for (const x of rows ?? []) sessions[x.id] = x;
+  const { names, levels } = await peopleFacts(db, [lifterId, ...Object.values(sessions).map((x: any) => x.host_id)]);
+  await tell(db, noticesFor("release", r, { me: lifterId, sessions, names, levels, at: nowDate() }));
+  return r;
+}
+
+/** A moderator takes a session down (S6b): before the start every live row ends (never late) and each person is told. */
+export async function takeDown(db: any, sessionId: string): Promise<any | null> {
+  const r = await lift(db, "lift_call_off", { p_session: sessionId, p_actor: null, p_code: "removed" });
+  if (!r) return null;
+  const { data: s } = await db.from("lift_sessions").select("*").eq("id", sessionId).maybeSingle();
+  if (s) {
+    const { names, levels } = await peopleFacts(db, [s.host_id]);
+    await tell(db, noticesFor("call_off", r, { session: s, names, levels, at: nowDate(), why: "taken_down" }));
+  }
+  return r;
+}

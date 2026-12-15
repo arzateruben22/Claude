@@ -1,0 +1,344 @@
+/* The demo backend (demoApi in js/api.js) in Node, with a fake localStorage: the lock-in runs through the same twin
+   functions as the server (js/lockin.js), the sample people answer on their script, older demo stores upgrade, and the
+   seeded sample data keeps the app's own rules (Slice LK2c).
+   Run: node scripts/test-demo.mjs */
+import assert from "node:assert/strict";
+
+const ls = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (ls.has(k) ? ls.get(k) : null),
+  setItem: (k, v) => { ls.set(k, String(v)); },
+  removeItem: (k) => { ls.delete(k); },
+  clear: () => ls.clear(),
+};
+globalThis.window = { SPOTME_CONFIG: {} };   // js/config.js blank: the demo
+globalThis.document = { dispatchEvent: () => true };
+
+const mod = await import("../js/api.js");
+const { api } = mod;
+const { PAIR_CAP } = await import("../js/workouts.js");
+const { instantIn, ymdIn, minutesIn } = await import("../js/levels.js");
+assert.equal(mod.LIVE, false, "blank config is the demo");
+
+const KEY = "spotme_demo_v1";
+const db = () => JSON.parse(ls.get(KEY));
+const put = (d) => ls.set(KEY, JSON.stringify(d));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const fresh = async (name = "Chris Hall") => { ls.clear(); ls.set("spotme.demo.fast", "1"); await mod.signIn("chris@example.com", name); };
+const row = async (id) => (await api.board()).sessions.find((s) => s.id === id);
+const lines = async () => (await api.sessions()).recent.map((r) => r.line);
+
+let passed = 0;
+async function test(name, fn) {
+  try { await fn(); passed++; console.log("  ok  " + name); }
+  catch (e) { console.log("  FAIL " + name + "\n       " + (e && e.stack || e).toString().split("\n").slice(0, 3).join("\n       ")); process.exitCode = 1; }
+}
+
+await test("LS e2e#4 Spot me on Maya's session sends a request; she locks me in after the delay and I'm told", async () => {
+  await fresh();
+  const s = await row("s1");
+  assert.equal(s.instant, false, "Maya's session is a request session");
+  const r = await api.join("s1", s.starts_at);
+  assert.equal(r.status, "requested");
+  assert.equal(r.session.my, "requested");
+  assert.ok(Date.parse(r.session.closes_at) === Date.parse(s.starts_at) - 3600e3, "closes an hour before");
+  assert.equal((await api.sessions()).waiting.length, 1, "listed under Waiting");
+  await wait(80);
+  const after = await row("s1");
+  assert.equal(after.my, "locked"); assert.equal(after.joined, true);
+  assert.ok(after.partners.some((p) => p.id === "me"));
+  assert.ok((await lines()).some((l) => /^Maya L\. locked you in · Legs · /.test(l)), "Recently: Maya L. locked you in");
+  const pulse = await api.pulse({});
+  assert.ok(pulse.inbox && pulse.inbox.news >= 1, "the pulse brings the Sessions count back");
+  await api.seen();
+  assert.equal((await api.sessions()).news, 0, "seen clears the news");
+});
+
+await test("LS e2e#5 Rhea passes: Not this time, no asking again, and Recently says she went with someone else", async () => {
+  await fresh();
+  const s = await row("s4");
+  assert.equal((await api.join("s4", s.starts_at)).status, "requested");
+  await wait(80);
+  const after = await row("s4");
+  assert.equal(after.my, "declined"); assert.equal(after.can_again, false);
+  assert.ok((await lines()).some((l) => /^Rhea K\. went with someone else this time\./.test(l)));
+  await assert.rejects(api.join("s4", s.starts_at), /closed to you/);
+});
+
+await test("LS e2e#6 Jonah never answers: Withdraw puts Spot me back; a request whose hour comes closes and says so", async () => {
+  await fresh();
+  const s = await row("s5");
+  await api.join("s5", s.starts_at);
+  await wait(80);
+  assert.equal((await row("s5")).my, "requested", "Jonah never answers");
+  const w = await api.cancel("s5", { only: "requested" });
+  assert.equal(w.session.my, "out"); assert.equal(w.session.can_again, true);
+  assert.equal((await api.join("s5", s.starts_at)).status, "requested", "a withdrawn request can be sent again");
+  // let it run out: the session now starts in 59 minutes, so the request's hour has come
+  const d = db(), x = d.sessions.find((y) => y.id === "s5"), T = new Date(Date.now() + 59 * 60000);
+  Object.assign(x, { starts_at: T.toISOString(), date: ymdIn(T, x.tz), start_min: minutesIn(T, x.tz) - (minutesIn(T, x.tz) % 1) });
+  put(d);
+  assert.ok((await lines()).some((l) => /^Jonah R\. didn't answer in time for /.test(l)), "Recently: didn't answer in time");
+  assert.equal(db().partners.find((p) => p.session_id === "s5" && p.lifter_id === "me").end_code, "timeout", "the sweep wrote it");
+});
+
+await test("LS e2e#7 the Test Day still joins at once", async () => {
+  await fresh();
+  const s = await row("s8");
+  assert.equal(s.instant, true);
+  const r = await api.join("s8", s.starts_at);
+  assert.equal(r.status, "locked"); assert.equal(r.session.joined, true);
+});
+
+await test("LK2c two sample people ask to join my post at a sample gym; locking one in closes the other", async () => {
+  await fresh();
+  const T = new Date(Date.now() + 26 * 3600e3), tz = "UTC";
+  const date = ymdIn(T, tz), start = Math.ceil(minutesIn(T, tz) / 60) * 60 % 1440;
+  const r = await api.post({ level: "intermediate", gym_id: "s0001", gym: "", date, start_min: start, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
+  assert.equal(r.samples, true); assert.equal(r.session.instant, false);
+  await wait(150);
+  const box = await api.sessions();
+  assert.deepEqual(box.answer.map((a) => a.from.name).sort(), ["Rhea K.", "Sam O."], "Sam and Rhea asked");
+  assert.equal(box.answer[0].rivals, 1);
+  assert.equal(box.todo, 2);
+  assert.equal((await row(r.session.id)).requests, 2, "own card: 2 people want in");
+  await api.lock(r.session.id, "h3");
+  const after = await api.sessions();
+  assert.equal(after.answer.length, 0, "the other request closed (filled)");
+  const mine = after.locked.filter((l) => l.session.id === r.session.id);
+  assert.equal(mine.length, 1); assert.equal(mine[0].people[0].name, "Sam O.");
+  assert.equal(db().partners.find((p) => p.lifter_id === "h4").end_code, "filled");
+});
+
+await test("GC Δ L18 a post at a real gym gets no sample requests", async () => {
+  await fresh();
+  const T = new Date(Date.now() + 30 * 3600e3);
+  const r = await api.post({ level: "intermediate", gym_id: "g00eh", gym: "", date: ymdIn(T, "UTC"), start_min: 18 * 60, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
+  assert.equal(r.samples, false);
+  assert.deepEqual(db().autos, []);
+});
+
+await test("GC Δ L18 a post moved from a sample gym to a real gym gets no sample requests (LK2c review)", async () => {
+  await fresh(); ls.set("spotme.demo.fast", "0");   // the samples would ask after 2.5 s
+  const T = new Date(Date.now() + 30 * 3600e3);
+  const base = { level: "intermediate", date: ymdIn(T, "UTC"), start_min: 18 * 60, focus: "Legs", partners_wanted: 2, note: "", open_to: "everyone" };
+  const p = await api.post({ ...base, gym_id: "s0001", gym: "" });
+  assert.equal(db().autos.filter((a) => a.do === "request").length, 2);
+  await api.edit(p.session.id, { ...base, gym_id: "g00eh", gym: "" });
+  assert.deepEqual(db().autos.filter((a) => a.session_id === p.session.id && a.do === "request"), [], "the edit drops the queued asks");
+  // and an ask already queued never lands on a post that is now at a real gym, whatever moved it
+  const d = db(), sid = p.session.id;
+  d.autos.push({ id: "ax", at: 0, do: "request", who: "h3", session_id: sid }, { id: "ay", at: 0, do: "request", who: "h4", session_id: sid });
+  put(d);
+  await api.board();
+  assert.deepEqual(db().partners.filter((r) => r.session_id === sid), [], "no h3/h4 rows");
+});
+
+await test("LS D33 a post under 2 hours away is instant: the first Spot me gets the spot", async () => {
+  await fresh();
+  const T = new Date(Date.now() + 20 * 60000), m = minutesIn(T, "UTC");   // 20 minutes: clear of the seeded Leo session (115 out)
+  const r = await api.post({ level: "intermediate", gym_id: "s0002", gym: "", date: ymdIn(T, "UTC"), start_min: m - (m % 5), focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
+  assert.equal(r.session.instant, true);
+});
+
+await test("scan#120 a banned demo member can't post or join (live refuses too)", async () => {
+  await fresh();
+  const d = db(); d.me.banned = true; put(d);
+  const s = await row("s8");
+  await assert.rejects(api.join("s8", s.starts_at), /can't post or join right now/);
+  const T = new Date(Date.now() + 30 * 3600e3);
+  await assert.rejects(api.post({ level: "intermediate", gym_id: "s0001", gym: "", date: ymdIn(T, "UTC"), start_min: 18 * 60, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" }), /can't post or join right now/);
+});
+
+await test("LS e2e#23 a v1 store (partners inside sessions, no v) becomes v3: the joined session reads as Locked in", async () => {
+  await fresh();
+  const d = db();
+  // as a v1 store looked: host objects, partners arrays, no lock-in columns, the old sample gym names
+  const v1 = { ...d, v: undefined, partners: undefined, notices: undefined, autos: undefined, asks: undefined };
+  v1.sessions = d.sessions.map((s) => {
+    const { host_id, status, cancelled_at, hidden_at, cancel_code, visibility, instant, origin, origin_id, updated_at, ...rest } = s;
+    return { ...rest, gym: s.sample && s.gym_id === "s0002" ? "Iron Works, Main St" : s.gym, gym_id: undefined, gym_key: undefined,
+      partners: d.partners.filter((p) => p.session_id === s.id && p.status === "locked").map((p) => (p.lifter_id === "me" ? { ...d.me } : d.members[p.lifter_id])) };
+  });
+  v1.sessions.find((s) => s.id === "s1").partners.push({ ...d.me });
+  delete v1.v; delete v1.partners;
+  put(v1);
+  const s1 = await row("s1");
+  assert.equal(s1.my, "locked"); assert.equal(s1.joined, true);
+  const up = db();
+  assert.equal(up.v, 3);
+  assert.ok(up.sessions.every((s) => s.host_id && s.status === "open" && !("partners" in s)), "every session in the v3 shape");
+  assert.equal(up.sessions.find((s) => s.id === "s1").gym, "Sample Fitness · Demo City", "the v<2 step still runs");
+  assert.ok(up.partners.some((p) => p.session_id === "s1" && p.lifter_id === "me" && p.status === "locked"));
+  const n = up.partners.length;
+  await api.board();
+  assert.equal(db().partners.length, n, "safe to run twice: nothing doubled");
+});
+
+await test("LS e2e#23 a v2 store becomes v3 the same way", async () => {
+  await fresh();
+  const d = db();
+  const v2 = { ...d, v: 2 };
+  v2.sessions = d.sessions.map((s) => ({ ...s, partners: d.partners.filter((p) => p.session_id === s.id).map((p) => (p.lifter_id === "me" ? { ...d.me } : d.members[p.lifter_id])) }))
+    .map(({ host_id, status, visibility, instant, ...rest }) => rest);
+  v2.sessions.find((s) => s.id === "s8").partners.push({ ...d.me });
+  delete v2.partners;
+  put(v2);
+  assert.equal((await row("s8")).my, "locked");
+  assert.equal(db().v, 3);
+});
+
+await test("scan#12 #44 the samples renew when none is ahead, or on a new day, and the visitor's own sessions come along", async () => {
+  await fresh();
+  const T = new Date(Date.now() + 20 * 864e5);
+  const mine = (await api.post({ level: "intermediate", gym_id: "g00eh", gym: "", date: ymdIn(T, "UTC"), start_min: 18 * 60, focus: "Legs", partners_wanted: 1, note: "far out", open_to: "everyone" })).session;
+  await api.join("s1", (await row("s1")).starts_at);
+  // every sample session has gone past (a week later), the member's own session is still ahead
+  const d = db(), back = (t) => new Date(Date.parse(t) - 8 * 864e5).toISOString();
+  for (const s of d.sessions) if (s.sample) s.starts_at = back(s.starts_at);
+  put(d);
+  const board = await api.board();
+  assert.ok(board.sessions.filter((s) => s.sample).length >= 6, "a fresh sample board");
+  assert.ok(board.sessions.some((s) => s.id === mine.id), "my far-out session is still mine");
+  const up = db();
+  assert.ok(up.sessions.some((s) => s.id === "s1" && Date.parse(s.starts_at) < Date.now()), "the past sample session I was in is kept (reviews hang on it)");
+  assert.ok(up.sessions.some((s) => /^s1-\d$/.test(s.id) && Date.parse(s.starts_at) > Date.now()), "and Maya's fresh one takes the next id");
+  assert.ok(up.partners.some((p) => p.session_id === "s1" && p.lifter_id === "me"), "my row came along");
+  assert.equal(up.me.name, "Chris Hall");
+  // a new day: rebuilt around today, even with samples still ahead
+  const d2 = db(); d2.seededOn = "2000-01-01"; d2.sessions.find((s) => s.id === "s4").note = "stale"; put(d2);
+  await api.board();
+  assert.notEqual(db().sessions.find((s) => s.id === "s4").note, "stale");
+  assert.deepEqual((await api.toConfirm()).workouts.map((w) => w.id), ["w-tagme"], "Dev's tag-me workout survives the new day (LK2c review)");
+  assert.equal(db().seededOn, ymdIn(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"));
+});
+
+await test("scan#22 KNOWN#17 the seeded samples keep the app's rules", async () => {
+  await fresh();
+  const d = db();
+  const open = d.sessions.filter((s) => s.sample && Date.parse(s.starts_at) > Date.now() && s.visibility === "board");
+  const hosts = open.map((s) => s.host_id);
+  assert.equal(new Set(hosts).size, hosts.length, "one open board session per host");
+  assert.equal(open.find((s) => s.focus === "Test day").host_id, "h7", "the Test Day has its own host");
+  for (const r of d.results) if (r.confirmed_by) {
+    assert.notEqual(r.confirmed_by, r.entered_by, `${r.id} confirmed by whoever entered it`);
+    assert.notEqual(r.confirmed_by, r.lifter_id, `${r.id} confirmed by the lifter`);
+  }
+  const per = {};
+  for (const w of d.workouts) for (const c of w.confirmed || []) { const k = `${c}<${w.author} ${w.done_on.slice(0, 7)}`; per[k] = (per[k] || 0) + 1; }
+  assert.ok(Object.values(per).every((n) => n <= PAIR_CAP), JSON.stringify(per));
+  for (const w of d.workouts) for (const t of w.with || []) {
+    if (w.author === "me" || t === "me") continue;
+    assert.ok(d.links.some((l) => l.status === "accepted" && ((l.from === w.author && l.to === t) || (l.from === t && l.to === w.author))), `${w.author} tags ${t} unconnected`);
+  }
+  // the sample-to-sample links don't hide the seeded request and conversation with me
+  assert.equal((await api.connections()).incoming.length, 1);
+});
+
+await test("scan#12 the confirm count reads the Test Day list's 14-day window (LK2c review)", async () => {
+  await fresh();
+  const now = await api.toConfirm();
+  assert.ok(now.results > 0, "seeded results to confirm");
+  const d = db();
+  for (const s of d.sessions) if (/^td-/.test(s.id)) s.starts_at = new Date(Date.parse(s.starts_at) - 16 * 864e5).toISOString();
+  put(d);
+  assert.equal((await api.testDays()).testDays.length, 0);
+  assert.equal((await api.toConfirm()).results, 0, "no count for results no list shows");
+});
+
+await test("LS 6.2 #5 Maya's board session starts at least 210 minutes after the seed", async () => {
+  await fresh();
+  const s = db().sessions.find((x) => x.id === "s1");
+  assert.ok(Date.parse(s.starts_at) - Date.now() >= 210 * 60000 - 5000, s.starts_at);
+});
+
+await test("LS 1.5 Delete calls the session off (it stays in the store), and the samples' asks go with it", async () => {
+  await fresh();
+  const T = new Date(Date.now() + 30 * 3600e3);
+  const r = await api.post({ level: "intermediate", gym_id: "s0001", gym: "", date: ymdIn(T, "UTC"), start_min: 18 * 60, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
+  await api.remove(r.session.id);
+  const s = db().sessions.find((x) => x.id === r.session.id);
+  assert.equal(s.status, "cancelled"); assert.equal(s.cancel_code, "host");
+  assert.deepEqual(db().autos, []);
+  assert.ok(!(await api.board()).sessions.some((x) => x.id === r.session.id));
+  void instantIn;
+});
+
+await test("LK2d review: Can't make it inside 2 hours sends nothing late until late_ok is true; an open check-in isn't in todo", async () => {
+  await fresh();
+  const s = await row("s8");
+  await api.join("s8", s.starts_at);
+  const move = (mins) => { const d = db(); const x = d.sessions.find((y) => y.id === "s8"); x.starts_at = new Date(Date.now() + mins * 60000).toISOString();
+    d.partners.find((p) => p.session_id === "s8" && p.lifter_id === d.me.id).locked_at = new Date(Date.now() - 3600e3).toISOString(); put(d); };
+  move(20);
+  const box = await api.sessions();
+  assert.ok(box.locked.some((l) => l.session.id === "s8"), "locked, inside the check-in window");
+  assert.equal(box.todo, 0, "no I'm here button yet (LK4), so no number");
+  move(60);
+  await assert.rejects(api.cancel("s8", { only: "locked" }), (e) => e.code === "would_be_late");
+  await assert.rejects(api.leave("s8"), (e) => e.code === "would_be_late");
+  assert.equal(db().partners.find((p) => p.session_id === "s8" && p.lifter_id === db().me.id).status, "locked", "nothing written");
+  await api.cancel("s8", { only: "locked", late_ok: true });
+  const r = db().partners.find((p) => p.session_id === "s8" && p.lifter_id === db().me.id);
+  assert.equal(r.status, "cancelled"); assert.equal(r.late_cancel, true);
+});
+
+await test("LK3 SPEC 6.2 #2 sign-in seeds a private session with Leo 115 to 120 minutes out, locked two days ago: Can't make it is late, says so first, then ends it", async () => {
+  await fresh();
+  const leo = db().sessions.find((x) => x.id === "lk-leo");
+  assert.ok(leo, "seeded"); assert.equal(leo.visibility, "private"); assert.equal(leo.host_id, "h7");
+  const mins = (Date.parse(leo.starts_at) - Date.now()) / 60000;
+  assert.ok(mins > 110 && mins < 120, `${mins} minutes out`);
+  const box = await api.sessions();
+  const card = box.locked.find((l) => l.session.id === "lk-leo");
+  assert.equal(card.people[0].name, "Leo B."); assert.equal(card.role, "partner");
+  assert.ok(!(await api.board()).sessions.some((x) => x.id === "lk-leo"), "never on the board");
+  await assert.rejects(api.cancel("lk-leo", { only: "locked", reason: "work" }), (e) => e.code === "would_be_late");
+  assert.equal(db().partners.find((p) => p.session_id === "lk-leo").status, "locked", "nothing written unwarned");
+  const r = await api.cancel("lk-leo", { only: "locked", reason: "work", late_ok: true });
+  assert.equal(r.late, true);
+  const row = db().partners.find((p) => p.session_id === "lk-leo");
+  assert.deepEqual([row.status, row.cancel_reason, row.late_cancel], ["cancelled", "work", true]);
+  assert.equal(db().sessions.find((x) => x.id === "lk-leo").cancel_code, "empty", "a private session ends with its only partner");
+  await mod.signOut(); await mod.signIn("chris@example.com", "Chris Hall");
+  assert.ok(db().sessions.some((x) => x.id === "lk-leo-2" && x.status === "open"), "seeded again at the next sign-in");
+});
+
+await test("LK3 scan#9 demo: a moderator bans a sample I'm locked in with: the session is off, my card goes and Recently says so", async () => {
+  await fresh();
+  const d0 = db(); d0.sessions.find((x) => x.id === "s3").partners_wanted = 2; put(d0);   // room for me beside Leo
+  const s3 = await row("s3");
+  await api.join("s3", s3.starts_at); await wait(150);
+  assert.ok((await api.sessions()).locked.some((l) => l.session.id === "s3"), "Dev locked me in");
+  await api.demoModerator(true);
+  await api.report("session", "s3", "Unsafe or harassing", "");
+  const rep = (await api.modReports()).reports.find((x) => x.kind === "session");
+  await api.modResolve(rep.id, { outcome: "actioned", ban: true });
+  const box = await api.sessions();
+  assert.ok(!box.locked.some((l) => l.session.id === "s3"), "the card goes");
+  assert.ok(box.recent.some((x) => x.kind === "session_off" && /^Powerlifting with Dev P\. · .* is off\./.test(x.line)), JSON.stringify(box.recent.map((x) => x.line)));
+  assert.equal(db().sessions.find((x) => x.id === "s3").cancel_code, "account");
+  assert.ok(!(await api.board()).sessions.some((x) => x.host.id === "h2"), "nothing of Dev's on the board");
+});
+
+await test("LK3 S6a S6b demo: three reports only hide (my lock stays); a moderator's hide takes it down and tells me", async () => {
+  await fresh();
+  const s1 = await row("s1");
+  await api.join("s1", s1.starts_at); await wait(150);
+  assert.ok((await api.sessions()).locked.some((l) => l.session.id === "s1"), "Maya locked me in");
+  const d = db();
+  for (const who of ["h3", "h4", "h5"]) d.reports.push({ id: "r-" + who, kind: "session", subject: "s1", reason: "Spam or fake", text: "", at: new Date().toISOString(), reporter: who, count: 1, status: "open" });
+  d.sessions.find((x) => x.id === "s1").hidden = true; put(d);   // what the third report does
+  const hid = await api.sessions();
+  assert.ok(hid.locked.some((l) => l.session.id === "s1"), "hidden by reports: the card stays ".trim());
+  assert.equal(db().partners.find((p) => p.session_id === "s1" && p.lifter_id === "me").status, "locked");
+  await api.demoModerator(true);
+  await api.modResolve("r-h3", { outcome: "actioned", hide: true });
+  const box = await api.sessions();
+  assert.ok(!box.locked.some((l) => l.session.id === "s1"), "taken down: the card goes");
+  const mine = db().partners.find((p) => p.session_id === "s1" && p.lifter_id === "me");
+  assert.deepEqual([mine.status, mine.ended_by, mine.late_cancel], ["cancelled", "system", false]);
+  assert.ok(box.recent.some((x) => x.kind === "session_off" && /^Legs with Maya L\. · .* is off\./.test(x.line)));
+});
+
+console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

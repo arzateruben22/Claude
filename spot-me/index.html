@@ -29,7 +29,7 @@
       <nav class="tabs" aria-label="Views">
         <a href="#feed" data-view="feed" aria-current="page">Feed</a>
         <a href="#partners" data-view="partners">Partners <span class="tab-count" id="reqCount" hidden></span></a>
-        <a href="#sessions" data-view="sessions">Sessions</a>
+        <a href="#sessions" data-view="sessions">Sessions <span class="tab-count" data-todo-count hidden></span></a>
         <a href="#you" data-view="you">You</a>
         <a href="#mod" data-view="mod" data-mod-tab hidden>Moderate</a>
       </nav>
@@ -82,6 +82,7 @@
         <div class="tn-online">
           <span class="tn-label small"><span class="live-dot" aria-hidden="true"></span><b id="onlineHead">Online</b> <span class="muted" id="onlineCount"></span></span>
           <ul class="online-list" id="onlineList"></ul>
+          <p class="small muted on-note" id="onlineNote" aria-live="polite" hidden></p>
         </div>
         <div class="tn-status"><span class="small muted" id="myStatusLabel">Show me as</span><div class="seg seg-sm" id="myStatus" role="group" aria-label="Your status"></div></div>
         <div class="st-panel" id="statusPanel" aria-live="polite"></div>
@@ -165,18 +166,36 @@
 
   <!-- ═══ MY SESSIONS ═══ -->
   <section id="view-mine" data-view-panel="sessions" hidden>
-    <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page">Sessions</h1></div></div>
-    <div class="gutter container rv-wrap" id="reviewWrap" hidden>
-      <div class="rv-head"><h2 class="h3">Review your partners</h2><span class="small muted">Only people you trained with · 14 days</span></div>
-      <ul class="cards" id="reviewList"></ul>
-    </div>
-    <div class="gutter container sess-top"><h2 class="h3">Hosting and joined</h2><button type="button" class="btn btn-secondary btn-sm" data-post-new>+ Post a session</button></div>
+    <div class="page-head"><div class="gutter container ph-inner"><span class="ph-plate" aria-hidden="true"></span><h1 class="h1-page" id="sessionsTitle" tabindex="-1">Sessions</h1></div></div>
     <div class="board gutter container">
       <div class="mine-list" id="mineSignedOut" hidden>
         <div class="empty"><h3>Sign in to see your sessions</h3><p class="muted small">Your sessions and the people joining you show here.</p><button type="button" class="btn btn-primary" data-open-signin>Sign in</button></div>
       </div>
       <div id="mineSignedIn" hidden>
-        <ul class="cards" id="mineCards"></ul>
+        <section class="ib-sec" id="answerWrap" aria-labelledby="answerHead" hidden>
+          <h2 class="h3 ib-head" id="answerHead" tabindex="-1">Needs your answer <span class="ib-n" id="answerN"></span></h2>
+          <ul class="cards" id="answerList"></ul>
+        </section>
+        <section class="ib-sec" id="lockedWrap" aria-labelledby="lockedHead" hidden>
+          <h2 class="h3 ib-head" id="lockedHead">Locked in</h2>
+          <ul class="cards" id="lockedList"></ul>
+        </section>
+        <section class="ib-sec" id="waitingWrap" aria-labelledby="waitingHead" hidden>
+          <h2 class="h3 ib-head" id="waitingHead">Waiting <span class="ib-n" id="waitingN"></span></h2>
+          <ul class="wt-list" id="waitingList"></ul>
+        </section>
+        <section class="ib-sec rv-wrap" id="reviewWrap" hidden>
+          <div class="rv-head"><h2 class="h3">Review your partners</h2><span class="small muted">Only people you trained with · 14 days</span></div>
+          <ul class="cards" id="reviewList"></ul>
+        </section>
+        <section class="ib-sec" id="postWrap" aria-label="Your post">
+          <h2 class="h3 ib-head" id="postHead" hidden>Your post</h2>
+          <ul class="cards" id="mineCards"></ul>
+        </section>
+        <section class="ib-sec" id="recentWrap" aria-labelledby="recentHead" hidden>
+          <h2 class="h3 ib-head" id="recentHead">Recently</h2>
+          <ul class="nw-list" id="recentList"></ul>
+        </section>
         <div class="stack" style="--stack-gap:12px;margin-top:28px" id="testDaysWrap" hidden>
           <h2 class="h3">Test Day results</h2>
           <p class="small muted">The host records each attendee's best single and weigh-in. Another attendee confirms each result before it counts on Verified maxes.</p>
@@ -296,6 +315,7 @@
 
     <div class="est-out" id="postStatsHint"></div>
 
+    <p class="hint p-fixed" id="pFixed" role="note" hidden></p>
     <div class="field-group">
       <span class="label" id="pGymLabel">Gym or place</span>
       <button type="button" class="field gp-open gp-field" id="pGym" aria-haspopup="dialog" aria-describedby="pGymLabel"><span class="gp-open-text"><span class="gp-label" id="pGymName">Pick a gym</span><span class="gp-open-sub" id="pGymSub">Search the list, or type your own</span></span><span class="gp-change">Change</span></button>
@@ -316,6 +336,7 @@
         <div class="stepper" id="pPartners" role="radiogroup" aria-labelledby="pPartnersLabel"></div>
       </div>
     </div>
+    <p class="hint p-instant-hint" id="pInstantHint" hidden>Starts within 2 hours: the first person to tap Spot me gets the spot.</p>
 
     <fieldset>
       <legend class="label">Open to</legend>
@@ -421,22 +442,23 @@
     <ol class="steps" id="rvSteps"></ol>
     <div class="rv-who" id="rvWho"></div>
     <div class="rv-panels">
-      <section data-step="0"><h3 class="h3">How'd it go?</h3><div class="rv-outs" id="rvOutcome" role="group" aria-label="How it went"></div></section>
-      <section data-step="1" hidden><h3 class="h3">Any shout-outs?</h3><p class="small muted">Pick any that fit. They add up on their profile.</p><div class="chip-row chip-wrap" id="rvTags" role="group" aria-label="Shout-outs"></div></section>
-      <section data-step="2" hidden><h3 class="h3">Add a note <span class="muted" style="font-weight:400">(optional)</span></h3>
-        <textarea class="field" id="rvNote" maxlength="200" rows="3" placeholder="What made it a good session?"></textarea>
-        <span class="hint"><span id="rvCount">0/200</span> · Shown on their profile. No contact details.</span></section>
-      <section data-step="3" hidden class="rv-done">
+      <section data-step="0"><h3 class="h3" id="rvH0" tabindex="-1">How'd it go?</h3><div class="rv-outs" id="rvOutcome" role="group" aria-labelledby="rvH0"></div>
+        <p class="form-error" id="rvError" role="alert"></p></section>
+      <section data-step="1" inert><h3 class="h3" id="rvH1" tabindex="-1">Any shout-outs?</h3><p class="small muted">Pick any that fit. They add up on their profile.</p><div class="chip-row chip-wrap" id="rvTags" role="group" aria-labelledby="rvH1"></div></section>
+      <section data-step="2" inert><h3 class="h3" id="rvH2" tabindex="-1"><label for="rvNote">Add a note <span class="muted" style="font-weight:400">(optional)</span></label></h3>
+        <textarea class="field" id="rvNote" maxlength="200" rows="3" placeholder="What made it a good session?" aria-describedby="rvHint rvError"></textarea>
+        <span class="hint" id="rvHint"><span id="rvCount">0/200</span> · Shown on their profile. No contact details.</span></section>
+      <section data-step="3" inert class="rv-done">
         <span class="done-mark" aria-hidden="true"><span class="ping"></span><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <h3 class="h3">Review sent</h3><p class="small muted" id="rvDoneText"></p>
-        <div class="row"><button type="button" class="btn btn-secondary" id="rvProfile">See their profile</button><button type="button" class="btn btn-primary" id="rvClose">Done</button></div>
+        <h3 class="h3" id="rvH3" tabindex="-1">Review sent</h3><p class="small muted" id="rvDoneText"></p>
       </section>
     </div>
-    <p class="form-error" id="rvError" role="alert"></p>
     <div class="sheet-foot rv-foot" id="rvFoot">
       <button type="button" class="btn btn-ghost" id="rvBack">← Back</button>
       <button type="button" class="link-btn small" id="rvSkip" hidden>Skip</button>
       <button type="submit" class="btn btn-primary" id="rvNext">Continue</button>
+      <button type="button" class="btn btn-secondary" id="rvProfile" hidden>See their profile</button>
+      <button type="button" class="btn btn-primary" id="rvClose" hidden>Done</button>
     </div>
   </form>
 </dialog>
@@ -557,7 +579,7 @@
 <nav class="bottom-nav bn-expand" aria-label="Views">
   <a href="#feed" data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="bn-label">Feed</span></a>
   <a href="#partners" data-view="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg><span class="bn-label">Partners</span><span class="tab-count" data-req-count hidden></span></a>
-  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span></a>
+  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span><span class="tab-count" data-todo-count hidden></span></a>
   <a href="#you" data-view="you" data-bottom-me><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg><span class="bn-label" data-me-label>You</span></a>
 </nav>
 

@@ -6,9 +6,13 @@ import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
 import { checkWorkout, checkComment, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
 import { estimateLevel, isNear, checkSession, contactIn, needsName, DEFAULT_NAME, NAME_FIRST, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
-import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, MAYA_LEAD, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
 import gymsData from "../js/gyms-data.js";
-import { makeIndex, placeFrom } from "../js/gyms.js";
+import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
+import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
+import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
+  isLateCancel, canMove, clashes, countdown } from "../js/levels.js";
+import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -210,7 +214,11 @@ test("demo: sample sessions sit at gym hours, always ahead of now, spread over t
   const at = (date, min, tz = LA) => instantIn(date, min, tz);
   const check = (now, tz, note) => {
     const rows = demoSessions(now, tz), today = ymdIn(now, tz), nowMin = minutesIn(now, tz);
-    assert.equal(rows.length, 8, note); assert.equal(new Set(rows.map((r) => r.id)).size, 8, note);
+    assert.equal(rows.length, 7, note); assert.equal(new Set(rows.map((r) => r.id)).size, 7, note);
+    // one board session per host, as a real member can have (scan #22, KNOWN #17); Maya's at least 210 minutes out (SPEC 6.2 #5)
+    assert.equal(new Set(rows.map((r) => r.host)).size, 7, `${note}: a host with two open sessions`);
+    const maya = rows.find((r) => r.host === "h1");
+    assert.ok(Date.parse(maya.starts_at) - now.getTime() >= MAYA_LEAD * 6e4, `${note}: Maya's session is under ${MAYA_LEAD} minutes away`);
     for (const r of rows) {
       assert.ok(r.start_min >= DEMO_HOURS.open && r.start_min <= DEMO_HOURS.close, `${note}: ${r.id} at ${r.start_min} is outside gym hours`);
       assert.equal(r.starts_at, instantIn(r.date, r.start_min, tz).toISOString(), note);
@@ -222,9 +230,9 @@ test("demo: sample sessions sit at gym hours, always ahead of now, spread over t
       else assert.ok(r.start_min >= 17 * 60 && r.start_min <= 20 * 60, `${note}: ${r.id} evenings are 5 to 8`);
     }
     const todays = rows.filter((r) => r.date === today);
-    if (nowMin + DEMO_HOURS.lead <= 20 * 60) assert.ok(todays.length >= 1, `${note}: nothing today though today still has a slot`);
-    else assert.equal(todays.length, 0, note);
-    assert.ok(new Set(rows.map((r) => r.date)).size >= 5, `${note}: bunched up on ${[...new Set(rows.map((r) => r.date))]}`);
+    if (nowMin + MAYA_LEAD <= 20 * 60) assert.ok(todays.length >= 1, `${note}: nothing today though today still has a slot`);
+    else if (nowMin + DEMO_HOURS.lead > 20 * 60) assert.equal(todays.length, 0, note);
+    assert.ok(new Set(rows.map((r) => r.date)).size >= 4, `${note}: bunched up on ${[...new Set(rows.map((r) => r.date))]}`);
     assert.ok(Math.min(...rows.map((r) => Date.parse(r.starts_at))) - now.getTime() < 24 * 36e5, `${note}: nothing in the next 24 hours`);
     const byHostDay = rows.map((r) => r.host + r.date); assert.equal(new Set(byHostDay).size, rows.length, `${note}: one host twice on a day`);
     const td = rows.filter((r) => r.focus === TEST_DAY); assert.equal(td.length, 1, note);
@@ -240,10 +248,11 @@ test("demo: sample sessions sit at gym hours, always ahead of now, spread over t
   assert.equal(noon.find((r) => r.id === "s2").date, "2026-12-16", "13:00: this morning has gone, so the morning session is tomorrow");
   const late = check(at("2026-12-15", 23 * 60 + 30), LA, "23:30");
   assert.ok(late.every((r) => r.date > "2026-12-15") && late.some((r) => r.date === "2026-12-16"), "23:30: it all starts tomorrow");
-  // the evening slots run out one by one, half an hour ahead at least
-  assert.deepEqual(mins(check(at("2026-12-15", 17 * 60 + 45), LA, "17:45"), "2026-12-15"), [18 * 60 + 30]);
-  assert.deepEqual(mins(check(at("2026-12-15", 19 * 60 + 30), LA, "19:30"), "2026-12-15"), [20 * 60]);
-  check(at("2026-12-15", 19 * 60 + 31), LA, "19:31");
+  // Maya's evening slots run out one by one, 210 minutes ahead at least, then she's tomorrow at 6 PM
+  assert.deepEqual(mins(check(at("2026-12-15", 14 * 60 + 45), LA, "14:45"), "2026-12-15"), [18 * 60 + 30]);
+  assert.deepEqual(mins(check(at("2026-12-15", 16 * 60 + 30), LA, "16:30"), "2026-12-15"), [20 * 60]);
+  const after = check(at("2026-12-15", 16 * 60 + 31), LA, "16:31");
+  assert.deepEqual([after.find((r) => r.id === "s1").date, after.find((r) => r.id === "s1").start_min], ["2026-12-16", 18 * 60], "16:31: tomorrow at 6 PM");
   // every day of the week (weekends shift mornings later), every hour, a few zones, and the nights the clocks change
   for (const tz of [LA, "America/New_York", "Europe/Berlin", "Pacific/Auckland", "Asia/Kolkata", "UTC"]) {
     for (const date of ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2027-03-13", "2027-03-14", "2026-10-31", "2026-11-01"]) {
@@ -352,24 +361,36 @@ test("feed pages: the page size is capped, and a cursor is only ever a timestamp
 
 // js/online.js reads the page's config through js/api.js; a bare window is enough for its pure rules
 globalThis.window ??= {};
-const { presenceKind, spotClock } = await import("../js/online.js");
+const { minsLeft, personLine, presenceNote } = await import("../js/online.js");
 
-test("presence: the artifact room is real; the website shows samples in demo and nothing in live mode", () => {
-  assert.equal(presenceKind({ room: true, live: false }), "room");
-  assert.equal(presenceKind({ room: true, live: true }), "room");
-  assert.equal(presenceKind({ room: false, live: false }), "sample");
-  assert.equal(presenceKind({ room: false, live: true }), "none");
+test("LK1b presence lines: minutes left round up and stop at 0; a place shows only when the server sent one; the short phone form", () => {
+  const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000, at = (m) => new Date(now + m * min).toISOString();
+  assert.equal(minsLeft(at(45), now), 45); assert.equal(minsLeft(at(44.2), now), 45); assert.equal(minsLeft(at(0.01), now), 1);
+  assert.equal(minsLeft(at(0), now), 0); assert.equal(minsLeft(null, now), 0);
+  assert.equal(personLine({ status: "spot", gym: "Iron Works", until: at(30) }, now), "Needs a spotter · Iron Works · 30 min left");
+  assert.equal(personLine({ status: "spot", gym: "", until: at(30) }, now), "Needs a spotter · 30 min left");
+  assert.equal(personLine({ status: "gym", gym: "Iron Works", until: at(30) }, now), "At Iron Works");
+  assert.equal(personLine({ status: "gym", gym: "", until: at(30) }, now), "At the gym");
+  assert.equal(personLine({ status: "online", gym: "", until: null }, now), "Online");
+  // the phone form (one line in a 76px column): the countdown first, the place without its city
+  assert.equal(personLine({ status: "spot", gym: "Iron Works · Anaheim", until: at(32) }, now, true), "Spotter · 32m");
+  assert.equal(personLine({ status: "spot", gym: "Iron Works", until: at(0) }, now, true), "Spotter");
+  assert.equal(personLine({ status: "gym", gym: "Iron Works · Anaheim", until: at(30) }, now, true), "At Iron Works");
+  assert.equal(personLine({ status: "gym", gym: "", until: at(30) }, now, true), "At the gym");
+  assert.equal(personLine({ status: "online", gym: "", until: null }, now, true), "Online");
 });
 
-test("spotter ask clock: runs only while an ask is up and the page is shown; an ask that ended while hidden ends on return", () => {
-  const now = Date.parse("2026-12-14T18:00:00Z"), min = 60000;
-  assert.equal(spotClock("spot", now + 45 * min, now, false), "tick");
-  assert.equal(spotClock("spot", now + 45 * min, now, true), "off", "hidden: no timer");
-  assert.equal(spotClock("gym", now + 45 * min, now, false), "off", "no ask: no timer");
-  assert.equal(spotClock("online", 0, now, false), "off");
-  assert.equal(spotClock("spot", now - 1, now, false), "expire", "back after it ended: it ends now");
-  assert.equal(spotClock("spot", now, now, false), "expire");
-  assert.equal(spotClock("spot", now - min, now, true), "expire", "ended: says so whatever the page");
+test("LK1b presence note (SPEC 5.7): counts for a visitor, hidden until picked, a failed poll says so, never a false claim", () => {
+  const counts = { online: 2, gym: 1, spot: 1 };
+  assert.equal(presenceNote({ signedIn: false, live: true, me: null, counts }), "4 online · 1 at the gym · 1 needs a spotter. Sign in to see who.");
+  assert.equal(presenceNote({ signedIn: false, live: false, me: null, counts }), "4 sample members on · 1 at the gym · 1 needs a spotter. Sign in to see who.");
+  assert.equal(presenceNote({ signedIn: false, live: true, me: null, counts: { online: 0, gym: 0, spot: 0 } }), "Nobody's on right now.");
+  assert.equal(presenceNote({ signedIn: true, live: true, me: { status: "hidden", picked: false }, people: [], counts }), "You're hidden until you pick a status below.");
+  assert.equal(presenceNote({ signedIn: true, live: false, me: { status: "online", picked: true }, people: [{}], counts }), "Demo: these are sample people. Only you can see your status.");
+  assert.equal(presenceNote({ signedIn: true, live: true, me: { status: "online", picked: true }, people: [], counts, failed: true }), "Can't reach the server. This may be out of date.");
+  for (const live of [true, false]) for (const ins of [true, false]) {
+    assert.doesNotMatch(presenceNote({ signedIn: ins, live, me: ins ? { status: "online", picked: true } : null, people: [], counts }), /(members|people|others|everyone)[^.]*can see you/i);
+  }
 });
 
 // The demo backend in js/api.js, run here with a stand-in browser (localStorage, location): the same rules as the server.
@@ -389,10 +410,20 @@ test("spotter ask clock: runs only while an ask is up and the page is shown; an 
   let named = ""; try { await api.saveProfile({ name: "Jane 714 555 0134" }); } catch (e) { named = e.reason; }
   await api.saveProfile({ name: "Jane Doe" });
   const joined = await api.join(open.id);
+  const first = await api.pulse({});
+  const shown = await api.pulse({ set: "online" });
+  let noGym = ""; try { await api.pulse({ set: "gym" }); } catch (e) { noGym = e.reason; }
+  test("LK1b (demo) pulse: hidden until picked; Online shows me; At the gym with no gym asks which; samples are labelled", () => {
+    assert.equal(first.me.status, "hidden"); assert.equal(first.me.picked, false);
+    assert.equal(shown.me.status, "online"); assert.equal(shown.me.picked, true);
+    assert.equal(noGym, PRESENCE_GYM);
+    assert.ok(shown.people.length >= 1 && shown.people.every((p) => p.sample === true), "every demo person is a sample");
+    assert.ok(Number.isFinite(Date.parse(shown.now)));
+  });
   test("GC-S34 (demo) join refused until named; the name rule matches the server", () => {
     assert.equal(refused, NAME_FIRST);
     assert.equal(named, 'Take out "714 555 0134". Your name is shown to other members.');
-    assert.equal(joined.session.joined, true);
+    assert.ok(["requested", "locked"].includes(joined.session.my), "the join went through (a request, or in at once)");
   });
 }
 
@@ -420,6 +451,250 @@ test("GC-7 sample gyms: say so, aren't in the directory, aren't real ids, and ev
     assert.ok(labels.includes(s.gym), s.gym); assert.equal(s.gym_key, "id:" + s.gym_id);
   }
   for (const [old, id] of Object.entries(OLD_SAMPLE_GYMS)) assert.ok(SAMPLE_GYMS.some((g) => g.id === id), old);
+});
+
+test("LS7.1#1 every lift_rule(p_rules, 'key', n) default in schema.sql equals lockRules()[key]", () => {
+  const sql = readFileSync(new URL("../server/schema.sql", import.meta.url), "utf8");
+  const found = [...sql.matchAll(/lift_rule\(p_rules, '([a-z_]+)', (\d+)\)/g)];
+  assert.ok(found.length >= 35, "the presence and lock-in defaults are there");
+  const r = lockRules();
+  for (const [, key, n] of found) assert.equal(r[key], Number(n), key);
+  const keys = new Set(found.map((f) => f[1]));
+  for (const k of ["span", "close", "instant", "late_cancel", "grace", "late_from", "late_max", "checkin_before", "checkin_after", "max_pending",
+    "max_my_pending", "ask_lead", "ask_days", "ask_ttl_h", "ask_close", "ask_max", "ask_cool_d", "new_h", "new_max", "not_again_d", "ask_strangers"]) {
+    assert.ok(keys.has(k), `schema.sql reads ${k}`);
+  }
+  // the cancel reasons and the lift_partners_shape check list the same six
+  const shape = sql.match(/cancel_reason in \(([^)]+)\)/)[1].match(/'([a-z]+)'/g).map((x) => x.slice(1, -1));
+  assert.deepEqual(shape, CANCEL_REASONS.map((c) => c.id));
+  // lift_drop stores only a listed reason: its list is the same six too (js/lockin.js reads CANCEL_REASONS itself)
+  const drop = sql.match(/p_reason in \(([^)]+)\)/)[1].match(/'([a-z]+)'/g).map((x) => x.slice(1, -1));
+  assert.deepEqual(drop, CANCEL_REASONS.map((c) => c.id), "lift_drop's reason list");
+});
+
+const T0 = Date.parse("2027-04-01T17:00:00Z"), atMin = (m) => new Date(T0 + m * 60000).toISOString();
+const sess = (extra = {}) => ({ starts_at: atMin(0), instant: false, partners_wanted: 2, ...extra });
+
+test("LS7.1#2 isInstant: a Test Day; a session 119 min after posting; one 120 min after", () => {
+  assert.equal(isInstant("Test day", atMin(3 * 1440), atMin(0)), true);
+  assert.equal(isInstant("Legs", atMin(119), atMin(0)), true);
+  assert.equal(isInstant("Legs", atMin(120), atMin(0)), false);
+  assert.equal(minsToStart(atMin(0), T0 - 90 * 60000), 90);
+});
+
+test("LS7.1#3 requestOpen at T-61, T-60, T-59: true, false, false; requestExpired false, true, true; an instant session never expires", () => {
+  const s = sess(), row = { status: "requested" };
+  assert.equal(requestCloses(s.starts_at), T0 - 60 * 60000);
+  assert.deepEqual([-61, -60, -59].map((m) => requestOpen(s, T0 + m * 60000)), [true, false, false]);
+  assert.deepEqual([-61, -60, -59].map((m) => requestExpired(row, s, T0 + m * 60000)), [false, true, true]);
+  const inst = sess({ instant: true });
+  assert.equal(requestExpired(row, inst, T0 - 1000), false); assert.equal(requestOpen(inst, T0 - 1000), true); assert.equal(requestOpen(inst, T0), false);
+  assert.equal(requestExpired({ status: "locked" }, s, T0), false);
+});
+
+test("LS7.1#4 partnerState: none, requested, locked, declined, out; a request past the close is out with partnerWhy timeout", () => {
+  const s = sess(), early = T0 - 3 * 3600e3;
+  assert.deepEqual([null, { status: "requested" }, { status: "locked" }, { status: "declined", end_code: "declined" }, { status: "expired", end_code: "filled" }]
+    .map((r) => partnerState(r, s, early)), ["none", "requested", "locked", "declined", "out"]);
+  assert.equal(partnerState({ status: "cancelled", end_code: "withdrawn" }, s, early), "out");
+  assert.equal(partnerState({ status: "requested" }, s, T0 - 30 * 60000), "out");
+  assert.equal(partnerWhy({ status: "requested", end_code: null }, s, T0 - 30 * 60000), "timeout");
+  assert.equal(partnerWhy({ status: "expired", end_code: "filled" }, s, early), "filled");
+  assert.equal(partnerWhy({ status: "requested", end_code: null }, s, early), null);
+});
+
+test("LS7.1#5 canAskAgain: declined, ended by the host, late: no; withdrawn, filled: yes", () => {
+  assert.deepEqual([
+    { status: "declined", ended_by: "host", end_code: "declined" }, { status: "cancelled", ended_by: "host", end_code: "removed" },
+    { status: "cancelled", ended_by: "partner", end_code: "cant_make_it", late_cancel: true }, { status: "cancelled", ended_by: "partner", end_code: "withdrawn" },
+    { status: "expired", ended_by: "system", end_code: "filled" },
+  ].map(canAskAgain), [false, false, false, true, true]);
+  assert.equal(canAskAgain(null), true);
+});
+
+test("LS7.1#6 isLateCancel: T-121; T-119 locked 6 min ago; T-119 locked 4 min ago; T+1 → false, true, false, false", () => {
+  const lockedAgo = (now, m) => new Date(now - m * 60000).toISOString();
+  const at = (m) => T0 + m * 60000;
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(-121), 60), at(-121)), false);
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(-119), 6), at(-119)), true);
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(-119), 4), at(-119)), false);
+  assert.equal(isLateCancel(atMin(0), lockedAgo(at(1), 300), at(1)), false);
+});
+
+test("LS7.1#7 clashes: starts 89, 90 and -89 min apart → true, false, true; canMove and canLock mirror lift_edit and lift_lock", () => {
+  assert.equal(clashes(atMin(0), atMin(89)), true); assert.equal(clashes(atMin(0), atMin(90)), false); assert.equal(clashes(atMin(0), atMin(-89)), true);
+  assert.equal(LOCK.sessionMin, 90);
+  assert.equal(canMove(0), true); assert.equal(canMove(1), false);
+  const s = sess(), req = { status: "requested" }, early = T0 - 3 * 3600e3;
+  assert.deepEqual(canLock(req, s, 0, early), { ok: true });
+  assert.deepEqual(canLock(req, s, 2, early), { ok: false, reason: "full" });
+  assert.deepEqual(canLock(req, s, 0, T0 - 30 * 60000), { ok: false, reason: "expired" });
+  assert.deepEqual(canLock({ status: "declined" }, s, 0, early), { ok: false, reason: "expired" });
+  assert.deepEqual(canLock(req, s, 0, T0), { ok: false, reason: "started" });
+});
+
+test("LS7.1#13 countdown: 2 d 4 h, 3 h 5 min, 12 min, 20 s, -8 min", () => {
+  const before = (m) => T0 - m * 60000;
+  assert.equal(countdown(atMin(0), before(2 * 1440 + 4 * 60)), "in 2 d 4 h");
+  assert.equal(countdown(atMin(0), before(3 * 60 + 5)), "in 3 h 05 min");
+  assert.equal(countdown(atMin(0), before(12)), "in 12 min");
+  assert.equal(countdown(atMin(0), T0 - 20000), "now");
+  assert.equal(countdown(atMin(0), T0 + 8 * 60000), "started 8 min ago");
+});
+
+test("LS7.1#12 GC-L10 placeVisible compares gym keys: a home gym held 7 days, my live gym, a connection, a partner; nothing else", () => {
+  const now = Date.parse("2027-04-01T17:00:00Z"), days = (d) => new Date(now - d * 864e5).toISOString();
+  const at = { gym: "Iron Works", gym_key: "tx:" + typedKey("Iron Works") };
+  // LS7.1#12
+  assert.equal(placeVisible({ home_gym_key: "tx:" + typedKey("iron  works"), home_gym_since: days(8) }, at, {}, now), true, "same home gym typed differently");
+  assert.equal(placeVisible({ gym_key: at.gym_key }, at, {}, now), true, "my own live status there");
+  assert.equal(placeVisible({}, at, { connected: true }, now), true, "a connection");
+  assert.equal(placeVisible({}, at, { partner: true }, now), true, "a partner within 12 h");
+  assert.equal(placeVisible({ home_gym_key: "tx:forge", home_gym_since: days(30), gym_key: "tx:forge" }, at, {}, now), false, "none of these");
+  assert.equal(placeVisible({ gym_key: "" }, { gym: "", gym_key: "" }, { connected: true }, now), false, "a person with no place");
+  // GC-L10
+  const eos = { gym: "EoS Fitness · Anaheim", gym_key: "id:g00ip" };
+  assert.equal(placeVisible({ gym_key: "id:g00ip" }, eos, {}, now), true, "same listed gym");
+  assert.equal(placeVisible({ gym_key: "id:g00iq" }, eos, {}, now), false, "another branch of the chain");
+  assert.equal(placeVisible({ gym_key: "tx:barbell annex" }, { gym: "Barbell Annex", gym_key: "tx:barbell annex" }, {}, now), true, "typed, same");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: days(2) }, eos, {}, now), false, "home gym set 2 days ago");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: days(8) }, eos, {}, now), true, "home gym set 8 days ago");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: days(PRESENCE.homeHoldDays) }, eos, {}, now), true, "exactly 7 days");
+  assert.equal(placeVisible({ home_gym_key: "id:g00ip", home_gym_since: null }, eos, {}, now), false, "no since: not held");
+  assert.equal(placeVisible({ gym_key: "id:g00ip" }, eos, {}, now - 60000), true, "my live status set a minute ago");
+  assert.equal(placeVisible({ gym_key: "" }, { gym: "x", gym_key: "" }, {}, now), false, "an empty key matches nothing");
+});
+
+test("LS7.1#14 the typed gym key: \"Gold's Gym, Venice\", \"golds gym venice\" and \"The Gold’s Gym Venice\" are one gym; Iron Works isn't", () => {
+  const k = ["Gold's Gym, Venice", "golds gym venice", "The Gold’s Gym Venice"].map(typedKey);
+  assert.equal(new Set(k).size, 1, k.join(" | "));
+  assert.notEqual(typedKey("Iron Works"), k[0]);
+});
+
+test("LS7.1#22 presenceState: hidden beats a live spot; spot; spot over with gym left; a fresh heartbeat; a 151 s old one", () => {
+  const now = Date.parse("2027-04-01T17:00:00Z"), t = (s) => new Date(now + s * 1000).toISOString();
+  const states = [
+    { hidden: true, spot_until: t(600), gym_until: t(600), seen_at: t(0), gym: "Iron Works" },
+    { hidden: false, spot_until: t(600), gym_until: t(900), seen_at: t(-400), gym: "Iron Works" },
+    { hidden: false, spot_until: t(-1), gym_until: t(900), seen_at: t(-400), gym: "Iron Works" },
+    { hidden: false, spot_until: null, gym_until: null, seen_at: t(-10), gym: "Iron Works" },
+    { hidden: false, spot_until: null, gym_until: null, seen_at: t(-151), gym: "Iron Works" },
+  ].map((r) => presenceState(r, now));
+  assert.deepEqual(states.map((s) => s.status), ["hidden", "spot", "gym", "online", "off"]);
+  assert.equal(states[1].until, t(600)); assert.equal(states[3].gym, "", "Online shows no place"); assert.equal(presenceState(null, now).status, "off");
+});
+
+test("LS7.1#23 (validTz half) validTz: a real zone yes; \"\" and \"Mars/Base\" no", () => {
+  assert.equal(validTz("America/Los_Angeles"), true);
+  assert.equal(validTz(""), false); assert.equal(validTz("Mars/Base"), false); assert.equal(validTz(undefined), false); assert.equal(validTz(42), false);
+});
+
+test("LS4.6 checkPresence: the five sets or a heartbeat; a gym is optional, but 2 to 60 characters and no contact details when sent", () => {
+  assert.deepEqual(checkPresence({}), { ok: true, value: { set: null, gym: "" } });
+  for (const set of ["online", "gym", "spot", "hidden", "away"]) assert.equal(checkPresence({ set }).ok, true, set);
+  assert.equal(checkPresence({ set: "dance" }).reason, "Pick a status.");
+  assert.equal(checkPresence({ set: "gym", gym: "x" }).ok, false);
+  assert.equal(checkPresence({ set: "gym", gym: "x".repeat(61) }).ok, false);
+  assert.match(checkPresence({ set: "spot", gym: "Lot behind Iron Works text 714 555 0134" }).reason, /^Take out/);
+  assert.deepEqual(checkPresence({ set: "spot", gym: "  Iron   Works " }).value, { set: "spot", gym: "Iron Works" });
+  assert.equal(checkPresence({ set: "online", gym: "714 555 0134" }).value.gym, "", "a gym with Online is ignored");
+});
+
+/* ── notices (SPEC 4.8, slice LK2b) ── */
+const NS = { id: "s1", host_id: "h", focus: "Legs", gym: "Iron Works", date: "2027-05-04", start_min: 1080, tz: "UTC", partners_wanted: 2 };
+const NAMES = { h: "Maya L.", b: "Sam K.", c: "Dev R.", d: "Rhea P." };
+const AT = new Date("2027-05-03T12:00:00Z");
+const nctx = (o = {}) => ({ me: "b", session: NS, names: NAMES, levels: { b: "intermediate" }, at: AT, ...o });
+test("LS7.1#26 noticesFor: the right person, kind and ref for every answer; closed[], cleared[] and told[] in one place; no email or contact in facts", () => {
+  const sec = Math.floor(AT.getTime() / 1000);
+  assert.deepEqual(noticesFor("join", { code: "ok", status: "requested", again: false, closed: [], cleared: [] }, nctx()).map((n) => [n.to, n.kind, n.ref]), [["h", "request_new", "s1:b"]]);
+  assert.deepEqual(noticesFor("join", { code: "ok", status: "requested", again: true }, nctx()), [], "again tells nobody");
+  assert.deepEqual(noticesFor("join", { code: "full" }, nctx()), []);
+  const inst = noticesFor("join", { code: "ok", status: "locked", again: false, closed: ["c", "d"], cleared: [] }, nctx({ locked: 2 }));
+  assert.deepEqual(inst.map((n) => [n.to, n.kind, n.facts.why ?? null]), [["h", "joined", null], ["c", "request_closed", "filled"], ["d", "request_closed", "filled"]]);
+  const req = "2027-05-02T09:00:00.000Z", rsec = Math.floor(Date.parse(req) / 1000);
+  assert.deepEqual(noticesFor("lock", { code: "ok", again: false, closed: [], cleared: [] }, nctx({ me: "h", target: "b", requested_at: req })).map((n) => [n.to, n.kind, n.ref, n.actor_id]), [["b", "locked", `s1:b:${rsec}`, "h"]]);
+  assert.deepEqual(noticesFor("decline", { code: "ok", was: "requested", now: "declined" }, nctx({ me: "h", target: "b", requested_at: req })).map((n) => [n.kind, n.ref]), [["declined", `s1:b:${rsec}`]]);
+  assert.deepEqual(noticesFor("cancel", { code: "ok", was: "requested", now: "cancelled" }, nctx()), [], "a withdrawn request tells nobody");
+  const out = noticesFor("cancel", { code: "ok", was: "locked", now: "cancelled", private: true, emptied: true, host_id: "h" }, nctx({ reason: "work" }));
+  assert.deepEqual(out.map((n) => [n.to, n.kind, n.ref, n.facts.private, n.facts.emptied, n.facts.reason]), [["h", "partner_out", `s1:b:${sec}`, true, true, "work"]]);
+  assert.equal(noticeLine(out[0], 0, AT), "Sam K. can't make it · Work came up. That session is off.");
+  assert.equal(noticesFor("cancel", { code: "ok", was: "locked", host_id: "h" }, nctx({ reason: "phone me" }))[0].facts.reason, null, "only a listed reason");
+  assert.deepEqual(noticesFor("remove", { code: "ok", was: "locked" }, nctx({ me: "h", target: "b" })).map((n) => [n.to, n.kind, n.facts.why]), [["b", "session_off", "removed"]]);
+  const off = noticesFor("call_off", { code: "ok", again: false, told: [{ lifter_id: "b", was_locked: true }, { lifter_id: "c", was_locked: false }] }, nctx({ me: "h" }));
+  assert.deepEqual(off.map((n) => [n.to, n.kind, n.ref]), [["b", "session_off", "s1"], ["c", "request_closed", `s1:c:${sec}:session_off`]]);
+  assert.deepEqual(noticesFor("edit", { code: "ok", moved: true, why: "moved", closed: ["c"] }, nctx({ me: "h" })).map((n) => [n.to, n.facts.why]), [["c", "moved"]]);
+  const other = { ...NS, id: "s2", host_id: "b" };
+  const cl = noticesFor("lock", { code: "ok", closed: [], cleared: [{ kind: "request", session_id: "s3", lifter_id: "b", host_id: "d" }, { kind: "session", session_id: "s2", host_id: "b", told: ["c"] },
+    { kind: "ask", ask_id: "k1", from_id: "b", to_id: "d", busy_id: "b" }] }, nctx({ me: "h", target: "b", with: "Maya L.", sessions: { s2: other, s3: { ...NS, id: "s3", host_id: "d" } } }));
+  assert.deepEqual(cl.map((n) => [n.to, n.kind, n.facts.why ?? null]), [["b", "locked", null], ["b", "request_closed", "busy"], ["b", "cleared", null], ["c", "request_closed", "session_off"], ["d", "ask_closed", "closed"], ["b", "ask_closed", "busy"]]);
+  assert.ok(cl.every((n) => !noticeLine(n, 0, AT).includes("booked")), "never says booked");
+  const sw = noticesFor("sweep", { code: "ok", requests: [{ session_id: "s1", lifter_id: "c", host_id: "h" }], asks: [{ id: "k2", from_id: "b", to_id: "d" }] }, nctx({ sessions: { s1: NS } }));
+  assert.deepEqual(sw.map((n) => [n.to, n.kind, n.facts.why]), [["c", "request_closed", "timeout"], ["b", "ask_closed", "expired"]]);
+  const all = [inst, out, off, cl, sw].flat();
+  for (const n of all) for (const v of Object.values(n.facts)) assert.ok(!String(v).includes("@") && !contactIn(String(v ?? "")), `${n.kind}: ${v}`);
+});
+
+test("LK3 noticesFor(release): the people in a released member's sessions are told with that member's name; a waiting request tells its host nothing; only an asker hears an ask closed; the moderator's take-down reads as off, not called off", () => {
+  const sec = Math.floor(AT.getTime() / 1000);
+  const hosted = { ...NS, id: "s2", host_id: "b" }, theirs = { ...NS, id: "s1", host_id: "h" }, priv = { ...NS, id: "s4", host_id: "d", visibility: "private" }, waited = { ...NS, id: "s5", host_id: "c" };
+  const r = [{ kind: "session", session_id: "s2", told: [{ lifter_id: "c", was_locked: true }, { lifter_id: "d", was_locked: false }] },
+    { kind: "partner", session_id: "s1", host_id: "h", was_locked: true }, { kind: "partner", session_id: "s4", host_id: "d", was_locked: true },
+    { kind: "partner", session_id: "s5", host_id: "c", was_locked: false }, { kind: "ask", ask_id: "k1", other_id: "h", other_asked: true },
+    { kind: "ask", ask_id: "k2", other_id: "c", other_asked: false }];
+  const out = noticesFor("release", r, { me: "b", names: NAMES, at: AT, sessions: { s1: theirs, s2: hosted, s4: priv, s5: waited } });
+  assert.deepEqual(out.map((n) => [n.to, n.kind, n.ref, n.actor_id]), [["c", "session_off", "s2", "b"], ["d", "request_closed", `s2:d:${sec}:session_off`, "b"],
+    ["h", "partner_out", `s1:b:${sec}`, "b"], ["d", "partner_out", `s4:b:${sec}`, "b"], ["h", "ask_closed", "k1", "b"]]);
+  assert.match(noticeLine(out[0], 0, AT), /^Legs with Sam K\. · .* is off\.$/);
+  assert.equal(noticeLine(out[2], 0, AT), "Sam K. can't make it. The spot is open again.");
+  assert.equal(noticeLine(out[3], 0, AT), "Sam K. can't make it. That session is off.");
+  assert.equal(noticeLine(out[4], 0, AT), "Your ask to Sam K. closed.");
+  assert.deepEqual(noticesFor("release", [], { me: "b" }), []);
+  const down = noticesFor("call_off", { code: "ok", again: false, told: [{ lifter_id: "b", was_locked: true }] }, nctx({ me: null, why: "taken_down" }));
+  assert.deepEqual(down.map((n) => [n.to, n.kind, n.facts.why]), [["b", "session_off", "taken_down"]]);
+  assert.match(noticeLine(down[0], 2, AT), /^Legs with Maya L\. · .* is off\. 2 more near your level\.$/);
+  assert.equal(noticeEmail(down[0], AT).policy, "now");
+});
+
+test("LS7.1#27 noticeLine and noticeEmail: a line for every listed kind, \"\" for the unlisted ones; never-emailed kinds are never", () => {
+  const f = { name: "Maya L.", focus: "Legs", gym: "Iron Works", date: "2027-05-04", start_min: 1080, tz: "UTC", minutes: 10, with: "Dev R." };
+  for (const kind of Object.keys(NOTICE_KINDS)) {
+    const line = noticeLine({ kind, facts: { ...f, why: "timeout" } }, 0, AT);
+    if (NOTICE_UNLISTED.includes(kind)) assert.equal(line, "", kind); else assert.ok(line.length > 5, kind);
+    const mail = noticeEmail({ kind, facts: f }, AT);
+    if (NOTICE_KINDS[kind] === "never") assert.equal(mail.policy, "never", kind); else assert.ok(mail.subject && mail.line, kind);
+  }
+  assert.equal(noticeLine({ kind: "locked", facts: f }, 0, AT), "Maya L. locked you in · Legs · Tomorrow 6:00 PM.");
+  assert.equal(noticeLine({ kind: "declined", facts: f }, 4, AT), "Maya L. went with someone else this time. 4 more near your level.");
+  assert.equal(noticeLine({ kind: "declined", facts: f }, 0, AT), "Maya L. went with someone else this time.");
+  for (const [why, line] of [["timeout", "Maya L. didn't answer in time for Tomorrow 6:00 PM."], ["filled", "That spot went to someone else."], ["moved", "Maya L. moved the session to Tomorrow 6:00 PM. Ask again if that works."],
+    ["session_off", "Maya L. called off Tomorrow 6:00 PM."], ["busy", "Closed: you're locked in with Dev R. at that time."], ["account", ""]]) {
+    assert.equal(noticeLine({ kind: "request_closed", facts: { ...f, why } }, 0, AT), line, why);
+  }
+  assert.equal(noticeLine({ kind: "session_off", facts: { ...f, why: "removed" } }, 0, AT), "You're no longer in Maya L.'s session · Tomorrow 6:00 PM.");
+  assert.equal(noticeEmail({ kind: "request_new", facts: { ...f, level: "advanced" } }, AT).subject, "Maya L. wants to join your Legs session");
+  assert.equal(noticeEmail({ kind: "partner_out", facts: f }, AT).policy, "now");
+});
+
+test("LS7.1#28 inboxBadge: nothing; a dot for news; the count; 9+", () => {
+  assert.deepEqual(inboxBadge({ todo: 0, news: 0 }), { text: "", dot: false, label: "" });
+  assert.deepEqual(inboxBadge({ todo: 0, news: 2 }), { text: "", dot: true, label: "New in Sessions" });
+  assert.deepEqual(inboxBadge({ todo: 3, news: 1 }), { text: "3", dot: false, label: "3 things need your answer" });
+  assert.equal(inboxBadge({ todo: 12 }).text, "9+"); assert.equal(inboxBadge({ todo: 1 }).label, "1 thing needs your answer");
+  assert.deepEqual(inboxBadge(null), { text: "", dot: false, label: "" });
+});
+
+test("LS7.1#29 primaryOf: an open check-in, else the first answer, else the first review, else post", () => {
+  const T = "2027-05-03T12:20:00.000Z";
+  const locked = [{ session: { id: "s1", starts_at: T }, me_here: false }];
+  const answer = [{ type: "request", session: { id: "s2" } }];
+  const reviews = [{ session: { id: "s3" } }];
+  assert.deepEqual(primaryOf({ locked, answer }, reviews, AT), { type: "checkin", id: "s1" });
+  assert.deepEqual(primaryOf({ locked: [{ ...locked[0], me_here: true }], answer }, reviews, AT), { type: "answer", id: "s2" }, "checked in already");
+  assert.deepEqual(primaryOf({ locked: [{ session: { id: "s1", starts_at: "2027-05-03T13:00:00Z" }, me_here: false }], answer }, reviews, AT), { type: "answer", id: "s2" }, "check-in not open yet");
+  assert.deepEqual(primaryOf({ answer: [{ type: "ask", ask: { id: "k1" } }] }, [], AT), { type: "answer", id: "k1" });
+  assert.deepEqual(primaryOf({}, reviews, AT), { type: "review", id: "s3" });
+  assert.deepEqual(primaryOf({}, [], AT), { type: "post", id: null });
 });
 
 console.log(`levels: ${passed} tests passed`);

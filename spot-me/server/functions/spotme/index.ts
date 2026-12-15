@@ -4,8 +4,9 @@
 // (Authorization: Bearer <access token>, never an email in the body), a rate limit per action, then the work.
 // Other members only ever see a short name ("Maya L.") and a level: never an email.
 //
-// POST { action: "board" }                              → { me, sessions, typed }    anyone (signed in adds me/mine/joined);
-//                                                                                     typed: gyms members typed in (open or last 30 days)
+// POST { action: "board" }                              → { now, me, sessions, typed } anyone (signed in adds me/mine/joined/my);
+//                                                                                     typed: gyms members typed in (open or last 30 days).
+//                                                                                     Private sessions never; partners = locked in only
 // POST { action: "profile_save", name?, level?, home_gym?, home_gym_id? } → { me }    member: the home gym goes through placeFrom
 //                                                                                     (a closed id only when unchanged); a new key
 //                                                                                     is one `place` call (1 per 10 min, the first
@@ -13,10 +14,20 @@
 // POST { action: "post", session }                      → { session }                member: one upcoming open session each;
 //                                                                                     session.gym_id (a listed gym) or session.gym (typed),
 //                                                                                     decided by placeFrom (_shared/gyms.js)
-// POST { action: "edit", id, session }                  → { session }                host: partners are emailed if time/place changed
-// POST { action: "delete", id }                         → { ok }                     host: partners are emailed
-// POST { action: "join", id }                           → { session }                member: the host is emailed
-// POST { action: "leave", id }                          → { session }                member: the host is emailed
+// The lock-in (SPEC 3.2, slice LK2b): every write below goes through one lift_* SQL function (_shared/lockin.ts), and every
+// "who is told" through noticesFor + tell (one notice per person per event, never twice). Nothing changes once a session
+// has started (I7): no leaving, deleting or moving it, so reviews and no-show reports keep their pairing (scan #6 #28 #49 #73).
+// POST { action: "edit", id, session }                  → { session, closed }        host: time and place fixed once anyone is locked in;
+//                                                                                     who it's for fixed once anyone asked; waiting requests close
+// POST { action: "delete", id }                         → { ok, late }               host: lift_call_off; locked partners told session_off
+// POST { action: "join", id, seen? }                    → { session, status }        member in good standing: a request ("requested"), or
+//                                                                                     locked in at once on a Test Day or a post under 2 h away
+// POST { action: "lock", id, lifter }                   → { session, closed }        host: lock a request in
+// POST { action: "decline", id, lifter }                → { ok }                     host: "Not this time" (in-app only)
+// POST { action: "cancel", id, only?, reason?, late_ok?, lifter? } → { ok, late, session }  withdraw a request, can't make it, or
+//                                                                                     (lifter) the host removes a partner. "leave" = cancel
+// POST { action: "sessions" }                           → the inbox (SPEC 3.3)       member
+// POST { action: "seen" }                               → { ok }                     member: my notices are read
 // POST { action: "report", kind, id, reason, text? }    → { ok }                     member: moderators are emailed; 3 reports hide a session
 // POST { action: "calendar_link" }                      → { url }                    member: makes the private feed link once (409 if there is one)
 // POST { action: "calendar_reset" }                     → { url }                    member: a new feed link; the old one stops working
@@ -30,6 +41,13 @@
 // POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each
 // POST { action: "review_hide", id }                    → { ok }                     member: hide a review written about you
 // POST { action: "reviews_wall" }                       → { reviews }                anyone: recent public reviews (never no-shows)
+// POST { action: "pulse", set?, gym?, gym_id?, tz? }     → { now, code, me, people, counts, inbox }   presence (SPEC 3.2, 2.5):
+//                                                                                     anyone gets the counts; a signed-in member in good
+//                                                                                     standing also the list (short names; a gym and an
+//                                                                                     until only where placeVisible allows) and their own
+//                                                                                     status. set: online | gym | spot | hidden | away.
+//                                                                                     Also sweeps my timed-out requests and returns the
+//                                                                                     inbox counts { todo, news } (null when braked)
 //
 // The training side (workouts, feed, messages, moderation, settings) is the `spotme-train` function.
 //
@@ -41,11 +59,15 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
+import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
+  checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
+import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
+import { lift, lockedIds, peopleFacts, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
 
@@ -58,19 +80,27 @@ const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleadi
 const HIDE_AFTER_REPORTS = 3;
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 
+// SPEC 3.2's error sentences. {Name}, {Host}, {when} are filled where the call has them.
+const FAILED = "Couldn't save that just now. Nothing was changed. Try again.";
+const GONE = "That session is no longer on the board.";
+const STARTED_OUT = "It's already started. Say how it went in the review.";
 const JOIN_SAYS: Record<string, [number, string]> = {
-  gone: [404, "That session is no longer on the board."],
+  gone: [404, GONE],
   started: [409, "This session has already started."],
   host: [409, "You're hosting this one."],
-  already: [409, "You've already joined."],
+  not_again: [409, "This one's closed to you. There are others on the board."],
   full: [409, "This session is full."],
   open_to: [403, "This session is for one group only. Set Men or Women on your profile if it applies to you."],
+  closing: [409, "Requests for this one have closed. It starts within the hour."],
+  crowded: [409, "A few people are already waiting on this one. Try another, or look again later."],
+  too_many: [409, "You have 5 requests waiting. Withdraw one first."],
 };
 const EDIT_SAYS: Record<string, [number, string]> = {
   not_host: [403, "Only the host can edit this session."],
-  gone: [404, "That session is no longer on the board."],
+  gone: [404, GONE],
+  private: [409, "A session you set up by asking can't be edited. Call it off and ask again."],
   started: [409, "This session has already started, so it can't be changed."],
-  below_joined: [409, "More people have joined than that. Partners wanted can't go below the number who joined."],
+  frozen: [409, "People are waiting or locked in, so who it's for can't change now."],
 };
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
@@ -135,14 +165,30 @@ async function handle(req: Request): Promise<Response> {
     : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.requester_id === me?.id && !link.ended_at ? "outgoing" : "none";
   async function memberView(id: string) {
-    const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact").eq("id", id).maybeSingle();
+    const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up").eq("id", id).maybeSingle();
     if (!m) return null;
     const self = !!me && me.id === id;
     const link = me && !self ? await linkWith(id) : null;
     const connection = self ? "self" : me ? stateOf(link) : "none";
     const open = self || connection === "connected";
+    // SPEC 3.2 `member`: may I ask them to train (LK7 sends it), the ask waiting between us, and their open board session.
+    // A visitor gets can_ask false, ask null, session null (D31: profiles stay open to anyone)
+    let ask: any = null, session: any = null, canAsk = false;
+    if (me && !self) {
+      const { data: a1 } = await db.from("lift_asks").select("*").eq("from_id", me.id).eq("to_id", id).eq("status", "pending");
+      const { data: a2 } = await db.from("lift_asks").select("*").eq("from_id", id).eq("to_id", me.id).eq("status", "pending");
+      const a = [...(a1 ?? []), ...(a2 ?? [])][0];
+      if (a) ask = { id: a.id, mine: a.from_id === me.id, with: { id: m.id, name: shortName(m.display_name), level: m.level ?? null, shows_up: m.shows_up === true },
+        gym: a.gym, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus, status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
+      const from = m.asks_from ?? "everyone";
+      canAsk = !me.banned_at && !m.banned_at && !a && (from === "everyone" || (from === "connections" && connection === "connected"));
+    }
+    if (me && !self) {
+      const { data: theirs } = await db.from("lift_sessions").select("*").eq("host_id", id).eq("status", "open").is("hidden_at", null).eq("visibility", "board").gt("starts_at", nowIso()).order("starts_at").limit(1);
+      if (theirs?.length && !m.banned_at) [session] = await decorate(theirs);
+    }
     return {
-      id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection,
+      id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session,
       note: connection === "incoming" ? link?.note ?? "" : "",
       ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
       ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
@@ -164,24 +210,39 @@ async function handle(req: Request): Promise<Response> {
       recent: recent.map((r: any) => ({ ...(self ? { id: r.id } : {}), from: name.get(r.reviewer_id) ?? "Member", outcome: r.outcome, tags: r.tags ?? [], note: r.note, at: r.created_at })),
     };
   }
-  // the people in a session: host plus everyone who joined
-  async function peopleIn(s: any) { return [s.host_id, ...(await partnerIds(s.id))]; }
+  // the people in a session: the host and the partners locked in (a waiting or declined requester never counts)
+  async function peopleIn(s: any) { return [s.host_id, ...(await lockedIds(db, s.id))].filter(Boolean); }
 
-  // ── reading sessions the way other members see them ──
+  // ── reading sessions the way other members see them (SessionView, SPEC 3.1) ──
+  // partners: locked in only. my: my own row read through partnerState (null when I have none). A host who deleted
+  // their account reads as "Member" (C27). requests: people waiting, on the host's own sessions only.
   async function decorate(rows: any[]) {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
-    const { data: links } = await db.from("lift_partners").select("session_id, lifter_id, joined_at").in("session_id", ids).order("joined_at");
-    const people = [...new Set([...rows.map((r) => r.host_id), ...(links ?? []).map((l: any) => l.lifter_id)])];
-    const { data: lifters } = await db.from("lifters").select("id, display_name, level").in("id", people);
-    const who = new Map((lifters ?? []).map((l: any) => [l.id, { id: l.id, name: shortName(l.display_name), level: l.level ?? null }]));
+    const { data: links } = await db.from("lift_partners").select("session_id, lifter_id, joined_at, status, requested_at, locked_at, ended_by, end_code, late_cancel")
+      .in("session_id", ids).order("joined_at");
+    const all = links ?? [];
+    const locked = all.filter((l: any) => l.status === "locked");
+    const people = [...new Set([...rows.map((r) => r.host_id), ...locked.map((l: any) => l.lifter_id)].filter(Boolean))];
+    const { data: lifters } = people.length ? await db.from("lifters").select("id, display_name, level, shows_up").in("id", people) : { data: [] };
+    const who = new Map((lifters ?? []).map((l: any) => [l.id, { id: l.id, name: shortName(l.display_name), level: l.level ?? null, shows_up: l.shows_up === true }]));
+    const now = nowDate();
     return rows.map((r) => {
-      const partners = (links ?? []).filter((l: any) => l.session_id === r.id).map((l: any) => who.get(l.lifter_id)).filter(Boolean);
+      const partners = locked.filter((l: any) => l.session_id === r.id).map((l: any) => who.get(l.lifter_id)).filter(Boolean)
+        .map((p: any) => ({ id: p.id, name: p.name, level: p.level }));
+      const row = me ? all.find((l: any) => l.session_id === r.id && l.lifter_id === me.id) ?? null : null;
+      const state = row ? partnerState(row, r, now) : "none";
+      const my = state === "none" ? null : state;
+      const hosting = !!me && !!r.host_id && r.host_id === me.id;
       return {
         id: r.id, level: r.level, gym: r.gym, gym_id: r.gym_id ?? null, gym_key: r.gym_key ?? "", date: String(r.date).slice(0, 10), start_min: r.start_min, tz: r.tz, starts_at: r.starts_at,
         focus: r.focus, partners_wanted: r.partners_wanted, note: r.note ?? "", open_to: r.open_to ?? "everyone", created_at: r.created_at,
-        host: who.get(r.host_id) ?? { id: r.host_id, name: "Member", level: null }, partners,
-        mine: !!me && r.host_id === me.id, joined: !!me && partners.some((p: any) => p.id === me.id),
+        host: (r.host_id && who.get(r.host_id)) || { id: null, name: "Member", level: null, shows_up: false }, partners,
+        mine: hosting, joined: my === "locked", instant: !!r.instant, private: r.visibility === "private",
+        spots_left: Math.max(0, r.partners_wanted - partners.length), closes_at: r.instant ? null : new Date(requestCloses(r.starts_at)).toISOString(),
+        my, my_why: my === "declined" || my === "out" ? partnerWhy(row, r, now) : null, can_again: canAskAgain(row),
+        requests: hosting ? all.filter((l: any) => l.session_id === r.id && partnerState(l, r, now) === "requested").length : 0,
+        match: null,   // Best matches (LK6)
       };
     });
   }
@@ -189,42 +250,142 @@ async function handle(req: Request): Promise<Response> {
     const { data } = await db.from("lift_sessions").select("*").eq("id", id).maybeSingle();
     return data;
   };
-  const emailsOf = async (ids: string[]) => {
-    if (!ids.length) return [];
-    const { data } = await db.from("lifters").select("id, email, display_name, email_ok").in("id", ids);
-    return (data ?? []).filter((l: any) => l.email_ok !== false);
+  // ── the inbox (SPEC 3.3): everything in answer, locked and waiting is derived from the rows at read time with
+  // partnerState, never from notices (an expired request is simply not there). Notices feed only recent and news. ──
+  async function inbox() {
+    const now = nowDate(), n = now.getTime(), iso = now.toISOString();
+    const from = new Date(n - LOCK.checkinAfterMin * 60000).toISOString();
+    const { data: myRows } = await db.from("lift_partners").select("*").eq("lifter_id", me.id);
+    const { data: hosted } = await db.from("lift_sessions").select("*").eq("host_id", me.id).eq("status", "open").gte("starts_at", from).order("starts_at");
+    const rowSids = [...new Set((myRows ?? []).filter((r: any) => r.status === "requested" || r.status === "locked").map((r: any) => r.session_id))];
+    const { data: joinedS } = rowSids.length ? await db.from("lift_sessions").select("*").in("id", rowSids).eq("status", "open").gte("starts_at", from) : { data: [] };
+    const hostedIds = (hosted ?? []).map((x: any) => x.id);
+    const { data: onMine } = hostedIds.length ? await db.from("lift_partners").select("*").in("session_id", hostedIds) : { data: [] };
+    const { data: asksIn } = await db.from("lift_asks").select("*").eq("to_id", me.id).eq("status", "pending");
+    const { data: asksOut } = await db.from("lift_asks").select("*").eq("from_id", me.id).eq("status", "pending");
+    const liveAsk = (a: any) => Date.parse(a.expires_at) > n;
+    const all = [...(hosted ?? []), ...(joinedS ?? []).filter((x: any) => !hostedIds.includes(x.id))];
+    const lockedOf = (sid: string) => [...(onMine ?? []), ...(myRows ?? [])].filter((r: any) => r.session_id === sid && r.status === "locked");
+    // who else is in each committed session, with check-ins and running-late notes (LK4 writes them)
+    const committed = all.filter((x: any) => Date.parse(x.starts_at) + LOCK.checkinAfterMin * 60000 >= n
+      && (x.host_id === me.id ? (onMine ?? []).some((r: any) => r.session_id === x.id && r.status === "locked") : (myRows ?? []).some((r: any) => r.session_id === x.id && r.status === "locked")));
+    const cids = committed.map((x: any) => x.id);
+    const { data: lockedRows } = cids.length ? await db.from("lift_partners").select("session_id, lifter_id").in("session_id", cids).eq("status", "locked") : { data: [] };
+    const { data: here } = cids.length ? await db.from("session_checkins").select("session_id, lifter_id").in("session_id", cids) : { data: [] };
+    const { data: late } = cids.length ? await db.from("session_late").select("session_id, lifter_id, minutes, sent").in("session_id", cids) : { data: [] };
+    const askPeople = [...(asksIn ?? []).map((a: any) => a.from_id), ...(asksOut ?? []).map((a: any) => a.to_id)];
+    const requesters = (onMine ?? []).filter((r: any) => r.status === "requested").map((r: any) => r.lifter_id);
+    const ids = [...new Set([...committed.map((x: any) => x.host_id), ...(lockedRows ?? []).map((r: any) => r.lifter_id), ...askPeople, ...requesters].filter(Boolean))];
+    const { data: ppl } = ids.length ? await db.from("lifters").select("id, display_name, level, shows_up").in("id", ids) : { data: [] };
+    const person = (id: string) => { const l: any = (ppl ?? []).find((x: any) => x.id === id); return { id, name: l ? shortName(l.display_name) : "Member", level: l?.level ?? null, shows_up: l?.shows_up === true }; };
+    const views = new Map((await decorate(all)).map((v: any) => [v.id, v]));
+    const askView = (a: any) => ({ id: a.id, mine: a.from_id === me.id, with: person(a.from_id === me.id ? a.to_id : a.from_id), gym: a.gym, gym_id: a.gym_id ?? null,
+      date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus, status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null });
+
+    const answer: any[] = [];
+    for (const x of hosted ?? []) {
+      const waiting = (onMine ?? []).filter((r: any) => r.session_id === x.id && partnerState(r, x, now) === "requested")
+        .sort((a: any, b: any) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
+      for (const r of waiting) answer.push({ type: "request", session: views.get(x.id), from: person(r.lifter_id), requested_at: r.requested_at,
+        closes_at: views.get(x.id).closes_at, rivals: waiting.length - 1 });
+    }
+    for (const a of (asksIn ?? []).filter(liveAsk)) answer.push({ type: "ask", ask: askView(a) });
+    const deadline = (i: any) => Date.parse(i.type === "ask" ? i.ask.expires_at : i.closes_at ?? i.session.starts_at);
+    answer.sort((a, b) => deadline(a) - deadline(b));
+
+    const locked = committed.sort((a: any, b: any) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x: any) => {
+      const T = Date.parse(x.starts_at);
+      const inIt = [x.host_id, ...(lockedRows ?? []).filter((r: any) => r.session_id === x.id).map((r: any) => r.lifter_id)].filter(Boolean);
+      const lateOf = (id: string) => (late ?? []).find((l: any) => l.session_id === x.id && l.lifter_id === id) ?? null;
+      const hereOf = (id: string) => (here ?? []).some((h: any) => h.session_id === x.id && h.lifter_id === id);
+      return { session: views.get(x.id), role: x.host_id === me.id ? "host" : "partner",
+        people: inIt.filter((id: string) => id !== me.id).map((id: string) => ({ ...person(id), here: hereOf(id), late: lateOf(id)?.minutes ?? null })),
+        me_here: hereOf(me.id), me_late: lateOf(me.id)?.minutes ?? null, late_left: Math.max(0, LOCK.lateMax - (lateOf(me.id)?.sent ?? 0)),
+        // when I was locked in (a partner's own row; null for the host), so the page shows the late warning on time (SPEC 5.4)
+        my_locked_at: x.host_id === me.id ? null : (myRows ?? []).find((r: any) => r.session_id === x.id)?.locked_at ?? null,
+        opens_at: new Date(T - LOCK.checkinBeforeMin * 60000).toISOString(), closes_at: new Date(T + LOCK.checkinAfterMin * 60000).toISOString() };
+    });
+
+    const waiting: any[] = [];
+    for (const x of (joinedS ?? []).filter((y: any) => Date.parse(y.starts_at) > n)) {
+      const r = (myRows ?? []).find((y: any) => y.session_id === x.id);
+      if (partnerState(r, x, now) === "requested") waiting.push({ type: "request", session: views.get(x.id), closes_at: views.get(x.id).closes_at });
+    }
+    for (const a of (asksOut ?? []).filter(liveAsk)) waiting.push({ type: "ask", ask: askView(a) });
+
+    const post = (hosted ?? []).find((x: any) => x.visibility === "board" && !x.hidden_at && Date.parse(x.starts_at) > n && !lockedOf(x.id).length);
+    const hosting = post ? views.get(post.id) : null;
+
+    // recent: the newest notices a list shows (their own cards stand in for request_new, ask_new and starts_soon)
+    const { data: notes } = await db.from("lift_notices").select("*").eq("lifter_id", me.id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
+    const listed = (notes ?? []).filter((x: any) => !NOTICE_UNLISTED.includes(x.kind));
+    const { data: board } = me.level ? await db.from("lift_sessions").select("id, host_id, level").eq("status", "open").is("hidden_at", null).eq("visibility", "board").gt("starts_at", iso).limit(200) : { data: [] };
+    const near = (board ?? []).filter((x: any) => x.host_id && x.host_id !== me.id && isNear(me.level, x.level)).length;
+    const actors = [...new Set(listed.slice(0, 20).map((x: any) => x.actor_id).filter(Boolean))];
+    const { data: act } = actors.length ? await db.from("lifters").select("id, display_name, level, shows_up").in("id", actors) : { data: [] };
+    const actor = (id: string | null) => { const l: any = id && (act ?? []).find((x: any) => x.id === id); return l ? { id: l.id, name: shortName(l.display_name), level: l.level ?? null, shows_up: l.shows_up === true } : null; };
+    const recent = listed.slice(0, 20).map((x: any) => ({ id: x.id, kind: x.kind, at: x.created_at, read: !!x.read_at, session_id: x.session_id ?? null,
+      actor: actor(x.actor_id), line: noticeLine(x, near, now) })).filter((x: any) => x.line);
+    const news = listed.filter((x: any) => !x.read_at && noticeLine(x, 0, now)).length;
+
+    const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").order("created_at", { ascending: false }).limit(1);
+    const last = lastRows?.[0] ? { gym: lastRows[0].gym, gym_id: lastRows[0].gym_id ?? null, start_min: lastRows[0].start_min, tz: lastRows[0].tz, focus: lastRows[0].focus, level: lastRows[0].level,
+      partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
+    const todo = answer.length;   // open check-ins join the count when LK4 draws I'm here (demoInbox, identical)
+    return { now: iso, todo, news, answer, locked, waiting, hosting, recent, last };
+  }
+
+  const whenOf = (x: any) => whenLabel(String(x.date).slice(0, 10), x.start_min, nowDate(), x.tz);
+  // "busy" / "host_busy": the clash is one of my own sessions (only ever mine), so its time can be named
+  const busySay = async (withId: unknown) => {
+    const x = typeof withId === "string" && UUID.test(withId) ? await one(withId) : null;
+    return say(x ? `You're locked in at ${whenOf(x)} then. You can't be in two places.` : "You're locked in at that time. You can't be in two places.", 409);
   };
-  const partnerIds = async (sid: string) => {
-    const { data } = await db.from("lift_partners").select("lifter_id").eq("session_id", sid);
-    return (data ?? []).map((p: any) => p.lifter_id);
+  const nameOf = async (id: string | null) => {
+    if (!id) return "Member";
+    const { data } = await db.from("lifters").select("display_name").eq("id", id).maybeSingle();
+    return shortName(data?.display_name);
   };
+  /** Notices for one function's answer: the session's snapshot, names and levels of everyone it may mention. */
+  async function notify(event: string, r: any, s: any, extra: any = {}) {
+    if (!r || r.code !== "ok" || r.again) return;
+    const sweepIds = [...(r.requests ?? []).map((x: any) => x.session_id)];
+    const clearIds = (r.cleared ?? []).filter((c: any) => c.session_id && c.session_id !== s?.id).map((c: any) => c.session_id);
+    const extraIds = [...new Set([...sweepIds, ...clearIds])];
+    const { data: others } = extraIds.length ? await db.from("lift_sessions").select("*").in("id", extraIds) : { data: [] };
+    const sessions: Record<string, any> = {};
+    for (const x of others ?? []) sessions[x.id] = x;
+    if (s) sessions[s.id] = s;
+    const { names, levels } = await peopleFacts(db, [me?.id, s?.host_id, extra.target, ...Object.values(sessions).map((x: any) => x.host_id)]);
+    const ctx = { me: me?.id, session: s, names, levels, sessions, at: nowDate(), ...extra };
+    await tell(db, noticesFor(event, r, ctx));
+  }
   // a Women only / Men only session is hosted by someone in that group (scan #59)
   const hostGroup = (openTo: string) => {
     if (canJoinOpenTo(openTo, me.sex ?? null)) return null;
     const o: any = OPEN_TO.find((x: any) => x.id === openTo);
     return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
   };
-  const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, new Date(), s.tz)} · ${s.gym}`;
-  const board = site() ? { href: `${site()}/#mine`, label: "Open my sessions" } : undefined;
+  const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`;
 
   switch (body.action) {
     case "board": {
       const no = await reading(); if (no) return no;
-      const { data } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
-        .gt("starts_at", new Date().toISOString()).order("starts_at").limit(200);
+      const { data } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null).eq("visibility", "board")
+        .gt("starts_at", nowIso()).order("starts_at").limit(200);
       // a banned host's session is off the board (scan #47); lift_join refuses it too
       const hosts = [...new Set((data ?? []).map((s: any) => s.host_id))];
       const { data: hl } = hosts.length ? await db.from("lifters").select("id, banned_at").in("id", hosts) : { data: [] };
       const out = new Set((hl ?? []).filter((l: any) => l.banned_at).map((l: any) => l.id));
       // ADDED BY MEMBERS (GC 2): the distinct typed gyms of sessions open now or started in the last 30 days, so the second
-      // lifter at the same garage gym picks the same text. Labels only: no names, no counts. A banned host's are left out.
-      const { data: tx } = await db.from("lift_sessions").select("gym, host_id").eq("status", "open").is("hidden_at", null).is("gym_id", null)
-        .like("gym_key", "tx:%").gt("starts_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("starts_at", { ascending: false }).limit(1000);
+      // lifter at the same garage gym picks the same text. Labels only: no names, no counts. A banned host's and private sessions' are left out.
+      const { data: tx } = await db.from("lift_sessions").select("gym, host_id").eq("status", "open").is("hidden_at", null).eq("visibility", "board").is("gym_id", null)
+        .like("gym_key", "tx:%").gt("starts_at", new Date(nowMs() - 30 * 864e5).toISOString()).order("starts_at", { ascending: false }).limit(1000);
       const txHosts = [...new Set((tx ?? []).map((s: any) => s.host_id))].filter((h) => !hosts.includes(h));
       const { data: tl } = txHosts.length ? await db.from("lifters").select("id, banned_at").in("id", txHosts) : { data: [] };
       for (const l of tl ?? []) if ((l as any).banned_at) out.add((l as any).id);
       const typed = [...new Set((tx ?? []).filter((s: any) => !out.has(s.host_id)).map((s: any) => s.gym))].slice(0, 300);
-      return json({ me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => !out.has(s.host_id))), typed });
+      return json({ now: nowIso(), me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => s.host_id && !out.has(s.host_id))), typed });
     }
 
     case "profile_save": {
@@ -251,7 +412,7 @@ async function handle(req: Request): Promise<Response> {
           patch.sex = sex ?? null;
           // a one-group session needs a host in that group, after posting too (scan #59)
           if (patch.sex !== (me.sex ?? null)) {
-            const { data: own } = await db.from("lift_sessions").select("open_to").eq("host_id", me.id).eq("status", "open").gt("starts_at", new Date().toISOString());
+            const { data: own } = await db.from("lift_sessions").select("open_to").eq("host_id", me.id).eq("status", "open").gt("starts_at", nowIso());
             if ((own ?? []).some((s: any) => !canJoinOpenTo(s.open_to, patch.sex))) return say("You're hosting a one-group session. Change it to Everyone first.", 409);
           }
         }
@@ -272,7 +433,7 @@ async function handle(req: Request): Promise<Response> {
           // a home gym is a place (it will show who's at it): a new key is 1 per 10 minutes, shared with the live status;
           // the first one ever, and clearing, are never refused. Checked before anything is saved.
           if (v.gym_key && me.home_gym_since && await atLimit(db, req, "place", 1, 10, me.id)) return say(PLACE_WAIT, 429);
-          patch.home_gym_since = new Date().toISOString();
+          patch.home_gym_since = nowIso();
           newPlace = !!v.gym_key;
         }
         Object.assign(patch, { home_gym: v.gym, home_gym_id: v.gym_id ?? null, home_gym_key: v.gym_key });
@@ -287,13 +448,14 @@ async function handle(req: Request): Promise<Response> {
       const sent = body.session && typeof body.session === "object" ? body.session : {};
       const place = placeFrom({ gym_id: sent.gym_id, gym: sent.gym }, gyms());   // a listed id wins over the text; a gym_key sent is never read
       if (!place.ok) return say(place.reason);
-      const c = checkSession(sent, new Date(), place.value);
+      const c = checkSession(sent, nowDate(), place.value);
       if (!c.ok) return say(c.reason);
       const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
-      const { data, error } = await db.rpc("lift_post", { p_host: me.id, p_row: c.value });
-      if (error) { console.error("post", error); return say("Couldn't post just now. Try again.", 500); }
-      if (data?.reason === "open_exists") return say("You already have an open session. Edit or delete it to post a new one.", 409);
+      const data = await lift(db, "lift_post", { p_host: me.id, p_row: c.value });
+      if (!data) return say(FAILED, 500);
+      if (data.reason === "open_exists") return say("You already have an open session. Edit or delete it to post a new one.", 409);
+      if (data.reason === "busy") return busySay(data.with);
       await counted("post");   // only a post that went up counts
       // the level they post at is a good hint for their profile when they haven't set one
       if (!me.level) await db.from("lifters").update({ level: c.value.level }).eq("id", me.id);
@@ -303,93 +465,159 @@ async function handle(req: Request): Promise<Response> {
 
     case "edit": {
       const no = needGood(); if (no) return no;
-      if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
+      if (!UUID.test(String(body.id))) return say(GONE, 404);
       const before = await one(body.id);
-      if (!before || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
+      if (!before || !before.host_id || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
       const sent = body.session && typeof body.session === "object" ? body.session : {};
       // a gym listed as closed since it was posted is kept when it's the one already stored (GC 2, "A closed gym")
       const place = placeFrom({ gym_id: sent.gym_id, gym: sent.gym }, gyms(), before.gym_id ?? null);
       if (!place.ok) return say(place.reason);
-      const c = checkSession({ ...sent, tz: before.tz }, new Date(), place.value);
+      const c = checkSession({ ...sent, tz: before.tz }, nowDate(), place.value);
       if (!c.ok) return say(c.reason);
       const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("edit", 20, 60); if (busy) return busy;
-      const { data: r, error } = await db.rpc("lift_edit", { p_session: body.id, p_host: me.id, p_row: c.value });
-      if (error) { console.error("edit", error); return say("Couldn't save just now. Try again.", 500); }
-      if (r !== "ok") { const [st, m] = EDIT_SAYS[r] ?? [400, "Couldn't save that."]; return say(m, st); }
+      const r = await lift(db, "lift_edit", { p_session: body.id, p_host: me.id, p_row: c.value });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "busy") return busySay(r.with);
+      if (r.code === "locked_in") {
+        const ids = await lockedIds(db, before.id);
+        const { names } = await peopleFacts(db, ids);
+        const list = ids.map((id) => names[id] ?? "Member");
+        const who = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] ?? "your partner";
+        return say(`You're locked in with ${who}, so the time and place are fixed. Change the note or the spots, or call it off.`, 409);
+      }
+      if (r.code === "below_locked") {
+        const k = (await lockedIds(db, before.id)).length;
+        return say(`${k} ${k === 1 ? "person is" : "people are"} locked in. Spots can't go below that.`, 409);
+      }
+      if (r.code !== "ok") { const [st, m] = EDIT_SAYS[r.code] ?? [400, "Couldn't save that."]; return say(m, st); }
       await counted("edit");
       const after = await one(body.id);
-      // moved = another time or another gym: keys when both rows have one (a listed gym's new label isn't a move; another
-      // branch of the chain is), the text for an old unkeyed row
-      const k0 = before.gym_key || "", k1 = after.gym_key || "";
-      const moved = before.starts_at !== after.starts_at || (k0 && k1 ? k0 !== k1 : before.gym !== after.gym);
-      if (moved) {
-        for (const p of await emailsOf(await partnerIds(body.id))) {
-          await sendEmail(p.email, `Session changed: ${after.focus} with ${shortName(me.display_name)}`, page("Your session changed",
-            para(`${shortName(me.display_name)} changed the session you joined. It's now:`) + para(facts(after)) +
-            para("Can't make the new time? Leave the session from the board so someone else can take your spot."), board));
-        }
-      }
+      // a move (time or gym) can only happen while nobody is locked in, so nobody committed needs telling; waiting
+      // requests close (moved, or filled when the spots came down to the number locked in) and those people are told
+      await notify("edit", r, after);
       const [s] = await decorate([after]);
-      return json({ session: s });
+      return json({ session: s, closed: (r.closed ?? []).length });
     }
 
     case "delete": {
       const no = needMe() ?? await slow("edit", 20, 60); if (no) return no;
-      if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
-      const s = await one(body.id);
-      if (!s || s.host_id !== me.id) return say("Only the host can delete this session.", 403);
-      if (s.status !== "open") return json({ ok: true });
-      // once it has started it stays: calling off a finished Test Day would wipe its witnessed results (scan #7)
-      if (Date.parse(s.starts_at) <= Date.now()) return say("This session has already started.", 409);
-      await db.from("lift_sessions").update({ status: "cancelled", cancelled_at: new Date().toISOString() }).eq("id", s.id);
-      for (const p of await emailsOf(await partnerIds(s.id))) {
-        await sendEmail(p.email, `Session off: ${s.focus} with ${shortName(me.display_name)}`, page("This session is off",
-          para(`${shortName(me.display_name)} called off the session you joined:`) + para(facts(s)) + para("There may be another one at your level on the board."),
-          site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
-      }
-      return json({ ok: true });
+      if (!UUID.test(String(body.id))) return say(GONE, 404);
+      // once it has started it stays, even with nobody locked in (SPEC S5 would allow that one): a Test Day's witnessed
+      // results and the reviews hang on it (scan #7), and after the start nothing about a session changes (I7)
+      const s0 = await one(body.id);
+      if (s0 && s0.host_id === me.id && s0.status === "open" && Date.parse(s0.starts_at) <= nowMs()) return say(STARTED_OUT, 409);
+      const r = await lift(db, "lift_call_off", { p_session: body.id, p_actor: me.id, p_code: "host" });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "gone") return say(GONE, 404);
+      if (r.code === "not_host") return say("Only the host can delete this session.", 403);
+      if (r.code === "started") return say(STARTED_OUT, 409);
+      if (r.code !== "ok") return say(FAILED, 500);
+      // a second tap (again) tells nobody twice (scan #85)
+      await notify("call_off", r, await one(body.id));
+      return json({ ok: true, late: !!r.late });
     }
 
     case "join": {
       const no = needGood() ?? needName() ?? await full("join", 30, 60); if (no) return no;
-      if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
-      const { data: r, error } = await db.rpc("lift_join", { p_session: body.id, p_lifter: me.id });
-      if (error) { console.error("join", error); return say("Couldn't join just now. Try again.", 500); }
-      if (r !== "ok") { const [st, m] = JOIN_SAYS[r] ?? [400, "Couldn't join that session."]; return say(m, st); }
+      if (!UUID.test(String(body.id))) return say(GONE, 404);
+      const seen = typeof body.seen === "string" && !Number.isNaN(Date.parse(body.seen)) ? new Date(Date.parse(body.seen)).toISOString() : null;
+      const r = await lift(db, "lift_join", { p_session: body.id, p_lifter: me.id, p_seen: seen });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "busy") return busySay(r.with);
+      if (r.code === "moved") {
+        const s0 = await one(body.id);
+        return say(`${await nameOf(s0?.host_id ?? null)} just moved this to ${s0 ? whenOf(s0) : "another time"}. Still want it?`, 409);
+      }
+      if (r.code !== "ok") { const [st, m] = JOIN_SAYS[r.code] ?? [400, "Couldn't join that session."]; return say(m, st); }
       await counted("join");
       const s = await one(body.id);
+      // request_new (or joined, when it locked in at once) to the host, once per person per session: a request,
+      // a withdraw and a request again tell the host once (SPEC 3.4)
+      await notify("join", r, s, { locked: (await lockedIds(db, s.id)).length });
       const [view] = await decorate([s]);
-      // tell the host once per person (a leave-and-rejoin doesn't send a second email)
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_join", ref: `${s.id}:${me.id}` });
-      if (!dup) {
-        const [host] = await emailsOf([s.host_id]);
-        if (host) {
-          const lv = me.level ? ` (${levelById(me.level)?.name})` : "";
-          await sendEmail(host.email, `${shortName(me.display_name)} joined your ${s.focus} session`, page("Someone's spotting you",
-            para(`${shortName(me.display_name)}${lv} joined your session. ${view.partners.length}/${s.partners_wanted} partners so far.`) + para(facts(s)) +
-            para("Agree on a meeting spot inside the gym before you start."), board));
-        }
-      }
-      return json({ session: view });
+      return json({ session: view, status: r.status });
     }
 
-    case "leave": {
-      const no = needMe() ?? await slow("join", 30, 60); if (no) return no;
-      if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
+    case "lock": {
+      const no = needGood() ?? await slow("answer", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(GONE, 404);
+      if (!UUID.test(String(body.lifter))) return say("Pick who to lock in.");
+      const { data: row } = await db.from("lift_partners").select("requested_at").eq("session_id", body.id).eq("lifter_id", body.lifter).maybeSingle();
+      const r = await lift(db, "lift_lock", { p_session: body.id, p_host: me.id, p_lifter: body.lifter });
+      if (!r) return say(FAILED, 500);
+      const name = await nameOf(body.lifter);
+      const LOCK_SAYS: Record<string, [number, string]> = {
+        gone: [404, GONE], not_host: [403, "Only the host can lock people in."], started: [409, "This session has already started."],
+        no_request: [409, r.why === "filled" ? "That spot is taken. Raise the spots if you want both." : `${name} isn't waiting any more.`],
+        expired: [409, "That request ran out. Requests close an hour before the start."],
+        full: [409, `Every spot is locked in. Raise the spots to add ${name}.`],
+        busy: [409, `${name} got locked in somewhere else for that time.`],
+      };
+      if (r.code === "host_busy") return busySay(r.with);
+      if (r.code !== "ok") { const [st, m] = LOCK_SAYS[r.code] ?? [400, FAILED]; return say(m, st); }
       const s = await one(body.id);
-      if (!s) return say("That session is no longer on the board.", 404);
-      const { data: was } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id).eq("lifter_id", me.id).maybeSingle();
-      if (was) {
-        await db.from("lift_partners").delete().eq("session_id", s.id).eq("lifter_id", me.id);
-        if (s.status === "open" && Date.parse(s.starts_at) > Date.now()) {
-          const [host] = await emailsOf([s.host_id]);
-          if (host) await sendEmail(host.email, `${shortName(me.display_name)} can't make your ${s.focus} session`, page("A spot opened up",
-            para(`${shortName(me.display_name)} left your session, so it's open on the board again.`) + para(facts(s)), board));
-        }
-      }
+      await notify("lock", r, s, { target: body.lifter, requested_at: row?.requested_at ?? null, with: shortName(me.display_name) });
       const [view] = await decorate([s]);
-      return json({ session: view });
+      return json({ session: view, closed: (r.closed ?? []).length });
+    }
+
+    case "decline": {
+      const no = needGood() ?? await slow("answer", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(GONE, 404);
+      if (!UUID.test(String(body.lifter)) || body.lifter === me.id) return say("Only the host can do that.", 403);
+      const { data: row } = await db.from("lift_partners").select("requested_at").eq("session_id", body.id).eq("lifter_id", body.lifter).maybeSingle();
+      const r = await lift(db, "lift_drop", { p_session: body.id, p_actor: me.id, p_target: body.lifter, p_only: "requested", p_reason: null, p_late_ok: true });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "gone") return say(GONE, 404);
+      if (r.code === "not_host") return say("Only the host can do that.", 403);
+      if (r.code === "changed") return say(`${await nameOf(body.lifter)} is already locked in.`, 409);
+      if (r.code === "no_row") return say(`${await nameOf(body.lifter)} isn't waiting any more.`, 409);
+      if (r.code !== "ok") return say(FAILED, 500);
+      await notify("decline", r, await one(body.id), { target: body.lifter, requested_at: row?.requested_at ?? null });
+      return json({ ok: true });
+    }
+
+    // cancel: withdraw my request, or "Can't make it" on a lock (only: what the page showed; absent = whatever my row is,
+    // so the old `leave` keeps working), or, with `lifter`, the host removes a locked partner. Backing out is allowed to a
+    // banned member. Nothing changes once the session has started (I7).
+    case "leave":
+    case "cancel": {
+      const no = needMe() ?? await slow("join", 30, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(GONE, 404);
+      const removing = body.lifter != null && body.lifter !== me.id;
+      if (removing && !UUID.test(String(body.lifter))) return say("Only the host can do that.", 403);
+      const only = removing ? "locked" : body.only === "requested" || body.only === "locked" ? body.only : null;
+      const target = removing ? body.lifter : me.id;
+      const reason = typeof body.reason === "string" ? body.reason : null;   // not in CANCEL_REASONS: saved as null
+      const r = await lift(db, "lift_drop", { p_session: body.id, p_actor: me.id, p_target: target, p_only: only, p_reason: removing ? null : reason, p_late_ok: body.late_ok === true });   // unwarned is not late-ok: a late exit answers would_be_late
+      if (!r) return say(FAILED, 500);
+      if (r.code === "gone") return say(GONE, 404);
+      if (r.code === "not_host") return say("Only the host can do that.", 403);
+      if (r.code === "no_row") return say("You're not in this session.", 409);
+      if (r.code === "started") return say(STARTED_OUT, 409);
+      if (r.code === "would_be_late") return json({ message: "That's a late cancel now.", code: "would_be_late" }, 409);
+      if (r.code === "changed") {
+        const s0 = await one(body.id);
+        return say(removing ? `${await nameOf(body.lifter)} isn't locked in any more.`
+          : r.was === "locked" ? `${await nameOf(s0?.host_id ?? null)} just locked you in. If you can't make it, tap Can't make it.` : "That's already been cancelled.", 409);
+      }
+      if (r.code !== "ok") return say(FAILED, 500);
+      const s = await one(body.id);
+      await notify(removing ? "remove" : "cancel", r, s, { target, reason });
+      const [view] = s ? await decorate([s]) : [null];
+      return json({ ok: true, late: !!r.late, session: view });
+    }
+
+    case "sessions": {
+      const no = needMe(); if (no) return no;
+      return json(await inbox());
+    }
+
+    case "seen": {
+      const no = needMe() ?? await slow("seen", 60, 60); if (no) return no;
+      await db.from("lift_notices").update({ read_at: nowIso() }).eq("lifter_id", me.id).is("read_at", null);
+      return json({ ok: true });
     }
 
     case "report": {
@@ -412,7 +640,7 @@ async function handle(req: Request): Promise<Response> {
       const count = (good ?? []).length;
       let hidden = false;
       if (kind === "session" && count >= HIDE_AFTER_REPORTS) {
-        await db.from("lift_sessions").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
+        await db.from("lift_sessions").update({ hidden_at: nowIso() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
       const mod = Deno.env.get("MODERATOR_EMAIL");
@@ -467,20 +695,20 @@ async function handle(req: Request): Promise<Response> {
         // asking again after they said no, or after you cancelled or ended it: the row is reused quietly, never a new email.
         // A decline stays a decline: it only looks pending to you again (scan #52, GC-S23)
         if (link.status === "declined") await pair(db.from("lift_connections").update({ ended_at: null }));
-        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
+        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: nowIso() }));
         return json({ member: await memberView(body.id) });
       }
       if (link && link.requester_id === body.id) {
         if (link.status === "pending") {
           // they asked first: asking back is a yes
-          await db.from("lift_connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("requester_id", body.id).eq("addressee_id", me.id);
+          await db.from("lift_connections").update({ status: "accepted", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id);
           if (them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} accepted your request`, page("You're connected",
             para(`You and ${shortName(me.display_name)} are connected on Spot Me. You can now see each other's stats and contact line.`),
             site() ? { href: `${site()}/#people`, label: "See connections" } : undefined));
           return json({ member: await memberView(body.id) });
         }
         // their old request (you declined it, or it was withdrawn or ended): the same row becomes your request, in your name
-        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
+        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: nowIso() }));
       } else if (link) {
         return json({ member: await memberView(body.id) });   // already asked: no second email
       } else {
@@ -500,7 +728,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: link } = await db.from("lift_connections").select("*").eq("requester_id", body.id).eq("addressee_id", me.id).maybeSingle();
       if (!link || link.status !== "pending") return say("That request is gone.", 404);
       const accept = body.accept === true;
-      await db.from("lift_connections").update({ status: accept ? "accepted" : "declined", responded_at: new Date().toISOString() }).eq("requester_id", body.id).eq("addressee_id", me.id);
+      await db.from("lift_connections").update({ status: accept ? "accepted" : "declined", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id);
       if (accept) {
         const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
         if (them && them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} accepted your request`, page("You're connected",
@@ -516,7 +744,7 @@ async function handle(req: Request): Promise<Response> {
       // nothing is deleted and nobody is told (scan #52, GC-S23): my pending request → withdrawn, a connection → ended,
       // and a request they declined stays declined (it only stops showing as pending to me)
       const link = await linkWith(body.id);
-      const at = new Date().toISOString();
+      const at = nowIso();
       const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
       if (link?.status === "accepted") await pair(db.from("lift_connections").update({ status: "ended", ended_at: at }));
       else if (link?.status === "pending" && link.requester_id === me.id) await pair(db.from("lift_connections").update({ status: "withdrawn", ended_at: at }));
@@ -526,8 +754,9 @@ async function handle(req: Request): Promise<Response> {
 
     case "to_review": {
       const no = needMe(); if (no) return no;
-      const since = new Date(Date.now() - REVIEW_LIMITS.windowDays * 864e5).toISOString(), now = new Date().toISOString();
-      const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
+      const since = new Date(nowMs() - REVIEW_LIMITS.windowDays * 864e5).toISOString(), now = nowIso();
+      // only sessions I was locked in to: a waiting or declined requester didn't train with anyone
+      const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id).eq("status", "locked");
       const ids = (joined ?? []).map((j: any) => j.session_id);
       const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).gte("starts_at", since).lte("starts_at", now);
       const all = [...new Set([...ids, ...(hosted ?? []).map((h: any) => h.id)])];
@@ -538,7 +767,7 @@ async function handle(req: Request): Promise<Response> {
       const views = await decorate(rows ?? []);
       const items = views.map((v: any) => ({
         session: { id: v.id, focus: v.focus, gym: v.gym, date: v.date, start_min: v.start_min, tz: v.tz, starts_at: v.starts_at },
-        people: [v.host, ...v.partners].filter((p: any) => p.id !== me.id && !had.has(`${v.id}:${p.id}`)),
+        people: [v.host, ...v.partners].filter((p: any) => p.id && p.id !== me.id && !had.has(`${v.id}:${p.id}`)),
       })).filter((i: any) => i.people.length);
       return json({ items });
     }
@@ -550,7 +779,7 @@ async function handle(req: Request): Promise<Response> {
       const c = checkReview(body); if (!c.ok) return say(c.reason);
       const s = await one(body.session_id);
       if (!s || s.status === "cancelled") return say("That session isn't there anymore.", 404);
-      if (!reviewOpen(s.starts_at)) return say(Date.parse(s.starts_at) > Date.now() ? "You can review once the session has started." : `Reviews close ${REVIEW_LIMITS.windowDays} days after a session.`, 409);
+      if (!reviewOpen(s.starts_at, nowDate())) return say(Date.parse(s.starts_at) > nowMs() ? "You can review once the session has started." : `Reviews close ${REVIEW_LIMITS.windowDays} days after a session.`, 409);
       const people = await peopleIn(s);
       if (!people.includes(me.id) || !people.includes(body.subject_id)) return say("You can only review people you were in a session with.", 403);
       const { error } = await db.from("lift_reviews").insert({ session_id: s.id, reviewer_id: me.id, subject_id: body.subject_id, ...c.value });
@@ -568,7 +797,7 @@ async function handle(req: Request): Promise<Response> {
       if (!UUID.test(String(body.id))) return say("That review isn't there.", 404);
       const { data: r } = await db.from("lift_reviews").select("id, subject_id").eq("id", body.id).maybeSingle();
       if (!r || r.subject_id !== me.id) return say("You can only hide reviews about you.", 403);
-      await db.from("lift_reviews").update({ hidden_at: new Date().toISOString() }).eq("id", r.id);
+      await db.from("lift_reviews").update({ hidden_at: nowIso() }).eq("id", r.id);
       return json({ ok: true });
     }
 
@@ -599,6 +828,97 @@ async function handle(req: Request): Promise<Response> {
         outgoing: ok.filter((m) => m.connection === "outgoing"),
         connected: ok.filter((m) => m.connection === "connected"),
       });
+    }
+
+    // presence (SPEC 3.2 pulse, 2.5): the heartbeat, the list and my status in one call. The database decides every time
+    // window (presence_pulse); this decides who may see a place (placeVisible) and keeps the list to short names.
+    case "pulse": {
+      const c = checkPresence(body); if (!c.ok) return say(c.reason);
+      const set = c.value.set;
+      const counts0 = { online: 0, gym: 0, spot: 0 };
+      const answer = (r: any, mine: any, people: any[], box: any = null) => json({ now: nowIso(), code: r?.code ?? "ok", me: mine, people, counts: r?.counts ?? counts0, inbox: box });
+      const rpc = async (who: string | null, st: string | null, place: any) => {
+        const { data, error } = await db.rpc("presence_pulse", { p_lifter: who, p_set: st, p_gym: place?.gym ?? "", p_gym_id: place?.gym_id ?? null, p_gym_key: place?.gym_key ?? "", p_rules: lockRules() });
+        if (error) { console.error("pulse", error); return null; }
+        return data;
+      };
+      // visitors: the counts only (a read, limited like the other public reads)
+      if (!me) {
+        const no = await reading(); if (no) return no;
+        const r = await rpc(null, null, null); if (!r) return say("Couldn't reach the server. Try again.", 500);
+        return answer(r, null, []);
+      }
+      // a banned member: may still hide or sign out (backing out is always allowed), and sees the counts only
+      if (me.banned_at) {
+        if (set === "online" || set === "gym" || set === "spot") return needGood()!;
+        const r = await rpc(set === "hidden" || set === "away" ? me.id : null, set === "hidden" || set === "away" ? set : null, null);
+        if (!r) return say("Couldn't reach the server. Try again.", 500);
+        return answer(r, null, []);
+      }
+      // a status change is a write: 20 in 10 minutes (heartbeats have the database's own brake; hiding and signing out never wait)
+      if (set === "online" || set === "gym" || set === "spot") { const no = await slow("status", PRESENCE.setMax, PRESENCE.setWindowMin); if (no) return no; }
+      // the gym: the same rule as a session (placeFrom, listed or typed). A new gym is one `place` call, shared with the home
+      // gym (1 per 10 minutes): unless it is my home gym or the gym I'm already showing
+      let place: any = null, newPlace = false;
+      if ((set === "gym" || set === "spot") && (c.value.gym || body.gym_id)) {
+        const p = placeFrom({ gym_id: body.gym_id, gym: c.value.gym }, gyms());
+        if (!p.ok) return say(p.reason);
+        place = p.value;
+        const { data: was } = await db.from("lifter_presence").select("gym_key").eq("lifter_id", me.id).maybeSingle();
+        if (place.gym_key !== (was?.gym_key ?? "") && place.gym_key !== (me.home_gym_key ?? "")) {
+          if (await atLimit(db, req, "place", 1, 10, me.id)) return say(PLACE_WAIT, 429);
+          newPlace = true;
+        }
+      }
+      // the member's own time zone, for quiet hours: stored when valid and changed, never an error
+      if (validTz(body.tz) && body.tz !== me.tz) { await db.from("lifters").update({ tz: body.tz }).eq("id", me.id); me.tz = body.tz; }
+      const r = await rpc(me.id, set, place);
+      if (!r) return say("Couldn't reach the server. Try again.", 500);
+      if (r.code === "need_gym") return say(PRESENCE_GYM);
+      if (newPlace && r.code === "ok") await counted("place");
+      // who may see a place: people sharing my live gym, my home gym once held 7 days, connections, and people in a session
+      // with me that starts within 12 hours (or started under 90 minutes ago)
+      const ids = (r.people ?? []).map((p: any) => p.id);
+      const connected = new Set<string>(), partner = new Set<string>();
+      if (ids.length) {
+        const { data: l1 } = await db.from("lift_connections").select("requester_id, addressee_id").eq("requester_id", me.id).eq("status", "accepted").in("addressee_id", ids);
+        const { data: l2 } = await db.from("lift_connections").select("requester_id, addressee_id").eq("addressee_id", me.id).eq("status", "accepted").in("requester_id", ids);
+        for (const l of [...(l1 ?? []), ...(l2 ?? [])]) connected.add(l.requester_id === me.id ? l.addressee_id : l.requester_id);
+        const from = new Date(nowMs() - LOCK.sessionMin * 60000).toISOString(), to = new Date(nowMs() + PRESENCE.partnerHours * 36e5).toISOString();
+        const { data: joinedRows } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id).eq("status", "locked");
+        const near = (q: any) => q.eq("status", "open").is("hidden_at", null).gte("starts_at", from).lte("starts_at", to);
+        const { data: hosted } = await near(db.from("lift_sessions").select("id, host_id").eq("host_id", me.id));
+        const jids = (joinedRows ?? []).map((x: any) => x.session_id);
+        const { data: joined } = jids.length ? await near(db.from("lift_sessions").select("id, host_id").in("id", jids)) : { data: [] };
+        const soon = [...(hosted ?? []), ...(joined ?? [])];
+        if (soon.length) {
+          const { data: rows } = await db.from("lift_partners").select("session_id, lifter_id").in("session_id", soon.map((x: any) => x.id)).eq("status", "locked");
+          for (const s0 of soon) {
+            // the host and the partners locked in (a session nobody is locked into pairs nobody)
+            const locked = (rows ?? []).filter((x: any) => x.session_id === s0.id).map((x: any) => x.lifter_id);
+            const inIt = locked.length ? [s0.host_id, ...locked] : [];
+            if (inIt.includes(me.id)) for (const id of inIt) if (id && id !== me.id) partner.add(id);
+          }
+        }
+      }
+      const mine = r.me;
+      const viewer = { home_gym_key: me.home_gym_key ?? "", home_gym_since: me.home_gym_since ?? null, gym_key: mine && (mine.status === "gym" || mine.status === "spot") ? mine.gym_key : "" };
+      const rank: Record<string, number> = { spot: 0, gym: 1, online: 2 };
+      const people = (r.people ?? []).map((p: any) => {
+        const base = { id: p.id, name: shortName(p.display_name), level: p.level ?? null };
+        return placeVisible(viewer, p, { connected: connected.has(p.id), partner: partner.has(p.id) }, nowDate())
+          ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id ?? null, until: p.until }
+          : { ...base, status: "online", gym: "", until: null };
+      // a place nobody may see isn't hinted at by the order either
+      }).sort((a: any, b: any) => rank[a.status] - rank[b.status] || (a.status === "online" ? a.name.localeCompare(b.name) : 0));
+      const meOut = mine ? { status: mine.status, gym: mine.gym, gym_id: mine.gym_id ?? null, until: mine.until, hidden: mine.hidden, picked: mine.picked } : null;
+      // braked: the list only (the page keeps its last counts). Otherwise my requests whose hour has come are closed now
+      // (and I'm told once), and the Sessions badge comes back with the list (SPEC 3.2, LS7.2#79)
+      if (r.code === "slow") return answer(r, meOut, people);
+      const sw = await lift(db, "lift_sweep", { p_lifter: me.id });
+      if (sw && ((sw.requests ?? []).length || (sw.asks ?? []).length)) await notify("sweep", { code: "ok", ...sw }, null);
+      const box = await inbox();
+      return answer(r, meOut, people, { todo: box.todo, news: box.news });
     }
 
     default:

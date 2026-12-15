@@ -244,7 +244,8 @@ await test("flags: far past elite, or a jump of more than 10%, stays off the boa
 await test("Test Day: the host records, another attendee confirms, then it's on Verified maxes", async () => {
   const sid = "22222222-2222-4222-8222-222222222222";
   db.tables.lift_sessions = [...(db.tables.lift_sessions || []), { id: sid, host_id: C, status: "open", focus: "Test day", gym: "Forge", level: "advanced", date: addDays(today, -1), start_min: 600, tz: "America/Los_Angeles", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8 }];
-  db.tables.lift_partners = [...(db.tables.lift_partners || []), { session_id: sid, lifter_id: A }, { session_id: sid, lifter_id: M }];
+  // raw rows skip the mock's defaults: they say "locked" as lift_join would have written them (lockedIds reads status)
+  db.tables.lift_partners = [...(db.tables.lift_partners || []), { session_id: sid, lifter_id: A, status: "locked", locked_at: new Date().toISOString() }, { session_id: sid, lifter_id: M, status: "locked", locked_at: new Date().toISOString() }];
   assert.equal((await call("record_result", { session_id: sid, lifter_id: A, event: "squat", value: 180, bodyweight_kg: 81 }, "tok-a")).status, 403, "only the host records");
   assert.match((await call("record_result", { session_id: sid, lifter_id: B, event: "squat", value: 100, bodyweight_kg: 60 }, "tok-c")).message, /was at this Test Day/);
   assert.match((await call("record_result", { session_id: sid, lifter_id: A, event: "squat", value: 180 }, "tok-c")).message, /weigh-in/);
@@ -329,13 +330,16 @@ await test("settings and account deletion", async () => {
   assert.equal(net.emails.length, 0);
   const tomorrow = addDays(today, 1);
   db.tables.lift_sessions = [{ id: "11111111-1111-4111-8111-111111111111", host_id: B, status: "open", focus: "Legs", gym: "Iron Works", date: tomorrow, start_min: 1080, tz: "UTC", starts_at: new Date(Date.now() + 864e5).toISOString() }];
-  db.tables.lift_partners = [{ session_id: "11111111-1111-4111-8111-111111111111", lifter_id: C }];
+  db.tables.lift_partners = [{ session_id: "11111111-1111-4111-8111-111111111111", lifter_id: C, status: "locked", locked_at: new Date().toISOString() }];
   db.tables.request_log.push({ key: "connect:email:bea@example.com", at: new Date().toISOString() });   // a row from before keys were member ids
   assert.ok(db.tables.request_log.some((r) => r.key === `settings:m:${B}`));
   assert.equal((await call("delete_account", {}, "tok-b")).status, 200);
   assert.equal(net.emails.length, 1); assert.equal(net.emails[0].to, "cal@example.com"); assert.match(net.emails[0].subject, /Session off/);
   assert.ok(!db.tables.lifters.some((l) => l.id === B)); assert.ok(!db.tables.workouts.some((w) => w.lifter_id === B));
-  assert.ok(!db.tables.lift_messages.some((m) => m.recipient_id === B)); assert.equal(db.tables.lift_sessions.length, 0);
+  assert.ok(!db.tables.lift_messages.some((m) => m.recipient_id === B));
+  // C27 / scan#8: the session keeps its record with no host; the upcoming one is called off (cancel_code account)
+  const off = db.tables.lift_sessions.find((x) => x.id === "11111111-1111-4111-8111-111111111111");
+  assert.deepEqual([off.host_id, off.status, off.cancel_code], [null, "cancelled", "account"]);
   assert.equal((await call("progress", {}, "tok-b")).status, 401, "the sign-in is gone too");
   assert.ok(!(db.tables.request_log ?? []).some((r) => r.key.endsWith(`:m:${B}`) || r.key.includes("bea@example.com")), "scan#71 her rate-limit rows (old email keys too) are gone");
   assert.ok((db.tables.request_log ?? []).some((r) => r.key === "comment:m:" + A), "other members' rows stay");

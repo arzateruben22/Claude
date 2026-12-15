@@ -24,7 +24,7 @@
 // POST { action: "send", id, body }              → { message }                   connections only: a nudge email, once a day per pair
 // POST { action: "report", kind, id, reason, text? } → { ok }                    workout | comment | message
 // POST { action: "settings_save", email_ok }     → { me }
-// POST { action: "delete_account" }              → { ok }                        hosted sessions are called off, partners told
+// POST { action: "delete_account" }              → { ok }                        lift_release first: everyone involved is told
 // POST { action: "mod_reports" }                 → { reports }                   moderators
 // POST { action: "mod_resolve", id, outcome, hide?, ban?, note? } → { ok }       moderators
 //
@@ -44,13 +44,15 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
+import { checkName, shortName, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
 import { TEST_DAY } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
+import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
+import { lockedIds, lockedSessionIds, release, takeDown } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -150,20 +152,20 @@ async function handle(req: Request): Promise<Response> {
     });
   }
   // ── Test Days ──
-  const partnerIdsOf = async (sid: string) => ((await db.from("lift_partners").select("lifter_id").eq("session_id", sid)).data ?? []).map((p: any) => p.lifter_id);
+  // the partners locked in: a waiting or declined requester never enters or confirms a Test Day result (SPEC 3.6)
+  const partnerIdsOf = (sid: string) => lockedIds(db, sid);
   /** Test Days you hosted or joined that started in the last 14 days. A called-off or hidden one isn't listed (scan #7). */
   async function myTestDayIds(): Promise<string[]> {
-    const since = new Date(Date.now() - 14 * 864e5).toISOString(), now = new Date().toISOString();
+    const since = new Date(nowMs() - 14 * 864e5).toISOString(), now = nowIso();
     const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now);
-    const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
-    const jids = (joined ?? []).map((j: any) => j.session_id);
+    const jids = await lockedSessionIds(db, me.id);
     const { data: js } = jids.length ? await db.from("lift_sessions").select("id").in("id", jids).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now) : { data: [] };
     return [...new Set([...(hosted ?? []), ...(js ?? [])].map((x: any) => x.id))];
   }
   async function testDayView(id: string) {
     const { data: s } = await db.from("lift_sessions").select("*").eq("id", id).maybeSingle();
     if (!s) return null;
-    const ids = [s.host_id, ...(await partnerIdsOf(id))];
+    const ids = [s.host_id, ...(await partnerIdsOf(id))].filter(Boolean);
     const { data: rs } = await db.from("test_results").select("*").eq("session_id", id).order("created_at");
     const who = await people([...ids, ...(rs ?? []).map((r: any) => r.confirmed_by)]);
     return {
@@ -201,7 +203,7 @@ async function handle(req: Request): Promise<Response> {
     case "log_workout": {
       const no = needGood(); if (no) return no;
       const tz = typeof body.workout?.tz === "string" && body.workout.tz.length < 60 ? body.workout.tz : "UTC";
-      const c = checkWorkout(body.workout, { tz });
+      const c = checkWorkout(body.workout, { tz, now: nowDate() });
       if (!c.ok) return say(c.reason);
       const busy = await slow("workout", 40, 24 * 60); if (busy) return busy;   // after the checks: a form mistake doesn't count
       const v: any = c.value;
@@ -303,7 +305,7 @@ async function handle(req: Request): Promise<Response> {
       if (!c.ok) return say(c.reason);
       await db.from("workout_comments").insert({ workout_id: w.id, lifter_id: me.id, body: c.value });
       if (w.lifter_id !== me.id) {
-        const day = new Date().toISOString().slice(0, 10);
+        const day = nowIso().slice(0, 10);
         const { error: dup } = await db.from("sent_messages").insert({ kind: "workout_comment", ref: `${w.id}:${day}` });
         if (!dup) {
           const { data: owner } = await db.from("lifters").select("email, email_ok").eq("id", w.lifter_id).maybeSingle();
@@ -346,7 +348,7 @@ async function handle(req: Request): Promise<Response> {
       const kind = ["maxes", "week", "consistency", "connections"].includes(body.kind) ? body.kind : "maxes";
       const sex = body.sex === "male" || body.sex === "female" ? body.sex : "";
       const tz = typeof body.tz === "string" && body.tz.length < 60 ? body.tz : "UTC";
-      const today = todayIn(tz), start = weekStart(today);
+      const today = todayIn(tz, nowDate()), start = weekStart(today);
       // the Women's / Men's boards list only members who chose to be there (scan #21: the filter would tell anyone their sex)
       const shown = (l: any) => l && !l.banned_at && (!sex || (l.sex === sex && l.show_on_sex_boards === true));
       const row = (l: any, value: number, extra: any = {}) => ({ member: pub(l), me: !!me && l.id === me.id, value, ...extra });
@@ -415,7 +417,7 @@ async function handle(req: Request): Promise<Response> {
 
     case "to_confirm": {
       const no = needMe(); if (no) return no;
-      const since = addDays(todayIn("UTC"), -15);
+      const since = addDays(todayIn("UTC", nowDate()), -15);
       const { data: recent } = await db.from("workouts").select("*").gte("done_on", since).is("hidden_at", null).limit(2000);
       // Only me stays only theirs; a workout a moderator kept off the boards has nothing to confirm (scan #11, #54)
       const tagged = (recent ?? []).filter((w: any) => w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && w.visibility !== "only_me" && !w.rejected_at);
@@ -439,8 +441,8 @@ async function handle(req: Request): Promise<Response> {
       const s = UUID.test(String(body.session_id)) ? (await db.from("lift_sessions").select("*").eq("id", body.session_id).maybeSingle()).data : null;
       if (!s || s.focus !== TEST_DAY || s.host_id !== me.id) return say("Only the host records Test Day results.", 403);
       if (calledOff(s)) return say(CALLED_OFF, 409);
-      if (Date.parse(s.starts_at) > Date.now()) return say("Record results once the Test Day has started.", 409);
-      if (Date.now() - Date.parse(s.starts_at) > 7 * 864e5) return say("Results can be added for 7 days after a Test Day.", 409);
+      if (Date.parse(s.starts_at) > nowMs()) return say("Record results once the Test Day has started.", 409);
+      if (nowMs() - Date.parse(s.starts_at) > 7 * 864e5) return say("Results can be added for 7 days after a Test Day.", 409);
       const attendees = [s.host_id, ...(await partnerIdsOf(s.id))];
       if (!attendees.includes(body.lifter_id)) return say("Pick someone who was at this Test Day.");
       const c = checkResult(body);
@@ -474,14 +476,14 @@ async function handle(req: Request): Promise<Response> {
       const { data: lifter } = await db.from("lifters").select("id, sex, stats").eq("id", r.lifter_id).maybeSingle();
       const res = { ...r, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg) };
       const status = resultLooksWrong(res, lifter?.sex) ? "flagged" : "confirmed";
-      await db.from("test_results").update({ status, confirmed_by: me.id, confirmed_at: new Date().toISOString() }).eq("id", r.id);
+      await db.from("test_results").update({ status, confirmed_by: me.id, confirmed_at: nowIso() }).eq("id", r.id);
       if (status === "confirmed" && lifter) await raiseFrom(lifter, res);
       return json({ ok: true, status });
     }
 
     case "mod_flags": {
       const no = needMod(); if (no) return no;
-      const since = addDays(todayIn("UTC"), -30);
+      const since = addDays(todayIn("UTC", nowDate()), -30);
       const { data: ws } = await db.from("workouts").select("*").gte("done_on", since).is("hidden_at", null).is("cleared_at", null).is("rejected_at", null).limit(2000);
       const flagged = (await views((ws ?? []).filter((w: any) => (w.flags ?? []).length))).filter((w: any) => !w.verified);
       const { data: rs } = await db.from("test_results").select("*").eq("status", "flagged");
@@ -493,7 +495,7 @@ async function handle(req: Request): Promise<Response> {
     case "mod_clear": {
       const no = needMod(); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That's gone.", 404);
-      const ok = body.ok === true, now = new Date().toISOString();
+      const ok = body.ok === true, now = nowIso();
       if (body.type === "workout") {
         await db.from("workouts").update(ok ? { cleared_at: now } : { rejected_at: now }).eq("id", body.id);
       } else {
@@ -531,7 +533,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: a } = await db.from("lift_messages").select("*").eq("sender_id", me.id).eq("recipient_id", body.id);
       const { data: b } = await db.from("lift_messages").select("*").eq("sender_id", body.id).eq("recipient_id", me.id);
       const all = [...(a ?? []), ...(b ?? [])].sort((x, y) => String(x.created_at).localeCompare(String(y.created_at))).slice(-200);
-      if ((b ?? []).some((m: any) => !m.read_at)) await db.from("lift_messages").update({ read_at: new Date().toISOString() }).eq("sender_id", body.id).eq("recipient_id", me.id).is("read_at", null);
+      if ((b ?? []).some((m: any) => !m.read_at)) await db.from("lift_messages").update({ read_at: nowIso() }).eq("sender_id", body.id).eq("recipient_id", me.id).is("read_at", null);
       return json({ member: pub(them), connected: (await connectedIds()).has(body.id), messages: all.map((m: any) => ({ id: m.id, body: m.body, at: m.created_at, mine: m.sender_id === me.id })) });
     }
 
@@ -543,7 +545,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: m, error } = await db.from("lift_messages").insert({ sender_id: me.id, recipient_id: body.id, body: c.value }).select("*").single();
       if (error || !m) { console.error("send", error); return say("Couldn't send just now. Try again.", 500); }
       // a nudge (never the message itself) at most once a day per pair
-      const day = new Date().toISOString().slice(0, 10);
+      const day = nowIso().slice(0, 10);
       const { error: dup } = await db.from("sent_messages").insert({ kind: "message_nudge", ref: `${me.id}:${body.id}:${day}` });
       if (!dup) {
         const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
@@ -578,7 +580,7 @@ async function handle(req: Request): Promise<Response> {
       const count = await reportsCounting(kind, body.id);
       let hidden = false;
       if ((kind === "workout" || kind === "comment") && count >= HIDE_AFTER_REPORTS) {
-        await db.from(kind === "workout" ? "workouts" : "workout_comments").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
+        await db.from(kind === "workout" ? "workouts" : "workout_comments").update({ hidden_at: nowIso() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
       const mod = Deno.env.get("MODERATOR_EMAIL");
@@ -599,25 +601,15 @@ async function handle(req: Request): Promise<Response> {
 
     case "delete_account": {
       const no = needMe() ?? await slow("delete", 5, 60); if (no) return no;
-      // call off the sessions they're hosting, and tell the partners
-      const { data: hosting } = await db.from("lift_sessions").select("*").eq("host_id", me.id).eq("status", "open").gt("starts_at", new Date().toISOString());
-      for (const s of hosting ?? []) {
-        const { data: ps } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id);
-        const ids = (ps ?? []).map((p: any) => p.lifter_id);
-        if (ids.length) {
-          const { data: to } = await db.from("lifters").select("email, email_ok").in("id", ids);
-          for (const p of (to ?? []).filter((x: any) => x.email_ok !== false)) {
-            await sendEmail(p.email, `Session off: ${s.focus}`, page("This session is off",
-              para(`The host closed their Spot Me account, so the session you joined is off:`) +
-              para(`${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, new Date(), s.tz)} · ${s.gym}`) + para("There may be another one at your level on the board."),
-              site() ? { href: `${site()}/#board`, label: "See the board" } : undefined));
-          }
-        }
-      }
+      // everything ahead of them ends first, and the people it involved are told while their name can still be read
+      // (SPEC 3.6): their hosted sessions are called off, the hosts of sessions they were locked into hear they can't make
+      // it (scan #90), their requests and asks close. If this fails, nothing is deleted.
+      if (!(await release(db, me.id))) return say("Couldn't delete the account just now. Try again, or contact the moderators.", 500);
       // their rate-limit rows go too (keyed by member id; older rows were keyed by email)
       await db.from("request_log").delete().like("key", `%:m:${me.id}`);
       await db.from("request_log").delete().like("key", `%:email:${String(me.email ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}`);
-      // the auth user goes; every row of theirs follows by "on delete cascade"
+      // the auth user goes; every row of theirs follows by "on delete cascade". On the lock-in schema the lifters_release
+      // trigger first calls their upcoming sessions off and releases their partners (schema.sql, after lift_release)
       const { error } = await db.auth.admin.deleteUser(me.id);
       if (error) { console.error("delete_account", error); return say("Couldn't delete the account just now. Try again, or contact the moderators.", 500); }
       return json({ ok: true });
@@ -659,16 +651,24 @@ async function handle(req: Request): Promise<Response> {
       if (!UUID.test(String(body.id))) return say("That report is gone.", 404);
       const { data: r } = await db.from("lift_reports").select("*").eq("id", body.id).maybeSingle();
       if (!r) return say("That report is gone.", 404);
-      const now = new Date().toISOString();
+      const now = nowIso();
       const table: Record<string, string> = { session: "lift_sessions", workout: "workouts", comment: "workout_comments" };
-      if (body.hide === true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: now }).eq("id", r.subject_id);
+      // a moderator taking a session down ends it for everyone in it, and tells them (S6b); three reports only hide (S6a)
+      if (body.hide === true && r.subject_type === "session") { if (!(await takeDown(db, r.subject_id))) return say("Couldn't save that just now. Nothing was changed. Try again.", 500); }
+      else if (body.hide === true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: now }).eq("id", r.subject_id);
       if (body.ban === true) {
         let who = r.subject_type === "lifter" ? r.subject_id : null;
         if (r.subject_type === "session") who = (await db.from("lift_sessions").select("host_id").eq("id", r.subject_id).maybeSingle()).data?.host_id;
         if (r.subject_type === "workout") who = (await oneWorkout(r.subject_id))?.lifter_id;
         if (r.subject_type === "comment") who = (await db.from("workout_comments").select("lifter_id").eq("id", r.subject_id).maybeSingle()).data?.lifter_id;
         if (r.subject_type === "message") who = (await db.from("lift_messages").select("sender_id").eq("id", r.subject_id).maybeSingle()).data?.sender_id;
-        if (who && who !== me.id) await db.from("lifters").update({ banned_at: now }).eq("id", who);
+        // a ban releases everything they had ahead of them (scan #9, #47, #76): hosted sessions off, their locks and
+        // requests end, asks close, presence goes, and everyone involved is told
+        if (who && who !== me.id) {
+          await db.from("lifters").update({ banned_at: now }).eq("id", who);
+          // the ban is already written, so the sentence says so; trying again is safe (lift_release is idempotent)
+          if (!(await release(db, who))) return say("The ban is saved, but their sessions couldn't be released just now. Try again.", 500);
+        }
       }
       // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53),
       // never what a moderator took down: once any report on it was actioned, it stays hidden (scan #75)

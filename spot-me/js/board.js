@@ -2,13 +2,15 @@
    Data comes from js/api.js (live or demo); the rules from js/levels.js. Everything typed by members
    reaches the page as text (esc / textContent), never as markup. */
 
-import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
+import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK,
+  countdown, isInstant, instantIn, canMove } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS } from "./api.js";
+import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS, demoTicker } from "./api.js";
 import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
+import { initInbox, initSessions, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
 
 {
@@ -41,7 +43,7 @@ import { initReviews } from "./reviews.js";
   const SKEL = {   // shape: [classes on each row, a round avatar?, widths of its lines in %]
     feed: ["card", 1, [40, 75, 55]], partner: ["card", 1, [50, 75, 35]], session: ["card", 0, [35, 70, 50, 85, 60, 40]],
     review: ["card", 0, [55, 35, 70]], board: ["", 1, [55, 30]], inbox: ["card", 1, [35, 70]], comment: ["", 1, [30, 80]],
-    msg: ["", 0, [100]], member: ["", 0, [30, 85, 60, 100, 100, 45]], tile: ["tile", 0, [45, 60, 80]], chart: ["", 0, [100]], chip: ["", 0, [100]],
+    msg: ["", 0, [100]], request: ["card", 1, [45, 70, 40]], locked: ["card", 0, [30, 65, 45, 85]], member: ["", 0, [30, 85, 60, 100, 100, 45]], tile: ["tile", 0, [45, 60, 80]], chart: ["", 0, [100]], chip: ["", 0, [100]],
   };
   function skel(el, shape, n = 3, opts = {}) {
     if (!el) return () => {};
@@ -218,7 +220,7 @@ import { initReviews } from "./reviews.js";
   }
   /* the gym: a tap opens the picker (js/gympick.js); a pick redraws the list in place. "Same gym" is an equal key (two
      branches of one chain never match); a session nobody has keyed yet matches by its text. */
-  const pickGym = initGymPick({ openSheet, board: () => ({ sessions: upcoming(state.sessions), typed: state.typed || [] }) });
+  const pickGym = initGymPick({ openSheet, board: () => ({ sessions: upcoming(state.sessions), typed: state.typed || [] }), home: () => homeOf(state.me) });
   const sameText = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
   const atGym = (s, g) => !!g && (g.key && s.gym_key ? s.gym_key === g.key : sameText(s.gym, g.gym));
   async function choosePartnersGym(q) {
@@ -294,27 +296,50 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ cards ════════════ */
   const pin = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
-  /* the Partners list: one compact row per open session, led by the host */
-  function personCard(s, dist = "", sec = "") {
-    if (s.mine || s.joined) return card(s);
-    const l = levelById(s.level);
+  /* A row's right side and the line under its name, by my state (SPEC 5.2): Spot me (+ Instant), Requested + Withdraw,
+     Locked in + Open, Full, Not this time, or Spot me again with a muted reason for the last time. */
+  const OUT_WHY = { timeout: (h) => `${h} didn't answer last time`, filled: () => "It was full", moved: () => "It moved", session_off: () => "It was called off" };
+  const closesAt = (s) => fmtTime(minutesIn(new Date(Date.parse(s.closes_at || s.starts_at)), s.tz || viewerTz));
+  /* a request session whose last hour has come, that I'm not part of, is left off the list: nothing can be done with it */
+  const doable = (s, now = Date.now()) => s.mine || !!s.my || s.instant || !s.closes_at || Date.parse(s.closes_at) > now;
+  function rowState(s) {
     const n = s.partners.length, full = n >= s.partners_wanted;
     const group = OPEN_TO.find((o) => o.id === s.open_to);
     const shut = !full && state.me && !canJoinOpenTo(s.open_to, state.me.sex);
+    const join = (label = "Spot me", off = false) => `<button type="button" class="btn btn-sm p-join" data-act="join" ${off ? "disabled aria-disabled=\"true\"" : ""}>${esc(label)}</button>`;
+    if (s.my === "locked") return { side: `<span class="pill pill-ok pill-xs p-state">Locked in</span>`,
+      line: `<p class="p-line">${esc(when(s))} · ${esc(countdown(s.starts_at, serverNow()))} <button type="button" class="link-btn" data-act="open">Open</button></p>` };
+    if (s.my === "requested") return { side: `<span class="pill pill-brand pill-xs p-state">Requested</span>`,
+      line: `<p class="p-line">Waiting for ${esc(s.host.name)} · closes ${esc(closesAt(s))} <button type="button" class="link-btn" data-act="withdraw">Withdraw</button></p>` };
+    if (s.my === "declined" || (s.my && s.can_again === false)) return { side: `<span class="p-state p-no">Not this time</span>`, line: "" };
+    if (full) return { side: join("Full", true), line: "" };
+    if (shut) return { side: join(group.name, true), line: "" };
+    const why = s.my === "out" && OUT_WHY[s.my_why] ? `<p class="p-line p-muted">${esc(OUT_WHY[s.my_why](s.host.name))}</p>` : "";
+    return { side: join(), line: why };
+  }
+  /* the Partners list: one compact row per open session, led by the host. Mine is the full card; a session I've asked to join
+     or am locked into stays a row (scan #121: a second tap never lands on a different button) */
+  function personCard(s, dist = "", sec = "") {
+    if (s.mine) return card(s);
+    const l = levelById(s.level);
+    const n = s.partners.length, full = n >= s.partners_wanted;
     const left = s.partners_wanted - n;
     const [day, clock] = whenParts(s);
-    const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
-    const offer = state.offer === s.id && !full && !shut;
-    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}"${sec ? ` data-sec="${sec}"` : ""}>
+    const group = OPEN_TO.find((o) => o.id === s.open_to);
+    const st = rowState(s);
+    const tags = `${s.focus === TEST_DAY ? ` <span class="pill pill-xs pill-brand">Test Day</span>` : ""}${s.open_to && s.open_to !== "everyone" ? ` <span class="pill pill-xs pill-brand">${esc(group.name)}</span>` : ""}${s.instant && !s.my && !full ? ` <span class="pill pill-xs p-instant">Instant</span>` : ""}${s.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}`;
+    const offer = state.offer === s.id && !full && !s.my && st.side.includes('data-act="join"') && !st.side.includes("disabled");
+    // "· 3 left" never starts a line: the dot is held to the time with a no-break space, and the count wraps whole (scan #109)
+    return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}"${sec ? ` data-sec="${sec}"` : ""}${s.my ? ` data-my="${esc(s.my)}"` : ""}>
       <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" ><span aria-hidden="true">${esc(initials(s.host.name))}</span><span class="sr-only">${esc(s.host.name)}: see profile</span><span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>${dist ? `<p class="p-dist">${esc(dist)}</p>` : ""}
-        <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time> <span class="p-nb">· ${full ? "full" : `${left} left`}</span>${tags}</p>
-        ${s.note ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
+        <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time>&nbsp;<span aria-hidden="true">·</span> <span class="p-nb p-left">${full ? "full" : `${left} left`}</span>${tags}</p>
+        ${st.line}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
       </div>
       <div class="p-side">
-        <button type="button" class="btn btn-sm p-join" data-act="join" ${full || shut ? "disabled aria-disabled=\"true\"" : ""}>${full ? "Full" : shut ? esc(group.name) : "Spot me"}</button>
+        ${st.side}
         <button type="button" class="icon-btn p-report" data-act="report" aria-label="Report this session or host">Report</button>
       </div>
       ${offer ? `<div class="p-offer" role="group" aria-labelledby="offer-${esc(s.id)}"><p id="offer-${esc(s.id)}">Join ${esc(s.host.name)} for ${esc(s.focus)} · ${esc(when(s))}?</p>
@@ -360,6 +385,7 @@ import { initReviews } from "./reviews.js";
         <div class="avatars"><span class="sr-only">Partners: ${names}.</span>${slots}</div>
         <span class="fill${full ? " is-full" : ""}" aria-label="${n} of ${s.partners_wanted} partners">${n}/${s.partners_wanted}</span>
       </div>
+      ${s.mine && s.requests > 0 ? `<p class="s-want"><a class="link-btn" href="#sessions" data-to-answer>${s.requests} ${s.requests === 1 ? "person wants" : "people want"} in</a></p>` : ""}
       <div class="s-actions">${actions}</div>
     </li>`;
   }
@@ -389,7 +415,7 @@ import { initReviews } from "./reviews.js";
     const list = upcoming(state.sessions);
     drawGyms(); filterSummary(); drawTonight();
     const g = state.offer ? null : viewGym();
-    const shown = list.filter((s) => matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
+    const shown = list.filter((s) => doable(s) && matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
     const el = $("#cards");
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
@@ -445,27 +471,36 @@ import { initReviews } from "./reviews.js";
     if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym() });
     if (e.target.closest("[data-edit-mine]")) { const m = upcoming(state.sessions).find((s) => s.mine); if (m) openPost(m); }
   });
+  /* Sessions is the inbox (js/inbox.js initSessions): it reads api.sessions() whenever the view is open, after any action
+     there, and when a pulse's counts move. Your post shows only while nobody is locked in (D45). */
   function drawMine() {
     const ins = signedIn();
     $("#mineSignedOut").hidden = ins; $("#mineSignedIn").hidden = !ins;
-    if (!ins || state.loading) return;
-    const mine = upcoming(state.sessions).filter((s) => s.mine || s.joined);
-    $("#mineCards").innerHTML = mine.length ? mine.map(card).join("") :
-      `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><a class="btn btn-primary" href="#partners">Find a partner</a></li>`;
-    drawFeedBox();
-    train.drawTestDays();
+    if (!ins) { sessions.badge({}); return; }
+    if (state.loading) return;
+    if (curView() === "sessions") sessions.refresh();
   }
+  /* Test Days and the calendar feed sit under the inbox */
+  function drawExtras() { drawFeedBox(); train.drawTestDays(); }
 
   /* ════════════ actions on cards ════════════ */
   const byId = (id) => state.sessions.find((s) => s.id === id);
+  /* a row redrawn under the finger (Spot me → Requested) ignores a second tap on its right side for a moment, so a double
+     tap can't land on whatever moved there (scan #121); the new Open / Withdraw link in the row's text answers at once */
+  let tapGuard = "";   // a timer clears it, not the clock (a page whose clock stands still would keep it forever)
+  const guardRow = (id) => { tapGuard = id; setTimeout(() => { if (tapGuard === id) tapGuard = ""; }, 600); };
   async function onCardClick(e) {
+    const rowId = e.target.closest("[data-id]")?.dataset.id;
+    if (rowId && rowId === tapGuard && e.target.closest(".p-side")) { e.preventDefault(); return; }
     const who = e.target.closest("[data-member]"); if (who) return openMember(who.dataset.member);
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act;
     if (act === "post") return openPost();
-    const s = byId(b.closest("[data-id]")?.dataset.id); if (!s) return;
+    const cid = b.closest("[data-id]")?.dataset.id;
+    const s = byId(cid) || sessions.sessionOf(cid); if (!s) return;   // Sessions can show a post the board hasn't read yet
     if (act === "cal") return openCal(s);
     if (act === "offer-no") { state.offer = ""; return drawCards(); }
+    if (act === "open") return openInSessions(s.id);
     if (!signedIn()) {
       if (act === "join") return openSignin("Sign in to join this session.", { join: s.id });
       return openSignin(act === "report" ? "Sign in to report." : "", act === "report" ? () => { const x = byId(s.id); if (x) openReport(x); } : null);
@@ -474,24 +509,60 @@ import { initReviews } from "./reviews.js";
     if (act === "report") return openReport(s);
     if (act === "offer-send") state.offer = "";
     b.disabled = true;
+    const label = b.textContent;
     try {
       if (act === "join" || act === "offer-send") {
         if (state.me && state.me.level && !isNear(state.me.level, s.level) &&
           !(await confirmBox("Different level", `This session is tagged ${levelById(s.level).name}, more than one step from your level. Join anyway?`, "Join anyway"))) return;
-        await api.join(s.id); toast(`You're in. ${s.host.name} has been told.`);
+        b.textContent = "Sending...";
+        // a request the host locks in, or in at once on an instant session (a Test Day, or under 2 hours away)
+        const r = await api.join(s.id, s.starts_at);
+        guardRow(s.id);
+        toast(r && r.status === "requested"
+          ? (LIVE ? `Request sent. ${s.host.name} has until ${closesAt(s)} to lock you in.` : "Request sent. Sample members answer after a moment.")
+          : (LIVE ? `You're in. ${s.host.name} has been told.` : "You're in. In the demo, nobody is notified."));
+      } else if (act === "withdraw") {
+        await api.cancel(s.id, { only: "requested" });
+        guardRow(s.id);
+        toast("Request withdrawn.");
       } else if (act === "leave") {
-        if (!(await confirmBox("Leave this session?", `${s.host.name} will be told you can't make it.`, "Leave"))) return;
-        await api.leave(s.id); toast("You've left the session.");
+        if (!(await confirmBox("Leave this session?", LIVE ? `${s.host.name} will be told you can't make it.` : "Your spot opens up again.", "Leave"))) return;
+        try { await api.leave(s.id, { late_ok: false }); }
+        catch (err) {
+          // inside 2 hours it's a late exit: say so, and only a second yes sends it
+          if (err.code !== "would_be_late") throw err;
+          if (!(await confirmBox("It's less than 2 hours away", LIVE ? `${s.host.name} will be told now.` : "Your spot opens up again.", "Leave anyway"))) return;
+          await api.leave(s.id, { late_ok: true });
+        }
+        toast("You've left the session.");
       } else if (act === "delete") {
-        if (!(await confirmBox("Delete your session?", s.partners.length ? "Everyone who joined will be told it's off." : "It comes off the board straight away.", "Delete"))) return;
+        // the sentence says who is told (SPEC 5.3): nobody involved, people waiting, someone locked in; and a late call-off
+        const w = offWords({ locked: (s.partners || []).map((x) => x.name), waiting: s.requests || 0, startsAt: s.starts_at, now: serverNow(), live: LIVE });
+        if (!(await confirmBox(w.title, w.body, (s.partners || []).length ? "Call it off" : "Delete"))) return;
         await api.remove(s.id); toast("Session deleted.");
       }
       await load();
-    } catch (err) { if (!askName(err)) toast(err.reason || err.message); if (act === "join" || act === "offer-send") await load(); }   // full or gone: the row shows what's true now (scan #4)
-    finally { b.disabled = false; }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); if (act === "join" || act === "offer-send" || act === "withdraw") await load(); }   // full or gone: the row shows what's true now (scan #4)
+    finally { b.disabled = false; if (b.isConnected && b.textContent === "Sending...") b.textContent = label; }
+  }
+  /* Open on a Locked in row: Sessions, scrolled to that session's Locked in card */
+  function openInSessions(id) {
+    nav("#sessions");
+    let tries = 0;
+    const find = () => { if (!sessions.scrollTo(id) && ++tries < 10) setTimeout(find, 150); };
+    setTimeout(find, 250);
   }
   $("#cards").addEventListener("click", onCardClick);
-  $("#mineCards").addEventListener("click", onCardClick);
+  $("#mineCards").addEventListener("click", (e) => {
+    // "2 people want in" on my own card: Needs your answer, on this screen
+    if (e.target.closest("[data-to-answer]")) { e.preventDefault(); const h = $("#answerHead"); if (h && !$("#answerWrap").hidden) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); } return; }
+    onCardClick(e);
+  });
+  $("#cards").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-to-answer]")) return;
+    e.preventDefault(); nav("#sessions");
+    setTimeout(() => { const h = $("#answerHead"); if (h && !$("#answerWrap").hidden) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); } }, 400);
+  });
 
   /* ════════════ post / edit sheet ════════════ */
   const postLevel = levelPicker($("#postLevels"), "plevel");
@@ -500,6 +571,8 @@ import { initReviews } from "./reviews.js";
   const LAST_POST_KEY = "spotme.lastPostGym";   // the gym of my last post, on this phone only: the next post starts there
   const sessionPlace = (s) => ({ gym: s.gym, gym_id: s.gym_id || null });
   const placeFromText = (t) => { if (!t) return null; const s = upcoming(state.sessions).find((x) => sameText(x.gym, t)); return s ? sessionPlace(s) : { gym: t, gym_id: null }; };
+  /** The gym of a spotter ask ({ gym, gym_id } from the server) for the post sheet. */
+  const spotPlace = (g) => (g && g.gym_id ? { gym: g.gym, gym_id: g.gym_id } : placeFromText(g && g.gym));
   function setPostGym(p) { post.place = p && p.gym ? { gym: p.gym, gym_id: p.gym_id || null, sub: p.sub || "" } : null; drawPostGym(); }
   function drawPostGym() {
     const p = post.place, b = $("#pGym");
@@ -549,6 +622,7 @@ import { initReviews } from "./reviews.js";
     }
     post.day = selected;
     drawTimes();
+    if (post.fixed) fixPlace();
   }
   function drawTimes(keep) {
     const sel = $("#pTime"), prev = keep ?? Number(sel.value);
@@ -562,7 +636,16 @@ import { initReviews } from "./reviews.js";
     sel.innerHTML = opts.length ? opts.map((m) => `<option value="${m}">${fmtTime(m)}</option>`).join("") : `<option value="">No times left today</option>`;
     if (opts.includes(prev)) sel.value = String(prev);
     else if (opts.includes(18 * 60)) sel.value = String(18 * 60);
+    drawInstant();
   }
+  /* a new post under 2 hours away is instant: the sheet says so before it's posted (SPEC 5.3, D33). A Test Day always is,
+     and its own hint says how it works. */
+  function drawInstant() {
+    const min = Number($("#pTime").value), on = !state.editing && !!post.day && $("#pTime").value !== "" && post.focus !== TEST_DAY
+      && isInstant(post.focus, instantIn(post.day, min, post.tz), serverNow());
+    $("#pInstantHint").hidden = !on;
+  }
+  $("#pTime").addEventListener("change", drawInstant);
   $("#pDays").addEventListener("click", (e) => {
     const c = e.target.closest("[data-day]"); if (!c) return;
     $("#pDays").querySelectorAll("[data-day]").forEach((x) => { const on = x === c; x.setAttribute("aria-checked", on); });
@@ -579,7 +662,7 @@ import { initReviews } from "./reviews.js";
   $("#pFocus").innerHTML = FOCUS.map((f) => `<button type="button" class="chip" role="radio" data-focus="${esc(f)}" aria-checked="false">${esc(f)}</button>`).join("");
   const setFocus = (f) => {
     post.focus = f; $("#pFocus").querySelectorAll(".chip").forEach((c) => { const on = c.dataset.focus === f; c.setAttribute("aria-checked", on); });
-    drawPartnerStepper(); setPartners(post.partners);
+    drawPartnerStepper(); setPartners(post.partners); drawInstant();
     $("#pFocusHint").textContent = f === TEST_DAY ? "A Test Day: weigh everyone in, then record each best single (and the mile) from My sessions once it starts. Another attendee confirms each result, and confirmed results go on the Verified maxes board." : "";
   };
   $("#pFocus").addEventListener("click", (e) => { const c = e.target.closest("[data-focus]"); if (c) setFocus(c.dataset.focus); });
@@ -617,7 +700,7 @@ import { initReviews } from "./reviews.js";
     if (act === "keep") { closeSheet("postSheet"); return toast("No changes. Your session stays as it is."); }
     ask.on = act === "swap";
     if (ask.on) {
-      if (ask.gym) setPostGym(placeFromText(ask.gym));
+      if (ask.gym && ask.gym.gym) setPostGym(spotPlace(ask.gym));
       soonest(); if (!$("#pTime").value) { drawDays(s.date); drawTimes(s.start_min); }   // no times left today: the day and time stay
       $("#pNote").value = SPOT_NOTE;
     } else { setPostGym(sessionPlace(s)); drawDays(s.date); drawTimes(s.start_min); $("#pNote").value = s.note || ""; }
@@ -630,16 +713,25 @@ import { initReviews } from "./reviews.js";
     if (!signedIn()) return openSignin("Sign in to post a session.", () => openPost(s, opts));
     let mine = null;                           // asked for a new session with one open already: the sheet edits that one, and says so
     if (!s) { mine = upcoming(state.sessions).find((x) => x.mine) || null; s = mine || undefined; }
-    ask = mine && opts.spotNow ? { s: mine, gym: opts.spotNow.gym || "", on: false } : null;
+    ask = mine && opts.spotNow ? { s: mine, gym: opts.spotNow, on: false } : null;
     state.editing = s ? s.id : null;
     $("#postTitle").textContent = s ? "Edit your session" : "Post a session";
     $("#postSubmit").textContent = s ? "Save changes" : "Post session";
     post.tz = (s && s.tz) || viewerTz;
     post.own = s ? { date: s.date, start_min: s.start_min } : null;
     const lead = mine && !ask ? "You have one open session. Edit it here, or delete it to post a new one." : "";
+    // someone locked in: the time and place are fixed (canMove, the server's locked_in), so their controls are off
+    const locked = s ? (s.partners || []).map((x) => x.name) : [];
+    post.fixed = locked.length > 0 && !canMove(locked.length);
+    // once anyone has asked, who it's for and Test Day stay as they are (the server's frozen), so those choices are off too
+    post.frozen = !!s && locked.length + (s.requests || 0) > 0;
+    post.wasTestDay = !!s && s.focus === TEST_DAY;
+    const waiting = s && !post.fixed && s.requests > 0 ? `${s.requests === 1 ? "Someone is" : `${s.requests} people are`} waiting. A new time or place closes their requests, and they're told. Who it's for stays as it is.` : "";
     $("#postIntro").textContent = s
-      ? [lead, s.partners.length ? `${s.partners.length} joined. They'll be told if the time or place changes.` : lead ? "" : "Change anything until it starts.", zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
+      ? [lead, waiting || (lead || post.fixed ? "" : "Change anything until it starts."), zoneOf(s) ? `Day and time are the gym's clock (${zoneOf(s)}).` : ""].filter(Boolean).join(" ")
       : "One open session at a time. You can edit or delete it until it starts.";
+    $("#pFixed").textContent = post.fixed ? `Locked in with ${andList(locked)}, so the time, place and who it's for are fixed.` : "";
+    $("#pFixed").hidden = !post.fixed;
     postLevel.set(s ? s.level : (state.me && state.me.level) || "");
     // a new post starts at the gym Partners is showing, else the gym of my last post: usually no tap at all
     let last = null; try { last = JSON.parse(localStorage.getItem(LAST_POST_KEY)); } catch (_e) { /* none */ }
@@ -652,15 +744,26 @@ import { initReviews } from "./reviews.js";
     setPartners(s ? s.partners_wanted : post.partners);
     if (!s && opts.testDay) { setFocus(TEST_DAY); setPartners(8); }
     if (!s && opts.spotNow) {                // "Need a spotter" → a session starting as soon as the board allows
-      setPostGym(placeFromText(opts.spotNow.gym || ""));
+      setPostGym(spotPlace(opts.spotNow));
       soonest();
       setPartners(1);
     }
     $("#pNote").value = s ? s.note : !s && opts.spotNow ? SPOT_NOTE : ""; noteCount();
     setOpenTo(s ? s.open_to || "everyone" : "everyone");
     drawStatsHint(); drawAsk();
+    fixPlace();
     $("#postError").textContent = "";
     openSheet("postSheet");
+  }
+  /** The gym, day and time controls are off while someone is locked in (post.fixed); who it's for and a switch to or from
+   *  Test Day are off once anyone has asked (post.frozen, the server's frozen): the picked choice stays readable. */
+  function fixPlace() {
+    const off = !!(state.editing && post.fixed), frozen = !!(state.editing && post.frozen);
+    $("#pGym").disabled = off; $("#pTime").disabled = off;
+    $("#pDays").querySelectorAll("[data-day]").forEach((c) => { c.disabled = off; });
+    $("#pOpenTo").querySelectorAll("[data-open]").forEach((c) => { c.disabled = frozen && c.dataset.open !== post.openTo; });
+    $("#pFocus").querySelectorAll("[data-focus]").forEach((c) => { c.disabled = frozen && (c.dataset.focus === TEST_DAY) !== post.wasTestDay; });
+    $("#pFixed").hidden = !off;
   }
   $("#postBtn").addEventListener("click", () => openPost());
   $("#postForm").addEventListener("submit", async (e) => {
@@ -668,10 +771,15 @@ import { initReviews } from "./reviews.js";
     const body = { level: postLevel.get(), gym: post.place ? post.place.gym : "", gym_id: post.place ? post.place.gym_id : null, date: post.day, start_min: Number($("#pTime").value), focus: post.focus, partners_wanted: post.partners, note: $("#pNote").value, open_to: post.openTo };
     const btn = $("#postSubmit"); btn.disabled = true; $("#postError").textContent = "";
     try {
-      if (state.editing) await api.edit(state.editing, body); else await api.post(body);
+      const r = state.editing ? await api.edit(state.editing, body) : await api.post(body);
       if (post.place) try { localStorage.setItem(LAST_POST_KEY, JSON.stringify({ gym: post.place.gym, gym_id: post.place.gym_id })); } catch (_e) { /* fine */ }
       closeSheet("postSheet");
-      toast(state.editing ? (ask && ask.on ? "Your session is now your spotter ask." : "Session updated.") : "Posted. You'll get an email when someone joins.");
+      // no email is promised: there is none yet, and none in the demo (scan #66, SPEC 3.2 post)
+      const posted = r && r.session && r.session.instant ? "Posted. The first to tap gets the spot."
+        : LIVE ? "Posted. Requests show up in your Sessions tab."
+        : r && r.samples ? "Posted. Two sample members will ask to join in a moment."
+        : `Posted. Sample members only ask to join at sample gyms: try it at ${SAMPLE_GYMS[0].name}.`;
+      toast(state.editing ? (ask && ask.on ? "Your session is now your spotter ask." : "Session updated.") : posted);
       await load();
     } catch (err) { $("#postError").textContent = err.reason || err.message; }
     finally { btn.disabled = false; }
@@ -997,7 +1105,7 @@ import { initReviews } from "./reviews.js";
     if (!reason) { $("#reportError").textContent = "Pick a reason."; return; }
     try {
       await api.report(t[0], t[1], reason, $("#rText").value);
-      closeSheet("reportSheet"); toast("Thanks. A moderator will look at it.");
+      closeSheet("reportSheet"); toast(LIVE ? "Thanks. A moderator will look at it." : "Thanks. In the demo, reports stay on this phone.");
     } catch (err) { $("#reportError").textContent = err.reason || err.message; }
   });
 
@@ -1106,10 +1214,12 @@ import { initReviews } from "./reviews.js";
     document.querySelectorAll("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     document.querySelectorAll(".tabs [data-view], .bottom-nav [data-view]").forEach((a) => { if (a.dataset.view === v || a.dataset.also === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if ((v === "partners" || v === "sessions") && !state.loading && Date.now() - state.loadedAt > STALE_MS) load();   // an app resumed hours later shows today's board (scan #4)
-    if (v === "sessions") { drawMine(); reviews.drawToReview(); }
+    if (v === "sessions") drawMine();
+    else if (prevView === "sessions") sessions.flush();   // a pass inside its 5 seconds is sent as the screen is left
     if (v === "feed") reviews.drawWall();
     if (v === "partners") { gymHash(); drawPeople(); train.drawInbox(); }
     train.show(v);
+    if (prevView !== v) inbox.viewChanged();   // the poll: 30 s on the Feed, 60 s elsewhere
     if (prevView && prevView !== v) window.scrollTo(0, 0);
     prevView = v;
   }
@@ -1123,13 +1233,22 @@ import { initReviews } from "./reviews.js";
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */
   const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id) });
-  /* ════════════ who's online (js/online.js) ════════════ */
+  /* ════════════ who's online (js/online.js), on the one poll (js/inbox.js) ════════════ */
+  const inbox = initInbox({
+    view: () => (location.hash.slice(1).split("?")[0] || "feed"),
+    onAnswer: (r, sent) => { online.take(r, sent); sessions.counts(r.inbox); },
+    onFail: (n) => online.fail(n),
+  });
+  const curView = () => (location.hash.slice(1).split("?")[0] || "feed");
+  const sessions = initSessions({
+    $, esc, initials, toast, skel, confirmBox, nav, live: LIVE, view: curView, openMember: (id) => openMember(id), openCal: (s) => openCal(s),
+    openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(),
+    changed: () => load(), onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
+    showOnBoard: (id) => { nav("#partners"); setTimeout(() => { const c = document.querySelector(`#cards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); }, 400); },
+  });
   const online = initOnline({
-    $, esc, initials, toast, openMember, getMe: () => state.me,
-    getGyms: () => [...new Set(upcoming(state.sessions).map((s) => s.gym))].sort((a, b) => a.localeCompare(b)),
-    openAt: (g) => upcoming(state.sessions).filter((s) => s.gym.toLowerCase() === g.toLowerCase() && s.date === ymdIn(new Date(), s.tz)).length,
-    showGym: (g) => { const s = upcoming(state.sessions).find((x) => sameText(x.gym, g)); state.when = "today"; $("#whenPick").value = "today"; nav("#partners"); setView(s ? { gym: s.gym, gym_id: s.gym_id || null, key: s.gym_key || "" } : { gym: g, gym_id: null, key: "" }); },
-    spotPost: (g) => openPost(undefined, { spotNow: { gym: g } }),
+    $, esc, initials, toast, openMember, openSignin, pickGym, inbox, serverNow, getMe: () => state.me, homeOf: () => homeOf(state.me),
+    spotPost: (g) => openPost(undefined, { spotNow: g }),
   });
 
   /* ════════════ load + boot ════════════ */
@@ -1141,13 +1260,13 @@ import { initReviews } from "./reviews.js";
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
     const home = homeOf(state.me), yg = $("#youGym");
     yg.hidden = !home; yg.textContent = home ? `Your gym: ${home.gym}` : "";
-    drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall(); if (location.hash === "#sessions") reviews.drawToReview();
+    drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall();
   }
   const STALE_MS = 30000;
   state.loadedAt = 0;
   async function load() {
     state.loadedAt = Date.now();
-    const done = [skel($("#cards"), "partner", 3), skel($("#mineCards"), "session", 1)];
+    const done = [skel($("#cards"), "partner", 3)];
     try {
       const r = await api.board();
       state.sessions = r.sessions || []; state.me = r.me || null; state.typed = r.typed || [];
@@ -1156,6 +1275,7 @@ import { initReviews } from "./reviews.js";
     done.forEach((f) => f());
     state.loading = false;
     drawAll();
+    inbox.kick();   // presence for whoever is signed in now (and the counts for a visitor)
   }
 
   $("#demoBar").hidden = LIVE;
@@ -1175,10 +1295,13 @@ import { initReviews } from "./reviews.js";
   /* the picker's Try again reloaded the page (a failed import() stays failed for the page): open it again as it was */
   const reopen = takeReopen();
   if (reopen && reopen.mode === "post" && signedIn()) { openPost(); choosePostGym(reopen.q || ""); }
-  else if (reopen) { if (location.hash !== "#partners") nav("#partners"); choosePartnersGym(reopen.q || ""); }
+  else if (reopen && reopen.mode !== "here") { if (location.hash !== "#partners") nav("#partners"); choosePartnersGym(reopen.q || ""); }
   /* back from the background (an installed app is resumed, not reloaded): fresh data, at most every 30 s (scan #4) */
   const wake = () => { if (document.visibilityState === "visible" && !state.loading && Date.now() - state.loadedAt > STALE_MS) load(); };
   document.addEventListener("visibilitychange", wake);
   addEventListener("pageshow", (e) => { if (e.persisted) wake(); });
   setInterval(() => { drawCards(); }, 60000); // "Today" labels and past sessions roll over without a reload
+  /* demo: a sample person answered (locked me in, passed, asked to join my post) or a request ran out: redraw (SPEC 6.1) */
+  demoTicker(() => document.dispatchEvent(new CustomEvent("spotme:inbox")));
+  document.addEventListener("spotme:inbox", () => { if (!state.loading) load(); });
 }

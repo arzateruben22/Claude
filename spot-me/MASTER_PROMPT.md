@@ -24,9 +24,9 @@ long content, offline and updates, escaping, server permissions. Fix each with a
 
 **2. Connect it for real** (`CONNECT.md`). Walk the owner through each account one step at a time: Supabase first, then email.
 Write the setup script described there, run the schema on a scratch database before production, deploy the functions,
-fill `js/config.js`, and smoke-test the live site with `SPOTME_URL=... npm run e2e`. Build real presence (Supabase Realtime)
-so "Online", "At the gym" and "Need a spotter" work on the website. Until then, nothing on the live site may claim
-that others can see you.
+fill `js/config.js`, and smoke-test the live site with `SPOTME_URL=... npm run e2e`. Check server-verified presence (`pulse`)
+so "Online", "At the gym" and "Need a spotter" work on the website. Nothing on the live site may claim that others can
+see you unless the server says they can.
 
 **3. Make finding a partner effortless** (`ROADMAP.md` → "Finding a partner"): a 3-step first run (gym, usual times,
 level), "Best matches" ranked with a one-line reason, alerts for new sessions at your gym and level, "Ask to train" from a
