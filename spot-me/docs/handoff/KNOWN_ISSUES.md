@@ -56,8 +56,25 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     first run still takes free text (G5; the "At the gym" field is gone: LK1b uses the picker); the Partners header shows a long gym name on
     one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
     email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
+28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
+    rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
+
 ## Fixed
 
+- Dec 2026 (Slice CS1): **the review sheet keeps your place, sends once and shows its errors** (BL review-stepper; scan
+  #118, the review-outcome part). Picking an outcome no longer rebuilds the buttons (focus stayed on `<body>`) or replays
+  the slide (B26/B27); the stepper is built once, so its line fills by `transform` and only the step just finished pops
+  (B28/B38/M19), with `aria-current="step"`, "(done)" for screen readers and a "Step 2 of 3: Shout-outs" label (B35);
+  after "Didn't show", Shout-outs and Note read as skipped (dashed, "(skipped)"), never done (B39). Slides are 220 ms,
+  transform/opacity only (B37). Send has a pending state and a guard; Back and Skip wait too (M15/B31: two taps used to
+  give "Review sent" with "You've already reviewed them" under it). The error sits under its control, above the sticky
+  footer, the note checks itself with `checkReview` before the round trip, only that control shakes, and it clears on
+  edit (M12/M16/B29/B30). The note has a real label, its hint and error (`aria-describedby`, `aria-invalid`) (M21/B34);
+  Skip is 44 px (B33); no ping disc under reduced motion (B32); focus lands on each new step's heading (the note on a
+  mouse), on "Review sent", and after closing on the next person to review or the Sessions heading (M13/B36); closing by
+  accident and reopening the same person keeps your answers and note (B41); every step shares one grid cell, so the sheet
+  keeps one height (M18; no exit animation). Left for G7: the Done step's buttons (Keep / Review next, BL M14). e2e
+  `BL-B26`, `BL-M13`, `BL-M18`, `BL-B41`, `BL-B31`, `BL-B39`, `BL-B29` (320 and 390), `BL-B33`, `BL-B32`.
 - Dec 2026 (Slice LK1b review): four presence bugs. **A late poll answer overwrote a tap**: a heartbeat answered before
   "Online" (or "Hide me") but delivered after it drew the old status for up to 2 minutes; `js/inbox.js` now numbers each
   pulse and draws only the newest answer, and drops a heartbeat that left before the latest status tap. **Phones never

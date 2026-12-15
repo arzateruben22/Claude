@@ -10,7 +10,7 @@ edge functions), installable PWA. Read `MASTER_PROMPT.md` for the mission and `d
 npm install            # once: brings in axe-core (dev only, never shipped) for the e2e accessibility checks
 npm start              # serve the site on http://localhost:8811 (python3 -m http.server)
 npm test               # 189 unit tests: shared rules + both edge functions against a fake database and email
-npm run e2e            # 221 browser checks on phone, small-phone and desktop sizes, 62 of them accessibility (needs npm start running)
+npm run e2e            # 234 browser checks on phone, small-phone and desktop sizes, 62 of them accessibility (needs npm start running)
 npm run e2e:shots      # same, and saves screenshots of every view to tests/e2e/out/
 SPOTME_URL=https://spot-me.arzateruben22.workers.dev npm run e2e   # smoke-test the live site
 npx wrangler deploy    # deploy the static site to Cloudflare Workers (see docs/handoff/CONNECT.md)

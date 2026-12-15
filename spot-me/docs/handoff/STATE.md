@@ -75,6 +75,12 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice CS1, review sheet fixes (Dec 15, 2026):** the four-step review sheet is built once (a pick keeps focus, nothing
+  slides again, the stepper's line and check animate by transform), sends once with a pending state, shows its error under
+  the control and above the footer and clears it on edit, checks the note locally first, marks skipped steps after
+  "Didn't show", moves focus into each step, onto "Review sent" and back to the list, keeps a typed note through an
+  accidental close, and keeps one height. Closes BL B26-B39, B41, M12, M13, M15, M16, M18, M19, M21 and scan #118's review
+  part. `sw.js` CACHE v15. Tests: 13 new e2e checks (`BL-…`). Not deployed.
 - **Slice LK1b review fixes (Dec 15, 2026):** all five review findings were real and are fixed: out-of-order poll answers
   (`inbox.js` draws only the newest answer, and never a heartbeat older than the latest tap), status lines visible on
   phones (a short one-line form), "At the gym" no longer jumps to the home gym during a spotter ask elsewhere, the demo's
