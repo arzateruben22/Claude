@@ -75,6 +75,19 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G2, gym picker (Dec 15, 2026):** Partners and Post pick a real gym from the LA/OC list instead of typing it.
+  The picker (`js/gympick.js`, `#gymSheet`) opens on a short list of at most 12 (sample gyms in the demo, recent picks,
+  gyms with sessions today, the nearest after Near me, a few checked chain clubs in your county) and one search finds
+  any of the 1,294 gyms by name, brand, city, street or zip, with typos forgiven. Post adds Use “…” for a gym that isn't
+  listed (checked with the server's rule: no street address, no contact details, a chain's bare name is refused).
+  Near me asks for location only when tapped and never stores or sends it. Offline it searches the saved list; a list
+  that never loaded offers Try again (a reload back into the picker). Sessions now carry `gym_id` and `gym_key` (schema
+  part A1 + constraint + index; `lift_post`/`lift_edit` store them); `post`/`edit` go through `placeFrom`, so a listed
+  gym's real address is no longer refused, two branches of a chain never mix, a closed gym is refused unless already
+  stored, and an edit to another branch emails partners while a relabel doesn't. `board` returns `typed` (gyms members
+  typed in). The demo's people train only at three made-up sample gyms (`s0001`-`s0003`, labelled Sample); old demo
+  stores are upgraded. `sw.js` `spotme-v10` precaches `gympick.js`. Tests: `npm test` 155 (server 40, sql 7, levels
+  29), e2e 195/195 at 8820. Not deployed.
 - **Slice G1 review fixes (Dec 15, 2026):** dotted handles after an ordinary word ("ig fitness.maya") are contact
   details again; a gym typed in Hangul, Chinese or any script keys by its own letters, and "!!"/emoji are refused;
   street names keep their direction and lettered avenue (24 rows re-cleaned: "Planet Fitness · Lancaster, E Avenue J");

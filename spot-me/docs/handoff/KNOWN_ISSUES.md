@@ -50,7 +50,23 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     feel, visibility) make every option its own Tab stop and don't move with the arrow keys. The ARIA radio pattern is
     one Tab stop (the checked option, roving `tabindex`) and ←/→ to change it. One shared helper in `js/board.js`.
 
+26. Gym picker, what Slice G2 leaves for later slices: the gym Partners shows is kept only while the page is open (G3
+    keeps it on the phone and opens Partners on your gym); there is no home gym yet, so the picker has no YOUR GYM row
+    and the "chain clubs in your county" section shows only once you've picked a gym or allowed Near me (G3/G5); the
+    "At the gym" field (`#stGym`) and the first run still take free text (G5); the Partners header shows a long gym name on
+    one clipped line (the picker and the post sheet show it whole). "Moved" on an edit (who gets the "session changed"
+    email) compares gym keys in `spotme: edit`, not inside `lift_edit` (the SQL function still returns only a status).
+
 ## Fixed
+
+- Dec 2026 (Slice G2): **gyms are picked, not typed, and two branches of a chain stay apart.** Partners and Post use the
+  gym picker (`js/gympick.js`): a short list (at most 12) and one search over the LA/OC directory; sessions store
+  `gym_id` and `gym_key` (`'id:'+id` or `'tx:'+typed key`), set only by the server's `placeFrom`, and "same gym" is an
+  equal key. A listed gym's label is written by the server, so a real address with a house number ("Exercise Fitness 365"
+  at 17043 Lakewood Blvd) is no longer refused as a phone number; a chain's bare name ("24 Hour Fitness") is refused as
+  typed text; a closed or retired gym is refused unless it's the one already stored. The demo's people train only at
+  three clearly made-up sample gyms (`s0001`-`s0003`); two of the old sample names were real gyms. Old demo stores are
+  upgraded. Tests: `GC-S1`-`S4`, `S6`, `GC-Q1`/`Q2`, `GC-G23`, `GC-7`, e2e `GC-E1`-`E8`, `GC-E22`.
 
 - Dec 2026 (Slice G1 review): **four gaps the G1 review found.** (1) The "Snap Fitness" fix opened a hole: a dot after
   an ordinary word counted as the end of a word, so "ig fitness.maya", "snap gym.rat22" and "ig the.maya" passed the
