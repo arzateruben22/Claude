@@ -1011,6 +1011,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15, v62): "i found a glitch when choosing the option drive on or get off and if put drive on and reverse i get to acess the open map right there" (screenshots in `owner-refs/bugs/2026-12-15-drive-on-reverse/`: the hypercar on the open dirt behind the sound wall; a TO CA-57 NORTH ramp in Free Drive) -> fix: reversing after Drive on must not leave the road.
 
+- Owner (2026-12-15): "get rid of that when on ultra mode and also how do i drive on streets? make that option appear to naturally get off on the freeway and where the entrance back is in game" (screenshot `owner-refs/bugs/2026-12-15-ultra-truck-tree/`: a box truck on the freeway on Ultra with a tree drawn right on top of it) -> fix the Ultra artifact; make the Anaheim street exits offered naturally on the freeway and show where the on-ramps back are on the streets.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
