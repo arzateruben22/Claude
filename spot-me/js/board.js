@@ -2,10 +2,10 @@
    Data comes from js/api.js (live or demo); the rules from js/levels.js. Everything typed by members
    reaches the page as text (esc / textContent), never as markup. */
 
-import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo } from "./levels.js";
+import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
-import { api, LIVE, arrive, signIn, signOut, signedIn, viewerTz } from "./api.js";
+import { api, LIVE, arrive, signIn, signOut, signedIn, viewerTz, nameRequired } from "./api.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initReviews } from "./reviews.js";
@@ -315,7 +315,7 @@ import { initReviews } from "./reviews.js";
         await api.remove(s.id); toast("Session deleted.");
       }
       await load();
-    } catch (err) { toast(err.reason || err.message); }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); }
     finally { b.disabled = false; }
   }
   $("#cards").addEventListener("click", onCardClick);
@@ -480,6 +480,9 @@ import { initReviews } from "./reviews.js";
     $("#signinIntro").textContent = (why ? why + " " : "") + (LIVE ? "We'll email you a one-tap sign-in link. No password." : "Demo: this signs you in straight away, and nothing is emailed.");
     $("#signinSubmit").textContent = LIVE ? "Email me a sign-in link" : "Sign in";
     $("#signinError").textContent = ""; $("#signinError").className = "form-error";
+    // live, first time on this device: the name is required, so nobody starts out nameless (scan #0)
+    const need = nameRequired(), nm = $("#sName");
+    nm.required = need; nm.setAttribute("aria-required", String(need)); nm.removeAttribute("aria-invalid");
     openSheet("signinSheet");
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-open-signin]")) openSignin(); });
@@ -490,7 +493,10 @@ import { initReviews } from "./reviews.js";
       const r = await signIn($("#sEmail").value, $("#sName").value);
       if (r.sent) { const m = $("#signinError"); m.className = "form-ok"; m.textContent = `Check your email: we sent a sign-in link to ${$("#sEmail").value.trim()}. Open it on this device.`; }
       else { closeSheet("signinSheet"); toast("Signed in. Add your stats to get your level."); await train.onSignChange(); await load(); route(); if (!state.me.level) openProfile(); }
-    } catch (err) { $("#signinError").className = "form-error"; $("#signinError").textContent = err.reason || err.message; }
+    } catch (err) {
+      $("#signinError").className = "form-error"; $("#signinError").textContent = err.reason || err.message;
+      if (err.field === "name") { $("#sName").setAttribute("aria-invalid", "true"); $("#sName").focus(); }
+    }
     finally { btn.disabled = false; }
   });
 
@@ -551,10 +557,15 @@ import { initReviews } from "./reviews.js";
   sheet.addEventListener("input", (e) => { if (e.target.closest(".stat-block")) readout(); });
   $("#profileLevels").addEventListener("change", () => { prof.touchedLevel = true; });
 
-  function openProfile() {
+  /** opts.nameFirst: a join, request or message was refused for want of a name; the sheet opens on the name row. */
+  function openProfile(opts) {
     if (!signedIn()) return openSignin("Sign in to add your stats.");
-    const me = state.me || {};
-    $("#prName").value = me.name || "";
+    const me = state.me || {}, nameFirst = !!(opts && opts.nameFirst === true);
+    $("#prName").value = needsName(me.name) ? "" : me.name;
+    const hint = $("#prNameHint");
+    hint.textContent = nameFirst ? NAME_FIRST : "Your first name and last initial. Never your email.";
+    hint.className = nameFirst ? "form-error" : "hint";
+    if (nameFirst) $("#prName").setAttribute("aria-invalid", "true"); else $("#prName").removeAttribute("aria-invalid");
     prof.sex = me.sex || ""; prof.unit = (me.stats && me.stats.unit) || "kg"; prof.touchedLevel = !!me.level;
     paintSex(); fillStats(me.stats || {});
     profLevel.set(me.level || assess({ ...(me.stats || {}), sex: me.sex }).overall || "");
@@ -563,6 +574,13 @@ import { initReviews } from "./reviews.js";
     $("#setModRow").hidden = LIVE; $("#setMod").checked = me.role === "moderator";
     $("#profileError").textContent = "";
     openSheet("profileSheet");
+    if (nameFirst) { $("#prName").scrollIntoView({ block: "center" }); $("#prName").focus(); }
+  }
+  /** A refusal for want of a name opens the name field in place. True when it did. */
+  function askName(err) {
+    if (!err || err.reason !== NAME_FIRST) return false;
+    openProfile({ nameFirst: true });
+    return true;
   }
   $("#levelBtn").addEventListener("click", openProfile);
   $("#acctBtn").addEventListener("click", () => (signedIn() ? openProfile() : openSignin()));
@@ -572,7 +590,9 @@ import { initReviews } from "./reviews.js";
     e.preventDefault();
     if ($("#st-mile").value.trim() && !parseMile($("#st-mile").value)) { $("#profileError").textContent = "Write your mile time like 8:30."; return; }
     try {
-      const r = await api.saveProfile({ name: $("#prName").value, level: profLevel.get() || null, stats: { ...readStats(), sex: prof.sex || null }, contact: $("#prContact").value });
+      // a member still called "Member" can save stats without a name; once asked for one, a blank is refused
+      const typed = $("#prName").value, keep = !typed.trim() && needsName((state.me || {}).name) && $("#prNameHint").className !== "form-error";
+      const r = await api.saveProfile({ name: keep ? undefined : typed, level: profLevel.get() || null, stats: { ...readStats(), sex: prof.sex || null }, contact: $("#prContact").value });
       state.me = r.me; closeSheet("profileSheet"); toast("Saved."); await load();
     } catch (err) { $("#profileError").textContent = err.reason || err.message; }
   });
@@ -647,7 +667,7 @@ import { initReviews } from "./reviews.js";
       if (act === "decline") { await api.respond(memberId, false); toast("Declined. They won't be told."); }
       if (act === "cancel" || act === "remove") { await api.disconnect(memberId); toast(act === "cancel" ? "Request cancelled." : "Connection removed."); }
       await openMember(memberId); drawPeople();
-    } catch (err) { toast(err.reason || err.message); b.disabled = false; }
+    } catch (err) { if (!askName(err)) toast(err.reason || err.message); b.disabled = false; }
   });
 
   async function drawPeople() {
@@ -756,7 +776,7 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ the training side (js/train.js) ════════════ */
   const train = initTrain({
-    $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
+    $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, askName, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
     getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(),
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */

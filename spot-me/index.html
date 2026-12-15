@@ -326,7 +326,7 @@
     <div class="sheet-head"><h2 class="h2" id="signinTitle">Sign in to Spot Me</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
     <p class="small muted" id="signinIntro">We'll email you a one-tap sign-in link. No password.</p>
     <div class="field-group"><label class="label" for="sEmail">Email</label><input class="field" id="sEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></div>
-    <div class="field-group"><label class="label" for="sName">Your name</label><input class="field" id="sName" maxlength="40" autocomplete="name" placeholder="First name and last initial is fine"><span class="hint">Other members see your first name and last initial. Never your email.</span></div>
+    <div class="field-group"><label class="label" for="sName">Your name</label><input class="field" id="sName" maxlength="40" autocomplete="name" placeholder="Maya L." aria-describedby="sNameHint"><span class="hint" id="sNameHint">Your first name and last initial. Never your email.</span></div>
     <p class="form-error" id="signinError" role="alert"></p>
     <div class="sheet-foot"><button type="submit" class="btn btn-primary" id="signinSubmit">Email me a sign-in link</button></div>
   </form>
@@ -338,7 +338,7 @@
     <div class="sheet-head"><h2 class="h2" id="profileTitle">My profile and stats</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
     <p class="small muted">Put your real numbers. Your level comes from strength and running standards for your sex and bodyweight. Only people you connect with see your stats; everyone else sees your name and level.</p>
 
-    <div class="field-group"><label class="label" for="prName">Name other members see</label><input class="field" id="prName" maxlength="40" autocomplete="name"></div>
+    <div class="field-group"><label class="label" for="prName">Name other members see</label><input class="field" id="prName" maxlength="40" autocomplete="name" placeholder="Maya L." aria-describedby="prNameHint"><span class="hint" id="prNameHint">Your first name and last initial. Never your email.</span></div>
     <div class="two-col">
       <fieldset><legend class="label">Standards for</legend><div class="stepper" id="prSex" role="radiogroup" aria-label="Standards for"></div></fieldset>
       <fieldset><legend class="label">Units</legend><div class="stepper" id="prUnit" role="radiogroup" aria-label="Units"></div></fieldset>

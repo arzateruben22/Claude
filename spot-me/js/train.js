@@ -16,7 +16,7 @@ import { api, LIVE, signedIn, viewerTz } from "./api.js";
 import { mountHelix } from "./helix.js";
 
 export function initTrain(ctx) {
-  const { $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, openMember, openReportFor } = ctx;
+  const { $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, askName, openMember, openReportFor } = ctx;
   const me = () => ctx.getMe();
   const unit = () => (me() && me().stats && me().stats.unit) || "kg";
   const dist = () => (unit() === "lb" ? "mi" : "km");
@@ -693,8 +693,8 @@ export function initTrain(ctx) {
     e.preventDefault();
     const btn = $("#msgSend"); btn.disabled = true; $("#msgError").textContent = "";
     try { await api.send(msg.with, $("#msgText").value); $("#msgText").value = ""; await drawThread(); }
-    catch (err) { $("#msgError").textContent = err.reason || err.message; }
-    finally { btn.disabled = false; $("#msgText").focus(); }
+    catch (err) { if (askName(err)) return; $("#msgError").textContent = err.reason || err.message; }
+    finally { btn.disabled = false; if (!$("#profileSheet").open) $("#msgText").focus(); }
   });
   $("#msgText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#msgForm").requestSubmit(); } });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-msg]"); if (b) openThread(b.dataset.msg); });

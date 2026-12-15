@@ -755,6 +755,61 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     }
   }
 
+  /* 8b. names: nobody's email becomes their name, and nobody reaches anyone as "Member" (scan #0, GC-E13) */
+  {
+    const NAME_FIRST = "Add your name first. Members see your first name and last initial.";
+    for (const size of ["phone", "small"]) {
+      const otp = [];
+      const reply = (path, body) => (path.endsWith("/auth/v1/otp") ? (otp.push(body), {}) : null);
+      const p = await openLive(browser, size, "#feed", { reply });
+      await check(`${size}: scan#0 first sign-in requires a name`, async () => {
+        await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+        assert.equal(await p.evaluate(() => document.querySelector("#sName").required), true, "required on a first live sign-in");
+        assert.equal(await text(p, "#sNameHint"), "Your first name and last initial. Never your email.");
+        await p.fill("#sEmail", "jane.doe1987@gmail.com"); await p.fill("#sName", "  "); await p.click("#signinSubmit"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#signinError"), NAME_FIRST);
+        assert.equal(await p.getAttribute("#sName", "aria-invalid"), "true");
+        assert.equal(await p.evaluate(() => document.activeElement.id), "sName", "the name field has focus");
+        assert.equal(otp.length, 0, "no link was sent");
+        await shot(p, `${size}-signin-name-required`);
+        await p.fill("#sName", "Jane 714 555 0134"); await p.click("#signinSubmit"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#signinError"), 'Take out "714 555 0134". Your name is shown to other members.');
+        assert.equal(otp.length, 0);
+        await p.fill("#sName", "Jane D."); await p.click("#signinSubmit"); await p.waitForTimeout(500);
+        assert.equal(otp.length, 1); assert.equal(otp[0].data.name, "Jane D.");
+        assert.match(await text(p, "#signinError"), /Check your email/);
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+    const p = await open(browser, "phone");
+    await check("GC-E13 (name half) blank name: the name field shows first", async () => {
+      await p.evaluate(() => document.querySelector("[data-open-signin]")?.click()); await p.waitForTimeout(400);
+      await p.fill("#sEmail", "jane.doe1987@gmail.com"); await p.click("#signinSubmit"); await p.waitForTimeout(700);
+      if (await p.evaluate(() => document.querySelector("#profileSheet").open)) {
+        assert.equal(await p.inputValue("#prName"), "", "Member shows as an empty field with a placeholder, never the email");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      }
+      assert.ok(!(await p.evaluate(() => document.body.innerText)).includes("jane.doe1987"), "the email's local part is nowhere");
+      await go(p, "partners");
+      await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), true, "the profile opens on the name");
+      assert.equal(await text(p, "#prNameHint"), NAME_FIRST);
+      assert.equal(await p.evaluate(() => document.activeElement.id), "prName");
+      assert.doesNotMatch(await text(p, "#toast"), /You're in/);
+      await shot(p, "phone-name-first");
+      await noHScroll(p);
+      await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(400);
+      assert.equal(await text(p, "#profileError"), "Add your name.", "asked for a name, a blank one isn't saved");
+      await p.fill("#prName", "Jane Doe"); await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(700);
+      assert.equal(await p.evaluate(() => document.querySelector("#profileSheet").open), false);
+      await p.locator("#cards .p-card [data-act=join]:not([disabled])").first().click(); await p.waitForTimeout(500);
+      assert.match(await text(p, "#toast"), /You're in/);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
      axe can't judge: each sheet is named by its title, state attributes follow taps, every focus stop shows a ring. */
   if (AXE) for (const size of ["phone", "desktop"]) {
