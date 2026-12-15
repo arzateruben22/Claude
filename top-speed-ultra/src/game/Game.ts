@@ -385,7 +385,11 @@ export class Game {
     if (v.joined) { this.roads.clear(); this.terrain.clear(); }
   }
 
+  /** the freeway whose exit put you on the streets (the street prompt's way back) */
+  private cityMain = '';
   private enterCity(at: StreetStart, ramp?: number) {
+    const from = ramp !== undefined ? this.net.paths[ramp]?.inc.find((j) => j.to.main)?.to : undefined;
+    this.cityMain = from?.label ?? this.lastMain?.label ?? '';
     const p = this.phys;
     const v = this.approach;
     const preview = v?.visible && v.ramp === this.path && ramp === v.ramp.id ? v : null;
@@ -4275,7 +4279,8 @@ export class Game {
     if (this.attract || this.over || this.venueState || this.streetChase || this.outing) return null;
     if (this.city) {
       if (this.streetRoute || this.mode !== 'free') return null;
-      return { kind: 'entrance', label: this.lastMain?.label ?? 'Freeway', sub: 'Back to the freeway' };
+      const label = this.cityMain || this.lastMain?.label;
+      return label ? { kind: 'entrance', label, sub: 'Back to the freeway' } : null;
     }
     const ex = this.streetExitAhead();
     if (!ex) return null;
@@ -4285,7 +4290,7 @@ export class Game {
   /** a tap on the street prompt: guide to the exit ahead, or (on the streets) to the nearest entrance to your freeway */
   takeStreetPrompt() {
     if (this.city) {
-      const label = this.lastMain?.label;
+      const label = this.cityMain || this.lastMain?.label;
       const ok = !!label && this.navigateTo(label);
       if (ok) this.ev.toast(`Follow the line to the ${label} entrance`, 'info');
       return ok;
