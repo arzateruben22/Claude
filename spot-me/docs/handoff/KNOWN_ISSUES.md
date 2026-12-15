@@ -59,6 +59,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice G2 review): **demo-era sample gyms can't reach the live board.** The demo origin becomes the live site
+  once `js/config.js` is filled in, and phones kept `spotme.recentGyms` / `spotme.lastPostGym` from the demo: the live
+  picker showed "Recent: Sample Barbell Club", Post pre-filled it, and the server took the label as typed text. Now
+  `isSample`/`usablePick` (`js/gympick.js`) drop sample picks live (Recent, `gymSub`, the Post pre-fill in `board.js`),
+  and `checkGymText` (`js/gyms.js` + `_shared`) refuses a sample gym's label or name ("Sample gyms are only in the demo.
+  Pick your gym from the list."; `SAMPLE_LABELS`, kept equal to `SAMPLE_GYMS` by a test); the demo still picks them by
+  id first (`demoPlace`). Tests: `G2 review: a demo sample gym's text…`, e2e `G2 review live` and `G2 review demo`.
+
 - Dec 2026 (Slice G2): **gyms are picked, not typed, and two branches of a chain stay apart.** Partners and Post use the
   gym picker (`js/gympick.js`): a short list (at most 12) and one search over the LA/OC directory; sessions store
   `gym_id` and `gym_key` (`'id:'+id` or `'tx:'+typed key`), set only by the server's `placeFrom`, and "same gym" is an

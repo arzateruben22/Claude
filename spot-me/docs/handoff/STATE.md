@@ -75,6 +75,10 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G2 review (Dec 15, 2026):** one finding, accepted: demo-era sample gyms (in `spotme.recentGyms` and
+  `spotme.lastPostGym` on the same origin) showed as Recent and pre-filled Post on the live site, and the server accepted
+  their label as typed text. Live, the picker and Post now drop sample picks; the server refuses a sample gym's label or
+  name. Tests: unit 156 (+1), e2e 197 (+2), all passing. Not deployed.
 - **Slice G2, gym picker (Dec 15, 2026):** Partners and Post pick a real gym from the LA/OC list instead of typing it.
   The picker (`js/gympick.js`, `#gymSheet`) opens on a short list of at most 12 (sample gyms in the demo, recent picks,
   gyms with sessions today, the nearest after Near me, a few checked chain clubs in your county) and one search finds
