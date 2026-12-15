@@ -19,3 +19,37 @@ Two daylight visitors per site kept their IDs and walking clock on both crossing
 | Vega & Vinnie’s HD and Ultra | 2,963,132 | 1,719,664 |
 
 These allocations cover parked geometry and instance arrays. Automatic freeway trips and direct starts keep the hourly fill. Local visits avoid building unused models. The driving meshes in `tests/anaheim-lot-arrival.mjs` stayed at 125,202 bytes and 2,628 triangles for Diamond Boulevard and 66,632 bytes and 1,494 triangles for the bar. Browser memory figures are estimates from software rendering.
+
+### Driving
+
+Mean draws and triangles per frame, then peak estimated WebGL MiB. A single value means unchanged at the precision shown. Arrows run from base to candidate.
+
+| View | 375 calls | Tris | MiB | 1440 calls | Tris | MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Low day | 124.7 | 319,414 | 63.28 | 141.7 | 330,397 | 83.32 |
+| Low night | 128.0 | 319,776 | 63.28 | 144.7 | 330,711 | 83.32 |
+| High day | 157.7 | 457,896 | 166.82 | 174.7 | 475,943 | 231.86 |
+| High night | 161.0 | 459,042 | 166.99 | 176.0 | 470,703 | 231.86 |
+| Ultra day | 265.5 | 802,906 | 177.35 | 296.7 | 840,601 | 271.98 |
+| Ultra night | 268.8 | 804,167 | 177.55 | 297.8 | 835,759 | 271.98 |
+
+### On foot with the driving page still open
+
+The first local roster increased the Diamond Boulevard peak from 522.1 to 523.8 MiB. The parked renderer now gives up the sun map and compositor targets. The driving view recreates them on return. Run `node tests/embedded-venue-moving.mjs <before.html> <after.html>`. The comparison reused the original twelve frames per venue and the combined round 6 game, including the reflection and sports bar changes. The earlier driving table isolates the roster change.
+
+The observer includes both contexts at 375 with High driving and live traffic, then two moving camera positions per time and quality on foot, with Packed at Diamond Boulevard and 60 guests at the bar. All 24 poses and crowd counts matched, and HD calls never went up. Total peak dropped from 522.1 to 461.1 MiB and 526.9 to 447.6 MiB respectively. Both still exceed the phone target.
+
+| Lot | Mode | Mean calls | Mean triangles | Peak MiB |
+|---|---|---:|---:|---:|
+| Diamond | HD day | 140.5 → 128.5 | 406,006 → 353,614 | 425.6 → 366.0 |
+| Diamond | HD night | 135.5 → 127.5 | 393,762 → 342,838 | 425.6 → 366.1 |
+| Diamond | Low day | 77 → 75.5 | 122,451 → 122,701 | 380.9 → 321.4 |
+| Diamond | Low night | 77.5 → 76.5 | 116,869 → 117,929 | 380.9 → 321.4 |
+| Diamond | Ultra day | 292 → 248 | 1,194,379 → 829,533 | 490.0 → 429.1 |
+| Diamond | Ultra night | 340.5 → 287 | 1,783,006 → 1,037,937 | 522.1 → 461.1 |
+| V&V | HD day | 190 → 160.5 | 651,870 → 432,830 | 443.2 → 377.9 |
+| V&V | HD night | 202 → 165.5 | 618,655 → 429,242 | 443.8 → 378.8 |
+| V&V | Low day | 100.5 → 73 | 181,660 → 98,714 | 360.4 → 291.4 |
+| V&V | Low night | 98.5 → 80 | 157,692 → 94,818 | 360.9 → 291.8 |
+| V&V | Ultra day | 335.5 → 259.5 | 1,426,287 → 726,136 | 517.1 → 446.8 |
+| V&V | Ultra night | 300.5 → 249.5 | 1,136,999 → 744,786 | 526.9 → 447.6 |
