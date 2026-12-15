@@ -1352,3 +1352,9 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 @media (max-width: 360px) { .bn-expand > [aria-current="page"] .tab-count { position: absolute; top: 2px; right: 4px; left: auto; } }
 /* You > Privacy > Blocked: Open chat (the blocker's closed thread, 30 days) beside Unblock (G6 review) */
 .bl-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+
+/* Shows up (LK5): a quiet badge. On a profile the pill is a 44px button that shows its one-line explainer. */
+.p-up { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; }
+.up-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.up-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 999px; }
+.mod-rely { color: hsl(var(--muted-foreground)); }

@@ -4,7 +4,7 @@
    board.js owns the shared pieces (sheets, sign-in, profile, member sheet) and hands them in as `ctx`.
    Everything members typed reaches the page as text (esc), never as markup. */
 
-import { levelById, whenLabel, QUICK, CHAT } from "./levels.js";
+import { levelById, whenLabel, QUICK, CHAT, relyLine } from "./levels.js";
 import { fromKg, toKg, round1 } from "./standards.js";
 import {
   LIFTS, CARDIO, VISIBILITY, FEELS, WLIMITS, BOARDS, exerciseById, summarize, prLabel, parseDuration, fmtDuration, fmtMinutes,
@@ -620,7 +620,9 @@ export function initTrain(ctx) {
     const m = me();
     $("#youName").textContent = ins && m ? m.name : "Your progress";
     const l = m && m.level && levelById(m.level);
-    $("#youBadges").innerHTML = ins ? `${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}${m && m.role === "moderator" ? `<span class="pill pill-brand">Moderator</span>` : ""}` : "";
+    $("#youBadges").innerHTML = ins ? `${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}${m && m.shows_up ? `<span class="pill pill-ok">Shows up</span>` : ""}${m && m.role === "moderator" ? `<span class="pill pill-brand">Moderator</span>` : ""}` : "";
+    // Shows up (LK5, SPEC 5.8): the badge's line, or one positive line toward it; never another reliability number
+    const yr = $("#youRely"); yr.hidden = !(ins && m); yr.textContent = ins && m ? relyLine(m) : "";
     if (!ins || !prog.items) return;
     $("#demoFill").hidden = LIVE || prog.items.filter((w) => !w.sample).length >= 6 || prog.items.some((w) => w.sample);
     tiles(); weekChart(); liftChart(); calendar(); bests();
@@ -833,6 +835,7 @@ export function initTrain(ctx) {
         <div class="s-top"><span class="pill pill-brand">${esc(KIND[x.kind] || x.kind)}</span><span class="pill">${esc(x.reason)}</span>${x.count > 1 ? `<span class="pill">${x.count} reports</span>` : ""}${s && s.hidden ? `<span class="pill">Hidden</span>` : ""}<span class="grow"></span><span class="small muted">${esc(ago(x.at))}</span></div>
         ${s ? `<p class="s-focus">${esc(s.label)}</p>${s.body ? `<p class="quote">“${esc(s.body)}”</p>` : ""}<p class="small muted">By <button type="button" class="who" data-member="${esc(s.member.id)}">${esc(s.member.name)}</button> · reported by ${esc(x.reporter.name)}</p>` : `<p class="muted">The reported item has been deleted.</p>`}
         ${x.text ? `<p class="small">Reporter said: ${esc(x.text)}</p>` : ""}
+        ${s && s.rely ? `<p class="small mod-rely">Shows up record: ${Number(s.rely.kept) || 0} kept · ${Number(s.rely.late) || 0} late · ${Number(s.rely.no_show) || 0} no-show, of ${Number(s.rely.counted) || 0} counted</p>` : ""}
         <div class="field-group"><label class="label small-label" for="note-${esc(x.id)}">Outcome note <span class="muted">(kept with the report)</span></label><input class="field" id="note-${esc(x.id)}" maxlength="200" data-note></div>
         <div class="row">
           <button type="button" class="btn btn-secondary btn-sm" data-mod="dismiss">Dismiss</button>

@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -208,6 +208,7 @@ export async function signIn(email, name) {
   }
   db.me.role = db.me.role || "member"; if (db.me.email_ok == null) db.me.email_ok = true;
   seedMine(db);
+  seedRely(db);       // once: check-ins on the two past Test Days, so You reads "2 of 5" (SPEC 6.2 #4)
   seedDev(db);        // once per sign-in: locked in with Dev, 25 minutes out, check-in open, a late note from him (SPEC 6.2 #1)
   seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
@@ -237,6 +238,19 @@ function seedMine(db, at = new Date()) {
     { id: "tr-p1", session_id: "td-went", lifter_id: "h2", event: "deadlift", value: 225, bodyweight_kg: 84, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
     { id: "tr-p2", session_id: "td-went", lifter_id: "h7", event: "squat", value: 220, bodyweight_kg: 95, gym: SB, done_on: d, entered_by: "h4", confirmed_by: null, status: "pending", sample: true },
   );
+}
+
+/* SPEC 6.2 #4: check-in rows for me and for the host on the two past Test Days that seedMine creates (on the one I hosted,
+   Maya's: commitOutcome counts a check-in only when someone else checked in too), so the You tab reads "2 of 5 sessions
+   kept toward your Shows up badge", and 3 once the Dev session is over with both checked in. Once per store. */
+function seedRely(db) {
+  if (db.seededRely) return;
+  db.seededRely = true;
+  db.checkins ||= [];
+  for (const [sid, who] of [["td-host", "me"], ["td-host", "h1"], ["td-went", "me"], ["td-went", "h4"]]) {
+    const s = db.sessions.find((x) => x.id === sid);
+    if (s && !db.checkins.some((c) => c.session_id === sid && c.lifter_id === who)) db.checkins.push({ session_id: sid, lifter_id: who, at: s.starts_at, near: null });
+  }
 }
 
 /* SPEC 6.2 #1: a private session with Dev (Dev hosts; his one board session stays his) starting 25 minutes after sign-in, on
@@ -484,7 +498,7 @@ function reseed(old) {
   for (const k of ["me", "messages", "presence", "reviews", "reports", "notices", "asks", "checkins", "late", "blocks"]) if (old[k] !== undefined) db[k] = old[k];
   db.links = [...db.links, ...(old.links || []).filter((l) => l.from === "me" || l.to === "me")];
   db.autos = (old.autos || []).filter((a) => keptIds.has(a.session_id));
-  db.seq = old.seq | 0; db.presenceSeeded = !!old.presenceSeeded; db.seededMine = !!old.seededMine;   // your Hide me stays as you chose it
+  db.seq = old.seq | 0; db.presenceSeeded = !!old.presenceSeeded; db.seededMine = !!old.seededMine; db.seededRely = !!old.seededRely;   // your Hide me stays as you chose it
   db.results.push(...(old.results || []).filter((r) => keptIds.has(r.session_id)));
   if (db.me) seedMine(db);
   if (old.workouts) {  // keep what you logged, your comments and your spots
@@ -596,7 +610,15 @@ function reviewsAbout(db, id, self) {
 const saveDemo = (db) => { if (!store.set(DEMO_KEY, db)) fail(NO_SAVE); };
 /** Samples and tidying: kept for this page even when the browser won't store them. */
 const tidy = (db) => { if (!store.set(DEMO_KEY, db)) store.keep(DEMO_KEY, db); };
-const meOut = (me) => { const { home_gym_since: _s, place_at: _p, ...m } = me; return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "" }; };
+/* Shows up (LK5): counted from the store with the server's own commitsOf, so a late cancel or a no-show here moves it the
+   same way. The sample people's badges are part of the sample (Maya and Dev have it, SPEC 6.2). */
+const SAMPLE_SHOWS_UP = new Set(["h1", "h2"]);
+const relyOf = (db, id) => reliability(commitsOf(id, { sessions: db.sessions || [], partners: db.partners || [], checkins: db.checkins || [],
+  reviews: (db.reviews || []).map((r) => ({ session_id: r.session_id, reviewer_id: r.from, subject_id: r.about, outcome: r.outcome })) }));
+const showsUpOf = (db, id) => (id === "me" ? showsUp(relyOf(db, "me")) : SAMPLE_SHOWS_UP.has(id));
+const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, ...m } = me; const r = db ? relyOf(db, me.id) : null;
+  return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
+    shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0 }; };
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 /** Who is in a session: the host and the people locked in (never a waiting or declined requester), as the server's peopleIn. */
@@ -615,7 +637,7 @@ function view(db, s, me, now = new Date()) {
   const hosting = !!me && s.host_id === me.id;
   const { partners: _old, ...rest } = s;
   return {
-    ...rest, host: { ...pub(personOf(db, s.host_id) || s.host), shows_up: false }, gym_id: s.gym_id ?? null, gym_key: s.gym_key ?? "", note: s.note ?? "", open_to: s.open_to || "everyone",
+    ...rest, host: { ...pub(personOf(db, s.host_id) || s.host), shows_up: showsUpOf(db, s.host_id) }, gym_id: s.gym_id ?? null, gym_key: s.gym_key ?? "", note: s.note ?? "", open_to: s.open_to || "everyone",
     partners, mine: hosting, joined: my === "locked", instant: !!s.instant, private: s.visibility === "private",
     spots_left: Math.max(0, s.partners_wanted - partners.length), closes_at: s.instant ? null : new Date(requestCloses(s.starts_at)).toISOString(),
     my, my_why: my === "declined" || my === "out" ? partnerWhy(row, s, now) : null, can_again: canAskAgain(row),
@@ -648,7 +670,7 @@ function memberOf(db, id) {
     : link.status === "accepted" ? "connected" : link.status === "pending" ? (link.from === me.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.from === me.id && !link.ended ? "outgoing" : "none";
   const open = connection === "self" || connection === "connected";
-  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, note: connection === "incoming" ? link.note : "", sample: id !== "me",
+  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
 
@@ -723,7 +745,10 @@ function reportSubject(db, r) {
   if (r.kind === "workout") { const w = db.workouts.find((x) => x.id === r.subject); return w ? { label: `Workout: ${w.title}`, body: w.notes, member: pub(personOf(db, w.author)), hidden: !!w.hidden } : null; }
   if (r.kind === "comment") { const c = db.comments.find((x) => x.id === r.subject); return c ? { label: "Comment", body: c.body, member: pub(personOf(db, c.author)), hidden: !!c.hidden } : null; }
   if (r.kind === "message") { const m = db.messages.find((x) => x.id === r.subject); return m ? { label: "Message", body: m.body, member: pub(personOf(db, m.from)), hidden: false } : null; }
-  const m = personOf(db, r.subject); return m ? { label: "Member", body: "", member: pub(m), hidden: false } : null;
+  // a reported member's Shows up counts, for moderators only (LK5), as the server's queue item
+  const m = personOf(db, r.subject); if (!m) return null;
+  const { kept, late, no_show, counted } = relyOf(db, r.subject);
+  return { label: "Member", body: "", member: pub(m), hidden: false, rely: { kept, late, no_show, counted } };
 }
 function testDayView(db, s) {
   const me = db.me, people = peopleIn(db, s);
@@ -937,7 +962,7 @@ function demoInbox(db) {
   const rowSids = new Set(myRows.filter((r) => r.status === "requested" || r.status === "locked").map((r) => r.session_id));
   const joinedS = db.sessions.filter((x) => rowSids.has(x.id) && open(x) && x.host_id !== me.id);
   const onMine = db.partners.filter((p) => hosted.some((x) => x.id === p.session_id));
-  const person = (id) => { const p = personOf(db, id); return { id, name: p ? shortName(p.name) : "Member", level: (p && p.level) || null, shows_up: false, sample: id !== "me" }; };
+  const person = (id) => { const p = personOf(db, id); return { id, name: p ? shortName(p.name) : "Member", level: (p && p.level) || null, shows_up: showsUpOf(db, id), sample: id !== "me" }; };
   const all = [...hosted, ...joinedS];
   const views = new Map(all.map((x) => [x.id, view(db, x, me, now)]));
   const isLocked = (x) => (x.host_id === me.id ? onMine : myRows).some((r) => r.session_id === x.id && r.status === "locked");
@@ -989,7 +1014,7 @@ const demoApi = {
     const hidden = blockedSet(db);   // a host I blocked: their sessions are left out (G6)
     const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s) && !hidden.has(s.host_id);
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
-    return { now: new Date().toISOString(), me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
+    return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
   },
   async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id }) {
     // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
@@ -1024,7 +1049,7 @@ const demoApi = {
     }
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
-    saveDemo(db); return { me: meOut(me) };
+    saveDemo(db); return { me: meOut(me, db) };
   },
   async pulse(input = {}) {
     const c = checkPresence(input); if (!c.ok) fail(c.reason);
@@ -1281,6 +1306,9 @@ const demoApi = {
     if (!reviewReady(s.starts_at, bothHere(db, s.id, me.id, subjectId), new Date())) fail("Reviews open 30 minutes after the start, or at the start once you've both checked in.");
     if ((db.reviews || []).some((r) => r.session_id === s.id && r.from === me.id && r.about === subjectId)) fail("You've already reviewed them for this session.");
     (db.reviews ||= []).push({ id: "rv" + Date.now(), session_id: s.id, from: me.id, about: subjectId, ...c.value, hidden: false, at: new Date().toISOString() });
+    // a no-show reaches the Moderate tab, as the server's lift_reports row (scan #65, #92): once per reviewer and member
+    if (c.value.outcome === "no_show" && !(db.reports ||= []).some((r) => r.kind === "lifter" && r.subject === subjectId && r.reporter === me.id))
+      db.reports.push({ id: "r" + Date.now(), kind: "lifter", subject: subjectId, reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), reporter: me.id, count: 1, status: "open" });
     saveDemo(db); return { ok: true };
   },
   async reviewHide(id) {
@@ -1346,7 +1374,7 @@ const demoApi = {
     const patch = statsFrom(w, me.stats || {});
     if (Object.keys(patch).length) me.stats = { ...(me.stats || {}), ...patch };
     db.workouts.push(w); saveDemo(db);
-    return { workout: workoutView(db, w), prs: w.prs, stats: patch, me: meOut(me) };
+    return { workout: workoutView(db, w), prs: w.prs, stats: patch, me: meOut(me, db) };
   },
   async deleteWorkout(id) {
     const db = demo(); const me = needMe(db);
@@ -1583,7 +1611,7 @@ const demoApi = {
   },
   async saveSettings({ email_ok }) {
     const db = demo(); const me = needMe(db);
-    me.email_ok = !!email_ok; saveDemo(db); return { me: meOut(me) };
+    me.email_ok = !!email_ok; saveDemo(db); return { me: meOut(me, db) };
   },
   async deleteAccount() {
     const db = demo(); const me = needMe(db);
@@ -1620,7 +1648,7 @@ const demoApi = {
         lifts: [{ ex: "deadlift", sets: [{ reps: 3, kg: 300 }] }], cardio: [], duration_min: 50, prs: [], created_at: new Date().toISOString(), flags: [{ ex: "deadlift", why: "above_elite", value: 330, limit: 324 }] });
       db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: SR, done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
     }
-    saveDemo(db); return { me: meOut(me) };
+    saveDemo(db); return { me: meOut(me, db) };
   },
   async modFlags() {
     const db = demo(); needMod(db);

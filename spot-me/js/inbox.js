@@ -9,7 +9,7 @@
 
 import { api, signedIn, viewerTz, demoRunOut, demoJump } from "./api.js";
 import { gateModel, drawGate, tickGates } from "./gate.js";
-import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn } from "./levels.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn, LATE_BADGE } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -98,11 +98,12 @@ export const andList = (names) => (names.length > 1 ? `${names.slice(0, -1).join
 /**
  * The confirm for Delete / Call it off (SPEC 5.3): { title, body } from who is locked in (names), how many are waiting,
  * and whether it starts within 2 hours. Live, people are told; the demo's sample people read nothing, so it says what
- * happens instead. (The Shows up clause of a late call-off arrives with the badge, LK5.)
+ * happens instead. A late call-off of someone locked in names the Shows up badge (LK5).
  */
 export function offWords({ locked = [], waiting = 0, startsAt, now = Date.now(), live = false }) {
   const late = Date.parse(startsAt) - now < LOCK.lateCancelMin * 60000 && Date.parse(startsAt) > now;
-  const lateLine = late ? " It's less than 2 hours away." : "";
+  // only a lock ended late counts against the badge, so the clause comes only with someone locked in
+  const lateLine = late ? ` It's less than 2 hours away.${locked.length ? ` ${LATE_BADGE.calloff}` : ""}` : "";
   const off = live ? "" : " The session comes off for everyone.";
   if (locked.length) {
     const who = locked.length === 1 ? `${locked[0]} is locked in` : `${andList(locked)} are locked in`;
@@ -180,7 +181,7 @@ export function initSessions(ctx) {
              <button type="button" class="btn btn-secondary btn-sm" data-act="pass">Not this time</button>`;
         out.push(`<li class="card rq-card" data-sid="${esc(g.sid)}" data-who="${esc(a.from.id)}">
           <div class="rq-top"><button type="button" class="avatar rq-av" data-member="${esc(a.from.id)}"><span aria-hidden="true">${esc(initials(name(a.from)))}</span><span class="sr-only">${esc(name(a.from))}: see profile</span>${lv ? `<span class="dot ${esc(lv.id)}" aria-hidden="true"></span>` : ""}</button>
-            <p class="rq-who"><button type="button" class="who" data-member="${esc(a.from.id)}">${esc(name(a.from))}</button>${lv ? ` <span class="muted">· ${esc(lv.name)}</span>` : ""}${sample(a.from)}</p></div>
+            <p class="rq-who"><button type="button" class="who" data-member="${esc(a.from.id)}">${esc(name(a.from))}</button>${lv ? ` <span class="muted">· ${esc(lv.name)}</span>` : ""}${a.from.shows_up ? ` <span class="pill pill-ok pill-xs">Shows up</span>` : ""}${sample(a.from)}</p></div>
           <p class="rq-what">wants to join ${esc(g.s.focus)} · ${esc(ctx.whenOf(g.s))}</p>
           <p class="rq-when small muted" data-closes="${esc(a.closes_at || "")}">${esc(closesIn(a.closes_at || g.s.starts_at))}</p>
           <div class="rq-acts">${acts}</div>
@@ -256,7 +257,7 @@ export function initSessions(ctx) {
     // a private session (an accepted ask) ends with its only partner (R7), so the demo can't say the spot opens again
     const off = s.private ? "The session is off for both of you." : "Your spot opens up again.";
     const ask = lateWarn
-      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now.` : off}`
+      ? `It's less than 2 hours away. ${ctx.live ? `${esc(hostName)} will be told now, and ${LATE_BADGE.cancel}.` : `${off} Late cancellations count against your Shows up badge.`}`
       : ctx.live ? `Can't make it? ${esc(hostName)} will be told.` : `Can't make it? ${off}`;
     const why = outWhy.get(s.id) || "";
     const panel = `<div class="lk-out${lateWarn ? " is-late" : ""}" role="group" aria-labelledby="out-${esc(s.id)}" data-late="${lateWarn ? 1 : 0}">
@@ -568,14 +569,14 @@ export function initSessions(ctx) {
     if (act === "remove") {
       const who = b.closest(".lk-person")?.dataset.who, p = (l.people || []).find((x) => x.id === who); if (!p) return;
       const soon = Date.parse(s.starts_at) - serverNow() < LOCK.lateCancelMin * 60000;
-      const body = `Remove ${name(p)} from this session? ${ctx.live ? "They'll be told." : "Their spot opens up again."}${soon ? " It's less than 2 hours away." : ""}`;
+      const body = `Remove ${name(p)} from this session? ${ctx.live ? "They'll be told." : "Their spot opens up again."}${soon ? ` It's less than 2 hours away. ${LATE_BADGE.calloff}` : ""}`;
       if (!(await ctx.confirmBox(`Remove ${name(p)}?`, body, "Remove"))) return;
       const send = (late_ok) => api.cancel(id, { lifter: p.id, late_ok });
       try {
         try { await send(soon); }
         catch (err) {
           if (err.code !== "would_be_late") throw err;
-          if (!(await ctx.confirmBox("It's less than 2 hours away", `${name(p)} will be told now, and it counts as a late call-off.`, "Remove anyway"))) return;
+          if (!(await ctx.confirmBox("It's less than 2 hours away", `${name(p)} will be told now, and it counts as a late call-off against your Shows up badge.`, "Remove anyway"))) return;
           await send(true);
         }
         toast(ctx.live ? `${name(p)} has been told.` : `${name(p)} is out. The spot is open again.`);

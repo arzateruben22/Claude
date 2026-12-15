@@ -3,7 +3,7 @@
    reaches the page as text (esc / textContent), never as markup. */
 
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK,
-  countdown, isInstant, instantIn, canMove } from "./levels.js";
+  countdown, isInstant, instantIn, canMove, SHOWS_UP_WHY, LATE_BADGE } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS, demoTicker } from "./api.js";
@@ -333,7 +333,7 @@ import { initReviews } from "./reviews.js";
     return `<li class="card p-card${offer ? " has-offer" : ""}" data-id="${esc(s.id)}"${sec ? ` data-sec="${sec}"` : ""}${s.my ? ` data-my="${esc(s.my)}"` : ""}>
       <button type="button" class="avatar p-av" data-member="${esc(s.host.id)}" ><span aria-hidden="true">${esc(initials(s.host.name))}</span><span class="sr-only">${esc(s.host.name)}: see profile</span><span class="dot ${l.id}" aria-hidden="true"></span></button>
       <div class="p-body">
-        <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span></p>
+        <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span>${s.host.shows_up ? `<span class="pill pill-ok pill-xs p-up">Shows up</span>` : ""}</p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>${dist ? `<p class="p-dist">${esc(dist)}</p>` : ""}
         <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time>&nbsp;<span aria-hidden="true">·</span> <span class="p-nb p-left">${full ? "full" : `${left} left`}</span>${tags}</p>
         ${st.line}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
@@ -531,7 +531,7 @@ import { initReviews } from "./reviews.js";
         catch (err) {
           // inside 2 hours it's a late exit: say so, and only a second yes sends it
           if (err.code !== "would_be_late") throw err;
-          if (!(await confirmBox("It's less than 2 hours away", LIVE ? `${s.host.name} will be told now.` : "Your spot opens up again.", "Leave anyway"))) return;
+          if (!(await confirmBox("It's less than 2 hours away", LIVE ? `${s.host.name} will be told now, and ${LATE_BADGE.cancel}.` : `Your spot opens up again. ${LATE_BADGE.cancel.replace(/^./, (c) => c.toUpperCase())}.`, "Leave anyway"))) return;
           await api.leave(s.id, { late_ok: true });
         }
         toast("You've left the session.");
@@ -1039,7 +1039,9 @@ import { initReviews } from "./reviews.js";
       const open = m.connection === "connected" || m.connection === "self";
       $("#memberBody").innerHTML = `
         <div class="row">${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}
+          ${m.shows_up ? `<button type="button" class="up-btn" aria-expanded="false" aria-controls="memberUpWhy"><span class="pill pill-ok">Shows up</span></button>` : ""}
           ${m.connection === "connected" ? `<span class="pill pill-ok">Connected</span>` : ""}${m.sample ? `<span class="pill">Sample</span>` : ""}</div>
+        ${m.shows_up ? `<p class="small muted" id="memberUpWhy" hidden>${esc(SHOWS_UP_WHY)}</p>` : ""}
         ${open ? statList(m) + (m.contact ? `<div class="field-group"><span class="label small-label">Contact</span><p>${esc(m.contact)}</p></div>` : (m.connection === "connected" ? `<p class="small muted">They haven't shared a contact line.</p>` : ""))
           : `<p class="small muted">Stats and contact details are shared only between connections.</p>`}
         ${signedIn() ? connectButtons(m) : `<button type="button" class="btn btn-primary" data-open-signin>Sign in to connect</button>`}
@@ -1048,6 +1050,9 @@ import { initReviews } from "./reviews.js";
     } catch (err) { done(); $("#memberBody").innerHTML = `<p class="form-error">${esc(err.reason || err.message)}</p>`; }
   }
   $("#memberBody").addEventListener("click", async (e) => {
+    // the Shows up pill explains itself on tap (SPEC 5.5)
+    const up = e.target.closest(".up-btn");
+    if (up) { const why = $("#memberUpWhy"), open = why.hidden; why.hidden = !open; up.setAttribute("aria-expanded", String(open)); return; }
     const b = e.target.closest("[data-conn]"); if (!b) return;
     const act = b.dataset.conn;
     if (act === "edit") { closeSheet("memberSheet"); return openProfile(); }
