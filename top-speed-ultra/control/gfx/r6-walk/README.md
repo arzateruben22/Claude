@@ -16,3 +16,24 @@ Read each JPEG left to right, top to bottom. The blue line separates exit and re
 Run `node tests/anaheim-park.mjs <frozen-html>` and repeat with `--wide`. The new check replaces the old requirement for a retained image and sliding overlay. It keeps the real Park, Get out and Drive controls, backing-buffer resize, car pose, other camera choices and context checks. It observes requests for animation frames from both loops and reads the visible canvas in its presenting callback. Zero-frame differences and ticks with no new render fail the test. The four rig tests in `node tests/cabin-step.mjs` include a 900-frame cold start and reduced motion. `node tests/transitions.mjs` passed on each build.
 
 The strips show distinct renders. A synchronous scene build can still delay the next browser tick. In particular the lot paint and shadow change at the step between renderers. The separate shared-world change aligns parking locations. Automatic freeway trips still use their old fades. These are Playwright headless Chromium SwiftShader captures and estimates, with no physical iPhone measurement.
+
+## Moving cost
+
+`node tests/anaheim-moving.mjs` covered both approaches and Harbor with live traffic. 72/72 frames matched, with no change to High calls including probes or the 375 peak. The first Low Harbor pair was replayed on each freeze with explicit steering after the original poses differed by 8 mm. The tables cover the camera change before the follow-up scratch buffer saving. The phone check below includes that saving. Both reflection frustum checks in `tests/anaheim-probe.mjs` passed on each version.
+
+### Driving
+
+Mean draws and triangles per frame, then peak estimated WebGL MiB. A single value means unchanged at the precision shown. Arrows run from base to candidate.
+
+| View | 375 calls | Tris | MiB | 1440 calls | Tris | MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Low day | 124.8 | 319,438 | 63.28 | 141.7 | 330,397 | 83.32 |
+| Low night | 128.0 | 319,776 | 63.28 | 144.7 | 330,711 | 83.32 |
+| High day | 157.7 | 457,896 | 166.82 | 174.7 | 475,943 | 231.86 |
+| High night | 161.0 | 459,042 | 166.99 | 176.0 | 470,703 | 231.86 |
+| Ultra day | 265.5 | 802,906 | 177.35 | 296.7 | 840,601 | 271.98 |
+| Ultra night | 268.8 | 804,167 | 177.55 | 297.8 | 835,759 | 271.98 |
+
+The 393 × 852 DPR 3 GPU budget checks passed 2/2 each time. Initial peak 284.8 MB rose to 291.7 MB on the first walk build. Sharing the temporary reflection filtering buffer brought the two switch peaks to 278.3 and 278.8 MB with 95.4 MB after the final return to Low, the same ending allocation as the baseline. Run `npm test -- --only=phone "--check=GPU memory budget" --phone-seed` with GAME_HTML pointing at each freeze.
+
+The venues group passed 15/15 before and after. A separate combined walk and roster replay passed at both widths, 270 ticks with zero held, covered or repeated frames.
