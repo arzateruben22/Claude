@@ -75,6 +75,14 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **G6: session chat and Block (Dec 15, 2026).** The Locked in card has `Message {name}` (an unread dot when they've
+  written); the chat opens with six quick replies in one row, the text field appears once they've answered (200
+  characters, contact details refused with "Contact details are for partners you keep"), three in a row then wait, 30
+  per chat, closed 3 hours after the start. `Block or report` in every chat header; blocking ends what you had booked
+  together ahead and hides each from the other on the board, pulse, profiles and Sessions; You > Profile > Privacy lists
+  blocked members with Unblock. SQL part C (`lift_messages.session_id`, `quick`, index `lift_messages_sent`, scan #127)
+  and `lift_block` with its twin `liftBlock`. Demo: a sample answers a quick reply after 2.2 s. Keep (G7) not built.
+  Cache v25. 331 unit tests, 279 e2e checks. Not deployed.
 - **LK4 review fixes (Dec 15, 2026).** All four review findings were real and are fixed: the soon note's check-in time is
   on the gym's clock with its zone (it matched neither the card nor the server's sentence); "Waiting for Dev P." ends in
   one full stop; a review row says "Check-in closed" when I never checked in (`to_review` sends `me_here`; shown for a

@@ -75,9 +75,21 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (by key; an old row with no key by its text): LK2b's `edit` closes waiting requests as `moved` and tells them in-app.
 28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
+29. Session chat, what Slice G6 leaves for later slices: there is no Keep button yet, so `thread` always answers
+    `can_keep: false` and nobody becomes a partner from a session chat (G7, which also brings the PARTNERS list; E19
+    checks the board and Sessions instead). Session chats older than 30 days after their closing aren't purged by a
+    cron yet (LK8); a blocked member's past Test Day results and Review your partners rows stay (they happened). A new
+    message still emails the existing "message waiting" nudge, not a per-run email policy.
 
 ## Fixed
 
+- Dec 2026 (G6): **scan #127** `lift_messages` had no index for a pair's thread: `lift_messages_sent (sender_id,
+  recipient_id, created_at desc)` (test-sql GC-Q1). Session chat: the person you're locked in with can be messaged from
+  the Locked in card, six quick replies first, typing once they've answered, 200 characters and no contact details,
+  closed 3 hours after the start. Block or report sits in every chat's header; `lift_block` / `liftBlock` end pending
+  and accepted connections, waiting asks and future sessions between the pair, and blocked pairs leave the board,
+  pulse, member profiles and Sessions; You > Profile > Privacy lists them with Unblock (test-levels GC-L1..L5,
+  test-lockin GC-S9..S17, S26..S29, S31, S32, test-sql GC-Q3..Q5, e2e GC-E14, GC-E19).
 - Dec 2026 (LK4 review): the soon-phase note "Check-in opens" used the viewer's clock while the card's time and the
   server's "Check-in opens at" sentence use the gym's; it now uses the gym's and names the zone when the clocks differ
   (e2e `time zones: the joined session card`). "You're here. Waiting for Dev P.." lost its double full stop (e2e LS
