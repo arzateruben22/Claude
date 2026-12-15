@@ -42,7 +42,7 @@ export interface DashReadout {
   turn: DashTurn; nextMi: number; navTo: string; dest: string; destMi: number; road: string;
   // the body's acceleration in g: gx to the right, gy forward
   gx: number; gy: number;
-  // Which Rossini display the driver's wrist crosses near full lock (left -1, right 1).
+  // Which side of the instruments the driver's wrist crosses in a turn (left -1, right 1).
   wrist?: number;
   // the redline lit: the cockpit sets it with the wheel's red shift lights (the same test, the same flash)
   redline: boolean;
@@ -175,11 +175,7 @@ function hyperBase(g: CanvasRenderingContext2D, low: boolean, C: HyPal = HY) {
     g.beginPath(); g.moveTo(ARC.x + Math.cos(a) * r0, ARC.y + Math.sin(a) * r0); g.lineTo(ARC.x + Math.cos(a) * r1, ARC.y + Math.sin(a) * r1); g.stroke();
     if (big) text(g, String(k / 2), ARC.x + Math.cos(a) * (ARC.r + 30), ARC.y + Math.sin(a) * (ARC.r + 30), 19, k / 2 >= ARC.red ? C.NUMR : TXT, 600, 'center');
   }
-  // MPH, and the two bars' tracks under their icons
   text(g, 'MPH', 512, 186, 18, DIM, 700, 'center');
-  g.fillStyle = OFF; g.fillRect(BAR.l0, BAR.y, BAR.l1 - BAR.l0, BAR.h); g.fillRect(BAR.r0, BAR.y, BAR.r1 - BAR.r0, BAR.h);
-  thermo(g, BAR.l0 + 10, BAR.y - 26, 24, ICE);
-  if (C.MARK) tankIcon(g, BAR.r1 - 10, BAR.y - 26, 24, ICE);   // (the Thrust tank's mark: the hypercar's only)
 }
 function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, shown: Record<string, string>, C: HyPal = HY) {
   const { ICE, HOT, TXT, DIM, RED } = C;
@@ -195,54 +191,73 @@ function hyperLive(g: CanvasRenderingContext2D, r: DashReadout, low: boolean, sh
   const mph = String(Math.round(r.mph)), gear = gearWord(r.gear);
   text(g, mph, 512, 134, 104, '#f4f8ff', 500, 'center');
   text(g, gear, 512, 222, gear.length > 1 ? 26 : 38, HOT, 700, 'center');
-  // left of the arc: the simulated air temperature by its thermometer and the power in use (its figure, its bar); the
-  // profile and the assists, the tune, trip and top speed under it
+  // The hand on the outside of a turn sweeps the entire height of one side of the display.
+  // Stack the same two groups opposite that hand, with directions above the car's gauges.
+  // Keep speed, gear and tach fixed. The Rovente's flat wheel uses the wide layout throughout.
+  const turn = C.MARK ? r.wrist ?? 0 : 0;
+  const left = turn < 0 ? BAR.r0 : BAR.l0, right = left + BAR.l1 - BAR.l0;
+  const powerY = turn ? 166 : BAR.y, tempY = turn ? 151 : 82;
+  const jumpX = turn > 0 ? BAR.l0 : BAR.r0, end = jumpX + BAR.r1 - BAR.r0;
+  // Inset the upper rows as the opening under the rim narrows.
+  const jumpLabel = jumpX + (turn > 0 ? 60 : 0), tankEnd = end - (turn < 0 ? 60 : 0);
+  const jumpY = turn ? 105 : BAR.y, tankY = turn ? 91 : 82;
+  g.fillStyle = C.OFF;
+  g.fillRect(left, powerY, right - left, BAR.h);
+  g.fillRect(jumpX, jumpY, end - jumpX, BAR.h);
+  thermo(g, left + 10, tempY, 24, ICE);
+  if (C.MARK) tankIcon(g, tankEnd - 10, tankY, 24, ICE);
+
   const pf = clamp01(r.kw / Math.max(1, r.kwMax));
-  text(g, `${Math.round(r.tempF)}°F sim`, BAR.l0 + 26, BAR.y - 26, 17, TXT, 600, 'left', 89);
-  text(g, `${Math.round(r.kw)} kW`, BAR.l1, BAR.y - 26, 21, TXT, 700, 'right', 96);
-  if (pf > 0.005) { g.fillStyle = pf > 0.8 ? HOT : ICE; g.fillRect(BAR.l0, BAR.y, (BAR.l1 - BAR.l0) * pf, BAR.h); }
+  text(g, `${Math.round(r.tempF)}°F sim`, left + 26, tempY, 17, TXT, 600, 'left', 89);
+  text(g, `${Math.round(r.kw)} kW`, right, tempY, turn ? 23 : 21, TXT, 700, 'right', 96);
+  if (pf > 0.005) { g.fillStyle = pf > 0.8 ? HOT : ICE; g.fillRect(left, powerY, (right - left) * pf, BAR.h); }
   const prof = profileWord(r.profile), tune = (r.tune || r.mode || '').toUpperCase();
-  text(g, prof, BAR.l0, 145, 20, ICE, 800, 'left', 117);
-  chip(g, BAR.l1 - 92, 133, 42, 22, 'TCS', r.tcs, ICE, 12, low); chip(g, BAR.l1 - 44, 133, 42, 22, 'ABS', r.abs, ICE, 12, low);
-  if (tune) text(g, tune, BAR.l0, 176, 18, HOT, 800, 'left', BAR.l1 - BAR.l0);
-  text(g, `TRIP ${r.tripMi.toFixed(1)} mi · TOP ${Math.round(r.topMph)} mph`, BAR.l0, 206, 14, DIM, 600, 'left', BAR.l1 - BAR.l0);
-  if (r.clock) text(g, r.clock, BAR.l0 + 65, 40, 21, TXT, 600, 'left', 140);
-  // right of the arc: the Thrust tank by its icon (with THRUST live: JUMP and the percentage, the hop's mark at 40 %),
-  // Ground Lock's chip and the hop's state under it; without: JUMP OFF. Go To's next turn across the top, the
-  // destination (or the road) at the foot
+  const profileY = turn ? 190 : 145;
+  text(g, prof, left, profileY, turn ? 21 : 20, ICE, 800, 'left', 117);
+  chip(g, right - 92, profileY - 12, 42, 22, 'TCS', r.tcs, ICE, 12, low);
+  chip(g, right - 44, profileY - 12, 42, 22, 'ABS', r.abs, ICE, 12, low);
+  if (tune) text(g, tune, left, turn ? 213 : 176, 18, HOT, 800, 'left', turn ? 142 : right - left);
+  text(g, `TRIP ${r.tripMi.toFixed(1)} mi · TOP ${Math.round(r.topMph)} mph`, left, turn ? 233 : 206, 14, DIM, 600, 'left', right - left);
+  if (r.clock) text(g, r.clock, turn ? right : left + 65, turn ? 213 : 40, 21, TXT, 600, turn ? 'right' : 'left', turn ? 70 : 140);
+
+  // Jump and Ground Lock on the Hypercar, engine revs on the Rovente.
   const pct = Math.round(clamp01(r.tank) * 100), live = r.thrustLive && C.MARK;
   let hopWord = '';
   if (!C.MARK) {
-    // (the Scarlatta has no Thrust: the right bar is the engine's revs, its figure over it)
     const rf = clamp01(r.rpmFrac);
-    text(g, 'RPM', BAR.r0, BAR.y - 26, 17, ICE, 800, 'left', 70);
-    text(g, (Math.round(r.rpm / 100) * 100).toLocaleString('en-US'), BAR.r1, BAR.y - 26, 22, '#f4f8ff', 700, 'right', 120);
-    if (rf > 0.005) { g.fillStyle = rf > 0.85 ? HOT : ICE; g.fillRect(BAR.r0, BAR.y, (BAR.r1 - BAR.r0) * rf, BAR.h); }
-  } else text(g, 'JUMP', BAR.r0, BAR.y - 26, 17, ICE, 800, 'left', 70);
-  if (!C.MARK) { /* nothing more on the right */ } else if (live) {
+    text(g, 'RPM', jumpX, tankY, 17, ICE, 800, 'left', 70);
+    text(g, (Math.round(r.rpm / 100) * 100).toLocaleString('en-US'), end, tankY, 22, '#f4f8ff', 700, 'right', 120);
+    if (rf > 0.005) { g.fillStyle = rf > 0.85 ? HOT : ICE; g.fillRect(jumpX, jumpY, (end - jumpX) * rf, BAR.h); }
+  } else text(g, 'JUMP', jumpLabel, tankY, turn ? 19 : 17, ICE, 800, 'left', 70);
+  if (live) {
     const lowTank = pct < 25;
-    text(g, `${pct}%`, BAR.r1 - 24, BAR.y - 26, 26, lowTank ? '#ffb347' : '#f4f8ff', 700, 'right', 100);
-    if (pct > 0) { g.fillStyle = lowTank ? '#ffb347' : ICE; g.fillRect(BAR.r0, BAR.y, (BAR.r1 - BAR.r0) * (pct / 100), BAR.h); }
-    g.fillStyle = '#f4f8ff'; g.fillRect(BAR.r0 + (BAR.r1 - BAR.r0) * 0.4 - 1.5, BAR.y - 4, 3, BAR.h + 8);
-    g.lineWidth = 2.5; g.beginPath(); g.roundRect(BAR.r0, 128, BAR.r1 - BAR.r0, 26, 6);
+    text(g, `${pct}%`, tankEnd - 24, tankY, 26, lowTank ? '#ffb347' : '#f4f8ff', 700, 'right', 100);
+    if (pct > 0) { g.fillStyle = lowTank ? '#ffb347' : ICE; g.fillRect(jumpX, jumpY, (end - jumpX) * (pct / 100), BAR.h); }
+    g.fillStyle = '#f4f8ff'; g.fillRect(jumpX + (end - jumpX) * 0.4 - 1.5, jumpY - 4, 3, BAR.h + 8);
+    const lockW = turn ? 100 : end - jumpX;
+    g.lineWidth = 2.5; g.beginPath(); g.roundRect(jumpX, turn ? 119 : 128, lockW, turn ? 18 : 26, 6);
     if (r.lock) { g.fillStyle = ICE; g.fill(); } else { g.strokeStyle = ICE; g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1; }
-    text(g, 'GROUND LOCK', (BAR.r0 + BAR.r1) / 2, 142, 16, r.lock ? '#03050a' : '#b4c8de', 800, 'center', BAR.r1 - BAR.r0 - 12);
+    text(g, 'GROUND LOCK', jumpX + lockW / 2, turn ? 129 : 142, 16, r.lock ? '#03050a' : '#b4c8de', 800, 'center', lockW - 8);
     const hw = r.hop;
     hopWord = hw === 'Hop ready' ? 'HOP READY' : hw === 'Airborne' ? 'AIRBORNE' : hw === 'Hop: charging' ? 'HOP CHARGING' : hw === 'Hop: tank low' ? 'HOP: TANK LOW'
       : hw ? hw.replace(/^(Thrust Hop|No hop): /i, '').toUpperCase() : '';
     const hc = hw === 'Hop ready' ? HOT : hw === 'Airborne' ? '#f4f8ff' : '#ffb347';
-    if (hopWord) text(g, hopWord, BAR.r1, 174, 18, hc, 800, 'right', BAR.r1 - BAR.r0, 12);
-  } else text(g, 'OFF', BAR.r1 - 24, BAR.y - 26, 18, DIM, 700, 'right');
+    if (hopWord) text(g, hopWord, end, turn ? 129 : 174, 18, hc, 800, 'right', turn ? 109 : end - jumpX, 12);
+  } else if (C.MARK) text(g, 'OFF', tankEnd - 24, tankY, turn ? 20 : 18, DIM, 700, 'right');
+
+  const arrow = jumpX + (turn > 0 ? 114 : 0), destY = turn ? 65 : 206;
+  const destX = jumpX + (turn > 0 ? 64 : 0), destEnd = end - (turn < 0 ? 64 : 0);
   let navLine = '';
   if (r.dest) {
-    turnArrow(g, BAR.r0 + 14, 40, 28, r.turn, ICE);
-    navLine = miles(r.nextMi); text(g, navLine, BAR.r0 + 36, 41, 23, TXT, 700, 'left', 120);
-    text(g, r.dest, BAR.r0, 206, 18, TXT, 600, 'left', 126, 12);
-    text(g, miles(r.destMi), BAR.r1, 206, 17, ICE, 700, 'right', 83);
+    turnArrow(g, arrow + 14, turn ? 38 : 40, 28, r.turn, ICE);
+    navLine = miles(r.nextMi); text(g, navLine, arrow + 36, turn ? 39 : 41, turn ? 25 : 23, TXT, 700, 'left', turn ? 65 : 120);
+    text(g, r.dest, destX, destY, turn ? 19 : 18, TXT, 600, 'left', turn ? 94 : 126, 12);
+    text(g, miles(r.destMi), destEnd, destY, 17, ICE, 700, 'right', turn ? 52 : 83);
   } else {
-    text(g, 'NO ROUTE', BAR.r0, 40, 14, DIM, 600, 'left');
-    if (r.road) text(g, r.road, BAR.r0, 206, 15, TXT, 600, 'left', BAR.r1 - BAR.r0, 11);
+    text(g, 'NO ROUTE', arrow, 40, 14, DIM, 600, 'left');
+    if (r.road) text(g, r.road, destX, destY, 15, TXT, 600, 'left', destEnd - destX, 11);
   }
+  if (C.MARK) shown.layout = turn ? 'stack' : 'wide';
   shown.mph = mph; shown.gear = gear; shown.profile = prof; shown.tcs = r.tcs ? 'on' : 'off'; shown.abs = r.abs ? 'on' : 'off'; shown.tune = tune;
   shown.thrust = live ? `${pct}%` : 'off'; shown.control = C.MARK ? 'JUMP' : ''; shown.badge = C.MARK ? 'OC' : 'ROVENTE'; shown.lock = live ? (r.lock ? 'on' : 'idle') : ''; shown.hop = hopWord; shown.turn = r.dest ? r.turn : ''; shown.next = navLine; shown.dest = r.dest; shown.redline = r.redline ? 'lit' : 'dark';
   shown.clock = r.clock; shown.trip = r.tripMi.toFixed(1); shown.top = String(Math.round(r.topMph));
@@ -258,7 +273,7 @@ export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): Dash
     // digits that change filling to a white block. The OC Hypercar's display now draws its base into the frame itself
     // on every redraw, so a redraw always starts from the whole face. The Rovente's red one and the Vela E's do the
     // same since 2026-12-07: the owner's iPhone showed the Rovente's speed as that same white block)
-    const t = tex(c), w = watch(24);
+    const t = tex(c), w = watch(25);
     const p: DashPainter = {
       tex: t, draws: 0, shown: {},
       update(r, lowNow) {
@@ -267,7 +282,7 @@ export function hyperDash(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): Dash
         k[7] = r.tune || r.mode; k[8] = Math.round(clamp01(r.tank) * 100); k[9] = ON(r.thrustLive); k[10] = r.dest ? r.turn : ''; k[11] = navQ(r); k[12] = r.dest; k[13] = r.dest ? qMi(r.destMi) : 0;
         k[14] = r.dest ? '' : r.road; k[15] = r.clock; k[16] = Math.round(r.tempF); k[17] = Math.round(r.tripMi * 10); k[18] = Math.round(r.topMph);
         k[19] = Math.round(r.kw / 15); k[20] = lowNow ? 0 : Math.round(r.gx * 10); k[21] = lowNow ? 0 : Math.round(r.gy * 10);
-        k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : '';
+        k[22] = r.thrustLive ? ON(r.lock) : 0; k[23] = r.thrustLive ? r.hop : ''; k[24] = C.MARK ? r.wrist ?? 0 : 0;
         if (!w.changed()) return false;
         g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; hyperBase(g, low, C); g.restore();
         hyperLive(g, r, lowNow, p.shown, C); t.needsUpdate = true; p.draws++;

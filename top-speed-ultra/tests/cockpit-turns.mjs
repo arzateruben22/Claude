@@ -70,10 +70,17 @@ async function paint(plugins,qualities) {
           const ring=vela?Math.abs(Math.hypot(x-650,y-150)-96)<16 && y<143:
             Math.abs(Math.hypot(x-512,y-236)-166)<26 && y<147;
           if(text)pixels[i]|=digits?16:1;
-          if(bright && (left||right))pixels[i]|=left?2:4;
+          if(bright && (left||right)) {
+            // On the Hypercar both groups move into the open half in a turn.
+            // Keep counting every bright side pixel, tracking power by the lower
+            // rows (left on the wide face) and navigation by the upper rows.
+            const power = p.shown.layout==='stack' ? y>=140 : left;
+            pixels[i]|=power?2:4;
+          }
           if(w===1024 && bright && ring)pixels[i]|=8;
         }
         pack(name,w,h,pixels);
+        return pixels;
       }
       // Take the printed scale directly from the tach's backlight. The
       // outer band contains redline and tick paint, with numerals within.
@@ -101,7 +108,22 @@ async function paint(plugins,qualities) {
           read(key+'tach-window',r.window,low);
         }
         read(quality+'vela',D.velaDash(quality),low);
-        read(quality+'hyper',D.hyperDash(quality),low);
+        const hyper=D.hyperDash(quality);
+        const wide=read(quality+'hyper0',hyper,low);
+        for (const turn of [-1,1]) {
+          const stack=read(quality+'hyper'+turn,hyper,low,turn);
+          // Count the ink before projection, independent of which hands obscure it.
+          // Neither group may disappear, and speed and gear must match pixel for pixel.
+          for (const bit of [2,4]) {
+            let before=0,after=0;
+            for (let i=0;i<stack.length;i++) {
+              if (wide[i]&bit) before++;
+              if (stack[i]&bit) after++;
+              if ((wide[i]^stack[i])&16) throw Error('Speed or gear changed in turn');
+            }
+            if (after < before) throw Error('Side ink lost: '+[quality,turn,bit,before,after]);
+          }
+        }
         read(quality+'red',D.hyperDash(quality,'red'),low);
       }
       return masks;
@@ -132,8 +154,9 @@ export async function turns({M,plugins,quick,project,raster,blockers,camera}) {
     arm.group.position.set(...M.seatOffset(P));
     // Keep the production cadence and hysteresis for both panels. A hand
     // can reach a widget before its next scheduled redraw.
-    const wrist={screenL:0,screenR:0};
-    if(roundTach)for(const [side,painter] of Object.entries({screenL:ck.group.userData.dash.left,screenR:ck.group.userData.dash.right})){
+    const wrist={screenL:0,screenR:0,main:0}, dash=ck.group.userData.dash;
+    const painters=roundTach ? {screenL:dash.left, screenR:dash.right} : car==='oc-hyper' ? {main:dash.main} : {};
+    for(const [side,painter] of Object.entries(painters)){
       const update=painter.update;
       painter.update=(state,low)=>{
         wrist[side]=state.wrist??0;
@@ -179,7 +202,7 @@ export async function turns({M,plugins,quick,project,raster,blockers,camera}) {
           add('cluster',read(quality+'analog'));
           add('tach-window',read(quality+car+'tach-window'));
           for(const side of ['screenL','screenR'])add(side,read(quality+car+wrist[side]+side));
-        } else add('cluster',read(quality+(car==='vela-e'?'vela':car==='oc-hyper'?'hyper':'red')));
+        } else add('cluster',read(quality+(car==='vela-e'?'vela':car==='oc-hyper'?'hyper'+wrist.main:'red')));
         const xs=surfaces.flatMap(s=>[...s.mesh.x]),ys=surfaces.flatMap(s=>[...s.mesh.y]);
         const left=Math.floor(Math.min(...xs)),bottom=Math.floor(Math.min(...ys));
         const w=Math.ceil(Math.max(...xs))-left+1,h=Math.ceil(Math.max(...ys))-bottom+1;
@@ -211,6 +234,10 @@ export async function turns({M,plugins,quick,project,raster,blockers,camera}) {
     for(const r of rows)out[r.name]={px:r.total/sample**2,hidden:r.lost/sample**2,
       pct:+(100*r.lost/r.total).toFixed(2),worst:+(100*r.worst).toFixed(2)};
     console.log('TURNS',car,quality,maxX.toFixed(3),lock.toFixed(3),JSON.stringify(out));
+    if (car==='oc-hyper' && !process.argv.some(a=>a.startsWith('--base='))) {
+      for(const r of rows.filter(r=>r.name==='left'||r.name==='right'))
+        assert(r.worst<.40,quality+' '+r.name+' hidden in turn: '+r.worst);
+    }
     if(layout)for(const [name,cells] of layout) {
       console.log(name);
       for(let y=0;y<10;y++)console.log(cells.slice(y*cols,(y+1)*cols).map(({total,visible})=>

@@ -1620,7 +1620,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // texture upload each), so the Rossinis' three don't stack their work on one frame
   const dashEvery = high ? 1 / 15 : 1 / 8, dashStep = dashEvery / Math.max(1, painters.length);
   let dashT = 1, dashI = 0;
-  const hT = { main: 1, con: 0.5 };
+  const hT = { main: 1, con: 0.5, settle: 0 };
   group.userData.dash = hyper ? { main: painters[0], console: painters[1] } : T.binnacle === 'screen' ? { main: painters[0] } : rossini;
   // the sport wheel's displays: the latest profile, gear, TCS, tank and tune, looked at 10 times a second and drawn
   // only when one of them changed (wheel-sport wheelDials)
@@ -1643,6 +1643,15 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       const angle = wheelMount.rotation.z;
       if (Math.abs(angle) > 0.54) dash.wrist = Math.sign(angle);
       else if (Math.abs(angle) < 0.46) dash.wrist = 0;
+    }
+    if (hyper && !scar) {
+      // Change layout before the raised wrist reaches the opposite corner. Keep
+      // the stack steady while the driver's head settles after unwinding the turn.
+      const angle = wheelMount.rotation.z, old = dash.wrist ?? 0;
+      hT.settle = Math.abs(angle) < 0.06 ? hT.settle + dt : 0;
+      if (Math.abs(angle) > 0.10) dash.wrist = Math.sign(angle);
+      else if (hT.settle >= 0.26) dash.wrist = 0;
+      if ((dash.wrist ?? 0) !== old) hT.main = dashEvery;
     }
     const f = dash.rpmFrac, flash = f >= 0.985 && Math.sin(flutter * 50) < 0;
     dash.redline = f >= 0.88 && !flash;
