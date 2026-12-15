@@ -63,3 +63,9 @@ Mean draws and triangles per frame, then peak estimated WebGL MiB. A single valu
 | HD night | 187.0 → 175.5 | 302,377 → 283,009 | 228.1 → 216.1 | 198.5 → 187.0 | 326,329 → 309,371 | 299.9 → 287.9 |
 | ULTRA day | 408.5 → 393.0 | 986,446 → 986,320 | 290.9 → 281.9 | 437.5 → 422.0 | 1,095,044 → 1,094,918 | 463.9 → 454.9 |
 | ULTRA night | 417.0 → 401.5 | 986,348 → 986,222 | 291.8 → 282.8 | 440.0 → 424.5 | 1,034,250 → 1,034,124 | 464.6 → 455.6 |
+
+## Quality switches
+
+The old 39-check budget, shadow, car and memory run passed 19 and failed 20. The revised groups passed 40/41 initially. The remaining failure identified two retained filtered reflection maps. Owning the targets fixed that leak and stabilised the geometry counts. A repeat still found one extra 2048 × 1152 broadcast texture. The cached Retro TV had updated its colour but kept sampling the old canvas for its glow.
+
+The fast TV regression failed on that version (6/7) and passed after both references were updated (7/7). The frozen final `node tests/sportsbar.mjs --only=memory` run passed 2/2, satisfying the remaining targeted check. Both rounds matched exactly at Ultra (176 textures, 157 geometries), HD on the way down (162, 140) and Low (107, 103). The first round warmed the caches. The second added zero textures and zero geometries. The paired photos predate this last fix, which only changes a return to Low. Allocation estimates use Chromium SwiftShader.
