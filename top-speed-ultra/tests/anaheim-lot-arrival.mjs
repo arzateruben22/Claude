@@ -79,12 +79,19 @@ for(const [emit,bytes,triangles,boards,x,z] of [
   walkers.update(junctions,0,x,z,0,0,false);
   const first=walkers.mesh.count*16;
   let car=false,door=false,returned=false;
-  for(let k=0;k<=750;k++){
+  // The new 40.53 m gate walk takes 31.92 s each way at 1.27 m/s plus a
+  // 2.5 s pause. Check the outward deadline and return, retaining the
+  // cantina's 50 s window. Also catch a single pop anywhere on the new arc.
+  let last;
+  for(let k=0;k<=(emit===lot57 ? 665 : 500);k++){
     walkers.update(junctions,k/10,x,z,0,5,false);
     const i=first+(emit===cantina ? 128 : 0);
     const a=walkers.mesh.instanceMatrix.array;
     if(emit===lot57){
       if(a[i+14]>-8331.5 && Math.abs(a[i+12]+5105.7)<.1) car=true;
+      if(k===320) assert(car,'late at the parking bay');
+      if(last) assert(Math.hypot(last.x-a[i+12],last.z-a[i+14])<.13,'walk jumped');
+      last={x:a[i+12],z:a[i+14]};
       if(Math.abs(a[i+12]+5137.5)<.1 && Math.abs(a[i+14]+8340.56)<.1) {door=true; if(car) returned=true;}
     }else{
       if(a[i+12]>-6610 && Math.abs(a[i+14]+9384.8)<.1) car=true;
