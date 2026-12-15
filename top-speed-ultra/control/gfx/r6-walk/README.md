@@ -4,14 +4,14 @@ In local Anaheim Free Drive, the driver looks through the door, leans out and st
 
 ## Every presented frame
 
-Read each JPEG left to right, top to bottom. The blue line separates exit and return. Empty cells at the end of a row are padding. The original hold repeats the parked image. All four original exits used an extra surface and both before runs failed the new check. The eight new sequences had **zero held, repeated, blank or covered frames** over 269 sampled browser ticks.
+Read each JPEG left to right, top to bottom. The blue line separates exit and return. Empty cells at the end of a row are padding. The original hold repeats the parked image. All four original exits used an extra surface and both before runs failed the new check. The eight new sequences had **zero held, repeated, blank or covered frames** over 264 sampled browser ticks.
 
 | Low, moving approach with traffic | Original held / repeated on exit | New exit / return frames | Proof |
 |---|---:|---:|---|
-| Diamond Boulevard 375 | 28 / 27 | 47 / 23 | [Before](lot57-375-before.jpg) · [After](lot57-375-after.jpg) |
-| Diamond Boulevard 1440 | 28 / 27 | 47 / 23 | [Before](lot57-1440-before.jpg) · [After](lot57-1440-after.jpg) |
-| Vega & Vinnie’s 375 | 22 / 21 | 42 / 23 | [Before](stoppage-375-before.jpg) · [After](stoppage-375-after.jpg) |
-| Vega & Vinnie’s 1440 | 22 / 21 | 41 / 23 | [Before](stoppage-1440-before.jpg) · [After](stoppage-1440-after.jpg) |
+| Diamond Boulevard 375 | 28 / 27 | 46 / 23 | [Before](lot57-375-before.jpg) · [After](lot57-375-after.jpg) |
+| Diamond Boulevard 1440 | 28 / 27 | 46 / 23 | [Before](lot57-1440-before.jpg) · [After](lot57-1440-after.jpg) |
+| Vega & Vinnie’s 375 | 22 / 21 | 40 / 23 | [Before](stoppage-375-before.jpg) · [After](stoppage-375-after.jpg) |
+| Vega & Vinnie’s 1440 | 22 / 21 | 40 / 23 | [Before](stoppage-1440-before.jpg) · [After](stoppage-1440-after.jpg) |
 
 Run `node tests/anaheim-park.mjs <frozen-html>` and repeat with `--wide`. The new check replaces the old requirement for a retained image and sliding overlay. It keeps the real Park, Get out and Drive controls, backing-buffer resize, car pose, other camera choices and context checks. It observes requests for animation frames from both loops and reads the visible canvas in its presenting callback. Zero-frame differences and ticks with no new render fail the test. The four rig tests in `node tests/cabin-step.mjs` include a 900-frame cold start and reduced motion. `node tests/transitions.mjs` passed on each build.
 
@@ -37,3 +37,9 @@ Mean draws and triangles per frame, then peak estimated WebGL MiB. A single valu
 The 393 × 852 DPR 3 GPU budget checks passed 2/2 each time. Initial peak 284.8 MB rose to 291.7 MB on the first walk build. Sharing the temporary reflection filtering buffer brought the two switch peaks to 278.3 and 278.8 MB with 95.4 MB after the final return to Low, the same ending allocation as the baseline. Run `npm test -- --only=phone "--check=GPU memory budget" --phone-seed` with GAME_HTML pointing at each freeze.
 
 The venues group passed 15/15 before and after. A separate combined walk and roster replay passed at both widths, 270 ticks with zero held, covered or repeated frames.
+
+### Reducing peak memory during the step
+
+The final strips above use the combined round build `f108b7b88a04`. The walking page now schedules its first draw at the door pose. It releases the driving buffers before that draw. The sports bar waits until then to bake its first reflection. The updated four rig tests passed, checking release before the first walking frame and only once per trip.
+
+With #39, `node tests/embedded-venue-moving.mjs` measured the step itself at 375 × 812, DPR 1 with High driving and HD walking. Diamond Boulevard dropped from 411.3 to 292.0 MiB, the bar from 448.6 to 295.3 MiB. The returns from Ultra walking to High driving peaked at 296.1 and 276.8 MiB. Both returned with their sky and traffic, zero GL errors and no context loss. Across 24 matched moving frames the walking peaks were 292.7 and 274.8 MiB. The margin is small and does not include driver overhead. These checks do not cover all quality switch transients.
