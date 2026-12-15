@@ -27,41 +27,46 @@ export const OLD_SAMPLE_GYMS = { "Forge Barbell Club": "s0001", "Iron Works, Mai
 
 /** Samples never start outside open..close (minutes after midnight, gym time) or sooner than `lead` minutes from now. */
 export const DEMO_HOURS = { open: 5 * 60 + 30, close: 21 * 60 + 30, lead: 30 };
+/** Maya's board session starts at least this many minutes after the seed (SPEC 6.2 #5): the browser checks request it. */
+export const MAYA_LEAD = 210;
 
 const weekend = (ymd) => [0, 6].includes(new Date(ymd + "T12:00:00Z").getUTCDay());
 const EVENING = [18 * 60, 18 * 60 + 30, 19 * 60, 19 * 60 + 30, 20 * 60];
 const mornings = (ymd) => (weekend(ymd) ? [10 * 60, 10 * 60 + 30, 11 * 60, 11 * 60 + 30] : [7 * 60, 7 * 60 + 30, 8 * 60, 8 * 60 + 30]);
 
-/* when: { soon: "am" | "pm" }  the next morning or evening slot, today if one is left
+/* when: { soon: "am" | "pm", lead }  the next morning or evening slot at least `lead` minutes away (DEMO_HOURS.lead if none),
+                                     today if one is left
          { d, m }               d days from today at m
          { d, am }              d days from today, early on a weekday (am) and 3½ hours later at the weekend
-         { weekend: m }         the first Saturday or Sunday at least three days out */
+         { weekend: m }         the first Saturday or Sunday at least three days out
+   One board session per host, as a real member can have (scan #22, KNOWN #17): the Test Day is Leo's. Maya's starts at
+   least 210 minutes out (SPEC 6.2 #5, D29), so a request to her is never instant and never closes during a visit. */
 const ROWS = [
-  { host: "h1", level: "intermediate", gym: SF, when: { soon: "pm" }, focus: "Legs", want: 2, partners: ["h6"], note: "Squats then RDLs. Happy to spot and share a rack." },
-  { host: "h3", level: "beginner", gym: SR, when: { soon: "am" }, focus: "Full body", want: 2, partners: [], note: "Still learning the bench setup. Patient people welcome." },
-  { host: "h2", level: "advanced", gym: SB, when: { d: 1, m: 17 * 60 + 30 }, focus: "Powerlifting", want: 1, partners: ["h7"], note: "Heavy singles on bench. Need a confident spotter." },
-  { host: "h4", level: "elite", gym: SB, when: { d: 2, am: 6 * 60 }, focus: "Olympic lifts", want: 3, partners: [], note: "Meet prep: snatch and clean & jerk doubles." },
-  { host: "h5", level: "intermediate", gym: SF, when: { d: 3, m: 18 * 60 + 30 }, focus: "Upper", want: 2, partners: ["h1"], note: "" },
-  { host: "h6", level: "beginner", gym: SR, when: { d: 4, m: 17 * 60 }, focus: "Arms & shoulders", want: 1, partners: [], note: "Easy session, good vibes only.", open: "women" },
-  { host: "h7", level: "advanced", gym: SF, when: { d: 5, m: 19 * 60 }, focus: "Pull", want: 4, partners: ["h2"], note: "Weighted pull-ups and rows." },
-  { host: "h4", level: "advanced", gym: SB, when: { weekend: 10 * 60 }, focus: TEST_DAY, want: 8, partners: ["h2", "h5"], note: "Monthly Test Day: weigh in, then bench, squat, deadlift singles. Mile on the track after." },
+  { id: "s1", host: "h1", level: "intermediate", gym: SF, when: { soon: "pm", lead: MAYA_LEAD }, focus: "Legs", want: 2, partners: ["h6"], note: "Squats then RDLs. Happy to spot and share a rack." },
+  { id: "s2", host: "h3", level: "beginner", gym: SR, when: { soon: "am" }, focus: "Full body", want: 2, partners: [], note: "Still learning the bench setup. Patient people welcome." },
+  { id: "s3", host: "h2", level: "advanced", gym: SB, when: { d: 1, m: 17 * 60 + 30 }, focus: "Powerlifting", want: 1, partners: ["h7"], note: "Heavy singles on bench. Need a confident spotter." },
+  { id: "s4", host: "h4", level: "elite", gym: SB, when: { d: 2, am: 6 * 60 }, focus: "Olympic lifts", want: 3, partners: [], note: "Meet prep: snatch and clean & jerk doubles." },
+  { id: "s5", host: "h5", level: "intermediate", gym: SF, when: { d: 3, m: 18 * 60 + 30 }, focus: "Upper", want: 2, partners: ["h1"], note: "" },
+  { id: "s6", host: "h6", level: "beginner", gym: SR, when: { d: 4, m: 17 * 60 }, focus: "Arms & shoulders", want: 1, partners: [], note: "Easy session, good vibes only.", open: "women" },
+  { id: "s8", host: "h7", level: "advanced", gym: SB, when: { weekend: 10 * 60 }, focus: TEST_DAY, want: 8, partners: ["h2", "h5"], note: "Monthly Test Day: weigh in, then bench, squat, deadlift singles. Mile on the track after." },
 ];
 
-/** The sample board for this moment: eight sessions with their day, time and the real instant they start (ids s1 to s8). */
+/** The sample board for this moment: seven sessions with their day, time and the real instant they start (ids s1 to s8,
+ *  no s7: Leo's Pull became the Test Day's host). */
 export function demoSessions(now, tz) {
-  const today = ymdIn(now, tz), earliest = minutesIn(now, tz) + DEMO_HOURS.lead;
+  const today = ymdIn(now, tz), nowMin = minutesIn(now, tz);
   const place = (w) => {
     if (w.soon) {
-      const slots = (ymd) => (w.soon === "am" ? mornings(ymd) : EVENING);
+      const slots = (ymd) => (w.soon === "am" ? mornings(ymd) : EVENING), earliest = nowMin + (w.lead || DEMO_HOURS.lead);
       const m = slots(today).find((x) => x >= earliest);
       return m == null ? { d: 1, m: slots(addDays(today, 1))[0] } : { d: 0, m };
     }
     if (w.weekend != null) { let d = 3; while (!weekend(addDays(today, d))) d++; return { d, m: w.weekend }; }
     return { d: w.d, m: w.am == null ? w.m : w.am + (weekend(addDays(today, w.d)) ? 210 : 0) };
   };
-  return ROWS.map((r, i) => {
+  return ROWS.map((r) => {
     const { when, ...row } = r, { d, m } = place(when), date = addDays(today, d);
-    return { id: "s" + (i + 1), ...row, ...sampleGym(row.gym), date, start_min: m, tz, starts_at: instantIn(date, m, tz).toISOString() };
+    return { ...row, ...sampleGym(row.gym), date, start_min: m, tz, starts_at: instantIn(date, m, tz).toISOString() };
   });
 }
 

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
 import { checkWorkout, checkComment, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
 import { estimateLevel, isNear, checkSession, contactIn, needsName, DEFAULT_NAME, NAME_FIRST, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
-import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
+import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS, MAYA_LEAD, SAMPLE_GYMS, OLD_SAMPLE_GYMS } from "../js/demo-seed.js";
 import gymsData from "../js/gyms-data.js";
 import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
 import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
@@ -214,7 +214,11 @@ test("demo: sample sessions sit at gym hours, always ahead of now, spread over t
   const at = (date, min, tz = LA) => instantIn(date, min, tz);
   const check = (now, tz, note) => {
     const rows = demoSessions(now, tz), today = ymdIn(now, tz), nowMin = minutesIn(now, tz);
-    assert.equal(rows.length, 8, note); assert.equal(new Set(rows.map((r) => r.id)).size, 8, note);
+    assert.equal(rows.length, 7, note); assert.equal(new Set(rows.map((r) => r.id)).size, 7, note);
+    // one board session per host, as a real member can have (scan #22, KNOWN #17); Maya's at least 210 minutes out (SPEC 6.2 #5)
+    assert.equal(new Set(rows.map((r) => r.host)).size, 7, `${note}: a host with two open sessions`);
+    const maya = rows.find((r) => r.host === "h1");
+    assert.ok(Date.parse(maya.starts_at) - now.getTime() >= MAYA_LEAD * 6e4, `${note}: Maya's session is under ${MAYA_LEAD} minutes away`);
     for (const r of rows) {
       assert.ok(r.start_min >= DEMO_HOURS.open && r.start_min <= DEMO_HOURS.close, `${note}: ${r.id} at ${r.start_min} is outside gym hours`);
       assert.equal(r.starts_at, instantIn(r.date, r.start_min, tz).toISOString(), note);
@@ -226,9 +230,9 @@ test("demo: sample sessions sit at gym hours, always ahead of now, spread over t
       else assert.ok(r.start_min >= 17 * 60 && r.start_min <= 20 * 60, `${note}: ${r.id} evenings are 5 to 8`);
     }
     const todays = rows.filter((r) => r.date === today);
-    if (nowMin + DEMO_HOURS.lead <= 20 * 60) assert.ok(todays.length >= 1, `${note}: nothing today though today still has a slot`);
-    else assert.equal(todays.length, 0, note);
-    assert.ok(new Set(rows.map((r) => r.date)).size >= 5, `${note}: bunched up on ${[...new Set(rows.map((r) => r.date))]}`);
+    if (nowMin + MAYA_LEAD <= 20 * 60) assert.ok(todays.length >= 1, `${note}: nothing today though today still has a slot`);
+    else if (nowMin + DEMO_HOURS.lead > 20 * 60) assert.equal(todays.length, 0, note);
+    assert.ok(new Set(rows.map((r) => r.date)).size >= 4, `${note}: bunched up on ${[...new Set(rows.map((r) => r.date))]}`);
     assert.ok(Math.min(...rows.map((r) => Date.parse(r.starts_at))) - now.getTime() < 24 * 36e5, `${note}: nothing in the next 24 hours`);
     const byHostDay = rows.map((r) => r.host + r.date); assert.equal(new Set(byHostDay).size, rows.length, `${note}: one host twice on a day`);
     const td = rows.filter((r) => r.focus === TEST_DAY); assert.equal(td.length, 1, note);
@@ -244,10 +248,11 @@ test("demo: sample sessions sit at gym hours, always ahead of now, spread over t
   assert.equal(noon.find((r) => r.id === "s2").date, "2026-12-16", "13:00: this morning has gone, so the morning session is tomorrow");
   const late = check(at("2026-12-15", 23 * 60 + 30), LA, "23:30");
   assert.ok(late.every((r) => r.date > "2026-12-15") && late.some((r) => r.date === "2026-12-16"), "23:30: it all starts tomorrow");
-  // the evening slots run out one by one, half an hour ahead at least
-  assert.deepEqual(mins(check(at("2026-12-15", 17 * 60 + 45), LA, "17:45"), "2026-12-15"), [18 * 60 + 30]);
-  assert.deepEqual(mins(check(at("2026-12-15", 19 * 60 + 30), LA, "19:30"), "2026-12-15"), [20 * 60]);
-  check(at("2026-12-15", 19 * 60 + 31), LA, "19:31");
+  // Maya's evening slots run out one by one, 210 minutes ahead at least, then she's tomorrow at 6 PM
+  assert.deepEqual(mins(check(at("2026-12-15", 14 * 60 + 45), LA, "14:45"), "2026-12-15"), [18 * 60 + 30]);
+  assert.deepEqual(mins(check(at("2026-12-15", 16 * 60 + 30), LA, "16:30"), "2026-12-15"), [20 * 60]);
+  const after = check(at("2026-12-15", 16 * 60 + 31), LA, "16:31");
+  assert.deepEqual([after.find((r) => r.id === "s1").date, after.find((r) => r.id === "s1").start_min], ["2026-12-16", 18 * 60], "16:31: tomorrow at 6 PM");
   // every day of the week (weekends shift mornings later), every hour, a few zones, and the nights the clocks change
   for (const tz of [LA, "America/New_York", "Europe/Berlin", "Pacific/Auckland", "Asia/Kolkata", "UTC"]) {
     for (const date of ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2027-03-13", "2027-03-14", "2026-10-31", "2026-11-01"]) {
@@ -418,7 +423,7 @@ test("LK1b presence note (SPEC 5.7): counts for a visitor, hidden until picked, 
   test("GC-S34 (demo) join refused until named; the name rule matches the server", () => {
     assert.equal(refused, NAME_FIRST);
     assert.equal(named, 'Take out "714 555 0134". Your name is shown to other members.');
-    assert.equal(joined.session.joined, true);
+    assert.ok(["requested", "locked"].includes(joined.session.my), "the join went through (a request, or in at once)");
   });
 }
 
