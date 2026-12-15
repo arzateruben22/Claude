@@ -36,7 +36,7 @@ server action (`spotme` or `spotme-train`) → tables. Add a row when you add a 
 | Reports | `board.js`: `openReportFor` | `report` | `spotme: report` (sessions, users) / `spotme-train: report` (workouts, comments, messages); 3 open reports from members who aren't banned hide it | `lift_reports` |
 | Moderation | `train.js`: `drawMod`, `drawModFlags` | `modReports`, `modResolve`, `modFlags`, `modClear` | `mod_reports`, `mod_resolve` (Dismiss clears `hidden_at` on the subject unless a report on it was ever actioned); `report` refuses what is hidden, `mod_flags`, `mod_clear` (a rejection is final) | `lift_reports`, `workouts.flags`, `lifters.banned_at` |
 | Settings, delete account | `train.js` / profile sheet | `saveSettings`, `deleteAccount` | `settings_save`, `delete_account` | all (cascade) |
-| Reminder emails | n/a | n/a | `spotme-reminders` (hourly pg_cron) | `sent_messages` |
+| Reminder emails | n/a | n/a | `spotme-reminders` (hourly pg_cron) | `sent_messages` (key: session, person, start time) |
 | Install / offline | `app.js`, `sw.js`, `manifest.webmanifest` | | | |
 | Routing | `board.js`: `route` (`VIEWS`, `ALIAS`), `drawAll`, `load` | | | |
 
@@ -56,7 +56,8 @@ the wall clock …`, which scans the `.ts` edge code and the shared `.js` rule f
 Lock-in on the server (Slice LK2b): every `spotme` write goes through one lift_* function via `lift()` in
 `server/functions/_shared/lockin.ts` (with `lockRules()`), and who is told comes from `noticesFor(event, result, ctx)` in
 `js/levels.js`, written once each by `tell()` (key `lifter_id, kind, ref`; the email kinds go out at once, claimed by
-`emailed_at`; quiet hours and the held mail come with the cron in LK8). `SessionView` adds `my`, `my_why`, `can_again`,
+`emailed_at`; `joined` and `partner_out` email once per person per session through `sent_messages`, so a join/cancel loop
+emails the host once; quiet hours and the held mail come with the cron in LK8). `SessionView` adds `my`, `my_why`, `can_again`,
 `instant`, `private`, `spots_left`, `closes_at`, `requests`, `match` (null until LK6), `host.shows_up`; `partners` are the
 locked-in people only, a host who deleted their account reads "Member". `sessions` returns the inbox (`answer`, `locked`,
 `waiting`, `hosting`, `recent` with `noticeLine`, `last`, `todo`, `news`); `pulse` sweeps my timed-out requests

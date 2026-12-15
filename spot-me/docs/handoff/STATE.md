@@ -75,6 +75,14 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2b review (Dec 15, 2026):** on a Test Day (or any post under 2 hours away), joining and cancelling over and
+  over now emails the host once per person, not every time, and a re-join shows in the host's Recently (scan #84). A host
+  whose partner cancelled, who then moved the session and locked someone new, is reminded for the new time (scan #35).
+  The demo refuses to edit a session that has started, with the live sentence, and Delete uses the live "It's already
+  started…" line; on Sessions a started session leaves the list within a minute, so Edit and Delete are no longer offered
+  (scan #6). A private session's typed gym name no longer appears in the public "added by members" list. Scan #30 is only
+  half closed by LK2b (the spotter post is instant; it still leaves the board at its start): that half stays KNOWN #30.
+  Tests: `npm test` 247, `npm run e2e` 239. Not deployed.
 - **Slice LK2b, request and lock on the server (Dec 15, 2026):** nothing visible in the demo. On the live path, Spot me
   is now a request the host locks in (or passes on, in-app only); Test Days and posts under 2 hours away still lock you in
   at once; nobody is double-booked; once a session has started nobody can leave, withdraw or delete it, so reviews and

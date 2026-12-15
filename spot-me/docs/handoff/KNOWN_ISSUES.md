@@ -77,13 +77,28 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice LK2b review): four holes the review found in LK2b's fixes. **A join/cancel loop still emailed the host
+  every time** on an instant session (a Test Day, or any post under 2 hours away in its 5-minute grace): each cancel was a
+  new `partner_out` notice with its own email, and a re-join after a cancel wrote no notice, so the host's Recently ended
+  on "can't make it" while the person was locked in again (scan #84). `tell()` now emails `joined` and `partner_out` once
+  per person per session (`sent_messages` `joined_mail` / `partner_out_mail`); the in-app rows stay one per event, and
+  `joined` is keyed by time, so a re-join shows. **The host lost the reminder after a session moved** once its lock
+  ended (the lock can end, then the session can move): the reminder key now holds the start time (scan #35). **The demo
+  moved a started session** (live refuses): demo Edit now refuses with the live sentence, and demo Delete uses the live
+  "It's already started. Say how it went in the review." (scan #6's demo half). **Sessions kept offering Edit and Delete
+  on a started session** until a reload: the minute timer now redraws Your sessions too, so it leaves the list (scan #6's
+  page half). **A private (ask) session's typed gym name reached the public `typed` list**, signed-out visitors included:
+  the query now keeps board sessions only. Tests: `test-lockin.mjs` `LK2b review scan#84`, `LK2b review scan#35`,
+  `LS7.2#42` (typed); e2e `scan#7` (demo edit refused), `scan#6 a started session leaves Sessions within a minute`.
+
 - Dec 2026 (Slice LK2b): **request and lock on the server** (scan #6, #28, #49, #73, #84, #85 (the Delete/Edit half),
   #35, #45, #89, #126, #95, #8 for members, and KNOWN #30 of LK2a). Once a session has started nobody can leave it,
   withdraw from it or delete it ("It's already started. Say how it went in the review."), so the pairing stays for
   reviews and no-show reports; the demo's Leave refuses a started session too. Every notice is written once per person
   per event (`lift_notices` key), so a join/leave loop or two Delete taps at once email nobody twice; the "can't make it"
-  email goes only for a lock, and a re-request after a withdraw never emails the host again. A session with someone locked
-  in can't move, so its reminder key can't go stale (#35). The actions call the LK2a functions, so double booking (#45),
+  email goes only for a lock, and a re-request after a withdraw never emails the host again (the join/cancel loop on an
+  instant session was closed in the LK2b review, above). A session with someone locked in can't move (#35; the review
+  added the start time to the reminder key for a lock that ends before a move). The actions call the LK2a functions, so double booking (#45),
   who-it's-for changes (#89, #126), the call-off `updated_at` (#95) and a deleted host's record (#8, C27; "Member" on the
   page) now hold for members. A waiting or declined requester never counts as a partner (board, reviews, Test Day
   results, calendar, reminders, presence pairing). Tests: `test-lockin.mjs` (50), `test-levels.mjs` `LS7.1#26-#29`,
