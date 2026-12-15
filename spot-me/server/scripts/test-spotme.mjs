@@ -47,7 +47,7 @@ await test("visitors can read the board, but not post", async () => {
 
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
-  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true });
+  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false });
 });
 
 await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {
@@ -181,6 +181,7 @@ await test("delete: host only; partners told; past sessions never on the board",
 
 await test("women-only sessions: only members whose profile says Women can join", async () => {
   db.tables.lifters.find((l) => l.id === D).banned_at = null;
+  db.tables.lifters.find((l) => l.id === B).sex = "female";
   const r = await call("post", { session: session({ open_to: "women", start_min: 20 * 60 }) }, "tok-b");
   assert.equal(r.session.open_to, "women");
   const no = await call("join", { id: r.session.id }, "tok-c");
@@ -204,7 +205,7 @@ await test("connections: request, accept, then stats and contact are visible; ne
   const yes = await call("respond", { id: D, accept: true }, "tok-b");
   assert.equal(yes.member.connection, "connected");
   const after = (await call("member", { id: B }, "tok-d")).member;
-  assert.equal(after.contact, "ig: bea.lifts"); assert.equal(after.stats.bench, 45.5); assert.equal(after.sex, "female");
+  assert.equal(after.contact, "ig: bea.lifts"); assert.equal(after.stats.bench, 45.5); assert.equal(after.sex, undefined, "scan#80 sex isn't sent, even to a connection");
   assert.equal((await call("connections", {}, "tok-d")).connected.length, 1);
   await call("disconnect", { id: B }, "tok-d");
   assert.equal((await call("member", { id: B }, "tok-d")).member.connection, "none");
@@ -376,6 +377,124 @@ await test("scan#83 member read error → 503, never a fresh default member", as
 await test("scan#125 reminders keep no email address", async () => {
   assert.ok((db.tables.sent_messages ?? []).length > 0);
   assert.ok(db.tables.sent_messages.every((m) => !("email" in m)), "no email column written");
+});
+
+
+// ── Slice 1b: moderation, privacy of reads, the calendar link, disconnect ──
+const J = "a7a7a7a7-a7a7-4a7a-8a7a-a7a7a7a7a7a7", K = "b8b8b8b8-b8b8-4b8b-8b8b-b8b8b8b8b8b8";
+users["tok-j"] = { id: J, email: "jo@example.com", user_metadata: { name: "Jo Park" } };
+users["tok-k"] = { id: K, email: "kit@example.com", user_metadata: { name: "Kit Moss" } };
+const go = () => reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
+
+await test("scan#63 a banned member can't rename themselves; their reports don't count", async () => {
+  await call("board", {}, "tok-j");
+  db.tables.lifters.find((l) => l.id === J).banned_at = new Date().toISOString();
+  const r = await call("profile_save", { name: "Someone Else" }, "tok-j");
+  assert.equal(r.status, 403); assert.match(r.message, /can't change its name/);
+  assert.equal(db.tables.lifters.find((l) => l.id === J).display_name, "Jo Park");
+  assert.equal((await call("profile_save", { name: "Jo Park", level: "beginner" }, "tok-j")).status, 200, "saving the same name with other changes is fine");
+  // three reports, one of them from a banned member: the session stays up
+  const s = await call("post", { session: session({ gym: "Report Gym" }) }, "tok-k");
+  assert.equal(s.status, 200, s.message);
+  for (const t of ["tok-j", "tok-a", "tok-b"]) assert.equal((await call("report", { kind: "session", id: s.session.id, reason: "Spam or fake" }, t)).status, 200);
+  assert.ok((await call("board")).sessions.some((x) => x.id === s.session.id), "a banned reporter's report doesn't count toward the hide");
+  await call("report", { kind: "session", id: s.session.id, reason: "Spam or fake" }, "tok-c");
+  assert.ok(!(await call("board")).sessions.some((x) => x.id === s.session.id), "three in good standing hide it");
+  db.tables.lift_sessions.find((x) => x.id === s.session.id).hidden_at = null;
+  db.tables.lifters.find((l) => l.id === J).banned_at = null;
+});
+
+await test("scan#47 banned host's session not on board, join refused, no reminders", async () => {
+  const sidK = (await call("board", {}, "tok-k")).sessions.find((x) => x.mine).id;
+  db.tables.lifters.find((l) => l.id === K).banned_at = new Date().toISOString();
+  assert.ok(!(await call("board")).sessions.some((x) => x.id === sidK), "off the board");
+  const j = await call("join", { id: sidK }, "tok-j");
+  assert.equal(j.status, 404); assert.match(j.message, /no longer on the board/);
+  // one partner had joined before the ban: no reminder goes out for it
+  db.tables.lift_partners.push({ session_id: sidK, lifter_id: A, joined_at: new Date().toISOString() });
+  db.tables.lift_sessions.find((x) => x.id === sidK).starts_at = new Date(Date.now() + 36e5).toISOString();
+  net.emails.length = 0;
+  await go();
+  assert.ok(!net.emails.some((m) => /Report Gym/.test(m.subject)), "no reminders for a banned host's session");
+  db.tables.lifters.find((l) => l.id === K).banned_at = null;
+  assert.ok((await call("board")).sessions.some((x) => x.id === sidK), "back once the ban is lifted");
+  await call("delete", { id: sidK }, "tok-k");
+});
+
+await test("scan#55 calendar_link keeps the link; calendar_reset rotates", async () => {
+  assert.equal((await call("board", {}, "tok-j")).me.feed, false);
+  const first = await call("calendar_link", {}, "tok-j");
+  assert.equal(first.status, 200);
+  assert.equal((await call("board", {}, "tok-j")).me.feed, true, "the page knows there's a link (never the link itself)");
+  const again = await call("calendar_link", {}, "tok-j");
+  assert.equal(again.status, 409); assert.match(again.message, /already have a feed link/);
+  assert.equal((await calendar(new Request(first.url))).status, 200, "asking again didn't break the subscription");
+  const fresh = await call("calendar_reset", {}, "tok-j");
+  assert.equal(fresh.status, 200); assert.notEqual(fresh.url, first.url);
+  assert.equal((await calendar(new Request(first.url))).status, 404, "replacing it stops the old one");
+  assert.equal((await calendar(new Request(fresh.url))).status, 200);
+});
+
+await test("scan#52/GC-S23/GC-S24(disconnect) disconnect keeps rows; connect after decline is silent; 21st disconnect 429", async () => {
+  db.tables.request_log = [];
+  const row = () => db.tables.lift_connections.find((l) => [l.requester_id, l.addressee_id].sort().join() === [J, K].sort().join());
+  const seen = async (tok, id) => (await call("member", { id }, tok)).member.connection;
+  // a pending offer withdrawn: the row stays, nobody is told
+  net.emails.length = 0;
+  await call("connect", { id: K, note: "Train legs?" }, "tok-j");
+  assert.equal(net.emails.length, 1);
+  await call("disconnect", { id: K }, "tok-j");
+  assert.equal(row().status, "withdrawn"); assert.ok(row().ended_at);
+  assert.equal(await seen("tok-k", J), "none"); assert.equal(await seen("tok-j", K), "none");
+  assert.equal(net.emails.length, 1, "withdrawing tells nobody");
+  // she declines; he cancels and asks again, five times: she hears nothing more, and it stays declined
+  await call("connect", { id: K, note: "please" }, "tok-j");
+  assert.equal(net.emails.length, 1, "asking again on the same row sends no second email");
+  await call("respond", { id: J, accept: false }, "tok-k");
+  for (let i = 0; i < 5; i++) {
+    await call("disconnect", { id: K }, "tok-j");
+    assert.equal(row().status, "declined", "a declined row is never deleted");
+    assert.equal(await seen("tok-j", K), "none", "cancelled: it stops showing as pending to him");
+    await call("connect", { id: K, note: "pls answer " + i }, "tok-j");
+    assert.equal(await seen("tok-j", K), "outgoing", "and a decline still isn't revealed");
+  }
+  assert.equal(net.emails.length, 1, "no email to her after the decline");
+  assert.equal((await call("connections", {}, "tok-k")).incoming.length, 0, "and no incoming request");
+  assert.equal(db.tables.lift_connections.filter((l) => [l.requester_id, l.addressee_id].includes(J) && [l.requester_id, l.addressee_id].includes(K)).length, 1, "one row for the pair");
+  // an accepted pair: either side ending it keeps the row as ended
+  await call("connect", { id: J }, "tok-k");   // she changes her mind: her request, on the same row
+  assert.equal(row().requester_id, K); assert.equal(row().status, "pending");
+  await call("respond", { id: K, accept: true }, "tok-j");
+  assert.equal(row().status, "accepted");
+  await call("disconnect", { id: J }, "tok-k");
+  assert.equal(row().status, "ended"); assert.equal(await seen("tok-j", K), "none");
+  // 20 disconnects a day; the 21st is refused
+  db.tables.request_log = [];
+  for (let i = 0; i < 20; i++) assert.equal((await call("disconnect", { id: K }, "tok-j")).status, 200, "disconnect " + (i + 1));
+  const r21 = await call("disconnect", { id: K }, "tok-j");
+  assert.equal(r21.status, 429); assert.match(r21.message, /tomorrow|hours|minutes/);
+  db.tables.request_log = [];
+});
+
+await test("scan#21 Women's board opt-in is saved on the profile; member view has no sex", async () => {
+  const on = await call("profile_save", { sex_boards: true }, "tok-b");
+  assert.equal(on.me.sex_boards, true); assert.equal(db.tables.lifters.find((l) => l.id === B).show_on_sex_boards, true);
+  assert.equal((await call("profile_save", { sex_boards: false }, "tok-b")).me.sex_boards, false);
+  for (const tok of [undefined, "tok-a", "tok-d"]) assert.equal((await call("member", { id: B }, tok)).member.sex, undefined, `no sex for ${tok ?? "a visitor"}`);
+  assert.equal((await call("member", { id: B }, "tok-b")).member.sex, "female", "your own profile has it");
+});
+
+await test("scan#59 a man can't post Women only", async () => {
+  await call("profile_save", { stats: { sex: "male" } }, "tok-k");
+  const no = await call("post", { session: session({ open_to: "women", gym: "Women Gym" }) }, "tok-k");
+  assert.equal(no.status, 403); assert.equal(no.message, "To host a women-only session, your profile has to say Women.");
+  const unset = await call("post", { session: session({ open_to: "men", gym: "Men Gym" }) }, "tok-j");
+  assert.equal(unset.status, 403, "no sex on the profile: neither group");
+  const ok = await call("post", { session: session({ open_to: "men", gym: "Men Gym" }) }, "tok-k");
+  assert.equal(ok.status, 200, ok.message);
+  const edit = await call("edit", { id: ok.session.id, session: session({ open_to: "women", gym: "Men Gym" }) }, "tok-k");
+  assert.equal(edit.status, 403, "editing into the other group is refused too");
+  await call("delete", { id: ok.session.id }, "tok-k");
 });
 
 console.log(`server: ${passed} tests passed`);

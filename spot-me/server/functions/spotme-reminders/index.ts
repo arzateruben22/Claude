@@ -29,9 +29,10 @@ Deno.serve(async (req) => {
     const { data: links } = await db.from("lift_partners").select("lifter_id").eq("session_id", s.id);
     const ids = (links ?? []).map((l: any) => l.lifter_id);
     if (!ids.length) continue;
-    const { data: people } = await db.from("lifters").select("id, email, display_name, email_ok").in("id", [s.host_id, ...ids]);
+    const { data: people } = await db.from("lifters").select("id, email, display_name, email_ok, banned_at").in("id", [s.host_id, ...ids]);
     const byId = new Map((people ?? []).map((p: any) => [p.id, p]));
     const host = byId.get(s.host_id);
+    if (host?.banned_at) continue;   // a banned host's session is off the board: no reminders for it (scan #47)
     const when = whenLabel(String(s.date).slice(0, 10), s.start_min, now, s.tz);
     for (const id of [s.host_id, ...ids]) {
       const p = byId.get(id);

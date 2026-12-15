@@ -24,6 +24,7 @@ create table if not exists lifters (
   feed_token_hash  text unique,                          -- sha256 of the private calendar-feed token; the token itself is never stored
   banned_at        timestamptz,                          -- set by a moderator: can still read the board, can't post or join
   role             text not null default 'member' check (role in ('member', 'moderator')),  -- set by hand: update lifters set role = 'moderator' where email = '...'
+  show_on_sex_boards boolean not null default false,     -- opted in to the Women's / Men's leaderboards (which tells everyone their sex)
   created_at       timestamptz not null default now()
 );
 
@@ -63,13 +64,17 @@ create index if not exists lift_partners_lifter on lift_partners (lifter_id);
 
 -- ── connections between members (opt-in both ways) ──
 -- One row per pair, whoever asked first. Accepted connections see each other's stats and contact line.
+-- Members never delete a row: a cancelled request is 'withdrawn', a removed connection 'ended', and a decline stays
+-- 'declined' (so it can't be re-sent). ended_at: when it was withdrawn or ended, or when the asker let a declined one go.
 create table if not exists lift_connections (
   requester_id  uuid not null references lifters (id) on delete cascade,
   addressee_id  uuid not null references lifters (id) on delete cascade,
-  status        text not null default 'pending' check (status in ('pending', 'accepted', 'declined')),
+  status        text not null default 'pending' constraint lift_connections_status_check check (status in ('pending', 'accepted', 'declined', 'withdrawn', 'ended')),
   note          text not null default '' check (length(note) <= 80),
+  session_id    uuid references lift_sessions (id) on delete set null,   -- the session they trained together (keeping a partner, later)
   created_at    timestamptz not null default now(),
   responded_at  timestamptz,
+  ended_at      timestamptz,
   primary key (requester_id, addressee_id),
   check (requester_id <> addressee_id)
 );
@@ -179,6 +184,11 @@ create table if not exists test_results (                -- Test Day: the host r
   confirmed_at   timestamptz
 );
 create index if not exists test_results_session on test_results (session_id);
+-- one result waiting per lifter and lift: a double tap on Save stores one row (scan #85). Older duplicates go first.
+delete from test_results t using test_results u
+  where t.status = 'pending' and u.status = 'pending' and t.session_id = u.session_id and t.lifter_id = u.lifter_id and t.event = u.event
+    and (t.created_at, t.id::text) < (u.created_at, u.id::text);
+create unique index if not exists test_results_one_pending on test_results (session_id, lifter_id, event) where status = 'pending';
 create index if not exists test_results_board on test_results (event, status);
 
 create table if not exists lift_reviews (                -- partner reviews: only people who shared a session, after it started
@@ -232,6 +242,13 @@ create policy "own profile" on lifters for select using (auth.uid() = id);
 -- ── upgrading a database made from an earlier version of this file ──
 -- ("create table if not exists" leaves old tables alone, so new columns and wider checks are added here)
 alter table lifters       add column if not exists role text not null default 'member';
+alter table lifters drop constraint if exists lifters_role_check;   -- the column added above came without its check (scan #129)
+alter table lifters add constraint lifters_role_check check (role in ('member', 'moderator'));
+alter table lifters       add column if not exists show_on_sex_boards boolean not null default false;
+alter table lift_connections add column if not exists session_id uuid references lift_sessions (id) on delete set null;
+alter table lift_connections add column if not exists ended_at timestamptz;
+alter table lift_connections drop constraint if exists lift_connections_status_check;
+alter table lift_connections add constraint lift_connections_status_check check (status in ('pending', 'accepted', 'declined', 'withdrawn', 'ended'));
 alter table sent_messages drop column if exists email;   -- addresses outlived deleted accounts (scan #125)
 alter table lift_sessions add column if not exists lat double precision;
 alter table lift_sessions add column if not exists lng double precision;
@@ -276,6 +293,7 @@ declare s lift_sessions; n int; who text;
 begin
   select * into s from lift_sessions where id = p_session for update;
   if not found or s.status <> 'open' or s.hidden_at is not null then return 'gone'; end if;
+  if exists (select 1 from lifters where id = s.host_id and banned_at is not null) then return 'gone'; end if;   -- a banned host's session is off the board
   if s.starts_at <= now() then return 'started'; end if;
   if s.host_id = p_lifter then return 'host'; end if;
   if s.open_to <> 'everyone' then

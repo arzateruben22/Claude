@@ -12,11 +12,13 @@
 // POST { action: "join", id }                           → { session }                member: the host is emailed
 // POST { action: "leave", id }                          → { session }                member: the host is emailed
 // POST { action: "report", kind, id, reason, text? }    → { ok }                     member: moderators are emailed; 3 reports hide a session
-// POST { action: "calendar_link" }                      → { url }                    member: a new private feed link (the old one stops working)
+// POST { action: "calendar_link" }                      → { url }                    member: makes the private feed link once (409 if there is one)
+// POST { action: "calendar_reset" }                     → { url }                    member: a new feed link; the old one stops working
 // POST { action: "member", id }                         → { member }                 anyone: name + level; stats and contact only for accepted connections
 // POST { action: "connect", id, note? }                 → { member }                 member: a request (or accepts theirs); they're emailed
 // POST { action: "respond", id, accept }                → { member }                 member: answer a request sent to you
-// POST { action: "disconnect", id }                     → { ok }                     member: remove a connection or cancel a request
+// POST { action: "disconnect", id }                     → { ok }                     member: cancel my request (withdrawn) or end a connection (ended);
+//                                                                                     rows are kept, a decline stays, nobody is told
 // POST { action: "connections" }                        → { incoming, outgoing, connected }
 // POST { action: "to_review" }                          → { items: [{ session, people }] }   member: partners from sessions in the last 14 days not yet reviewed
 // POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each
@@ -33,7 +35,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
+import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
@@ -105,7 +107,7 @@ async function handle(req: Request): Promise<Response> {
   const counted = (what: string) => noteCall(db, req, what, me?.id);
   const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
+  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true });
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
   // ── connections: one row per pair, whoever asked first ──
@@ -115,8 +117,10 @@ async function handle(req: Request): Promise<Response> {
     const { data: b } = await db.from("lift_connections").select("*").eq("requester_id", other).eq("addressee_id", me.id).maybeSingle();
     return b;
   }
+  // a decline isn't revealed: the asker sees "outgoing" until they let it go (ended_at); withdrawn and ended rows are "none"
   const stateOf = (link: any) => !link ? "none" : link.status === "accepted" ? "connected"
-    : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming") : link.requester_id === me?.id ? "outgoing" : "none";
+    : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming")
+    : link.status === "declined" && link.requester_id === me?.id && !link.ended_at ? "outgoing" : "none";
   async function memberView(id: string) {
     const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact").eq("id", id).maybeSingle();
     if (!m) return null;
@@ -127,7 +131,8 @@ async function handle(req: Request): Promise<Response> {
     return {
       id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection,
       note: connection === "incoming" ? link?.note ?? "" : "",
-      ...(open ? { sex: m.sex ?? null, stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
+      ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
+      ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
       reviews: await reviewSummary(id, self),
     };
   }
@@ -180,6 +185,12 @@ async function handle(req: Request): Promise<Response> {
     const { data } = await db.from("lift_partners").select("lifter_id").eq("session_id", sid);
     return (data ?? []).map((p: any) => p.lifter_id);
   };
+  // a Women only / Men only session is hosted by someone in that group (scan #59)
+  const hostGroup = (openTo: string) => {
+    if (canJoinOpenTo(openTo, me.sex ?? null)) return null;
+    const o: any = OPEN_TO.find((x: any) => x.id === openTo);
+    return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
+  };
   const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, new Date(), s.tz)} · ${s.gym}`;
   const board = site() ? { href: `${site()}/#mine`, label: "Open my sessions" } : undefined;
 
@@ -188,13 +199,23 @@ async function handle(req: Request): Promise<Response> {
       const no = await reading(); if (no) return no;
       const { data } = await db.from("lift_sessions").select("*").eq("status", "open").is("hidden_at", null)
         .gt("starts_at", new Date().toISOString()).order("starts_at").limit(200);
-      return json({ me: me ? meView() : null, sessions: await decorate(data ?? []) });
+      // a banned host's session is off the board (scan #47); lift_join refuses it too
+      const hosts = [...new Set((data ?? []).map((s: any) => s.host_id))];
+      const { data: hl } = hosts.length ? await db.from("lifters").select("id, banned_at").in("id", hosts) : { data: [] };
+      const out = new Set((hl ?? []).filter((l: any) => l.banned_at).map((l: any) => l.id));
+      return json({ me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => !out.has(s.host_id))) });
     }
 
     case "profile_save": {
       const no = needMe() ?? await slow("profile", 30, 60); if (no) return no;
       const patch: any = {};
-      if (body.name != null) { const n = checkName(body.name); if (!n.ok) return say(n.reason); patch.display_name = n.value; }
+      if (body.name != null) {
+        const n = checkName(body.name); if (!n.ok) return say(n.reason);
+        // a banned member keeps the name moderators and others know them by (scan #63)
+        if (me.banned_at && n.value !== me.display_name) return say("Your account can't change its name right now. Contact the moderators if you think that's a mistake.", 403);
+        patch.display_name = n.value;
+      }
+      if (body.sex_boards !== undefined) patch.show_on_sex_boards = body.sex_boards === true;
       if (body.level !== undefined) {
         if (body.level !== null && !levelById(body.level)) return say("Pick a level.");
         patch.level = body.level;
@@ -216,6 +237,7 @@ async function handle(req: Request): Promise<Response> {
       const no = needGood(); if (no) return no;
       const c = checkSession(body.session);
       if (!c.ok) return say(c.reason);
+      const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
       const { data, error } = await db.rpc("lift_post", { p_host: me.id, p_row: c.value });
       if (error) { console.error("post", error); return say("Couldn't post just now. Try again.", 500); }
@@ -234,6 +256,7 @@ async function handle(req: Request): Promise<Response> {
       if (!before || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
       const c = checkSession({ ...body.session, tz: before.tz });
       if (!c.ok) return say(c.reason);
+      const group = hostGroup(c.value.open_to); if (group) return group;
       const busy = await full("edit", 20, 60); if (busy) return busy;
       const { data: r, error } = await db.rpc("lift_edit", { p_session: body.id, p_host: me.id, p_row: c.value });
       if (error) { console.error("edit", error); return say("Couldn't save just now. Try again.", 500); }
@@ -321,9 +344,13 @@ async function handle(req: Request): Promise<Response> {
       const { error } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: kind, subject_id: body.id, reason, details });
       if (error && error.code !== "23505") { console.error("report", error); return say("Couldn't send the report just now. Try again.", 500); }
       if (error) return json({ ok: true });  // they already reported it: say thanks again, change nothing
-      const { count } = await db.from("lift_reports").select("id", { count: "exact", head: true }).eq("subject_type", kind).eq("subject_id", body.id).eq("status", "open");
+      // only reporters in good standing count toward the automatic hide (scan #63)
+      const { data: open } = await db.from("lift_reports").select("reporter_id").eq("subject_type", kind).eq("subject_id", body.id).eq("status", "open");
+      const rids = (open ?? []).map((r: any) => r.reporter_id);
+      const { data: good } = rids.length ? await db.from("lifters").select("id").in("id", rids).is("banned_at", null) : { data: [] };
+      const count = (good ?? []).length;
       let hidden = false;
-      if (kind === "session" && (count ?? 0) >= HIDE_AFTER_REPORTS) {
+      if (kind === "session" && count >= HIDE_AFTER_REPORTS) {
         await db.from("lift_sessions").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
@@ -331,7 +358,7 @@ async function handle(req: Request): Promise<Response> {
       if (mod) {
         const what = kind === "session" ? await one(body.id) : null;
         await sendEmail(mod, `Report: ${reason}${hidden ? " (session hidden)" : ""}`, page(`New report: ${reason}`,
-          para(`${kind === "session" ? "Session" : "Member"} ${body.id}, reported by member ${me.id}. Open reports on it: ${count ?? 1}.`) +
+          para(`${kind === "session" ? "Session" : "Member"} ${body.id}, reported by member ${me.id}. Open reports on it from members in good standing: ${count}.`) +
           (what ? para(`${facts(what)}. Note: ${what.note || "none"}`) : "") +
           (details ? para(`What they said: ${details}`) : "") +
           (hidden ? para(`The session reached ${HIDE_AFTER_REPORTS} reports and is hidden from the board. Clear lift_sessions.hidden_at to put it back.`) : "") +
@@ -340,8 +367,12 @@ async function handle(req: Request): Promise<Response> {
       return json({ ok: true });
     }
 
-    case "calendar_link": {
+    // the link is shown once, when it's made (only its hash is kept). Making it again would silently break the calendar
+    // that already subscribes to it (scan #55), so that's calendar_reset, which the page asks about first.
+    case "calendar_link":
+    case "calendar_reset": {
       const no = needMe() ?? await slow("calendar", 10, 60); if (no) return no;
+      if (body.action === "calendar_link" && me.feed_token_hash) return say("You already have a feed link. Replace it if you need a new one (the old one stops working).", 409);
       const { token, tokenHash } = createFeedToken();
       await db.from("lifters").update({ feed_token_hash: tokenHash }).eq("id", me.id);
       const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
@@ -365,6 +396,14 @@ async function handle(req: Request): Promise<Response> {
       if (!them) return say("That member isn't here.", 404);
       const link = await linkWith(body.id);
       if (link?.status === "accepted") return json({ member: await memberView(body.id) });
+      const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
+      if (link && link.requester_id === me.id && link.status !== "pending") {
+        // asking again after they said no, or after you cancelled or ended it: the row is reused quietly, never a new email.
+        // A decline stays a decline: it only looks pending to you again (scan #52, GC-S23)
+        if (link.status === "declined") await pair(db.from("lift_connections").update({ ended_at: null }));
+        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
+        return json({ member: await memberView(body.id) });
+      }
       if (link && link.requester_id === body.id) {
         if (link.status === "pending") {
           // they asked first: asking back is a yes
@@ -374,12 +413,14 @@ async function handle(req: Request): Promise<Response> {
             site() ? { href: `${site()}/#people`, label: "See connections" } : undefined));
           return json({ member: await memberView(body.id) });
         }
-        // they declined you before: a fresh request from you starts over, in your name
-        await db.from("lift_connections").delete().eq("requester_id", body.id).eq("addressee_id", me.id);
+        // their old request (you declined it, or it was withdrawn or ended): the same row becomes your request, in your name
+        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: new Date().toISOString() }));
       } else if (link) {
-        return json({ member: await memberView(body.id) });   // already asked (or they declined): no second email
+        return json({ member: await memberView(body.id) });   // already asked: no second email
+      } else {
+        const { error } = await db.from("lift_connections").insert({ requester_id: me.id, addressee_id: body.id, status: "pending", note });
+        if (error) return json({ member: await memberView(body.id) });   // two taps at once: the pair index kept one
       }
-      await db.from("lift_connections").insert({ requester_id: me.id, addressee_id: body.id, status: "pending", note });
       if (them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} wants to connect on Spot Me`, page("New connection request",
         para(`${shortName(me.display_name)}${me.level ? ` (${levelById(me.level)?.name})` : ""} would like to connect.`) + (note ? para(`“${note}”`) : "") +
         para("Connected members see each other's stats and contact line. Say yes or no on the board."),
@@ -404,11 +445,16 @@ async function handle(req: Request): Promise<Response> {
     }
 
     case "disconnect": {
-      const no = needMe() ?? await slow("disconnect", 60, 60); if (no) return no;
+      const no = needMe() ?? await slow("disconnect", 20, 24 * 60); if (no) return no;
       if (!UUID.test(String(body.id))) return json({ ok: true });
-      await db.from("lift_connections").delete().eq("requester_id", me.id).eq("addressee_id", body.id);
-      const { data: theirs } = await db.from("lift_connections").select("status").eq("requester_id", body.id).eq("addressee_id", me.id).maybeSingle();
-      if (theirs?.status === "accepted") await db.from("lift_connections").delete().eq("requester_id", body.id).eq("addressee_id", me.id);
+      // nothing is deleted and nobody is told (scan #52, GC-S23): my pending request → withdrawn, a connection → ended,
+      // and a request they declined stays declined (it only stops showing as pending to me)
+      const link = await linkWith(body.id);
+      const at = new Date().toISOString();
+      const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
+      if (link?.status === "accepted") await pair(db.from("lift_connections").update({ status: "ended", ended_at: at }));
+      else if (link?.status === "pending" && link.requester_id === me.id) await pair(db.from("lift_connections").update({ status: "withdrawn", ended_at: at }));
+      else if (link?.status === "declined" && link.requester_id === me.id && !link.ended_at) await pair(db.from("lift_connections").update({ ended_at: at }));
       return json({ ok: true });
     }
 

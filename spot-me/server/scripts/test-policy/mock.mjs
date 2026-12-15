@@ -52,8 +52,10 @@ export function makeDb(seed = {}, users = {}) {
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
   const T = (n) => (tables[n] ??= []);
   let n = 0;
-  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member" }, lift_connections: { note: "" }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
+  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
   const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"] };
+  // partial unique indexes: the keys only count among rows the condition holds for (test_results_one_pending)
+  const UNIQUE_WHERE = { test_results: [["session_id", "lifter_id", "event"], (r) => r.status === "pending"] };
   const DROPPED = { sent_messages: ["email"] };   // columns schema.sql no longer has: writing one is an error, as in Postgres
   const failing = new Set();                       // db.failReads("lifters"): selects on it return an error, like a timeout
   const from = (name) => {
@@ -83,6 +85,11 @@ export function makeDb(seed = {}, users = {}) {
       if (q.op === "insert") {
         const keys = UNIQUE[name];
         for (const r of q.rows) if (keys && t.some((x) => keys.every((k) => x[k] === r[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
+        const [pk, when] = UNIQUE_WHERE[name] ?? [];
+        for (const r of q.rows) {
+          const row = { ...DEFAULTS[name], ...r };
+          if (pk && when(row) && t.some((x) => when(x) && pk.every((k) => x[k] === row[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
+        }
         for (const r of q.rows) for (const c of Object.keys(r)) if (DROPPED[name]?.includes(c)) return { data: null, error: { code: "PGRST204", message: `column ${name}.${c} doesn't exist` } };
         const added = q.rows.map((r) => ({ id: r.id ?? `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, created_at: new Date().toISOString(), ...DEFAULTS[name], ...(name === "request_log" ? { at: new Date().toISOString() } : {}), ...r }));
         t.push(...added);
@@ -113,6 +120,7 @@ export function makeDb(seed = {}, users = {}) {
     lift_join({ p_session, p_lifter }) {
       const s = T("lift_sessions").find((x) => x.id === p_session);
       if (!s || s.status !== "open" || s.hidden_at) return "gone";
+      if (T("lifters").find((l) => l.id === s.host_id)?.banned_at) return "gone";   // a banned host's session is off the board
       if (s.starts_at <= now()) return "started";
       if (s.host_id === p_lifter) return "host";
       if (s.open_to && s.open_to !== "everyone") {

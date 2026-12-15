@@ -195,7 +195,10 @@ await test("leaderboards: verified week needs a partner's confirmation; consiste
   const board = async (kind, opts = {}, tok) => (await call("leaderboard", { kind, tz: "UTC", ...opts }, tok)).rows.map((r) => [r.member.name, r.value]);
   assert.deepEqual(await board("week"), [], "nothing confirmed yet");
   assert.deepEqual((await board("consistency")).sort(), [["Alex R.", 1], ["Bea C.", 1]]);
+  assert.deepEqual(await board("consistency", { sex: "female" }), [], "scan#21 the Women's board lists only members who opted in");
+  db.tables.lifters.find((l) => l.id === B).show_on_sex_boards = true;
   assert.deepEqual(await board("consistency", { sex: "female" }), [["Bea C.", 1]]);
+  db.tables.lifters.find((l) => l.id === B).show_on_sex_boards = false;
   // Bea was tagged on Alex's bench day: she confirms
   assert.equal((await call("confirm_workout", { id: w1 }, "tok-c")).status, 403, "only a tagged partner");
   const r = await call("confirm_workout", { id: w1 }, "tok-b");
@@ -363,6 +366,142 @@ await test("scan#69 writes that had no limit have one now; send waits for a name
   const r = await call("send", { id: A, body: "hi" }, "tok-n");
   assert.equal(r.status, 400); assert.equal(r.message, "Add your name first. Members see your first name and last initial.");
   assert.equal(db.tables.lifters.find((l) => l.id === N).display_name, "Member");
+});
+
+
+// ── Slice 1b: moderation, Test Day results, privacy of reads ──
+const P = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1", Q = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+users["tok-p"] = { id: P, email: "pia@example.com", user_metadata: { name: "Pia Lund" } };
+users["tok-q"] = { id: Q, email: "quin@example.com", user_metadata: { name: "Quin Hale" } };
+db.tables.lifters.push(L(P, "pia@example.com", "Pia Lund", { sex: "female", stats: { weight_kg: 64 } }), L(Q, "quin@example.com", "Quin Hale"));
+db.tables.lift_connections.push({ requester_id: P, addressee_id: Q, status: "accepted", note: "" });
+const testDay = (id, host, gym, partners, extra = {}) => {
+  db.tables.lift_sessions.push({ id, host_id: host, status: "open", hidden_at: null, focus: "Test day", gym, level: "advanced", date: addDays(today, -1), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 8, ...extra });
+  for (const l of partners) db.tables.lift_partners.push({ session_id: id, lifter_id: l });
+};
+
+await test("scan#7 called-off Test Day refuses results; maxes ignore them", async () => {
+  const sid = "44444444-4444-4444-8444-444444444444";
+  testDay(sid, C, "Anvil Hall", [P, Q]);
+  assert.equal((await call("record_result", { session_id: sid, lifter_id: P, event: "squat", value: 100, bodyweight_kg: 64 }, "tok-c")).status, 200);
+  assert.equal((await call("record_result", { session_id: sid, lifter_id: Q, event: "bench", value: 100, bodyweight_kg: 80 }, "tok-c")).status, 200);
+  const [pSquat, qBench] = ["squat", "bench"].map((e) => db.tables.test_results.find((r) => r.session_id === sid && r.event === e));
+  assert.equal((await call("confirm_result", { id: pSquat.id }, "tok-q")).status, "confirmed");
+  const onBoard = async () => (await call("leaderboard", { kind: "maxes", event: "squat", gym: "Anvil Hall", tz: "UTC" })).rows.map((r) => r.member.name);
+  assert.deepEqual(await onBoard(), ["Pia L."]);
+  // the host calls it off: it leaves the lists, takes no more results, and what it had leaves Verified maxes
+  db.tables.lift_sessions.find((s) => s.id === sid).status = "cancelled";
+  assert.ok(!(await call("test_days", {}, "tok-p")).testDays.some((t) => t.id === sid), "not listed once called off");
+  const rec = await call("record_result", { session_id: sid, lifter_id: P, event: "deadlift", value: 120, bodyweight_kg: 64 }, "tok-c");
+  assert.equal(rec.status, 409); assert.equal(rec.message, "That Test Day was called off.");
+  const conf = await call("confirm_result", { id: qBench.id }, "tok-p");
+  assert.equal(conf.status, 409); assert.equal(conf.message, "That Test Day was called off.");
+  assert.deepEqual(await onBoard(), [], "a called-off Test Day's results don't rank");
+  assert.equal((await call("to_confirm", {}, "tok-p")).results, 0, "nothing to confirm from it");
+  // taken down by reports or a moderator: the same
+  db.tables.lift_sessions.find((s) => s.id === sid).status = "open";
+  db.tables.lift_sessions.find((s) => s.id === sid).hidden_at = new Date().toISOString();
+  assert.equal((await call("record_result", { session_id: sid, lifter_id: P, event: "deadlift", value: 120, bodyweight_kg: 64 }, "tok-c")).status, 409);
+  assert.deepEqual(await onBoard(), []);
+});
+
+await test("scan#85 one pending result per lift: a double tap stores one row", async () => {
+  const sid = "55555555-5555-4555-8555-555555555555";
+  testDay(sid, C, "Anvil Annex", [P, Q]);
+  const save = () => call("record_result", { session_id: sid, lifter_id: Q, event: "squat", value: 180, bodyweight_kg: 80 }, "tok-c");
+  const both = await Promise.all([save(), save()]);
+  assert.deepEqual(both.map((r) => r.status), [200, 200]);
+  assert.equal(db.tables.test_results.filter((r) => r.session_id === sid && r.lifter_id === Q && r.event === "squat").length, 1);
+  assert.equal((await call("to_confirm", {}, "tok-p")).results, 1);
+});
+
+await test("scan#11 Only me never reaches a tagged partner", async () => {
+  const r = await call("log_workout", { workout: lift(70, 5, { visibility: "only_me", with: [Q], title: "Secret deload", notes: "private note" }) }, "tok-p");
+  assert.equal(r.status, 200); assert.deepEqual(r.workout.with, [], "an Only me workout tags nobody");
+  // one saved before the rule (tagged and Only me) still never shows
+  db.tables.workouts.push({ id: "66666666-6666-4666-8666-666666666666", lifter_id: P, title: "Old secret", kind: "lift", done_on: today, tz: "UTC", visibility: "only_me", lifts: lift(60).lifts, cardio: [], with_ids: [Q], prs: [], flags: [], hidden_at: null, rejected_at: null, cleared_at: null, created_at: new Date().toISOString() });
+  const box = await call("to_confirm", {}, "tok-q");
+  assert.ok(!JSON.stringify(box).includes("Secret") && !JSON.stringify(box).includes("Old secret"), "not in the partner's confirm box");
+  assert.equal((await call("confirm_workout", { id: "66666666-6666-4666-8666-666666666666" }, "tok-q")).status, 403);
+});
+
+await test("scan#54 rejected stays off boards after a confirm", async () => {
+  const w = (await call("log_workout", { workout: lift(80, 5, { with: [Q], title: "Pia bench" }) }, "tok-p")).workout.id;
+  assert.equal((await call("mod_clear", { type: "workout", id: w, ok: false }, "tok-m")).status, 200);
+  const r = await call("confirm_workout", { id: w }, "tok-q");
+  assert.equal(r.status, 409); assert.match(r.message, /kept this workout off the boards/);
+  db.tables.workout_confirms.push({ workout_id: w, lifter_id: Q, created_at: new Date().toISOString() });   // a confirm from before the decision
+  const names = async (kind) => (await call("leaderboard", { kind, tz: "UTC" })).rows.map((x) => x.member.name);
+  assert.ok(!(await names("week")).includes("Pia L."), "not on the Verified week board");
+  assert.ok(!(await names("consistency")).includes("Pia L."), "not on a self-reported board either");
+  assert.ok(!(await call("to_confirm", {}, "tok-q")).workouts.some((x) => x.id === w), "nothing left to confirm");
+});
+
+await test("scan#53 dismiss restores session/workout/comment", async () => {
+  const w = (await call("log_workout", { workout: lift(60, 5, { title: "Reported but fine" }) }, "tok-q")).workout.id;
+  await call("comment", { id: w, body: "Solid sets" }, "tok-p");
+  const cid = db.tables.workout_comments.find((c) => c.workout_id === w).id;
+  for (const t of ["tok-a", "tok-c", "tok-q"]) assert.equal((await call("report", { kind: "comment", id: cid, reason: "Spam or fake" }, t)).status, 200);
+  for (const t of ["tok-a", "tok-c", "tok-p"]) assert.equal((await call("report", { kind: "workout", id: w, reason: "Spam or fake" }, t)).status, 200);
+  assert.ok(db.tables.workouts.find((x) => x.id === w).hidden_at && db.tables.workout_comments.find((c) => c.id === cid).hidden_at, "three reports hide both");
+  const sid = "77777777-7777-4777-8777-777777777777";
+  db.tables.lift_sessions.push({ id: sid, host_id: Q, status: "open", focus: "Legs", gym: "Forge", date: addDays(today, 1), start_min: 600, tz: "UTC", starts_at: new Date(Date.now() + 864e5).toISOString(), partners_wanted: 2, hidden_at: new Date().toISOString() });
+  db.tables.lift_reports.push({ id: "88888888-8888-4888-8888-888888888888", reporter_id: A, subject_type: "session", subject_id: sid, reason: "Spam or fake", details: "", status: "open", created_at: new Date().toISOString() });
+  const q = (await call("mod_reports", {}, "tok-m")).reports;
+  const reportOn = { workout: w, comment: cid, session: sid };
+  for (const kind of Object.keys(reportOn)) {
+    const r = q.find((x) => x.kind === kind && db.tables.lift_reports.find((y) => y.id === x.id).subject_id === reportOn[kind]);
+    assert.ok(r, kind); assert.equal(r.subject.hidden, true);
+    assert.equal((await call("mod_resolve", { id: r.id, outcome: "dismissed" }, "tok-m")).status, 200);
+  }
+  assert.equal(db.tables.workouts.find((x) => x.id === w).hidden_at, null, "the workout is back");
+  assert.equal(db.tables.workout_comments.find((c) => c.id === cid).hidden_at, null, "the comment is back");
+  assert.equal(db.tables.lift_sessions.find((s) => s.id === sid).hidden_at, null, "the session is back");
+  assert.ok((await call("feed", {}, "tok-c")).workouts.some((x) => x.id === w));
+  assert.equal((await call("comments", { id: w }, "tok-c")).comments.length, 1);
+  // an "actioned" decision with hide keeps it hidden
+  assert.equal((await call("report", { kind: "workout", id: w, reason: "Unsafe or harassing" }, "tok-m")).status, 200);
+  const again = (await call("mod_reports", {}, "tok-m")).reports.find((x) => x.kind === "workout");
+  await call("mod_resolve", { id: again.id, outcome: "actioned", hide: true }, "tok-m");
+  assert.ok(db.tables.workouts.find((x) => x.id === w).hidden_at, "a decision to hide sticks");
+});
+
+await test("scan#63 banned reporters don't count", async () => {
+  const w = (await call("log_workout", { workout: lift(62.5, 5, { title: "Target" }) }, "tok-c")).workout.id;
+  const bans = ["c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c1", "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c2", "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3"];
+  bans.forEach((id, i) => { users["tok-ban" + i] = { id, email: `ban${i}@example.com`, user_metadata: { name: "Troll " + i } }; db.tables.lifters.push(L(id, `ban${i}@example.com`, "Troll " + i, { banned_at: new Date().toISOString() })); });
+  for (let i = 0; i < 3; i++) assert.equal((await call("report", { kind: "workout", id: w, reason: "Spam or fake" }, "tok-ban" + i)).status, 200, "the report is taken");
+  assert.equal(db.tables.workouts.find((x) => x.id === w).hidden_at, null, "three banned reporters hide nothing");
+  await call("report", { kind: "workout", id: w, reason: "Spam or fake" }, "tok-a");
+  assert.equal(db.tables.workouts.find((x) => x.id === w).hidden_at, null, "one member in good standing isn't three");
+});
+
+await test("scan#47 banned author's workouts/comments not served", async () => {
+  const w = (await call("log_workout", { workout: lift(55, 5, { title: "Before the ban" }) }, "tok-q")).workout.id;
+  await call("comment", { id: w, body: "Nice work" }, "tok-q");   // his own comment on his workout
+  const pw = (await call("log_workout", { workout: lift(50, 5, { title: "Pia's day" }) }, "tok-p")).workout.id;
+  await call("comment", { id: pw, body: "Strong" }, "tok-q");
+  db.tables.lifters.find((l) => l.id === Q).banned_at = new Date().toISOString();
+  assert.deepEqual((await call("member_workouts", { id: Q }, "tok-c")).workouts, [], "a banned member's workouts aren't served");
+  assert.deepEqual((await call("member_workouts", { id: Q })).workouts, [], "not to visitors either");
+  assert.ok((await call("member_workouts", { id: Q }, "tok-q")).workouts.length > 0, "they still see their own");
+  assert.deepEqual((await call("comments", { id: pw }, "tok-c")).comments, [], "their comments drop out");
+  db.tables.lifters.find((l) => l.id === Q).banned_at = null;
+  assert.equal((await call("comments", { id: pw }, "tok-c")).comments.length, 1);
+});
+
+await test("scan#21 Women's board lists only opted-in members", async () => {
+  const sid = "99999999-aaaa-4aaa-8aaa-999999999999";
+  testDay(sid, C, "Opt Gym", [P, A]);
+  await call("record_result", { session_id: sid, lifter_id: P, event: "bench", value: 50, bodyweight_kg: 64 }, "tok-c");
+  await call("confirm_result", { id: db.tables.test_results.find((r) => r.session_id === sid).id }, "tok-a");
+  const women = async (tok) => (await call("leaderboard", { kind: "maxes", event: "bench", gym: "Opt Gym", sex: "female", tz: "UTC" }, tok)).rows.map((r) => r.member.name);
+  assert.deepEqual((await call("leaderboard", { kind: "maxes", event: "bench", gym: "Opt Gym", tz: "UTC" })).rows.map((r) => r.member.name), ["Pia L."], "on the board for everyone");
+  assert.deepEqual(await women(), [], "but not on the Women's board until she says so");
+  assert.deepEqual(await women("tok-p"), [], "not even to herself");
+  db.tables.lifters.find((l) => l.id === P).show_on_sex_boards = true;
+  assert.deepEqual(await women(), ["Pia L."]);
+  assert.ok(!JSON.stringify(await call("leaderboard", { kind: "maxes", event: "bench", tz: "UTC" })).includes('"sex"'), "rows carry no sex");
 });
 
 console.log(`train: ${passed} tests passed`);

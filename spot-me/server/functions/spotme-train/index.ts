@@ -101,12 +101,12 @@ async function handle(req: Request): Promise<Response> {
   const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
   const reading = () => slow("read", 300, 10);   // the public reads: generous, but a script can't hammer them
   const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: send
-  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
+  const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true });
   const pub = (l: any) => ({ id: l.id, name: shortName(l.display_name), level: l.level ?? null });
   const people = async (ids: string[]) => {
     const uniq = [...new Set(ids)].filter(Boolean);
     if (!uniq.length) return new Map();
-    const { data } = await db.from("lifters").select("id, display_name, level, sex, stats, banned_at").in("id", uniq);
+    const { data } = await db.from("lifters").select("id, display_name, level, sex, stats, banned_at, show_on_sex_boards").in("id", uniq);
     return new Map((data ?? []).map((l: any) => [l.id, l]));
   };
 
@@ -151,13 +151,13 @@ async function handle(req: Request): Promise<Response> {
   }
   // ── Test Days ──
   const partnerIdsOf = async (sid: string) => ((await db.from("lift_partners").select("lifter_id").eq("session_id", sid)).data ?? []).map((p: any) => p.lifter_id);
-  /** Test Days you hosted or joined that started in the last 14 days. */
+  /** Test Days you hosted or joined that started in the last 14 days. A called-off or hidden one isn't listed (scan #7). */
   async function myTestDayIds(): Promise<string[]> {
     const since = new Date(Date.now() - 14 * 864e5).toISOString(), now = new Date().toISOString();
-    const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).eq("focus", TEST_DAY).gte("starts_at", since).lte("starts_at", now);
+    const { data: hosted } = await db.from("lift_sessions").select("id").eq("host_id", me.id).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now);
     const { data: joined } = await db.from("lift_partners").select("session_id").eq("lifter_id", me.id);
     const jids = (joined ?? []).map((j: any) => j.session_id);
-    const { data: js } = jids.length ? await db.from("lift_sessions").select("id").in("id", jids).eq("focus", TEST_DAY).gte("starts_at", since).lte("starts_at", now) : { data: [] };
+    const { data: js } = jids.length ? await db.from("lift_sessions").select("id").in("id", jids).eq("focus", TEST_DAY).eq("status", "open").is("hidden_at", null).gte("starts_at", since).lte("starts_at", now) : { data: [] };
     return [...new Set([...(hosted ?? []), ...(js ?? [])].map((x: any) => x.id))];
   }
   async function testDayView(id: string) {
@@ -177,6 +177,8 @@ async function handle(req: Request): Promise<Response> {
       })),
     };
   }
+  const calledOff = (s: any) => s.status !== "open" || !!s.hidden_at;
+  const CALLED_OFF = "That Test Day was called off.";
   /** A confirmed result is the best evidence there is: it raises the lifter's stats when it beats them. */
   async function raiseFrom(lifter: any, r: any) {
     const st = { ...(lifter.stats ?? {}) };
@@ -184,6 +186,13 @@ async function handle(req: Request): Promise<Response> {
     else { if (st[r.event] >= r.value) return; st[r.event] = r.value; }
     const ok = checkStats(st);
     if (ok.ok) { const { sex: _s, ...rest } = ok.value as any; await db.from("lifters").update({ stats: rest }).eq("id", lifter.id); }
+  }
+
+  /** Open reports on one thing that count toward the automatic hide: a banned reporter's never do (scan #63). */
+  async function reportsCounting(kind: string, id: string): Promise<number> {
+    const { data } = await db.from("lift_reports").select("reporter_id").eq("subject_type", kind).eq("subject_id", id).eq("status", "open");
+    const who = await people((data ?? []).map((r: any) => r.reporter_id));
+    return (data ?? []).filter((r: any) => who.get(r.reporter_id) && !who.get(r.reporter_id).banned_at).length;
   }
 
   const newest = (a: any, b: any) => String(b.done_on).localeCompare(String(a.done_on)) || String(b.created_at).localeCompare(String(a.created_at));
@@ -268,7 +277,8 @@ async function handle(req: Request): Promise<Response> {
       if (!canSee(w, await connectedIds())) return say("That workout is gone.", 404);
       const { data } = await db.from("workout_comments").select("*").eq("workout_id", w.id).is("hidden_at", null).order("created_at");
       const who = await people((data ?? []).map((c: any) => c.lifter_id));
-      return json({ comments: (data ?? []).map((c: any) => ({
+      const shownC = (data ?? []).filter((c: any) => c.lifter_id === me?.id || !who.get(c.lifter_id)?.banned_at);   // banned authors drop out (scan #47)
+      return json({ comments: shownC.map((c: any) => ({
         id: c.id, body: c.body, created_at: c.created_at, author: who.get(c.lifter_id) ? pub(who.get(c.lifter_id)) : { id: c.lifter_id, name: "Member", level: null },
         mine: !!me && c.lifter_id === me.id, can_delete: !!me && (c.lifter_id === me.id || w.lifter_id === me.id),
       })) });
@@ -324,6 +334,8 @@ async function handle(req: Request): Promise<Response> {
     case "member_workouts": {
       const no = await reading(); if (no) return no;
       if (!UUID.test(String(body.id))) return json({ workouts: [] });
+      // a banned member's workouts aren't served to anyone else (scan #47)
+      if (body.id !== me?.id && (await people([body.id])).get(body.id)?.banned_at) return json({ workouts: [] });
       const friends = await connectedIds();
       const { data } = await db.from("workouts").select("*").eq("lifter_id", body.id).order("done_on", { ascending: false }).limit(60);
       return json({ workouts: await views((data ?? []).filter((w: any) => canSee(w, friends)).sort(newest).slice(0, 30)) });
@@ -335,13 +347,18 @@ async function handle(req: Request): Promise<Response> {
       const sex = body.sex === "male" || body.sex === "female" ? body.sex : "";
       const tz = typeof body.tz === "string" && body.tz.length < 60 ? body.tz : "UTC";
       const today = todayIn(tz), start = weekStart(today);
-      const shown = (l: any) => l && !l.banned_at && (!sex || l.sex === sex);
+      // the Women's / Men's boards list only members who chose to be there (scan #21: the filter would tell anyone their sex)
+      const shown = (l: any) => l && !l.banned_at && (!sex || (l.sex === sex && l.show_on_sex_boards === true));
       const row = (l: any, value: number, extra: any = {}) => ({ member: pub(l), me: !!me && l.id === me.id, value, ...extra });
 
       if (kind === "maxes") {
         const event = ["total", "bench", "squat", "deadlift", "mile"].includes(body.event) ? body.event : "total";
-        const { data } = await db.from("test_results").select("lifter_id, event, value, bodyweight_kg, gym").eq("status", "confirmed").limit(5000);
-        const all = (data ?? []).map((r: any) => ({ ...r, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg) }));
+        const { data } = await db.from("test_results").select("session_id, lifter_id, event, value, bodyweight_kg, gym").eq("status", "confirmed").limit(5000);
+        // results from a Test Day that was called off or taken down don't count (scan #7)
+        const sids = [...new Set((data ?? []).map((r: any) => r.session_id))];
+        const { data: off } = sids.length ? await db.from("lift_sessions").select("id, status, hidden_at").in("id", sids) : { data: [] };
+        const gone = new Set((off ?? []).filter(calledOff).map((x: any) => x.id));
+        const all = (data ?? []).filter((r: any) => !gone.has(r.session_id)).map((r: any) => ({ ...r, value: Number(r.value), bodyweight_kg: Number(r.bodyweight_kg) }));
         const gym = typeof body.gym === "string" ? body.gym : "";
         const ranked = maxesBoard(all.filter((r) => !gym || r.gym === gym), event);
         const who = await people(ranked.map((r) => r.lifter_id));
@@ -352,15 +369,15 @@ async function handle(req: Request): Promise<Response> {
       const since = kind === "consistency" ? addDays(today, -27) : start;
       const friends = await connectedIds();
       if (kind === "connections" && !me) return json({ rows: [], week_start: start });
-      let q = db.from("workouts").select("id, lifter_id, visibility, lifts, cardio, duration_min, done_on, flags, cleared_at").gte("done_on", since).is("hidden_at", null);
+      let q = db.from("workouts").select("id, lifter_id, visibility, lifts, cardio, duration_min, done_on, flags, cleared_at, rejected_at").gte("done_on", since).is("hidden_at", null).is("rejected_at", null);
       if (kind !== "connections") q = q.eq("visibility", "everyone");
       else q = q.in("lifter_id", [me.id, ...friends]);
       const { data } = await q.limit(5000);
       let ws = (data ?? []).filter((w: any) => w.visibility !== "only_me");
       const { data: cf } = ws.length ? await db.from("workout_confirms").select("workout_id").in("workout_id", ws.map((w: any) => w.id)) : { data: [] };
       const confirmed = new Set((cf ?? []).map((c: any) => c.workout_id));
-      ws = ws.map((w: any) => ({ ...w, verified: confirmed.has(w.id), cleared: !!w.cleared_at }));
-      ws = kind === "week" ? ws.filter((w: any) => w.verified) : ws.filter(countsOnBoards);
+      ws = ws.map((w: any) => ({ ...w, verified: confirmed.has(w.id), cleared: !!w.cleared_at, rejected: !!w.rejected_at }));
+      ws = kind === "week" ? ws.filter((w: any) => w.verified && !w.rejected) : ws.filter(countsOnBoards);
       const metric = ["volume_bw", "km", "minutes", "count"].includes(body.metric) ? body.metric : "volume_bw";
       const byLifter = new Map<string, any[]>();
       for (const w of ws) byLifter.set(w.lifter_id, [...(byLifter.get(w.lifter_id) ?? []), w]);
@@ -377,7 +394,8 @@ async function handle(req: Request): Promise<Response> {
     case "confirm_workout": {
       const no = needGood() ?? await slow("confirm", 60, 60); if (no) return no;
       const w = await oneWorkout(body.id);
-      if (!w || w.lifter_id === me.id || !(w.with_ids ?? []).includes(me.id)) return say("Only a partner tagged on this workout can confirm it.", 403);
+      if (!w || w.lifter_id === me.id || !(w.with_ids ?? []).includes(me.id) || w.visibility === "only_me") return say("Only a partner tagged on this workout can confirm it.", 403);
+      if (w.rejected_at) return say("A moderator kept this workout off the boards.", 409);   // a confirm can't undo it (scan #54)
       if (!(await connectedIds()).has(w.lifter_id)) return say("You can confirm workouts for people you're connected with.", 403);
       const month = String(w.done_on).slice(0, 7);
       const { data: theirs } = await db.from("workouts").select("id, done_on").eq("lifter_id", w.lifter_id);
@@ -397,7 +415,8 @@ async function handle(req: Request): Promise<Response> {
       const no = needMe(); if (no) return no;
       const since = addDays(todayIn("UTC"), -15);
       const { data: recent } = await db.from("workouts").select("*").gte("done_on", since).is("hidden_at", null).limit(2000);
-      const tagged = (recent ?? []).filter((w: any) => w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id));
+      // Only me stays only theirs; a workout a moderator kept off the boards has nothing to confirm (scan #11, #54)
+      const tagged = (recent ?? []).filter((w: any) => w.lifter_id !== me.id && (w.with_ids ?? []).includes(me.id) && w.visibility !== "only_me" && !w.rejected_at);
       const { data: done } = tagged.length ? await db.from("workout_confirms").select("workout_id").eq("lifter_id", me.id).in("workout_id", tagged.map((w: any) => w.id)) : { data: [] };
       const doneIds = new Set((done ?? []).map((c: any) => c.workout_id));
       const sids = await myTestDayIds();
@@ -417,6 +436,7 @@ async function handle(req: Request): Promise<Response> {
       const no = needGood() ?? await slow("result", 120, 60); if (no) return no;
       const s = UUID.test(String(body.session_id)) ? (await db.from("lift_sessions").select("*").eq("id", body.session_id).maybeSingle()).data : null;
       if (!s || s.focus !== TEST_DAY || s.host_id !== me.id) return say("Only the host records Test Day results.", 403);
+      if (calledOff(s)) return say(CALLED_OFF, 409);
       if (Date.parse(s.starts_at) > Date.now()) return say("Record results once the Test Day has started.", 409);
       if (Date.now() - Date.parse(s.starts_at) > 7 * 864e5) return say("Results can be added for 7 days after a Test Day.", 409);
       const attendees = [s.host_id, ...(await partnerIdsOf(s.id))];
@@ -426,7 +446,9 @@ async function handle(req: Request): Promise<Response> {
       // a correction replaces an unconfirmed entry for the same lift
       const { data: old } = await db.from("test_results").select("id, status").eq("session_id", s.id).eq("lifter_id", body.lifter_id).eq("event", c.value.event);
       for (const o of (old ?? []).filter((x: any) => x.status !== "confirmed")) await db.from("test_results").delete().eq("id", o.id);
-      await db.from("test_results").insert({ session_id: s.id, lifter_id: body.lifter_id, ...c.value, gym: s.gym, done_on: String(s.date).slice(0, 10), entered_by: me.id, status: "pending" });
+      // one pending row per lifter and lift (test_results_one_pending): a second tap that lands at once is that same save
+      const { error: dup } = await db.from("test_results").insert({ session_id: s.id, lifter_id: body.lifter_id, ...c.value, gym: s.gym, done_on: String(s.date).slice(0, 10), entered_by: me.id, status: "pending" });
+      if (dup && dup.code !== "23505") { console.error("record_result", dup); return say("Couldn't save the result just now. Try again.", 500); }
       return json({ ok: true });
     }
 
@@ -441,8 +463,9 @@ async function handle(req: Request): Promise<Response> {
     case "confirm_result": {
       const no = needGood() ?? await slow("result", 120, 60); if (no) return no;
       const r = UUID.test(String(body.id)) ? (await db.from("test_results").select("*").eq("id", body.id).maybeSingle()).data : null;
-      const s = r ? (await db.from("lift_sessions").select("id, host_id").eq("id", r.session_id).maybeSingle()).data : null;
+      const s = r ? (await db.from("lift_sessions").select("id, host_id, status, hidden_at").eq("id", r.session_id).maybeSingle()).data : null;
       if (!r || !s || ![s.host_id, ...(await partnerIdsOf(s.id))].includes(me.id)) return say("Only someone who was at the Test Day can confirm.", 403);
+      if (calledOff(s)) return say(CALLED_OFF, 409);
       if (r.lifter_id === me.id) return say("Someone else has to confirm your own result.", 403);
       if (r.entered_by === me.id) return say("Another attendee has to confirm the results you entered.", 403);
       if (r.status !== "pending") return json({ ok: true, status: r.status });
@@ -550,15 +573,15 @@ async function handle(req: Request): Promise<Response> {
       const { error } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: kind, subject_id: body.id, reason, details });
       if (error && error.code !== "23505") { console.error("report", error); return say("Couldn't send the report just now. Try again.", 500); }
       if (error) return json({ ok: true });
-      const { count } = await db.from("lift_reports").select("id", { count: "exact", head: true }).eq("subject_type", kind).eq("subject_id", body.id).eq("status", "open");
+      const count = await reportsCounting(kind, body.id);
       let hidden = false;
-      if ((kind === "workout" || kind === "comment") && (count ?? 0) >= HIDE_AFTER_REPORTS) {
+      if ((kind === "workout" || kind === "comment") && count >= HIDE_AFTER_REPORTS) {
         await db.from(kind === "workout" ? "workouts" : "workout_comments").update({ hidden_at: new Date().toISOString() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
       const mod = Deno.env.get("MODERATOR_EMAIL");
       if (mod) await sendEmail(mod, `Report: ${reason} (${kind})${hidden ? " hidden" : ""}`, page(`New report: ${reason}`,
-        para(`A ${kind} was reported. Open reports on it: ${count ?? 1}.`) + para(`“${excerpt.slice(0, 300)}”`) + (details ? para(`What they said: ${details}`) : "") +
+        para(`A ${kind} was reported. Open reports on it from members in good standing: ${count}.`) + para(`“${excerpt.slice(0, 300)}”`) + (details ? para(`What they said: ${details}`) : "") +
         (hidden ? para(`It reached ${HIDE_AFTER_REPORTS} reports and is hidden.`) : "") + para("Decide in the Moderate tab on Spot Me."),
         site() ? { href: `${site()}/#mod`, label: "Open the queue" } : undefined));
       return json({ ok: true });
@@ -645,8 +668,9 @@ async function handle(req: Request): Promise<Response> {
         if (r.subject_type === "message") who = (await db.from("lift_messages").select("sender_id").eq("id", r.subject_id).maybeSingle()).data?.sender_id;
         if (who && who !== me.id) await db.from("lifters").update({ banned_at: now }).eq("id", who);
       }
-      // one decision closes every open report on the same thing
+      // one decision closes every open report on the same thing; Dismiss puts back what the reports hid (scan #53)
       const status = body.outcome === "dismissed" ? "dismissed" : "actioned";
+      if (status === "dismissed" && body.hide !== true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: null }).eq("id", r.subject_id);
       const resolution = String(body.note ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200) || null;
       await db.from("lift_reports").update({ status, resolved_at: now, resolution }).eq("subject_type", r.subject_type).eq("subject_id", r.subject_id).eq("status", "open");
       return json({ ok: true });
