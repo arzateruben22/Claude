@@ -32,6 +32,8 @@ server action (`spotme` or `spotme-train`) → tables. Add a row when you add a 
 | Install / offline | `app.js`, `sw.js`, `manifest.webmanifest` | | | |
 | Routing | `board.js`: `route` (`VIEWS`, `ALIAS`), `drawAll`, `load` | | | |
 
-Rate limiting for every write: `server/functions/_shared/guard.ts` (`tooMany`, `limitKey`, `waitSentence`, table `request_log`):
-a member is counted by id (`what:m:<id>`), a visitor by IP (`what:ip:<ip>`, none when unknown); only calls that go ahead are written.
+Rate limiting for every write and the public reads: `server/functions/_shared/guard.ts` (`tooMany`, `atLimit` + `noteCall`,
+`limitKey`, `waitSentence`, table `request_log`): a member is counted by id (`what:m:<id>`), a visitor by IP (`what:ip:<ip>`,
+none when unknown); only calls that go ahead are written (`post`, `edit`, `join` note the call after the database said yes).
+Reads (`board`, `member`, `connections`, `feed`, `comments`, `progress`, `member_workouts`, `test_days`) share `read`, 300 per 10 min.
 Method names are from `js/api.js`; check there if one is missing, and add it to both backends.

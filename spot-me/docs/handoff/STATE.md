@@ -75,6 +75,11 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1a review fixes (Dec 15, 2026):** a refused post, edit or join (you already have an open session, the session
+  is full) no longer uses up your hourly allowance; disconnect and the public reads have a generous cap; signing in on a
+  new phone or the home-screen app keeps your saved name; the schema renames members whose name came from their email
+  (run it once on deploy); the contact rule lets "135-185-225-275" and "(100 102.5 105)" through and catches "ig mayalifts",
+  "maya@gmail", "youtu.be/…", "06 12 34 56 78" and dashed or slashed phone numbers. Not deployed.
 - **Slice 1a (Dec 15, 2026):** your email never becomes your name ("Member" until you add one; a live first sign-in asks
   for it; joining, requests and messages wait for it and open the name field); phone numbers and handles stay out of names
   and comments, while "5x5 @100kg", plate lists and dates pass; rate limits count each member on their own (not the gym's

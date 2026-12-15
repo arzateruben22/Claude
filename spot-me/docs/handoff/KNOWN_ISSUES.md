@@ -50,6 +50,22 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice 1a review): **What the Slice 1a review found** (scan #69, #3/#82, #0/#46/#72, #51, #62, all still
+  reproducing). Refused calls no longer use up the allowance: `guard.ts` splits `tooMany` into `atLimit` (looks) and
+  `noteCall` (writes), and `post`, `edit` and `join` write only after the database said yes, so five "You already have an
+  open session" refusals and a full session cost nothing. `disconnect` has a limit (60 an hour). The public reads
+  (`board`, `member`, `connections`; `feed`, `comments`, `progress`, `member_workouts`, `test_days`) share one generous cap,
+  300 per 10 minutes per member (per IP signed out). A returning member who signs in on a new device (or the home-screen
+  app, which has its own storage) keeps their name: `arrive()` sends the typed name only when the account is still
+  "Member", and the sign-in hint says "Already a member? Your saved name is kept." **One-time step on deploy:** the
+  schema's upgrade block now renames members whose name is their email's local part (the old fallback) to "Member", so
+  they're asked for a name; it is safe to re-run (a member who typed their email's local part as a name is asked again).
+  The contact rule passes dash, slash and bracket weight ladders ("135-185-225-275", "(100 102.5 105)") and catches
+  "ig mayalifts", "insta maya_lifts_22", "maya@gmail", "youtu.be/…", ".us" domains, "06 12 34 56 78", "714 555 01 34" and
+  phones written with en dashes, slashes or underscores; ordinary words after a handle word ("snap the hips", "ig story")
+  still pass. Tests: `scan#3 scan#82 …` (server), `scan#69` (train), `scan#0 the schema upgrade…`, `scan#51`, `scan#62`,
+  `GC-L11` (levels); e2e `live sign-in on a new device…` (both cases). Schema checked twice on a scratch Postgres 16.
+
 - Dec 2026 (Slice 1a): **Names, the contact rule and rate limits** (scan #0, #46, #72, #50, #88, #16, #51, #62, #3, #31, #48,
   #82, #93, #125, #71, #69, #70, #83; the email half of #90). A blank sign-in name is stored as "Member" on both backends,
   never the email's local part; a live first sign-in on a device requires the name; `join`, `connect` and `send` refuse with
