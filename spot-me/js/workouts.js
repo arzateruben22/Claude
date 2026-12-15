@@ -169,10 +169,16 @@ function defaultTitle(kind, cardio) {
   return `Lift + ${c ? c.name.toLowerCase() : "cardio"}`;
 }
 
-export function checkComment(text, max = WLIMITS.comment) {
+/**
+ * A comment or a message. { contact: true } (comments on workouts, which strangers read) also refuses phone numbers,
+ * emails, links and handles; messages between partners leave it off, since that's where contact details belong.
+ */
+export function checkComment(text, max = WLIMITS.comment, { contact = false } = {}) {
   const t = String(text ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").replace(/[ \t]+/g, " ").trim();
   if (!t) return { ok: false, reason: "Write something first." };
   if (t.length > max) return { ok: false, reason: `Keep it under ${max} characters.` };
+  const hit = contact ? contactIn(t) : "";
+  if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay out of comments.` };
   return { ok: true, value: t };
 }
 

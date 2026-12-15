@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     for (const id of [s.host_id, ...ids]) {
       const p = byId.get(id);
       if (!p || p.email_ok === false) continue;
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_reminder", ref: `${s.id}:${id}`, email: p.email });
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_reminder", ref: `${s.id}:${id}` });   // the ref names the person; no email is ever kept
       if (dup) continue;
       const others = [s.host_id, ...ids].filter((x) => x !== id).map((x) => shortName(byId.get(x)?.display_name)).join(", ");
       const hosting = id === s.host_id;

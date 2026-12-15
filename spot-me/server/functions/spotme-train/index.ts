@@ -44,26 +44,36 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, shortName, whenLabel, LIMITS } from "../_shared/levels.js";
+import { checkName, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
 import { TEST_DAY } from "../_shared/levels.js";
-import { tooMany } from "../_shared/guard.ts";
+import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
 const HIDE_AFTER_REPORTS = 3;
 
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+
+// Anything that throws still answers with this function's own sentence and CORS headers (never the platform's bare 500).
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+  try { return await handle(req); } catch (e) {
+    console.error("spotme-train", String(e));
+    return new Response(JSON.stringify({ message: "Something went wrong. Try again." }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const say = (message: string, status = 400) => json({ message }, status);
   if (req.method !== "POST") return say("POST only", 405);
 
-  const body = await req.json().catch(() => ({}));
+  const parsed = await req.json().catch(() => null);
+  const body: any = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   // ── who is asking (null for a visitor) ──
@@ -73,11 +83,14 @@ Deno.serve(async (req) => {
     const { data } = await db.auth.getUser(jwt);
     const u = data?.user;
     if (u?.email) {
-      const { data: row } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      const { data: row, error: rowError } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      // a failed read is not a new member: carrying on would skip a ban and overwrite their stats
+      if (rowError) { console.error("lifters", rowError); return say("Couldn't load your profile just now. Try again.", 503); }
       me = row;
       if (!me) {
-        const fallback = checkName(u.user_metadata?.name || String(u.email).split("@")[0]);
-        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: fallback.ok ? fallback.value : "Member", level: null, email_ok: true, banned_at: null, role: "member", stats: {} };
+        // the name they typed at sign-in, or "Member" until they add one: never any part of their email
+        const typed = checkName(u.user_metadata?.name);
+        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: typed.ok ? typed.value : DEFAULT_NAME, level: null, email_ok: true, banned_at: null, role: "member", stats: {} };
         await db.from("lifters").insert(me);
       }
     }
@@ -85,7 +98,8 @@ Deno.serve(async (req) => {
   const needMe = () => (me ? null : say("Sign in first.", 401));
   const needGood = () => needMe() ?? (me.banned_at ? say("Your account can't post right now. Contact the moderators if you think that's a mistake.", 403) : null);
   const needMod = () => needMe() ?? (me.role === "moderator" ? null : say("Moderators only.", 403));
-  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.email)) ? say("That's a lot in a short time. Try again in a few minutes.", 429) : null;
+  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: send
   const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
   const pub = (l: any) => ({ id: l.id, name: shortName(l.display_name), level: l.level ?? null });
   const people = async (ids: string[]) => {
@@ -175,10 +189,11 @@ Deno.serve(async (req) => {
 
   switch (body.action) {
     case "log_workout": {
-      const no = needGood() ?? await slow("workout", 40, 24 * 60); if (no) return no;
+      const no = needGood(); if (no) return no;
       const tz = typeof body.workout?.tz === "string" && body.workout.tz.length < 60 ? body.workout.tz : "UTC";
       const c = checkWorkout(body.workout, { tz });
       if (!c.ok) return say(c.reason);
+      const busy = await slow("workout", 40, 24 * 60); if (busy) return busy;   // after the checks: a form mistake doesn't count
       const v: any = c.value;
       if (v.with.length) {
         const friends = await connectedIds();
@@ -205,7 +220,7 @@ Deno.serve(async (req) => {
     }
 
     case "delete_workout": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("delete_workout", 60, 60); if (no) return no;
       const w = await oneWorkout(body.id);
       if (!w || w.lifter_id !== me.id) return say("Only you can delete your workout.", 403);
       await db.from("workouts").delete().eq("id", w.id);
@@ -271,12 +286,12 @@ Deno.serve(async (req) => {
       const no = needGood() ?? await slow("comment", 60, 60); if (no) return no;
       const w = await oneWorkout(body.id);
       if (!canSee(w, await connectedIds())) return say("That workout is gone.", 404);
-      const c = checkComment(body.body);
+      const c = checkComment(body.body, WLIMITS.comment, { contact: true });   // strangers read comments: no contact details
       if (!c.ok) return say(c.reason);
       await db.from("workout_comments").insert({ workout_id: w.id, lifter_id: me.id, body: c.value });
       if (w.lifter_id !== me.id) {
         const day = new Date().toISOString().slice(0, 10);
-        const { error: dup } = await db.from("sent_messages").insert({ kind: "workout_comment", ref: `${w.id}:${day}`, email: null });
+        const { error: dup } = await db.from("sent_messages").insert({ kind: "workout_comment", ref: `${w.id}:${day}` });
         if (!dup) {
           const { data: owner } = await db.from("lifters").select("email, email_ok").eq("id", w.lifter_id).maybeSingle();
           if (owner && owner.email_ok !== false) await sendEmail(owner.email, `${shortName(me.display_name)} commented on ${w.title}`, page("New comment",
@@ -288,7 +303,7 @@ Deno.serve(async (req) => {
     }
 
     case "delete_comment": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("delete_comment", 60, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That comment is gone.", 404);
       const { data: c } = await db.from("workout_comments").select("*").eq("id", body.id).maybeSingle();
       const w = c ? await oneWorkout(c.workout_id) : null;
@@ -311,6 +326,7 @@ Deno.serve(async (req) => {
     }
 
     case "leaderboard": {
+      const no = await slow("board_read", 120, 10); if (no) return no;   // the heaviest read: up to 5000 rows a call
       const kind = ["maxes", "week", "consistency", "connections"].includes(body.kind) ? body.kind : "maxes";
       const sex = body.sex === "male" || body.sex === "female" ? body.sex : "";
       const tz = typeof body.tz === "string" && body.tz.length < 60 ? body.tz : "UTC";
@@ -411,7 +427,7 @@ Deno.serve(async (req) => {
     }
 
     case "remove_result": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("result", 120, 60); if (no) return no;
       const r = UUID.test(String(body.id)) ? (await db.from("test_results").select("*").eq("id", body.id).maybeSingle()).data : null;
       if (!r || r.entered_by !== me.id || r.status === "confirmed") return say("You can remove results you entered that aren't confirmed yet.", 403);
       await db.from("test_results").delete().eq("id", r.id);
@@ -491,7 +507,7 @@ Deno.serve(async (req) => {
     }
 
     case "send": {
-      const no = needGood() ?? await slow("message", 120, 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await slow("message", 120, 60); if (no) return no;
       if (!UUID.test(String(body.id)) || !(await connectedIds()).has(body.id)) return say("You can message people you're connected with.", 403);
       const c = checkComment(body.body, WLIMITS.message);
       if (!c.ok) return say(c.reason);
@@ -499,7 +515,7 @@ Deno.serve(async (req) => {
       if (error || !m) { console.error("send", error); return say("Couldn't send just now. Try again.", 500); }
       // a nudge (never the message itself) at most once a day per pair
       const day = new Date().toISOString().slice(0, 10);
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "message_nudge", ref: `${me.id}:${body.id}:${day}`, email: null });
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "message_nudge", ref: `${me.id}:${body.id}:${day}` });
       if (!dup) {
         const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
         if (them && them.email_ok !== false) await sendEmail(them.email, `New message from ${shortName(me.display_name)}`, page("You have a message",
@@ -545,7 +561,7 @@ Deno.serve(async (req) => {
     }
 
     case "settings_save": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("settings", 30, 60); if (no) return no;
       const email_ok = body.email_ok === true;
       await db.from("lifters").update({ email_ok }).eq("id", me.id);
       me.email_ok = email_ok;
@@ -569,6 +585,9 @@ Deno.serve(async (req) => {
           }
         }
       }
+      // their rate-limit rows go too (keyed by member id; older rows were keyed by email)
+      await db.from("request_log").delete().like("key", `%:m:${me.id}`);
+      await db.from("request_log").delete().like("key", `%:email:${String(me.email ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}`);
       // the auth user goes; every row of theirs follows by "on delete cascade"
       const { error } = await db.auth.admin.deleteUser(me.id);
       if (error) { console.error("delete_account", error); return say("Couldn't delete the account just now. Try again, or contact the moderators.", 500); }
@@ -632,4 +651,4 @@ Deno.serve(async (req) => {
     default:
       return say("Unknown action.");
   }
-});
+}

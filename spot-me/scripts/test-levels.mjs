@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assess, tierFor, checkStats, parseMile, fmtMile, bodyFatLabel, toKg } from "../js/standards.js";
-import { checkWorkout, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
-import { estimateLevel, isNear, checkSession, contactIn, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
+import { checkWorkout, checkComment, e1rm, summarize, findPRs, statsFrom, weeks, streak, weekStart, parseDuration, fmtDuration, challengeProgress, boardScore, liftSeries, addDays, FEED, feedLimit, feedCursor } from "../js/workouts.js";
+import { estimateLevel, isNear, checkSession, contactIn, needsName, DEFAULT_NAME, NAME_FIRST, whenLabel, zoneTag, minutesIn, instantIn, ymdIn, reviewOpen, shortName, matches, nearLevels, openCounts, upcoming, checkName, TEST_DAY } from "../js/levels.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, DEMO_HOURS } from "../js/demo-seed.js";
 
 let passed = 0;
@@ -82,6 +82,42 @@ test("contact details stay off the board", () => {
   assert.equal(contactIn("Iron Works, 1234 Main St"), "");
   assert.equal(contactIn("Heavy triple at 315, 3x5 after"), "");
   for (const t of ["call 818-555-0134", "me@mail.com", "see www.gym.com", "gymbros.io", "dm @lift_bro", "https://x.co/a"]) assert.ok(contactIn(t), t);
+});
+
+test("scan#51 contactIn: lifting notation is not contact", () => {
+  for (const t of ["5x5 @100kg", "3x5 @140", "@rpe8 on the top set", "Sets @80% then @rpe9.5", "top single @102.5kg", "135 185 225 275", "45 135 225 315 405",
+    "5 135 185 225 275", "102.5 112.5 122.5 132.5", "2026-12-14", "2026-12-14 - 2026-12-21", "Iron Works, 1234 Main St", "Legs 6:30-7:45",
+    "Bench @ Forge. Felt strong", "see you at the gym", "Squat 315 2020 PR", "Done.Great day", "5x5x5 @bw"]) assert.equal(contactIn(t), "", t);
+});
+
+test("scan#62 contactIn: bypasses are caught", () => {
+  const cases = {
+    "txt7145550134": "7145550134", "714 555 0134": "714 555 0134", "(714) 555-0134": "(714) 555-0134", "call 818-555-0134": "818-555-0134", "555-0134": "555-0134",
+    "+44 20 7946 0958": "+44 20 7946 0958", "71​4555​0134": "7145550134", "７１４５５５０１３４": "7145550134", "٧١٤٥٥٥٠١٣٤": "7145550134",
+    "yo (@mayalifts)": "@mayalifts", "maya at gmail dot com": "maya at gmail dot com", "maya (at) gmail (dot) com": "maya (at) gmail (dot) com",
+    "m​aya@gm​ail.com": "maya@gmail.com", "maya＠gmail．com": "maya@gmail.com", "linktr.ee/maya": "linktr.ee/maya", "maya.lifts.fit": "maya.lifts.fit",
+    "ig: maya.lifts": "ig: maya.lifts", "snapchat mayalifts": "snapchat mayalifts",
+  };
+  for (const [t, hit] of Object.entries(cases)) assert.equal(contactIn(t), hit, t);
+});
+
+test("GC-L11 checkName", () => {
+  assert.deepEqual(checkName("Maya L."), { ok: true, value: "Maya L." });
+  assert.ok(checkName("Iggy Lopez").ok, "whole words only");
+  assert.ok(checkName("Sam Snapp").ok);
+  for (const [n, hit] of [["txt7145550134", "7145550134"], ["maya@x.com", "maya@x.com"], ["snapchat mayalifts", "snapchat mayalifts"], ["dm me maya", "dm me"], ["Maya IG", "IG"], ["Maya onlyfans", "onlyfans"]])
+    assert.equal(checkName(n).reason, `Take out "${hit}". Your name is shown to other members.`, n);
+  assert.equal(checkName("​​").reason, "Add your name.", "invisible characters are not a name");
+  assert.ok(needsName(DEFAULT_NAME) && needsName("") && needsName(null) && !needsName("Maya L."));
+  assert.match(NAME_FIRST, /^Add your name first\./);
+});
+
+test("GC-L8 checkComment contact option", () => {
+  assert.equal(checkComment("text me 714 555 0134", 280, { contact: true }).reason, 'Take out "714 555 0134". Contact details stay out of comments.');
+  assert.equal(checkComment("maya@gmail.com", 280, { contact: true }).ok, false);
+  assert.equal(checkComment("5x5 @100kg, strong", 280, { contact: true }).ok, true);
+  assert.equal(checkComment("text me 714 555 0134", 500).ok, true, "partner messages: unfiltered");
+  assert.equal(checkComment("maya@gmail.com").ok, true, "off unless asked for");
 });
 
 test("timing labels", () => {
@@ -292,5 +328,29 @@ test("spotter ask clock: runs only while an ask is up and the page is shown; an 
   assert.equal(spotClock("spot", now, now, false), "expire");
   assert.equal(spotClock("spot", now - min, now, true), "expire", "ended: says so whatever the page");
 });
+
+// The demo backend in js/api.js, run here with a stand-in browser (localStorage, location): the same rules as the server.
+{
+  const mem = new Map();
+  globalThis.window = { SPOTME_CONFIG: {} };
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  globalThis.location = { hash: "", origin: "http://localhost", pathname: "/" };
+  const { api, signIn } = await import("../js/api.js");
+  await signIn("jane.doe1987@gmail.com", "");
+  const { me, sessions } = await api.board();
+  test("GC-L12 demo blank name is Member", () => {
+    assert.equal(me.name, "Member"); assert.ok(!JSON.stringify(me).includes("jane"), "no part of the email");
+  });
+  const open = sessions.find((s) => !s.mine && s.partners.length < s.partners_wanted && s.open_to === "everyone");
+  let refused = ""; try { await api.join(open.id); } catch (e) { refused = e.reason; }
+  let named = ""; try { await api.saveProfile({ name: "Jane 714 555 0134" }); } catch (e) { named = e.reason; }
+  await api.saveProfile({ name: "Jane Doe" });
+  const joined = await api.join(open.id);
+  test("GC-S34 (demo) join refused until named; the name rule matches the server", () => {
+    assert.equal(refused, NAME_FIRST);
+    assert.equal(named, 'Take out "714 555 0134". Your name is shown to other members.');
+    assert.equal(joined.session.joined, true);
+  });
+}
 
 console.log(`levels: ${passed} tests passed`);

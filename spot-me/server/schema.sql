@@ -201,8 +201,7 @@ create index if not exists lift_reviews_recent on lift_reviews (created_at desc)
 create table if not exists sent_messages (
   id       bigint generated always as identity primary key,
   kind     text not null,                                -- 'lift_join', 'lift_reminder'
-  ref      text not null,                                -- '<session id>:<lifter id>'
-  email    text,
+  ref      text not null,                                -- '<session id>:<lifter id>' (never an email address)
   sent_at  timestamptz not null default now(),
   unique (kind, ref)
 );
@@ -233,6 +232,7 @@ create policy "own profile" on lifters for select using (auth.uid() = id);
 -- ── upgrading a database made from an earlier version of this file ──
 -- ("create table if not exists" leaves old tables alone, so new columns and wider checks are added here)
 alter table lifters       add column if not exists role text not null default 'member';
+alter table sent_messages drop column if exists email;   -- addresses outlived deleted accounts (scan #125)
 alter table lift_sessions add column if not exists lat double precision;
 alter table lift_sessions add column if not exists lng double precision;
 alter table workouts add column if not exists flags jsonb not null default '[]'::jsonb;

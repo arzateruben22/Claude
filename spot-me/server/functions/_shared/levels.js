@@ -128,19 +128,61 @@ const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " "
  * Contact details on the public board (after Bite Club's review-solicitation check, which returns the exact
  * phrase so the form can point to it). Phone numbers, emails, links and @handles stay off the board:
  * partners meet at the gym, and nobody's number ends up in a public post.
+ *
+ * Lifters write numbers all the time, so the phone rule is narrow on purpose: "5x5 @100kg", "@rpe8",
+ * "135 185 225 275", "2026-12-14" and "1234 Main St" are not contact details. A phone is 10 or more digits in
+ * one run, or 7 to 9 written the way phone numbers are (555-0134, 714 555 0134, (714) 555-0134, a leading +).
+ * The text is normalised first (NFKC, invisible characters out, any script's digits read as 0-9), so
+ * zero-width spaces, full-width or Arabic digits, "maya at gmail dot com" and "(@maya" don't slip through.
  */
+const INVISIBLE = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+const digitOf = (ch) => {   // "٧" → "7": a decimal digit's value is its distance from the run of digits it sits in
+  const cp = ch.codePointAt(0);
+  let z = cp;
+  while (z > cp - 60 && /\p{Nd}/u.test(String.fromCodePoint(z - 1))) z--;
+  return String((cp - z) % 10);
+};
+export const plainText = (text) => String(text ?? "").normalize("NFKC").replace(INVISIBLE, "")
+  .replace(/\p{Nd}/gu, (ch) => (ch >= "0" && ch <= "9" ? ch : digitOf(ch)));
+const TLD = "com|net|org|io|co|me|app|gg|ly|tv|uk|ca|au|de|fr|nl|mx|br|info|biz|xyz|link|site|online|club|fit|fitness|page|dev|ai|bio|ee|cc|ws|store|shop|social|fans|vip|lol|gl|gd|nu";
+const WEIGHTISH = /^(?:\d+(?:[.,]\d+)?(?:kg|kgs|k|lb|lbs|x\d+)?|rpe\d.*|rir\d.*|bw|bodyweight|the|gym|home|noon)$/i;
 const CONTACT = [
-  /[^\s@]+@[^\s@]+\.[a-z]{2,}/i,                                        // email
-  /\b(?:https?:\/\/|www\.)\S+/i,                                        // link
-  /\b[a-z0-9-]+\.(?:com|net|org|io|co|me|app|gg|ly|tv)\b(?:\/\S*)?/i,     // bare domain
-  /(?:\+?\d[\s().-]*){7,}/,                                             // phone-like run of 7+ digits
-  /(?:^|\s)@[a-z0-9_.]{3,}/i,                                           // @handle
+  /[^\s@]+@[^\s@]+\.[a-z]{2,}/i,                                                                            // email
+  /\b[a-z0-9._-]{2,}\s*(?:[([{]\s*at\s*[)\]}]|\bat\b)\s*[a-z0-9-]+\s*(?:[([{]\s*dot\s*[)\]}]|\bdot\b)\s*[a-z]{2,}\b/i, // maya at gmail dot com
+  /\b(?:https?:\/\/|www\.)\S+/i,                                                                           // link
+  new RegExp(`\\b(?:[a-z0-9-]+\\.)*[a-z0-9-]*[a-z][a-z0-9-]*\\.(?:${TLD})\\b(?:\\/\\S*)?`, "i"),                                         // bare domain
+  /\+\d(?:[\s().-]*\d){7,}/,                                                                                // +44 20 7946 0958
+  /(?<!\d)\d{3}[.-]\d{4}(?!\d)/,                                                                             // 555-0134
+  /\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\s*[:@-]\s*@?[a-z0-9_.]{3,}/i,     // ig: maya.lifts
+  /\b(?:instagram|snapchat|whatsapp|telegram|tiktok)\s+@?[a-z0-9_.]{3,}/i,                                    // snapchat mayalifts
 ];
-export function contactIn(text) {
-  const t = String(text || "");
-  for (const re of CONTACT) { const m = re.exec(t); if (m) return m[0].trim(); }
+// 10+ digits in one run split by spaces, dots, dashes or brackets. A phone when a group has 4+ digits or it uses
+// brackets or dashes; "135 185 225 275" and "102.5 112.5 122.5" are weights.
+const DIGIT_RUN = /[+(]?\d(?:[\s().-]*\d)*/g;
+function phoneRun(t) {
+  for (const m of t.matchAll(DIGIT_RUN)) {
+    const run = m[0];
+    if (run.replace(/\D/g, "").length < 10) continue;
+    if (/[()-]/.test(run) || run.split(/[\s().-]+/).some((g) => g.length >= 4)) return run;
+  }
   return "";
 }
+const HANDLE = /(?:^|[^a-z0-9_@])@([a-z0-9_.]{3,})/gi;
+export function contactIn(text) {
+  const t = plainText(text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ");      // ISO dates are never phone numbers
+  for (const re of CONTACT.slice(0, 4)) { const m = re.exec(t); if (m) return m[0].trim(); }   // emails, links, domains
+  const run = phoneRun(t); if (run) return run.trim();
+  for (const re of CONTACT.slice(4)) { const m = re.exec(t); if (m) return m[0].trim(); }
+  for (const m of t.matchAll(HANDLE)) if (/[a-z]/i.test(m[1]) && !WEIGHTISH.test(m[1].replace(/\.+$/, ""))) return "@" + m[1];
+  return "";
+}
+
+/** Handle words in a name ("snap maya", "dm me"): a name is shown everywhere, so it can't be a way to reach someone. */
+const NAME_WORDS = /\b(?:snapchat|snap|insta|ig|whatsapp|telegram|kik|onlyfans|text me|dm me)\b/i;
+/** The name of a member who never gave one. Never part of their email. They can read and post, but not reach anyone. */
+export const DEFAULT_NAME = "Member";
+export const NAME_FIRST = "Add your name first. Members see your first name and last initial.";
+export const needsName = (name) => !String(name ?? "").trim() || String(name).trim() === DEFAULT_NAME;
 
 /**
  * Checks a posted or edited session. Returns { ok: true, value } or { ok: false, reason, field }.
@@ -179,9 +221,11 @@ export function checkSession(input, now = new Date()) {
 
 /** A display name: one line, 1–40 characters. */
 export function checkName(v) {
-  const name = clean(v, LIMITS.name);
+  const name = clean(String(v ?? "").replace(INVISIBLE, ""), LIMITS.name);
   if (!name) return { ok: false, reason: "Add your name." };
   if (name.length > LIMITS.name) return { ok: false, reason: `Keep your name under ${LIMITS.name} characters.` };
+  const hit = contactIn(name) || (NAME_WORDS.exec(plainText(name)) || [""])[0];
+  if (hit) return { ok: false, reason: `Take out "${hit}". Your name is shown to other members.` };
   return { ok: true, value: name };
 }
 

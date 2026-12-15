@@ -33,9 +33,9 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
+import { checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
-import { tooMany } from "../_shared/guard.ts";
+import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
 
@@ -58,14 +58,24 @@ const EDIT_SAYS: Record<string, [number, string]> = {
   below_joined: [409, "More people have joined than that. Partners wanted can't go below the number who joined."],
 };
 
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+
+// Anything that throws still answers with this function's own sentence and CORS headers (never the platform's bare 500).
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type" };
+  try { return await handle(req); } catch (e) {
+    console.error("spotme", String(e));
+    return new Response(JSON.stringify({ message: "Something went wrong. Try again." }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const say = (message: string, status = 400) => json({ message }, status);
   if (req.method !== "POST") return say("POST only", 405);
 
-  const body = await req.json().catch(() => ({}));
+  const parsed = await req.json().catch(() => null);
+  const body: any = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   // ── who is asking (null for a visitor) ──
@@ -75,18 +85,22 @@ Deno.serve(async (req) => {
     const { data } = await db.auth.getUser(jwt);
     const u = data?.user;
     if (u?.email) {
-      const { data: row } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      const { data: row, error: rowError } = await db.from("lifters").select("*").eq("id", u.id).maybeSingle();
+      // a failed read is not a new member: carrying on would skip a ban and overwrite their stats
+      if (rowError) { console.error("lifters", rowError); return say("Couldn't load your profile just now. Try again.", 503); }
       me = row;
       if (!me) {
-        const fallback = checkName(u.user_metadata?.name || String(u.email).split("@")[0]);
-        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: fallback.ok ? fallback.value : "Member", level: null, email_ok: true, banned_at: null };
+        // the name they typed at sign-in, or "Member" until they add one: never any part of their email
+        const typed = checkName(u.user_metadata?.name);
+        me = { id: u.id, email: String(u.email).toLowerCase(), display_name: typed.ok ? typed.value : DEFAULT_NAME, level: null, email_ok: true, banned_at: null };
         await db.from("lifters").insert(me);
       }
     }
   }
   const needMe = () => (me ? null : say("Sign in first.", 401));
   const needGood = () => needMe() ?? (me.banned_at ? say("Your account can't post or join right now. Contact the moderators if you think that's a mistake.", 403) : null);
-  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.email)) ? say("That's a lot in a short time. Try again in a few minutes.", 429) : null;
+  const slow = async (what: string, max: number, minutes: number) => (await tooMany(db, req, what, max, minutes, me?.id)) ? say(waitSentence(minutes), 429) : null;
+  const needName = () => (needsName(me.display_name) ? say(NAME_FIRST) : null);   // before reaching anyone: join, connect
   const meView = () => ({ id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false });
   const cleanLine = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -181,6 +195,7 @@ Deno.serve(async (req) => {
         patch.level = body.level;
       }
       if (body.stats !== undefined) {
+        if (!body.stats || typeof body.stats !== "object" || Array.isArray(body.stats)) return say("Those stats didn't come through. Try again.");
         const st = checkStats(body.stats);
         if (!st.ok) return say(st.reason);
         const { sex, ...rest } = st.value as any;
@@ -193,9 +208,10 @@ Deno.serve(async (req) => {
     }
 
     case "post": {
-      const no = needGood() ?? await slow("post", 6, 60); if (no) return no;
+      const no = needGood(); if (no) return no;
       const c = checkSession(body.session);
       if (!c.ok) return say(c.reason);
+      const busy = await slow("post", 6, 60); if (busy) return busy;   // after the checks: a form mistake doesn't use up a post
       const { data, error } = await db.rpc("lift_post", { p_host: me.id, p_row: c.value });
       if (error) { console.error("post", error); return say("Couldn't post just now. Try again.", 500); }
       if (data?.reason === "open_exists") return say("You already have an open session. Edit or delete it to post a new one.", 409);
@@ -206,12 +222,13 @@ Deno.serve(async (req) => {
     }
 
     case "edit": {
-      const no = needGood() ?? await slow("edit", 20, 60); if (no) return no;
+      const no = needGood(); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
       const before = await one(body.id);
       if (!before || before.host_id !== me.id) return say("Only the host can edit this session.", 403);
       const c = checkSession({ ...body.session, tz: before.tz });
       if (!c.ok) return say(c.reason);
+      const busy = await slow("edit", 20, 60); if (busy) return busy;
       const { data: r, error } = await db.rpc("lift_edit", { p_session: body.id, p_host: me.id, p_row: c.value });
       if (error) { console.error("edit", error); return say("Couldn't save just now. Try again.", 500); }
       if (r !== "ok") { const [st, m] = EDIT_SAYS[r] ?? [400, "Couldn't save that."]; return say(m, st); }
@@ -246,7 +263,7 @@ Deno.serve(async (req) => {
     }
 
     case "join": {
-      const no = needGood() ?? await slow("join", 30, 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await slow("join", 30, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That session is no longer on the board.", 404);
       const { data: r, error } = await db.rpc("lift_join", { p_session: body.id, p_lifter: me.id });
       if (error) { console.error("join", error); return say("Couldn't join just now. Try again.", 500); }
@@ -254,7 +271,7 @@ Deno.serve(async (req) => {
       const s = await one(body.id);
       const [view] = await decorate([s]);
       // tell the host once per person (a leave-and-rejoin doesn't send a second email)
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_join", ref: `${s.id}:${me.id}`, email: null });
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_join", ref: `${s.id}:${me.id}` });
       if (!dup) {
         const [host] = await emailsOf([s.host_id]);
         if (host) {
@@ -330,7 +347,7 @@ Deno.serve(async (req) => {
     }
 
     case "connect": {
-      const no = needGood() ?? await slow("connect", 20, 24 * 60); if (no) return no;
+      const no = needGood() ?? needName() ?? await slow("connect", 20, 24 * 60); if (no) return no;
       if (!UUID.test(String(body.id)) || body.id === me.id) return say("Pick someone to connect with.");
       const note = cleanLine(body.note, 80);
       const hit = contactIn(note);
@@ -426,7 +443,7 @@ Deno.serve(async (req) => {
     }
 
     case "review_hide": {
-      const no = needMe(); if (no) return no;
+      const no = needMe() ?? await slow("review_hide", 30, 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That review isn't there.", 404);
       const { data: r } = await db.from("lift_reviews").select("id, subject_id").eq("id", body.id).maybeSingle();
       if (!r || r.subject_id !== me.id) return say("You can only hide reviews about you.", 403);
@@ -466,5 +483,4 @@ Deno.serve(async (req) => {
     default:
       return say("Unknown action.");
   }
-});
-
+}

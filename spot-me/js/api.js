@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { LEVELS, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen } from "./levels.js";
+import { LEVELS, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -28,6 +28,7 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 /* ════════════ live sign-in ════════════ */
 const AUTH_KEY = "spotme_auth";      // { access, refresh, expiresAt }
 const NAME_KEY = "spotme_auth_name"; // the name typed before the link was sent
+const KNOWN_KEY = "spotme_known";    // this device has signed in before, so the member already has a name
 let auth = LIVE ? store.get(AUTH_KEY) : null;
 let refreshTimer = null;
 
@@ -64,18 +65,25 @@ export async function arrive() {
   try { history.replaceState(null, "", location.pathname + location.search + "#board"); } catch (_e) { /* old browser */ }
   if (!q.access_token) return /expired/i.test(q.error_description || "") ? "That sign-in link has expired. Send yourself a new one." : "That sign-in link didn't work. Send yourself a new one.";
   keepAuth(tokensFrom(q));
+  store.set(KNOWN_KEY, 1);
   scheduleRefresh();
   const typed = store.get(NAME_KEY); store.set(NAME_KEY, null);
   if (typed) { try { await call("profile_save", { name: typed }); } catch (_e) { /* name can be set later */ } }
   return "";
 }
 
-/** Sends the magic link (live) or signs straight in (demo). */
+/** Live: the first sign-in on a device must carry a name, so nobody starts out as "Member" (or, before, their email). */
+export const nameRequired = () => LIVE && !store.get(KNOWN_KEY);
+
+/** Sends the magic link (live) or signs straight in (demo). A bad name throws with field "name". */
 export async function signIn(email, name) {
   email = String(email || "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("Add your email and we'll send the link.");
-  const n = name ? checkName(name) : { ok: true, value: "" };
-  if (!n.ok) fail(n.reason);
+  const blank = !String(name ?? "").trim();
+  const n = blank ? { ok: true, value: "" } : checkName(name);
+  const nameFail = (reason) => { const e = new Error(reason); e.reason = reason; e.field = "name"; throw e; };
+  if (!n.ok) nameFail(n.reason);
+  if (blank && nameRequired()) nameFail(NAME_FIRST);
   if (LIVE) {
     if (n.value) store.set(NAME_KEY, n.value);
     try {
@@ -86,7 +94,7 @@ export async function signIn(email, name) {
     return { sent: true };
   }
   const db = demo();
-  db.me = { id: "me", name: n.value || email.split("@")[0], level: null, sex: null, stats: {}, contact: "", ...(db.me || {}) };
+  db.me = { id: "me", name: n.value || DEFAULT_NAME, level: null, sex: null, stats: {}, contact: "", ...(db.me || {}) };   // never the email (scan #0)
   if (n.value) db.me.name = n.value;
   // so the demo shows what an incoming request looks like
   if (!db.links.some((l) => l.from === "h1" || l.to === "h1")) db.links.push({ from: "h1", to: "me", status: "pending", note: "Sample: saw you're near my level, want to train legs sometime?" });
@@ -413,6 +421,7 @@ const demoApi = {
   },
   async join(id) {
     const db = demo(); const me = needMe(db);
+    if (needsName(me.name)) fail(NAME_FIRST);
     const s = db.sessions.find((x) => x.id === id);
     if (!s || Date.parse(s.starts_at) <= Date.now()) fail("This session has already started.");
     if (s.host.id === me.id) fail("You're hosting this one.");
@@ -474,6 +483,7 @@ const demoApi = {
   async member(id) { const db = demo(); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
   async connect(id, note) {
     const db = demo(); const me = needMe(db);
+    if (needsName(me.name)) fail(NAME_FIRST);
     if (!db.members[id]) fail("That member isn't here.");
     const hit = contactIn(note); if (hit) fail(`Take out "${hit}". Share contact details once you're connected.`);
     const link = linkOf(db, me.id, id);
@@ -550,7 +560,7 @@ const demoApi = {
     const db = demo(); const me = needMe(db);
     if (me.banned) fail("Your account can't post right now.");
     const w = db.workouts.find((x) => x.id === id); if (!w || !canSee(db, w)) fail("That workout is gone.");
-    const c = checkComment(body); if (!c.ok) fail(c.reason);
+    const c = checkComment(body, WLIMITS.comment, { contact: true }); if (!c.ok) fail(c.reason);
     db.comments.push({ id: "mc" + Date.now(), wid: id, author: me.id, body: c.value, created_at: new Date().toISOString() });
     saveDemo(db); return { ok: true };
   },
@@ -684,6 +694,7 @@ const demoApi = {
   },
   async send(id, body) {
     const db = demo(); const me = needMe(db);
+    if (needsName(me.name)) fail(NAME_FIRST);
     if (!isConnected(db, me.id, id)) fail("You can message people you're connected with.");
     const c = checkComment(body, WLIMITS.message); if (!c.ok) fail(c.reason);
     const m = { id: "msg" + Date.now(), from: me.id, to: id, body: c.value, at: new Date().toISOString(), read: false };

@@ -48,8 +48,23 @@ await test("visitors can read the board, but not post", async () => {
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
   assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true });
+});
+
+await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {
   const c = await call("board", {}, "tok-c");
-  assert.equal(c.me.name, "cal");
+  assert.equal(c.me.name, "Member", "not 'cal' from cal@example.com");
+  assert.equal(db.tables.lifters.find((l) => l.id === C).display_name, "Member");
+  assert.ok(!JSON.stringify(db.tables.lifters.find((l) => l.id === C).display_name).includes("cal"));
+  const host = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  (db.tables.lift_sessions ??= []).push({ id: "e0000000-0000-4000-8000-000000000001", host_id: host, level: "beginner", gym: "Forge", date: tomorrow, start_min: 600, tz: "UTC", starts_at: new Date(Date.now() + 864e5).toISOString(), focus: "Legs", partners_wanted: 2, note: "", status: "open", hidden_at: null });
+  const no = await call("join", { id: "e0000000-0000-4000-8000-000000000001" }, "tok-c");
+  assert.equal(no.status, 400); assert.equal(no.message, "Add your name first. Members see your first name and last initial.");
+  assert.equal((await call("connect", { id: A }, "tok-c")).message, no.message, "connect waits for a name too");
+  assert.equal((db.tables.lift_partners ?? []).filter((p) => p.lifter_id === C).length, 0, "nothing was joined");
+  assert.equal((await call("profile_save", { name: "dm me cal" }, "tok-c")).message, 'Take out "dm me". Your name is shown to other members.');
+  assert.equal((await call("profile_save", { name: "Cal 714 555 0134" }, "tok-c")).status, 400);
+  assert.equal((await call("profile_save", { name: "Cal Ford" }, "tok-c")).me.name, "Cal Ford");
+  db.tables.lift_sessions = db.tables.lift_sessions.filter((x) => x.host_id !== host);
 });
 
 let sid;
@@ -235,7 +250,7 @@ await test("reviews: only people who shared a started session, once each; no-sho
   assert.deepEqual(m.reviews.tags, { on_time: 1, spotter: 1 });
   assert.equal(m.reviews.recent[0].from, "Alex R."); assert.equal(m.reviews.recent[0].id, undefined, "ids only for the member themselves");
   const wall = (await call("reviews_wall")).reviews;
-  assert.equal(wall.length, 1); assert.equal(wall[0].about.name, "cal"); assert.ok(!JSON.stringify(wall).includes("never came"));
+  assert.equal(wall.length, 1); assert.equal(wall[0].about.name, "Cal F."); assert.ok(!JSON.stringify(wall).includes("never came"));
   // the reviewed member can hide it; nobody else can
   const own = (await call("member", { id: C }, "tok-c")).member.reviews.recent[0];
   assert.equal((await call("review_hide", { id: own.id }, "tok-a")).status, 403);
@@ -252,6 +267,73 @@ await test("reviews: not before a session starts, not after 14 days, not on canc
   assert.equal((await call("review", { session_id: await mk(new Date(Date.now() + 36e5)), subject_id: C, outcome: "good" }, "tok-a")).status, 409);
   assert.equal((await call("review", { session_id: await mk(new Date(Date.now() - 15 * 864e5)), subject_id: C, outcome: "good" }, "tok-a")).status, 409);
   assert.equal((await call("review", { session_id: await mk(new Date(Date.now() - 36e5), "cancelled"), subject_id: C, outcome: "good" }, "tok-a")).status, 404);
+});
+
+const raw = async (bodyText, tok, headers = {}) => {
+  const res = await spotme(new Request("https://x/functions/v1/spotme", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...headers }, body: bodyText }));
+  return { status: res.status, cors: res.headers.get("Access-Control-Allow-Origin"), ...(await res.json()) };
+};
+
+await test("scan#3 limits: a member's own key; refused calls don't count; anonymous IP cap", async () => {
+  const log = () => (db.tables.request_log ??= []);
+  const F = "ffffffff-ffff-4fff-8fff-ffffffffffff"; users["tok-f"] = { id: F, email: "fay.ng1990@example.com", user_metadata: { name: "Fay Ng" } };
+  const gymWifi = { "cf-connecting-ip": "198.51.100.7" };
+  // a member is counted by their id alone: no email and no address is written down
+  db.tables.request_log = [];
+  await call("profile_save", { level: "beginner" }, "tok-f");
+  assert.deepEqual(log().map((r) => r.key), [`profile:m:${F}`]);
+  assert.ok(log().every((r) => !r.key.includes("@") && r.at), "member id key with a time, never an email");
+  // refused posts (form mistakes) don't use up the allowance
+  for (let i = 0; i < 10; i++) assert.equal((await call("post", { session: session({ partners_wanted: 9 }) }, "tok-f")).status, 400);
+  assert.equal(log().filter((r) => r.key === `post:m:${F}`).length, 0, "ten mistakes, nothing counted");
+  // at the cap: refused with the real wait, and the refusal isn't written down either
+  for (let i = 0; i < 6; i++) log().push({ key: `post:m:${F}`, at: new Date(Date.now() - 5 * 6e4).toISOString() });
+  const busy = await call("post", { session: session() }, "tok-f");
+  assert.equal(busy.status, 429); assert.equal(busy.message, "That's a lot in a short time. Try again in an hour.");
+  assert.equal(log().filter((r) => r.key === `post:m:${F}`).length, 6, "the 429 adds no row");
+  // another member on the same gym Wi-Fi isn't touched by it
+  const res = await spotme(new Request("https://x/functions/v1/spotme", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer tok-b", ...gymWifi }, body: JSON.stringify({ action: "profile_save", level: "intermediate" }) }));
+  assert.equal(res.status, 200);
+  // "try again in an hour" comes true: once the rows age out, the post goes through
+  log().forEach((r) => { if (r.key === `post:m:${F}`) r.at = new Date(Date.now() - 61 * 6e4).toISOString(); });
+  const ok = await call("post", { session: session({ gym: "Forge" }) }, "tok-f");
+  assert.equal(ok.status, 200, ok.message);
+  // a signed-out caller is counted by address; no address, no count (never one shared "unknown" bucket)
+  for (let i = 0; i < 60; i++) log().push({ key: "wall:ip:198.51.100.7", at: new Date().toISOString() });
+  const wall = await raw(JSON.stringify({ action: "reviews_wall" }), undefined, gymWifi);
+  assert.equal(wall.status, 429); assert.match(wall.message, /few minutes/);
+  assert.equal((await raw(JSON.stringify({ action: "reviews_wall" }), undefined, { "cf-connecting-ip": "203.0.113.4" })).status, 200);
+  assert.equal((await call("reviews_wall")).status, 200, "unknown address: not limited");
+  assert.equal((await call("reviews_wall", {}, "tok-b")).status, 200, "a member on that Wi-Fi has their own count");
+  db.tables.request_log = [];
+});
+
+await test("scan#70 null body → 400; bad stats → 400; a crash answers with CORS", async () => {
+  for (const b of ["null", "[1,2]", "7", "not json"]) {
+    const r = await raw(b, "tok-a");
+    assert.equal(r.status, 400, b); assert.equal(r.message, "Unknown action."); assert.equal(r.cors, "*");
+  }
+  for (const stats of ["x", null, [1]]) assert.equal((await call("profile_save", { stats }, "tok-a")).status, 400, JSON.stringify(stats));
+  const rpc = db.rpc; db.rpc = async () => { throw new Error("connection reset"); };
+  try {
+    const r = await raw(JSON.stringify({ action: "post", session: session({ start_min: 20 * 60 }) }), "tok-b");
+    assert.equal(r.status, 500); assert.equal(r.cors, "*"); assert.equal(r.message, "Something went wrong. Try again.");
+  } finally { db.rpc = rpc; }
+});
+
+await test("scan#83 member read error → 503, never a fresh default member", async () => {
+  const before = JSON.stringify(db.tables.lifters);
+  db.failReads("lifters");
+  try {
+    const r = await call("post", { session: session() }, "tok-a");
+    assert.equal(r.status, 503); assert.equal(r.message, "Couldn't load your profile just now. Try again.");
+  } finally { db.failReads("lifters", false); }
+  assert.equal(JSON.stringify(db.tables.lifters), before, "no row written, no stats overwritten");
+});
+
+await test("scan#125 reminders keep no email address", async () => {
+  assert.ok((db.tables.sent_messages ?? []).length > 0);
+  assert.ok(db.tables.sent_messages.every((m) => !("email" in m)), "no email column written");
 });
 
 console.log(`server: ${passed} tests passed`);

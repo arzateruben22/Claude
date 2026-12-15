@@ -176,6 +176,20 @@ await test("comments: the owner is emailed once a day per workout; delete by aut
   assert.equal((await call("feed", {}, "tok-c")).workouts.find((w) => w.id === w1).comments, 1);
 });
 
+await test("GC-S30 comment with a phone number is refused; GC-L8 partner messages stay unfiltered", async () => {
+  const before = db.tables.workout_comments.length;
+  for (const body of ["text me 714 555 0134", "ig: cal.lifts", "cal at gmail dot com", "dm ​@cal_ford"]) {
+    const r = await call("comment", { id: w1, body }, "tok-c");
+    assert.equal(r.status, 400, body); assert.match(r.message, /^Take out ".+"\. Contact details stay out of comments\.$/);
+  }
+  assert.equal(db.tables.workout_comments.length, before, "nothing saved");
+  assert.equal((await call("comment", { id: w1, body: "5x5 @100kg next week, 135 185 225 275 warmups" }, "tok-c")).status, 200, "lifting notation is fine");
+  const m = await call("send", { id: B, body: "My number is 714 555 0134" }, "tok-a");
+  assert.equal(m.status, 200, "connections can swap numbers in messages");
+  db.tables.lift_messages = db.tables.lift_messages.filter((x) => x.id !== m.message.id);   // the messages test below starts clean
+  db.tables.sent_messages = db.tables.sent_messages.filter((x) => x.kind !== "message_nudge");
+});
+
 await test("leaderboards: verified week needs a partner's confirmation; consistency and connections are self-reported", async () => {
   bRun = (await call("log_workout", { workout: { done_on: today, tz: "UTC", visibility: "everyone", cardio: [{ ex: "run", km: 5, sec: 1500 }] } }, "tok-b")).workout.id;
   const board = async (kind, opts = {}, tok) => (await call("leaderboard", { kind, tz: "UTC", ...opts }, tok)).rows.map((r) => [r.member.name, r.value]);
@@ -313,11 +327,33 @@ await test("settings and account deletion", async () => {
   const tomorrow = addDays(today, 1);
   db.tables.lift_sessions = [{ id: "11111111-1111-4111-8111-111111111111", host_id: B, status: "open", focus: "Legs", gym: "Iron Works", date: tomorrow, start_min: 1080, tz: "UTC", starts_at: new Date(Date.now() + 864e5).toISOString() }];
   db.tables.lift_partners = [{ session_id: "11111111-1111-4111-8111-111111111111", lifter_id: C }];
+  db.tables.request_log.push({ key: "connect:email:bea@example.com", at: new Date().toISOString() });   // a row from before keys were member ids
+  assert.ok(db.tables.request_log.some((r) => r.key === `settings:m:${B}`));
   assert.equal((await call("delete_account", {}, "tok-b")).status, 200);
   assert.equal(net.emails.length, 1); assert.equal(net.emails[0].to, "cal@example.com"); assert.match(net.emails[0].subject, /Session off/);
   assert.ok(!db.tables.lifters.some((l) => l.id === B)); assert.ok(!db.tables.workouts.some((w) => w.lifter_id === B));
   assert.ok(!db.tables.lift_messages.some((m) => m.recipient_id === B)); assert.equal(db.tables.lift_sessions.length, 0);
   assert.equal((await call("progress", {}, "tok-b")).status, 401, "the sign-in is gone too");
+  assert.ok(!(db.tables.request_log ?? []).some((r) => r.key.endsWith(`:m:${B}`) || r.key.includes("bea@example.com")), "scan#71 her rate-limit rows (old email keys too) are gone");
+  assert.ok((db.tables.request_log ?? []).some((r) => r.key === "comment:m:" + A), "other members' rows stay");
+});
+
+await test("scan#69 writes that had no limit have one now; send waits for a name (GC-S34)", async () => {
+  const at = new Date().toISOString();
+  for (const [what, n] of [["delete_comment", 60], ["delete_workout", 60], ["settings", 30], ["result", 120]]) for (let i = 0; i < n; i++) db.tables.request_log.push({ key: `${what}:m:${A}`, at });
+  assert.equal((await call("delete_comment", { id: "00000000-0000-4000-8000-000000000999" }, "tok-a")).status, 429);
+  assert.equal((await call("delete_workout", { id: w1 }, "tok-a")).status, 429);
+  assert.equal((await call("settings_save", { email_ok: true }, "tok-a")).status, 429);
+  assert.equal((await call("remove_result", { id: "00000000-0000-4000-8000-000000000999" }, "tok-a")).status, 429);
+  assert.ok(db.tables.workouts.some((w) => w.id === w1), "still there");
+  db.tables.request_log = [];
+  // a member with no name yet can't message anyone, even a connection
+  const N = "99999999-9999-4999-8999-999999999999";
+  users["tok-n"] = { id: N, email: "nora.k@example.com", user_metadata: {} };
+  db.tables.lift_connections.push({ requester_id: A, addressee_id: N, status: "accepted", note: "" });
+  const r = await call("send", { id: A, body: "hi" }, "tok-n");
+  assert.equal(r.status, 400); assert.equal(r.message, "Add your name first. Members see your first name and last initial.");
+  assert.equal(db.tables.lifters.find((l) => l.id === N).display_name, "Member");
 });
 
 console.log(`train: ${passed} tests passed`);

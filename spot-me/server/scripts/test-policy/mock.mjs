@@ -37,6 +37,16 @@ export function logicTree(src) {
   return (r) => parts.some((f) => f(r));
 }
 
+// SQL LIKE: % any run, _ any one character, a backslash makes the next one literal.
+const likeRe = (pat) => {
+  let re = "";
+  for (let i = 0; i < pat.length; i++) {
+    const c = pat[i];
+    re += c === "\\" ? (pat[++i] ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : c === "%" ? ".*" : c === "_" ? "." : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp("^" + re + "$", "s");
+};
+
 export function makeDb(seed = {}, users = {}) {
   const tables = {};
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }));
@@ -44,6 +54,8 @@ export function makeDb(seed = {}, users = {}) {
   let n = 0;
   const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member" }, lift_connections: { note: "" }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null }, lift_reviews: { tags: [], note: "", hidden_at: null } }; // column defaults from schema.sql
   const UNIQUE = { sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"] };
+  const DROPPED = { sent_messages: ["email"] };   // columns schema.sql no longer has: writing one is an error, as in Postgres
+  const failing = new Set();                       // db.failReads("lifters"): selects on it return an error, like a timeout
   const from = (name) => {
     const q = { op: "select", filters: [], patch: null, rows: null, single: false, maybe: false, count: false, head: false, order: [], limit: null };
     const b = {
@@ -59,6 +71,7 @@ export function makeDb(seed = {}, users = {}) {
       lte(k, v) { q.filters.push((r) => r[k] <= v); return b; },
       lt(k, v) { q.filters.push((r) => r[k] < v); return b; },
       neq(k, v) { q.filters.push((r) => r[k] !== v); return b; },
+      like(k, pat) { q.filters.push((r) => r[k] != null && likeRe(pat).test(String(r[k]))); return b; },
       or(tree) { q.filters.push(logicTree(tree)); return b; },   // each or() is one more condition, ANDed with the rest
       order(k, o) { q.order.push([k, o?.ascending === false ? -1 : 1]); return b; }, limit(n) { q.limit = n; return b; },
       maybeSingle() { q.maybe = true; return b; }, single() { q.single = true; return b; },
@@ -70,12 +83,14 @@ export function makeDb(seed = {}, users = {}) {
       if (q.op === "insert") {
         const keys = UNIQUE[name];
         for (const r of q.rows) if (keys && t.some((x) => keys.every((k) => x[k] === r[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
-        const added = q.rows.map((r) => ({ id: r.id ?? `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, created_at: new Date().toISOString(), ...DEFAULTS[name], ...r }));
+        for (const r of q.rows) for (const c of Object.keys(r)) if (DROPPED[name]?.includes(c)) return { data: null, error: { code: "PGRST204", message: `column ${name}.${c} doesn't exist` } };
+        const added = q.rows.map((r) => ({ id: r.id ?? `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, created_at: new Date().toISOString(), ...DEFAULTS[name], ...(name === "request_log" ? { at: new Date().toISOString() } : {}), ...r }));
         t.push(...added);
         return { data: q.single || q.maybe ? added[0] : added, error: null };
       }
       if (q.op === "update") { hit().forEach((r) => Object.assign(r, q.patch)); return { data: null, error: null }; }
       if (q.op === "delete") { hit().forEach((r) => t.splice(t.indexOf(r), 1)); return { data: null, error: null }; }
+      if (failing.has(name)) return { data: null, count: null, error: { code: "57014", message: "canceling statement due to statement timeout" } };
       let rows = hit();
       // order by each key in turn (a later order() breaks ties in the ones before it), nulls last going up and first going down, as Postgres does
       const cmp = (x, y) => (x == null || y == null ? (x == null) - (y == null) : typeof x === "number" && typeof y === "number" ? x - y : String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0);
@@ -122,7 +137,7 @@ export function makeDb(seed = {}, users = {}) {
     },
   };
   return {
-    from, tables,
+    from, tables, failReads: (t, on = true) => (on ? failing.add(t) : failing.delete(t)),
     rpc: async (fn, args) => ({ data: rpcs[fn](args), error: null }),
     auth: {
       getUser: async (jwt) => ({ data: { user: users[jwt] ?? null } }),
