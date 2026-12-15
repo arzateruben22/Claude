@@ -17,21 +17,23 @@ try{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
-    localStorage.setItem('tsu.settings',JSON.stringify({v:6,quality:'low',style:'retro',qualityChosen:true,adaptive:false,time:'day',weather:'clear',density:'none'}));
+    localStorage.setItem('tsu.settings',JSON.stringify({v:6,quality:'low',style:'retro',qualityChosen:true,adaptive:false,time:'day',weather:'clear',density:'light'}));
     localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality:'low',scale:1,target:60,skipped:true,at:'2026-11-24',rounds:[]}));
   });
   const shot=async id=>page.screenshot({type:'jpeg',quality:80,path:resolve(dir,(wide?'1440':'375')+'-'+id+'.jpg')});
-  await page.goto(pathToFileURL(file).href);
+  await page.goto(pathToFileURL(file).href + '?stills=1');
   await page.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
   assert(await page.evaluate(()=>!window.__gpuMem && !window.__game.deviceRun));
   await page.getByRole('button',{name:'Settings',exact:true}).click();
-  const heading=page.locator('.panel.settings .s-title');
-  await heading.waitFor();
-  if(!/graphics/i.test(await heading.innerText())) {
+  await page.locator('.panel.settings').waitFor();
+  const heading=page.locator('#set-graphics > .field > label').first();
+  if(!await heading.isVisible()) {
     const select=page.locator('.panel.settings select[aria-label="Settings category"]');
     if(await select.isVisible())await select.selectOption('graphics');
     else await page.getByRole('button',{name:'Graphics',exact:true}).click();
   }
+  await heading.waitFor();
+  if(!before) assert((await heading.boundingBox()).height>=44);
   const button=page.getByRole('button',{name:'Start device test'});
   for(let i=0;i<4;i++)await heading.tap();
   assert.equal(await button.count(),0);
@@ -45,16 +47,18 @@ try{
     await button.tap();
     console.log('Started from Settings');
     await page.waitForFunction(()=>window.__game?.deviceRun?.elapsed>0 && document.querySelector('.soak-meter'));
+    await page.locator('.overlay.loading-screen').waitFor({state:'hidden'});
     await page.waitForFunction(()=>window.__game.deviceRun.metres>0 && window.__game.deviceRun.memory?.total>0);
     const p=await page.evaluate(()=>{
       const g=window.__game,b=g.deviceRun.minutes[0],m=document.querySelector('.soak-meter').getBoundingClientRect();
       return {route:g.path.label,moving:g.deviceRun.metres>0,traffic:b.traffic,draws:b.calls,mb:g.deviceRun.memory.total,
-        fits:m.left>=0 && m.right<=innerWidth && m.bottom<=innerHeight,keep:g.settings.density};
+        fits:m.left>=0 && m.right<=innerWidth && m.bottom<=innerHeight,keep:g.settings.density,active:g.density};
     });
     console.log('Live',JSON.stringify(p));
     assert.equal(p.route,'I-405 North');
     assert(p.moving&&p.traffic>0&&p.draws>0&&p.mb>0&&p.fits);
-    assert.equal(p.keep,'none');
+    assert.equal(p.keep,'light');
+    assert.equal(p.active,'moderate');
     await shot('drive');
     if(!full)await page.getByRole('button',{name:'Stop',exact:true}).tap();
     const summary=page.getByLabel('Device test summary');

@@ -251,11 +251,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // (owner, 2026-12-02, with a picture of the check's card over the menu: "is there a way to just fully load graphics in
   // the loading screen instead of the home menu?") a first visit's graphics check runs behind the loading screen as its
   // last step: the loading screen stays up until the check ends or is skipped, and says what it is doing
-  const [benchBoot, setBenchBoot] = useState(() => isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
+  const [benchBoot, setBenchBoot] = useState(() => !DEVICE_TEST && isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
   // and the menu's car pictures (each car's showroom still, the owner's menu mockup of 2026-12-06) are built behind it too,
   // after the check, at most STILLS_MAX_MS; {ready, total} while they build. (Not under automation: the suite's pages don't
   // wait on pictures; `?stills=1` asks for it there.)
-  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!navigator.webdriver || QUERY.get('stills') === '1' ? { ready: 0, total: 0 } : null));
+  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
   // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on

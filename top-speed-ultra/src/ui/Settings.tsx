@@ -10,7 +10,7 @@ import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, grap
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
-import { GraphicsHeading } from './DeviceTest';
+import { DeviceTestAccess } from './DeviceTest';
 import { IOS_APP } from '../platform';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
@@ -93,11 +93,11 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           <svg viewBox="0 0 14 8" width="14" height="8" aria-hidden="true"><path d="M1 1l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </label>
         <div className="s-main" key={cur[0]}>
-          {inMenu && cur[0] === 'graphics' ? <GraphicsHeading title={cur[1]} /> : <h3 className="s-title">{cur[1]}</h3>}
+          <h3 className="s-title">{cur[1]}</h3>
           <p className="s-tag">{cur[2]}</p>
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
-            <div className="field"><label>Graphics</label>
+            <div className="field">{inMenu ? <DeviceTestAccess /> : <label>Graphics</label>}
               <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
               {/* one line of help: what the choice is and, on Ultra, that Adaptive quality runs behind it, with where it stands now */}
               <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it keeps inside the phone's graphics memory: a 2K shadow map and up to 1.5x resolution.</>}{g === 'ultra' && <> Adaptive quality stays on behind it: it turns effects down one at a time when frames run long, and back up when there is room.{' '}<GovNow game={game} /></>}</p>

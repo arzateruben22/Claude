@@ -18,3 +18,4 @@
 }
 .soak-report textarea { flex: 1; min-height: 80px; padding: 10px; font: 16px/1.35 monospace; background: #152e40; color: white; user-select: text; -webkit-user-select: text; }
 .soak-report button { flex-shrink: 0; }
+.field > label.soak-activator { min-height: 44px; margin-block: -6px; align-items: center; touch-action: manipulation; }

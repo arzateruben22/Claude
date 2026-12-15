@@ -17,12 +17,12 @@ export function prepareDeviceTest() {
   } catch { return false; }
 }
 
-export function GraphicsHeading({ title }: { title: string }) {
+export function DeviceTestAccess() {
   const count = useRef(0);
   const [shown, show] = useState(false);
   const [error, setError] = useState(false);
   return <>
-    <h3 className="s-title" onClick={() => { if (++count.current >= 5) show(true); }}>{title}</h3>
+    <label className="soak-activator" onClick={() => { if (++count.current >= 5) show(true); }}>Graphics</label>
     {shown && <div className="soak-start">
       <p>Reload for a 10-minute automatic drive with estimated WebGL memory tracking. Keep this screen awake.</p>
       <button type="button" onClick={() => {
