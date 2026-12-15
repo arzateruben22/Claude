@@ -2364,7 +2364,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.match(nm[0][0], /,$/);
       assert.equal(await p.$eval(`${host} .lk-title`, (h) => [...h.childNodes].filter((n) => n.nodeType === 3).some((n) => n.textContent.includes(","))), false, "no loose comma");
       await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(200);
-      assert.match(await text(p, `${host} .lk-person`), /^\S+ \S+\. · locked in (Message )?Remove$/);
+      { const who = await text(p, `${host} .lk-person`); assert.match(who, /^\S+ \S+\. · locked in ?(Message( \(new message\))? )?Remove$/, who); }
       await p.$eval(`${host} .lk-ppl`, (el) => el.scrollIntoView({ block: "center" }));
       await shot(p, "lk3-390-host-several");
       const who = await p.$eval(`${host} .lk-person`, (li) => li.querySelector("span").firstChild.textContent.trim());
