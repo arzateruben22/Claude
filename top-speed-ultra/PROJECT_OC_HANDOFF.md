@@ -59,6 +59,8 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 [Before and after](control/gfx/r3-cockpit/README.md)
 
+**Standing go (owner, 2026-12-15):** publish each Codex round live once it passes QC and genuinely improves the game; no separate go per round. Still never publish anything else without a go.
+
 ## v62 live (2026-12-15 ~7:14 AM PT): Codex round 5 merged (f663ddc25) and on both links; owner "Push everything asap". Suite results still coming in (see PROGRESS). Next: Codex `codex-prompts/master.txt` (round 6, with the owner's five standing priorities).
 
 ## v61 live (2026-12-15 ~12:33 AM PT): round 4 on the main and V&V direct links; owner go "Push v4 or whatever".
