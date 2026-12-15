@@ -4,10 +4,12 @@
 // (Authorization: Bearer <access token>, never an email in the body), a rate limit per action, then the work.
 // Other members only ever see a short name ("Maya L.") and a level: never an email.
 //
-// POST { action: "board" }                              → { now, me, sessions, typed } anyone (signed in adds me/mine/joined/my);
+// POST { action: "board" }                              → { now, me, sessions, typed } anyone (signed in adds me/mine/joined/my, and
+//                                                                                     match { score, reason } from MY settings only: Best matches);
 //                                                                                     typed: gyms members typed in (open or last 30 days).
 //                                                                                     Private sessions never; partners = locked in only
-// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id? } → { me }    member: the home gym goes through placeFrom
+// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id?, usual_times?, asks_from?, tz?, onboarded? } → { me }
+//                                                                                     member: the home gym goes through placeFrom
 //                                                                                     (a closed id only when unchanged); a new key
 //                                                                                     is one `place` call (1 per 10 min, the first
 //                                                                                     ever exempt); "" clears it. Never shown to others
@@ -70,7 +72,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
@@ -265,9 +267,25 @@ async function handle(req: Request): Promise<Response> {
         spots_left: Math.max(0, r.partners_wanted - partners.length), closes_at: r.instant ? null : new Date(requestCloses(r.starts_at)).toISOString(),
         my, my_why: my === "declined" || my === "out" ? partnerWhy(row, r, now) : null, can_again: canAskAgain(row),
         requests: hosting ? all.filter((l: any) => l.session_id === r.id && partnerState(l, r, now) === "requested").length : 0,
-        match: null,   // Best matches (LK6)
+        match: null as any,
       };
     });
+  }
+  /* Best matches (SPEC 4.5, GC Δ L10): scored from my own settings and what the row already shows, plus whether the host
+     is my partner (an accepted connection). Nothing about the host's habits is read. */
+  async function withMatch(views: any[]) {
+    if (!me || !views.length) return views;
+    const hosts = [...new Set(views.map((v) => v.host?.id).filter(Boolean))] as string[];
+    const { data: c1 } = hosts.length ? await db.from("lift_connections").select("addressee_id").eq("requester_id", me.id).eq("status", "accepted").in("addressee_id", hosts) : { data: [] };
+    const { data: c2 } = hosts.length ? await db.from("lift_connections").select("requester_id").eq("addressee_id", me.id).eq("status", "accepted").in("requester_id", hosts) : { data: [] };
+    const mine = new Set([...(c1 ?? []).map((r: any) => r.addressee_id), ...(c2 ?? []).map((r: any) => r.requester_id)]);
+    const self = sharedMeView(me);
+    for (const v of views) {
+      if (v.mine) continue;
+      const ctx = { connected: mine.has(v.host?.id) };
+      v.match = { score: matchScore(self, v, ctx), reason: matchReason(self, v, ctx) };
+    }
+    return views;
   }
   const one = async (id: string) => {
     const { data } = await db.from("lift_sessions").select("*").eq("id", id).maybeSingle();
@@ -434,12 +452,20 @@ async function handle(req: Request): Promise<Response> {
       const typed = [...new Set((tx ?? []).filter((s: any) => !out.has(s.host_id)).map((s: any) => s.gym))].slice(0, 300);
       // a host I blocked or who blocked me: their sessions are left out for me (G6, GC-S28)
       for (const id of await blockedIds()) out.add(id);
-      return json({ now: nowIso(), me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => s.host_id && !out.has(s.host_id))), typed });
+      return json({ now: nowIso(), me: me ? meView() : null, sessions: await withMatch(await decorate((data ?? []).filter((s: any) => s.host_id && !out.has(s.host_id)))), typed });
     }
 
     case "profile_save": {
       const no = needMe() ?? await slow("profile", 30, 60); if (no) return no;
       const patch: any = {};
+      // my training settings (SPEC 4.6): only what was sent is checked and saved; a bad value refuses the whole save
+      const pref = checkPrefs({ usual_times: body.usual_times, asks_from: body.asks_from, tz: body.tz, onboarded: body.onboarded });
+      if (!pref.ok) return say(pref.reason);
+      const pv: any = pref.value;
+      if (pv.usual_times) patch.usual_times = pv.usual_times;
+      if (pv.asks_from) patch.asks_from = pv.asks_from;
+      if (pv.tz) patch.tz = pv.tz;
+      if (pv.onboarded && !me.onboarded_at) patch.onboarded_at = nowIso();   // stamped once: the first run never opens again
       if (body.name != null) {
         const n = checkName(body.name); if (!n.ok) return say(n.reason);
         // a banned member keeps the name moderators and others know them by (scan #63)

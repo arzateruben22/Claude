@@ -15,6 +15,7 @@ import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpe
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
 import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
+import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -905,6 +906,75 @@ test("LK5 relyLine: the badge, 0 kept, 3 of 5, 5 or more kept without the badge 
   assert.equal(relyLine({ kept: 5 }), "Keep locking in and checking in, with more than one partner, to earn the badge.");
   assert.ok(!/\d/.test(relyLine({ kept: 9 })), "no number once 5 are kept");
   assert.equal(SHOWS_UP_WHY, "Shows up: kept 5 or more locked-in sessions.");
+});
+
+/* ── LK6: Best matches and my training settings (SPEC 4.5, 4.6, 7.1 #15-#19; GYMS_CONNECT_SPEC Δ L10, test L9) ── */
+test("LS7.1#15 timeBucket: Saturday any time; a weekday at 10:59, 11:00, 15:59, 16:00", () => {
+  assert.equal(timeBucket("2026-12-19", 7 * 60), "weekends");   // a Saturday
+  assert.equal(timeBucket("2026-12-20", 20 * 60), "weekends");  // a Sunday
+  assert.deepEqual([659, 660, 959, 960].map((m) => timeBucket("2026-12-16", m)), ["mornings", "midday", "midday", "evenings"]);
+  assert.deepEqual(USUAL_TIMES.map((t) => t.id), ["mornings", "midday", "evenings", "weekends"]);
+});
+const HOME = "id:g00py";
+const meAll = { home_gym_key: HOME, usual_times: ["evenings"], level: "intermediate" };
+const mrow = (o = {}) => ({ id: "s1", gym: "EoS Fitness · Santa Ana", gym_key: HOME, date: "2026-12-16", start_min: 18 * 60, level: "intermediate", host: { id: "h", shows_up: true },
+  starts_at: "2026-12-17T02:00:00Z", spots_left: 1, can_again: true, my: null, mine: false, ...o });
+test("LS7.1#16 matchScore: everything matches = 100; me with nothing = 0; no me = 0", () => {
+  assert.equal(matchScore(meAll, mrow(), { connected: true }), 100);
+  assert.equal(matchScore({}, mrow({ host: { shows_up: false } })), 0);
+  assert.equal(matchScore(null, mrow()), 0);
+  assert.equal(matchScore({ level: "beginner" }, mrow({ host: {} })), 10, "one level apart");
+});
+test("GC-L9 matchScore by keys: a listed home gym and a session at the same id +40; another branch of the chain +0; equal typed keys +40", () => {
+  const base = { usual_times: [], level: null };
+  assert.equal(matchScore({ ...base, home_gym_key: "id:g00py" }, mrow({ gym_key: "id:g00py", host: {} })), 40);
+  assert.equal(matchScore({ ...base, home_gym_key: "id:g00py" }, mrow({ gym: "EoS Fitness · Anaheim", gym_key: "id:g00pb", host: {} })), 0, "two branches never match");
+  assert.equal(matchScore({ ...base, home_gym_key: "tx:forge barbell" }, mrow({ gym: "Forge Barbell", gym_key: "tx:forge barbell", host: {} })), 40);
+  assert.equal(matchScore({ ...base, home_gym_key: "" }, mrow({ gym_key: "", host: {} })), 0, "no key, no match");
+});
+test("LS7.1#17 matchReason: at most three parts, strongest first; one level up; nothing = \"\"", () => {
+  assert.equal(matchReason(meAll, mrow(), { connected: true }), "Your gym · your usual time · your level");
+  assert.equal(matchReason({ level: "beginner" }, mrow()), "One level up");
+  assert.equal(matchReason({ level: "advanced" }, mrow()), "One level down");
+  assert.equal(matchReason({ level: "beginner", usual_times: ["evenings"] }, mrow({ level: "advanced" })), "Your usual time");
+  assert.equal(matchReason({}, mrow({ level: "elite" }), { connected: true }), "You're partners");
+  assert.equal(matchReason({}, mrow()), "");
+  assert.equal(matchReason(null, mrow()), "");
+  assert.doesNotMatch(matchReason(meAll, mrow()), /shows up|reliab|habit/i, "never about the host");
+});
+test("LS7.1#18 byMatch: an open row before a full one whatever the score; ties go to the sooner, then the id", () => {
+  const full = mrow({ id: "a", spots_left: 0, match: { score: 85 } }), open = mrow({ id: "b", match: { score: 20 } });
+  assert.deepEqual([full, open].sort(byMatch).map((x) => x.id), ["b", "a"]);
+  const late = mrow({ id: "c", starts_at: "2026-12-18T02:00:00Z", match: { score: 50 } }), early = mrow({ id: "d", match: { score: 50 } }), twin = mrow({ id: "e", match: { score: 50 } });
+  assert.deepEqual([late, twin, early].sort(byMatch).map((x) => x.id), ["d", "e", "c"]);
+  assert.deepEqual([mrow({ id: "x", match: { score: 10 } }), mrow({ id: "y", match: { score: 60 } })].sort(byMatch).map((x) => x.id), ["y", "x"]);
+  assert.equal(joinable(mrow({ my: "requested" })), false); assert.equal(joinable(mrow({ my: "out" })), true);
+  assert.equal(joinable(mrow({ mine: true })), false); assert.equal(joinable(mrow({ can_again: false })), false);
+  assert.deepEqual([late, early].sort(bySoonest).map((x) => x.id), ["d", "c"]);
+  // my own request or lock keeps its place by score (it never jumps away under the finger); a row closed to me sinks
+  const asked = mrow({ id: "r", my: "requested", match: { score: 90 } }), shut = mrow({ id: "n", my: "declined", can_again: false, match: { score: 95 } });
+  assert.deepEqual([shut, open, asked].sort(byMatch).map((x) => x.id), ["r", "b", "n"]);
+});
+test("LS7.1#19 checkPrefs: each field good and bad; only supplied keys come back", () => {
+  assert.deepEqual(checkPrefs({}), { ok: true, value: {} });
+  assert.deepEqual(checkPrefs({ usual_times: ["weekends", "mornings", "weekends"] }).value, { usual_times: ["mornings", "weekends"] }, "de-duplicated, in list order");
+  assert.equal(checkPrefs({ usual_times: ["dawn"] }).reason, "Pick times from the list.");
+  assert.equal(checkPrefs({ usual_times: "mornings" }).ok, false);
+  assert.deepEqual(checkPrefs({ usual_times: [] }).value, { usual_times: [] }, "clearing is fine");
+  assert.deepEqual(checkPrefs({ home_gym: "  Iron\u0007 Works " }).value, { home_gym: "Iron Works" });
+  assert.equal(checkPrefs({ home_gym: "X" }).reason, "That gym name is too short.");
+  assert.deepEqual(checkPrefs({ home_gym: "" }).value, { home_gym: "" });
+  assert.match(checkPrefs({ home_gym: "Garage, call 714 555 0134" }).reason, /^Take out "714 555 0134"/);
+  assert.deepEqual(checkPrefs({ tz: "America/Los_Angeles" }).value, { tz: "America/Los_Angeles" });
+  assert.deepEqual(checkPrefs({ tz: "Mars/Base" }), { ok: true, value: {} }, "an unknown zone is dropped");
+  assert.deepEqual(checkPrefs({ alerts_on: true }).value, { alerts_on: true }); assert.equal(checkPrefs({ alerts_on: "yes" }).ok, false);
+  assert.deepEqual(checkPrefs({ quiet_start: 1320, quiet_end: 420 }).value, { quiet_start: 1320, quiet_end: 420 });
+  assert.equal(checkPrefs({ quiet_end: 1440 }).reason, "Pick a time for quiet hours.");
+  assert.deepEqual(ASKS_FROM.map((a) => a.id), ["everyone", "connections", "nobody"]);
+  assert.deepEqual(ASKS_FROM.map((a) => a.name), ["Everyone", "Partners", "Nobody"], "C26: the label says Partners");
+  assert.deepEqual(checkPrefs({ asks_from: "nobody" }).value, { asks_from: "nobody" }); assert.equal(checkPrefs({ asks_from: "friends" }).ok, false);
+  assert.deepEqual(checkPrefs({ onboarded: true }).value, { onboarded: true }); assert.equal(checkPrefs({ onboarded: false }).ok, false, "the first run is never undone");
+  assert.deepEqual(checkPrefs({ usual_times: undefined, asks_from: undefined }).value, {}, "undefined keys are not supplied");
 });
 
 console.log(`levels: ${passed} tests passed`);

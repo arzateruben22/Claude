@@ -112,7 +112,8 @@ export async function takeDown(db: any, sessionId: string): Promise<any | null> 
  *  RELY.minKept (SPEC 3.1); the other counts in lifters.rely are moderators' only and never leave here. */
 export function meView(me: any) {
   return { id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "",
-    shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)) };
+    shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)),
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from ?? "everyone", onboarded: !!me.onboarded_at };
 }
 
 /** SPEC 3.6 refreshRely: that member's commitments in the last RELY.days (partner rows of theirs that were ever locked, and

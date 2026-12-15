@@ -57,7 +57,7 @@ await test("visitors can read the board, but not post", async () => {
 
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
-  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", shows_up: false, kept: 0 });
+  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", shows_up: false, kept: 0, usual_times: [], asks_from: "everyone", onboarded: false });
 });
 
 await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {
@@ -707,6 +707,56 @@ await test("GC-4 a home gym is never shown to anyone else: not on the board, not
   const m = await call("member", { id: G2 }, "tok-g1");
   assert.ok(!/home_gym|Fitness 100/.test(JSON.stringify(b.sessions)) && !/home_gym/.test(JSON.stringify(m)), "no home gym in what others read");
   assert.equal(b.me.home_gym, "", "my own is mine to see");
+});
+
+/* ── Slice LK6: my training settings and Best matches (SPEC 3.2 profile_save, board match; 7.2 #102; GC-S5) ── */
+await test("LS7.2#102 (settings half) profile_save keeps usual times, who can ask me, my time zone and the first run; a bad value refuses the whole save", async () => {
+  db.tables.request_log = [];
+  Object.assign(lifter(G2), { usual_times: [], asks_from: "everyone", tz: "", onboarded_at: null, level: "beginner" });
+  const r = await call("profile_save", { usual_times: ["weekends", "mornings"], asks_from: "connections", tz: "America/Los_Angeles", onboarded: true }, "tok-g2");
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([r.me.usual_times, r.me.asks_from, r.me.onboarded], [["mornings", "weekends"], "connections", true]);
+  assert.equal(lifter(G2).tz, "America/Los_Angeles"); const at = lifter(G2).onboarded_at; assert.ok(at, "stamped");
+  assert.ok(!("tz" in r.me) && !("onboarded_at" in r.me), "the page gets a yes/no, not the stamp");
+  const again = await call("profile_save", { onboarded: true, tz: "Mars/Base" }, "tok-g2");
+  assert.equal(again.status, 200); assert.equal(lifter(G2).onboarded_at, at, "stamped once"); assert.equal(lifter(G2).tz, "America/Los_Angeles", "an unknown zone is dropped");
+  for (const bad of [{ usual_times: ["dawn"] }, { usual_times: "mornings" }, { asks_from: "friends" }, { onboarded: false }]) {
+    const no = await call("profile_save", { ...bad, level: "elite" }, "tok-g2");
+    assert.equal(no.status, 400, JSON.stringify(bad));
+    assert.equal(lifter(G2).level, "beginner", "nothing else in that save went through");
+  }
+  assert.equal((await call("profile_save", { usual_times: ["dawn"] }, "tok-g2")).message, "Pick times from the list.");
+  assert.deepEqual(lifter(G2).usual_times, ["mornings", "weekends"]);
+  const cleared = await call("profile_save", { usual_times: [] }, "tok-g2");
+  assert.deepEqual(cleared.me.usual_times, []);
+  assert.equal((await call("profile_save", { usual_times: ["mornings"] })).status, 401, "members only");
+  // the first run's one save: gym, times, level and onboarded together
+  Object.assign(lifter(G2), { home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, onboarded_at: null });
+  const one = await call("profile_save", { home_gym_id: EOS_SA, home_gym: "", usual_times: ["evenings"], level: "intermediate", onboarded: true }, "tok-g2");
+  assert.equal(one.status, 200, one.message);
+  assert.deepEqual([one.me.home_gym_key, one.me.usual_times, one.me.level, one.me.onboarded], ["id:" + EOS_SA, ["evenings"], "intermediate", true]);
+});
+
+await test("GC-S5 two sessions at two branches of one chain, me with one as home gym: only one has match.reason \"Your gym\"; reasons only for others' rows; visitors get none", async () => {
+  clear(G1); clear(B);
+  db.tables.lift_connections = (db.tables.lift_connections ?? []).filter((c) => ![c.requester_id, c.addressee_id].includes(users["tok-g2"].id));
+  const a = await call("post", { session: session({ gym_id: EOS_ANA, gym: "", level: "advanced" }) }, "tok-g1");
+  const b2 = await call("post", { session: session({ gym_id: EOS_SA, gym: "", level: "advanced", start_min: 19 * 60 }) }, "tok-b");
+  assert.equal(a.status, 200, a.message); assert.equal(b2.status, 200, b2.message);
+  Object.assign(lifter(G2), { home_gym: "EoS Fitness · Santa Ana", home_gym_id: EOS_SA, home_gym_key: "id:" + EOS_SA, usual_times: [], level: "intermediate" });
+  const board = await call("board", {}, "tok-g2");
+  const ana = board.sessions.find((x) => x.id === a.session.id), sa = board.sessions.find((x) => x.id === b2.session.id);
+  assert.deepEqual(sa.match, { score: 50, reason: "Your gym · one level up" });
+  assert.deepEqual(ana.match, { score: 10, reason: "One level up" }, "another branch of the chain is not my gym");
+  // my partner (an accepted connection) adds 10 and says so
+  db.tables.lift_connections.push({ id: "c-lk6", requester_id: users["tok-g2"].id, addressee_id: users["tok-g1"].id, status: "accepted", note: "", session_id: null, ended_at: null });
+  const withPartner = (await call("board", {}, "tok-g2")).sessions.find((x) => x.id === a.session.id);
+  assert.deepEqual(withPartner.match, { score: 20, reason: "One level up · you're partners" });
+  const own = (await call("board", {}, "tok-g1")).sessions.find((x) => x.id === a.session.id);
+  assert.equal(own.match, null, "my own session has no reason");
+  assert.ok((await call("board")).sessions.every((x) => x.match === null), "a visitor gets no match");
+  db.tables.lift_connections = db.tables.lift_connections.filter((c) => c.id !== "c-lk6");
+  clear(G1); clear(B);
 });
 
 console.log(`server: ${passed} tests passed`);

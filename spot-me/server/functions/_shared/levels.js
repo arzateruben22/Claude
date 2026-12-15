@@ -289,6 +289,106 @@ export function openCounts(sessions) {
   return c;
 }
 
+/* ── Best matches and my training settings (SPEC 4.5, 4.6; GYMS_CONNECT_SPEC Δ L10, L16) ── */
+
+/** The usual-time chips (first run step 2, You). Ids are what lifters.usual_times stores. */
+export const USUAL_TIMES = [
+  { id: "mornings", name: "Mornings", hint: "before 11" },
+  { id: "midday", name: "Midday", hint: "11 to 4" },
+  { id: "evenings", name: "Evenings", hint: "after 4" },
+  { id: "weekends", name: "Weekends", hint: "Sat and Sun" },
+];
+/** Who can ask me to train (You). "connections" is stored; the label says Partners (C26). */
+export const ASKS_FROM = [{ id: "everyone", name: "Everyone" }, { id: "connections", name: "Partners" }, { id: "nobody", name: "Nobody" }];
+
+/** Which usual-time chip a session falls under. The date is the gym's wall-clock date, so no time zone is needed. */
+export function timeBucket(date, startMin) {
+  const day = new Date(`${String(date).slice(0, 10)}T12:00:00Z`).getUTCDay();
+  if (day === 0 || day === 6) return "weekends";
+  return startMin < 660 ? "mornings" : startMin < 960 ? "midday" : "evenings";
+}
+/* "Same gym" is an equal key (GC Δ L10): two branches of one chain never match, and a listed gym never equals typed text */
+const sameGymKey = (me, s) => !!me.home_gym_key && me.home_gym_key === (s && s.gym_key);
+const usualOf = (me, s) => Array.isArray(me.usual_times) && me.usual_times.includes(timeBucket(s.date, s.start_min));
+
+/** 0 to 100. Uses only MY settings and what the board already shows about the session. ctx = { connected: boolean }. */
+export function matchScore(me, s, ctx = {}) {
+  if (!me || !s) return 0;
+  let n = 0;
+  if (sameGymKey(me, s)) n += 40;
+  if (usualOf(me, s)) n += 25;
+  const d = me.level && levelIndex(s.level) >= 0 ? Math.abs(levelIndex(me.level) - levelIndex(s.level)) : 9;
+  n += d === 0 ? 20 : d === 1 ? 10 : 0;
+  if (ctx.connected) n += 10;
+  if (s.host && s.host.shows_up) n += 5;
+  return n;
+}
+
+/** The one line under a row: up to three parts, strongest first. "" when nothing matches. It never mentions the host's
+ *  habits: everything in it comes from my own settings. */
+export function matchReason(me, s, ctx = {}) {
+  if (!me || !s) return "";
+  const parts = [];
+  if (sameGymKey(me, s)) parts.push("your gym");
+  if (usualOf(me, s)) parts.push("your usual time");
+  const d = me.level && levelIndex(s.level) >= 0 ? levelIndex(s.level) - levelIndex(me.level) : 9;
+  if (d === 0) parts.push("your level"); else if (d === 1) parts.push("one level up"); else if (d === -1) parts.push("one level down");
+  if (ctx.connected) parts.push("you're partners");
+  const line = parts.slice(0, 3).join(" · ");
+  return line ? line[0].toUpperCase() + line.slice(1) : "";
+}
+
+/** A row I can still act on: not mine, a seat left, not closed to me, and no live request or lock of mine on it. */
+export const joinable = (s) => !s.mine && s.spots_left > 0 && s.can_again !== false && (s.my == null || s.my === "out");
+/* a row I asked for or am locked into stays where its score puts it, so Spot me never sends it to the bottom of the list
+   (and out of the page) under the finger: only full rows and rows closed to me sink (LK6) */
+const upFront = (s) => joinable(s) || (!s.mine && (s.my === "requested" || s.my === "locked"));
+/** Best matches: things I can still act on first, then score, then soonest, then id (stable). */
+export const byMatch = (a, b) => (Number(upFront(b)) - Number(upFront(a))) || (((b.match && b.match.score) || 0) - ((a.match && a.match.score) || 0))
+  || (Date.parse(a.starts_at) - Date.parse(b.starts_at)) || String(a.id).localeCompare(String(b.id));
+/** Soonest first, then id. */
+export const bySoonest = (a, b) => (Date.parse(a.starts_at) - Date.parse(b.starts_at)) || String(a.id).localeCompare(String(b.id));
+
+/**
+ * My training settings (profile_save). Only the keys present are checked and returned, so a save changes only what it
+ * sends. home_gym (typed text; a listed gym goes through placeFrom), usual_times, tz (an unknown zone is dropped, never an
+ * error), alerts_on, quiet_start / quiet_end, asks_from, onboarded (true only: the first run is never undone).
+ */
+export function checkPrefs(input) {
+  const p = input && typeof input === "object" ? input : {}, has = (k) => p[k] !== undefined, value = {};
+  if (has("home_gym")) {
+    const gym = clean(p.home_gym, LIMITS.gym);
+    if (gym && gym.length < 2) return { ok: false, reason: "That gym name is too short." };
+    if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.` };
+    const hit = contactIn(gym);
+    if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.` };
+    value.home_gym = gym;
+  }
+  if (has("usual_times")) {
+    const t = p.usual_times;
+    if (!Array.isArray(t) || t.length > 8 || t.some((x) => !USUAL_TIMES.some((u) => u.id === x))) return { ok: false, reason: "Pick times from the list." };
+    value.usual_times = USUAL_TIMES.map((u) => u.id).filter((id) => t.includes(id));
+  }
+  if (has("tz") && validTz(p.tz)) value.tz = p.tz;
+  if (has("alerts_on")) {
+    if (typeof p.alerts_on !== "boolean") return { ok: false, reason: "Turn alerts on or off." };
+    value.alerts_on = p.alerts_on;
+  }
+  for (const k of ["quiet_start", "quiet_end"]) if (has(k)) {
+    if (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 1439) return { ok: false, reason: "Pick a time for quiet hours." };
+    value[k] = p[k];
+  }
+  if (has("asks_from")) {
+    if (!ASKS_FROM.some((a) => a.id === p.asks_from)) return { ok: false, reason: "Pick who can ask you to train." };
+    value.asks_from = p.asks_from;
+  }
+  if (has("onboarded")) {
+    if (p.onboarded !== true) return { ok: false, reason: "That setting didn't come through. Try again." };
+    value.onboarded = true;
+  }
+  return { ok: true, value };
+}
+
 /* ── partner reviews: only people who were in the same session, after it starts ── */
 export const REVIEW_OUTCOMES = [
   { id: "great", name: "Great", line: "Would train together again" },
