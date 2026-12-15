@@ -48,8 +48,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 ## Tests
 
-- `npm test`: 48 unit tests (levels 17, spotme function 18, spotme-train function 13).
-- `npm run e2e`: 139 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
+- `npm test`: 82 unit tests (levels 24, spotme function 30, spotme-train function 23, SQL on PGlite 5).
+- `npm run e2e`: 148 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
   time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). 56 of them are accessibility:
   axe-core (`npm install` once) on every view and sheet at phone and desktop, sheet titles, state attributes, focus rings.
   All passing.
@@ -75,6 +75,15 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice 1b (Dec 15, 2026):** a Test Day the host called off (or one taken down) takes no results and its results leave
+  Verified maxes; a double tap on a result saves one; "Only me" workouts tag nobody and never reach a partner; a
+  moderator's "keep it off the boards" holds after a partner confirms; Dismiss puts hidden things back; banned members'
+  reports don't count, they can't rename, their workouts and comments aren't shown and their sessions leave the board
+  (no joins, no reminders); the calendar feed link is made once and replacing it asks first; disconnect never deletes, so
+  a declined request can't be re-sent; Women's/Men's boards list only people who switch it on in their profile, sex is no
+  longer sent with profiles, and only a woman can post Women only (a man, Men only). New `server/scripts/test-sql.mjs`
+  runs the schema on PGlite (dev dependency) twice plus an upgrade. Tests: npm test 82 (levels 24, spotme 30, train 23,
+  sql 5), e2e 148. Not deployed.
 - **Slice 1a review fixes (Dec 15, 2026):** a refused post, edit or join (you already have an open session, the session
   is full) no longer uses up your hourly allowance; disconnect and the public reads have a generous cap; signing in on a
   new phone or the home-screen app keeps your saved name; the schema renames members whose name came from their email
