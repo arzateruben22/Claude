@@ -25,6 +25,12 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P2
 
+25. Gym directory: 11 places are held back from the shipped list (`ship: false` in `scripts/gyms/registry.json`, each
+    with a `note`): 2 duplicates (Self Made Costa Mesa, Self Made Orange) and 9 within 30 m of a chain club (for example
+    Fitness Elite For Women at Crunch San Clemente's address), which can be a re-brand listed twice. Someone checks each
+    one; if both places are open, set `ship: true` and list the other id in `apart`. Nine shipped rows have no zip (never
+    guessed); a typed zip can't find them. The registry's licences are as the data team recorded them (Overture places:
+    CDLA-Permissive-2.0; 24 hand-added rows: facts only); GYMS_CONNECT_SPEC 2 asks for a person to confirm before release.
 16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
     naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
     name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
@@ -46,6 +52,10 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice G1): **the chain "Snap Fitness" read as a Snapchat handle.** `contactIn("Snap Fitness · Orange")`
+  returned "Snap Fitness", so six real gyms' labels would have been refused as contact details. "fitness" and "gym" are
+  now ordinary words after a handle word (`NOT_HANDLE`, `js/levels.js`); "snap fitnessmaya" is still caught. Test:
+  `G1-contact rule` in `scripts/test-levels.mjs`; the directory build fails on any label the rule trips (GC-G1).
 - Dec 2026 (Slice 1c review): **four gaps the Slice 1c review found.** (1) scan #23's second half: an open message
   thread polled `thread`, `connections` and `inbox` every 5 s, because `thread` counted as a write that emptied the shared
   reads and `drawThread` redrew the counts on every poll. Now opening a thread drops only the shared inbox, and the counts

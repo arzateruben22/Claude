@@ -26,11 +26,22 @@ The backend is Supabase: Postgres, Auth magic links, and four Deno edge function
 | Lumevina | Supabase Auth magic-link flow (`js/api.js`), edge-function skeleton, the rate-limit brake (`_shared/guard.ts`), the cron gate (`_shared/cron.ts`), Resend sender (`_shared/mail.ts`), the send-once `sent_messages` ledger and hourly reminders, RLS-on, service-role-only data access, timezone maths, and the Node test harness |
 | Bite Club | RFC 5545 calendar output with feed tokens stored only as hashes (`_shared/calendar.ts`), the reports table shape, the "point at the exact phrase" content check (contact details are kept off the board), and the style kit |
 
+## Gym list: credits
+
+The gym directory (`js/gyms-data.js`, about 1,300 gyms in Los Angeles and Orange counties) is built from the
+**Overture Maps Foundation** places theme (release 2026-11-18.0), used under the Community Data License Agreement –
+Permissive 2.0 (CDLA-Permissive-2.0), with the big chains checked against each brand's public club pages. The licence text
+travels with the data (`js/gyms-data.js` header, `scripts/gyms/LICENSES.md`). No logos, brand colours or photos are used;
+Spot Me is not affiliated with any gym. To update it: edit `scripts/gyms/registry.json` (or add a new source file with
+`node scripts/gyms/build.mjs --seed <file>`), run `node scripts/gyms/build.mjs` and `npm test`, deploy the functions,
+then the site with `CACHE` bumped.
+
 ## Layout
 
 ```
 index.html, css/, js/              the site (js/config.js: blank = demo mode)
   js/levels.js                     shared rules: levels, sessions, timing, filters (copied to the server)
+  js/gyms.js, js/gyms-data.js      the gym directory: search, labels, typed-gym rules (generated data; both copied to the server)
   js/standards.js                  shared stats standards by sex and bodyweight (copied to the server)
   js/workouts.js                   shared training rules: checking a workout, est. max, records, stats, weeks, challenges, boards
   js/api.js                        sign-in + data calls, live (Supabase) or demo (localStorage)

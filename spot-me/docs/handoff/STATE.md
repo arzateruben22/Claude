@@ -75,6 +75,16 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G1, gym directory (Dec 15, 2026):** the real LA/OC gym list now ships as a file the app can load and search
+  (nothing on screen uses it yet; the picker is Slice G2). `scripts/gyms/registry.json` is the source of truth (1,305
+  places from `gyms_master.json`: Overture Maps places + brand-page checks), `node scripts/gyms/build.mjs` writes
+  `js/gyms-data.js` and its server copy (1,294 gyms, 128.8 KB, 40.1 KB gzipped; lazy, precached in `sw.js` `spotme-v9`).
+  Held back (`ship: false`, kept in the registry): 2 duplicates and 9 places within 30 m of a chain club, to check by
+  hand. `js/gyms.js` (+ `_shared` copy): `fold`, `gymLabel`, `makeIndex`, `searchGyms`, `miles`, `checkGymText`,
+  `placeFrom`, `keyOf`, `typedKey`. The contact rule no longer reads the chain "Snap Fitness" as a Snapchat handle. The
+  footer credits "Gym places: Overture Maps Foundation"; `scripts/gyms/LICENSES.md` and the data file's header carry the
+  CDLA-Permissive-2.0 text. Tests: `npm test` 143 (gyms 32: GC-G1..G28 but G29, build rules, size budget), e2e 179/179
+  at 8820. Not deployed.
 - **Slice 1c review fixes (Dec 15, 2026):** an open message thread polls only the thread (no more connections + inbox
   every 5 s); the installed app reopens sign-in on the code field when a code was emailed from it in the last hour, and a
   429 on the send asks for the code too; a bad minute on `/token` sends one refresh, not one per call; with storage full
