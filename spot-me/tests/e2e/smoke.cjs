@@ -437,6 +437,61 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await shot(p, "phone-post-open-to");
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     });
+    await check("Slice 1b review: the demo keeps a moderator's hide, a started session, and the one-group rule", async () => {
+      const out = await p.evaluate(async () => {
+        const KEY = "spotme_demo_v1", before = localStorage.getItem(KEY);
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const err = async (f) => { try { await f(); return "ok"; } catch (e) { return e.reason || e.message; } };
+        const db = () => JSON.parse(localStorage.getItem(KEY));
+        const put = (f) => { const d = db(); f(d); localStorage.setItem(KEY, JSON.stringify(d)); };
+        const r = {};
+        // scan#75: hide by an actioned report, a re-report is refused, a stray report's Dismiss doesn't bring it back
+        await api.demoModerator(true);
+        const cid = db().comments[0].id, sid = db().sessions.find((x) => x.host.id !== "me").id;
+        for (const [kind, id] of [["comment", cid], ["session", sid]]) {
+          await api.report(kind, id, "Spam or fake", "");
+          const rep = db().reports.find((x) => x.kind === kind && x.subject === id && x.status === "open");
+          await api.modResolve(rep.id, { outcome: "actioned", hide: true });
+          r[kind + "Again"] = await err(() => api.report(kind, id, "Spam or fake", ""));
+          put((d) => d.reports.push({ id: "stray-" + kind, kind, subject: id, reason: "Spam or fake", text: "", at: new Date().toISOString(), reporter: "h2", count: 1, status: "open" }));
+          await api.modResolve("stray-" + kind, { outcome: "dismissed" });
+          r[kind + "Hidden"] = !!db()[kind === "comment" ? "comments" : "sessions"].find((x) => x.id === id).hidden;
+        }
+        // scan#7: a started session can't be deleted, and its results stay
+        put((d) => { d.sessions.push({ id: "past-td", host: { ...d.me }, focus: "Test day", gym: "Forge", level: "intermediate", date: "2026-01-01", start_min: 600, tz: "UTC", starts_at: new Date(Date.now() - 864e5).toISOString(), partners_wanted: 4, partners: [] });
+          d.results.push({ id: "past-res", session_id: "past-td", lifter_id: "me", event: "squat", value: 100, bodyweight_kg: 80, status: "confirmed" }); });
+        r.removePast = await err(() => api.remove("past-td"));
+        r.resultKept = db().results.some((x) => x.id === "past-res");
+        // scan#59: a Men-only host can't switch their profile away from Men
+        put((d) => { d.sessions = d.sessions.filter((x) => x.id !== "past-td"); d.sessions.push({ id: "men-only", host: { ...d.me }, focus: "Legs", gym: "Forge", level: "intermediate", date: "2099-01-01", start_min: 600, tz: "UTC", open_to: "men", starts_at: new Date(Date.now() + 864e5).toISOString(), partners_wanted: 2, partners: [] }); });
+        const me = (await api.board()).me;
+        r.sexChange = await err(() => api.saveProfile({ stats: { ...(me.stats || {}), sex: "female" } }));
+        r.sexKept = db().me.sex;
+        localStorage.setItem(KEY, before);
+        return r;
+      });
+      assert.equal(out.commentAgain, "That comment is gone."); assert.equal(out.sessionAgain, "That session is no longer on the board.");
+      assert.equal(out.commentHidden, true, "Dismiss didn't undo the moderator's hide (comment)");
+      assert.equal(out.sessionHidden, true, "Dismiss didn't undo the moderator's hide (session)");
+      assert.equal(out.removePast, "This session has already started."); assert.equal(out.resultKept, true);
+      assert.equal(out.sexChange, "You're hosting a one-group session. Change it to Everyone first."); assert.equal(out.sexKept, "male");
+    });
+    await check("scan#55 the feed button is off while the link is being made (no second, dead link)", async () => {
+      await go(p, "sessions");
+      await p.evaluate(async () => {
+        const { api } = await import(new URL("js/api.js", location.href).href);
+        const real = api.calendarReset; window.__feedCalls = 0;
+        api.calendarReset = (...a) => { window.__feedCalls++; return new Promise((res) => setTimeout(res, 500)).then(() => real.apply(api, a)); };
+        window.__restoreFeed = () => { api.calendarReset = real; };
+      });
+      await p.locator("#feedBtn").scrollIntoViewIfNeeded(); await p.click("#feedBtn"); await p.waitForTimeout(300);
+      await p.click("#confirmYes"); await p.waitForTimeout(100);
+      assert.equal(await p.$eval("#feedBtn", (b) => b.disabled), true, "off during the call");
+      await p.$eval("#feedBtn", (b) => b.click()); await p.waitForTimeout(800);
+      assert.equal(await p.evaluate(() => window.__feedCalls), 1, "one call for two taps");
+      assert.equal(await p.$eval("#feedBtn", (b) => b.disabled), false, "back on once it's done");
+      await p.evaluate(() => window.__restoreFeed());
+    });
     await check("phone signed-in flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
     await p.context().close();
   }

@@ -772,6 +772,8 @@ import { initReviews } from "./reviews.js";
   $("#feedBtn").addEventListener("click", async () => {
     const replace = !!$("#feedBtn").dataset.replace;
     if (replace && !(await confirmBox("Replace your feed link?", "The link your calendar uses now stops working. You'll add the new one to your calendar again.", "Replace link"))) return;
+    if ($("#feedBtn").disabled) return;
+    $("#feedBtn").disabled = true;   // one link per tap: a second tap mid-call would make a link that's already dead (scan #55)
     try {
       const r = replace ? await api.calendarReset() : await api.calendarLink();
       if (state.me) state.me.feed = true;
@@ -783,6 +785,7 @@ import { initReviews } from "./reviews.js";
       $("#feedNote").hidden = false;
       if (r.url) try { await navigator.clipboard.writeText(r.url); toast("Feed link copied."); } catch (_e) { /* shown on the page */ }
     } catch (err) { toast(err.reason || err.message); }
+    finally { $("#feedBtn").disabled = false; }
   });
 
   /* ════════════ views (#board / #mine) ════════════ */

@@ -419,7 +419,13 @@ const demoApi = {
     }
     if (sex_boards !== undefined) me.sex_boards = sex_boards === true;
     if (level !== undefined) { if (level && !LEVELS.some((l) => l.id === level)) fail("Pick a level."); me.level = level || null; }
-    if (stats !== undefined) { const st = checkStats(stats); if (!st.ok) fail(st.reason); const { sex, ...rest } = st.value; me.stats = rest; if ("sex" in stats) me.sex = sex || null; }
+    if (stats !== undefined) {
+      const st = checkStats(stats); if (!st.ok) fail(st.reason); const { sex, ...rest } = st.value;
+      // a one-group session needs a host in that group, after posting too (scan #59)
+      if ("sex" in stats && (sex || null) !== (me.sex || null) && db.sessions.some((s) => s.host.id === me.id && Date.parse(s.starts_at) > Date.now() && !canJoinOpenTo(s.open_to, sex || null)))
+        fail("You're hosting a one-group session. Change it to Everyone first.");
+      me.stats = rest; if ("sex" in stats) me.sex = sex || null;
+    }
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
     db.sessions.forEach((s) => { if (s.host.id === me.id) s.host = { ...me }; s.partners = s.partners.map((p) => (p.id === me.id ? { ...me } : p)); });
     saveDemo(db); return { me: meOut(me) };
@@ -445,6 +451,8 @@ const demoApi = {
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can delete this session.");
+    // once it has started it stays: calling off a finished Test Day would wipe its witnessed results (scan #7)
+    if (Date.parse(s.starts_at) <= Date.now()) fail("This session has already started.");
     db.sessions = db.sessions.filter((x) => x.id !== id);
     db.results = db.results.filter((r) => r.session_id !== id);   // a called-off Test Day keeps no results (scan #7)
     saveDemo(db); return { ok: true };
@@ -469,7 +477,10 @@ const demoApi = {
   },
   async report(kind, id, reason, text) {
     const db = demo(); needMe(db);
-    if (kind === "comment") { const c = db.comments.find((x) => x.id === id); if (!c) fail("That comment is gone."); }
+    // what's hidden (by reports or a moderator) can't be reported back into the queue (scan #75)
+    if (kind === "comment") { const c = db.comments.find((x) => x.id === id); if (!c || c.hidden) fail("That comment is gone."); }
+    if (kind === "session") { const s = db.sessions.find((x) => x.id === id); if (!s || offBoard(db, s)) fail("That session is no longer on the board."); }
+    if (kind === "workout") { const w = db.workouts.find((x) => x.id === id); if (!w || !canSee(db, w)) fail("That workout is gone."); }
     if (kind === "message") { const m = db.messages.find((x) => x.id === id); if (!m || m.to !== db.me.id) fail("You can report messages sent to you."); }
     if (db.reports.some((r) => r.kind === kind && r.subject === id && r.reporter === db.me.id)) return { ok: true };   // once per person
     db.reports.push({ id: "r" + Date.now(), kind, subject: id, reason, text: String(text || "").slice(0, 280), at: new Date().toISOString(), reporter: db.me.id, count: 1, status: "open" });
@@ -823,7 +834,8 @@ const demoApi = {
     const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[r.kind];
     const item = list && list.find((x) => x.id === r.subject);
     if (item && hide) item.hidden = true;
-    else if (item && outcome === "dismissed") item.hidden = false;   // Dismiss puts back what the reports hid (scan #53)
+    // Dismiss puts back what the reports hid (scan #53), never what a moderator took down (scan #75)
+    else if (item && outcome === "dismissed" && !db.reports.some((x) => x.kind === r.kind && x.subject === r.subject && x.status === "actioned")) item.hidden = false;
     if (ban && sub && sub.member && db.members[sub.member.id]) db.members[sub.member.id].banned = true;
     // one decision closes every open report on the same thing
     db.reports.forEach((x) => { if (x.status === "open" && x.kind === r.kind && x.subject === r.subject) { x.status = outcome === "dismissed" ? "dismissed" : "actioned"; x.resolution = String(note || "").slice(0, 200); } });
