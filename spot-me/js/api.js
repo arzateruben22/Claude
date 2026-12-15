@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { LEVELS, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
+import { LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -165,7 +165,7 @@ const DEMO_KEY = "spotme_demo_v1";
 const SEED_V = 2;   // 2: sample sessions sit at gym hours (js/demo-seed.js). Older stores are tidied in demo(), never wiped.
 function seed(now = new Date()) {
   // sample members: made-up people with made-up numbers, metric
-  const H = (id, name, level, sex, stats, contact = "") => ({ id, name, level, sex, stats: { unit: "kg", ...stats }, contact });
+  const H = (id, name, level, sex, stats, contact = "") => ({ id, name, level, sex, stats: { unit: "kg", ...stats }, contact, sex_boards: true });   // sample people, on the Women's/Men's boards
   const hosts = {
     h1: H("h1", "Maya Lopez", "intermediate", "female", { height_cm: 165, weight_kg: 62, body_fat: 22, bench: 50, squat: 85, deadlift: 105, curl: 12, mile: 540, cardio: 40 }, "Sample: ig @maya.lifts"),
     h2: H("h2", "Dev Patel", "advanced", "male", { height_cm: 178, weight_kg: 84, body_fat: 14, bench: 145, squat: 190, deadlift: 220, curl: 34, mile: 450, cardio: 45 }),
@@ -300,9 +300,22 @@ function reviewsAbout(db, id, self) {
     recent: rows.filter((r) => r.note).slice(0, 5).map((r) => ({ ...(self ? { id: r.id } : {}), from: shortName((personOf(db, r.from) || { name: "Member" }).name), outcome: r.outcome, tags: r.tags, note: r.note, at: r.at, sample: !!r.sample })) };
 }
 const saveDemo = (db) => store.set(DEMO_KEY, db);
+const meOut = (me) => ({ ...me, feed: !!me.feed, sex_boards: me.sex_boards === true });
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 const view = (s, me) => ({ ...s, host: pub(s.host), partners: s.partners.map(pub), mine: !!me && s.host.id === me.id, joined: !!me && s.partners.some((p) => p.id === me.id) });
 const needMe = (db) => { if (!db.me) fail("Sign in first."); return db.me; };
+const isBanned = (db, id) => !!(personOf(db, id) || {}).banned;
+/** A session that was called off or taken down (demo: deleted, or hidden by reports or a moderator). */
+const offBoard = (db, s) => !!s.hidden || isBanned(db, s.host.id);
+/** On the Women's/Men's boards: you once you opt in; sample people are on them unless marked otherwise. */
+const onSexBoard = (p) => (p.id === "me" ? p.sex_boards === true : p.sex_boards !== false);
+const HIDE_AFTER_REPORTS = 3;
+/** A Women only / Men only session is hosted by someone in that group (scan #59). */
+function hostGroup(openTo, me) {
+  if (canJoinOpenTo(openTo, me.sex || null)) return;
+  const o = OPEN_TO.find((x) => x.id === openTo);
+  fail(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`);
+}
 const myOpen = (db, me) => db.sessions.find((s) => s.host.id === me.id && Date.parse(s.starts_at) > Date.now());
 
 const linkOf = (db, a, b) => db.links.find((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
@@ -311,10 +324,11 @@ function memberOf(db, id) {
   if (!m) return null;
   const link = me && id !== "me" ? linkOf(db, me.id, id) : null;
   const connection = id === (me && me.id) ? "self" : !me || !link ? "none"
-    : link.status === "accepted" ? "connected" : link.status === "pending" ? (link.from === me.id ? "outgoing" : "incoming") : link.from === me.id ? "outgoing" : "none";
+    : link.status === "accepted" ? "connected" : link.status === "pending" ? (link.from === me.id ? "outgoing" : "incoming")
+    : link.status === "declined" && link.from === me.id && !link.ended ? "outgoing" : "none";
   const open = connection === "self" || connection === "connected";
   return { id: m.id, name: shortName(m.name), level: m.level || null, connection, note: connection === "incoming" ? link.note : "", sample: id !== "me",
-    ...(open ? { sex: m.sex || null, stats: m.stats || {}, contact: m.contact || "" } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
+    ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
 
 /* ── training (demo) ── */
@@ -394,21 +408,27 @@ const needMod = (db) => { const me = needMe(db); if (me.role !== "moderator") fa
 const demoApi = {
   async board() {
     const db = demo();
-    return { me: db.me ? { ...db.me } : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now()).map((s) => view(s, db.me)) };
+    return { me: db.me ? meOut(db.me) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && !offBoard(db, s)).map((s) => view(s, db.me)) };
   },
-  async saveProfile({ name, level, stats, contact }) {
+  async saveProfile({ name, level, stats, contact, sex_boards }) {
     const db = demo(); const me = needMe(db);
-    if (name != null) { const n = checkName(name); if (!n.ok) fail(n.reason); me.name = n.value; }
+    if (name != null) {
+      const n = checkName(name); if (!n.ok) fail(n.reason);
+      if (me.banned && n.value !== me.name) fail("Your account can't change its name right now. Contact the moderators if you think that's a mistake.");
+      me.name = n.value;
+    }
+    if (sex_boards !== undefined) me.sex_boards = sex_boards === true;
     if (level !== undefined) { if (level && !LEVELS.some((l) => l.id === level)) fail("Pick a level."); me.level = level || null; }
     if (stats !== undefined) { const st = checkStats(stats); if (!st.ok) fail(st.reason); const { sex, ...rest } = st.value; me.stats = rest; if ("sex" in stats) me.sex = sex || null; }
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
     db.sessions.forEach((s) => { if (s.host.id === me.id) s.host = { ...me }; s.partners = s.partners.map((p) => (p.id === me.id ? { ...me } : p)); });
-    saveDemo(db); return { me: { ...me } };
+    saveDemo(db); return { me: meOut(me) };
   },
   async post(input) {
     const db = demo(); const me = needMe(db);
     if (myOpen(db, me)) fail("You already have an open session. Edit or delete it to post a new one.");
     const c = checkSession({ ...input, tz: TZ }); if (!c.ok) fail(c.reason);
+    hostGroup(c.value.open_to, me);
     const s = { id: "m" + Date.now(), host: { ...me }, ...c.value, partners: [], created_at: new Date().toISOString() };
     db.sessions.push(s); saveDemo(db); return { session: view(s, me) };
   },
@@ -417,6 +437,7 @@ const demoApi = {
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can edit this session.");
     const c = checkSession({ ...input, tz: s.tz || TZ }); if (!c.ok) fail(c.reason);
+    hostGroup(c.value.open_to, me);
     if (c.value.partners_wanted < s.partners.length) fail(`${s.partners.length} people have joined. Partners wanted can't go below that.`);
     Object.assign(s, c.value); saveDemo(db); return { session: view(s, me) };
   },
@@ -424,13 +445,16 @@ const demoApi = {
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.host.id !== me.id) fail("Only the host can delete this session.");
-    db.sessions = db.sessions.filter((x) => x.id !== id); saveDemo(db); return { ok: true };
+    db.sessions = db.sessions.filter((x) => x.id !== id);
+    db.results = db.results.filter((r) => r.session_id !== id);   // a called-off Test Day keeps no results (scan #7)
+    saveDemo(db); return { ok: true };
   },
   async join(id) {
     const db = demo(); const me = needMe(db);
     if (needsName(me.name)) fail(NAME_FIRST);
     const s = db.sessions.find((x) => x.id === id);
-    if (!s || Date.parse(s.starts_at) <= Date.now()) fail("This session has already started.");
+    if (!s || offBoard(db, s)) fail("That session is no longer on the board.");
+    if (Date.parse(s.starts_at) <= Date.now()) fail("This session has already started.");
     if (s.host.id === me.id) fail("You're hosting this one.");
     if (s.partners.some((p) => p.id === me.id)) fail("You've already joined.");
     if (s.partners.length >= s.partners_wanted) fail("This session is full.");
@@ -447,10 +471,22 @@ const demoApi = {
     const db = demo(); needMe(db);
     if (kind === "comment") { const c = db.comments.find((x) => x.id === id); if (!c) fail("That comment is gone."); }
     if (kind === "message") { const m = db.messages.find((x) => x.id === id); if (!m || m.to !== db.me.id) fail("You can report messages sent to you."); }
+    if (db.reports.some((r) => r.kind === kind && r.subject === id && r.reporter === db.me.id)) return { ok: true };   // once per person
     db.reports.push({ id: "r" + Date.now(), kind, subject: id, reason, text: String(text || "").slice(0, 280), at: new Date().toISOString(), reporter: db.me.id, count: 1, status: "open" });
+    // three open reports from members in good standing hide it; a banned reporter's never count (scan #63)
+    const good = new Set(db.reports.filter((r) => r.status === "open" && r.kind === kind && r.subject === id && !isBanned(db, r.reporter)).map((r) => r.reporter));
+    const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[kind];
+    const item = list && list.find((x) => x.id === id);
+    if (item && good.size >= HIDE_AFTER_REPORTS) item.hidden = true;
     saveDemo(db); return { ok: true };
   },
-  async calendarLink() { return { url: "" }; },
+  /* demo: there's no real calendar feed, so no link; the page still shows the once-only flow */
+  async calendarLink() {
+    const db = demo(); const me = needMe(db);
+    if (me.feed) fail("You already have a feed link. Replace it if you need a new one (the old one stops working).");
+    me.feed = true; saveDemo(db); return { url: "" };
+  },
+  async calendarReset() { const db = demo(); const me = needMe(db); me.feed = true; saveDemo(db); return { url: "" }; },
   async toReview() {
     const db = demo(), me = needMe(db);
     const done = new Set((db.reviews || []).filter((r) => r.from === me.id).map((r) => `${r.session_id}:${r.about}`));
@@ -493,9 +529,12 @@ const demoApi = {
     if (needsName(me.name)) fail(NAME_FIRST);
     if (!db.members[id]) fail("That member isn't here.");
     const hit = contactIn(note); if (hit) fail(`Take out "${hit}". Share contact details once you're connected.`);
-    const link = linkOf(db, me.id, id);
+    const link = linkOf(db, me.id, id), clean = String(note || "").slice(0, 80);
+    // as on the server: a row is never deleted; asking again reuses it quietly and a decline stays a decline (scan #52)
     if (link && link.from === id && link.status === "pending") link.status = "accepted";
-    else if (!link) db.links.push({ from: me.id, to: id, status: "pending", note: String(note || "").slice(0, 80) });
+    else if (link && link.from === me.id && link.status === "declined") link.ended = false;
+    else if (link && link.status !== "accepted" && link.status !== "pending") Object.assign(link, { from: me.id, to: id, status: "pending", note: clean, ended: false });
+    else if (!link) db.links.push({ from: me.id, to: id, status: "pending", note: clean });
     saveDemo(db);
     // sample members say yes after a moment, so the demo can show a connection
     setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; saveDemo(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
@@ -507,7 +546,14 @@ const demoApi = {
     if (!link) fail("That request is gone.");
     link.status = accept ? "accepted" : "declined"; saveDemo(db); return { member: memberOf(db, id) };
   },
-  async disconnect(id) { const db = demo(); const me = needMe(db); db.links = db.links.filter((l) => l !== linkOf(db, me.id, id)); saveDemo(db); return { ok: true }; },
+  /** Cancel my request (withdrawn) or end a connection (ended). Nothing is deleted and nobody is told. */
+  async disconnect(id) {
+    const db = demo(); const me = needMe(db); const l = linkOf(db, me.id, id);
+    if (l && l.status === "accepted") l.status = "ended";
+    else if (l && l.status === "pending" && l.from === me.id) l.status = "withdrawn";
+    else if (l && l.status === "declined" && l.from === me.id) l.ended = true;
+    saveDemo(db); return { ok: true };
+  },
   async connections() {
     const db = demo(); const me = needMe(db);
     const all = db.links.filter((l) => l.from === me.id || l.to === me.id).map((l) => memberOf(db, l.from === me.id ? l.to : l.from)).filter(Boolean);
@@ -527,7 +573,7 @@ const demoApi = {
     const patch = statsFrom(w, me.stats || {});
     if (Object.keys(patch).length) me.stats = { ...(me.stats || {}), ...patch };
     db.workouts.push(w); saveDemo(db);
-    return { workout: workoutView(db, w), prs: w.prs, stats: patch, me: { ...me } };
+    return { workout: workoutView(db, w), prs: w.prs, stats: patch, me: meOut(me) };
   },
   async deleteWorkout(id) {
     const db = demo(); const me = needMe(db);
@@ -550,7 +596,7 @@ const demoApi = {
   async comments(id) {
     const db = demo(); const w = db.workouts.find((x) => x.id === id); if (!w || !canSee(db, w)) fail("That workout is gone.");
     const me = db.me;
-    return { comments: db.comments.filter((c) => c.wid === id && !c.hidden).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => ({
+    return { comments: db.comments.filter((c) => c.wid === id && !c.hidden && (c.author === (me && me.id) || !isBanned(db, c.author))).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => ({
       id: c.id, body: c.body, created_at: c.created_at, author: pub(personOf(db, c.author) || { id: c.author, name: "Member" }),
       mine: !!me && c.author === me.id, can_delete: !!me && (c.author === me.id || w.author === me.id) })) };
   },
@@ -583,23 +629,25 @@ const demoApi = {
   },
   async memberWorkouts(id) {
     const db = demo();
+    if (id !== (db.me && db.me.id) && isBanned(db, id)) return { workouts: [] };   // a banned member's workouts aren't served (scan #47)
     return { workouts: db.workouts.filter((w) => w.author === id && canSee(db, w)).sort(newest).slice(0, 30).map((w) => workoutView(db, w)) };
   },
   /** kind: maxes | week | consistency | connections. opts: { metric, event, sex, gym } */
   async leaderboard(kind = "maxes", opts = {}) {
     const db = demo(); const me = db.me; const today = todayIn(TZ), start = weekStart(today);
-    const ok = (p) => p && !p.banned && (!opts.sex || p.sex === opts.sex);
+    const ok = (p) => p && !p.banned && (!opts.sex || (p.sex === opts.sex && onSexBoard(p)));   // opt-in only (scan #21)
     const row = (p, value, extra = {}) => ({ member: pub(p), me: !!me && p.id === me.id, sample: p.id !== "me", value, ...extra });
     const everyone = [...Object.values(db.members), ...(me ? [me] : [])];
     if (kind === "maxes") {
       const event = opts.event || "total";
-      const res = db.results.filter((r) => r.status === "confirmed" && (!opts.gym || r.gym === opts.gym));
+      const gone = (r) => { const s = db.sessions.find((x) => x.id === r.session_id); return !!s && !!s.hidden; };   // a Test Day taken down counts for nothing
+      const res = db.results.filter((r) => r.status === "confirmed" && !gone(r) && (!opts.gym || r.gym === opts.gym));
       const rows = maxesBoard(res, event).map((r) => ({ r, p: personOf(db, r.lifter_id) })).filter(({ p }) => ok(p)).map(({ r, p }) => row(p, r.score, r));
       return { rows, gyms: [...new Set(db.results.filter((r) => r.status === "confirmed").map((r) => r.gym))].sort(), week_start: start };
     }
     if (kind === "week") {
       const metric = opts.metric || "volume_bw";
-      const rows = everyone.filter(ok).map((p) => row(p, boardScore(db.workouts.filter((w) => w.author === p.id && w.done_on >= start && !w.hidden && w.visibility === "everyone" && (w.confirmed || []).length), metric, (p.stats || {}).weight_kg),
+      const rows = everyone.filter(ok).map((p) => row(p, boardScore(db.workouts.filter((w) => w.author === p.id && w.done_on >= start && !w.hidden && !w.rejected && w.visibility === "everyone" && (w.confirmed || []).length), metric, (p.stats || {}).weight_kg),
         { noWeight: metric === "volume_bw" && !(p.stats || {}).weight_kg })).filter((r) => r.value > 0 || r.me).sort((a, b) => b.value - a.value);
       return { rows, week_start: start };
     }
@@ -621,7 +669,8 @@ const demoApi = {
   async confirmWorkout(id) {
     const db = demo(); const me = needMe(db);
     const w = db.workouts.find((x) => x.id === id);
-    if (!w || !(w.with || []).includes(me.id) || w.author === me.id) fail("Only a partner tagged on this workout can confirm it.");
+    if (!w || !(w.with || []).includes(me.id) || w.author === me.id || w.visibility === "only_me") fail("Only a partner tagged on this workout can confirm it.");
+    if (w.rejected) fail("A moderator kept this workout off the boards.");
     if (!isConnected(db, me.id, w.author)) fail("You can confirm workouts for people you're connected with.");
     if ((w.confirmed || []).includes(me.id)) return { workout: workoutView(db, w) };
     const month = w.done_on.slice(0, 7);
@@ -633,8 +682,8 @@ const demoApi = {
   async toConfirm() {
     const db = demo(); const me = needMe(db);
     const since = addDays(todayIn(TZ), -14);
-    const workouts = db.workouts.filter((w) => w.done_on >= since && w.author !== me.id && (w.with || []).includes(me.id) && !(w.confirmed || []).includes(me.id)).map((w) => workoutView(db, w));
-    const mineIn = new Set(db.sessions.filter((s) => s.focus === TEST_DAY && (s.host.id === me.id || s.partners.some((p) => p.id === me.id))).map((s) => s.id));
+    const workouts = db.workouts.filter((w) => w.done_on >= since && w.author !== me.id && (w.with || []).includes(me.id) && !(w.confirmed || []).includes(me.id) && w.visibility !== "only_me" && !w.rejected && !w.hidden).map((w) => workoutView(db, w));
+    const mineIn = new Set(db.sessions.filter((s) => s.focus === TEST_DAY && !s.hidden && (s.host.id === me.id || s.partners.some((p) => p.id === me.id))).map((s) => s.id));
     const results = db.results.filter((r) => r.status === "pending" && mineIn.has(r.session_id) && r.lifter_id !== me.id && r.entered_by !== me.id).length;
     return { workouts, results };
   },
@@ -642,13 +691,14 @@ const demoApi = {
   async testDays() {
     const db = demo(); const me = needMe(db);
     const since = Date.now() - 14 * 864e5;
-    const list = db.sessions.filter((s) => s.focus === TEST_DAY && Date.parse(s.starts_at) <= Date.now() && Date.parse(s.starts_at) > since && (s.host.id === me.id || s.partners.some((p) => p.id === me.id)));
+    const list = db.sessions.filter((s) => s.focus === TEST_DAY && !s.hidden && Date.parse(s.starts_at) <= Date.now() && Date.parse(s.starts_at) > since && (s.host.id === me.id || s.partners.some((p) => p.id === me.id)));
     return { testDays: list.sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((s) => testDayView(db, s)) };
   },
   async recordResult(sessionId, input) {
     const db = demo(); const me = needMe(db);
     const s = db.sessions.find((x) => x.id === sessionId);
     if (!s || s.focus !== TEST_DAY || s.host.id !== me.id) fail("Only the host records Test Day results.");
+    if (s.hidden) fail("That Test Day was called off.");
     if (Date.parse(s.starts_at) > Date.now()) fail("Record results once the Test Day has started.");
     if (Date.now() - Date.parse(s.starts_at) > 7 * 864e5) fail("Results can be added for 7 days after a Test Day.");
     if (![s.host.id, ...s.partners.map((p) => p.id)].includes(input.lifter_id)) fail("Pick someone who was at this Test Day.");
@@ -672,6 +722,7 @@ const demoApi = {
     const r = db.results.find((x) => x.id === id);
     const s = r && db.sessions.find((x) => x.id === r.session_id);
     if (!r || !s || ![s.host.id, ...s.partners.map((p) => p.id)].includes(me.id)) fail("Only someone who was at the Test Day can confirm.");
+    if (s.hidden) fail("That Test Day was called off.");
     if (r.lifter_id === me.id) fail("Someone else has to confirm your own result.");
     if (r.entered_by === me.id) fail("Another attendee has to confirm the results you entered.");
     if (r.status !== "pending") return { ok: true, status: r.status };
@@ -711,7 +762,7 @@ const demoApi = {
   },
   async saveSettings({ email_ok }) {
     const db = demo(); const me = needMe(db);
-    me.email_ok = !!email_ok; saveDemo(db); return { me: { ...me } };
+    me.email_ok = !!email_ok; saveDemo(db); return { me: meOut(me) };
   },
   async deleteAccount() {
     const db = demo(); const me = needMe(db);
@@ -744,7 +795,7 @@ const demoApi = {
         lifts: [{ ex: "deadlift", sets: [{ reps: 3, kg: 300 }] }], cardio: [], duration_min: 50, prs: [], created_at: new Date().toISOString(), flags: [{ ex: "deadlift", why: "above_elite", value: 330, limit: 324 }] });
       db.results.push({ id: "tr-flag", session_id: "past-x", lifter_id: "h6", event: "bench", value: 140, bodyweight_kg: 66, gym: "Campus Rec Center", done_on: addDays(todayIn(TZ), -4), entered_by: "h1", confirmed_by: "h3", status: "flagged", sample: true });
     }
-    saveDemo(db); return { me: { ...me } };
+    saveDemo(db); return { me: meOut(me) };
   },
   async modFlags() {
     const db = demo(); needMod(db);
@@ -769,11 +820,10 @@ const demoApi = {
     const db = demo(); needMod(db);
     const r = db.reports.find((x) => x.id === id); if (!r) fail("That report is gone.");
     const sub = reportSubject(db, r);
-    if (hide) {
-      const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[r.kind];
-      const item = list && list.find((x) => x.id === r.subject); if (item) item.hidden = true;
-      if (r.kind === "session") db.sessions = db.sessions.filter((x) => !x.hidden);
-    }
+    const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[r.kind];
+    const item = list && list.find((x) => x.id === r.subject);
+    if (item && hide) item.hidden = true;
+    else if (item && outcome === "dismissed") item.hidden = false;   // Dismiss puts back what the reports hid (scan #53)
     if (ban && sub && sub.member && db.members[sub.member.id]) db.members[sub.member.id].banned = true;
     // one decision closes every open report on the same thing
     db.reports.forEach((x) => { if (x.status === "open" && x.kind === r.kind && x.subject === r.subject) { x.status = outcome === "dismissed" ? "dismissed" : "actioned"; x.resolution = String(note || "").slice(0, 200); } });
@@ -790,6 +840,7 @@ const liveApi = {
   join: (id) => call("join", { id }),
   leave: (id) => call("leave", { id }),
   calendarLink: () => call("calendar_link"),
+  calendarReset: () => call("calendar_reset"),
   member: (id) => call("member", { id }),
   connect: (id, note) => call("connect", { id, note }),
   respond: (id, accept) => call("respond", { id, accept }),

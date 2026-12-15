@@ -50,6 +50,31 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice 1b): **Moderation, Test Day results, privacy of reads, the calendar link, disconnect** (scan #7, #86,
+  #58, #85 (the `record_result` half), #11, #54, #15, #78, #53, #75, #63, #47, #9, #76 (the read filters), #55, #79, #52,
+  #59, #21, #56, #80, #129). A Test Day the host called off, or one taken down, is no longer listed, takes no results
+  ("That Test Day was called off.") and its results leave Verified maxes; one pending result per lifter and lift
+  (`test_results_one_pending`), so a double tap stores one row. "Only me" tags nobody, and an older tagged one never
+  reaches the partner's confirm box or `confirm_workout`. A moderator's "keep it off" (`rejected_at`) holds on every board
+  and refuses a later confirm. Dismiss puts back the session, workout or comment the reports hid; reports from banned
+  members don't count toward the 3-report hide; a banned member can't rename; a banned member's workouts and comments
+  aren't served to others; a banned host's session leaves the board, can't be joined (`lift_join` answers `gone`) and
+  sends no reminders. The calendar feed link is made once ("Create my feed link"); after that the button is "Replace my
+  feed link (the old one stops working)" behind a confirm (`calendar_reset`), and the box shows in the demo too.
+  `disconnect` never deletes: my request becomes `withdrawn`, a connection `ended`, a declined request stays declined
+  (the asker just stops seeing it as pending), nobody is told, 20 a day; asking again reuses the row with no email.
+  Women's/Men's boards list only members who switch on "Show me on the Women's/Men's boards" (profile sheet, off by
+  default); member views no longer carry sex (your own still does); a Women only / Men only session needs a host whose
+  profile is in that group, the post sheet offers only that option and says it shows. The schema adds the role check on
+  the upgrade path. "Anyone can report a result" is gone from the Test Days explainer.
+  Still open from these findings: banning a member doesn't yet call off their upcoming sessions or take them out of
+  sessions they joined (LK3, `lift_release`); hiding a session doesn't email its partners (#76); the owner of auto-hidden
+  content isn't told (#53); Delete/Edit double emails (#85, LK2b).
+  Tests: `scan#7`, `scan#85`, `scan#11`, `scan#54`, `scan#53`, `scan#63`, `scan#47`, `scan#21` (train);
+  `scan#63`, `scan#47`, `scan#55`, `scan#52/GC-S23/GC-S24(disconnect)`, `scan#21`, `scan#59` (server); new
+  `server/scripts/test-sql.mjs` on PGlite: `LS7.3#1`, `LS7.3#4`, `scan#129`, `scan#85`, `scan#47`; e2e `scan#55`, `scan#58`,
+  `scan#21`, `scan#59`.
+
 - Dec 2026 (Slice 1a review): **What the Slice 1a review found** (scan #69, #3/#82, #0/#46/#72, #51, #62, all still
   reproducing). Refused calls no longer use up the allowance: `guard.ts` splits `tooMany` into `atLimit` (looks) and
   `noteCall` (writes), and `post`, `edit` and `join` write only after the database said yes, so five "You already have an

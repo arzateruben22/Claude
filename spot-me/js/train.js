@@ -277,7 +277,9 @@ export function initTrain(ctx) {
         <span class="lb-val">${x.noWeight && x.me ? `<button type="button" class="link-btn" data-open-profile>Add bodyweight</button>` : esc(fmt(x))}</span></li>`).join("")
       : `<li class="empty"><h3>No one here yet</h3><p class="muted small">${lb.kind === "maxes" ? "Results show up after a Test Day. Post one from the board: pick Test day as the focus." : lb.kind === "week" ? "Train with someone, tag them, and ask them to confirm." : "Log a workout to get on the board."}</p>${lb.kind === "maxes" ? `<button type="button" class="btn btn-secondary btn-sm" data-post-testday>Post a Test Day</button>` : ""}</li>`;
     const mine = r.rows.find((x) => x.me);
-    if (signedIn() && !mine && r.rows.length) el.insertAdjacentHTML("beforeend", `<li class="lb-row lb-note small muted">${lb.kind === "maxes" ? "You're not on this board yet. Go to a Test Day to get a verified result." : lb.kind === "week" ? "None of your workouts this week are confirmed yet." : "You're not on this board yet."}</li>`);
+    // the Women's / Men's boards list only members who chose to be on them (scan #21): say so, and where to turn it on
+    if (lb.sex && signedIn() && !mine) el.insertAdjacentHTML("beforeend", `<li class="lb-row lb-note small muted"><span>Only members who chose to be on this board are listed. <button type="button" class="link-btn" data-open-profile>Choose in your profile</button></span></li>`);
+    else if (signedIn() && !mine && r.rows.length) el.insertAdjacentHTML("beforeend", `<li class="lb-row lb-note small muted">${lb.kind === "maxes" ? "You're not on this board yet. Go to a Test Day to get a verified result." : lb.kind === "week" ? "None of your workouts this week are confirmed yet." : "You're not on this board yet."}</li>`);
   }
   $("#lbKind").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b) { lb.kind = b.dataset.kind; drawBoards(); } });
   $("#lbMetric").addEventListener("click", (e) => { const b = e.target.closest("[data-metric]"); if (!b) return; if (lb.kind === "maxes") lb.event = b.dataset.metric; else lb.metric = b.dataset.metric; drawBoards(); });

@@ -388,6 +388,55 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       const w = await p.$$eval(".bn-expand .bn-label", (a) => a.map((l) => Math.round(l.getBoundingClientRect().width)));
       assert.equal(w.filter((x) => x > 0).length, 1, "label widths " + w);
     });
+    await check("scan#55 feed link is created once; Replace asks first", async () => {
+      await go(p, "sessions");
+      assert.ok(await p.isVisible("#feedBox"), "the calendar feed box shows in the demo too");
+      assert.equal(await text(p, "#feedBtn"), "Create my feed link");
+      await p.locator("#feedBtn").scrollIntoViewIfNeeded(); await p.click("#feedBtn"); await p.waitForTimeout(300);
+      assert.match(await text(p, "#feedNote"), /^Demo: no real link/);
+      assert.equal(await text(p, "#feedBtn"), "Replace my feed link (the old one stops working)");
+      assert.ok(await p.$eval("#feedBtn", (b) => b.scrollWidth <= b.clientWidth + 1), "the label fits inside its button (it wraps on small phones)");
+      await shot(p, "phone-sessions-feed-link");
+      await p.click("#feedBtn"); await p.waitForTimeout(300);
+      assert.ok(await p.evaluate(() => document.querySelector("#confirmSheet").open), "Replace asks first");
+      assert.match(await text(p, "#confirmBody"), /stops working/);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      await p.reload(); await p.waitForTimeout(1100); await go(p, "sessions");
+      assert.equal(await text(p, "#feedBtn"), "Replace my feed link (the old one stops working)", "after a reload it still knows there's a link");
+      await noHScroll(p);
+    });
+    await check("scan#58 Test Days: no \"Anyone can report\" line", async () => {
+      await go(p, "feed"); await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(400);
+      assert.ok(!(await p.evaluate(() => document.body.textContent)).includes("Anyone can report"));
+    });
+    await check("scan#21 Women's/Men's boards: off until you choose, then you're listed", async () => {
+      await p.click("#lbKind [data-kind=consistency]"); await p.waitForTimeout(300);
+      await p.click("#lbFilter [data-sex=male]"); await p.waitForTimeout(400);
+      assert.ok(!(await p.$$eval("#lbList .lb-row .who", (a) => a.map((b) => b.textContent))).includes("You"), "not listed before opting in");
+      assert.match(await text(p, "#lbList .lb-note"), /Only members who chose to be on this board/);
+      await shot(p, "phone-boards-men-note");
+      await p.click("#lbList .lb-note [data-open-profile]"); await p.waitForTimeout(500);
+      assert.equal(await p.isChecked("#prSexBoards"), false, "off by default");
+      assert.equal(await text(p, "#prSexBoardsLabel"), "Show me on the Men's boards");
+      await p.locator("#prSexBoards").scrollIntoViewIfNeeded();
+      await shot(p, "phone-profile-sex-boards");
+      await p.check("#prSexBoards"); await p.click("#profileForm button[type=submit]"); await p.waitForTimeout(700);
+      await go(p, "feed"); await p.click("#feedTabs [data-tab=boards]"); await p.waitForTimeout(300);
+      await p.click("#lbKind [data-kind=consistency]"); await p.waitForTimeout(300);
+      await p.click("#lbFilter [data-sex=male]"); await p.waitForTimeout(400);
+      assert.ok((await p.$$eval("#lbList .lb-row .who", (a) => a.map((b) => b.textContent))).includes("You"), "listed once chosen");
+      await p.click("#feedTabs [data-tab=feed]"); await p.waitForTimeout(300);
+    });
+    await check("scan#59 post: only the group that fits your profile, and the hint says what it shows", async () => {
+      await go(p, "partners"); await p.click("#postBtn"); await p.waitForTimeout(500);
+      const chips = await p.$$eval("#pOpenTo .chip", (a) => a.filter((c) => !c.hidden).map((c) => c.dataset.open));
+      assert.deepEqual(chips, ["everyone", "men"], "a Men profile isn't offered Women only");
+      await p.click("#pOpenTo [data-open=men]");
+      assert.match(await text(p, "#pOpenToHint"), /Shows you're a man to everyone who sees the session/);
+      await p.locator("#pOpenTo").scrollIntoViewIfNeeded();
+      await shot(p, "phone-post-open-to");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    });
     await check("phone signed-in flows: no console errors, no sideways scroll", async () => { await noHScroll(p); noErrors(p); });
     await p.context().close();
   }
