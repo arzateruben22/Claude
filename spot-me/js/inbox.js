@@ -9,7 +9,7 @@
 
 import { api, signedIn, viewerTz, demoRunOut, demoJump } from "./api.js";
 import { gateModel, drawGate, tickGates } from "./gate.js";
-import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn, LATE_BADGE } from "./levels.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, whenLabel, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn, LATE_BADGE } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -162,11 +162,19 @@ export function initSessions(ctx) {
     let i = 0;
     const groups = [];
     for (const a of list) {
-      if (a.type !== "request") continue;   // asks to train arrive with their cards in slice LK7
+      if (a.type === "ask") { groups.push({ ask: a.ask }); continue; }
+      if (a.type !== "request") continue;
       const g = groups.find((x) => x.sid === a.session.id);
       if (g) g.items.push(a); else groups.push({ sid: a.session.id, s: a.session, items: [a] });
     }
     for (const g of groups) {
+      if (g.ask) {
+        const k = g.ask, p = passing.get(`ask|${k.id}`);
+        const coral = !p && primary && primary.type === "answer" && i === 0;
+        if (!p) i++;
+        out.push(askCardHtml(k, p, coral));
+        continue;
+      }
       const spots = Math.max(0, (g.s.partners_wanted || 1) - ((g.s.partners || []).length));
       const line = rivalsLine(g.items.length, spots);
       if (line) out.push(`<li class="rq-rivals small muted" data-rivals="${esc(g.sid)}">${esc(line)}</li>`);
@@ -191,6 +199,28 @@ export function initSessions(ctx) {
     }
     return out.join("");
   }
+  /* an ask to train (SPEC 5.4, GC 3.6): Lock in · Another time · Can't; Can't has the same 5-second Undo, and its line
+     carries "Only partners can ask me" (asks_from → connections, in place) */
+  const askWhen = (k) => whenLabel(k.date, k.start_min, new Date(serverNow()), k.tz || viewerTz, viewerTz);
+  const byLabel = (iso, tz) => { const t = new Date(Date.parse(iso)); return whenLabel(ymdIn(t, tz || viewerTz), minutesIn(t, tz || viewerTz), new Date(serverNow()), tz || viewerTz, viewerTz); };
+  function askCardHtml(k, p, coral) {
+    const w = k.with || {}, lv = levelById(w.level);
+    const only = onlyDone ? `<span class="ak-done">Done.</span>` : `<button type="button" class="link-btn" data-act="ask-only">Only partners can ask me</button>`;
+    const acts = p ? (p.told ? `<p class="rq-told" role="status">Told ${esc(name(w))}, kindly.</p>`
+      : `<p class="rq-passed" role="status">Passed. <button type="button" class="link-btn" data-act="ask-undo">Undo</button></p><p class="ak-only">${only}</p>`)
+      : `<button type="button" class="btn ${coral ? "btn-brand" : "btn-primary"} btn-sm" data-act="ask-lock">Lock in</button>
+         <button type="button" class="btn btn-secondary btn-sm" data-act="ask-other">Another time</button>
+         <button type="button" class="btn btn-secondary btn-sm" data-act="ask-cant">Can't</button>`;
+    return `<li class="card rq-card ak-card" data-ask="${esc(k.id)}" data-who="${esc(w.id)}">
+      <div class="rq-top"><button type="button" class="avatar rq-av" data-member="${esc(w.id)}"><span aria-hidden="true">${esc(initials(name(w)))}</span><span class="sr-only">${esc(name(w))}: see profile</span>${lv ? `<span class="dot ${esc(lv.id)}" aria-hidden="true"></span>` : ""}</button>
+        <p class="rq-who"><button type="button" class="who" data-member="${esc(w.id)}">${esc(name(w))}</button> <span class="muted">asked you to train</span>${w.shows_up ? ` <span class="pill pill-ok pill-xs">Shows up</span>` : ""}${sample(w)}</p></div>
+      <p class="rq-what">${esc(k.focus)} · ${esc(askWhen(k))} · ${esc(k.gym)}</p>
+      <p class="rq-when small muted">Answer by ${esc(byLabel(k.expires_at, k.tz))}</p>
+      <div class="rq-acts ak-acts">${acts}</div>
+      <p class="form-error" role="alert"></p>
+    </li>`;
+  }
+  let onlyDone = false;
   /* ── the Locked in card (SPEC 5.4), drawn from lockPhase() alone: ahead · soon · checkin · here · both (over: gone) ── */
   const allHere = (l) => (l.people || []).length > 0 && (l.people || []).every((p) => p.here);
   const phaseOf = (l) => lockPhase({ starts_at: l.session.starts_at, me_here: !!l.me_here, all_here: allHere(l) }, serverNow());
@@ -315,6 +345,13 @@ export function initSessions(ctx) {
     else mountGate(l);
   }
   function waitingHtml(w) {
+    if (w.type === "ask") {
+      const k = w.ask;
+      return `<li class="wt-row" data-ask="${esc(k.id)}">
+        <p class="wt-line">Asked <b>${esc(name(k.with))}</b> to train · ${esc(k.focus)} · ${esc(askWhen(k))} · answer by ${esc(byLabel(k.expires_at, k.tz))}${k.with && k.with.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}</p>
+        <div class="wt-acts"><button type="button" class="link-btn" data-act="ask-withdraw">Withdraw</button></div>
+      </li>`;
+    }
     const s = w.session;
     const closes = w.closes_at ? fmtTime(minutesIn(new Date(Date.parse(w.closes_at)), s.tz || viewerTz)) : "";
     return `<li class="wt-row" data-id="${esc(s.id)}">
@@ -350,12 +387,14 @@ export function initSessions(ctx) {
   }
   /* the one coral (primaryOf): an open check-in's I'm here, else the first Lock in (the requests I'm passing on set aside),
      else the first Review, else Post */
-  const primaryNow = () => primaryOf({ ...box, answer: (box.answer || []).filter((a) => a.type !== "request" || !passing.has(`${a.session.id}|${a.from.id}`)) }, lastReviews, serverNow());
+  const passed = (a) => (a.type === "ask" ? passing.has(`ask|${a.ask.id}`) : a.type === "request" && passing.has(`${a.session.id}|${a.from.id}`));
+  const primaryNow = () => primaryOf({ ...box, answer: (box.answer || []).filter((a) => !passed(a)) }, lastReviews, serverNow());
+  const answerable = (b) => (b.answer || []).filter((a) => a.type === "request" || a.type === "ask");
   let lastReviews = [];
   function draw(b, reviews) {
     box = b; lastReviews = reviews || [];
     const primary = primaryNow();
-    const answer = (b.answer || []).filter((a) => a.type === "request");
+    const answer = answerable(b);
     const locked = (b.locked || []).filter((l) => phaseOf(l) !== "over"), waiting = b.waiting || [], recent = b.recent || [];
     $("#answerWrap").hidden = !answer.length;
     $("#answerN").textContent = answer.length ? `· ${answer.length}` : "";
@@ -417,6 +456,17 @@ export function initSessions(ctx) {
     const p = passing.get(key); if (!p || p.told) return;
     clearTimeout(p.timer);
     const [sid, who] = key.split("|");
+    if (sid === "ask") {
+      try {
+        await api.askRespond(who, false);
+        p.told = true; redrawCard();
+        setTimeout(() => { passing.delete(key); refresh(); }, TOLD_MS);
+      } catch (err) {
+        passing.delete(key); await refresh();
+        errIn(document.querySelector(`.ak-card[data-ask="${CSS.escape(who)}"]`), err.reason || err.message);
+      }
+      return;
+    }
     try {
       await api.decline(sid, who);
       p.told = true; redrawCard();
@@ -430,8 +480,7 @@ export function initSessions(ctx) {
   function redrawCard() {
     if (!box) return;
     const primary = primaryNow();
-    const answer = (box.answer || []).filter((a) => a.type === "request");
-    $("#answerList").innerHTML = answerHtml(answer, primary);
+    $("#answerList").innerHTML = answerHtml(answerable(box), primary);
     const reviewOn = primary && primary.type === "review", postOn = primary && primary.type === "post";
     ctx.reviews.setPrimary(reviewOn);
     const pb = $("#mineCards [data-post-new]");
@@ -443,6 +492,7 @@ export function initSessions(ctx) {
   $("#answerList").addEventListener("click", async (e) => {
     const who = e.target.closest("[data-member]"); if (who) return ctx.openMember(who.dataset.member);
     const b = e.target.closest("[data-act]"); if (!b) return;
+    if (b.closest(".ak-card")) return onAsk(b, b.closest(".ak-card"));
     const card = b.closest(".rq-card"); if (!card) return;
     const sid = card.dataset.sid, id = card.dataset.who, key = `${sid}|${id}`;
     const a = ((box && box.answer) || []).find((x) => x.type === "request" && x.session.id === sid && x.from.id === id);
@@ -473,6 +523,45 @@ export function initSessions(ctx) {
       }
     }
   });
+  /* an ask card's buttons: Lock in (a private locked session; the card becomes a Locked in card), Another time (the ask
+     sheet on When, answering this one), Can't (Passed · Undo for 5 s, then "Told Sam, kindly."), Only partners can ask me */
+  const askCard = (id) => document.querySelector(`.ak-card[data-ask="${CSS.escape(id)}"]`);
+  async function onAsk(b, card) {
+    const id = card.dataset.ask, key = `ask|${id}`, act = b.dataset.act;
+    const a = ((box && box.answer) || []).find((x) => x.type === "ask" && x.ask.id === id);
+    const nm = name(a && a.ask.with);
+    if (act === "ask-cant") {
+      passing.set(key, { timer: setTimeout(() => sendPass(key), PASS_MS), name: nm, told: false });
+      redrawCard(); askCard(id)?.querySelector("[data-act=ask-undo]")?.focus();
+      return;
+    }
+    if (act === "ask-undo") {
+      const p = passing.get(key); if (p) clearTimeout(p.timer);
+      passing.delete(key); redrawCard(); askCard(id)?.querySelector("[data-act=ask-cant]")?.focus();
+      return;
+    }
+    if (act === "ask-only") {
+      b.disabled = true;
+      try { await api.saveProfile({ asks_from: "connections" }); onlyDone = true; redrawCard(); toast("Done."); }
+      catch (err) { b.disabled = false; errIn(card, err.reason || err.message); }
+      return;
+    }
+    if (act === "ask-other" && a) return ctx.openAsk(a.ask);
+    if (act === "ask-lock") {
+      errIn(card, "");
+      card.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      b.textContent = "Locking in...";
+      try {
+        await api.askRespond(id, true);
+        toast(`Locked in with ${nm}.`.replace(/\.\.$/, "."));
+        await ctx.changed();
+      } catch (err) {
+        await refresh();
+        errIn(askCard(id) || card, err.reason || err.message);
+        if (!askCard(id)) toast(err.reason || err.message);
+      }
+    }
+  }
   /** I'm here (SPEC 5.4): "Checking in..." → the green pill in the same place; the tab's number drops by one. Too early:
    *  the button says when it opens, and the card is read again at that moment. */
   async function checkIn(l, b) {
@@ -593,6 +682,14 @@ export function initSessions(ctx) {
   });
   $("#waitingList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
+    if (b.dataset.act === "ask-withdraw") {
+      const row = b.closest(".wt-row");
+      b.disabled = true; row.classList.add("is-gone");
+      try { await api.askWithdraw(row.dataset.ask); toast("Ask withdrawn."); }
+      catch (err) { row.classList.remove("is-gone"); b.disabled = false; toast(err.reason || err.message); }
+      setTimeout(() => ctx.changed(), 350);
+      return;
+    }
     const row = b.closest(".wt-row"), id = row && row.dataset.id; if (!id) return;
     if (b.dataset.act === "runout") { demoRunOut(id); await ctx.changed(); return; }
     if (b.dataset.act === "withdraw") {
@@ -611,7 +708,7 @@ export function initSessions(ctx) {
   });
   /** Scroll to a session's card on this screen (a Locked in card, Your post, a request). True when there is one. */
   function scrollTo(id) {
-    const c = document.querySelector(`#lockedList [data-id="${CSS.escape(id)}"], #mineCards [data-id="${CSS.escape(id)}"], #answerList [data-sid="${CSS.escape(id)}"]`);
+    const c = document.querySelector(`#lockedList [data-id="${CSS.escape(id)}"], #mineCards [data-id="${CSS.escape(id)}"], #answerList [data-sid="${CSS.escape(id)}"], #answerList [data-ask="${CSS.escape(id)}"]`);
     if (!c) return false;
     c.scrollIntoView({ block: "center" }); c.querySelector("button")?.focus({ preventScroll: true });
     return true;
@@ -679,7 +776,7 @@ export function initNowBar(ctx) {
     el.hidden = !on; document.body.classList.toggle("has-now-bar", on);
     if (!on || Date.now() < doneUntil || busy) return;
     el.classList.remove("is-done"); btn.hidden = false; btn.disabled = false;
-    const txt = item.type === "checkin" ? `${item.focus}${item.with ? ` with ${item.with}` : ""} · ${startsLabel(item.starts_at, serverNow())}` : `${item.with} wants to join ${item.focus}`;
+    const txt = item.type === "checkin" ? `${item.focus}${item.with ? ` with ${item.with}` : ""} · ${startsLabel(item.starts_at, serverNow())}` : item.ask ? `${item.with} asked you to train` : `${item.with} wants to join ${item.focus}`;
     if (line.textContent !== txt) line.textContent = txt;   // not a live region: the countdown is never read out on its own
     btn.textContent = item.type === "checkin" ? "I'm here" : "View";
     // announce the moments that matter once: the bar appearing (or changing to another item), not every tick

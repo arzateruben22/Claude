@@ -12,7 +12,7 @@ import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initInbox, initSessions, initNowBar, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
-import { initFirstRun } from "./ask.js";
+import { initFirstRun, initAskSheet } from "./ask.js";
 
 {
   const $ = (s, el = document) => el.querySelector(s);
@@ -1066,6 +1066,21 @@ import { initFirstRun } from "./ask.js";
     if (!out.length) return `<p class="muted small">No stats added yet.</p>`;
     return `<div class="stat-list">${out.map(([k, v, t]) => `<div><span class="k">${esc(k)}</span><span class="v">${t ? `<span class="dot ${t}" aria-hidden="true"></span>` : ""}${esc(v)}</span></div>`).join("")}</div>`;
   }
+  /* the one coral on a profile, by state (SPEC 5.5): their board session I can join (Spot me on a compact row, Ask to train
+     another time under it) · Ask to train · I asked (the line, Withdraw) · they asked (Answer their ask) · else none */
+  function askBlock(m) {
+    if (!signedIn() || m.connection === "self") return { html: "", coral: false };
+    const s = m.session && byId(m.session.id), nm = String(m.name || "Member").replace(/\.$/, "");
+    const by = (iso, tz) => { const t = new Date(Date.parse(iso)); return whenLabel(ymdIn(t, tz), minutesIn(t, tz), new Date(), tz, viewerTz); };
+    if (m.ask && m.ask.mine) return { coral: false, html: `<div class="ak-wait"><p class="ak-line" data-ask-line>Asked · ${esc(m.ask.focus)} · ${esc(whenLabel(m.ask.date, m.ask.start_min, new Date(), m.ask.tz, viewerTz))} · answer by ${esc(by(m.ask.expires_at, m.ask.tz))}</p><button type="button" class="link-btn" data-ask-act="withdraw" data-ask="${esc(m.ask.id)}">Withdraw</button></div>` };
+    if (m.ask) return { coral: true, html: `<button type="button" class="btn btn-brand" data-ask-act="answer" data-ask="${esc(m.ask.id)}">Answer ${esc(nm)}'s ask</button>` };
+    const joinable = s && !s.mine && !s.my && (s.partners || []).length < s.partners_wanted && canJoinOpenTo(s.open_to, state.me && state.me.sex);
+    if (joinable) return { coral: true, html: `<div class="card ak-srow" data-id="${esc(s.id)}"><p class="ak-srow-what"><b>${esc(s.focus)}</b> · ${esc(when(s))}<span class="small muted">${esc(s.gym)}</span></p><button type="button" class="btn btn-brand btn-sm" data-act="join">Spot me</button></div>
+      ${m.can_ask ? `<button type="button" class="link-btn ak-other" data-ask-act="new">Ask to train another time</button>` : ""}` };
+    if (m.can_ask) return { coral: true, html: `<button type="button" class="btn btn-brand" data-ask-act="new">Ask to train</button>` };
+    return { coral: false, html: "" };
+  }
+  let memberNow = null;   // the profile on screen (its member), for the ask sheet
   const connectButtons = (m) => ({
     none: `<div class="field-group"><label class="label small-label" for="cNote">Add a note <span class="muted">(optional)</span></label><input class="field" id="cNote" maxlength="80" placeholder="e.g. Good session today, train again?"></div><button type="button" class="btn btn-primary" data-conn="connect">Connect</button>`,
     outgoing: `<p class="small muted">Request sent. You'll see their stats once they say yes.</p><button type="button" class="btn btn-secondary" data-conn="cancel">Cancel request</button>`,
@@ -1082,6 +1097,8 @@ import { initFirstRun } from "./ask.js";
     openSheet("memberSheet");
     try {
       const { member: m } = await api.member(id); done();
+      memberNow = m;
+      const ak = askBlock(m);
       const l = m.level && levelById(m.level);
       $("#memberName").textContent = m.connection === "self" ? "You" : m.name;
       const open = m.connection === "connected" || m.connection === "self";
@@ -1092,6 +1109,7 @@ import { initFirstRun } from "./ask.js";
         ${m.shows_up ? `<p class="small muted" id="memberUpWhy" hidden>${esc(SHOWS_UP_WHY)}</p>` : ""}
         ${open ? statList(m) + (m.contact ? `<div class="field-group"><span class="label small-label">Contact</span><p>${esc(m.contact)}</p></div>` : (m.connection === "connected" ? `<p class="small muted">They haven't shared a contact line.</p>` : ""))
           : `<p class="small muted">Stats and contact details are shared only between connections.</p>`}
+        ${ak.html}
         ${signedIn() ? connectButtons(m) : `<button type="button" class="btn btn-primary" data-open-signin>Sign in to connect</button>`}
         ${reviews.memberReviews(m)}`;
       train.memberExtra(id, m);
@@ -1101,6 +1119,19 @@ import { initFirstRun } from "./ask.js";
     // the Shows up pill explains itself on tap (SPEC 5.5)
     const up = e.target.closest(".up-btn");
     if (up) { const why = $("#memberUpWhy"), open = why.hidden; why.hidden = !open; up.setAttribute("aria-expanded", String(open)); return; }
+    if (e.target.closest(".ak-srow [data-act=join]")) { await onCardClick(e); if ($("#memberSheet").open && memberId) openMember(memberId); return; }
+    const k = e.target.closest("[data-ask-act]");
+    if (k) {
+      const act = k.dataset.askAct;
+      if (act === "new" && memberNow) return askSheet.open({ member: memberNow });
+      if (act === "answer") { closeSheet("memberSheet"); nav("#sessions"); for (const ms of [300, 900, 1800]) setTimeout(() => sessions.scrollTo(k.dataset.ask), ms); return; }
+      if (act === "withdraw") {
+        k.disabled = true;
+        try { await api.askWithdraw(k.dataset.ask); toast("Ask withdrawn."); await openMember(memberId); sessions.refresh(); }
+        catch (err) { toast(err.reason || err.message); k.disabled = false; }
+      }
+      return;
+    }
     const b = e.target.closest("[data-conn]"); if (!b) return;
     const act = b.dataset.conn;
     if (act === "edit") { closeSheet("memberSheet"); return openProfile(); }
@@ -1299,7 +1330,9 @@ import { initFirstRun } from "./ask.js";
   const sessions = initSessions({
     $, esc, initials, toast, skel, confirmBox, nav, live: LIVE, view: curView, openMember: (id) => openMember(id), openCal: (s) => openCal(s),
     openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(), myName: () => (state.me && state.me.name) || "",
-    changed: () => load(), onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
+    changed: () => load(),
+    openAsk: (k) => askSheet.open({ member: { id: k.with.id, name: k.with.name, session: null, place: null }, gym: { gym: k.gym, gym_id: k.gym_id || null }, focus: k.focus, instead_of: k.id }),
+    onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
     showOnBoard: (id) => { nav("#partners"); setTimeout(() => { const c = document.querySelector(`#cards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); }, 400); },
   });
   const nowBar = initNowBar({ $, toast, view: curView, nav, scrollTo: (id) => sessions.scrollTo(id), kick: () => inbox.kick() });
@@ -1321,6 +1354,12 @@ import { initFirstRun } from "./ask.js";
       if (curView() !== "partners") nav("#partners");
       toast(said || "Set your gym and times any time from Partners.");
     },
+  });
+
+  /* ════════════ Ask to train (js/ask.js): from a profile, or Another time on an ask card ════════════ */
+  const askSheet = initAskSheet({
+    $, esc, toast, openSheet, closeSheet, pickGym, gymSub, api, getMe: () => state.me, homeOf, tz: viewerTz, askName,
+    sent: async () => { if ($("#memberSheet").open && memberId) await openMember(memberId); if (curView() === "sessions") sessions.refresh(); },
   });
 
   /* ════════════ load + boot ════════════ */

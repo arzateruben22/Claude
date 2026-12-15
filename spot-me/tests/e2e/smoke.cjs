@@ -65,13 +65,15 @@ async function signIn(p, opts = {}) {
   }
   // the checks written before LK6 read the list soonest first (Best matches has its own checks): flip it, kept on the phone
   await p.evaluate(() => { if (document.querySelector("#pSortLabel").textContent === "Best matches") document.querySelector("#pSort").click(); });
-  if (!opts.dev || !opts.leo) { await dropSeeded(p, { dev: !opts.dev, leo: !opts.leo }); await p.reload(); await p.waitForTimeout(700); }
+  // LK7: Sam's seeded ask (an auto that fires shortly after sign-in, then the ask) is kept only for the checks about it (opts.sam)
+  if (!opts.dev || !opts.leo || !opts.sam) { await dropSeeded(p, { dev: !opts.dev, leo: !opts.leo, sam: !opts.sam }); await p.reload(); await p.waitForTimeout(700); }
 }
 const dropSeeded = (p, which) => p.evaluate((which) => {
   const db = JSON.parse(localStorage.getItem("spotme_demo_v1") || "null"); if (!db || !db.sessions) return;
   const re = new RegExp(`^lk-(${["dev", "leo"].filter((k) => which[k]).join("|")})`), off = (id) => re.test(id || "");
   db.sessions = db.sessions.filter((s) => !off(s.id)); db.partners = (db.partners || []).filter((r) => !off(r.session_id));
   db.late = (db.late || []).filter((r) => !off(r.session_id)); db.autos = (db.autos || []).filter((a) => !off(a.session_id));
+  if (which.sam) { db.asks = (db.asks || []).filter((a) => !/^ak-sam/.test(a.id)); db.autos = db.autos.filter((a) => a.do !== "ask_in"); db.notices = (db.notices || []).filter((n) => !/^ak-sam/.test(n.ref || "")); }
   localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
 }, which);
 /* Live mode with no backend: js/config.js is served filled in (a fake Supabase host), and every call to that host
@@ -2558,6 +2560,131 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.ok(g.mid < 1, "the plate stays in the middle when the card widens");
       assert.match(g.vb, /^0 0 \d+(\.\d+)? 80$/, "the streams were laid out again for the new width");
       assert.equal(g.paths, 2);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* LK7: Ask to train (LS e2e#14, #15; GC-E18): from a profile in three steps, answer an ask, Another time */
+    const p = await open(browser, "phone");
+    await signIn(p, { sam: true });
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const corals = (scope) => p.$$eval(`${scope} .btn-brand`, (a) => a.filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()));
+    const openProfileOf = async (id) => {
+      await go(p, "partners");
+      while (!(await p.$(`#cards [data-member="${id}"]`)) && await p.$("#cards [data-more-cards]")) { await p.click("#cards [data-more-cards]"); await p.waitForTimeout(200); }
+      await p.click(`#cards [data-member="${id}"]`); await p.waitForSelector("#memberSheet[open]"); await p.waitForTimeout(500);
+    };
+    const until = async (fn, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await p.waitForTimeout(150); } return false; };
+    await check("LS e2e#15 Sam's seeded ask is under Needs your answer (Lock in · Another time · Can't); Lock in → a .lk-card with Sam", async () => {
+      await go(p, "sessions");
+      assert.ok(await until(async () => (await count(p, "#answerList .ak-card")) === 1, 6000), "Sam's ask arrived");
+      const card = "#answerList .ak-card";
+      assert.match(await text(p, `${card} .rq-who`), /^Sam O\. asked you to train Sample$/);
+      assert.match(await text(p, `${card} .rq-what`), /^Full body · .* · Sample /);
+      assert.match(await text(p, `${card} .rq-when`), /^Answer by /);
+      assert.deepEqual(await p.$$eval(`${card} .ak-acts .btn`, (a) => a.map((b) => b.textContent.trim())), ["Lock in", "Another time", "Can't"]);
+      const c = await corals("#view-mine"); assert.equal(c.length, 1, JSON.stringify(c));
+      await noHScroll(p);
+      await shot(p, "lk7-390-ask-card");
+      await p.click(`${card} [data-act=ask-lock]`);
+      assert.ok(await until(async () => /Locked in with Sam/.test(await text(p, "#toast"))), "toast");
+      assert.ok(await until(async () => (await count(p, "#answerList .ak-card")) === 0 && /Sam/.test(await text(p, "#lockedList").catch(() => ""))), "a Locked in card with Sam");
+      noErrors(p);
+    });
+    await check("LS e2e#14 Ana's profile: Ask to train is the coral → Where (her session's gym), When, Send → the profile shows Asked → shortly a .lk-card with Ana, not on Partners", async () => {
+      await openProfileOf("h6");
+      assert.deepEqual(await corals("#memberSheet"), ["Ask to train"]);
+      await shot(p, "lk7-390-profile-ask");
+      await p.click("#memberSheet [data-ask-act=new]"); await p.waitForSelector("#askSheet[open]");
+      assert.match(await text(p, "#akGymName"), /Sample/, "Where is filled in with her session's gym");
+      await shot(p, "lk7-390-ask-where");
+      // GC-E18 (picker half): the ask picker has no Use row; typed words that match no listed gym say so
+      await p.click("#akGym"); await p.waitForSelector("#gymSheet[open]");
+      assert.equal(await text(p, "#gpTitle"), "Where?");
+      await p.fill("#gpInput", "zzq garage meetup"); await p.waitForTimeout(500);
+      assert.equal(await count(p, "#gpList .gp-use"), 0, "no Use row");
+      assert.equal(await text(p, "#gpMsg"), "Pick a gym from the list.");
+      await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await p.waitForSelector("#gymSheet", { state: "hidden" });
+      assert.match(await text(p, "#akGymName"), /Sample/, "the gym is unchanged");
+      await p.click("#akNext"); await p.waitForTimeout(250);
+      assert.ok(await p.isVisible("#akDays"));
+      const days = await count(p, "#akDays [data-day]"); assert.ok(days >= 13 && days <= 15, `${days} days`);
+      assert.equal(await p.$eval("#akTime", (s) => getComputedStyle(s).fontSize), "16px");
+      // three days out, at 3:00 PM: clear of Ana's own session (day 4) and the seeded ones
+      await p.click("#akDays [data-day]:nth-child(4)"); await p.selectOption("#akTime", String(15 * 60));
+      await p.click('#akFocus [data-focus="Pull"]');
+      await shot(p, "lk7-390-ask-when");
+      await p.click("#akNext"); await p.waitForTimeout(250);
+      assert.match(await text(p, "#akSum"), /^Pull with Ana T\..* 3:00 PM · Sample /);
+      assert.match(await text(p, "#askSheet"), /No message needed\. You can chat once you're both locked in\./);
+      assert.match(await text(p, "#akUntil"), /^They have until .+ to answer\.$/);
+      assert.deepEqual(await corals("#askSheet"), ["Send ask"]);
+      await noHScroll(p);
+      await shot(p, "lk7-390-ask-send");
+      await axeClean(p, "#askSheet");
+      await p.click("#akNext");
+      await p.waitForSelector("#askSheet", { state: "hidden" });
+      assert.match(await text(p, "#toast"), /^Asked\. Ana will see it in their Sessions tab\.$/);
+      assert.ok(await until(async () => /^Asked · Pull · /.test(await text(p, "#memberBody [data-ask-line]").catch(() => ""))), "the profile shows Asked");
+      await shot(p, "lk7-390-profile-asked");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      await go(p, "sessions");
+      assert.ok(await until(async () => /Ana/.test(await text(p, "#lockedList").catch(() => ""))), "a .lk-card with Ana");
+      const priv = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).sessions.find((s) => s.origin === "ask" && s.host_id === "me"));
+      assert.ok(priv && priv.visibility === "private");
+      await go(p, "partners");
+      assert.equal(await count(p, `#cards [data-id="${priv.id}"]`), 0, "not on Partners");
+      noErrors(p);
+    });
+    await check("GC-E18 Rhea answers Another time: her ask card arrives with my gym and focus; Another time on hers opens on When and sends mine back; Can't with Undo and Only partners can ask me", async () => {
+      await openProfileOf("h4");
+      const spot = await count(p, "#memberSheet .ak-srow");
+      await p.click(spot ? "#memberSheet .ak-other" : "#memberSheet [data-ask-act=new]"); await p.waitForSelector("#askSheet[open]");
+      if (!/Sample/.test(await text(p, "#akGymName"))) await pickGym(p, "#akGym", "", "Sample");
+      else { await p.click("#akNext"); await p.waitForTimeout(250); }
+      await p.click("#akDays [data-day]:nth-child(5)"); await p.selectOption("#akTime", String(11 * 60));
+      await p.click('#akFocus [data-focus="Legs"]');
+      await p.click("#akNext"); await p.waitForTimeout(200); await p.click("#akNext");
+      await p.waitForSelector("#askSheet", { state: "hidden" });
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      await go(p, "sessions");
+      const card = '#answerList .ak-card[data-who="h4"]';
+      assert.ok(await until(async () => (await count(p, card)) === 1, 6000), "her ask back arrived");
+      assert.match(await text(p, `${card} .rq-what`), /^Legs · .* · Sample /);
+      assert.ok((await text(p, "#recentList")).includes("Rhea K. can't do that time and asked you back."));
+      await p.click(`${card} [data-act=ask-other]`); await p.waitForSelector("#askSheet[open]");
+      assert.ok(await p.isVisible("#akDays"), "opens on When");
+      assert.match(await text(p, "#akTitle1"), /^Another time for Rhea$/);
+      await p.click("#akDays [data-day]:nth-child(7)"); await p.selectOption("#akTime", String(12 * 60));
+      await p.click("#akNext"); await p.waitForTimeout(200); await p.click("#akNext");
+      await p.waitForSelector("#askSheet", { state: "hidden" });
+      assert.match(await text(p, "#toast"), /^Sent\. Rhea will see your time in their Sessions tab\.$/);
+      assert.ok(await until(async () => (await count(p, card)) === 1, 6000), "and back again (Another time has no cool-off)");
+      await p.click(`${card} [data-act=ask-cant]`); await p.waitForTimeout(150);
+      assert.match(await text(p, `${card} .ak-acts`), /^Passed\. Undo ?Only partners can ask me$/);
+      await shot(p, "lk7-390-cant-undo");
+      await p.click(`${card} [data-act=ask-undo]`); await p.waitForTimeout(150);
+      assert.equal(await count(p, `${card} [data-act=ask-lock]`), 1, "Undo puts the buttons back");
+      await p.click(`${card} [data-act=ask-cant]`); await p.waitForTimeout(150);
+      await p.click(`${card} [data-act=ask-only]`); await p.waitForTimeout(400);
+      assert.match(await text(p, `${card} .ak-only`), /^Done\.$/);
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.asks_from), "connections");
+      assert.ok(await until(async () => (await count(p, card)) === 0, 9000), "Can't: the card leaves");
+      noErrors(p);
+    });
+    await check("LS e2e#14 the ask sheet and an ask card at 320 and 1280: no sideways scroll", async () => {
+      for (const w of [320, 1280]) {
+        await p.setViewportSize({ width: w, height: w === 320 ? 568 : 900 }); await p.waitForTimeout(200);
+        await openProfileOf("h7");
+        if (await count(p, "#memberSheet [data-ask-act=new]")) {
+          await p.click("#memberSheet [data-ask-act=new]"); await p.waitForSelector("#askSheet[open]");
+          for (let i = 0; i < 2; i++) { await noHScroll(p); await p.click("#akNext"); await p.waitForTimeout(200); }
+          await noHScroll(p);
+          await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+        }
+        await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+      }
+      await p.setViewportSize({ width: 390, height: 664 });
       noErrors(p);
     });
     await p.context().close();

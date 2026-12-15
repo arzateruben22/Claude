@@ -1289,6 +1289,8 @@ const demoApi = {
     if (!them || to === me.id) fail(to === me.id ? "That's you." : "That member isn't here.");
     if (blockedSet(db).has(to)) fail(`${nameOf(db, to)} isn't taking asks right now.`);
     const allow = db.sessions.filter((x) => x.host_id === to && x.status === "open" && x.visibility === "board" && Date.parse(x.starts_at) > Date.now()).map((x) => x.gym_key).filter(Boolean);
+    const prevAsk = body.instead_of ? (db.asks || []).find((x) => x.id === body.instead_of && x.to_id === me.id && x.from_id === to) : null;
+    if (prevAsk && prevAsk.gym_key) allow.push(prevAsk.gym_key);   // Another time keeps their ask's gym
     const sample = SAMPLE_GYMS.find((g) => g.id === body.gym_id);
     let place;
     if (sample) place = { gym: sample.label, gym_id: sample.id, gym_key: "id:" + sample.id };

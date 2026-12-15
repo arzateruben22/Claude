@@ -496,6 +496,36 @@
   </form>
 </dialog>
 
+<!-- ═══ ASK TO TRAIN (three steps, no typing: SPEC 5.5, GYMS_CONNECT_SPEC 3.6) ═══ -->
+<dialog class="sheet fr-sheet" id="askSheet" aria-labelledby="akTitle0">
+  <form class="sheet-inner" id="akForm" novalidate>
+    <div class="fr-top"><ol class="steps" id="akSteps"></ol><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <section class="fr-step" data-ak="0">
+      <h2 class="h2" id="akTitle0" tabindex="-1">Where?</h2>
+      <p class="small muted" id="akGymHint">A gym from the list, or one they train at.</p>
+      <button type="button" class="field gp-open gp-field" id="akGym" aria-haspopup="dialog" aria-describedby="akGymHint"><span class="gp-open-text"><span class="gp-label" id="akGymName">Pick a gym</span><span class="gp-open-sub" id="akGymSub">Search by name, brand or city</span></span><span class="gp-change">Change</span></button>
+    </section>
+    <section class="fr-step" data-ak="1" hidden>
+      <h2 class="h2" id="akTitle1" tabindex="-1">When?</h2>
+      <fieldset><legend class="label">Day</legend><div class="day-strip" id="akDays" role="radiogroup" aria-label="Day"></div></fieldset>
+      <div class="field-group"><label class="label" for="akTime">Time</label><select class="field" id="akTime"></select></div>
+      <fieldset><legend class="label">Training</legend><div class="choice-row" id="akFocus" role="radiogroup" aria-label="Training focus"></div></fieldset>
+    </section>
+    <section class="fr-step" data-ak="2" hidden>
+      <h2 class="h2" id="akTitle2" tabindex="-1">Send</h2>
+      <div class="card ak-sum" id="akSum"></div>
+      <p class="small" id="akSees"></p>
+      <p class="small" id="akUntil"></p>
+      <p class="small muted">No message needed. You can chat once you're both locked in.</p>
+    </section>
+    <p class="form-error" id="akError" role="alert"></p>
+    <div class="sheet-foot fr-foot">
+      <button type="button" class="btn btn-ghost" id="akBack">Back</button>
+      <button type="submit" class="btn btn-primary" id="akNext">Next</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ═══ REVIEW A PARTNER (four steps) ═══ -->
 <dialog class="sheet" id="reviewSheet" aria-labelledby="rvTitle">
   <form class="sheet-inner rv-sheet" id="rvForm" novalidate>

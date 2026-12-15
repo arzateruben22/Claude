@@ -1005,6 +1005,11 @@ await test("GC-S33 ask with a typed gym she neither has listed nor uses → 400 
   mk(B, 2000, { gym: "Barbell Annex", gym_key: "tx:barbell annex" });
   const ok = await call("ask", askBody(B, 600, { gym_id: null, gym: "barbell annex" }), "tok-a");
   assert.equal(ok.status, 200, ok.message); assert.equal(asks()[0].gym_key, "tx:barbell annex");
+  // Another time keeps their ask's gym, even one typed that only they use; any other typed gym is still refused
+  const bad = await call("ask", askBody(A, 700, { gym_id: null, gym: "my garage", instead_of: ok.ask.id }), "tok-b");
+  assert.equal(bad.message, "Pick a gym from the list."); assert.equal(asks()[0].status, "pending", "nothing declined");
+  const back = await call("ask", askBody(A, 700, { gym_id: null, gym: "Barbell Annex", instead_of: ok.ask.id }), "tok-b");
+  assert.equal(back.status, 200, back.message); assert.equal(back.ask.gym, "Barbell Annex");
 });
 
 await test("GC-S36 five settled strangers ask S: the first two ok, the next three closed, and S's sessions lists two; a 2-hour-old account and one that never finished setup are too_new", async () => {

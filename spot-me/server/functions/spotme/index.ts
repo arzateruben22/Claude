@@ -770,6 +770,14 @@ async function handle(req: Request): Promise<Response> {
       const theirName = shortName(them.display_name);
       const link = await linkWith(to);
       const { allow } = await askPlaces(to, link?.status === "accepted");
+      // Another time answers their ask: its gym (theirs to start with) may be kept
+      let prev: any = null;
+      if (body.instead_of != null) {
+        if (!UUID.test(String(body.instead_of))) return say("That ask is closed.", 409);
+        ({ data: prev } = await db.from("lift_asks").select("*").eq("id", body.instead_of).maybeSingle());
+        if (!prev || prev.to_id !== me.id || prev.from_id !== to) return say("That ask isn't yours to answer.", 403);
+        if (prev.gym_key) allow.push(prev.gym_key);
+      }
       // a listed gym, or a typed one they already use (their open session, their live gym I can see): nothing typed by me
       // reaches a stranger's card (GC D27)
       const place = placeFrom({ gym_id: body.gym_id, gym: body.gym }, gyms(), null, allow);
@@ -778,10 +786,7 @@ async function handle(req: Request): Promise<Response> {
       if (!c.ok) return say(c.reason);
       const busy = await full("ask", 10, 1440); if (busy) return busy;
       let answered: any = null, before: any = null;
-      if (body.instead_of != null) {
-        if (!UUID.test(String(body.instead_of))) return say("That ask is closed.", 409);
-        const { data: prev } = await db.from("lift_asks").select("*").eq("id", body.instead_of).maybeSingle();
-        if (!prev || prev.to_id !== me.id || prev.from_id !== to) return say("That ask isn't yours to answer.", 403);
+      if (prev) {
         before = prev;
         answered = await lift(db, "lift_ask_answer", { p_ask: prev.id, p_actor: me.id, p_do: "decline", p_code: "another_time" });
         if (!answered) return say(FAILED, 500);
