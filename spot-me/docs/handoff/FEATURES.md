@@ -65,5 +65,6 @@ window is decided on the database clock, with the numbers of `lockRules()` (`js/
 (`liftBusy`, `liftClearOffers`, `liftPost`, `liftJoin`, `liftLock`, `liftDrop`, `liftCallOff`, `liftEdit`, `liftSweep`,
 `liftBlocked`, `presencePulse`) for the demo and the mock. Tests: `scripts/test-levels.mjs` (`LS7.1#1` … `#7`, `#13`),
 `server/scripts/test-sql.mjs` (`LS7.3#2` upgrade, `LS7.3#3` every return code, the GC deltas, `scan#8 C27`, `LS7.3#5`
-parity of SQL and twin over 88 calls).
+parity of SQL and twin over 137 calls, null actors and a host-less session included). Deleting a lifter runs
+`lift_release` first (the `lifters_release` trigger): their upcoming sessions are called off and their partners freed.
 Method names are from `js/api.js`; check there if one is missing, and add it to both backends.

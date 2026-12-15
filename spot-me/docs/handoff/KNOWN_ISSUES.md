@@ -25,6 +25,17 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first run (LK6), `lift_ask` answers `too_new`
     for everyone (asks arrive in LK7).
 
+30. **Scan #45, #89, #126, #95 and #8: database half done in LK2a; they close for members when LK2b switches the actions
+    and the mock.** In `server/schema.sql`: `lift_busy` inside every function that commits someone refuses a second
+    commitment within 90 minutes (#45); `lift_edit` answers `frozen` when who it's for (or Test Day) changes while anyone
+    is locked in or waiting (#89, #126); `lift_call_off` sets `updated_at` (#95); `lift_sessions.host_id` is `on delete
+    set null` and the `lifters_release` trigger runs `lift_release` before a lifters row goes, so past sessions, results
+    and reviews stay while upcoming sessions are called off (`cancel_code 'account'`) and their partners freed (#8, C27).
+    Tests: `LS7.3#3`, `scan#45 scan#89 scan#126 …`, `scan#95 …`, `scan#8 C27 …`, `LS7.3#5` parity. Still open in what
+    ships: the live `spotme: delete` action calls off without `updated_at`, the mock's `lift_join` has no busy check and
+    its `lift_edit` takes any `open_to`, `demoApi` is unchanged, and today's live schema still cascades on account delete.
+    Move this to Fixed in LK2b's docs commit.
+
 ### P2
 
 25. Gym directory: 11 places are held back from the shipped list (`ship: false` in `scripts/gyms/registry.json`, each
@@ -69,16 +80,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
 
 ## Fixed
-
-- Dec 2026 (Slice LK2a, in the database; members get it when LK2b switches the actions, see #29): **scan #45** no overlap
-  check: `lift_busy` inside every function that commits someone (join, lock, post, ask, yes to an ask) refuses a second
-  commitment within 90 minutes, whether locked in as a partner or hosting someone locked in (`LS7.3#3`, `scan#45 …`).
-  **scan #89, #126** a session switched to Women only / Men only kept people who don't qualify: `lift_edit` answers `frozen`
-  when who it's for (or Test Day) changes while anyone is locked in or waiting (`scan#45 scan#89 scan#126 …`, parity).
-  **scan #95** calling off didn't move the calendar SEQUENCE: `lift_call_off` sets `updated_at` (`scan#95 …`). **scan #8**
-  deleting an account that hosted sessions deleted other members' Test Day results and reviews: `lift_sessions.host_id` is
-  now `on delete set null`, so past sessions, their results and the reviews between the others stay, and every function
-  answers `gone` / `not_host` for a hostless session (`scan#8 C27 …`). Tests in `server/scripts/test-sql.mjs`.
 
 - Dec 2026 (Slice CS1 review): four review-sheet follow-ups. **A send kept running after the sheet closed answered the
   next person's sheet**: Send, Escape, open someone else, and the first reply showed "Review sent" for the second person

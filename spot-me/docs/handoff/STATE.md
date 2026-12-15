@@ -49,8 +49,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 ## Tests
 
 - `npm test`: 210 unit tests (levels 43, gyms 35, auth 20, spotme function 43, spotme-train function 25, lock-in 19, SQL on PGlite 25).
-- `npm run e2e`: 148 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
-  time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). 56 of them are accessibility:
+- `npm run e2e`: 236 browser checks (`tests/e2e/smoke.cjs`), phone/small/desktop, signed out and in, plus a viewer in another
+  time zone and the demo opened at 00:30 (the page's clock and zone are set by the test). 62 of them are accessibility:
   axe-core (`npm install` once) on every view and sheet at phone and desktop, sheet titles, state attributes, focus rings.
   All passing.
 
@@ -75,6 +75,15 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK2a review (Dec 15, 2026):** nothing visible. A deleted host's upcoming sessions are now called off by the
+  database itself (`lifters_release` trigger → `lift_release`), so they leave the board and their partners are free at
+  that hour again; before, they stayed open with no host and kept partners double-booked. A null actor or a host-less
+  session now answers `not_host` / `not_yours` in `lift_drop`, `lift_lock`, `lift_edit`, `lift_call_off` and
+  `lift_ask_answer`, and the same in `js/lockin.js` (before, `lift_drop` with a null actor removed or declined anyone).
+  `liftDrop` reads `CANCEL_REASONS`, and `LS7.1#1` checks `lift_drop`'s list too. The parity test compares arrays in the
+  order each side returns them and now reaches `open_to`, `too_many`, `host_busy`, `crowded` (6 waiting) and null actors
+  (137 calls). Scan #45, #89, #126, #95, #8 moved from Fixed to open KNOWN #30 (they close for members in LK2b). Tests:
+  `npm test` 210, `npm run e2e` 236. Not deployed.
 - **Slice LK2a, the lock-in database (Dec 15, 2026):** nothing visible. `server/schema.sql` now holds the whole
   request / lock / ask / check-in model (SPEC 1.3 with D3, D21-D24) with the gym deltas folded in (GC L1, L2, L4, L5,
   L21-L23), blocks (the table and `lift_blocked`), `lift_notices` with all 19 kinds, and a deleted host no longer takes
