@@ -143,6 +143,7 @@ export function initReviews(ctx) {
       if (skipNote) $("#rvNote").value = "";
       r.step = LAST; setBusy(false); paint(1);
       refreshing = drawToReview();                                         // in the background: Done shows at once
+      if (ctx.reviewed) refreshing.then(() => ctx.reviewed(), () => {});   // a Locked in card's Review button goes (LK4)
     } catch (err) {
       if (mine !== seq) { toast(`Your review of ${who} didn't send. ${err.reason || err.message}`); return; }
       setBusy(false); fail(err.reason || err.message);

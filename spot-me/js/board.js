@@ -10,7 +10,7 @@ import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nam
 import { initGymPick, gymSub, placeKey, takeReopen, usablePick, isSample } from "./gympick.js";
 import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
-import { initInbox, initSessions, serverNow, offWords, andList } from "./inbox.js";
+import { initInbox, initSessions, initNowBar, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
 
 {
@@ -1220,6 +1220,7 @@ import { initReviews } from "./reviews.js";
     if (v === "partners") { gymHash(); drawPeople(); train.drawInbox(); }
     train.show(v);
     if (prevView !== v) inbox.viewChanged();   // the poll: 30 s on the Feed, 60 s elsewhere
+    nowBar.draw();   // the now-bar: Feed, Partners and You, never Sessions
     if (prevView && prevView !== v) window.scrollTo(0, 0);
     prevView = v;
   }
@@ -1232,11 +1233,12 @@ import { initReviews } from "./reviews.js";
     getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(), nav,
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */
-  const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id) });
+  const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id),
+    reviewed: () => { if (curView() === "sessions") sessions.refresh(); } });
   /* ════════════ who's online (js/online.js), on the one poll (js/inbox.js) ════════════ */
   const inbox = initInbox({
     view: () => (location.hash.slice(1).split("?")[0] || "feed"),
-    onAnswer: (r, sent) => { online.take(r, sent); sessions.counts(r.inbox); },
+    onAnswer: (r, sent) => { online.take(r, sent); sessions.counts(r.inbox); if (r.inbox) nowBar.take(r.inbox.bar); else nowBar.draw(); },
     onFail: (n) => online.fail(n),
   });
   const curView = () => (location.hash.slice(1).split("?")[0] || "feed");
@@ -1246,6 +1248,7 @@ import { initReviews } from "./reviews.js";
     changed: () => load(), onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
     showOnBoard: (id) => { nav("#partners"); setTimeout(() => { const c = document.querySelector(`#cards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); }, 400); },
   });
+  const nowBar = initNowBar({ $, toast, view: curView, nav, scrollTo: (id) => sessions.scrollTo(id), kick: () => inbox.kick() });
   const online = initOnline({
     $, esc, initials, toast, openMember, openSignin, pickGym, inbox, serverNow, getMe: () => state.me, homeOf: () => homeOf(state.me),
     spotPost: (g) => openPost(undefined, { spotNow: g }),
