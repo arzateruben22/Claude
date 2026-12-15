@@ -54,3 +54,22 @@ export function shedLight(x: number, z: number) {
 // the walkable edge for phase 1: the block inside the Dupont loop, and the Orangewood sidewalks from State College
 // Boulevard (game x about -5482) to the stadium-entrance signal (x about -4812)
 export const EDGE = { x0: -5482 - ORIGIN.x, x1: -4812 - ORIGIN.x, z0: -8446 - ORIGIN.z, z1: -8372 - ORIGIN.z };
+
+const L = PLAN.lot, ROWS: { z0: number; z1: number; face: number }[] = [
+  { z0: L.z0, z1: L.z0 + L.stallD, face: 0 },                          // A: noses north, toward the fence
+  { z0: L.aisles[0] + L.aisleW / 2, z1: L.aisles[0] + L.aisleW / 2 + L.stallD, face: Math.PI },
+  { z0: L.aisles[1] - L.aisleW / 2 - L.stallD, z1: L.aisles[1] - L.aisleW / 2, face: 0 },
+  { z0: L.aisles[1] + L.aisleW / 2, z1: L.aisles[1] + L.aisleW / 2 + L.stallD, face: Math.PI },
+];
+const median = { z0: ROWS[1].z1, z1: ROWS[2].z0 };
+const walk = { x0: -6.6, x1: -3.6 };            // a striped walk through row A from the lot gate
+
+// Use one striping datum for both scales. The walk is a whole bay,
+// with the accessible space on its west and the player's on its east.
+const westEdge = -52.4, eastEdge = L.x1;
+const n = Math.floor((eastEdge - westEdge - 2) / L.stallW);
+const x0 = (westEdge + eastEdge - n * L.stallW) / 2;
+const gap = Math.floor(((walk.x0 + walk.x1) / 2 - x0) / L.stallW);
+const crossX = x0 + (gap + 0.5) * L.stallW;
+export const PARKING = { westEdge, eastEdge, rows: ROWS, median, walk, n, x0, gap, crossX, mineX: crossX + L.stallW };
+export const LOT_START = { x: ORIGIN.x + PARKING.mineX, z: ORIGIN.z + L.aisles[0], h: Math.PI / 2 };

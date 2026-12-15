@@ -9,7 +9,8 @@ import { chromium } from 'playwright';
 
 const out = 'tests/out/r4/park';
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 const page = await browser.newPage({ viewport: { width: 375, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.setDefaultTimeout(1200000);
 const errors = [];
@@ -44,6 +45,8 @@ async function visit(id, link, s, lane) {
       document.removeEventListener('click', capture, true);
     }, true);
     if (!g.localVenue()) throw Error('Approach outside the venue prompt');
+    if (link===880 && (Math.abs(g.phys.x+5102.95)>1 || Math.abs(g.phys.z+8321.17)>1))
+      throw Error('Approach missed the reserved bay');
   }, { link, s, lane });
   await page.tap('.venue-prompt');
   await page.waitForSelector('.venue-park .getout');
@@ -131,6 +134,7 @@ try {
   await page.getByRole('radio', { name: /Free Drive/ }).click();
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
-  await visit('lot57', 880, 29, 2);
+  // Eastbound in the new two-way aisle, rolling up beside the reserved bay.
+  await visit('lot57', 880, 58, 1);
   await visit('stoppage', 745, 152, 1);
 } finally { await browser.close(); }

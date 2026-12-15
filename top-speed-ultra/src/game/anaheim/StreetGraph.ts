@@ -4,6 +4,8 @@ import raw from '../../data/anaheim/drive.json?raw';
 import { Path, LANE_W } from '../world/Path';
 import type { Network, Wall } from '../world/Network';
 import { clamp } from '../util';
+import { LOT57_ROAD } from '../venue-names';
+import { LOT_START } from '../../onfoot/lot57/coords';
 
 interface Data {
   names: string[]; roads: number[][]; buildings: number[][]; walls: number[][];
@@ -55,10 +57,15 @@ export class Link {
     this.openLeft=occupied(ramp.wallL);
     this.openRight=occupied(ramp.wallR);
   }
+  // Room for a left or right turn through the flared driveway at Dupont.
+  // Outside the first 15 metres keep to the two marked lanes.
+  halfWidth(s:number) {
+    return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
+  }
   // Signed distance to the same strip and round end caps used by wallsNear.
   gap(x:number,z:number,apron=false) {
     const p=this.path(), q=p.project(x,z,p.len/2);
-    const gap=Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.width;
+    const gap=Math.hypot(q.d,Math.max(0,-q.s,q.s-p.len))-this.halfWidth(q.s);
     if (!apron || !this.arrival) return gap;
     const {ramp,station}=this.arrival;
     const edge=q.d<0 ? -ramp.wallL : ramp.wallR;
@@ -109,6 +116,15 @@ export class StreetGraph {
         }
       }
       this.data.roads.push(entry);
+    }
+    // The private drive keeps its map id and Dupont mouth. Its old north
+    // spur cut through the hall. Turn into the first parking aisle instead,
+    // one lane each way, ending beyond the reserved space.
+    for (const road of this.data.roads) if (this.data.names[road[0]] === LOT57_ROAD) {
+      const z = Math.round(LOT_START.z * 10);
+      road[1] = -1;
+      road.length = 6;
+      road.push(-51380,z, -51240,z, -50900,z);
     }
     this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base));
     if (entry) this.entry = this.links[this.links.length-1];
@@ -201,7 +217,7 @@ export class StreetGraph {
       const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
       const p = path.sample(clamp(q.s,0,path.len),this.point);
       const dx = p.x - x, dz = p.z - z, dist = Math.hypot(dx,dz);
-      const space = road.width - dist;
+      const space = road.halfWidth(q.s) - dist;
       if (space > r || dist < 0.001) return out;
       if (space > room) { owner=road; room = space; nx = dx/dist; nz = dz/dist; }
     }
@@ -214,7 +230,7 @@ export class StreetGraph {
       if(other===owner) continue;
       const path=other.path(), q=path.project(a,b,path.len/2,this.proj);
       const edge=path.sample(clamp(q.s,0,path.len),this.point);
-      if(Math.hypot(a-edge.x,b-edge.z)<other.width-0.02) return out;
+      if(Math.hypot(a-edge.x,b-edge.z)<other.halfWidth(q.s)-0.02) return out;
     }
     w.ax = a - 5*nz; w.az = b + 5*nx; w.bx = a + 5*nz; w.bz = b - 5*nx;
     w.nx = nx; w.nz = nz; w.y = this.base + EAST*a + SOUTH*b;

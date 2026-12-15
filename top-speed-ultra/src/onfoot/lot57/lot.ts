@@ -4,7 +4,7 @@
 // how many follows the simulated crowd) and your car in your stall, the one nearest the lot gate.
 import * as THREE from 'three';
 import { type Batch, type P2, Kit, rand } from './geom';
-import { PLAN } from './coords';
+import { PARKING, PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
 import { buildCar, CarId } from '../../preview/car';
@@ -18,14 +18,10 @@ import { dressLot } from './dress';
 export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
 export interface LotInfo { stalls: Stall[]; colliders: Collider[]; trees: Tree[]; mine: Stall; door: { x: number; z: number } }
 
-const L = PLAN.lot, ROWS: { z0: number; z1: number; face: number }[] = [
-  { z0: L.z0, z1: L.z0 + L.stallD, face: 0 },                          // A: noses north, toward the fence
-  { z0: L.aisles[0] + L.aisleW / 2, z1: L.aisles[0] + L.aisleW / 2 + L.stallD, face: Math.PI },
-  { z0: L.aisles[1] - L.aisleW / 2 - L.stallD, z1: L.aisles[1] - L.aisleW / 2, face: 0 },
-  { z0: L.aisles[1] + L.aisleW / 2, z1: L.aisles[1] + L.aisleW / 2 + L.stallD, face: Math.PI },
-];
-export const MEDIAN = { z0: ROWS[1].z1, z1: ROWS[2].z0 };
-export const WALK_GAP = { x0: -6.6, x1: -3.6 };            // a striped walk through row A from the lot gate
+const L = PLAN.lot;
+const { rows: ROWS, westEdge, eastEdge, n, x0, gap, crossX } = PARKING;
+export const MEDIAN = PARKING.median;
+export const WALK_GAP = PARKING.walk;
 
 /** Wear follows the two aisles. Warp the UVs gently in world space so chips and patches stop repeating in rows. */
 function wear(asphalt: Batch) {
@@ -95,7 +91,6 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   const mulch = kit.get('venue-rubber', m.rubber);
   const plants = kit.get('venue-plants', m.plant, { cast: true });
   const col: Collider[] = [], trees: Tree[] = [], r = rand(3157);
-  const westEdge = -52.4, eastEdge = 57.5;
   // the asphalt (subdivided so the lot lights' pools read), and the driveway aprons out to Dupont
   asphalt.grid(westEdge, L.z0, eastEdge, L.z1, 0.02, 0xffffff, 2.0);
   asphalt.grid(eastEdge, L.aisles[0] - L.aisleW / 2, PLAN.dupontEastKerb, L.aisles[0] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
@@ -111,10 +106,8 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   }
   // the stalls
   const stalls: Stall[] = [];
-  const W = L.stallW, n = Math.floor((eastEdge - 1 - (westEdge + 1)) / W), x0 = westEdge + 1 + ((eastEdge - 1 - (westEdge + 1)) - n * W) / 2;
+  const W = L.stallW;
   wear(asphalt);
-  const gap = Math.floor(((WALK_GAP.x0 + WALK_GAP.x1) / 2 - x0) / W);
-  const crossX = x0 + (gap + 0.5) * W;
   const paint = rand(483);
   ROWS.forEach((row, ri) => {
     for (let i = 0; i <= n; i++) {

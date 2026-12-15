@@ -3,6 +3,7 @@
 import { CONFIG } from '../store/config';
 import { isCastId } from '../onfoot/cast';
 import { LOT57_START, LOT57_START_OLD } from './venue-names';
+import { LOT_START } from '../onfoot/lot57/coords';
 
 export const VERSION = '0.1.0';   // keep in step with package.json; shown in feedback reports
 
@@ -267,7 +268,7 @@ const KEY = 'tsu.settings';
 export const CITY_STARTS = [
   { label: 'Anaheim: Platinum Triangle', blurb: 'State College · stadium district', x: -5480, z: -8980, h: Math.PI },
   { label: 'Anaheim: Harbor Blvd', blurb: 'Resort district · northbound', x: -7891, z: -9390, h: Math.PI },
-  { label: LOT57_START, blurb: 'Parked off Orangewood', x: -5143, z: -8340, h: Math.PI },
+  { label: LOT57_START, blurb: 'Parked off Orangewood', ...LOT_START },
 ];
 
 // Free Drive starting points: a carriageway, and how far along it (0..1)

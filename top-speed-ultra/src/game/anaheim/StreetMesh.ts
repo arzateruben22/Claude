@@ -237,9 +237,13 @@ export class Batch {
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
-      if (road.label === 'Lot 57' && a >= 24) {
-        this.strip(p,a,b,-w-2.4,w+2.4,0.002,0x5c6064);
-        for (const side of [-1,1]) for (let i=a;i<b;i+=2.75) this.strip(p,i,i+0.12,side*4,side*9.4,0.016,0xe3e3cb);
+      if (road.label === 'Lot 57') {
+        // The lot emitter owns the parking rows, right up to the aisle.
+        // Only the Dupont mouth needs a wider apron for turning cars.
+        const edge=road.halfWidth(a);
+        this.strip(p,a,b,-edge,0,0,0x494c51);
+        this.strip(p,a,b,0,edge,0,0x494c51);
+        continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface
       // continuous at tile boundaries, including the edges of the medians.
@@ -251,7 +255,7 @@ export class Batch {
       // concrete joints under every lane, with 6 cm of overlap for curves.
       this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
       this.strip(p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
-      if (b <= start || a >= end || road.label === 'Lot 57') continue;
+      if (b <= start || a >= end) continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       // Append nearby paint and kerb faces last so a shorter draw range
       // is enough for the far version. Keep ramp guides at every distance.

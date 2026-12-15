@@ -400,11 +400,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
 export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
   ballparkLots(b,id);
   if (id === CLAUDINA) cantina(b);
-  if (id === key(-5141,-8388)) {
-    lot57(b,graph.cells.get(id)?.find(road => road.label === 'Lot 57')?.path());
-    b.box(-5141,4.1,-8394,10.3,1.86,0.38,0,0x222d2c);
-    for (const x of [-5145,-5137]) b.box(x,1.6,-8394,0.2,3.6,0.2,0,0x606362);
-  }
+  if (id === key(-5141,-8388)) lot57(b);
   for (const data of graph.lots.get(id) ?? []) {
     // The Shed replaces the warehouse beside the Lot 57 driveway.
     if (data[0] === -51147 && data[1] === -83511) continue;
