@@ -5,7 +5,7 @@
   "description": "Spot Me: a lifting-partner board. Static front end + Supabase edge functions. No runtime dependencies.",
   "scripts": {
     "start": "python3 -m http.server 8811",
-    "test": "node scripts/test-levels.mjs && node scripts/test-gyms.mjs && node scripts/test-auth.mjs && node scripts/test-demo.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-spotme.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-train.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-lockin.mjs && node server/scripts/test-sql.mjs",
+    "test": "node scripts/test-levels.mjs && node scripts/test-inbox.mjs && node scripts/test-gyms.mjs && node scripts/test-auth.mjs && node scripts/test-demo.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-spotme.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-train.mjs && node --import ./server/scripts/test-policy/register.mjs server/scripts/test-lockin.mjs && node server/scripts/test-sql.mjs",
     "e2e": "node tests/e2e/smoke.cjs",
     "e2e:shots": "E2E_SHOTS=1 node tests/e2e/smoke.cjs"
   },
