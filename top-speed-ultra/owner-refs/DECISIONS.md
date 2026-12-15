@@ -993,6 +993,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): listed what still needs work (seamless walk transitions without the held parked frame; shared parked cars and pedestrians across driving and walking; ~20 pre-existing sports bar test failures; Ultra optimisation on wide displays; real iPhone performance and thermal testing) and asked for "a master prompt to keep rendering this" -> added as standing priorities 1-5 to `codex-prompts/master.txt` and `master-one-line.txt` (iPhone: Codex builds the overlay, soak route and checklist; the owner runs it on a device).
 
+- Owner (2026-12-15): "Is round 5 merged yet?" -> status given (QC still running).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
