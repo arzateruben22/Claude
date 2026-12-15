@@ -3,8 +3,8 @@
 // A reminder email to the host and every partner locked in to each session starting within REMIND_HOURS (default 3),
 // once per person per session (the sent_messages ledger, as in Lumevina's client-reminders). A waiting request is not a
 // plan, so it gets no reminder; sessions nobody is locked into are skipped: there's no one to meet. Members who turned
-// email off (lifters.email_ok) are skipped. A session with someone locked in can't move (lift_edit: locked_in), so the
-// once-per-session key can't go stale (scan #35). Still hourly; the six-step 10-minute cron is LK8.
+// email off (lifters.email_ok) are skipped. The ledger key holds the start time: a lock can end and the session then move,
+// and the new time reminds everyone again (scan #35). Still hourly; the six-step 10-minute cron is LK8.
 //
 // POST {} + x-cron-key: <CRON_KEY>  → { reminded }
 // Deploy:  supabase functions deploy spotme-reminders --no-verify-jwt
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     for (const id of [s.host_id, ...ids]) {
       const p = byId.get(id);
       if (!p || p.email_ok === false) continue;
-      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_reminder", ref: `${s.id}:${id}` });   // the ref names the person; no email is ever kept
+      const { error: dup } = await db.from("sent_messages").insert({ kind: "lift_reminder", ref: `${s.id}:${id}:${Date.parse(s.starts_at)}` });   // the person and the start (a moved session reminds again, scan #35); no email is ever kept
       if (dup) continue;
       const others = [s.host_id, ...ids].filter((x) => x !== id).map((x) => shortName(byId.get(x)?.display_name)).join(", ");
       const hosting = id === s.host_id;

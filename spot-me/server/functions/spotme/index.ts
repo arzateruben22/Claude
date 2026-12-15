@@ -376,8 +376,8 @@ async function handle(req: Request): Promise<Response> {
       const { data: hl } = hosts.length ? await db.from("lifters").select("id, banned_at").in("id", hosts) : { data: [] };
       const out = new Set((hl ?? []).filter((l: any) => l.banned_at).map((l: any) => l.id));
       // ADDED BY MEMBERS (GC 2): the distinct typed gyms of sessions open now or started in the last 30 days, so the second
-      // lifter at the same garage gym picks the same text. Labels only: no names, no counts. A banned host's are left out.
-      const { data: tx } = await db.from("lift_sessions").select("gym, host_id").eq("status", "open").is("hidden_at", null).is("gym_id", null)
+      // lifter at the same garage gym picks the same text. Labels only: no names, no counts. A banned host's and private sessions' are left out.
+      const { data: tx } = await db.from("lift_sessions").select("gym, host_id").eq("status", "open").is("hidden_at", null).eq("visibility", "board").is("gym_id", null)
         .like("gym_key", "tx:%").gt("starts_at", new Date(nowMs() - 30 * 864e5).toISOString()).order("starts_at", { ascending: false }).limit(1000);
       const txHosts = [...new Set((tx ?? []).map((s: any) => s.host_id))].filter((h) => !hosts.includes(h));
       const { data: tl } = txHosts.length ? await db.from("lifters").select("id, banned_at").in("id", txHosts) : { data: [] };

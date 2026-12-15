@@ -507,7 +507,7 @@ export function noticesFor(event, result, ctx = {}) {
   });
   if (event === "join" && s) {
     if (result.status === "requested") add(s.host_id, "request_new", `${sid}:${ctx.me}`, s, ctx.me, { level: (ctx.levels || {})[ctx.me] ?? null });
-    else add(s.host_id, "joined", `${sid}:${ctx.me}`, s, ctx.me, { level: (ctx.levels || {})[ctx.me] ?? null, locked: ctx.locked ?? null, wanted: s.partners_wanted ?? null });
+    else add(s.host_id, "joined", `${sid}:${ctx.me}:${at}`, s, ctx.me, { level: (ctx.levels || {})[ctx.me] ?? null, locked: ctx.locked ?? null, wanted: s.partners_wanted ?? null });
     closedAll(s, result.closed, "filled");
     cleared(result.cleared);
   } else if (event === "lock" && s) {

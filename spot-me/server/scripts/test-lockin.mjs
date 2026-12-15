@@ -692,6 +692,44 @@ await test("LS7.2#101 scan#84 request, withdraw, request again three times: the 
   assert.equal(net.emails.filter((m) => m.to === "ana@example.com").length, 1);
 });
 
+await test("LK2b review scan#84 join and cancel five times on a Test Day: the host gets one partner_out email, and the feed shows the last re-join", async () => {
+  await lockStart();
+  const sid = mk(A, 3 * 1440, { focus: "Test day", instant: true, partners_wanted: 4 });
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await call("join", { id: sid }, "tok-b")).json.status, "locked");
+    assert.equal((await call("cancel", { id: sid }, "tok-b")).status, 200);
+    db.tick(1);
+  }
+  assert.equal((await call("join", { id: sid }, "tok-b")).json.status, "locked");
+  const toHost = net.emails.filter((m) => m.to === "ana@example.com").map((m) => m.subject);
+  assert.equal(toHost.filter((x) => /can't make/.test(x)).length, 1, "one partner_out email");
+  assert.equal(toHost.filter((x) => /joined/.test(x)).length, 1, "one joined email");
+  assert.equal(noticesTo(A, "partner_out").length, 5, "the in-app rows stay true");
+  assert.equal(noticesTo(A, "joined").length, 6, "each re-join is in the feed");
+  const box = await call("sessions", {}, "tok-a");
+  assert.match(box.recent[0].line, /^Ben P\. joined your Test day session\.$/, "newest line is the re-join");
+});
+
+await test("LK2b review scan#35 a lock ends, the session moves, a new partner locks in: the host is reminded again for the new time", async () => {
+  await lockStart();
+  await import("../functions/spotme-reminders/index.ts");
+  const reminders = handlers[handlers.length - 1];
+  const go = () => reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
+  const sid = mk(A, 150); lockedRow(sid, B);
+  assert.deepEqual(await go(), { reminded: 2 });
+  assert.equal((await call("cancel", { id: sid }, "tok-b")).status, 200);
+  const s = db.tables.lift_sessions.find((x) => x.id === sid);
+  const tomorrow = new Date(Date.parse(s.starts_at) + 864e5).toISOString().slice(0, 10);
+  const e = await call("edit", { id: sid, session: { level: s.level, gym: s.gym, date: tomorrow, start_min: s.start_min, focus: s.focus, partners_wanted: 1, tz: "UTC" } }, "tok-a");
+  assert.equal(e.status, 200, e.message);
+  assert.equal((await call("join", { id: sid }, "tok-c")).json.status, "requested");
+  assert.equal((await call("lock", { id: sid, lifter: C }, "tok-a")).status, 200);
+  db.tick(24 * 60); net.emails.length = 0;
+  assert.deepEqual(await go(), { reminded: 2 });
+  assert.deepEqual(net.emails.map((m) => m.to).sort(), ["ana@example.com", "cal@example.com"]);
+  assert.deepEqual(await go(), { reminded: 0 }, "still once per person per start");
+});
+
 await test("scan#35 a session with someone locked in can't move, so its one reminder per person is never stale", async () => {
   await lockStart();
   const sid = mk(A, 600);
@@ -716,6 +754,10 @@ await test("LS7.2#42 #44 the board: no private sessions, locked partners only, r
   }
   assert.equal((await call("board", {}, "tok-a")).sessions[0].requests, 1, "the host sees one waiting");
   assert.equal((await call("board", {}, "tok-b")).sessions[0].my, "requested");
+  // LK2b review: a private session's typed gym never reaches the public typed list
+  db.tables.lift_sessions.find((x) => x.id === priv).gym = "Dana's garage on Birch Lane";
+  db.tables.lift_sessions.find((x) => x.id === priv).gym_key = "tx:dana's garage on birch lane";
+  for (const t of ["tok-b", null]) assert.deepEqual((await call("board", {}, t ?? undefined)).typed, ["Iron Works"], `${t}: typed`);
 });
 
 await test("LS7.2#43 nothing about another member leaves the server: no email, sex, contact, home gym, usual times, rely, late_cancel or cancel_reason", async () => {

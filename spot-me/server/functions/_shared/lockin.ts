@@ -4,7 +4,9 @@
 //   tell(db, rows)       writes notices (noticesFor's rows) one at a time; a duplicate key means that person was already
 //                        told, so a retry, a double tap or a second tab tells nobody twice (scan #84, #85). A new notice
 //                        whose kind has an email goes out at once and is stamped emailed_at first (the claim), so one
-//                        notice is one email at most. Quiet hours and the held mail arrive with the 10-minute cron (LK8).
+//                        notice is one email at most. A joined or partner_out email goes once per person per session
+//                        (sent_messages), so a join/cancel loop emails the host once each. Quiet hours and the held mail
+//                        arrive with the 10-minute cron (LK8).
 //   lockedIds(db, id)    the people locked in to a session (never a waiting or declined requester)
 //   lockedSessionIds     the sessions a member is locked in to
 //
@@ -44,6 +46,9 @@ export async function peopleFacts(db: any, ids: (string | null | undefined)[]) {
 
 const LINK: Record<string, string> = { request_new: "#sessions", joined: "#sessions", locked: "#sessions", partner_out: "#sessions", session_off: "#partners" };
 
+/** Kinds whose email goes once per person per session, however often they join and cancel (scan #84). */
+const ONCE_MAIL = ["joined", "partner_out"];
+
 /** Writes each notice once; returns how many were new. */
 export async function tell(db: any, rows: any[]): Promise<number> {
   let told = 0;
@@ -60,6 +65,11 @@ export async function tell(db: any, rows: any[]): Promise<number> {
     // the claim: only the call that stamps it sends it
     const { data: mine } = await db.from("lift_notices").update({ emailed_at: nowIso() }).eq("id", data.id).is("emailed_at", null).select("id");
     if (!mine?.length) continue;
+    // a join/cancel loop writes a notice each time (the feed stays true) but emails the host once per person per session
+    if (ONCE_MAIL.includes(r.kind) && r.session_id && r.actor_id) {
+      const { error: dup } = await db.from("sent_messages").insert({ kind: `${r.kind}_mail`, ref: `${r.session_id}:${r.actor_id}` });
+      if (dup) { if (dup.code !== "23505") console.error("tell ledger", dup); continue; }
+    }
     await sendEmail(who.email, mail.subject, page(mail.subject, para(mail.line),
       site() ? { href: `${site()}/${LINK[r.kind] ?? "#sessions"}`, label: "Open Sessions" } : undefined));
   }
