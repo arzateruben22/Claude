@@ -1013,6 +1013,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15): "get rid of that when on ultra mode and also how do i drive on streets? make that option appear to naturally get off on the freeway and where the entrance back is in game" (screenshot `owner-refs/bugs/2026-12-15-ultra-truck-tree/`: a box truck on the freeway on Ultra with a tree drawn right on top of it) -> fix the Ultra artifact; make the Anaheim street exits offered naturally on the freeway and show where the on-ramps back are on the streets.
 
+- Owner (2026-12-15): Ultra screenshot -> "B) the speckled blue stripe pattern on the truck's side ... this one": remove the speckled (dithered) stripe on the box truck's side on Ultra.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

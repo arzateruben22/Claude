@@ -15051,3 +15051,11 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Re-run alone on the byte-identical v62 build: `--only=render` 33/34 (only the watch band; Founder lights PASS); `--only=phone` **40/40**. The four extra failures were load timing, not round 5.
 - `tests/transitions.mjs` PASS; `tests/anaheim.mjs` exit 0.
 - Still failing: the watch band (older than round 2) and onfoot's walker repaint.
+
+## 2026-12-15 ~12:40 PM PT: v63 live: Drive on reverse barrier, Anaheim street prompts (owner bug report and ask)
+
+- Bug: after Drive on, reversing ran off the start of the venue on-ramp onto the open map (reproduced: s -390 m, no surface under the car, both venues). Fix: a road with nothing behind it (no prev, no joining road in its first 6 m) ends in a barrier when reversing (Game.ts, after trackPath).
+- Streets: on a freeway in Free Drive, a green prompt names the next Anaheim exit within about 1.2 mi ("Exit 0.5 mi · Anaheim streets"); a tap routes you off it. On the streets the same prompt offers "Back to the freeway · <the freeway you exited>"; a tap routes to its entrance. Taking an exit untapped still enters the streets as before.
+- Checks: `--only=venues-trips` 4/4 (new: "Drive on, then reverse" and "streets: the freeway offers the next Anaheim exit..."); `--only=boot,nav-hud` 30/30.
+- Published (main link version 63; V&V direct rebuilt the same way). Private.
+
