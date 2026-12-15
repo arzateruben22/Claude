@@ -130,8 +130,10 @@ const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " "
  * partners meet at the gym, and nobody's number ends up in a public post.
  *
  * Lifters write numbers all the time, so the phone rule is narrow on purpose: "5x5 @100kg", "@rpe8",
- * "135 185 225 275", "2026-12-14" and "1234 Main St" are not contact details. A phone is 10 or more digits in
- * one run, or 7 to 9 written the way phone numbers are (555-0134, 714 555 0134, (714) 555-0134, a leading +).
+ * "135 185 225 275", "135-185-225-275", "(100 102.5 105)", "2026-12-14" and "1234 Main St" are not contact details.
+ * A phone is 10 or more digits in one run written the way phone numbers are (a group of 4+ digits, "(714)", a
+ * leading +, a group starting with 0 as in "06 12 34 56 78"), or 7 digits as 555-0134. Any dash, slash or
+ * underscore counts as a separator ("714–555–0134", "714/555/0134").
  * The text is normalised first (NFKC, invisible characters out, any script's digits read as 0-9), so
  * zero-width spaces, full-width or Arabic digits, "maya at gmail dot com" and "(@maya" don't slip through.
  */
@@ -144,35 +146,45 @@ const digitOf = (ch) => {   // "٧" → "7": a decimal digit's value is its dist
 };
 export const plainText = (text) => String(text ?? "").normalize("NFKC").replace(INVISIBLE, "")
   .replace(/\p{Nd}/gu, (ch) => (ch >= "0" && ch <= "9" ? ch : digitOf(ch)));
-const TLD = "com|net|org|io|co|me|app|gg|ly|tv|uk|ca|au|de|fr|nl|mx|br|info|biz|xyz|link|site|online|club|fit|fitness|page|dev|ai|bio|ee|cc|ws|store|shop|social|fans|vip|lol|gl|gd|nu";
+const TLD = "com|net|org|io|co|me|app|gg|ly|tv|uk|ca|au|de|fr|nl|mx|br|info|biz|xyz|link|site|online|club|fit|fitness|page|dev|ai|bio|ee|cc|ws|store|shop|social|fans|vip|lol|gl|gd|nu|be|us|to|tk|ml";
 const WEIGHTISH = /^(?:\d+(?:[.,]\d+)?(?:kg|kgs|k|lb|lbs|x\d+)?|rpe\d.*|rir\d.*|bw|bodyweight|the|gym|home|noon)$/i;
+// a handle word then a name: "ig mayalifts", "add me on insta maya.lifts". Ordinary words after it ("snap the hips",
+// "ig story was fire") are not a name.
+const NOT_HANDLE = "the|a|an|and|or|but|so|is|was|it|its|me|my|you|your|his|her|their|them|this|that|to|of|on|in|at|up|down|back|out|off|through|into|with|from|for|too|also|lol|haha|post|posts|story|stories|reel|reels|live|page|account|pic|pics|photo|photos|video|vid|hips|bar|elbows|lockout|city";
 const CONTACT = [
   /[^\s@]+@[^\s@]+\.[a-z]{2,}/i,                                                                            // email
+  /[a-z0-9._-]+@(?:gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|proton(?:mail)?|aol|gmx)\b/i,                 // maya@gmail
   /\b[a-z0-9._-]{2,}\s*(?:[([{]\s*at\s*[)\]}]|\bat\b)\s*[a-z0-9-]+\s*(?:[([{]\s*dot\s*[)\]}]|\bdot\b)\s*[a-z]{2,}\b/i, // maya at gmail dot com
   /\b(?:https?:\/\/|www\.)\S+/i,                                                                           // link
   new RegExp(`\\b(?:[a-z0-9-]+\\.)*[a-z0-9-]*[a-z][a-z0-9-]*\\.(?:${TLD})\\b(?:\\/\\S*)?`, "i"),                                         // bare domain
   /\+\d(?:[\s().-]*\d){7,}/,                                                                                // +44 20 7946 0958
   /(?<!\d)\d{3}[.-]\d{4}(?!\d)/,                                                                             // 555-0134
   /\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\s*[:@-]\s*@?[a-z0-9_.]{3,}/i,     // ig: maya.lifts
-  /\b(?:instagram|snapchat|whatsapp|telegram|tiktok)\s+@?[a-z0-9_.]{3,}/i,                                    // snapchat mayalifts
+  new RegExp(`\\b(?:instagram|insta|ig|snapchat|snap|sc|whatsapp|telegram|tg|kik|tiktok)\\s+@?(?!(?:${NOT_HANDLE})\\b)(?=[a-z0-9_.]*[a-z_])[a-z0-9_.]{3,}`, "i"), // snap mayalifts
 ];
-// 10+ digits in one run split by spaces, dots, dashes or brackets. A phone when a group has 4+ digits or it uses
-// brackets or dashes; "135 185 225 275" and "102.5 112.5 122.5" are weights.
+const LINKS = 5;   // CONTACT[0..4]: emails, links, domains (before the phone rule); then 2 phone rules; then handles
+// 10+ digits in one run split by spaces, dots, dashes or brackets. A phone when a group has 4+ digits, it opens with
+// "(714)" or "+", or a group starts with 0 ("06 12 34 56 78", "714 555 01 34"; not ".05" after a decimal point).
+// "135 185 225 275", "135-185-225-275", "(135 185 225) x5" and "102.5 112.5 122.5" are weights.
 const DIGIT_RUN = /[+(]?\d(?:[\s().-]*\d)*/g;
 function phoneRun(t) {
   for (const m of t.matchAll(DIGIT_RUN)) {
     const run = m[0];
     if (run.replace(/\D/g, "").length < 10) continue;
-    if (/[()-]/.test(run) || run.split(/[\s().-]+/).some((g) => g.length >= 4)) return run;
+    if (run.split(/[\s().-]+/).some((g) => g.length >= 4) || /^\(\d{3}\)/.test(run) || run[0] === "+" || /(?:^|[\s()-])0\d/.test(run)) return m;
   }
-  return "";
+  return null;
 }
+// for the phone rules only: every dash, slash and underscore reads as "-" (one character for one, so a hit maps back)
+const DASHES = /[\u2010-\u2015\u2212\ufe58\ufe63\uff0d_/]/g;
 const HANDLE = /(?:^|[^a-z0-9_@])@([a-z0-9_.]{3,})/gi;
 export function contactIn(text) {
   const t = plainText(text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ");      // ISO dates are never phone numbers
-  for (const re of CONTACT.slice(0, 4)) { const m = re.exec(t); if (m) return m[0].trim(); }   // emails, links, domains
-  const run = phoneRun(t); if (run) return run.trim();
-  for (const re of CONTACT.slice(4)) { const m = re.exec(t); if (m) return m[0].trim(); }
+  for (const re of CONTACT.slice(0, LINKS)) { const m = re.exec(t); if (m) return m[0].trim(); }   // emails, links, domains
+  const d = t.replace(DASHES, "-"), at = (m) => t.slice(m.index, m.index + m[0].length).trim();
+  const run = phoneRun(d); if (run) return at(run);
+  for (const re of CONTACT.slice(LINKS, LINKS + 2)) { const m = re.exec(d); if (m) return at(m); }   // +44 …, 555-0134
+  for (const re of CONTACT.slice(LINKS + 2)) { const m = re.exec(t); if (m) return m[0].trim(); }   // handles keep their "_"
   for (const m of t.matchAll(HANDLE)) if (/[a-z]/i.test(m[1]) && !WEIGHTISH.test(m[1].replace(/\.+$/, ""))) return "@" + m[1];
   return "";
 }

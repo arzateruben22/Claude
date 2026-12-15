@@ -23,6 +23,14 @@ test("browser and server use the same rules file", () => {
   assert.equal(e, f, "copy js/workouts.js to server/functions/_shared/workouts.js");
 });
 
+test("scan#0 the schema upgrade renames members whose name was made from their email", () => {
+  const sql = readFileSync(new URL("../server/schema.sql", import.meta.url), "utf8");
+  const upgrade = sql.slice(sql.indexOf("-- ── upgrading a database"), sql.indexOf("-- ── the three writes"));
+  const m = upgrade.match(/update lifters set display_name = 'Member'\s+where display_name <> 'Member' and lower\(display_name\) = lower\(left\(split_part\(email, '@', 1\), (\d+)\)\);/);
+  assert.ok(m, "the repair is in the upgrade block (checked on a scratch Postgres with scripts/check-schema.mjs)");
+  assert.equal(Number(m[1]), 40, "cut where the old fallback cut it: the name limit");
+});
+
 test("standards: split by sex and scaled by bodyweight", () => {
   // the same 100 kg bench at 80 kg bodyweight: 1.25x
   assert.equal(tierFor("bench", { sex: "male", weight_kg: 80, bench: 100 }), 1, "men: intermediate");
@@ -87,7 +95,9 @@ test("contact details stay off the board", () => {
 test("scan#51 contactIn: lifting notation is not contact", () => {
   for (const t of ["5x5 @100kg", "3x5 @140", "@rpe8 on the top set", "Sets @80% then @rpe9.5", "top single @102.5kg", "135 185 225 275", "45 135 225 315 405",
     "5 135 185 225 275", "102.5 112.5 122.5 132.5", "2026-12-14", "2026-12-14 - 2026-12-21", "Iron Works, 1234 Main St", "Legs 6:30-7:45",
-    "Bench @ Forge. Felt strong", "see you at the gym", "Squat 315 2020 PR", "Done.Great day", "5x5x5 @bw"]) assert.equal(contactIn(t), "", t);
+    "Bench @ Forge. Felt strong", "see you at the gym", "Squat 315 2020 PR", "Done.Great day", "5x5x5 @bw",
+    "135-185-225-275", "warmup 60-80-100-120kg", "reps 10-10-10-10-10-10", "5x5 (100 102.5 105) kg", "(135 185 225) x5", "60 80 100 120 140",
+    "Squats 100.05 102.5 105 107.5", "5/3/1 week 2", "snap the hips at lockout", "snap down and through", "ig story was fire", "Join us at 6"]) assert.equal(contactIn(t), "", t);
 });
 
 test("scan#62 contactIn: bypasses are caught", () => {
@@ -97,6 +107,9 @@ test("scan#62 contactIn: bypasses are caught", () => {
     "yo (@mayalifts)": "@mayalifts", "maya at gmail dot com": "maya at gmail dot com", "maya (at) gmail (dot) com": "maya (at) gmail (dot) com",
     "m​aya@gm​ail.com": "maya@gmail.com", "maya＠gmail．com": "maya@gmail.com", "linktr.ee/maya": "linktr.ee/maya", "maya.lifts.fit": "maya.lifts.fit",
     "ig: maya.lifts": "ig: maya.lifts", "snapchat mayalifts": "snapchat mayalifts",
+    "insta maya_lifts_22": "insta maya_lifts_22", "add me on insta maya.lifts": "insta maya.lifts", "snap mayalifts": "snap mayalifts", "ig mayalifts": "ig mayalifts",
+    "maya@gmail": "maya@gmail", "youtu.be/abc": "youtu.be/abc", "mayalifts.us": "mayalifts.us", "06 12 34 56 78": "06 12 34 56 78", "714 555 01 34": "714 555 01 34",
+    "714–555–0134": "714–555–0134", "714/555/0134": "714/555/0134", "714_555_0134": "714_555_0134",
   };
   for (const [t, hit] of Object.entries(cases)) assert.equal(contactIn(t), hit, t);
 });
@@ -105,7 +118,7 @@ test("GC-L11 checkName", () => {
   assert.deepEqual(checkName("Maya L."), { ok: true, value: "Maya L." });
   assert.ok(checkName("Iggy Lopez").ok, "whole words only");
   assert.ok(checkName("Sam Snapp").ok);
-  for (const [n, hit] of [["txt7145550134", "7145550134"], ["maya@x.com", "maya@x.com"], ["snapchat mayalifts", "snapchat mayalifts"], ["dm me maya", "dm me"], ["Maya IG", "IG"], ["Maya onlyfans", "onlyfans"]])
+  for (const [n, hit] of [["txt7145550134", "7145550134"], ["maya@x.com", "maya@x.com"], ["snapchat mayalifts", "snapchat mayalifts"], ["dm me maya", "dm me"], ["Maya IG", "IG"], ["Maya onlyfans", "onlyfans"], ["Maya 06 12 34 56 78", "06 12 34 56 78"]])
     assert.equal(checkName(n).reason, `Take out "${hit}". Your name is shown to other members.`, n);
   assert.equal(checkName("​​").reason, "Add your name.", "invisible characters are not a name");
   assert.ok(needsName(DEFAULT_NAME) && needsName("") && needsName(null) && !needsName("Maya L."));
