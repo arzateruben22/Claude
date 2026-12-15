@@ -9215,7 +9215,9 @@ await group('economy-venue', async (use) => {
     // pay: Road Points and the marketer's cash (a member) grew with active time; the card shows it
     expect(d.stamps.includes('order'), `ordered: use ${JSON.stringify(u)}, stamps ${d.stamps.join(',')}`);
     expect(d.secs > a.secs + 4 && d.pts > a.pts && d.cash > a.cash, `time ${a.secs} -> ${d.secs} s, points ${a.pts.toFixed(2)} -> ${d.pts.toFixed(2)}, cash ${a.cash.toFixed(1)} -> ${d.cash.toFixed(1)}`);
-    await page.locator('[data-passport-pill]').click();
+    // the pill is off the HUD in Vega & Vinnie's since 2026-12-09 (owner): the card opens from the Passport row in the Tonight sheet
+    await page.locator('#tonight').click(); await page.waitForTimeout(500);
+    await page.locator('[data-passport-row]').click();
     await page.waitForTimeout(800);
     const panel = await page.evaluate(() => document.querySelector('[data-passport-panel]').innerText);
     expect(/Vega & Vinnie's/.test(panel) && /simulated crowd/.test(panel) && /Marketer cash today/.test(panel) && /Saved on this device/.test(panel), panel.slice(0, 300));
