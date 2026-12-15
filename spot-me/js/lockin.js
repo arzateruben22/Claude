@@ -34,7 +34,7 @@ export function presencePulse(store, lifter, set, gym, gymId, gymKey, rules, now
     }
     let beats = me.beats, beatsFrom = me.beats_from;
     if (ms(beatsFrom) < n - 60000) { beats = 0; beatsFrom = iso(n); }
-    if (beats >= rule(rules, "beat_max", 30)) code = "slow";
+    if (beats >= rule(rules, "beat_max", 30) && set !== "hidden" && set !== "away") code = "slow";   // backing out is never held
     else if ((set === "gym" || set === "spot") && g.length < 2 && String(me.gym).length < 2) code = "need_gym";
     else {
       const place = () => { if (g.length >= 2) { me.gym = g; me.gym_id = gymId || null; me.gym_key = gymKey || ""; } };

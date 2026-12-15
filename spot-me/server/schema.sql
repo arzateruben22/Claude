@@ -408,8 +408,8 @@ begin
     insert into lifter_presence (lifter_id) values (p_lifter) on conflict (lifter_id) do nothing;
     select * into me from lifter_presence where lifter_id = p_lifter for update;
     if me.beats_from < now() - interval '1 minute' then me.beats := 0; me.beats_from := now(); end if;
-    if me.beats >= lift_rule(p_rules, 'beat_max', 30) then
-      code := 'slow';
+    if me.beats >= lift_rule(p_rules, 'beat_max', 30) and coalesce(p_set, '') not in ('hidden', 'away') then
+      code := 'slow';   -- the brake; backing out (Hide me, signing out) is never held
     elsif p_set in ('gym', 'spot') and length(g) < 2 and length(me.gym) < 2 then
       code := 'need_gym';
     else

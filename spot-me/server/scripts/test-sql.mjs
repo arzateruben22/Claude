@@ -214,11 +214,13 @@ await test("LS7.3#5 parity: presence_pulse and js/lockin.js presencePulse give t
   const people = Object.fromEntries((await rows(pg, "select id, display_name, level, banned_at from lifters")).map((l) => [l.id, l]));
   const store = { presence: [], lifter: (id) => people[id] ?? null };
   const R = lockRules();
-  // each step: a call [who (index or null), set, gym, gym_id, gym_key], or { age: minutes } (every stored time moves back, as if the clock moved on), or { ban: index }
+  // each step: a call [who (index or null), set, gym, gym_id, gym_key], or { age: minutes } (every stored time moves back, as if the clock moved on), { ban: index }, or { brake: index } (30 writes this minute)
   const steps = [
     [0], [1], [0, "online"], [1], [2, "gym"], [2, "gym", "Iron Works", null, "tx:iron works"], [1, "spot", "EoS Fitness · Anaheim", "g00ip", "id:g00ip"],
     [3, "online"], [0], { age: 2 }, [3], { age: 1 }, [2], [0, "hidden"], [1], [0, "away"], [0], [3, "away"], [3], [2, "spot"],
     { age: 46 }, [3], [1], { age: 45 }, [1], [2], { ban: 1 }, [3], [null], [null, "online"], [2, "gym", "x"],
+    // the brake: a full minute of writes holds a heartbeat and a set, never Hide me or a sign-out
+    { brake: 3 }, [3], [3, "online"], [3, "hidden"], { brake: 2 }, [2, "away"], [2], { brake: 0 }, [0, "spot", "Iron Works"],
   ];
   // times become { t: ms }; two answers agree when everything else is equal and each time is within 3 s (the calls run one after the other)
   const norm = (v) => JSON.parse(JSON.stringify(v), (k, x) => (typeof x === "string" && /^\d{4}-\d\d-\d\dT/.test(x) ? { t: Date.parse(x) } : x));
@@ -242,6 +244,11 @@ await test("LS7.3#5 parity: presence_pulse and js/lockin.js presencePulse give t
         gym_until = gym_until - make_interval(mins => $1), spot_until = spot_until - make_interval(mins => $1)`, [st.age]);
       const back = (t) => (t ? new Date(Date.parse(t) - st.age * 60000).toISOString() : t);
       for (const r of store.presence) Object.assign(r, { seen_at: back(r.seen_at), beats_from: back(r.beats_from), gym_until: back(r.gym_until), spot_until: back(r.spot_until) });
+      continue;
+    }
+    if (st.brake != null) {
+      await pg.query("update lifter_presence set beats = 30, beats_from = now() where lifter_id = $1", [ids[st.brake]]);
+      Object.assign(store.presence.find((r) => r.lifter_id === ids[st.brake]), { beats: 30, beats_from: new Date().toISOString() });
       continue;
     }
     if (st.ban != null) { await pg.query("update lifters set banned_at = now() where id = $1", [ids[st.ban]]); people[ids[st.ban]].banned_at = new Date().toISOString(); continue; }

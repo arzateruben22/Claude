@@ -235,7 +235,7 @@ await test("LS7.2#77 a banned viewer gets the counts only; a banned member with 
   assert.equal(db.tables.lifter_presence.find((r) => r.lifter_id === A).hidden, true, "backing out is always allowed");
 });
 
-await test("LS7.2#78 the brake: the 31st heartbeat in a minute still answers and writes nothing; LS7.2#107 (tooMany half) the 21st set in 10 min is 429, and db.tick(11) lets it through", async () => {
+await test("LS7.2#78 the brake: the 31st heartbeat in a minute still answers and writes nothing, but a 31st Hide me or sign-out goes through; LS7.2#107 (tooMany half) the 21st set in 10 min is 429, and db.tick(11) lets it through", async () => {
   freshPresence();
   await pulse("tok-a", { set: "online" });
   for (let i = 0; i < 29; i++) assert.equal((await pulse("tok-a")).code, "ok");
@@ -246,6 +246,18 @@ await test("LS7.2#78 the brake: the 31st heartbeat in a minute still answers and
   assert.equal(r.status, 200); assert.equal(r.code, "slow"); assert.equal(row().seen_at, seen, "seen_at unchanged");
   db.tick(1);
   assert.equal((await pulse("tok-a")).code, "ok", "the next minute writes again");
+  // backing out is never held by the brake: the 31st write as Hide me hides, and signing out drops off the list
+  for (let i = 0; i < 29; i++) await pulse("tok-a");
+  assert.equal((await pulse("tok-a")).code, "slow");
+  const hid = await pulse("tok-a", { set: "hidden" });
+  assert.equal(hid.status, 200); assert.equal(hid.code, "ok"); assert.equal(hid.me.status, "hidden");
+  assert.equal(listed(await pulse("tok-b"), A), undefined, "B no longer lists A");
+  db.tick(1.1);
+  await pulse("tok-a", { set: "online" });
+  for (let i = 0; i < 29; i++) await pulse("tok-a");
+  const gone = await pulse("tok-a", { set: "away" });
+  assert.equal(gone.code, "ok", "signing out is never held");
+  assert.equal(listed(await pulse("tok-b"), A), undefined, "B no longer lists A after the away");
   freshPresence();
   for (let i = 0; i < 20; i++) { assert.equal((await pulse("tok-b", { set: i % 2 ? "online" : "hidden" })).status, 200); }
   for (let i = 0; i < 20; i++) assert.equal((await pulse("tok-b", { set: "online" })).status, i < 10 ? 200 : 429, `set ${i + 1}`);
