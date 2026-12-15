@@ -15059,3 +15059,9 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Checks: `--only=venues-trips` 4/4 (new: "Drive on, then reverse" and "streets: the freeway offers the next Anaheim exit..."); `--only=boot,nav-hud` 30/30.
 - Published (main link version 63; V&V direct rebuilt the same way). Private.
 
+
+## 2026-12-15 ~1:41 PM PT: v64 live: box truck and semi panels on Ultra (owner: "the speckled blue stripe pattern")
+
+- Cause, found with a frozen frame and one switch at a time: the box truck's and semi's flat panels used the cars' clearcoat paint and mirrored Ultra's low-resolution reflection probe (updated a face at a time), which read as blocky, speckled patches that changed frame to frame. AO and shadow bias tested: not the cause.
+- Fix: their bodies and trim on their own fully rough, non-metal material (roughness 1, reflection 0.7). Proof: `control/gfx/truck-panels-2026-12-15/`.
+- `--only=render` 33/34 (only the known watch band). Published to the main link as version 64 and the V&V direct link. Private.
