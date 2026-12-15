@@ -1,4 +1,4 @@
-// CPU only, no on-foot build required. Exercise the real taproom Kit with untextured stand-ins for materials.
+// CPU only, no on-foot build required. Exercise both venues with untextured stand-ins for materials.
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -12,9 +12,13 @@ const { outputFiles } = await build({
     export { buildLot } from './src/onfoot/lot57/lot';
     export { buildStreets } from './src/onfoot/lot57/data';
     export * from './src/onfoot/engine/venue-batches';
-  ` }, write: false, bundle: true, format: 'esm', platform: 'node',
+    export { buildStreets as barStreets } from './src/onfoot/engine/streets';
+    export { loadSite } from './src/onfoot/venues/sportsbar/def';
+    export { LotFolk } from './src/onfoot/venues/sportsbar/lotfolk';
+    export { cullFarStreets } from './src/onfoot/venues/sportsbar/street-culling';
+  ` }, write: false, bundle: true, format: 'esm', platform: 'node', loader: { '.webp': 'dataurl' },
 });
-const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances } =
+const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 test('baked attributes and triangle order survive packing, including seams and repeated positions', () => {
@@ -128,4 +132,66 @@ test('joined building batches keep only their original Low shadow casters', () =
     m.onAfterRender();
     low = !low;
   }
+});
+
+test('bar streets keep every potentially visible triangle through turns and the full set for shadows and probes', async () => {
+  const { frame, slice, def } = await loadSite();
+  const material = new T.MeshBasicMaterial(), mats = new Proxy({}, { get: () => material });
+  const { far } = barStreets(slice, mats, { frame, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost.bld, far: 'simple', colliderR: 140 });
+  const eye = new T.PerspectiveCamera(62, 844 / 390, 0.05, 2600), probe = eye.clone();
+  const mesh = far.group.getObjectByName('far-simple'), g = mesh.geometry;
+  const bytes = () => Object.values(g.attributes).reduce((sum, a) => sum + a.array.byteLength, g.index?.array.byteLength ?? 0);
+  const before = bytes(), count = g.attributes.position.count;
+  cullFarStreets(far.group, eye);
+  assert.ok(bytes() < before);
+  const index = g.index.array, pos = g.attributes.position;
+  assert.equal(index.length, count);
+  const triangles = () => {
+    const ids = [];
+    for (let i = 0; i < count; i += 3) ids.push(index[i] * count * count + index[i + 1] * count + index[i + 2]);
+    return ids.sort((a, b) => a - b);
+  };
+  const all = triangles(), view = new T.Frustum(), box = new T.Box3(), point = new T.Vector3();
+  for (const down of [false, true]) for (const yaw of [0, 2, 4, 0]) {
+    eye.position.set(0, down ? 29 : 1.7, 0);
+    eye.lookAt(Math.sin(yaw), eye.position.y - (down ? 1.43 : 0), Math.cos(yaw));
+    eye.updateMatrixWorld();
+    view.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
+    mesh.onBeforeRender(null, null, eye);
+    assert.ok(g.drawRange.count < count * (down ? 0.4 : 1));
+    for (let i = g.drawRange.count; i < count; i += 3) {
+      box.makeEmpty();
+      for (let k = i; k < i + 3; k++) box.expandByPoint(point.fromBufferAttribute(pos, index[k]));
+      assert.equal(view.intersectsBox(box), false);
+    }
+    mesh.onAfterRender(null, null, eye);
+    mesh.onBeforeRender(null, null, probe);
+    assert.equal(g.drawRange.count, Infinity);
+    assert.deepEqual(triangles(), all);
+  }
+});
+
+test('each parking lot body releases its bone texture once on a preset change or venue exit', async () => {
+  const { def } = await loadSite();
+  const grid = { inRegion: () => true, isFree: () => true, height: () => 0, path: () => null };
+  const people = new LotFolk(grid, def.parking.stalls, [], [0, 0]);
+  const releases = new Map();
+  for (const [q, count] of [['low', 5], ['hd', 10], ['ultra', 16], ['hd', 10], ['low', 5]]) {
+    people.setQuality(q);
+    for (const times of releases.values()) assert.equal(times, 1);
+    for (let j = 0; j < count; j++) people.update(0, 0, 0);
+    assert.equal(people.ready, true);
+    const skeletons = new Set();
+    people.group.traverse(m => { if (m.isSkinnedMesh) skeletons.add(m.skeleton); });
+    assert.equal(skeletons.size, count);
+    for (const skeleton of skeletons) {
+      skeleton.computeBoneTexture();
+      const texture = skeleton.boneTexture;
+      releases.set(texture, 0);
+      texture.addEventListener('dispose', () => releases.set(texture, releases.get(texture) + 1));
+    }
+  }
+  people.dispose();
+  assert.equal(releases.size, 46);
+  for (const times of releases.values()) assert.equal(times, 1);
 });
