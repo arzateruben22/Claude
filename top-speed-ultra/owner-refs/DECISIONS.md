@@ -1003,6 +1003,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 
 - Owner (2026-12-15 ~7:15 AM PT): "Push everything asap" -> merge and publish round 5 as v62 once the Founder lights check re-runs clean, without waiting for the rest of the main suite (it keeps running; results reported after).
 
+- Owner (2026-12-15): "Give me the prompt" -> gave `codex-prompts/master-one-line.txt` for round 6.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
