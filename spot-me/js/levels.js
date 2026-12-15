@@ -458,3 +458,157 @@ export function placeVisible(viewer, person, ctx = {}, now = new Date()) {
   const held = !!v.home_gym_since && msOf(now) - msOf(v.home_gym_since) >= PRESENCE.homeHoldDays * 864e5;
   return [held ? v.home_gym_key : "", v.gym_key].some((k) => !!k && k === person.gym_key);
 }
+
+/* ── notices: the in-app line, and its email when email exists (SPEC 3.4, 4.8) ── */
+
+/** Every notice kind, with how its email goes: "now" (quiet hours ignored: it is about a session you're locked into),
+ *  "quiet" (held through the member's quiet hours once the cron delivers, LK8), or "never" (in-app only). */
+export const NOTICE_KINDS = { request_new: "quiet", joined: "quiet", locked: "quiet", declined: "never", request_closed: "never",
+  partner_out: "now", session_off: "now", late: "now", here: "never", ask_new: "quiet", ask_yes: "quiet", ask_no: "never",
+  ask_closed: "never", starts_soon: "now", gym_new: "quiet", cleared: "never", msg: "never", keep_new: "never", keep_yes: "never" };
+/** Kinds that are never listed in Recently: their own card is the notice. */
+export const NOTICE_UNLISTED = ["request_new", "ask_new", "starts_soon"];
+
+const secs = (x) => Math.floor(msOf(x) / 1000);
+/** A snapshot of a session for a notice: only what that member could already see. */
+const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date: String(s.date ?? "").slice(0, 10), start_min: s.start_min ?? 0, tz: s.tz ?? "UTC" } : {});
+
+/**
+ * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep. result: the function's JSON answer (only an
+ * `ok` that isn't `again` tells anyone). ctx = { me (who acted), session (the row), target (lock / decline / remove),
+ * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
+ * { id: row } (for cleared[] and sweep), with (the name of whoever the new lock is with), at (now) }.
+ * Returns [{ to, kind, ref, session_id, actor_id, facts }]. facts never hold an email, a contact line or a reliability number.
+ */
+export function noticesFor(event, result, ctx = {}) {
+  const out = [];
+  if (!result || (result.code && result.code !== "ok") || result.again) return out;
+  const names = ctx.names || {}, at = secs(ctx.at ?? 0), s = ctx.session || null, sid = s ? s.id : null;
+  const nameOf = (id) => (id && names[id]) || "Member";
+  const add = (to, kind, ref, session, actor, extra = {}) => {
+    if (!to) return;
+    out.push({ to, kind, ref, session_id: session ? session.id : null, actor_id: actor || null,
+      facts: { name: actor ? nameOf(actor) : "", ...sessionFacts(session), ...extra } });
+  };
+  const closedAll = (session, ids, why) => (ids || []).forEach((id) => add(id, "request_closed", `${session.id}:${id}:${at}:${why}`, session, session.host_id, { why }));
+  const cleared = (list) => (list || []).forEach((c) => {
+    const x = (ctx.sessions || {})[c.session_id] || (s && s.id === c.session_id ? s : null);
+    if (c.kind === "request" && x) add(c.lifter_id, "request_closed", `${x.id}:${c.lifter_id}:${at}:busy`, x, x.host_id, { why: "busy", with: ctx.with || "" });
+    if (c.kind === "session" && x) {
+      add(c.host_id, "cleared", `${x.id}`, x, null, { with: ctx.with || "" });
+      (c.told || []).forEach((id) => add(id, "request_closed", `${x.id}:${id}:${at}:session_off`, x, x.host_id, { why: "session_off" }));
+    }
+    if (c.kind === "ask") {
+      const other = c.busy_id === c.from_id ? c.to_id : c.from_id;
+      add(other, "ask_closed", `${c.ask_id}`, null, c.busy_id === c.from_id ? c.from_id : c.to_id, { why: "closed" });
+      if (c.busy_id === c.from_id) add(c.from_id, "ask_closed", `${c.ask_id}:busy`, null, null, { why: "busy" });
+    }
+  });
+  if (event === "join" && s) {
+    if (result.status === "requested") add(s.host_id, "request_new", `${sid}:${ctx.me}`, s, ctx.me, { level: (ctx.levels || {})[ctx.me] ?? null });
+    else add(s.host_id, "joined", `${sid}:${ctx.me}`, s, ctx.me, { level: (ctx.levels || {})[ctx.me] ?? null, locked: ctx.locked ?? null, wanted: s.partners_wanted ?? null });
+    closedAll(s, result.closed, "filled");
+    cleared(result.cleared);
+  } else if (event === "lock" && s) {
+    add(ctx.target, "locked", `${sid}:${ctx.target}:${secs(ctx.requested_at ?? ctx.at ?? 0)}`, s, ctx.me);
+    closedAll(s, result.closed, "filled");
+    cleared(result.cleared);
+  } else if (event === "decline" && s && result.now === "declined") {
+    add(ctx.target, "declined", `${sid}:${ctx.target}:${secs(ctx.requested_at ?? ctx.at ?? 0)}`, s, ctx.me);
+  } else if (event === "cancel" && s && result.was === "locked") {
+    const reason = (CANCEL_REASONS.find((c) => c.id === ctx.reason) || {}).id || null;
+    add(result.host_id ?? s.host_id, "partner_out", `${sid}:${ctx.me}:${at}`, s, ctx.me, { reason, private: !!result.private, emptied: !!result.emptied });
+  } else if (event === "remove" && s && result.was === "locked") {
+    add(ctx.target, "session_off", `${sid}:${ctx.target}`, s, ctx.me, { why: "removed" });
+  } else if (event === "call_off" && s) {
+    (result.told || []).forEach((t) => (t.was_locked
+      ? add(t.lifter_id, "session_off", `${sid}`, s, s.host_id, { why: ctx.why || "host" })
+      : add(t.lifter_id, "request_closed", `${sid}:${t.lifter_id}:${at}:session_off`, s, s.host_id, { why: "session_off" })));
+  } else if (event === "edit" && s) {
+    closedAll(s, result.closed, result.why || "moved");
+  } else if (event === "sweep") {
+    (result.requests || []).forEach((r) => { const x = (ctx.sessions || {})[r.session_id]; if (x) add(r.lifter_id, "request_closed", `${x.id}:${r.lifter_id}:${at}:timeout`, x, x.host_id, { why: "timeout" }); });
+    (result.asks || []).forEach((a) => add(a.from_id, "ask_closed", `${a.id}`, null, a.to_id, { why: "expired" }));
+  }
+  return out;
+}
+
+const tail = (near) => (near > 0 ? ` ${near} more near your level.` : "");
+/** The line in Recently, from a notice's kind and facts (exact text in SPEC 3.4 and 2.1). near: other sessions near my
+ *  level on the board (0 drops the "4 more near your level" tail). "" for kinds whose own card is the notice. */
+export function noticeLine(n, near = 0, now = new Date()) {
+  const f = (n && n.facts) || {}, name = f.name || "Member";
+  const when = f.date ? whenLabel(f.date, f.start_min ?? 0, now, f.tz || "UTC") : "";
+  const reason = (CANCEL_REASONS.find((c) => c.id === f.reason) || {}).name;
+  switch (n && n.kind) {
+    case "joined": return `${name} joined your ${f.focus} session.`;
+    case "locked": return `${name} locked you in · ${f.focus} · ${when}.`;
+    case "declined": return `${name} went with someone else this time.${tail(near)}`;
+    case "request_closed":
+      if (f.why === "timeout") return `${name} didn't answer in time for ${when}.${tail(near)}`;
+      if (f.why === "filled") return `That spot went to someone else.${tail(near)}`;
+      if (f.why === "moved") return `${name} moved the session to ${when}. Ask again if that works.`;
+      if (f.why === "session_off") return `${name} called off ${when}.`;
+      if (f.why === "busy") return f.with ? `Closed: you're locked in with ${f.with} at that time.` : "Closed: you're locked in at that time.";
+      return "";
+    case "partner_out": return `${name} can't make it${reason ? ` · ${reason}` : ""}. ${f.private || f.emptied ? "That session is off." : "The spot is open again."}`;
+    case "session_off": return f.why === "removed" ? `You're no longer in ${name}'s session · ${when}.` : `${name} called off ${f.focus} · ${when}.${tail(near)}`;
+    case "late": return `${name} is running ${f.minutes} min late.`;
+    case "here": return `${name} is here.`;
+    case "ask_yes": return `${name} said yes. You're locked in · ${when}.`;
+    case "ask_no": return `${name} can't do that one.`;
+    case "ask_closed": return f.why === "withdrawn" ? `${name} took back the ask.` : f.why === "busy" ? "Closed: you're locked in at that time." : `Your ask to ${name} closed.`;
+    case "gym_new": return `New at ${f.gym}: ${name} · ${f.focus} · ${when}.`;
+    case "cleared": return `Your ${when} post came down because you're locked in${f.with ? ` with ${f.with}` : ""} then.`;
+    case "msg": return `${name} sent you a message.`;
+    case "keep_new": return `${name} wants to keep you as a partner.`;
+    case "keep_yes": return `${name} kept you as a partner.`;
+    default: return "";   // request_new, ask_new, starts_soon: their card is the notice
+  }
+}
+
+/** A notice's email: { subject, line, policy }. policy "never" means in-app only. */
+export function noticeEmail(n, now = new Date()) {
+  const f = (n && n.facts) || {}, name = f.name || "Member", kind = n && n.kind;
+  const policy = NOTICE_KINDS[kind] || "never";
+  const when = f.date ? whenLabel(f.date, f.start_min ?? 0, now, f.tz || "UTC") : "";
+  const lv = f.level ? ` (${(levelById(f.level) || {}).name || f.level})` : "";
+  const subjects = {
+    request_new: [`${name} wants to join your ${f.focus} session`, `${name}${lv} asked to join ${f.focus} · ${when} · ${f.gym}. Lock them in or pass before requests close, an hour before the start.`],
+    joined: [`${name} joined your ${f.focus} session`, `${name}${lv} joined ${f.focus} · ${when} · ${f.gym}.${f.locked != null && f.wanted != null ? ` ${f.locked}/${f.wanted} locked in.` : ""}`],
+    locked: [`Locked in: ${f.focus} with ${name}, ${when}`, `${name} locked you in for ${f.focus} · ${when} · ${f.gym}. Check in from 30 minutes before.`],
+    partner_out: [`${name} can't make ${f.focus}, ${when}`, noticeLine(n, 0, now)],
+    session_off: [f.why === "removed" ? `Session off: ${f.focus}, ${when}` : `Session off: ${f.focus} with ${name}`, noticeLine(n, 0, now)],
+    late: [`${name} is running ${f.minutes} min late`, `${name} says ${f.minutes} minutes late for ${f.focus} · ${when} · ${f.gym}.`],
+    ask_new: [`${name} asked you to train`, `${f.focus} · ${when} · ${f.gym}. Say yes and you're both locked in.`],
+    ask_yes: [`Locked in: ${f.focus} with ${name}, ${when}`, `${name} said yes to ${f.focus} · ${when} · ${f.gym}. Check in from 30 minutes before.`],
+    starts_soon: [`Lifting ${when}: ${f.focus} at ${f.gym}`, `${f.focus} · ${when} · ${f.gym}. Check in from 30 minutes before.`],
+    gym_new: [`New at ${f.gym}: ${f.focus}, ${when}`, `${name}${lv} posted ${f.focus} · ${when}.`],
+  };
+  const [subject, line] = policy === "never" || !subjects[kind] ? ["", ""] : subjects[kind];
+  return { subject, line, policy: subject ? policy : "never" };
+}
+
+/** The Sessions badge: a number while something needs my answer ("9+" past nine), else a dot for unread news. */
+export function inboxBadge(counts) {
+  const todo = Math.max(0, Number((counts || {}).todo) || 0), news = Math.max(0, Number((counts || {}).news) || 0);
+  if (todo > 0) return { text: todo > 9 ? "9+" : String(todo), dot: false, label: `${todo} ${todo === 1 ? "thing needs" : "things need"} your answer` };
+  return { text: "", dot: news > 0, label: news > 0 ? "New in Sessions" : "" };
+}
+
+/** The one coral button on Sessions (SPEC 5.3), first match: an open check-in I haven't done → the first thing waiting
+ *  for my answer → the first review → "post". Returns { type: "checkin" | "answer" | "review" | "post", id }. */
+export function primaryOf(inbox, reviews, now = new Date()) {
+  const n = msOf(now), box = inbox || {};
+  const open = (box.locked || []).find((l) => {
+    const t = msOf(l.session.starts_at);
+    return !l.me_here && n >= t - LOCK.checkinBeforeMin * MIN && n <= t + LOCK.checkinAfterMin * MIN;
+  });
+  if (open) return { type: "checkin", id: open.session.id };
+  const first = (box.answer || [])[0];
+  if (first) return { type: "answer", id: first.type === "ask" ? first.ask.id : first.session.id };
+  const r = (reviews || [])[0];
+  if (r) return { type: "review", id: r.session ? r.session.id : null };
+  return { type: "post", id: null };
+}

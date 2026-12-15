@@ -12,6 +12,7 @@ import { makeIndex, placeFrom, typedKey } from "../js/gyms.js";
 import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENCE, PRESENCE_GYM } from "../js/levels.js";
 import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
   isLateCancel, canMove, clashes, countdown } from "../js/levels.js";
+import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -592,6 +593,82 @@ test("LS4.6 checkPresence: the five sets or a heartbeat; a gym is optional, but 
   assert.match(checkPresence({ set: "spot", gym: "Lot behind Iron Works text 714 555 0134" }).reason, /^Take out/);
   assert.deepEqual(checkPresence({ set: "spot", gym: "  Iron   Works " }).value, { set: "spot", gym: "Iron Works" });
   assert.equal(checkPresence({ set: "online", gym: "714 555 0134" }).value.gym, "", "a gym with Online is ignored");
+});
+
+/* ── notices (SPEC 4.8, slice LK2b) ── */
+const NS = { id: "s1", host_id: "h", focus: "Legs", gym: "Iron Works", date: "2027-05-04", start_min: 1080, tz: "UTC", partners_wanted: 2 };
+const NAMES = { h: "Maya L.", b: "Sam K.", c: "Dev R.", d: "Rhea P." };
+const AT = new Date("2027-05-03T12:00:00Z");
+const nctx = (o = {}) => ({ me: "b", session: NS, names: NAMES, levels: { b: "intermediate" }, at: AT, ...o });
+test("LS7.1#26 noticesFor: the right person, kind and ref for every answer; closed[], cleared[] and told[] in one place; no email or contact in facts", () => {
+  const sec = Math.floor(AT.getTime() / 1000);
+  assert.deepEqual(noticesFor("join", { code: "ok", status: "requested", again: false, closed: [], cleared: [] }, nctx()).map((n) => [n.to, n.kind, n.ref]), [["h", "request_new", "s1:b"]]);
+  assert.deepEqual(noticesFor("join", { code: "ok", status: "requested", again: true }, nctx()), [], "again tells nobody");
+  assert.deepEqual(noticesFor("join", { code: "full" }, nctx()), []);
+  const inst = noticesFor("join", { code: "ok", status: "locked", again: false, closed: ["c", "d"], cleared: [] }, nctx({ locked: 2 }));
+  assert.deepEqual(inst.map((n) => [n.to, n.kind, n.facts.why ?? null]), [["h", "joined", null], ["c", "request_closed", "filled"], ["d", "request_closed", "filled"]]);
+  const req = "2027-05-02T09:00:00.000Z", rsec = Math.floor(Date.parse(req) / 1000);
+  assert.deepEqual(noticesFor("lock", { code: "ok", again: false, closed: [], cleared: [] }, nctx({ me: "h", target: "b", requested_at: req })).map((n) => [n.to, n.kind, n.ref, n.actor_id]), [["b", "locked", `s1:b:${rsec}`, "h"]]);
+  assert.deepEqual(noticesFor("decline", { code: "ok", was: "requested", now: "declined" }, nctx({ me: "h", target: "b", requested_at: req })).map((n) => [n.kind, n.ref]), [["declined", `s1:b:${rsec}`]]);
+  assert.deepEqual(noticesFor("cancel", { code: "ok", was: "requested", now: "cancelled" }, nctx()), [], "a withdrawn request tells nobody");
+  const out = noticesFor("cancel", { code: "ok", was: "locked", now: "cancelled", private: true, emptied: true, host_id: "h" }, nctx({ reason: "work" }));
+  assert.deepEqual(out.map((n) => [n.to, n.kind, n.ref, n.facts.private, n.facts.emptied, n.facts.reason]), [["h", "partner_out", `s1:b:${sec}`, true, true, "work"]]);
+  assert.equal(noticeLine(out[0], 0, AT), "Sam K. can't make it · Work came up. That session is off.");
+  assert.equal(noticesFor("cancel", { code: "ok", was: "locked", host_id: "h" }, nctx({ reason: "phone me" }))[0].facts.reason, null, "only a listed reason");
+  assert.deepEqual(noticesFor("remove", { code: "ok", was: "locked" }, nctx({ me: "h", target: "b" })).map((n) => [n.to, n.kind, n.facts.why]), [["b", "session_off", "removed"]]);
+  const off = noticesFor("call_off", { code: "ok", again: false, told: [{ lifter_id: "b", was_locked: true }, { lifter_id: "c", was_locked: false }] }, nctx({ me: "h" }));
+  assert.deepEqual(off.map((n) => [n.to, n.kind, n.ref]), [["b", "session_off", "s1"], ["c", "request_closed", `s1:c:${sec}:session_off`]]);
+  assert.deepEqual(noticesFor("edit", { code: "ok", moved: true, why: "moved", closed: ["c"] }, nctx({ me: "h" })).map((n) => [n.to, n.facts.why]), [["c", "moved"]]);
+  const other = { ...NS, id: "s2", host_id: "b" };
+  const cl = noticesFor("lock", { code: "ok", closed: [], cleared: [{ kind: "request", session_id: "s3", lifter_id: "b", host_id: "d" }, { kind: "session", session_id: "s2", host_id: "b", told: ["c"] },
+    { kind: "ask", ask_id: "k1", from_id: "b", to_id: "d", busy_id: "b" }] }, nctx({ me: "h", target: "b", with: "Maya L.", sessions: { s2: other, s3: { ...NS, id: "s3", host_id: "d" } } }));
+  assert.deepEqual(cl.map((n) => [n.to, n.kind, n.facts.why ?? null]), [["b", "locked", null], ["b", "request_closed", "busy"], ["b", "cleared", null], ["c", "request_closed", "session_off"], ["d", "ask_closed", "closed"], ["b", "ask_closed", "busy"]]);
+  assert.ok(cl.every((n) => !noticeLine(n, 0, AT).includes("booked")), "never says booked");
+  const sw = noticesFor("sweep", { code: "ok", requests: [{ session_id: "s1", lifter_id: "c", host_id: "h" }], asks: [{ id: "k2", from_id: "b", to_id: "d" }] }, nctx({ sessions: { s1: NS } }));
+  assert.deepEqual(sw.map((n) => [n.to, n.kind, n.facts.why]), [["c", "request_closed", "timeout"], ["b", "ask_closed", "expired"]]);
+  const all = [inst, out, off, cl, sw].flat();
+  for (const n of all) for (const v of Object.values(n.facts)) assert.ok(!String(v).includes("@") && !contactIn(String(v ?? "")), `${n.kind}: ${v}`);
+});
+
+test("LS7.1#27 noticeLine and noticeEmail: a line for every listed kind, \"\" for the unlisted ones; never-emailed kinds are never", () => {
+  const f = { name: "Maya L.", focus: "Legs", gym: "Iron Works", date: "2027-05-04", start_min: 1080, tz: "UTC", minutes: 10, with: "Dev R." };
+  for (const kind of Object.keys(NOTICE_KINDS)) {
+    const line = noticeLine({ kind, facts: { ...f, why: "timeout" } }, 0, AT);
+    if (NOTICE_UNLISTED.includes(kind)) assert.equal(line, "", kind); else assert.ok(line.length > 5, kind);
+    const mail = noticeEmail({ kind, facts: f }, AT);
+    if (NOTICE_KINDS[kind] === "never") assert.equal(mail.policy, "never", kind); else assert.ok(mail.subject && mail.line, kind);
+  }
+  assert.equal(noticeLine({ kind: "locked", facts: f }, 0, AT), "Maya L. locked you in · Legs · Tomorrow 6:00 PM.");
+  assert.equal(noticeLine({ kind: "declined", facts: f }, 4, AT), "Maya L. went with someone else this time. 4 more near your level.");
+  assert.equal(noticeLine({ kind: "declined", facts: f }, 0, AT), "Maya L. went with someone else this time.");
+  for (const [why, line] of [["timeout", "Maya L. didn't answer in time for Tomorrow 6:00 PM."], ["filled", "That spot went to someone else."], ["moved", "Maya L. moved the session to Tomorrow 6:00 PM. Ask again if that works."],
+    ["session_off", "Maya L. called off Tomorrow 6:00 PM."], ["busy", "Closed: you're locked in with Dev R. at that time."], ["account", ""]]) {
+    assert.equal(noticeLine({ kind: "request_closed", facts: { ...f, why } }, 0, AT), line, why);
+  }
+  assert.equal(noticeLine({ kind: "session_off", facts: { ...f, why: "removed" } }, 0, AT), "You're no longer in Maya L.'s session · Tomorrow 6:00 PM.");
+  assert.equal(noticeEmail({ kind: "request_new", facts: { ...f, level: "advanced" } }, AT).subject, "Maya L. wants to join your Legs session");
+  assert.equal(noticeEmail({ kind: "partner_out", facts: f }, AT).policy, "now");
+});
+
+test("LS7.1#28 inboxBadge: nothing; a dot for news; the count; 9+", () => {
+  assert.deepEqual(inboxBadge({ todo: 0, news: 0 }), { text: "", dot: false, label: "" });
+  assert.deepEqual(inboxBadge({ todo: 0, news: 2 }), { text: "", dot: true, label: "New in Sessions" });
+  assert.deepEqual(inboxBadge({ todo: 3, news: 1 }), { text: "3", dot: false, label: "3 things need your answer" });
+  assert.equal(inboxBadge({ todo: 12 }).text, "9+"); assert.equal(inboxBadge({ todo: 1 }).label, "1 thing needs your answer");
+  assert.deepEqual(inboxBadge(null), { text: "", dot: false, label: "" });
+});
+
+test("LS7.1#29 primaryOf: an open check-in, else the first answer, else the first review, else post", () => {
+  const T = "2027-05-03T12:20:00.000Z";
+  const locked = [{ session: { id: "s1", starts_at: T }, me_here: false }];
+  const answer = [{ type: "request", session: { id: "s2" } }];
+  const reviews = [{ session: { id: "s3" } }];
+  assert.deepEqual(primaryOf({ locked, answer }, reviews, AT), { type: "checkin", id: "s1" });
+  assert.deepEqual(primaryOf({ locked: [{ ...locked[0], me_here: true }], answer }, reviews, AT), { type: "answer", id: "s2" }, "checked in already");
+  assert.deepEqual(primaryOf({ locked: [{ session: { id: "s1", starts_at: "2027-05-03T13:00:00Z" }, me_here: false }], answer }, reviews, AT), { type: "answer", id: "s2" }, "check-in not open yet");
+  assert.deepEqual(primaryOf({ answer: [{ type: "ask", ask: { id: "k1" } }] }, [], AT), { type: "answer", id: "k1" });
+  assert.deepEqual(primaryOf({}, reviews, AT), { type: "review", id: "s3" });
+  assert.deepEqual(primaryOf({}, [], AT), { type: "post", id: null });
 });
 
 console.log(`levels: ${passed} tests passed`);
