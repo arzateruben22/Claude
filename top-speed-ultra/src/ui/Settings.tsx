@@ -10,6 +10,7 @@ import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, grap
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
+import { GraphicsHeading } from './DeviceTest';
 import { IOS_APP } from '../platform';
 
 // the public website's build (npm run site, scripts/build-site.mjs, VITE_SITE_LINKS=true): Settings' foot links the
@@ -92,7 +93,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           <svg viewBox="0 0 14 8" width="14" height="8" aria-hidden="true"><path d="M1 1l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </label>
         <div className="s-main" key={cur[0]}>
-          <h3 className="s-title">{cur[1]}</h3>
+          {inMenu && cur[0] === 'graphics' ? <GraphicsHeading title={cur[1]} /> : <h3 className="s-title">{cur[1]}</h3>}
           <p className="s-tag">{cur[2]}</p>
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
