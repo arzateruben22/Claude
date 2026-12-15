@@ -113,6 +113,9 @@ export function makeDb(seed = {}, users = {}) {
       if (q.op === "insert") {
         const keys = UNIQUE[name];
         for (const r of q.rows) if (keys && t.some((x) => keys.every((k) => x[k] === r[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
+        // lift_connections_pair: one row per pair, whoever asked first (least/greatest of the two ids)
+        const pair = (x) => [x.requester_id, x.addressee_id].sort().join();
+        if (name === "lift_connections") for (const r of q.rows) if (t.some((x) => pair(x) === pair(r))) return { data: null, error: { code: "23505", message: "duplicate" } };
         const [pk, when] = UNIQUE_WHERE[name] ?? [];
         for (const r of q.rows) {
           const row = { ...DEFAULTS[name], ...r };

@@ -730,7 +730,7 @@ export const NOTICE_KINDS = { request_new: "quiet", joined: "quiet", locked: "qu
   partner_out: "now", session_off: "now", late: "now", here: "never", ask_new: "quiet", ask_yes: "quiet", ask_no: "never",
   ask_closed: "never", starts_soon: "now", gym_new: "quiet", cleared: "never", msg: "never", keep_new: "never", keep_yes: "never" };
 /** Kinds that are never listed in Recently: their own card is the notice. */
-export const NOTICE_UNLISTED = ["request_new", "ask_new", "starts_soon"];
+export const NOTICE_UNLISTED = ["request_new", "ask_new", "starts_soon", "keep_new"];
 
 const secs = (x) => Math.floor(msOf(x) / 1000);
 /** A snapshot of a session for a notice: only what that member could already see. */
@@ -738,7 +738,7 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed) | ask (ctx.ask: the new row) | ask_answer (ctx.ask: the row before; ctx.session: the private session on a yes; ctx.code, ctx.back for Another time). result: the function's JSON answer (only
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | keep (ctx.other; result.now pending | accepted; ctx.shared) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed) | ask (ctx.ask: the new row) | ask_answer (ctx.ask: the row before; ctx.session: the private session on a yes; ctx.code, ctx.back for Another time). result: the function's JSON answer (only
  * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
  * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
@@ -845,6 +845,12 @@ export function noticesFor(event, result, ctx = {}) {
     } else if (result.status === "withdrawn") {
       add(a.to_id, "ask_closed", `${a.id}`, null, a.from_id, { why: "withdrawn" });
     }
+  } else if (event === "keep") {
+    // keep as partner (G7): an offer is a card for the other (keep_new, ctx.shared: the session we trained); a yes tells
+    // both "You and {name} are partners now." (keep_yes). In-app only, never emailed (scan #84: no email to replay)
+    const other = ctx.other, pair = [ctx.me, other].sort().join(":");
+    if (result.now === "pending") add(other, "keep_new", `${pair}:${at}`, null, ctx.me, sessionFacts(ctx.shared));
+    else if (result.now === "accepted") { add(other, "keep_yes", `${pair}:${at}`, null, ctx.me); add(ctx.me, "keep_yes", `${pair}:${at}`, null, other); }
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -886,9 +892,8 @@ export function noticeLine(n, near = 0, now = new Date()) {
     case "gym_new": return `New at ${f.gym}: ${name} · ${f.focus} · ${when}.`;
     case "cleared": return `Your ${when} post came down because you're locked in${f.with ? ` with ${f.with}` : ""} then.`;
     case "msg": return f.text ? `${name}: ${f.text}` : `${name} sent you a message.`;
-    case "keep_new": return `${name} wants to keep you as a partner.`;
-    case "keep_yes": return `${name} kept you as a partner.`;
-    default: return "";   // request_new, ask_new, starts_soon: their card is the notice
+    case "keep_yes": return `You and ${name} are partners now.`;
+    default: return "";   // request_new, ask_new, starts_soon, keep_new: their card is the notice
   }
 }
 
@@ -931,7 +936,7 @@ export function primaryOf(inbox, reviews, now = new Date()) {
   });
   if (open) return { type: "checkin", id: open.session.id };
   const first = (box.answer || [])[0];
-  if (first) return { type: "answer", id: first.type === "ask" ? first.ask.id : first.session.id };
+  if (first) return { type: "answer", id: first.type === "ask" ? first.ask.id : first.type === "request" ? first.session.id : (first.from || {}).id };
   const r = (reviews || [])[0];
   if (r) return { type: "review", id: r.session ? r.session.id : null };
   return { type: "post", id: null };
@@ -1013,3 +1018,47 @@ export function chatState({ partner = false, session = null, blocked = false, ms
   }
   return { mode: "session", can_type: theirs > 0, wait: run >= CHAT.runMax, full: mine >= CHAT.perChat, closes_at: new Date(closes).toISOString() };
 }
+
+/* ── keep as partner (GYMS_CONNECT_SPEC 5 and 6, slice G7) ──
+   After training together, either can offer to keep the other as a partner; the other answers Keep or Not now. One offer
+   per shared session: an answered one (or a partnership that ended) opens again only after they train together again. */
+export const KEEP_NOT_TRAINED = "You can keep someone as a partner after you've trained together.";
+export const KEEP_ANSWERED = "That's been answered. Train together again to offer again.";
+/**
+ * The newest session two people both committed to (the host or a locked partner) that has started, is not called off or
+ * hidden, with no no_show review between them for it; null when there is none (pure; the server and the demo feed it rows).
+ * sessions: { id, host_id, status, hidden_at | hidden, starts_at }; partners: { session_id, lifter_id, status };
+ * reviews: { session_id, reviewer_id | from, subject_id | about, outcome }.
+ */
+export function sharedSession(sessions, partners, reviews, a, b, now = new Date()) {
+  if (!a || !b || a === b) return null;
+  const n = msOf(now);
+  const locked = (sid, id) => (partners || []).some((p) => p.session_id === sid && p.lifter_id === id && p.status === "locked");
+  const inIt = (s, id) => (s.host_id != null && s.host_id === id) || locked(s.id, id);
+  const noShow = (sid) => (reviews || []).some((r) => r.session_id === sid && r.outcome === "no_show"
+    && [r.reviewer_id ?? r.from, r.subject_id ?? r.about].sort().join() === [a, b].sort().join());
+  let best = null;
+  for (const s of sessions || []) {
+    if (!s || s.status === "cancelled" || s.hidden_at != null || s.hidden) continue;
+    const T = msOf(s.starts_at);
+    if (!(T <= n) || !inIt(s, a) || !inIt(s, b) || noShow(s.id)) continue;
+    if (!best || T > msOf(best.starts_at)) best = s;
+  }
+  return best;
+}
+/**
+ * What `keep` does with the pair's connection row ({ requester_id | from, addressee_id | to, status, session_id }) for me,
+ * given sharedSession()'s answer: "again" (already partners, or my offer waits) · "not_trained" · "insert" (no row) ·
+ * "accept" (their offer, or their old request, waits) · "reuse" (a closed row, and we trained again since) · "answered".
+ */
+export function keepNext(row, me, shared) {
+  const from = row ? row.requester_id ?? row.from : null;
+  if (row && row.status === "accepted") return "again";
+  if (row && row.status === "pending" && from === me) return "again";
+  if (!shared) return "not_trained";
+  if (!row) return "insert";
+  if (row.status === "pending") return "accept";
+  return row.session_id && row.session_id === shared.id ? "answered" : "reuse";
+}
+/** may I offer to keep them (the profile's and the review's coral): an offer would go out now */
+export const canKeep = (next) => next === "insert" || next === "reuse";

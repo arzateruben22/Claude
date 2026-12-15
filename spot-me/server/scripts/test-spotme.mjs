@@ -209,34 +209,156 @@ await test("women-only sessions: only members whose profile says Women can join"
   await call("delete", { id: r.session.id }, "tok-b");
 });
 
-await test("connections: request, accept, then stats and contact are visible; never before", async () => {
+/* two people who trained together: a session `host` hosted that started `hoursAgo` hours ago, with `mate` locked in (G7) */
+let trainedN = 0;
+const trained = (host, mate, hoursAgo = 3) => {
+  const id = `7a1e${String(++trainedN).padStart(4, "0")}-0000-4000-8000-000000000000`, T = new Date(Date.now() - hoursAgo * 36e5);
+  (db.tables.lift_sessions ??= []).push({ id, host_id: host, level: "intermediate", gym: "Iron Works", gym_id: null, gym_key: "", date: ymdIn(T, "UTC"), start_min: T.getUTCHours() * 60, tz: "UTC",
+    starts_at: T.toISOString(), focus: "Legs", partners_wanted: 1, note: "", status: "open", hidden_at: null, cancel_code: null, visibility: "board", created_at: T.toISOString() });
+  (db.tables.lift_partners ??= []).push({ session_id: id, lifter_id: mate, status: "locked", joined_at: T.toISOString(), requested_at: T.toISOString(), locked_at: T.toISOString(), ended_at: null, ended_by: null, end_code: null, late_cancel: false });
+  return id;
+};
+const pairRow = (a, b) => (db.tables.lift_connections ?? []).find((l) => [l.requester_id, l.addressee_id].sort().join() === [a, b].sort().join());
+const noticesTo = (id, kind) => (db.tables.lift_notices ?? []).filter((n) => n.lifter_id === id && n.kind === kind);
+
+await test("GC-S18 no shared session: keep, and connect with a note, are refused with the trained-together sentence; the note is never stored", async () => {
   const before = (await call("member", { id: B }, "tok-d")).member;
   assert.equal(before.connection, "none"); assert.equal(before.stats, undefined); assert.equal(before.contact, undefined);
-  assert.match((await call("connect", { id: B, note: "add me 818 555 0134" }, "tok-d")).message, /once you're connected/);
+  assert.deepEqual([before.can_keep, before.keep, before.thread], [false, null, "none"]);
   net.emails.length = 0;
-  const req1 = await call("connect", { id: B, note: "Saw you at Forge" }, "tok-d");
-  assert.equal(req1.member.connection, "outgoing"); assert.equal(req1.member.stats, undefined);
-  assert.equal(net.emails[0].to, "bea@example.com"); assert.match(net.emails[0].subject, /wants to connect/);
-  await call("connect", { id: B }, "tok-d"); assert.equal(net.emails.length, 1, "asking twice doesn't email twice");
-  const inbox = await call("connections", {}, "tok-b");
-  assert.equal(inbox.incoming.length, 1); assert.equal(inbox.incoming[0].note, "Saw you at Forge");
-  const yes = await call("respond", { id: D, accept: true }, "tok-b");
-  assert.equal(yes.member.connection, "connected");
-  const after = (await call("member", { id: B }, "tok-d")).member;
-  assert.equal(after.contact, "ig: bea.lifts"); assert.equal(after.stats.bench, 45.5); assert.equal(after.sex, undefined, "scan#80 sex isn't sent, even to a connection");
-  assert.equal((await call("connections", {}, "tok-d")).connected.length, 1);
-  await call("disconnect", { id: B }, "tok-d");
-  assert.equal((await call("member", { id: B }, "tok-d")).member.connection, "none");
-  assert.equal((await call("member", { id: D })).member.stats, undefined, "visitors never see stats");
+  for (const [action, extra] of [["keep", {}], ["connect", { note: "Saw you at Forge, text me 818 555 0134" }]]) {
+    const r = await call(action, { id: B, ...extra }, "tok-d");
+    assert.equal(r.status, 403, action); assert.equal(r.message, "You can keep someone as a partner after you've trained together.");
+  }
+  assert.equal(pairRow(B, D), undefined, "no cold request is written");
+  assert.equal(net.emails.length, 0);
+  assert.equal((await call("keep", { id: D }, "tok-d")).message, "That's you.");
+  assert.equal((await call("keep", { id: "e9e9e9e9-e9e9-4e9e-8e9e-e9e9e9e9e9e9" }, "tok-d")).status, 404, "a missing member");
 });
 
-await test("connections: asking someone who already asked you is a yes; a decline isn't revealed", async () => {
-  await call("connect", { id: A }, "tok-c");
-  const back = await call("connect", { id: C }, "tok-a");
-  assert.equal(back.member.connection, "connected");
-  await call("connect", { id: A }, "tok-d");
-  await call("respond", { id: D, accept: false }, "tok-a");
-  assert.equal((await call("member", { id: A }, "tok-d")).member.connection, "outgoing", "the asker just sees it as still pending");
+await test("GC-S19 GC-S20 after training: A keeps (pending, with the session, keep_new to B), B keeps back (accepted, keep_yes to both once); partners see stats", async () => {
+  const sid = trained(B, D);
+  assert.equal((await call("member", { id: B }, "tok-d")).member.can_keep, true, "an offer would go out");
+  net.emails.length = 0;
+  const r = await call("connect", { id: B, note: "this note is ignored" }, "tok-d");   // the alias: the note goes nowhere
+  assert.equal(r.status, 200); assert.equal(r.now, "pending");
+  assert.deepEqual([pairRow(B, D).requester_id, pairRow(B, D).status, pairRow(B, D).session_id, pairRow(B, D).note], [D, "pending", sid, ""]);
+  assert.equal(noticesTo(B, "keep_new").length, 1); assert.equal(noticesTo(B, "keep_new")[0].facts.focus, "Legs");
+  assert.deepEqual([(await call("member", { id: D }, "tok-b")).member.keep, (await call("member", { id: B }, "tok-d")).member.keep], ["theirs", "mine"]);
+  assert.equal((await call("member", { id: B }, "tok-d")).member.can_keep, false, "my offer waits");
+  assert.equal((await call("keep", { id: B }, "tok-d")).now, "pending", "again: the same answer");
+  assert.equal(noticesTo(B, "keep_new").length, 1, "and nobody is told twice");
+  // B's Sessions: the offer is a card under Needs your answer (todo counts it); D's PARTNERS lists it as offered
+  const bIn = await call("sessions", {}, "tok-b");
+  const card = bIn.answer.find((a) => a.type === "keep");
+  assert.equal(card.from.id, D); assert.equal(card.session.focus, "Legs"); assert.ok(bIn.todo >= 1);
+  assert.deepEqual((await call("sessions", {}, "tok-d")).partners.map((x) => [x.person.id, x.offered]), [[B, true]]);
+  // B keeps back: partners, both told once, no email
+  const yes = await call("keep", { id: D }, "tok-b");
+  assert.equal(yes.now, "accepted"); assert.equal(pairRow(B, D).status, "accepted");
+  assert.equal(noticesTo(B, "keep_yes").length, 1); assert.equal(noticesTo(D, "keep_yes").length, 1);
+  assert.equal(net.emails.length, 0, "keep is in-app only (scan #84)");
+  await call("keep", { id: D }, "tok-b");
+  assert.equal(noticesTo(D, "keep_yes").length, 1, "keeping again tells nobody");
+  const after = (await call("member", { id: B }, "tok-d")).member;
+  assert.equal(after.connection, "connected"); assert.equal(after.thread, "partner"); assert.equal(after.can_keep, false);
+  assert.equal(after.contact, "ig: bea.lifts"); assert.equal(after.stats.bench, 45.5); assert.equal(after.sex, undefined, "scan#80 sex isn't sent, even to a partner");
+  assert.ok(!(await call("sessions", {}, "tok-b")).answer.some((a) => a.type === "keep"), "the card goes");
+  assert.deepEqual((await call("sessions", {}, "tok-d")).partners.map((x) => [x.person.id, x.offered]), [[B, false]]);
+  assert.match((await call("sessions", {}, "tok-d")).recent.map((x) => x.line).join("|"), /You and Bea C\. are partners now\./);
+  await call("disconnect", { id: B }, "tok-d");
+  assert.equal(pairRow(B, D).status, "ended");
+  assert.equal((await call("member", { id: B }, "tok-d")).member.connection, "none");
+  assert.equal((await call("member", { id: D })).member.stats, undefined, "visitors never see stats");
+  assert.equal((await call("keep", { id: B }, "tok-d")).status, 409, "an ended partnership opens again only after training again");
+});
+
+await test("GC-S21 B says Not now: A's offer just stops waiting (nobody told); keeping again is 409 until a newer shared session, then pending again", async () => {
+  trained(A, B, 5);
+  await call("keep", { id: B }, "tok-a");
+  const no = await call("respond", { id: A, accept: false }, "tok-b");
+  assert.equal(no.status, 200); assert.equal(pairRow(A, B).status, "declined");
+  assert.equal(noticesTo(A, "keep_yes").length, 0);
+  const seen = (await call("member", { id: B }, "tok-a")).member;
+  assert.deepEqual([seen.keep, seen.can_keep], [null, false], "never says she declined; nothing to offer");
+  const again = await call("keep", { id: B }, "tok-a");
+  assert.equal(again.status, 409); assert.equal(again.message, "That's been answered. Train together again to offer again.");
+  assert.equal((await call("keep", { id: A }, "tok-b")).status, 409, "and for her the same");
+  const newer = trained(B, A, 1);
+  assert.equal((await call("member", { id: B }, "tok-a")).member.can_keep, true);
+  const r = await call("keep", { id: B }, "tok-a");
+  assert.equal(r.now, "pending"); assert.deepEqual([pairRow(A, B).requester_id, pairRow(A, B).status, pairRow(A, B).session_id], [A, "pending", newer]);
+  assert.equal((db.tables.lift_connections ?? []).filter((l) => [l.requester_id, l.addressee_id].sort().join() === [A, B].sort().join()).length, 1, "one row for the pair");
+  assert.equal(noticesTo(B, "keep_new").length, 2, "the new offer is a new card");
+  await call("respond", { id: A, accept: true }, "tok-b");
+  assert.equal(pairRow(A, B).status, "accepted");
+  assert.equal(noticesTo(A, "keep_yes").length, 1, "respond yes tells the offerer");
+});
+
+await test("GC-S22 both keep in the same instant: the pair index refuses the second insert, which then accepts; one accepted row", async () => {
+  const X = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1", Y = "c2c2c2c2-c2c2-4c2c-8c2c-c2c2c2c2c2c2";
+  users["tok-x"] = { id: X, email: "x@example.com", user_metadata: { name: "Xan Lee" } };
+  users["tok-y"] = { id: Y, email: "y@example.com", user_metadata: { name: "Yui Ota" } };
+  await call("board", {}, "tok-x"); await call("board", {}, "tok-y");
+  trained(X, Y);
+  // Y's keep read no row; X's insert lands just before Y's, so the pair index refuses Y's
+  const t = db.tables.lift_connections ??= [];
+  let raced = false;
+  const orig = db.from;
+  db.from = (name) => {
+    const q = orig.call(db, name);
+    if (name !== "lift_connections") return q;
+    const ins = q.insert;
+    q.insert = (r) => { if (!raced && r.requester_id === Y) { raced = true; t.push({ requester_id: X, addressee_id: Y, status: "pending", note: "", session_id: r.session_id, created_at: new Date().toISOString(), responded_at: null, ended_at: null }); } return ins(r); };
+    return q;
+  };
+  const r = await call("keep", { id: X }, "tok-y");
+  db.from = orig;
+  assert.ok(raced, "the race ran");
+  assert.equal(r.status, 200); assert.equal(r.now, "accepted");
+  const rows = t.filter((l) => [l.requester_id, l.addressee_id].sort().join() === [X, Y].sort().join());
+  assert.equal(rows.length, 1); assert.equal(rows[0].status, "accepted");
+  assert.equal(noticesTo(X, "keep_yes").length, 1); assert.equal(noticesTo(Y, "keep_yes").length, 1);
+});
+
+await test("C22 review answers can_keep: true after training (an offer would go out, or theirs waits), false once partners or after a no-show", async () => {
+  const F = "f3f3f3f3-f3f3-4f3f-8f3f-f3f3f3f3f3f3", G = "f4f4f4f4-f4f4-4f4f-8f4f-f4f4f4f4f4f4";
+  users["tok-f"] = { id: F, email: "f@example.com", user_metadata: { name: "Fay Lim" } };
+  users["tok-g"] = { id: G, email: "g@example.com", user_metadata: { name: "Gus Roy" } };
+  await call("board", {}, "tok-f"); await call("board", {}, "tok-g");
+  const sid = trained(F, G, 2);
+  const r1 = await call("review", { session_id: sid, subject_id: G, outcome: "great", tags: [], note: "" }, "tok-f");
+  assert.equal(r1.status, 200); assert.equal(r1.can_keep, true);
+  await call("keep", { id: G }, "tok-f");
+  const r2 = await call("review", { session_id: sid, subject_id: F, outcome: "good", tags: [], note: "" }, "tok-g");
+  assert.equal(r2.can_keep, true, "her offer waits: Keep says yes");
+  assert.equal((await call("keep", { id: F }, "tok-g")).now, "accepted");
+  const sid2 = trained(G, F, 1);
+  assert.equal((await call("review", { session_id: sid2, subject_id: F, outcome: "great", tags: [], note: "" }, "tok-g")).can_keep, false, "already partners");
+  const H = "f5f5f5f5-f5f5-4f5f-8f5f-f5f5f5f5f5f5";
+  users["tok-h"] = { id: H, email: "h@example.com", user_metadata: { name: "Hal Ng" } };
+  await call("board", {}, "tok-h");
+  const sid3 = trained(F, H, 2);
+  const ns = await call("review", { session_id: sid3, subject_id: H, outcome: "no_show", tags: [], note: "" }, "tok-f");
+  assert.equal(ns.status, 200); assert.equal(ns.can_keep, false);
+  assert.equal((await call("keep", { id: H }, "tok-f")).status, 403, "a no-show between us is no shared session");
+});
+
+await test("GC-S25 an old pending cold request: the addressee's Sessions shows it once as an earlier request with its note; accept makes partners", async () => {
+  const E = "e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1";
+  users["tok-e"] = { id: E, email: "eve@example.com", user_metadata: { name: "Eve Moss" } };
+  await call("board", {}, "tok-e");
+  db.tables.lift_connections.push({ requester_id: E, addressee_id: A, status: "pending", note: "Saw you at Forge", session_id: null, created_at: new Date(Date.now() - 30 * 864e5).toISOString(), responded_at: null, ended_at: null });
+  const box = await call("sessions", {}, "tok-a");
+  const old = box.answer.filter((a) => a.type === "request_old");
+  assert.equal(old.length, 1); assert.deepEqual([old[0].from.id, old[0].note], [E, "Saw you at Forge"]);
+  assert.equal((await call("member", { id: E }, "tok-a")).member.keep, "theirs");
+  assert.equal((await call("keep", { id: E }, "tok-a")).status, 403, "keep needs a shared session: the old request is answered with respond");
+  const yes = await call("respond", { id: E, accept: true }, "tok-a");
+  assert.equal(yes.status, 200); assert.equal(yes.member.connection, "connected");
+  assert.equal(pairRow(A, E).status, "accepted");
+  assert.ok(!(await call("sessions", {}, "tok-a")).answer.some((a) => a.type === "request_old"));
+  assert.ok((await call("sessions", {}, "tok-e")).partners.some((x) => x.person.id === A && !x.offered), "Eve sees Alex under PARTNERS");
 });
 
 await test("banned members can read but not post or join", async () => {
@@ -453,34 +575,34 @@ await test("scan#55 calendar_link keeps the link; calendar_reset rotates", async
   assert.equal((await calendar(new Request(fresh.url))).status, 200);
 });
 
-await test("scan#52/GC-S23/GC-S24(disconnect) disconnect keeps rows; connect after decline is silent; 21st disconnect 429", async () => {
+await test("scan#52/GC-S23/GC-S24(disconnect) disconnect keeps rows and tells nobody; an offer after Not now is refused, never mailed; 21st disconnect 429", async () => {
   db.tables.request_log = [];
-  const row = () => db.tables.lift_connections.find((l) => [l.requester_id, l.addressee_id].sort().join() === [J, K].sort().join());
+  const row = () => pairRow(J, K);
   const seen = async (tok, id) => (await call("member", { id }, tok)).member.connection;
-  // a pending offer withdrawn: the row stays, nobody is told
+  trained(J, K);
+  // a pending offer withdrawn: the row stays, nobody is told, nothing is emailed
   net.emails.length = 0;
-  await call("connect", { id: K, note: "Train legs?" }, "tok-j");
-  assert.equal(net.emails.length, 1);
+  await call("keep", { id: K }, "tok-j");
   await call("disconnect", { id: K }, "tok-j");
   assert.equal(row().status, "withdrawn"); assert.ok(row().ended_at);
   assert.equal(await seen("tok-k", J), "none"); assert.equal(await seen("tok-j", K), "none");
-  assert.equal(net.emails.length, 1, "withdrawing tells nobody");
-  // she declines; he cancels and asks again, five times: she hears nothing more, and it stays declined
-  await call("connect", { id: K, note: "please" }, "tok-j");
-  assert.equal(net.emails.length, 1, "asking again on the same row sends no second email");
+  // a withdrawn offer for the same session: that's been answered
+  assert.equal((await call("keep", { id: K }, "tok-j")).status, 409);
+  // she trains with him again, he offers, she says Not now; he withdraws and offers again, five times: refused each time
+  trained(K, J, 2);
+  assert.equal((await call("keep", { id: K }, "tok-j")).now, "pending");
   await call("respond", { id: J, accept: false }, "tok-k");
   for (let i = 0; i < 5; i++) {
     await call("disconnect", { id: K }, "tok-j");
     assert.equal(row().status, "declined", "a declined row is never deleted");
-    assert.equal(await seen("tok-j", K), "none", "cancelled: it stops showing as pending to him");
-    await call("connect", { id: K, note: "pls answer " + i }, "tok-j");
-    assert.equal(await seen("tok-j", K), "outgoing", "and a decline still isn't revealed");
+    assert.equal((await call("connect", { id: K, note: "pls answer " + i }, "tok-j")).status, 409);
   }
-  assert.equal(net.emails.length, 1, "no email to her after the decline");
-  assert.equal((await call("connections", {}, "tok-k")).incoming.length, 0, "and no incoming request");
-  assert.equal(db.tables.lift_connections.filter((l) => [l.requester_id, l.addressee_id].includes(J) && [l.requester_id, l.addressee_id].includes(K)).length, 1, "one row for the pair");
+  assert.equal(net.emails.length, 0, "keep never emails (scan #84)");
+  assert.ok(!(await call("sessions", {}, "tok-k")).answer.some((a) => a.type === "keep"), "and no offer waits for her");
+  assert.equal(db.tables.lift_connections.filter((l) => [l.requester_id, l.addressee_id].sort().join() === [J, K].sort().join()).length, 1, "one row for the pair");
   // an accepted pair: either side ending it keeps the row as ended
-  await call("connect", { id: J }, "tok-k");   // she changes her mind: her request, on the same row
+  trained(J, K, 1);
+  await call("keep", { id: J }, "tok-k");   // she offers this time, on the same row
   assert.equal(row().requester_id, K); assert.equal(row().status, "pending");
   await call("respond", { id: K, accept: true }, "tok-j");
   assert.equal(row().status, "accepted");
@@ -491,6 +613,10 @@ await test("scan#52/GC-S23/GC-S24(disconnect) disconnect keeps rows; connect aft
   for (let i = 0; i < 20; i++) assert.equal((await call("disconnect", { id: K }, "tok-j")).status, 200, "disconnect " + (i + 1));
   const r21 = await call("disconnect", { id: K }, "tok-j");
   assert.equal(r21.status, 429); assert.match(r21.message, /tomorrow|hours|minutes/);
+  // GC-S24 (keep): 20 keeps a day; the 21st is refused
+  db.tables.request_log = [];
+  for (let i = 0; i < 20; i++) await call("keep", { id: K }, "tok-j");
+  assert.equal((await call("keep", { id: K }, "tok-j")).status, 429);
   db.tables.request_log = [];
 });
 

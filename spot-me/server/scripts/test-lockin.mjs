@@ -1825,6 +1825,7 @@ await test("GC-S14 T+181, after Can't make it, after A blocks B: send is 403 clo
   atT(sid, 181);
   assert.equal((await say("tok-b", A, { quick: "thanks" })).status, 403, "T+181");
   for (const tok of ["tok-a", "tok-b"]) { const t = await threadOf(tok, tok === "tok-a" ? B : A); assert.deepEqual([t.status, t.mode, t.messages.length], [200, "closed", 2]); }
+  assert.equal((await threadOf("tok-b", A)).can_keep, true, "G7: the closed chat after training together offers Keep");
   await chatStart();
   const s2 = mk(A, 300); lockedRow(s2, B);
   await say("tok-b", A, { quick: "on_way" }); await say("tok-a", B, { quick: "see_you" });

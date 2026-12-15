@@ -16,6 +16,7 @@ import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KIND
 import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
 import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
 import { ASK, ASK_FOCUS, checkAsk, askExpires, askExpired } from "../js/levels.js";
+import { sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../js/levels.js";
 import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
@@ -1027,6 +1028,67 @@ test("LS7.1#26 (LK7) noticesFor ask: ask_new to the person asked; a yes is ask_y
   assert.equal(NOTICE_KINDS.ask_no, "never");
   const bar = nowItem({ answer: [{ type: "ask", ask: { id: "k1", focus: "Pull", with: { name: "Ana R." } } }] }, new Date());
   assert.deepEqual(bar, { type: "answer", id: "k1", focus: "Pull", with: "Ana R.", ask: true }, "the now-bar names an ask");
+});
+
+
+test("GC-L6 sharedSession: the newest session both committed to that has started; never a request, a called-off one or one with a no-show between us", () => {
+  const NOW = new Date("2026-12-15T20:00:00Z"), ago = (h) => new Date(NOW.getTime() - h * 36e5).toISOString();
+  const S = (id, host, h, extra = {}) => ({ id, host_id: host, status: "open", hidden_at: null, starts_at: ago(h), ...extra });
+  const L = (sid, who, status = "locked") => ({ session_id: sid, lifter_id: who, status });
+  // shared and started (A hosts, B locked) → that session
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [], "A", "B", NOW).id, "s1");
+  // two partners of one host trained together too; the newer of two shared sessions wins
+  assert.equal(sharedSession([S("s1", "H", 50), S("s2", "A", 5)], [L("s1", "A"), L("s1", "B"), L("s2", "B")], [], "A", "B", NOW).id, "s2");
+  assert.equal(sharedSession([S("s1", "H", 50)], [L("s1", "A"), L("s1", "B")], [], "B", "A", NOW).id, "s1");
+  // shared and not started
+  assert.equal(sharedSession([S("s1", "A", -2)], [L("s1", "B")], [], "A", "B", NOW), null);
+  // one of us only requested (or was declined, or backed out)
+  for (const st of ["requested", "declined", "cancelled", "expired"]) assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B", st)], [], "A", "B", NOW), null, st);
+  // called off; hidden (the demo's flag too)
+  assert.equal(sharedSession([S("s1", "A", 5, { status: "cancelled" })], [L("s1", "B")], [], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5, { hidden_at: ago(1) })], [L("s1", "B")], [], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5, { hidden: true })], [L("s1", "B")], [], "A", "B", NOW), null);
+  // a no-show review between us, either way and in either shape; one about someone else doesn't count
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [{ session_id: "s1", reviewer_id: "B", subject_id: "A", outcome: "no_show" }], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [{ session_id: "s1", from: "A", about: "B", outcome: "no_show" }], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [{ session_id: "s1", reviewer_id: "A", subject_id: "C", outcome: "no_show" }, { session_id: "s1", reviewer_id: "A", subject_id: "B", outcome: "great" }], "A", "B", NOW).id, "s1");
+  // a session with no host (a deleted account, C27) still counts for two partners; myself never
+  assert.equal(sharedSession([S("s1", null, 5)], [L("s1", "A"), L("s1", "B")], [], "A", "B", NOW).id, "s1");
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "A")], [], "A", "A", NOW), null);
+});
+
+test("GC-L7 keepNext: insert, accept, again, again, answered, reuse, not_trained; canKeep only when an offer would go out", () => {
+  const shared = { id: "s2" };
+  const R = (from, status, session_id = "s1") => ({ requester_id: from, addressee_id: from === "me" ? "B" : "me", status, session_id });
+  assert.equal(keepNext(null, "me", shared), "insert");
+  assert.equal(keepNext(R("B", "pending"), "me", shared), "accept");
+  assert.equal(keepNext(R("me", "pending"), "me", shared), "again");
+  assert.equal(keepNext(R("B", "accepted"), "me", shared), "again");
+  assert.equal(keepNext(R("me", "declined", "s2"), "me", shared), "answered");
+  assert.equal(keepNext(R("B", "declined", "s2"), "me", shared), "answered", "I said Not now for this session myself");
+  assert.equal(keepNext(R("me", "declined", "s1"), "me", shared), "reuse", "a newer shared session");
+  assert.equal(keepNext(R("me", "ended", "s2"), "me", shared), "answered");
+  assert.equal(keepNext(R("me", "withdrawn", null), "me", shared), "reuse", "an old cold request (no session) and we trained since");
+  assert.equal(keepNext(null, "me", null), "not_trained");
+  assert.equal(keepNext(R("B", "pending"), "me", null), "not_trained", "their old cold request still needs a shared session to keep (respond answers it)");
+  assert.equal(keepNext({ from: "me", to: "B", status: "pending", session_id: "s2" }, "me", shared), "again", "the demo's link shape");
+  assert.deepEqual(["insert", "reuse", "accept", "again", "answered", "not_trained"].map(canKeep), [true, true, false, false, false, false]);
+  assert.equal(KEEP_NOT_TRAINED, "You can keep someone as a partner after you've trained together.");
+  assert.equal(KEEP_ANSWERED, "That's been answered. Train together again to offer again.");
+});
+
+test("GC-L11 (keep) noticesFor keep: an offer is a card (keep_new, unlisted); a yes tells both, in-app only", () => {
+  const AT = new Date("2026-12-15T20:00:00Z"), names = { A: "Mia R.", B: "Sam O." };
+  const shared = { id: "s1", focus: "Legs", date: "2026-12-15", start_min: 1080, tz: "UTC", gym: "X" };
+  const offer = noticesFor("keep", { code: "ok", now: "pending" }, { me: "A", other: "B", names, shared, at: AT });
+  assert.equal(offer.length, 1); assert.equal(offer[0].to, "B"); assert.equal(offer[0].kind, "keep_new"); assert.equal(offer[0].facts.focus, "Legs");
+  assert.ok(NOTICE_UNLISTED.includes("keep_new")); assert.equal(noticeLine(offer[0]), "");
+  const yes = noticesFor("keep", { code: "ok", now: "accepted" }, { me: "B", other: "A", names, at: AT });
+  assert.deepEqual(yes.map((n) => [n.to, n.kind, noticeLine(n)]), [["A", "keep_yes", "You and Sam O. are partners now."], ["B", "keep_yes", "You and Mia R. are partners now."]]);
+  assert.equal(noticesFor("keep", { code: "ok", now: "accepted", again: true }, { me: "B", other: "A", names, at: AT }).length, 0, "an again tells nobody");
+  for (const n of [...offer, ...yes]) assert.equal(noticeEmail(n, AT).policy, "never");
+  assert.deepEqual(primaryOf({ answer: [{ type: "keep", from: { id: "B" }, session: { date: "2026-12-15", focus: "Legs" } }] }, [], AT), { type: "answer", id: "B" });
+  assert.deepEqual(primaryOf({ answer: [{ type: "request_old", from: { id: "C" }, note: "" }] }, [], AT), { type: "answer", id: "C" });
 });
 
 console.log(`levels: ${passed} tests passed`);
