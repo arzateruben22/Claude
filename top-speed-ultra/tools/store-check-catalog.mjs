@@ -38,7 +38,8 @@ const { FOUNDER_UNTIL } = JSON.parse(read('src/store/founder.json'));
 const errs = [];
 // the owner's price exception to the whole-dollar rule (PROJECT_OC_MONETIZATION.md §5): this sku at this price only
 // (2026-11-12: and the Chad & Chadaline pack at exactly $22.22, the owner's decision of 2026-11-11)
-const PRICE_EXCEPTIONS = { 'hypercar-founder': 999, 'cast-pack-duo': 2222 };
+// (2026-12-15: the owner's iPhone-app prices: Chad Pack $12.99, Founders Package (the colours for every car) $4.99)
+const PRICE_EXCEPTIONS = { 'hypercar-founder': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
 // the founder offers, sold in the one founder window: the Founder Pack (unlisted since 2026-11-16), the OC Hypercar
 // Founder Edition, and the Founders package (the owner, 2026-11-17: the Founder Pack's successor, coming soon)
 const FOUNDER_SKUS = new Set(['founder-pack-2026', 'hypercar-founder', 'founders-package']);

@@ -220,8 +220,8 @@ export const isCastId = (v: unknown): v is CastId => typeof v === 'string' && ca
 
 // ------------------------------------------------------------------------------------------------ the pack
 // The two-character pack (owner, 2026-11-11/12): "Chad" and "Chadaline" (working names), the male and female versions
-// of each other, sold together with the Rossini Scarlatta for $22.22 (src/store/catalog.json 'cast-pack-duo',
-// price_cents 2222, an 18+ purchase, available: false: nothing is on sale and the store stays in test mode). Both are
+// of each other, sold together with the Rossini Scarlatta for $12.99 (src/store/catalog.json 'cast-pack-duo',
+// price_cents 1299, an 18+ purchase, available: false: nothing is on sale and the store stays in test mode). Both are
 // our own original, fictional adults in the game's stylised 3D look (no likeness of anyone real), built by the same
 // people builder from the owner's reference sheets (owner/pack/chad, owner/pack/chadaline; not shipped).
 // They are playable only with the pack's entitlement (src/game/castPack.ts packUnlocked: the store's entitlement, or

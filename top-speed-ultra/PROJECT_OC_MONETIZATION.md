@@ -36,7 +36,7 @@ owned it; its sku and grant were removed). The store shows, in this order (`cata
    ready: the garage's Paint tab puts one on the car you drive, with its calipers), so `available: true`, a Buy
    button and the test-mode notice under the price. Its card follows the owner's Founder Pack mockup
    (`owner-refs/images/founder-pack-2026-11-30/`): the date line, the car you drive in Obsidian (the game's own render),
-   the five finishes as cards, the three perks as tiles. **Its price is $5, the owner's** (2026-12-01: "we'll make it
+   the five finishes as cards, the three perks as tiles. **Its price is $4.99, the owner's** (2026-12-15, for the iPhone app: "the color selection, etc for any car, $4.99"; before that $5, 2026-12-01: "we'll make it
    $5"; his mockup and the old Founder Pack were $10). At $5 Stripe's fee is about 45¢, so about $4.55 is kept. It carries the founder window (FOUNDER_UNTIL), because the
    Founder Pack promised its badge, frame and roll are sold until December 31, 2026 and then never again. The store
    check lets it grant the Founder Pack's exclusives as that pack's successor (`SUCCEEDS` in

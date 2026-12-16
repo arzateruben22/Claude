@@ -7,7 +7,7 @@
 //     switch the picker shows, clearly labelled TEST, saved as Settings.packTest. It is not a purchase: it grants no
 //     store entitlement, writes no receipt, and a live build ignores it.
 // Without either, a saved pack character is not played: the game falls back to the look without a character, and the
-// picker shows the two as locked ("coming soon, $22.22, 18+"), with their preview and turntable.
+// picker shows the two as locked ("coming soon, $12.99, 18+"), with their preview and turntable.
 import { CONFIG } from '../store/config';
 import { has } from '../store/entitlements';
 import { skuById } from '../store/catalog';
@@ -31,7 +31,7 @@ export function packCarUnlocked(s: { packTest?: boolean } | null | undefined): b
 }
 /** the character a save plays as: null for no character, or for a pack character while the pack is locked */
 export const playableCharacter = (s: { character?: string; packTest?: boolean }): CastEntry | null => playable(s.character, packUnlocked(s));
-/** the pack's price as the store's catalog has it ("$22.22"), its age rule, and whether it is on sale */
+/** the pack's price as the store's catalog has it ("$12.99"), its age rule, and whether it is on sale */
 export function packOffer() {
   const sku = skuById(CAST_PACK.sku);
   return { price: sku ? '$' + (sku.price_cents / 100).toFixed(2) : '', age: 18, onSale: !!sku?.available, name: sku?.name ?? 'Chad pack' };

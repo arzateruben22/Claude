@@ -8317,18 +8317,18 @@ await group('store-founders', async (use) => {
     await page.locator('.store-panel [data-sku="founders-package"]').waitFor();
     return `${r.names.join(', ')}; five across, ${r.art} pictures; a tap opened the store`;
   });
-  await check('founders: bought in test mode at the checkout ($5, the owner\'s price of 2026-12-01; nothing charged): the five finishes, the badge, the frame and the roll are granted', async () => {
+  await check('founders: bought in test mode at the checkout ($4.99, the owner\'s price of 2026-12-15; nothing charged): the five finishes, the badge, the frame and the roll are granted', async () => {
     await page.locator('.store-panel [data-sku="founders-package"]').getByRole('button', { name: /^Buy Founders Package/ }).click();
     const sheet = page.locator('.store-sheet .panel');
     await storeSignIn(sheet, 'founder@example.com');
     await sheet.getByLabel(/18 or over/).check();
     await storeCard(sheet, '4242 4242 4242 4242');
     const lines = await sheet.locator('.store-grants li').allInnerTexts().catch(() => []);
-    await sheet.getByRole('button', { name: /^Pay \$5/ }).click();
+    await sheet.getByRole('button', { name: /^Pay \$4\.99/ }).click();
     await sheet.locator('.store-receipt').waitFor();
     const text = (await sheet.locator('.store-receipt').innerText()).replace(/\s+/g, ' ');
-    expect(/Test mode: nothing was charged/i.test(text) && text.includes('$5') && !text.includes('$10') && text.includes('Founders Package'), `receipt: ${text}`);
-    expect(founders5.price_cents === 500, `catalog price ${founders5.price_cents} cents`);
+    expect(/Test mode: nothing was charged/i.test(text) && text.includes('$4.99') && !text.includes('$10') && text.includes('Founders Package'), `receipt: ${text}`);
+    expect(founders5.price_cents === 499, `catalog price ${founders5.price_cents} cents`);
     const o = await ownedIds(page), want = [...FIN.map((e) => e.id), 'badge-founder-26', 'frame-founder-runcard', 'roll-founders'], missing = want.filter((g) => !o.includes(g));
     expect(!missing.length, `not granted: ${missing.join(', ')}`);
     await sheet.getByRole('button', { name: 'Done' }).click();
@@ -9924,9 +9924,9 @@ await group('cast', async (use) => {
     expect(tints === 1 && cr[0].top === m.wear.top.color, `the 01 crowd's tees: ${tints} tint(s), #${cr[0].top.toString(16)} against 01's own #${m.wear.top.color.toString(16)}`);
     return `no beard, ${m.hair}, cap #${m.acc.cap.toString(16)} with our mark #${m.acc.capMark.toString(16)} and a #${m.acc.capUnder.toString(16)} under-brim, ${m.wear.top.kind} #${m.wear.top.color.toString(16)} sleeve ${m.wear.top.sleeve}, ${m.wear.bottom.kind} (${m.wear.bottom.leg}), ${m.wear.shoes.kind}; arms ${m.arms.outfit} #${m.arms.sleeve.toString(16)}; portrait ${kb.toFixed(1)} KB; 8 crowd members drawn as 01, his own tee, all capped`;
   });
-  await check('cast: the two-character pack is in the catalog at 2222 cents, 18+, not for sale', async () => {
+  await check('cast: the two-character pack is in the catalog at 1299 cents, 18+, not for sale', async () => {
     const cat = JSON.parse(readFileSync(path.join(ROOT, 'src', 'store', 'catalog.json'), 'utf8')), sku = cat.find((x) => x.sku === 'cast-pack-duo');
-    expect(sku && sku.available === false && sku.price_cents === 2222 && sku.min_age === 18 && !('caveat' in sku) && sku.grants.includes('cast-pack-duo-characters') && sku.grants.includes('cast-pack-duo-scarlatta'), JSON.stringify(sku));
+    expect(sku && sku.available === false && sku.price_cents === 1299 && sku.min_age === 18 && !('caveat' in sku) && sku.grants.includes('cast-pack-duo-characters') && sku.grants.includes('cast-pack-duo-scarlatta'), JSON.stringify(sku));
     // in the game: the store's own sale rule (src/store/catalog.ts saleState, forSale: what the store lists) says no
     const pk = (await game(page, () => window.__castInfo())).pack;
     expect(pk.inCatalog && !pk.onSale && !pk.listed, JSON.stringify(pk));
@@ -10078,7 +10078,7 @@ await group('cast-venues', async (use) => {
 // with the coming-soon line, a saved pack character is not played); the TEST switch of a test-mode build unlocks them
 // without granting the store's entitlement, the choice is saved and restored, and the cockpit arms follow (the suit
 // cuff over a white shirt cuff; the fur sleeve with the gold watch and ring); the store's entitlement unlocks them too;
-// the store entry is 2222 cents, 18+, not for sale. 'cast-pack-seat', 'cast-pack-seat-phone': the seat view of both
+// the store entry is 1299 cents, 18+, not for sale. 'cast-pack-seat', 'cast-pack-seat-phone': the seat view of both
 // in the Rossini GT (Day), and full lock both ways. 'cast-pack-venues': each of the two on foot in Lot 57 and
 // Stoppage Time, and nobody in either crowd is a pack character.
 const PACK_BUDGET = CAST_BUDGET;
@@ -10104,7 +10104,7 @@ await group('cast-pack', async (use) => {
   await check('cast pack: locked without the pack: a saved pack character is not played, the picker shows the two locked with the coming-soon line', async () => {
     const castLine = await menuCastLine(page);   // the menu's Character entry (in More since the Midnight Performance menu)
     const before = { ...(await game(page, () => ({ arms: window.__game.driverArms, s: JSON.parse(localStorage.getItem('tsu.settings')), lock: null }))), menu: castLine };
-    expect(info.lock.unlocked === false && info.lock.owned === false && info.lock.testOffered === true && info.lock.offer.price === '$22.22', JSON.stringify(info.lock));
+    expect(info.lock.unlocked === false && info.lock.owned === false && info.lock.testOffered === true && info.lock.offer.price === '$12.99', JSON.stringify(info.lock));
     // the save names chad, but the arms are the old look's (tone 1 of the old skin list, male) and the menu offers a choice
     expect(before.s.character === 'chad' && before.arms.skin === 0xd9a37f && before.arms.outfit !== 'jacket' && /Choose/.test(before.menu), JSON.stringify(before).slice(0, 400));
     await openCast(page);
@@ -10114,7 +10114,7 @@ await group('cast-pack', async (use) => {
     const st = await game(page, () => { const b = document.querySelector('.cast-pick ~ .row .btn.primary'); return { cards: document.querySelectorAll('.cast-card.pack').length, locked: document.querySelectorAll('.cast-card.pack.locked').length, six: document.querySelectorAll('.cast-card:not(.pack)').length, state: document.getElementById('cast-pack-state')?.textContent, btn: b.textContent, disabled: b.disabled, test: document.getElementById('cast-pack-test')?.textContent, stage: window.__castStage, imgs: [...document.querySelectorAll('.cast-card.pack img')].map((i) => i.naturalWidth) }; });
     await page.locator('.cast-pack').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(CAST_OUT, 'pack-picker-locked-1450x767.png') });
-    expect(st.cards === 1 && st.locked === 1 && st.six === 6 && st.disabled === true && st.btn === 'Chad pack: coming soon, $22.22, 18+' && /Coming soon · \$22\.22 · 18\+/.test(st.state) && st.test === 'TEST: try the pack' && st.stage.id === 'chad' && st.imgs.every((w) => w > 0), JSON.stringify(st));
+    expect(st.cards === 1 && st.locked === 1 && st.six === 6 && st.disabled === true && st.btn === 'Chad pack: coming soon, $12.99, 18+' && /Coming soon · \$12\.99 · 18\+/.test(st.state) && st.test === 'TEST: try the pack' && st.stage.id === 'chad' && st.imgs.every((w) => w > 0), JSON.stringify(st));
     return `saved 'chad' not played (arms #${before.arms.skin.toString(16)}, menu "${before.menu}"); picker: 2 locked cards, button "${st.btn}" disabled; preview turntable of chad at LOD ${st.stage.lod}, ${st.stage.tris} tris`;
   });
   const owned0 = await game(page, () => localStorage.getItem('ocu.store.owned'));
@@ -10162,12 +10162,12 @@ await group('cast-pack', async (use) => {
     expect(r.t === false && r.lock.owned === true && r.lock.unlocked === true && r.arms.outfit === 'jacket', JSON.stringify(r).slice(0, 400));
     return `owned ${r.lock.owned}, unlocked ${r.lock.unlocked} with the TEST switch off; chad drives (jacket sleeve)`;
   });
-  await check('cast pack: the store entry is 2222 cents, 18+, grants the two characters and the reserved car, and is not for sale', async () => {
+  await check('cast pack: the store entry is 1299 cents, 18+, grants the two characters and the reserved car, and is not for sale', async () => {
     const cat = JSON.parse(readFileSync(path.join(ROOT, 'src', 'store', 'catalog.json'), 'utf8')), sku = cat.find((x) => x.sku === 'cast-pack-duo');
     const srv = JSON.parse(readFileSync(path.join(ROOT, 'server', 'supabase', 'functions', '_shared', 'catalog.json'), 'utf8'));
     const ss = (Array.isArray(srv) ? srv : srv.skus ?? Object.values(srv)).find((x) => x.sku === 'cast-pack-duo');
-    expect(sku.price_cents === 2222 && sku.available === false && sku.min_age === 18 && sku.grants.join() === 'cast-pack-duo-characters,cast-pack-duo-scarlatta', JSON.stringify(sku));
-    expect(ss && ss.price_cents === 2222 && ss.available === false, JSON.stringify(ss ?? null).slice(0, 200));
+    expect(sku.price_cents === 1299 && sku.available === false && sku.min_age === 18 && sku.grants.join() === 'cast-pack-duo-characters,cast-pack-duo-scarlatta', JSON.stringify(sku));
+    expect(ss && ss.price_cents === 1299 && ss.available === false, JSON.stringify(ss ?? null).slice(0, 200));
     const pk = (await game(page, () => window.__castInfo())).pack;
     expect(pk.inCatalog && !pk.onSale && !pk.listed, JSON.stringify(pk));
     return `client and server copies: ${sku.price_cents} cents, available ${sku.available}, min_age ${sku.min_age}; the store lists it: ${pk.listed}`;
@@ -10184,7 +10184,7 @@ await group('cast-pack', async (use) => {
     await page.locator('.cast-pack').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(CAST_OUT, 'pack-picker-locked-390x844.png') });
     const a = await game(page, () => { const b = [...document.querySelectorAll('.cast-card.pack')].map((c) => c.getBoundingClientRect()), t = document.getElementById('cast-pack-test').getBoundingClientRect(); return { n: b.length, locked: document.querySelectorAll('.cast-card.pack.locked').length, minW: Math.min(...b.map((x) => x.width)), minH: Math.min(...b.map((x) => x.height)), right: Math.max(...b.map((x) => x.right), t.right), vw: innerWidth, testH: t.height, btn: document.querySelector('.cast-pick ~ .row .btn.primary').textContent, dis: document.querySelector('.cast-pick ~ .row .btn.primary').disabled }; });
-    expect(a.n === 1 && a.locked === 1 && a.minW >= 44 && a.minH >= 44 && a.testH >= 40 && a.right <= a.vw && a.dis && /coming soon, \$22\.22, 18\+/.test(a.btn), JSON.stringify(a));
+    expect(a.n === 1 && a.locked === 1 && a.minW >= 44 && a.minH >= 44 && a.testH >= 40 && a.right <= a.vw && a.dis && /coming soon, \$12\.99, 18\+/.test(a.btn), JSON.stringify(a));
     await page.locator('#cast-pack-test').click();
     await page.waitForFunction(() => document.querySelectorAll('.cast-card.pack.locked').length === 0);
     await page.locator('.cast-pack').scrollIntoViewIfNeeded();
@@ -10322,7 +10322,7 @@ await group('scarlatta', async (use) => {
     await page.locator('.store-panel [data-sku="cast-pack-duo"]').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await storeShot(page, path.join('scarlatta', 'store-pack-390x844.png'));
     const d = await page.$eval('.store-panel [data-sku="cast-pack-duo"]', (e) => ({ soon: e.getAttribute('data-soon'), buttons: e.querySelectorAll('button').length, price: e.querySelector('.store-price')?.textContent?.trim(), text: e.textContent.replace(/\s+/g, ' ') }));
-    expect(d.soon === 'true' && d.buttons === 0 && /\$22\.22/.test(d.price ?? '') && /Coming soon/.test(d.text) && /The Rovente is in the garage to see, locked/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text) && !/isn't built/.test(d.text), `the pack's card: ${JSON.stringify(d)}`);
+    expect(d.soon === 'true' && d.buttons === 0 && /\$12\.99/.test(d.price ?? '') && /Coming soon/.test(d.text) && /The Rovente is in the garage to see, locked/.test(d.text) && /No pre-orders/.test(d.text) && /18 and over/.test(d.text) && !/isn't built/.test(d.text), `the pack's card: ${JSON.stringify(d)}`);
     await page.locator('.store-panel').getByRole('button', { name: 'Done', exact: true }).first().click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     return `${d.price}, coming soon, no button: "${d.text.slice(d.text.indexOf('Coming soon'))}"`;
@@ -10341,7 +10341,7 @@ await group('scarlatta', async (use) => {
     await page.screenshot({ path: path.join(SCAR_OUT, 'garage-locked-390x844.png') });
     const c = await scarCard(page);
     expect(c.centred && c.canvas && !c.side && !c.over.length && c.drive === 0 && !c.owned && c.car === 'rossini-gt', `the card: ${JSON.stringify(c)}`);
-    expect(/^Chad Pack · 18\+$/.test(c.lock ?? '') && /^Locked: comes with the Chad Pack \(\$22\.22, 18\+\) · coming soon$/.test(c.row ?? '') && /Not on sale yet: nothing can be bought/.test(c.note ?? '') && c.chip === 'Pack car' && c.test === 'TEST: try the pack', `its words: ${JSON.stringify(c)}`);
+    expect(/^Chad Pack · 18\+$/.test(c.lock ?? '') && /^Locked: comes with the Chad Pack \(\$12\.99, 18\+\) · coming soon$/.test(c.row ?? '') && /Not on sale yet: nothing can be bought/.test(c.note ?? '') && c.chip === 'Pack car' && c.test === 'TEST: try the pack', `its words: ${JSON.stringify(c)}`);
     return `lock "${c.lock}"; "${c.row}"; ${c.stats}; no Drive button; the GT still driven`;
   });
   await check('scarlatta: the TEST switch (the characters\' own) unlocks it: Drive appears and drives it, outside the slot count, nothing added to the store\'s items; the Paint tab shows it in Rovente Crimson', async () => {

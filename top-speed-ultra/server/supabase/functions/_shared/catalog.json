@@ -57,7 +57,7 @@
       "sku": "founders-package",
       "name": "Founders Package",
       "kind": "pack",
-      "price_cents": 500,
+      "price_cents": 499,
       "currency": "usd",
       "mode": "payment",
       "window": {
@@ -373,7 +373,7 @@
       "sku": "cast-pack-duo",
       "name": "Chad Pack",
       "kind": "pack",
-      "price_cents": 2222,
+      "price_cents": 1299,
       "currency": "usd",
       "mode": "payment",
       "grants": [

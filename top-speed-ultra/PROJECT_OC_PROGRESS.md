@@ -15072,3 +15072,23 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Causes: `maxDelta()` under 1 deg of front lock past 120 mph; the arcade ESC's yaw target divided by (1 + 0.0009 v^2), about 8 at 200 mph.
 - Tried and reverted: a yaw floor in the ESC; +0.02/+0.035 rad lock at speed (0.6-0.75 g but 15-22 deg slip, heavy scrub, one spin at 200 mph); a velocity-toward-nose grip assist (no slip reduction). Live stays v64.
 - Queued as a Fable prompt in `PROJECT_OC_HANDOFF.md` (Fable queue); brief `owner-refs/briefs/fast-turn-2026-12-15.md`.
+
+## 2026-12-15 ~4:30 PM PT · iPhone app first: prices and phone layout (owner)
+- Owner: "iphone app so adjust the hud menu and everything accordingly and the chad package with the car will be $12.99,
+  the oc hyper car $9.99 and and the color slection, etc for any car, $4.99".
+- Prices in `src/store/catalog.json`: Chad Pack (`cast-pack-duo`) 2222 -> 1299 cents, still `available: false` (the
+  Rovente isn't finished, and nothing is sold before it exists); OC Hypercar Founder Edition stays 999; Founders Package
+  (the five finishes for every car, the "color selection for any car") 500 -> 499. `tools/store-check-catalog.mjs`
+  price exceptions updated; `npm run store:sync` + `store:check` ok (24 skus). `ios-app/store/products.md`,
+  `PROJECT_OC_MONETIZATION.md`, `castPack.ts`/`cast.ts` comments and the suite's price checks updated.
+- The app build (`npm run build:ios`) checked in Playwright at an iPhone 14 Pro's full screen, 393x852 and 852x393,
+  with the notch's safe areas emulated (CDP `Emulation.setSafeAreaInsetsOverride`): ads ask, menu, More, store, HUD.
+  - Fixed: in portrait the More sheet hung from the More button and ran off the left edge (labels cut: "ROFILE",
+    "ORLD MAP"). Under 560 px wide it now hangs from the bar's right edge and scrolls if long (`styles.css`).
+  - Fixed: sideways the "Ads in OC Ultra" ask was taller than the screen, its heading cut off and Continue over the
+    text. On short screens (under 560 px tall) it starts at the top inside the safe areas and scrolls (`ads.css`; the
+    ad card too).
+  - Looked fine: the menu, the store (scrolls; sticky Done), the driving HUD in both orientations (no off-screen or
+    overlapping buttons, nothing under 36 px).
+- Suite (targeted): boot, phone, store pass. store-founders failed first on the old $5 price check (updated); its
+  re-run with cast-pack and `tests/app-build.mjs` on the app build: see the next line.

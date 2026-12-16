@@ -13,9 +13,9 @@ reused in App Store Connect once created, even after deletion, so settle it firs
 
 | Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |
-| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $9.99 | $9.99 | **Only if the app is on sale before the founder window closes (see below)** |
-| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $5.00 | $4.99 (or $5.00 if App Store Connect offers it for the U.S.; check the price list) | **Same as above** |
-| `cast-pack-duo` | `com.topspeedoc.ultra.chad_pack` | Non-Consumable | Chad Pack | $22.22 (not on sale) | $21.99 or $22.99 (no $22.22 price point is expected; check) | **No**: not on sale and hidden in the app (`SHOW_COMING_SOON`); owner decision B5 |
+| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $9.99 | **$9.99** (owner, 2026-12-15) | **Only if the app is on sale before the founder window closes (see below)** |
+| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Same as above** |
+| `cast-pack-duo` | `com.topspeedoc.ultra.chad_pack` | Non-Consumable | Chad Pack | $12.99 (not on sale) | **$12.99** (owner, 2026-12-15) | **No**: not on sale and hidden in the app (`SHOW_COMING_SOON`); owner decision B5 |
 
 Prices: App Store Connect sets a price by choosing from Apple's price points for the base country (the U.S.), and
 Apple fills in the other countries. Pick the point in App Store Connect; nothing in the game hard-codes the price the
