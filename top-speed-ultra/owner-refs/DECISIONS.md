@@ -1033,6 +1033,13 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - B1 is started. Apple may take up to about 48 hours to approve the account. Next owner steps: B2 (the agreements, tax
   and bank forms in App Store Connect), B3 (a Mac with Xcode), the bundle ID, and reserving the app name.
 
+## 2026-12-15 ~4:50 PM PT · App id kept; "incorporate the ads"
+- Owner, verbatim: "keep com.topspeedoc.ultra" / "lets incoprate the ads into the game, im assuimng the final steps are near ?"
+- The bundle id is `com.topspeedoc.ultra` (no longer a placeholder).
+- The ads are already in the app build since 2026-12-09 (A18-A21): Free Drive billboards, Pursuit's opt-in rewarded
+  continue, our notice before Apple's tracking prompt, and Remove ads. They run on the test provider until the owner's
+  AdMob account gives the app id and rewarded unit id (B7), and the AdMob plugin is installed on a Mac (C6).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

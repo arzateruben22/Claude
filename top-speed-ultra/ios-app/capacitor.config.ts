@@ -5,8 +5,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  // TODO (owner): the bundle id is a placeholder. Register the real one in the Apple Developer account (Identifiers),
-  // then change it here, in ../src/store/iap.ts BUNDLE_ID (the product ids start with it) and in store/products.md.
+  // The bundle id, the owner's (2026-12-15: "keep com.topspeedoc.ultra"). Register it in the Apple Developer account
+  // (Identifiers, explicit App ID, In-App Purchase on). The product ids start with it (../src/store/iap.ts BUNDLE_ID).
   appId: 'com.topspeedoc.ultra',
   appName: 'Top Speed OC: Ultra',
   webDir: 'www',

@@ -5,7 +5,7 @@ Written from `../../src/store/catalog.json` (what is sold, its price, what it gr
 Restore Purchases. No consumables, no subscriptions, no currency: the game sells no credits and no loot boxes
 (`../../PROJECT_OC_MONETIZATION.md`).
 
-The product ids start with the bundle id, `com.topspeedoc.ultra`, **a placeholder (TODO for the owner)**. If the
+The product ids start with the bundle id, `com.topspeedoc.ultra` (the owner's, 2026-12-15: "keep com.topspeedoc.ultra"). If the
 real bundle id differs, change `BUNDLE_ID` in `src/store/iap.ts` and the ids below together. A product id can never be
 reused in App Store Connect once created, even after deletion, so settle it first.
 

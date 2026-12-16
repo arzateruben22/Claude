@@ -7,7 +7,7 @@ The game wrapped as an iPhone app with [Capacitor](https://capacitorjs.com) 8.6.
 
 | Path | What it is |
 | --- | --- |
-| `capacitor.config.ts` | The app's id (`com.topspeedoc.ultra`, **a placeholder: TODO for the owner**), its name, the web folder, the launch colour |
+| `capacitor.config.ts` | The app's id (`com.topspeedoc.ultra`, the owner's, 2026-12-15), its name, the web folder, the launch colour |
 | `package.json` | Capacitor's three packages, as this folder's own dev dependencies (not the game's) |
 | `scripts/copy-web.mjs` | Builds the game's app build (`npm run build:ios` in `../`) and copies it to `www/index.html`. Refuses a web build |
 | `scripts/check-shell.mjs` | Checks the shell on any machine: config, Info.plist, device family, icon, launch screen, `www/` |
