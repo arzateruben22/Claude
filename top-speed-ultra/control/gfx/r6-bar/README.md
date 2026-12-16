@@ -69,3 +69,13 @@ Mean draws and triangles per frame, then peak estimated WebGL MiB. A single valu
 The old 39-check budget, shadow, car and memory run passed 19 and failed 20. The revised groups passed 40/41 initially. The remaining failure identified two retained filtered reflection maps. Owning the targets fixed that leak and stabilised the geometry counts. A repeat still found one extra 2048 × 1152 broadcast texture. The cached Retro TV had updated its colour but kept sampling the old canvas for its glow.
 
 The fast TV regression failed on that version (6/7) and passed after both references were updated (7/7). The frozen final `node tests/sportsbar.mjs --only=memory` run passed 2/2, satisfying the remaining targeted check. Both rounds matched exactly at Ultra (176 textures, 157 geometries), HD on the way down (162, 140) and Low (107, 103). The first round warmed the caches. The second added zero textures and zero geometries. The paired photos predate this last fix, which only changes a return to Low. Allocation estimates use Chromium SwiftShader.
+
+## Third-person conversation
+
+The full run exposed two heads just 53 px apart. The closer shoulder view now keeps nearby guests in frame while turning toward the conversation. The first adjustment separated the heads by 93 px but left an early speech bubble off screen. That run passed 9/10. Turning attention toward both speakers sooner fixed the bubble. `node tests/sportsbar.mjs --only=seamless` then passed 10/10 at 393 × 852. The two heads were 66 px apart, with the largest camera step 0.261 m and the return step 0.106 m. The threshold is 60 px and 0.35 m per step. Reduced motion still cuts.
+
+`node tests/venue-talk-camera.mjs` covered 30 turns with a worst step of 0.309 m, 45 near-guest poses with minimum separation of 90.85 px and 56/56 visible speech anchors. The early version kept only 50/56 visible.
+
+## Full suite
+
+The first full candidate passed 208/210 and exited 1. The failures were the extra TV texture and the 53 px conversation. The targeted reruns above passed 2/2 and 10/10. The host-to-car walk covered 453 frames. The largest camera step was 0.065 m and the minimum luma was 37.3. The WebGL recovery check observed one loss and one restore.
