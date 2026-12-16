@@ -5,6 +5,23 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · building
+
+- **Asked:** "incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim", plus yes to wet neon
+  streets at night (after the "62-minute game" reel, `owner-refs/images/reference-2026-12-16/`). Decisions in
+  `owner-refs/DECISIONS.md` ("futuristic Anaheim"). Brief: `owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md` (the
+  builder writes it first).
+- **Plan:** real footprints and heights kept; futuristic facades, neon edge light, lit window patterns, rooftop
+  crowns; 20 to 30 invented sign names (English and Spanish, our own brands, PG, no sponsors until they say OK); wet
+  street sheen and neon reflection streaks at dusk and night (looks only); Retro Low gets a flat synthwave version,
+  Ultra the glass and bloom; Vega & Vinnie's, the Diamond lot and the cantina unchanged; budgets within about 10% of
+  the start; one drive (no new hitches).
+- **Running:** workflow `wf_7a10b575-eca` (builder in its own worktree on local branch
+  `claude/anaheim-cyberpunk-2026-12-16`, then one reviewer, at most one repair). Frames:
+  `control/gfx/anaheim-cyberpunk/`. Then: merge onto `claude/pursuit-one`, QC (budgets, anaheim-park both ways,
+  transitions, regression render/phone/boot), update both links, log in PROGRESS.
+- **Not in this pass:** freeways; a true screen-space reflection pass (Fable-class if wanted).
+
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Review #45 (smoothness), #46 (streets) and #47 (people) together. The proof directories start with `control/gfx/r7-`. See the corresponding progress entry for the run counts and limitations.
