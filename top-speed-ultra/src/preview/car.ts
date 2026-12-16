@@ -54,8 +54,10 @@ export function candyFor(hex: number): number {
 // (the cars 2026-12-16 garage pass, the audit's item 7: the Vela E's factory Glacier White drew as a cold silver-grey,
 // the garage card's cream-white swatch beside a silver car, and from the hood on Ultra a blank blue-grey sheet. It was
 // the shared factory metallic: 0.62 metal, which takes the sky's colour into the base and, on Retro, draws a metal a
-// shade darker. As a solid gloss white: no metal and no flake, a crisp clear coat over a smooth base, so the sky's
-// horizon shows in the bonnet. The hex as sold (#f3f1ec) is unchanged; the store's finishes on this car are as they were)
+// shade darker. As a solid gloss white: no metal and no flake, a crisp clear coat over a smooth base, so it reads white,
+// not silver. (No horizon line shows in it: by day on Ultra the bonnet from the hood camera is a near-flat bright white,
+// luminance p5-p95 236.5-239.7 against START's 196.5-206.2, the garage pass's review.) The hex as sold (#f3f1ec) is
+// unchanged; the store's finishes on this car are as they were)
 const VELA_WHITE = (key: string) => ({ key, flake: 0, metal: 0.04, rough: 0.26, coat: 1, coatRough: 0.02 });
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
 export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {

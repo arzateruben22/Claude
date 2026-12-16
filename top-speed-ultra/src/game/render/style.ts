@@ -221,9 +221,16 @@ const RIM = /* glsl */ `#include <lights_fragment_end>
     // higher a thin, faint sky-coloured sheen; the paint's curvature (the hood's crown, the fenders' crests) sets where
     // the steps fall, as the realistic looks' horizon line does). At night a quarter of it (uRetroFloor is the night's own,
     // its blue 0.25 at full night): the night sky's blue in it turned the reds purple and lit the Vela E's white lilac
+    // (the garage pass's review: the upper step in the sky's own colour washed a saturated red pale coral, the Rossini
+    // GT's near bonnet (211, 50, 55) to (223, 98, 102) by day. On a warm, saturated paint (a red, an orange, a yellow:
+    // red over blue, saturated) the sheen is the sky's light in the paint's own hue instead; cool and pale paints (the
+    // Folata's blue, the Vela E's white) keep the sky's colour, as they were)
     float rNearP = ( 1.0 - smoothstep( 3.5, 5.5, length( vViewPosition ) ) ) * ( 1.0 - 0.75 * clamp( uRetroFloor.b * 4.0, 0.0, 1.0 ) );
     vec3 rwP = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix );
-    reflectedLight.indirectDiffuse += uRetroSky * ( rNearP * RETRO_PAINT_SKY * ( step( 0.12, rwP.y ) * diffuseColor.rgb + step( 0.34, rwP.y ) * 0.18 ) );
+    vec3 rPc = diffuseColor.rgb; float rPmx = max( max( rPc.r, rPc.g ), max( rPc.b, 1e-3 ) );
+    float rWarm = smoothstep( 0.3, 0.6, 1.0 - min( min( rPc.r, rPc.g ), rPc.b ) / rPmx ) * smoothstep( 0.0, 0.25, ( rPc.r - rPc.b ) / rPmx );
+    vec3 rSheen = mix( uRetroSky, rPc / rPmx * dot( uRetroSky, vec3( 0.2126, 0.7152, 0.0722 ) ), rWarm );
+    reflectedLight.indirectDiffuse += rNearP * RETRO_PAINT_SKY * ( uRetroSky * step( 0.12, rwP.y ) * rPc + rSheen * step( 0.34, rwP.y ) * 0.18 );
   }
 #endif`;
 // hard shadows without the stair steps of a one-tap lookup: the four texels round the point compared and blended
