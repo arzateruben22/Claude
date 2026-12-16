@@ -15177,3 +15177,21 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
   changes", "Go to lists all twenty carriageways", "Go to: navigation line …") fail the same way on the pre-merge build
   (`GAME_HTML`, re-run of those three: 2/5, same three), so they are not from round 6.
 - **Published ~8:34 PM PT:** main v68 `1797395630-4a0a`, V&V `1797395633-d258`.
+
+## 2026-12-15 ~10:32 PM PT · v69: on-foot labels off, typed chat, quicker Get out
+
+- Owner (iPhone screenshot, `owner-refs/images/on-foot-2026-12-15/`): take off the simulated-crowd text and the bottom
+  text, make getting out smoother (it "took forever and was glitchy"), add a text box to chat.
+- **Labels:** the crowd chip and the on-screen map credit are hidden at Diamond Boulevard, and the on-screen credit at
+  the bar. The full map credit (ODbL attribution) and the "crowd is simulated" note stay in each pause/info sheet.
+- **Chat:** a "Type your own" chip beside the two replies opens the sports bar's chat box; your line is masked and
+  said as yours, and the person answers from Diamond Boulevard's own keyword lines (`lot57/talk.ts` TYPED). Checked:
+  `onfoot.mjs` Join check typed "Love the string lights, nice place" → "Aw, thanks! Right back at you."
+- **Get out:** the walking scene is now built while the car is parked (`Game.stageVenue`, `CabinStep.held`,
+  `embed.ts`), shaders compiled while parked; driving off drops it. Measured on the software renderer, Get out → walking:
+  Diamond Boulevard 7.4 s → 3.9 s, bar 6.1 s → 3.7 s; step frames 44 → 25. Left: a ~1.2 s stall on the first walking
+  frame (handed to Codex round 7 / Fable queue, HANDOFF "Smoothness everywhere").
+- **Checks:** `anaheim-park.mjs` (immediate Get out) and `--staged` (waits on the parked screen) both PASS at both venues
+  with 0 held / repeated / covered frames; `onfoot.mjs` actions + actions-phone + desktop all pass (desktop 19/19 after
+  fixing my own sheet-id slip in the new check); regression boot + phone 67/67.
+- **Published ~10:32 PM PT:** main v69 `1797402727-fab3`, V&V `1797402731-0ba6`.
