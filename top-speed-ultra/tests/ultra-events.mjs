@@ -10,7 +10,7 @@ const code = await build({
     export { Games } from './src/onfoot/venues/sportsbar/games';
     export { Progress } from './src/game/progress';
     export { fresh, transact, GOALS, SEASON_START } from './src/ultra/rules';` },
-  footer: {js:'//# sourceURL=ultra-event-fixture.js'}, write: false, bundle: true, loader: { '.webp': 'dataurl' }, platform: 'node', format: 'esm', define: { 'import.meta.env': '{}' },
+  footer: {js:'//# sourceURL=ultra-event-fixture.js'}, write: false, bundle: true, loader: { '.webp': 'dataurl', '.glb': 'dataurl' }, platform: 'node', format: 'esm', define: { 'import.meta.env': '{}' },
 });
 const { DriveEvents, played, dailyComplete, photoResult, Games, Progress, fresh, transact, GOALS, SEASON_START } =
   await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].contents).toString('base64'));
