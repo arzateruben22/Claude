@@ -34,6 +34,8 @@ export interface MountOptions {
   loadFrom?: number;
   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
   html?: string;
+  /** (the house, PROJECT_OC_HOUSE.md §16.2) whether you have Mara's key, and your active miles toward it */
+  house?: { key: boolean; miles: number };
 }
 export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
 
@@ -47,6 +49,7 @@ export class Embed {
   paint: number | undefined;
   lotArrival?: MountOptions['lotArrival'];
   weather?: MountOptions['weather'];
+  house?: MountOptions['house'];
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -137,7 +140,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
-  e.lotArrival = o.lotArrival; e.weather = o.weather;
+  e.lotArrival = o.lotArrival; e.weather = o.weather; e.house = o.house;
   let restore: (() => void) | null = null;
   if (o.html) {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');
@@ -214,5 +217,6 @@ export function optionsToParams(o: MountOptions, base = ''): URLSearchParams {
   else if (o.clock?.live) { q.delete('day'); q.delete('hour'); }
   if (o.reducedMotion !== undefined) q.set('motion', o.reducedMotion ? 'reduced' : 'full');
   if (o.hint !== undefined) q.set('hint', o.hint ? '1' : '0');
+  if (o.house) { q.set('key', o.house.key ? '1' : '0'); q.set('miles', String(o.house.miles)); }
   return q;
 }

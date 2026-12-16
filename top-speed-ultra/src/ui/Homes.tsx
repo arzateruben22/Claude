@@ -40,7 +40,7 @@ export function Homes({ game, onClose, onStart, onMap }: Props) {
                     {owned && !live && <button className="btn" onClick={() => act(() => { book.setHome(h.id); return null; }, `You live at ${h.name} now`)}>Live here</button>}
                     {owned && ex && <button className="btn" onClick={() => onStart(ex.exit.key)}>Start here</button>}
                     <button className="btn ghost" onClick={() => onMap(h)}>On the map</button>
-                    {owned && <button className="btn ghost" onClick={() => act(() => book.sellHome(h.id), `${h.name} sold for ${Math.round(h.price * 0.6).toLocaleString()} cash`)}>Sell · {Math.round(h.price * 0.6).toLocaleString()}</button>}
+                    {owned && h.id !== 'orangewood' && <button className="btn ghost" onClick={() => act(() => book.sellHome(h.id), `${h.name} sold for ${Math.round(h.price * 0.6).toLocaleString()} cash`)}>Sell · {Math.round(h.price * 0.6).toLocaleString()}</button>}
                   </div>
                 </div>
               </li>

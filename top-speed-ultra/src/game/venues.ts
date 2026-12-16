@@ -11,8 +11,9 @@ import { STEP } from './world/Path';
 import type { Quality, TimeOfDay } from './settings';
 import { BAR_NAME, barName } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from './venue-names';
+import { FORECOURT, HOUSE_NAME, SHOP_NAME, shopOpen } from '../onfoot/venues/house/def';
 
-export type VenueId = 'lot57' | 'stoppage';
+export type VenueId = 'lot57' | 'stoppage' | 'house';
 export interface VenueExit {
   /** the ramps (game path ids, in order from the freeway) and the freeway they leave (its game label) */
   ramps: number[]; from: string;
@@ -38,6 +39,27 @@ export const VENUES: Venue[] = [
   // (the I-5 South exit's route runs a few metres of Manchester Avenue, then east on Katella: the street it's named for)
   { id: 'stoppage', name: BAR_NAME, exits: [exitOf(pick(barLink, 124)), exitOf(pick(barLink, 791), 'Katella Ave')] },
 ];
+/** (PROJECT_OC_HOUSE.md §16.2) the house: reached on the Anaheim streets only, so it has no freeway exits (ramp 1142
+ *  stays Diamond Boulevard's) and isn't in VENUES (the Go to list and the exit ramps). Before Mara gives you the key
+ *  the prompt names her shop; after, the studio. */
+export const houseVenue = (key: boolean): Venue => ({ id: 'house', name: key ? HOUSE_NAME : SHOP_NAME, exits: [] });
+
+/** the places you can park at on the Anaheim streets: within r of the point the Park prompt is offered; within
+ *  preloadR the walk's code is fetched ahead (ramp: the venue's own exit ramp, whose VenueRamp the prompt uses) */
+export interface CitySpot { id: VenueId; x: number; z: number; r: number; preloadR: number; ramp?: number }
+export const CITY_SPOTS: CitySpot[] = [
+  { id: 'lot57', x: -5140, z: -8340, r: 48, preloadR: 200, ramp: 1142 },
+  { id: 'stoppage', x: -6621, z: -9343, r: 65, preloadR: 200, ramp: 124 },
+  { id: 'house', x: FORECOURT.x, z: FORECOURT.z, r: FORECOURT.r, preloadR: 120 },
+];
+/** the nearest spot whose radius (r, or preloadR for 'preload') holds (x, z); null if none does. (The forecourt is
+ *  172 m from Diamond Boulevard's lot, inside the lot's old 200 m preload: the nearer of the two wins.) */
+export function citySpot(x: number, z: number, which: 'r' | 'preloadR' = 'r'): CitySpot | null {
+  let best: CitySpot | null = null, bd = Infinity;
+  for (const s of CITY_SPOTS) { const d = Math.hypot(x - s.x, z - s.z); if (d < s[which] && d < bd) { bd = d; best = s; } }
+  return best;
+}
+
 /** a venue by its name; the bar's old name (Stoppage Time) or its name with a plain apostrophe, from an old save or
  *  link, maps to the bar (the id stays 'stoppage') */
 export const venueByName = (name: string | null) => (name === null ? null : VENUES.find((v) => v.name === barName(name)) ?? null);
@@ -81,4 +103,14 @@ export function venueClock(t: TimeOfDay, now = new Date()): { live: true } | { d
   if (t === 'live') return { live: true };
   const wd = now.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Los_Angeles' });
   return { day: Math.max(0, DAYS.indexOf(wd)), hour: PRESET_HOUR[t] };
+}
+
+/** Mara's shop is open (the roll-up up, Mara at the counter) at the game's time of day: Live is the device's clock in
+ *  Pacific time, a preset is its hour today (venueClock) */
+export function houseShopOpen(t: TimeOfDay, now = new Date()): boolean {
+  const c = venueClock(t, now);
+  if (!('live' in c)) return shopOpen(c.day, c.hour);
+  const parts = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/Los_Angeles' }).formatToParts(now);
+  const get = (k: string) => parts.find((p) => p.type === k)?.value ?? '0';
+  return shopOpen(Math.max(0, DAYS.indexOf(get('weekday'))), (Number(get('hour')) % 24) + Number(get('minute')) / 60);
 }

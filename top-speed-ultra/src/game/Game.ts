@@ -83,14 +83,16 @@ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Mat
 import { equippedPaint } from '../store/locker';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
-import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
+import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock, CITY_SPOTS, citySpot, houseVenue, houseShopOpen } from './venues';
+import { hasHouseKey } from './houseKey';
+import { carStall, FORECOURT } from '../onfoot/venues/house/def';
 import { mountVenue, fade, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
-import { shownRoad } from './venue-names';
+import { shownRoad, HOUSE_ROAD } from './venue-names';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
 const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
@@ -136,6 +138,8 @@ const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** the house's synthetic exit: no ramps, no freeway; the street you park off (PROJECT_OC_HOUSE.md §16.2) */
+const HOUSE_EXIT: VenueExit = { ramps: [], from: '', sign: '', street: 'S Dupont Dr', x: FORECOURT.x, z: FORECOURT.z };
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
 const ARRIVE_M = 80;               // a venue's ramp: how far before the street the fade parks you (the plans' 80 m)
@@ -2923,7 +2927,9 @@ export class Game {
     }
     const alpha = this.paused || this.outing?.finished ? 1 : this.acc / DT;
     this.stream(1);
-    if (this.city && this.walkCode.size < 2 && !this.venueState && this.venueAllowed) this.preloadWalk();
+    if (this.city && this.walkCode.size < CITY_SPOTS.length && !this.venueState && this.venueAllowed) this.preloadWalk();
+    // (the house) Mara's first bay is rolled up while her shop is open by the game's clock (checked once a second)
+    if (this.city && this.steps % 60 === 0) this.city.setShop(houseShopOpen(this.settings.time));
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
     this.car.updateCockpit(dt, {
       delta: this.phys.delta, rpm: this.phys.rpm, gear: this.phys.gear, auto: this.phys.auto, limiter: this.phys.limiter,
@@ -3238,7 +3244,7 @@ export class Game {
     const p = this.phys;
     if (this.outing?.finished) return;
     this.steps++;
-    if (this.venueState) { this.car.snapshot(p); return; }        // parked at a venue (or on foot): the car stays put
+    if (this.venueState) { this.glideStep(dt); this.car.snapshot(p); return; }   // parked at a venue (or on foot): the car stays put
     const c = this.input.c;
     p.grip = this.env.grip * this.gripBoost * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
@@ -4233,7 +4239,7 @@ export class Game {
       venuePrompt: !this.venueState && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
-      parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
+      parkedNote: this.venueState?.phase === 'parked' ? this.city ? (this.venueState.vr.venue.id === 'house' ? 'Parked in the forecourt · back out to Dupont to drive on' : 'Parked in Anaheim · Drive on to return to the street') : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
       errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
       tune: hasRaceTune(this.driving) && !this.attract ? (this.mode === 'free' ? 'Unleashed' : 'Race tune') : '',
       thrustLive: this.hyper.live && !this.over, tank: this.hyper.tank, groundLock: this.hyper.fan > 0.3,
@@ -4372,9 +4378,11 @@ export class Game {
   private footHost: HTMLDivElement | null = null;
   private crossing: CabinStep | null = null;
   private readonly walkCode = new Set<VenueId>();
+  // (PROJECT_OC_HOUSE.md §16.2) the walk's code for the nearest spot in CITY_SPOTS within its preload radius (the house's
+  // forecourt is 172 m from Diamond Boulevard's lot: the nearer of the two is fetched)
   private preloadWalk() {
     const {x,z} = this.phys;
-    const id = Math.hypot(x+5140,z+8340) < 200 ? 'lot57' : Math.hypot(x+6621,z+9343) < 200 ? 'stoppage' : null;
+    const id = citySpot(x, z, 'preloadR')?.id;
     if (!id || this.walkCode.has(id)) return;
     this.walkCode.add(id);
     void prepareVenue(id).catch(() => this.walkCode.delete(id));
@@ -4383,11 +4391,49 @@ export class Game {
   venue() { const v = this.venueState; return v ? { id: v.vr.venue.id, name: v.vr.venue.name, phase: v.phase, ramp: v.vr.path.id, street: v.vr.exit.street, from: v.vr.exit.from } : null; }
   get venues() { return VENUES.map((v) => v.name); }
   /** park at the venue whose ramp you're on (the trigger, or a tap on the prompt) */
-  private localVenue() {
+  private localVenue(): VenueRamp | undefined {
     if (!this.city) return this.vramps().get(this.path);
-    const p = this.phys;
-    const ramp = Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 : Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
-    return ramp ? this.vramps().get(this.net.paths[ramp]) : undefined;
+    const p = this.phys, spot = citySpot(p.x, p.z);
+    if (!spot) return undefined;
+    if (spot.ramp !== undefined) return this.vramps().get(this.net.paths[spot.ramp]);
+    // The house has no exit ramp. Its VenueRamp is synthetic: the street path the car is on, and South Dupont Drive.
+    // (Its reads: venue() reports path.id and the exit's street and from; parkedNote names the venue; mountFor,
+    // stageVenue and getOut read venue.id and venue.name; only the freeway drive() reads exit.x/z and exit.from, and
+    // the house is never reached from a freeway. navigateTo's exit comparison and followStreet's venue comparison
+    // only ever match VENUES entries.)
+    return { venue: houseVenue(this.houseKey()), exit: HOUSE_EXIT, path: this.path, sTerm: Infinity };
+  }
+  /** Mara has given you the studio's key (5 active miles, Auto-drive's not counted; houseKey.ts) */
+  houseKey() { return hasHouseKey(this.progress.s.miles); }
+  // (the house) the automatic pull-in: from wherever Park was tapped, round into the forecourt's stall facing the shop,
+  // along a smooth curve (at once with reduced motion), then the walk is staged as at the other venues
+  private glide: { vs: NonNullable<Game['venueState']>; t: number; T: number; x0: number; z0: number; y0: number; h0: number; to: { x: number; y: number; z: number; h: number }; s: number; path: Path; done: () => void } | null = null;
+  private parkAtHouse(vs: NonNullable<Game['venueState']>, done: () => void) {
+    const link = this.city?.graph.links.find((l) => l.label === HOUSE_ROAD);
+    if (!link) return false;
+    const path = link.path(), st = carStall(), q = path.project(st.x, st.z, path.len / 2), to = path.at(q.s, 0);
+    const p = this.phys, dist = Math.hypot(to.x - p.x, to.z - p.z);
+    this.glide = { vs, t: 0, T: REDUCED_MOTION ? 0 : clamp(dist / 7, 1.2, 2.8), x0: p.x, z0: p.z, y0: p.y, h0: p.psi, to, s: q.s, path, done };
+    if (REDUCED_MOTION) this.glideStep(0);
+    return true;
+  }
+  private glideStep(dt: number) {
+    const g = this.glide; if (!g) return;
+    if (this.venueState !== g.vs) { this.glide = null; return; }
+    g.t = g.T > 0 ? Math.min(1, g.t + dt / g.T) : 1;
+    const k = g.t * g.t * (3 - 2 * g.t), p = this.phys, L = 0.4 * Math.hypot(g.to.x - g.x0, g.to.z - g.z0);
+    const ax = g.x0, az = g.z0, bx = ax + Math.sin(g.h0) * L, bz = az + Math.cos(g.h0) * L;
+    const dx = g.to.x, dz = g.to.z, cx = dx - Math.sin(g.to.h) * L, cz = dz - Math.cos(g.to.h) * L, u = 1 - k;
+    const x = u*u*u*ax + 3*u*u*k*bx + 3*u*k*k*cx + k*k*k*dx, z = u*u*u*az + 3*u*u*k*bz + 3*u*k*k*cz + k*k*k*dz;
+    const tx = 3*u*u*(bx-ax) + 6*u*k*(cx-bx) + 3*k*k*(dx-cx), tz = 3*u*u*(bz-az) + 6*u*k*(cz-bz) + 3*k*k*(dz-cz);
+    p.px = p.x; p.pz = p.z; p.ppsi = p.psi;
+    p.x = x; p.z = z; p.y = g.y0 + (g.to.y - g.y0) * k;
+    if (Math.hypot(tx, tz) > 1e-4) p.psi = Math.atan2(tx, tz);
+    if (g.t < 1) return;
+    this.glide = null;
+    p.x = g.to.x; p.z = g.to.z; p.y = g.to.y; p.psi = g.to.h; p.s = g.s; p.d = 0;
+    this.placeCar(g.path, g.s, 0, 0, true);
+    g.done();
   }
   arriveVenue(vr = this.localVenue()) {
     if (!vr || this.venueState || !this.venueAllowed || this.paused) return false;
@@ -4397,13 +4443,14 @@ export class Game {
     this.input.clear();
     this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0, !!this.city);
     // (Auto-drive hands back on arrival as at any destination, in the same toast)
-    const text = this.city ? 'Parked in Anaheim' : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
+    const text = this.city ? (vr.venue.id === 'house' ? `Parked at ${vr.venue.name}` : 'Parked in Anaheim') : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
     this.lastVenueToast = text;
     // (the parked panel states "Drove <road> to <venue> · automatic parking from the exit" itself and keeps it up, so a toast of the
     // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
     if (this.city) {
       if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
-      const vs = this.venueState; setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
+      const vs = this.venueState, stage = () => { setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400); };
+      if (vr.venue.id !== 'house' || !this.parkAtHouse(vs, stage)) stage();
     } else if (!this.handoff) void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
     return true;
   }
@@ -4512,7 +4559,10 @@ export class Game {
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
       car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
-      lotArrival: this.city?.lotArrival(vid, this.phys),
+      // (the house sees Diamond Boulevard's lot across Dupont: its parked cars as the drive left them; the arrival's
+      // x, z and face are your car's, staged in the forecourt)
+      lotArrival: this.city?.lotArrival(vid === 'house' ? 'lot57' : vid, this.phys),
+      house: vid === 'house' ? { key: this.houseKey(), miles: +this.progress.s.miles.toFixed(2) } : undefined,
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
     });
@@ -4520,7 +4570,8 @@ export class Game {
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
   private stageVenue(vs: NonNullable<Game['venueState']>) {
     if (!this.city || this.staged || this.footHost || this.venueState !== vs || vs.phase !== 'parked') return;
-    if (!this.settings.owner && !this.progress.canEnter(vs.vr.venue.id)) return;
+    if (vs.vr.venue.id !== 'house' && !this.settings.owner && !this.progress.canEnter(vs.vr.venue.id)) return;
+    if (this.glide?.vs === vs) return;
     const cross = this.makeCross(vs); cross.held = true;
     const host = this.footHostFor(); host.hidden = true;
     const mounted = this.mountFor(vs, host, cross);
@@ -4540,8 +4591,11 @@ export class Game {
     if (!vs || vs.phase !== 'parked' || this.paused) return false;
     // Vega & Vinnie's asks a one-time cash membership (owner mode skips it; the first visit is a free guest pass); the
     // HUD's Join button buys it
-    const vid = vs.vr.venue.id, guest = !this.settings.owner && this.progress.guestPass(vid);
-    if (!this.settings.owner && !this.progress.canEnter(vid)) {
+    // (the house is yours: no membership, no guest pass)
+    const vid = vs.vr.venue.id, home = vid === 'house', guest = !home && !this.settings.owner && this.progress.guestPass(vid);
+    // (Get out while the car is still pulling in: it's in the stall at once, and the walk builds at the door)
+    if (this.glide?.vs === vs) { this.glide.T = 0; this.glideStep(0); }
+    if (!home && !this.settings.owner && !this.progress.canEnter(vid)) {
       const m = MEMBERSHIPS[vs.vr.venue.id];
       this.ev.toast(`${m.name} is members only: ${m.price.toLocaleString()} cash for a lifetime entry. Join from the Get out panel`, 'info');
       return false;

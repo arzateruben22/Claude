@@ -40,9 +40,9 @@ export interface ScreenPlacement { id: string; at: P2; y: number; face: P2; w: n
 export interface StaffPlan { posts: { id: string; at: P2 }[]; maxDrawn: Record<Quality, number> }
 
 export interface VenueDef {
-  id: 'lot57' | 'sportsbar';
+  id: 'lot57' | 'sportsbar' | 'house';
   name: string;
-  template: 'taproom-yard' | 'sports-bar';
+  template: 'taproom-yard' | 'sports-bar' | 'house-studio';
   slice: () => Promise<unknown>;
   frame: { origin: P2; u: P2; v: P2 };
   anchor: P2;

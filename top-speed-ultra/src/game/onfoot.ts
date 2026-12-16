@@ -10,7 +10,9 @@ export function prepareVenue(id: VenueId) {
   (globalThis as { __onfootEmbed?: boolean }).__onfootEmbed = true;
   return id === 'lot57'
     ? Promise.all([import('../onfoot/main'), import('../onfoot/index.html?raw')])
-    : Promise.all([import('../onfoot/venues/sportsbar/main'), import('../onfoot/sportsbar.html?raw')]);
+    : id === 'house'
+      ? Promise.all([import('../onfoot/venues/house/main'), import('../onfoot/house.html?raw')])
+      : Promise.all([import('../onfoot/venues/sportsbar/main'), import('../onfoot/sportsbar.html?raw')]);
 }
 
 export async function mountVenue(id: VenueId, host: HTMLElement, o: MountOptions): Promise<Mounted> {

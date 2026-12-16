@@ -7,6 +7,7 @@ import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
 import { shoulderRow } from './RampShoulder';
+import { HOUSE_ROAD } from '../venue-names';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -227,6 +228,8 @@ export class Batch {
     this.strip(p,a,b,line-half,line+half,0.014,color);
   }
   road(road:Link, id:number, graph:StreetGraph) {
+    // The forecourt's apron is the house's own concrete (House.ts), drawn with the shop.
+    if (road.label === HOUSE_ROAD) return;
     const join = road.arrival ?? road.departure;
     if (join) this.shoulder(road,id);
     const p = road.path(), w = road.width;

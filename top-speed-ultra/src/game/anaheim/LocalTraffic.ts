@@ -4,6 +4,7 @@ import type { TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
 import { STOP, approaches, canDrive } from './Signals';
+import { privateRoad } from '../venue-names';
 import { SHUTTLE, Shuttles } from './Shuttles';
 import { Driveways } from './Driveways';
 import type { ActivityRoute } from './ActivityRoutes';
@@ -50,7 +51,7 @@ export class LocalTraffic {
     const h = path.heading(path.len);
     const choices = [];
     for (const edge of this.graph.nodes.get(node) ?? []) {
-      if (edge === street || edge.label === 'Lot 57' || (edge.from !== node && !edge.twoWay)) continue;
+      if (edge === street || privateRoad(edge.label) || (edge.from !== node && !edge.twoWay)) continue;
       const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
       const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
       if (Math.abs(angle) > 2.2) continue; // no U-turn through opposing traffic
@@ -133,7 +134,7 @@ export class LocalTraffic {
     for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
       for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
     }
-    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
+    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && !privateRoad(e.label));
     const limit = Math.min(32,Math.round(density*6.5));
     // Leave the challenge's seeded traffic and patrol unchanged.
     const free=!this.target && !cars.some(c=>c.cop);

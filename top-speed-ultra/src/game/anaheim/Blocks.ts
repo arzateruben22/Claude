@@ -7,6 +7,9 @@ import { storefront, parapet } from './Shopfronts';
 import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
+import { house, HOUSE_TILE } from './House';
+import { privateRoad } from '../venue-names';
+import { HOUSE_BLD } from '../../onfoot/venues/house/def';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { clamp } from '../util';
 
@@ -344,7 +347,7 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
 
 export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
   const p = road.path(), w = road.width;
-  if (p.label === 'Lot 57') return;
+  if (privateRoad(road.label)) return;
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
       const pt = p.at(s,side*(w+1.8));
@@ -401,7 +404,10 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
   ballparkLots(b,id);
   if (id === CLAUDINA) cantina(b);
   if (id === key(-5141,-8388)) lot57(b);
+  if (id === HOUSE_TILE) house(b);
   for (const data of graph.lots.get(id) ?? []) {
+    // The house (Mara's tyre shop with the studio on its roof) replaces its generic box.
+    if (data[0] === HOUSE_BLD[0] && data[1] === HOUSE_BLD[1]) continue;
     // The Shed replaces the warehouse beside the Lot 57 driveway.
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.

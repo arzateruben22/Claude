@@ -1,11 +1,12 @@
 import { bannerPanels, paintBanners, type Banner } from './Banners';
 import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, paintCantina } from './Claudina';
+import { HOUSE_TILE, houseSigns, paintHouse } from './House';
 import * as THREE from 'three';
 import { Path } from '../world/Path';
 import { key, Link, StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
-import { shownRoad } from '../venue-names';
+import { shownRoad, privateRoad } from '../venue-names';
 
 export const STOP = 18;
 export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
@@ -16,7 +17,7 @@ export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))=
 export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
-  if (road.path().len < STOP + 7 || road.label === 'Lot 57') return approaches;
+  if (road.path().len < STOP + 7 || privateRoad(road.label)) return approaches;
   for (const back of road.twoWay ? [false,true] : [false]) {
     const node = back ? road.from : road.to;
     const joins = graph.nodes.get(node)!;
@@ -24,7 +25,7 @@ export function approaches(graph:StreetGraph, road:Link) {
     const p = road.path(back), h = p.heading(p.len);
     // Collinear splits and lane transitions aren't crossings. A pair of divided roads
     // can share four connectors. Only long approaches get a light, never the short links inside.
-    const cross = joins.find(other => other !== road && other.label !== 'Lot 57' &&
+    const cross = joins.find(other => other !== road && !privateRoad(other.label) &&
       Math.abs(Math.sin(other.path().heading(other.from === node ? 0 : other.path().len) - h)) > 0.57);
     if (!cross) continue;
     // Opposing approaches on the same through road share the same phase
@@ -141,7 +142,7 @@ export class StreetLights {
     canvas.width = 1024; canvas.height = 1024;
     const c = canvas.getContext('2d')!;
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
-    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 88) {
+    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 87) {   // (the 88th slot is the tyre shop's board: House.ts)
       const i = this.signs.size;
       this.signs.set(name,i);
       label(c,shownRoad(name),(i%4)*256,Math.floor(i/4)*40);   // (the lot's aisle reads as the venue's name)
@@ -149,6 +150,7 @@ export class StreetLights {
     signalFace(c);
     paintCantina(c);
     paintTaproom(c);
+    paintHouse(c);
     paintBanners(c);
     this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
@@ -203,6 +205,7 @@ export class StreetLights {
     for(const row of banners.values()) bannerPanels(row,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
     if (apps.has(key(-5141,-8388))) taproomSigns(pos,uv);
+    if (apps.has(HOUSE_TILE)) houseSigns(pos,uv);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));

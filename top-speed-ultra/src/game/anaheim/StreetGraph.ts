@@ -4,7 +4,8 @@ import raw from '../../data/anaheim/drive.json?raw';
 import { Path, LANE_W } from '../world/Path';
 import type { Network, Wall } from '../world/Network';
 import { clamp } from '../util';
-import { LOT57_ROAD } from '../venue-names';
+import { LOT57_ROAD, HOUSE_ROAD } from '../venue-names';
+import { apronLine, L as HOUSE } from '../../onfoot/venues/house/def';
 import { LOT_START } from '../../onfoot/lot57/coords';
 
 interface Data {
@@ -60,7 +61,7 @@ export class Link {
   // Room for a left or right turn through the flared driveway at Dupont.
   // Outside the first 15 metres keep to the two marked lanes.
   halfWidth(s:number) {
-    return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
+    return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.label===HOUSE_ROAD ? HOUSE.apron.half : this.width;
   }
   // Signed distance to the same strip and round end caps used by wallsNear.
   gap(x:number,z:number,apron=false) {
@@ -142,6 +143,13 @@ export class StreetGraph {
       link.departure = {ramp,station,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
       link.checkMerge(net,ramp,station);
       this.links.push(link); this.ramps.push(link);
+    }
+    // (PROJECT_OC_HOUSE.md §16.2) the tyre shop's forecourt: a 12 m apron from South Dupont Drive's east leg to the
+    // stall in front of the shop, where the house stages your car. Added after the ramps so no existing id moves. Its
+    // ends join nothing (only Dupont's strip overlaps its mouth), so local traffic and the signals never use it.
+    {
+      const [x0,z0,x1,z1] = apronLine();
+      this.links.push(new Link(this.links.length,[0,-1,Math.round(x0*10),Math.round(z0*10),Math.round(x1*10),Math.round(z1*10)],HOUSE_ROAD,this.base));
     }
     for (const link of this.links) {
       const d = link.data;

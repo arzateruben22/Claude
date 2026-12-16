@@ -15,8 +15,10 @@ export interface Home {
 }
 
 export const HOMES: Home[] = [
-  { id: 'orangewood', name: 'Orangewood Studio', area: 'Anaheim', style: 'studio', lat: 33.794, lon: -117.879, price: 8000, level: 1, slots: 1,
-    blurb: 'A one-room studio over a tyre shop, two blocks from Diamond Boulevard. The 57 is at the end of the street.' },
+  // (PROJECT_OC_HOUSE.md §4.1, slice 2) over Mara's tyre shop, the drive.json building at game (-4968.6, -8355.2): the
+  // inverse of homeXZ there, to five places (the plan's rounded 33.7956, -117.8837 lands 5.5 m off; this is 1.2 m)
+  { id: 'orangewood', name: 'Orangewood Studio', area: 'Anaheim', style: 'studio', lat: 33.79556, lon: -117.88366, price: 8000, level: 1, slots: 1,
+    blurb: "A one-room studio over Mara's tyre shop on East Orangewood, a block from Diamond Boulevard. The 57 is at the end of the street." },
   { id: 'old-towne', name: 'Old Towne Craftsman', area: 'Orange', style: 'craftsman', lat: 33.787, lon: -117.853, price: 22000, level: 3, slots: 1,
     blurb: 'A 1920s craftsman with a deep porch and a detached garage, off the Plaza. The 55 and the 22 are minutes away.' },
   { id: 'legacy', name: 'Legacy Loft', area: 'Tustin', style: 'loft', lat: 33.705, lon: -117.826, price: 32000, level: 4, slots: 1,

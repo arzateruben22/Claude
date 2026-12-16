@@ -10,6 +10,7 @@ import { LocalTraffic } from './LocalTraffic';
 import type { Court } from './VenueLots';
 import { Crosswalks } from './Crosswalks';
 import { tile, streetMaterial } from './StreetMesh';
+import { HOUSE_TILE, houseOpenBay } from './House';
 
 import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
@@ -84,6 +85,11 @@ export class District {
   readonly night = { value:0 };
   readonly detail = { value:false };
   private readonly mat = streetMaterial(this.night,this.detail);
+  // (the house) the tyre shop's first bay, rolled up while the shop is open (the game's clock: Game.ts setShop)
+  private openBay: THREE.Mesh | null = null;
+  private shopOpen = true;
+  setShop(open: boolean) { this.shopOpen = open; if (this.openBay) this.openBay.visible = open; }
+  get shopShown() { return !!this.openBay?.parent && this.openBay.visible; }
   private fast=false;
   set high(value:boolean) {
     if(value===this.fast) return;
@@ -188,6 +194,7 @@ export class District {
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
         if (id===this.bowlTile) this.bowlTile=undefined;
         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
+        if (id===HOUSE_TILE && this.openBay) this.group.remove(this.openBay);
       }
     }
     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
@@ -203,6 +210,7 @@ export class District {
       this.junctions.set(id,signals);
       this.range(id,mesh,x,z);
       this.group.add(mesh); this.active.set(id,mesh);
+      if (id===HOUSE_TILE) { this.openBay ??= houseOpenBay(this.mat); this.openBay.visible = this.shopOpen; this.group.add(this.openBay); }
       if (--budget <= 0) break;
     }
     this.lights?.update(this.junctions,this.banners);
@@ -225,6 +233,7 @@ export class District {
   dispose() {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
+    this.openBay?.geometry.dispose(); this.openBay = null;
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
   }
 }

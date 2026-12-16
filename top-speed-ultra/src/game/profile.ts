@@ -198,6 +198,8 @@ export class ProfileBook {
   sellHome(id: string): string | null {
     const h = homeById(id), p = this.p;
     if (!h || !p.homes.includes(id)) return 'Not yours';
+    // (PROJECT_OC_HOUSE.md §4.2) the studio over Mara's shop is the house: it's never sold
+    if (id === 'orangewood') return "The studio's yours to keep";
     const left = p.homes.filter((x) => x !== id);
     p.homes = left; p.credits += Math.round(h.price * 0.6);
     if (p.home === id) p.home = left[0] ?? '';
