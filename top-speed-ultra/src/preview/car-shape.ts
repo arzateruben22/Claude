@@ -127,7 +127,7 @@ export interface ShapeParams {
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
   masks?: PaintMask[];                   // gloss-black regions of the paint (the two-tone), drawn by the paint shader
-  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; flop?: [number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
+  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
   tyreTint?: number; discTint?: number;  // darker rubber, a dark grey carbon-ceramic disc
   ventsQ?: [number, number][][];         // louvred vents as quads on the top surface (x, z: inner-front, outer-front, outer-rear, inner-rear; mirrored)
   hoodY?: number;                        // the game's hood camera's height (1.0 m; the hypercar's bonnet sits lower)
@@ -624,7 +624,10 @@ const HYPER: ShapeParams = {
   // (and only behind z -1.9, fading out by -2.0: from the seat the bonnet's crest, its edge against the road, lies at
   // z -1.70 to -1.83, so the nose ahead of it is never seen from there; over the whole bonnet the garage stage's hood fell
   // from luminance p50 170 to 154, away from the owner's garage image's 183)
-  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], cowl: [-1.27, 0.9, 0.75, 0.55], hood: [-1.3, 0.7, 1.4, 0.7, -1.9] },
+  // (cars round 2, 2026-12-16, flopRetro: Retro Low's toon twin only, with the eye outside the cabin (car-mats paint
+  // o.flopRetro): the flop's bands on a normal half way to up (0.5), the night's light half way to grey (0.5), the hood's
+  // crest eased in over 0.94-0.995, three bands between N.V 0.2 and 0.75, 0.68 as bright at night)
+  paintFinish: { metal: 0.25, rough: 0.25, env: 1.5, lift: 0.92, tone: [0.95, 0.9, 0.8], flakeMap: 512, flop: [0.45, 0.08, 0.55, 0.5], flopRetro: [0.5, 0.5, 0.94, 0.995, 3, 0.68, 0.2, 0.75], cowl: [-1.27, 0.9, 0.75, 0.55], hood: [-1.3, 0.7, 1.4, 0.7, -1.9] },
   tyreTint: 0x7a818e, discTint: 0x5c6068,
   // M1b, the face (the sheet's FRONT and hero): the lip runs from 0.33 m at the centre (the nose's blunt point at the
   // badge) up to the blades' inner tips and on under each blade to the fang; below it, inside the fangs, the nose
