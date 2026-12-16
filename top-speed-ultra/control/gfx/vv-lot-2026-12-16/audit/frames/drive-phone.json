@@ -214,6 +214,770 @@
     "street": "Anaheim Way",
     "from": "I-5 North"
    }
+  },
+  {
+   "file": "foot-retro-day-phone.jpg",
+   "shot": "foot",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 99,
+   "tris": 119019,
+   "quality": "low",
+   "view": "first",
+   "clock": "Sun 12:30",
+   "pos": {
+    "x": -6596.971,
+    "z": -9372.172,
+    "lx": 19.529,
+    "lz": -38.372,
+    "u": -1.841,
+    "v": 43.016,
+    "y": 0,
+    "heading": -1.07,
+    "yaw": -1.07,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "indoors": false,
+    "gaveUp": null
+   }
+  },
+  {
+   "file": "roll-cockpit-retro-night-phone.jpg",
+   "shot": "roll-cockpit",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 128,
+   "tris": 240852,
+   "x": -6598.0430947392715,
+   "z": -9411.529433742477
+  },
+  {
+   "file": "roll-chase-retro-night-phone.jpg",
+   "shot": "roll-chase",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 164,
+   "tris": 347582,
+   "x": -6597.992095559873,
+   "z": -9402.640385413617
+  },
+  {
+   "file": "approach-cockpit-retro-night-phone.jpg",
+   "shot": "approach-cockpit",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 126,
+   "tris": 225509,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088936,
+    "venue": true
+   }
+  },
+  {
+   "file": "approach-chase-retro-night-phone.jpg",
+   "shot": "approach-chase",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 164,
+   "tris": 294761,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088936,
+    "venue": true
+   }
+  },
+  {
+   "file": "m-lot-retro-night-phone.jpg",
+   "shot": "m-lot",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 64,
+   "tris": 254771,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.666
+  },
+  {
+   "file": "m-overhead-retro-night-phone.jpg",
+   "shot": "m-overhead",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 78,
+   "tris": 286301,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-street-retro-night-phone.jpg",
+   "shot": "m-street",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 162,
+   "tris": 337865,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-edge-retro-night-phone.jpg",
+   "shot": "m-edge",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 64,
+   "tris": 259367,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.763
+  },
+  {
+   "file": "m-strip-retro-night-phone.jpg",
+   "shot": "m-strip",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 62,
+   "tris": 251380,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.712
+  },
+  {
+   "file": "m-door-retro-night-phone.jpg",
+   "shot": "m-door",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 63,
+   "tris": 259605,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.709
+  },
+  {
+   "file": "m-end-retro-night-phone.jpg",
+   "shot": "m-end",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 62,
+   "tris": 254579,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.702
+  },
+  {
+   "file": "parked-retro-night-phone.jpg",
+   "shot": "parked",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "venue": {
+    "id": "stoppage",
+    "name": "Vega & Vinnie's",
+    "phase": "parked",
+    "ramp": 124,
+    "street": "Anaheim Way",
+    "from": "I-5 North"
+   }
+  },
+  {
+   "file": "foot-retro-night-phone.jpg",
+   "shot": "foot",
+   "look": "retro",
+   "time": "night",
+   "size": "phone",
+   "calls": 106,
+   "tris": 119204,
+   "quality": "low",
+   "view": "first",
+   "clock": "Sun 23:00",
+   "pos": {
+    "x": -6596.75,
+    "z": -9371.55,
+    "lx": 19.75,
+    "lz": -37.75,
+    "u": -2.3,
+    "v": 42.542,
+    "y": 0,
+    "heading": -1.09,
+    "yaw": -1.09,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "indoors": false,
+    "gaveUp": null
+   }
+  },
+  {
+   "file": "roll-cockpit-ultra-day-phone.jpg",
+   "shot": "roll-cockpit",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 229,
+   "tris": 568400,
+   "x": -6598.0430947392715,
+   "z": -9411.529433742418
+  },
+  {
+   "file": "roll-chase-ultra-day-phone.jpg",
+   "shot": "roll-chase",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 298,
+   "tris": 716486,
+   "x": -6597.992095559872,
+   "z": -9402.640385413475
+  },
+  {
+   "file": "approach-cockpit-ultra-day-phone.jpg",
+   "shot": "approach-cockpit",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 226,
+   "tris": 592544,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088936,
+    "venue": true
+   }
+  },
+  {
+   "file": "approach-chase-ultra-day-phone.jpg",
+   "shot": "approach-chase",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 299,
+   "tris": 754412,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088936,
+    "venue": true
+   }
+  },
+  {
+   "file": "m-lot-ultra-day-phone.jpg",
+   "shot": "m-lot",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 100,
+   "tris": 415427,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.666
+  },
+  {
+   "file": "m-overhead-ultra-day-phone.jpg",
+   "shot": "m-overhead",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 139,
+   "tris": 552050,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-street-ultra-day-phone.jpg",
+   "shot": "m-street",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 296,
+   "tris": 735738,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-edge-ultra-day-phone.jpg",
+   "shot": "m-edge",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 101,
+   "tris": 423223,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.763
+  },
+  {
+   "file": "m-strip-ultra-day-phone.jpg",
+   "shot": "m-strip",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 109,
+   "tris": 425745,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.712
+  },
+  {
+   "file": "m-door-ultra-day-phone.jpg",
+   "shot": "m-door",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 99,
+   "tris": 426625,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.709
+  },
+  {
+   "file": "m-end-ultra-day-phone.jpg",
+   "shot": "m-end",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 97,
+   "tris": 415455,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.702
+  },
+  {
+   "file": "parked-ultra-day-phone.jpg",
+   "shot": "parked",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "venue": {
+    "id": "stoppage",
+    "name": "Vega & Vinnie's",
+    "phase": "parked",
+    "ramp": 124,
+    "street": "Anaheim Way",
+    "from": "I-5 North"
+   }
+  },
+  {
+   "file": "foot-ultra-day-phone.jpg",
+   "shot": "foot",
+   "look": "ultra",
+   "time": "day",
+   "size": "phone",
+   "calls": 156,
+   "tris": 347149,
+   "quality": "ultra",
+   "view": "first",
+   "clock": "Sun 12:30",
+   "pos": {
+    "x": -6596.954,
+    "z": -9372.437,
+    "lx": 19.546,
+    "lz": -38.637,
+    "u": -1.747,
+    "v": 43.264,
+    "y": 0,
+    "heading": -1.064,
+    "yaw": -1.064,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "indoors": false,
+    "gaveUp": null
+   }
+  },
+  {
+   "file": "roll-cockpit-ultra-night-phone.jpg",
+   "shot": "roll-cockpit",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 230,
+   "tris": 568786,
+   "x": -6598.043094739244,
+   "z": -9411.529433737713
+  },
+  {
+   "file": "roll-chase-ultra-night-phone.jpg",
+   "shot": "roll-chase",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 300,
+   "tris": 752040,
+   "x": -6597.992095559806,
+   "z": -9402.640385402263
+  },
+  {
+   "file": "approach-cockpit-ultra-night-phone.jpg",
+   "shot": "approach-cockpit",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 227,
+   "tris": 551842,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088939,
+    "venue": true
+   }
+  },
+  {
+   "file": "approach-chase-ultra-night-phone.jpg",
+   "shot": "approach-chase",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 301,
+   "tris": 701898,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088939,
+    "venue": true
+   }
+  },
+  {
+   "file": "m-lot-ultra-night-phone.jpg",
+   "shot": "m-lot",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 125,
+   "tris": 449233,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.666
+  },
+  {
+   "file": "m-overhead-ultra-night-phone.jpg",
+   "shot": "m-overhead",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 129,
+   "tris": 548504,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-street-ultra-night-phone.jpg",
+   "shot": "m-street",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 298,
+   "tris": 736096,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-edge-ultra-night-phone.jpg",
+   "shot": "m-edge",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 116,
+   "tris": 437329,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.763
+  },
+  {
+   "file": "m-strip-ultra-night-phone.jpg",
+   "shot": "m-strip",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 99,
+   "tris": 412875,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.712
+  },
+  {
+   "file": "m-door-ultra-night-phone.jpg",
+   "shot": "m-door",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 100,
+   "tris": 426979,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.709
+  },
+  {
+   "file": "m-end-ultra-night-phone.jpg",
+   "shot": "m-end",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 119,
+   "tris": 416061,
+   "w": 589,
+   "h": 1278,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.702
+  },
+  {
+   "file": "parked-ultra-night-phone.jpg",
+   "shot": "parked",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "venue": {
+    "id": "stoppage",
+    "name": "Vega & Vinnie's",
+    "phase": "parked",
+    "ramp": 124,
+    "street": "Anaheim Way",
+    "from": "I-5 North"
+   }
+  },
+  {
+   "file": "foot-ultra-night-phone.jpg",
+   "shot": "foot",
+   "look": "ultra",
+   "time": "night",
+   "size": "phone",
+   "calls": 163,
+   "tris": 349873,
+   "quality": "ultra",
+   "view": "first",
+   "clock": "Sun 23:00",
+   "pos": {
+    "x": -6596.971,
+    "z": -9372.172,
+    "lx": 19.529,
+    "lz": -38.372,
+    "u": -1.841,
+    "v": 43.016,
+    "y": 0,
+    "heading": -1.07,
+    "yaw": -1.07,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "indoors": false,
+    "gaveUp": null
+   }
   }
- ]
+ ],
+ "errors": {
+  "retro-day-phone": [],
+  "retro-night-phone": [],
+  "ultra-day-phone": [],
+  "ultra-night-phone": []
+ }
 }

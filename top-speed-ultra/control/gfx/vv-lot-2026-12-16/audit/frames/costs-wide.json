@@ -1,0 +1,9400 @@
+{
+ "page": "/home/user/vvlot-start/sportsbar.html",
+ "size": "wide",
+ "rows": [
+  {
+   "file": "lot-low-day-wide.jpg",
+   "view": "lot",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 13,
+   "frame": {
+    "calls": 112,
+    "tris": 163950
+   },
+   "parked": {
+    "calls": 19,
+    "tris": 43368
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 6517
+    },
+    "venue": {
+     "calls": 24,
+     "tris": 37519
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 16984
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 18640
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 6176
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 17,
+     "tris": 16804
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1471
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 4084
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 7326
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 5850
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 5733
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 4928
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    },
+    {
+     "name": "lod1",
+     "group": "staff",
+     "calls": 1,
+     "tris": 4080
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-low-sunset-wide.jpg",
+   "view": "lot",
+   "q": "low",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 15.6,
+   "frame": {
+    "calls": 116,
+    "tris": 186833
+   },
+   "parked": {
+    "calls": 19,
+    "tris": 38696
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 6517
+    },
+    "venue": {
+     "calls": 26,
+     "tris": 37547
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 15444
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 12448
+    },
+    "parked-coupe": {
+     "calls": 6,
+     "tris": 6128
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 4632
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 17,
+     "tris": 43912
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1490
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 4084
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 6512
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 5733
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-low-night-wide.jpg",
+   "view": "lot",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 9.1,
+   "frame": {
+    "calls": 111,
+    "tris": 183383
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 35542
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 6517
+    },
+    "venue": {
+     "calls": 26,
+     "tris": 37547
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 29326
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4668
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 17,
+     "tris": 43612
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1490
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 4084
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 7980
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 7392
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-sedan-far-paint",
+     "group": "parked-sedan-far-paint",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 6006
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 5733
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "overhead-low-day-wide.jpg",
+   "view": "overhead",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 10.4,
+   "frame": {
+    "calls": 125,
+    "tris": 197305
+   },
+   "parked": {
+    "calls": 19,
+    "tris": 55734
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14211
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 1165
+    },
+    "venue": {
+     "calls": 34,
+     "tris": 39911
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 768
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 24706
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 20196
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 9264
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 17,
+     "tris": 43604
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1490
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 532
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 444
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 324
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 8140
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 7392
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 6500
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 6006
+    },
+    {
+     "name": "parked-pickup-far-trim",
+     "group": "parked-pickup-far-trim",
+     "calls": 1,
+     "tris": 5676
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 5586
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "overhead-low-night-wide.jpg",
+   "view": "overhead",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 11.6,
+   "frame": {
+    "calls": 128,
+    "tris": 182368
+   },
+   "parked": {
+    "calls": 16,
+    "tris": 40178
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 13,
+     "tris": 14611
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 1165
+    },
+    "venue": {
+     "calls": 37,
+     "tris": 39941
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 768
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 29326
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 9304
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 16,
+     "tris": 42992
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1471
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 1348
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 444
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 324
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 7980
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 7392
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-sedan-far-paint",
+     "group": "parked-sedan-far-paint",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 6006
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-low-day-wide.jpg",
+   "view": "edge",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 10.4,
+   "frame": {
+    "calls": 80,
+    "tris": 149281
+   },
+   "parked": {
+    "calls": 16,
+    "tris": 37458
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10345
+    },
+    "venue": {
+     "calls": 23,
+     "tris": 37517
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 9240
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 20474
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 6176
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 15,
+     "tris": 37780
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 5752
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    }
+   ],
+   "top": [
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9561
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 7326
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 5850
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-low-sunset-wide.jpg",
+   "view": "edge",
+   "q": "low",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 11.9,
+   "frame": {
+    "calls": 84,
+    "tris": 150793
+   },
+   "parked": {
+    "calls": 16,
+    "tris": 38474
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10345
+    },
+    "venue": {
+     "calls": 25,
+     "tris": 37545
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 9240
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 12448
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-pickup": {
+     "calls": 6,
+     "tris": 15230
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "people": {
+     "calls": 15,
+     "tris": 37852
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 5752
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 228
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9561
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-pickup-trim",
+     "group": "parked-pickup-trim",
+     "calls": 1,
+     "tris": 8832
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 6512
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 5200
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-low-night-wide.jpg",
+   "view": "edge",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 12.1,
+   "frame": {
+    "calls": 82,
+    "tris": 146147
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 34024
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10345
+    },
+    "venue": {
+     "calls": 25,
+     "tris": 37545
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 27808
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4668
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 15,
+     "tris": 37648
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 5752
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 9856
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9561
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 8008
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "end-low-day-wide.jpg",
+   "view": "end",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 11.6,
+   "frame": {
+    "calls": 71,
+    "tris": 122192
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 10810
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10718
+    },
+    "venue": {
+     "calls": 20,
+     "tris": 37183
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 3080
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 3112
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 4562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 14,
+     "tris": 32872
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 5,
+     "tris": 10180
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    }
+   ],
+   "top": [
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9934
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    },
+    {
+     "name": "lod1",
+     "group": "staff",
+     "calls": 1,
+     "tris": 4680
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "end-low-night-wide.jpg",
+   "view": "end",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 11,
+   "frame": {
+    "calls": 79,
+    "tris": 128666
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 17008
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10718
+    },
+    "venue": {
+     "calls": 22,
+     "tris": 37211
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 10824
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4636
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 14,
+     "tris": 32716
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 5,
+     "tris": 10180
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9934
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 4928
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "street-low-day-wide.jpg",
+   "view": "street",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 8.6,
+   "frame": {
+    "calls": 107,
+    "tris": 170960
+   },
+   "parked": {
+    "calls": 19,
+    "tris": 35610
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14211
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5100
+    },
+    "venue": {
+     "calls": 16,
+     "tris": 31655
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 438
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 13882
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 15528
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 1512
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 4632
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 14,
+     "tris": 32424
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 5,
+     "tris": 10180
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 222
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 216
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 5698
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5400
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "street-low-night-wide.jpg",
+   "view": "street",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 8.2,
+   "frame": {
+    "calls": 106,
+    "tris": 162560
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 26282
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 13,
+     "tris": 14611
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5100
+    },
+    "venue": {
+     "calls": 18,
+     "tris": 31683
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 438
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 16962
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4668
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 4616
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 27,
+     "tris": 35102
+    },
+    "people": {
+     "calls": 14,
+     "tris": 32920
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 5,
+     "tris": 10180
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 222
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 216
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 16942
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 6384
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "parked-sedan-far-paint",
+     "group": "parked-sedan-far-paint",
+     "calls": 1,
+     "tris": 5392
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-low-day-wide.jpg",
+   "view": "strip",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 7.5,
+   "frame": {
+    "calls": 66,
+    "tris": 111657
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 10826
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5471
+    },
+    "venue": {
+     "calls": 15,
+     "tris": 31351
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 1540
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4668
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 4562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 15,
+     "tris": 37828
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 5752
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    }
+   ],
+   "top": [
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 4687
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-low-sunset-wide.jpg",
+   "view": "strip",
+   "q": "low",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 7.4,
+   "frame": {
+    "calls": 67,
+    "tris": 105959
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 4700
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5471
+    },
+    "venue": {
+     "calls": 17,
+     "tris": 31379
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 3112
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 1544
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "people": {
+     "calls": 15,
+     "tris": 37828
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 5752
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 4687
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-low-night-wide.jpg",
+   "view": "strip",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 8.4,
+   "frame": {
+    "calls": 68,
+    "tris": 107907
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 6212
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14589
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5471
+    },
+    "venue": {
+     "calls": 17,
+     "tris": 31379
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 1540
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4636
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 15,
+     "tris": 42400
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1452
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 1612
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5400
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4840
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "door-low-day-wide.jpg",
+   "view": "door",
+   "q": "low",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 12.4,
+   "frame": {
+    "calls": 92,
+    "tris": 129665
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 10874
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 12,
+     "tris": 14259
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 12022
+    },
+    "venue": {
+     "calls": 36,
+     "tris": 39923
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 1980
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 9262
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 1556
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 17,
+     "tris": 43816
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1471
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 532
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 232
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 1332
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 648
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    }
+   ],
+   "top": [
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 11238
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5400
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "door-low-night-wide.jpg",
+   "view": "door",
+   "q": "low",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 15,
+   "frame": {
+    "calls": 98,
+    "tris": 130079
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 10854
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 14,
+     "tris": 14659
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 12022
+    },
+    "venue": {
+     "calls": 39,
+     "tris": 39953
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 1980
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 6182
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 4636
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 17,
+     "tris": 43816
+    },
+    "items": {
+     "calls": 4,
+     "tris": 1471
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 532
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 236
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1424
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 1332
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 648
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 132
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 11238
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9668
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 9316
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6740
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5400
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 4908
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 5,
+   "folkBuilt": 5,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "low",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-hd-day-wide.jpg",
+   "view": "lot",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 28.9,
+   "frame": {
+    "calls": 133,
+    "tris": 378905
+   },
+   "parked": {
+    "calls": 22,
+    "tris": 112386
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 6517
+    },
+    "venue": {
+     "calls": 25,
+     "tris": 71433
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 40524
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 42480
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 6,
+     "tris": 21764
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 33,
+     "tris": 34556
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5032
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 8936
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 15128
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 13408
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 13168
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 11344
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-hd-sunset-wide.jpg",
+   "view": "lot",
+   "q": "hd",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 34,
+   "frame": {
+    "calls": 137,
+    "tris": 378025
+   },
+   "parked": {
+    "calls": 22,
+    "tris": 106442
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 6517
+    },
+    "venue": {
+     "calls": 27,
+     "tris": 71461
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 37152
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 39864
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 15124
+    },
+    "parked-pickup": {
+     "calls": 6,
+     "tris": 14258
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 33,
+     "tris": 38792
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5032
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 8936
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 15128
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 13408
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 10074
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 10026
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-hd-night-wide.jpg",
+   "view": "lot",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 21,
+   "frame": {
+    "calls": 132,
+    "tris": 388615
+   },
+   "parked": {
+    "calls": 16,
+    "tris": 103928
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 6517
+    },
+    "venue": {
+     "calls": 27,
+     "tris": 71461
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 81906
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 14424
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 33,
+     "tris": 51892
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5032
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 8936
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 220
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 34038
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 30168
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "rimPaint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 9056
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 6440
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "overhead-hd-day-wide.jpg",
+   "view": "overhead",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 23.6,
+   "frame": {
+    "calls": 150,
+    "tris": 424545
+   },
+   "parked": {
+    "calls": 22,
+    "tris": 145152
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14211
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 1165
+    },
+    "venue": {
+     "calls": 39,
+     "tris": 75145
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 1088
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 54870
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 45888
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 6,
+     "tris": 36776
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 33,
+     "tris": 55616
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5072
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 1348
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 764
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 324
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 18910
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 16760
+    },
+    {
+     "name": "parked-pickup-trim",
+     "group": "parked-pickup-trim",
+     "calls": 1,
+     "tris": 15264
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 14814
+    },
+    {
+     "name": "parked-pickup-paint",
+     "group": "parked-pickup-paint",
+     "calls": 1,
+     "tris": 13320
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 12762
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "overhead-hd-night-wide.jpg",
+   "view": "overhead",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 22,
+   "frame": {
+    "calls": 150,
+    "tris": 390803
+   },
+   "parked": {
+    "calls": 16,
+    "tris": 111536
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 13,
+     "tris": 15011
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 1165
+    },
+    "venue": {
+     "calls": 42,
+     "tris": 75175
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 1088
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 81906
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 22032
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 32,
+     "tris": 49804
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5072
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 6200
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 220
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 764
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 324
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 34038
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 30168
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "rimPaint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 9056
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 6716
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-hd-day-wide.jpg",
+   "view": "edge",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 22.9,
+   "frame": {
+    "calls": 105,
+    "tris": 292321
+   },
+   "parked": {
+    "calls": 22,
+    "tris": 103936
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10345
+    },
+    "venue": {
+     "calls": 24,
+     "tris": 71431
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 24462
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 54222
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 6,
+     "tris": 17634
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 31,
+     "tris": 80148
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5072
+    },
+    "staff": {
+     "calls": 5,
+     "tris": 2428
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 16710
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 13432
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-far-trim",
+     "group": "parked-suv-far-trim",
+     "calls": 1,
+     "tris": 9876
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9561
+    },
+    {
+     "name": "parked-suv-far-paint",
+     "group": "parked-suv-far-paint",
+     "calls": 1,
+     "tris": 8508
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 8050
+    },
+    {
+     "name": "parked-sedan-far-paint",
+     "group": "parked-sedan-far-paint",
+     "calls": 1,
+     "tris": 7930
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-hd-sunset-wide.jpg",
+   "view": "edge",
+   "q": "hd",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 15.4,
+   "frame": {
+    "calls": 109,
+    "tris": 287647
+   },
+   "parked": {
+    "calls": 22,
+    "tris": 106286
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10345
+    },
+    "venue": {
+     "calls": 26,
+     "tris": 71459
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 32922
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 39864
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 6,
+     "tris": 25894
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "people": {
+     "calls": 30,
+     "tris": 71688
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5032
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 3076
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-pickup-trim",
+     "group": "parked-pickup-trim",
+     "calls": 1,
+     "tris": 11448
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 11346
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 10074
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 10056
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 10026
+    },
+    {
+     "name": "parked-pickup-paint",
+     "group": "parked-pickup-paint",
+     "calls": 1,
+     "tris": 9990
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9561
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-hd-night-wide.jpg",
+   "view": "edge",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 16.3,
+   "frame": {
+    "calls": 101,
+    "tris": 283867
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 85294
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10345
+    },
+    "venue": {
+     "calls": 26,
+     "tris": 71459
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 59100
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 22824
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 3334
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 29,
+     "tris": 88120
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 7,
+     "tris": 3892
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 220
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 22692
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 20112
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 10074
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 10026
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9561
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 6440
+    },
+    {
+     "name": "parked-sedan-far-paint",
+     "group": "parked-sedan-far-paint",
+     "calls": 1,
+     "tris": 6344
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "end-hd-day-wide.jpg",
+   "view": "end",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 13.7,
+   "frame": {
+    "calls": 90,
+    "tris": 230234
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 37982
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10718
+    },
+    "venue": {
+     "calls": 21,
+     "tris": 71097
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 15204
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 15216
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 7506
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 28,
+     "tris": 73984
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5032
+    },
+    "staff": {
+     "calls": 8,
+     "tris": 12460
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9934
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 7564
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 6716
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 6704
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 6684
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "end-hd-night-wide.jpg",
+   "view": "end",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 18.7,
+   "frame": {
+    "calls": 95,
+    "tris": 235240
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 38012
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 10718
+    },
+    "venue": {
+     "calls": 23,
+     "tris": 71125
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 22806
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 27,
+     "tris": 77312
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5032
+    },
+    "staff": {
+     "calls": 9,
+     "tris": 13276
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 220
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 11346
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 10056
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9934
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "venue-leaves@hi",
+     "group": "venue",
+     "calls": 1,
+     "tris": 5796
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "street-hd-day-wide.jpg",
+   "view": "street",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 20.8,
+   "frame": {
+    "calls": 125,
+    "tris": 373496
+   },
+   "parked": {
+    "calls": 19,
+    "tris": 93874
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14211
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5100
+    },
+    "venue": {
+     "calls": 17,
+     "tris": 60777
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 598
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 32064
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 44064
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 10128
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 28,
+     "tris": 55736
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 8,
+     "tris": 12460
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 382
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 216
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 13432
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 13368
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "rimPaint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 9056
+    },
+    {
+     "name": "parked-sedan-far-trim",
+     "group": "parked-sedan-far-trim",
+     "calls": 1,
+     "tris": 8050
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "street-hd-night-wide.jpg",
+   "view": "street",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 22.1,
+   "frame": {
+    "calls": 127,
+    "tris": 363164
+   },
+   "parked": {
+    "calls": 16,
+    "tris": 77750
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 13,
+     "tris": 15011
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5100
+    },
+    "venue": {
+     "calls": 19,
+     "tris": 60805
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 598
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 55728
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 14424
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 27,
+     "tris": 59880
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 9,
+     "tris": 13276
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 220
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 382
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 216
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 22692
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 20112
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "rimPaint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 9056
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-hd-day-wide.jpg",
+   "view": "strip",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 13.3,
+   "frame": {
+    "calls": 88,
+    "tris": 212621
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 29588
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5471
+    },
+    "venue": {
+     "calls": 16,
+     "tris": 60473
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 7602
+    },
+    "parked-suv": {
+     "calls": 6,
+     "tris": 14424
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 7506
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 30,
+     "tris": 90060
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 3076
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "venue-leaves@hi",
+     "group": "venue",
+     "calls": 1,
+     "tris": 5796
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5400
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5296
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-hd-sunset-wide.jpg",
+   "view": "strip",
+   "q": "hd",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 15.2,
+   "frame": {
+    "calls": 86,
+    "tris": 198637
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 18636
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5471
+    },
+    "venue": {
+     "calls": 18,
+     "tris": 60501
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 15216
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 3376
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "people": {
+     "calls": 30,
+     "tris": 86200
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 3076
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 6716
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 6684
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "venue-leaves@hi",
+     "group": "venue",
+     "calls": 1,
+     "tris": 5796
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-hd-night-wide.jpg",
+   "view": "strip",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 13.8,
+   "frame": {
+    "calls": 87,
+    "tris": 199733
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 11016
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14989
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 5471
+    },
+    "venue": {
+     "calls": 18,
+     "tris": 60501
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 3372
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 30,
+     "tris": 94916
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 3076
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "venue-leaves@hi",
+     "group": "venue",
+     "calls": 1,
+     "tris": 5796
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5448
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 5400
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "door-hd-day-wide.jpg",
+   "view": "door",
+   "q": "hd",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 17.5,
+   "frame": {
+    "calls": 115,
+    "tris": 238052
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 29642
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 12,
+     "tris": 14259
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 12022
+    },
+    "venue": {
+     "calls": 41,
+     "tris": 75157
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 2940
+    },
+    "parked-sedan": {
+     "calls": 6,
+     "tris": 26178
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 3408
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 34,
+     "tris": 93736
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 532
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 2292
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 648
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 11346
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 11238
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 10056
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "door-hd-night-wide.jpg",
+   "view": "door",
+   "q": "hd",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 26,
+   "frame": {
+    "calls": 118,
+    "tris": 227728
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 22848
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 14,
+     "tris": 15059
+    },
+    "far streets": {
+     "calls": 4,
+     "tris": 12022
+    },
+    "venue": {
+     "calls": 44,
+     "tris": 75187
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 2940
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 15204
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 34,
+     "tris": 89376
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 4992
+    },
+    "staff": {
+     "calls": 2,
+     "tris": 532
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 216
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 2292
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 648
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-simple",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 11238
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 7564
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 6704
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 10,
+   "folkBuilt": 10,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "hd",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-ultra-day-wide.jpg",
+   "view": "lot",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 88.1,
+   "frame": {
+    "calls": 157,
+    "tris": 509905
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 166936
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 25,
+     "tris": 71433
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 53214
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 76080
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 30024
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 54,
+     "tris": 50420
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5192
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 13616
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 33580
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 33420
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 26474
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 23464
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-ultra-sunset-wide.jpg",
+   "view": "lot",
+   "q": "ultra",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 83,
+   "frame": {
+    "calls": 161,
+    "tris": 507627
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 144162
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 27,
+     "tris": 71461
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 45612
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 60864
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 15124
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 22518
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 55,
+     "tris": 74008
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5152
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 8936
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 26864
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 26736
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 22692
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 20112
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "lot-ultra-night-wide.jpg",
+   "view": "lot",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 63.8,
+   "frame": {
+    "calls": 159,
+    "tris": 488657
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 129248
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 27,
+     "tris": 71461
+    },
+    "trees": {
+     "calls": 1,
+     "tris": 108
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 98826
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 22824
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 54,
+     "tris": 69172
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 9752
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 188
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 108
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 49166
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 43576
+    },
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "overhead-ultra-day-wide.jpg",
+   "view": "overhead",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 64.4,
+   "frame": {
+    "calls": 175,
+    "tris": 623025
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 212362
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14211
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 40,
+     "tris": 75145
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 1088
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 76020
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 83688
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 45036
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 55,
+     "tris": 121632
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5192
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 5384
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 764
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 324
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 37820
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 36938
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 36762
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 33520
+    },
+    {
+     "name": "parked-pickup-trim",
+     "group": "parked-pickup-trim",
+     "calls": 1,
+     "tris": 22896
+    },
+    {
+     "name": "parked-pickup-paint",
+     "group": "parked-pickup-paint",
+     "calls": 1,
+     "tris": 19980
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "overhead-ultra-night-wide.jpg",
+   "view": "overhead",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 60.1,
+   "frame": {
+    "calls": 178,
+    "tris": 549705
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 136856
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 13,
+     "tris": 15811
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 43,
+     "tris": 75175
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 1088
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 98826
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 30432
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 54,
+     "tris": 121368
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5192
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 6200
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 188
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 764
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 324
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 49166
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 43576
+    },
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 13432
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 13368
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-ultra-day-wide.jpg",
+   "view": "edge",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 47.7,
+   "frame": {
+    "calls": 129,
+    "tris": 485623
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 162676
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 24,
+     "tris": 71431
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 45612
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 79422
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 30024
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 52,
+     "tris": 153848
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5192
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 11252
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 36762
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 33580
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 22692
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 20112
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "parked-pickup-trim",
+     "group": "parked-pickup-trim",
+     "calls": 1,
+     "tris": 15264
+    },
+    {
+     "name": "parked-pickup-paint",
+     "group": "parked-pickup-paint",
+     "calls": 1,
+     "tris": 13320
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-ultra-sunset-wide.jpg",
+   "view": "edge",
+   "q": "ultra",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 44.8,
+   "frame": {
+    "calls": 133,
+    "tris": 461853
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 144106
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 26,
+     "tris": 71459
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 45612
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 60864
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 30024
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "people": {
+     "calls": 52,
+     "tris": 155236
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5152
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 3076
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 26864
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 26736
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 22692
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 20112
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "parked-pickup-trim",
+     "group": "parked-pickup-trim",
+     "calls": 1,
+     "tris": 15264
+    },
+    {
+     "name": "parked-pickup-paint",
+     "group": "parked-pickup-paint",
+     "calls": 1,
+     "tris": 13320
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "edge-ultra-night-wide.jpg",
+   "view": "edge",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 40.4,
+   "frame": {
+    "calls": 131,
+    "tris": 433709
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 106442
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 26,
+     "tris": 71459
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 76020
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 22824
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 51,
+     "tris": 163976
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 7,
+     "tris": 3892
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 188
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 37820
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 33520
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 10074
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 10026
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "end-ultra-day-wide.jpg",
+   "view": "end",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 36.5,
+   "frame": {
+    "calls": 123,
+    "tris": 380015
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 37982
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 21,
+     "tris": 71097
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 15204
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 15216
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 7506
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 50,
+     "tris": 179964
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 8,
+     "tris": 4636
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 7564
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 6716
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 6704
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 6684
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "end-ultra-night-wide.jpg",
+   "view": "end",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 38.2,
+   "frame": {
+    "calls": 128,
+    "tris": 366601
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 38012
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 23,
+     "tris": 71125
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 22806
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 49,
+     "tris": 164072
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 9,
+     "tris": 5452
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 188
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 11346
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 10056
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "street-ultra-day-wide.jpg",
+   "view": "street",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 46,
+   "frame": {
+    "calls": 152,
+    "tris": 567247
+   },
+   "parked": {
+    "calls": 13,
+    "tris": 144214
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 14211
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 17,
+     "tris": 60777
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 598
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 53214
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 60864
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 22518
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 50,
+     "tris": 149688
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 8,
+     "tris": 4636
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 382
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 216
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 26864
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 26736
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 26474
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 23464
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "street-ultra-night-wide.jpg",
+   "view": "street",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 43,
+   "frame": {
+    "calls": 154,
+    "tris": 537441
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 98840
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 13,
+     "tris": 15811
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 19,
+     "tris": 60805
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 598
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 68418
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 22824
+    },
+    "parked-coupe": {
+     "calls": 3,
+     "tris": 7562
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "your-car": {
+     "calls": 26,
+     "tris": 120976
+    },
+    "people": {
+     "calls": 49,
+     "tris": 162848
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5072
+    },
+    "staff": {
+     "calls": 9,
+     "tris": 5452
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 188
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 382
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 216
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "paint",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 43010
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 34038
+    },
+    {
+     "name": "tyre",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 33600
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 30168
+    },
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "machined",
+     "group": "your-car",
+     "calls": 1,
+     "tris": 12704
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-ultra-day-wide.jpg",
+   "view": "strip",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 35.9,
+   "frame": {
+    "calls": 118,
+    "tris": 377037
+   },
+   "parked": {
+    "calls": 10,
+    "tris": 37988
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 9,
+     "tris": 14189
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 16,
+     "tris": 60473
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 7602
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 22824
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 7506
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 50,
+     "tris": 187644
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5072
+    },
+    "staff": {
+     "calls": 8,
+     "tris": 4636
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 10074
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 10026
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-ultra-sunset-wide.jpg",
+   "view": "strip",
+   "q": "ultra",
+   "time": "sunset",
+   "hour": 16.375,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 33.8,
+   "frame": {
+    "calls": 119,
+    "tris": 354107
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 22766
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 18,
+     "tris": 60501
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 15216
+    },
+    "parked-pickup": {
+     "calls": 3,
+     "tris": 7506
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 44
+    },
+    "people": {
+     "calls": 51,
+     "tris": 179084
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 7,
+     "tris": 3820
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "parked-suv-trim",
+     "group": "parked-suv-trim",
+     "calls": 1,
+     "tris": 6716
+    },
+    {
+     "name": "parked-suv-paint",
+     "group": "parked-suv-paint",
+     "calls": 1,
+     "tris": 6684
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 22,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 16:22",
+   "night": 0.405,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "strip-ultra-night-wide.jpg",
+   "view": "strip",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 31.9,
+   "frame": {
+    "calls": 120,
+    "tris": 344955
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 15246
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 11,
+     "tris": 15789
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 18,
+     "tris": 60501
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 7602
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 52,
+     "tris": 178196
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5112
+    },
+    "staff": {
+     "calls": 6,
+     "tris": 3076
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "door-ultra-day-wide.jpg",
+   "view": "door",
+   "q": "ultra",
+   "time": "day",
+   "hour": 12.5,
+   "day": "Sun",
+   "size": "wide",
+   "secs": 41.2,
+   "frame": {
+    "calls": 146,
+    "tris": 380451
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 38072
+   },
+   "groups": {
+    "sky": {
+     "calls": 3,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 12,
+     "tris": 14259
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 42,
+     "tris": 75157
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 2940
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 30408
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 56
+    },
+    "people": {
+     "calls": 54,
+     "tris": 175948
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5152
+    },
+    "staff": {
+     "calls": 4,
+     "tris": 1888
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 2292
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 648
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 15128
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 13408
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 28,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sun 12:30",
+   "night": 0,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  },
+  {
+   "file": "door-ultra-night-wide.jpg",
+   "view": "door",
+   "q": "ultra",
+   "time": "night",
+   "hour": 21,
+   "day": "Sat",
+   "size": "wide",
+   "secs": 42.2,
+   "frame": {
+    "calls": 152,
+    "tris": 354281
+   },
+   "parked": {
+    "calls": 7,
+    "tris": 22848
+   },
+   "groups": {
+    "sky": {
+     "calls": 4,
+     "tris": 4556
+    },
+    "near streets": {
+     "calls": 14,
+     "tris": 15859
+    },
+    "far streets": {
+     "calls": 15,
+     "tris": 62295
+    },
+    "venue": {
+     "calls": 45,
+     "tris": 75187
+    },
+    "trees": {
+     "calls": 2,
+     "tris": 2940
+    },
+    "parked-sedan": {
+     "calls": 3,
+     "tris": 15204
+    },
+    "parked-suv": {
+     "calls": 3,
+     "tris": 7608
+    },
+    "parked-contact": {
+     "calls": 1,
+     "tris": 36
+    },
+    "people": {
+     "calls": 55,
+     "tris": 163912
+    },
+    "avatar": {
+     "calls": 1,
+     "tris": 0
+    },
+    "items": {
+     "calls": 4,
+     "tris": 5152
+    },
+    "staff": {
+     "calls": 3,
+     "tris": 1348
+    },
+    "cards": {
+     "calls": 2,
+     "tris": 184
+    }
+   },
+   "lotRows": [
+    {
+     "name": "venue-steel",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "palm-crowns",
+     "calls": 1,
+     "tris": 2292
+    },
+    {
+     "name": "venue-concrete",
+     "calls": 1,
+     "tris": 1952
+    },
+    {
+     "name": "venue-markings",
+     "calls": 1,
+     "tris": 948
+    },
+    {
+     "name": "lot-asphalt",
+     "calls": 1,
+     "tris": 825
+    },
+    {
+     "name": "palm-trunks",
+     "calls": 1,
+     "tris": 648
+    },
+    {
+     "name": "lot-heads",
+     "calls": 1,
+     "tris": 168
+    },
+    {
+     "name": "lot-pools",
+     "calls": 1,
+     "tris": 28
+    },
+    {
+     "name": "lot-glow",
+     "calls": 1,
+     "tris": 0
+    }
+   ],
+   "top": [
+    {
+     "name": "far-buildings-tilt",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 19144
+    },
+    {
+     "name": "bar-paint",
+     "group": "venue",
+     "calls": 1,
+     "tris": 18076
+    },
+    {
+     "name": "venue-steel",
+     "group": "venue",
+     "calls": 1,
+     "tris": 17754
+    },
+    {
+     "name": "far-steel",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 15312
+    },
+    {
+     "name": "venue-plants",
+     "group": "venue",
+     "calls": 1,
+     "tris": 11804
+    },
+    {
+     "name": "far-buildings-glass",
+     "group": "far streets",
+     "calls": 1,
+     "tris": 9632
+    },
+    {
+     "name": "parked-sedan-paint",
+     "group": "parked-sedan-paint",
+     "calls": 1,
+     "tris": 7564
+    },
+    {
+     "name": "parked-sedan-trim",
+     "group": "parked-sedan-trim",
+     "calls": 1,
+     "tris": 6704
+    },
+    {
+     "name": "bar-neon",
+     "group": "venue",
+     "calls": 1,
+     "tris": 6176
+    },
+    {
+     "name": "lod1",
+     "group": "people",
+     "calls": 1,
+     "tris": 6004
+    }
+   ],
+   "parkedCount": 18,
+   "folk": 16,
+   "folkBuilt": 16,
+   "clock": "Sat 21:00",
+   "night": 1,
+   "open": true,
+   "crowd": "Open",
+   "quality": "ultra",
+   "pixelRatio": 1,
+   "errors": []
+  }
+ ]
+}

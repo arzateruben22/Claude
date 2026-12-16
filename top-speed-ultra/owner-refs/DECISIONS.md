@@ -1233,6 +1233,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - The house: one home, the Orangewood Studio (`src/game/homes.ts`, ~620 m from Diamond Boulevard), made a place you
   drive to, park and walk into, which grows as you level it. Brief `owner-refs/briefs/house-2026-12-16.md`.
 
+### 2026-12-16 ~8:35 AM PT · "ETA ?"
+
+The owner asked for ETAs on the work in flight (cars round 2, the V&V lot, the house). Answered in chat from the
+workflows' progress; no decision. Fable is at its weekly limit until Dec 20, ~2 PM PT (the Founder reveal waits for it;
+the house runs on Opus, with a Fable review of the economy before anything is sold).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

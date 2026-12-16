@@ -108,7 +108,7 @@ for (const m of MATCH) {
 await page.evaluate(() => { const g = window.__game; g.photoMode(false); g.setPaused(false); g.setCam('cockpit'); g.camBlend = 1; });
 await frames(2);
 // Park (the real button), wait as a player does while the walk builds ahead, then Get out
-await page.tap('.venue-prompt');
+if (SIZE === 'phone') await page.tap('.venue-prompt'); else await page.click('.venue-prompt');   // the wide context has no touch
 await page.waitForSelector('.venue-park .getout');
 await page.waitForFunction(() => window.__onfoot, null, { timeout: 1800000 }).then(() => page.waitForTimeout(3000));
 await page.screenshot({ path: row('parked', { venue: await page.evaluate(() => window.__game.venue()) }), type: 'jpeg', quality: 86 });

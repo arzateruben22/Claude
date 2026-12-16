@@ -1,0 +1,495 @@
+{
+ "html": "/home/user/vvlot-start/top-speed-ultra.html",
+ "rows": [
+  {
+   "file": "roll-cockpit-retro-day-wide.jpg",
+   "shot": "roll-cockpit",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 141,
+   "tris": 255097,
+   "x": -6598.0430947392715,
+   "z": -9411.529433742475
+  },
+  {
+   "file": "roll-chase-retro-day-wide.jpg",
+   "shot": "roll-chase",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 165,
+   "tris": 319327,
+   "x": -6597.999876200902,
+   "z": -9403.996534570446
+  },
+  {
+   "file": "approach-cockpit-retro-day-wide.jpg",
+   "shot": "approach-cockpit",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 140,
+   "tris": 241760,
+   "placed": {
+    "x": -6597.822152614101,
+    "z": -9382.664510106717,
+    "psi": -0.06327279116414877,
+    "venue": true
+   }
+  },
+  {
+   "file": "approach-chase-retro-day-wide.jpg",
+   "shot": "approach-chase",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 165,
+   "tris": 356622,
+   "placed": {
+    "x": -6597.822152614101,
+    "z": -9382.664510106717,
+    "psi": -0.06327279116414877,
+    "venue": true
+   }
+  },
+  {
+   "file": "m-lot-retro-day-wide.jpg",
+   "shot": "m-lot",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 62,
+   "tris": 255802,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.666
+  },
+  {
+   "file": "m-overhead-retro-day-wide.jpg",
+   "shot": "m-overhead",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 165,
+   "tris": 347618,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-street-retro-day-wide.jpg",
+   "shot": "m-street",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 163,
+   "tris": 347847,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-edge-retro-day-wide.jpg",
+   "shot": "m-edge",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 66,
+   "tris": 266408,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.763
+  },
+  {
+   "file": "m-strip-retro-day-wide.jpg",
+   "shot": "m-strip",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 63,
+   "tris": 254568,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.712
+  },
+  {
+   "file": "m-door-retro-day-wide.jpg",
+   "shot": "m-door",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 65,
+   "tris": 265547,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.709
+  },
+  {
+   "file": "m-end-retro-day-wide.jpg",
+   "shot": "m-end",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 65,
+   "tris": 266296,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.702
+  },
+  {
+   "file": "parked-retro-day-wide.jpg",
+   "shot": "parked",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "venue": {
+    "id": "stoppage",
+    "name": "Vega & Vinnie's",
+    "phase": "parked",
+    "ramp": 124,
+    "street": "Anaheim Way",
+    "from": "I-5 North"
+   }
+  },
+  {
+   "file": "foot-retro-day-wide.jpg",
+   "shot": "foot",
+   "look": "retro",
+   "time": "day",
+   "size": "wide",
+   "calls": 109,
+   "tris": 129565,
+   "quality": "low",
+   "view": "first",
+   "clock": "Sun 12:30",
+   "pos": {
+    "x": -6596.847,
+    "z": -9374.042,
+    "lx": 19.653,
+    "lz": -40.242,
+    "u": -1.177,
+    "v": 44.769,
+    "y": 0,
+    "heading": -1.024,
+    "yaw": -1.024,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "indoors": false,
+    "gaveUp": null
+   }
+  },
+  {
+   "file": "roll-cockpit-ultra-night-wide.jpg",
+   "shot": "roll-cockpit",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 382,
+   "tris": 894809,
+   "x": -6598.043094739271,
+   "z": -9411.529433742415
+  },
+  {
+   "file": "roll-chase-ultra-night-wide.jpg",
+   "shot": "roll-chase",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 334,
+   "tris": 752144,
+   "x": -6597.9998762009,
+   "z": -9403.996534570306
+  },
+  {
+   "file": "approach-cockpit-ultra-night-wide.jpg",
+   "shot": "approach-cockpit",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 374,
+   "tris": 827838,
+   "placed": {
+    "x": -6597.822152614101,
+    "z": -9382.664510106717,
+    "psi": -0.06327279116414877,
+    "venue": true
+   }
+  },
+  {
+   "file": "approach-chase-ultra-night-wide.jpg",
+   "shot": "approach-chase",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 335,
+   "tris": 799483,
+   "placed": {
+    "x": -6597.822152614101,
+    "z": -9382.664510106717,
+    "psi": -0.06327279116414877,
+    "venue": true
+   }
+  },
+  {
+   "file": "m-lot-ultra-night-wide.jpg",
+   "shot": "m-lot",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 127,
+   "tris": 451843,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.666
+  },
+  {
+   "file": "m-overhead-ultra-night-wide.jpg",
+   "shot": "m-overhead",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 324,
+   "tris": 766224,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-street-ultra-night-wide.jpg",
+   "shot": "m-street",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 329,
+   "tris": 751668,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-edge-ultra-night-wide.jpg",
+   "shot": "m-edge",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 122,
+   "tris": 448213,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.763
+  },
+  {
+   "file": "m-strip-ultra-night-wide.jpg",
+   "shot": "m-strip",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 130,
+   "tris": 439979,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.712
+  },
+  {
+   "file": "m-door-ultra-night-wide.jpg",
+   "shot": "m-door",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 129,
+   "tris": 460642,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.709
+  },
+  {
+   "file": "m-end-ultra-night-wide.jpg",
+   "shot": "m-end",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 133,
+   "tris": 468971,
+   "w": 1440,
+   "h": 810,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.702
+  },
+  {
+   "file": "parked-ultra-night-wide.jpg",
+   "shot": "parked",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "venue": {
+    "id": "stoppage",
+    "name": "Vega & Vinnie's",
+    "phase": "parked",
+    "ramp": 124,
+    "street": "Anaheim Way",
+    "from": "I-5 North"
+   }
+  },
+  {
+   "file": "foot-ultra-night-wide.jpg",
+   "shot": "foot",
+   "look": "ultra",
+   "time": "night",
+   "size": "wide",
+   "calls": 171,
+   "tris": 359971,
+   "quality": "ultra",
+   "view": "first",
+   "clock": "Sun 23:00",
+   "pos": {
+    "x": -6596.847,
+    "z": -9374.042,
+    "lx": 19.653,
+    "lz": -40.242,
+    "u": -1.177,
+    "v": 44.769,
+    "y": 0,
+    "heading": -1.024,
+    "yaw": -1.024,
+    "sitting": null,
+    "view": "first",
+    "moving": false,
+    "speed": 0,
+    "indoors": false,
+    "gaveUp": null
+   }
+  }
+ ],
+ "errors": {
+  "retro-day-wide": [],
+  "ultra-night-wide": []
+ }
+}
