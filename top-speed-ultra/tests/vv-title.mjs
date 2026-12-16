@@ -18,6 +18,17 @@ const recorder = () => {
     const title = document.querySelector('[data-vv-title]'), load = document.querySelector('#onfoot-host #loading');
     const t = vis(title), l = vis(load), phase = window.__game?.venue?.()?.phase ?? null;
     const pctEl = t ? title.querySelector('[data-vv-pct]') : l ? load.querySelector('#pct') : null;
+    // Read the real title on its presenting tick. A slow automation round trip can
+    // otherwise find that the next screen replaced these elements in the meantime.
+    if (t && !window.__vvTitle) {
+      const bar = title.querySelector('[data-vv-bar]')?.getBoundingClientRect();
+      const art = title.querySelector('.vvt-art');
+      if (bar?.width && bar.height && art) window.__vvTitle = {
+        text: title.innerText, bar: [bar.x, bar.y, bar.width, bar.height],
+        art: getComputedStyle(art).backgroundImage.slice(0, 30),
+        button: !!title.querySelector('button'), vh: innerHeight,
+      };
+    }
     const drawn = window.__onfoot?.frames ?? 0;
     window.__vvFrames.push({ drawn, dismissed: load?.style.opacity === '0' || !l, ms: Math.round(performance.now()), t, l, phase, pct: pctEl ? parseInt(pctEl.textContent, 10) : null });
     if (phase !== 'foot' || drawn < 1) requestAnimationFrame(tick);
@@ -32,13 +43,8 @@ for (const vp of [{ width: 390, height: 844, mobile: true }, { width: 1280, heig
   const url = pathToFileURL(file);
   if (process.argv.includes('--direct')) url.searchParams.set('venue', 'stoppage');
   await page.goto(url.href);
-  await page.waitForSelector('[data-vv-bar]', { timeout: 120000 });
-  await page.waitForTimeout(250);
   const tag = `${vp.width}x${vp.height}`;
-  const r = await page.evaluate(() => {
-    const t = document.querySelector('[data-vv-title]'), bar = document.querySelector('[data-vv-bar]').getBoundingClientRect(), art = getComputedStyle(document.querySelector('.vvt-art')).backgroundImage;
-    return { text: t.innerText, bar: [bar.x, bar.y, bar.width, bar.height], art: art.slice(0, 30), button: !!t.querySelector('button'), vh: innerHeight };
-  });
+  const r = await (await page.waitForFunction(() => window.__vvTitle, null, {timeout:120000})).jsonValue();
   await page.screenshot({ path: path.join(OUT, `vv-title-${tag}.png`) });
   ok(/VEGA & VINNIE'S/.test(r.text) && /\d+%/.test(r.text) && (/simulated/.test(r.text) || vp.width > vp.height) && /url\(/.test(r.art) && !r.button, `${tag}: the title, a loading bar and percent, the art, no button (${r.art}…)`);
   ok(r.bar[1] + r.bar[3] <= r.vh && r.bar[2] > 200, `${tag}: the bar on screen (${r.bar.map(Math.round).join(',')})`);
