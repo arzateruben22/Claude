@@ -202,7 +202,7 @@ import { initPortfolio } from "./portfolio.js";
     if (!signedIn()) return openSignin("Sign in to see your best matches.");   // hidden signed out; kept for a sign-out under the finger
     setSort(sortNow() === "best" ? "soon" : "best");
   });
-  $("#pSetup").addEventListener("click", (e) => (e.currentTarget.dataset.mode === "pick" ? choosePartnersGym() : firstRun.open(0)));
+  $("#pSetup").addEventListener("click", (e) => (e.currentTarget.dataset.mode === "pick" ? choosePartnersGym() : firstRun.open(e.currentTarget.dataset.mode === "times" ? 1 : 0)));
   $("#search").addEventListener("input", (e) => { state.query = e.target.value; relist(); });
   $("#cards").addEventListener("click", (e) => {
     if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); }
@@ -479,10 +479,13 @@ import { initPortfolio } from "./portfolio.js";
     // signed in, one line beside the sort says what's missing (the "Pick your gym" card is for visitors, so the first lifter
     // stays above the fold at 320): neither gym nor times → the first run; times but no gym shown → the picker
     const bare = inn && !me.home_gym && !(me.usual_times || []).length, noGym = inn && !state.view && !homeOf(me);
+    // QC: a gym on screen already offers "Make this my gym" under its picker, so the line asks only for the times, short
+    // enough to sit beside the sort (one row of links, not three stacked)
+    const viewing = bare && !!viewGym();
     const b = $("#pSetup");
     b.hidden = !(bare || noGym);
-    b.dataset.mode = bare ? "setup" : "pick";
-    b.textContent = bare ? "Set your gym and times for better matches" : "Pick your gym";
+    b.dataset.mode = viewing ? "times" : bare ? "setup" : "pick";
+    b.textContent = viewing ? "Add your usual times" : bare ? "Set your gym and times for better matches" : "Pick your gym";
   }
   function drawCards() {
     const list = upcoming(state.sessions);
@@ -493,8 +496,11 @@ import { initPortfolio } from "./portfolio.js";
     const el = $("#cards");
     drawSort();
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
-    const hosts = new Set(shown.map((s) => s.host.id)).size;
-    $("#boardCount").textContent = `${hosts} lifter${hosts === 1 ? "" : "s"}`;
+    // the count is of what the heading heads: every row, or with a gym picked the lifters at that gym (none: no count, so
+    // "Open to train · 7 lifters" never sits over "Nobody's posted here yet"; the other sections have their own headings)
+    const counted = g ? shown.filter((s) => atGym(s, g)) : shown;
+    const hosts = new Set(counted.map((s) => s.host.id)).size;
+    $("#boardCount").textContent = g && !hosts ? "" : `${hosts} lifter${hosts === 1 ? "" : "s"}`;
     const filtered = state.filter.levels.length || state.filter.sex || state.query.trim() || state.when !== "any";
     if (!g) {
       // a visitor who hasn't picked a gym on this phone: one card asks for it (signed in, the line beside the sort does; bone, so a row's Spot me
