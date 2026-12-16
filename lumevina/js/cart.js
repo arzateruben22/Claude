@@ -1314,15 +1314,24 @@
     if (gated.length && CS && INV && INV.get(gated[0])) setTimeout(function () { CS.open(INV.get(gated[0])); }, added.length ? 900 : 200);
   };
 
+  /* HSA/FSA (Dec 16 2026): products that may be eligible (catalog.js, hsa); the receipt marks and totals them */
+  var HSA_IDS = (window.LUMEVINA_CATALOG && window.LUMEVINA_CATALOG.hsa) || [];
+  var cartHsa = function () {
+    return Object.keys(cart).some(function (id) { return HSA_IDS.indexOf(id.replace(/^retail-/, "")) !== -1; });
+  };
+  var HSA_DONE = " Items that may be HSA/FSA eligible are marked and totalled on your receipt: submit it to your plan, which decides.";
+
   /* back from Stripe: ?order=done (paid) or ?order=cancelled */
   var returned = function () {
     var q = /[?&]order=(done|cancelled)/.exec(location.search);
     if (!q) return;
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* old browser */ }
     if (q[1] === "cancelled") { if (Object.keys(cart).length) openDrawer(); return; }
+    var hadHsa = cartHsa();
     clearCart();
     modal.querySelector(".checkout-success .checkout-title").textContent = "Thank you!";
-    modal.querySelector(".success-sub").textContent = "Your payment went through. The receipt is on its way to your email, and any gift certificates go out to their recipients.";
+    modal.querySelector(".success-sub").textContent = "Your payment went through. The receipt is on its way to your email, and any gift certificates go out to their recipients." +
+      (hadHsa ? HSA_DONE : "");
     modal.querySelector(".success-order").hidden = true;
     modal.querySelectorAll(".checkout-demo-note").forEach(function (n) { n.hidden = true; });
     formView.hidden = true;
@@ -1455,6 +1464,7 @@
           : allDrop ? "It ships straight to your door from the supplier. We'll email you the tracking number as soon as it's on its way ✨"
           : hadRetail ? "I pack it within 1–2 business days. We'll email you the tracking number as soon as it ships ✨"
           : "Your order is on its way ✨";
+        if (subEl && cartHsa()) subEl.textContent += HSA_DONE;
 
         issueGiftCards();
 

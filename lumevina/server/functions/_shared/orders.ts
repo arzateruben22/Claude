@@ -16,6 +16,7 @@ import { notifyOwner } from "./notify.ts";
 import { earn, useReward } from "./points.ts";
 import { upsertContact } from "./contacts.ts";
 import { EXPRESS_EMAIL } from "./fulfillment.ts";
+import { HSA_NOTE, hsaItems, isHsa } from "./hsa.ts";
 
 // a line's way to them (create-checkout sets it; older orders have none): pickup, spa or drop
 const fulfillOf = (o: any, i: any) => i.fulfill ?? (o.delivery === "pickup" ? "pickup" : "spa");
@@ -171,7 +172,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
 
   // the receipt
   const lines = [
-    ...order.items.map((i: any) => [i.kind ? i.name : `${i.name} × ${i.qty}`, (i.price_cents < 0 ? "−" : "") + money(Math.abs(i.price_cents * i.qty))]),
+    ...order.items.map((i: any) => [(i.kind ? i.name : `${i.name} × ${i.qty}`) + (!i.kind && isHsa(i.id) ? " · HSA/FSA eligible*" : ""), (i.price_cents < 0 ? "−" : "") + money(Math.abs(i.price_cents * i.qty))]),
     ...order.gifts.map((g: any, k: number) => [`Gift certificate${g.recipient_name ? " for " + g.recipient_name : ""}${codes[k] && g.to_buyer ? " · " + codes[k] : ""}`, money(g.amount_cents)]),
     ...(bonusCode ? [[`Holiday bonus certificate for you, ${money(bonusCents)} (Jan 1 – Mar 31, 2027) · ${bonusCode}`, "Free"]] : []),
     ...(order.delivery === "ship" ? [["Shipping", shipping ? money(shipping) : "Free"]] : []),
@@ -181,6 +182,12 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const table = `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.4">` +
     lines.map(([a, b]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #E7E4DE;vertical-align:top">${esc(a)}</td><td style="padding:10px 0;border-bottom:1px solid #E7E4DE;text-align:right;white-space:nowrap;vertical-align:top">${esc(b)}</td></tr>`).join("") +
     `<tr><td style="padding:14px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px">Total</td><td style="padding:14px 0 0;text-align:right;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;white-space:nowrap">${money(total)}</td></tr></table>`;
+  // HSA/FSA: the lines that may be eligible, totalled, with the plan-decides note (functions/_shared/hsa.ts)
+  const hsa = hsaItems(order.items);
+  const hsaBlock = hsa.cents > 0
+    ? `<p style="font-size:14px;line-height:1.5;margin:14px 0 0;padding:12px 14px;border:1px solid #E7E4DE;border-radius:10px;color:#403D39">` +
+      `<strong style="color:#171717">HSA/FSA eligible items*: ${esc(money(hsa.cents))}</strong><br>${esc(HSA_NOTE)}</p>`
+    : "";
   const studio = order.source === "studio";
   const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : session.paid_how === "tap_app" ? ", paid with Tap to Pay" : ""}.`
     : order.delivery === "ship" ? (dropped.length && dropped.length < shelf.length ? "Part of it ships from the spa by " + bizDay(2) + ", most arriving between " + bizDay(4) + " and " + bizDay(7) + " (an estimate), and part straight from the supplier; each tracking number comes by email."
@@ -197,7 +204,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const pickup = !studio && order.delivery === "pickup" ? (pickupBlock(order) || infoBox("Pickup",
     `<p style="margin:0">We'll email you as soon as your order is ready at the front desk.</p>`)) : "";
   await sendEmail(order.email, studio ? "Your Lumevina Aesthetics Spa receipt" : `Your Lumevina Aesthetics Spa order ${order.ref}`, page(`Thank you${name ? ", " + name.split(" ")[0] : ""}!`,
-    `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${esc(order.ref)}</strong></p>` + table + pickup +
+    `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${esc(order.ref)}</strong></p>` + table + hsaBlock + pickup +
     (next || track ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0">${esc(next)}${next ? " " : ""}${track.trim()}</p>` : "") + again));
 
   // Glow Points on full-price skincare and treatments (not gift certificates, shipping or tax; none when the

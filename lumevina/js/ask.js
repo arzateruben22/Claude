@@ -316,6 +316,9 @@
     { id: "school", k: /\bcourses?\b|\bclass(es)?\b|skin school|teach me|\blessons?\b|tutorial|masterclass/, a: function () {
       return "Skin School is Evelyn’s online course: 40 lessons in three levels, built on the products you already own. You read their labels, sort them into what stays, what goes and what waits, and leave with a morning and evening routine you can explain. Three lessons are free, with nothing to sign up for. The full course is $99 once for the first group of up to 20, with one live class with Evelyn."; },
       acts: [["Try the free case", "go:skin-school/"], ["See all 40 lessons", "go:skin-school/course/"]] },
+    { id: "hsa", k: /\bhsa\b|\bfsa\b|health savings|flexible spending|insurance/, a: function () {
+      return "Facials and other treatments are cosmetic, so they generally aren’t HSA/FSA eligible. With a Letter of Medical Necessity from your doctor some plans may reimburse one: ask your plan, and Evelyn gives you an itemized receipt. Some skincare may be eligible: the acne treatments with a medicine in them (the Advanced Acne Meds, the Sulfur Spot Treatment) and the broad-spectrum sunscreens. They carry an HSA/FSA badge in the shop, and your receipt lists and totals them. Your plan decides, so keep the receipt."; },
+      acts: [["See eligible products", "go:?hsa=1#shop"]] },
     { id: "gift", node: "gift", k: /gift|certificate|present for/, a: function () {
       var P = window.LumevinaPromos, bonus = P && P.giftBonusOn() ? " Holiday bonus: give $200 or more on the website by December 31 and you get a $25 certificate for yourself, to use January 1 to March 31." : "";
       return "Gift certificates come in $50, $100, $200, $400 or any amount you choose, and go toward any treatment. Use the balance toward your treatment: any remaining amount stays on the gift certificate, and you can pay the difference if your treatment costs more." + bonus; },

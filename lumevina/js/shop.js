@@ -113,6 +113,14 @@
     return box;
   };
 
+  /* may be HSA/FSA eligible (catalog.js, hsa): a small outline pill. "May be" everywhere; the plan decides. */
+  var HSA_LINE = "May be eligible for HSA/FSA reimbursement. Your plan decides; keep your receipt.";
+  var hsaBadge = function () {
+    var b = el("span", "hsa-badge", "HSA/FSA eligible*");
+    b.title = HSA_LINE;
+    return b;
+  };
+
   /* one product. Tapping its picture opens the detail view. */
   var card = function (p, compact) {
     var s = cs(p);
@@ -128,6 +136,7 @@
     var body = el("div", "sh-body");
     body.appendChild(el(compact ? "h3" : "h4", "sh-name", p.name));
     body.appendChild(el("p", "sh-meta", p.size ? p.size : p.brand + " · " + p.cat));
+    if (p.hsa) body.appendChild(hsaBadge());
     var foot = el("div", "sh-foot");
     foot.appendChild(el("span", "sh-price", money(p.price)));
     foot.appendChild(el("span", "sh-stock is-" + s, stockText(p)));
@@ -150,6 +159,7 @@
           '<p class="pd-brand"></p>' +
           '<h2 class="pd-name" id="pd-name"></h2>' +
           '<p class="pd-size"></p>' +
+          '<p class="pd-hsa" hidden><span class="hsa-badge">HSA/FSA eligible*</span> <span class="pd-hsa-t"></span></p>' +
           '<p class="pd-about"></p>' +
           '<div class="pd-facts"></div>' +
           '<div class="pd-buy"><span class="pd-price"></span><span class="pd-stock"></span></div>' +
@@ -324,6 +334,9 @@
     about.hidden = !p.about;
     paintDetails(p);
     sheet.querySelector(".pd-price").textContent = money(p.price);
+    var hsa = sheet.querySelector(".pd-hsa");
+    hsa.hidden = !p.hsa;
+    sheet.querySelector(".pd-hsa-t").textContent = p.hsa ? HSA_LINE : "";
     var st = sheet.querySelector(".pd-stock");
     st.textContent = stockText(p);
     st.className = "pd-stock sh-stock is-" + s;
@@ -394,8 +407,9 @@
   var brandsEl = shop && shop.querySelector(".sh-brands");
   var catsEl = shop && shop.querySelector(".sh-cats");
   var inStock = document.getElementById("sh-instock");
+  var hsaOnly = document.getElementById("sh-hsa");
   var countEls = shop ? shop.querySelectorAll(".sh-count") : [];
-  var state = { brand: "", q: "", inStock: false };
+  var state = { brand: "", q: "", inStock: false, hsa: false };
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   var secId = function (c) { return "shop-" + c.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/-$/, ""); };
 
@@ -611,6 +625,7 @@
   var matches = function (p) {
     if (state.brand && p.brand !== state.brand) return false;
     if (state.inStock && cs(p) !== "in") return false;
+    if (state.hsa && !p.hsa) return false;
     if (state.q) return score(p, state.q) > 0;
     return true;
   };
@@ -802,6 +817,21 @@
     });
   }
   if (inStock) inStock.addEventListener("change", function () { state.inStock = inStock.checked; paintGrid(); });
+  /* HSA/FSA eligible only: the switch, and the note's button that turns it on and brings the shelf into view */
+  var setHsa = function (on) {
+    state.hsa = !!on;
+    if (hsaOnly) hsaOnly.checked = state.hsa;
+    paintGrid();
+  };
+  if (hsaOnly) hsaOnly.addEventListener("change", function () { setHsa(hsaOnly.checked); });
+  document.querySelectorAll("[data-shop-hsa]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setHsa(true);
+      var to = grid || shop;
+      if (to) to.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
+    });
+  });
+  if (/[?&]hsa=1\b/.test(location.search)) setHsa(true);
   /* the type bar gets its linen band only once it sticks under the header.
      On phones it tucks away while you scroll down through the products and
      comes back as soon as you scroll up (or tap a type and land on it). */

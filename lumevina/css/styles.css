@@ -6756,6 +6756,22 @@ a.book-btn { text-align: center; }
   .sh-seg-thumb.is-set, .sh-tabs-bar.is-set, .sh-switch-track, .sh-switch-dot, .sh-brand-tab, .sh-tab { transition: none; }
 }
 
+/* HSA/FSA (Dec 16 2026): a thin outline pill on products that may be eligible (catalog.js, hsa), a line in the
+   detail sheet and on the product page, and one calm note under the shop console. "May be": the plan decides. */
+.hsa-badge {
+  display: inline-flex; align-items: center; align-self: flex-start; flex: none;
+  padding: 0.16rem 0.55rem; border: 1px solid var(--ink-15); border-radius: 999px; background: transparent;
+  font-size: 0.62rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.4;
+  color: var(--ink-60); white-space: nowrap;
+}
+.sh-body .hsa-badge { margin-top: 0.1rem; }
+.pd-hsa { margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.55rem;
+  font-size: 0.82rem; line-height: 1.5; color: var(--ink-60); }
+.pd-hsa[hidden] { display: none; }
+.sh-hsa-note { margin: 0.9rem 0.2rem 0; font-size: 0.84rem; line-height: 1.55; color: var(--ink-60); }
+.sh-hsa-note .hsa-badge { margin-right: 0.35rem; vertical-align: 0.1em; }
+.sh-hsa-note .linklike { font-size: inherit; }
+
 /* booking in both places for now: the note under the Book heading */
 .bk-notice {
   display: grid; gap: 0.5rem; margin: 0.9rem 0 0; padding: 0.9rem 1.05rem; max-width: 40rem;

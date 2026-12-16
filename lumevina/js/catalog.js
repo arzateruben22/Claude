@@ -33,6 +33,9 @@
  * Not in the list on purpose: "Shipping Fee - $6.00" (a checkout setting,
  * not a product: the website charges $6 an order, js/cart.js) and anything not in her inventory.
  *
+ *   hsa: true     May be HSA/FSA eligible (Dec 16 2026: OTC acne drug or SPF 15+ broad-spectrum sunscreen;
+ *                 to be confirmed by Evelyn). Set from the HSA list below, never by hand on a line; the
+ *                 server keeps the same list (server/functions/_shared/hsa.ts, checked by a test). Treatments never get it.
  *   consult: true An active that needs Evelyn's yes first. None since Nov 16,
  *                 when every product went straight to the bag; to bring the
  *                 gate back for one, add consult: true to its line again
@@ -151,6 +154,11 @@
     P("Lumevina", "Personalized Skin Consultation", 75, null, "Consults", { slug: "online-consult", kind: "consult", size: "Online or in person", about: "Meet with Evelyn to discuss your skin concerns and current routine, and get personalized guidance on products and next steps." }),
   ];
 
+  /* may be HSA/FSA eligible (see hsa above): OTC acne drugs and broad-spectrum sunscreens, SPF 15+ */
+  var HSA = ["fr-2-5pct-adv-acne-med", "fr-5pct-adv-acne-med", "fr-sulfur-spot-treatment", "fr-brilliant-defense-50",
+    "fr-daily-spf-30", "fr-mineral-matte-spf-28", "fr-powdermineral-spf-50", "mx-spf-50-mineral-spf"];
+  LIST.forEach(function (p) { if (HSA.indexOf(p.id) !== -1) p.hsa = true; });
+
   window.LUMEVINA_CATALOG = {
     asOf: "2026-11-28",
     /* the moment this count was entered: a count a browser saved before it is the previous recount and gives way to this
@@ -159,6 +167,7 @@
     brands: [FR, GM, MX, CI, FF, KX, DM, SV, "Lumevina"],
     /* in routine order: cleanse, tone, treat, moisturize, protect */
     categories: ["Cleansers", "Toners & mists", "Serums", "Acne & spot care", "Moisturizers", "Eye care", "Sun care", "Masks", "Supplements", "Tools & accessories", "More"],
-    products: LIST
+    products: LIST,
+    hsa: HSA
   };
 })();

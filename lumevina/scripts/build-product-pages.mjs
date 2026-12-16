@@ -75,7 +75,7 @@ const frameHead = (o) => {
   // a skin guide loads its own stylesheet (css/journal.css) and its reading face early; every other page is as it was
   const sheet = o.journal
     ? `  <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n  <link rel="stylesheet" href="css/journal.css?v=20261211mag1">\n`
-    : `  <link rel="stylesheet" href="css/product-page.css?v=20261214arc">\n`;
+    : `  <link rel="stylesheet" href="css/product-page.css?v=20261216hsa">\n`;
   const extra = `  <link rel="canonical" href="${esc(o.url)}">\n  <meta property="og:url" content="${esc(o.url)}">\n` +
     sheet + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
@@ -161,6 +161,7 @@ const productPage = (p) => {
           <p class="pd-brand">${esc(p.brand)} · ${esc(p.cat)}</p>
           <h1 class="pd-name">${esc(p.name)}</h1>
           ${p.size ? `<p class="pd-size">${esc(p.size)}</p>` : ""}
+          ${p.hsa ? `<p class="pd-hsa"><span class="hsa-badge">HSA/FSA eligible*</span> May be eligible for HSA/FSA reimbursement. Your plan decides; keep your receipt.</p>` : ""}
           ${p.about && !D.desc ? `<p class="pd-about">${esc(p.about)}</p>` : ""}
           <div class="pd-facts">${facts(p)}</div>
           <div class="pd-cta"><div class="pd-buy"><span class="pd-price">${money(p.price)}</span><span class="pd-stock sh-stock is-${s}">${STOCK_TEXT[s]}</span></div>
@@ -180,7 +181,7 @@ const productPage = (p) => {
     </article>
     ${more.length ? `<section class="pp-more" aria-labelledby="pp-more-h">
       <h2 class="pp-more-h" id="pp-more-h">More from ${esc(p.brand)}</h2>
-      <ul class="pp-grid" role="list">${more.map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul>
+      <ul class="pp-grid" role="list">${more.map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span>${x.hsa ? `<span class="hsa-badge">HSA/FSA eligible*</span>` : ""}</a></li>`).join("")}</ul>
       <p class="pp-all"><a class="btn btn-ghost" href="shop/">See the whole shelf</a></p>
     </section>` : ""}
   </main>`;
@@ -199,7 +200,7 @@ const shopPage = () => {
     <header class="pp-shop-head"><h1 class="pp-shop-h">Shop the shelf</h1><p class="pp-shop-sub">The professional skincare I use in my treatment room. Free pickup in Woodland Hills, or shipped to you.</p>
       <p><a class="btn btn-solid" href="./#shop">Shop with search and filters</a></p></header>
     ${brands.map((b) => `<section class="pp-more" aria-labelledby="pp-b-${slugify(b)}"><h2 class="pp-more-h" id="pp-b-${slugify(b)}">${esc(b)}</h2>
-      <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul></section>`).join("\n    ")}
+      <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span>${x.hsa ? `<span class="hsa-badge">HSA/FSA eligible*</span>` : ""}</a></li>`).join("")}</ul></section>`).join("\n    ")}
   </main>`;
   return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail();
 };

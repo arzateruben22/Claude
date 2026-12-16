@@ -98,6 +98,7 @@ html.in-app .pp-main { padding-top: calc(8.4rem + env(safe-area-inset-top, 0px))
     order: 2; margin-top: 0.55rem; font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em;
     font-size: clamp(2.1rem, 9.4vw, 2.6rem); line-height: 1; color: var(--plum); text-wrap: balance;
   }
+  .pp .pd-hsa { order: 4; margin-top: 0.7rem; }
   .pp .pd-size { order: 3; margin-top: 0.45rem; font-family: var(--font-display); font-style: italic; font-size: 1.15rem; color: var(--cocoa); }
 
   /* the price and Buy, one bar that stays in reach while the details scroll by */

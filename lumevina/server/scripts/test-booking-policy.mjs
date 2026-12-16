@@ -405,6 +405,58 @@ await test("a bonus already on this payment is never issued again", async () => 
   assert.equal(db.tables.gift_cards.filter((c) => c.label === PR.GIFT_BONUS_LABEL).length, 1);
 });
 
+console.log("\nHSA/FSA (Dec 2026)");
+const HS = await import("../functions/_shared/hsa.ts");
+await test("the server's HSA/FSA list is exactly the catalog's (js/catalog.js, hsa)", async () => {
+  const saved = globalThis.window; globalThis.window = {};
+  const src = (await import("node:fs")).readFileSync(new URL("../../js/catalog.js", import.meta.url), "utf8");
+  new Function(src)();
+  const CATX = globalThis.window.LUMEVINA_CATALOG; globalThis.window = saved;
+  const flagged = CATX.products.filter((p) => p.hsa).map((p) => p.id).sort();
+  assert.deepEqual(flagged, [...HS.HSA_IDS].sort());
+  assert.deepEqual([...CATX.hsa].sort(), [...HS.HSA_IDS].sort());
+  assert.equal(flagged.length, 8);
+  assert.ok(CATX.products.every((p) => !p.hsa || p.kind !== "consult"), "a service never carries the badge");
+});
+await test("the eligible subtotal counts only those lines, at what was paid, times the quantity", async () => {
+  const r = HS.hsaItems([
+    { id: "fr-daily-spf-30", name: "Daily SPF 30 Plus", qty: 2, price_cents: 3600 },
+    { id: "fr-sulfur-spot-treatment", name: "Sulfur Spot Treatment", qty: 1, price_cents: 3150 },   // a member's price
+    { id: "fr-11pct-mandelic-serum", name: "11% L-Mandelic Serum", qty: 1, price_cents: 4600 },
+    { id: "lumevina-custom-facial", name: "Lumevina Custom Facial", qty: 1, price_cents: 20000, kind: "service" },
+  ]);
+  assert.equal(r.cents, 3600 * 2 + 3150);
+  assert.deepEqual(r.lines.map((l) => l.id), ["fr-daily-spf-30", "fr-sulfur-spot-treatment"]);
+  assert.equal(HS.isHsa("retail-fr-daily-spf-30"), true);
+  assert.equal(HS.isHsa("fr-11pct-mandelic-serum"), false);
+});
+const shelfOrder = (items) => ({ id: "o1", status: "pending", email: "buyer@example.com", name: "Maya Lopez", items, gifts: [], source: "web",
+  delivery: "pickup", subtotal_cents: items.reduce((t, i) => t + i.price_cents * i.qty, 0), shipping_cents: 0, tax_cents: 0, created_at: new Date().toISOString() });
+const shelfSession = { metadata: { order_id: "o1" }, payment_intent: "pi_shelf1", amount_total: 0, total_details: {}, customer_details: { name: "Maya Lopez", email: "buyer@example.com" } };
+const receipt = () => net.emails.find((e) => /order|receipt/i.test(e.subject));
+await test("the receipt marks the eligible lines and totals them, with the plan-decides note", async () => {
+  const db = makeDb({ orders: [shelfOrder([
+    { id: "fr-daily-spf-30", name: "Daily SPF 30 Plus", qty: 2, price_cents: 3600 },
+    { id: "fr-11pct-mandelic-serum", name: "11% L-Mandelic Serum", qty: 1, price_cents: 4600 },
+  ])], gift_cards: [], contacts: [], rewards_ledger: [], shipments: [] });
+  globalThis.__db = db; net.emails.length = 0;
+  await O.fulfillOrder(db, shelfSession);
+  const r = receipt();
+  assert.ok(r, "a receipt was sent");
+  assert.match(r.text, /Daily SPF 30 Plus × 2 · HSA\/FSA eligible\*/);
+  assert.doesNotMatch(r.text, /Mandelic Serum × 1 · HSA/);
+  assert.match(r.text, /HSA\/FSA eligible items\*: \$72(\.00)?/);
+  assert.match(r.text, /Submit this receipt to your HSA\/FSA plan\. Eligibility is decided by your plan\./);
+});
+await test("no HSA/FSA block on a receipt without eligible items", async () => {
+  const db = makeDb({ orders: [shelfOrder([{ id: "fr-11pct-mandelic-serum", name: "11% L-Mandelic Serum", qty: 1, price_cents: 4600 }])],
+    gift_cards: [], contacts: [], rewards_ledger: [], shipments: [] });
+  globalThis.__db = db; net.emails.length = 0;
+  await O.fulfillOrder(db, shelfSession);
+  assert.ok(receipt());
+  assert.doesNotMatch(receipt().text, /HSA/);
+});
+
 console.error = quiet;
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);
