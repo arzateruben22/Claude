@@ -21,7 +21,7 @@ await build({
     export { Crowd } from './src/onfoot/venues/sportsbar/crowd';
     export { slots } from './src/onfoot/venues/sportsbar/layout';
   `, resolveDir: process.cwd() },
-  format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.webp': 'empty' },
+  format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.glb': 'dataurl', '.webp': 'empty' },
 });
 const { Group, Vector3, PerspectiveCamera, makeSkeleton, Animator, FOOTREST, castPerson, CROWD_CAST,
   LOOKS, blockyRig, layout, buildFigure, Player, Crowd, slots } = await import(pathToFileURL(out).href);

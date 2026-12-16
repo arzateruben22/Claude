@@ -32,6 +32,7 @@ export interface Person {
   update(dt: number): void;
   dance(shift: number, dip: number, lift: number): void;
   setLod(n: 0 | 1 | 2): void;
+  signature?(visible:boolean, elapsedMs?:number): void;
   /** world position of a point between the eyes (for cameras) */
   eyes(out?: THREE.Vector3): THREE.Vector3;
   stats(): { lod: number; tris: number; calls: number; buildMs: Record<string, number> };

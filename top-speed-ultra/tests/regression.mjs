@@ -8,6 +8,8 @@
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
 //                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
+//   npm test -- --only=ultra-rewards      Round 8 also adds ultra-wardrobe, ultra-garage, ultra-cloud and
+//                                         ultra-showcase. See tests/round8.mjs for Node 24 and fixture setup.
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -28,6 +30,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { loadavg } from 'node:os';
+import { round8 } from './round8.mjs';
 import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -1354,6 +1357,10 @@ await group('boot', async (use) => {
   // up"; reduced motion: no pop)
   await check('menu: the character icon (the bar\'s profile button, top right: a round portrait that pops in, clear of the car line; it opens the character picker)', async () => {
     await page.waitForSelector('.mp-who');
+    // The face begins at scale(.4). Measure the finished portrait while
+    // retaining the animation, hit-size, layout and picker checks below.
+    await page.locator('.mp-who-face').evaluate(el =>
+      Promise.all(el.getAnimations().filter(a => a.animationName === 'mp-who-pop').map(a => a.finished.then(() => true))));
     const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
       return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth,
         inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.left > innerWidth * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
@@ -11127,6 +11134,7 @@ await group('chat', async () => {
 });
 
 await browser.close();
+await round8({ root: ROOT, game: GAME, only, group, check });
 
 // ------------------------------------------------------------------------------------------- summary
 const failed = results.filter((r) => !r.ok);

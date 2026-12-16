@@ -884,6 +884,7 @@ async function main() {
     p.update(dt);
     // S4: your avatar's own fill, as the crowd's (the room's light inside while open, a little at night outside)
     { const kq = quality === 'low' ? 1 : 0.55; if (indoorAt(player.x, player.z) && open) avFill.value.setRGB(0.34 * kq, 0.29 * kq, 0.24 * kq); else avFill.value.setRGB(0.12 * night, 0.11 * night, 0.1 * night); }
+    p.signature?.(!hide && !life.gameCamOn && view === 'third');
     const gameShow = !life.gameCamOn ? '' : life.gameHidesYou ? 'hide' : 'show';
     if (avDirty || avLast.view !== view || avLast.lod0 !== lod0Ready || avLast.quality !== quality || avLast.hide !== hide || avLast.game !== gameShow) {
       avDirty = false; avLast.view = view; avLast.lod0 = lod0Ready; avLast.quality = quality; avLast.hide = hide; avLast.game = gameShow;

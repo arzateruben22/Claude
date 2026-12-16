@@ -5,6 +5,7 @@
 // (the arms 18 degrees out, the legs straight down); the animator lowers the arms from whatever `armAngle` says. Every
 // block is rigid on one bone: a toy's parts turn at their joints.
 import * as THREE from 'three';
+import { details } from '../../ultra/wardrobe/details';
 import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
@@ -113,7 +114,7 @@ const BSEG: Record<Kind, [number, number, number]> = { head: [8, 6, 4], major: [
 export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh / y.W); return [0, y.headBase + e.y * y.Hh, y.D / 2]; }
 
 /** one level of detail of a figure */
-export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null): MeshBuild {
+export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null, bag = false): MeshBuild {
   const M = new MeshBuild(WHITE_UV);
   const s = y.s, H = y.H, skin = L.skin, a = ARM_ANGLE;
   const { W, Hh, D } = y;
@@ -239,13 +240,17 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     if (outer.buttons != null) btn(B.chest, 0, vBot - 0.012 * H, outer.buttons);
     if (outer.pockets === 'hips') side2((sd) => box(B.hips, [sd * y.thip * 0.28, lowY1 - 0.03 * H, fz + 0.01], [0.06 * H, 0.014 * H, 0.012], shade(outer.color, 0.86), 'tiny', { r: 0.004 }));
   } else if (outer?.kind === 'bomber') {
-    openFront(top.color, 0.3, outer.zip ?? outer.color, 0.008 * H);
+    const zipped = L.pieces?.top && L.pieces.top !== 'black_crown_bomber';
+    if (zipped) {
+      box(B.chest, [0,(uTop+uBot)/2,fz+0.015], [0.011*H,uTop-uBot,0.01], outer.zip ?? outer.color, 'minor');
+      box(B.hips, [0,(lowY0+lowY1)/2,fz+0.018], [0.011*H,lowY1-lowY0,0.01], outer.zip ?? outer.color, 'minor');
+    } else openFront(top.color, 0.3, outer.zip ?? outer.color, 0.008 * H);
     // the tank's scoop neck: skin at the top of the opening
-    box(B.chest, [0, uTop - 0.018 * H, fz + 0.006], [tw * 0.24, 0.036 * H, 0.008], skin, 'minor', { r: 0.01 });
+    if (!L.pieces?.top) box(B.chest, [0, uTop - 0.018 * H, fz + 0.006], [tw * 0.24, 0.036 * H, 0.008], skin, 'minor', { r: 0.01 });
     // the ribbed hem at the crotch line and the collar; welt pockets low on the fronts
     const rib = outer.rib ?? outer.color;
     box(B.hips, [0, lowY0 + 0.014 * H, 0], [Math.max(y.thip, y.twaist) + 0.014, 0.028 * H, td + 0.014], rib, 'minor', { r: 0.008 });
-    box(B.hips, [0, lowY0 + 0.014 * H, fz + 0.012], [tw * 0.3, 0.028 * H, 0.006], top.color, 'tiny', { r: 0.002 });
+    if (!zipped) box(B.hips, [0, lowY0 + 0.014 * H, fz + 0.012], [tw * 0.3, 0.028 * H, 0.006], top.color, 'tiny', { r: 0.002 });
     collarBand(rib, 0.022 * H);
     side2((sd) => box(B.hips, [sd * tw * 0.32, lowY1 - 0.02 * H, fz + 0.006], [0.012 * H, 0.05 * H, 0.008], shade(outer.color, 0.7), 'tiny', { q: qz(sd * 0.2), r: 0.003 }));
   } else if (outer?.kind === 'shrug') {
@@ -258,7 +263,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     if (top.buttons != null) for (let k = 0; k < 3; k++) btn(B.chest, 0, uTop - 0.016 * H - k * 0.022 * H, top.buttons, fz + 0.009);
   } else if (top.kind === 'tee') collarBand(top.color);
 
-  if (acc.chain != null && lod < 2) {
+  if (acc.chain != null && lod < 2 && L.pieces?.top !== 'black_crown_bomber' && L.pieces?.top !== 'muse_ivory_jacket') {
     // a thin chain round the neck, hanging in a U on the chest
     const R = 0.05 * H, g = new THREE.TorusGeometry(R, 0.0042, lod === 0 ? 4 : 3, lod === 0 ? 20 : 10, Math.PI);
     M.geo(B.chest, g, new THREE.Matrix4().makeRotationZ(Math.PI).setPosition(0, uTop + 0.004, fz + 0.007), acc.chain, 0.35);
@@ -296,9 +301,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H, wrist + 0.01 * H, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
     if (outer?.kind === 'bomber') armBox(sd, fore, wrist - 0.024 * H, wrist, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
-    armBox(sd, hand, wrist - 0.004, wrist + y.hand * 0.56, armW * 0.84, armD * 0.95, skin, 'major', { r: armW * 0.18 });
-    armBox(sd, fing, wrist + y.hand * 0.5, wrist + y.hand, armW * 0.8, armD * 0.8, skin, 'minor', { r: armW * 0.2, dz: armD * 0.08 });
-    armBox(sd, thumb, wrist + y.hand * 0.06, wrist + y.hand * 0.5, armW * 0.38, 0.03 * s, skin, 'minor', { dz: armD * 0.47 + 0.013 * s, dx: -armW * 0.12, r: 0.009 });
+    const glove = L.gloves ?? skin;
+    armBox(sd, hand, wrist - 0.004, wrist + y.hand * 0.56, armW * 0.84, armD * 0.95, glove, 'major', { r: armW * 0.18 });
+    armBox(sd, fing, wrist + y.hand * 0.5, wrist + y.hand, armW * 0.8, armD * 0.8, glove, 'minor', { r: armW * 0.2, dz: armD * 0.08 });
+    armBox(sd, thumb, wrist + y.hand * 0.06, wrist + y.hand * 0.5, armW * 0.38, 0.03 * s, glove, 'minor', { dz: armD * 0.47 + 0.013 * s, dx: -armW * 0.12, r: 0.009 });
     if (acc.watch && (acc.watch.side === 'L') === (sd === 1)) {
       armBox(sd, fore, wrist - 0.026 * H, wrist - 0.008 * H, armW * 0.93 + 0.012, armD * 0.93 + 0.012, acc.watch.band, 'tiny', { r: 0.005, rough: 0.35 });
       armBox(sd, fore, wrist - 0.028 * H, wrist - 0.006 * H, 0.01, 0.02 * H, acc.watch.face, 'tiny', { dx: armW * 0.47 + 0.008, r: 0.003, rough: 0.3 });
@@ -500,5 +506,6 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       M.geo(B.head, g, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(sd * (W / 2 + 0.014 * s), y.headBase + Hh * 0.27, D * 0.16), acc.hoops!, 0.35);
     });
   }
+  details(M,L,y,lod,fz,a,bag);
   return M;
 }
