@@ -60,8 +60,7 @@ export class LotFolk {
     if (q === this.q && this.folk.length) return;
     // a new mode: new bodies at its quality (the pool is emptied; the folk keep their places)
     this.q = q;
-    for (const b of this.pool) if (b) { this.group.remove(b.group); b.dispose(); }
-    this.pool = []; this.lod1 = [];
+    this.releaseBodies();
     this.reseed();
   }
   /** the clock: open or not, how dark (the fill), and the day-and-hour seed (re-scatters on a new hour) */
@@ -181,5 +180,17 @@ export class LotFolk {
   walkers() { return this.folk.filter((f) => f.kind === 'walk' && f.path && f.p).map((f) => ({ g: f.p!.group, speed: f.speed })); }
   /** for the hooks and the tests */
   report() { return this.folk.map((f) => ({ kind: f.kind, x: +f.x.toFixed(2), z: +f.z.toFixed(2), walking: !!f.path, built: !!f.p, lod: f.p ? f.p.stats().lod : null })); }
-  dispose() { for (const b of this.pool) if (b) b.dispose(); this.pool = []; this.folk = []; }
+  private releaseBodies() {
+    // Person.dispose releases the mesh materials and geometry. Every LOD of a
+    // walker shares one skeleton, whose bone texture also needs releasing.
+    const skeletons = new Set<THREE.Skeleton>();
+    for (const b of this.pool) if (b) {
+      this.group.remove(b.group);
+      b.group.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.skeleton) skeletons.add(m.skeleton); });
+      b.dispose();
+    }
+    for (const sk of skeletons) sk.dispose();
+    this.pool = []; this.lod1 = [];
+  }
+  dispose() { this.releaseBodies(); this.folk = []; }
 }

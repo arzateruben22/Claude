@@ -38,7 +38,7 @@ export interface BarVenue {
   slots: (SlotDef & { x: number; z: number; sx: number; sz: number; seatId?: number })[];
   /** the meshes the overhead camera swaps: each wall side full and cut to 0.9 m, the roof and ceiling */
   walls: Record<string, { full: THREE.Object3D[]; cut: THREE.Object3D[]; out: P2; mid: P2 }>;
-  roofs: THREE.Object3D[];
+  hostRoofCorners: number;
   /** the pool tables, their own meshes (Ultra's pool spots light them); `batch` is the table's, which the page bakes
    *  the night light into once every light is known, as the kit's batches are */
   pool: { table: THREE.Mesh; light: THREE.Mesh; at: P2; batch: Batch }[];
@@ -83,7 +83,6 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   const restWalls = kit.get('host-walls', m.tilt, { uv: 7.5, cast: true, glow: true });
   const restRoof = kit.get('host-roof', m.roofs, { uv: 8, cast: true });
   const restWin = kit.get('host-windows', m.window, { glow: false });
-  const unitRoof = kit.get('unit-roof', m.roofs, { uv: 8, cast: true });
   const ceiling = kit.get('unit-ceiling', m.interior, { ao: false });
   const word = kit.get('unit-wordmark', m.wordmark, { glow: false, order: 3 });
   const wordN = kit.get('unit-wordmark-north', m.wordmark, { glow: false, order: 3 });   // the lot board: a mesh of its own, hidden with its wall in the overhead cut
@@ -417,13 +416,16 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
     light(u + f[0] * 0.6, v + f[1] * 0.6, 3.4, 60, 1, 16, 1.6);
   }
   // the roof over our unit and the ceiling under it (both hidden in the overhead view)
-  unitRoof.cap(ring(room.outer), TOP, 0x8f8c86);
+  // Both roofs have the same material and casting rules. Keep the neighbours
+  // first in the draw so the overhead cut can omit only our unit.
+  const hostRoofCorners = restRoof.vertices;
+  restRoof.cap(ring(room.outer), TOP, 0x8f8c86);
   // (VV pass 4, 2026-12-07) the roof's underside, a face for the sun's map only: three.js draws a one-sided mesh's back
   // faces into a shadow map, so the up-facing cap above never reached it, and at HD and Ultra the sun (the moon after
   // dark) lit the room's floor through the roof (the bar and the pool tables at noon), with long dark stripes where the
   // walls did cast; what comes in through the south windows is real and stays. Facing down, 5 cm under
   // the roof (above the ceiling, behind the parapet, back-facing from above): never seen, in the roof's own call
-  unitRoof.plane(room.outer, [], (u, v) => P3(u, v, TOP - 0.05), [0, -1, 0], 0x8f8c86);
+  restRoof.plane(room.outer, [], (u, v) => P3(u, v, TOP - 0.05), [0, -1, 0], 0x8f8c86);
   // the ceiling: a suspended acoustic-tile ceiling, as a strip-mall unit has, in a pale violet-grey on a dark T-bar grid
   // (2 x 4 ft tiles), with square supply diffusers. S1 shipped it as one cap in near-black paint, which read as a room
   // open to a black sky at noon and at night. The tiles are subdivided so the baked interior light reads on them, and
@@ -1212,7 +1214,7 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
   poseDoors({});
   return {
     poseDoors,
-    colliders: col, closedOnly, seats, slots: outSlots, walls, roofs: [], pool, doors, doorLeaves, meshes, emitters,
+    colliders: col, closedOnly, seats, slots: outSlots, walls, hostRoofCorners, pool, doors, doorLeaves, meshes, emitters,
     insideLights: [
       ...POOL_TABLES.map(([u, v]) => { const [x, z] = L(u, v); return { x, y: 2.05, z, kind: 'pool' as const }; }),
       (() => { const [x, z] = L(26.5, (BIG.v0 + BIG.v1) / 2); return { x, y: 2.4, z, kind: 'fill' as const }; })(),

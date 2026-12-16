@@ -22,6 +22,7 @@ import { configureTextures } from '../../../game/textures';
 import * as Props from '../../../game/road/props';
 import { buildPerson, Person } from '../../people';
 import { crowdPerson, castOf } from '../../cast';
+import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
 import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide';
@@ -169,6 +170,7 @@ async function main() {
   const streets = buildStreets(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140 });
   streets.near.group.userData.group = 'near streets'; streets.far.group.userData.group = 'far streets';
   scene.add(streets.near.group, streets.far.group);
+  cullFarStreets(streets.far.group, camera);
   const MAX_STREAM = 400;
   const streams = lightStreams(streets, [[560, 362], [222, 358, 438]], MAX_STREAM, mats.streamHead, mats.streamTail);
   streets.near.group.add(streams.head, streams.tail);
@@ -233,7 +235,7 @@ async function main() {
   // the walls the overhead view cuts away, the roof and ceiling it hides
   for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
   { const board = byName('unit-wordmark-north'); if (board && venue.walls.north) venue.walls.north.full.push(board); }   // the lot board goes with its wall
-  const roofs = ['unit-roof', 'unit-ceiling'].map(byName).filter(Boolean) as THREE.Object3D[];
+  const roof = byName('host-roof')!, ceiling = byName('unit-ceiling')!;
   // our 10 street trees, in up to 4 instanced meshes (the game's own palms and shade trees, as Lot 57 plants them)
   let treeGroup = plantTrees(def.trees, quality); scene.add(treeGroup);
   // parked cars and your car
@@ -515,7 +517,8 @@ async function main() {
       for (let k = 0; k < cw.w.full.length; k++) cw.w.full[k].visible = !c;
       for (let k = 0; k < cw.w.cut.length; k++) cw.w.cut[k].visible = c;
     }
-    for (let k = 0; k < roofs.length; k++) roofs[k].visible = view !== 'overhead';
+    ceiling.visible = view !== 'overhead';
+    roof.geometry.setDrawRange(0, ceiling.visible ? Infinity : venue.hostRoofCorners);
     return cutState;
   };
   let cutNow: Record<string, boolean> = {};
@@ -610,7 +613,7 @@ async function main() {
       mine = yourCar(site.yourStall, carId, embed?.paint, P.people); mine.group.userData.group = 'your-car'; scene.add(mine.group);
     }
     // the far set: simple at Low and HD, full at Ultra (switching rebuilds the far batches)
-    if (P.far !== farMode) { const f = streets.rebuildFar(P.far); f.group.userData.group = 'far streets'; scene.add(f.group); farMode = P.far; }
+    if (P.far !== farMode) { const f = streets.rebuildFar(P.far); f.group.userData.group = 'far streets'; scene.add(f.group); cullFarStreets(f.group, camera); farMode = P.far; }
     if (parked.quality !== carQuality(qq) || parked.farDetail !== farCars(qq)) {
       // the same cars in the same stalls (same seed), built from the other set of models
       scene.remove(parked.group); disposeParked(parked);
@@ -1077,6 +1080,7 @@ async function main() {
   // is left only by closing it (pagehide, not kept in the back-forward cache); the live game's mount layer calls the
   // same release when it takes the venue down. The rest of the page's release paths are unchanged
   s4Release = () => {
+    lotFolk.dispose();
     sound.dispose();
     if (composer) composer.passes = composer.passes.filter((p) => p !== barLook.grade);   // the grade out of the chain first
     barLook.dispose();
@@ -1137,7 +1141,7 @@ async function main() {
           const group = name.startsWith('parked-') ? name : g2;
           if (m.userData.hiddenCaster) rows.push({ name, group, calls: 1, tris: 0, n: 1 });
           else if (m.isMesh) {
-            const c = (geo.index ? geo.index.count : geo.attributes.position.count), cnt = Math.min(c, geo.drawRange.count);
+            const c = (geo.index ? geo.index.count : geo.attributes.position.count), cnt = Math.min(c, geo.drawRange.count, m.userData.eyeCorners ?? Infinity);
             // a double-sided transparent material is drawn in two passes (back faces, then front) unless forceSinglePass
             const mm = m.material as THREE.Material, twice = !Array.isArray(m.material) && mm.transparent && mm.side === THREE.DoubleSide && !mm.forceSinglePass ? 2 : 1;
             rows.push({ name, group, calls: (Array.isArray(m.material) ? geo.groups.length : 1) * twice, tris: Math.round((cnt / 3) * inst) * twice, n: inst });
@@ -1171,7 +1175,7 @@ async function main() {
       avatar: person ? { lod: person.stats().lod, caster: lod1 ? { name: lod1.name, hidden: !!lod1.userData.hiddenCaster, castShadow: lod1.castShadow, visible: drawn(lod1) } : null, lod0CastShadow: (() => { let c = false; const g0 = person!.group.children.find((g) => g.getObjectByName('hair-cap') || g.getObjectByName('lod0')); g0?.traverse((m) => { if ((m as THREE.Mesh).isMesh && m.castShadow) c = true; }); return c; })() } : null,
       poolSpots: poolSpots.map((l) => (l ? { castShadow: l.castShadow, updating: l.shadow.autoUpdate, drawn: l.shadow.map !== null } : null)),
       poolTris: venue.pool.map((p) => [p.table, p.light].reduce((a, m) => a + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0)),
-      walls: Object.fromEntries(Object.entries(venue.walls).map(([id, w]) => [id, w.full.some((o) => o.visible) ? 'full' : 'cut'])), roof: roofs.every((r) => r.visible),
+      walls: Object.fromEntries(Object.entries(venue.walls).map(([id, w]) => [id, w.full.some((o) => o.visible) ? 'full' : 'cut'])), roof: ceiling.visible && roof.geometry.drawRange.count > venue.hostRoofCorners,
     };
   };
 
@@ -1511,6 +1515,12 @@ async function main() {
     vis() { return visReport(); },
     parkedColliders() { return parked.colliders.map((c) => ({ ax: c.ax, az: c.az, hx: c.hx, hz: c.hz, c: c.c, s: c.s })); },
     lotFolk() { return { ready: lotFolk.ready, folk: lotFolk.report() }; },
+    // The lot normally builds one body per frame. Fully populate it at a
+    // fixed instant for repeatable quality-switch memory measurements.
+    buildLotFolk() {
+      for (let n = lotFolk.count; n > 0 && !lotFolk.ready; n--) lotFolk.update(0, camera.position.x, camera.position.z);
+      return lotFolk.ready;
+    },
     /** S4: the look at this mode (look.ts), the Retro style's state (O15) and the Ultra entitlement (O29) */
     lookInfo() { return { ...barLook.report(), retroModule: 'lot57/retro.ts (Lot 57 P1d, through engine/retro.ts); RS1 (src/game/render/style.ts) not merged', pixelRatio: renderer.getPixelRatio(), scale: PRESET[quality].scale, composer: composer ? composer.passes.map((p, i) => (p === barLook.grade ? 'Grade' : p === gtao ? 'GTAO' : p === bloom ? 'Bloom' : i === 0 ? 'Render' : 'Output') + (p.enabled ? '' : ' (off)')) : null, entitlement: { unlocked: ultraUnlocked, by: entitlement.by }, ultraButton: document.querySelector('#segQ [data-q="ultra"]')?.textContent ?? null }; },
     bakeCube() { return barLook.bake(cubeAt, night, true); },
@@ -1687,14 +1697,19 @@ async function main() {
     /** the parked cars as data: the count, and by kind the instances and their colours (sorted) */
     parkedList() {
       const kinds: Record<string, { n: number; colours: string[] }> = {};
+      const placements: string[] = [], matrix = new THREE.Matrix4();
       for (const m of parked.group.children) {
         const im = m as THREE.InstancedMesh; if (!im.isInstancedMesh || !im.name.endsWith('-paint')) continue;
         const k = im.name.split('-')[1]; kinds[k] ??= { n: 0, colours: [] };
         const c = new THREE.Color();
-        for (let i = 0; i < im.count; i++) { kinds[k].n++; if (im.instanceColor) { im.getColorAt(i, c); kinds[k].colours.push(c.getHexString()); } }
+        for (let i = 0; i < im.count; i++) {
+          kinds[k].n++; im.getMatrixAt(i, matrix);
+          if (im.instanceColor) { im.getColorAt(i, c); kinds[k].colours.push(c.getHexString()); }
+          placements.push([k, c.getHexString(), ...matrix.elements].join(','));
+        }
       }
       for (const k of Object.values(kinds)) k.colours.sort();
-      return { count: parked.count, quality: parked.quality, kinds };
+      return { count: parked.count, quality: parked.quality, kinds, placements: placements.sort() };
     },
     buildAll() { if (wantsLod0(quality)) buildLod0(); return life.crowd.buildAll(); },
     /** a change of graphics as the pause sheet makes it: the switch sheet painted first, the switch behind it; resolves

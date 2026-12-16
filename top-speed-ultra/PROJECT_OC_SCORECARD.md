@@ -30,7 +30,7 @@ carries 3a and the combined total. The changes to 2a and 1b are in #34 and #35. 
 
 | Line | Pts | Now | Full marks | Gap today |
 | --- | ---: | ---: | --- | --- |
-| 3a Frame cost on foot within budget | 8 | 6 | Low/HD/Ultra at both venues inside the phone budget (draws, triangles, memory) with the crowd at Packed, 375 and 1440 | [r5](control/gfx/r5-packed/) at 375, Ultra peaks fell to 281.8 and 291.8 MiB. The patio still hits 429 draws and 2.96M triangles. Wide Ultra exceeds 400 MiB at both venues. Several sports bar views still exceed their budgets. |
+| 3a Frame cost on foot within budget | 8 | 7 | Low/HD/Ultra at both venues inside the phone budget (draws, triangles, memory) with the crowd at Packed, 375 and 1440 | [Round 6](control/gfx/r6-bar/) trims the bar’s 375 Packed peak from 291.8 to 282.8 MiB and HD day calls from 180 to 168. Wide Ultra and the busiest patio views still exceed budget. Combined 375 walking peaks are below 300 MiB with #38 and #39. |
 | 3b Life and sound | 6 | 4 | Crowd that talks, moves, orders and sits; layered ambience (inside, music bleed, street) that changes by time | r4 added lot ambience and talk camera; not checked by ear |
 | 3c Lots, approaches and surroundings | 6 | 4 | Lots with real surfaces, lamps lighting the ground, varied parked cars, people walking to cars | r4 added parking court and lot detail; people to and from cars unverified |
 

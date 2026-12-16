@@ -38,7 +38,7 @@ import { UNIT, POOL_TABLES } from './layout';
 
 /** Lot 57's toon materials, honouring the bar's `retroSkip` (a LOD 0 body's hair cap and hair cards, whose hooks don't
  *  fit a toon shader: the plan's O16): a mesh marked so keeps its own material at Low */
-class BarToon extends Toon {
+export class BarToon extends Toon {
   override one(mesh: THREE.Mesh): boolean {
     if (mesh.userData.retroSkip) return false;
     const was = mesh.material as THREE.Material;
@@ -47,6 +47,14 @@ class BarToon extends Toon {
     // over, so the thin glass and the door leaves (single-pass at HD and Ultra, mats.ts) were drawn twice each at Low,
     // back faces then front: 4 calls more in the pass for the same picture (flat panes)
     if (!Array.isArray(was) && was.forceSinglePass) (mesh.material as THREE.Material).forceSinglePass = true;
+    // Toon.sync follows the colour map only. On re-entry the cached TV
+    // material must also stop sampling the disposed broadcast for its glow.
+    if (mesh.name === 'bar-screens-tv') {
+      const tv = mesh.material as THREE.MeshToonMaterial;
+      const screen = was as THREE.MeshStandardMaterial;
+      tv.map = screen.map;
+      tv.emissiveMap = screen.emissiveMap;
+    }
     return true;
   }
 }
@@ -276,6 +284,16 @@ export class BarLook {
   private relief: BarRelief | null = null;
   private reliefSize = 0;
   private cubeRT: THREE.WebGLCubeRenderTarget | null = null;
+  private filtered: THREE.WebGLRenderTarget | null = null;
+  private releaseCube() {
+    this.applyCube(false);
+    this.filtered?.dispose(); this.filtered = null;
+    this.cubeRT?.dispose(); this.cubeRT = null; this.cubeCam = null;
+  }
+  private syncScreen() {
+    const sc = this.mats.screen, sh = this.screenHi;
+    if (sh.map !== sc.map) { sh.map = sc.map; sh.needsUpdate = true; }
+  }
   private cubeCam: THREE.CubeCamera | null = null;
   private bakedNight = -1;
   /** the HD and Ultra versions of the oak, the vinyl and the pool cloth (physical: clearcoat and sheen at Ultra) */
@@ -473,7 +491,9 @@ export class BarLook {
     this.grade.uniforms.uPunch.value = Math.max(0, P.grade - 1) / 0.35;
     this.grade.uniforms.uVig.value = 0.18 + 0.06 * (P.grade - 1);
     // the reflection cube: HD and Ultra only (Low's materials take the sky's environment, as before)
-    if (!P.cube) this.applyCube(false);
+    if (!P.cube) this.releaseCube();
+    // The broadcast texture changes before the six cube views are rendered.
+    this.syncScreen();
     // entering Low: the toon materials on everything drawn so far, and the pass at the drawing buffer's size
     if (P.retro) {
       if (!this.retro) {
@@ -529,7 +549,7 @@ export class BarLook {
     if (!force && this.cubeRT && this.cubeRT.width === P.cube && Math.abs(night - this.bakedNight) < 0.33) { this.applyCube(true); return false; }
     const t0 = performance.now();
     if (!this.cubeRT || this.cubeRT.width !== P.cube) {
-      this.cubeRT?.dispose();
+      this.releaseCube();
       this.cubeRT = new THREE.WebGLCubeRenderTarget(P.cube, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       this.cubeRT.texture.name = 'interior-cube';
       this.cubeCam = new THREE.CubeCamera(0.1, 80, this.cubeRT);
@@ -553,6 +573,13 @@ export class BarLook {
     this.cubeCam!.update(this.renderer, this.scene);
     this.renderer.shadowMap.needsUpdate = sm;
     for (const o of hidden) o.visible = true;
+    // r160 caches filtered render-target cubemaps without listening for
+    // disposal of the source. Own the filtered target so switching presets
+    // reclaims both allocations. CubeUV bypasses the implicit filter.
+    this.filtered?.dispose();
+    const filter = new THREE.PMREMGenerator(this.renderer);
+    try { this.filtered = filter.fromCubemap(this.cubeRT.texture); }
+    finally { filter.dispose(); }
     this.bakedNight = night; this.bakes++; this.lastBakeMs = performance.now() - t0;
     this.applyCube(true);
     return true;
@@ -561,7 +588,7 @@ export class BarLook {
    *  mode's envGain */
   private cubeMats() { const m = this.mats, h = this.hi; return [h.oak, h.vinyl, h.cloth, m.steel, m.glass, m.doorLeaf, m.floor] as THREE.MeshStandardMaterial[]; }
   private applyCube(on: boolean) {
-    const tex = on && this.cubeRT ? this.cubeRT.texture : null;
+    const tex = on && this.filtered ? this.filtered.texture : null;
     const g = PIPE[this.quality].envGain;
     this.cubeMats().forEach((mt, i) => { if ((mt.envMap === null) !== (tex === null)) mt.needsUpdate = true; mt.envMap = tex; if (tex) mt.envMapIntensity = CUBE_K[i] * g * (i === 6 ? this.floorEnv() : 1); });
   }
@@ -598,9 +625,8 @@ export class BarLook {
     const u = (this.dance.material as THREE.ShaderMaterial).uniforms;
     u.uT.value = this.danceT; u.uOn.value = this.danceOn;
     // the screens at HD and Ultra follow the picture life.ts gives mats.screen, and its brightness (open or not)
-    const sc = this.mats.screen, sh = this.screenHi;
-    if (sh.map !== sc.map) { sh.map = sc.map; sh.needsUpdate = true; }
-    sh.color.setScalar(this.open ? 0.92 + 0.22 * this.night : 0.03);
+    this.syncScreen();
+    this.screenHi.color.setScalar(this.open ? 0.92 + 0.22 * this.night : 0.03);
     // the pendants' cones (HD, Ultra) and their dust (Ultra) while the room is open: brighter after dark
     const P = PIPE[this.quality], lit = this.open ? 0.45 + 0.55 * this.night : 0;
     this.cones.visible = P.cones && lit > 0;
@@ -632,7 +658,7 @@ export class BarLook {
     for (const mt of [m.floor, this.hi.oak] as THREE.MeshStandardMaterial[]) if (mt.defines && 'BOX_PROJECT' in mt.defines) { delete mt.defines.BOX_PROJECT; mt.needsUpdate = true; }
     disposeRelief(this.relief); this.relief = null; this.reliefSize = 0;
     this.sisal?.dispose(); this.sisal = null; this.sisalSize = 0;
-    this.cubeRT?.dispose(); this.cubeRT = null; this.cubeCam = null;
+    this.releaseCube();
     for (const mt of Object.values(this.hi)) mt.dispose();
     this.screenHi.dispose();
     for (const o of [this.dance, this.cones, this.dust] as (THREE.Mesh | THREE.Points)[]) { this.scene.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
