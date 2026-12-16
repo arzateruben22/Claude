@@ -119,6 +119,13 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
   #ifdef RETRO_NIGHT
     rAmb = max( rAmb, RETRO_NIGHT ); rFloor = max( rFloor, RETRO_NIGHT );
   #endif
+  // (the cars garage pass, a material's userData.retroFloor: at night the shade's lift and the floor light on it times
+  // this, by day nothing (uRetroFloor is the night's own: zero by day, its blue 0.25 at full night). The Vela E's white
+  // paint took both at full albedo and its bonnet drew as a lilac sheet over the lit road at night)
+  #ifdef RETRO_FLOOR_K
+    float rNightK = mix( 1.0, RETRO_FLOOR_K, clamp( uRetroFloor.b * 4.0, 0.0, 1.0 ) );
+    rAmb *= rNightK; rFloor *= rNightK;
+  #endif
   reflectedLight.indirectDiffuse += ( irradiance * uRetroAmbient * rAmb + uRetroFloor * rFloor ) * BRDF_Lambert( material.diffuseColor );
   // (cars pass 1, a material's userData.retroSkyShade, the OC Hypercar's paint from the seat: within 3.5 m of the eye, easing
   // out by 5.5 m (the seat's and the hood camera's bonnet, not the chase camera's car), never darker than the sky's light
@@ -483,6 +490,7 @@ export class Stylizer {
     if (mark) defines.RETRO_MARK = '';
     if (typeof m.userData.retroSkyShade === 'number') defines.RETRO_SKY_SHADE = m.userData.retroSkyShade.toFixed(3);   // (cars pass 1: LIGHTS_PARS)
     if (typeof m.userData.retroPaintSky === 'number') defines.RETRO_PAINT_SKY = m.userData.retroPaintSky.toFixed(3);   // (the cars garage pass: RIM)
+    if (typeof m.userData.retroFloor === 'number') defines.RETRO_FLOOR_K = m.userData.retroFloor.toFixed(3);   // (the cars garage pass: LIGHTS_PARS)
     // (freeway pass 4: a material's own albedo here, userData.retroAlbedo times its colour: the oleander, props' shrub)
     // (as a tint, so sync() keeps it)
     if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }
