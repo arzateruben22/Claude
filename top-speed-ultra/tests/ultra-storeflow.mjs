@@ -32,6 +32,29 @@ try{
       await pg.waitForFunction(rev=>window.wallet().revision>rev,revision);
     };
     const read=()=>pg.evaluate(()=>window.wallet());
+    if(region==='US'&&age===24){
+      await click('Cases');
+      const labels=await pg.locator('.ur-odds .oc-rank').allTextContents();
+      assert.deepEqual(labels,['Common','Rare','Epic','Ultra']);
+      await pg.waitForFunction(()=>[...document.querySelectorAll('.oc-rank img')].every(n=>n.naturalWidth>0));
+      assert.equal(await pg.locator('.ur-scroll').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+      const list=pg.locator('.ur-scroll');
+      const tile=pg.locator('[data-look=aurora_shift_set]');
+      await tile.evaluate(n=>n.scrollIntoView({block:'center'}));
+      const offset=await list.evaluate(n=>n.scrollTop);
+      assert.ok(offset>60);
+      await tile.click();
+      await pg.waitForSelector('.ur-kicker');
+      assert.equal(await pg.locator('.ur-kicker .oc-rank').textContent(),'Ultra');
+      await pg.locator('[data-ultra-back]').click();
+      await pg.waitForSelector('.ur-odds');
+      assert.ok(Math.abs(await list.evaluate(n=>n.scrollTop)-offset)<=2);
+      await click('Pass');await click('Cases');
+      assert.ok(Math.abs(await list.evaluate(n=>n.scrollTop)-offset)<=2);
+      await pg.locator('.ur nav [aria-current]').press('ArrowRight');
+      await pg.waitForSelector('.ur-level');
+      assert.equal(await pg.locator('.ur nav [aria-current]').innerText().then(s=>s.toLowerCase()),'pass');
+    }
     await click('Wallet');await review('starter');
     assert.equal(await pg.locator('.ur-odds>div').count(),4);
     await pg.fill('[name=month]','1');await pg.fill('[name=year]',String(new Date().getFullYear()-age));
@@ -64,5 +87,5 @@ try{
     assert.equal((await read()).gems,0);
     await pg.close();
   }
-  console.log('PASS starter, odds × 3, reveal, pack bonus, Club and cancellation, Pass, projects, equip, US minor and Belgium gates');
+  console.log('PASS rank order, scroll restoration, keyboard navigation, starter, odds × 3, reveal, pack bonus, Club and cancellation, Pass, projects, equip, US minor and Belgium gates');
 }finally{await browser.close();}

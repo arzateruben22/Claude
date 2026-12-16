@@ -50,6 +50,7 @@ import { has } from '../store/entitlements';
 import { FoundersCollection } from './Founders';
 import type { StageLook } from '../game/Game';
 import { OcLockup } from './Mark';
+import {returnToRewards as returnAfterPreview} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
 import { takeGpuRisk } from '../game/render/budget';
@@ -285,7 +286,19 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (reshape) { if (sheetBody.current && !reducedMotion()) setEntering(true); return; }
     if (crossFade(sheetMain.current, sheetBody.current, ghost.current, ghostTimer)) setEntering(true);
   }, []);
-  const setPanel = useCallback((p: Panel) => { if (p !== panelNow.current) { fade(!inSheet(p) || !inSheet(panelNow.current)); panelNow.current = p; } setPanelState(p); }, [fade]);
+  const setPanel = useCallback((p: Panel) => {
+    const previous=panelNow.current;
+    if(p===null&&previous==='garage'&&returnAfterPreview())p='store';
+    if(p!==previous){
+      // A fitting or garage preview has one transition. Avoid flashing
+      // the underlying menu or replaying its entrance on the return trip.
+      const preview=(v:Panel)=>v==='garage'||v==='cast';
+      if((preview(p)&&previous==='store')||(preview(previous)&&p==='store'))switched.current=true;
+      else fade(!inSheet(p)||!inSheet(previous));
+      panelNow.current=p;
+    }
+    setPanelState(p);
+  }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
 
   const toast = useCallback((text: string, kind = 'info') => {
@@ -471,6 +484,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (e.code==='Escape' && panel==='store') {
+        const up=document.querySelector<HTMLButtonElement>('[data-ultra-back]');
+        if(up){up.click();e.stopImmediatePropagation();return;}
+      }
       if (e.code === 'Escape' && moreOpen) { setMoreOpen(false); e.stopPropagation(); return; }
       if (e.code === 'Escape' && panel) { setPanel(null); e.stopPropagation(); }
       // Enter drives from the menu, unless it is pressing a focused control (that control gets it)

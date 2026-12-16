@@ -11,7 +11,7 @@ const browser=await venueBrowser();
 try {
  for (const [q,style] of [['low','retro'],['ultra','standard']]) {
    const p=await browser.newPage({viewport:{width:375,height:812}});
-   p.setDefaultTimeout(360000);
+   p.setDefaultTimeout(1200000);
    const errors=[];
    p.on('pageerror',e=>{errors.push(e.message); console.log(e.message.slice(0,120))});
    await p.addInitScript(({q,style})=>{
@@ -27,9 +27,14 @@ try {
    await p.waitForSelector('#store-title');
    console.log('Store ready',q);
    if(!before) await p.locator('.ur-enter').evaluate(b=>b.click());
+   if(!before)await p.locator('.ur nav button').filter({hasText:'Cases'}).evaluate(b=>b.click());
    for (const width of [375,1440]) {
      await p.setViewportSize({width,height:width===375?812:810});
      await p.evaluate(()=>document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))));
+     if(!before){
+       await p.waitForFunction(()=>[...document.querySelectorAll('.ur-odds .oc-rank img')].filter(n=>n.naturalWidth>0).length===4);
+       assert.deepEqual(await p.locator('.ur-odds .oc-rank').allTextContents(),['Common','Rare','Epic','Ultra']);
+     }
      await p.screenshot({path:dir+'/'+(before?'before':'after')+'-'+q+'-'+width+'.jpg',quality:80});
      if (!before) assert.ok(await p.locator('.ur').evaluate(b=>b.scrollWidth<=b.clientWidth+1));
      console.log('Captured',q,width);

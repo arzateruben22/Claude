@@ -1,3 +1,4 @@
+import {takeRewardRoute} from '../ultra/returnRoute';
 import { Rewards } from '../ultra/Rewards';
 // The store: optional extras, sold honestly. The catalog's listed items (src/store/catalog.json; catalog.ts STORE_LIST,
 // the owner's trim of 2026-11-16 and its update of 2026-11-17: a character pack when there is one, the Founders package
@@ -49,7 +50,8 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   const [serverSale, setServerSale] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [signin, setSignin] = useState(false);
-  const [rewards,setRewards]=useState(false);
+  const [fromPreview,setFromPreview]=useState(takeRewardRoute);
+  const [rewards,setRewards]=useState(!!fromPreview);
   const top = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => onStoreChange(() => bump((n) => n + 1)), []);
@@ -115,7 +117,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   };
 
   const owned = list();
-  if(rewards)return <Rewards game={game} back={()=>setRewards(false)} signIn={()=>{setRewards(false);setSignin(true);}}/>;
+  if(rewards)return <Rewards game={game} initial={fromPreview} back={()=>{setFromPreview(null);setRewards(false);}} signIn={()=>{setRewards(false);setSignin(true);}}/>;
   return (
     <>
       <div className="overlay center store">
