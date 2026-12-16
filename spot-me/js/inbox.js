@@ -872,6 +872,15 @@ export function initSessions(ctx) {
 const BAR_VIEWS = ["feed", "partners", "you"], BAR_DONE_MS = 3000;
 /** "starts in 12 min" · "starts now" · "started 8 min ago" */
 export const startsLabel = (startsAt, now) => { const c = countdown(startsAt, now); return c.startsWith("started") ? c : `starts ${c}`; };
+/* the line in parts, so a narrow phone keeps it to one line: the "what" shortens with an ellipsis, "starts " drops (CSS),
+   the time stays whole. textContent still reads the full "Bench with Dev P. · starts in 12 min". */
+function nbParts(what, when) {
+  const span = (cls, t) => { const s = document.createElement("span"); s.className = cls; s.textContent = t; return s; };
+  if (!when) return [span("nb-what", what)];
+  const m = /^starts (.*)$/.exec(when);
+  const w = span("nb-when", ""); if (m) w.append(span("nb-starts", "starts "), m[1]); else w.textContent = when;
+  return [span("nb-what", what), span("nb-sep", " · "), w];
+}
 /** ctx: { $, toast, view(), nav(hash), scrollTo(id) (Sessions), kick() (pulse now) }. Returns { take(bar), draw() }. */
 export function initNowBar(ctx) {
   const { $, toast } = ctx;
@@ -885,8 +894,10 @@ export function initNowBar(ctx) {
     el.hidden = !on; document.body.classList.toggle("has-now-bar", on);
     if (!on || Date.now() < doneUntil || busy) return;
     el.classList.remove("is-done"); btn.hidden = false; btn.disabled = false;
-    const txt = item.type === "checkin" ? `${item.focus}${item.with ? ` with ${item.with}` : ""} · ${startsLabel(item.starts_at, serverNow())}` : item.ask ? `${item.with} asked you to train` : `${item.with} wants to join ${item.focus}`;
-    if (line.textContent !== txt) line.textContent = txt;   // not a live region: the countdown is never read out on its own
+    const what = item.type === "checkin" ? `${item.focus}${item.with ? ` with ${item.with}` : ""}` : item.ask ? `${item.with} asked you to train` : `${item.with} wants to join ${item.focus}`;
+    const when = item.type === "checkin" ? startsLabel(item.starts_at, serverNow()) : "";
+    const txt = when ? `${what} · ${when}` : what;
+    if (line.textContent !== txt) line.replaceChildren(...nbParts(what, when));   // not a live region: the countdown is never read out on its own
     btn.textContent = item.type === "checkin" ? "I'm here" : "View";
     // announce the moments that matter once: the bar appearing (or changing to another item), not every tick
     const key = `${item.type}:${item.id}`;

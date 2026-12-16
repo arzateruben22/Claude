@@ -1383,6 +1383,22 @@ body.has-now-bar .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   body.has-now-bar { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
   body.has-now-bar .toast { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
 }
+/* QC: on a narrow phone the now-bar is one line ("Bench with De… · in 24 min"), and the chrome around it gives back height */
+@media (max-width: 420px) {
+  .now-bar { min-height: 52px; padding: 4px 4px 4px 14px; gap: 10px; }
+  .now-bar .nb-line { display: flex; align-items: baseline; white-space: nowrap; font-size: 14px; }
+  .now-bar .nb-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .now-bar .nb-sep { flex: none; white-space: pre; }
+  .now-bar .nb-when { flex: none; }
+  .now-bar .nb-starts { display: none; }
+  .now-bar .btn { padding-inline: 14px; }
+}
+@media (max-width: 380px) {
+  .site-header > .inner { height: 56px; }
+  .bottom-nav.bn-expand { padding-block: 6px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .now-bar { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  body.has-now-bar { padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px)); }
+}
 /* a host's people, one line each with Remove */
 .lk-ppl { list-style: none; margin: 2px 0 0; padding: 0; display: grid; }
 .lk-person { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; }
