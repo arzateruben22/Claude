@@ -64,8 +64,10 @@
 .ur .ur-tile[data-rank] small {font-weight:500;color:#ccd8ea;font-size:13px;text-transform:none}
 .ur .ur-tile[data-rank] span.oc-rank>img {width:28px;height:28px}
 .ur .ur-odds>div {align-items:center;line-height:1.3;padding:12px 0}
-.ur .ur-odds>div>b {display:flex;align-items:center;justify-content:space-between;flex:0 0 126px;gap:5px}
-.ur .ur-odds>div strong {color:var(--rank);font-size:16px}
+.ur .ur-odds>div>b {display:flex;align-items:center;justify-content:space-between;flex:0 0 154px;gap:8px}
+.ur .ur-odds>div strong {color:var(--rank);font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ur .ur-stock {display:flex;flex-wrap:wrap;gap:3px 16px}
+.ur .ur-stock span {white-space:nowrap}
 .ur .ur-odds>div>span {color:#dce6f5;font-size:13px}
 .ur .ur-odds aside {margin:6px 0;padding:10px;background:#091321;border-radius:10px}
 .ur-kicker {display:flex;gap:14px;align-items:center}

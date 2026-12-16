@@ -34,7 +34,7 @@ function Odds({s,review=false}:{s:Ledger;review?:boolean}){
   const next=s.cases[0];
   return <section className="ur-odds">
     <small>Exact odds · next case</small>
-    {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100}%</strong></b>
+    {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
       <span>{r.bonus?r.bonus+' Style Credits':r.items.map(i=>item(i).name+' '+(r.bp/100/r.items.length)+'%').join(' · ')}</span></div>)}
     {review&&<aside><p>Epic or better · {s.epicMisses}/{GUARANTEE.epic} misses<br/>At most {most(epicIn)}</p>
     <p>Ultra · {s.ultraMisses}/{GUARANTEE.ultra} misses<br/>At most {most(ultraIn)}</p>
@@ -278,7 +278,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       }
       return <>
         <div className="ur-hero"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
-          <h2>After Hours</h2><p>{s.cases.length} unopened · {s.styleCredits} Style Credits</p></div>
+          <h2>After Hours</h2><p className="ur-stock"><span>{s.cases.length} unopened</span><span>{s.styleCredits} Style Credits</span></p></div>
         {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
         <Odds s={s}/>
         <button className="ur-main" disabled={!canOpen||!s.cases.length} onClick={()=>ask({type:'open'},'Open one case')}>Review open · Free</button>

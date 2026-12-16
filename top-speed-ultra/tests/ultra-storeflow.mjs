@@ -38,6 +38,14 @@ try{
       assert.deepEqual(labels,['Common','Rare','Epic','Ultra']);
       await pg.waitForFunction(()=>[...document.querySelectorAll('.oc-rank img')].every(n=>n.naturalWidth>0));
       assert.equal(await pg.locator('.ur-scroll').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+      for(const width of [1440,375]){
+        await pg.setViewportSize({width,height:812});
+        const intact=await pg.locator('.ur-odds strong').evaluateAll(items=>items.length===4&&items.every(item=>{
+          const r=document.createRange();r.selectNodeContents(item);
+          return r.getClientRects().length===1&&item.getBoundingClientRect().right<=item.parentElement.getBoundingClientRect().right+1;
+        }));
+        assert.ok(intact,'Each percentage fits its rank column at '+width);
+      }
       const list=pg.locator('.ur-scroll');
       const tile=pg.locator('[data-look=aurora_shift_set]');
       await tile.evaluate(n=>n.scrollIntoView({block:'center'}));
