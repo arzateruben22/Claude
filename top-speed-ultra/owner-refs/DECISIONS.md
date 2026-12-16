@@ -1137,6 +1137,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   and the OC Hypercar Founder Edition keep a deadline, moved from December 31, 2026 to March 31, 2027, 11:59:59 PM
   Pacific. No sale has happened (the store has only been in test mode), so moving it breaks no promise.
 
+## 2026-12-15 ~7:50 PM PT · Owner on the release order
+- Owner, verbatim: "And after that we just wait ?" / "So wait for ChatGPT to finish its update, we push it live, and
+  then install everything on the Mac and submit ?" Claude: yes, with the Mac set up in parallel (Xcode is a long
+  download); the app build is made from the same code, so Codex's final round goes into the app too.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
