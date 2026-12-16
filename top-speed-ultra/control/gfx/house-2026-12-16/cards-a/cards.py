@@ -50,8 +50,8 @@ card('tyre-shop', 'hubcap-clock', '''
 <path d="M62.8 73A66 66 0 0 1 142.6 44" fill="none" stroke="#EEF2F6" stroke-width="6"/>
 <path d="M185 117.5A66 66 0 0 1 77.6 156.6" fill="none" stroke="#8A94A3" stroke-width="7"/>
 <circle cx="120" cy="106" r="58" fill="#A3ADBA"/>
-<circle cx="120" cy="106" r="40" fill="none" stroke-width="20" stroke-dasharray="4 27.42" stroke-dashoffset="-13.7"/>
-<circle cx="120" cy="106" r="40" fill="none" stroke="#2E333B" stroke-width="15" stroke-dasharray="4 27.42" stroke-dashoffset="-13.7"/>
+<circle cx="120" cy="106" r="40" fill="none" stroke-width="20" stroke-dasharray="4 27.4" stroke-dashoffset="-13.7"/>
+<circle cx="120" cy="106" r="40" fill="none" stroke="#2E333B" stroke-width="15" stroke-dasharray="4 27.4" stroke-dashoffset="-13.7"/>
 <path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke-width="9"/>
 <path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke="$A" stroke-width="5"/>
 <path d="M120 106l-24-14M120 106l36-21" stroke-width="10"/>
@@ -159,7 +159,7 @@ card('tyre-shop', 'shop-tee', '''
 <path d="M78 84l18-6M50 104l20-18" stroke="#F7C764" stroke-width="4"/>
 <path d="M76 178q44 6 88 0" fill="none" stroke="#B97F1E" stroke-width="2"/>
 <circle cx="120" cy="130" r="17" fill="none" stroke-width="8"/>
-<circle cx="120" cy="130" r="22.5" fill="none" stroke-width="4" stroke-dasharray="4 3.07" stroke-linecap="butt"/>
+<circle cx="120" cy="130" r="22.5" fill="none" stroke-width="4" stroke-dasharray="4 3.1" stroke-linecap="butt"/>
 <circle cx="120" cy="130" r="5" fill="$D"/>
 <path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke-width="7"/>
 <path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke="#B9C2CE" stroke-width="3"/>
@@ -188,7 +188,7 @@ card('tyre-shop', 'mounted-and-balanced', '''
 <rect x="60" y="30" width="120" height="158" fill="#2A2F37"/>
 <g clip-path="url(#$P-k)" stroke="none">
 <rect x="66" y="36" width="108" height="146" fill="$A"/>
-<circle cx="120" cy="108" r="50" fill="none" stroke="#FFCF6E" stroke-width="100" stroke-dasharray="9.82 9.82" stroke-linecap="butt"/>
+<circle cx="120" cy="108" r="50" fill="none" stroke="#FFCF6E" stroke-width="100" stroke-dasharray="9.8 9.8" stroke-linecap="butt"/>
 <rect x="66" y="152" width="108" height="30" fill="#2E333B"/>
 </g>
 <rect x="66" y="36" width="108" height="146" fill="none"/>
@@ -204,27 +204,33 @@ card('tyre-shop', 'mounted-and-balanced', '''
 ''', shadow=(120, 190, 66, 6), defs='<clipPath id="$P-k"><rect x="66" y="36" width="108" height="146"/></clipPath>')
 
 card('tyre-shop', 'wipe-your-hands', '''
-<path d="M150 50q18-6 34 0M162 38q10-4 22 0M56 194q-14 4-26 0" fill="none" stroke="#FFD27E" stroke-width="4"/>
-<use href="#$P-h" transform="matrix(-1 0 0 1 240 56)"/>
-<path d="M96 112l58 6l4 40q-8 10-16 0q-10 12-18 0q-10 12-18-2z" fill="#C9443A"/>
-<path d="M99 124l57 6" stroke="#F1E7DA" stroke-width="3"/>
-<use href="#$P-h"/>
-''', shadow=(120, 196, 54, 6), defs='''
-<g id="$P-h">
-<path d="M28 74l56-6q16-4 32 0l54 4q20 2 20 16t-20 14l-38 4q8 10-2 16q-12 4-26-8l-20-6l-56-2z" fill="$A"/>
-<path d="M140 80h32M140 88h38M140 96h34" stroke="#C4862A" stroke-width="2.5"/>
-<path d="M94 72q14-4 28 0" stroke="#FFD27E" stroke-width="4"/>
-<path d="M28 70h14v40H28z" fill="#C4862A"/>
-</g>''')
+<path d="M188 92q10 12 0 26M202 98q8 10 0 18M46 100q-9 12 0 26" fill="none" stroke="#FFD27E" stroke-width="4"/>
+<g transform="translate(8 0)">
+<path d="M62 190V104q0-46 17-48q16 0 16 16v46l9-10q7-6 10 1l-13 38q-5 12-6 42z" fill="$A"/>
+<path d="M70 64v34M78 60v38M86 62v36" stroke="#C4862A" stroke-width="2.5"/>
+<path d="M66 106q0-30 4-40" stroke="#FFD27E" stroke-width="4"/>
+<path d="M62 176h34v14H62z" fill="#C4862A"/>
+</g>
+<path d="M150 140l42 58h-34l-26-50z" fill="$A"/>
+<path d="M160 152l26 38" stroke="#C4862A" stroke-width="4"/>
+<path d="M62 112l48-10l34 16l-4 30l-8-6l-8 10l-8-10l-8 8l-6-12l-38 6z" fill="#C9443A"/>
+<path d="M64 124l46-8l32 14" fill="none" stroke="#F1E7DA" stroke-width="3"/>
+<path d="M80 138l24-4" stroke="#9C3029" stroke-width="3"/>
+<rect x="130" y="106" width="42" height="44" rx="14" fill="$A"/>
+<path d="M132 118h13M132 128h13M132 138h13" stroke="#C4862A" stroke-width="2.5"/>
+<path d="M138 110q6-12 22-8l6 8z" fill="$A"/>
+<path d="M150 106q8-2 14 2" stroke="#FFD27E" stroke-width="3"/>
+''', shadow=(124, 196, 58, 6))
 
 card('tyre-shop', 'tread-mark', '''
-<rect x="44" y="36" width="152" height="152" rx="12" fill="#22262D"/>
-<rect x="56" y="48" width="128" height="128" rx="5" fill="none" stroke-width="18" stroke-dasharray="11 6" stroke-linecap="butt"/>
-<rect x="56" y="48" width="128" height="128" rx="5" fill="none" stroke="#3B414B" stroke-width="14" stroke-dasharray="11 6" stroke-linecap="butt"/>
-<path d="M48 176V50q0-10 10-10h128" fill="none" stroke="#5A6372" stroke-width="3"/>
-<rect x="68" y="60" width="104" height="104" rx="3" fill="$A"/>
-<rect x="72" y="64" width="96" height="96" fill="url(#$P-l)"/>
+<rect x="44" y="36" width="152" height="152" rx="12" fill="#262A31"/>
+<path d="M44 48q0-12 12-12h128q12 0 12 12v128q0 12-12 12H56q-12 0-12-12zM68 60v104h104V60z" fill="url(#$P-t)" fill-rule="evenodd" stroke="none"/>
+<rect x="44" y="36" width="152" height="152" rx="12" fill="none"/>
+<path d="M49 178V50q0-9 9-9h126" fill="none" stroke="#6A7484" stroke-width="3"/>
+<rect x="66" y="58" width="108" height="108" rx="3" fill="$A"/>
+<rect x="71" y="63" width="98" height="98" fill="url(#$P-l)"/>
 ''', shadow=(120, 190, 80, 7), defs='''
+<pattern id="$P-t" width="16" height="13" patternUnits="userSpaceOnUse" x="40" y="36"><path d="M1 11l7-7l7 7" fill="none" stroke="#4E5664" stroke-width="5"/></pattern>
 <linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#9AA6B8"/><stop offset=".6" stop-color="#4E5869"/><stop offset="1" stop-color="#363D49"/></linearGradient>''')
 
 
@@ -399,9 +405,9 @@ card('diamond-nights', 'bulb-marquee', '''
 <path d="M196 46v134q0 8-8 8H54" fill="none" stroke="#8A2A40" stroke-width="4"/>
 <rect x="63" y="55" width="114" height="114" rx="3" fill="$A"/>
 <rect x="67" y="59" width="106" height="106" fill="url(#$P-l)"/>
-<rect x="52" y="44" width="136" height="136" fill="none" stroke-width="15" stroke-dasharray="0 19.43"/>
-<rect x="52" y="44" width="136" height="136" fill="none" stroke="$A" stroke-width="11" stroke-dasharray="0 19.43"/>
-<rect x="50.5" y="42.5" width="136" height="136" fill="none" stroke="#FFF6D8" stroke-width="4" stroke-dasharray="0 19.43"/>
+<rect x="53.5" y="45.5" width="133" height="133" fill="none" stroke-width="15" stroke-dasharray="0 19"/>
+<rect x="53.5" y="45.5" width="133" height="133" fill="none" stroke="$A" stroke-width="11" stroke-dasharray="0 19"/>
+<rect x="52" y="44" width="133" height="133" fill="none" stroke="#FFF6D8" stroke-width="4" stroke-dasharray="0 19"/>
 ''', shadow=(120, 193, 84, 7), defs='''
 <linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#F6DDB0"/><stop offset=".55" stop-color="#9A7AB8"/><stop offset="1" stop-color="#55408C"/></linearGradient>''')
 
@@ -448,11 +454,11 @@ card('game-night', 'dartboard-cabinet', '''
 <path d="M84 172V42h72" fill="none" stroke="#C98C58" stroke-width="3"/>
 <rect x="86" y="44" width="68" height="104" fill="#1E3550"/>
 <circle cx="120" cy="96" r="32" fill="#14202A"/>
-<circle cx="120" cy="96" r="13" fill="none" stroke="#F2EBDD" stroke-width="26" stroke-dasharray="4.08 4.08" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+<circle cx="120" cy="96" r="13.1" fill="none" stroke="#F2EBDD" stroke-width="26.2" stroke-dasharray="4.1 4.1" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
 <circle cx="120" cy="96" r="26" fill="none" stroke="$A" stroke-width="4"/>
-<circle cx="120" cy="96" r="26" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.17 8.17" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+<circle cx="120" cy="96" r="26.1" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.2 8.2" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
 <circle cx="120" cy="96" r="16" fill="none" stroke="$A" stroke-width="3"/>
-<circle cx="120" cy="96" r="16" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5.03 5.03" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+<circle cx="120" cy="96" r="15.9" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
 <circle cx="120" cy="96" r="26" fill="none"/>
 <circle cx="120" cy="96" r="5" fill="$A"/><circle cx="120" cy="96" r="2.5" fill="#E8574A" stroke="none"/>
 <path d="M126 88l20-18" stroke-width="3"/>
