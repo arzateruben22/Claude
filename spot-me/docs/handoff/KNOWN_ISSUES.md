@@ -133,6 +133,21 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (5) The demo counts its 20 saves an hour in the store (`me.mood_saves`), not per device or address like the server.
     (6) The 24 hours are measured on the server's clock when read; a mood saved just before midnight still shows next day.
 
+39. **Gym photos (slice PHOTO): what it leaves.** (1) A web page can't prove a photo was just taken: `capture` opens the
+    camera on phones, but a browser may still offer the library, and location comes from the phone. The server repeats
+    every check (status At the gym at that gym, within 250 m, fix accuracy 250 m or better, 12 kept, 6 a day, the pause)
+    and stamps the time itself, so a photo can't be posted for a gym the member isn't at, but it can be an older picture.
+    (2) Screening needs the owner's AWS keys as Supabase function secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+    optional `AWS_REGION`, default us-west-2; an IAM user allowed only `rekognition:DetectModerationLabels`). Without them
+    every photo stays "being checked" (pending, visible only to its owner) and the reminders cron retries 20 at a time;
+    the setup script doesn't set them. (3) Demo screening is simulated: every demo photo passes and says "Sample:
+    screening runs on the live site". (4) Stamps use America/Los_Angeles for every gym (all listed gyms are in California).
+    (5) The server also accepts a photo while the status is Need a spotter at that gym (both set `gym_until`); the page
+    only offers Add photo on At the gym. (6) Refused and deleted rows are kept (images are removed) and never purged.
+    (7) Images are read through signed links that last an hour; a sheet left open longer shows a broken image until
+    redrawn. (8) Explicit content is refused; partial nudity labels that gym wear triggers are allowed (`PHOTO_RULES` in
+    `photo-rules.js`), so the line is the provider's labels at 60% confidence.
+
 31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
     (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
     countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
@@ -150,6 +165,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice PHOTO): **Gym photos.** "Add a photo" shows on You and the Online panel only while the status is At
+  the gym at a listed gym; it opens the camera, asks for location then, refuses farther than 250 m or a fix rougher than
+  250 m, and the server checks it all again, strips EXIF and stamps "Gym · City · date · time" on the gym's clock. Photos
+  go to a private quarantine bucket, are screened by AWS Rekognition (explicit refused, gym wear allowed, pending when the
+  provider is down), and three refusals in 24 hours pause uploads for 24 hours and put an automatic report in the
+  moderator queue with an email. 12 kept, 6 a day, three reports hide one, owners delete. A Photos row on the profile and
+  You, a viewer with the stamp and Report; blocked pairs never see each other's photos. Tests: `test-photos.mjs`, PHOTO in
+  `test-spotme`, `test-train`, `test-sql`, `test-demo` and the e2e PHOTO section.
 - Dec 2026 (Slice MOOD): **"How are you feeling?" on the Feed (owner request, Dec 15).** A slim card under the Feed's head
   for signed-in members (one 16 px field, a live n/29 counter, a quiet Save; Edit and Clear once set). One shared rule,
   `checkMood` (under 30 characters counted as code points, one line, blank clears, no phone, email, handle, link or "dm

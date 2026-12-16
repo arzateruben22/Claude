@@ -40,7 +40,7 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 - **Sessions:** Review your partners (people you trained with in the last 14 days), hosting and joined sessions, edit/delete,
   add to calendar (.ics + private calendar feed), Test Days with witnessed results.
 - **You:** profile, stats and level (bumper-plate colours, standards by sex and bodyweight), progress charts, streaks,
-  records, settings, account deletion.
+  records, gym photos (up to 12, added only while At the gym there, screened, stamped), settings, account deletion.
 - **Partner reviews:** 4 steps (How'd it go → Shout-outs → Note → Done); no-shows to moderators only; profile summaries the
   reviewed person can hide; 3D wall of real recent reviews for signed-out visitors.
 - **Trust and safety:** leaderboards rank only what a partner confirmed or a Test Day witnessed; flags for implausible
@@ -76,6 +76,15 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice PHOTO, gym photos (Dec 16, 2026).** Shared rules `js/photo-rules.js` (byte-identical in `_shared/`): 250 m and
+  a 250 m accuracy limit, the stamp on the gym's clock, limits (12 kept, 6 a day, a 24 h pause after 3 refusals), the
+  screening verdict and a JPEG cleaner that drops EXIF. Server: `photos`, `photo_add`, `photo_delete` in `spotme`;
+  `_shared/photos.ts` (SigV4 Rekognition DetectModerationLabels; pending when no keys or the provider fails, re-screened
+  by `spotme-reminders`); photo reports (hide at 3), moderator queue and ban in `spotme-train`; `lift_photos` and two
+  private buckets in `schema.sql`. App: `js/portfolio.js`, `js/photo-store.js` (both in `SHELL`), the Photos row on You
+  and the profile, the add sheet and viewer, "Add a gym photo" on the Online panel; demo stores images in IndexedDB with
+  five drawn samples. KNOWN #39 lists what's left (AWS keys are the owner's to add). `CACHE` spotme-v38. npm test 462
+  (26 new), e2e 398 (16 new; the full run found GC-E13 failing at some hours of the day, a clash with the seeded Leo lock-in that predates PHOTO, fixed with `dropLeo` and rechecked alone). Not deployed.
 - **Slice MOOD, "How are you feeling?" on the Feed (Dec 16, 2026; owner request Dec 15).** A slim card under the Feed's
   head for signed-in members: one 16 px field, a live n/29 counter, a quiet Save (the coral stays on Log workout), then
   "You're feeling “…”" with Edit and Clear (`js/mood.js`, new in `SHELL`). One shared rule in `levels.js`: `checkMood`
