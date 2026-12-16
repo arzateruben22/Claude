@@ -1247,6 +1247,10 @@ nothing else touches: slice 3's screens (crate slots, bench, porch, mailbox, ope
 and Counter; `claude/house-ui-2026-12-16`) and the art for all 80 cards (two agents, four collections each;
 `claude/house-cards-{a,b}-2026-12-16`). The machine (4 CPUs) is the limit for rendering work.
 
+### 2026-12-16 ~9:00 AM PT · "ETA now ?"
+
+The owner asked for updated ETAs. Answered in chat from the branches' commits and the workflows' journals; no decision.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
