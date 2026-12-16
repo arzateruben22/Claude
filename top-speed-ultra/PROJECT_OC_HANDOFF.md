@@ -16,6 +16,8 @@ other ones as well too." Brief `owner-refs/briefs/cars-graphics-2026-12-16.md`. 
 Retro Low and Ultra, chase/hood/seat/garage, day and night) → two fix branches (`claude/cars-paid-2026-12-16`: OC
 Hypercar, Rovente; `claude/cars-garage-2026-12-16`: Rossini GT, Folata, Tempesta, Vela E) → one adversarial review
 each, one repair round → merge, QC, publish. Proof in `control/gfx/cars-2026-12-16/`.
+Started ~11:45 PM PT as workflow run `wf_7ebd3e92-9ce` (start build frozen at `a4f195300`). The fix branches are local
+(not pushed) until review; if this session is gone, rerun from the brief.
 
 ## Smoothness everywhere · owner 2026-12-15 ~10:40 PM PT · Codex round 7 + Fable queue
 
