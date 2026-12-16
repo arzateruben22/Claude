@@ -1,6 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
+import { fitted, study, watchBodywork, type Design, type View } from '../ultra/atelier';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
@@ -1508,7 +1509,8 @@ export class Game {
     this.earnCap = earnCapFor(c, mode);
     // a car whose tune has no ability of its own never keeps the hypercar's (it is latched again at the next start)
     if (this.hyper.live && tuneFor(c, mode).ability !== 'hyper') this.setHyper(false);
-    this.configureCar();
+    // start() banks the prior run before publishing the new mode. Match the tune already selected above.
+    this.configureCar(mode);
     if (this.attract) this.syncAtmosphere();   // the menu's attract drive takes the car's atmosphere
     // chosen in the garage: the Founder Edition's lights wake
     if (c.id === FOUNDER_CAR && was !== c.id) this.wakeFounder();
@@ -1588,6 +1590,22 @@ export class Game {
     const r = this.rv;
     if (r?.stage) { if (r.compiled) r.stage.dispose(); else this.revealDead.add(r.stage); }
     this.rv = null;
+    this.studyDuration = undefined;
+  }
+  private studyDuration: number | undefined;
+  openStudy(canvas:HTMLCanvasElement,car:CarId,design:Design,view:View) {
+    this.closeReveal();
+    const q=this.revealQuality(), stage=buildReveal(this.renderer,q,car);
+    const duration=this.studyDuration=study(stage,car,q,design,view,this.ownerMode);
+    this.rv={stage,canvas,t:duration?0:WAKE_ONLY_SECONDS,kind:'wake',playing:!!duration,dirty:true,
+      hold:null,calls:0,tris:0,frames:0,buildMs:stage.buildMs,compiled:false,blank:0};
+    this.compileStage(stage);
+  }
+  skipStudy() {
+    if(this.rv && this.studyDuration!==undefined){
+      this.rv.t=this.studyDuration||WAKE_ONLY_SECONDS;
+      this.rv.playing=false;this.rv.dirty=true;
+    }
   }
   private revealDead = new Set<RevealStage>();
   // the showroom's car in another garage paint, live (from the session's frame when it was shown in it before)
@@ -1619,7 +1637,9 @@ export class Game {
     if (sh) this.dressStage(r.stage, sh);
     r.buildMs = r.stage.buildMs;
     // its shaders compile off the main thread where the browser can; until then it waits (the card shows its dark stage)
-    const st = r.stage;
+    this.compileStage(r.stage);
+  }
+  private compileStage(st: RevealStage) {
     this.renderer.compileAsync(st.scene, st.camera).catch(() => undefined).then(() => {
       if (this.revealDead.delete(st)) { st.dispose(); return; }
       if (this.rv?.stage === st) { this.rv.compiled = true; this.rv.dirty = true; }
@@ -1780,7 +1800,7 @@ export class Game {
   private renderReveal(dt: number) {
     const r = this.rv;
     if (!r || !r.stage || !r.compiled) return;
-    const T = r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS;
+    const T = this.studyDuration || (r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS);
     if (r.playing && r.hold === null) { r.t += dt; if (r.t >= T) { r.t = T; r.playing = false; r.dirty = true; } }
     if (!r.playing && !r.dirty) return;
     const cv = r.canvas, g = cv.getContext('2d');
@@ -1806,7 +1826,7 @@ export class Game {
     }
     r.dirty = false;
     r.shown = (r.shown ?? 0) + 1;
-    if (!r.playing && r.hold === null) {
+    if (!r.playing && r.hold === null && this.studyDuration===undefined) {
       // the last frame, for the session (the showroom's: one per car and paint)
       const key = r.show ? this.showKey(r.show) : '';
       const s = (r.show ? this.showStills.get(key) : this.revealStill) ?? document.createElement('canvas');
@@ -1835,7 +1855,11 @@ export class Game {
   // the car, its paint, the graphics quality and the driver's look: PlayerCar rebuilds only what changed. Live
   // mirrors (the road and the traffic behind, one extra low-resolution render a frame) come with High and Ultra on
   // a device with a fine pointer; phones keep the environment map whatever the preset.
-  private configureCar() {
+  private readonly offBodywork=watchBodywork(()=>{
+    this.configureCar();
+  });
+
+  private configureCar(mode: string = this.mode) {
     const s = this.settings, c = carById(this.driving), d = DRIVERS.find((x) => x.id === s.driver) ?? DRIVERS[0];
     const store = equippedPaint(c.id);                          // a paint from the store (src/store), if you put one on
     const desktop = !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
@@ -1845,6 +1869,7 @@ export class Game {
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
+    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
@@ -4869,6 +4894,7 @@ export class Game {
     this.restorers.clear();
     this.style?.detach(); this.style = null;
     this.shadows?.dispose();
+    this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();
     this.renderer.dispose();
   }

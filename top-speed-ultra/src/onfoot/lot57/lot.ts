@@ -15,6 +15,7 @@ import { truckWheel } from './wheels';
 import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
+import { parkedBody } from '../../ultra/atelier';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
 export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
@@ -390,6 +391,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
       }
     }
   }
+  parkedBody(g,car,quality);
   g.position.set(stall.x, 0, stall.z - 0.15);
   g.rotation.y = stall.face;
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });

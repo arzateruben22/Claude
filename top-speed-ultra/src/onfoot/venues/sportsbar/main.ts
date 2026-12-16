@@ -8,6 +8,7 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, warmLot } from '../../engine/lot-warmup';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
@@ -942,6 +943,8 @@ async function main() {
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
+  let crew: ReturnType<typeof offerCrew> | undefined;
+  embed?.onDispose(() => crew?.dispose());
   let warmup: ReturnType<typeof warmLot> | null = null;
   const frame = (now: number) => {
     if (embed?.dead) return;
@@ -967,6 +970,11 @@ async function main() {
       }
       barLook.bake(cubeAt, night);
     }
+    // Optional only after the actual walk-in handoff. No UI on a parked preview.
+    if (embed && !crew && frames >= 4 && !embed.crossing?.active) {
+      crew = offerCrew({ renderer, get car() { return mine.group; }, driver: choice, get reduced() { return reduced; } });
+    }
+    if (crew?.active(nearCar() && !hud.paused && !embed?.crossing?.active)) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();

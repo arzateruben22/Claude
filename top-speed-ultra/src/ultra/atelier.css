@@ -1,0 +1,74 @@
+/* Collection view only. Keep the normal Garage and the paint picker independent. */
+.panel.garage .oc-studio {
+  --studio-ice:#9be6ff; --studio-line:#30465f;
+  width:100%; min-width:0; position:relative; align-self:start; overflow-y:auto; overscroll-behavior:contain;
+  touch-action:pan-y; padding:2px 1px 16px; color:#f6fbff;
+}
+.oc-studio-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.oc-studio-bar,.oc-studio-row,.oc-studio-title { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.oc-studio-bar { justify-content:space-between; margin-bottom:12px; }
+.oc-studio-bar span,.panel.garage .oc-studio .oc-studio-state {
+  color:var(--studio-ice); font:700 12px/1.4 var(--f-ui); letter-spacing:.09em; text-transform:uppercase;
+}
+.oc-studio-bar span { display:flex; align-items:center; gap:9px; }
+.oc-studio-bar span::before,.panel.garage button.oc-studio-go::before {
+  content:""; display:inline-block; width:11px; height:13px; transform:skew(-26deg); border-inline:4px solid #9be6ff;
+}
+.oc-studio canvas {
+  display:block; width:100%; height:auto; aspect-ratio:16/9; margin-bottom:8px;
+  border-radius:14px; border:1px solid #3b5872; background:#060d19;
+}
+.oc-studio-info {
+  padding:clamp(12px,1.4vw,20px); border:1px solid var(--studio-line); border-radius:16px;
+  background:radial-gradient(ellipse at right top,#342d603d,transparent 60%),linear-gradient(140deg,#12253b,#060d19 88%);
+}
+.oc-studio-title { margin:16px 0 8px; gap:12px; }
+.panel.garage .oc-studio-title h3 {
+  font:italic 800 clamp(26px,3vw,38px)/1.12 var(--f-ui); letter-spacing:-.035em;
+  color:#f6fbff; text-transform:none; margin:0;
+}
+.panel.garage .oc-studio :is(ul,p) { color:#ccdaec; font:500 15px/1.42 var(--f-ui); margin:10px 0; }
+.oc-studio ul { list-style:none; padding:0; }
+.oc-studio li {
+  display:grid; grid-template-columns:82px 1fr auto; gap:6px; align-items:center; min-height:40px;
+  border-top:1px solid var(--studio-line); font-size:13px;
+}
+.oc-studio li b { color:#f6fbff; }
+.panel.garage .oc-studio .oc-studio-state { margin:14px 0 0; font-size:11px; }
+.panel.garage .oc-studio :is([role=status],[data-owned=true]) { color:#83efd1; }
+.oc-studio [role=status]:empty { display:none; }
+.panel.garage .oc-studio button,.panel.garage button.oc-studio-go {
+  background:linear-gradient(145deg,#17293e,#101b2c); border:1px solid #364f6b; border-radius:10px;
+  color:#eef7ff; padding:8px 10px; min-height:44px; min-width:44px; max-width:100%; cursor:pointer;
+  font:700 14px/1.26 var(--f-ui); touch-action:manipulation;
+}
+.panel.garage .oc-studio-bar button { color:#d4e5fa; background:#0a1626cf; }
+.oc-views { background:#060d19; border:1px solid var(--studio-line); border-radius:12px; padding:3px; gap:0; }
+.panel.garage .oc-views button { flex:1 0 auto; padding-inline:6px; background:transparent; border-color:transparent; font-size:13px; }
+.panel.garage .oc-designs button { flex:1 0 auto; display:flex; align-items:center; justify-content:center; gap:8px; }
+.oc-designs button::before { content:""; width:24px; height:15px; border-radius:4px; transform:skew(-18deg); box-shadow:inset 0 0 0 1px #fff4; background:linear-gradient(138deg,#4b617b,#cdd9ec 50%,#444763); }
+.oc-designs [data-design="aurora_wrap"]::before { background:linear-gradient(138deg,#74d3b2,#d8ffff 45%,#a7a3ee 70%,#79559f); }
+.oc-designs [data-design="oc_vespera"]::before { background:linear-gradient(138deg,#411627,#db95a2 45%,#8d233d 55%,#310e1c); }
+.panel.garage .oc-designs button[aria-pressed=true] {
+  border-color:var(--studio-ice); color:var(--studio-ice); background:linear-gradient(120deg,#164860,#182c49);
+}
+.panel.garage .oc-views button[aria-pressed=true],.panel.garage .oc-studio .oc-studio-apply {
+  background:linear-gradient(125deg,#c8f2ff,#88dfff); color:#061726; border-color:var(--studio-ice);
+}
+.oc-studio-apply { width:100%; margin-top:6px; }
+.panel.garage button.oc-studio-go {
+  width:100%; margin-block:4px; display:flex; align-items:center; justify-content:center; gap:10px;
+  background:linear-gradient(110deg,#133553,#0d1c32 65%,#262545);
+}
+.panel.garage :is(.oc-studio button,button.oc-studio-go):hover { border-color:#9be6ff; filter:brightness(1.13); }
+.panel.garage :is(.oc-studio button,button.oc-studio-go):focus-visible { outline:2px solid white; outline-offset:-3px; }
+@media(max-width:699px) {
+  .oc-studio-grid { gap:12px; }
+  .oc-studio-bar { margin-bottom:8px; }
+  .oc-studio-title { margin-top:12px; }
+  .oc-studio li { min-height:36px; }
+  .panel.garage .oc-studio :is(ul,p) { margin-block:8px; font-size:14px; line-height:1.35; }
+}
+@media(min-width:700px) {
+  .panel.garage .oc-studio-grid { grid-template-columns:minmax(0,1.48fr) minmax(0,1fr); gap:20px; }
+}
