@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const before=process.argv.includes('--before'), dir='control/gfx/r8-rewards';
+const before=process.argv.includes('--before'), dir=process.env.R8_PROOF_DIR || 'control/gfx/r8-rewards';
 const url=pathToFileURL(resolve(process.env.GAME_HTML||'dist/top-speed-ultra.html')).href;
 mkdirSync(dir,{recursive:true});
 const browser=await venueBrowser();

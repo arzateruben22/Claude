@@ -4,7 +4,7 @@ import {current,ageState,answerAge} from '../store/account';
 import {onStoreChange,shortId,load} from '../store/bus';
 import {CONFIG} from '../store/config';
 import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
-import {fresh,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
+import {ITEMS,fresh,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
 import {authority} from './authority';
 
 const AGE=LOCAL_ULTRA+'.eligibility';
@@ -27,7 +27,7 @@ const identity=()=>authority()?.account || current()?.userId || '';
 function key(){return LOCAL_ULTRA+(identity()?'.'+identity():'');}
 export function context():Context {
   const client=authority();
-  return {now:Date.now(),...eligibility(),wardrobe:hasUltra('wardrobe'),garage:hasUltra('garage'),
+  return {now:Date.now(),...eligibility(),wardrobe:hasUltra('wardrobe'),garage:hasUltra('garage'),crew:hasUltra('crew'),
     signedIn:!!identity(),sandbox:!CONFIG.live&&!client,...client?.policy()};
 }
 let value=fresh(Date.now()), generation=0, partition='', pending=false, fault='';
@@ -59,7 +59,9 @@ export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),co
       }
       const action={...intent,id,revision:latest.revision};
       if(!remote && CONFIG.live)throw new Error('The test wallet is unavailable in a live build.');
-      const next=remote?await remote.submit(action,consent):transact(latest,action,context());
+      const ctx=context();
+      if(!remote&&action.type==='event')ctx.now=Math.max(ctx.now,latest.clock);
+      const next=remote?await remote.submit(action,consent):transact(latest,action,ctx);
       if(epoch!==generation)return;
       if(!remote && next!==latest)localStorage.setItem(partition,JSON.stringify(next));
       publish(next);
@@ -88,6 +90,16 @@ export async function reloadWallet(){
     if(epoch!==generation)return;
     pending=false;
     publish(s);
+    // The saved odometer is a local fact only. Never present it as server evidence.
+    if(!remote){
+      const miles=load('tsu.progress',{miles:0})?.miles;
+      if(Number.isFinite(miles))for(const [at,event,key] of [
+        [1,'tutorial','first-mile'],[50,'career','brio'],[100,'achievement','commuter'],
+      ] as const){
+        const id=event+'.'+key;
+        if(miles>=at&&!s.history.some(h=>h.id===id))void submit({type:'event',event},undefined,id).catch(()=>{});
+      }
+    }
     checkClub();
   }catch(e){
     if(epoch!==generation)return;
@@ -101,6 +113,12 @@ export function startWallet(){
   window.addEventListener('ocu:authority',reloadWallet);
   window.addEventListener('storage',e=>{if(e.key===partition&&!authority())void reloadWallet();});
   window.addEventListener('focus',checkClub);
+  window.addEventListener('ocu:outfit-source',e=>{
+    const d=(e as CustomEvent).detail;
+    const def=ITEMS.find(i=>i.slot==='outfit'&&i.id===d?.id);
+    if(def)d.source=def.kind==='project'?'Style project · '+def.gems+' gems':
+      def.gems+' gems · '+def.credits+' Style Credits';
+  });
   window.addEventListener('ocu:equip',e=>{
     const {item,slot,expected,complete}=(e as CustomEvent).detail??{};
     if(!['body','paint','arrival','outfit'].includes(slot)||typeof item!=='string'||

@@ -90,12 +90,12 @@ import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, 
 import { mountVenue, fade, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
+import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
 import { BAR_AISLE, shownRoad } from './venue-names';
-import { dailyComplete, DriveEvents, played } from '../ultra/events';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
 const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
@@ -1562,7 +1562,8 @@ export class Game {
   private showStills = new Map<string, HTMLCanvasElement>();
   private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}|${sh.trim.key}`; }
   private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string): StageShow {
-    const trim = carFinish(preview);
+    // Product cards, paint picks and other stills never borrow the driver's kit.
+    const trim = carFinish(preview, false);
     if (trim.paint) look = { ...look, ...trim.paint };
     return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels) };
   }

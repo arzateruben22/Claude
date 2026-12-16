@@ -26,11 +26,12 @@ export function selectTag(v: string) {
 export function previewsFinish(i: Item) {
   return (i.slot === 'paint' && i.id !== 'aurora_wrap') || ['coastal_plate_frame', 'custom_plate', 'pacific_tide_underglow', 'prism_garage_lighting'].includes(i.id);
 }
-export function carFinish(preview?: string) {
+export function carFinish(preview?: string, useEquipped = true) {
   const s = ultraSnapshot();
   const test = preview && ITEMS.find(i => i.id === preview && previewsFinish(i));
   function pick(slot: string) {
     if (test && test.slot === slot) return test;
+    if (!useEquipped) return undefined;
     const id = s.equipped?.[slot];
     return id && s.owned.includes(id) ? ITEMS.find(i => i.id === id && i.slot === slot && previewsFinish(i)) : undefined;
   }

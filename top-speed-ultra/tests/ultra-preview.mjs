@@ -1,0 +1,62 @@
+// Real React rewards panel on public web and iPhone build flags. Local fixtures only.
+import {build} from 'esbuild';
+import {venueBrowser} from './venue-browser.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const browser=await venueBrowser();
+try {
+  for(const native of [false,true]){
+    const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
+      loader:{'.webp':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_PUBLIC_BUILD:String(!native)}),
+        __IOS_APP__:String(native),'process.env.NODE_ENV':'"production"'},
+      stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+        import {createRoot} from 'react-dom/client';
+        import {ProfileMedal,Rewards} from './src/ultra/Rewards';
+        import {wallet,startWallet,recordAge,submit,reloadWallet} from './src/ultra/wallet';
+        import {fresh,PASS,SEASON_START,ITEMS} from './src/ultra/rules';
+        import {LOCAL_ULTRA} from './src/ultra/bridge';
+        import {carFinish} from './src/ultra/finish';
+        Date.now=()=>SEASON_START+86400000;
+        const s=fresh(Date.now()), medal=PASS[1].free;
+        s.owned.push(medal.id,'midnight_chrome');s.equipped.award=medal.id;s.equipped.paint='midnight_chrome';
+        localStorage.setItem(LOCAL_ULTRA,JSON.stringify(s));
+        localStorage.setItem('tsu.progress',JSON.stringify({miles:128,points:990}));
+        startWallet();recordAge(1990,1,'US');
+        Object.assign(window,{wallet,submit,reloadWallet,carFinish,medal});
+        createRoot(document.getElementById('app')).render(<><ProfileMedal/><Rewards game={{carId:'rossini-gt',profile:{p:{vehicles:[]}},previewFinish(){},closeReveal(){}}}/></>);
+      `}});
+    const p=await browser.newPage({viewport:{width:375,height:812}});
+    p.setDefaultTimeout(120000);
+    await p.route('https://local.invalid/**',r=>r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}));
+    await p.goto('https://local.invalid/');
+    await p.addStyleTag({content:outputFiles.find(f=>f.path.endsWith('.css')).text});
+    await p.addScriptTag({content:outputFiles.find(f=>f.path.endsWith('.js')).text});
+    await p.waitForFunction(()=>window.wallet().gems===250);
+    await p.evaluate(()=>window.reloadWallet());
+    const actual=await p.evaluate(async()=>{
+      const s=window.wallet(), id=window.medal.id;
+      const stock=window.carFinish(undefined,false), chosen=window.carFinish('coastal_plate_frame',false);
+      return {gems:s.gems,claims:s.history.length,stock:stock.key,own:window.carFinish().paint.id,
+        chosen:chosen.tag,other:!!chosen.paint,id,save:JSON.parse(localStorage.getItem('tsu.progress'))};
+    });
+    assert.deepEqual(actual.save,{miles:128,points:990});
+    assert.equal(actual.gems,250);assert.equal(actual.claims,3);
+    assert.equal(actual.own,'midnight_chrome');assert.equal(actual.chosen,'coastal');assert.ok(!actual.other);
+    assert.equal(actual.stock,'//0/0/0');
+    assert.equal(await p.locator('[data-pass-badge]').getAttribute('data-pass-badge'),actual.id);
+    assert.match(readFileSync('src/game/Game.ts','utf8'),/const trim = carFinish\(preview, false\)/);
+    for(const tab of ['Wallet','Pass','Cases']){
+      await p.locator('.ur nav button').filter({hasText:tab}).evaluate(b=>b.click());
+      await p.waitForFunction(tab=>document.querySelector('.ur nav [aria-current=page]')?.textContent===tab,tab);
+      assert.match((await p.locator('.ur').innerText()).toLowerCase(),/coming soon/);
+      assert.equal(await p.locator('[data-offer],.ur form,.ur [data-confirm]').count(),0);
+    }
+    await p.locator('[data-look=coastal_plate_frame]').first().evaluate(b=>b.click());
+    await p.getByRole('button',{name:/Get directly/}).evaluate(b=>b.click());
+    await p.locator('[data-confirm]').evaluate(b=>b.click());
+    await p.waitForFunction(()=>window.wallet().owned.includes('coastal_plate_frame'));
+    console.log('PASS',native?'iPhone flags':'public web','accurate previews, pass badge, one-time 250 gems, Coming soon, spend earned gems');
+    await p.close();
+  }
+}finally{await browser.close()}

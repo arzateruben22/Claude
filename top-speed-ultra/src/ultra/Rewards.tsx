@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Game} from '../game/Game';
+import {IOS_APP} from '../platform';
 import {CONFIG} from '../store/config';
 import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
@@ -51,6 +52,14 @@ function offer(p:Product,s:Ledger,now:number){
     case 'starter':return 'Once per account · 500 gems, the exclusive First Light wrap and one After Hours Case. US, 18+ only.';
     case 'pack':return s.firstPack?'One-time top-up.':'First gem pack · '+FIRST_PACK_PERCENT+'% extra, '+(p.gems*FIRST_PACK_PERCENT/100)+' bonus gems.';
   }
+}
+const comingSoon=CONFIG.preview||IOS_APP;
+export function ProfileMedal(){
+  const [,refresh]=useState(0);
+  useEffect(()=>onUltra(()=>refresh(v=>v+1)),[]);
+  const s=wallet(),id=s.equipped.award;
+  const medal=ITEMS.find(i=>i.slot==='award'&&i.id===id&&s.owned.includes(i.id));
+  return medal?<p className="ur-medal" data-pass-badge={id}><span aria-hidden="true" style={{color:medal.hex}}>◆</span> {medal.name} · California Nights</p>:null;
 }
 export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;game:Game;back:()=>void;signIn:()=>void}){
   const [,bump]=useState(0),[tab,setTab]=useState<Tab>(initial?.tab??'Tonight'),[focus,setFocus]=useState(initial?.item??''),
@@ -131,7 +140,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       checkClub();
       if(review)funnel('complete',code(review));
       setReview(null);
-      if(action.type==='payment'||action.type==='cases'||action.type==='bundle')setNote('Test complete. See Wallet for the receipt.');
+      if(action.type==='payment'||action.type==='cases'||action.type==='bundle')setNote(comingSoon?'Saved to your collection.':'Test complete. See Wallet for the receipt.');
       if(action.type==='pin')setNote(action.item?'Milestones assigned.':'Project paused. Your discount is saved.');
       if(action.type==='open'||action.type==='dismiss')setFocus('');
     }catch(e){
@@ -147,6 +156,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   }
   function product(p:Product){
     const done=p.kind==='club'?club:p.kind==='starter'?s.starter:p.kind==='pass'?pass.premium:false;
+    if(comingSoon&&!done)return <section key={p.id} className="ur-deal"><h3>{p.name}</h3><p>Coming soon</p></section>;
     return <section key={p.id} className="ur-deal"><h3>{p.name}</h3><p>{offer(p,s,ctx.now)}</p>
       {p.kind==='starter'&&<button onClick={()=>go(tab,'starter_wrap')}>See wrap</button>}
       {p.kind==='club'&&<button onClick={()=>go(tab,clubWrap(ctx.now))}>See wrap</button>}
@@ -183,13 +193,13 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
        </form>:
        invalid?<p>{adult?'Case purchases require a US account aged 18 or older. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
        p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>Apple checkout is unavailable. No charge has been made.</p>:
-       paid&&(CONFIG.preview||CONFIG.live)&&!authority()?<p>Checkout is closed in this build.</p>:
+       (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed in this build.</p>:
        (p||adult) && !ctx.signedIn?<><p>Sign in first. Your guest progress stays here when you switch accounts.</p><button onClick={signIn}>Store sign-in</button></>:
-       short?<><p>Short by {cost-s.gems} gems. The smallest sufficient pack is {short.product.name} for {dollars(short.product.cents)}{short.bonus?' plus '+short.bonus+' bonus gems':''}. You would have {short.leftover} left. You can keep playing for free.</p><button onClick={()=>go('Wallet')}>See packs</button></>:
+       short&&comingSoon?<p>Earn {cost-s.gems} more gems by playing.</p>:short?<><p>Short by {cost-s.gems} gems. The smallest sufficient pack is {short.product.name} for {dollars(short.product.cents)}{short.bonus?' plus '+short.bonus+' bonus gems':''}. You would have {short.leftover} left. You can keep playing for free.</p><button onClick={()=>go('Wallet')}>See packs</button></>:
        <>
         {paid&&ctx.age<18&&<label><input type="checkbox" checked={parent} onChange={e=>approve(e.target.checked)}/> My parent or guardian agrees to this purchase.</label>}
         <button data-confirm className="ur-main" disabled={busy||!!bank||!!(renew&&!agreed)||!!(paid&&ctx.age<18&&!parent)} onClick={()=>void act(r.action,r.rev)}>
-          {busy?'Working…':r.action.type==='open'?'Open now · $0.00':paid?'Confirm test purchase':'Confirm'}
+          {busy?'Working…':r.action.type==='open'?'Open now · $0.00':paid?(comingSoon?'Use gems':'Confirm test purchase'):'Confirm'}
         </button>
        </>}
       <button onClick={()=>go(tab,focus)} disabled={busy}>Cancel</button>
@@ -282,8 +292,10 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
         <Odds s={s}/>
         <button className="ur-main" disabled={!canOpen||!s.cases.length} onClick={()=>ask({type:'open'},'Open one case')}>Review open · Free</button>
+        {comingSoon?<p>Earn a case at 3 and 6 weekly goals. Case purchases coming soon.</p>:<>
         <p>Paid cases · US, ages 18+ only. Earn cases free at 3 and 6 weekly goals.</p>
         {([1,10] as const).map(n=><button key={n} disabled={!canOpen||!!ctx.age&&!allowedCases(ctx)} onClick={()=>ask({type:'cases',count:n},n===1?'One case':'Ten cases',n===1?150:1350)}>{n===1?'1 case':'10 cases'} · {gems(n===1?150:1350)}</button>)}
+        </>}
         <h3>Choose directly</h3><p>Collect Aurora and Black Crown to unlock the OC Vespera look. The guarantee covers a tier, never a specific prize.</p>
         <div className="ur-grid">{caseItems.filter(eligible).map(tile)}</div>
         <h3>Style archive</h3><div className="ur-grid">{ITEMS.filter(i=>i.kind==='archive').map(tile)}</div>
@@ -297,11 +309,11 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <div className="ur-level"><b>LV</b><b>Free</b><b>Premium</b></div>{track}
     </>;
     return <>
-      <small>{ctx.signedIn?'Account':'Guest'} · Test wallet</small><h2>Ultra Gems</h2>
-      <p>{terms} Your guest and account wallets are separate. {ctx.signedIn?'':'Sign in at the Store before testing a pack.'}</p>
+      <small>{ctx.signedIn?'Account':'Guest'} · {comingSoon?'Wallet':'Test wallet'}</small><h2>Ultra Gems</h2>
+      <p>{terms} Your guest and account wallets are separate. {ctx.signedIn||comingSoon?'':'Sign in at the Store before testing a pack.'}</p>
       <div className="ur-grid">{PRODUCTS.filter(p=>p.kind==='club'||p.kind==='starter').map(product)}</div>
       {club&&(authority()?<a href="https://apps.apple.com/account/subscriptions">Manage with Apple</a>:s.clubRenew?<button onClick={()=>ask({type:'cancelClub'},'Cancel test renewal? Your wraps stay.')}>Cancel test renewal</button>:<p>Renewal cancelled</p>)}
-      <h3><img src={packs} alt=""/> Gem packs · US test prices</h3>
+      <h3><img src={packs} alt=""/> Gem packs{!comingSoon&&' · US test prices'}</h3>
       <div className="ur-grid">{PRODUCTS.filter(p=>p.kind==='pack').map(product)}</div>
       <details><summary>Transaction history · {s.history.length}</summary>
       {!s.history.length&&<p>No transactions yet.</p>}
@@ -322,7 +334,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         go(tabs[next]);requestAnimationFrame(()=>n.querySelectorAll('button')[next]?.focus({preventScroll:true}));
       }}>{tabs.map(t=><button key={t} aria-current={t===tab?'page':undefined} onClick={()=>go(t)}>{t}</button>)}</nav>
       <div className="ur-scroll" ref={top} tabIndex={-1}>
-        <small>OC Ultra   /   Test mode   ·   No charges</small>
+        <small>OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>
         {(bank||note)&&<p role="status">{bank||note} {bank&&<button onClick={()=>void reloadWallet()}>Retry</button>}</p>}
         {body()}
       </div>

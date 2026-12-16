@@ -499,3 +499,19 @@ test('verified Club renewal in the background grants no sign-in until the member
   assert.equal(claimed.gems,40);
   assert.equal(act(claimed,{type:'signIn'},ctx),claimed);
 });
+
+test('a garage alone cannot put Crew Arrival on sale',()=>{
+  assert.equal(available('crew_arrival',context),false);
+  assert.equal(available('crew_arrival',{...context,crew:true}),true);
+  assert.equal(available('crew_arrival',{...context,crew:true,off:['social']}),false);
+  assert.throws(()=>buy(funded(1000),'crew_arrival',context));
+});
+
+test('previous cases keep the original eligible subset after a pool expands',()=>{
+  const s=start({cases:queued()});
+  s.cases[0].pool.common=['coastal_plate_frame'];
+  assert.deepEqual(quote(s).rows[0].items,['coastal_plate_frame']);
+  assert.ok(open(s,0,0).owned.includes('coastal_plate_frame'));
+  s.cases[0].pool.common=['aurora_wrap'];
+  assert.throws(()=>quote(s),/Invalid case pool/);
+});

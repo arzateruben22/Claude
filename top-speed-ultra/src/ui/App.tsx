@@ -50,6 +50,7 @@ import { has } from '../store/entitlements';
 import { FoundersCollection } from './Founders';
 import type { StageLook } from '../game/Game';
 import { OcLockup } from './Mark';
+import {ProfileMedal} from '../ultra/Rewards';
 import {returnToRewards as returnAfterPreview} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
@@ -1655,6 +1656,7 @@ function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; o
       </div>); })()}
     {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
+    <ProfileMedal/>
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>
     <dl className="stats">
