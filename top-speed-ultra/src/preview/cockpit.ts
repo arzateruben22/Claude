@@ -1511,7 +1511,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
         return h ? h.point.applyMatrix4(inv).y : fall;
       };
       const parts: THREE.BufferGeometry[] = [];
-      const NV = high ? 18 : 12, NU = high ? 8 : 6, ZR = -0.62;
+      const NV = high ? 28 : 18, NU = high ? 8 : 6, ZR = -0.62;
       const sgY = (z: number) => lerp(SG.fb[1], SG.rb[1], clamp((z - SG.fb[0]) / (SG.rb[0] - SG.fb[0]), 0, 1));
       for (const sd of [-1, 1] as const) {
         const cw = wsPoint(sd, 0), cs = sgPoint(0, 0, sd), zc = cw.z + 0.012, xIn0 = 0.3, zIn0 = glassBase(sd * xIn0)[0] + 0.008;
@@ -1545,6 +1545,15 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
         }
         // (kept 6-8 mm under the skin like the rest of the cabin: ahead of the side glass its outer edge, set by the
         // glass's foot, stood 4 mm over the valley between the canopy and the hump, on the suite's front-left skin check)
+        for (const r of rows) for (const p of r) body.keepInside(p, 0.008, { clear: 0.006, ramp: 0.02, wells: true });
+        // (cars round 2, 2026-12-16, the audit's item 2: from the seat the panel's edges read ragged, notched and stepped
+        // where keepInside had pressed each point onto the skin's facets on its own. Each line of points down the panel's
+        // length is now smoothed (three passes of a 1-2-1 average, its two ends held), then kept inside again: a chord
+        // between points under the skin stays under it, so the second pass moves little and the edge runs as one curve)
+        for (let k = 0; k < 3; k++) for (let j = 0; j < rows[0].length; j++) {
+          const col = rows.map((r) => r[j].clone());
+          for (let i = 1; i < rows.length - 1; i++) rows[i][j].copy(col[i]).multiplyScalar(0.5).addScaledVector(col[i - 1], 0.25).addScaledVector(col[i + 1], 0.25);
+        }
         for (const r of rows) for (const p of r) body.keepInside(p, 0.008, { clear: 0.006, ramp: 0.02, wells: true });
         parts.push(gridGeo(rows, { flip: sd < 0 }));
       }
