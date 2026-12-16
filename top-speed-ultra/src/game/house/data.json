@@ -1,0 +1,758 @@
+{
+ "v": 1,
+ "about": "Every number of the house economy (PROJECT_OC_HOUSE.md, 2026-12-16). The game (src/game/house/*.ts), the odds sheet and the free-path simulator (tests/house-sim.mjs) all read this file, so the shipped numbers and the simulated ones cannot drift. Times are minutes; cash is the profile's credits; gem prices are gems (1 gem = 1 US cent).",
+ "odds": {
+  "version": 1,
+  "date": "2026-12-16",
+  "note": "A crate's odds version is this version plus a hash of its draw table and its live pool (odds.ts oddsVersion): it changes whenever the table or the live pool changes."
+ },
+ "assumptions": {
+  "cashPerMile": {"low":10,"mid":14,"high":20},
+  "note": "Cash per ACTIVE mile, all-in (distance pay 8.05 a mile, near misses, clean passes, the speed bonus). The sim's assumption; tests/house-soak.mjs measures it in the built game."
+ },
+ "progress": {
+  "note": "progress.ts today, as the simulator models it (tests/house.mjs data.progressMirror checks each against progress.ts). marketer.perMinute and roadPointsPerMile are the sim's averages (progress.ts: 10 a minute, 30 while social; 1 to 1.5 points a mile by tier).",
+  "goals": {
+   "drive": [[8,110],[10,140],[12,170]],
+   "fast": [[15,120],[20,150],[25,180]],
+   "venue": [120,130,140],
+   "allThree": 150,
+   "streakPerDay": 20,
+   "streakMax": 7
+  },
+  "weekly": [
+   {"kind":"miles","target":100,"cash":600,"rp":8},
+   {"kind":"fast","target":180,"cash":500,"rp":6},
+   {"kind":"venue","target":30,"cash":500,"rp":6}
+  ],
+  "marketer": {"perMinute":15,"perDay":400},
+  "vvMembership": 1200,
+  "roadPointsPerMile": 1.15,
+  "venuePoints": {"perMinute":0.5,"perDay":50},
+  "goalPoints": 2
+ },
+ "key": {
+  "miles": 5,
+  "note": "Mara gives the key after the first 5 ACTIVE miles (Auto-drive never counts: progress.ts does not count its miles)"
+ },
+ "livedInGoals": 6,
+ "freeGems": {
+  "allThree": 5,
+  "weekly": 30,
+  "seasonEvery3Tiers": 12,
+  "houseLevel": 50,
+  "rung": [20,40,80],
+  "collectionFound": 40,
+  "housewarming": 50
+ },
+ "gems": {"speedPerHour":10,"slot5":400,"crew2":500,"legendDirectPerDay":1},
+ "directGems": {"C":10,"R":30,"E":150,"L":600},
+ "packs": [
+  {"id":"com.topspeedoc.ultra.gems.100","cents":99,"gems":100},
+  {"id":"com.topspeedoc.ultra.gems.200","cents":199,"gems":200},
+  {"id":"com.topspeedoc.ultra.gems.500","cents":499,"gems":500},
+  {"id":"com.topspeedoc.ultra.gems.1000","cents":999,"gems":1000},
+  {"id":"com.topspeedoc.ultra.gems.2000","cents":1999,"gems":2000},
+  {"id":"com.topspeedoc.ultra.gems.5000","cents":4999,"gems":5000}
+ ],
+ "families": {
+  "decor": {"live":false,"when":"slice 3: the house and its decor spots exist"},
+  "outfit": {"live":false,"when":"when the player's on-foot look can take a garment"},
+  "poster": {"live":false,"when":"slice 3"},
+  "emote": {"live":false,"when":"when the emote wheel ships (HL4's unlock)"},
+  "frame": {"live":false,"when":"when photo mode at home ships"},
+  "note": "A card is in a pool only when its family is live AND its art is ready (R12: nothing in a crate before it works in the game). Nothing is live in slice 1; tests and the sim model the planned state with every card live."
+ },
+ "collections": [
+  {"id":"tyre-shop","name":"Tyre Shop"},
+  {"id":"diamond-nights","name":"Diamond Nights"},
+  {"id":"game-night","name":"Game Night"},
+  {"id":"coast-patrol","name":"Coast Patrol"},
+  {"id":"freeway-signs","name":"Freeway Signs"},
+  {"id":"orange-groves","name":"Orange Groves"},
+  {"id":"golden-hour","name":"Golden Hour"},
+  {"id":"night-drive","name":"Night Drive"}
+ ],
+ "perCollection": [
+  ["decor","C"],
+  ["decor","C"],
+  ["decor","R"],
+  ["decor","R"],
+  ["decor","L"],
+  ["outfit","C"],
+  ["outfit","E"],
+  ["poster","E"],
+  ["emote","C"],
+  ["frame","R"]
+ ],
+ "cards": [
+  {"id":"tyre-shop.hubcap-clock","name":"Hubcap Clock","col":"tyre-shop","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "tyre-shop.shop-rag-curtains",
+   "name": "Shop-Rag Curtains",
+   "col": "tyre-shop",
+   "fam": "decor",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"tyre-shop.tyre-stack-table","name":"Tyre-Stack Table","col":"tyre-shop","fam":"decor","r":"R","art":"build"},
+  {"id":"tyre-shop.compressor-lamp","name":"Compressor Lamp","col":"tyre-shop","fam":"decor","r":"R","art":"build"},
+  {
+   "id": "tyre-shop.restored-tyres-neon",
+   "name": "Restored TYRES Neon",
+   "col": "tyre-shop",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "lights the facade at night"
+  },
+  {"id":"tyre-shop.shop-tee","name":"Shop Tee","col":"tyre-shop","fam":"outfit","r":"C","art":"build"},
+  {
+   "id": "tyre-shop.canvas-work-jacket",
+   "name": "Canvas Work Jacket",
+   "col": "tyre-shop",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {
+   "id": "tyre-shop.mounted-and-balanced",
+   "name": "Mounted and Balanced",
+   "col": "tyre-shop",
+   "fam": "poster",
+   "r": "E",
+   "art": "build"
+  },
+  {"id":"tyre-shop.wipe-your-hands","name":"Wipe Your Hands","col":"tyre-shop","fam":"emote","r":"C","art":"build"},
+  {"id":"tyre-shop.tread-mark","name":"Tread Mark","col":"tyre-shop","fam":"frame","r":"R","art":"build"},
+  {"id":"diamond-nights.yard-chair","name":"Yard Chair","col":"diamond-nights","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "diamond-nights.lawn-game-set",
+   "name": "Lawn-Game Set",
+   "col": "diamond-nights",
+   "fam": "decor",
+   "r": "C",
+   "art": "build"
+  },
+  {
+   "id": "diamond-nights.food-truck-menu-board",
+   "name": "Food-Truck Menu Board",
+   "col": "diamond-nights",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "diamond-nights.picnic-lantern",
+   "name": "Picnic Lantern",
+   "col": "diamond-nights",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "diamond-nights.yard-string-light-canopy",
+   "name": "Yard String-Light Canopy",
+   "col": "diamond-nights",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "the roof deck"
+  },
+  {
+   "id": "diamond-nights.boulevard-beanie",
+   "name": "Boulevard Beanie",
+   "col": "diamond-nights",
+   "fam": "outfit",
+   "r": "C",
+   "art": "build"
+  },
+  {
+   "id": "diamond-nights.boulevard-varsity",
+   "name": "Boulevard Varsity",
+   "col": "diamond-nights",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {
+   "id": "diamond-nights.last-call-on-the-boulevard",
+   "name": "Last Call on the Boulevard",
+   "col": "diamond-nights",
+   "fam": "poster",
+   "r": "E",
+   "art": "build"
+  },
+  {"id":"diamond-nights.cheers","name":"Cheers","col":"diamond-nights","fam":"emote","r":"C","art":"build"},
+  {
+   "id": "diamond-nights.bulb-marquee",
+   "name": "Bulb Marquee",
+   "col": "diamond-nights",
+   "fam": "frame",
+   "r": "R",
+   "art": "build"
+  },
+  {"id":"game-night.team-pennant","name":"Team Pennant","col":"game-night","fam":"decor","r":"C","art":"build"},
+  {"id":"game-night.booth-cushion","name":"Booth Cushion","col":"game-night","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "game-night.dartboard-cabinet",
+   "name": "Dartboard Cabinet",
+   "col": "game-night",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "game-night.scoreboard-clock",
+   "name": "Scoreboard Clock",
+   "col": "game-night",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "game-night.corner-jukebox",
+   "name": "Corner Jukebox",
+   "col": "game-night",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "plays the game's radio stations"
+  },
+  {"id":"game-night.house-jersey","name":"House Jersey","col":"game-night","fam":"outfit","r":"C","art":"build"},
+  {
+   "id": "game-night.match-night-track-top",
+   "name": "Match-Night Track Top",
+   "col": "game-night",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {"id":"game-night.full-time","name":"Full Time","col":"game-night","fam":"poster","r":"E","art":"build"},
+  {"id":"game-night.clap","name":"Clap","col":"game-night","fam":"emote","r":"C","art":"build"},
+  {"id":"game-night.chalk-score","name":"Chalk Score","col":"game-night","fam":"frame","r":"R","art":"build"},
+  {"id":"coast-patrol.scanner-radio","name":"Scanner Radio","col":"coast-patrol","fam":"decor","r":"C","art":"build"},
+  {"id":"coast-patrol.cone-stack","name":"Cone Stack","col":"coast-patrol","fam":"decor","r":"C","art":"build"},
+  {"id":"coast-patrol.heat-plaque","name":"Heat Plaque","col":"coast-patrol","fam":"decor","r":"R","art":"build"},
+  {
+   "id": "coast-patrol.route-map-board",
+   "name": "Route Map Board",
+   "col": "coast-patrol",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "coast-patrol.heat-5-wall",
+   "name": "Heat 5 Wall",
+   "col": "coast-patrol",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "shows your Pursuit bests"
+  },
+  {
+   "id": "coast-patrol.driving-gloves",
+   "name": "Driving Gloves",
+   "col": "coast-patrol",
+   "fam": "outfit",
+   "r": "C",
+   "art": "build"
+  },
+  {
+   "id": "coast-patrol.night-run-jacket",
+   "name": "Night Run Jacket",
+   "col": "coast-patrol",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {"id":"coast-patrol.heat-5","name":"Heat 5","col":"coast-patrol","fam":"poster","r":"E","art":"build"},
+  {
+   "id": "coast-patrol.headlight-flash",
+   "name": "Headlight Flash",
+   "col": "coast-patrol",
+   "fam": "emote",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"coast-patrol.light-bar","name":"Light Bar","col":"coast-patrol","fam":"frame","r":"R","art":"build"},
+  {"id":"freeway-signs.mile-marker","name":"Mile Marker","col":"freeway-signs","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "freeway-signs.reflector-lamp",
+   "name": "Reflector Lamp",
+   "col": "freeway-signs",
+   "fam": "decor",
+   "r": "C",
+   "art": "build"
+  },
+  {
+   "id": "freeway-signs.exit-number-plate",
+   "name": "Exit-Number Plate",
+   "col": "freeway-signs",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "freeway-signs.route-shield-print",
+   "name": "Route Shield Print",
+   "col": "freeway-signs",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "freeway-signs.57-north-gantry-panel",
+   "name": "57 North Gantry Panel",
+   "col": "freeway-signs",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "over the garage bays"
+  },
+  {"id":"freeway-signs.hi-vis-vest","name":"Hi-Vis Vest","col":"freeway-signs","fam":"outfit","r":"C","art":"build"},
+  {
+   "id": "freeway-signs.interchange-bomber",
+   "name": "Interchange Bomber",
+   "col": "freeway-signs",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {"id":"freeway-signs.orange-crush","name":"Orange Crush","col":"freeway-signs","fam":"poster","r":"E","art":"build"},
+  {
+   "id": "freeway-signs.point-the-way",
+   "name": "Point the Way",
+   "col": "freeway-signs",
+   "fam": "emote",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"freeway-signs.green-sign","name":"Green Sign","col":"freeway-signs","fam":"frame","r":"R","art":"build"},
+  {
+   "id": "orange-groves.orange-crate-shelf",
+   "name": "Orange Crate Shelf",
+   "col": "orange-groves",
+   "fam": "decor",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"orange-groves.grove-ladder","name":"Grove Ladder","col":"orange-groves","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "orange-groves.crate-label-print",
+   "name": "Crate-Label Print",
+   "col": "orange-groves",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "orange-groves.smudge-pot-lamp",
+   "name": "Smudge-Pot Lamp",
+   "col": "orange-groves",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "orange-groves.packing-house-crate-wall",
+   "name": "Packing-House Crate Wall",
+   "col": "orange-groves",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "the Showroom"
+  },
+  {"id":"orange-groves.pickers-cap","name":"Picker's Cap","col":"orange-groves","fam":"outfit","r":"C","art":"build"},
+  {
+   "id": "orange-groves.grove-field-jacket",
+   "name": "Grove Field Jacket",
+   "col": "orange-groves",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {
+   "id": "orange-groves.anaheim-valencias",
+   "name": "Anaheim Valencias",
+   "col": "orange-groves",
+   "fam": "poster",
+   "r": "E",
+   "art": "build"
+  },
+  {
+   "id": "orange-groves.toss-an-orange",
+   "name": "Toss an Orange",
+   "col": "orange-groves",
+   "fam": "emote",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"orange-groves.crate-label","name":"Crate Label","col":"orange-groves","fam":"frame","r":"R","art":"build"},
+  {
+   "id": "golden-hour.sunset-throw-rug",
+   "name": "Sunset Throw Rug",
+   "col": "golden-hour",
+   "fam": "decor",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"golden-hour.copper-planter","name":"Copper Planter","col":"golden-hour","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "golden-hour.rattan-lounge-chair",
+   "name": "Rattan Lounge Chair",
+   "col": "golden-hour",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {"id":"golden-hour.amber-pendant","name":"Amber Pendant","col":"golden-hour","fam":"decor","r":"R","art":"build"},
+  {
+   "id": "golden-hour.sunset-window",
+   "name": "Sunset Window",
+   "col": "golden-hour",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "the studio's west wall"
+  },
+  {"id":"golden-hour.linen-shirt","name":"Linen Shirt","col":"golden-hour","fam":"outfit","r":"C","art":"build"},
+  {
+   "id": "golden-hour.golden-hour-overshirt",
+   "name": "Golden Hour Overshirt",
+   "col": "golden-hour",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {
+   "id": "golden-hour.sunset-on-the-57",
+   "name": "Sunset on the 57",
+   "col": "golden-hour",
+   "fam": "poster",
+   "r": "E",
+   "art": "build"
+  },
+  {
+   "id": "golden-hour.shade-your-eyes",
+   "name": "Shade Your Eyes",
+   "col": "golden-hour",
+   "fam": "emote",
+   "r": "C",
+   "art": "build"
+  },
+  {"id":"golden-hour.amber-glow","name":"Amber Glow","col":"golden-hour","fam":"frame","r":"R","art":"build"},
+  {"id":"night-drive.neon-clock","name":"Neon Clock","col":"night-drive","fam":"decor","r":"C","art":"build"},
+  {"id":"night-drive.cassette-shelf","name":"Cassette Shelf","col":"night-drive","fam":"decor","r":"C","art":"build"},
+  {
+   "id": "night-drive.radio-dial-lamp",
+   "name": "Radio-Dial Lamp",
+   "col": "night-drive",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "night-drive.night-map-light-box",
+   "name": "Night Map Light Box",
+   "col": "night-drive",
+   "fam": "decor",
+   "r": "R",
+   "art": "build"
+  },
+  {
+   "id": "night-drive.midnight-neon-wall",
+   "name": "Midnight Neon Wall",
+   "col": "night-drive",
+   "fam": "decor",
+   "r": "L",
+   "art": "build",
+   "feature": "cycles with the game's clock"
+  },
+  {"id":"night-drive.night-hoodie","name":"Night Hoodie","col":"night-drive","fam":"outfit","r":"C","art":"build"},
+  {
+   "id": "night-drive.reflective-track-jacket",
+   "name": "Reflective Track Jacket",
+   "col": "night-drive",
+   "fam": "outfit",
+   "r": "E",
+   "art": "build"
+  },
+  {"id":"night-drive.lights-out","name":"Lights Out","col":"night-drive","fam":"poster","r":"E","art":"build"},
+  {"id":"night-drive.key-toss","name":"Key Toss","col":"night-drive","fam":"emote","r":"C","art":"build"},
+  {"id":"night-drive.neon-tube","name":"Neon Tube","col":"night-drive","fam":"frame","r":"R","art":"build"}
+ ],
+ "levelCopies": {"C":[2,4,10,20],"R":[2,4,8,14],"E":[1,3,6,14],"L":[1,2,4,10]},
+ "partsPerDraw": {"C":1,"R":3,"E":12,"L":50},
+ "levelCash": {"C":[25,60,120,250],"R":[50,120,250,500],"E":[120,250,500,1000],"L":[250,500,1000,2000]},
+ "styleBase": {"C":1,"R":2,"E":4,"L":8},
+ "boulevardFamilies": ["outfit","emote","frame"],
+ "counter": {
+  "C": {"copies":2,"cash":300},
+  "R": {"copies":1,"cash":700},
+  "E": {"copies":1,"cash":2500,"weekly":true},
+  "L": {"copies":1,"cash":10000,"weekly":true},
+  "keep": 30
+ },
+ "crates": {
+  "mara": {"name":"Mara's Box","mins":0,"pool":"all","draws":[[1,{"C":80,"R":19,"E":1,"L":0}]]},
+  "road": {"name":"Road Crate","mins":180,"pool":"all","draws":[[4,{"C":75,"R":22,"E":2.6,"L":0.4}]]},
+  "chrome": {
+   "name": "Chrome Crate",
+   "mins": 480,
+   "pool": "all",
+   "draws": [[5,{"C":65,"R":30,"E":4.4,"L":0.6}],[1,{"C":0,"R":88,"E":10,"L":2}]]
+  },
+  "heat": {
+   "name": "Heat Crate",
+   "mins": 480,
+   "pool": "all",
+   "draws": [[5,{"C":64,"R":30,"E":5,"L":1}],[1,{"C":0,"R":0,"E":94,"L":6}]]
+  },
+  "boulevard": {
+   "name": "Boulevard Crate",
+   "mins": 240,
+   "pool": "boulevard",
+   "draws": [[3,{"C":67,"R":28,"E":5,"L":0}],[1,{"C":0,"R":90,"E":10,"L":0}]]
+  },
+  "weekly": {
+   "name": "Weekly Crate",
+   "mins": 720,
+   "pool": "all",
+   "draws": [[8,{"C":62,"R":30,"E":7,"L":1}],[1,{"C":0,"R":88,"E":10,"L":2}],[1,{"C":0,"R":0,"E":92,"L":8}]]
+  },
+  "legend": {
+   "name": "Legend Crate",
+   "mins": 1440,
+   "pool": "all",
+   "newLegend": true,
+   "draws": [[7,{"C":58,"R":33,"E":7.5,"L":1.5}],[1,{"C":0,"R":0,"E":0,"L":100}]]
+  },
+  "goldkey": {
+   "name": "Gold Key Crate",
+   "mins": 0,
+   "pool": "all",
+   "paid": 500,
+   "draws": [[8,{"C":52,"R":34,"E":11,"L":3}],[1,{"C":0,"R":72,"E":22,"L":6}]]
+  },
+  "showroom": {
+   "name": "Showroom Crate",
+   "mins": 0,
+   "pool": "all",
+   "paid": 1000,
+   "draws": [[10,{"C":43,"R":35,"E":15.5,"L":6.5}],[1,{"C":0,"R":0,"E":80,"L":20}]]
+  }
+ },
+ "pity": {"L":30,"E":10,"minDraws":3},
+ "driveCycle": "RRCRRRCRRRRCRRRCRRRL",
+ "driveCycleCrates": {"R":"road","C":"chrome","L":"legend"},
+ "milesPerDriveCrate": 15,
+ "porch": 3,
+ "maraBox": {"everyMin":240,"max":3},
+ "slotsAt": [[1,2],[3,3],[5,4],[7,5]],
+ "heatCrate": {"minHeat":4,"perDay":1},
+ "season": {
+  "days": 28,
+  "rpPerTier": 25,
+  "tiers": 30,
+  "gemsEvery": 3,
+  "chromeAt": [5,10,15,20,25],
+  "legendAt": [30],
+  "cardsAt": [15,30],
+  "epoch": "2027-01-04",
+  "cards": [],
+  "note": "Seasons start on a Monday every 28 days from the epoch (device-local days). Season cards (earn-only, no Style): TODO, two names per season (PROJECT_OC_HOUSE.md section 19)."
+ },
+ "levels": [
+  {
+   "hl": 1,
+   "name": "The Studio",
+   "opens": "The studio (6 decor spots); 2 crate slots, the porch (3), the mailbox; the card book; Mara's Box and Counter; 1 build crew"
+  },
+  {
+   "hl": 2,
+   "name": "Fixed Up",
+   "cash": 1000,
+   "mins": 30,
+   "style": 5,
+   "miles": 20,
+   "opens": "The Trophy Wall; drop-ins; the friendship ladder"
+  },
+  {
+   "hl": 3,
+   "name": "The Workbench",
+   "cash": 1500,
+   "mins": 120,
+   "style": 20,
+   "miles": 60,
+   "rungs": {"lot57":1},
+   "opens": "The workshop and its Workbench (Spare Parts buy chosen copies); 3rd crate slot"
+  },
+  {
+   "hl": 4,
+   "name": "The Lounge",
+   "cash": 2500,
+   "mins": 360,
+   "style": 50,
+   "miles": 150,
+   "opens": "The lounge (photo mode at home; the emote wheel at venues)"
+  },
+  {
+   "hl": 5,
+   "name": "Next Door",
+   "cash": 4000,
+   "mins": 720,
+   "style": 110,
+   "miles": 300,
+   "rungs": {"stoppage":1},
+   "opens": "The kitchen (Dinner: up to 3 guests); 4th crate slot"
+  },
+  {
+   "hl": 6,
+   "name": "The Roof Deck",
+   "cash": 6000,
+   "mins": 1440,
+   "style": 200,
+   "miles": 500,
+   "anyRegular": true,
+   "opens": "The roof; a 2nd build crew, free; Rooftop nights (up to 5 guests)"
+  },
+  {
+   "hl": 7,
+   "name": "The Back Lot",
+   "cash": 8000,
+   "mins": 2160,
+   "style": 310,
+   "miles": 800,
+   "heat4": true,
+   "opens": "The garage room (shows up to 4 of your cars; display only); the 5th crate slot"
+  },
+  {
+   "hl": 8,
+   "name": "The Showroom",
+   "cash": 10000,
+   "mins": 2880,
+   "style": 450,
+   "miles": 1200,
+   "rungs": {"lot57":2,"stoppage":2},
+   "opens": "The old storefront next door: 4 plinths (cars, trophies, posters)"
+  },
+  {
+   "hl": 9,
+   "name": "The Sign",
+   "cash": 14000,
+   "mins": 4320,
+   "style": 640,
+   "miles": 1800,
+   "lived": 12,
+   "opens": "A neon sign you name on the roof, readable from Diamond Boulevard; Friday Open House"
+  },
+  {
+   "hl": 10,
+   "name": "Landmark",
+   "cash": 30000,
+   "mins": 5760,
+   "style": 950,
+   "miles": 2500,
+   "rungs": {"lot57":3,"stoppage":3},
+   "lived": 26,
+   "allDecor": true,
+   "allRoomsT3": true,
+   "opens": "A plaque on the building and a pin on the World Map; the Landmark frame; a Block Party once a season"
+  }
+ ],
+ "crew2At": 6,
+ "rooms": [
+  {"id":"studio","name":"Studio","open":1,"t2":{"cash":800,"mins":120},"t3":{"cash":2000,"mins":480},"decor":[6,8,10]},
+  {
+   "id": "trophy",
+   "name": "Trophy Wall",
+   "open": 2,
+   "t2": {"cash":1100,"mins":240},
+   "t3": {"cash":2700,"mins":720},
+   "decor": [2,4,6]
+  },
+  {
+   "id": "workshop",
+   "name": "Workshop",
+   "open": 3,
+   "t2": {"cash":1400,"mins":360},
+   "t3": {"cash":3400,"mins":960},
+   "decor": [3,4,5]
+  },
+  {
+   "id": "lounge",
+   "name": "Lounge",
+   "open": 4,
+   "t2": {"cash":1700,"mins":480},
+   "t3": {"cash":4100,"mins":1200},
+   "decor": [5,7,9]
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "open": 5,
+   "t2": {"cash":2000,"mins":600},
+   "t3": {"cash":4800,"mins":1440},
+   "decor": [4,6,8]
+  },
+  {
+   "id": "roof",
+   "name": "Roof Deck",
+   "open": 6,
+   "t2": {"cash":2300,"mins":720},
+   "t3": {"cash":5500,"mins":1680},
+   "decor": [4,6,8]
+  },
+  {
+   "id": "garage",
+   "name": "Garage",
+   "open": 7,
+   "t2": {"cash":2600,"mins":840},
+   "t3": {"cash":6200,"mins":1920},
+   "decor": [2,3,4]
+  },
+  {
+   "id": "showroom",
+   "name": "Showroom",
+   "open": 8,
+   "t2": {"cash":2900,"mins":960},
+   "t3": {"cash":6900,"mins":2160},
+   "decor": [2,3,4]
+  }
+ ],
+ "venue": {"regularMin":60,"legendMin":300},
+ "migration": {"orangewood":"orangewood","refund":8000,"plaque":"first-tenant","welcomeMiles":100,"welcomeCrate":"legend"},
+ "friends": [
+  {"id":"mara","name":"Mara"},
+  {"id":"jun","name":"Jun"},
+  {"id":"sal","name":"Sal"},
+  {"id":"dee","name":"Dee"},
+  {"id":"nina","name":"Nina"},
+  {"id":"rocio","name":"Rocío"},
+  {"id":"leila","name":"Leila"},
+  {"id":"jordy","name":"Jordy"}
+ ],
+ "plaques": ["first-tenant","landmark","masterwork"],
+ "guardrails": {
+  "adultCapCents": 5000,
+  "adultMaxCents": 20000,
+  "raiseWaitHours": 72,
+  "capWindowDays": 30,
+  "teenCapCents": 1000,
+  "teenMaxCents": 2000,
+  "pauseAfter": 3,
+  "pauseWindowHours": 24,
+  "returnHours": 24,
+  "ledgerMax": 500,
+  "note": "Defaults of PROJECT_OC_HOUSE.md section 18 Q1 (owner may change): adults $50 per 30 days, raisable to $200 after a 72 h wait (a cut is at once); teens $10 a month by default, $20 at most, with a parent's yes, chosen copies only."
+ },
+ "shipped": {
+  "gemPacks": false,
+  "gemCrates": false,
+  "paidTime": false,
+  "boughtGems": false,
+  "note": "What a slice has shipped. Slice 1 ships nothing paid: HouseBook.allowed() is false for every paid feature whatever the storefront and age (store test mode until the owner says live; gem crates only after the Fable review)."
+ }
+}
