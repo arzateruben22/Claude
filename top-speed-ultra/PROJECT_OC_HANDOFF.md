@@ -56,7 +56,11 @@ so its fix leads the prompt above. Codex pushed it (`408e2f762`, ~1:49 PM PT); Q
 `r7b` (worktree `.claude/worktrees/r7-integrate`, builds `/home/user/r7b/`, script and logs in the session scratchpad
 `r7b-qc.sh`, `r7b/`). The owner's Dupont Dr dead-end screenshot is what #46's turnarounds fix.
 Round 8 PRs open (~2:00 PM PT): #48 8D cloud, #49 8A rewards, #50 8B wardrobe, #51 8C garage, #52 8E showcase (base
-`c3d5ad305`). Review workflow `wf_43bd520c-889` (one reviewer per PR, verify of must-fixes); then build, QC, merge.
+`c3d5ad305`). Reviewed ~2:30 PM PT (`control/reviews/round8-2026-12-16.md`): 3 must-fixes (#49 and #51: equipped Ultra finishes
+override every showroom and Store preview, the paid Founders preview included; #52: showcase cars come from the
+client save, so they can be faked), 13 starred should-fixes (Apple-charged renewals and Ask to Buy refused, edge
+functions import outside `server/`, no account deletion, configureCar on every ledger publish mid-drive, pass badges
+shown nowhere, ranking by spending …). Fix prompt for Codex given to the owner; QC and merge after its fixes.
 
 ## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
 
