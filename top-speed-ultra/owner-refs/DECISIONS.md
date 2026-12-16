@@ -1319,6 +1319,31 @@ daily gems; the server ledger, Sign in with Apple and cloud save before gems go 
 seasons; a US web-checkout link (court-dependent); capped rewarded ads for gems (changes the ads rule); local billboard
 sales and creator codes; cosmetics made visible (Photo Mode share card, showroom, recorded ghost runs later).
 
+### 2026-12-16 ~2:00 PM PT · "Yes add a revised prompt …" · starter pack, club, server, analytics; showing off
+Owner: "Yes add a revised prompt to give me as I still haven't pasted it to ChatGPT yet and wdym we can't take
+payments yet? I thought we did that with the Apple developer? And also aren't we gonna connect live servers so
+therefore players can show off their stuff or cars etc .?"
+Decided (yes to the four proposals; overrides `PROJECT_OC_MONETIZATION.md`'s "no subscription or pass in the first 90
+days"):
+- **Starter pack**, one-time $2.99: 500 gems, an exclusive wrap, one After Hours Case (contents TODO owner).
+- **OC Ultra Club**, $4.99 a month, auto-renewing through Apple: 40 gems a day on sign-in (1,200 a month), ads
+  removed while subscribed, a club wrap each month kept after cancelling (amounts TODO owner); Apple's and
+  California's auto-renewal disclosures.
+- **Live server**: accounts (Sign in with Apple), cloud save, the server ledger for gems, cases, the pass and
+  everything owned; App Store purchases verified on the server. Built on the existing Supabase setup (`server/`),
+  switched on when the owner creates the Supabase project.
+- **Showing off** (the owner's point): a profile card of your cars, wraps and outfits shared by link, a Photo Mode
+  share card with the game's link, leaderboards showing each entry's car and wrap, a garage showroom. Live driving
+  together stays roadmap (it needs a real-time server); no claim it exists.
+- **First-party analytics**: retention and the store funnel, privacy-respecting, the App Store privacy label updated.
+Answered: payments. The Apple side is done (agreement, bank, tax: B2, 2026-12-15). Still to do before a charge: the
+StoreKit plug-in built on the Mac (`src/store/iap.ts` is a stub until then), the products created in App Store
+Connect, App Review, and the owner saying "live". Gems also need the server, because Apple doesn't restore
+consumables: a balance kept only on the phone is lost with the app.
+Round 7: PR #46 (`codex/r7-streets`) fails a regression check (its new freeway-return loops at the ends of ramps 176,
+319 and 533 cut through loop ramps 703, 751 and 860 at 1.1–4.5 m); #45 and #47 go ahead without it; the fix leads the
+round 8 prompt.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

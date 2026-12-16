@@ -53,8 +53,10 @@ here, then read:
     every case purchase and open: the exact odds, the guarantee counters, the real-money cost and the most it can take
     to reach the next guarantee (App Store 3.1.1). Every case item is also buyable directly. Prizes are never gems or
     anything cashable, tradeable or giftable. Paid cases 18+ (younger players earn cases free) and off in Belgium. The
-    Ultra Pass is a one-time cosmetic season pass. Gems through Apple in-app purchase in the iPhone app; other
-    purchases 13+; test mode until the owner says live.
+    Ultra Pass is a one-time cosmetic season pass. A one-time starter pack and the OC Ultra Club ($4.99 a month,
+    auto-renewing; owner ~2:00 PM PT) are allowed. Gems through Apple in-app purchase in the iPhone app, and real
+    gems only once the server ledger and cloud save are live (Apple doesn't restore consumables); other purchases
+    13+; test mode until the owner says live.
   - Ads (owner, 2026-12-09; replaces "no ads at launch"): iPhone app only. Free Drive: in-world freeway billboards,
     no interruptions. Pursuit: an optional rewarded ad to continue the chase once after a bust (that run leaves the
     leaderboard). A "Remove ads" purchase. No pop-up (interstitial) ads. Apple's tracking prompt; non-personal ads

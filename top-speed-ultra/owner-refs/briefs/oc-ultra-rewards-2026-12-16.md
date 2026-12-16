@@ -92,6 +92,11 @@ Every way the game makes money, test mode until the owner says live:
 | Direct price on every case item | the FTC's expectation and a second sale path for players who want one item | round 8A |
 | Paid cars, colours + Remove ads | Chad Pack $12.99, OC Hypercar $9.99, colours + Remove ads $4.99 | live in test mode |
 | Ads and sponsors | billboards, the rewarded Pursuit continue, Lumevina, steveeeyyy, Bite Club | built; AdMob IDs pending |
+| Starter pack (owner ~2:00 PM PT) | one-time $2.99: 500 gems, an exclusive wrap, one case (TODO owner) | round 8A |
+| OC Ultra Club (owner ~2:00 PM PT) | $4.99 a month through Apple: 40 gems a day on sign-in, no ads while subscribed, a monthly club wrap kept after cancelling (TODO owner) | round 8A (offer), 8D (subscription) |
+| Accounts, cloud save, server ledger | Sign in with Apple; gems, cases, pass and items kept on the server; App Store purchases verified there | round 8D; on when the owner creates the Supabase project |
+| Showing off | profile card shared by link, Photo Mode share card, leaderboards showing cars and wraps, a garage showroom | round 8E, through 8D's server |
+| Analytics | retention and the store funnel, first-party and private | round 8D |
 
 Paid cases' guardrails (what keeps them on the App Store and out of trouble):
 - Before every case purchase and open: the exact odds, both guarantee counters, the real-money cost, and the most it
@@ -113,7 +118,7 @@ guardrails above (18+, off in Belgium); other purchases 13+; our own brands;
 honest claims (multiplayer roadmap only); original or licensed audio (the exhaust sound sets included); nothing sold
 before it exists; the map attribution stays.
 
-## The round for ChatGPT (Codex): round 8, three PRs into `claude/pursuit-one`
+## The round for ChatGPT (Codex): round 8, five PRs into `claude/pursuit-one` (8D and 8E added ~2:00 PM PT)
 
 - **8A Rewards:**
   - The ledger (gems, Style Credits, milestones) and the weekly goals on real events.
@@ -132,6 +137,20 @@ before it exists; the map attribution stays.
   - Monarch, then Halo, as private hover previews: exterior lift only, stock look in first person, Pursuit and tight
     spots.
   - Solo Crew Arrival at Vega & Vinnie's.
+- **8D Accounts and cloud:**
+  - Sign in with Apple (and the web sign-in), cloud save, the server-authoritative ledger (gems, cases, the pass,
+    entitlements) on the Supabase setup in `server/`, with row-level security; the local ledger stays the offline
+    fallback and the only one until the owner connects the project.
+  - StoreKit products: consumable gem packs, the non-consumable starter pack, the auto-renewing club
+    (`ios-app/store/products.md`, `src/store/iap.ts`'s bridge contract); App Store purchases verified on the server
+    (App Store Server API or notifications); restore.
+  - First-party analytics: retention (day 1, 7, 30) and the store funnel; no third-party trackers; the App Store
+    privacy label updated (`ios-app/store/privacy-label.md`).
+  - No keys or secrets in the repo.
+- **8E Showcase:**
+  - A profile card (cars, wraps, outfits, badges) shared by link; a Photo Mode share card carrying the game's link.
+  - Leaderboard entries show the car and wrap; a garage showroom.
+  - Through 8D's server; no claim of live multiplayer.
 
 Each PR proves itself with:
 - its own tests;
