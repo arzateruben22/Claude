@@ -1365,6 +1365,12 @@ Owner: "I like turf wars, I'm still iffy about the other one though - we need 1 
 Decided: **Turf Wars** is in (round 9, after round 8D's server; design by Fable). Car Show Battles is on hold (owner
 iffy). The session is generating one more player vs player idea.
 
+### 2026-12-16 ~2:55 PM PT · the second mode: Act Natural (proposal, open)
+From the owner's "we need 1 more goated idea": three designers and a judge picked **Act Natural** (working title;
+"Lowkey" if the name is taken): hide as one ordinary car in real Anaheim traffic while a rival in the police
+helicopter gets three tags to find you; the unmask shows your real car and outfit; the hider later watches the hunt.
+Runner-up: Game of GOAT (stunt letters). Brief: `owner-refs/briefs/pvp-2026-12-16.md`. Waiting on the owner.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
