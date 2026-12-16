@@ -40,7 +40,7 @@ cars round 2 runs). Workflow run `wf_8bbae627-11b` started ~5:20 AM PT: audit �
 (local) → adversarial review → one repair round. Start builds `/home/user/vvlot-start/`. Notes and pairs:
 `control/gfx/vv-lot-2026-12-16/`.
 
-## Cars round 2 · owner 2026-12-16 ~4:55 AM PT ("Work on all these") · in progress
+## Cars round 2 · owner 2026-12-16 ~4:55 AM PT ("Work on all these") · paid cars live (v74), free cars in review
 
 Everything left from the v73 cars pass: the Founder Edition reveal made to fit iPhone memory with a real margin
 (Fable-class: a `fable` agent and a `fable` reviewer; branch `claude/cars-reveal-2026-12-16`, from the held-back

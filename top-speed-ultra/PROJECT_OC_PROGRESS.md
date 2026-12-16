@@ -15334,3 +15334,21 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
   6 (target >20); the Vela E's Ultra hood a featureless white; the Tempesta's fender vent specks on Retro; paid audit items
   2, 6, 8-11 and garage items 8-13 not done.
 - **Published ~4:46 AM PT:** main `1797425171-246a` (seq 72), V&V `1797425174-ae55` (seq 24).
+
+## v74 · cars round 2, the paid cars · 2026-12-16 ~10:49 AM PT
+
+Owner: "Work on all these" (the v73 leftovers). Branch `claude/cars-paid2-2026-12-16` (run `wf_3be0a219-6dc`): fix →
+adversarial review (ship=false: the Founder reveal's stage light made a tan hump over the OC Hypercar's roof) → one
+repair (that half dropped; the Founder stage and reveal are byte-identical to START) → merged `e39e943c4`.
+- Rovente, Retro: the tail reads red from behind again (night (46,1,3) → (108,1,11)); the bonnet a crowned dome; the
+  deck vents dark vents, not a white dotted wireframe; the nose strip lights smooth arcs on the stage; its cabin
+  readable through the glass on the garage stage.
+- OC Hypercar, Retro: clean silver bands by day, slate (not periwinkle) at night; the wheel spokes lit metal at night.
+- Both: the corner shroud at the windscreen's foot one smoother edge (partial). Proof `control/gfx/cars-2026-12-16/paid2/`
+  (compare.jpg, pairs 01-10, README).
+- QC on the merged build: regression boot, render, scarlatta, store-founders 60 + 5 passed, 1 failed (blocky arms,
+  pre-existing; store-founders rerun alone after I emptied tests/out mid-run, 5/5); phone checks 9/9 (GPU memory: switch
+  peak 273.4 MB of 350); vv-title on the V&V build all passed (both sizes; hand-over 3% → 18%, no uncovered frames).
+- Published: main `1797446944-06c7` (seq 73), V&V `1797446948-6d67` (seq 25).
+- Not done: the Founder reveal (Fable queue); the OC Hypercar's cabin on its stage (still black through the glass, as
+  before); the hypercar's Retro silver a little dark at sunset and night (review nit).
