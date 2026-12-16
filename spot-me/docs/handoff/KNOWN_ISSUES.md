@@ -114,6 +114,15 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     has no direct test, since the demo can't change a sheet's name or day mid-run. Not built from the audit's
     "reuse elsewhere" list: scrolling to the helix after a new PR, a helix on You's Recent PRs or after a Test Day.
 
+37. **Review wall and bottom bar: what CS3 leaves.** The wall's loop starts again from the top after a trip to another
+    tab and back (the Feed panel is `display: none` meanwhile, which stops CSS animations; the wall itself is kept, not
+    rebuilt or fetched again). A moderator on a phone reaches the queue from You ("Moderator queue"); a fifth Moderate tab
+    with a separator (BL M9's full version) is a taste call for the owner. Not built, as BL rejected them: M6 (superseded by
+    C9), M11 (hover on tabs), M17, M20, M22, M28, M30, B10 (pausing the wall off screen), B17 (wider tap areas between tabs),
+    B21 (legacy bottom-bar CSS left in place), B22, B40, B42, B53, B54. Also not in CS3: B20 (the count badge's spoken
+    name) and B24 / M10 (the "Show me as" buttons). B25 needs the owner's iPhone: tabs and buttons should visibly press
+    (Chromium can't show it; if they don't, add an empty passive `touchstart` listener in `js/app.js`).
+
 31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
     (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
     countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
@@ -131,6 +140,20 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice CS3): **The review wall and the bottom bar (BL review-wall, bottom-bar: B0-B9, B11-B16, B18, B19, B23,
+  M0-M5, M7, M8, M9 fallback; scan #68, #104, #106's wall half).** The wall reads its reviews once and keeps them five
+  minutes (a failed read keeps what showed; scan #68 counted four reads a load against a per-address limit), shows its
+  headline and Get started before they arrive, and is rebuilt only when the list or its column count changes. Two columns
+  on a phone, three or four wider, each with enough copies to cover it at every point of the loop, at one calm speed
+  (11-15.5 px/s) whatever the count; too few reviews for the columns, or reduced motion, give one flat row you can swipe
+  or scroll with the keyboard (one real review is enough). A Pause button (44 px) works by tap and key, holding the wall
+  pauses it, and hover pauses only under a mouse (a tap used to freeze it); fades on all four sides; the level sits on
+  its own line with its dot; the wall is a named group and the initials are out of each card's name. The bar paints at
+  rest on launch, opens a label to its real width in .25 s with each icon moving once, keeps the press easing, keeps
+  "Sessions" whole at 320 with a count, never hides a focused control (scroll padding), and tapping the open tab scrolls
+  to the top. A moderator reaches the queue on a phone from You's "Moderator queue" link (You stays lit on #mod); the
+  toast no longer points at a tab phones don't have. At 320 Feed / Leaderboards / Challenges fits. e2e `BL-B11` (x9),
+  `B7`, `B0`, `scan#68`, `BL M7`, `BL M8`, `BL-B19`, `BL-B12`, `BL-B18`, `BL-B13`.
 - Dec 2026 (Slice CS2): **The PR helix (BL pr-helix: M23, M24, M25, M26, M27, M29, M31, B43-B52, B55-B58).** The frame
   loop runs only while the helix moves (0 frames at rest, was 60 a second); the lift-off waits until 60% of the card is
   above the bottom bar; one lap of the tour, then it rests, with a Play / Pause / Replay button, and it waits while the

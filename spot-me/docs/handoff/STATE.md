@@ -76,6 +76,15 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice CS3, review wall and bottom bar (Dec 16, 2026).** The wall (`js/reviews.js`): one read kept 5 minutes (a failed
+  read keeps the last; scan #68), the headline before the reviews (B0), rebuilt only when list + columns change (B7), 2-4
+  columns by width with clones so no column has holes and one speed of 11-15.5 px/s (M0, M4, B1, B2, B4), a flat swipeable
+  row for reduced motion or too few reviews, shown from one review (M1, B6), a 44 px Pause plus hold to pause, hover only
+  under a mouse (M2, B5), four-side fade (M3, B3), the level on its own line (B9), a named group with initials hidden (M5,
+  B8). The bar: at rest on launch (M7, B14), labels open to their real width in .25 s and the press eases (M8, B15, B16),
+  "Sessions" whole at 320 (B12, scan #104), focus never under the bar (B18), the open tab scrolls to the top (B19), Feed
+  sections fit at 320 (B23), You's "Moderator queue" link and You lit on #mod (M9 fallback, B13). KNOWN #37 lists what's
+  left. `CACHE` spotme-v36. npm test 427 (no rule change), e2e 368 (20 new, full run green). Not deployed.
 - **Slice CS2, PR helix fixes (Dec 16, 2026).** `js/helix.js` rewritten around the audit's prototype: frames only while
   something moves (0 at rest), the lift-off once 60% of the card is above the bottom bar, a one-lap tour with Play /
   Pause / Replay that waits on hover, focus and drags, Enter / Space open the front workout and it stays open, reduced
