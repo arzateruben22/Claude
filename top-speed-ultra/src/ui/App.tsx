@@ -7,6 +7,9 @@
 
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
+import { Atelier } from '../ultra/CollectionStage';
+import { AURORA,isAppearance,type Design } from '../ultra/atelier';
+import { watchUltraPreview as watchStudio } from '../ultra/bridge';
 import garageMap from './assets/loading-oc.webp';
 import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -294,6 +297,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // (a long one, the venues' arrival and drive-off, stays long enough to read)
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
+  useEffect(()=>watchStudio(id=>{
+    if(game.current && isAppearance(id)){
+      studioRequest.set(game.current,id);
+      setPanel('garage');
+    }
+  }),[setPanel]);
   // straight to the venue's door (Game.jumpToVenue): at load, or from the Vega & Vinnie's title screen's Go inside
   const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => { void g.jumpToVenue(START_VENUE, handoff).then((ok) => { if (!ok) { handoff?.shown(); toast('Could not open that venue from here: use Go to on the map', 'info'); } }, (e) => { handoff?.shown(); toast(`Could not open that venue: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad'); }); };
   // the title screen goes the moment the bar's own loading screen is in the page (before it is painted: no frame between)
@@ -1287,8 +1296,11 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
   );
 }
 // the garage: what you own, pick one; each car shows the miles that open it (progress.ts CAR_MILES) in the menu's unlock slot
+const studioRequest = new WeakMap<Game,Design>();
 function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter, onStore }: { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; ui?: AppSlots; onClose: () => void; onPick: () => void; onCharacter: () => void; onStore: () => void }) {
-  const [tab, setTab] = useState<'cars' | 'style'>('cars');
+  const [studio,setStudio]=useState<Design|null>(()=>studioRequest.get(game)??null);
+  useEffect(()=>{studioRequest.delete(game);},[game]);
+  const [tab, setTab] = useState<'cars' | 'style'>(studio?'style':'cars');
   const wide = useMedia(WIDE_GARAGE);
   const book = game.profile;
   const [, bump] = useState(0);
@@ -1326,6 +1338,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     ); })()}
     </div>
     {msg && <p className="good" role="status">{msg}</p>}
+    {studio?<Atelier game={game} initial={studio} back={()=>{setStudio(null);setTab('style');}}/>:<>
     {/* (owner, 2026-12-02, with three screenshots of the garage: "make this all more seamless an easier and more aesthetic
         to navigate so take off anything unnecessary or integrate multiple selections into one") two views: the cars, and
         everything the car you drive wears in one place. Until then five tabs: Vehicles, Paint, Wheels, and two that only
@@ -1351,6 +1364,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} look={st} rim={rim} label={`The ${car.name} in ${wearing} on ${rimName}, on the garage's showroom stage`} /></div>
             <p className="style-now"><b>{car.name}</b><span>{wearing}{st?.caliper ? ' · matching calipers' : ''} · {rimName}</span></p>
           </div>
+          <button type="button" className="oc-studio-go" onClick={()=>setStudio(AURORA)}>Ultra collection · Aurora &amp; Vespera ›</button>
           <h4 className="style-h">Paint</h4>
           <div className="paint-grid" role="radiogroup" aria-label={`Paint for the ${car.name}`}>
             {list.map((x) => (
@@ -1446,6 +1460,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
         mode, and each car's own blurb is under Car details) */}
     <p className="fine garage-foot" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles · cars open by miles, cash buys looks · nothing here costs real money</p>
     <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
+    </>}
   </>;
 }
 

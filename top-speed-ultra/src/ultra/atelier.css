@@ -1,0 +1,15 @@
+.panel.garage .oc-studio { width:100%;min-width:0;position:relative;color:var(--ink);align-self:start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 1px 18px; }
+.panel.garage .oc-studio-grid { display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start; }
+.panel.garage .oc-studio-bar,.panel.garage .oc-studio-row { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px; }
+.panel.garage .oc-studio-bar { margin:0 0 12px; }
+.panel.garage .oc-studio-row { justify-content:flex-start; }
+.panel.garage .oc-studio-bar span,.panel.garage .oc-studio .oc-studio-state { font:650 12px/1.42 var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:#9edffb; }
+.panel.garage .oc-studio canvas { display:block;width:100%;height:auto;aspect-ratio:16/9;background:#030915;border-radius:14px;border:1px solid #294465;margin:0 0 12px; }
+.panel.garage .oc-studio h3 { font:italic 850 clamp(26px,3.3vw,40px)/1.04 var(--f-display);color:#f6fbff;text-transform:uppercase;margin:15px 0 9px; }
+.panel.garage .oc-studio :is(ul,p) { color:#d9e3ef;line-height:1.42;font-size:15px;margin:10px 0; }
+.panel.garage .oc-studio ul { padding-left:18px; }
+.panel.garage .oc-studio button,.panel.garage button.oc-studio-go { cursor:pointer;min-height:44px;touch-action:manipulation;max-width:100%;color:#f6fbff;padding:8px 12px;background:#101e32;border:1px solid #416181;border-radius:10px;font:700 14px/1.26 var(--f-ui); }
+.panel.garage .oc-studio button[aria-pressed=true],.panel.garage .oc-studio .oc-studio-apply,.panel.garage button.oc-studio-go {background:linear-gradient(160deg,#e5f5ff,#8bd6ff);color:#030915;border-color:#92d6ff;}
+.panel.garage button.oc-studio-go { width:100%;margin-block:4px; }
+.panel.garage .oc-studio button:is(:hover,:focus-visible),.panel.garage button.oc-studio-go:is(:hover,:focus-visible){outline:2px solid white;outline-offset:-3px;}
+@media(min-width:820px) { .panel.garage .oc-studio-grid { grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:24px; } }
