@@ -4,6 +4,7 @@
 // The header is the game's lockup, as on the menus: the OC sunset wordmark (the 480 px cut-out), the chromed ULTRA
 // beside it and TOP SPEED under (the game is "OC Ultra", owner 2026-10-16); its colours follow the atmosphere on screen.
 import type { Result } from '../game/Game';
+import { gameLink } from '../ultra/showcase';
 import { IOS_APP } from '../platform';
 import { MODES } from '../game/settings';
 import { OC_LOGO_480 } from './Mark';
@@ -261,7 +262,8 @@ export async function shareFile(file: File): Promise<'shared' | 'saved' | 'decli
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean; share?: (d: ShareData) => Promise<void> };
   try {
     if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-      await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra' });
+      const link = file.name === 'oc-ultra-photo.png' && nav.canShare({ files: [file], url: gameLink }) ? { url: gameLink } : {};
+      await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra', ...link });
       return 'shared';
     }
   } catch (e) { if ((e as Error)?.name === 'AbortError') return 'declined'; }

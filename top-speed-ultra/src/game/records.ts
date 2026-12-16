@@ -12,6 +12,9 @@ export interface Run {
   /** the two-tune car's name, with its tune (since 2026-12-01, when the Rossini Scarlatta became the second such car;
    *  a run filed before that has a tune and no name, and was the OC Hypercar's) */
   car?: string;
+  // Snapshot these before saving. Opening a record must never substitute today's selections.
+  model?: string;
+  wrap?: string;
 }
 export interface Leaderboard { mode: Mode; runs: Run[]; rank: number }
 

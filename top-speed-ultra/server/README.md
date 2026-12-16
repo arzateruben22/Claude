@@ -199,6 +199,28 @@ the catalog files: the server charges and grants what its copy says, not what th
 **It worked when** the Store on the game's website says **Secure checkout** where it said **Test mode**, and the
 checkout sheet's button says "Checkout" instead of "Pay … (test)".
 
+### Optional Showcase links and Photo Mode
+
+Keep checkout in test mode while setting up sharing. Install Accounts (8D) first, with migrations
+0001 through 0004. Apply `server/supabase/migrations/0005_ultra_showcase.sql` and deploy
+`ultra-showcase` from the same checkout as the game. The function accepts anonymous reads by
+bearer link and checks every other request with Supabase Auth. Keep the project configured for
+Accounts. Set `ULTRA_OFF=social` on the server to pause sharing while still allowing revocation.
+
+Set `VITE_OC_GAME_URL` in the game's build environment to the public HTTPS page running this
+game, with no credentials, query or fragment. Rebuild the web and app versions. Without that
+address players can still browse their own garage, but cannot create new public links. For
+iPhone Photo Mode only, optionally set `VITE_OC_IOS_GAME_URL` to the published App Store listing
+or official game page. Photos otherwise use the game page, then the project's existing preview
+address if neither is configured. Profile links never use the photo fallback.
+
+Test a link in a signed-out browser, then revoke it and reload. Listing the featured car and
+wrap in Recent shares requires a separate opt-in. Entries appear newest first. Public cars
+are limited to the starter and active server grants for the OC Hypercar and Rovente. Local
+vehicle unlocks stay off the public card until there is a verified source for them. Each account
+can publish 12 times and load the recent list 20 times per minute. The active link allows
+120 reads per minute across all visitors.
+
 ## 9. One test purchase, end to end (Stripe test mode)
 
 On your phone or computer, on the game's website:

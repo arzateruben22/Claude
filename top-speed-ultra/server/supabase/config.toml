@@ -4,6 +4,10 @@
 # If the CLI asks for a fuller file, run `npx supabase@latest init` here and copy these two blocks into it.
 project_id = "oc-ultra"
 
+# Hash-based card reads are public. Writes and board reads use Supabase Auth in the function.
+[functions.ultra-showcase]
+verify_jwt = false
+
 [functions.create-checkout]
 verify_jwt = false
 
