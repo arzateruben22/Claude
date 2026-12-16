@@ -93,11 +93,13 @@ test('finish a clean Free Drive separately, never for a collision, wrong-way, au
 
 test('freeway exit needs manual parking and cannot be replayed by re-parking in the district', () => {
   const run = new DriveEvents();
-  run.start(); run.park(false,true); run.park(true,false);
-  run.enterCity(false); run.park(false,true);
+  run.start(); run.park(true); // a direct landing is not a freeway trip
+  run.enterCity(false); run.park(true);
+  run.enterCity(true); run.park(false); run.park(true);
   assert.deepEqual(labels(), []);
-  run.park(true,true);
-  run.enterCity(true); run.park(false,true); run.park(false,true);
+  run.enterCity(true); run.park(true); run.park(true);
+  assert.deepEqual(labels(), ['exit']);
+  run.enterCity(true); run.park(true); run.park(true);
   assert.deepEqual(labels(), ['exit','exit']);
   assert.notEqual(events[0].key,events[1].key);
 });

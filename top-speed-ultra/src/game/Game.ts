@@ -4522,7 +4522,7 @@ export class Game {
   arriveVenue(vr = this.localVenue()) {
     if (!vr || this.venueState || !this.venueAllowed || this.paused) return false;
     const auto = this.autoDrive;
-    this.rewardsDrive.park(!this.city && this.path === vr.path, this.manualPlay);
+    this.rewardsDrive.park(!!this.city && this.manualPlay);
     this.venueState = { vr, phase: 'parked' };
     this.setRoute(null);
     this.input.clear();

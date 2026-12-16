@@ -34,8 +34,8 @@ export class DriveEvents {
   automated() { this.clean = false; }
   enterCity(manualRamp: boolean) { this.viaExit = manualRamp; }
 
-  park(onRamp: boolean, manual: boolean) {
-    if (manual && (onRamp || this.viaExit)) played('exit');
+  park(manualInCity: boolean) {
+    if (manualInCity && this.viaExit) played('exit');
     this.viaExit = false; // re-parking on this block isn't another freeway exit
   }
 
