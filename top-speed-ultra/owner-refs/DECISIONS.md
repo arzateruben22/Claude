@@ -1174,3 +1174,8 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
   improving the code-built one.
+
+## 2026-12-15 PT · Vega & Vinnie’s loading screen
+
+- “Make this ultra hd and the background people Roblox people too”
+- The screenshot shows the driver at the entrance, with the progress bar at 60% during “Lighting the patio…”. Keep all guests, staff and televised players in our original block-avatar style.
