@@ -1,19 +1,20 @@
 // Vega & Vinnie's loading screen (owner brief vv-loading-hud-2026-12-09.md).
-// The owner's original storefront, illustrated with our on-foot driver. Inline WebP, 480 × 720, 32 KB.
+// The owner's original storefront, illustrated with our driver and blocky crowd.
 // Keep the title and progress live so the artwork is independent of the build stage and viewport.
 // The OC mark at the top left is traced in code from src/preview/oc-mark.ts.
 import bg from './vv-loading-bg.webp';
+import ultraBg from './vv-loading-ultra.webp';
 import { OC_MARK, OC_MARK_BOX } from '../../../preview/oc-mark';
 
 let reducedNow = false;
 
 /** the art and the mark (once, at the start of the build) */
-export function paintLoadScreen(reduced: boolean) {
+export function paintLoadScreen(reduced: boolean, ultra: boolean) {
   reducedNow = reduced;
   const el = document.getElementById('loading'); if (!el) return;
   el.classList.add('vvl');
   if (reduced) el.classList.add('vvl-rm');
-  const art = el.querySelector<HTMLElement>('.vvl-art'); if (art) art.style.backgroundImage = `url("${bg}")`;
+  const art = el.querySelector<HTMLElement>('.vvl-art'); if (art) art.style.backgroundImage = `url("${ultra ? ultraBg : bg}")`;
   const mark = el.querySelector<HTMLElement>('.vvl-mark');
   if (mark && !mark.firstChild) {
     const B = OC_MARK_BOX, d = OC_MARK.map((r) => { let s = `M${r[0]} ${r[1]}`; for (let i = 2; i < r.length; i += 2) s += `L${r[i]} ${r[i + 1]}`; return s + 'Z'; }).join('');

@@ -154,7 +154,7 @@ async function main() {
   // string lights and the room's baked light), the walk grid, your driver and the close-up, the parked cars and the
   // clock, then the crowd (life.attach seats the room before the first frame)
   const steps: [string, number][] = [['Finding South Claudina Way', 0.05], ['Painting the walls', 0.1], ['Laying out Claudina Way and the I-5', 0.24], ['Pouring the taps', 0.42], ['Striping the lot', 0.5], ['Lighting the patio', 0.6], ['Clearing a path to the bar', 0.7], ['Your driver', 0.77], ["Your driver's close-up", 0.82], ['Parking the cars', 0.86], ['Seating the crowd', 0.92]];
-  paintLoadScreen(reduced);
+  paintLoadScreen(reduced, quality === 'ultra');
   let si = 0; const stage = async (skipTo?: number) => { if (skipTo !== undefined) si = skipTo; loadStep(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
   const t0 = performance.now();
   await stage();
