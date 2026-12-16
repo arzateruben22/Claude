@@ -3992,6 +3992,223 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
+  /* CS3: the review wall (BL review-wall) and the bottom bar (BL bottom-bar) */
+  {
+    /* the wall's columns at three phases of their loop: every column covered top to bottom (BL B1, M0) */
+    const holes = (p) => p.evaluate(async () => {
+      const out = [];
+      for (const ph of [0, 0.5, 0.97]) {
+        document.querySelectorAll("#wallCols .wall-track").forEach((t) => t.getAnimations().forEach((a) => { a.currentTime = ph * a.effect.getTiming().duration; }));
+        await new Promise((r) => requestAnimationFrame(r));
+        document.querySelectorAll("#wallCols .wall-col").forEach((col, i) => {
+          const ts = [...col.querySelectorAll(".wall-track")], ty = (t) => new DOMMatrix(getComputedStyle(t).transform).m42;
+          const top = ts[0].offsetTop - col.offsetTop + ty(ts[0]), last = ts[ts.length - 1], bottom = last.offsetTop - col.offsetTop + last.offsetHeight + ty(last);
+          if (top > 1 || bottom < col.clientHeight - 1) out.push(`col ${i} at ${ph}: ${Math.round(top)}..${Math.round(bottom)} of ${col.clientHeight}`);
+        });
+      }
+      return out;
+    });
+    const wallState = (p) => p.evaluate(() => {
+      const c = document.querySelector("#wallCols"), tr = [...c.querySelectorAll(".wall-track")];
+      return { flat: c.classList.contains("is-flat"), cols: c.querySelectorAll(".wall-col").length, cards: c.querySelectorAll(".wall-card").length, tab: c.tabIndex,
+        role: c.getAttribute("role"), label: c.getAttribute("aria-label"), pause: !document.querySelector("#wallPause").hidden, tilt: !!c.querySelector(".wall-tilt"),
+        speeds: [...c.querySelectorAll(".wall-col")].map((col) => (col.firstElementChild.offsetHeight + 12) / parseFloat(col.style.getPropertyValue("--dur"))),
+        play: [...new Set(tr.map((t) => getComputedStyle(t).animationPlayState))] };
+    });
+    /* the demo's reviews cut down to n (or copied up to n, each one different) */
+    const seedReviews = (p, n) => p.evaluate((n) => {
+      const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); const base = db.reviews.filter((r) => r.outcome !== "no_show" && r.note);
+      db.reviews = Array.from({ length: n }, (_, i) => ({ ...base[i % base.length], id: "rvx" + i, note: base[i % base.length].note + (i >= base.length ? ` (${i})` : ""), at: new Date(Date.now() - i * 3600e3).toISOString() }));
+      localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+    }, n);
+    for (const size of ["phone", "small", "desktop"]) {
+      const p = await open(browser, size);
+      await check(`BL-B11 ${size} wall: as many columns as the frame shows, no holes at any point of the loop, one calm speed`, async () => {
+        const s = await wallState(p);
+        assert.equal(s.flat, false); assert.equal(s.cols, size === "desktop" ? 4 : 2, "columns");
+        assert.deepEqual(await holes(p), []);
+        assert.ok(s.speeds.every((v) => v >= 10.5 && v <= 16), "px/s " + s.speeds.map((v) => v.toFixed(1)));
+        assert.equal(s.role, "group"); assert.equal(s.label, "Recent partner reviews");
+        assert.equal(await p.$eval("#wallCols .wall-card figcaption .avatar", (a) => a.getAttribute("aria-hidden")), "true", "initials stay out of the names (M5)");
+        assert.equal(await count(p, "#wallCols .wall-card .wall-lv .dot"), await count(p, "#wallCols .wall-card .wall-lv"), "the level on its own line with its dot (B9)");
+        await noHScroll(p);
+      });
+      await check(`BL-B11 ${size} wall: 24 reviews still fill without holes at the same speed`, async () => {
+        await seedReviews(p, 24); await p.reload(); await p.waitForTimeout(1100);
+        const s = await wallState(p);
+        assert.equal(s.flat, false); assert.deepEqual(await holes(p), []);
+        assert.ok(s.speeds.every((v) => v >= 10.5 && v <= 16), "px/s " + s.speeds.map((v) => v.toFixed(1)));
+      });
+      await check(`BL-B11 ${size} wall: too few reviews for the columns → one flat row you can swipe, no tilt, no Pause`, async () => {
+        await seedReviews(p, size === "desktop" ? 5 : 2); await p.reload(); await p.waitForTimeout(1100);
+        const s = await wallState(p);
+        assert.equal(s.flat, true); assert.equal(s.tilt, false); assert.equal(s.pause, false); assert.equal(s.tab, 0, "the row takes focus");
+        assert.equal(s.cards, size === "desktop" ? 5 : 2, "each review once");
+        await seedReviews(p, 1); await p.reload(); await p.waitForTimeout(1100);
+        assert.equal((await wallState(p)).cards, 1, "one real review still shows");
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+      await check("BL-B11 wall under reduced motion: the flat row, nothing moving, every card reachable by keyboard", async () => {
+        const s = await wallState(p);
+        assert.equal(s.flat, true); assert.equal(s.tilt, false); assert.equal(s.cards, 9);
+        await p.focus("#wallCols"); const x0 = await p.$eval("#wallCols", (c) => c.scrollLeft);
+        for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowRight");
+        await p.waitForTimeout(400);
+        assert.ok(await p.$eval("#wallCols", (c) => c.scrollLeft) > x0, "arrow keys scroll the row");
+        assert.ok(await p.$eval("#wallCols", (c) => getComputedStyle(c).outlineStyle !== "none"), "a visible focus ring");
+        await noHScroll(p); await shot(p, "cs3-wall-flat-reduced");
+      });
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone");
+      await check("BL-B11 wall: Pause works by tap and by key; holding the wall pauses it; a tap never leaves it stuck", async () => {
+        assert.deepEqual((await wallState(p)).play, ["running"]);
+        await p.locator("#wallPause").scrollIntoViewIfNeeded();
+        const b = await p.$eval("#wallPause", (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
+        assert.ok(b[0] >= 44 && b[1] >= 44, "44px target " + b);
+        await p.tap("#wallPause"); await p.waitForTimeout(100);
+        assert.deepEqual((await wallState(p)).play, ["paused"]); assert.equal(await p.getAttribute("#wallPause", "aria-pressed"), "true");
+        await p.focus("#wallPause"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
+        assert.deepEqual((await wallState(p)).play, ["running"]); assert.equal(await p.getAttribute("#wallPause", "aria-pressed"), "false");
+        await p.keyboard.press("Space"); await p.waitForTimeout(100);
+        assert.deepEqual((await wallState(p)).play, ["paused"], "Space pauses too");
+        await p.keyboard.press("Space"); await p.waitForTimeout(100);
+        await p.dispatchEvent("#wallCols", "pointerdown"); await p.waitForTimeout(50);
+        assert.deepEqual((await wallState(p)).play, ["paused"], "held");
+        await p.dispatchEvent("#wallCols", "pointerup"); await p.waitForTimeout(50);
+        assert.deepEqual((await wallState(p)).play, ["running"], "let go");
+        const c = await p.$eval("#wallCols", (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+        await p.touchscreen.tap(c[0], c[1]); await p.waitForTimeout(200);
+        assert.deepEqual((await wallState(p)).play, ["running"], "a tap on the wall doesn't leave it frozen (hover is mouse-only)");
+        await p.locator("#wallPause").scrollIntoViewIfNeeded(); await shot(p, "cs3-wall-390");
+        noErrors(p);
+      });
+      await check("B7 wall: Partners and back keeps the wall as it was (not fetched again, not rebuilt)", async () => {
+        await p.evaluate(() => { document.querySelector("#wallCols .wall-track").dataset.mark = "1"; });
+        await go(p, "partners"); await go(p, "feed");
+        assert.equal(await p.$eval("#wallCols .wall-track", (t) => t.dataset.mark || ""), "1", "the same element");
+        assert.deepEqual(await holes(p), []);
+      });
+      await p.context().close();
+    }
+    {
+      /* live: the welcome shows before the reviews come (B0); one read per load, none on a return to the Feed (B7, scan #68) */
+      let n = 0, release;
+      const gate = new Promise((r) => { release = r; });
+      const person = (id, name, level) => ({ id, name, level });
+      const list = Array.from({ length: 5 }, (_, i) => ({ from: person("f" + i, ["Ana T.", "Leo B.", "Kai R.", "Mo S.", "Jo P."][i], "beginner"), about: person("a" + i, "Sam <b>O.</b>", "intermediate"),
+        outcome: "great", tags: ["on_time"], note: `Real review ${i} <img src=x onerror=alert(1)>`, at: new Date(Date.now() - i * 6e4).toISOString(), sample: false }));
+      const reply = async (_path, body) => { if (body.action !== "reviews_wall") return null; n++; await gate; return { reviews: list }; };
+      const p = await openLive(browser, "phone", "#feed", { reply });
+      await check("B0 live: the headline and Get started show while the reviews are still on their way", async () => {
+        assert.ok(await p.isVisible("#reviewWall .wall-copy [data-open-signin]"));
+        assert.equal(await p.isVisible("#wallCols"), false, "no empty frame meanwhile");
+        release(); await p.waitForTimeout(500);
+        assert.ok(await p.isVisible("#wallCols")); assert.equal(await count(p, "#wallCols .wall-card img"), 0, "escaped");
+        assert.equal(await p.isVisible("#wallNote"), false, "no Sample line on the live site");
+      });
+      await check("scan#68 B7 live: one reviews_wall per load, none when you come back to the Feed", async () => {
+        await go(p, "partners"); await go(p, "feed"); await go(p, "you"); await go(p, "feed");
+        assert.equal(n, 1, `reviews_wall ×${n}`);
+        noErrors(p);
+      });
+      await p.context().close();
+    }
+    /* the bar */
+    {
+      const ctx = await browser.newContext({ ...sizes.phone });
+      await ctx.addInitScript(() => {   // the Feed tab's width on every frame of the first 700 ms
+        window.__bn = []; const t0 = performance.now();
+        const tick = () => { const a = document.querySelector('.bottom-nav [data-view="feed"]'); if (a) window.__bn.push(Math.round(a.getBoundingClientRect().width)); if (performance.now() - t0 < 700) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.goto(URL + "/"); await p.waitForTimeout(1200);
+      await check("BL M7 B14 bar: no animation on launch (the Feed pill is open from the first frame)", async () => {
+        const w = await p.evaluate(() => window.__bn.filter((x) => x > 0));
+        assert.ok(w.length > 5 && Math.min(...w) >= 90, "Feed widths " + w.join(","));
+      });
+      await check("BL M8 B15 B16 bar: a tap opens the label to its real width in .25 s, each icon moves once, in one direction; the press still eases", async () => {
+        const xs = await p.evaluate(() => new Promise((res) => {
+          const s = document.querySelector('.bottom-nav [data-view="sessions"]'), out = [], t0 = performance.now();
+          document.querySelector('.bottom-nav [data-view="partners"]').click();
+          const tick = () => { out.push(s.getBoundingClientRect().x); if (performance.now() - t0 < 400) requestAnimationFrame(tick); else res(out); };
+          requestAnimationFrame(tick);
+        }));
+        const d = xs.slice(1).map((x, i) => x - xs[i]).filter((v) => Math.abs(v) > 0.5);
+        assert.ok(d.every((v) => Math.sign(v) === Math.sign(d[0])), "Sessions x: " + xs.map(Math.round).join(","));
+        const t = await p.$eval('.bottom-nav [data-view="partners"]', (a) => getComputedStyle(a).transitionProperty + " " + getComputedStyle(a).transitionDuration);
+        assert.match(t, /transform/); assert.ok(!/0\.45s/.test(t), t);
+        assert.equal(await p.$eval('.bottom-nav [aria-current="page"] .bn-label > span', (s) => s.textContent), "Partners", "the label's own text (no script rewrites it)");
+      });
+      await check("BL-B19 bar: tapping the tab you're on scrolls back to the top", async () => {
+        await go(p, "feed"); await p.evaluate(() => scrollTo(0, 900)); await p.waitForTimeout(200);
+        assert.ok(await p.evaluate(() => scrollY) > 500);
+        await p.tap('.bottom-nav [data-view="feed"]'); await p.waitForTimeout(900);
+        assert.equal(await p.evaluate(() => scrollY), 0); assert.equal(await p.evaluate(() => location.hash), "#feed");
+        noErrors(p);
+      });
+      await ctx.close();
+    }
+    {
+      const p = await open(browser, "small");
+      await signIn(p);
+      await check("BL-B12 320: the current tab's label is whole, with a count on Sessions; Feed / Leaderboards / Challenges fits (B23)", async () => {
+        const whole = () => p.$eval('.bottom-nav [aria-current="page"] .bn-label > span', (s) => ({ t: s.textContent, ok: s.scrollWidth <= s.clientWidth + 0.5 && s.clientWidth > 0 }));
+        await p.evaluate(() => { const c = document.querySelector(".bottom-nav [data-todo-count]"); c.textContent = "12"; c.hidden = false; c.classList.remove("is-dot"); });
+        for (const v of ["sessions", "partners", "feed", "you"]) {
+          await go(p, v); await p.waitForTimeout(300);
+          const r = await whole(); assert.ok(r.ok, `${v}: "${r.t}" is cut`);
+          const bar = await p.$$eval(".bottom-nav > a", (as) => as.map((a) => a.getBoundingClientRect()).map((r) => [r.left, r.right]));
+          assert.ok(bar.every(([l, rr]) => l >= 0 && rr <= 320), `${v}: the bar fits ` + JSON.stringify(bar));
+        }
+        await go(p, "feed");
+        assert.ok(await p.$eval("#feedTabs", (t) => t.scrollWidth <= t.clientWidth), "the feed sections fit without scrolling inside");
+        await noHScroll(p); await shot(p, "cs3-bar-320");
+      });
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone");
+      await signIn(p);
+      await check("BL-B18 390: every focus stop on Partners and Sessions sits above the bar", async () => {
+        for (const v of ["partners", "sessions"]) {
+          await go(p, v); await p.evaluate(() => document.activeElement?.blur());
+          const hid = new Set();
+          for (let i = 0; i < 60; i++) {
+            await p.keyboard.press("Tab"); await p.waitForTimeout(30);
+            const r = await p.evaluate(() => {
+              const e = document.activeElement; if (!e || e === document.body || e.closest(".bottom-nav")) return null;
+              const b = e.getBoundingClientRect(), bar = document.querySelector(".bottom-nav").getBoundingClientRect();
+              return b.height && b.bottom > bar.top + 1 ? e.outerHTML.slice(0, 80) : null;
+            });
+            if (r) hid.add(r);
+          }
+          assert.deepEqual([...hid], [], `#${v}: behind the bar`);
+        }
+      });
+      await check("BL-B13 a moderator on a phone reaches #mod: a 44px Moderator queue link on You, You stays the current tab", async () => {
+        await p.evaluate(async () => { const { api } = await import(new URL("js/api.js", location.href).href); await api.demoModerator(true); });
+        await p.reload(); await p.waitForTimeout(900); await go(p, "you");
+        const r = await p.$eval("#youBadges .you-modq", (a) => ({ h: a.getBoundingClientRect().height, href: a.getAttribute("href"), t: a.textContent }));
+        assert.ok(r.h >= 44, "height " + r.h); assert.equal(r.href, "#mod"); assert.equal(r.t, "Moderator queue");
+        await shot(p, "cs3-you-moderator-390");
+        await p.tap("#youBadges .you-modq"); await p.waitForTimeout(700);
+        assert.equal(await p.evaluate(() => location.hash), "#mod"); assert.ok(await p.isVisible("#modList"));
+        assert.equal(await p.$eval('.bottom-nav [data-view="you"]', (a) => a.getAttribute("aria-current")), "page", "You is lit on #mod");
+        await p.tap('.bottom-nav [data-view="you"]'); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => location.hash), "#you", "You from #mod goes to You (not a scroll to the top)");
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+  }
+
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
      axe can't judge: each sheet is named by its title, state attributes follow taps, every focus stop shows a ring. */
   if (AXE) for (const size of ["phone", "desktop"]) {
