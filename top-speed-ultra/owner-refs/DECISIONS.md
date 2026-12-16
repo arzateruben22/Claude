@@ -1424,6 +1424,13 @@ react (eye-rolls, "not again"). Kept PG for 13+: loud and over-friendly, never d
 Answered: streets fix live ~3:00 PM PT; on-foot social pass ~4:00 PM PT; round 8 and the one-drive fixes about 1.5 hours
 after ChatGPT pushes each.
 
+- **2026-12-16 ~2:58 PM PT, reverse sound.** Owner: "Also fix the reverse sound to not sound so sharp when reversing".
+  Found: there is no separate reverse sound. Backing up is the brake held at a standstill, which puts the car in
+  reverse at full throttle, so the engine sound revs to the 8,000 rpm redline in reverse gear and the limiter chops it
+  on and off 22 times a second, with the filter wide open: the sharp buzz. Fix (audio only, reverse physics unchanged):
+  while reversing the engine sound is lower in pitch, darker, quieter and smooth at the limiter, with no turbo whine
+  or exhaust pops.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
