@@ -480,3 +480,9 @@ Newest first. One entry per cycle: date, what changed, tests, deploy.
   all files precached so it opens offline after one visit); `--ok` token fix; this documentation.
 - Earlier the same month: statuses that act; slim Feed and Partners lists; PR helix; multi-select filters and full gym names;
   partner reviews and the review wall; four tabs; PWA; first deploy to Cloudflare.
+
+### Release v38 (2026-12-16)
+- Merged the fast batch (LK8 alerts and quiet hours, LK9 empty states that post and repost, CS2 helix fixes, CS3 review wall and bottom bar, MOOD, PHOTO demo) at 77857a3.
+- npm test green (462). Full e2e 398/398 on the merged branch.
+- Deployed to Cloudflare Workers, version 37bccdcf; all 28 shell files sha1-match live. App cache spotme-v38.
+- PHOTO is demo-only (sample photos, simulated screening) until Supabase and an AWS Rekognition key are connected.
