@@ -1,8 +1,8 @@
 // The billboards' own creatives (src/ads/provider.ts Creative): house ads for the game's own things, and the game's own
 // art for anyone who bought Remove ads. Drawn on a canvas (no image files, no network), in the game's fonts and colours.
 // Our own brands only (CLAUDE.md): OC Ultra, the store's Founders Package, the Rossini GT and the OC Hypercar, Pursuit,
-// Vega & Vinnie's (our bar in Anaheim). Every claim is one the game backs: the OC Hypercar is earned with 500 Road
-// Points (progress.ts), the Founders Package is in the store, Remove ads is the app's product.
+// Vega & Vinnie's (our bar in Anaheim). Every claim is one the game backs: the OC Hypercar is earned with 500 miles and a
+// 5:00 Heat 5 chase (progress.ts), the Founders Package is in the store, Remove ads is the app's product.
 import type { Creative } from './provider';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LUMEVINA as lumevinaBoard, STEVEEEYYY as steveBoard } from './boards/images';
@@ -70,7 +70,7 @@ export const HOUSE: Creative[] = [
   { id: 'house-hypercar', kind: 'house', advertiser: 'OC Ultra', draw: (c, w, h) => {
     grad(c, w, h, [[0, '#0c0d10'], [1, '#2d3138']]);
     stripes(c, w * 0.8, h * 0.18, h * 0.64, ['#d8dde4', '#9aa3ad', '#5c656f']);
-    words(c, w, h, w * 0.05, 'OC HYPERCAR', 'Earn it free: 500 Road Points of driving', '#f3f5f8', '#aab4bf');
+    words(c, w, h, w * 0.05, 'OC HYPERCAR', 'Earn it free: 500 miles + a 5:00 Heat 5 chase', '#f3f5f8', '#aab4bf');
   } },
   { id: 'house-rossini', kind: 'house', advertiser: 'OC Ultra', draw: (c, w, h) => {
     grad(c, w, h, [[0, '#2a0708'], [1, '#6b1016']]);

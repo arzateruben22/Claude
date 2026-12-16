@@ -15130,3 +15130,20 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
   no; on sale in 2028; no ads in the app any time; server copy matches). Suite store, store-founders, economy,
   economy-hyper: 35/35. `tests/app-build.mjs`: 44/44.
 - v66 published 2026-12-15 ~7:18 PM PT: main `1797391091-82c1` (seq 66), V&V direct `1797391094-7077`.
+
+## 2026-12-15 ~8:30 PM PT · Founders' Road: 500 miles and a 5:00 Heat 5 chase (v67)
+
+Owner: "Just make the oc hypercar have both a high timed 5 star police chase and x amount of miles driven."
+
+- **Rule now** (`src/game/progress.ts` `FOUNDERS`): 500 active miles AND one Pursuit run lasting 5:00 with the heat at 5
+  (Pursuit's top; it reaches Heat 5 at 2:00, so 3 minutes at the top), both by Mar 31, 2027 PT. Road Points still add up
+  but no longer open the car. The best Heat 5 run is saved (`hyper.chase`). Auto-drive, the attract drive and a run
+  continued with a rewarded ad never count (`Game.pursuitTick`). Anyone who already earned the car keeps it.
+- **UI:** the Founders' Road widget has a bar per goal ("87 / 500 mi · Heat 5 chase 3:10 / 5:00 to the OC Hypercar");
+  the unlock toast, the Store lede, the Founder Edition description, the house billboard and the App Store review note
+  say the new rule. Proof: `control/founders-road-2026-12-15/widget-390.png`.
+- **Checks:** `tests/progress.mjs` 105/106 (the new Founders' Road checks pass; the one failure, "Game.ts calls
+  setEarnedCars before syncGarage", failed before this change too). `founder-extras.mjs` all passed. Regression
+  economy, economy-hyper, store-founders 17/17; economy-garage + economy-phone 11/12, the failure is the Vega &
+  Vinnie's membership click timeout on the phone walk (venue code, not touched here; not re-checked against the old
+  build). store:check ok.

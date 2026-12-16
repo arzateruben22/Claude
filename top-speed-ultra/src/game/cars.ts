@@ -1,6 +1,6 @@
 // The cars: our own fictional makes. They share one body for now (paint changes); what changes is the machine
 // underneath: weight, power, torque, revs, drag, downforce, grip. They open by active miles driven (progress.ts
-// CAR_MILES: the Brio at 50, the Corsa at 150, the Vela E at 300), the OC Hypercar by Road Points or the store; never
+// CAR_MILES: the Brio at 50, the Corsa at 150, the Vela E at 300), the OC Hypercar by Founders' Road (500 miles and a 5:00 Heat 5 chase) or the store; never
 // with real money. (price and level are the old credit gate, kept for the numbers; nothing reads them to sell a car.)
 
 import { SPEC } from './vehicle/Physics';

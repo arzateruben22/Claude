@@ -68,6 +68,12 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
   Program, App Store Connect, agreements/tax/bank, App ID, app record, Small Business Program (submitted). Next: the
   Mac (Xcode, a clone of `claude/pursuit-one`, Remote Control), AdMob ids, Codex's final round.
 
+## Founders' Road: miles + a Heat 5 chase (shipped v67, 2026-12-15)
+
+Owner asked for the free OC Hypercar to need "a high timed 5 star police chase and x amount of miles driven". Chosen:
+500 active miles + one 5:00 Pursuit run at Heat 5, by Mar 31, 2027 (`FOUNDERS` in `src/game/progress.ts`; easy to tune
+there). Done and published. Left: nothing, unless the owner wants other numbers.
+
 ## Sponsor billboards (owner, 2026-12-15): Lumevina, steveeeyyy, Bite Club in the app build
 - Done: the three boards, every other board, labelled "Ad" (`src/ads/creatives.ts`, `src/ads/boards/`). Left: real AdMob ids (B7); the sponsors' OK on file (owner). See PROGRESS and
   `control/ads/sponsors-2026-12-15/README.md`.

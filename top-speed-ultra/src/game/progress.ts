@@ -40,9 +40,13 @@ export function tierOf(density: string, mode: string = 'survival'): Tier {
   return density === 'light' ? 'easy' : density === 'heavy' || density === 'expert' || density === 'extreme' ? 'extreme' : 'medium';
 }
 
-/** Founders' Road: 500 Road Points by Mar 31, 2027 (Pacific; moved from Dec 31, 2026 with the founder window, owner
- *  2026-12-15) unlocks the OC Hypercar for free, forever */
-export const FOUNDERS = { goal: 500, until: '2027-03-31T23:59:59-07:00', car: 'oc-hyper' };
+/** Founders' Road: two goals by Mar 31, 2027 (Pacific; moved from Dec 31, 2026 with the founder window, owner
+ *  2026-12-15) unlock the OC Hypercar for free, forever. Owner, 2026-12-15: "make the oc hypercar have both a high timed
+ *  5 star police chase and x amount of miles driven" (in place of 500 Road Points): 500 active miles, and one Pursuit run
+ *  that lasts 5:00 with the heat at its top, Heat 5 (it reaches 5 at 2:00, so that's 3 minutes at the top). A run
+ *  continued with a rewarded ad never counts. Road Points still add up; they no longer open the car. */
+export const FOUNDERS = { miles: 500, chaseSecs: 300, chaseHeat: 5, until: '2027-03-31T23:59:59-07:00', car: 'oc-hyper' };
+const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 export const foundersEnd = () => new Date(FOUNDERS.until).getTime();
 
 /** cash per active mile at speed, on top of a run's own pay (modest, tunable): above 150 mph, and again above 200 mph */
@@ -132,7 +136,7 @@ export interface ProgressState {
   marketer: { day: string; cash: number };
   announced: string[];              // cars whose unlock has been shown (or that were yours before the miles gate)
   unseen: string[];                 // cars opened but not yet seen in the garage (their card glows until then)
-  hyper: { earnedAt: number | null };
+  hyper: { earnedAt: number | null; chase: number };   // chase: the longest Pursuit run (s) that reached Heat 5
   passport: Record<string, VenuePass>;
   access: string[];                 // venues you have joined (Vega & Vinnie's)
   cosmetics: string[];              // cash cosmetics owned: 'paint:<car>:<hex>'
@@ -144,7 +148,7 @@ export interface ProgressState {
 
 export type ProgressEvent =
   | { type: 'carUnlock'; car: string; miles: number }
-  | { type: 'hypercar'; points: number }
+  | { type: 'hypercar'; miles: number; chase: number }
   | { type: 'goal'; goal: Goal; text: string }
   | { type: 'weekly'; weekly: Weekly; text: string }
   | { type: 'allthree'; cash: number }
@@ -176,7 +180,7 @@ function freshState(owned: string[], now: number): ProgressState {
   return {
     v: PROGRESS_VERSION, miles: 0, points: 0, venuePts: { day: '', n: 0 }, marketer: { day: '', cash: 0 },
     // anyone who already owns a car keeps it: those cars' unlock moments never fire
-    announced: [...owned], unseen: [], hyper: { earnedAt: null }, passport: {}, access: [], cosmetics: [],
+    announced: [...owned], unseen: [], hyper: { earnedAt: null, chase: 0 }, passport: {}, access: [], cosmetics: [],
     daily: { day: '', goals: [], bonus: false, fastToday: 0, milesToday: 0 }, streak: { count: 0, best: 0, last: '', saverWeek: '' }, weekly: null, firstSeen: now,
   };
 }
@@ -191,7 +195,7 @@ export function migrate(raw: unknown, owned: string[], now: number): ProgressSta
   const mk = (r.marketer ?? {}) as Record<string, unknown>; s.marketer = { day: String(mk.day ?? ''), cash: Math.max(0, num(mk.cash)) };
   s.announced = Array.isArray(r.announced) ? [...new Set([...strs(r.announced), ...owned])] : s.announced;
   s.unseen = strs(r.unseen);
-  const hy = (r.hyper ?? {}) as Record<string, unknown>; s.hyper = { earnedAt: typeof hy.earnedAt === 'number' ? hy.earnedAt : null };
+  const hy = (r.hyper ?? {}) as Record<string, unknown>; s.hyper = { earnedAt: typeof hy.earnedAt === 'number' ? hy.earnedAt : null, chase: Math.max(0, num(hy.chase)) };
   const pp = (r.passport ?? {}) as Record<string, Record<string, unknown>>;
   for (const k of Object.keys(pp)) { const p = pp[k] ?? {}; s.passport[k] = { visits: num(p.visits), first: num(p.first), stamps: strs(p.stamps), spots: strs(p.spots), seconds: Math.max(0, num(p.seconds)), rung: ([0, 1, 2, 3].includes(num(p.rung)) ? num(p.rung) : 0) as 0 | 1 | 2 | 3 }; }
   s.access = strs(r.access); s.cosmetics = strs(r.cosmetics);
@@ -288,6 +292,7 @@ export class Progress {
     if (vm > SPEED_MPH.a) { this.fastRun += dt; this.s.daily.fastToday += dt; this.fastWeekly(dt); } else this.fastRun = 0;
     this.milesGoals(miles);
     this.unlocks(before);
+    this.hyperCheck();
     this.sinceSave += dt; if (this.sinceSave > 10) this.save();
   }
   /** the seconds in a row above 150 mph right now */
@@ -323,20 +328,33 @@ export class Progress {
   // ------------------------------------------------------------------ Road Points and Founders' Road
   addPoints(n: number, why = 'points') {
     if (!(n > 0)) return;
-    const before = this.s.points;
     this.s.points += n; this.run.points += n;
     void why;
-    if (!this.s.hyper.earnedAt && before < FOUNDERS.goal && this.s.points >= FOUNDERS.goal && this.now() <= foundersEnd()) {
-      this.s.hyper.earnedAt = this.now(); this.s.unseen.push(FOUNDERS.car); this.save();
-      this.emit({ type: 'hypercar', points: this.s.points });
-    }
+  }
+  /** Pursuit's clock, every step of a run you drive yourself (not Auto-drive, the attract drive or an ad-continued run):
+   *  the run's time and its heat. Keeps the longest run that reached Heat 5 toward Founders' Road. */
+  chase(secs: number, heat: number) {
+    if (!(secs > this.s.hyper.chase) || heat < FOUNDERS.chaseHeat) return;
+    const was = this.s.hyper.chase;
+    this.s.hyper.chase = secs;
+    if (was < FOUNDERS.chaseSecs && secs >= FOUNDERS.chaseSecs) this.save();
+    this.hyperCheck();
+  }
+  /** both goals met before the window closes: the free OC Hypercar, once */
+  private hyperCheck() {
+    if (this.s.hyper.earnedAt || this.s.miles < FOUNDERS.miles || this.s.hyper.chase < FOUNDERS.chaseSecs || this.now() > foundersEnd()) return;
+    this.s.hyper.earnedAt = this.now(); this.s.unseen.push(FOUNDERS.car); this.save();
+    this.emit({ type: 'hypercar', miles: this.s.miles, chase: this.s.hyper.chase });
   }
   founders() {
     const now = this.now(), end = foundersEnd(), earned = !!this.s.hyper.earnedAt, over = now > end;
     const left = Math.max(0, end - now), days = Math.floor(left / 86400000), hours = Math.floor((left % 86400000) / 3600000);
-    const pts = Math.floor(this.s.points * 10) / 10;
-    return { points: pts, goal: FOUNDERS.goal, shown: Math.min(FOUNDERS.goal, Math.floor(this.s.points)), frac: Math.min(1, this.s.points / FOUNDERS.goal), earned, missed: over && !earned, open: !over && !earned, days, hours,
-      text: earned ? 'OC Hypercar unlocked: yours for good' : over ? "Founders' Road closed on Mar 31, 2027" : `${Math.min(FOUNDERS.goal, Math.floor(this.s.points))} / ${FOUNDERS.goal} to the OC Hypercar` };
+    const miles = Math.min(FOUNDERS.miles, Math.floor(this.s.miles)), chase = Math.min(FOUNDERS.chaseSecs, this.s.hyper.chase);
+    const milesFrac = Math.min(1, this.s.miles / FOUNDERS.miles), chaseFrac = Math.min(1, this.s.hyper.chase / FOUNDERS.chaseSecs);
+    const milesText = `${miles} / ${FOUNDERS.miles} mi`, chaseText = `Heat 5 chase ${clock(chase)} / ${clock(FOUNDERS.chaseSecs)}`;
+    return { miles, milesGoal: FOUNDERS.miles, milesFrac, milesDone: milesFrac >= 1, chase, chaseGoal: FOUNDERS.chaseSecs, chaseFrac, chaseDone: chaseFrac >= 1,
+      milesText, chaseText, frac: (milesFrac + chaseFrac) / 2, earned, missed: over && !earned, open: !over && !earned, days, hours,
+      text: earned ? 'OC Hypercar unlocked: yours for good' : over ? "Founders' Road closed on Mar 31, 2027" : `${milesText} · ${chaseText} to the OC Hypercar` };
   }
   hypercarEarned() { return !!this.s.hyper.earnedAt; }
   /** the cars this profile holds because of its progress: the miles' cars (not the Rossini GT, the starter that takes a slot) and the earned Hypercar */

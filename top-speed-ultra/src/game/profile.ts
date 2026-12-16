@@ -173,7 +173,7 @@ export class ProfileBook {
   get slotsUsed() { return this.p.vehicles.filter((v) => !this.storeOnly.has(v) && !this.earned.has(v)).length; }
 
   // Cars are not bought any more (owner, 2026-11-19): they open by active miles driven (progress.ts CAR_MILES) and the OC
-  // Hypercar by Road Points or the store. Kept so older callers get a plain answer.
+  // Hypercar by Founders' Road or the store. Kept so older callers get a plain answer.
   buy(id: string): string | null {
     if (this.p.vehicles.includes(id)) return 'Already in your garage';
     return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road or the Founder Edition' : 'Cars open by miles driven now, not by cash';
