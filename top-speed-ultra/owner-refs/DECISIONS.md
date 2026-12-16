@@ -1288,7 +1288,7 @@ Analysis, mapping onto this game and the conflicts resolved (jobs/needs/crews do
 Crew Arrival is solo with the cast; the two-tune paid cars kept; our own grilles; the 16 MiB artifact cap; one economy
 with the paused house): `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`. Handed to ChatGPT/Codex as round 8.
 
-### 2026-12-16 ~1:30 PM PT · business first: paid cases back
+### 2026-12-16 ~1:12 PM PT · business first: paid cases back
 Owner, on "gems for cosmetics anywhere; cases earned only": "Why ? The whole point of a game is to be profitable so
 let's make sure this operates as a business too"
 Why it said earned-only: the package's own rule (`CLAUDE_MASTER_PROMPT.md` line 156: "No sales for cash or gems,
@@ -1310,7 +1310,7 @@ asking. The owner's latest word wins. Decision:
   catalog and bundles, style projects finished with gems, the paid cars, colours + Remove ads, ads and sponsors.
   Still never: power, credits for money, paid odds boosts on a case, or anything sold before it exists.
 
-### 2026-12-16 ~1:45 PM PT · "Rate this as a business model for a game 1-100 and what can be improved"
+### 2026-12-16 ~1:16 PM PT · "Rate this as a business model for a game 1-100 and what can be improved"
 Session's answer: 58/100. Strong menu of things to sell; weak on why players pay (few people see cosmetics in a
 single-player first-person game), readiness to take real money (no live server ledger or cloud save for gems, no
 analytics), and content capacity for 4-week seasons. Proposed, for the owner to choose (not yet in round 8): a
@@ -1319,7 +1319,7 @@ daily gems; the server ledger, Sign in with Apple and cloud save before gems go 
 seasons; a US web-checkout link (court-dependent); capped rewarded ads for gems (changes the ads rule); local billboard
 sales and creator codes; cosmetics made visible (Photo Mode share card, showroom, recorded ghost runs later).
 
-### 2026-12-16 ~2:00 PM PT · "Yes add a revised prompt …" · starter pack, club, server, analytics; showing off
+### 2026-12-16 ~1:20 PM PT · "Yes add a revised prompt …" · starter pack, club, server, analytics; showing off
 Owner: "Yes add a revised prompt to give me as I still haven't pasted it to ChatGPT yet and wdym we can't take
 payments yet? I thought we did that with the Apple developer? And also aren't we gonna connect live servers so
 therefore players can show off their stuff or cars etc .?"
@@ -1344,7 +1344,7 @@ Round 7: PR #46 (`codex/r7-streets`) fails a regression check (its new freeway-r
 319 and 533 cut through loop ramps 703, 751 and 860 at 1.1–4.5 m); #45 and #47 go ahead without it; the fix leads the
 round 8 prompt.
 
-### 2026-12-16 ~2:15 PM PT · player vs player? (open)
+### 2026-12-16 ~1:27 PM PT · player vs player? (open)
 Owner: "Should we add in a player vs player game mode kind of like a clash royal or clash of clans or blooms tower
 defense type of game? So gems can be worth more? More of a reason for players to want to keep playing ?"
 Session's recommendation (`owner-refs/briefs/pvp-2026-12-16.md`): yes, in the game's own form: async duels against
@@ -1353,25 +1353,25 @@ challenges; live races later. Not a card battler or tower defence (a second game
 pay-to-win here). Gems buy what opponents see, never power or trophies. After round 8D's server; design queued for
 Fable (back Sun Dec 20, 2 PM PT). Waiting on the owner's yes.
 
-### 2026-12-16 ~2:25 PM PT · player vs player, revised (open)
+### 2026-12-16 ~1:31 PM PT · player vs player, revised (open)
 Owner: "Almost, we just need something more interesting than that"
 Session's revised proposal (`owner-refs/briefs/pvp-2026-12-16.md`, "Revised"): **Turf Wars** (build a police
 defence on your turf in the game's Anaheim, raid rivals' turfs for the stash, replays, revenge, weekly crew wars) and
 **Car Show Battles** (themed styling of car and character, other players vote, style leagues). Units and trophies
 earned only; gems style what others see. Waiting on the owner's yes.
 
-### 2026-12-16 ~2:35 PM PT · Turf Wars yes; one more idea
+### 2026-12-16 ~1:35 PM PT · Turf Wars yes; one more idea
 Owner: "I like turf wars, I'm still iffy about the other one though - we need 1 more goated idea"
 Decided: **Turf Wars** is in (round 9, after round 8D's server; design by Fable). Car Show Battles is on hold (owner
 iffy). The session is generating one more player vs player idea.
 
-### 2026-12-16 ~2:55 PM PT · the second mode: Act Natural (proposal, open)
+### 2026-12-16 ~1:48 PM PT · the second mode: Act Natural (proposal, open)
 From the owner's "we need 1 more goated idea": three designers and a judge picked **Act Natural** (working title;
 "Lowkey" if the name is taken): hide as one ordinary car in real Anaheim traffic while a rival in the police
 helicopter gets three tags to find you; the unmask shows your real car and outfit; the hider later watches the hunt.
 Runner-up: Game of GOAT (stunt letters). Brief: `owner-refs/briefs/pvp-2026-12-16.md`. Waiting on the owner.
 
-### 2026-12-16 ~3:05 PM PT · Act Natural yes, the owner's version
+### 2026-12-16 ~1:52 PM PT · Act Natural yes, the owner's version
 Owner: "Oooof I love this idea!!! What about using the areas around diamond boulevard and Vega and vinnies as well
 too so you can either be a car or an npc as well too and the the buster (the person finding them) is a police
 officer etc"

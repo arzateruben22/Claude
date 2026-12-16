@@ -19,7 +19,7 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 
 ## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
 
-"Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Owner ~1:30 PM PT, "the
+"Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Owner ~1:12 PM PT, "the
 whole point of a game is to be profitable": cases are also sold for gems, with guardrails (brief, "The business
 model"; CLAUDE.md "Gems and cases"; DECISIONS). Six zips, merged and saved
 whole at `owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/` (212 files, 178 MB, all match its SHA256SUMS; owner
@@ -29,7 +29,7 @@ read like a real maker's slatted grille (ours must differ); some card background
 real brand (don't ship those); keep the added inline size ≤ 1.2 MB (16 MiB artifact cap). Review the three PRs as
 round 8 when they land (QC as round 7: their tests, `--only=` groups, phone, vv-title, frames).
 
-Codex prompt (one line; revised ~2:00 PM PT: the #46 fix first, the starter pack, the club, 8D accounts and cloud, 8E
+Codex prompt (one line; revised ~1:20 PM PT: the #46 fix first, the starter pack, the club, 8D accounts and cloud, 8E
 showcase; not yet sent):
 
 > Round 8 for OC Ultra in arzateruben22/claude under top-speed-ultra/, branching from claude/pursuit-one: first fix PR #46 (codex/r7-streets), whose new freeway-return loops at the dead ends of ramps 176, 319 and 533 cut 1.1 to 4.5 m above the lanes of loop ramps 703 and 751 (CA-55 North) and 860 (CA-91 East) and fail the regression boot check "no neighbouring surface, wall or structure intrudes on the thirteen loop ramps" (name the loop mesh in LANES_SCAN's kinds, then route or lift those returns clear, or drop them, and push to the same PR); then read top-speed-ultra/owner-refs/briefs/oc-ultra-rewards-2026-12-16.md first (it maps the owner's OC Ultra Master package onto this game, lists what to change or skip, and its "The business model" section overrules the package), then top-speed-ultra/owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/CLAUDE_MASTER_PROMPT.md as the product brief (ignore history/; run node verify.mjs there first), and top-speed-ultra/CLAUDE.md, whose rules win on any conflict; open five PRs into claude/pursuit-one: 8A Rewards (one ledger with a server-ready interface: Ultra Gems, gem packs with a first-purchase bonus, a one-time $2.99 starter pack of 500 gems, an exclusive wrap and one case, the OC Ultra Club offer at $4.99 a month with 40 gems a day on sign-in, no ads while subscribed and a monthly club wrap kept after cancelling, Style Credits, weekly goals mapped to this game's real events, style projects finishable with gems, After Hours Cases earned and bought for gems (150 each, 10 for 1,350) on one odds table and one guarantee counter with the exact odds, counters, real-money cost and most-to-next-guarantee shown before every purchase and open, a direct gem price for every case item, case purchases 18+ and off in Belgium, the 30-level California Nights Ultra Pass at $9.99, and the gem catalog with a rotating featured shelf and bundles), 8B Wardrobe (the six outfits fitted to the eight existing cast rigs, Black Crown Classic and Muse under one unlock with the supplied crown and bow models, preview/equip/remove, reduced motion), 8C Garage (the Aurora pearl wrap on painted panels, the OC Vespera appearance on an earnable two-seat car as the two-item collection reward, the Monarch and Halo hover prototypes behind a private preview flag with our own grilles and no handling or collision change, and Crew Arrival with the game's own cast), 8D Accounts and cloud (Sign in with Apple plus the web sign-in, cloud save and a server-authoritative ledger for gems, cases, the pass and everything owned on the existing Supabase setup in server/ with row-level security, the local ledger as the offline fallback until the owner connects the project, StoreKit products for consumable gem packs, the non-consumable starter pack and the auto-renewing club in ios-app/store/products.md and src/store/iap.ts with server-side App Store transaction verification, restore and Apple's and California's auto-renewal disclosures, and first-party analytics of day-1/7/30 retention and the store funnel with no third-party trackers and the App Store privacy label updated; no keys in the repo), and 8E Showcase (a profile card of each player's cars, wraps, outfits and badges shared by link, a Photo Mode share card carrying the game's link, leaderboards that show each entry's car and wrap, and a garage showroom, all through 8D's server, with no claim of live multiplayer); everything stays in store test mode with checkout sandboxed and nothing sold before it exists; keep every existing save, purchase and the two-tune exceptions, never sell power, credits or better odds, keep the package outside shipped assets, and prove each PR with its tests, the package's verify, the regression groups it touches and before/after frames at 375 and 1440 on Retro and Ultra.
@@ -52,7 +52,7 @@ preview page, not wired into the game until the core and venue pass review) and 
 `wf_e709041b-1de`, `claude/house-cards-a-2026-12-16` and `-b-`, SVGs under `src/game/house/art/`, one shared style spec,
 one joint review). **Before anything is sold:** the Fable adversarial review of the economy
 (Fable queue entry "the house's economy, chests and gems") once Fable is back.
-**Superseded in part (owner's package ~1:00 PM PT, business model ~1:30 PM PT):** one economy for the whole game. The
+**Superseded in part (owner's package ~1:00 PM PT, business model ~1:12 PM PT):** one economy for the whole game. The
 house's crates are After Hours Cases, earned and bought for gems under the same guardrails (18+ to buy, off in
 Belgium); house decor joins the case pools and the gem catalog later. Revise
 `PROJECT_OC_HOUSE.md` to the package's ledger before the house resumes (section above).
@@ -1018,7 +1018,7 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
-### Fable prompt: player vs player, Turf Wars and Act Natural (queued 2026-12-16; both approved by the owner, ~3:05 PM PT)
+### Fable prompt: player vs player, Turf Wars and Act Natural (queued 2026-12-16; both approved by the owner, ~1:52 PM PT)
 
 > Design OC Ultra's player vs player for the owner (brief `owner-refs/briefs/pvp-2026-12-16.md`, its "Revised"
 > section; rules in `top-speed-ultra/CLAUDE.md`, never sell power; the two-tune rule in `PROJECT_OC_MONETIZATION.md`;

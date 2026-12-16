@@ -45,7 +45,7 @@ The package is reference material: it is not imported by the game and none of it
 | OC Cash | cash (shown as credits), earned driving (`profile.ts`) | the same wallet; never sold; gems never become cash |
 | Reputation | XP and level (`profile.ts`), Road Points (`progress.ts`) | the existing ones; nothing new |
 | Ultra Gems | none (the house plan proposed gems) | **the game's one premium currency, for cosmetics and cases anywhere** (replaces "only in the house") |
-| After Hours Cases | none (the house plan proposed chests) | **earned and bought** (owner ~1:30 PM PT, overrules the package): see "The business model" |
+| After Hours Cases | none (the house plan proposed chests) | **earned and bought** (owner ~1:12 PM PT, overrules the package): see "The business model" |
 | Style Credits | none | new, earned only, case collection only; never called just "credits" in the UI (credits = cash) |
 | Weekly goals: "bartender shift", "marketing job", crews, needs | the game has no jobs, needs or crews | goals map to **real events**: active miles, a clean drive, Pursuit Heat and escapes, a freeway exit to a venue, visiting Diamond Boulevard / Vega & Vinnie's, darts and pool, talking with a guest (round 7C), new Anaheim streets (round 7B), Photo Mode |
 | Server-authoritative wallet | local saves (`progress.ts`, `profile.ts`); Supabase built but not live (`server/`) | a **local-first ledger with a server-ready adapter** (the package allows it); real money stays off until authoritative persistence is live |
@@ -77,7 +77,7 @@ The package is reference material: it is not imported by the game and none of it
   - No fake near-misses and reduced motion is honoured. After a reveal, "open another" may show only if the player
     has a case; "buy cases" is a plain shop button, not a pop-up.
 
-## The business model (owner ~1:30 PM PT: "the whole point of a game is to be profitable")
+## The business model (owner ~1:12 PM PT: "the whole point of a game is to be profitable")
 
 The package's line 156 forbids selling cases for cash or gems. The owner overruled it: the game is a business.
 Every way the game makes money, test mode until the owner says live:
@@ -92,8 +92,8 @@ Every way the game makes money, test mode until the owner says live:
 | Direct price on every case item | the FTC's expectation and a second sale path for players who want one item | round 8A |
 | Paid cars, colours + Remove ads | Chad Pack $12.99, OC Hypercar $9.99, colours + Remove ads $4.99 | live in test mode |
 | Ads and sponsors | billboards, the rewarded Pursuit continue, Lumevina, steveeeyyy, Bite Club | built; AdMob IDs pending |
-| Starter pack (owner ~2:00 PM PT) | one-time $2.99: 500 gems, an exclusive wrap, one case (TODO owner) | round 8A |
-| OC Ultra Club (owner ~2:00 PM PT) | $4.99 a month through Apple: 40 gems a day on sign-in, no ads while subscribed, a monthly club wrap kept after cancelling (TODO owner) | round 8A (offer), 8D (subscription) |
+| Starter pack (owner ~1:20 PM PT) | one-time $2.99: 500 gems, an exclusive wrap, one case (TODO owner) | round 8A |
+| OC Ultra Club (owner ~1:20 PM PT) | $4.99 a month through Apple: 40 gems a day on sign-in, no ads while subscribed, a monthly club wrap kept after cancelling (TODO owner) | round 8A (offer), 8D (subscription) |
 | Accounts, cloud save, server ledger | Sign in with Apple; gems, cases, pass and items kept on the server; App Store purchases verified there | round 8D; on when the owner creates the Supabase project |
 | Showing off | profile card shared by link, Photo Mode share card, leaderboards showing cars and wraps, a garage showroom | round 8E, through 8D's server |
 | Analytics | retention and the store funnel, first-party and private | round 8D |
@@ -118,7 +118,7 @@ guardrails above (18+, off in Belgium); other purchases 13+; our own brands;
 honest claims (multiplayer roadmap only); original or licensed audio (the exhaust sound sets included); nothing sold
 before it exists; the map attribution stays.
 
-## The round for ChatGPT (Codex): round 8, five PRs into `claude/pursuit-one` (8D and 8E added ~2:00 PM PT)
+## The round for ChatGPT (Codex): round 8, five PRs into `claude/pursuit-one` (8D and 8E added ~1:20 PM PT)
 
 - **8A Rewards:**
   - The ledger (gems, Style Credits, milestones) and the weekly goals on real events.

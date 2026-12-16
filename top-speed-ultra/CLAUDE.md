@@ -45,7 +45,7 @@ here, then read:
       Free Drive only (no clock, no rivals; Unleashed runs rank on their own board) and runs a race tune at or under
       the Tempesta in every scored mode. Nothing else sold changes how a car drives.
   - Never sell credits. Credits are earned by driving only.
-  - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"; ~1:30 PM
+  - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"; ~1:12 PM
     PT, "the whole point of a game is to be profitable"): Ultra Gems are the one premium currency, for cosmetics and
     cases anywhere (`owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`). Gems buy cosmetics, cosmetic project
     completion, themes and After Hours Cases (the house's crates are the same cases); never power, never credits
@@ -54,7 +54,7 @@ here, then read:
     to reach the next guarantee (App Store 3.1.1). Every case item is also buyable directly. Prizes are never gems or
     anything cashable, tradeable or giftable. Paid cases 18+ (younger players earn cases free) and off in Belgium. The
     Ultra Pass is a one-time cosmetic season pass. A one-time starter pack and the OC Ultra Club ($4.99 a month,
-    auto-renewing; owner ~2:00 PM PT) are allowed. Gems through Apple in-app purchase in the iPhone app, and real
+    auto-renewing; owner ~1:20 PM PT) are allowed. Gems through Apple in-app purchase in the iPhone app, and real
     gems only once the server ledger and cloud save are live (Apple doesn't restore consumables); other purchases
     13+; test mode until the owner says live.
   - Ads (owner, 2026-12-09; replaces "no ads at launch"): iPhone app only. Free Drive: in-world freeway billboards,
