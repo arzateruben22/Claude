@@ -239,10 +239,23 @@ if (want('desktop')) {
     const s = r.s;
     return `frames ${r.frames}; npcs ${s.npcs}, groups ${s.groups}, seated ${s.seated}, walkers ${s.walkers}, draw calls ${s.drawCalls}, triangles ${s.triangles}, sim ${s.simMs} ms, the people ${s.crowdMs} ms, frame ${s.frameMs} ms`;
   });
-  await check('desktop: at closing the gate shuts and you are shown out to the lot; the hours say so', async () => {
+  await check('desktop: at closing you walk to the lot before the gate shuts; the hours say so', async () => {
     await H(page, "window.__onfoot.setClock('Sat', 21); window.__onfoot.go(-5098, -8362)");
-    const r = await H(page, `(() => { const o = window.__onfoot; const c = o.setClock('Tue', 9); return { c, pos: o.pos(), hours: document.getElementById('hours').textContent, crowd: document.getElementById('crowdText').textContent, toast: o.toast(), tapIn: o.tap(-5098, -8362) }; })()`);
-    expect(!r.c.open && r.pos.z > -8340 && /Closed/.test(r.hours) && /Closed/.test(r.crowd), JSON.stringify(r));
+    const r = await H(page, `(() => {
+      const o = window.__onfoot, before=o.pos(), c=o.setClock('Tue',9), start=o.pos(), toast=o.toast();
+      const {path}=o.sim(100,true);
+      let x=before.x, z=before.z, max=0;
+      for(let i=0;i<path.length;i+=2){
+        max=Math.max(max,Math.hypot(path[i]-x,path[i+1]-z));
+        x=path[i]; z=path[i+1];
+      }
+      return { c, pos:o.pos(), atCar:o.actions().includes('Drive'), start, before, steps:path.length/2, max, pending:o.lastCall(),
+        hours:document.getElementById('hours').textContent, crowd:document.getElementById('crowdText').textContent,
+        toast, tapIn:o.tap(-5098,-8362) };
+    })()`);
+    expect(r.start.moving && r.start.x===r.before.x && r.start.z===r.before.z && /last call/i.test(r.toast), JSON.stringify(r));
+    expect(r.steps>60 && r.max<=0.056 && !r.pending && !r.pos.moving && !r.pos.gaveUp, JSON.stringify(r));
+    expect(r.atCar && !r.c.open && r.pos.z > -8340 && /Closed/.test(r.hours) && /Closed/.test(r.crowd), JSON.stringify(r));
     // a tap into the yard from the lot finds no way in (the gates are shut), or ends outside the fence
     const end = r.tapIn ? r.tapIn.waypoints[r.tapIn.waypoints.length - 1] : null;
     expect(!end || end.z > -8340, `a path into the closed yard: ${JSON.stringify(r.tapIn)}`);

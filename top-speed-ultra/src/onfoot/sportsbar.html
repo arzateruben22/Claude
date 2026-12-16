@@ -100,14 +100,9 @@
   .sheet .mix input[type=range] { width: 110px; }
   .sheet .go { margin-top: 8px; min-height: 46px; width: 100%; border-radius: 12px; border: 0; background: var(--chalk); color: var(--violet); font-weight: 800; font-size: calc(16px * var(--ts)); }
   .small { font-size: calc(12px * var(--ts)) !important; opacity: 0.9; }
-  /* S4's repair, the transitions: the switch sheet is painted at once (it hides the switch) and fades away after; a
-     short dip to the night violet covers the cut into and out of the overhead view. Both are off under reduced motion
-     (the rules below turn every transition and animation off) */
+  /* The quality sheet disappears without a transition under reduced motion. */
   #busy { position: fixed; inset: 0; display: flex; visibility: hidden; opacity: 0; align-items: center; justify-content: center; background: rgba(10, 9, 22, 0.82); z-index: 7; font-size: calc(20px * var(--ts)); font-weight: 700; transition: opacity 0.3s ease-out, visibility 0s linear 0.3s; }
   #busy.on { visibility: visible; opacity: 1; transition: none; }
-  #fade { position: fixed; inset: 0; background: #0b0a18; opacity: 0; pointer-events: none; z-index: 6; }
-  #fade.dip { animation: dip 0.45s ease-out; }
-  @keyframes dip { 0% { opacity: 0.9; } 100% { opacity: 0; } }
 
   /* S2a: Lot 57's P1b HUD pieces (its Hud binds them): captions, reply chips, the order and holding chip, the order sheet */
   #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: calc(17px * var(--ts)); line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
@@ -681,7 +676,6 @@
   </div>
 </div>
 <div id="busy" role="status" aria-live="polite"></div>
-<div id="fade" aria-hidden="true"></div>
 <!-- (owner, 2026-12-09, owner-refs/images/vv-loading-2026-12-09/loading-screen-ref.png) the loading screen: the owner's
      art behind (venues/sportsbar/loadscreen.ts paints it and the OC mark), the street, the name, the line under it, a
      slanted bar driven by the real build steps, the step and the percent -->

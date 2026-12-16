@@ -65,3 +65,32 @@ export class OverheadCamera {
   }
   private _q = new THREE.Vector3();
 }
+
+// Work from the last displayed pose, including a reversal mid-move. The
+// destination is recomputed each frame so walking or orbiting still works.
+export class OverheadBlend {
+  private start = new THREE.Vector3();
+  private facing = new THREE.Quaternion();
+  private fov = 0;
+  private t = 1;
+
+  get active() { return this.t < 1; }
+  snap() { this.t = 1; }
+  begin(camera:THREE.PerspectiveCamera, reduced:boolean) {
+    this.start.copy(camera.position);
+    this.facing.copy(camera.quaternion);
+    this.fov = camera.fov;
+    this.t = reduced ? 1 : 0;
+  }
+  update(camera:THREE.PerspectiveCamera, dt:number) {
+    if (!this.active) return;
+    // A slow frame must not consume the whole half-second transition.
+    const t = this.t = Math.min(1,this.t+Math.min(dt,0.05)/0.5);
+    const left = 1-t*t*(3-2*t);
+    camera.position.lerp(this.start,left);
+    camera.quaternion.slerp(this.facing,left);
+    camera.fov += (this.fov-camera.fov)*left;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+}

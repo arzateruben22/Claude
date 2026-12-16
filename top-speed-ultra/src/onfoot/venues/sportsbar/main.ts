@@ -40,7 +40,8 @@ import * as C from '../../engine/clock';
 import * as Sch from '../../engine/schedule';
 import type { Quality } from '../../engine/mats';
 import { buildStreets, lightStreams, TOP, project as projectOn } from '../../engine/streets';
-import { OverheadCamera } from '../../engine/overhead';
+import { LastCall } from '../../engine/lastcall';
+import { OverheadCamera, OverheadBlend } from '../../engine/overhead';
 import { loadSite, NO_PEOPLE, ALLOC } from './def';
 import { makeBarMats, setBarNight, streetMats } from './mats';
 import { buildBarVenue } from './venue';
@@ -57,7 +58,7 @@ import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
 import { GUARD_AT } from './layout';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_OUT, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
+import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
@@ -375,6 +376,7 @@ async function main() {
   let view: BarView = (['first', 'third', 'overhead'].includes(q.get('view') ?? '') ? q.get('view') : 'first') as BarView;
   player.view = view === 'overhead' ? 'first' : view;
   const overhead = new OverheadCamera();
+  const blend = new OverheadBlend();
   {
     const c = L(15, 8); overhead.target.set(c[0], 0.5, c[1]);
     overhead.yaw = F.yawFromFrame(0, 1); overhead.dist = 22;
@@ -402,7 +404,15 @@ async function main() {
   /** the real lights' levels follow the clock too (S4's repair: they were set only on a change of graphics, so a page
    *  loaded at noon kept Ultra's patio lights off after a set clock moved it to the night); set once the lights exist */
   let relight = () => {};
+  const lastCall = new LastCall(player, venue.closedOnly, (x,z) => {
+    const [u,v] = F.toFrame(x,z);
+    return def.indoor(u,v) || (u>PATIO.out.u0 && u<PATIO.out.u1 && v<0.3 && v>PATIO.out.v0);
+  });
+  const setAccess = (unlocked:boolean) => {
+    for (const d of venue.doors) d.collider.on = !unlocked;
+  };
   const applyClock = (firstTime = false, tick = false) => {
+    const wasOpen = open;
     simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
     if (live) clock = C.liveClock();
     // (owner, 2026-12-08 ~8 PM PT) the steady crowd: open or closed is all the clock decides for the room. The share (what
@@ -418,7 +428,8 @@ async function main() {
     barLook.setNight(night, open, env.sunDir.y, env.daylight);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
-    for (const d of venue.doors) d.collider.on = !open;
+    const closing = lastCall.closing(wasOpen,open);
+    setAccess(open || lastCall.active);
     mats.bladeSign.draw(bladeN, open ? null : `opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
     // parked cars: Lot 57's share rule and seed (L6), divided by the fill bias its rule gives these stalls
     parkedFill = [Math.min(1, fillShare() / site.fillBias), clock.day * 100 + Math.floor(clock.hour)];
@@ -429,11 +440,14 @@ async function main() {
     hud.setPlace(C.fmtClock(clock), open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
     barHud.setCrowdOpen(open);
     hud.setClockMode(live, clock.day, clock.hour);
-    // closed with you inside or on the patio: you're shown out to the walk outside the main door (the storefront's,
-    // since 2026-12-08's evening; through the patio gate before that, and the front walk before that)
-    const [pu, pv] = F.toFrame(player.x, player.z), onPatio = pu > PATIO.out.u0 && pu < PATIO.out.u1 && pv < 0.3 && pv > PATIO.out.v0;
-    if (!firstTime && !open && (def.indoor(pu, pv) || onPatio)) { player.seat = null; const o = L(MAIN_OUT[0], -2.6); player.place(o[0], o[1]); hud.toast(`${BAR_NAME} is closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`); }
-    else if (player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) { player.place(player.x, player.z); player.rescues++; }
+    if (closing) {
+      life.cancelForClosing();
+      const path = lastCall.walk(lot.door.x, lot.door.z);
+      showPath(path);
+      hud.toast(`Last call · ${BAR_NAME} is closed · ${path ? 'Walking to your car' : 'Leave through the front door'}`, 5);
+    } else if ((open || firstTime) && player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) {
+      player.place(player.x, player.z); player.rescues++;
+    }
   };
   applyClock(true);
   if (!startAt) aimStart();                      // (a page opened at a set spot keeps the direction it was given)
@@ -491,13 +505,14 @@ async function main() {
   const cutWalls = Object.entries(venue.walls).map(([id, w]) => { const [x, z] = L(w.mid[0], w.mid[1]), [nx, nz] = F.dirToLocal(w.out[0], w.out[1]); return { id, w, x, z, nx, nz }; });
   const cutState: Record<string, boolean> = {};
   const setOverheadCut = () => {
+    const cutaway = view === 'overhead' || blend.active;
     for (let i = 0; i < cutWalls.length; i++) {
-      const cw = cutWalls[i], c = view === 'overhead' && overhead.facing(cw.x, cw.z, cw.nx, cw.nz);
+      const cw = cutWalls[i], c = cutaway && overhead.facing(cw.x, cw.z, cw.nx, cw.nz);
       cutState[cw.id] = c;
       for (let k = 0; k < cw.w.full.length; k++) cw.w.full[k].visible = !c;
       for (let k = 0; k < cw.w.cut.length; k++) cw.w.cut[k].visible = c;
     }
-    ceiling.visible = view !== 'overhead';
+    ceiling.visible = !cutaway;
     roof.geometry.setDrawRange(0, ceiling.visible ? Infinity : venue.hostRoofCorners);
     return cutState;
   };
@@ -683,9 +698,13 @@ async function main() {
     // (owner, 2026-12-08 ~8 PM PT) no view given (V, the gamepad): first and third person swap; from the top view, back
     // to the person view you had
     const nv: BarView = (['first', 'third', 'overhead'].includes(String(v)) ? v : view === 'overhead' ? player.view : nextView(view)) as BarView;
-    if (nv === 'overhead' && view !== 'overhead') { const t = new THREE.Vector3(player.x, 0.5, player.z); overhead.moveTo({ target: t }); }
-    // S4's repair: a short dip covers the cut into or out of the overhead view (none under reduced motion)
-    if ((nv === 'overhead') !== (view === 'overhead') && !reduced) { const f = document.getElementById('fade'); if (f) { f.classList.remove('dip'); void f.offsetWidth; f.classList.add('dip'); } }
+    if ((nv === 'overhead') !== (view === 'overhead')) {
+      blend.begin(camera,reduced);
+      if (nv === 'overhead') {
+        overhead.moveTo({ target:new THREE.Vector3(player.x,0.5,player.z) });
+        overhead.snap(); // one move from the current camera, not two competing eases
+      }
+    }
     view = nv; if (nv !== 'overhead') player.view = nv;
     bin.setOverhead(nv === 'overhead');
     barHud.setView(nv); avDirty = true;
@@ -840,6 +859,7 @@ async function main() {
   };
   const simStep = (stick: { x: number; y: number; run: boolean }) => {
     player.step(stick); followWalk(STEP);
+    if (lastCall.left()) { setAccess(false); refreshDynamic(); }
     // the arrival's look eases level while you walk (a path counts): -2 degrees outside, -8 inside on an upright phone
     if (levelLook && view !== 'overhead' && !player.seat && (Math.hypot(stick.x, stick.y) > 0.2 || !!player.path)) {
       const want = vis.state === 'inside' || player.indoors ? (innerHeight > innerWidth ? -0.14 : -0.06) : -0.035;
@@ -895,7 +915,7 @@ async function main() {
   const updateDoors = (dt: number) => {
     let moved = false;
     for (let i = 0; i < venue.doors.length; i++) {
-      const d = venue.doors[i], c = doorAt[i], want = open && (Math.hypot(player.x - c[0], player.z - c[1]) < 2.6 || life.someoneNear(c[0], c[1], 2.2)) ? 1 : 0;
+      const d = venue.doors[i], c = doorAt[i], want = !d.collider.on && (Math.hypot(player.x - c[0], player.z - c[1]) < 2.6 || life.someoneNear(c[0], c[1], 2.2)) ? 1 : 0;
       if (d.open !== want) { d.open = reduced ? want : clamp(d.open + Math.sign(want - d.open) * dt * 2.2, 0, 1); moved = true; }
     }
     if (moved || view === 'overhead') venue.poseDoors(cutNow);
@@ -939,6 +959,13 @@ async function main() {
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hide = false; }
     else if (view === 'overhead') { overhead.update(camera, dt); hide = false; }
     else { player.camDt = dt; player.talkAt = life.crowd?.social.talkPartner(talkV) ? talkV : null; const c = player.camera(camera); hide = c.hide; }
+    if (blend.active) {
+      if (reduced || fixedCam) blend.snap(); else blend.update(camera,dt);
+      if (!blend.active && view !== 'overhead') {
+        cutNow = setOverheadCut();
+        venue.poseDoors(cutNow);
+      }
+    }
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
@@ -1249,6 +1276,8 @@ async function main() {
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = life.crowd ? life.crowd.castPool() : []; return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: life.crowd ? life.crowd.npcs.filter((n) => n.p && n.p.group.visible).map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), draw: n.draw, lod: n.p!.stats().lod, face: G(n.x + Math.sin(n.p!.group.rotation.y), n.z + Math.cos(n.p!.group.rotation.y)) })) : [], you: person ? { lod: person.stats().lod, tris: person.stats().tris } : null }; },
     attribution: (slice as { attribution: string }).attribution,
+    lastCall() { return lastCall.active; },
+    viewTransition() { return blend.active; },
     setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
     liveClock() { live = true; applyClock(); return hooks.clock(); },
     /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
@@ -1366,8 +1395,7 @@ async function main() {
       // (2026-12-08, two doors) facing the door nearest your car (the back door, for the lot's stalls)
       const dn = venue.doors.filter((x) => x.id !== 'gate').map((x) => L(x.centre[0], x.centre[1])).sort((a, b) => Math.hypot(a[0] - lot.door.x, a[1] - lot.door.z) - Math.hypot(b[0] - lot.door.x, b[1] - lot.door.z))[0];
       const d = dn; player.yaw = Math.atan2(d[0] - player.x, d[1] - player.z); player.heading = player.yaw; player.pitch = -0.08; player.resetCamEase();
-      const f = document.getElementById('fade'); walkLog.fadeSeen = false;
-      if (f) f.classList.remove('dip');
+      walkLog.fadeSeen = false;
       handleAction('car');
       const path = player.path ? (player.path as unknown as { length?: number }) : null;
       placeCamera(STEP); camera.updateMatrixWorld(); vis.update(camera, view, quality, nearPoint(), true); exposure = exposureTarget(); renderer.toneMappingExposure = exposure;
@@ -1391,7 +1419,8 @@ async function main() {
         if (cj > walkLog.camJumpMax) { walkLog.camJumpMax = cj; walkLog.camJumpAt = walkLog.steps; }
         walkLog.playerStepMax = Math.max(walkLog.playerStepMax, ps);
         walkLog.camPrev.copy(camera.position); walkLog.steps++;
-        if (document.getElementById('fade')?.classList.contains('dip')) walkLog.fadeSeen = true;
+        const cover = document.getElementById('fade');
+        if (cover && Number(getComputedStyle(cover).opacity)>0) walkLog.fadeSeen = true;
       }
       if (!onCarWalk()) carPath = null;                                    // (as the frame loop does)
       parked.update(nearPoint().x, nearPoint().z);
@@ -1510,7 +1539,7 @@ async function main() {
     },
     // the camera first, then buildAll (its LOD 1 queue picks the nearest people from where the camera now is), then the
     // rule; a radial menu pinned to the old view closes
-    pose(name: string) { const f = POSES[name]; if (!f) throw new Error('poses: ' + Object.keys(POSES).join(', ')); life.closeRadial(); hooks.setClock('Sat', 21); fixedCam = null; f(); placeCamera(0); camera.updateMatrixWorld(); life.crowd.buildAll(); vis.update(camera, view, quality, nearPoint(), true); cutNow = setOverheadCut(); updateAvatar(0, view === 'first'); return { pose: name, state: vis.state, view, camera: { ...G(camera.position.x, camera.position.z), y: +camera.position.y.toFixed(2) } }; },
+    pose(name: string) { const f = POSES[name]; if (!f) throw new Error('poses: ' + Object.keys(POSES).join(', ')); life.closeRadial(); hooks.setClock('Sat', 21); fixedCam = null; f(); blend.snap(); placeCamera(0); camera.updateMatrixWorld(); life.crowd.buildAll(); vis.update(camera, view, quality, nearPoint(), true); cutNow = setOverheadCut(); updateAvatar(0, view === 'first'); return { pose: name, state: vis.state, view, camera: { ...G(camera.position.x, camera.position.z), y: +camera.position.y.toFixed(2) } }; },
     vis() { return visReport(); },
     parkedColliders() { return parked.colliders.map((c) => ({ ax: c.ax, az: c.az, hx: c.hx, hz: c.hz, c: c.c, s: c.s })); },
     lotFolk() { return { ready: lotFolk.ready, folk: lotFolk.report() }; },
