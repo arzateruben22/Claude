@@ -15,6 +15,8 @@
 //   - the paint list as Lot 57's but its five darkest entries lifted (0x3a3e44 charcoal, not 0x111214), so a black car keeps
 //     its shape at Low; (2026-12-09) the paint, glass and trim are the bar's own materials since, below
 // The fill rule, its seed and draws are Lot 57's (L6), so the same day and hour park the same kinds in the same stalls.
+import { COURT_CARS, type LotArrival, BAR_FRAME } from '../../../game/anaheim/VenueLots';
+import { fillArrival, placements, type ParkedInstance } from '../../engine/lot-arrival';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rand } from '../../engine/geom';
@@ -233,7 +235,9 @@ export class ParkedCars {
   /** detailed models only within this many metres of the point update() is given */
   nearDist = Infinity;
   private meshes: Kind[] = [];
-  private cars: { k: number; m: THREE.Matrix4; c: THREE.Color; x: number; z: number }[] = [];
+  private cars: ParkedInstance[] = [];
+  private readonly origin = BAR_FRAME.origin;
+  placements() { return placements(this.origin, this.meshes, this.cars); }
   private contact: THREE.InstancedMesh;
   private mats: ReturnType<typeof parkedMaterials>;
   private lastX = Infinity; private lastZ = Infinity;
@@ -241,10 +245,11 @@ export class ParkedCars {
    * quality: the nearest cars' models ('phone' at Low, 'high' at HD and Ultra). farDetail: the rest as the phone
    * model (true: HD and Ultra) or as its far level ('lod': Low).
    */
-  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail: true | 'lod') {
+  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail: true | 'lod', private arrival?: LotArrival) {
     this.group.name = 'parked-cars';
     this.near = nearCount;
-    const max = stalls.length;
+    const fixed = arrival && COURT_CARS[arrival.site];
+    const max = fixed?.length ?? stalls.length;
     const mats = this.mats = parkedMaterials(farDetail === 'lod');
     const build = (p: TrafficParts, n: number, tag: string, shadow: boolean) => {
       const out: THREE.InstancedMesh[] = [];
@@ -265,6 +270,7 @@ export class ParkedCars {
     };
     let wheels: [number, number][] = [];
     for (const { kind } of KINDS) {
+      if (fixed && !fixed.some(c => c.kind === kind)) continue;
       const p = trafficParts(kind, quality, { wheels: true, rims: true, fascia: 'full' });
       const parts = build(p, Math.min(max, NEAR_CAP), `${kind}-`, true);
       const far = build(trafficParts(kind, 'phone', { wheels: true, lod: farDetail === 'lod' ? 'far' : undefined, fascia: 'light' }), max, `${kind}-far-`, false);
@@ -292,7 +298,8 @@ export class ParkedCars {
     const r = rand(seed), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     this.colliders.length = 0; this.cars.length = 0;
     const total = KINDS.reduce((s, k) => s + k.w, 0);
-    for (const s of this.stalls) {
+    if (this.arrival) fillArrival(this.arrival, this.origin, this.meshes, this.cars, this.colliders);
+    else for (const s of this.stalls) {
       if (s.mine) continue;
       // nearer the gate fills first: people park close
       const near = Math.max(0, 1 - Math.hypot(s.x + 5, s.z - 20) / 90);

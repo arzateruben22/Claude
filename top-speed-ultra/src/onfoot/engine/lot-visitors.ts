@@ -1,0 +1,39 @@
+// The city clock stays paused, so only this lot's pedestrians advance.
+import type * as THREE from 'three';
+import { visitor, type LotArrival } from '../../game/anaheim/VenueLots';
+import { crowdPerson } from '../cast';
+import { buildPerson } from '../people';
+
+export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], scene: THREE.Scene) {
+  const time = () => a.time + a.elapsed;
+  const people = Array.from({length: a.count}, (_, i) => {
+    const v = visitor(a.site, i, time());
+    const options = crowdPerson(3211 + i * 71, 3 + i);
+    const look = {...options.look, skin: v.skin};
+    const outfit = options.outfit.map((g, index) => index ? g : {...g, color: v.shirt});
+    const body = buildPerson({...options, look, outfit, quality: 'phone', lod: 2});
+    body.group.name = v.id;
+    body.group.traverse(m => { m.castShadow = false; });
+    scene.add(body.group);
+    return {body, skin: look.skin, shirt: outfit[0].color};
+  });
+  const advance = (dt: number) => {
+    a.elapsed += dt;
+    for (let i = 0; i < people.length; i++) {
+      const {body} = people[i], v = visitor(a.site, i, time());
+      body.group.position.set(v.x - ox, v.ground, v.z - oz);
+      body.group.rotation.y = v.h;
+      body.play(v.walking ? 'walk' : i >= 2 ? 'talk' : 'idle');
+      body.update(dt);
+    }
+  };
+  advance(0);
+  return {
+    advance,
+    dispose() { for (const {body} of people) { scene.remove(body.group); body.dispose(); } },
+    report() {
+      return {time: time(), people: people.map(({body: {group: g}, shirt, skin}) =>
+        ({id: g.name, x: g.position.x + ox, z: g.position.z + oz, h: g.rotation.y, shirt, skin}))};
+    },
+  };
+}

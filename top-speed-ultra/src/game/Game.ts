@@ -4428,8 +4428,55 @@ export class Game {
   }
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
+  private driveParked = false;
+  // Hold the CPU scene, canvas, programs, car and traffic in place. Drop
+  // their replayable GPU allocations while the walking renderer owns the view.
+  private parkGpu() {
+    if (this.driveParked || this.ctxLost) return;
+    this.driveParked = true;
+    this.composer?.renderTarget1.dispose();
+    this.composer?.renderTarget2.dispose();
+    if (this.env.sun.shadow.map) {
+      this.env.sun.shadow.map.dispose();
+      this.env.restoreShadows();
+    }
+    if (this.bloom) {
+      this.bloom.renderTargetBright.dispose();
+      for (const t of [...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.dispose();
+    }
+    if (this.gtao) {
+      // Three r160 exposes the normal target at runtime only.
+      (this.gtao as GTAOPass & { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.dispose();
+      this.gtao.gtaoRenderTarget.dispose();
+      this.gtao.pdRenderTarget.dispose();
+    }
+    this.probe.dispose();
+    this.env.parkSky();
+    const textures = this.sceneTextures();
+    for (const t of this.warmTex) textures.add(t);
+    this.warmTex.clear();
+    for (const t of textures) if (t.image && !t.isRenderTargetTexture) t.dispose();
+
+    // Gantry faces own a live reference count. Retro's extra UV attributes
+    // use a disposal hook too. Leave both intact until their actual unload.
+    const geometry = new Set<THREE.BufferGeometry>();
+    this.scene.traverse(o => {
+      const mesh = o as THREE.InstancedMesh, g = mesh.geometry;
+      if (!g || g.userData.signRef || g.attributes.retroU) return;
+      if (mesh.isInstancedMesh) mesh.dispose();
+      geometry.add(g);
+    });
+    for (const g of geometry) g.dispose();
+  }
   // the game stops for the walk (its loop, its sound, its input) and starts again
   private hold(on: boolean) {
+    if (on && this.city && this.venueState?.phase === 'leaving') this.parkGpu();
+    if (!on && this.driveParked) {
+      this.driveParked = false;
+      // The sky renders first, also advancing r160’s once-per-frame
+      // geometry upload cache past the previous view’s shadow pass.
+      if (!this.ctxLost) this.env.flushEnv();
+    }
     if (on) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); this.input.detach(); this.input.clear(); this.input.takeActions(); return; }
     this.input.attach(); this.input.clear(); this.input.takeActions();
     this.audio.start(); this.audio.resume();
@@ -4483,6 +4530,8 @@ export class Game {
         onContextRestored: (rebuild) => this.onContextRestored(rebuild),
         car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
         reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
+        lotArrival: this.city?.lotArrival(vid, this.phys),
+        weather: this.env.currentWeather(),
       });
       if (!current()) {
         mounted.dispose(); void mounted.ready.catch(() => {}); return false;

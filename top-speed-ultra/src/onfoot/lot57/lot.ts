@@ -2,9 +2,11 @@
 // entries from Dupont where the mapped driveways are): asphalt, stall lines, wheel stops, a planted median with shade
 // trees and light poles, the raised walk along the fence, the parked cars (the game's own fictional traffic models;
 // how many follows the simulated crowd) and your car in your stall, the one nearest the lot gate.
+import { COURT_CARS, MEDIAN_POLES, type LotArrival } from '../../game/anaheim/VenueLots';
+import { fillArrival, placements, type ParkedInstance } from '../engine/lot-arrival';
 import * as THREE from 'three';
 import { type Batch, type P2, Kit, rand } from './geom';
-import { PARKING, PLAN } from './coords';
+import { ORIGIN, PARKING, PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
 import { buildCar, CarId } from '../../preview/car';
@@ -187,7 +189,7 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
     }
   }
   col.push(boxMM(mx0, mz0, mx1, mz1, 'median', false));
-  for (const x of [-38, -13, 12, 37]) {
+  for (const x of MEDIAN_POLES) {
     concrete.cyl(x, 0.13, (mz0 + mz1) / 2, 0.3, 0.3, 0.5, 10, 0xb9b3a7);
     steel.cyl(x, 0.6, (mz0 + mz1) / 2, 0.11, 0.08, 8.6, 8, 0x5a5e62);
     for (const s of [-1, 1]) {
@@ -226,18 +228,22 @@ export class ParkedCars {
   /** detailed models only within this many metres of you (Low: a car 70 m off behind the Shed gets the stand-in) */
   nearDist = Infinity;
   private meshes: { kind: TrafficKind; parts: THREE.InstancedMesh[]; far: THREE.InstancedMesh[]; proxy: THREE.InstancedMesh; len: number; wid: number }[] = [];
-  private cars: { k: number; m: THREE.Matrix4; c: THREE.Color; x: number; z: number }[] = [];
+  private cars: ParkedInstance[] = [];
+  private readonly origin = [ORIGIN.x, ORIGIN.z] as const;
+  placements() { return placements(this.origin, this.meshes, this.cars); }
   private lastX = Infinity; private lastZ = Infinity;
   /**
    * quality: the nearest cars' models. farDetail: the rest as the game's phone-quality traffic models (no shadows)
    * rather than 150-triangle stand-ins (Ultra: no box cars anywhere in the lot).
    */
-  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail = false) {
+  constructor(private stalls: Stall[], readonly quality: 'phone' | 'high', nearCount: number, readonly farDetail = false, private arrival?: LotArrival) {
     this.group.name = 'parked-cars';
     this.near = nearCount;
-    const max = stalls.length;
+    const fixed = arrival && COURT_CARS[arrival.site];
+    const max = fixed?.length ?? stalls.length;
     const proxyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 });
     for (const { kind } of KINDS) {
+      if (fixed && !fixed.some(c => c.kind === kind)) continue;
       const p = trafficParts(kind, quality, { wheels: true }), mats = trafficMaterials(0xffffff, quality);
       const parts: THREE.InstancedMesh[] = [];
       for (const [geo, mat, name] of [[p.paint, mats.paint, 'paint'], [p.glass, mats.glass, 'glass'], [p.trim, mats.trim, 'trim'], [p.lamps, mats.lamp, 'lamps']] as [THREE.BufferGeometry, THREE.Material, string][]) {
@@ -272,7 +278,8 @@ export class ParkedCars {
     const r = rand(seed), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     this.colliders.length = 0; this.cars.length = 0;
     const total = KINDS.reduce((s, k) => s + k.w, 0);
-    for (const s of this.stalls) {
+    if (this.arrival) fillArrival(this.arrival, this.origin, this.meshes, this.cars, this.colliders);
+    else for (const s of this.stalls) {
       if (s.mine) continue;
       // nearer the gate fills first: people park close
       const near = Math.max(0, 1 - Math.hypot(s.x + 5, s.z - 20) / 90);

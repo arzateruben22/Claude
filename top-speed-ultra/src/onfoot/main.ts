@@ -8,6 +8,8 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { lotVisitors } from './engine/lot-visitors';
+import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
@@ -92,7 +94,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2600);
   camera.layers.enable(0);
   const env = new Environment(scene, renderer);
-  env.set('live', 'clear', true);
+  env.rainShelter = (x, z) => shedLight(x, z) > 0.5;
+  env.set('live', embed?.weather ?? 'clear', true);
   // The game's sky lights the scene through an environment map rendered from its sky over a plain beige ground disc,
   // and that disc doesn't darken at night: every wall here kept a daylight bounce from below at 21:00 (the business
   // park looked floodlit). The page dims that ground with the daylight, at runtime; the game's file is unchanged in
@@ -124,6 +127,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const venue = buildVenue(kit, mats);
   await stage();
   const lot = buildLot(kit, mats);
+  const arrival = embed?.lotArrival;
+  const pose = arrival && driverDoor(arrival, [ORIGIN.x, ORIGIN.z]);
+  if (pose) {
+    lot.mine = {...lot.mine, ...pose.stall};
+    lot.door = pose.door;
+  }
   // the olive trees in the yard's planters and the shade trees in the lot's median, grown in code (the palms are the
   // game's own, instanced below)
   const treeTris = buildTrees(kit, mats, [...venue.trees, ...lot.trees]);
@@ -215,7 +224,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const carQuality = (qq: Quality) => (qq === 'ultra' ? 'high' : 'phone') as 'phone' | 'high';
   // (High: 24, so third person with the close-up driver stays inside 700k triangles; Ultra: 40, and the rest detailed)
   const nearCars = (qq: Quality) => (qq === 'low' ? 12 : qq === 'hd' ? 24 : 40);
-  let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra');
+  let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra', arrival);
   let parkedFill: [number, number] = [0, 0];
   world.add(parked.group);
   venueInstances(scene, camera, (pack) => {
@@ -226,6 +235,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const carId = yourCarId(choice.car);
   const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
   world.add(mine.group);
+  const visitors = arrival && lotVisitors(arrival, [ORIGIN.x, ORIGIN.z], scene);
   await stage();
 
   // ------------------------------------------------------------------------------------------ colliders, walk grid
@@ -283,6 +293,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // start in the lot by your car's door, looking at the gate (or where the URL says)
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toLocal(startAt[0], startAt[1]); player.place(lx, lz); }
+  else if (pose) player.place(pose.spawn.x, pose.spawn.z);
   else player.place(lot.door.x, lot.door.z - 0.2);
   player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : Math.atan2(-5 - player.x, 10 - player.z);
   player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : 0.02;
@@ -471,7 +482,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (parked.quality !== carQuality(qq) || parked.farDetail !== (qq === 'ultra')) {
       // the same cars in the same stalls (same seed), built from the other set of models
       world.remove(parked.group); parked.dispose();
-      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra'); world.add(parked.group);
+      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra', arrival); world.add(parked.group);
       parked.fill(...parkedFill); refreshDynamic();
     }
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
@@ -772,6 +783,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    if (!hud.paused) visitors?.advance(dt);
     const tf = performance.now();
     const look = input.poll(dt);
     for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
@@ -818,6 +830,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
     { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k); }
     // the sky, the sun's shadow box round you, the flare
+    env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
     patioSound.update(camera.position.x, camera.position.z, open, share, night, hud.paused);
@@ -1042,6 +1055,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     /** show or hide the first-visit hint (screenshots after the first one hide it) */
     hint(on: boolean) { hud.hint(on); return hud.hintVisible; },
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car') }; },
+    lotWorld() {
+      return visitors && { cars: parked.placements(), ...visitors.report(),
+        weather: env.weather, wet: env.wet, hour: clock.hour, streaks: !!env.rainLines?.visible,
+        driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
+    },
     yourCar() { return { stall: G(lot.mine.x, lot.mine.z), door: G(lot.door.x, lot.door.z) }; },
     /** triangles by mesh (instanced meshes count every instance), biggest first: for the budgets */
     /** what's under a ground point (game coordinates): the meshes a ray straight down from 60 m hits, nearest first */
@@ -1101,7 +1119,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
   loading(1, 'Ready');
   hooks.buildMs = Math.round(performance.now() - t0);

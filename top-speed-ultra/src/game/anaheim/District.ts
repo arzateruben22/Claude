@@ -7,6 +7,7 @@ import { clamp } from '../util';
 import { StreetGraph, TILE, EAST, SOUTH, type Anchor } from './StreetGraph';
 import { StreetLights, approaches, redSignal, STOP, type Approach } from './Signals';
 import { LocalTraffic } from './LocalTraffic';
+import type { Court } from './VenueLots';
 import { Crosswalks } from './Crosswalks';
 import { tile, streetMaterial } from './StreetMesh';
 
@@ -35,6 +36,7 @@ export class District {
   readonly graph: StreetGraph;
   readonly traffic: LocalTraffic;
   private readonly walkers = new Crosswalks();
+  lotArrival(site:Court,p:{x:number;z:number;psi:number}) { return this.walkers.takeArrival(site,p); }
   private readonly lights: StreetLights | null;
   private readonly banners = new Map<number,Banner[]>();
   readonly junctions = new Map<number,Approach[]>();

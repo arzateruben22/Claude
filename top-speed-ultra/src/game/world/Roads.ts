@@ -1368,6 +1368,7 @@ export class Roads {
       // face frees its GPU allocation. The painted canvas stays reusable.
       const map = pn.tex;
       this.signUses.set(map,(this.signUses.get(map) ?? 0)+1);
+      face.geometry.userData.signRef = true; // parking is not a sign leaving its tile
       face.geometry.addEventListener('dispose', () => {
         const n = this.signUses.get(map);
         if (n === 1) { this.signUses.delete(map); map.dispose(); }

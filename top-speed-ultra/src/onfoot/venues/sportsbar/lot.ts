@@ -4,6 +4,7 @@
 // aisle 415, the ride-share pick-up box opposite the door, and 6 m pole lights (ours; no lamps are mapped here). The
 // parked cars are the bar's own ParkedCars (parked.ts, Lot 57's idea) on the bar's own stalls (local metres, every one facing 0 or pi) and your car is
 // Lot 57's yourCar, plus our own 152-triangle stand-in of it, built the way Lot 57's stand-in is built (L5).
+import { BAR_POLES } from '../../../game/anaheim/VenueLots';
 import * as THREE from 'three';
 import { Batch, Kit, P2, offsetLine, rand } from '../../engine/geom';
 import { Collider, circ } from '../../engine/collide';
@@ -105,18 +106,8 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
   // 6 m pole lights round the courtyard and by the front (ours)
   // (2026-12-09, the lot 30% smaller: it ends at LOT_CUT_X, -6640) the median's fourth pole (-6644) is gone with the
   // west end, and the drive's west pole moved in from -6645 to the end of the stall row, 4 m short of the bed's kerb
-  const poles: P2[] = [[-6606.5, -9384.8], [-6619, -9384.8], [-6631.5, -9384.8], [-6632.6, -9363.5], [-6637.0, -9369], [-6620.5, -9328.8]];   // the courtyard's 3 m median, the drive along the arm's courtyard wall (the first of the two stood in front of the lot board, seen from your stall: moved 8.4 m west along the wall, 2026-11-30), and south of the patio
-  // (2026-11-23, the art review: a pole stood in the middle of the raised centre walkway) the four on the courtyard's
-  // median stand beside the walkway, not on it: on a stall line at the head of the nearest stall, 1.3 m off the
-  // walkway's centre, between two cars' noses (the stalls themselves don't move)
-  const WALK_Z = -9384.8;
-  for (const g of poles) {
-    let [x, z] = toL(g);
-    if (g[1] === WALK_Z) {
-      let best: Stall | null = null, bd = Infinity;
-      for (const s of stalls) { const d = Math.abs(s.x - x) + 3 * Math.abs(Math.abs(s.z - z) - D / 2 - 1.45); if (Math.abs(s.z - z) < D / 2 + 1.6 && d < bd) { bd = d; best = s; } }
-      if (best) { const sx = Math.abs(best.x - W / 2 - x) < Math.abs(best.x + W / 2 - x) ? best.x - W / 2 : best.x + W / 2; x = sx; z = z + Math.sign(best.z - z) * 1.3; }
-    }
+  for (const g of BAR_POLES) {
+    const [x, z] = toL(g);
     // Low: the plain pole (a drum, a pipe, a square head); HD and Ultra (2026-12-08, the owner: the lot's light posts
     // more HD): a site-cast base with a chamfered top and its anchor bolts, a tapered round pole in dark bronze with
     // a hand-hole cover, a mast arm (two, back to back, on the courtyard's median) and flat LED shoebox heads, their
@@ -130,7 +121,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     steelHi.box(x, 0.715, z, 0.34, 0.03, 0.34, 0x34302b);
     steelHi.cyl(x, 0.73, z, 0.105, 0.07, 5.27, 14, 0x34302b, false);
     steelHi.box(x, 1.15, z + 0.095, 0.08, 0.16, 0.025, 0x3c3832);
-    const twin = g[1] === WALK_Z, arms = twin ? [1, -1] : [1];
+    const twin = g[1] === -9383.5, arms = twin ? [1, -1] : [1];
     steelHi.cyl(x, 6.0, z, 0.075, 0.075, 0.12, 10, 0x2c2925);
     for (const sx of arms) {
       steelHi.box(x + sx * 0.38, 5.98, z, 0.62, 0.07, 0.07, 0x2c2925);

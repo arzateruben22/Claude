@@ -285,7 +285,7 @@ export class Environment {
   }
 
   // the weather that's in force now ("Changing" moves through a cycle on the clock, about 4 minutes a step)
-  private currentWeather(now: Date): Sky5 {
+  currentWeather(now = new Date()): Sky5 {
     if (this.weather !== 'changing') return this.weather;
     const cycle: Sky5[] = ['clear', 'cloudy', 'rain', 'cloudy', 'clear', 'mist', 'clear', 'fog', 'mist'];
     return cycle[Math.floor(now.getTime() / 240000) % cycle.length];
@@ -483,6 +483,14 @@ export class Environment {
     return { from, to: this.envTex! };
   }
 
+  // The walking page has its own sky. Keep the CPU scene and rebuild the
+  // driving sky map once, before the next visible drive frame.
+  parkSky() {
+    this.scene.environment = null;
+    this.envRT?.dispose(); this.envRT = null; this.envTex = null;
+    this.pm?.dispose(); this.pm = null;
+  }
+
   // the sun's shadow map after a lost context: its target is let go (dropped, as in restore) so the renderer makes and
   // draws a new one
   restoreShadows() {
@@ -664,8 +672,16 @@ export class Environment {
   }
 
   // streaks of rain in a box round the camera; they lean back as you drive into them
+  // The two walking scenes exclude the room from outdoor rain. With
+  // fewer drops the solid storm sky replaces the cloud sprite draw.
+  rainShelter?: (x: number, z: number) => boolean;
+  compactRain = false;
   private updateRain(dt: number, cp: THREE.Vector3, v?: THREE.Vector3) {
     const amount = this.cur.wet * (this.currentWeather(new Date()) === 'rain' ? 1 : 0);
+    if (this.rainShelter) {
+      if (this.compactRain && amount >= 0.05) this.clouds.layers.disable(0);
+      else this.clouds.layers.enable(0);
+    }
     if (amount < 0.05) { if (this.rain) this.rain.visible = false; return; }
     const N = 1800, B = 34, H = 22;
     if (!this.rain) {
@@ -678,14 +694,16 @@ export class Environment {
     }
     this.rain.visible = true;
     const pos = this.rain.geometry.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array, d = this.drops;
-    const vx = v ? v.x : 0, vz = v ? v.z : 0, fall = 9.5, n = Math.floor(N * amount);
-    for (let i = 0; i < N; i++) {
+    const vx = v ? v.x : 0, vz = v ? v.z : 0, fall = 9.5;
+    const count = this.compactRain ? 720 : N, n = Math.floor(count * amount);
+    this.rain.geometry.setDrawRange(0, count * 2);
+    for (let i = 0; i < count; i++) {
       d[i * 3 + 1] -= fall * dt; d[i * 3] -= vx * dt; d[i * 3 + 2] -= vz * dt;
       if (d[i * 3 + 1] < -6 || Math.abs(d[i * 3]) > B || Math.abs(d[i * 3 + 2]) > B) {
         d[i * 3] = (Math.random() - 0.5) * 2 * B; d[i * 3 + 1] = H - 6 + Math.random() * 4; d[i * 3 + 2] = (Math.random() - 0.5) * 2 * B;
       }
       const x = cp.x + d[i * 3], y = cp.y + d[i * 3 + 1], z = cp.z + d[i * 3 + 2], o = i * 6;
-      if (i >= n) { a[o] = a[o + 3] = x; a[o + 1] = a[o + 4] = y - 1000; a[o + 2] = a[o + 5] = z; continue; }
+      if (i >= n || this.rainShelter?.(x, z)) { a[o] = a[o + 3] = x; a[o + 1] = a[o + 4] = y - 1000; a[o + 2] = a[o + 5] = z; continue; }
       a[o] = x; a[o + 1] = y; a[o + 2] = z;
       a[o + 3] = x + vx * 0.03; a[o + 4] = y + fall * 0.045; a[o + 5] = z + vz * 0.03;
     }
