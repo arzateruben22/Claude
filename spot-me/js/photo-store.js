@@ -46,11 +46,11 @@ export function sampleArt(n) {
   const k = ((Number(n) || 0) % 6 + 6) % 6;
   const bg = ["#1c1a17", "#201d19", "#191816", "#1e1b18", "#1a1917", "#22201c"][k];
   const plate = ["#f3573f", "#3d7bd9", "#e8c547", "#4caf6e", "#f3573f", "#3d7bd9"][k];
-  const y = 300 + (k % 3) * 40, tilt = [-6, 0, 4, -2, 6, 0][k];
+  const y = 470 + (k % 3) * 30, tilt = [-3, 0, 2, -1, 3, 0][k], floor = y + 112;
   const plates = (x, dir) => [0, 1, 2].map((i) => `<rect x="${x + dir * i * 30 - 14}" y="${y - 120 + i * 18}" width="28" height="${240 - i * 36}" rx="6" fill="${i ? "#2b2824" : plate}" stroke="#0e0d0c" stroke-width="3"/>`).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect width="600" height="800" fill="${bg}"/>
 <g fill="#eae5dc" opacity=".05">${Array.from({ length: 70 }, (_, i) => `<circle cx="${(i * 97) % 600}" cy="${(i * 53) % 800}" r="${2 + (i % 4)}"/>`).join("")}</g>
-<rect x="0" y="${y + 140}" width="600" height="${660 - y}" fill="#141311"/>
+<rect x="0" y="${floor}" width="600" height="${800 - floor}" fill="#141311"/><g stroke="#0b0a09" stroke-width="3">${[150, 300, 450].map((x) => `<line x1="${x}" y1="${floor}" x2="${x + (x - 300) * 0.6}" y2="800"/>`).join("")}<line x1="0" y1="${floor + (800 - floor) / 2}" x2="600" y2="${floor + (800 - floor) / 2}"/></g>
 <g transform="rotate(${tilt} 300 ${y})"><rect x="40" y="${y - 7}" width="520" height="14" rx="7" fill="#a7a095"/>${plates(120, -1)}${plates(480, 1)}</g></svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
