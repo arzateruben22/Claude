@@ -14,7 +14,10 @@ try {
   const {page,errors}=await open({game,dpr:1,settings:{quality,style,density:'moderate'}});
   await page.setViewportSize({width,height:width===375?780:810});
   console.log('Preset',quality,style,width);
-  await page.evaluate(guardJourney);
+  // The boot screen can still be leaving after the menu has mounted.
+  // Finish each of the two explicit test starts before sending play input.
+  await page.waitForFunction(()=>!document.querySelector('.loading-screen,.loadbar'),null,{timeout:900000});
+  await page.evaluate(guardJourney,{menuStarts:2});
   const {strip,...info} = await page.evaluate(async ({width,quality,style}) => {
     const g = window.__game;
     g.hold(true);
@@ -107,6 +110,7 @@ try {
   mkdirSync(dir,{recursive:true});writeFileSync(dir+'/navigation.jpg',Buffer.from(strip,'base64'));
   const journey=await page.evaluate(()=>window.driveWatch());
   console.log(JSON.stringify({ ...info, errors, journey }));
+  assert.equal(journey.starts,2,'the two fixture starts are the only landings');
   assert.deepEqual(errors, []);
   assert.ok(journey.frames>=6 && info.counts.length===6 && Math.min(...info.counts)>0 && info.travel>.01,'six moving frames in traffic');
   assert.equal(info.refused.length,2);

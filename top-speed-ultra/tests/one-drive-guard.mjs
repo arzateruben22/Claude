@@ -1,9 +1,9 @@
 // Pass to page.evaluate after placing the test vehicle. Only actual menu
 // starts may reposition it. Never call this to place a fixture during play.
-export function guardJourney() {
+export function guardJourney({menuStarts=0}={}) {
   const g = window.__game;
   if (window.driveWatch) throw Error('Previous journey was not closed');
-  let starts=0, tick=0;
+  let starts=0, tick=0, landing=null;
   const calls=[], restore=[];
   function wrap(obj,key,fn){
     const method=obj[key];
@@ -12,8 +12,22 @@ export function guardJourney() {
     restore.push(()=>{obj[key]=method;});
   }
   wrap(g,'start',start=>async function(...args){
+    if(++watch.starts>menuStarts)throw Error('Unexpected start during play');
     starts++;
-    try{return await start.apply(this,args);}finally{starts--;}
+    let result;
+    try { result=await start.apply(this,args); } finally { starts--; }
+    // High and Ultra warm the cameras on a menu start. React keeps that
+    // same screen mounted for its exit transition after start() resolves.
+    // Observe its end before giving control to the fixture. Movement and
+    // veil spies are active again from the moment start() returns.
+    landing=document.querySelector('.loading-screen');
+    const deadline=performance.now()+120000;
+    while(landing?.isConnected){
+      if(performance.now()>deadline)throw Error('Menu loading screen never left');
+      await new Promise(requestAnimationFrame);
+    }
+    landing=null;
+    return result;
   });
   const forbid=(obj,key)=>wrap(obj,key,original=>function(...args){
     if(!starts){calls.push(key);throw Error('Interrupted journey: '+key);}
@@ -31,12 +45,14 @@ export function guardJourney() {
     }
     return true;
   };
-  const watch={calls,veils:0,loading:0,frames:0};
+  const watch={calls,starts:0,menuExitTicks:0,veils:0,loading:0,frames:0};
   function sample(){
     if(!starts){
       watch.frames++;
       if([...document.querySelectorAll('[data-veil]')].some(visible))watch.veils++;
-      if([...document.querySelectorAll('#loading,.loading-screen,.loadbar,[data-arrival],[data-vv-title]')].some(visible))watch.loading++;
+      const screens=[...document.querySelectorAll('#loading,.loading-screen,.loadbar,[data-arrival],[data-vv-title]')].filter(visible);
+      if(landing && screens.includes(landing))watch.menuExitTicks++;
+      if(screens.some(el=>el!==landing && !(el.matches('.loadbar')&&landing?.contains(el))))watch.loading++;
     }
     tick=requestAnimationFrame(sample);
   }
