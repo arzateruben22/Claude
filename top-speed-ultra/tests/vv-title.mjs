@@ -1,5 +1,7 @@
 // node tests/vv-title.mjs [vv-build.html]: the Vega & Vinnie's link opens on its title screen (owner, 2026-12-15:
-// "Make that the new menu for Vega and vinnies"): the art, the title, Go inside; a tap goes to the door and on foot.
+// "Make that the new menu for Vega and vinnies"; 2026-12-16: "like the Roblox. Characters in the back and loading
+// bar"): the art, the title and one loading bar that runs on into the bar's own loading screen, then on foot. Every
+// animation frame is logged: a loading screen is up on each one until you're on foot, and the percent never goes back.
 // Build: VITE_START_VENUE=stoppage npm run build, then copy dist/top-speed-ultra.html.
 import { chromium } from 'playwright';
 import path from 'node:path';
@@ -9,26 +11,48 @@ const file = path.resolve(process.argv[2] || 'dist/top-speed-ultra.html'), OUT =
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0; const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) bad++; };
+const recorder = () => {
+  window.__vvFrames = [];
+  const vis = (el) => { if (!el) return false; for (let n = el; n && n !== document; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === 'none' || n.hidden) return false; } return true; };
+  const tick = () => {
+    const title = document.querySelector('[data-vv-title]'), load = document.querySelector('#onfoot-host #loading');
+    const t = vis(title), l = vis(load), phase = window.__game?.venue?.()?.phase ?? null;
+    const pctEl = t ? title.querySelector('[data-vv-pct]') : l ? load.querySelector('#pct') : null;
+    window.__vvFrames.push({ ms: Math.round(performance.now()), t, l, phase, pct: pctEl ? parseInt(pctEl.textContent, 10) : null });
+    if (phase !== 'foot') requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
 for (const vp of [{ width: 390, height: 844, mobile: true }, { width: 1280, height: 720, mobile: false }]) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 2, isMobile: vp.mobile, hasTouch: vp.mobile });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(recorder);
   await page.goto(pathToFileURL(file).href);
-  await page.waitForSelector('[data-vv-title]', { timeout: 120000 });
-  await page.waitForSelector('[data-vv-go]:not([disabled])', { timeout: 900000 });
-  await page.waitForTimeout(800);
-  const r = await page.evaluate(() => {
-    const t = document.querySelector('[data-vv-title]'), go = document.querySelector('[data-vv-go]').getBoundingClientRect(), art = getComputedStyle(document.querySelector('.vvt-art')).backgroundImage;
-    return { text: t.innerText, go: [go.x, go.y, go.width, go.height], art: art.slice(0, 30), venue: window.__game?.venue()?.phase ?? null, vw: innerWidth, vh: innerHeight };
-  });
+  await page.waitForSelector('[data-vv-bar]', { timeout: 120000 });
+  await page.waitForTimeout(250);
   const tag = `${vp.width}x${vp.height}`;
+  const r = await page.evaluate(() => {
+    const t = document.querySelector('[data-vv-title]'), bar = document.querySelector('[data-vv-bar]').getBoundingClientRect(), art = getComputedStyle(document.querySelector('.vvt-art')).backgroundImage;
+    return { text: t.innerText, bar: [bar.x, bar.y, bar.width, bar.height], art: art.slice(0, 30), button: !!t.querySelector('button'), vh: innerHeight };
+  });
   await page.screenshot({ path: path.join(OUT, `vv-title-${tag}.png`) });
-  ok(/VEGA & VINNIE'S/.test(r.text) && /Go inside/i.test(r.text) && /simulated/.test(r.text) && /url\(/.test(r.art), `${tag}: the title, Go inside, the art (${r.art}…)`);
-  ok(r.go[1] + r.go[3] <= r.vh && r.go[3] >= 44 && r.venue === null, `${tag}: Go inside on screen (${r.go.map(Math.round).join(',')}), still at the title (venue ${r.venue})`);
-  await page.click('[data-vv-go]');
+  ok(/VEGA & VINNIE'S/.test(r.text) && /\d+%/.test(r.text) && (/simulated/.test(r.text) || vp.width > vp.height) && /url\(/.test(r.art) && !r.button, `${tag}: the title, a loading bar and percent, the art, no button (${r.art}…)`);
+  ok(r.bar[1] + r.bar[3] <= r.vh && r.bar[2] > 200, `${tag}: the bar on screen (${r.bar.map(Math.round).join(',')})`);
+  // the hand-over: a frame grab while the bar's own loading screen is up
+  await page.waitForFunction(() => window.__vvFrames.some((f) => f.l), null, { timeout: 900000 }).catch(() => {});
+  await page.screenshot({ path: path.join(OUT, `vv-venue-loading-${tag}.png`) });
   await page.waitForFunction(() => window.__game?.venue()?.phase === 'foot', null, { timeout: 900000 }).catch(() => {});
-  const after = await page.evaluate(() => ({ phase: window.__game?.venue()?.phase, title: !!document.querySelector('[data-vv-title]') }));
-  await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, `vv-after-go-${tag}.png`) });
-  ok(after.phase === 'foot' && !after.title && !errors.length, `${tag}: Go inside → on foot at Vega & Vinnie's (${JSON.stringify(after)}; errors ${errors.join(' | ')})`);
+  const fr = await page.evaluate(() => window.__vvFrames);
+  await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, `vv-on-foot-${tag}.png`) });
+  const end = fr.findIndex((f) => f.phase === 'foot'), run = end < 0 ? fr : fr.slice(0, end);
+  const firstT = run.findIndex((f) => f.t), lastL = run.map((f) => f.l).lastIndexOf(true);
+  const gaps = run.filter((f, i) => i >= firstT && i <= lastL && !f.t && !f.l), both = run.filter((f) => f.t && f.l);
+  const pcts = run.map((f) => f.pct).filter((p) => p !== null), back = pcts.filter((p, i) => i && p < pcts[i - 1] - 0);
+  const firstL = run.findIndex((f) => f.l), lastT = run.map((f) => f.t).lastIndexOf(true);
+  ok(end >= 0 && !errors.length, `${tag}: on foot at Vega & Vinnie's, no page errors (${run.length} frames; errors ${errors.join(' | ')})`);
+  ok(firstT >= 0 && lastL > firstT && gaps.length === 0, `${tag}: a loading screen on every frame from the title to the bar's first drawn frame (frames ${firstT}–${lastL}, before the title ${firstT}, after ${run.length - 1 - lastL}; uncovered ${gaps.length}${gaps.length ? ' first at ' + JSON.stringify(gaps[0]) : ''})`);
+  ok(firstL >= 0 && firstL === lastT + 1, `${tag}: the title hands straight to the bar's loading screen (last title frame ${lastT}, first venue frame ${firstL}, overlapping ${both.length})`);
+  ok(back.length === 0 && pcts[0] <= 5 && Math.max(...pcts) >= 95, `${tag}: one bar, never backwards (${pcts[0]}% → ${Math.max(...pcts)}%, at the hand-over ${run[lastT]?.pct}% → ${run[firstL]?.pct}%, back-steps ${back.length})`);
   await page.close();
 }
 await browser.close();

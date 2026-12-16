@@ -7,6 +7,10 @@ import ultraBg from './vv-loading-ultra.webp';
 import { OC_MARK, OC_MARK_BOX } from '../../../preview/oc-mark';
 
 let reducedNow = false;
+// where the bar starts (0 to 1): the V&V link's title screen hands over part-way, so one bar runs 0 to 100% (owner,
+// 2026-12-16: "like the Roblox. Characters in the back and loading bar")
+let base = 0, first = true;
+export function setLoadBase(b: number) { base = Math.max(0, Math.min(0.95, b)); first = true; }
 
 /** the art and the mark (once, at the start of the build) */
 export function paintLoadScreen(reduced: boolean, ultra: boolean) {
@@ -24,9 +28,10 @@ export function paintLoadScreen(reduced: boolean, ultra: boolean) {
 
 /** a build step: the bar to frac (0 to 1), the step's words, the percent */
 export function loadStep(frac: number, text: string) {
-  const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  const pct = Math.round((base + (1 - base) * Math.max(0, Math.min(1, frac))) * 100);
   const fill = document.querySelector<HTMLElement>('#bar i'), st = document.getElementById('status'), pc = document.getElementById('pct');
-  if (fill) { if (reducedNow) fill.style.transition = 'none'; fill.style.width = `${pct}%`; }
+  if (fill) { const jump = first && base > 0; if (reducedNow || jump) fill.style.transition = 'none'; fill.style.width = `${pct}%`; if (jump && !reducedNow) { void fill.offsetWidth; fill.style.transition = ''; } }
+  first = false;
   if (st) st.textContent = text;
   if (pc) pc.textContent = `${pct}%`;
   const bar = document.getElementById('bar'); if (bar) bar.setAttribute('aria-valuenow', String(pct));

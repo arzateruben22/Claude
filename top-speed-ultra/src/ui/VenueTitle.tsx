@@ -4,16 +4,24 @@
 // "Go inside" button, in place of the game's menu flashing by; the tap goes to the door (Game.jumpToVenue) and its
 // loading screen picks up the same art. The art is the venue's own (venues/sportsbar/vv-loading-bg.webp); the OC mark
 // is traced from src/preview/oc-mark.ts, as on the loading screen.
-import bg from '../onfoot/venues/sportsbar/vv-loading-bg.webp';
+// (owner, 2026-12-16, with the art of PR #44: "This should be the new screen like the Roblox. Characters in the back and
+// loading bar") No button now: the screen loads like a game's splash, one bar from 0 to 100%. The game boots, then
+// drives to the door (Game.jumpToVenue with a handoff), and the bar's own loading screen, the same look, picks the bar
+// up where this one stops (HANDOFF below) with no black fade between.
+import bg from '../onfoot/venues/sportsbar/vv-loading-ultra.webp';
 import { OC_MARK, OC_MARK_BOX } from '../preview/oc-mark';
 import './venueTitle.css';
 
 const B = OC_MARK_BOX;
 const MARK_D = OC_MARK.map((r) => { let s = `M${r[0]} ${r[1]}`; for (let i = 2; i < r.length; i += 2) s += `L${r[i]} ${r[i + 1]}`; return s + 'Z'; }).join('');
 
-export function VenueTitle({ ready, onGo }: { ready: boolean; onGo: () => void }) {
+/** where this screen's bar stops and the venue's loading screen carries on (Game.jumpToVenue handoff.from) */
+export const HANDOFF = 0.14;
+
+export function VenueTitle({ progress, text }: { progress: number; text: string }) {
+  const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
   return (
-    <div className="vvt" role="dialog" aria-modal="true" aria-labelledby="vvtTitle" data-vv-title>
+    <div className="vvt" role="status" aria-live="polite" aria-labelledby="vvtTitle" data-vv-title>
       <div className="vvt-art" aria-hidden="true" style={{ backgroundImage: `url("${bg}")` }} />
       <div className="vvt-mark" aria-hidden="true">
         <svg viewBox={`${B.x0} ${B.y0} ${B.x1 - B.x0} ${B.y1 - B.y0}`}>
@@ -25,9 +33,10 @@ export function VenueTitle({ ready, onGo }: { ready: boolean; onGo: () => void }
       <div className="vvt-foot">
         <p className="vvt-where">South Claudina Way · Anaheim</p>
         <h1 id="vvtTitle">VEGA &amp; VINNIE&#39;S<small>Sports Bar &amp; Cantina · Patio · Games</small></h1>
-        <button type="button" className="vvt-go" data-vv-go disabled={!ready} onClick={onGo} autoFocus>
-          <b aria-hidden="true" /><b aria-hidden="true" />{ready ? 'Go inside' : 'Loading…'}
-        </button>
+        <div className="vvt-bar" role="progressbar" aria-label="Loading Vega &amp; Vinnie's" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-vv-bar>
+          <b /><b /><span className="vvt-track"><i style={{ width: `${pct}%` }} /></span>
+        </div>
+        <div className="vvt-row"><span data-vv-status>{text}</span><span data-vv-pct>{pct}%</span></div>
         <p className="vvt-note">Our own fictional sports bar. The people and the matches are simulated.</p>
       </div>
     </div>

@@ -4404,21 +4404,26 @@ export class Game {
     if (this.city) {
       if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
       const vs = this.venueState; setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
-    } else void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
+    } else if (!this.handoff) void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
     return true;
   }
   lastVenueToast = '';
   /** (owner, 2026-12-07: "give me a link to directly go to Vega and vinnies") from the menu straight to a venue's
    *  door: a Free Drive start, the car parked at the foot of its ramp, then out of the car as Get out does (the
    *  membership rule is Get out's own). The page's address (?venue=stoppage) or a build made for it asks (App.tsx). */
-  async jumpToVenue(id: string): Promise<boolean> {
+  async jumpToVenue(id: string, handoff?: { from: number; shown: () => void }): Promise<boolean> {
     const vr = [...this.vramps().values()].find((v) => v.venue.id === id && Number.isFinite(v.sTerm));
     if (!vr) return false;
     await this.start('free', STARTS[0].label, null, { explicitStart: true });
     this.placeCar(vr.path, clamp(vr.sTerm - 3, 2, vr.path.len - 2), 0, 0);
-    if (!this.arriveVenue(vr)) return false;
-    return this.getOut();
+    // a title screen in front (the V&V link's, App.tsx VenueTitle): no black fades (the park's or the door's), and the
+    // venue's loading bar carries on from the title's
+    this.handoff = handoff ?? null;
+    try { return this.arriveVenue(vr) && await this.getOut(); } finally { this.handoff = null; }
   }
+  /** the title screen in front while jumpToVenue runs: where the venue's bar starts, and told once the venue's own
+   *  loading screen is in the page (so it can go without a frame of the game between) */
+  private handoff: { from: number; shown: () => void } | null = null;
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   private driveParked = false;
@@ -4509,6 +4514,7 @@ export class Game {
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),
+      loadFrom: this.handoff?.from,
     });
   }
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
@@ -4550,11 +4556,12 @@ export class Game {
     const cross: CabinStep | undefined = st?.cross ?? (this.city ? this.makeCross(vs) : undefined);
     if (cross) { cross.rebase(this.camera, this.car.root); cross.held = false; }
     this.crossing = cross ?? null;
+    const handoff = this.handoff;
     if (!cross) {
-      await fade(true);
+      if (!handoff) await fade(true);
       if (!current()) return false;
       this.hold(true);
-      if (app) app.style.display = 'none';
+      if (app && !handoff) app.style.display = 'none';          // (a title screen in the app stays up until the venue's is in)
     } else {
       this.input.detach(); this.input.clear(); this.input.takeActions();
     }
@@ -4567,7 +4574,8 @@ export class Game {
         mounted.dispose(); void mounted.ready.catch(() => {}); return false;
       }
       this.foot = mounted;
-      if (!cross) void fade(false, 300);
+      if (handoff) { handoff.shown(); if (!cross && app) app.style.display = 'none'; }
+      if (!cross && !handoff) void fade(false, 300);
       await mounted.ready;
       if (!current()) return false;
       if (cross) {
@@ -4581,8 +4589,9 @@ export class Game {
       this.leaveFoot(); this.hold(false);
       if (this.venueState === vs) vs.phase = 'parked';
       this.navNow();
+      handoff?.shown();
       this.ev.toast(`Couldn't open ${vs.vr.venue.name}: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad');
-      if (!cross) await fade(false);
+      if (!cross && !handoff) await fade(false);
       return false;
     }
   }

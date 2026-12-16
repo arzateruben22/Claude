@@ -5,7 +5,7 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
-import { VenueTitle } from './VenueTitle';
+import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import garageMap from './assets/loading-oc.webp';
 import { LoadingScreen } from './LoadingScreen';
@@ -183,7 +183,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [screen, setScreen] = useState<Screen>('loading');
   // the Vega & Vinnie's link's title screen (VenueTitle.tsx): up from the first frame, its button live once the game is ready
   const [vvTitle, setVvTitle] = useState(START_VENUE === 'stoppage');
-  const [vvReady, setVvReady] = useState(false);
+  // the title screen's bar (owner, 2026-12-16: "like the Roblox ... loading bar"): the boot creeps to 8%, the drive to
+  // the door (Game.start's own progress) fills to HANDOFF, and the bar's loading screen takes it from there
+  const [vvDriving, setVvDriving] = useState(false);
+  const [vvT, setVvT] = useState(0);
+  useEffect(() => {
+    if (!vvTitle || vvDriving) return;
+    const t0 = performance.now(), id = window.setInterval(() => setVvT((performance.now() - t0) / 1000), 150);
+    return () => window.clearInterval(id);
+  }, [vvTitle, vvDriving]);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
@@ -287,7 +295,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
   // straight to the venue's door (Game.jumpToVenue): at load, or from the Vega & Vinnie's title screen's Go inside
-  const goVenue = (g: Game) => { void g.jumpToVenue(START_VENUE).then((ok) => { if (!ok) toast('Could not open that venue from here: use Go to on the map', 'info'); }); };
+  const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => { void g.jumpToVenue(START_VENUE, handoff).then((ok) => { if (!ok) { handoff?.shown(); toast('Could not open that venue from here: use Go to on the map', 'info'); } }, (e) => { handoff?.shown(); toast(`Could not open that venue: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad'); }); };
+  // the title screen goes the moment the bar's own loading screen is in the page (before it is painted: no frame between)
+  const vvShown = () => { const el = document.querySelector<HTMLElement>('[data-vv-title]'); if (el) el.style.display = 'none'; setVvTitle(false); };
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...settingsRef.current, ...patch };
@@ -332,7 +342,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
         return;
       }
-      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE === 'stoppage') setVvReady(true); else if (START_VENUE) goVenue(g); }, (e) => setError(String(e)));
+      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE === 'stoppage') { setVvDriving(true); goVenue(g, { from: HANDOFF, shown: vvShown }); } else if (START_VENUE) goVenue(g); }, (e) => setError(String(e)));
     return () => { g.dispose(); game.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -857,7 +867,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {error && <div className="overlay center"><div className="panel narrow"><Brand /><p>{error}</p></div></div>}
-      {vvTitle && !error && <VenueTitle ready={vvReady} onGo={() => { setVvTitle(false); if (game.current) goVenue(game.current); }} />}
+      {vvTitle && !error && <VenueTitle
+        progress={vvDriving ? 0.08 + (HANDOFF - 0.08) * (loadProgress ?? 0) : 0.08 * (1 - Math.exp(-vvT / 3))}
+        text={vvDriving ? 'Parking out front…' : vvT < 2.5 ? 'Finding South Claudina Way…' : 'Waking up Anaheim…'} />}
 
       {inMenu && (
         <div className="overlay menu themed" data-panel={panel ?? 'home'}>

@@ -30,6 +30,8 @@ export interface MountOptions {
   hint?: boolean;
   /** "Drive" at your car's door: the game drives you away (without it the page says it's on its own page for now) */
   onDrive?: () => void;
+  /** where the page's loading bar starts (0 to 1): a loading screen before it already ran the first part */
+  loadFrom?: number;
   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
   html?: string;
 }

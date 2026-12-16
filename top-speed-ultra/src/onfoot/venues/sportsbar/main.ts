@@ -30,7 +30,7 @@ import { WalkGrid, RADIUS } from '../../engine/walkgrid';
 import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
 import { Hud, doneLoading } from '../../engine/hud';
-import { paintLoadScreen, loadStep } from './loadscreen';
+import { paintLoadScreen, loadStep, setLoadBase } from './loadscreen';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
 import { yourCar, yourCarId } from '../../engine/lot';
 import { ParkedCars } from './parked';
@@ -1802,6 +1802,7 @@ export function mount(host: HTMLElement, o: MountOptions = {}) {
   quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
   if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
   reduced = q.get('motion') === 'reduced' || sysReduced;
+  setLoadBase(o.loadFrom ?? 0);
   return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(); });
 }
 
