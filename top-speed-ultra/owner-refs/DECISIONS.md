@@ -1088,6 +1088,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   Program." and "Welcome to App Store Connect." (The screenshots are not saved here: they show the owner's personal
   email address.) Yes: B1 is done; App Store Connect is open to the owner.
 
+## 2026-12-15 ~6:02 PM PT · Owner on the tax form (B2)
+- Owner: "What should I put ?" with a screenshot of App Store Connect's US tax form (W-9, "Identification of Beneficial
+  Owner"). Not saved: it shows personal details. Claude's answer: Individual/Sole proprietor, Non-Exempt Payee,
+  business name blank unless they use a registered business name.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
