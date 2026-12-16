@@ -8,7 +8,8 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
-import { compileVenue, warmLot } from '../../engine/lot-warmup';
+import { compileVenue, lotBuffer, warmLot } from '../../engine/lot-warmup';
+import { compactVenueAO, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
@@ -109,6 +110,7 @@ async function main() {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -529,7 +531,7 @@ async function main() {
     }
     composer = null; bloom = null; gtao = null;
     const pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
-    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     firstReflection = !!embed?.crossing && !embed.crossing.presented;
     if (P.post) {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -560,6 +562,7 @@ async function main() {
         const g = gtao, base = g.overrideVisibility.bind(g);
         // Both filters read depth from the normal pass's depth texture.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
+        if (pr > 1) compactVenueAO(g, renderer);
         g.overrideVisibility = () => {
           base();
           scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; const mt = m.material; if (!m.geometry.attributes.normal || (!Array.isArray(mt) && !mt.depthWrite)) m.visible = false; });
@@ -567,6 +570,7 @@ async function main() {
       }
       if (P.bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        if (pr > 1) shareFirstBloom(bloom);
         bloom.renderTargetBright.depthBuffer = false;
         for (const target of [...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) target.depthBuffer = false;
         tuneBloom(); c.addPass(bloom);
@@ -613,7 +617,7 @@ async function main() {
   const nearPoint = () => { if (view === 'overhead') { _near.x = overhead.target.x; _near.z = overhead.target.z; } else { _near.x = camera.position.x; _near.z = camera.position.z; } return _near; };
   const onResize = () => {
     const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
-    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     composer?.setPixelRatio(pr); composer?.setSize(innerWidth, innerHeight); barLook.resize();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   };
@@ -956,6 +960,7 @@ async function main() {
       return;
     }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
+    if (!frames) buffer.activate(onResize);
     while (firstReflection) {
       firstReflection = false;
       if (composer) {

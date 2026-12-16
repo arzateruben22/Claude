@@ -13,10 +13,34 @@ const { outputFiles } = await build({
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
   bundle: true, write: false, format: 'esm',
 });
-const { compileVenue, warmLot, T, WebGLPrograms, WebGLLights, Environment } =
+const { compileVenue, lotBuffer, warmLot, T, WebGLPrograms, WebGLLights, Environment } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const map = (size = 512) => new T.Texture({ width: size, height: size });
 const mats = () => ({ asphalt: { map: map(), normalMap: map() }, concrete: { map: map(), normalMap: map() } });
+
+test('a hidden phone viewport stays tiny through resize and gets the current full buffer before the first draw', () => {
+  const sizes = [];
+  const renderer = { setDrawingBufferSize(w, h, ratio) { sizes.push([Math.floor(w * ratio), Math.floor(h * ratio)]); } };
+  const buffer = lotBuffer(renderer, true, true, 3);
+  buffer.resize(393, 852, 2);
+  buffer.resize(852, 393, 2);
+  assert.deepEqual(sizes, [[1, 1]]);
+  buffer.activate(() => buffer.resize(852, 393, 2));
+  buffer.activate(() => assert.fail('resized twice on handoff'));
+  buffer.resize(393, 852, 2);
+  buffer.resize(393, 852, 1.5);
+  assert.deepEqual(sizes, [[1, 1], [1704, 786], [786, 1704], [589, 1278]]);
+});
+
+test('direct links, desktop and DPR 1 use the full buffer immediately', () => {
+  for (const args of [[false, true, 3], [true, false, 2], [true, true, 1]]) {
+    const sizes = [];
+    const buffer = lotBuffer({ setDrawingBufferSize: (...size) => sizes.push(size) }, ...args);
+    buffer.resize(375, 812, 1);
+    buffer.activate(() => assert.fail('unnecessary handoff resize'));
+    assert.deepEqual(sizes, [[375, 812, 1]]);
+  }
+});
 
 function setup(shadows = true) {
   const scene = new T.Scene(), fog = scene.fog = new T.Fog(0xffffff, 1, 50), camera = new T.PerspectiveCamera();

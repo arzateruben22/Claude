@@ -1,5 +1,23 @@
 import * as THREE from 'three';
 
+// A hidden walking canvas still owns colour, depth and compositor surfaces.
+// Leave it tiny during the drive on high-DPR phones. The first walking frame
+// calls the regular resize path with the current orientation and preset.
+export function lotBuffer(renderer: THREE.WebGLRenderer, crossing: boolean, coarse: boolean, dpr: number) {
+  let deferred = crossing && coarse && dpr > 1;
+  if (deferred) renderer.setDrawingBufferSize(1, 1, 1);
+  return {
+    resize(width: number, height: number, ratio: number) {
+      if (!deferred) renderer.setDrawingBufferSize(width, height, ratio);
+    },
+    activate(resize: () => void) {
+      if (!deferred) return;
+      deferred = false;
+      resize();
+    },
+  };
+}
+
 // Both the retro pass and the HD/Ultra composer draw the scene into a linear
 // target. Compiling against the canvas builds different (tone mapped, sRGB)
 // shaders. Choose the right variants without allocating the actual post chain.

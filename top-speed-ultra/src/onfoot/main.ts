@@ -8,7 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
-import { compileVenue, warmLot } from './engine/lot-warmup';
+import { compileVenue, lotBuffer, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
@@ -85,6 +85,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -432,8 +433,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
     const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
-    renderer.setPixelRatio(pr);
-    renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     // a few real lights near you on High and Ultra (the yard's strings and heaters), so your driver is lit by them
     while (pointLights.length > P.lights) { const l = pointLights.pop()!; scene.remove(l); l.dispose(); }
     while (pointLights.length < P.lights) { const l = new THREE.PointLight(0xffb56a, 0, 15, 2); l.castShadow = false; scene.add(l); pointLights.push(l); }
@@ -482,7 +482,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   applyQuality(quality, false);
   const onResize = () => {
     const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
-    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     look.resize(pr);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   };
@@ -776,6 +776,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       return;
     }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
+    if (!frames) buffer.activate(onResize);
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     if (!hud.paused) visitors?.advance(dt);
