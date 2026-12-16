@@ -1212,6 +1212,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   Scope: make the reveal's sharp version fit memory with a real margin (Fable-class core: a fable agent), fix the two
   named looks, and the leftover audit items in `control/gfx/cars-2026-12-16/{paid,garage}/README.md`.
 
+### 2026-12-16 (~5:10 AM PT) · keep rendering the V&V parking lot
+- "Keep rendering the outside parking lot for Vega and vinnies too" (during cars round 2). A graphics pass on the
+  lot outside Vega & Vinnie's: on foot (the bar page's lot) and from the car (the Anaheim street lot), day and night,
+  Retro Low and Ultra. Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
