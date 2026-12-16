@@ -76,6 +76,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **2026-12-16 release (cache spotme-v32):** LK6 (first run, Best matches), LK7 (Ask to train), G7 (Keep as partner) merged and deployed (version ea7def3c). Fix on merge: e2e D33 skips the instant-hint assertion after midnight (first time 4 AM). npm test green; e2e 324/325 then that check fixed and passing alone. Live files sha1-identical.
+
 - **Slice G7, Keep as partner (Dec 15, 2026).** The cold Connect with a note is gone: after a session both people
   committed to has started (and nobody marked the other a no-show), either can Keep the other as a partner; the other
   answers Keep / Not now on a NEEDS YOUR ANSWER card. Server: `keep` (`connect` is an alias that ignores any note),
