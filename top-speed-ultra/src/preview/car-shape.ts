@@ -336,6 +336,12 @@ const CORSA: ShapeParams = {
   // z -1.35, a narrow crown, tapering to the old line by z -1.75, a centimetre or two under its vent's rear edge)
   hyperHood: { lift: 0.025, z: [-1.12, -1.3, -1.62, -1.98], gap: 0.025, rise: 0.06,
     deck: { z: [-1.12, -1.32, -1.9, -2.0], h: [0.785, 0.5], inset: 0.05, fade: 0.1, soft: 0.04, crown: [0.008, 0.16] } },
+  // (the garage pass, the audit's item 6: on Ultra by day Track Yellow read cream or khaki, the pale sky in the colour
+  // coat's reflections washing it out (chase median saturation 0.43 against the paint's 0.90; the GT keeps 0.76). Its
+  // factory paint takes the candy coat the reds take (car.ts candyFor, car-mats paint o.candy): those reflections tinted
+  // toward its own yellow and the clear coat's sheen eased. Read for the candy only (metal and rough are the oc path's);
+  // the hex as sold is unchanged, and the store's paints on this car are as they were)
+  paintFinish: { metal: 0.62, rough: 0.36, candy: 0.75 },
 };
 
 const VELA: ShapeParams = {
