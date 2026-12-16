@@ -1,9 +1,12 @@
 // Validate the reviewed temporary return pairs against the current ODbL network.
 // From top-speed-ultra run node tools/oc-network/return-links.mjs [--propose].
-// --propose writes candidate IDs under tests/out only. Nothing modifies map data.
+// --propose writes candidates under tests/out only. Nothing modifies map data.
+// --replay=tests/out/prior-return-links.json reproduces the current assignment
+// from a previous reviewed table, comparing the resulting curves sample by sample.
 import {build} from 'esbuild';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {searchReturns} from './return-search.mjs';
 
 const result=await build({
   stdin:{resolveDir:process.cwd(),contents:`
@@ -31,11 +34,11 @@ function crosses(a,b) {
   return false;
 }
 
-function obstacle(t) {
+function obstacle(t,neighbours=fitted) {
   if(Math.max(...t.ks.map(Math.abs))>.15) return 'curvature';
   if(Math.max(...t.ss.map(Math.abs))>(t.source.main?.25:.2))return 'grade';
   if(crosses(t,t))return 'self crossing';
-  if(fitted.some(u=>crosses(t,u)))return 'overlap';
+  if(neighbours.some(u=>crosses(t,u)))return 'overlap';
   const walls=[];
   for(let i=0;i<t.n;i++){
     const x=t.xs[i],z=t.zs[i];
@@ -74,33 +77,46 @@ for(const p of dead){
 assert.equal(fitted.length,Object.keys(reviewed).length);
 console.log(fitted.length,'verified pairs,',vertices,'indexed vertices,',dead.length-fitted.length,'remaining ends');
 
-if(process.argv.includes('--propose')){
-  // Search only nearby opposing, legally directed on-ramps. No fictional
-  // destination and no opening through an existing carriageway's side rail.
-  const starts=net.paths.filter(p=>!p.main && !p.prev && !p.inc.length && p.end>=32 && net.leadsTo(p));
-  const candidates=[];
-  for(const p of dead){
-    if(reviewed[p.id]!==undefined || p.main)continue;
-    const a=p.at(p.end,0);
-    for(const q of starts){
-      if(taken.has(q))continue;
-      const d=Math.hypot(a.x-q.xs[0],a.z-q.zs[0]),turn=Math.cos(a.h-q.hs[0]);
-      if(d>780 || turn>.30)continue;
-      candidates.push({p,q,score:d+95*(1+turn)+8*Math.abs(q.ys[0]-a.y)});
+const replay=process.argv.find(arg=>arg.startsWith('--replay='))?.slice(9);
+if(process.argv.includes('--propose') || replay){
+  const current=new Map(fitted.map(t=>[t.source.id,t]));
+  const seed=new Map(current);
+  if(replay){
+    const prior=JSON.parse(await readFile(replay,'utf8'));
+    seed.clear();
+    for(const [id,to] of Object.entries(prior)){
+      const before=current.get(+id);
+      assert(before,'lost previously served source '+id);
+      if(before.target.id===to)seed.set(+id,before);
+      else {
+        assert(!before.source.main);
+        const lane=new FreewayReturn(before.source,net.paths[to],0,{});
+        lane.clear(net);
+        seed.set(+id,lane);
+      }
     }
   }
-  const proposed={};
-  for(const {p,q} of candidates.sort((a,b)=>a.score-b.score)){
-    if(taken.has(q) || p.id in proposed)continue;
-    const t=new FreewayReturn(p,q,0);
-    t.clear(net);
-    if(obstacle(t))continue;
-    proposed[p.id]=q.id;
-    fitted.push(t);taken.add(q);
+  const {selected,standard,changes,profiles,reasons}=searchReturns({
+    net,dead,seed,FreewayReturn,obstacle,crosses
+  });
+  const checked=[],receivers=new Set();
+  for(const [id,t] of selected){
+    assert(!receivers.has(t.target.id),'duplicate target '+t.target.id);
+    receivers.add(t.target.id);
+    assert.equal(obstacle(t,checked),undefined,'unsafe candidate '+id);
+    checked.push(t);
+    if(replay){
+      const built=current.get(id);
+      assert.equal(t.target.id,built.target.id);
+      for(const coord of ['xs','ys','zs'])assert.deepEqual(t[coord],built[coord],'geometry changed at '+id);
+    }
   }
+  if(replay)assert.equal(selected.size,current.size);
+  for(const id of seed.keys())assert(selected.has(id),'unserved source '+id);
+  console.log('Starting pairs',seed.size,'after reassignment',standard,'after fitting',selected.size);
+  console.log('Remaining ramps',reasons);
   await mkdir('tests/out',{recursive:true});
-  await writeFile('tests/out/new-return-links.json',JSON.stringify(proposed)+'\n');
-  console.log(Object.keys(proposed).length,'additional provisional matches');
+  await writeFile('tests/out/new-return-links.json',JSON.stringify({changes,profiles})+'\n');
 }
 
 // Audit a direct parallel fallback from the off-ramp's fork. A positive

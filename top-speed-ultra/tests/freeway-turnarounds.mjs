@@ -16,6 +16,8 @@ const traffic=new Traffic(net,8);
 traffic.level.perKmLane=0; // the only cars here are the ones explicitly injected below
 traffic.cop.top=24;
 const targets=new Set(), plots=[];
+// Trace both ends of every reassignment, plus the five individual fits.
+const changed=new Set([46,179,344,369,1074,589,332,821,218,447,980,1128,609,734,924,877,844,94,1113,800]);
 let count=0,freeways=0,passed=0,ai=0,steps=0,lowest=Infinity,maxJump=0,angle=0;
 const failures=[];
 for(const source of net.paths.filter(p=>!p.next)){
@@ -47,10 +49,11 @@ for(const source of net.paths.filter(p=>!p.next)){
       break;
     }
     steps++;
-    if(i%24===0 && source.main) points.push([car.x,car.z,car.vx]);
+    if(i%24===0 && (source.main || changed.has(source.id))) points.push([car.x,car.z,car.vx]);
     if(path===lane.target){assert(entered);passed++;break;}
   }
-  if(source.main) plots.push({label:source.label,points});
+  if(points.length) plots.push({label:source.main ? source.label : 'Ramp '+source.id+' → '+lane.target.id,points});
+  changed.delete(source.id);
   // Run Traffic.step with the actual class and right of way logic. Keep
   // the observer off the lane so no driver yields to the test camera.
   for(const cop of [false,true]){
@@ -76,9 +79,10 @@ console.log({count,freeways,passed,ai,steps,lowest,maxJump,angle});
 assert.deepEqual(failures,[]);
 assert.equal(passed,count);
 assert.equal(ai,count*2);
-assert(count>=208 && freeways>=7);
+assert(count>=220 && freeways>=7);
+assert.equal(changed.size,0);
 
-// XY trace of the measured player runs on every freeway main with a loop.
+// XY trace of the measured player runs on every mainline loop and every revised ramp.
 if(process.argv.includes('--plot')){
   const {mkdir,writeFile}=await import('node:fs/promises');
   const {execFileSync}=await import('node:child_process');
@@ -88,7 +92,7 @@ if(process.argv.includes('--plot')){
   for(const width of [375,1440]){
     const cols=width===375?1:4,w=width/cols,h=252;
     const height=Math.ceil(plots.length/cols)*h+84;
-    const svg=[`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#081523"/><g font-family="sans-serif" fill="#e5f5ff"><text x="12" y="26" font-size="18">Freeway returns · ${plots.length} mainline ends</text><text x="12" y="47" font-size="12">25 m/s entry · player XY samples every 200 ms</text><text x="12" y="65" font-size="12" fill="#8fcade">Amber approach, blue turn, green exit · north up</text>`];
+    const svg=[`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#081523"/><g font-family="sans-serif" fill="#e5f5ff"><text x="12" y="26" font-size="18">Freeway returns · ${freeways} mains, ${plots.length-freeways} ramps</text><text x="12" y="47" font-size="12">25 / 19 m/s entry · XY samples every 200 ms</text><text x="12" y="65" font-size="12" fill="#8fcade">Amber approach, blue turn, green exit · north up</text>`];
     for(const [i,{label,points}] of plots.entries()){
       const x=points.map(p=>p[0]),z=points.map(p=>p[1]),xmin=Math.min(...x),zmin=Math.min(...z);
       const spanX=Math.max(...x)-xmin,spanZ=Math.max(...z)-zmin;

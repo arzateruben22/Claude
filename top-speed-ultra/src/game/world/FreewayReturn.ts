@@ -82,16 +82,32 @@ function connector(a:Pose,b:Pose,r:number) {
 
 // Finish the 57 taper beyond the ramp at its map cut.
 const apron=(p:Path)=>p.id===8?260:175;
+// Metres. The two short necks use different radii to clear adjacent
+// decks. The higher bridge clears a through lane. The final two tapers
+// must stay clear of existing junctions. Match BOTH ids so a new pairing
+// never inherits dimensions fitted to a different interchange.
+interface Fit { radius?:number; rise?:number; from?:number; to?:number }
+const fits:Partial<Record<number,Fit & {target:number}>>={
+  877:{target:212,radius:14},
+  844:{target:739,radius:9},
+  94:{target:796,rise:7.8},
+  1113:{target:91,from:54},
+  800:{target:163,to:64},
+};
 export class FreewayReturn extends ReturnLane {
   readonly lane:number;
-  constructor(source:Path,target:Path,mouth:number) {
-    const fromS=Math.max(1,source.end-75), toS=Math.min(target.end-2,mouth+(source.main?apron(source):80));
+  constructor(source:Path,target:Path,mouth:number,trial?:Fit) {
+    const pair=fits[source.id];
+    const fit=trial ?? (pair?.target===target.id?pair:undefined);
+    const rise=fit?.rise ?? 4.2;
+    const fromS=Math.max(1,source.end-(fit?.from ?? 75));
+    const toS=Math.min(target.end-2,mouth+(source.main?apron(source):(fit?.to ?? 80)));
     const lane=target.main?target.lanes-1:0, finish=target.laneCenter(lane);
     const shoulder=target.main?target.wallR+4.7:finish;
     const a=source.at(source.end,0), b=target.at(mouth,shoulder);
     // The end wall still closes the lower road and the start still protects
     // reverse travel. Rise above both, then settle into the real return lane.
-    a.y+=4.2; b.y+=4.2;
+    a.y+=rise; b.y+=rise;
     const pts:number[]=[];
     const approach=(p:Path,l:number,r:number,d:number,back:boolean)=>{
       const n=Math.ceil((r-l)/3.5);
@@ -100,11 +116,11 @@ export class FreewayReturn extends ReturnLane {
         const merge=back && target.main;
         const q=p.at(u,merge?d+(shoulder-d)*smoothstep(0,60,r-u):d);
         const grade=merge?clamp((r-u-55)/(r-l-55),0,1):back?1-t:t;
-        pts.push(q.x,q.z,q.y+4.2*smoothstep(0,1,grade));
+        pts.push(q.x,q.z,q.y+rise*smoothstep(0,1,grade));
       }
     };
     approach(source,fromS,source.end,0,false);
-    pts.push(...connector(a,b,source.main?15:11));
+    pts.push(...connector(a,b,fit?.radius ?? (source.main?15:11)));
     approach(target,mouth,toS,finish,true);
     super(source,0,target,finish,new Float64Array(pts),fromS,toS);
     this.lane=lane;
