@@ -88,41 +88,65 @@ const apron=(p:Path)=>p.id===8?260:175;
 // never inherits dimensions fitted to a different interchange.
 interface Fit { radius?:number; rise?:number; from?:number; to?:number }
 const fits:Partial<Record<number,Fit & {target:number}>>={
+  1042:{target:207,radius:18},
   877:{target:212,radius:14},
   844:{target:739,radius:9},
   94:{target:796,rise:7.8},
   1113:{target:91,from:54},
   800:{target:163,to:64},
 };
+// These cloverleaf entrances start under their own upper deck. An
+// elevated taper on the first 80 m would close the lower lane to traffic.
+// Join the right shoulder farther round, clear of both levels.
+const cloverleaf:Partial<Record<number,{source:number; station:number}>>={
+  207:{source:1042,station:210},
+  221:{source:764,station:306},
+  608:{source:122,station:138},
+  703:{source:176,station:156},
+  705:{source:684,station:306},
+  751:{source:319,station:180},
+  801:{source:808,station:270},
+  860:{source:533,station:132},
+};
+function sideEntry(target:Path) {
+  const entry=cloverleaf[target.id];
+  return entry && targets[entry.source]===target.id ? entry : undefined;
+}
 export class FreewayReturn extends ReturnLane {
+  readonly shoulderMerge:boolean;
   readonly lane:number;
   constructor(source:Path,target:Path,mouth:number,trial?:Fit) {
     const pair=fits[source.id];
     const fit=trial ?? (pair?.target===target.id?pair:undefined);
     const rise=fit?.rise ?? 4.2;
     const fromS=Math.max(1,source.end-(fit?.from ?? 75));
+    const entry=sideEntry(target);
+    const side=entry?.source===source.id;
+    if(side) mouth=entry.station;
     const toS=Math.min(target.end-2,mouth+(source.main?apron(source):(fit?.to ?? 80)));
     const lane=target.main?target.lanes-1:0, finish=target.laneCenter(lane);
-    const shoulder=target.main?target.wallR+4.7:finish;
+    const shoulder=target.main?target.wallR+4.7:side?target.wallR+4.3:finish;
     const a=source.at(source.end,0), b=target.at(mouth,shoulder);
     // The end wall still closes the lower road and the start still protects
     // reverse travel. Rise above both, then settle into the real return lane.
-    a.y+=rise; b.y+=rise;
+    a.y+=rise;
+    if(!side)b.y+=rise;
     const pts:number[]=[];
     const approach=(p:Path,l:number,r:number,d:number,back:boolean)=>{
       const n=Math.ceil((r-l)/3.5);
       for(let i=back?1:0;i<(back?n+1:n);i++) {
         const t=i/n, u=l+(r-l)*t;
-        const merge=back && target.main;
+        const merge=back && (target.main || side);
         const q=p.at(u,merge?d+(shoulder-d)*smoothstep(0,60,r-u):d);
         const grade=merge?clamp((r-u-55)/(r-l-55),0,1):back?1-t:t;
-        pts.push(q.x,q.z,q.y+rise*smoothstep(0,1,grade));
+        pts.push(q.x,q.z,back && side?q.y:q.y+rise*smoothstep(0,1,grade));
       }
     };
     approach(source,fromS,source.end,0,false);
-    pts.push(...connector(a,b,fit?.radius ?? (source.main?15:11)));
+    pts.push(...connector(a,b,fit?.radius ?? (source.main?15:side?25:11)));
     approach(target,mouth,toS,finish,true);
     super(source,0,target,finish,new Float64Array(pts),fromS,toS);
+    this.shoulderMerge=target.main || side;
     this.lane=lane;
     this.next=target;
   }
@@ -132,15 +156,15 @@ export class FreewayReturn extends ReturnLane {
   // Keep clearance over bridge rails and the terrain outside the baked
   // ribbons. Never pull a merge away from its real pavement.
   clear(net:Network) {
-    const y=this.ys.slice(), last=this.n-1-(this.target.main?Math.ceil(58/STEP):0);
+    const y=this.ys.slice(), last=this.n-1-(this.shoulderMerge?Math.ceil(58/STEP):0);
     for(let i=0;i<last;i++){
       const along=i*STEP;
-      if(along<this.source.end-this.fromS-5 || along>(this.target.main?this.len-93:this.len-35)) continue;
+      if(along<this.source.end-this.fromS-5 || along>(this.shoulderMerge?this.len-93:this.len-35)) continue;
       const x=this.xs[i],z=this.zs[i];
       let required=net.ground(x,z)+1;
       if (i%3===0) for (const hit of net.near(x,z,6)) {
         if(hit.s<0 || hit.s>hit.path.end || (hit.path===this.source && along<this.source.end-this.fromS+10)
-          || (hit.path===this.target && along>this.len-(this.target.main?apron(this.source)-1:90))) continue;
+          || (hit.path===this.target && along>this.len-(this.target.main?apron(this.source)-1:this.shoulderMerge?100:90))) continue;
         if(Math.abs(hit.d)<hit.path.wallR+5) required=Math.max(required,hit.path.height(hit.s)+6.5);
       }
       y[i]=Math.max(y[i],required);
@@ -186,8 +210,8 @@ const openings=new WeakMap<Path,number>();
 export function returnOpening(net:Network,target:Path,s:number) {
   let at=openings.get(target);
   if(at===undefined) {
-    const source=net.mains.find(p=>!p.next && targets[p.id]===target.id);
-    if(!source) at=Infinity;
+    const source=target.main && net.mains.find(p=>!p.next && targets[p.id]===target.id);
+    if(!source) at=(sideEntry(target)?.station ?? Infinity)+80;
     else {
       const a=source.at(source.end,0);
       at=Math.max(0,target.project(a.x,a.z,0).s)+apron(source);

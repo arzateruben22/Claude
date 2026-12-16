@@ -842,7 +842,7 @@ export class Network {
     return w;
   }
   hasWall(p: Path, i: number, side: 'L' | 'R') {
-    if(p.main && side==='R' && i*STEP<600 && returnOpening(this,p,i*STEP)) return false;
+    if(side==='R' && i*STEP<600 && returnOpening(this,p,i*STEP)) return false;
     const w = this.wallState(p)[side];
     if (w[i] < 0) {
       const lo = Math.max(0, i - 32), hi = Math.min(p.n - 1, i + 32);

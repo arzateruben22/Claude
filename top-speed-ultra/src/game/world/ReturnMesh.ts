@@ -21,7 +21,17 @@ export function returnGeometry(net:Network,p:FreewayReturn,ox:number,oz:number) 
   for(let i=0;i<=spans;i++){
     const s=i/spans*p.len, a=p.sample(s), w=p.width(s);
     const sn=Math.sin(a.h),cs=Math.cos(a.h);
-    const point=(d:number,h:number,c:number)=>pt(a.x-cs*d,a.y+h+.018,a.z+sn*d,c);
+    // A curved ramp changes elevation across the final taper. Stop the
+    // merging deck on its shoulder, before reaching the live lane.
+    let left=-Infinity;
+    if(p.shoulderMerge && !p.target.main && p.len-s<65){
+      const lane=p.target.project(a.x,a.z,p.toS-(p.len-s));
+      left=p.target.edgeR+.65-lane.d;
+    }
+    const point=(d:number,h:number,c:number)=>{
+      d=Math.max(d,left);
+      return pt(a.x-cs*d,a.y+h+.018,a.z+sn*d,c);
+    };
     const row=[
       point(-w-.38,-.54,base),point(-w-.38,1.02,kerb),point(-w,1.06,kerb),point(-w,0,base),
       point(-w,0,deck),point(-w+.46,0,deck),
@@ -35,7 +45,7 @@ export function returnGeometry(net:Network,p:FreewayReturn,ox:number,oz:number) 
       for(let k=0;k<row.length;k++) {
         if(k>=3 && k<=13 && k%2===1) continue;
         // The lower freeway already owns the last stretch of pavement.
-        if(p.target.main && (p.len-s<11 || (p.len-s<48 && (k<3 || k===17)))) continue;
+        if(p.shoulderMerge && (p.len-s<11 || (p.len-s<48 && (k<3 || k===17)))) continue;
         const next=(k+1)%row.length;
         quad(prev[k],prev[next],row[next],row[k]);
       }

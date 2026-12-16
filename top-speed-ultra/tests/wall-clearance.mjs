@@ -6,15 +6,16 @@ import { build } from 'esbuild';
 const module = await build({
   stdin: { contents: `
     export { Network, CLEAR } from './src/game/world/Network';
+    export { freewayReturn } from './src/game/world/FreewayReturn';
     export { Roads } from './src/game/world/Roads';
     export { mats } from './src/game/road/props';
     export * as T from 'three';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false,
 });
-const { Network, CLEAR, Roads, mats, T } = await import('data:text/javascript;base64,' +
+const { Network, CLEAR, Roads, mats, T, freewayReturn } = await import('data:text/javascript;base64,' +
   Buffer.from(module.outputFiles[0].contents).toString('base64'));
 const net = await Network.load();
-const m = Object.fromEntries('asphalt pcc shoulder under paint wall jersey cushion'.split(' ')
+const m = Object.fromEntries('asphalt pcc shoulder under paint wall jersey cushion loop'.split(' ')
   .map(k => [k, new T.MeshBasicMaterial()]));
 mats.concrete = () => m.under;
 const roads = Object.assign(Object.create(Roads.prototype), { net, m, q: {}, group: new T.Group(), signsBy: new Map() });
@@ -26,9 +27,9 @@ const loops = [
   [860,280,5], [1021,360,137],
 ];
 
-function triangles(path, s, materials) {
+function triangles(path, s, materials, reach = 30) {
   const out = [];
-  for (let k = Math.max(0, Math.floor((s - 30) / 160)); k * 160 <= s + 30 && k * 160 < path.end; k++) {
+  for (let k = Math.max(0, Math.floor((s - reach) / 160)); k * 160 <= s + reach && k * 160 < path.end; k++) {
     const chunk = roads.buildChunk({ path, k });
     chunk.group.position.set(chunk.ox, 0, chunk.oz);
     chunk.group.updateMatrixWorld(true);
@@ -39,7 +40,7 @@ function triangles(path, s, materials) {
       for (let i = 0; i < (index ?? position).count; i += 3) {
         const pts = [point(i), point(i+1), point(i+2)];
         const box = new T.Box3().setFromPoints(pts), centre = box.getCenter(new T.Vector3());
-        if (Math.abs(path.project(centre.x, centre.z, s).s - s) <= 30) out.push({ pts, box });
+        if (Math.abs(path.project(centre.x, centre.z, s).s - s) <= reach) out.push({ pts, box });
       }
     }
     roads.drop(chunk);
@@ -63,11 +64,8 @@ function clip(poly, a, b, winding) {
   return out;
 }
 
-let count = 0, minimum = Infinity;
-for (const [id, upper, lower] of loops) {
-  const path = net.paths[id];
-  const below = triangles(path, lower, [m.asphalt, m.pcc]);
-  const above = triangles(path, upper, [m.asphalt, m.pcc, m.shoulder, m.under, m.wall, m.jersey]);
+function closestGap(below, above) {
+  let pairs = 0;
   let gap = Infinity;
   for (const { pts: [a,b,c], box: l } of below) {
     const A = area(a,b,c);
@@ -76,7 +74,7 @@ for (const [id, upper, lower] of loops) {
       if (h.max.x < l.min.x || h.min.x > l.max.x || h.max.z < l.min.z || h.min.z > l.max.z) continue;
       const poly = clip(clip(clip(pts,a,b,A),b,c,A),c,a,A);
       if (!poly.length) continue;
-      count++;
+      pairs++;
       // The gap to the plane of the lower triangle is linear. The minimum
       // is at a clipped vertex, including when the upper face is vertical.
       for (const v of poly) {
@@ -85,8 +83,35 @@ for (const [id, upper, lower] of loops) {
       }
     }
   }
+  return { gap, pairs };
+}
+
+let count = 0, minimum = Infinity;
+for (const [id, upper, lower] of loops) {
+  const path = net.paths[id];
+  const below = triangles(path, lower, [m.asphalt, m.pcc]);
+  const above = triangles(path, upper, [m.asphalt, m.pcc, m.shoulder, m.under, m.wall, m.jersey]);
+  const {gap, pairs} = closestGap(below, above);
+  count += pairs;
   assert(Number.isFinite(gap) && gap >= CLEAR, `ramp ${id} has ${gap} m headroom`);
   minimum = Math.min(minimum, gap);
   if (gap < 4.8 || id === 1021) console.log('Ramp', id, gap.toFixed(4), 'm');
 }
 console.log('PASS', loops.length, 'loops,', count, 'overlapping triangle pairs, minimum', minimum.toFixed(4), 'm');
+
+// The entire receiving loop remains drivable, including the first 80 m
+// before the merge. Test the actual return triangles, not just their
+// centreline or vertices. Zero overlap is also safe for a side-by-side join.
+for (const [from,to] of [[122,608],[176,703],[319,751],[533,860],[684,705],[764,221],[808,801],[1042,207]]) {
+  const source = net.paths[from], target = net.paths[to], lane = freewayReturn(net, source);
+  assert.equal(lane?.target.id, to);
+  const road = triangles(target, 0, [m.asphalt, m.pcc], target.end);
+  const deck = triangles(source, source.end, [m.loop], Infinity);
+  assert(road.length && deck.length, 'missing geometry at '+from);
+  const {gap, pairs} = closestGap(road, deck);
+  assert(gap >= CLEAR, 'return '+from+' over '+to+' leaves '+gap+' m');
+  const a = lane.at(lane.len,0), b = target.at(lane.toS,lane.finish);
+  assert(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.01, 'gap at merge '+from);
+  assert(Math.cos(a.h-b.h)>.9999, 'heading mismatch at merge '+from);
+  console.log('PASS return',from,'→',to,deck.length,'triangles against',road.length,'lane triangles, overlaps',pairs,'minimum gap',gap);
+}

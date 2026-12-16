@@ -34,7 +34,12 @@ function crosses(a,b) {
   return false;
 }
 
+// The 13 cloverleaves surveyed by LANES_SCAN must retain the entire
+// receiving lane. Reassigning a shoulder merge to a generic raised taper
+// would occupy its first 80 m again, even if no mainline was touched.
+const loopRamps=new Set([151,207,221,233,282,298,608,703,705,751,794,801,860]);
 function obstacle(t,neighbours=fitted) {
+  if(loopRamps.has(t.target.id) && !t.shoulderMerge)return 'cloverleaf taper';
   if(Math.max(...t.ks.map(Math.abs))>.15) return 'curvature';
   if(Math.max(...t.ss.map(Math.abs))>(t.source.main?.25:.2))return 'grade';
   if(crosses(t,t))return 'self crossing';

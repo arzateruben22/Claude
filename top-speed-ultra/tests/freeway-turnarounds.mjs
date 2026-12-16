@@ -16,8 +16,8 @@ const traffic=new Traffic(net,8);
 traffic.level.perKmLane=0; // the only cars here are the ones explicitly injected below
 traffic.cop.top=24;
 const targets=new Set(), plots=[];
-// Trace both ends of every reassignment, plus the five individual fits.
-const changed=new Set([46,179,344,369,1074,589,332,821,218,447,980,1128,609,734,924,877,844,94,1113,800]);
+// Trace both ends of every reassignment, plus the five individual fits and eight cloverleaf merges.
+const changed=new Set([46,179,344,369,1074,589,332,821,218,447,980,1128,609,734,924,877,844,94,1113,800,122,176,319,533,684,764,808,1042]);
 let count=0,freeways=0,passed=0,ai=0,steps=0,lowest=Infinity,maxJump=0,angle=0;
 const failures=[];
 for(const source of net.paths.filter(p=>!p.next)){
