@@ -7,6 +7,7 @@ export type Card = { cars: string[]; wraps: string[]; outfits: string[]; badges:
 export type StyleEntry = { car: string; wrap: string; score: number };
 const cosmetics = { wraps: 'paint', outfits: 'outfit', badges: 'award' } as const;
 export const names = { cars: 'Cars', wraps: 'Wraps', outfits: 'Outfits', badges: 'Badges' };
+export const category = (group: keyof Card, count: number) => count === 1 ? names[group].slice(0,-1) : names[group];
 export const groups = Object.keys(names) as (keyof Card)[];
 const defs = new Map(ITEMS.map(i => [i.id, i]));
 export const carFor = (id: string) => CARS.find(c => c.id === id);

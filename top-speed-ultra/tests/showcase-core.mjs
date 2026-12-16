@@ -10,6 +10,8 @@ const output = await build({
   define:{'import.meta.env':JSON.stringify({VITE_OC_GAME_URL:'https://oc.invalid/play'})},
 });
 const sc=await import('data:text/javascript;base64,'+Buffer.from(output.outputFiles[0].contents).toString('base64'));
+assert.deepEqual(sc.groups.map(k=>sc.category(k,1)),['Car','Wrap','Outfit','Badge']);
+for(const n of [0,2])assert.deepEqual(sc.groups.map(k=>sc.category(k,n)),['Cars','Wraps','Outfits','Badges']);
 const token='42'.repeat(24), calls=[];
 const card={cars:['rossini-gt'],wraps:['starter_wrap'],outfits:['aurora_shift_set'],badges:['cn_free_2']};
 const row={car:'rossini-gt',wrap:'starter_wrap',score:3};

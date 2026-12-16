@@ -5,21 +5,25 @@ import { paintForEdition, type CarDef } from '../game/cars';
 import { board } from '../game/records';
 import { equippedPaint } from '../store/locker';
 import { onUltra, ultraSnapshot } from './bridge';
+import { Rarity } from './Rarity';
 import { showcaseChannel } from './channel';
-import { carFor, cardHost, collection, groups, loadCard, names, publish, revoke, reward, runLabel, styles, wrapLabel, type Card, type StyleEntry } from './showcase';
+import { carFor, cardHost, collection, groups, loadCard, category, publish, revoke, reward, runLabel, styles, wrapLabel, type Card, type StyleEntry } from './showcase';
 import './showcase.css';
 
 function Inventory({ card }: { card: Card }) {
   return <div className="sc-collection">
     {groups.map(group => {
       const ids = card[group];
-      const title = <><b>{ids.length}</b>{names[group]}</>;
+      const title = <><b>{ids.length}</b> {category(group,ids.length)}</>;
       if (!ids.length) return <div className="sc-empty" key={group}>{title}</div>;
       return <details key={group}>
         <summary>{title}</summary>
         <ul>{ids.map(id => {
           const item = group === 'cars' ? carFor(id) : reward(id);
-          return <li key={id}>{item && 'hex' in item && <i style={{ background: item.hex }} />}{item?.name}</li>;
+          return <li key={id}>
+            <div>{item && 'hex' in item && <i style={{ background: item.hex }} />}{item?.name}</div>
+            {group !== 'cars' && <Rarity id={id}/>}
+          </li>;
         })}</ul>
       </details>;
     })}
@@ -39,7 +43,7 @@ function Visitor({ token }: { token: string }) {
     <div className="sc-cover">
       <small>OC Ultra / Shared collection</small>
       <h2>{card ? carFor(card.cars[0])?.name || 'Showcase' : 'Showcase'}</h2>
-      {card && <p>Shared garage snapshot · {card.cars.length} cars</p>}
+      {card && <p>Shared garage snapshot · {card.cars.length} {category('cars',card.cars.length).toLowerCase()}</p>}
     </div>
     {card ? <Inventory card={card}/> : <p role="status">{error ? 'This link is unavailable. It may have been revoked or you may be offline.' : 'Opening the card…'}</p>}
   </>;
@@ -58,7 +62,7 @@ function Links({ car, wrap, connected }: { car: string; wrap: string; connected:
       else {
         const {url,card} = await publish(car, wrap);
         show(url);
-        say('Shared from your cloud save · ' + groups.map(k => card[k].length + ' ' + names[k].toLowerCase()).join(' · '));
+        say('Shared from your cloud save · ' + groups.map(k => card[k].length + ' ' + category(k,card[k].length).toLowerCase()).join(' · '));
       }
       confirm(false);
     } catch { say(remove ? 'Could not confirm revocation. Try again.' : 'Could not confirm publication. Sync your save or choose the starter car.'); }
