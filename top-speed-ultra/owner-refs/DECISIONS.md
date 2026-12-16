@@ -1152,6 +1152,13 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner, verbatim: "make it 400 miles and a 4 minute chase and also push the chatgpt updates"
 - So: the free OC Hypercar takes 400 active miles and one 4:00 Pursuit run at Heat 5 (by Mar 31, 2027).
 
+## 2026-12-15 ~9:05 PM PT · On foot at Diamond Boulevard (iPhone, v68)
+- Owner, verbatim (with a screenshot, `images/on-foot-2026-12-15/diamond-boulevard-iphone.png`): "Take offf the simulated
+  crowd text, the text at the bottom, and also make begging out the car option smoother - I loved the transition but it
+  took forever and was glitchy. Also add the text box to chat"
+- Read as: remove the "Simulated crowd · Easy" pill and the map-data line at the bottom of the on-foot view; make getting
+  out of the car quicker and smooth (keep the look of the transition); add a typing box to the chat with people.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
