@@ -1059,6 +1059,17 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Two of the three sponsors named (the third, a website, still to come). Text boards designed by Claude, labelled "Ad",
   no logos (no Twitch logo either: the platform is named in plain text only).
 
+## 2026-12-15 ~5:30 PM PT · Sponsor board lines; the third sponsor is Bite Club
+- Owner, verbatim: "shop at for luemvina / watch live nighlt for steve / and for bite club, \"join the club and lets bite\" etc"
+- Lines: Lumevina "Shop at lumevina.com"; steveeeyyy "Watch live nightly" (the owner's claim); Bite Club "Join the club
+  and let's bite". Bite Club's web address is still to come (board shows the name and line only until then).
+
+## 2026-12-15 ~5:55 PM PT · Lumevina's board should look like its home page
+- Owner, verbatim: "make lumevina appear like the actual home page of the website, access my GitHub for more pictures,
+  info, etc." With a screenshot of the home page: `owner-refs/images/lumevina-2026-12-15/homepage.webp` (Lumevina
+  Aesthetics Spa, Woodland Hills, California; "The art of healthy skin."; "Correct · Nourish · Transform"; the round
+  line-drawn logo; warm close-up skin photo).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
