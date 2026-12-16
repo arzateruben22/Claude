@@ -50,7 +50,7 @@ export class Traffic {
   readonly group = new THREE.Group();
   readonly classes: CarClass[] = buildClasses();
   cars: TrafficCar[] = [];
-  rampView?: { forRender(active: TrafficCar[], eye?:THREE.Camera): TrafficCar[]; heightOffset(c:TrafficCar):number };
+  rampView?: { readonly freewayReach:number; forRender(active: TrafficCar[], eye?:THREE.Camera): TrafficCar[]; heightOffset(c:TrafficCar):number };
   brakeLevel = 3.2;                  // a braking car's tail lamps against its running lamps' 1 (the instance colour; through the bloom on High and Ultra)
   private meshes: { body: THREE.InstancedMesh; glass: THREE.InstancedMesh; tail: THREE.InstancedMesh; head: THREE.InstancedMesh; wheels: THREE.InstancedMesh; blink: THREE.InstancedMesh; trim: THREE.InstancedMesh | null }[] = [];
   /** The interpolated instances used for the current frame, in rebased world coordinates. */
@@ -293,7 +293,9 @@ export class Traffic {
   step(dt: number, player: PlayerView, time: number, passes: PassEvent[] = []): PassEvent[] {
     passes.length = 0;
     this.topUp(player, false);
-    const R = this.viewAhead * 1.25;
+    // A High → Low change on an entrance must not prune the preview on
+    // the first freeway tick. Spawning and rendering still use the new preset.
+    const R = Math.max(this.viewAhead, this.rampView?.freewayReach ?? 0) * 1.25;
     // off the end of a freeway: on into the next one if it carries on, otherwise gone
     for (const c of this.cars) {
       if (transferReturn(this.net,c) || c.s <= c.path.len) continue;

@@ -87,11 +87,19 @@ try {
       g.stream(30);
       const city=g.approach?.city, p=g.phys;
       if (!city) throw Error('No street preview on '+id);
-      // A direct tap on an *unrouted* ramp still offers automatic parking.
-      // A Go to trip must never create that curtain or the walking host.
+      // A routed exit must not launch a parking or walking handoff.
+      const visible = node => {
+        if (!node.getClientRects().length) return false;
+        for(let n=node;n;n=n.parentElement){
+          const css=getComputedStyle(n);
+          if(css.display==='none' || css.visibility==='hidden' || +css.opacity===0)return false;
+        }
+        return true;
+      };
       const check=()=>{
         if (g.venueState || g.routeName!==destination ||
-          document.querySelector('[data-veil][style*="opacity: 1"],[data-arrival],#onfoot-host'))
+          document.querySelector('[data-arrival],#onfoot-host') ||
+          [...document.querySelectorAll('[data-veil],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible))
           throw Error('Unexpected automatic arrival on '+id);
       };
       g.simulate(1/120); check();

@@ -513,7 +513,7 @@ export class Game {
     v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
     const local=this.traffic.cars;
     this.traffic.fill(this.view());
-    v.cars.push(...this.traffic.cars);
+    v.previewFreeway(this.traffic.cars,this.traffic.viewAhead);
     this.traffic.cars=local; this.traffic.rampView=v;
   }
 

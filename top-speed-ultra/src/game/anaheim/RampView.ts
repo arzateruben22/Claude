@@ -12,6 +12,13 @@ import { District } from './District';
 export class RampView {
   readonly city: District;
   readonly cars: TrafficCar[] = [];
+  // A preset change may shrink the freeway search window before the handoff.
+  // Keep the original drivers until this two-world view is released.
+  freewayReach = 0;
+  previewFreeway(cars: TrafficCar[], reach: number) {
+    this.freewayReach = reach;
+    this.cars.push(...cars);
+  }
   readonly anchor;
   private readonly toward = new THREE.Plane();
   private readonly back = new THREE.Plane();
