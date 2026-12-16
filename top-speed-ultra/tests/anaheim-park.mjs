@@ -55,7 +55,7 @@ await page.addInitScript(({quality,style}) => {
       return true;
     };
     if([...document.querySelectorAll('[data-veil]')].some(visible))window.parkCheck.audit.fades++;
-    frame.covered ||= [...document.querySelectorAll('[data-arrival],#loading,.loadbar,[data-vv-title]')].some(visible);
+    frame.covered ||= [...document.querySelectorAll('[data-arrival],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible);
     if ((live ? b === window.__onfoot?.frames : a === g.frames) || !canvas) return;
     const {ctx,w,h} = audit;
     ctx.drawImage(canvas,0,0,w,h);

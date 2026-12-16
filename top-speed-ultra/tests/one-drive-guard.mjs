@@ -36,7 +36,7 @@ export function guardJourney() {
     if(!starts){
       watch.frames++;
       if([...document.querySelectorAll('[data-veil]')].some(visible))watch.veils++;
-      if([...document.querySelectorAll('#loading,.loadbar,[data-arrival],[data-vv-title]')].some(visible))watch.loading++;
+      if([...document.querySelectorAll('#loading,.loading-screen,.loadbar,[data-arrival],[data-vv-title]')].some(visible))watch.loading++;
     }
     tick=requestAnimationFrame(sample);
   }

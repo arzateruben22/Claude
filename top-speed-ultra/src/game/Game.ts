@@ -93,7 +93,7 @@ import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
-import { BAR_AISLE, shownRoad } from './venue-names';
+import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad } from './venue-names';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
 const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
@@ -4489,7 +4489,11 @@ export class Game {
   private localVenue() {
     if (!this.city) return undefined;
     const p = this.phys;
-    const ramp = Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 : Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
+    // The radius also touches Dupont and Anaheim Way. Only offer Park on
+    // the two actual aisles and the marked curb on the cantina frontage.
+    const road = this.path.label;
+    const ramp = road === LOT57_ROAD && Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 :
+      (road === BAR_ROAD || road === 'South Claudina Way') && Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
     return ramp ? this.vramps().get(this.net.paths[ramp]) : undefined;
   }
   arriveVenue(vr = this.localVenue()) {

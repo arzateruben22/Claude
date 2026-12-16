@@ -295,7 +295,21 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
   // Direct links enter through the real street lot and staged walk.
-  const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => { void g.jumpToVenue(START_VENUE, handoff).then((ok) => { if (!ok) { handoff?.shown(); toast('Could not open that venue from here: use Go to on the map', 'info'); } }, (e) => { handoff?.shown(); toast(`Could not open that venue: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad'); }); };
+  const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => {
+    void g.jumpToVenue(START_VENUE, handoff).then(ok => {
+      if (ok) return;
+      handoff?.shown();
+      // A returning guest without membership landed successfully. Leave the
+      // membership prompt and Drive on available at their parked car.
+      if (g.venue()?.phase === 'parked') return;
+      if (g.inAttract) setScreen('menu');
+      toast('Could not open that venue from here. Use Go to on the map', 'info');
+    }, e => {
+      handoff?.shown();
+      if (g.inAttract) setScreen('menu');
+      toast(`Could not open that venue. ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad');
+    });
+  };
   // No residual menu loading fade when the driver returns to the bay.
   const linkShown = () => { setLoadShown(false); setDirectTitle(false); };
 
@@ -342,7 +356,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
         return;
       }
-      setScreen('menu');
+      setScreen(DIRECT_LINK ? 'playing' : 'menu');
       if (bootNote.current) setBootShown(bootNote.current);
       if (DIRECT_LINK) {
         setLinkDriving(true);
@@ -840,7 +854,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for Camera, Go to, Radio and Garage</div>}</div>
-      {/* a venue's exit ramp: its prompt (tap to park there now); parked at the venue, Get out replaces the pedals */}
+      {/* At a venue lot, Park replaces the pedals with Get out and Drive on. */}
       {playing && venueUi.prompt && !venueUi.parked && (
         <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>
           <small>Park at</small><b>{venueUi.prompt}</b><i aria-hidden="true">›</i>

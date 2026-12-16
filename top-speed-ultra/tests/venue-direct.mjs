@@ -133,4 +133,21 @@ try {
     await page.close();
     console.log('PASS',id,'direct title, walk to venue, Car and Drive at original pose');
   }
+  // A spent guest pass opens the membership panel at the parked car. The
+  // first visit in a fresh profile above must still go straight to the walk.
+  const returning=await browser.newPage({viewport,isMobile:true,hasTouch:true});
+  returning.setDefaultTimeout(900000);
+  await returning.addInitScript(()=>{
+    localStorage.setItem('tsu.settings',JSON.stringify({v:7,quality:'low',style:'retro',qualityChosen:true,adaptive:false,owner:false}));
+    localStorage.setItem('tsu.progress',JSON.stringify({passport:{stoppage:{visits:1}},access:[]}));
+  });
+  await returning.goto(pathToFileURL(file).href+'?venue=stoppage');
+  await returning.waitForFunction(()=>window.__game?.venue()?.phase==='parked' && !document.querySelector('[data-vv-title]'));
+  await returning.locator('.venue-park .driveon').waitFor();
+  await returning.locator('[data-pg="membership"] button').waitFor();
+  assert.equal(await returning.locator('.overlay.menu').count(),0);
+  await returning.locator('.venue-park .driveon').tap();
+  await returning.waitForFunction(()=>!window.__game.venue() && window.__game.inAnaheim);
+  await returning.close();
+  console.log('PASS returning guest can join or drive away');
 } finally { await browser.close(); }
