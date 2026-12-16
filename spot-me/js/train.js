@@ -712,11 +712,10 @@ export function initTrain(ctx) {
     const closed = r.blocked ? `You blocked ${who().replace(/\.$/, "")}. Unblock in Profile, stats & settings, under Privacy.`
       : s && after ? "This chat closed after your session." : "This chat is closed.";
     $("#msgClosed").hidden = open; $("#msgClosed").textContent = open ? "" : closed;
-    /* Keep (G7, GC 5): after a session together the chat offers Keep. The one coral once the chat has closed (Send is
-       gone); quiet while Send is still there. */
-    const k = $("#msgKeepBtn"), canKeep = !!r.can_keep && !r.blocked;
+    /* Keep (G7, GC 5): once a session chat has closed, it offers Keep as its one coral (Send is gone by then) */
+    const k = $("#msgKeepBtn"), canKeep = !!r.can_keep && !r.blocked && !open;
     $("#msgKeep").hidden = !canKeep;
-    if (canKeep) { k.textContent = `Keep ${who()} as a partner`; k.className = `btn btn-sm ${open ? "btn-secondary" : "btn-brand"}`; }
+    if (canKeep) { k.textContent = `Keep ${who()} as a partner`; k.className = "btn btn-sm btn-brand"; }
   }
   $("#msgKeepBtn").addEventListener("click", async () => {
     const b = $("#msgKeepBtn"), name = who(); b.disabled = true; $("#msgError").textContent = "";

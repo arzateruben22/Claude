@@ -769,9 +769,9 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .rv-foot { align-items: center; }
 .rv-foot .btn { flex: 0 1 auto; }
 .rv-foot #rvNext { margin-left: auto; min-width: 9rem; }
-.rv-foot #rvProfile, .rv-foot #rvClose { flex: 1 1 8rem; }
+.rv-foot #rvClose { flex: 1 1 8rem; }
 .rv-done { justify-items: center; text-align: center; padding-top: 6px; }
-.rv-then { display: grid; justify-items: center; gap: 6px; margin-top: 10px; width: 100%; }
+.rv-then { display: grid; justify-items: center; align-content: start; gap: 6px; margin-top: 10px; width: 100%; min-height: 100px; }   /* one height whatever it holds (BL M18) */
 .rv-then .btn { width: min(100%, 320px); }
 .rv-then .btn[hidden], .rv-then [hidden] { display: none; }
 .rv-kept { margin: 0; }

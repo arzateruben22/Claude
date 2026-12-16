@@ -92,11 +92,11 @@ export function initReviews(ctx) {
     b.disabled = on; b.setAttribute("aria-busy", String(on)); $("#rvBack").disabled = on; $("#rvSkip").disabled = on;
     if (on) b.textContent = "Sending…"; else paintFoot();
   }
-  /* the footer never collapses (M18): on Review sent it holds See their profile and Done instead of Back and Send */
+  /* the footer never collapses (M18): on Review sent it holds Done instead of Back and Send */
   function paintFoot() {
     const noShow = r.outcome === "no_show", done = r.step === LAST;
     $("#rvBack").hidden = done; $("#rvNext").hidden = done;
-    $("#rvProfile").hidden = true; $("#rvClose").hidden = !done;   // on Done "Train with {name} again?" opens their profile (C22)
+    $("#rvClose").hidden = !done;   // on Done "Train with {name} again?" opens their profile (C22)
     $("#rvBack").style.visibility = r.step === 0 ? "hidden" : "visible";
     $("#rvNext").textContent = r.step === 2 || (r.step === 0 && noShow) ? "Send review" : "Continue";
     $("#rvSkip").hidden = !(r.step === 1 || r.step === 2);
@@ -187,7 +187,6 @@ export function initReviews(ctx) {
   $("#rvBack")?.addEventListener("click", () => { if (r.step > 0 && !busy) { r.step--; clearErr(); paint(-1); } });
   $("#rvSkip")?.addEventListener("click", () => { if (busy) return; if (r.step === 1) { r.tags = []; r.step = 2; clearErr(); paint(1); } else if (r.step === 2) send(true); });
   $("#rvClose")?.addEventListener("click", () => closeSheet("reviewSheet"));
-  $("#rvProfile")?.addEventListener("click", () => { closeSheet("reviewSheet"); openMember(r.person.id); });
   $("#rvAgain")?.addEventListener("click", () => { closeSheet("reviewSheet"); openMember(r.person.id); });
   $("#rvNextUp")?.addEventListener("click", async () => { const n = then.next; if (!n) return; await refreshing; start(n.session, n.person); $("#rvH0").focus({ preventScroll: true }); });
   $("#rvKeep")?.addEventListener("click", async () => {
