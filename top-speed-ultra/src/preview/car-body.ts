@@ -1142,7 +1142,9 @@ function makeBody(P: ShapeParams) {
       kit.add('dark', gridGeo(tunnel, { flip: false }), null, 0.2);
       const back = new THREE.ShapeGeometry(intakeF, 6); back.rotateY(Math.PI); back.translate(0, 0, ZF + 0.09);
       kit.add('dark', back, null, 0.2);
-      const hc = new THREE.ShapeGeometry(intakeF, 6); hc.rotateY(Math.PI); hc.translate(0, 0, ZF + 0.025);
+      // (the Tempesta's, the free cars' round 2, audit item 11: its honeycomb 7.5 cm in, behind the strakes' faces: at
+      // 2.5 cm it crossed its two body-colour strakes and speckled them through its cells on the stage)
+      const hc = new THREE.ShapeGeometry(intakeF, 6); hc.rotateY(Math.PI); hc.translate(0, 0, ZF + (P.noseStyle === 'corsa' ? 0.075 : 0.025));
       kit.add('grille', hc, null, 1);
       // strakes split the opening into a centre duct and two radiator ducts
       // (the hypercar: vertical carbon blades at +-0.25 m and a centre fin)

@@ -307,7 +307,7 @@ const CORSA: ShapeParams = {
   RH: [[-1.12, 0.81], [-0.85, 0.968], [-0.6, 1.103], [-0.4, 1.198], [-0.2, 1.266], [0.0, 1.296], [0.2, 1.306], [0.5, 1.274], [0.9, 1.175], [1.4, 1.06], [1.85, 0.975], [2.1, 0.935]],
   nose: { R: 0.34, p: 2.7, Ry: 0.1, tuck: 0.07, tuckY: 0.42 },
   tail: { R: 0.2, p: 2.6, Ry: 0.025, tuck: 0.09, tuckY: 0.6 },
-  scallop: { depth: 0.11, z0: -0.6, z1: 0.48, e0: 0.86, e1: 0.97, yc: 0.51, h: 0.19 },
+  scallop: { depth: 0.08, z0: -0.6, z1: 0.48, e0: 0.86, e1: 0.97, yc: 0.51, h: 0.19 },   // (0.11 until the free cars' round 2: its shade drew a near-black smear on the yellow flank ahead of the intake on the stage)
   carbonRoof: true,
   intake: { z0: 0.54, z1: 0.88, y0: 0.37, y1: 0.66 },
   louvre: { z0: 0.92, z1: 1.86, x: 0.4, n: 9, blade: 'paint', engine: 'carbon' },
