@@ -47,7 +47,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, boxUV, bakeAO } from './car-kit';
+import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, boxUV, bakeAO, patch } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor } from './car-body';
 import { carMaterials, aoFor } from './car';
@@ -1511,7 +1511,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
         return h ? h.point.applyMatrix4(inv).y : fall;
       };
       const parts: THREE.BufferGeometry[] = [];
-      const NV = high ? 18 : 12, NU = high ? 8 : 6, ZR = -0.62;
+      const NV = high ? 28 : 18, NU = high ? 8 : 6, ZR = -0.62;
       const sgY = (z: number) => lerp(SG.fb[1], SG.rb[1], clamp((z - SG.fb[0]) / (SG.rb[0] - SG.fb[0]), 0, 1));
       for (const sd of [-1, 1] as const) {
         const cw = wsPoint(sd, 0), cs = sgPoint(0, 0, sd), zc = cw.z + 0.012, xIn0 = 0.3, zIn0 = glassBase(sd * xIn0)[0] + 0.008;
@@ -1546,6 +1546,15 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
         // (kept 6-8 mm under the skin like the rest of the cabin: ahead of the side glass its outer edge, set by the
         // glass's foot, stood 4 mm over the valley between the canopy and the hump, on the suite's front-left skin check)
         for (const r of rows) for (const p of r) body.keepInside(p, 0.008, { clear: 0.006, ramp: 0.02, wells: true });
+        // (cars round 2, 2026-12-16, the audit's item 2: from the seat the panel's edges read ragged, notched and stepped
+        // where keepInside had pressed each point onto the skin's facets on its own. Each line of points down the panel's
+        // length is now smoothed (three passes of a 1-2-1 average, its two ends held), then kept inside again: a chord
+        // between points under the skin stays under it, so the second pass moves little and the edge runs as one curve)
+        for (let k = 0; k < 3; k++) for (let j = 0; j < rows[0].length; j++) {
+          const col = rows.map((r) => r[j].clone());
+          for (let i = 1; i < rows.length - 1; i++) rows[i][j].copy(col[i]).multiplyScalar(0.5).addScaledVector(col[i - 1], 0.25).addScaledVector(col[i + 1], 0.25);
+        }
+        for (const r of rows) for (const p of r) body.keepInside(p, 0.008, { clear: 0.006, ramp: 0.02, wells: true });
         parts.push(gridGeo(rows, { flip: sd < 0 }));
       }
       const g = mergeGeometries(parts, false);
@@ -1576,8 +1585,28 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // drew as flat white slabs (sRGB 192, 193, 194 with the wheel turned) where Ultra's mirror the dark cabin (47, 62, 73).
   // On Retro their albedo is a third (render/style.ts userData.retroAlbedo): a mid grey with a lit and a shaded band and
   // the hard glint. Ultra reads none of it. No new mesh: the wheel's 'alu' parts were already their own draw.)
-  const wheelAlu = hyper ? M.brushed(q, 0xc6cace, { key: 'hyperWheel' }) : null;
+  // (cars round 2: the OC Hypercar's own; the Rovente shares its 'hyper' interior but wears its own wheel
+  // (scarlattaWheelMats), so it no longer makes this material for nothing)
+  const wheelAlu = id === 'oc-hyper' ? M.brushed(q, 0xc6cace, { key: 'hyperWheel' }) : null;
   if (wheelAlu) { wheelAlu.userData.retroAlbedo = 0.35; mats.wheelAlu = wheelAlu; }   // (filed for PlayerCar.trimMaterials: Ultra's probe lights it as the cabin's 'alu')
+  // (cars round 2, 2026-12-16: at night on Retro Low the spokes went a flat dark periwinkle, (28,34,49) with the wheel turned:
+  // the night's cool floor light on a mid-grey metal is all a toon twin has, where Ultra's cabin fill lays a warm brushed
+  // streak along them (62,42,23). At night (uRetroFloor, the night's own: zero by day) the toon twin takes its own light's
+  // luminance in the displays' warm white (cabin-light CABIN_FILL_NIGHT) times uAluNight, so the spokes read as brushed
+  // silver lit by the cabin, with the toon's own lit and shaded bands. By day and on Ultra the material is as it was)
+  if (wheelAlu && !wheelAlu.userData.aluNight) {
+    const u = { value: 2.2 }, c = CABIN_FILL_NIGHT.color;
+    wheelAlu.userData.aluNight = u;
+    patch(wheelAlu, 'aluNight', (sh) => {
+      sh.uniforms.uAluNight = u;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uAluNight;')
+        .replace('#include <opaque_fragment>', `#ifndef STANDARD
+          outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) * uAluNight ) * vec3( ${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)} ), clamp( uRetroFloor.b * 4.0, 0.0, 1.0 ) );
+          #endif
+          #include <opaque_fragment>`);
+    });
+  }
   const wMats = scar ? { ...mats, ...scarlattaWheelMats(q) }
     : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon, ...(wheelAlu ? { alu: wheelAlu } : {}) } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
   wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon', 'carbonLow'].includes(k) });

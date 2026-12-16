@@ -1,0 +1,8 @@
+start ultra game buffer {"pr":1,"buf":[1440,900]}
+oc-hyper {"calls":36,"tris":150942,"tiles":2,"built":true,"buildMs":393,"canvas":[894,430]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"buildMs":0,"canvas":[894,430]}
+errors 0 []
+repair ultra game buffer {"pr":1,"buf":[1440,900]}
+oc-hyper {"calls":36,"tris":150942,"tiles":2,"built":true,"buildMs":248,"canvas":[894,430]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"buildMs":0,"canvas":[894,430]}
+errors 0 []

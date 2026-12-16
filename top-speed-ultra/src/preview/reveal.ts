@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCar } from './car';
+import { smoothNormals } from './car-kit';
 import type { CarOptions } from './car';
 import { wakeAt } from './car-wake';
 import { FOUNDER_ICE, FOUNDER_CAR } from '../game/founder';
@@ -142,7 +143,48 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   // light in the cabin, on the stage only: a warm point under the roof between the seats, reaching 1.9 m, so the seats,
   // the dash and the wheel show through the glass; the paint and the glass face away from it. Not on the OC Hypercar,
   // whose stage is the Founder Edition's reveal, kept as it is
-  if (car !== FOUNDER_CAR) { const cabinLight = new THREE.PointLight(0xffe4c4, 3.4, 1.3, 2); cabinLight.position.set(0, 0.96, -0.12); model.add(cabinLight); }
+  // (cars round 2, 2026-12-16, the audit's item 9: on the stage the room's strip lights mirror in the Rovente's nose, and
+  // the skin's facets (its stations and points across, car-body buildBody) bent them into kinked, wobbling lines, the
+  // smooth rounded nose of the owner's 2026-12-01 sheet reading dented. Here only, its paint's normals ahead of z -1.2
+  // (the nose dome to the windscreen's foot, and the pods' fronts) are low-passed, a deliberate crease (over 25 degrees)
+  // kept (car-kit smoothNormals): the strips lie as smooth arcs. Its shape, its triangles and the car on the road are as
+  // they were (the stage's own build of the car))
+  if (car === 'rossini-scarlatta') {
+    const paint = model.getObjectByName('paint') as THREE.Mesh | undefined;
+    if (paint) smoothNormals(paint.geometry, (p) => 1 - THREE.MathUtils.smoothstep(p.z, -1.5, -1.2), 8, 0.9);
+  }
+  // (cars round 2, 2026-12-16, the audit's item 8: the Rovente's cabin still drew black through the glass here, the
+  // glass box on the Ultra stage luminance 0/0/20: its canopy keeps 86 % of the light out (car-shape HYPER glassTint)
+  // over a silhouette cabin in near-black (car.ts SIL 'hyper', 0x141416), so even its courtesy light had nothing to
+  // show. On the stage only, the Rovente now has a stronger, shorter-reach courtesy light, its silhouette cabin in its
+  // own trim's tones (oxblood with its cream seats) and its glass at STAGE_CABIN.glass. Clones of the shared materials,
+  // freed with the stage (keep), the same programs (colour and opacity are uniforms): the car on the road, its cabin
+  // and its glass are as they were. Not the OC Hypercar (the review, the same day): its stage is the Founder Edition's
+  // reveal, and seen in profile its lit seat backs and bulkhead rose over the roof line as a tan hump through the
+  // upper glass, which the black room makes invisible; its stage stays as it was, with no courtesy light)
+  const STAGE_CABIN: Partial<Record<string, { glass: number; interior: number; seats: number; light: [number, number, number] }>> = {
+    'rossini-scarlatta': { glass: 0.6, interior: 0x5a1a1c, seats: 0x9c8868, light: [6, 1.15, -0.12] },
+  };
+  const sc = STAGE_CABIN[car];
+  if (car !== FOUNDER_CAR) {
+    const cabinLight = sc ? new THREE.PointLight(0xffe4c4, sc.light[0], sc.light[1], 2) : new THREE.PointLight(0xffe4c4, 3.4, 1.3, 2);
+    cabinLight.position.set(0, sc ? 0.92 : 0.96, sc ? sc.light[2] : -0.12); model.add(cabinLight);
+  }
+  if (sc) {
+    const twins = new Map<THREE.Material, THREE.Material>();
+    const twin = (src: THREE.Material, set: (m: THREE.MeshStandardMaterial) => void) => {
+      let m = twins.get(src);
+      if (!m) { m = keep(src.clone()); m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey; set(m as THREE.MeshStandardMaterial); twins.set(src, m); }
+      return m;
+    };
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      if (mesh.name === 'glass') mesh.material = twin(mesh.material, (m) => { m.opacity = sc.glass; });
+      else if (mesh.name === 'interior') mesh.material = twin(mesh.material, (m) => m.color.setHex(sc.interior));
+      else if (mesh.name === 'seatSil') mesh.material = twin(mesh.material, (m) => m.color.setHex(sc.seats));
+    });
+  }
 
   // the room's lights, seen behind the car and in the floor
   const lightsMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
