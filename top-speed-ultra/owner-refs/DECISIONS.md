@@ -1201,6 +1201,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Done: the updated one-line round 7 prompt (parts A smoothness, B streets and turnarounds, C NPCs) is in
   PROJECT_OC_HANDOFF.md "Smoothness everywhere".
 
+### 2026-12-16 (~11:35 PM PT, 12-15 night) · better car graphics, Retro and Ultra
+- "On ur end keep making the graphics better for the cars on both retro and ultra specifically the paid models but
+  also the other ones as well too." Paid models first: OC Hypercar (Founder Edition) and Rovente (Chad Pack); then
+  Rossini GT, Folata, Tempesta, Vela E. Looks only: no change to how any car drives (CLAUDE.md never sell power).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
