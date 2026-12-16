@@ -1,5 +1,7 @@
 import { RedFormat } from 'three';
 import type { WebGLRenderer } from 'three';
+import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
@@ -35,4 +37,16 @@ export function compactVenueAO(pass: GTAOPass, renderer: WebGLRenderer) {
     scalar.value = pass.output === GTAOPass.OUTPUT.AO || pass.output === GTAOPass.OUTPUT.Denoise;
     render(...args);
   };
+}
+
+// r160's composer releases its two buffers and copy pass only. The blur,
+// occlusion and normal targets belong to the passes themselves. The bar's
+// grade is owned by BarLook and survives a preset change.
+export function releaseVenueComposer(composer: EffectComposer, ao: GTAOPass | null,
+  bloom: UnrealBloomPass | null, retained?: Pass) {
+  for (const pass of composer.passes) if (pass !== retained) pass.dispose();
+  ao?.gtaoMaterial.dispose();
+  ao?.blendMaterial.dispose();
+  bloom?.materialHighPassFilter.dispose();
+  composer.dispose();
 }

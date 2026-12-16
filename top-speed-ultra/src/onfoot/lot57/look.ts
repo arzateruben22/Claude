@@ -12,7 +12,7 @@
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
 import * as THREE from 'three';
-import { compactVenueAO, shareFirstBloom } from '../engine/venue-targets';
+import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../engine/venue-targets';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -108,11 +108,8 @@ export class Look {
   private releasePasses() {
     // Three r160's composer only owns the ping-pong buffers. The passes own their intermediate targets.
     if (this.composer) {
-      for (const pass of this.composer.passes) pass.dispose();
-      // The r160 pass disposers omit these shader materials.
-      this.gtao?.gtaoMaterial.dispose(); this.gtao?.blendMaterial.dispose();
-      this.bloom?.materialHighPassFilter.dispose();
-      this.composer.dispose(); this.composer = null;
+      releaseVenueComposer(this.composer, this.gtao, this.bloom);
+      this.composer = null;
       this.bloom = null; this.gtao = null; this.grade = null;
     }
     if (this.mirror) { this.scene.remove(this.mirror.mesh); this.mirror.dispose(); this.mirror = null; }

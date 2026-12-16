@@ -1119,7 +1119,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
   loading(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);

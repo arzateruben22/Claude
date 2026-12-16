@@ -9,7 +9,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
   import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
   import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
-  import {compactVenueAO, shareFirstBloom} from './src/onfoot/engine/venue-targets';
+  import {compactVenueAO, releaseVenueComposer, shareFirstBloom} from './src/onfoot/engine/venue-targets';
   const r=new T.WebGLRenderer(), gl=r.getContext();
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(48,1.5,.1,100);
   camera.position.set(4,3,5);camera.lookAt(0,0,0);
@@ -25,6 +25,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
     // Three seeds the rotation and denoising textures at construction.
     let seed=7;
     Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    const baseline = r.info.memory.textures;
     r.setSize(96,64);
     const rt=new T.WebGLRenderTarget(96,64,{type:T.HalfFloatType,samples:4});
     const c=new EffectComposer(r,rt);
@@ -55,9 +56,10 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
         readings.push(pixels);
       }
     }
-    for (const p of c.passes)p.dispose();
+    if(r.info.memory.textures <= baseline)throw Error('no intermediate textures allocated');
+    releaseVenueComposer(c,ultra?a:null,b);
     if(!ultra)a.dispose();
-    c.dispose();
+    if(r.info.memory.textures!==baseline)throw Error('venue targets retained '+(r.info.memory.textures-baseline)+' textures');
     return readings;
   };
 `},bundle:true,write:false,format:'iife'});

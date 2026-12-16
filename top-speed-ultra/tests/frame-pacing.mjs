@@ -144,7 +144,17 @@ async function measure({scene,quality,seconds}) {
   const ticks=[],marks=[],start=now();
   let last=start, phase='start',finished=false, firstFoot=0, minSpeed=Infinity, maxSpeed=0;
   let minTraffic=Infinity,maxTraffic=0, minUnits=Infinity, maxUnits=0, moved=0;
-  const mark=name=>{phase=name;marks.push({name,at:now()-start});};
+  const mark=name=>{
+    phase=name;
+    // At each handoff, distinguish the retained allocations from the
+    // transient peak. No readPixels or per-tick traversal of GPU objects.
+    const checkpoint={name,at:now()-start};
+    if(loop){
+      const {total,peak,peakAt}=window.__gpuMem.snap();
+      Object.assign(checkpoint,{total,peak,peakAt});
+    }
+    marks.push(checkpoint);
+  };
   const reset=()=>window.__gpuMem.resetPeak();
   reset();
   let oldG=g?.frames,oldF=window.__onfoot?.frames,px=g?.phys.x,pz=g?.phys.z;

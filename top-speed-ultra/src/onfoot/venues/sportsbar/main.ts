@@ -9,7 +9,7 @@
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
 import { compileVenue, lotBuffer, warmLot } from '../../engine/lot-warmup';
-import { compactVenueAO, shareFirstBloom } from '../../engine/venue-targets';
+import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
@@ -520,15 +520,7 @@ async function main() {
       env.restoreShadows();
     }
     renderer.shadowMap.enabled = P.shadows > 0;
-    // release the old post chain: EffectComposer.dispose() frees only its two targets and its copy pass, so each pass
-    // (the render pass, GTAO's targets and materials, bloom's mip chain, the output pass) is disposed first
-    if (composer) {
-      for (const ps of composer.passes) if (ps !== barLook.grade) ps.dispose();
-      // r160 leaves these shader materials out of the pass disposers.
-      gtao?.gtaoMaterial.dispose(); gtao?.blendMaterial.dispose();
-      bloom?.materialHighPassFilter.dispose();
-      composer.dispose();
-    }
+    if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
     composer = null; bloom = null; gtao = null;
     const pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
     buffer.resize(innerWidth, innerHeight, pr);
@@ -1727,7 +1719,16 @@ async function main() {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { warmup?.finish(); removeEventListener('resize', onResize); releaseS4(); s4Release = () => {}; em.release(renderer, scene, [visitors, person, parked, composer], [hud, barHud, bin]); };
+  if (em) em.cleanup = () => {
+    warmup?.finish();
+    removeEventListener('resize', onResize);
+    releaseS4(); s4Release = () => {};
+    // The driving renderer is returning now. Free the offscreen targets
+    // explicitly, even if the browser delays dropping the old canvas.
+    if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
+    env.parkSky();
+    em.release(renderer, scene, [visitors, person, parked, life.crowd], [hud, barHud, bin]);
+  };
   { const t = document.querySelector('#place b'); if (t) t.textContent = BAR_NAME.toUpperCase(); }
   // a lost WebGL context (iOS drops it in the background): the venue's own canvas, in the game too (the venue draws on
   // its own renderer and canvas, not the game's, so the game's onContextRestored never fires for it). On the restore,
