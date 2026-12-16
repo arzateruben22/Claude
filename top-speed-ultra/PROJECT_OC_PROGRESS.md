@@ -15334,3 +15334,20 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
   6 (target >20); the Vela E's Ultra hood a featureless white; the Tempesta's fender vent specks on Retro; paid audit items
   2, 6, 8-11 and garage items 8-13 not done.
 - **Published ~4:46 AM PT:** main `1797425171-246a` (seq 72), V&V `1797425174-ae55` (seq 24).
+
+## 2026-12-16 ~9:20 AM PT · the house, slice 1: the economy core (`claude/house-core-2026-12-16`, not pushed)
+
+- Spec `PROJECT_OC_HOUSE.md` (committed with the two designs it judges, `owner-refs/briefs/house-designs-2026-12-16/`),
+  section 16.1. README with the decisions, what is not done and the placeholders: `control/house-core-2026-12-16/README.md`.
+- `src/game/house/` (15 modules, pure TypeScript, not wired into `Game.ts`: no player-visible change; the build has no
+  house code). `progress.ts`: one new event, `chase`, emitted first in `chase()`. `profile.ts`: the Orangewood flags,
+  and Orangewood is not sold once it is the house.
+- `tests/house.mjs` (`npm run test:house`, regression group `house`): **299/299**, including a million draws per crate
+  against section 6.3's table, Progress paying byte-for-byte the same with the house attached, the Orangewood refund
+  paid once across a crash after every write, a v73-era save, and `tests/house-sim.mjs --check` PASS.
+  `tests/progress.mjs` 105/106 (the one FAIL, "setEarnedCars before syncGarage", is the same on `0bf848423`).
+- The shipped code played as the sim's regular free player (`tests/house-engine.mjs`, 20 seeds): Landmark week 43
+  median, 45 at p90 (the sim: 43 and 45).
+- Drive soak (`tests/house-soak.mjs`, the built game headless): **12.6 cash per active mile** blended (Free Drive 9.3 to
+  11.4, Pursuit 29.2); the sim assumed 14. Rerun at 12.6: Landmark median 44, p90 46 (sim) and 44, 47 (shipped code);
+  Free Drive alone (9.7) 45 and 47. Section 14.8 of the spec.

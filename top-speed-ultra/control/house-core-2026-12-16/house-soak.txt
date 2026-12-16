@@ -1,0 +1,27 @@
+house soak: dist/top-speed-ultra.html, booted in 27 s; 480 simulated seconds per stretch
+  Free Drive, moderate traffic, 75 mph cruise: 9.61 active mi of 9.62 driven in 480 s (avg 72 mph), 142 cash = 14.82 a mile (9.62 without first-freeway bonuses)  [13 s]
+  Free Drive, moderate traffic, 110 mph cruise: 12.32 active mi of 12.32 driven in 480 s (avg 92 mph), 164 cash = 13.32 a mile (9.27 without first-freeway bonuses)  [11 s]
+  Free Drive, moderate traffic, 160 mph cruise: 11.38 active mi of 11.39 driven in 480 s (avg 85 mph), 180 cash = 15.79 a mile (11.39 without first-freeway bonuses)  [10 s]
+  (a fresh page for Pursuit: booted in 21 s)
+  Pursuit (Medium heat), 110 mph cruise, 5 runs (134 s to heat 5, 70 s to heat 3, 70 s to heat 3, 99 s to heat 4, 107 s to heat 4): 14.03 active mi in 480 s (avg 104 mph), 410 cash = 29.23 a mile  [60 s]
+
+| Stretch | Active mi | Avg mph | Cash | Distance pay | Near misses | Clean passes | Interchanges | First freeways | Speed bonus and other | Cash per active mile | Without first-freeway |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Free Drive, moderate traffic, 75 mph cruise | 9.61 | 72 | 142 | 77 | 0 | 0 | 15 | 50 | -0 | 14.82 | 9.62 |
+| Free Drive, moderate traffic, 110 mph cruise | 12.32 | 92 | 164 | 99 | 0 | 0 | 15 | 50 | 0 | 13.32 | 9.27 |
+| Free Drive, moderate traffic, 160 mph cruise | 11.38 | 85 | 180 | 92 | 0 | 0 | 30 | 50 | 8 | 15.79 | 11.39 |
+| Pursuit (Medium heat), 110 mph cruise, 5 runs (134 s to heat 5, 70 s to heat 3, 70 s to heat 3, 99 s to heat 4, 107 s to heat 4), heat 5 | 14.03 | 104 | 410 | 113 | 0 | 297 | 0 | 0 | -0 | 29.23 | 29.23 |
+
+blend (40 % at 75 mph, 35 % at 110, 10 % at 160, 15 % Pursuit, by active miles): 12.61 cash a mile repeatable, 16.55 with this session's first-freeway bonuses; Free Drive alone 9.68. The simulator assumes 10 / 14 / 20 (low / mid / high)
+
+node tests/house-sim.mjs --cash=12.6 --only='regular, free'
+OC Ultra house economy (synthesis), 200 seeds per row, cash 12.6 (12.6 a mile). Week N = reached during the Nth week of play. Medians unless marked.
+| Player | HL3 | HL5 | HL8 | HL9 | Landmark min / p10 / median / p90 | reached by wk 160 | Masterwork | $ to Landmark | free gems a week | cash a week | last gate before Landmark |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| regular, free | 1 | 3 | 11 | 16 | 40 / 42 / **44** / 46 | 100% | 61 | $0.00 | 128 | 6208 | cash 100% |
+| regular, free, gems on crates | 1 | 3 | 11 | 16 | 37 / 42 / **44** / 46 | 100% | 60 | $0.00 | 127 | 6206 | cash 100% |
+| regular, free, under 18 | 1 | 3 | 11 | 16 | 40 / 42 / **44** / 46 | 100% | 61 | $0.00 | 128 | 6208 | cash 100% |
+shipped code (tests/house-engine.mjs, 20 seeds) at 12.6 a mile: Landmark week min 42, median 44, p90 47 (20 of 20 reached it by week 80)
+
+page errors: 0; total 423 s; tests/out/house-soak.json
+exit 0
