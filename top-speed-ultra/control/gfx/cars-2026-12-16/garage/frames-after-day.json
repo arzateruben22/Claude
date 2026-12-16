@@ -1,0 +1,332 @@
+{
+ "rossini-gt-seat-retro-straight": {
+  "car": "rossini-gt",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 305,
+  "tris": 501017,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.89,
+   "rows": 38,
+   "top": 0.413
+  }
+ },
+ "rossini-gt-hood-retro": {
+  "car": "rossini-gt",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 321,
+  "tris": 509344,
+  "style": "retro",
+  "day": 1
+ },
+ "rossini-gt-chase-retro": {
+  "car": "rossini-gt",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 395,
+  "tris": 552257,
+  "style": "retro",
+  "day": 1
+ },
+ "rossini-brio-seat-retro-straight": {
+  "car": "rossini-brio",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 358,
+  "tris": 523999,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.65,
+   "rows": 27,
+   "top": 0.423
+  }
+ },
+ "rossini-brio-hood-retro": {
+  "car": "rossini-brio",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 316,
+  "tris": 505884,
+  "style": "retro",
+  "day": 1
+ },
+ "rossini-brio-chase-retro": {
+  "car": "rossini-brio",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 396,
+  "tris": 551285,
+  "style": "retro",
+  "day": 1
+ },
+ "rossini-corsa-seat-retro-straight": {
+  "car": "rossini-corsa",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 357,
+  "tris": 531880,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.66,
+   "rows": 35,
+   "top": 0.415
+  }
+ },
+ "rossini-corsa-hood-retro": {
+  "car": "rossini-corsa",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 319,
+  "tris": 517399,
+  "style": "retro",
+  "day": 1
+ },
+ "rossini-corsa-chase-retro": {
+  "car": "rossini-corsa",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 395,
+  "tris": 559584,
+  "style": "retro",
+  "day": 1
+ },
+ "vela-e-seat-retro-straight": {
+  "car": "vela-e",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 351,
+  "tris": 510659,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 1.36,
+   "rows": 35,
+   "top": 0.415
+  }
+ },
+ "vela-e-hood-retro": {
+  "car": "vela-e",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 320,
+  "tris": 499078,
+  "style": "retro",
+  "day": 1
+ },
+ "vela-e-chase-retro": {
+  "car": "vela-e",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 387,
+  "tris": 537211,
+  "style": "retro",
+  "day": 1
+ },
+ "errors-retro": [],
+ "rossini-gt-seat-ultra-straight": {
+  "car": "rossini-gt",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 524,
+  "tris": 2178722,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 0.92,
+   "rows": 37,
+   "top": 0.412
+  }
+ },
+ "rossini-gt-hood-ultra": {
+  "car": "rossini-gt",
+  "q": "high",
+  "cam": "hood",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 557,
+  "tris": 2215422,
+  "style": "standard",
+  "day": 1
+ },
+ "rossini-gt-chase-ultra": {
+  "car": "rossini-gt",
+  "q": "high",
+  "cam": "chase",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 812,
+  "tris": 2386004,
+  "style": "standard",
+  "day": 1
+ },
+ "rossini-brio-seat-ultra-straight": {
+  "car": "rossini-brio",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 857,
+  "tris": 2318434,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 0.76,
+   "rows": 27,
+   "top": 0.423
+  }
+ },
+ "rossini-brio-hood-ultra": {
+  "car": "rossini-brio",
+  "q": "high",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 778,
+  "tris": 2302986,
+  "style": "standard",
+  "day": 1
+ },
+ "rossini-brio-chase-ultra": {
+  "car": "rossini-brio",
+  "q": "high",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 940,
+  "tris": 2435558,
+  "style": "standard",
+  "day": 1
+ },
+ "rossini-corsa-seat-ultra-straight": {
+  "car": "rossini-corsa",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 858,
+  "tris": 2330284,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 0.94,
+   "rows": 37,
+   "top": 0.415
+  }
+ },
+ "rossini-corsa-hood-ultra": {
+  "car": "rossini-corsa",
+  "q": "high",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 782,
+  "tris": 2321684,
+  "style": "standard",
+  "day": 1
+ },
+ "rossini-corsa-chase-ultra": {
+  "car": "rossini-corsa",
+  "q": "high",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 935,
+  "tris": 2443540,
+  "style": "standard",
+  "day": 1
+ },
+ "vela-e-seat-ultra-straight": {
+  "car": "vela-e",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 846,
+  "tris": 2293820,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 1.24,
+   "rows": 35,
+   "top": 0.415
+  }
+ },
+ "vela-e-hood-ultra": {
+  "car": "vela-e",
+  "q": "high",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 785,
+  "tris": 2293928,
+  "style": "standard",
+  "day": 1
+ },
+ "vela-e-chase-ultra": {
+  "car": "vela-e",
+  "q": "high",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 919,
+  "tris": 2403800,
+  "style": "standard",
+  "day": 1
+ },
+ "errors-ultra": []
+}
