@@ -1437,6 +1437,19 @@ after ChatGPT pushes each.
   amount of usage tokens and a super computer?" A question, not a feature request. Two frames kept (not the video):
   `images/reference-2026-12-16/reel-62-minute-game-*.jpg`. Answered in chat; nothing built from it.
 
+- **2026-12-16 ~3:17 PM PT, futuristic Anaheim.** After the reel and my offer of a wet-road neon night look, owner:
+  "Yes like incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim". So: yes to wet neon
+  streets at night, plus futuristic cyberpunk buildings and signs across the whole Anaheim street district.
+  Decided by the session (the owner can change any): buildings keep their real footprints and heights (the extract)
+  and get futuristic facades, neon edge light, lit window patterns and rooftop crowns; signs are our own invented
+  brands in readable English and Spanish (no real brands, no sponsors until they say OK, no imitation Asian script);
+  neon glows at dusk and night; streets look wet at night with the signs' colours reflected (looks only: grip changes
+  only in simulated rain); both graphics choices (Retro Low gets a flat synthwave neon version, Ultra the glass and
+  reflections); Vega & Vinnie's, the Diamond lot and the cantina keep their own signs; phone budgets and the one-drive
+  rule hold. Triage: Opus-class (content, materials, signs within the existing batched street mesh); a true
+  screen-space reflection pass would be Fable-class and is not part of this. Brief:
+  `owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md` (written by the builder).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
