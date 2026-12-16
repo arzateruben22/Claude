@@ -15195,3 +15195,19 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
   with 0 held / repeated / covered frames; `onfoot.mjs` actions + actions-phone + desktop all pass (desktop 19/19 after
   fixing my own sheet-id slip in the new check); regression boot + phone 67/67.
 - **Published ~10:32 PM PT:** main v69 `1797402727-fab3`, V&V `1797402731-0ba6`.
+
+## 2026-12-15 ~10:46 PM PT · v70: passport pill off, chat comebacks
+
+- Owner: "take off the passport visit as well too"; then: NPCs that answer back ("you look dumb" → "that just sounds
+  like a hater talking am I right guys?", "f*** you" → "get a load of this guy"); Vega & Vinnie's by street like Diamond
+  Boulevard (into the Codex round 7 prompt, HANDOFF "Smoothness everywhere").
+- **Passport:** Diamond Boulevard's pill is off the walking HUD; the card opens from a Passport button in its pause
+  sheet (Vega & Vinnie's already used its Tonight sheet). Progress still counts. Regression `venues` (the passport
+  phone check) and `economy-lot57` pass; `economy-phone`'s Vega & Vinnie's membership check still times out on a tap,
+  as it did before tonight's changes (not chased).
+- **Chat:** new topics in `venues/sportsbar/chat.ts`, checked first: 'rude' (a masked word) and 'insult' (a put-down
+  aimed at them or the place), plus 'car' and 'thanks'; playful comebacks at both venues (Diamond Boulevard's in
+  `lot57/talk.ts` TYPED), never a swear back. Keyword lines, no AI, no network. `tests/chat-replies.mjs` 15/15.
+- **Vega & Vinnie's by street:** already reachable: `anaheim-park.mjs` parks there from the Anaheim streets and Gets
+  out (both paths PASS tonight). Discoverability and parity (signs, Go to, map marker) are in the round 7 prompt.
+- **Published ~10:46 PM PT:** main v70 `1797403582-60bf`, V&V `1797403586-7780`.
