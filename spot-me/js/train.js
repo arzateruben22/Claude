@@ -14,6 +14,7 @@ import {
 import { parseMile, fmtMile } from "./standards.js";
 import { api, LIVE, signedIn, viewerTz } from "./api.js";
 import { mountHelix } from "./helix.js";
+import { moodTag } from "./mood.js";
 
 export function initTrain(ctx) {
   const { $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, askName, openMember, openReportFor } = ctx;
@@ -80,7 +81,7 @@ export function initTrain(ctx) {
     return `<li class="card w-card${w.prs.length ? " has-pr" : ""}" data-wid="${esc(w.id)}">
       <div class="w-head">
         ${avatar(w.author)}
-        <div class="w-who"><p><button type="button" class="who" data-member="${esc(w.author.id)}">${w.mine ? "You" : esc(w.author.name)}</button>${w.author.level ? ` <span class="lv-tag">${lvDot(w.author.level)}${esc(levelById(w.author.level).name)}</span>` : ""}</p><p class="small muted">${where}${w.feel ? ` · felt ${esc(FEELS[w.feel - 1].toLowerCase())}` : ""}</p></div>
+        <div class="w-who"><p><button type="button" class="who" data-member="${esc(w.author.id)}">${w.mine ? "You" : esc(w.author.name)}</button>${w.author.level ? ` <span class="lv-tag">${lvDot(w.author.level)}${esc(levelById(w.author.level).name)}</span>` : ""}</p>${moodTag(esc, w.author.mood)}<p class="small muted">${where}${w.feel ? ` · felt ${esc(FEELS[w.feel - 1].toLowerCase())}` : ""}</p></div>
         <div class="w-tags">${vis}${w.sample ? `<span class="pill">Sample</span>` : ""}</div>
       </div>
       <h3 class="w-title">${full ? esc(w.title) : `<button type="button" class="w-open" data-wact="open">${esc(w.title)}</button>`}</h3>
@@ -110,6 +111,7 @@ export function initTrain(ctx) {
         ${avatar(w.author)}
         <div class="wm-main">
           <p class="wm-who"><button type="button" class="who" data-member="${esc(w.author.id)}">${w.mine ? "You" : esc(w.author.name)}</button><span class="muted"> · ${esc(dayLabel(w.done_on))}</span>${w.sample ? ` <span class="pill pill-xs">Sample</span>` : ""}</p>
+          ${moodTag(esc, w.author.mood)}
           <h3 class="wm-title"><button type="button" class="w-open" data-wact="open">${esc(w.title)}</button></h3>
           <p class="wm-nums">${nums.map(esc).join(" · ")}${w.verified ? ` <span class="wm-ok" title="Confirmed by a partner">${ICON.check}Verified</span>` : ""}</p>
           ${pr ? `<p class="wm-pr">${ICON.trophy}<b>PR</b> ${esc(prLabel(pr, unit()))}${w.prs.length > 1 ? ` <span class="muted">+${w.prs.length - 1}</span>` : ""}</p>` : ""}
@@ -194,8 +196,10 @@ export function initTrain(ctx) {
     const box = $("#prHelix");
     const weekAgo = addDays(today(), -7);
     const items = feed.items.filter((w) => w.prs.length && w.done_on >= weekAgo).slice(0, 8)
-      .map((w) => ({ wid: w.id, who: w.mine ? "You" : w.author.name, title: w.title, pr: prLabel(w.prs[0], unit()), when: dayLabel(w.done_on) }));
-    const key = items.map((x) => x.wid + x.pr).join("|");
+      .map((w) => ({ wid: w.id, who: w.mine ? "You" : w.author.name, title: w.title, pr: prLabel(w.prs[0], unit()), when: dayLabel(w.done_on),
+        more: w.prs.length - 1, sample: !!w.sample }));
+    // everything a sheet prints is in the key, so "You" after sign-in or "Yesterday" after midnight redraws it
+    const key = items.map((x) => [x.wid, x.pr, x.who, x.when, x.title, x.more, x.sample].join("\u0001")).join("|");
     if (key === helixKey) return;
     helixKey = key; helix?.destroy(); helix = null;
     box.hidden = items.length < 3;
@@ -620,7 +624,7 @@ export function initTrain(ctx) {
     const m = me();
     $("#youName").textContent = ins && m ? m.name : "Your progress";
     const l = m && m.level && levelById(m.level);
-    $("#youBadges").innerHTML = ins ? `${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}${m && m.shows_up ? `<span class="pill pill-ok">Shows up</span>` : ""}${m && m.role === "moderator" ? `<span class="pill pill-brand">Moderator</span>` : ""}` : "";
+    $("#youBadges").innerHTML = ins ? `${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}${m && m.shows_up ? `<span class="pill pill-ok">Shows up</span>` : ""}${m && m.role === "moderator" ? `<a class="btn btn-secondary btn-sm you-modq" href="#mod">Moderator queue</a>` : ""}` : "";   // M9: phones have no Moderate tab
     // Shows up (LK5, SPEC 5.8): the badge's line, or one positive line toward it; never another reliability number
     const yr = $("#youRely"); yr.hidden = !(ins && m); yr.textContent = ins && m ? relyLine(m) : "";
     if (!ins || !prog.items) return;
@@ -829,19 +833,20 @@ export function initTrain(ctx) {
     const done = skel(el, "review", 2, { replace: true });
     let r; try { r = await api.modReports(); } catch (err) { done(); el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
     done();
-    const KIND = { session: "Session", user: "Member", lifter: "Member", workout: "Workout", comment: "Comment", message: "Message" };
+    const KIND = { session: "Session", user: "Member", lifter: "Member", workout: "Workout", comment: "Comment", message: "Message", photo: "Photo" };
     el.innerHTML = r.reports.length ? r.reports.map((x) => {
       const s = x.subject;
-      const canHide = ["session", "workout", "comment"].includes(x.kind) && s && !s.hidden;
+      const canHide = ["session", "workout", "comment", "photo"].includes(x.kind) && s && !s.hidden;
+      const moodOnly = (x.kind === "user" || x.kind === "lifter") && s && s.mood;   // a reported mood (slice MOOD): clearing it is the hide
       return `<li class="card mod-card" data-rid="${esc(x.id)}">
         <div class="s-top"><span class="pill pill-brand">${esc(KIND[x.kind] || x.kind)}</span><span class="pill">${esc(x.reason)}</span>${x.count > 1 ? `<span class="pill">${x.count} reports</span>` : ""}${s && s.hidden ? `<span class="pill">Hidden</span>` : ""}<span class="grow"></span><span class="small muted">${esc(ago(x.at))}</span></div>
-        ${s ? `<p class="s-focus">${esc(s.label)}</p>${s.body ? `<p class="quote">“${esc(s.body)}”</p>` : ""}<p class="small muted">By <button type="button" class="who" data-member="${esc(s.member.id)}">${esc(s.member.name)}</button> · reported by ${esc(x.reporter.name)}</p>` : `<p class="muted">The reported item has been deleted.</p>`}
+        ${s ? `<p class="s-focus">${esc(s.label)}</p>${s.photo ? `<img class="mod-photo" src="${esc(s.photo)}" alt="The reported photo" loading="lazy" decoding="async">` : ""}${s.body ? `<p class="quote">“${esc(s.body)}”</p>` : ""}<p class="small muted">By <button type="button" class="who" data-member="${esc(s.member.id)}">${esc(s.member.name)}</button> · reported by ${esc(x.reporter.name)}</p>` : `<p class="muted">The reported item has been deleted.</p>`}
         ${x.text ? `<p class="small">Reporter said: ${esc(x.text)}</p>` : ""}
         ${s && s.rely ? `<p class="small mod-rely">Shows up record: ${Number(s.rely.kept) || 0} kept · ${Number(s.rely.late) || 0} late · ${Number(s.rely.no_show) || 0} no-show, of ${Number(s.rely.counted) || 0} counted</p>` : ""}
         <div class="field-group"><label class="label small-label" for="note-${esc(x.id)}">Outcome note <span class="muted">(kept with the report)</span></label><input class="field" id="note-${esc(x.id)}" maxlength="200" data-note></div>
         <div class="row">
           <button type="button" class="btn btn-secondary btn-sm" data-mod="dismiss">Dismiss</button>
-          ${canHide ? `<button type="button" class="btn btn-primary btn-sm" data-mod="hide">Hide it</button>` : ""}
+          ${canHide ? `<button type="button" class="btn btn-primary btn-sm" data-mod="hide">Hide it</button>` : moodOnly ? `<button type="button" class="btn btn-primary btn-sm" data-mod="hide" data-mood-clear>Clear mood</button>` : ""}
           ${s ? `<button type="button" class="btn btn-ghost btn-sm" data-mod="ban">Ban ${esc(s.member.name)}</button>` : ""}
         </div></li>`;
     }).join("") : `<li class="empty"><h3>All clear</h3><p class="muted small">No open reports.</p></li>`;
@@ -854,7 +859,7 @@ export function initTrain(ctx) {
     b.disabled = true;
     try {
       await api.modResolve(li.dataset.rid, { outcome: act === "dismiss" ? "dismissed" : "actioned", hide: act === "hide", ban: act === "ban", note });
-      toast(act === "dismiss" ? "Dismissed." : act === "hide" ? "Hidden from everyone." : "Member banned."); await drawMod();
+      toast(act === "dismiss" ? "Dismissed." : act === "hide" ? (b.hasAttribute("data-mood-clear") ? "Mood cleared." : "Hidden from everyone.") : "Member banned."); await drawMod();
     } catch (err) { toast(err.reason || err.message); b.disabled = false; }
   });
 

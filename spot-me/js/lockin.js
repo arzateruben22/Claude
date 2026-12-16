@@ -453,6 +453,14 @@ export function liftSweep(store, lifter, rules, now) {
   return { requests, asks };
 }
 
+/** lift_purge (the cron, LK8): running-late notes older than 30 days and presence rows not seen for 30 days go.
+ *  Returns { late, presence } (how many rows each lost). */
+export function liftPurge(store, now) {
+  const cut = ms(now) - 30 * 864e5;
+  const drop = (list, old) => { let n = 0; for (let i = list.length - 1; i >= 0; i--) if (old(list[i])) { list.splice(i, 1); n++; } return n; };
+  return { late: drop(store.late, (r) => ms(r.at) < cut), presence: drop(store.presence, (r) => ms(r.seen_at) < cut) };
+}
+
 /** lift_release: a member is banned, or is about to delete their account. Everything they still had ahead of them ends:
  *  the sessions they host are called off ("account"), their requests and locks end (code "account", never late; a private
  *  session ends with its only partner), their pending asks expire, and their presence row goes.

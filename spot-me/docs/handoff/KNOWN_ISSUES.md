@@ -17,15 +17,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); reminders and emails held for quiet
-    hours are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
+29. **The lock-in runs end to end on the page (LK5-LK8).** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
     coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
     review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). Asks to train
     are done (LK7, see Fixed). Notice emails
-    go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
-    (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
-    the cron is still hourly until LK8. `usual_times`, `onboarded_at` and `asks_from` are written by the first run
-    and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` exist but nothing writes them yet (LK8). A member
+    go out at once outside the member's quiet hours and are held by them, then sent by the 10-minute cron if still true
+    (LK8, see Fixed); a send that fails is not retried (scan #74's second half, still open). Shows up is counted
+    (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes (every 10 minutes). `usual_times`, `onboarded_at` and `asks_from` are written by the first run
+    and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` are written by the first run and You (LK8). A member
     who skipped or never saw the first run has no `onboarded_at`, so `lift_ask` answers `too_new` for them and no profile offers them Ask to train. The demo seeds Dev's private session
     (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2), and Sam asks shortly after sign-in. Because Dev's session
     is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
@@ -48,6 +47,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     I've asked for or am locked into stays up there too (by its score), so after Spot me the row doesn't jump to the
     end of the list, and out of the page, under the finger. Only full rows and rows closed to me sink.
 
+35. **Repost and empty states: what LK9 leaves.** (1) Repost offers only my newest board post; when that was a Test Day
+    the row is "+ Post a session" (SPEC: `repostOf` is null for a Test Day), not an older ordinary post. (2) The When
+    picker has Today / Tonight / Tomorrow / Next 7 days, not single weekdays, so the empty-gym button reads "Post tomorrow
+    at …" rather than SPEC 5.2's "Post Tuesday at …"; "Tonight" opens the post sheet on today, with the usual first free
+    time (not forced after 5 PM). (3) Skeletons for lists (C17) were already built and are not part of this slice. (4)
+    Repost posts on this phone's clock, like every post (`api.post` sends the viewer's zone); a last post made in another
+    zone keeps its wall-clock time here.
+
 33. **Ask to train: what LK7 leaves.** (1) **Another time** opens my own ask sheet on When; their ask is declined
     only when mine is sent (one `ask` with `instead_of`), so closing the sheet is the undo, not the 5-second Undo GC 3.6
     describes. (2) The review's Done step has no "Train with Dev again?" button yet (SPEC 5.5; GC L15 puts Keep as partner
@@ -65,10 +72,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     one; if both places are open, set `ship: true` and list the other id in `apart`. Nine shipped rows have no zip (never
     guessed); a typed zip can't find them. The registry's licences are as the data team recorded them (Overture places:
     CDLA-Permissive-2.0; 24 hand-added rows: facts only); GYMS_CONNECT_SPEC 2 asks for a person to confirm before release.
-16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
-    naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
-    name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
-    `spotme-reminders/index.ts`, `spotme-train/index.ts`.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
 20. Two coral buttons on one screen, what's left after Slice G3: Partners' list follows the one-coral rule (the flat
@@ -79,7 +82,8 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     second lifter about 6 px under the bottom bar at 390 × 664 and the first one partly under it at 320 × 568; returning
     visitors (a gym kept on the phone, or Any gym) still see two lifters (390) / one (320). e2e checks both.
 27. Partners' sections sort soonest first within each section: Best matches order (SPEC 4.5) arrives with LK6. "Tell me
-    when someone does" under an empty gym waits for alerts (LK8/LK9). (G3 review: the address now keeps the gym's link,
+    when someone does" under an empty gym shipped in LK9 (signed in only: a visitor has the post button, which asks to sign
+    in). (G3 review: the address now keeps the gym's link,
     `#partners?gym=<id or tx:key>`, so it can be copied; there is no Share button yet, so copying it is up to the browser.)
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
@@ -102,6 +106,48 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
     the block released started later (30 days after that session), reachable then only from a Recently line.
 
+36. **PR helix: what CS2 leaves.** Not built, as BL rejected them: the dot-screen dissolve for far sheets (M28, the
+    `filter` dimming stays; it only runs while turning now), a sideways trackpad wheel that turns a sheet (M30), and the
+    focus ring moved onto the front sheet (B54: the scene's ring still shows only around the sheets). The hover lift was
+    left out on purpose (the press scale stays). The e2e checks Play / Pause / Replay and that Pause holds, but not the
+    full lap ending in Replay (8 sheets take about 21 s); the new `helixKey` (who, when, title, +N and Sample in the key)
+    has no direct test, since the demo can't change a sheet's name or day mid-run. Not built from the audit's
+    "reuse elsewhere" list: scrolling to the helix after a new PR, a helix on You's Recent PRs or after a Test Day.
+
+37. **Review wall and bottom bar: what CS3 leaves.** The wall's loop starts again from the top after a trip to another
+    tab and back (the Feed panel is `display: none` meanwhile, which stops CSS animations; the wall itself is kept, not
+    rebuilt or fetched again). A moderator on a phone reaches the queue from You ("Moderator queue"); a fifth Moderate tab
+    with a separator (BL M9's full version) is a taste call for the owner. Not built, as BL rejected them: M6 (superseded by
+    C9), M11 (hover on tabs), M17, M20, M22, M28, M30, B10 (pausing the wall off screen), B17 (wider tap areas between tabs),
+    B21 (legacy bottom-bar CSS left in place), B22, B40, B42, B53, B54. Also not in CS3: B20 (the count badge's spoken
+    name) and B24 / M10 (the "Show me as" buttons). B25 needs the owner's iPhone: tabs and buttons should visibly press
+    (Chromium can't show it; if they don't, add an empty passive `touchstart` listener in `js/app.js`).
+
+38. **How I'm feeling (slice MOOD): what it leaves.** (1) The mood shows on Feed workout cards, Online tiles, the profile
+    sheet and You; not on Partners rows, session cards or Sessions (the slice named those four places). (2) The field's
+    `maxlength` is 58, not 29: `maxlength` counts UTF-16 halves, so 29 would stop a 29-emoji mood the rule allows; the page
+    cuts the field to 29 characters (code points) as you type, never splitting an emoji, and the server and the database
+    check (`char_length < 30`) refuse a 30th. (3) Member reports never hide anything on their own, so a reported mood stays
+    until a moderator taps Clear mood (the queue shows it as "Mood: …"); clearing doesn't tell the member. (4) The feed
+    already listed workouts from a member in a blocked pair (before MOOD, not changed here); only their mood is withheld.
+    (5) The demo counts its 20 saves an hour in the store (`me.mood_saves`), not per device or address like the server.
+    (6) The 24 hours are measured on the server's clock when read; a mood saved just before midnight still shows next day.
+
+39. **Gym photos (slice PHOTO): what it leaves.** (1) A web page can't prove a photo was just taken: `capture` opens the
+    camera on phones, but a browser may still offer the library, and location comes from the phone. The server repeats
+    every check (status At the gym at that gym, within 250 m, fix accuracy 250 m or better, 12 kept, 6 a day, the pause)
+    and stamps the time itself, so a photo can't be posted for a gym the member isn't at, but it can be an older picture.
+    (2) Screening needs the owner's AWS keys as Supabase function secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+    optional `AWS_REGION`, default us-west-2; an IAM user allowed only `rekognition:DetectModerationLabels`). Without them
+    every photo stays "being checked" (pending, visible only to its owner) and the reminders cron retries 20 at a time;
+    the setup script doesn't set them. (3) Demo screening is simulated: every demo photo passes and says "Sample:
+    screening runs on the live site". (4) Stamps use America/Los_Angeles for every gym (all listed gyms are in California).
+    (5) The server also accepts a photo while the status is Need a spotter at that gym (both set `gym_until`); the page
+    only offers Add photo on At the gym. (6) Refused and deleted rows are kept (images are removed) and never purged.
+    (7) Images are read through signed links that last an hour; a sheet left open longer shows a broken image until
+    redrawn. (8) Explicit content is refused; partial nudity labels that gym wear triggers are allowed (`PHOTO_RULES` in
+    `photo-rules.js`), so the line is the provider's labels at 60% confidence.
+
 31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
     (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
     countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
@@ -118,6 +164,60 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     assumption doesn't hold at every hour.
 
 ## Fixed
+
+- Dec 2026 (Slice PHOTO): **Gym photos.** "Add a photo" shows on You and the Online panel only while the status is At
+  the gym at a listed gym; it opens the camera, asks for location then, refuses farther than 250 m or a fix rougher than
+  250 m, and the server checks it all again, strips EXIF and stamps "Gym · City · date · time" on the gym's clock. Photos
+  go to a private quarantine bucket, are screened by AWS Rekognition (explicit refused, gym wear allowed, pending when the
+  provider is down), and three refusals in 24 hours pause uploads for 24 hours and put an automatic report in the
+  moderator queue with an email. 12 kept, 6 a day, three reports hide one, owners delete. A Photos row on the profile and
+  You, a viewer with the stamp and Report; blocked pairs never see each other's photos. Tests: `test-photos.mjs`, PHOTO in
+  `test-spotme`, `test-train`, `test-sql`, `test-demo` and the e2e PHOTO section.
+- Dec 2026 (Slice MOOD): **"How are you feeling?" on the Feed (owner request, Dec 15).** A slim card under the Feed's head
+  for signed-in members (one 16 px field, a live n/29 counter, a quiet Save; Edit and Clear once set). One shared rule,
+  `checkMood` (under 30 characters counted as code points, one line, blank clears, no phone, email, handle, link or "dm
+  me"), checked by the page, by `mood_save` (20 an hour) and by the database. A mood lasts 24 hours (`moodLive`; the
+  server sends null after that) and shows under the name on feed cards, Online tiles, the profile and You, escaped, never
+  to a blocked pair or for a banned member; the profile has Report, and moderators see the mood and can clear it. Also
+  fixed: a profile's review tag chips became an unfocusable scroller at 320 (axe `scrollable-region-focusable`); they wrap.
+- Dec 2026 (Slice CS3): **The review wall and the bottom bar (BL review-wall, bottom-bar: B0-B9, B11-B16, B18, B19, B23,
+  M0-M5, M7, M8, M9 fallback; scan #68, #104, #106's wall half).** The wall reads its reviews once and keeps them five
+  minutes (a failed read keeps what showed; scan #68 counted four reads a load against a per-address limit), shows its
+  headline and Get started before they arrive, and is rebuilt only when the list or its column count changes. Two columns
+  on a phone, three or four wider, each with enough copies to cover it at every point of the loop, at one calm speed
+  (11-15.5 px/s) whatever the count; too few reviews for the columns, or reduced motion, give one flat row you can swipe
+  or scroll with the keyboard (one real review is enough). A Pause button (44 px) works by tap and key, holding the wall
+  pauses it, and hover pauses only under a mouse (a tap used to freeze it); fades on all four sides; the level sits on
+  its own line with its dot; the wall is a named group and the initials are out of each card's name. The bar paints at
+  rest on launch, opens a label to its real width in .25 s with each icon moving once, keeps the press easing, keeps
+  "Sessions" whole at 320 with a count, never hides a focused control (scroll padding), and tapping the open tab scrolls
+  to the top. A moderator reaches the queue on a phone from You's "Moderator queue" link (You stays lit on #mod); the
+  toast no longer points at a tab phones don't have. At 320 Feed / Leaderboards / Challenges fits. e2e `BL-B11` (x9),
+  `B7`, `B0`, `scan#68`, `BL M7`, `BL M8`, `BL-B19`, `BL-B12`, `BL-B18`, `BL-B13`.
+- Dec 2026 (Slice CS2): **The PR helix (BL pr-helix: M23, M24, M25, M26, M27, M29, M31, B43-B52, B55-B58).** The frame
+  loop runs only while the helix moves (0 frames at rest, was 60 a second); the lift-off waits until 60% of the card is
+  above the bottom bar; one lap of the tour, then it rests, with a Play / Pause / Replay button, and it waits while the
+  mouse is on it, it has focus or a drag is under way; Enter (and Space) opens the front workout and the sheet stays
+  open (the same key press used to close it); reduced motion is read live and every move (side tap, drag release,
+  Next, Play) jumps in one write; only moves the user made are read out ("PR 3 of 8: Maya L., ..."), one sheet is exposed
+  to screen readers; 44 px controls; at 320 the PR keeps its unit; sheets say Sample in the demo and "+N more";
+  a hint per pointer ("Swipe · tap to open" / "Drag or arrow keys · click to open") and an open sign on the front sheet;
+  a drag turns a sheet per 220 px at most. e2e: BL-B43, B44, B45/M24, B46/M23, B47, B48 (+ live M27), B49/M29, B50,
+  B52/M31.
+- Dec 2026 (Slice LK8): **Gym alerts, quiet hours, email from notices, the 10-minute cron (KNOWN #16, scan #40, scan
+  #74's reschedule half; GC-S7, S8, S38).** Emails always print the date and the gym's zone (`whenFull`, "Tue, Dec 15 ·
+  6:00 PM PST"), in the notice emails and the moderator facts. An email kind is sent at once unless the member is in
+  quiet hours (default 10 PM-7 AM on their zone, an unknown zone is never quiet), then held (`emailed_at` null) and sent
+  by the cron if the notice is still true. Gym alerts: a member with `alerts_on` and the same `home_gym_key` gets one
+  `gym_new` a day per gym for a board post 10-70 minutes old whose host account is 24 h+ old and not banned, and only if
+  the level is near and the post is open to them (`wantsAlert`); blocks filter both ways. The cron also tells `starts_soon`
+  (host and locked), reconciles missed `session_off` / `partner_out` / `ask_yes`, keys up to 500 `gym_key=''` rows,
+  turns 3 late exits by Block in 30 days into a moderator item, and purges (`lift_purge`). Index `lifters_home_gym` is
+  recreated `where alerts_on and home_gym_key <> ''`. App: the alert switch in the first run and You; quiet hours
+  pickers once email exists; the demo's sample post comes only at a sample gym. A failed send is still never retried
+  (scan #74's second half, section 2). Tests: `test-lockin.mjs` `LS7.2#81` … `#88`, `#97`, `#99`, `#105`, `GC-S8`,
+  `GC-S38`, chat purge, `LS 7.0 reminders`; `test-levels.mjs` `LS7.1#23`, `#27`, `#83#84#85`, `#81 GC-S7`; `test-sql.mjs`
+  `lift_purge` parity, partial index, cron schedule; `test-demo.mjs` LK8 alerts; e2e `LK8 …`.
 
 - Dec 2026 (Slice G7): **Keep as partner replaces the cold Connect (scan #14, #122, #84's connect-email half; BL M14,
   B36, B20).** Nobody can send a stranger a note any more: `keep` (and `connect`, now its alias that ignores any note)

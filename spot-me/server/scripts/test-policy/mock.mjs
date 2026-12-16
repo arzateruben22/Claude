@@ -72,11 +72,12 @@ export function makeDb(seed = {}, users = {}) {
       if (r.locked_at === undefined) r.locked_at = null;
     }
   };
-  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "", shows_up: false, rely: {}, usual_times: [], onboarded_at: null, asks_from: "everyone", alerts_on: false }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null, session_id: null, quick: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
+  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "", shows_up: false, rely: {}, usual_times: [], onboarded_at: null, asks_from: "everyone", alerts_on: false, quiet_start: 1320, quiet_end: 420 }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null, session_id: null, quick: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
     lift_sessions: { status: "open", hidden_at: null, cancelled_at: null, visibility: "board", instant: false, cancel_code: null, origin: "post", origin_id: null, gym_id: null, gym_key: "", open_to: "everyone", note: "" },
     // SPEC 7.4: a row a test builds without a status was an old instant join, so it means "locked"
     lift_partners: { status: "locked", ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false },
-    lift_notices: { read_at: null, emailed_at: null, session_id: null, actor_id: null, facts: {} } }; // column defaults from schema.sql
+    lift_notices: { read_at: null, emailed_at: null, session_id: null, actor_id: null, facts: {} },
+    lift_photos: { status: "pending", verdict: "", tries: 0, screened_at: null, hidden_at: null, deleted_at: null, bytes: 0 } }; // column defaults from schema.sql
   const UNIQUE = { lift_blocks: ["blocker_id", "blocked_id"], sent_messages: ["kind", "ref"], lift_reports: ["reporter_id", "subject_type", "subject_id"], lift_partners: ["session_id", "lifter_id"], lift_connections: ["requester_id", "addressee_id"], workout_spots: ["workout_id", "lifter_id"], workout_confirms: ["workout_id", "lifter_id"], lift_reviews: ["session_id", "reviewer_id", "subject_id"], lifter_presence: ["lifter_id"], lift_notices: ["lifter_id", "kind", "ref"] };
   // partial unique indexes: the keys only count among rows the condition holds for (test_results_one_pending)
   const UNIQUE_WHERE = { test_results: [["session_id", "lifter_id", "event"], (r) => r.status === "pending"] };
@@ -160,6 +161,7 @@ export function makeDb(seed = {}, users = {}) {
     lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
     lift_release: (a) => twins.liftRelease(store(), a.p_lifter, a.p_rules, now()),
     lift_block: (a) => twins.liftBlock(store(), a.p_blocker, a.p_blocked, now()),
+    lift_purge: () => twins.liftPurge(store(), now()),
     lift_ask: (a) => twins.liftAsk(store(), a.p_from, a.p_to, a.p_row, a.p_rules, now()),
     lift_ask_answer: (a) => twins.liftAskAnswer(store(), a.p_ask, a.p_actor ?? null, a.p_do, a.p_rules, now(), a.p_code ?? null),
     lift_checkin: (a) => twins.liftCheckin(store(), a.p_session, a.p_lifter, a.p_near ?? null, a.p_rules, now()),
@@ -170,7 +172,26 @@ export function makeDb(seed = {}, users = {}) {
     },
   };
   const failingRpcs = new Set();
+  // Supabase Storage (slice PHOTO): buckets of path → bytes. failStorage(true) makes every upload fail
+  const buckets = {};
+  let storageDown = false;
+  const storage = {
+    from: (bucket) => {
+      const b = (buckets[bucket] ??= new Map());
+      return {
+        upload: async (path, bytes, opts = {}) => {
+          if (storageDown) return { data: null, error: { message: "mock: storage down" } };
+          if (b.has(path) && !opts.upsert) return { data: null, error: { message: "The resource already exists", statusCode: "409" } };
+          b.set(path, new Uint8Array(bytes)); return { data: { path }, error: null };
+        },
+        download: async (path) => (b.has(path) ? { data: new Blob([b.get(path)]), error: null } : { data: null, error: { message: "Object not found" } }),
+        remove: async (paths) => { for (const p of paths) b.delete(p); return { data: [], error: null }; },
+        createSignedUrls: async (paths, sec) => ({ data: paths.map((p) => ({ path: p, signedUrl: b.has(p) ? `https://proj.supabase.co/storage/v1/object/sign/${bucket}/${p}?token=t&ttl=${sec}` : null, error: b.has(p) ? null : "not found" })), error: null }),
+      };
+    },
+  };
   const db = {
+    storage, buckets, failStorage: (on = true) => { storageDown = on; },
     calls: [],   // rpc calls in order: [name, ...] (the presence tests check what a refused call never reached)
     // the clock: now() in ms; at(iso) pins it; tick(minutes) moves it (pinning real time first); realTime() lets it go
     now: clockNow,
@@ -202,7 +223,7 @@ export function makeDb(seed = {}, users = {}) {
         for (const x of T("lift_notices")) if (x.actor_id === id) x.actor_id = null;
         const refs = { lifters: ["id"], lift_partners: ["lifter_id"], lift_notices: ["lifter_id"], lift_asks: ["from_id", "to_id"], lift_blocks: ["blocker_id", "blocked_id"],
           session_checkins: ["lifter_id"], session_late: ["lifter_id"], lift_connections: ["requester_id", "addressee_id"], lift_messages: ["sender_id", "recipient_id"],
-          lift_reports: ["reporter_id"], lifter_presence: ["lifter_id"], workouts: ["lifter_id"], workout_spots: ["lifter_id"], workout_comments: ["lifter_id"], workout_confirms: ["lifter_id"], test_results: ["lifter_id"], lift_reviews: ["reviewer_id", "subject_id"] };
+          lift_reports: ["reporter_id"], lifter_presence: ["lifter_id"], workouts: ["lifter_id"], workout_spots: ["lifter_id"], workout_comments: ["lifter_id"], workout_confirms: ["lifter_id"], test_results: ["lifter_id"], lift_reviews: ["reviewer_id", "subject_id"], lift_photos: ["lifter_id"] };
         for (const [t, cols] of Object.entries(refs)) tables[t] = T(t).filter((r) => !cols.some((c) => r[c] === id));
         const sids = new Set(T("lift_sessions").map((s) => s.id)), wids = new Set(T("workouts").map((w) => w.id));
         tables.lift_partners = T("lift_partners").filter((p) => sids.has(p.session_id));
@@ -217,11 +238,20 @@ export function makeDb(seed = {}, users = {}) {
   return db;
 }
 
-// The network: only the email service may be called.
+// The network: only the email service may be called, and the image screen (slice PHOTO), whose answer a test sets:
+// net.screen = (request) => answer object | "down" (a 503) | "throw" (no connection). Unset: the screen is down.
 export function makeNet() {
-  const net = { emails: [] };
+  const net = { emails: [], screens: [], screen: null };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
+    if (/^https:\/\/rekognition\.[a-z0-9-]+\.amazonaws\.com\/$/.test(u)) {
+      const req = { headers: init.headers, body: JSON.parse(init.body) };
+      net.screens.push(req);
+      const a = net.screen ? net.screen(req) : "down";
+      if (a === "throw") throw new Error("mock: connection refused");
+      if (a === "down") return { ok: false, status: 503, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => a };
+    }
     if (u.includes("api.resend.com/emails")) {
       const body = JSON.parse(init.body);
       net.emails.push({ to: body.to, subject: body.subject, text: String(body.html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() });

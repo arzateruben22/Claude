@@ -90,7 +90,7 @@ const MEMBER_EMPTY = { connections: { incoming: [], outgoing: [], connected: [] 
 const LIVE_EMPTY = { board: { sessions: [], me: null }, reviews_wall: { reviews: [] }, feed: { workouts: [], next: null },
   pulse: { now: new Date().toISOString(), code: "ok", me: null, people: [], counts: { online: 0, gym: 0, spot: 0 }, inbox: null } };   // what an empty server answers
 async function openLive(browser, size, hash = "", opts = {}) {
-  const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block" });
+  const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block", ...(opts.ctx || {}) });   // opts.ctx: more context options (geolocation)
   if (opts.init) await ctx.addInitScript(opts.init);
   await ctx.route("**/js/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: `window.SPOTME_CONFIG = { supabase: "${FAKE_SUPABASE}", key: "e2e-public-key" };` }));
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
@@ -1471,6 +1471,80 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await p.context().close();
   }
+  /* ── LK8: alerts and quiet hours (SPEC 5.6 step 1, 5.8; GC Δ L18) ── */
+  {
+    const p = await open(browser, "phone", "#partners");
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const stepNow = () => p.evaluate(() => [...document.querySelectorAll("#startSheet [data-fr]")].findIndex((s) => !s.hidden));
+    await check("LK8 first run step 1: \"Tell me when someone posts here\" under the gym, off by default; on with a sample gym, it saves and Kai's sample post arrives in Sessions as New at …", async () => {
+      await signIn(p, { firstRun: true });
+      assert.equal(await p.evaluate(() => document.querySelector("#startSheet").open), true);
+      assert.equal(await p.isVisible("#frAlerts"), true);
+      assert.equal(await p.isChecked("#frAlerts"), false, "off by default");
+      assert.equal(await text(p, "#frAlertsHint"), "At most one a day. Shows in your Sessions tab.");
+      const box = await p.locator("#frAlerts").boundingBox(); assert.ok(box.height >= 28 && box.width >= 44, "a switch you can hit");
+      await shot(p, "lk8-first-run-390");
+      await p.check("#frAlerts");
+      await pickGym(p, "#frGym", "Sample Fitness", "Sample Fitness");
+      assert.equal(await stepNow(), 1, "the pick moved on by itself");
+      await p.click("#frSkip"); await p.waitForTimeout(150); await p.click("#frSkip"); await p.waitForTimeout(700);
+      const me = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me);
+      assert.deepEqual([me.alerts_on, me.home_gym_id], [true, "s0002"]);
+      await p.waitForTimeout(1500);
+      await go(p, "sessions"); await p.waitForTimeout(400);
+      const lines = await p.locator("#recentList li").allTextContents();
+      assert.ok(lines.some((l) => /New at Sample Fitness · Demo City: Kai M\. · Upper · Tomorrow 6:00 PM/.test(l)), lines.join(" | "));
+      await p.locator("#recentWrap").scrollIntoViewIfNeeded(); await shot(p, "lk8-sessions-alert-390");
+      await noHScroll(p);
+      noErrors(p);
+    });
+    await check("LK8 You (390): the alert switch is on and saves on change with Saved.; quiet hours stay hidden in the demo (no email); without a home gym the switch waits for one", async () => {
+      await go(p, "you"); await p.click("[data-open-profile-btn]"); await p.waitForTimeout(400);
+      assert.equal(await p.isChecked("#prAlerts"), true);
+      assert.equal(await p.isDisabled("#prAlerts"), false);
+      assert.equal(await text(p, "#prAlertsHint"), "At most one a day per gym. Shows in your Sessions tab.", "no email word while there is no email");
+      assert.equal(await p.isVisible("#prQuietRow"), false, "nothing to quieten in the demo");
+      await p.locator("#prAlertsRow").scrollIntoViewIfNeeded(); await shot(p, "lk8-you-alerts-390");
+      await p.click("#prAlerts"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "#prAlertsSaved"), "Saved.");
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.alerts_on), false);
+      await p.click("#prGymRemove"); await p.waitForTimeout(300);
+      assert.equal(await p.isDisabled("#prAlerts"), true, "no home gym: nothing to match");
+      assert.equal(await text(p, "#prAlertsHint"), "Pick your home gym above to turn these on.");
+      await noHScroll(p);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  for (const size of ["phone", "small"]) {
+    const p = await open(browser, size, "#you");
+    await check(`LK8 ${size} quiet hours: shown once the server can email (two pickers on the half hour, 16px, 44px), saved on change; a real home gym says samples only post at sample gyms; axe clean`, async () => {
+      await signIn(p);
+      await p.evaluate(() => localStorage.setItem("spotme.demo.mail", "1"));   // stands in for a server with a mail key (me.mail)
+      await p.reload(); await p.waitForTimeout(800);
+      await go(p, "you"); await p.click("[data-open-profile-btn]"); await p.waitForTimeout(400);
+      await pickGym(p, "#prGym", "EoS Santa Ana", "Santa Ana");
+      assert.match(await text(p, "#prAlertsHint"), /Shows in your Sessions tab and by email\.$/);
+      await p.click("#prAlerts"); await p.waitForTimeout(400);
+      assert.equal(await text(p, "#prAlertsHint"), "Sample members only post at sample gyms in the demo.");
+      assert.equal(await p.isVisible("#prQuietRow"), true);
+      assert.equal(await p.inputValue("#prQuietFrom"), "1320"); assert.equal(await p.inputValue("#prQuietTo"), "420");
+      assert.equal(await p.locator("#prQuietFrom option").count(), 48);
+      for (const sel of ["#prQuietFrom", "#prQuietTo"]) {
+        const st = await p.$eval(sel, (e) => ({ f: parseFloat(getComputedStyle(e).fontSize), h: e.getBoundingClientRect().height }));
+        assert.ok(st.f >= 16 && st.h >= 44, `${sel} ${JSON.stringify(st)}`);
+      }
+      await p.selectOption("#prQuietFrom", "1380"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "#prQuietSaved"), "Saved.");
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.quiet_start), 1380);
+      await p.locator("#prQuietRow").scrollIntoViewIfNeeded();
+      await shot(p, `lk8-quiet-${size === "small" ? 320 : 390}`);
+      await noHScroll(p);
+      if (AXE) await axeClean(p, "#profileSheet");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
   /* ── LK6: the first run and Best matches (SPEC 5.2, 5.6, 7.5 #1-3, #21; GC-E10, GC-E23) ── */
   {
     const p = await open(browser, "phone", "#partners");
@@ -1630,6 +1704,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await shot(p, "phone-spotme-offer");
       if (AXE) await axeClean(p, "#view-board");
       await noHScroll(p);
+      await dropLeo(p);   // the seeded Leo lock-in (115 min after sign-in) clashes with a sample row at some hours of the day
       await p.click(`#cards [data-id="${id}"] [data-act=offer-send]`); await p.waitForTimeout(600);
       if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(500); }
       assert.match(await text(p, "#toast"), /You're in|Request sent/);
@@ -1995,9 +2070,10 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await go(p, "partners"); await p.click("#postBtn"); await p.waitForTimeout(400);
       if (!(await p.$("#pDays [data-day]"))) throw new Error("no day strip");
       await p.click("#pDays [data-day]:nth-child(1)");
-      const soon = await p.$$eval("#pTime option", (a) => a.map((o) => o.value).filter(Boolean));
-      const nowMin = await p.evaluate(() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); });
-      if (soon.length && Number(soon[0]) - nowMin < 120) {   // after midnight the first time is 4 AM, more than 2 hours out
+      // only times under 2 hours away (the list starts at 4 AM, so just after midnight there are none)
+      const soon = await p.$$eval("#pTime option", (a) => { const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+        return a.map((o) => o.value).filter((v) => v && Number(v) - now > 0 && Number(v) - now < 120); });
+      if (soon.length) {
         await p.selectOption("#pTime", soon[0]); await p.dispatchEvent("#pTime", "change");
         await p.click('#pFocus [data-focus="Legs"]');
         assert.equal(await p.isVisible("#pInstantHint"), true, "the first time today is under 2 hours away");
@@ -3155,7 +3231,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(800);
       assert.equal(await count(p, "#cards [data-sec=at], #cards .s-card"), 1, "my session is under its gym");
       await pickGym(p, "#gymPick", "ks fitness full");
-      assert.match(await text(p, "#cards .bd-empty"), /^Nobody's posted at KS Fitness · Fullerton yet\. You have a session up at EoS Fitness · Anaheim\. Edit it · Try it at Sample Barbell Club$/);
+      assert.match(await text(p, "#cards .bd-empty"), /^Nobody's posted at KS Fitness · Fullerton yet\. You have a session up at EoS Fitness · Anaheim\. Edit it · Try it at Sample Barbell Club ?Tell me when someone does$/);
       assert.equal(await count(p, "[data-post-here]"), 0, "no second post offered");
       await shot(p, "phone-partners-own-session-line");
       await p.click("[data-edit-mine]"); await p.waitForSelector("#postSheet[open]");
@@ -3194,6 +3270,89 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         return out;
       });
       assert.deepEqual(r, [["cleared", false], ["g0030", false], "You just changed gyms. Try again in a few minutes."]);
+    });
+    await p.context().close();
+  }
+  /* Slice LK9: an empty search turns into a post (the day named too), "Tell me when someone does" asks before changing my
+     home gym, and Repost on Sessions (SPEC 5.2, 5.3; GC 4) */
+  {
+    const p = await open(browser, "phone");
+    const store = () => p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me);
+    await signIn(p); await dropLeo(p);
+    await check("LS e2e#18 an empty gym with Tomorrow picked: the sentence and the button name the gym and the day; the post sheet opens with both", async () => {
+      await go(p, "partners"); await pickGym(p, "#gymPick", "ks fitness full");
+      await p.selectOption("#whenPick", "tomorrow"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "#cards .bd-empty p"), "Nobody's posted at KS Fitness · Fullerton tomorrow yet.");
+      assert.equal(await text(p, "[data-post-here]"), "Post tomorrow at KS Fitness · Fullerton");
+      await shot(p, "phone-lk9-empty-gym-tomorrow");
+      await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#pGymName"), "KS Fitness · Fullerton");
+      const days = await p.$$eval("#pDays [data-day]", (a) => a.map((b) => b.getAttribute("aria-checked")));
+      assert.deepEqual(days.slice(0, 2), ["false", "true"], "tomorrow is picked");
+      await p.click("#postSheet [data-close]"); await p.waitForTimeout(300);
+      await p.selectOption("#whenPick", "any"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "[data-post-here]"), "Post a session at KS Fitness · Fullerton");
+    });
+    await check("GC-E1 (Tell me half) Tell me when someone does: asks 'Make … your home gym? Yes No' in place; No puts the link back; Yes saves the gym with alerts on and says so; another gym inside 10 minutes shows the wait on the line", async () => {
+      await p.click('[data-tell="start"]'); await p.waitForTimeout(200);
+      assert.match(await text(p, "#cards .bd-tell"), /^Make KS Fitness · Fullerton your home gym\? Yes ?No$/);
+      const h = await p.$$eval('#cards [data-tell="yes"], #cards [data-tell="no"]', (a) => a.map((b) => b.getBoundingClientRect().height));
+      assert.ok(h.every((x) => x >= 44), "Yes and No are 44 px");
+      await shot(p, "phone-lk9-tell-ask");
+      assert.equal((await store()).alerts_on === true, false, "nothing saved by asking");
+      await p.click('[data-tell="no"]'); await p.waitForTimeout(200);
+      assert.equal(await text(p, "#cards .bd-tell"), "Tell me when someone does");
+      assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.dataset.tell), "start", "focus back on the link");
+      await p.click('[data-tell="start"]'); await p.click('[data-tell="yes"]'); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#cards .bd-tell"), "You'll hear when someone posts here.");
+      const me = await store();
+      assert.deepEqual([me.home_gym_id, me.alerts_on], ["g00eh", true]);
+      assert.equal(await text(p, "#gymWhere"), "Your gym");
+      await shot(p, "phone-lk9-tell-done");
+      await pickGym(p, "#gymPick", "eos ana");
+      await p.click('[data-tell="start"]'); await p.click('[data-tell="yes"]'); await p.waitForTimeout(700);
+      assert.match(await text(p, "#cards .bd-tell"), /You just changed gyms\. Try again in a few minutes\.$/);
+      assert.equal((await store()).home_gym_id, "g00eh", "nothing changed");
+      await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(200);
+      await noHScroll(p);
+      await p.setViewportSize({ width: 390, height: 844 });
+      noErrors(p);
+    });
+    await check("LS e2e#19 with no post ahead, Repost names a focus, a time and a gym; Post something else opens an empty post sheet; tap → my own card in its place", async () => {
+      await go(p, "partners"); await pickGym(p, "#gymPick", "ks fitness full");
+      await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]");
+      await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(800);
+      await go(p, "sessions");
+      await p.click('#mineCards [data-act="delete"]'); await p.waitForSelector("#confirmSheet[open]"); await p.click("#confirmYes"); await p.waitForTimeout(800);
+      await go(p, "sessions"); await p.waitForTimeout(400);
+      const label = await text(p, "#mineCards [data-repost]");
+      assert.match(label, /^Repost: Push · (Today|Tomorrow) \d{1,2}:\d\d [AP]M · KS Fitness · Fullerton$/);
+      assert.ok(await p.$$eval("#view-mine .btn-brand", (a) => a.filter((b) => b.getClientRects().length).length) <= 1, "one coral at most");
+      await p.$eval("#mineCards [data-repost]", (e) => e.scrollIntoView({ block: "center" }));
+      await shot(p, "phone-lk9-repost");
+      await p.click("#mineCards [data-post-other]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#postTitle"), "Post a session");
+      await p.click("#postSheet [data-close]"); await p.waitForTimeout(300);
+      await p.click("#mineCards [data-repost]"); await p.waitForTimeout(1000);
+      assert.equal(await count(p, "#mineCards [data-repost]"), 0);
+      assert.match(await text(p, "#mineCards .s-card"), /Push/);
+      assert.match(await text(p, "#mineCards .s-card"), /KS Fitness · Fullerton/);
+      await p.setViewportSize({ width: 320, height: 640 }); await noHScroll(p); await p.setViewportSize({ width: 390, height: 844 });
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* LS e2e#22: reduced motion, the spotter ask's pulse is still */
+    const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+    await signIn(p);
+    await check("LS e2e#22 reduced motion: the Need a spotter pulse (.st-pulse) has no running animation", async () => {
+      await go(p, "feed");
+      await pickGym(p, "#myStatus [data-st=gym]", "", "Sample Fitness");
+      await p.click("#myStatus [data-st=spot]"); await p.waitForTimeout(400);
+      assert.equal(await count(p, "#statusPanel .st-pulse"), 1);
+      assert.equal(await p.$eval("#statusPanel .st-pulse", (e) => getComputedStyle(e, "::after").animationName), "none");
+      assert.equal(await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".st-pulse")).length), 0);
+      noErrors(p);
     });
     await p.context().close();
   }
@@ -3674,6 +3833,681 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await check("LK5 request card: no console errors", async () => noErrors(p));
     await p.context().close();
+  }
+
+  /* Slice CS2: the PR helix (BL pr-helix). Frames only while something moves; the lift-off waits until the card is above
+     the bottom bar; one lap, then rest, with Play / Pause / Replay; Enter opens a PR and leaves it open; reduced motion
+     (live) snaps every move; 44px buttons; the 320 sheet keeps its unit; Sample labels; a capped drag on desktop. */
+  const hxWatch = (p) => p.evaluate(() => {
+    // counts the frames the helix asks for (by the caller's stack) and every transform it writes, per sheet
+    if (!window.__hx) {
+      window.__hx = { raf: 0, tf: new Map() };
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (f) => { if (/helix\.js/.test(new Error().stack || "")) window.__hx.raf++; return raf(f); };
+      new MutationObserver((ms) => { for (const m of ms) { const el = m.target; if (!el.classList.contains("hx-sheet")) continue;
+        const t = el.style.transform, a = window.__hx.tf.get(el) || []; if (a.at(-1) !== t) a.push(t); window.__hx.tf.set(el, a); } })
+        .observe(document.querySelector("#prHelix"), { attributes: true, attributeFilter: ["style"], subtree: true });
+    }
+    window.__hx.raf = 0; window.__hx.tf = new Map();
+  });
+  const hxRead = (p) => p.evaluate(() => ({ raf: window.__hx.raf, most: Math.max(0, ...[...window.__hx.tf.values()].map((a) => a.length)) }));
+  const hxShow = (p) => p.evaluate(() => document.querySelector("#prHelix .hx-scene").scrollIntoView({ block: "center" }));
+  const hxMode = (p) => p.evaluate(() => document.querySelector("#prHelix").dataset.mode);
+  {
+    const p = await open(browser, "phone");
+    await go(p, "feed");
+    const shown = !(await p.evaluate(() => document.querySelector("#prHelix").hidden));
+    await check("BL-B44 390: the demo has a PR helix, and every sheet says Sample like the feed cards below it", async () => {
+      assert.ok(shown, "the demo feed has 3 or more PRs this week");
+      const tags = await p.$$eval("#prHelix .hx-sheet", (s) => s.map((x) => x.querySelector(".hx-pr .pill")?.textContent || ""));
+      assert.ok(tags.length >= 3 && tags.every((t) => t === "Sample"), JSON.stringify(tags));
+      for (const m of await p.$$eval("#prHelix .hx-more", (s) => s.map((x) => x.textContent))) assert.match(m, /^\+\d+ more$/);
+    });
+    await check("BL-B47 390: the lift-off waits while the card only peeks behind the bottom bar, then plays once it is in view", async () => {
+      await p.evaluate(() => { const r = document.querySelector("#prHelix .hx-scene").getBoundingClientRect(); scrollBy(0, r.top - (innerHeight - 60)); });
+      await p.waitForTimeout(1200);
+      assert.equal(await p.evaluate(() => document.querySelector("#prHelix").style.getPropertyValue("--hx-lift")), "0", "still on the pile");
+      assert.equal(await hxMode(p), "ready");
+      await hxShow(p); await p.waitForTimeout(1200);
+      assert.equal(await p.evaluate(() => document.querySelector("#prHelix").style.getPropertyValue("--hx-lift")), "1", "lifted");
+      assert.equal(await hxMode(p), "playing");
+      assert.equal(await p.getAttribute("#prHelix .hx-play", "aria-label"), "Pause the tour");
+    });
+    await check("BL-B45 BL-M24 390: the tour is not read out; one sheet is exposed; the counter has a spoken label and no live region", async () => {
+      assert.equal(await text(p, "#prHelix .hx-status"), "", "the tour wrote nothing to the status line");
+      assert.equal(await p.getAttribute("#prHelix .hx-count", "aria-live"), null);
+      assert.match(await p.getAttribute("#prHelix .hx-count", "aria-label"), /^PR \d of \d$/);
+      assert.equal(await count(p, "#prHelix .hx-sheet:not([aria-hidden=true])"), 1);
+    });
+    await check("BL-M23 BL-B46 390: Pause holds the tour and no frame runs at rest; Next is read out; Play answers at once", async () => {
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "paused");
+      assert.equal(await p.getAttribute("#prHelix .hx-play", "aria-label"), "Play the tour");
+      await p.waitForTimeout(1200); await hxWatch(p);
+      const c0 = await text(p, "#prHelix .hx-count");
+      await p.waitForTimeout(3000);
+      assert.equal(await text(p, "#prHelix .hx-count"), c0, "paused");
+      assert.deepEqual(await hxRead(p), { raf: 0, most: 0 }, "no frames, no writes at rest");
+      await p.click('#prHelix [data-hx="1"]'); await p.waitForTimeout(300);
+      assert.match(await text(p, "#prHelix .hx-status"), /^PR \d of \d: .+, .+, .+$/);
+      await p.waitForTimeout(1500); await hxWatch(p); await p.waitForTimeout(1000);
+      assert.equal((await hxRead(p)).raf, 0, "settled after the step");
+      const c1 = await text(p, "#prHelix .hx-count");
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "playing");
+      await p.mouse.move(5, 5); await p.waitForTimeout(1300);
+      assert.notEqual(await text(p, "#prHelix .hx-count"), c1, "Play steps within a moment");
+    });
+    await check("BL-B43 BL-B58 390: Enter on the focused helix opens the front workout and leaves it open; the tour pauses", async () => {
+      await p.focus("#prHelix .hx-scene"); await p.keyboard.press("Enter"); await p.waitForTimeout(600);
+      assert.ok(await p.evaluate(() => document.querySelector("#workoutSheet").open), "the workout sheet stays open");
+      assert.equal(await hxMode(p), "paused");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+      assert.ok(await p.evaluate(() => document.activeElement?.classList.contains("hx-scene")), "focus back on the helix");
+      await p.keyboard.press(" "); await p.waitForTimeout(600);
+      assert.ok(await p.evaluate(() => document.querySelector("#workoutSheet").open), "Space opens it too");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+    });
+    await check("BL-B49 BL-M29 390: the controls are 44px; the touch hint shows; the front sheet carries its open sign", async () => {
+      const bs = await p.$$eval("#prHelix .hx-controls button", (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+      assert.equal(bs.length, 3); assert.ok(bs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(bs));
+      assert.equal((await p.innerText("#prHelix .hx-hint")).trim(), "Swipe · tap to open");
+      assert.equal(await p.$eval("#prHelix .hx-sheet.is-front .hx-go", (x) => getComputedStyle(x).opacity), "1");
+      await noHScroll(p);
+      await p.evaluate(() => document.activeElement?.blur()); await hxShow(p); await shot(p, "cs2-390-helix");
+    });
+    await check("BL-M27 390: switching reduced motion on while it plays pauses the tour", async () => {
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "playing");
+      await p.emulateMedia({ reducedMotion: "reduce" }); await p.waitForTimeout(300);
+      assert.equal(await hxMode(p), "paused");
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+    });
+    await check("CS2 390: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+    await go(p, "feed"); await hxShow(p); await p.waitForTimeout(800);
+    await check("BL-B48 390 reduced motion: no tour on its own, no frames; a side tap, Next and a swipe each jump in one write", async () => {
+      assert.equal(await hxMode(p), "ready");
+      await hxWatch(p);
+      const c0 = await text(p, "#prHelix .hx-count");
+      await p.waitForTimeout(3000);
+      assert.equal(await text(p, "#prHelix .hx-count"), c0, "no tour");
+      assert.equal((await hxRead(p)).raf, 0);
+      // a tap on the sheet to the right of the front one
+      const side = await p.evaluate(() => { const r = document.querySelector("#prHelix .hx-scene").getBoundingClientRect(); return { x: r.right - 12, y: r.top + r.height / 2 }; });
+      await p.mouse.click(side.x, side.y); await p.waitForTimeout(900);
+      let r = await hxRead(p);
+      assert.equal(r.raf, 0, "no frames"); assert.ok(r.most <= 1, `at most one transform per sheet, saw ${r.most}`);
+      assert.notEqual(await text(p, "#prHelix .hx-count"), c0, "the side sheet came to the front");
+      assert.equal(await p.evaluate(() => document.querySelector("#workoutSheet").open), false);
+      await hxWatch(p); await p.click('#prHelix [data-hx="1"]'); await p.waitForTimeout(900);
+      r = await hxRead(p); assert.equal(r.raf, 0); assert.ok(r.most <= 1, `Next: ${r.most}`);
+      await shot(p, "cs2-390-reduced");
+    });
+    await check("BL-B48 390 reduced motion: Play swaps one sheet at a time with no frames", async () => {
+      await hxWatch(p); const c0 = await text(p, "#prHelix .hx-count");
+      await p.click("#prHelix .hx-play"); await p.mouse.move(5, 5); await p.waitForTimeout(1200);
+      assert.notEqual(await text(p, "#prHelix .hx-count"), c0);
+      assert.equal((await hxRead(p)).raf, 0);
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "paused");
+    });
+    await check("CS2 reduced motion: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "small");
+    await go(p, "feed"); await hxShow(p); await p.waitForTimeout(1400);
+    await check("BL-B50 320: the sheet's PR keeps its unit (not clipped), the buttons are 44px, no sideways scroll", async () => {
+      await p.click("#prHelix .hx-play");
+      const big = await p.$$eval("#prHelix .hx-sheet .hx-big", (s) => s.map((x) => x.scrollHeight - x.clientHeight));
+      assert.ok(big.every((d) => d <= 1), "clipped: " + JSON.stringify(big));
+      const sh = await p.$eval("#prHelix .hx-sheet.is-front", (x) => x.scrollHeight - x.clientHeight);
+      assert.ok(sh <= 1, `sheet content overflows by ${sh}px`);
+      const bs = await p.$$eval("#prHelix .hx-controls button", (b) => b.map((x) => Math.min(x.getBoundingClientRect().width, x.getBoundingClientRect().height)));
+      assert.ok(bs.every((v) => v >= 44), JSON.stringify(bs));
+      await noHScroll(p);
+      await shot(p, "cs2-320-helix");
+    });
+    await check("CS2 320: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "desktop");
+    await go(p, "feed"); await hxShow(p); await p.waitForTimeout(1400);
+    await check("BL-B52 BL-M31 1280: a 300px drag turns two sheets (capped travel), and the mouse hint says click", async () => {
+      assert.equal((await p.innerText("#prHelix .hx-hint")).trim(), "Drag or arrow keys · click to open");
+      await p.click("#prHelix .hx-play");
+      const n = await count(p, "#prHelix .hx-sheet");
+      const front = async () => Number((await text(p, "#prHelix .hx-count")).split(" / ")[0]);
+      const f0 = await front();
+      const b = await p.locator("#prHelix .hx-scene").boundingBox();
+      const y = b.y + b.height / 2, x = b.x + b.width / 2;
+      await p.mouse.move(x, y); await p.mouse.down();
+      for (let i = 1; i <= 10; i++) await p.mouse.move(x - i * 30, y);
+      await p.mouse.up(); await p.waitForTimeout(1200);
+      assert.equal(await front(), ((f0 - 1 + 2) % n) + 1, "two sheets");
+      assert.equal(await p.evaluate(() => document.querySelector("#workoutSheet").open), false, "a drag never opens");
+      await shot(p, "cs2-1280-helix");
+    });
+    await check("CS2 1280: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+
+  /* ── MOOD: "How are you feeling?" on the Feed (owner request, Dec 15) ── */
+  {
+    const moodShot = shot;
+    for (const size of ["phone", "small", "desktop"]) {
+      const px = size === "phone" ? 390 : size === "small" ? 320 : 1280;
+      const p = await open(browser, size, "#feed");
+      await check(`MOOD ${px}: signed out there is no mood card; signed in it sits under the head, above the install banner: a 16px field, a live n/29 counter, a quiet Save (the coral stays on Log workout)`, async () => {
+        assert.equal(await p.isVisible("#moodWrap"), false, "signed out: not shown");
+        await signIn(p);
+        await go(p, "feed");
+        assert.equal(await p.isVisible("#moodWrap"), true);
+        assert.equal(await text(p, "label[for=moodInput]"), "How are you feeling?");
+        const order = await p.evaluate(() => { const a = document.querySelector("#moodWrap"), b = document.querySelector("#installBanner"), w = document.querySelector("#reviewWall"); return [!!(w.compareDocumentPosition(a) & 4), !!(a.compareDocumentPosition(b) & 4)]; });
+        assert.deepEqual(order, [true, true], "below the hero, above the install banner");
+        const f = await p.$eval("#moodInput", (e) => ({ size: parseFloat(getComputedStyle(e).fontSize), h: e.getBoundingClientRect().height }));
+        assert.ok(f.size >= 16 && f.h >= 44, JSON.stringify(f));
+        const b = await p.locator("#moodSave").boundingBox(); assert.ok(b.height >= 44 && b.width >= 44, JSON.stringify(b));
+        assert.ok(await p.$eval("#moodSave", (e) => e.classList.contains("btn-secondary") && !e.classList.contains("btn-brand")), "Save is quiet");
+        assert.equal(await text(p, "#moodCount"), "0/29");
+        await p.fill("#moodInput", "Leg day");
+        assert.equal(await text(p, "#moodCount"), "7/29");
+        await p.fill("#moodInput", "x".repeat(40));
+        assert.equal(await p.inputValue("#moodInput"), "x".repeat(29), "never more than 29");
+        assert.equal(await text(p, "#moodCount"), "29/29");
+        await p.fill("#moodInput", "💪".repeat(31));
+        assert.equal(await p.inputValue("#moodInput"), "💪".repeat(29), "29 emoji fit, none split");
+        assert.equal(await text(p, "#moodCount"), "29/29");
+        await p.fill("#moodInput", "");
+        await moodShot(p, `mood-card-${px}`);
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await check(`MOOD ${px}: a phone number is refused with the sentence; a good mood saves, reads back with Edit and Clear, and shows under my name on my feed card, my Online tile and You`, async () => {
+        await p.fill("#moodInput", "text me 714 555 0134"); await p.click("#moodSave"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#moodError"), 'Take out "714 555 0134". Your mood is shown to other members.');
+        assert.equal(await p.getAttribute("#moodInput", "aria-invalid"), "true");
+        await moodShot(p, `mood-refused-${px}`);
+        await p.fill("#moodInput", "Leg day, wish me luck 🦵"); await p.click("#moodSave"); await p.waitForTimeout(700);
+        assert.equal(await text(p, "#moodError"), "");
+        assert.equal(await p.isVisible("#moodView"), true); assert.equal(await p.isVisible("#moodEdit"), false);
+        assert.equal(await text(p, "#moodNow"), "“Leg day, wish me luck 🦵”");
+        assert.deepEqual(await p.evaluate(() => { const m = JSON.parse(localStorage.getItem("spotme_demo_v1")).me; return [m.mood, typeof m.mood_at]; }), ["Leg day, wish me luck 🦵", "string"]);
+        await p.click("#myStatus [data-st=online]"); await p.waitForTimeout(900);
+        assert.match(await text(p, "#onlineList .is-you"), /Leg day, wish me luck/, "my Online tile");
+        await moodShot(p, `mood-set-${px}`);
+        await go(p, "you"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#youMood"), "Feeling: “Leg day, wish me luck 🦵”");
+        await moodShot(p, `mood-you-${px}`);
+        await noHScroll(p);
+        await go(p, "feed");
+        await p.click("#moodEditBtn"); await p.waitForTimeout(150);
+        assert.equal(await p.inputValue("#moodInput"), "Leg day, wish me luck 🦵", "Edit opens with it");
+        assert.equal(await text(p, "#moodCount"), "23/29");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+        assert.equal(await p.isVisible("#moodView"), true, "Escape puts it back");
+        if (AXE) await axeClean(p, "#moodWrap");
+        noErrors(p);
+      });
+      await check(`MOOD ${px}: sample members' moods show under their names on feed cards, Online tiles and the profile (escaped), with Report on the profile; Clear removes mine`, async () => {
+        // a sample member's mood written as markup stays text
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.members.h1.mood = "<img src=x onerror=window.__pwn=1>"; db.members.h1.mood_at = new Date().toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });
+        await p.reload(); await p.waitForTimeout(1200); await go(p, "feed"); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => window.__pwn), undefined);
+        assert.equal(await p.locator("#feedList img[src=x], #onlineList img[src=x]").count(), 0);
+        const tags = await p.locator("#feedList .mood-tag").allTextContents();
+        assert.ok(tags.length > 0, "sample moods on feed cards");
+        assert.ok(tags.some((t) => t.includes("<img src=x")), tags.join(" | "));
+        const tiles = await p.locator("#onlineList .on-mood").allTextContents();
+        assert.ok(tiles.some((t) => /Chasing a bench PR/.test(t)), tiles.join(" | "));
+        const dev = p.locator("#feedList .w-card", { has: p.locator(".mood-tag", { hasText: "Chasing a bench PR" }) }).first();
+        if (await dev.count()) await dev.scrollIntoViewIfNeeded();
+        await moodShot(p, `mood-feed-${px}`);
+        // open the profile of the member whose card carries a mood
+        await p.evaluate(() => { const b = [...document.querySelectorAll("#feedList [data-member]")].find((x) => x.closest(".w-card")?.querySelector(".mood-tag")?.textContent.includes("Chasing")); b?.click(); });
+        await p.waitForSelector("#memberSheet[open]"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#memberBody .pf-mood"), /Chasing a bench PR/);
+        assert.equal(await p.isVisible("[data-mood-report]"), true);
+        const r = await p.locator("[data-mood-report]").boundingBox(); assert.ok(r.height >= 44, "a reachable Report");
+        await moodShot(p, `mood-profile-${px}`);
+        if (AXE) await axeClean(p, "#memberSheet");
+        await p.click("[data-mood-report]"); await p.waitForSelector("#reportSheet[open]");
+        assert.match(await text(p, "#rTarget"), /mood/);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(200); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+        await p.click("#moodClear"); await p.waitForTimeout(600);
+        assert.equal(await p.isVisible("#moodEdit"), true);
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.mood), null);
+        await go(p, "you"); assert.equal(await p.isVisible("#youMood"), false);
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await check(`MOOD ${px}: a mood older than 24 hours is gone everywhere (the demo answers null, as the server)`, async () => {
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.me.mood = "Yesterday's mood"; db.me.mood_at = new Date(Date.now() - 24 * 36e5 - 1000).toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });
+        await p.reload(); await p.waitForTimeout(1200); await go(p, "feed");
+        assert.equal(await p.isVisible("#moodEdit"), true, "nothing set: the field");
+        assert.ok(!(await p.locator("body").innerText()).includes("Yesterday's mood"));
+        noErrors(p);
+      });
+      if (size === "phone") await check("MOOD 390 moderation: a reported member's card shows their mood, and Clear mood clears it (Mood cleared.)", async () => {
+        await p.evaluate(async () => {
+          const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.members.h7.mood = "Sample mood to review"; db.members.h7.mood_at = new Date().toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+          const { api } = await import(new URL("js/api.js", location.href).href); await api.demoModerator(true);
+        });
+        await p.reload(); await p.waitForTimeout(1000); await go(p, "mod"); await p.waitForTimeout(600);
+        const card = p.locator("#modList .mod-card", { hasText: "Mood: Sample mood to review" }).first();
+        assert.equal(await card.count(), 1);
+        await card.scrollIntoViewIfNeeded(); await moodShot(p, "mood-moderate-390");
+        await card.locator("[data-mood-clear]").click(); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).members.h7.mood), null);
+        assert.equal(await text(p, "#toast"), "Mood cleared.");
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await p.context().close();
+    }
+    /* live: the same card calls mood_save on the server and shows what it answers */
+    await check("MOOD live: Save sends mood_save with the text, shows the server's refusal as is, and reads back the server's me", async () => {
+      const sent = [];
+      const me = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Chris Hall", level: "intermediate", stats: {}, role: "member", mood: null, mood_at: null, onboarded: true };
+      const p = await openLive(browser, "phone", "#feed", {
+        init: () => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); },
+        reply: (path, body) => {
+          if (body.action === "board") return { sessions: [], me, typed: [] };
+          if (body.action === "mood_save") { sent.push(body.mood); return body.mood === "nope" ? { __status: 400, message: "Server said no." } : { me: { ...me, mood: body.mood, mood_at: new Date().toISOString() } }; }
+          return MEMBER_EMPTY[body.action] || null;
+        },
+      });
+      await p.waitForTimeout(800);
+      if (!(await p.isVisible("#moodWrap"))) { await p.context().close(); throw new Error("the card isn't shown for a live signed-in member"); }
+      await p.fill("#moodInput", "nope"); await p.click("#moodSave"); await p.waitForTimeout(500);
+      assert.equal(await text(p, "#moodError"), "Server said no.");
+      await p.fill("#moodInput", "Back squat day"); await p.click("#moodSave"); await p.waitForTimeout(600);
+      assert.deepEqual(sent, ["nope", "Back squat day"]);
+      assert.equal(await text(p, "#moodNow"), "“Back squat day”");
+      await p.context().close();
+    });
+  }
+
+  /* ── PHOTO: gym photos, taken at the gym, stamped, screened (owner request, Dec 15) ── */
+  {
+    const CHUZE = { latitude: 33.8591, longitude: -117.9205 };   // Chuze Fitness · Fullerton (g00kt) in the directory
+    const near = { latitude: CHUZE.latitude + 0.0009, longitude: CHUZE.longitude, accuracy: 25 };   // about 100 m north
+    const STAMP = /^Chuze Fitness · Fullerton · \d\d\/\d\d\/\d{4} · \d{1,2}:\d\d (AM|PM)$/;
+    const openGeo = async (size, hash = "#feed") => {
+      const ctx = await browser.newContext({ ...sizes[size], geolocation: near, permissions: ["geolocation"] });
+      const page = await ctx.newPage();
+      page.errors = [];
+      page.on("pageerror", (e) => page.errors.push(e.message));
+      page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
+      await page.goto(URL + "/"); await page.evaluate(() => localStorage.clear());
+      await page.goto(URL + "/" + hash); await page.reload(); await page.waitForTimeout(1100);
+      await page.evaluate(() => document.querySelector("#installX")?.click());
+      return page;
+    };
+    /* a real JPEG (the browser's own encoder), with an EXIF block put in after its start: the page must drop it */
+    const photoFile = async (p) => {
+      const b64 = await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 900; c.height = 1200; const g = c.getContext("2d");
+        g.fillStyle = "#2b2824"; g.fillRect(0, 0, 900, 1200); g.fillStyle = "#f3573f"; g.fillRect(120, 500, 660, 60); return c.toDataURL("image/jpeg", 0.9).split(",")[1]; });
+      const jpg = Buffer.from(b64, "base64"), exif = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 16]), Buffer.from("Exif\0\0GPS-HOME!", "latin1").subarray(0, 14)]);
+      return { name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: Buffer.concat([jpg.subarray(0, 2), exif, jpg.subarray(2)]) };
+    };
+    const take = async (p, file) => {
+      const [chooser] = await Promise.all([p.waitForEvent("filechooser"), p.locator("[data-photo-add]:visible").first().click()]);
+      await chooser.setFiles(file); await p.waitForTimeout(1500);
+    };
+    for (const size of ["phone", "small", "desktop"]) {
+      const px = size === "phone" ? 390 : size === "small" ? 320 : 1280;
+      const p = await openGeo(size);
+      let file;
+      await check(`PHOTO ${px}: no Add a photo until At the gym at a listed gym (a sample gym has no map position); then the status panel and You offer it, quiet and 44px`, async () => {
+        await signIn(p);
+        file = await photoFile(p);
+        await go(p, "you");
+        assert.equal(await p.isVisible("#youPhotos"), true);
+        assert.equal(await count(p, "#youPhotos [data-photo-add]"), 0, "not at the gym: no button");
+        assert.match(await text(p, "#youPhotosBody"), /set your status to At the gym/);
+        await go(p, "feed");
+        await pickGym(p, "#myStatus [data-st=gym]", "", "Sample Fitness");
+        assert.equal(await count(p, "#statusPanel [data-photo-add]"), 0, "a sample gym: no photos");
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); delete db.me.place_at; localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });   // past the 10-minute wait for a new gym
+        await pickGym(p, "[data-st-change]", "Chuze Fullerton", "Chuze");
+        assert.match(await text(p, "#statusPanel"), /At Chuze Fitness · Fullerton/);
+        assert.equal(await text(p, "#statusPanel [data-photo-add]"), "Add a gym photo");
+        await go(p, "you");
+        const b = await p.locator("#youPhotos [data-photo-add]").boundingBox();
+        assert.ok(b && b.height >= 44, JSON.stringify(b));
+        assert.ok(await p.$eval("#youPhotos [data-photo-add]", (e) => e.classList.contains("btn-secondary")), "the coral stays on Log a workout");
+        const inp = await p.$eval("#photoInput", (e) => ({ type: e.type, accept: e.accept, capture: e.getAttribute("capture"), multiple: e.multiple }));
+        assert.deepEqual(inp, { type: "file", accept: "image/*", capture: "environment", multiple: false }, "the camera, not the camera roll");
+        await p.evaluate(() => document.querySelector("#youPhotos").scrollIntoView({ block: "center" })); await shot(p, `photo-you-add-${px}`);
+        await noHScroll(p);
+      });
+      await check(`PHOTO ${px}: far from the gym the photo is refused with the gym's name; a rough fix asks to step outside; nothing is added`, async () => {
+        await p.context().setGeolocation({ latitude: 34.0522, longitude: -118.2437, accuracy: 20 });
+        await take(p, file);
+        assert.equal(await p.evaluate(() => document.querySelector("#photoSheet").open), true);
+        assert.equal(await text(p, "#photoBody .form-error"), "You need to be at Chuze Fitness · Fullerton to add a photo.");
+        assert.equal(await text(p, "#photoBody [data-photo-add]"), "Take it again");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.context().setGeolocation({ ...near, accuracy: 600 });
+        await take(p, file);
+        assert.equal(await text(p, "#photoBody .form-error"), "Location too rough, step outside or try again.");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        assert.equal(await count(p, "#youPhotos .gph-thumb"), 0);
+      });
+      await check(`PHOTO ${px}: at the gym it's added with the stamp (gym · date · time), says the screen is a sample, shows in the grid; the viewer shows stamp and alt; Delete takes it away`, async () => {
+        await p.context().setGeolocation(near);
+        await take(p, file);
+        assert.match(await text(p, "#photoBody .gph-stamp"), /Chuze Fitness · Fullerton · \d\d\/\d\d\/\d{4} · \d{1,2}:\d\d (AM|PM)/);
+        assert.match(await text(p, "#photoBody"), /Added to your gym photos\. Sample: screening runs on the live site\./);
+        await shot(p, `photo-added-${px}`);
+        await noHScroll(p);
+        await p.click("#photoBody [data-close]"); await p.waitForTimeout(600);
+        assert.equal(await count(p, "#youPhotos .gph-thumb"), 1);
+        assert.equal(await text(p, "#youPhotosCount"), "1/12");
+        const alt = await p.getAttribute("#youPhotos .gph-thumb img", "alt");
+        assert.match(alt, /^Photo at Chuze Fitness · Fullerton, \d\d\/\d\d\/\d{4}$/);
+        await p.click("#youPhotos .gph-thumb"); await p.waitForSelector("#photoSheet[open]");
+        assert.equal(await text(p, "#photoTitle"), "Your photo");
+        assert.match((await text(p, "#photoBody .gph-stamp")).replace(/^Stamp: /, ""), STAMP);
+        assert.equal(await p.getAttribute("#photoBody .gph-img", "alt"), alt);
+        const img = await p.$eval("#photoBody .gph-img", (e) => ({ w: e.naturalWidth, h: e.naturalHeight, right: e.getBoundingClientRect().right }));
+        assert.ok(img.w === 900 && img.h === 1200, `re-encoded at its size: ${JSON.stringify(img)}`);
+        assert.ok(img.right <= (size === "desktop" ? 1280 : px), "fits the screen");
+        assert.equal(await count(p, "#photoBody [data-photo-report]"), 0, "no Report on my own");
+        if (size === "phone" && AXE) await axeClean(p, "#photoSheet");
+        await shot(p, `photo-viewer-${px}`);
+        await noHScroll(p);
+        await p.click("#photoBody [data-photo-del]"); await p.waitForSelector("#confirmSheet[open]");
+        await p.click("#confirmYes"); await p.waitForTimeout(700);
+        assert.equal(await count(p, "#youPhotos .gph-thumb"), 0);
+      });
+      await check(`PHOTO ${px}: a sample member's profile shows their Sample photos (drawn, no people); the viewer offers Report, which reports This photo`, async () => {
+        await go(p, "partners");
+        await p.evaluate(() => { const b = document.createElement("button"); b.dataset.member = "h1"; document.querySelector("#cards").prepend(b); b.click(); b.remove(); });
+        await p.waitForSelector("#memberSheet[open]"); await p.waitForTimeout(900);
+        assert.equal(await text(p, "#memberPhotosHead"), "Gym photos");
+        assert.equal(await count(p, "#memberPhotos .gph-thumb"), 3);
+        assert.equal(await count(p, "#memberPhotos .gph-tag"), 3, "each marked Sample");
+        assert.match(await p.getAttribute("#memberPhotos .gph-thumb img", "src"), /^data:image\/svg\+xml/);
+        await shot(p, `photo-profile-${px}`);
+        await noHScroll(p);
+        await p.click("#memberPhotos .gph-thumb"); await p.waitForSelector("#photoSheet[open]");
+        assert.match(await text(p, "#photoTitle"), /^Maya .*'s photo$/);
+        assert.match(await text(p, "#photoBody .gph-stamp"), /Sample Barbell Club · Demo City · \d\d\/\d\d\/\d{4}/);
+        await p.click("#photoBody [data-photo-report]"); await p.waitForSelector("#reportSheet[open]");
+        assert.equal(await text(p, '#rTarget [aria-checked="true"]'), "This photo");
+        await p.click('#rReason [data-v="Something else"]'); await p.click("#reportForm button[type=submit]"); await p.waitForTimeout(500);
+        assert.equal(await p.evaluate(() => document.querySelector("#reportSheet").open), false);
+        const rep = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).reports.find((r) => r.kind === "photo"));
+        assert.ok(rep && rep.subject === "sp1", JSON.stringify(rep));
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      });
+      await check(`PHOTO ${px}: no console errors`, async () => noErrors(p));
+      await p.context().close();
+    }
+    /* live: the same flow sends photo_add with the position and a stripped JPEG, and shows what the server answers */
+    await check("PHOTO live: Add a photo sends gym_id, the position and a JPEG without EXIF; the server's refusal shows its sentence and never the photo; pending says it's being checked", async () => {
+      const sent = [];
+      const me = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Chris Hall", level: "intermediate", stats: {}, role: "member", mood: null, mood_at: null, onboarded: true };
+      const st = { status: "gym", gym: "Chuze Fitness · Fullerton", gym_id: "g00kt", until: new Date(Date.now() + 80 * 60000).toISOString(), hidden: false, picked: true };
+      let answer = "refused";
+      const ctxOpts = { geolocation: near, permissions: ["geolocation"] };
+      const p = await openLive(browser, "phone", "#you", {
+        ctx: ctxOpts,
+        init: () => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); },
+        reply: (path, body) => {
+          if (body.action === "board") return { sessions: [], me, typed: [] };
+          if (body.action === "pulse") return { now: new Date().toISOString(), code: "ok", me: st, people: [], counts: { online: 0, gym: 1, spot: 0 }, inbox: null };
+          if (body.action === "photos") return { photos: [] };
+          if (body.action === "photo_add") {
+            sent.push(body);
+            if (answer === "refused") return { __status: 422, message: "This photo can't be posted. Spot Me doesn't allow nudity.", code: "refused" };
+            return { photo: { id: "p1", url: "", stamp: "Chuze Fitness · Fullerton · 12/15/2026 · 6:37 AM", place: "Chuze Fitness · Fullerton", at: "2026-12-15T14:37:00Z", alt: "Photo at Chuze Fitness · Fullerton, 12/15/2026", status: "pending" }, pending: true, message: "Your photo is being checked. It shows once it passes." };
+          }
+          return MEMBER_EMPTY[body.action] || null;
+        },
+      });
+      try {
+        await p.waitForTimeout(800); await p.evaluate(() => { location.hash = "#feed"; }); await p.waitForTimeout(400); await p.evaluate(() => { location.hash = "#you"; }); await p.waitForTimeout(900);
+        const f = await photoFile(p);
+        await take(p, f);
+        assert.equal(sent.length, 1, "one photo_add");
+        const b = sent[0];
+        assert.equal(b.gym_id, "g00kt"); assert.ok(Math.abs(b.lat - near.latitude) < 1e-6 && Math.abs(b.lng - near.longitude) < 1e-6 && b.accuracy === 25, JSON.stringify({ lat: b.lat, lng: b.lng, acc: b.accuracy }));
+        const img = Buffer.from(b.image, "base64");
+        assert.ok(img[0] === 0xff && img[1] === 0xd8, "a JPEG"); assert.ok(!img.includes(Buffer.from("Exif")) && !img.includes(Buffer.from("GPS-HOME")), "no EXIF");
+        assert.ok(!("stamp" in b) && !("taken_at" in b), "the page never sends a stamp");
+        assert.equal(await text(p, "#photoBody .form-error"), "This photo can't be posted. Spot Me doesn't allow nudity.");
+        assert.equal(await count(p, "#photoBody img"), 0, "a refused photo isn't shown");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        answer = "pending";
+        await take(p, f);
+        assert.match(await text(p, "#photoBody"), /Your photo is being checked\. It shows once it passes\./);
+        assert.match((await text(p, "#photoBody .gph-stamp")).replace(/^Stamp: /, ""), STAMP);
+        assert.deepEqual(p.errors.filter((e) => !/status of 422/.test(e)), [], "console errors (the 422 is the server's answer)");
+      } finally { await p.context().close(); }
+    });
+  }
+
+  /* CS3: the review wall (BL review-wall) and the bottom bar (BL bottom-bar) */
+  {
+    /* the wall's columns at three phases of their loop: every column covered top to bottom (BL B1, M0) */
+    const holes = (p) => p.evaluate(async () => {
+      const out = [];
+      for (const ph of [0, 0.5, 0.97]) {
+        document.querySelectorAll("#wallCols .wall-track").forEach((t) => t.getAnimations().forEach((a) => { a.currentTime = ph * a.effect.getTiming().duration; }));
+        await new Promise((r) => requestAnimationFrame(r));
+        document.querySelectorAll("#wallCols .wall-col").forEach((col, i) => {
+          const ts = [...col.querySelectorAll(".wall-track")], ty = (t) => new DOMMatrix(getComputedStyle(t).transform).m42;
+          const top = ts[0].offsetTop - col.offsetTop + ty(ts[0]), last = ts[ts.length - 1], bottom = last.offsetTop - col.offsetTop + last.offsetHeight + ty(last);
+          if (top > 1 || bottom < col.clientHeight - 1) out.push(`col ${i} at ${ph}: ${Math.round(top)}..${Math.round(bottom)} of ${col.clientHeight}`);
+        });
+      }
+      return out;
+    });
+    const wallState = (p) => p.evaluate(() => {
+      const c = document.querySelector("#wallCols"), tr = [...c.querySelectorAll(".wall-track")];
+      return { flat: c.classList.contains("is-flat"), cols: c.querySelectorAll(".wall-col").length, cards: c.querySelectorAll(".wall-card").length, tab: c.tabIndex,
+        role: c.getAttribute("role"), label: c.getAttribute("aria-label"), pause: !document.querySelector("#wallPause").hidden, tilt: !!c.querySelector(".wall-tilt"),
+        speeds: [...c.querySelectorAll(".wall-col")].map((col) => (col.firstElementChild.offsetHeight + 12) / parseFloat(col.style.getPropertyValue("--dur"))),
+        play: [...new Set(tr.map((t) => getComputedStyle(t).animationPlayState))] };
+    });
+    /* the demo's reviews cut down to n (or copied up to n, each one different) */
+    const seedReviews = (p, n) => p.evaluate((n) => {
+      const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); const base = db.reviews.filter((r) => r.outcome !== "no_show" && r.note);
+      db.reviews = Array.from({ length: n }, (_, i) => ({ ...base[i % base.length], id: "rvx" + i, note: base[i % base.length].note + (i >= base.length ? ` (${i})` : ""), at: new Date(Date.now() - i * 3600e3).toISOString() }));
+      localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+    }, n);
+    for (const size of ["phone", "small", "desktop"]) {
+      const p = await open(browser, size);
+      await check(`BL-B11 ${size} wall: as many columns as the frame shows, no holes at any point of the loop, one calm speed`, async () => {
+        const s = await wallState(p);
+        assert.equal(s.flat, false); assert.equal(s.cols, size === "desktop" ? 4 : 2, "columns");
+        assert.deepEqual(await holes(p), []);
+        assert.ok(s.speeds.every((v) => v >= 10.5 && v <= 16), "px/s " + s.speeds.map((v) => v.toFixed(1)));
+        assert.equal(s.role, "group"); assert.equal(s.label, "Recent partner reviews");
+        assert.equal(await p.$eval("#wallCols .wall-card figcaption .avatar", (a) => a.getAttribute("aria-hidden")), "true", "initials stay out of the names (M5)");
+        assert.equal(await count(p, "#wallCols .wall-card .wall-lv .dot"), await count(p, "#wallCols .wall-card .wall-lv"), "the level on its own line with its dot (B9)");
+        await noHScroll(p);
+      });
+      await check(`BL-B11 ${size} wall: 24 reviews still fill without holes at the same speed`, async () => {
+        await seedReviews(p, 24); await p.reload(); await p.waitForTimeout(1100);
+        const s = await wallState(p);
+        assert.equal(s.flat, false); assert.deepEqual(await holes(p), []);
+        assert.ok(s.speeds.every((v) => v >= 10.5 && v <= 16), "px/s " + s.speeds.map((v) => v.toFixed(1)));
+      });
+      await check(`BL-B11 ${size} wall: too few reviews for the columns → one flat row you can swipe, no tilt, no Pause`, async () => {
+        await seedReviews(p, size === "desktop" ? 5 : 2); await p.reload(); await p.waitForTimeout(1100);
+        const s = await wallState(p);
+        assert.equal(s.flat, true); assert.equal(s.tilt, false); assert.equal(s.pause, false); assert.equal(s.tab, 0, "the row takes focus");
+        assert.equal(s.cards, size === "desktop" ? 5 : 2, "each review once");
+        await seedReviews(p, 1); await p.reload(); await p.waitForTimeout(1100);
+        assert.equal((await wallState(p)).cards, 1, "one real review still shows");
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+      await check("BL-B11 wall under reduced motion: the flat row, nothing moving, every card reachable by keyboard", async () => {
+        const s = await wallState(p);
+        assert.equal(s.flat, true); assert.equal(s.tilt, false); assert.equal(s.cards, 9);
+        await p.focus("#wallCols"); const x0 = await p.$eval("#wallCols", (c) => c.scrollLeft);
+        for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowRight");
+        await p.waitForTimeout(400);
+        assert.ok(await p.$eval("#wallCols", (c) => c.scrollLeft) > x0, "arrow keys scroll the row");
+        assert.ok(await p.$eval("#wallCols", (c) => getComputedStyle(c).outlineStyle !== "none"), "a visible focus ring");
+        await noHScroll(p); await shot(p, "cs3-wall-flat-reduced");
+      });
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone");
+      await check("BL-B11 wall: Pause works by tap and by key; holding the wall pauses it; a tap never leaves it stuck", async () => {
+        assert.deepEqual((await wallState(p)).play, ["running"]);
+        await p.locator("#wallPause").scrollIntoViewIfNeeded();
+        const b = await p.$eval("#wallPause", (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
+        assert.ok(b[0] >= 44 && b[1] >= 44, "44px target " + b);
+        await p.tap("#wallPause"); await p.waitForTimeout(100);
+        assert.deepEqual((await wallState(p)).play, ["paused"]); assert.equal(await p.getAttribute("#wallPause", "aria-pressed"), "true");
+        await p.focus("#wallPause"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
+        assert.deepEqual((await wallState(p)).play, ["running"]); assert.equal(await p.getAttribute("#wallPause", "aria-pressed"), "false");
+        await p.keyboard.press("Space"); await p.waitForTimeout(100);
+        assert.deepEqual((await wallState(p)).play, ["paused"], "Space pauses too");
+        await p.keyboard.press("Space"); await p.waitForTimeout(100);
+        await p.dispatchEvent("#wallCols", "pointerdown"); await p.waitForTimeout(50);
+        assert.deepEqual((await wallState(p)).play, ["paused"], "held");
+        await p.dispatchEvent("#wallCols", "pointerup"); await p.waitForTimeout(50);
+        assert.deepEqual((await wallState(p)).play, ["running"], "let go");
+        const c = await p.$eval("#wallCols", (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+        await p.touchscreen.tap(c[0], c[1]); await p.waitForTimeout(200);
+        assert.deepEqual((await wallState(p)).play, ["running"], "a tap on the wall doesn't leave it frozen (hover is mouse-only)");
+        await p.locator("#wallPause").scrollIntoViewIfNeeded(); await shot(p, "cs3-wall-390");
+        noErrors(p);
+      });
+      await check("B7 wall: Partners and back keeps the wall as it was (not fetched again, not rebuilt)", async () => {
+        await p.evaluate(() => { document.querySelector("#wallCols .wall-track").dataset.mark = "1"; });
+        await go(p, "partners"); await go(p, "feed");
+        assert.equal(await p.$eval("#wallCols .wall-track", (t) => t.dataset.mark || ""), "1", "the same element");
+        assert.deepEqual(await holes(p), []);
+      });
+      await p.context().close();
+    }
+    {
+      /* live: the welcome shows before the reviews come (B0); one read per load, none on a return to the Feed (B7, scan #68) */
+      let n = 0, release;
+      const gate = new Promise((r) => { release = r; });
+      const person = (id, name, level) => ({ id, name, level });
+      const list = Array.from({ length: 5 }, (_, i) => ({ from: person("f" + i, ["Ana T.", "Leo B.", "Kai R.", "Mo S.", "Jo P."][i], "beginner"), about: person("a" + i, "Sam <b>O.</b>", "intermediate"),
+        outcome: "great", tags: ["on_time"], note: `Real review ${i} <img src=x onerror=alert(1)>`, at: new Date(Date.now() - i * 6e4).toISOString(), sample: false }));
+      const reply = async (_path, body) => { if (body.action !== "reviews_wall") return null; n++; await gate; return { reviews: list }; };
+      const p = await openLive(browser, "phone", "#feed", { reply });
+      await check("B0 live: the headline and Get started show while the reviews are still on their way", async () => {
+        assert.ok(await p.isVisible("#reviewWall .wall-copy [data-open-signin]"));
+        assert.equal(await p.isVisible("#wallCols"), false, "no empty frame meanwhile");
+        release(); await p.waitForTimeout(500);
+        assert.ok(await p.isVisible("#wallCols")); assert.equal(await count(p, "#wallCols .wall-card img"), 0, "escaped");
+        assert.equal(await p.isVisible("#wallNote"), false, "no Sample line on the live site");
+      });
+      await check("scan#68 B7 live: one reviews_wall per load, none when you come back to the Feed", async () => {
+        await go(p, "partners"); await go(p, "feed"); await go(p, "you"); await go(p, "feed");
+        assert.equal(n, 1, `reviews_wall ×${n}`);
+        noErrors(p);
+      });
+      await p.context().close();
+    }
+    /* the bar */
+    {
+      const ctx = await browser.newContext({ ...sizes.phone });
+      await ctx.addInitScript(() => {   // the Feed tab's width on every frame of the first 700 ms
+        window.__bn = []; const t0 = performance.now();
+        const tick = () => { const a = document.querySelector('.bottom-nav [data-view="feed"]'); if (a) window.__bn.push(Math.round(a.getBoundingClientRect().width)); if (performance.now() - t0 < 700) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      const p = await ctx.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message));
+      await p.goto(URL + "/"); await p.waitForTimeout(1200);
+      await check("BL M7 B14 bar: no animation on launch (the Feed pill is open from the first frame)", async () => {
+        const w = await p.evaluate(() => window.__bn.filter((x) => x > 0));
+        assert.ok(w.length > 5 && Math.min(...w) >= 90, "Feed widths " + w.join(","));
+      });
+      await check("BL M8 B15 B16 bar: a tap opens the label to its real width in .25 s, each icon moves once, in one direction; the press still eases", async () => {
+        const xs = await p.evaluate(() => new Promise((res) => {
+          const s = document.querySelector('.bottom-nav [data-view="sessions"]'), out = [], t0 = performance.now();
+          document.querySelector('.bottom-nav [data-view="partners"]').click();
+          const tick = () => { out.push(s.getBoundingClientRect().x); if (performance.now() - t0 < 400) requestAnimationFrame(tick); else res(out); };
+          requestAnimationFrame(tick);
+        }));
+        const d = xs.slice(1).map((x, i) => x - xs[i]).filter((v) => Math.abs(v) > 0.5);
+        assert.ok(d.every((v) => Math.sign(v) === Math.sign(d[0])), "Sessions x: " + xs.map(Math.round).join(","));
+        const t = await p.$eval('.bottom-nav [data-view="partners"]', (a) => getComputedStyle(a).transitionProperty + " " + getComputedStyle(a).transitionDuration);
+        assert.match(t, /transform/); assert.ok(!/0\.45s/.test(t), t);
+        assert.equal(await p.$eval('.bottom-nav [aria-current="page"] .bn-label > span', (s) => s.textContent), "Partners", "the label's own text (no script rewrites it)");
+      });
+      await check("BL-B19 bar: tapping the tab you're on scrolls back to the top", async () => {
+        await go(p, "feed"); await p.evaluate(() => scrollTo(0, 900)); await p.waitForTimeout(200);
+        assert.ok(await p.evaluate(() => scrollY) > 500);
+        await p.tap('.bottom-nav [data-view="feed"]'); await p.waitForTimeout(900);
+        assert.equal(await p.evaluate(() => scrollY), 0); assert.equal(await p.evaluate(() => location.hash), "#feed");
+        noErrors(p);
+      });
+      await ctx.close();
+    }
+    {
+      const p = await open(browser, "small");
+      await signIn(p);
+      await check("BL-B12 320: the current tab's label is whole, with a count on Sessions; Feed / Leaderboards / Challenges fits (B23)", async () => {
+        const whole = () => p.$eval('.bottom-nav [aria-current="page"] .bn-label > span', (s) => ({ t: s.textContent, ok: s.scrollWidth <= s.clientWidth + 0.5 && s.clientWidth > 0 }));
+        await p.evaluate(() => { const c = document.querySelector(".bottom-nav [data-todo-count]"); c.textContent = "12"; c.hidden = false; c.classList.remove("is-dot"); });
+        for (const v of ["sessions", "partners", "feed", "you"]) {
+          await go(p, v); await p.waitForTimeout(300);
+          const r = await whole(); assert.ok(r.ok, `${v}: "${r.t}" is cut`);
+          const bar = await p.$$eval(".bottom-nav > a", (as) => as.map((a) => a.getBoundingClientRect()).map((r) => [r.left, r.right]));
+          assert.ok(bar.every(([l, rr]) => l >= 0 && rr <= 320), `${v}: the bar fits ` + JSON.stringify(bar));
+        }
+        await go(p, "feed");
+        assert.ok(await p.$eval("#feedTabs", (t) => t.scrollWidth <= t.clientWidth), "the feed sections fit without scrolling inside");
+        await noHScroll(p); await shot(p, "cs3-bar-320");
+      });
+      await p.context().close();
+    }
+    {
+      const p = await open(browser, "phone");
+      await signIn(p);
+      await check("BL-B18 390: every focus stop on Partners and Sessions sits above the bar", async () => {
+        for (const v of ["partners", "sessions"]) {
+          await go(p, v); await p.evaluate(() => document.activeElement?.blur());
+          const hid = new Set();
+          for (let i = 0; i < 60; i++) {
+            await p.keyboard.press("Tab"); await p.waitForTimeout(30);
+            const r = await p.evaluate(() => {
+              const e = document.activeElement; if (!e || e === document.body || e.closest(".bottom-nav")) return null;
+              const b = e.getBoundingClientRect(), bar = document.querySelector(".bottom-nav").getBoundingClientRect();
+              return b.height && b.bottom > bar.top + 1 ? e.outerHTML.slice(0, 80) : null;
+            });
+            if (r) hid.add(r);
+          }
+          assert.deepEqual([...hid], [], `#${v}: behind the bar`);
+        }
+      });
+      await check("BL-B13 a moderator on a phone reaches #mod: a 44px Moderator queue link on You, You stays the current tab", async () => {
+        await p.evaluate(async () => { const { api } = await import(new URL("js/api.js", location.href).href); await api.demoModerator(true); });
+        await p.reload(); await p.waitForTimeout(900); await go(p, "you");
+        const r = await p.$eval("#youBadges .you-modq", (a) => ({ h: a.getBoundingClientRect().height, href: a.getAttribute("href"), t: a.textContent }));
+        assert.ok(r.h >= 44, "height " + r.h); assert.equal(r.href, "#mod"); assert.equal(r.t, "Moderator queue");
+        await shot(p, "cs3-you-moderator-390");
+        await p.tap("#youBadges .you-modq"); await p.waitForTimeout(700);
+        assert.equal(await p.evaluate(() => location.hash), "#mod"); assert.ok(await p.isVisible("#modList"));
+        assert.equal(await p.$eval('.bottom-nav [data-view="you"]', (a) => a.getAttribute("aria-current")), "page", "You is lit on #mod");
+        await p.tap('.bottom-nav [data-view="you"]'); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => location.hash), "#you", "You from #mod goes to You (not a scroll to the top)");
+        await noHScroll(p); noErrors(p);
+      });
+      await p.context().close();
+    }
   }
 
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what

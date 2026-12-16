@@ -57,9 +57,28 @@
           <div class="row"><button type="button" class="btn btn-brand" data-open-signin>Get started</button><a class="btn btn-secondary" href="#partners">Browse partners</a></div>
           <p class="small muted" id="wallNote" hidden>Sample reviews</p>
         </div>
-        <div class="wall-cols" id="wallCols" aria-label="Recent partner reviews" hidden></div>
+        <div class="wall-cols" id="wallCols" role="group" aria-label="Recent partner reviews" hidden></div>
+        <button type="button" class="wall-pause" id="wallPause" aria-pressed="false" aria-label="Pause the moving reviews" hidden><svg class="wp-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="6" width="3.5" height="12" rx="1"/><rect x="13.5" y="6" width="3.5" height="12" rx="1"/></svg><svg class="wp-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
       </div>
     </section>
+    <div class="gutter container" id="moodWrap" hidden>
+      <form class="card mood-card" id="moodForm" novalidate>
+        <div class="mood-view" id="moodView" hidden>
+          <p class="mood-now"><span class="small muted">You're feeling</span> <b id="moodNow"></b></p>
+          <button type="button" class="link-btn" id="moodEditBtn">Edit</button>
+          <button type="button" class="link-btn" id="moodClear">Clear</button>
+        </div>
+        <div class="mood-edit" id="moodEdit">
+          <div class="mood-top"><label class="label" for="moodInput">How are you feeling?</label><span class="small muted mood-count" id="moodCount" aria-live="polite">0/29</span></div>
+          <div class="mood-row">
+            <input class="field" id="moodInput" type="text" maxlength="58" autocomplete="off" enterkeyhint="done" placeholder="Leg day, wish me luck" aria-describedby="moodHint moodError">
+            <button type="submit" class="btn btn-secondary" id="moodSave">Save</button>
+          </div>
+          <p class="sr-only" id="moodHint">Up to 29 characters. Shown under your name for 24 hours.</p>
+          <p class="form-error" id="moodError" role="alert"></p>
+        </div>
+      </form>
+    </div>
     <div class="gutter container" id="installBanner" hidden>
       <div class="card install-card">
         <img src="icons/icon-192.png" alt="" width="44" height="44">
@@ -218,6 +237,7 @@
     <div class="hero hero-tight gutter container">
       <h2 class="h2" id="youName">Your progress</h2>
       <div class="row" id="youBadges"></div>
+      <p class="mood-tag" id="youMood" hidden></p>
       <p class="small muted" id="youGym" hidden></p>
       <p class="small muted" id="youRely" hidden></p>
       <div class="row"><button type="button" class="btn btn-brand" data-log>+ Log a workout</button><button type="button" class="btn btn-secondary" data-open-profile-btn>Profile, stats &amp; settings</button></div>
@@ -227,6 +247,10 @@
       <div id="youIn" class="stack" style="--stack-gap:20px" hidden>
         <div class="card demo-fill" id="demoFill" hidden><p class="small"><b>Demo:</b> your charts fill in as you log. Want to see them with six weeks of sample training in your name?</p><button type="button" class="btn btn-secondary btn-sm" id="demoFillBtn">Fill with sample history</button></div>
         <div class="tiles" id="youTiles"></div>
+        <section class="card gph-card" id="youPhotos" aria-labelledby="youPhotosHead" hidden>
+          <div class="gph-head"><h2 class="h3" id="youPhotosHead">Gym photos</h2><span class="small muted" id="youPhotosCount"></span></div>
+          <div id="youPhotosBody" class="gph-body"></div>
+        </section>
         <div class="card chart-card">
           <div class="chart-head"><h2 class="h3">Weekly totals</h2><div class="chip-row chip-row-sm" id="wkMetric" role="toolbar" aria-label="Measure"></div></div>
           <div class="chart" id="wkChart"></div>
@@ -428,6 +452,10 @@
         <span class="hint" id="prGymHint">Best matches start here. Only you see it. <button type="button" class="link-btn" id="prGymRemove" hidden>Remove</button></span></div>
       <div class="pr-row"><span class="pr-head"><b id="prTimesHead">Usual times</b><span class="pr-saved" id="prTimesSaved" role="status"></span></span>
         <div class="fr-times" id="prTimes" role="group" aria-labelledby="prTimesHead"></div></div>
+      <div class="pr-row"><label class="switch-row" id="prAlertsRow"><span><span class="pr-head"><b>Tell me about new sessions at my gym</b><span class="pr-saved" id="prAlertsSaved" role="status"></span></span><span class="hint" id="prAlertsHint">At most one a day per gym. Shows in your Sessions tab.</span></span><input type="checkbox" class="switch" id="prAlerts" aria-describedby="prAlertsHint"></label></div>
+      <div class="pr-row" id="prQuietRow" hidden><span class="pr-head"><b id="prQuietHead">Quiet hours</b><span class="pr-saved" id="prQuietSaved" role="status"></span></span>
+        <div class="pr-quiet" role="group" aria-labelledby="prQuietHead"><label class="pr-quiet-at"><span>From</span><select class="field" id="prQuietFrom"></select></label><label class="pr-quiet-at"><span>To</span><select class="field" id="prQuietTo"></select></label></div>
+        <span class="hint">Emails about new requests, asks and posts wait until these end. Changes to a session you're locked into still arrive.</span></div>
       <div class="pr-row"><span class="pr-head"><b id="prAsksHead">Who can ask me to train</b><span class="pr-saved" id="prAsksSaved" role="status"></span></span>
         <div class="seg seg-sm" id="prAsks" role="radiogroup" aria-labelledby="prAsksHead"></div></div>
       <p class="form-error" id="trainError" role="alert"></p>
@@ -461,6 +489,7 @@
       <h2 class="h2" id="frTitle0" tabindex="-1">Where do you train?</h2>
       <p class="small muted" id="frGymHint">We'll show you people at your gym first. Only you see this.</p>
       <button type="button" class="field gp-open gp-field" id="frGym" aria-haspopup="dialog" aria-describedby="frGymHint"><span class="gp-open-text"><span class="gp-label" id="frGymName">Pick your gym</span><span class="gp-open-sub" id="frGymSub">Search by name, brand or city</span></span><span class="gp-change">Change</span></button>
+      <label class="switch-row fr-alerts"><span><b>Tell me when someone posts here</b><span class="hint" id="frAlertsHint">At most one a day. Shows in your Sessions tab.</span></span><input type="checkbox" class="switch" id="frAlerts" aria-describedby="frAlertsHint"></label>
     </section>
     <section class="fr-step" data-fr="1" hidden>
       <h2 class="h2" id="frTitle1" tabindex="-1">When do you usually train?</h2>
@@ -557,6 +586,16 @@
     <div id="memberTrain" class="stack" style="--stack-gap:12px"></div>
   </div>
 </dialog>
+
+<!-- ═══ GYM PHOTO (js/portfolio.js, slice PHOTO): one photo with its stamp, or adding one; it stacks on the profile ═══ -->
+<dialog class="sheet gph-sheet" id="photoSheet" aria-labelledby="photoTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head"><h2 class="h2" id="photoTitle">Photo</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div id="photoBody" class="stack" style="--stack-gap:12px"></div>
+  </div>
+</dialog>
+<!-- the camera, opened by Add a photo: capture="environment" opens the back camera on a phone (no camera-roll picker in the UI) -->
+<input type="file" id="photoInput" class="gph-input" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" aria-label="Take a gym photo">
 
 <!-- ═══ REPORT ═══ -->
 <dialog class="sheet" id="reportSheet" aria-labelledby="reportTitle">
@@ -678,10 +717,10 @@
 
 <!-- phone navigation: a bottom tab bar, like most fitness apps -->
 <nav class="bottom-nav bn-expand" aria-label="Views">
-  <a href="#feed" data-view="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="bn-label">Feed</span></a>
-  <a href="#partners" data-view="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg><span class="bn-label">Partners</span></a>
-  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label">Sessions</span> <span class="tab-count" data-todo-count hidden></span></a>
-  <a href="#you" data-view="you" data-bottom-me><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg><span class="bn-label" data-me-label>You</span></a>
+  <a href="#feed" data-view="feed" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="bn-label"><span>Feed</span></span></a>
+  <a href="#partners" data-view="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></svg><span class="bn-label"><span>Partners</span></span></a>
+  <a href="#sessions" data-view="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="bn-label"><span>Sessions</span></span> <span class="tab-count" data-todo-count hidden></span></a>
+  <a href="#you" data-view="you" data-also="mod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg><span class="bn-label"><span>You</span></span></a>
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

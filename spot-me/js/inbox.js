@@ -9,7 +9,7 @@
 
 import { api, signedIn, viewerTz, demoRunOut, demoJump } from "./api.js";
 import { gateModel, drawGate, tickGates } from "./gate.js";
-import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, whenLabel, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn, LATE_BADGE } from "./levels.js";
+import { PRESENCE, inboxBadge, primaryOf, countdown, levelById, fmtTime, minutesIn, ymdIn, zoneTag, whenLabel, CANCEL_REASONS, isLateCancel, LOCK, lockPhase, canRunLate, canCheckIn, LATE_BADGE, repostOf } from "./levels.js";
 
 let skew = 0;
 /** The server's clock, as far as this page can tell (ms). */
@@ -413,13 +413,43 @@ export function initSessions(ctx) {
       return `<li class="nw-item" data-nid="${esc(r.id)}">${go ? `<button type="button" class="nw-go" data-sid="${esc(r.session_id || "")}" data-actor="${esc((r.actor && r.actor.id) || "")}">${inner}</button>` : `<div class="nw-go">${inner}</div>`}</li>`;
     }).join("") + (list.length > shown.length ? `<li class="feed-more"><button type="button" class="btn btn-secondary btn-sm" data-act="more-recent">Show more</button></li>` : "");
   }
+  /* Your post: my open post's own card; else, with no post of mine ahead, Repost (SPEC 5.3: one tap, and it says exactly
+     what it will do) with "Post something else" under it; with no last post, "+ Post a session" */
+  const repostNow = (b) => {
+    const n = serverNow();
+    const hostAhead = (b.locked || []).some((l) => l.role === "host" && Date.parse(l.session.starts_at) > n);
+    return hostAhead ? null : repostOf(b.last, new Date(n), viewerTz);   // posts are on this phone's clock (api.post sends it)
+  };
+  const repostLabel = (r) => `Repost: ${r.focus} · ${whenLabel(r.date, r.start_min, new Date(serverNow()), r.tz, viewerTz)} · ${r.gym}`;
   function postHtml(b, primary, empty) {
     if (b.hosting) return ctx.card(b.hosting);
     const coral = primary && primary.type === "post";
-    const btn = `<button type="button" class="btn ${coral ? "btn-brand" : "btn-secondary"}" data-post-new>+ Post a session</button>`;
-    if (empty) return `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><div class="ib-empty-acts"><a class="btn btn-primary" href="#partners">Find a partner</a>${btn}</div></li>`;
-    return `<li class="ib-post">${btn}</li>`;
+    const rp = repostNow(b);
+    const btn = rp
+      ? `<button type="button" class="btn ${coral ? "btn-brand" : "btn-secondary"} ib-repost" data-post-new data-repost>${esc(repostLabel(rp))}</button>`
+      : `<button type="button" class="btn ${coral ? "btn-brand" : "btn-secondary"}" data-post-new>+ Post a session</button>`;
+    const other = rp ? `<p class="ib-other"><button type="button" class="link-btn" data-post-other>Post something else</button></p><p class="form-error" role="alert"></p>` : "";
+    if (empty) return `<li class="empty"><h3>Nothing booked yet</h3><p class="muted small">Join a session from the board, or post your own.</p><div class="ib-empty-acts"><a class="btn btn-primary" href="#partners">Find a partner</a>${btn}</div>${other}</li>`;
+    return `<li class="ib-post">${btn}${other}</li>`;
   }
+  /* the post row's taps: Repost posts at once (the server's post rules decide; a refusal shows on the row), the others open
+     the post sheet */
+  $("#mineCards").addEventListener("click", async (e) => {
+    if (e.target.closest("[data-post-other]")) return ctx.openPost(null);
+    const b = e.target.closest("[data-post-new]"); if (!b) return;
+    if (!b.hasAttribute("data-repost")) return ctx.openPost(null);
+    const rp = box && repostNow(box); if (!rp || b.disabled) return;
+    const row = b.closest("li");
+    errIn(row, ""); b.disabled = true; b.textContent = "Posting...";
+    try {
+      await api.post(rp);
+      toast("Posted. Requests show up here.");
+      await ctx.changed();
+    } catch (err) {
+      b.disabled = false; b.textContent = repostLabel(rp);
+      if (!ctx.askName || !ctx.askName(err)) errIn(row, err.reason || err.message);
+    }
+  });
   /* the one coral (primaryOf): an open check-in's I'm here, else the first Lock in (the requests I'm passing on set aside),
      else the first Review, else Post */
   const passed = (a) => (a.type === "ask" ? passing.has(`ask|${a.ask.id}`) : a.type === "request" ? passing.has(`${a.session.id}|${a.from.id}`) : false);

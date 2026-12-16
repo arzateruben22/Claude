@@ -13,10 +13,13 @@ import { lockRules, presenceState, placeVisible, validTz, checkPresence, PRESENC
 import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpen, requestExpired, partnerState, partnerWhy, canAskAgain, canLock,
   isLateCancel, canMove, clashes, countdown, checkinWindow, canCheckIn, canRunLate, lockPhase, reviewReady, nowItem, todoOf } from "../js/levels.js";
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
+import { inQuietHours, localMin, whenFull, mailPlan, ALERT, wantsAlert } from "../js/levels.js";
 import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
 import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
 import { ASK, ASK_FOCUS, checkAsk, askExpires, askExpired } from "../js/levels.js";
 import { sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../js/levels.js";
+import { repostOf, REPOST_LEAD_MIN } from "../js/levels.js";
+import { MOOD, MOOD_MAX, checkMood, moodLive, moodLength, moodCut } from "../js/levels.js";
 import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
@@ -1089,6 +1092,133 @@ test("GC-L11 (keep) noticesFor keep: an offer is a card (keep_new, unlisted); a 
   for (const n of [...offer, ...yes]) assert.equal(noticeEmail(n, AT).policy, "never");
   assert.deepEqual(primaryOf({ answer: [{ type: "keep", from: { id: "B" }, session: { date: "2026-12-15", focus: "Legs" } }] }, [], AT), { type: "answer", id: "B" });
   assert.deepEqual(primaryOf({ answer: [{ type: "request_old", from: { id: "C" }, note: "" }] }, [], AT), { type: "answer", id: "C" });
+});
+
+
+test("LS7.1#23 inQuietHours: 22:00-07:00 in Los Angeles at 23:30, 06:59, 07:00 and 15:00 local; start = end never; 09:00-17:00 at noon; an unknown or empty zone is never quiet", () => {
+  const la = "America/Los_Angeles";   // December: UTC-8
+  assert.equal(inQuietHours(new Date("2026-12-17T07:30:00Z"), la), true, "23:30");
+  assert.equal(inQuietHours(new Date("2026-12-17T14:59:00Z"), la), true, "06:59");
+  assert.equal(inQuietHours(new Date("2026-12-17T15:00:00Z"), la), false, "07:00");
+  assert.equal(inQuietHours(new Date("2026-12-17T23:00:00Z"), la), false, "15:00 local is 23:00 UTC: not quiet on UTC's clock");
+  assert.equal(inQuietHours(new Date("2026-12-17T07:30:00Z"), la, 600, 600), false, "start equal to end");
+  assert.equal(inQuietHours(new Date("2026-12-17T20:00:00Z"), la, 540, 1020), true, "09:00-17:00 at noon");
+  for (const tz of ["", "Mars/Base", null]) assert.equal(inQuietHours(new Date("2026-12-17T07:30:00Z"), tz), false, String(tz));
+  assert.equal(localMin(new Date("2026-12-17T07:30:00Z"), la), 23 * 60 + 30);
+  assert.equal(validTz("America/Los_Angeles"), true); assert.equal(validTz(""), false); assert.equal(validTz("Mars/Base"), false);
+});
+
+test("scan#40 KNOWN#16 whenFull and every email: the calendar date and the gym's zone, never Today or Tomorrow", () => {
+  assert.equal(whenFull("2026-12-15", 1080, "America/Los_Angeles"), "Tue, Dec 15 · 6:00 PM PST");
+  assert.equal(whenFull("2026-07-15", 1080, "America/Los_Angeles"), "Wed, Jul 15 · 6:00 PM PDT");
+  assert.equal(whenFull("2026-12-15", 420, "UTC"), "Tue, Dec 15 · 7:00 AM UTC");
+  assert.equal(whenFull("2026-12-15", 420, "Mars/Base"), "Tue, Dec 15 · 7:00 AM UTC", "an unknown zone reads as UTC, named");
+  const AT = new Date("2027-05-03T20:00:00Z");   // the day before: a relative label would say Tomorrow
+  const f = { name: "Maya L.", focus: "Legs", gym: "Iron Works", date: "2027-05-04", start_min: 1080, tz: "America/Los_Angeles", minutes: 10, why: "host" };
+  for (const kind of Object.keys(NOTICE_KINDS)) {
+    const m = noticeEmail({ kind, facts: f }, AT);
+    if (m.policy === "never") continue;
+    assert.match(m.subject + " " + m.line, /Tue, May 4 · 6:00 PM PDT/, kind);
+    assert.doesNotMatch(m.subject + " " + m.line, /Today|Tomorrow/, kind);
+  }
+});
+
+test("LS7.1#27 (LK8) starts_soon and gym_new: the reminder names the host or says I'm hosting, who's coming and who's waiting; gym_new never carries the note", () => {
+  const s = { id: "s1", host_id: "H", focus: "Legs", gym: "Iron Works", gym_key: "id:g0001", date: "2027-05-04", start_min: 1080, tz: "UTC", starts_at: "2027-05-04T18:00:00.000Z", level: "advanced", note: "call me 555 0100" };
+  const rows = noticesFor("soon", { code: "ok" }, { session: s, locked: ["B", "C"], waiting: 2, names: { H: "Hana K.", B: "Ben P.", C: "Cal M." }, at: new Date("2027-05-04T16:00:00Z") });
+  assert.deepEqual(rows.map((r) => [r.to, r.kind, r.ref]), [["H", "starts_soon", "s1:1809453600"], ["B", "starts_soon", "s1:1809453600"], ["C", "starts_soon", "s1:1809453600"]]);
+  const host = noticeEmail(rows[0]), ben = noticeEmail(rows[1]);
+  assert.equal(host.subject, "Lifting Tue, May 4 · 6:00 PM UTC: Legs at Iron Works");
+  assert.match(host.line, /You're hosting\. Lifting with: Ben P\., Cal M\. Check in from 30 minutes before\. 2 people are waiting for your answer\.$/);
+  assert.match(ben.line, /Hosted by Hana K\. Lifting with: Hana K\., Cal M\./);
+  assert.doesNotMatch(ben.line, /waiting/);
+  const gym = noticesFor("alert", { code: "ok" }, { session: s, to: [{ id: "M", tz: "America/Los_Angeles" }, { id: "N", tz: "" }], names: { H: "Hana K." }, levels: { H: "advanced" }, at: new Date("2027-05-04T06:30:00Z") });
+  assert.deepEqual(gym.map((r) => [r.to, r.kind, r.ref]), [["M", "gym_new", "id:g0001:2027-05-03"], ["N", "gym_new", "id:g0001:2027-05-04"]], "the member's own day; the session's zone while theirs is unknown");
+  assert.equal(noticeLine(gym[0], 0, new Date("2027-05-04T06:30:00Z")), "New at Iron Works: Hana K. · Legs · Today 6:00 PM.");
+  assert.ok(!JSON.stringify(gym).includes("555") && !noticeEmail(gym[0]).line.includes("555"), "never the note");
+  assert.equal(noticeEmail(gym[0]).line, "Hana K. (Advanced) posted Legs · Tue, May 4 · 6:00 PM UTC.");
+});
+
+test("LS7.2#83 #84 #85 (rule) mailPlan: a quiet kind is held inside quiet hours, a now kind is sent, never-kinds, no address or emails off are none", () => {
+  const night = new Date("2026-12-17T07:00:00Z"), day = new Date("2026-12-17T15:01:00Z");   // 11:00 PM and 7:01 AM in Los Angeles
+  const m = { email: "a@x.test", email_ok: true, tz: "America/Los_Angeles", quiet_start: 1320, quiet_end: 420 };
+  assert.equal(mailPlan({ kind: "request_new" }, m, night), "held");
+  assert.equal(mailPlan({ kind: "request_new" }, m, day), "send");
+  for (const k of ["late", "session_off", "partner_out", "starts_soon"]) assert.equal(mailPlan({ kind: k }, m, night), "send", k);
+  assert.equal(mailPlan({ kind: "here" }, m, day), "none");
+  assert.equal(mailPlan({ kind: "late" }, { ...m, email_ok: false }, day), "none");
+  assert.equal(mailPlan({ kind: "late" }, { ...m, email: "" }, day), "none");
+  assert.equal(mailPlan({ kind: "gym_new" }, { ...m, tz: "" }, night), "send", "an unknown zone is never quiet");
+  assert.equal(mailPlan({ kind: "gym_new" }, { ...m, quiet_start: 0, quiet_end: 0 }, night), "send", "quiet hours switched off");
+});
+
+test("LS7.2#81 GC-S7 (rule) wantsAlert: alerts on, the same gym key (never another branch, never an empty key), near level, not the host, not banned, can join its group", () => {
+  const s = { host_id: "H", gym_key: "id:g0001", level: "intermediate", open_to: "women" };
+  const m = { id: "M", alerts_on: true, home_gym_key: "id:g0001", level: "advanced", sex: "female", banned_at: null };
+  assert.equal(wantsAlert(m, s), true);
+  assert.equal(wantsAlert({ ...m, level: null }, s), true, "no level yet");
+  for (const [why, x] of [["alerts off", { alerts_on: false }], ["another branch", { home_gym_key: "id:g0002" }], ["far level", { level: "beginner", }],
+    ["the host", { id: "H" }], ["banned", { banned_at: "2026-01-01T00:00:00Z" }], ["a man, women only", { sex: "male" }]]) {
+    if (why === "far level") { assert.equal(wantsAlert({ ...m, level: "elite" }, { ...s, level: "beginner" }), false, why); continue; }
+    assert.equal(wantsAlert({ ...m, ...x }, s), false, why);
+  }
+  assert.equal(wantsAlert({ ...m, home_gym_key: "" }, { ...s, gym_key: "" }), false, "two empty keys never match");
+  assert.deepEqual(ALERT, { fromMin: 10, toMin: 70, hostHours: 24, max: 200 });
+});
+
+/* ── repost (SPEC 5.3, D41; slice LK9) ── */
+test("LS7.1#30 repostOf: a 6:00 PM post asked at 5:00 PM → tomorrow; 3:45 PM (exactly 135 min) → today; 3:46 PM → tomorrow; 9:00 AM → today; a Test Day and none → null; never instant", () => {
+  const tz = "America/Los_Angeles";
+  const last = { gym: "Sample Barbell Club · Demo City", gym_id: null, start_min: 18 * 60, tz, focus: "Legs", level: "intermediate", partners_wanted: 2, note: "Squats", open_to: "everyone" };
+  const at = (h, m) => instantIn("2027-05-03", h * 60 + m, tz);
+  assert.equal(REPOST_LEAD_MIN, 135);
+  const a = repostOf(last, at(17, 0), tz);
+  assert.equal(a.date, "2027-05-04", "5:00 PM: one hour is too close, so tomorrow");
+  assert.deepEqual({ ...a, date: undefined }, { ...last, date: undefined, tz }, "everything else is the last post's");
+  assert.equal(repostOf(last, at(15, 45), tz).date, "2027-05-03", "exactly 135 minutes: today");
+  assert.equal(repostOf(last, at(15, 46), tz).date, "2027-05-04", "134 minutes: tomorrow");
+  assert.equal(repostOf(last, at(9, 0), tz).date, "2027-05-03");
+  assert.equal(repostOf({ ...last, focus: TEST_DAY }, at(9, 0), tz), null, "a Test Day is never reposted");
+  assert.equal(repostOf(null, at(9, 0), tz), null);
+  assert.equal(repostOf(undefined, at(9, 0), tz), null);
+  // the gym's own clock when no zone is given, and a late-night post whose today is already tomorrow in UTC
+  assert.equal(repostOf(last, at(17, 0)).date, "2027-05-04");
+  assert.equal(repostOf({ ...last, start_min: 23 * 60 + 30 }, at(20, 0), tz).date, "2027-05-03", "11:30 PM tonight, 3.5 h away");
+  for (const [h, m] of [[17, 0], [15, 45], [15, 46], [9, 0], [23, 59]]) {
+    const r = repostOf(last, at(h, m), tz), now = at(h, m);
+    assert.equal(isInstant(r.focus, instantIn(r.date, r.start_min, r.tz), now), false, `never instant at ${h}:${m}`);
+    assert.equal(checkSession(r, now).ok, true, "the server's post check takes it");
+  }
+});
+
+test("MOOD checkMood: 29 ok, 30 refused; emoji count as one (29 fit, never half of one); blank clears; one line; contact and handle words refused", () => {
+  assert.equal(MOOD_MAX, 29); assert.equal(MOOD.hours, 24);
+  assert.deepEqual(checkMood("a".repeat(29)), { ok: true, value: "a".repeat(29) });
+  assert.deepEqual(checkMood("a".repeat(30)), { ok: false, reason: "Keep it under 30 characters." });
+  assert.deepEqual(checkMood("💪".repeat(29)), { ok: true, value: "💪".repeat(29) }, "58 UTF-16 units, 29 characters");
+  assert.equal(checkMood("💪".repeat(30)).ok, false);
+  assert.equal(moodLength("💪💪"), 2); assert.equal(moodCut("💪".repeat(31)), "💪".repeat(29)); assert.equal(moodCut("ab💪c", 3), "ab💪");
+  assert.deepEqual(checkMood("hi \ud83d"), { ok: true, value: "hi" }, "a lone half of an emoji is dropped");
+  assert.equal(checkMood("👨‍👩‍👧 gym fam").value, "👨‍👩‍👧 gym fam", "a joined emoji keeps its joiners");
+  for (const v of ["", "   ", null, undefined, "​​", "\n\t"]) assert.deepEqual(checkMood(v), { ok: true, value: null }, JSON.stringify(v));
+  assert.deepEqual(checkMood("  Leg day,\n\nwish me luck "), { ok: true, value: "Leg day, wish me luck" });
+  assert.equal(checkMood("a b").value, "a b");
+  for (const [v, hit] of [["call 714 555 0134", "714 555 0134"], ["maya@gmail.com", "maya@gmail.com"], ["@mayalifts", "@mayalifts"],
+    ["see mayalifts.com", "mayalifts.com"], ["ig: maya.lifts", "ig: maya.lifts"], ["dm me", "dm me"], ["onlyfans", "onlyfans"]]) {
+    assert.deepEqual(checkMood(v), { ok: false, reason: `Take out "${hit}". Your mood is shown to other members.` }, v);
+  }
+  for (const v of ["225 x 5 today", "Snap Fitness then tacos", "Rest day 😴", "@ the gym"]) assert.equal(checkMood(v).ok, true, v);
+  assert.equal(checkMood(42).ok, false, "not text");
+});
+
+test("MOOD moodLive: shown under 24 hours, gone at 24; nothing for no mood, no time or a time far ahead", () => {
+  const at = "2027-03-01T08:00:00.000Z", t = Date.parse(at);
+  assert.equal(moodLive("Leg day", at, new Date(t)), "Leg day");
+  assert.equal(moodLive("Leg day", at, new Date(t + 24 * 36e5 - 1)), "Leg day");
+  assert.equal(moodLive("Leg day", at, new Date(t + 24 * 36e5)), null);
+  assert.equal(moodLive("Leg day", at, t + 30 * 36e5), null, "a number works as now");
+  assert.equal(moodLive("Leg day", at, new Date(t - 3600e3)), null, "set an hour in the future: not trusted");
+  assert.equal(moodLive("", at, new Date(t)), null); assert.equal(moodLive("Leg day", null, new Date(t)), null); assert.equal(moodLive("x", "nope", new Date(t)), null);
 });
 
 console.log(`levels: ${passed} tests passed`);

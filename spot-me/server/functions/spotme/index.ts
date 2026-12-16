@@ -8,11 +8,27 @@
 //                                                                                     match { score, reason } from MY settings only: Best matches);
 //                                                                                     typed: gyms members typed in (open or last 30 days).
 //                                                                                     Private sessions never; partners = locked in only
-// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id?, usual_times?, asks_from?, tz?, onboarded? } → { me }
+// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id?, usual_times?, asks_from?, tz?, onboarded?,
+//        alerts_on?, quiet_start?, quiet_end? } → { me }                            (alerts: "tell me about new sessions at my gym", LK8)
 //                                                                                     member: the home gym goes through placeFrom
 //                                                                                     (a closed id only when unchanged); a new key
 //                                                                                     is one `place` call (1 per 10 min, the first
 //                                                                                     ever exempt); "" clears it. Never shown to others
+// POST { action: "mood_save", mood }                    → { me }                     member: how I'm feeling (slice MOOD): checkMood (under 30
+//                                                                                     characters, one line, no contact details); "" or null clears it.
+//                                                                                     20 an hour. Shown for 24 hours (moodLive): under the name on feed
+//                                                                                     cards, Online rows and the profile; never to a blocked pair
+// POST { action: "photos", id }                        → { photos }                 a member's gym photos (slice PHOTO): their own (pending and
+//                                                                                     hidden ones marked), or another's shown ones; signed in only;
+//                                                                                     404 for a blocked pair; none from a banned member
+// POST { action: "photo_add", gym_id, lat, lng, accuracy, image } → { photo, pending? }   good standing (slice PHOTO): only while my
+//                                                                                     At the gym status (lifter_presence) is at that listed gym, from a fix
+//                                                                                     within 250 m that is no rougher than 250 m (photoPlace); image: a
+//                                                                                     base64 JPEG, metadata stripped here (jpegClean). The stamp is this
+//                                                                                     server's clock in the gym's time zone. 12 kept, 6 a day, paused 24 h
+//                                                                                     after 3 refusals (photoLimits). Screened before it shows (photos.ts):
+//                                                                                     422 when refused, { pending: true } when the screen can't answer yet
+// POST { action: "photo_delete", id }                   → { ok }                     the owner: the image goes from both buckets at once
 // POST { action: "post", session }                      → { session }                member: one upcoming open session each;
 //                                                                                     session.gym_id (a listed gym) or session.gym (typed),
 //                                                                                     decided by placeFrom (_shared/gyms.js)
@@ -86,17 +102,19 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
+import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, whenFull, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED, checkMood } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
-import { keepFacts, lift, lockedIds, meView as sharedMeView, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
+import { keepFacts, lift, lockedIds, meView as sharedMeView, moodOut, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
+import { PHOTO, PHOTO_TEXT, jpegClean, photoLimits, photoPlace, photoStamp, stampPlace } from "../_shared/photo-rules.js";
+import { QUARANTINE, afterRefusal, dropImage, fromB64, photoLinks, photoView, screenPhoto } from "../_shared/photos.ts";
 
 // The gym directory (js/gyms-data.js's copy), indexed once per instance on the first write that needs it.
 let gymIndex: any = null;
@@ -236,7 +254,7 @@ async function handle(req: Request): Promise<Response> {
     return { allow, live };
   }
   async function memberView(id: string) {
-    const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up").eq("id", id).maybeSingle();
+    const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up, mood, mood_at").eq("id", id).maybeSingle();
     if (!m) return null;
     const self = !!me && me.id === id;
     const link = me && !self ? await linkWith(id) : null;
@@ -275,6 +293,8 @@ async function handle(req: Request): Promise<Response> {
     return {
       id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session, place,
       can_keep: canKeepNow, keep, thread,
+      // how they're feeling (slice MOOD): while under 24 hours old; a banned member's is never shown (a blocked pair got a 404)
+      ...(m.banned_at && !self ? { mood: null, mood_at: null } : moodOut(m)),
       note: connection === "incoming" ? link?.note ?? "" : "",
       ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
       ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
@@ -484,7 +504,8 @@ async function handle(req: Request): Promise<Response> {
       actor: actor(x.actor_id), line: noticeLine(x, near, now) })).filter((x: any) => x.line);
     const news = listed.filter((x: any) => !x.read_at && noticeLine(x, 0, now)).length;
 
-    const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").order("created_at", { ascending: false }).limit(1);
+    // Repost (LK9): my most recent board post, never one moderators took down; repostOf() picks its new day, and post decides
+    const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").is("hidden_at", null).order("created_at", { ascending: false }).limit(1);
     const last = lastRows?.[0] ? { gym: lastRows[0].gym, gym_id: lastRows[0].gym_id ?? null, start_min: lastRows[0].start_min, tz: lastRows[0].tz, focus: lastRows[0].focus, level: lastRows[0].level,
       partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
     // answers waiting, plus check-ins open that I haven't done (demoInbox, identical)
@@ -523,7 +544,7 @@ async function handle(req: Request): Promise<Response> {
     const o: any = OPEN_TO.find((x: any) => x.id === openTo);
     return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
   };
-  const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`;
+  const facts = (s: any) => `${s.focus} · ${whenFull(String(s.date).slice(0, 10), s.start_min, s.tz)} · ${s.gym}`;   // emails: the date and zone (scan #40)
   // an answer (yes, no, withdraw) the database refused, in SPEC 3.2's words; name: the other person's short name
   const answerSay = async (r: any, name: string) => {
     if (r.code === "busy") return busySay(r.with);
@@ -569,9 +590,11 @@ async function handle(req: Request): Promise<Response> {
       const no = needMe() ?? await slow("profile", 30, 60); if (no) return no;
       const patch: any = {};
       // my training settings (SPEC 4.6): only what was sent is checked and saved; a bad value refuses the whole save
-      const pref = checkPrefs({ usual_times: body.usual_times, asks_from: body.asks_from, tz: body.tz, onboarded: body.onboarded });
+      const pref = checkPrefs({ usual_times: body.usual_times, asks_from: body.asks_from, tz: body.tz, onboarded: body.onboarded,
+        alerts_on: body.alerts_on, quiet_start: body.quiet_start, quiet_end: body.quiet_end });
       if (!pref.ok) return say(pref.reason);
       const pv: any = pref.value;
+      for (const k of ["alerts_on", "quiet_start", "quiet_end"]) if (pv[k] !== undefined) patch[k] = pv[k];   // alerts (LK8)
       if (pv.usual_times) patch.usual_times = pv.usual_times;
       if (pv.asks_from) patch.asks_from = pv.asks_from;
       if (pv.tz) patch.tz = pv.tz;
@@ -625,6 +648,84 @@ async function handle(req: Request): Promise<Response> {
       }
       if (Object.keys(patch).length) { await db.from("lifters").update(patch).eq("id", me.id); Object.assign(me, patch); }
       if (newPlace) await counted("place");
+      return json({ me: meView() });
+    }
+
+    case "photos": {
+      // a member's gym photos (slice PHOTO): signed-in members only (a visitor sees none); a blocked pair, either way, is a
+      // member who isn't there; a banned member's are never shown to others
+      const no0 = await reading(); if (no0) return no0;
+      if (!UUID.test(String(body.id))) return say("That member isn't here.", 404);
+      if (!me) return json({ photos: [] });
+      if ((await blockedIds()).has(body.id)) return say(CHAT_GONE, 404);
+      const self = me.id === body.id;
+      const { data: who } = self ? { data: me } : await db.from("lifters").select("id, banned_at").eq("id", body.id).maybeSingle();
+      if (!who) return say("That member isn't here.", 404);
+      if (who.banned_at && !self) return json({ photos: [] });
+      let q = db.from("lift_photos").select("*").eq("lifter_id", body.id).is("deleted_at", null);
+      q = self ? q.in("status", ["pending", "live"]) : q.eq("status", "live").is("hidden_at", null);
+      const { data: rows } = await q.order("created_at", { ascending: false }).limit(PHOTO.max);
+      const links = await photoLinks(db, rows ?? []);
+      return json({ photos: (rows ?? []).map((r: any) => photoView(r, links.get(r.path) ?? "", self)) });
+    }
+
+    case "photo_add": {
+      // slice PHOTO: taken in the app, at the gym my status shows, checked here again from what the phone sent
+      const no = needGood() ?? needName() ?? await slow("photo", 30, 60); if (no) return no;
+      const gymId = String(body.gym_id ?? "");
+      const { data: pr } = await db.from("lifter_presence").select("hidden, gym_id, gym_until").eq("lifter_id", me.id).maybeSingle();
+      if (!pr || pr.hidden || !pr.gym_until || Date.parse(pr.gym_until) <= nowMs() || !pr.gym_id) return say(PHOTO_TEXT.notAtGym, 409);
+      if (pr.gym_id !== gymId) return say(PHOTO_TEXT.wrongGym, 409);
+      const g = gyms().all.get(gymId);
+      if (!g || g.closed) return say(PHOTO_TEXT.noPlace, 409);
+      const at = photoPlace({ lat: g.lat, lng: g.lng, label: g.label }, { lat: body.lat, lng: body.lng, accuracy: body.accuracy });
+      if (!at.ok) return say(at.reason, at.code === "far" ? 403 : 400);
+      // the limits: 12 kept, 6 uploads in 24 hours (deleted and refused ones count), paused after 3 refusals
+      const since = new Date(nowMs() - PHOTO.windowHours * 36e5).toISOString();
+      const { data: recent } = await db.from("lift_photos").select("status, created_at, screened_at").eq("lifter_id", me.id).gte("created_at", since);
+      const { count: kept } = await db.from("lift_photos").select("id", { count: "exact", head: true }).eq("lifter_id", me.id).is("deleted_at", null).in("status", ["pending", "live"]);
+      const lim = photoLimits({ kept: kept ?? 0, today: (recent ?? []).length,
+        refusedAts: (recent ?? []).filter((r: any) => r.status === "refused").map((r: any) => r.screened_at ?? r.created_at) }, nowMs());
+      if (!lim.ok) return json({ message: lim.reason, code: lim.code, ...(lim.until ? { until: lim.until } : {}) }, 429);
+      // the image: a JPEG, at most PHOTO.edge on its longest side, its metadata dropped here whatever the page did
+      const raw = typeof body.image === "string" ? body.image : "";
+      if (!raw || raw.length > Math.ceil(PHOTO.maxBytes * 4 / 3) + 32) return say(PHOTO_TEXT.bad);
+      const decoded = fromB64(raw), clean = decoded ? jpegClean(decoded) : null;
+      if (!clean || clean.bytes.length > PHOTO.maxBytes || Math.max(clean.w, clean.h) > PHOTO.edge) return say(PHOTO_TEXT.bad);
+      const id = crypto.randomUUID(), path = `${me.id}/${id}.jpg`, taken = nowIso(), place = stampPlace(g);
+      const up = await db.storage.from(QUARANTINE).upload(path, clean.bytes, { contentType: "image/jpeg", upsert: false });
+      if (up.error) { console.error("photo upload", up.error); return say("Couldn't save that photo just now. Try again.", 500); }
+      const row = { id, lifter_id: me.id, gym_id: gymId, place, stamp: photoStamp(place, taken), taken_at: taken, path, bytes: clean.bytes.length, w: clean.w, h: clean.h, status: "pending" };
+      const { error } = await db.from("lift_photos").insert(row);
+      if (error) { console.error("photo row", error); await dropImage(db, [path]); return say("Couldn't save that photo just now. Try again.", 500); }
+      const st = await screenPhoto(db, row, clean.bytes);
+      if (st === "refused") { await afterRefusal(db, me.id, id); return json({ message: PHOTO_TEXT.refused, code: "refused" }, 422); }
+      const { data: saved } = await db.from("lift_photos").select("*").eq("id", id).maybeSingle();
+      const links = await photoLinks(db, [saved ?? row]);
+      return json({ photo: photoView(saved ?? row, links.get(path) ?? "", true), ...(st === "pending" ? { pending: true, message: PHOTO_TEXT.pending } : {}) });
+    }
+
+    case "photo_delete": {
+      const no = needMe() ?? await slow("photo_delete", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(PHOTO_TEXT.gone, 404);
+      const { data: r } = await db.from("lift_photos").select("id, lifter_id, path, deleted_at").eq("id", body.id).maybeSingle();
+      if (!r || r.lifter_id !== me.id || r.deleted_at) return say(PHOTO_TEXT.gone, 404);
+      await dropImage(db, [r.path]);
+      await db.from("lift_photos").update({ deleted_at: nowIso() }).eq("id", r.id);
+      return json({ ok: true });
+    }
+
+    case "mood_save": {
+      // how I'm feeling (slice MOOD): set (checkMood: one line, under 30 characters, no way to reach me) or clear.
+      // A banned member may clear theirs, never set one: it is text other members read
+      const no = needMe() ?? await slow("mood", 20, 60); if (no) return no;
+      if (body.mood !== undefined && body.mood !== null && typeof body.mood !== "string") return say("Write how you're feeling, or leave it blank to clear it.");
+      const c = checkMood(body.mood); if (!c.ok) return say(c.reason);
+      if (c.value) { const bad = needGood(); if (bad) return bad; }
+      const patch = { mood: c.value, mood_at: c.value ? nowIso() : null };
+      const { error } = await db.from("lifters").update(patch).eq("id", me.id);
+      if (error) { console.error("mood_save", error); return say("Couldn't save that just now. Try again.", 500); }
+      Object.assign(me, patch);
       return json({ me: meView() });
     }
 
@@ -1293,8 +1394,12 @@ async function handle(req: Request): Promise<Response> {
       const viewer = { home_gym_key: me.home_gym_key ?? "", home_gym_since: me.home_gym_since ?? null, gym_key: mine && (mine.status === "gym" || mine.status === "spot") ? mine.gym_key : "" };
       const rank: Record<string, number> = { spot: 0, gym: 1, online: 2 };
       const hidden = await blockedIds();
+      // how they're feeling (slice MOOD): one read for the whole list, while under 24 hours old
+      const listed = ids.filter((id: string) => !hidden.has(id));
+      const { data: moods } = listed.length ? await db.from("lifters").select("id, mood, mood_at").in("id", listed) : { data: [] };
+      const moodOf = new Map((moods ?? []).map((l: any) => [l.id, moodOut(l).mood]));
       const people = (r.people ?? []).filter((p: any) => !hidden.has(p.id)).map((p: any) => {
-        const base = { id: p.id, name: shortName(p.display_name), level: p.level ?? null };
+        const base = { id: p.id, name: shortName(p.display_name), level: p.level ?? null, mood: moodOf.get(p.id) ?? null };
         return placeVisible(viewer, p, { connected: connected.has(p.id), partner: partner.has(p.id) }, nowDate())
           ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id ?? null, until: p.until }
           : { ...base, status: "online", gym: "", until: null };

@@ -289,7 +289,7 @@ await test("--apply sends the expected calls, in order, with the right shapes", 
   // Written out by hand (schema.sql's last seven lines, uncommented, this project's address filled in). If schema.sql's
   // block changes, change this too: that is the point of writing it out.
   assert.equal(q[5].query, [
-    "select cron.schedule('spotme-reminders', '7 * * * *', $$",
+    "select cron.schedule('spotme-reminders', '*/10 * * * *', $$",
     "  select net.http_post(",
     `    url := '${BASE}/functions/v1/spotme-reminders',`,
     "    headers := jsonb_build_object('Content-Type', 'application/json',",

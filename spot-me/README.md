@@ -54,7 +54,7 @@ index.html, css/, js/              the site (js/config.js: blank = demo mode)
 server/schema.sql                  the database (the one migration)
 server/functions/spotme/           board, profile/stats, post/edit/delete, join/leave, report, connections, calendar link
 server/functions/spotme-train/     workouts, feed, spots, comments, leaderboards, messages, reports, moderation, settings, account deletion
-server/functions/spotme-reminders/ hourly reminder emails (pg_cron)
+server/functions/spotme-reminders/ reminders, gym alerts, held email, purge (pg_cron, every 10 minutes)
 server/functions/spotme-calendar/  private .ics feed per member
 server/functions/_shared/          guard, mail, cron, calendar, and the three shared rule files
 scripts/test-levels.mjs            rule tests;  server/scripts/test-spotme.mjs, test-train.mjs  function tests

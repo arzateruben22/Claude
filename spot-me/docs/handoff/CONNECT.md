@@ -116,6 +116,13 @@ recognises a SHA-256 of the value and otherwise sends the same value again. Supa
 5. Optional: point the domain at the Worker (Workers → spot-me → Settings → Domains & Routes → Add custom domain) and
    update `SITE_URL` and the auth redirect URLs.
 
+## Photo screening (AWS Rekognition): needs the owner's keys
+
+Gym photos stay "being checked" until these are set. AWS console → IAM → a new user with one inline policy allowing only
+`rekognition:DetectModerationLabels` → **Security credentials → Create access key**. The owner adds `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY` and optionally `AWS_REGION` (default `us-west-2`) as Supabase **Edge Functions → Secrets**
+themselves; never in chat or the repo. Pending photos are re-screened by the reminders cron.
+
 ## Later
 
 - **Web Push:** generate VAPID keys (`npx web-push generate-vapid-keys`); the public key goes in `js/config.js`, the private

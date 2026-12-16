@@ -81,7 +81,6 @@ alter table lifters drop constraint if exists lifters_home_gym_ref;
 alter table lifters add constraint lifters_home_gym_ref check (length(home_gym_key) <= 72 and (
      (home_gym_id is null and (home_gym_key = '' or home_gym_key ~ '^tx:.'))
   or (home_gym_id is not null and home_gym_id ~ '^g[0-9a-z]{4}$' and home_gym_key = 'id:' || home_gym_id)));
-create index if not exists lifters_home_gym on lifters (home_gym_key);   -- plain for now; the alerts slice narrows it
 
 -- ── who asked to join, and who is locked in (written only by the lift_ functions below, I9) ──
 create table if not exists lift_partners (
@@ -288,6 +287,13 @@ alter table lifters       add column if not exists role text not null default 'm
 alter table lifters drop constraint if exists lifters_role_check;   -- the column added above came without its check (scan #129)
 alter table lifters add constraint lifters_role_check check (role in ('member', 'moderator'));
 alter table lifters       add column if not exists show_on_sex_boards boolean not null default false;
+-- How I'm feeling (slice MOOD): one line under the name, under 30 characters (checkMood in _shared/levels.js counts code
+-- points, as char_length does), set and cleared only by the mood_save action. Shown while mood_at is under 24 hours old
+-- (moodLive): the edge functions send null after that, so an old mood never leaves the server. RLS unchanged.
+alter table lifters add column if not exists mood    text;
+alter table lifters add column if not exists mood_at timestamptz;
+alter table lifters drop constraint if exists lifters_mood_check;
+alter table lifters add constraint lifters_mood_check check (mood is null or (char_length(mood) between 1 and 29 and mood !~ '[\r\n]'));
 alter table lift_connections add column if not exists session_id uuid references lift_sessions (id) on delete set null;
 alter table lift_connections add column if not exists ended_at timestamptz;
 alter table lift_connections drop constraint if exists lift_connections_status_check;
@@ -310,7 +316,7 @@ alter table lift_sessions add constraint lift_sessions_focus_check check (focus 
 alter table lift_sessions drop constraint if exists lift_sessions_partners_wanted_check;
 alter table lift_sessions add constraint lift_sessions_partners_wanted_check check (partners_wanted between 1 and 12);
 alter table lift_reports drop constraint if exists lift_reports_subject_type_check;
-alter table lift_reports add constraint lift_reports_subject_type_check check (subject_type in ('session', 'lifter', 'workout', 'comment', 'message'));
+alter table lift_reports add constraint lift_reports_subject_type_check check (subject_type in ('session', 'lifter', 'workout', 'comment', 'message', 'photo'));
 -- names made from an email before the fix (scan #0): the old fallback was the address's local part, cut to 40 characters.
 -- Those members become "Member" and are asked for a name before they join, connect or message. Runs once in effect:
 -- after it, no name equals its email's local part unless a member typed it in themselves since (then it asks again).
@@ -440,6 +446,9 @@ alter table lifters add column if not exists onboarded_at  timestamptz;         
 alter table lifters add column if not exists alerts_on     boolean not null default false;    -- "tell me about new sessions at my gym"
 alter table lifters add column if not exists quiet_start   int not null default 1320 check (quiet_start between 0 and 1439);   -- 10:00 PM
 alter table lifters add column if not exists quiet_end     int not null default 420  check (quiet_end between 0 and 1439);     -- 7:00 AM
+-- the cron's alert lookup (LK8, SPEC 1.3): members with alerts on at a gym. Re-created narrowed (it was plain before alerts)
+drop index if exists lifters_home_gym;
+create index lifters_home_gym on lifters (home_gym_key) where alerts_on and home_gym_key <> '';
 alter table lifters add column if not exists asks_from     text not null default 'everyone' check (asks_from in ('everyone', 'connections', 'nobody'));
 alter table lifters add column if not exists shows_up      boolean not null default false;    -- the only reliability fact that ever leaves the server
 alter table lifters add column if not exists rely          jsonb not null default '{}'::jsonb; -- { kept, late, no_show, counted, partners, at }: moderators only
@@ -574,6 +583,48 @@ alter table lift_asks        enable row level security;
 alter table lift_notices     enable row level security;
 alter table lift_blocks      enable row level security;
 revoke all on lift_blocks from anon, authenticated;
+
+-- ── gym photos (slice PHOTO): a portfolio of up to 12 photos, taken in the app at the gym the member's At the gym status
+-- shows. Only the spotme function writes it (photo_add, photo_delete), and the cron (screening a pending photo again).
+-- place and stamp are the server's ("Chuze · Fullerton · 12/15/2026 · 6:37 AM", the gym's time zone, server time); the
+-- page never sends them. status: pending (in the private quarantine bucket, waiting for the screen), live (passed, copied
+-- to the photos bucket), refused (the image deleted; the row stays for the 24-hour counts). deleted_at: the owner deleted
+-- it (the image goes at once; the row keeps the day's count honest). hidden_at: three reports, or a moderator. ──
+create table if not exists lift_photos (
+  id           uuid primary key default gen_random_uuid(),
+  lifter_id    uuid not null references lifters (id) on delete cascade,
+  gym_id       text not null check (gym_id ~ '^g[0-9a-z]{4}$'),
+  place        text not null check (length(place) between 1 and 80),
+  stamp        text not null check (length(stamp) between 1 and 120),
+  taken_at     timestamptz not null default now(),
+  path         text not null check (length(path) <= 120),
+  bytes        int not null default 0 check (bytes between 0 and 2000000),
+  w            int check (w between 1 and 4096),
+  h            int check (h between 1 and 4096),
+  status       text not null default 'pending' check (status in ('pending', 'live', 'refused')),
+  verdict      text not null default '' check (length(verdict) <= 80),
+  tries        int not null default 0,
+  screened_at  timestamptz,
+  hidden_at    timestamptz,
+  deleted_at   timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index if not exists lift_photos_owner on lift_photos (lifter_id, created_at desc);
+create index if not exists lift_photos_pending on lift_photos (created_at) where status = 'pending';
+alter table lift_photos enable row level security;
+revoke all on lift_photos from anon, authenticated;
+
+-- The two buckets, both private: no storage policy names them, so only the service role (the edge functions) can read or
+-- write; members get signed links that last an hour. JPEG only, under 1 MB. Supabase only: a plain Postgres has no
+-- storage schema, and this block then does nothing.
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('photos-quarantine', 'photos-quarantine', false, 1000000, array['image/jpeg']),
+             ('photos', 'photos', false, 1000000, array['image/jpeg'])
+      on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+  end if;
+end $$;
 
 -- ── the writes that must not race ──
 drop function if exists lift_post(uuid, jsonb);
@@ -1120,6 +1171,19 @@ begin
   return jsonb_build_object('requests', reqs, 'asks', asks);
 end $$;
 
+-- The cron's purge of the function-owned tables (LK8, SPEC 3.6 step 6): running-late notes 30 days after they were sent, and
+-- presence rows not seen for 30 days (a member who comes back starts hidden again, as on day one). { late, presence }
+create or replace function lift_purge(p_rules jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a int; b int;
+begin
+  delete from session_late where at < now() - interval '30 days';
+  get diagnostics a = row_count;
+  delete from lifter_presence where seen_at < now() - interval '30 days';
+  get diagnostics b = row_count;
+  return jsonb_build_object('late', a, 'presence', b);
+end $$;
+
 -- One member blocks another (GC part D, slice G6). Silent: their connection ends (accepted → ended, pending → withdrawn),
 -- pending asks between them are withdrawn, every request or lock between them in a session not yet started ends with
 -- end_code 'blocked' and never late, and a private session left with nobody locked in is off.
@@ -1212,22 +1276,23 @@ revoke all on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(u
   lift_lock(uuid, uuid, uuid, jsonb), lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean), lift_call_off(uuid, uuid, text, jsonb),
   lift_edit(uuid, uuid, jsonb, jsonb), lift_checkin(uuid, uuid, boolean, jsonb), lift_late(uuid, uuid, int, jsonb),
   lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb),
-  lift_block(uuid, uuid)
+  lift_block(uuid, uuid), lift_purge(jsonb)
   from public, anon, authenticated;
 grant execute on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(uuid, timestamptz, uuid, int),
   lift_clear_offers(uuid, timestamptz, uuid, int), lift_post(uuid, jsonb, jsonb), lift_join(uuid, uuid, jsonb, timestamptz),
   lift_lock(uuid, uuid, uuid, jsonb), lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean), lift_call_off(uuid, uuid, text, jsonb),
   lift_edit(uuid, uuid, jsonb, jsonb), lift_checkin(uuid, uuid, boolean, jsonb), lift_late(uuid, uuid, int, jsonb),
   lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb),
-  lift_block(uuid, uuid)
+  lift_block(uuid, uuid), lift_purge(jsonb)
   to service_role;
 
--- ── hourly reminders (pg_cron + pg_net, as in Lumevina). scripts/setup-supabase.mjs schedules the block below as written.
--- It becomes '*/10 * * * *' (C16: requests close on the hour a member chose, held emails don't wait an hour) in the same
--- slice that teaches spotme-reminders the sweep and the 10-minute windows (LK8); until then the function's windows are hourly.
+-- ── the cron, every 10 minutes (pg_cron + pg_net, as in Lumevina; C16: requests close on the hour a member chose, held
+-- emails don't wait an hour, alerts go out 10 to 70 minutes after a post). scripts/setup-supabase.mjs schedules the block
+-- below as written. spotme-reminders runs its steps in order: sweep, gym alerts, reminders, reconcile, deliver held email,
+-- Shows up, key old typed gyms, late exits by Block, purge.
 -- Fill in the project ref and store CRON_KEY in Vault first:
 --   select vault.create_secret('<the same value as the CRON_KEY function secret>', 'spotme_cron_key');
--- select cron.schedule('spotme-reminders', '7 * * * *', $$
+-- select cron.schedule('spotme-reminders', '*/10 * * * *', $$
 --   select net.http_post(
 --     url := 'https://<project-ref>.supabase.co/functions/v1/spotme-reminders',
 --     headers := jsonb_build_object('Content-Type', 'application/json',

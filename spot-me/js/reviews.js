@@ -226,26 +226,73 @@ export function initReviews(ctx) {
   });
 
   /* ── the signed-out Feed: a slow 3D wall of real reviews ── */
+  /* B7 + scan #68: one fetch, kept a few minutes (the server limits this read per address); a failed read keeps what
+     showed. The wall is rebuilt only when the list or its column count changes, so a return to the Feed doesn't restart it. */
+  const WALL_MS = 5 * 60 * 1000;
+  const wall = { list: null, at: 0, p: null, key: "" };
+  function wallList() {
+    if (wall.list && Date.now() - wall.at < WALL_MS) return Promise.resolve(wall.list);
+    wall.p ||= api.reviewsWall().then((r) => { wall.list = (r && r.reviews) || []; wall.at = Date.now(); return wall.list; },
+      () => wall.list || []).finally(() => { wall.p = null; });
+    return wall.p;
+  }
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   async function drawWall() {
     const box = $("#reviewWall"); if (!box) return;
     if (signedIn()) { box.hidden = true; return; }
-    let list = [];
-    try { list = (await api.reviewsWall()).reviews; } catch (_e) { /* the welcome still works without it */ }
-    box.hidden = false;
-    const cols = $("#wallCols");
-    if (list.length < 3) { cols.hidden = true; return; }
-    cols.hidden = false;
-    const card = (x) => {
-      const l = x.about.level && levelById(x.about.level);
-      return `<figure class="wall-card"><blockquote>“${esc(x.note)}”</blockquote>
-        <figcaption><span class="avatar">${esc(initials(x.from.name))}</span><span><b>${esc(x.from.name)}</b><span class="small muted">about ${esc(x.about.name)}${l ? ` · ${esc(l.name)}` : ""}</span></span></figcaption>
-        <div class="wall-tags">${x.tags.slice(0, 2).map((t) => `<span>${esc(tagName(t))}</span>`).join("")}${x.sample ? `<span class="is-sample">Sample</span>` : ""}</div></figure>`;
-    };
-    const n = 4, split = Array.from({ length: n }, (_, i) => list.filter((_x, j) => j % n === i));
-    split.forEach((c, i) => { if (!c.length) split[i] = list.slice(i, i + 3); });
-    cols.innerHTML = `<div class="wall-tilt">${split.map((c, i) => `<div class="wall-col${i % 2 ? " is-rev" : ""}" style="--dur:${34 + i * 5}s"><div class="wall-track">${c.map(card).join("")}</div><div class="wall-track" aria-hidden="true">${c.map(card).join("")}</div></div>`).join("")}</div>`;
-    $("#wallNote").hidden = LIVE;
+    box.hidden = false;                                  // B0: the headline and Get started never wait for the reviews
+    const list = await wallList();
+    if (signedIn()) { box.hidden = true; return; }       // signed in while it loaded
+    buildWall(list);
   }
+  const wallCard = (x) => {
+    const l = x.about.level && levelById(x.about.level);
+    return `<figure class="wall-card"><blockquote>“${esc(x.note)}”</blockquote>
+      <figcaption><span class="avatar" aria-hidden="true">${esc(initials(x.from.name))}</span><span><b>${esc(x.from.name)}</b><span class="small muted">about ${esc(x.about.name)}</span>${l ? `<span class="wall-lv small muted"><span class="dot ${esc(l.id)}" aria-hidden="true"></span>${esc(l.name)}</span>` : ""}</span></figcaption>
+      <div class="wall-tags">${x.tags.slice(0, 2).map((t) => `<span>${esc(tagName(t))}</span>`).join("")}${x.sample ? `<span class="is-sample">Sample</span>` : ""}</div></figure>`;
+  };
+  function buildWall(list) {
+    const cols = $("#wallCols"), pause = $("#wallPause");
+    $("#wallNote").hidden = LIVE;
+    if (!list.length) { cols.hidden = true; pause.hidden = true; wall.key = ""; return; }
+    cols.hidden = false;
+    if (!cols.offsetParent) return;                      // the Feed is hidden: nothing to measure; checked again on the next route to it
+    // M0: only as many columns as the frame shows; M1: flat for reduced motion or too few reviews to fill them
+    const w = cols.clientWidth, n = w < 460 ? 2 : w < 560 ? 3 : 4;
+    const flat = reduced.matches || list.length < 2 * n;
+    const key = `${n}|${flat}|${JSON.stringify(list.map((x) => [x.at, x.from.id, x.about.id, x.note, x.tags, x.sample]))}`;
+    if (key === wall.key) return;
+    wall.key = key;
+    cols.classList.toggle("is-flat", flat);
+    pause.hidden = flat;
+    if (flat) {
+      cols.tabIndex = 0;                                 // a keyboard scrolls the row
+      cols.innerHTML = list.map(wallCard).join("");
+      return;
+    }
+    cols.removeAttribute("tabindex");
+    const split = Array.from({ length: n }, (_, i) => list.filter((_x, j) => j % n === i));
+    cols.innerHTML = `<div class="wall-tilt">${split.map((c, i) => `<div class="wall-col${i % 2 ? " is-rev" : ""}"><div class="wall-track">${c.map(wallCard).join("")}</div></div>`).join("")}</div>`;
+    // M0 + B1: enough copies to cover the column at every point of the loop; M4 + B4: one calm speed (11-15.5 px/s)
+    cols.querySelectorAll(".wall-col").forEach((col, i) => {
+      const first = col.firstElementChild, h = first.offsetHeight + 12, need = Math.ceil(col.clientHeight / h) + 1;
+      for (let k = 1; k < need; k++) { const c = first.cloneNode(true); c.setAttribute("aria-hidden", "true"); col.append(c); }
+      col.style.setProperty("--dur", (h / (11 + i * 1.5)).toFixed(1) + "s");
+    });
+  }
+  /* M2: Pause for a phone and a keyboard; holding the wall pauses it too */
+  $("#wallPause")?.addEventListener("click", (e) => {
+    const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(on)); $("#reviewWall .wall").classList.toggle("is-paused", on);
+  });
+  const held = (on) => () => $("#wallCols").classList.toggle("is-held", on);
+  $("#wallCols")?.addEventListener("pointerdown", held(true));
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => $("#wallCols")?.addEventListener(t, held(false)));
+  /* a new width (rotation, a resized window) or a change to reduced motion: rebuilt only if the columns or the mode change */
+  let wallRsz = 0;
+  const rewall = () => { if (wall.list && !$("#reviewWall").hidden) buildWall(wall.list); };
+  addEventListener("resize", () => { clearTimeout(wallRsz); wallRsz = setTimeout(rewall, 200); });
+  reduced.addEventListener?.("change", rewall);
 
   return { drawToReview, setPrimary, memberReviews, drawWall, start };
 }

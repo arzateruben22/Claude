@@ -637,4 +637,77 @@ await test("C22 (demo) review answers can_keep: true after training, false once 
   assert.equal((await api.review(dev.id, "h2", { outcome: "good", tags: [], note: "" })).can_keep, false, "Dev is already my partner");
 });
 
+
+/* ── alerts (LK8) ── */
+await test("LS e2e (LK8) GC Δ L18 alerts on with a sample home gym: Kai posts there a moment later and Recently says New at …; once a day; a real home gym saves and says samples only post at sample gyms", async () => {
+  await fresh(); await settled();
+  let r = await api.saveProfile({ home_gym_id: "s0002", home_gym: "", alerts_on: true });
+  assert.equal(r.me.alerts_on, true); assert.equal(r.note, undefined);
+  assert.deepEqual([r.me.quiet_start, r.me.quiet_end, r.me.mail], [1320, 420, false], "the demo sends no email: quiet hours stay hidden");
+  await wait(150); await api.board();
+  const ls1 = await lines();
+  assert.ok(ls1.some((l) => /^New at Sample Fitness · Demo City: Kai M\. · Upper · Tomorrow 6:00 PM/.test(l)), ls1.join(" | "));
+  const kai = (await api.board()).sessions.find((s) => s.host.id === "h8");
+  assert.ok(kai && kai.gym_id === "s0002" && kai.level === "intermediate", "his post is on the board, at my gym and level");
+  // off and on again the same day: no second post, no second line
+  await api.saveProfile({ alerts_on: false }); await api.saveProfile({ alerts_on: true });
+  await wait(150); await api.board();
+  assert.equal((await lines()).filter((l) => /^New at /.test(l)).length, 1, "one a day per gym");
+  await assert.rejects(api.saveProfile({ quiet_start: 1500 }), /Pick a time for quiet hours\./);
+  // a real gym: the switch saves, nobody posts
+  await fresh(); await settled();
+  r = await api.saveProfile({ home_gym_id: "g0050", home_gym: "", alerts_on: true });   // a real listed gym
+  assert.deepEqual([r.me.alerts_on, r.me.home_gym_key], [true, "id:g0050"]);
+  assert.equal(r.note, "Sample members only post at sample gyms in the demo.");
+  await wait(150); await api.board();
+  assert.ok(!(await lines()).some((l) => /^New at /.test(l)));
+  // quiet hours save when the page shows them (a test flag stands in for a server with email)
+  ls.set("spotme.demo.mail", "1");
+  r = await api.saveProfile({ quiet_start: 1380, quiet_end: 360 });
+  assert.deepEqual([r.me.quiet_start, r.me.quiet_end, r.me.mail], [1380, 360, true]);
+  ls.delete("spotme.demo.mail");
+});
+
+await test("LS e2e#19 (demo half) repost: sessions().last is my newest board post (a hidden one never); repostOf posts it as a request session; then Your post is it and a second repost is refused", async () => {
+  await fresh();
+  const { repostOf } = await import("../js/levels.js");
+  assert.equal((await api.sessions()).last, null, "no post yet: no Repost");
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const day = ymdIn(new Date(Date.now() + 3 * 864e5), tz);
+  const first = await api.post({ level: "intermediate", gym: "Sample Barbell Club · Demo City", gym_id: "s0001", date: day, start_min: 18 * 60, focus: "Legs", partners_wanted: 1, note: "Squats", open_to: "everyone" });
+  await api.remove(first.session.id);
+  const d = db(); const s = d.sessions.find((x) => x.id === first.session.id); assert.ok(s);
+  const last = (await api.sessions()).last;
+  assert.deepEqual([last.focus, last.gym, last.start_min, last.note], ["Legs", "Sample Barbell Club · Demo City", 18 * 60, "Squats"]);
+  const input = repostOf(last, new Date(), tz);
+  const r = await api.post(input);
+  assert.equal(r.session.instant, false, "never instant");
+  assert.equal((await api.sessions()).hosting.id, r.session.id);
+  await assert.rejects(api.post(repostOf(last, new Date(), tz)), /already have an open session/);
+  // a post moderators hid is never offered again
+  const d2 = db(); const h = d2.sessions.find((x) => x.id === r.session.id); h.hidden = true; h.focus = "Push"; put(d2);
+  assert.notEqual((await api.sessions()).last.focus, "Push");
+});
+
+await test("PHOTO (demo) the same rules as the server: no photo unless At the gym at that listed gym; a sample gym has no position; too far is refused; sample members' photos are drawn and marked Sample; three reports hide one", async () => {
+  await fresh();
+  const notAt = /Set your status to At the gym first/;
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), notAt);
+  await api.pulse({ set: "gym", gym_id: "s0001" });
+  await assert.rejects(api.photoAdd({ gym_id: "s0001", lat: 1, lng: 1, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), /no map position/);
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), /not the gym your status shows/);
+  const d = db(); delete d.me.place_at; put(d);
+  await api.pulse({ set: "gym", gym_id: "g00kt" });
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 34.05, lng: -118.24, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), /You need to be at Chuze Fitness · Fullerton to add a photo\./);
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 900, image: { size: 1000, type: "image/jpeg" } }), /Location too rough/);
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 10, image: { size: 5e6, type: "image/jpeg" } }), /didn't come through/);
+  const maya = (await api.photos("h1")).photos;
+  assert.equal(maya.length, 3); assert.ok(maya.every((p) => p.sample && /^data:image\/svg\+xml/.test(p.url) && /^Photo at Sample /.test(p.alt)));
+  assert.equal(maya[0].status, undefined, "another member's photos carry no status");
+  for (const who of ["h2", "h3"]) { const x = db(); x.reports.push({ id: "r-" + who, kind: "photo", subject: maya[0].id, reason: "Something else", text: "", at: new Date().toISOString(), reporter: who, count: 1, status: "open" }); put(x); }
+  await api.report("photo", maya[0].id, "Something else", "");
+  assert.equal((await api.photos("h1")).photos.length, 2, "three reports hide it");
+  await assert.rejects(api.report("photo", maya[0].id, "Something else", ""), /That photo is gone/);
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

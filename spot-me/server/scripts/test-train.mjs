@@ -331,7 +331,7 @@ await test("LK5 review: log_workout and settings_save answer the same me as the 
     const r = await call("log_workout", { workout: lift(40, 5, { visibility: "only_me" }) }, "tok-c");
     assert.equal(r.status, 200, r.message);
     assert.deepEqual([r.me.shows_up, r.me.kept], [true, 5]);
-    assert.deepEqual(Object.keys(r.me).sort(), ["asks_from", "contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "name", "onboarded", "role", "sex", "sex_boards", "shows_up", "stats", "usual_times"]);
+    assert.deepEqual(Object.keys(r.me).sort(), ["alerts_on", "asks_from", "contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "mail", "mood", "mood_at", "name", "onboarded", "quiet_end", "quiet_start", "role", "sex", "sex_boards", "shows_up", "stats", "usual_times"]);
     const s = await call("settings_save", { email_ok: true }, "tok-c");
     assert.deepEqual([s.me.shows_up, s.me.kept], [true, 5]);
     assert.ok(!/rely|no_show|counted/.test(JSON.stringify([r.me, s.me])), "the counts stay on the server");
@@ -564,6 +564,82 @@ await test("scan#7 a cancel stamped after the start (from before delete refused 
   assert.deepEqual(await names(), ["Pia L."]);
   s.cancelled_at = new Date(Date.parse(s.starts_at) - 6e4).toISOString();
   assert.deepEqual(await names(), [], "called off before it started: off the board");
+});
+
+await test("MOOD feed: a workout's author carries their mood under a day old; null after 24 hours, for a blocked pair and for a banned author", async () => {
+  db.tables.request_log = [];
+  const w = await call("log_workout", { workout: lift(90, 5, { title: "Mood day" }) }, "tok-c");
+  assert.equal(w.status, 200, w.message);
+  const row = db.tables.lifters.find((l) => l.id === C);
+  Object.assign(row, { mood: "Leg day, wish me luck", mood_at: new Date(Date.now() - 36e5).toISOString() });
+  const author = async (tok) => ((await call("feed", {}, tok)).workouts.find((x) => x.title === "Mood day") || {}).author;
+  assert.deepEqual(await author("tok-a"), { id: C, name: "Cal F.", level: "intermediate", mood: "Leg day, wish me luck" });
+  assert.equal((await author()).mood, "Leg day, wish me luck", "a visitor reads it beside the name");
+  (db.tables.lift_blocks ??= []).push({ blocker_id: C, blocked_id: A, created_at: new Date().toISOString() });
+  assert.equal((await author("tok-a")).mood, null, "they blocked me: no mood");
+  db.tables.lift_blocks = db.tables.lift_blocks.filter((x) => x.blocker_id !== C);
+  row.mood_at = new Date(Date.now() - 24 * 36e5 - 1000).toISOString();
+  assert.equal((await author("tok-a")).mood, null, "older than 24 hours");
+  row.mood_at = new Date().toISOString(); row.banned_at = new Date().toISOString();
+  assert.equal((await author("tok-c")).mood, null, "banned (their own feed still lists it)");
+  row.banned_at = null;
+  // reported: the moderator's card shows the mood as stored, and Hide it clears it
+  (db.tables.lift_reports ??= []).push({ id: "9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e9e", reporter_id: A, subject_type: "lifter", subject_id: C, reason: "Something else", details: "", status: "open", created_at: new Date().toISOString() });
+  const q = (await call("mod_reports", {}, "tok-m")).reports.find((x) => x.id === "9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e9e");
+  assert.equal(q.subject.body, "Mood: Leg day, wish me luck"); assert.equal(q.subject.mood, true);
+  assert.equal((await call("mod_resolve", { id: "9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e9e", outcome: "actioned", hide: true }, "tok-m")).status, 200);
+  assert.deepEqual([row.mood, row.mood_at], [null, null], "Hide it clears the mood");
+  db.tables.lift_reports = db.tables.lift_reports.filter((x) => x.subject_id !== C);
+  db.tables.request_log = [];
+});
+
+await test("PHOTO report: a shown photo of another member's; three reports hide it; moderators see it with its stamp and image; Dismiss puts it back; a ban reaches its owner", async () => {
+  db.tables.request_log = [];
+  const P = "abababab-abab-4bab-8bab-abababababab", path = `${C}/${P}.jpg`;
+  const row = { id: P, lifter_id: C, gym_id: "g00pb", place: "EoS Fitness · Anaheim", stamp: "EoS Fitness · Anaheim · 12/15/2026 · 6:37 AM", taken_at: "2026-12-15T14:37:00Z", path, status: "live", hidden_at: null, deleted_at: null };
+  (db.tables.lift_photos ??= []).push(row);
+  await db.storage.from("photos").upload(path, new Uint8Array([0xff, 0xd8]));
+  const D2 = "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2", E2 = "e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e2e2";
+  users["tok-d2"] = { id: D2, email: "d2@example.com", user_metadata: { name: "Dana Two" } };
+  users["tok-e2"] = { id: E2, email: "e2@example.com", user_metadata: { name: "Eli Two" } };
+  db.tables.lifters.push(L(D2, "d2@example.com", "Dana Two"), L(E2, "e2@example.com", "Eli Two"));
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-c")).status, 404, "not my own");
+  (db.tables.lift_blocks ??= []).push({ blocker_id: C, blocked_id: D2, created_at: new Date().toISOString() });
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-d2")).status, 404, "a blocked pair can't see it to report it");
+  db.tables.lift_blocks = db.tables.lift_blocks.filter((x) => x.blocker_id !== C);
+  const H2 = "a3a3a3a3-a3a3-4a3a-8a3a-a3a3a3a3a3a3", I2 = "a4a4a4a4-a4a4-4a4a-8a4a-a4a4a4a4a4a4";
+  users["tok-h2"] = { id: H2, email: "h2@example.com", user_metadata: { name: "Hu Two" } };
+  users["tok-i2"] = { id: I2, email: "i2@example.com", user_metadata: { name: "Ida Two" } };
+  db.tables.lifters.push(L(H2, "h2@example.com", "Hu Two"), L(I2, "i2@example.com", "Ida Two"));
+  for (const tok of ["tok-h2", "tok-i2"]) assert.equal((await call("report", { kind: "photo", id: P, reason: "Unsafe or harassing" }, tok)).status, 200);
+  assert.equal(row.hidden_at, null, "two reports don't hide it");
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Unsafe or harassing" }, "tok-d2")).status, 200);
+  assert.ok(row.hidden_at, "three hide it");
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-e2")).status, 404, "hidden: nothing to report");
+  const item = (await call("mod_reports", {}, "tok-m")).reports.find((r) => r.kind === "photo");
+  assert.equal(item.subject.label, "Photo"); assert.equal(item.subject.body, row.stamp); assert.match(item.subject.photo, /\/sign\/photos\//);
+  assert.equal(item.subject.member.id, C); assert.equal(item.count, 3); assert.equal(item.subject.hidden, true);
+  assert.equal((await call("mod_resolve", { id: item.id, outcome: "dismissed" }, "tok-m")).status, 200);
+  assert.equal(row.hidden_at, null, "Dismiss puts it back");
+  await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-e2");
+  const again = (await call("mod_reports", {}, "tok-m")).reports.find((r) => r.kind === "photo");
+  await call("mod_resolve", { id: again.id, outcome: "actioned", hide: true, ban: true }, "tok-m");
+  assert.ok(row.hidden_at); assert.ok(db.tables.lifters.find((l) => l.id === C).banned_at, "the ban reached the photo's owner");
+  db.tables.lifters.find((l) => l.id === C).banned_at = null;
+  db.tables.lift_reports = db.tables.lift_reports.filter((x) => x.subject_type !== "photo");
+  db.tables.request_log = [];
+});
+
+await test("PHOTO delete_account takes the member's photo images from storage (storage doesn't cascade)", async () => {
+  const F2 = "f9f9f9f9-f9f9-4f9f-8f9f-f9f9f9f9f9f9";
+  users["tok-f2"] = { id: F2, email: "f2@example.com", user_metadata: { name: "Fay Two" } };
+  db.tables.lifters.push(L(F2, "f2@example.com", "Fay Two"));
+  db.tables.lift_photos.push({ id: "f9000000-0000-4000-8000-000000000001", lifter_id: F2, path: `${F2}/a.jpg`, status: "live" }, { id: "f9000000-0000-4000-8000-000000000002", lifter_id: F2, path: `${F2}/b.jpg`, status: "pending" });
+  await db.storage.from("photos").upload(`${F2}/a.jpg`, new Uint8Array([1]));
+  await db.storage.from("photos-quarantine").upload(`${F2}/b.jpg`, new Uint8Array([1]));
+  assert.equal((await call("delete_account", {}, "tok-f2")).status, 200);
+  assert.equal(db.buckets.photos.has(`${F2}/a.jpg`), false); assert.equal(db.buckets["photos-quarantine"].has(`${F2}/b.jpg`), false);
+  assert.equal(db.tables.lift_photos.filter((p) => p.lifter_id === F2).length, 0);
 });
 
 console.log(`train: ${passed} tests passed`);

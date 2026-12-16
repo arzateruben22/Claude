@@ -16,6 +16,8 @@ const STEPS = ["Gym", "Times", "Level"];
 const CHECK = `<svg class="st-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const timeChip = (t, on) => `<button type="button" class="fr-time" data-time="${t.id}" aria-pressed="${on}"><b>${t.name}</b><span>${t.hint}</span></button>`;
 const sameKey = (a, b) => !!a && !!b && !!a.key && a.key === b.key;
+/** Quiet hours are picked on the half hour. */
+const QUIET_TIMES = Array.from({ length: 48 }, (_, i) => i * 30);
 
 /**
  * ctx: { $, esc, toast, openSheet, closeSheet, pickGym, gymSub, placeKey, api, getMe, setMe, cardPick() → { gym, gym_id, key } | null,
@@ -25,7 +27,7 @@ const sameKey = (a, b) => !!a && !!b && !!a.key && a.key === b.key;
 export function initFirstRun(ctx) {
   const { $, esc } = ctx;
   const d = $("#startSheet");
-  const fr = { step: 0, gym: null, times: [], level: "", kept: [false, false, false], saving: false, open: false, finishing: false };
+  const fr = { step: 0, gym: null, times: [], level: "", alerts: false, kept: [false, false, false], saving: false, open: false, finishing: false };
 
   $("#frSteps").innerHTML = STEPS.map((label, i) => `<li class="st"><span class="st-dot" aria-hidden="true"><span class="st-num">${i + 1}</span>${CHECK}</span><span class="st-label">${esc(label)}<span class="sr-only"></span></span>${i < STEPS.length - 1 ? `<span class="st-line" aria-hidden="true"><i></i></span>` : ""}</li>`).join("");
   $("#frLevels").innerHTML = LEVELS.map((l) => `
@@ -49,6 +51,7 @@ export function initFirstRun(ctx) {
     $("#frGym").classList.toggle("is-empty", !g);
     $("#frTimes").querySelectorAll("[data-time]").forEach((b) => b.setAttribute("aria-pressed", String(fr.times.includes(b.dataset.time))));
     d.querySelectorAll("input[name=frlevel]").forEach((i) => { i.checked = i.value === fr.level; });
+    $("#frAlerts").checked = fr.alerts;
     $("#frBack").style.visibility = fr.step === 0 ? "hidden" : "visible";
     const last = fr.step === STEPS.length - 1, next = $("#frNext");
     next.textContent = last ? "Find partners" : "Next";
@@ -61,7 +64,7 @@ export function initFirstRun(ctx) {
   /** Open at a step (0 by default), prefilled from my profile; step 1 from the card pick when I have no home gym. */
   function open(step = 0) {
     const me = ctx.getMe() || {}, home = ctx.homeOf(me), pick = !home ? ctx.cardPick() : null;
-    Object.assign(fr, { step, gym: home || pick || null, times: [...(me.usual_times || [])], level: me.level || "", kept: [false, false, false], saving: false, finishing: false });
+    Object.assign(fr, { step, gym: home || pick || null, times: [...(me.usual_times || [])], level: me.level || "", alerts: me.alerts_on === true, kept: [false, false, false], saving: false, finishing: false });
     fr.home = home;
     $("#frTimes").innerHTML = USUAL_TIMES.map((t) => timeChip(t, fr.times.includes(t.id))).join("");
     ["#frBw", "#frSq", "#frBp", "#frDl"].forEach((s) => { $(s).value = ""; });
@@ -81,6 +84,8 @@ export function initFirstRun(ctx) {
     fr.kept[0] = true;
     go(1);
   });
+  /* alerts (LK8): off by default; saved with the gym (it means nothing without one) */
+  $("#frAlerts").addEventListener("change", (e) => { fr.alerts = e.target.checked; });
   $("#frTimes").addEventListener("click", (e) => {
     const b = e.target.closest("[data-time]"); if (!b) return;
     const id = b.dataset.time;
@@ -129,6 +134,7 @@ export function initFirstRun(ctx) {
     const named = [];
     if (fr.kept[0] && fr.gym) {
       if (!sameKey(fr.gym, fr.home)) Object.assign(body, { home_gym: fr.gym.gym, home_gym_id: fr.gym.gym_id || null });
+      if (fr.alerts !== (me.alerts_on === true)) body.alerts_on = fr.alerts;
       named.push("your gym");
     }
     if (fr.kept[1]) { body.usual_times = fr.times; if (fr.times.length) named.push("your times"); }
@@ -139,7 +145,7 @@ export function initFirstRun(ctx) {
       ctx.setMe(r.me);
       fr.open = false;
       if (done) { fr.finishing = true; ctx.closeSheet("startSheet"); }
-      const said = named.length ? `Sorted for you: ${named.join(", ")}.` : "";
+      const said = [named.length ? `Sorted for you: ${named.join(", ")}.` : "", r.note || ""].filter(Boolean).join(" ");
       ctx.finished({ done, said, gym: named.includes("your gym") });
     } catch (err) {
       const why = err.reason || err.message;
@@ -160,11 +166,26 @@ export function initFirstRun(ctx) {
     $("#prTimes").innerHTML = USUAL_TIMES.map((t) => timeChip(t, times.includes(t.id))).join("");
     const from = me.asks_from || "everyone";
     $("#prAsks").innerHTML = ASKS_FROM.map((a) => `<button type="button" role="radio" data-asks="${a.id}" aria-checked="${a.id === from}">${esc(a.name)}</button>`).join("");
+    // alerts (LK8): need a home gym (that's what they match); quiet hours show only once the server can email
+    $("#prAlerts").checked = me.alerts_on === true && !!home;
+    $("#prAlerts").disabled = !home;
+    $("#prAlertsHint").textContent = !home ? "Pick your home gym above to turn these on."
+      : alertNote || `At most one a day per gym. Shows in your Sessions tab${me.mail ? " and by email" : ""}.`;
+    $("#prQuietRow").hidden = !me.mail;
+    if (me.mail) {
+      const opts = (v) => QUIET_TIMES.map((m) => `<option value="${m}"${m === v ? " selected" : ""}>${fmtTime(m)}</option>`).join("");
+      $("#prQuietFrom").innerHTML = opts(me.quiet_start ?? 1320); $("#prQuietTo").innerHTML = opts(me.quiet_end ?? 420);
+    }
     $("#trainError").textContent = "";
   }
+  let alertNote = "";   // the demo's "Sample members only post at sample gyms", until the switch goes off
   async function saveSetting(body, savedId) {
     $("#trainError").textContent = "";
-    try { const r = await ctx.api.saveProfile(body); ctx.setMe(r.me); drawSettings(); saved(savedId); ctx.changed(); }
+    try {
+      const r = await ctx.api.saveProfile(body);
+      if (body.alerts_on !== undefined || body.home_gym !== undefined) alertNote = r.me.alerts_on ? r.note || "" : "";
+      ctx.setMe(r.me); drawSettings(); saved(savedId); ctx.changed();
+    }
     catch (err) { $("#trainError").textContent = err.reason || err.message; drawSettings(); }
   }
   $("#prGym").addEventListener("click", async () => {
@@ -181,6 +202,9 @@ export function initFirstRun(ctx) {
     b.setAttribute("aria-pressed", String(!now.includes(id)));
     saveSetting({ usual_times: now.includes(id) ? now.filter((x) => x !== id) : [...now, id] }, "#prTimesSaved");
   });
+  $("#prAlerts").addEventListener("change", (e) => saveSetting({ alerts_on: e.target.checked }, "#prAlertsSaved"));
+  $("#prQuietFrom").addEventListener("change", (e) => saveSetting({ quiet_start: Number(e.target.value) }, "#prQuietSaved"));
+  $("#prQuietTo").addEventListener("change", (e) => saveSetting({ quiet_end: Number(e.target.value) }, "#prQuietSaved"));
   $("#prAsks").addEventListener("click", (e) => {
     const b = e.target.closest("[data-asks]"); if (!b || b.getAttribute("aria-checked") === "true") return;
     saveSetting({ asks_from: b.dataset.asks }, "#prAsksSaved");

@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK, wantsAlert, checkMood, moodLive } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -15,6 +15,8 @@ import { TEST_DAY, instantIn, checkPresence, lockRules, placeVisible, PRESENCE, 
   partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
   CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE, sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "./levels.js";
 import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock, liftAsk, liftAskAnswer } from "./lockin.js";
+import { PHOTO, PHOTO_TEXT, photoPlace, photoLimits, photoStamp, photoAlt, stampPlace } from "./photo-rules.js";
+import { putImage, imageUrl, dropImage as dropDemoImage, dropAll as dropDemoImages, forgetUrl, sampleArt } from "./photo-store.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -333,7 +335,7 @@ export async function signOut() {
    in LOOKS is a write: it empties this, so what follows it reads fresh. */
 const READS = new Set(["board", "connections", "inbox", "test_days", "to_review", "to_confirm", "reviews_wall"]);
 const THREAD = "thread";   // opening a thread marks it read: only the inbox's unread counts change
-const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports", "pulse"]);   // pulse: polled, and a status change doesn't change any shared read   // reads that aren't shared and change nothing
+const LOOKS = new Set(["feed", "comments", "progress", "member", "member_workouts", "leaderboard", "mod_flags", "mod_reports", "pulse", "photos"]);   // pulse: polled, and a status change doesn't change any shared read   // reads that aren't shared and change nothing
 const READ_MS = 5000;
 const reads = new Map();   // key → { at, p }
 async function call(action, body = {}, fn = "spotme") {
@@ -523,7 +525,7 @@ function reseed(old) {
   });
   db.partners = db.partners.filter((p) => !keptIds.has(p.session_id)).concat((old.partners || []).filter((p) => keptIds.has(p.session_id)));
   db.sessions.push(...kept);
-  for (const k of ["me", "messages", "presence", "reviews", "reports", "notices", "asks", "checkins", "late", "blocks"]) if (old[k] !== undefined) db[k] = old[k];
+  for (const k of ["me", "messages", "presence", "reviews", "reports", "notices", "asks", "checkins", "late", "blocks", "photos", "photosSeeded"]) if (old[k] !== undefined) db[k] = old[k];
   db.links = [...db.links, ...(old.links || []).filter((l) => l.from === "me" || l.to === "me")];
   db.autos = (old.autos || []).filter((a) => keptIds.has(a.session_id));
   db.seq = old.seq | 0; db.presenceSeeded = !!old.presenceSeeded; db.seededMine = !!old.seededMine; db.seededRely = !!old.seededRely;   // your Hide me stays as you chose it
@@ -649,10 +651,13 @@ const relyOf = (db, id) => {
   return b ? { kept: b.kept + r.kept, late: b.late + r.late, no_show: b.no_show + r.no_show, counted: b.counted + r.counted, partners: Math.max(b.partners, r.partners) } : r;
 };
 const showsUpOf = (db, id) => showsUp(relyOf(db, id));
-const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, ...m } = me; const r = db ? relyOf(db, me.id) : null;
-  return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
+const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, mood_saves: _ms, ...m } = me; const r = db ? relyOf(db, me.id) : null;
+  return { ...m, ...moodOf(me), feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
     shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0,
-    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at }; };
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at,
+    // alerts (LK8): the demo sends no email, so mail is off (quiet hours stay hidden) unless a test turns spotme.demo.mail on
+    alerts_on: me.alerts_on === true, quiet_start: Number.isInteger(me.quiet_start) ? me.quiet_start : 1320, quiet_end: Number.isInteger(me.quiet_end) ? me.quiet_end : 420,
+    mail: store.get("spotme.demo.mail") === 1 || store.get("spotme.demo.mail") === "1" }; };
 /* Best matches (SPEC 4.5): the server's matchScore / matchReason on the same view, from my settings and my partners only */
 function withMatch(db, views) {
   const me = db.me; if (!me) return views;
@@ -664,6 +669,12 @@ function withMatch(db, views) {
   });
 }
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
+/** How a member is feeling (slice MOOD), as the server's moodOut: { mood, mood_at } while under 24 hours old, else nulls. */
+const moodOf = (p) => { const mood = p ? moodLive(p.mood, p.mood_at, new Date()) : null; return { mood, mood_at: mood ? p.mood_at : null }; };
+/** The line under a name on feed cards and Online rows: nothing for a blocked pair or a banned member (the server's rule). */
+const moodFor = (db, id) => (blockedSet(db).has(id) || isBanned(db, id) ? null : moodOf(personOf(db, id)).mood);
+/** Sample moods (slice MOOD): stamped with the sample presence, so they are always under a day old. Sample members only. */
+const SAMPLE_MOODS = { h1: "Leg day, wish me luck", h2: "Chasing a bench PR 💪", h4: "Deload week, still showing up", h6: "First time squatting heavy" };
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 /** Who is in a session: the host and the people locked in (never a waiting or declined requester), as the server's peopleIn. */
 const lockedIds = (db, sid) => (db.partners || []).filter((p) => p.session_id === sid && p.status === "locked").map((p) => p.lifter_id);
@@ -735,7 +746,7 @@ function memberOf(db, id) {
     keep = link && link.status === "pending" ? (link.from === me.id ? "mine" : "theirs") : null;
     thread = link && link.status === "accepted" ? "partner" : k.live ? "session" : "none";
   }
-  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
+  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), ...(m.banned && id !== (me && me.id) ? { mood: null, mood_at: null } : moodOf(m)), note: connection === "incoming" ? link.note : "", sample: id !== "me",
     can_ask: canAsk, ask, session, place: null, can_keep: canKeepNow, keep, thread,
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
@@ -760,7 +771,7 @@ function workoutView(db, w) {
   const me = db.me, author = personOf(db, w.author) || { id: w.author, name: "Member" };
   const spots = (db.spots[w.id] || []);
   return {
-    id: w.id, sample: !!w.sample, author: pub(author), mine: !!me && w.author === me.id, title: w.title, done_on: w.done_on, created_at: w.created_at,
+    id: w.id, sample: !!w.sample, author: { ...pub(author), mood: moodFor(db, w.author) }, mine: !!me && w.author === me.id, title: w.title, done_on: w.done_on, created_at: w.created_at,
     gym: w.gym || "", notes: w.notes || "", feel: w.feel ?? null, visibility: w.visibility, kind: w.kind || (w.lifts.length && w.cardio.length ? "mixed" : w.lifts.length ? "lift" : "cardio"),
     lifts: w.lifts, cardio: w.cardio, duration_min: w.duration_min ?? null, prs: w.prs || [],
     with: (w.with || []).map((id) => personOf(db, id)).filter(Boolean).map(pub),
@@ -822,10 +833,11 @@ function reportSubject(db, r) {
   if (r.kind === "workout") { const w = db.workouts.find((x) => x.id === r.subject); return w ? { label: `Workout: ${w.title}`, body: w.notes, member: pub(personOf(db, w.author)), hidden: !!w.hidden } : null; }
   if (r.kind === "comment") { const c = db.comments.find((x) => x.id === r.subject); return c ? { label: "Comment", body: c.body, member: pub(personOf(db, c.author)), hidden: !!c.hidden } : null; }
   if (r.kind === "message") { const m = db.messages.find((x) => x.id === r.subject); return m ? { label: "Message", body: m.body, member: pub(personOf(db, m.from)), hidden: false } : null; }
+  if (r.kind === "photo") { const ph = (db.photos || []).find((x) => x.id === r.subject); return ph ? { label: "Photo", body: ph.stamp, photo: ph.sample ? sampleArt(ph.art) : "", member: pub(personOf(db, ph.lifter_id) || { id: ph.lifter_id, name: "Member" }), hidden: !!ph.hidden } : null; }
   // a reported member's Shows up counts, for moderators only (LK5), as the server's queue item
   const m = personOf(db, r.subject); if (!m) return null;
   const { kept, late, no_show, counted } = relyOf(db, r.subject);
-  return { label: "Member", body: "", member: pub(m), hidden: false, rely: { kept, late, no_show, counted } };
+  return { label: "Member", body: m.mood ? `Mood: ${m.mood}` : "", mood: !!m.mood, member: pub(m), hidden: false, rely: { kept, late, no_show, counted } };
 }
 function testDayView(db, s) {
   const me = db.me, people = peopleIn(db, s);
@@ -868,6 +880,7 @@ function seedPresence(db, now = Date.now()) {
     row("h2", { ...g(0), gym_until: at(PRESENCE.gymMin), spot_until: at(PRESENCE.spotMin) }),
     row("h4", {}),
   );
+  for (const [id, mood] of Object.entries(SAMPLE_MOODS)) if (db.members && db.members[id]) Object.assign(db.members[id], { mood, mood_at: at(0) });
   db.presenceSeeded = true;
 }
 const presenceStore = (db) => ({
@@ -974,6 +987,7 @@ function runAutos(db, now = Date.now()) {
   if (due.length) { db.autos = db.autos.filter((a) => a.at > now); changed = true; }
   for (const a of due) {
     if (a.ask_id || a.do === "ask_in") { if (db.me) askAuto(db, a); continue; }
+    if (a.do === "gym_post") { if (db.me) gymPost(db, a.at); continue; }
     if (a.do === "keep_back") {
       // a sample keeps me back (GC 7): my offer, still waiting, becomes a partnership, and I'm told as the server would
       const l = db.me && linkOf(db, "me", a.who);
@@ -1035,6 +1049,24 @@ function askAuto(db, a) {
     tellDemo(db, "ask_answer", r, null, { me: a.who, ask: before, code: "another_time", back: true }, a.at);
     if (r.code === "ok") { const at = a.at + demoDelay(); (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_back", who: a.who, ask_id: row.id }); nextDue = Math.min(nextDue, at); }
   }
+}
+/* The demo's alert (LK8): Kai, a sample member who posts only for this, puts up a session at my sample home gym (tomorrow
+   at 6:00 PM, at my level) through the same lift_post a real post runs, and I'm told the way the cron tells a member whose
+   alerts are on (gym_new, one a day per gym). */
+const ALERT_HOST = "h8";
+function gymPost(db, at) {
+  const me = db.me, g = me && me.alerts_on && SAMPLE_GYMS.find((x) => x.id === me.home_gym_id);
+  if (!g) return;
+  db.members[ALERT_HOST] ||= { id: ALERT_HOST, name: "Kai Morgan", level: "intermediate", sex: "male", stats: { unit: "kg", height_cm: 180, weight_kg: 80, bench: 95, squat: 125, deadlift: 160 }, contact: "", sex_boards: true };
+  const day = addDays(todayIn(TZ, at), 1), T = instantIn(day, 18 * 60, TZ);
+  const st = lockStore(db);
+  st.newId = () => "gp-" + (db.seq = (db.seq | 0) + 1);
+  const r = liftPost(st, ALERT_HOST, { level: me.level || "intermediate", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id, date: day, start_min: 18 * 60, tz: TZ,
+    starts_at: T.toISOString(), focus: "Upper", partners_wanted: 2, note: "Sample: bench and rows, then arms. Spotter welcome.", open_to: "everyone" }, lockRules(), at);
+  if (!r.id) return;
+  const s = db.sessions.find((x) => x.id === r.id);
+  Object.assign(s, { sample: true, host: db.members[ALERT_HOST] });
+  if (wantsAlert({ ...me, id: "me" }, s)) tellDemo(db, "alert", { code: "ok" }, s, { to: [{ id: "me", tz: TZ }] }, at);
 }
 /** Where a sample person asks me: my home gym when it's a sample gym, else the first sample gym (never a real place, C18). */
 function samplePlaceFor(db) {
@@ -1162,10 +1194,28 @@ function demoInbox(db) {
   const near = me.level ? db.sessions.filter((x) => x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > n && x.host_id !== me.id && isNear(me.level, x.level)).length : 0;
   const recent = notes.slice(0, 20).map((x) => ({ id: x.id, kind: x.kind, at: x.created_at, read: !!x.read_at, session_id: x.session_id, actor: x.actor_id ? person(x.actor_id) : null, line: noticeLine(x, near, now) })).filter((x) => x.line);
   const news = notes.filter((x) => !x.read_at && noticeLine(x, 0, now)).length;
-  const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !x.hidden && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
   const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
   return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last, partners };
+}
+
+/* ── gym photos in the demo (slice PHOTO): the server's rules (js/photo-rules.js) on db.photos, the images in IndexedDB
+   (js/photo-store.js). No provider: the screen is simulated (every photo passes) and the answer says so. Maya and Dev
+   have drawn sample photos (plates, no people), marked Sample. ── */
+function seedPhotos(db, now = Date.now()) {
+  if (db.photosSeeded) return;
+  const at = (h) => new Date(now - h * 36e5).toISOString();
+  const rows = [["h1", 0, 0, 20], ["h1", 1, 0, 50], ["h1", 2, 1, 120], ["h2", 3, 0, 30], ["h2", 4, 0, 98]];
+  db.photos = [...(db.photos || []).filter((p) => !p.sample), ...rows.map(([who, art, g, h], i) => {
+    const place = SAMPLE_GYMS[g].label, taken = at(h);
+    return { id: `sp${i + 1}`, lifter_id: who, gym_id: SAMPLE_GYMS[g].id, place, stamp: photoStamp(place, taken), taken_at: taken, status: "live", hidden: false, deleted: false, sample: true, art, created_at: taken };
+  })];
+  db.photosSeeded = true;
+}
+async function photoOut(p, self) {
+  const url = p.sample ? sampleArt(p.art) : await imageUrl(p.id);
+  return { id: p.id, url, stamp: p.stamp, place: p.place, at: p.taken_at, alt: photoAlt(p.place, p.taken_at), w: p.w || null, h: p.h || null, sample: !!p.sample, ...(self ? { status: p.status, hidden: !!p.hidden } : {}) };
 }
 
 const demoApi = {
@@ -1177,9 +1227,9 @@ const demoApi = {
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
     return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: withMatch(db, db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me))), typed };
   },
-  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id, usual_times, asks_from, tz, onboarded }) {
+  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id, usual_times, asks_from, tz, onboarded, alerts_on, quiet_start, quiet_end }) {
     // my training settings: the server's checkPrefs, before anything else is saved (a bad value refuses the whole save)
-    const pref = checkPrefs({ usual_times, asks_from, tz, onboarded }); if (!pref.ok) fail(pref.reason);
+    const pref = checkPrefs({ usual_times, asks_from, tz, onboarded, alerts_on, quiet_start, quiet_end }); if (!pref.ok) fail(pref.reason);
     // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
     const homeSent = home_gym !== undefined || home_gym_id !== undefined;
     const clearHome = homeSent && !String(home_gym ?? "").trim() && !home_gym_id;
@@ -1216,8 +1266,73 @@ const demoApi = {
     if (pv.asks_from) me.asks_from = pv.asks_from;
     if (pv.tz) me.tz = pv.tz;
     if (pv.onboarded && !me.onboarded_at) me.onboarded_at = new Date().toISOString();   // once: the first run never opens again
+    // alerts (LK8): when they go on (or my gym changes with them on) and my home gym is a sample gym, a sample member posts
+    // there a moment later and the alert arrives as the cron would send it. A real gym gets no sample posts (GC Δ L18)
+    const before = { on: me.alerts_on === true, key: me.home_gym_key || "" };
+    for (const k of ["alerts_on", "quiet_start", "quiet_end"]) if (pv[k] !== undefined) me[k] = pv[k];
+    let note = "";
+    if (me.alerts_on && (!before.on || before.key !== (me.home_gym_key || "")) && me.home_gym_key) {
+      if (SAMPLE_GYMS.some((g) => g.id === me.home_gym_id)) addAuto(db, "gym_post", ALERT_HOST, null, 1.4);
+      else note = "Sample members only post at sample gyms in the demo.";
+    }
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
+    saveDemo(db); return note ? { me: meOut(me, db), note } : { me: meOut(me, db) };
+  },
+  /* how I'm feeling (slice MOOD): the server's checkMood, its 20 an hour, and a banned member may only clear it */
+  async moodSave(mood) {
+    const db = demo(); const me = needMe(db);
+    if (mood != null && typeof mood !== "string") fail("Write how you're feeling, or leave it blank to clear it.");
+    const c = checkMood(mood); if (!c.ok) fail(c.reason);
+    if (c.value && me.banned) fail(BANNED);
+    const now = Date.now(), recent = (me.mood_saves || []).filter((t) => now - t < 3600e3);
+    if (recent.length >= 20) fail("That's a lot in a short time. Try again in an hour.");
+    me.mood_saves = [...recent, now];
+    Object.assign(me, { mood: c.value, mood_at: c.value ? new Date(now).toISOString() : null });
     saveDemo(db); return { me: meOut(me, db) };
+  },
+  async photos(id) {
+    const db = demo();
+    if (!db.me) return { photos: [] };
+    if (blockedSet(db).has(id)) fail(CHAT_GONE);
+    const self = id === db.me.id, who = personOf(db, id);
+    if (!who) fail("That member isn't here.");
+    seedPhotos(db); tidy(db);
+    if (who.banned && !self) return { photos: [] };
+    const rows = (db.photos || []).filter((p) => p.lifter_id === id && !p.deleted && (self ? p.status !== "refused" : p.status === "live" && !p.hidden))
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, PHOTO.max);
+    return { photos: await Promise.all(rows.map((p) => photoOut(p, self))) };
+  },
+  async photoAdd({ gym_id, lat, lng, accuracy, image } = {}) {
+    let db = demo(); const me = needGood(db);
+    if (needsName(me.name)) fail(NAME_FIRST);
+    const mine = (db.presence || []).find((r) => r.lifter_id === "me"), now = Date.now();
+    if (!mine || mine.hidden || !mine.gym_until || Date.parse(mine.gym_until) <= now || !mine.gym_id) fail(PHOTO_TEXT.notAtGym);
+    if (mine.gym_id !== gym_id) fail(PHOTO_TEXT.wrongGym);
+    let g = null;
+    if (/^g[0-9a-z]{4}$/.test(String(gym_id))) { try { g = (await gymsReady()).ix.all.get(gym_id) || null; } catch (_e) { fail("The gym list didn't load. Check your connection and try again."); } }
+    if (!g || g.closed) fail(PHOTO_TEXT.noPlace);
+    const at = photoPlace({ lat: g.lat, lng: g.lng, label: g.label }, { lat, lng, accuracy });
+    if (!at.ok) fail(at.reason);
+    db = demo();
+    const recent = (db.photos || []).filter((p) => p.lifter_id === "me" && Date.parse(p.created_at) > now - PHOTO.windowHours * 36e5);
+    const lim = photoLimits({ kept: (db.photos || []).filter((p) => p.lifter_id === "me" && !p.deleted && p.status !== "refused").length, today: recent.length,
+      refusedAts: recent.filter((p) => p.status === "refused").map((p) => p.created_at) }, now);
+    if (!lim.ok) fail(lim.reason);
+    if (!image || typeof image.size !== "number" || image.size > PHOTO.maxBytes || (image.type && image.type !== "image/jpeg")) fail(PHOTO_TEXT.bad);
+    const id = "ph" + now.toString(36), taken = new Date(now).toISOString(), place = stampPlace(g);
+    try { await putImage(id, image); } catch (_e) { fail(NO_SAVE); }
+    db = demo();
+    const row = { id, lifter_id: "me", gym_id, place, stamp: photoStamp(place, taken), taken_at: taken, status: "live", hidden: false, deleted: false, created_at: taken };
+    (db.photos ||= []).push(row);
+    saveDemo(db);
+    return { photo: await photoOut(row, true), screen: "sample", message: PHOTO_TEXT.sample };
+  },
+  async photoDelete(id) {
+    const db = demo(); needMe(db);
+    const p = (db.photos || []).find((x) => x.id === id);
+    if (!p || p.lifter_id !== "me" || p.deleted) fail(PHOTO_TEXT.gone);
+    p.deleted = true; forgetUrl(id); await dropDemoImage(id);
+    saveDemo(db); return { ok: true };
   },
   async pulse(input = {}) {
     const c = checkPresence(input); if (!c.ok) fail(c.reason);
@@ -1256,7 +1371,7 @@ const demoApi = {
     const rank = { spot: 0, gym: 1, online: 2 };
     const hidden = blockedSet(db);
     const people = r.people.filter((p) => !hidden.has(p.id)).map((p) => {
-      const base = { id: p.id, name: shortName(p.display_name), level: p.level, sample: /^h\d$/.test(p.id) };
+      const base = { id: p.id, name: shortName(p.display_name), level: p.level, mood: moodFor(db, p.id), sample: /^h\d$/.test(p.id) };
       return placeVisible(viewer, p, { connected: isConnected(db, "me", p.id), partner: sharesSoon(db, p.id, now) }, now)
         ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id, until: p.until }
         : { ...base, status: "online", gym: "", until: null };
@@ -1503,11 +1618,12 @@ const demoApi = {
     if (kind === "session") { const s = db.sessions.find((x) => x.id === id); if (!s || offBoard(db, s)) fail("That session is no longer on the board."); }
     if (kind === "workout") { const w = db.workouts.find((x) => x.id === id); if (!w || !canSee(db, w)) fail("That workout is gone."); }
     if (kind === "message") { const m = db.messages.find((x) => x.id === id); if (!m || m.to !== db.me.id) fail("You can report messages sent to you."); }
+    if (kind === "photo") { const ph = (db.photos || []).find((x) => x.id === id); if (!ph || ph.status !== "live" || ph.hidden || ph.deleted || ph.lifter_id === db.me.id || isBanned(db, ph.lifter_id) || blockedSet(db).has(ph.lifter_id)) fail("That photo is gone."); }
     if (db.reports.some((r) => r.kind === kind && r.subject === id && r.reporter === db.me.id)) return { ok: true };   // once per person
     db.reports.push({ id: "r" + Date.now(), kind, subject: id, reason, text: String(text || "").slice(0, 280), at: new Date().toISOString(), reporter: db.me.id, count: 1, status: "open" });
     // three open reports from members in good standing hide it; a banned reporter's never count (scan #63)
     const good = new Set(db.reports.filter((r) => r.status === "open" && r.kind === kind && r.subject === id && !isBanned(db, r.reporter)).map((r) => r.reporter));
-    const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[kind];
+    const list = { session: db.sessions, workout: db.workouts, comment: db.comments, photo: db.photos }[kind];
     const item = list && list.find((x) => x.id === id);
     if (item && good.size >= HIDE_AFTER_REPORTS) item.hidden = true;
     saveDemo(db); return { ok: true };
@@ -1890,6 +2006,7 @@ const demoApi = {
     db.results = db.results.filter((r) => r.lifter_id !== me.id);
     db.links = db.links.filter((l) => l.from !== me.id && l.to !== me.id);
     db.blocks = (db.blocks || []).filter((b) => b.blocker_id !== me.id && b.blocked_id !== me.id);
+    db.photos = (db.photos || []).filter((p) => p.lifter_id !== me.id); await dropDemoImages();   // their gym photos, images too (slice PHOTO)
     db.me = null; saveDemo(db); return { ok: true };
   },
   /** Demo only: six weeks of sample training in your name, so the charts have something to show. */
@@ -1937,7 +2054,7 @@ const demoApi = {
     const db = demo(); needMod(db);
     const r = db.reports.find((x) => x.id === id); if (!r) fail("That report is gone.");
     const sub = reportSubject(db, r);
-    const list = { session: db.sessions, workout: db.workouts, comment: db.comments }[r.kind];
+    const list = { session: db.sessions, workout: db.workouts, comment: db.comments, photo: db.photos }[r.kind];
     const item = list && list.find((x) => x.id === r.subject);
     // a moderator taking a session down ends it for everyone in it and tells them (S6b); three reports only hid it (S6a)
     if (item && hide && r.kind === "session") {
@@ -1946,6 +2063,7 @@ const demoApi = {
       tellDemo(db, "call_off", res, item, { me: null, why: "taken_down" });
       db.autos = (db.autos || []).filter((a) => a.session_id !== item.id);
     } else if (item && hide) item.hidden = true;
+    else if (hide && r.kind === "user" && personOf(db, r.subject)) Object.assign(personOf(db, r.subject), { mood: null, mood_at: null });   // a reported mood (slice MOOD)
     // Dismiss puts back what the reports hid (scan #53), never what a moderator took down (scan #75)
     else if (item && outcome === "dismissed" && !db.reports.some((x) => x.kind === r.kind && x.subject === r.subject && x.status === "actioned")) item.hidden = false;
     // a ban releases everything the member had ahead of them, as the server's lift_release (scan #9, #47, #76)
@@ -1964,6 +2082,7 @@ const demoApi = {
 const liveApi = {
   board: () => call("board"),
   saveProfile: (p) => call("profile_save", p),
+  moodSave: (mood) => call("mood_save", { mood }),
   post: (s) => call("post", { session: { ...s, tz: TZ } }),
   edit: (id, s) => call("edit", { id, session: s }),
   remove: (id) => call("delete", { id }),
@@ -2023,7 +2142,20 @@ const liveApi = {
   deleteAccount: () => call("delete_account", {}, "spotme-train"),
   modReports: () => call("mod_reports", {}, "spotme-train"),
   modResolve: (id, p) => call("mod_resolve", { id, ...p }, "spotme-train"),
+  // gym photos (slice PHOTO): the image goes as base64 JPEG; the server strips it, stamps it and screens it
+  photos: (id) => call("photos", { id }),
+  photoAdd: async ({ gym_id, lat, lng, accuracy, image }) => call("photo_add", { gym_id, lat, lng, accuracy, image: await blobB64(image) }),
+  photoDelete: (id) => call("photo_delete", { id }),
 };
+/** A Blob as base64 (no data: prefix). */
+function blobB64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, ""));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
 liveApi.report = (kind, id, reason, text) => call("report", { kind, id, reason, text }, kind === "session" || kind === "user" ? "spotme" : "spotme-train");
 
 export const api = LIVE ? liveApi : demoApi;

@@ -29,7 +29,7 @@ Snapshot written for the handoff (December 2026). Update the **Log** at the bott
 **Tabs:** Feed · Partners · Sessions · You (+ Moderate for moderators). Header has "Log workout". Phone bottom bar shows only the
 open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`) still route.
 
-- **Feed:** "N lifters open today" card with the Online strip and "Show me as"; "This week's PRs" glass helix; slim workout
+- **Feed:** "How are you feeling?" (a mood under 30 characters, shown under your name for 24 hours); "N lifters open today" card with the Online strip and "Show me as"; "This week's PRs" glass helix; slim workout
   cards (5 at a time + Show more); spots, comments, tagging partners, confirming workouts; Leaderboards and Challenges tabs.
 - **Show me as:** hidden until you pick. Online · At the gym (picked in the gym picker; your home gym is one tap; shows
   90 min) · Need a spotter (45-minute ask, one-tap prefilled post, Got my spot). The server keeps it (`pulse`) and shows
@@ -40,7 +40,7 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 - **Sessions:** Review your partners (people you trained with in the last 14 days), hosting and joined sessions, edit/delete,
   add to calendar (.ics + private calendar feed), Test Days with witnessed results.
 - **You:** profile, stats and level (bumper-plate colours, standards by sex and bodyweight), progress charts, streaks,
-  records, settings, account deletion.
+  records, gym photos (up to 12, added only while At the gym there, screened, stamped), settings, account deletion.
 - **Partner reviews:** 4 steps (How'd it go → Shout-outs → Note → Done); no-shows to moderators only; profile summaries the
   reviewed person can hide; 3D wall of real recent reviews for signed-out visitors.
 - **Trust and safety:** leaderboards rank only what a partner confirmed or a Test Day witnessed; flags for implausible
@@ -76,6 +76,63 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice PHOTO, gym photos (Dec 16, 2026).** Shared rules `js/photo-rules.js` (byte-identical in `_shared/`): 250 m and
+  a 250 m accuracy limit, the stamp on the gym's clock, limits (12 kept, 6 a day, a 24 h pause after 3 refusals), the
+  screening verdict and a JPEG cleaner that drops EXIF. Server: `photos`, `photo_add`, `photo_delete` in `spotme`;
+  `_shared/photos.ts` (SigV4 Rekognition DetectModerationLabels; pending when no keys or the provider fails, re-screened
+  by `spotme-reminders`); photo reports (hide at 3), moderator queue and ban in `spotme-train`; `lift_photos` and two
+  private buckets in `schema.sql`. App: `js/portfolio.js`, `js/photo-store.js` (both in `SHELL`), the Photos row on You
+  and the profile, the add sheet and viewer, "Add a gym photo" on the Online panel; demo stores images in IndexedDB with
+  five drawn samples. KNOWN #39 lists what's left (AWS keys are the owner's to add). `CACHE` spotme-v38. npm test 462
+  (26 new), e2e 398 (16 new; the full run found GC-E13 failing at some hours of the day, a clash with the seeded Leo lock-in that predates PHOTO, fixed with `dropLeo` and rechecked alone). Not deployed.
+- **Slice MOOD, "How are you feeling?" on the Feed (Dec 16, 2026; owner request Dec 15).** A slim card under the Feed's
+  head for signed-in members: one 16 px field, a live n/29 counter, a quiet Save (the coral stays on Log workout), then
+  "You're feeling “…”" with Edit and Clear (`js/mood.js`, new in `SHELL`). One shared rule in `levels.js`: `checkMood`
+  (under 30 characters counted as code points so 29 emoji fit and none is split, one line, blank clears, the contact rule
+  and "dm me" / "text me" / "onlyfans") and `moodLive` (24 hours). The server: `mood_save` (20 an hour, a banned member may
+  only clear), `lifters.mood` / `mood_at` with a check in `schema.sql`, and the mood on `member`, `pulse` people and feed
+  authors while under a day old, never to a blocked pair or for a banned member. Shown under the name on feed cards,
+  Online tiles, the profile sheet (with Report) and You; moderators see "Mood: …" and can Clear mood. Demo: `moodSave`
+  and four sample moods stamped with the sample presence. Also: review tag chips wrap at 320 (an axe failure). KNOWN #38
+  lists what's left. `CACHE` spotme-v37. npm test 436 (9 new), e2e 382 (14 new, full run green). Not deployed.
+- **Slice CS3, review wall and bottom bar (Dec 16, 2026).** The wall (`js/reviews.js`): one read kept 5 minutes (a failed
+  read keeps the last; scan #68), the headline before the reviews (B0), rebuilt only when list + columns change (B7), 2-4
+  columns by width with clones so no column has holes and one speed of 11-15.5 px/s (M0, M4, B1, B2, B4), a flat swipeable
+  row for reduced motion or too few reviews, shown from one review (M1, B6), a 44 px Pause plus hold to pause, hover only
+  under a mouse (M2, B5), four-side fade (M3, B3), the level on its own line (B9), a named group with initials hidden (M5,
+  B8). The bar: at rest on launch (M7, B14), labels open to their real width in .25 s and the press eases (M8, B15, B16),
+  "Sessions" whole at 320 (B12, scan #104), focus never under the bar (B18), the open tab scrolls to the top (B19), Feed
+  sections fit at 320 (B23), You's "Moderator queue" link and You lit on #mod (M9 fallback, B13). KNOWN #37 lists what's
+  left. `CACHE` spotme-v36. npm test 427 (no rule change), e2e 368 (20 new, full run green). Not deployed.
+- **Slice CS2, PR helix fixes (Dec 16, 2026).** `js/helix.js` rewritten around the audit's prototype: frames only while
+  something moves (0 at rest), the lift-off once 60% of the card is above the bottom bar, a one-lap tour with Play /
+  Pause / Replay that waits on hover, focus and drags, Enter / Space open the front workout and it stays open, reduced
+  motion read live through one `goTo()`, only user moves read out, one sheet exposed to screen readers, 44 px controls, the
+  320 sheet keeps its unit, Sample and "+N more" on sheets, hints per pointer and an open sign, drag capped at 220 px a
+  sheet; `helixKey` covers everything a sheet prints. Rejected by BL and not built: M28, M30, B53, B54 (KNOWN #36).
+  `CACHE` spotme-v35. npm test 427 (no rule change), e2e 348 (15 new, full run green). Not deployed.
+- **Slice LK9, empty states that post, and repost (Dec 16, 2026).** Shared rule `repostOf(last, now, tz)` (the first day
+  from today to today + 7 at least 135 minutes away, so never instant; null for a Test Day or no last post). Server and
+  demo: `sessions().last` skips a post moderators hid. Partners: an empty gym with a day picked says "Nobody's posted at
+  {gym} tomorrow yet." and the button names the gym and day ("Post tomorrow at {gym}", "Post a session at {gym}") and opens
+  the post sheet on both; "Tell me when someone does" (signed in) asks "Make {gym} your home gym? Yes No" in place, Yes saves
+  home gym + alerts in one `profile_save` (the server's 10-minute place limit shows its sentence on the line), then "You'll
+  hear when someone posts here."; on my home gym it just turns alerts on. Sessions: with no post of mine ahead, "Repost:
+  {focus} · {when} · {gym}" posts at once through `post` (a refusal shows on the row) and "Post something else" opens the
+  sheet; fixed the Sessions "+ Post a session" button, which had no click handler. Tests: LS7.1#30, LS7.2 LK9 repost,
+  GC-E1 (Tell me half, server), LS e2e#19 (demo half); e2e LS e2e#18, GC-E1 (Tell me half), LS e2e#19, LS e2e#22. `CACHE`
+  spotme-v34. npm test 427, e2e 333 (full run green). Not deployed.
+- **Slice LK8, alerts, quiet hours, email from notices, the 10-minute cron (Dec 16, 2026).** Shared rules:
+  `inQuietHours`, `whenFull` (emails always name the date and the gym's zone, KNOWN #16), `mailPlan`, `ALERT`,
+  `wantsAlert`, `noticesFor("alert")` and `("soon")`. Server: `tell()` holds an email kind in quiet hours (`deliver`);
+  `profile_save` writes `alerts_on`, `quiet_start`, `quiet_end`; `me` adds them and `mail`; `spotme-reminders` rewritten
+  (sweep, gym alerts, starts_soon, reconcile, held mail, shows-up, keying, late exits by Block → moderator item, purge);
+  schema `lift_purge`, index `lifters_home_gym` recreated as a partial index, cron `*/10 * * * *`. App: the alert switch
+  on first run step 1 and You > Matching, quiet hours pickers once email exists, the demo's sample post (Kai M.) only at
+  a sample gym. `sw.js` spotme-v33. Closes KNOWN #16, scan #40, #74 (reschedule half). Tests: npm test 423; e2e 329/329 (LK8
+  block: first run, You, quiet hours at 390 and 320 with axe; LS D33 now asserts the instant hint only when a time
+  under 2 hours is offered, it failed between midnight and 2 AM). Not deployed; rerun `server/schema.sql` before deploying
+  the functions.
 - **2026-12-16 release (cache spotme-v32):** LK6 (first run, Best matches), LK7 (Ask to train), G7 (Keep as partner) merged and deployed (version ea7def3c). Fix on merge: e2e D33 skips the instant-hint assertion after midnight (first time 4 AM). npm test green; e2e 324/325 then that check fixed and passing alone. Live files sha1-identical.
 
 - **Slice G7, Keep as partner (Dec 15, 2026).** The cold Connect with a note is gone: after a session both people
