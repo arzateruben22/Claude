@@ -1383,21 +1383,25 @@ Natural, the owner's version". After round 8D's server; Fable designs (back Sun 
 ### 2026-12-16 ~1:55 PM PT · "Eta ? And give me a live link when it's done and unbiasedly how much has the game improved with incorporating ChatGPT"
 v76 updated ~2:00 PM PT (round 7's #45 and #47); the assessment is in the chat and in PROGRESS.
 
-### 2026-12-16 ~2:05 PM PT · a dead end on S Dupont Dr (screenshot)
+### 2026-12-16 ~2:02 PM PT · a dead end on S Dupont Dr (screenshot)
 Owner (iPhone screenshot, `images/street-ends-2026-12-16/dupont-dr-dead-end-2026-12-16.png`: stopped at 1 mph at the
 end of S Dupont Dr, "Back to the freeway I-405 North" card): "I thought we fixed issues like this ? Where there's
 supposed to be a roundabout for closer streets and no awkward invisible wall ?"
 The turnarounds at Anaheim road ends are Codex round 7B (#46), held back at v76 for its loop-ramp bug; Codex pushed
 the fix (`408e2f762`); QC it and put it live if it passes.
 
-### 2026-12-16 ~2:15 PM PT · one drive, no loading screens
+### 2026-12-16 ~2:06 PM PT · one drive, no loading screens
 Owner: "Yes let's make sure we skip and loading screens and everything can be accessible in one drive with no pause
 screen unless we choose to land there directly"
 Decided (a standing rule, in CLAUDE.md): everything in the game is reachable in one continuous drive or walk, with no
 loading screen, fade, blackout or pause screen on the way. A loading screen is allowed only when the player chooses to
 land somewhere directly (the Vega & Vinnie's direct link, a "start at" choice from the menu). Applies to round 7B's
 streets, round 8 (garage, showroom, Crew Arrival), the house and both round 9 modes. Audit of what still stops the
-drive started ~2:15 PM PT.
+drive started ~2:07 PM PT.
+
+### 2026-12-16 ~2:09 PM PT · "ETA for all this ?"
+Answered in chat: streets fix (#46) live ~2:50 PM PT if its last checks pass; the one-drive audit ~2:30 PM PT; round 8
+review ~2:30 PM PT, then build and QC, live ~5:30 PM PT at the earliest if nothing needs ChatGPT.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
