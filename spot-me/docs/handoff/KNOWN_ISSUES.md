@@ -123,6 +123,16 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     name) and B24 / M10 (the "Show me as" buttons). B25 needs the owner's iPhone: tabs and buttons should visibly press
     (Chromium can't show it; if they don't, add an empty passive `touchstart` listener in `js/app.js`).
 
+38. **How I'm feeling (slice MOOD): what it leaves.** (1) The mood shows on Feed workout cards, Online tiles, the profile
+    sheet and You; not on Partners rows, session cards or Sessions (the slice named those four places). (2) The field's
+    `maxlength` is 58, not 29: `maxlength` counts UTF-16 halves, so 29 would stop a 29-emoji mood the rule allows; the page
+    cuts the field to 29 characters (code points) as you type, never splitting an emoji, and the server and the database
+    check (`char_length < 30`) refuse a 30th. (3) Member reports never hide anything on their own, so a reported mood stays
+    until a moderator taps Clear mood (the queue shows it as "Mood: …"); clearing doesn't tell the member. (4) The feed
+    already listed workouts from a member in a blocked pair (before MOOD, not changed here); only their mood is withheld.
+    (5) The demo counts its 20 saves an hour in the store (`me.mood_saves`), not per device or address like the server.
+    (6) The 24 hours are measured on the server's clock when read; a mood saved just before midnight still shows next day.
+
 31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
     (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
     countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
@@ -140,6 +150,13 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice MOOD): **"How are you feeling?" on the Feed (owner request, Dec 15).** A slim card under the Feed's head
+  for signed-in members (one 16 px field, a live n/29 counter, a quiet Save; Edit and Clear once set). One shared rule,
+  `checkMood` (under 30 characters counted as code points, one line, blank clears, no phone, email, handle, link or "dm
+  me"), checked by the page, by `mood_save` (20 an hour) and by the database. A mood lasts 24 hours (`moodLive`; the
+  server sends null after that) and shows under the name on feed cards, Online tiles, the profile and You, escaped, never
+  to a blocked pair or for a banned member; the profile has Report, and moderators see the mood and can clear it. Also
+  fixed: a profile's review tag chips became an unfocusable scroller at 320 (axe `scrollable-region-focusable`); they wrap.
 - Dec 2026 (Slice CS3): **The review wall and the bottom bar (BL review-wall, bottom-bar: B0-B9, B11-B16, B18, B19, B23,
   M0-M5, M7, M8, M9 fallback; scan #68, #104, #106's wall half).** The wall reads its reviews once and keeps them five
   minutes (a failed read keeps what showed; scan #68 counted four reads a load against a per-address limit), shows its

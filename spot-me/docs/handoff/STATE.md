@@ -29,7 +29,7 @@ Snapshot written for the handoff (December 2026). Update the **Log** at the bott
 **Tabs:** Feed · Partners · Sessions · You (+ Moderate for moderators). Header has "Log workout". Phone bottom bar shows only the
 open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`) still route.
 
-- **Feed:** "N lifters open today" card with the Online strip and "Show me as"; "This week's PRs" glass helix; slim workout
+- **Feed:** "How are you feeling?" (a mood under 30 characters, shown under your name for 24 hours); "N lifters open today" card with the Online strip and "Show me as"; "This week's PRs" glass helix; slim workout
   cards (5 at a time + Show more); spots, comments, tagging partners, confirming workouts; Leaderboards and Challenges tabs.
 - **Show me as:** hidden until you pick. Online · At the gym (picked in the gym picker; your home gym is one tap; shows
   90 min) · Need a spotter (45-minute ask, one-tap prefilled post, Got my spot). The server keeps it (`pulse`) and shows
@@ -76,6 +76,16 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice MOOD, "How are you feeling?" on the Feed (Dec 16, 2026; owner request Dec 15).** A slim card under the Feed's
+  head for signed-in members: one 16 px field, a live n/29 counter, a quiet Save (the coral stays on Log workout), then
+  "You're feeling “…”" with Edit and Clear (`js/mood.js`, new in `SHELL`). One shared rule in `levels.js`: `checkMood`
+  (under 30 characters counted as code points so 29 emoji fit and none is split, one line, blank clears, the contact rule
+  and "dm me" / "text me" / "onlyfans") and `moodLive` (24 hours). The server: `mood_save` (20 an hour, a banned member may
+  only clear), `lifters.mood` / `mood_at` with a check in `schema.sql`, and the mood on `member`, `pulse` people and feed
+  authors while under a day old, never to a blocked pair or for a banned member. Shown under the name on feed cards,
+  Online tiles, the profile sheet (with Report) and You; moderators see "Mood: …" and can Clear mood. Demo: `moodSave`
+  and four sample moods stamped with the sample presence. Also: review tag chips wrap at 320 (an axe failure). KNOWN #38
+  lists what's left. `CACHE` spotme-v37. npm test 436 (9 new), e2e 382 (14 new, full run green). Not deployed.
 - **Slice CS3, review wall and bottom bar (Dec 16, 2026).** The wall (`js/reviews.js`): one read kept 5 minutes (a failed
   read keeps the last; scan #68), the headline before the reviews (B0), rebuilt only when list + columns change (B7), 2-4
   columns by width with clones so no column has holes and one speed of 11-15.5 px/s (M0, M4, B1, B2, B4), a flat swipeable
