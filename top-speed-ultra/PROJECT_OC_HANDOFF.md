@@ -9,15 +9,17 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
 
-## Cars' graphics, Retro and Ultra, paid first · owner 2026-12-16 ~11:35 PM PT · in progress
+## Cars' graphics, Retro and Ultra, paid first · owner 2026-12-16 ~11:35 PM PT · merged (QC below)
 
 Owner: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the
 other ones as well too." Brief `owner-refs/briefs/cars-graphics-2026-12-16.md`. A workflow: audit (all six cars,
 Retro Low and Ultra, chase/hood/seat/garage, day and night) → two fix branches (`claude/cars-paid-2026-12-16`: OC
 Hypercar, Rovente; `claude/cars-garage-2026-12-16`: Rossini GT, Folata, Tempesta, Vela E) → one adversarial review
 each, one repair round → merge, QC, publish. Proof in `control/gfx/cars-2026-12-16/`.
-Started ~11:45 PM PT as workflow run `wf_7ebd3e92-9ce` (start build frozen at `a4f195300`). The fix branches are local
-(not pushed) until review; if this session is gone, rerun from the brief.
+Started ~11:45 PM PT as workflow run `wf_7ebd3e92-9ce` (start build frozen at `a4f195300`); finished ~4:30 AM PT. Merged
+into `claude/pursuit-one` (garage branch whole; paid branch without the Founder reveal's multisampled pass, held back for
+Fable: see the Fable queue). Results and QC in PROJECT_OC_PROGRESS.md (2026-12-16 cars pass). Left: see the two READMEs'
+"what is left" lists (paid audit items 2, 6, 8-11; garage items 8-13).
 
 ## Smoothness everywhere · owner 2026-12-15 ~10:40 PM PT · Codex round 7 + Fable queue
 
@@ -948,6 +950,22 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ## Fable queue (hard items waiting for an overnight session)
 
 - **Smoothness architecture (2026-12-15):** see "Smoothness everywhere" near the top for the full Fable prompt.
+
+### Fable prompt: the Founder Edition reveal's multisampled pass (queued 2026-12-16 ~4:45 AM PT, cars pass)
+
+> Review, and either make safe or reject, the OC Hypercar Founder Edition reveal's multisampled render pass held back
+> from `claude/pursuit-one`: commits `9660f0b54` and `e86e7631d` on `claude/cars-paid-2026-12-16` (`src/game/Game.ts`
+> reveal stage, the phone check in `tests/regression.mjs`; notes `control/gfx/cars-2026-12-16/paid/README.md`, pairs
+> `04-founder-reveal-msaa-*.jpg`, `10-founder-reveal-*.jpg`). It renders the playing reveal into a card-size 4x MSAA
+> target (RGBA8 after the repair) copied in tiles, and uses three r160's `isXRRenderTarget` flag to get tone mapping and
+> sRGB into the target. Problems: the GPU memory model's peak with the garage open on an Ultra iPhone (393x852 @3) is
+> 342.9 MB against the 350 MB budget (334.0 without the target); a new pass is rendering architecture; the XR flag is a
+> hack a three upgrade can break. Goal: the same sharp, pop-free reveal within a real memory margin (e.g. share or
+> shrink the target, MSAA only where the budget allows, free it the moment the still takes over), or a cheaper path
+> (FXAA/SMAA on the playing frame, or a supersampled still sequence). Proof: the branch's phone check (target reached,
+> memory under budget with margin stated), `--only=phone '--check=garage|Founder Edition card|GPU memory budget'`,
+> `--only=render,store-founders`, the reveal pairs re-shot at Retro and Ultra, governor 0.5 and 1. Log in
+> PROJECT_OC_PROGRESS.md; merge into `claude/pursuit-one` only after review.
 
 ### Fable prompt: easier turning at very high speed (queued 2026-12-15, owner ask; DEFERRED by the owner the same day until after release)
 
