@@ -7,6 +7,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Codex round 6 · 2026-12-15 PT · review #38 through #43
 
+**Merged and published as v68 (2026-12-15 ~8:34 PM PT).** QC 78/81; the three failures pre-date the merge (PROGRESS).
+
 The priority order is walk, world, sports bar, wide and iPhone. Each PR targets `claude/pursuit-one`. For the adjacent scorecard conflict keep 1a from #38 and 1b and 1c from #39. Review the proposed 71 only after all five land. Proof is in `control/gfx/r6-*/` and the phone checklist is in `owner-refs/briefs/iphone-test.md`.
 
 1. **Continuity.** Check the step down in the merged builds. The driver and walking cameras match the step pose, but pavement texture and shadow can still change, and scene creation can still take time between frames. Automatic freeway trips retain their fade. Check the playing car from the walking view at oblique parking angles. The roster shares positions, colours, types and pedestrian phases, with different rendering detail between engines.
@@ -81,7 +83,7 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 ## Founders' Road: miles + a Heat 5 chase (shipped v67, 2026-12-15)
 
 Owner asked for the free OC Hypercar to need "a high timed 5 star police chase and x amount of miles driven". Chosen:
-500 active miles + one 5:00 Pursuit run at Heat 5, by Mar 31, 2027 (`FOUNDERS` in `src/game/progress.ts`; easy to tune
+400 active miles + one 4:00 Pursuit run at Heat 5 (owner set the numbers; v68), by Mar 31, 2027 (`FOUNDERS` in `src/game/progress.ts`; easy to tune
 there). Done and published. Left: nothing, unless the owner wants other numbers.
 
 ## Sponsor billboards (owner, 2026-12-15): Lumevina, steveeeyyy, Bite Club in the app build

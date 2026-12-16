@@ -15164,3 +15164,16 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
   economy, economy-hyper, store-founders 17/17; economy-garage + economy-phone 11/12, the failure is the Vega &
   Vinnie's membership click timeout on the phone walk (venue code, not touched here; not re-checked against the old
   build). store:check ok.
+
+## 2026-12-15 ~8:35 PM PT · v68: Codex round 6 merged + Founders' Road at 400 mi / 4:00
+
+- Owner: "make it 400 miles and a 4 minute chase and also push the chatgpt updates".
+- **Founders' Road:** `FOUNDERS` is now 400 active miles + a 4:00 Pursuit run at Heat 5 (2:00 at the top). Copy, tests and
+  docs updated. `tests/progress.mjs` 105/106 (the known setEarnedCars failure); founder-extras all passed.
+- **Round 6** merged into `claude/pursuit-one` in Codex's order: r6-walk (#38), r6-world (#39), r6-bar, r6-wide,
+  r6-iphone, r6-vv-loading (#43). One conflict (`PROJECT_OC_SCORECARD.md`), resolved as Codex asked: 1a from #38, 1b and
+  1c from #39. Every change stays inside `top-speed-ultra/`. Typecheck clean, both builds ok.
+- **QC:** `--only=boot,phone,economy,store-founders` 78/81. The three failures ("cluster … no redraw while nothing
+  changes", "Go to lists all twenty carriageways", "Go to: navigation line …") fail the same way on the pre-merge build
+  (`GAME_HTML`, re-run of those three: 2/5, same three), so they are not from round 6.
+- **Published ~8:34 PM PT:** main v68 `1797395630-4a0a`, V&V `1797395633-d258`.
