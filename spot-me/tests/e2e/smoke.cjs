@@ -3834,6 +3834,164 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
+  /* Slice CS2: the PR helix (BL pr-helix). Frames only while something moves; the lift-off waits until the card is above
+     the bottom bar; one lap, then rest, with Play / Pause / Replay; Enter opens a PR and leaves it open; reduced motion
+     (live) snaps every move; 44px buttons; the 320 sheet keeps its unit; Sample labels; a capped drag on desktop. */
+  const hxWatch = (p) => p.evaluate(() => {
+    // counts the frames the helix asks for (by the caller's stack) and every transform it writes, per sheet
+    if (!window.__hx) {
+      window.__hx = { raf: 0, tf: new Map() };
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (f) => { if (/helix\.js/.test(new Error().stack || "")) window.__hx.raf++; return raf(f); };
+      new MutationObserver((ms) => { for (const m of ms) { const el = m.target; if (!el.classList.contains("hx-sheet")) continue;
+        const t = el.style.transform, a = window.__hx.tf.get(el) || []; if (a.at(-1) !== t) a.push(t); window.__hx.tf.set(el, a); } })
+        .observe(document.querySelector("#prHelix"), { attributes: true, attributeFilter: ["style"], subtree: true });
+    }
+    window.__hx.raf = 0; window.__hx.tf = new Map();
+  });
+  const hxRead = (p) => p.evaluate(() => ({ raf: window.__hx.raf, most: Math.max(0, ...[...window.__hx.tf.values()].map((a) => a.length)) }));
+  const hxShow = (p) => p.evaluate(() => document.querySelector("#prHelix .hx-scene").scrollIntoView({ block: "center" }));
+  const hxMode = (p) => p.evaluate(() => document.querySelector("#prHelix").dataset.mode);
+  {
+    const p = await open(browser, "phone");
+    await go(p, "feed");
+    const shown = !(await p.evaluate(() => document.querySelector("#prHelix").hidden));
+    await check("BL-B44 390: the demo has a PR helix, and every sheet says Sample like the feed cards below it", async () => {
+      assert.ok(shown, "the demo feed has 3 or more PRs this week");
+      const tags = await p.$$eval("#prHelix .hx-sheet", (s) => s.map((x) => x.querySelector(".hx-pr .pill")?.textContent || ""));
+      assert.ok(tags.length >= 3 && tags.every((t) => t === "Sample"), JSON.stringify(tags));
+      for (const m of await p.$$eval("#prHelix .hx-more", (s) => s.map((x) => x.textContent))) assert.match(m, /^\+\d+ more$/);
+    });
+    await check("BL-B47 390: the lift-off waits while the card only peeks behind the bottom bar, then plays once it is in view", async () => {
+      await p.evaluate(() => { const r = document.querySelector("#prHelix .hx-scene").getBoundingClientRect(); scrollBy(0, r.top - (innerHeight - 60)); });
+      await p.waitForTimeout(1200);
+      assert.equal(await p.evaluate(() => document.querySelector("#prHelix").style.getPropertyValue("--hx-lift")), "0", "still on the pile");
+      assert.equal(await hxMode(p), "ready");
+      await hxShow(p); await p.waitForTimeout(1200);
+      assert.equal(await p.evaluate(() => document.querySelector("#prHelix").style.getPropertyValue("--hx-lift")), "1", "lifted");
+      assert.equal(await hxMode(p), "playing");
+      assert.equal(await p.getAttribute("#prHelix .hx-play", "aria-label"), "Pause the tour");
+    });
+    await check("BL-B45 BL-M24 390: the tour is not read out; one sheet is exposed; the counter has a spoken label and no live region", async () => {
+      assert.equal(await text(p, "#prHelix .hx-status"), "", "the tour wrote nothing to the status line");
+      assert.equal(await p.getAttribute("#prHelix .hx-count", "aria-live"), null);
+      assert.match(await p.getAttribute("#prHelix .hx-count", "aria-label"), /^PR \d of \d$/);
+      assert.equal(await count(p, "#prHelix .hx-sheet:not([aria-hidden=true])"), 1);
+    });
+    await check("BL-M23 BL-B46 390: Pause holds the tour and no frame runs at rest; Next is read out; Play answers at once", async () => {
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "paused");
+      assert.equal(await p.getAttribute("#prHelix .hx-play", "aria-label"), "Play the tour");
+      await p.waitForTimeout(1200); await hxWatch(p);
+      const c0 = await text(p, "#prHelix .hx-count");
+      await p.waitForTimeout(3000);
+      assert.equal(await text(p, "#prHelix .hx-count"), c0, "paused");
+      assert.deepEqual(await hxRead(p), { raf: 0, most: 0 }, "no frames, no writes at rest");
+      await p.click('#prHelix [data-hx="1"]'); await p.waitForTimeout(300);
+      assert.match(await text(p, "#prHelix .hx-status"), /^PR \d of \d: .+, .+, .+$/);
+      await p.waitForTimeout(1500); await hxWatch(p); await p.waitForTimeout(1000);
+      assert.equal((await hxRead(p)).raf, 0, "settled after the step");
+      const c1 = await text(p, "#prHelix .hx-count");
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "playing");
+      await p.mouse.move(5, 5); await p.waitForTimeout(1300);
+      assert.notEqual(await text(p, "#prHelix .hx-count"), c1, "Play steps within a moment");
+    });
+    await check("BL-B43 BL-B58 390: Enter on the focused helix opens the front workout and leaves it open; the tour pauses", async () => {
+      await p.focus("#prHelix .hx-scene"); await p.keyboard.press("Enter"); await p.waitForTimeout(600);
+      assert.ok(await p.evaluate(() => document.querySelector("#workoutSheet").open), "the workout sheet stays open");
+      assert.equal(await hxMode(p), "paused");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+      assert.ok(await p.evaluate(() => document.activeElement?.classList.contains("hx-scene")), "focus back on the helix");
+      await p.keyboard.press(" "); await p.waitForTimeout(600);
+      assert.ok(await p.evaluate(() => document.querySelector("#workoutSheet").open), "Space opens it too");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+    });
+    await check("BL-B49 BL-M29 390: the controls are 44px; the touch hint shows; the front sheet carries its open sign", async () => {
+      const bs = await p.$$eval("#prHelix .hx-controls button", (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+      assert.equal(bs.length, 3); assert.ok(bs.every(([w, h]) => w >= 44 && h >= 44), JSON.stringify(bs));
+      assert.equal((await p.innerText("#prHelix .hx-hint")).trim(), "Swipe · tap to open");
+      assert.equal(await p.$eval("#prHelix .hx-sheet.is-front .hx-go", (x) => getComputedStyle(x).opacity), "1");
+      await noHScroll(p);
+      await p.evaluate(() => document.activeElement?.blur()); await hxShow(p); await shot(p, "cs2-390-helix");
+    });
+    await check("BL-M27 390: switching reduced motion on while it plays pauses the tour", async () => {
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "playing");
+      await p.emulateMedia({ reducedMotion: "reduce" }); await p.waitForTimeout(300);
+      assert.equal(await hxMode(p), "paused");
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+    });
+    await check("CS2 390: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+    await go(p, "feed"); await hxShow(p); await p.waitForTimeout(800);
+    await check("BL-B48 390 reduced motion: no tour on its own, no frames; a side tap, Next and a swipe each jump in one write", async () => {
+      assert.equal(await hxMode(p), "ready");
+      await hxWatch(p);
+      const c0 = await text(p, "#prHelix .hx-count");
+      await p.waitForTimeout(3000);
+      assert.equal(await text(p, "#prHelix .hx-count"), c0, "no tour");
+      assert.equal((await hxRead(p)).raf, 0);
+      // a tap on the sheet to the right of the front one
+      const side = await p.evaluate(() => { const r = document.querySelector("#prHelix .hx-scene").getBoundingClientRect(); return { x: r.right - 12, y: r.top + r.height / 2 }; });
+      await p.mouse.click(side.x, side.y); await p.waitForTimeout(900);
+      let r = await hxRead(p);
+      assert.equal(r.raf, 0, "no frames"); assert.ok(r.most <= 1, `at most one transform per sheet, saw ${r.most}`);
+      assert.notEqual(await text(p, "#prHelix .hx-count"), c0, "the side sheet came to the front");
+      assert.equal(await p.evaluate(() => document.querySelector("#workoutSheet").open), false);
+      await hxWatch(p); await p.click('#prHelix [data-hx="1"]'); await p.waitForTimeout(900);
+      r = await hxRead(p); assert.equal(r.raf, 0); assert.ok(r.most <= 1, `Next: ${r.most}`);
+      await shot(p, "cs2-390-reduced");
+    });
+    await check("BL-B48 390 reduced motion: Play swaps one sheet at a time with no frames", async () => {
+      await hxWatch(p); const c0 = await text(p, "#prHelix .hx-count");
+      await p.click("#prHelix .hx-play"); await p.mouse.move(5, 5); await p.waitForTimeout(1200);
+      assert.notEqual(await text(p, "#prHelix .hx-count"), c0);
+      assert.equal((await hxRead(p)).raf, 0);
+      await p.click("#prHelix .hx-play"); assert.equal(await hxMode(p), "paused");
+    });
+    await check("CS2 reduced motion: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "small");
+    await go(p, "feed"); await hxShow(p); await p.waitForTimeout(1400);
+    await check("BL-B50 320: the sheet's PR keeps its unit (not clipped), the buttons are 44px, no sideways scroll", async () => {
+      await p.click("#prHelix .hx-play");
+      const big = await p.$$eval("#prHelix .hx-sheet .hx-big", (s) => s.map((x) => x.scrollHeight - x.clientHeight));
+      assert.ok(big.every((d) => d <= 1), "clipped: " + JSON.stringify(big));
+      const sh = await p.$eval("#prHelix .hx-sheet.is-front", (x) => x.scrollHeight - x.clientHeight);
+      assert.ok(sh <= 1, `sheet content overflows by ${sh}px`);
+      const bs = await p.$$eval("#prHelix .hx-controls button", (b) => b.map((x) => Math.min(x.getBoundingClientRect().width, x.getBoundingClientRect().height)));
+      assert.ok(bs.every((v) => v >= 44), JSON.stringify(bs));
+      await noHScroll(p);
+      await shot(p, "cs2-320-helix");
+    });
+    await check("CS2 320: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+  {
+    const p = await open(browser, "desktop");
+    await go(p, "feed"); await hxShow(p); await p.waitForTimeout(1400);
+    await check("BL-B52 BL-M31 1280: a 300px drag turns two sheets (capped travel), and the mouse hint says click", async () => {
+      assert.equal((await p.innerText("#prHelix .hx-hint")).trim(), "Drag or arrow keys · click to open");
+      await p.click("#prHelix .hx-play");
+      const n = await count(p, "#prHelix .hx-sheet");
+      const front = async () => Number((await text(p, "#prHelix .hx-count")).split(" / ")[0]);
+      const f0 = await front();
+      const b = await p.locator("#prHelix .hx-scene").boundingBox();
+      const y = b.y + b.height / 2, x = b.x + b.width / 2;
+      await p.mouse.move(x, y); await p.mouse.down();
+      for (let i = 1; i <= 10; i++) await p.mouse.move(x - i * 30, y);
+      await p.mouse.up(); await p.waitForTimeout(1200);
+      assert.equal(await front(), ((f0 - 1 + 2) % n) + 1, "two sheets");
+      assert.equal(await p.evaluate(() => document.querySelector("#workoutSheet").open), false, "a drag never opens");
+      await shot(p, "cs2-1280-helix");
+    });
+    await check("CS2 1280: no console errors", async () => noErrors(p));
+    await p.context().close();
+  }
+
   /* 9. accessibility: axe on every view (signed out and in, phone and desktop) and on every sheet the demo opens, then what
      axe can't judge: each sheet is named by its title, state attributes follow taps, every focus stop shows a ring. */
   if (AXE) for (const size of ["phone", "desktop"]) {
