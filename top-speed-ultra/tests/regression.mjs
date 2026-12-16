@@ -1357,6 +1357,10 @@ await group('boot', async (use) => {
   // up"; reduced motion: no pop)
   await check('menu: the character icon (the bar\'s profile button, top right: a round portrait that pops in, clear of the car line; it opens the character picker)', async () => {
     await page.waitForSelector('.mp-who');
+    // The face begins at scale(.4). Measure the finished portrait while
+    // retaining the animation, hit-size, layout and picker checks below.
+    await page.locator('.mp-who-face').evaluate(el =>
+      Promise.all(el.getAnimations().filter(a => a.animationName === 'mp-who-pop').map(a => a.finished.then(() => true))));
     const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
       return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth,
         inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.left > innerWidth * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
