@@ -4,9 +4,9 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
-## Codex round 7 · 2026-12-16 · 00:55 PT
+## Codex round 7 · 2026-12-16 · 02:13 PT
 
-Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before and 71/100 retained pending matched performance and device review.
+Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.
 
 - [#45](https://github.com/arzateruben22/Claude/pull/45) stages texture, shader, shadow and reflection work, avoids rendering unfinished runs under the menu, and keeps the arrival art through the first presented walking frame. [Timing and strips](control/gfx/r7-smoothness/). In `node tests/drive-pacing.mjs`, 300 traffic frames at 157 mph requested 408,060,848 → 59,810,712 bytes after first upload, 600 → 0 roster copies and 10,388 → 2,050 worst-frame terrain reads. Live transforms, colours and final terrain bytes matched.
 - [#46](https://github.com/arzateruben22/Claude/pull/46) routes both destinations to mapped parking aisles. [Network](control/gfx/r7-network/) 148.76 → 156.89 km, 15 → 22 connected off-ramps and 22 → 31 on-ramps. Across the expanded set of sample points the largest geometry went from 3,287,346 to 3,961,400 bytes and 60,586 to 73,617 triangles. The 24 existing Node suites passed before and after. The eight new simulated drives passed 175,342 ticks without wall contact. [Returns](control/gfx/r7-loops/) passed 198 player and 158 AI runs at 79 street ends, 208 player and 416 AI runs at 208 freeway cuts. 91 cuts retain the prior rejoin.
@@ -14,19 +14,19 @@ Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `clau
 
 ### Browser timing
 
-12 of 81 matched profile pairs. Each row pools the same completed profiles in each build. Values are p50 / p95 / p99 / maximum ms and counts over 33 / 50 ms of all recorded display ticks. A transition extends the sample beyond 60 seconds if necessary. The [per-profile CSV](control/gfx/r7-smoothness/timings.csv) separates widths and quality. SwiftShader and other tests share four CPU cores. Long waits, shifting contention and small samples make these unsuitable as iPhone times or evidence of a consistent frame-rate improvement.
+23 of 81 matched profile pairs. Each row pools the same completed profiles in each build. Values are p50 / p95 / p99 / maximum ms and counts over 33 / 50 ms of all recorded display ticks. A transition extends the sample beyond 60 seconds if necessary. The [per-profile CSV](control/gfx/r7-smoothness/timings.csv) separates widths and quality. SwiftShader and other tests share four CPU cores. Long waits, shifting contention and small samples make these unsuitable as iPhone times or evidence of a consistent frame-rate improvement.
 
 | Scene | Pairs | Frozen original | Round 7A |
 | --- | ---: | --- | --- |
-| Menu to road | 2 | 2559 / 26869 / 54326 / 54326 · 50 / 50 of 51 | 1699 / 45594 / 89817 / 89817 · 26 / 24 of 27 |
-| Freeway | 2 | 1602 / 36113 / 38112 / 38112 · 21 / 21 of 21 | 2644 / 22506 / 27064 / 27064 · 30 / 30 of 30 |
-| Heat 5 | 2 | 7752 / 60916 / 60916 / 60916 · 13 / 13 of 13 | 3402 / 23710 / 24110 / 24110 · 21 / 21 of 21 |
-| Anaheim | 1 | 1448 / 6919 / 22595 / 22595 · 22 / 22 of 22 | 1291 / 7365 / 14332 / 14332 · 31 / 31 of 31 |
-| V&V park to return | 1 | 678 / 8574 / 29880 / 93583 · 80 / 76 of 102 | 1129 / 13994 / 53395 / 53395 · 76 / 72 of 94 |
-| Taproom park to return | 1 | 430 / 13387 / 34260 / 37472 · 78 / 69 of 105 | 449 / 11724 / 44397 / 67918 · 89 / 83 of 103 |
-| Quality switches | 1 | 1633 / 36997 / 78978 / 78978 · 69 / 69 of 74 | 1202 / 27610 / 47109 / 47109 · 61 / 59 of 63 |
-| Night patio | 1 | 2083 / 4295 / 13209 / 13209 · 26 / 26 of 26 | 3165 / 43852 / 43852 / 43852 · 10 / 10 of 10 |
-| Night taproom | 1 | 1598 / 4516 / 22232 / 22232 · 24 / 24 of 25 | 2398 / 4190 / 15175 / 15175 · 23 / 23 of 24 |
+| Menu to road | 3 | 1706 / 24905 / 54326 / 54326 · 90 / 90 of 91 | 1928 / 45594 / 89817 / 89817 · 43 / 40 of 44 |
+| Freeway | 3 | 2303 / 36113 / 38112 / 38112 · 24 / 24 of 24 | 2800 / 30059 / 30777 / 30777 · 33 / 33 of 33 |
+| Heat 5 | 3 | 2575 / 41053 / 60916 / 60916 · 20 / 20 of 20 | 3402 / 27874 / 30932 / 30932 · 28 / 28 of 28 |
+| Anaheim | 3 | 2130 / 18714 / 22604 / 22604 · 42 / 42 of 43 | 1280 / 14332 / 63335 / 63335 · 49 / 49 of 52 |
+| V&V park to return | 3 | 4379 / 18570 / 93583 / 124129 · 236 / 230 of 260 | 5224 / 20672 / 92250 / 128181 · 235 / 228 of 258 |
+| Taproom park to return | 2 | 1507 / 20075 / 40065 / 58858 · 160 / 150 of 193 | 1169 / 18003 / 67918 / 74805 · 172 / 165 of 192 |
+| Quality switches | 2 | 2088 / 32774 / 60863 / 78978 · 141 / 140 of 149 | 1803 / 24272 / 47109 / 73610 · 129 / 125 of 136 |
+| Night patio | 2 | 2265 / 9345 / 13209 / 13209 · 36 / 36 of 36 | 4892 / 9549 / 43852 / 43852 · 20 / 20 of 20 |
+| Night taproom | 2 | 1793 / 6572 / 22232 / 22232 · 42 / 42 of 44 | 2426 / 15175 / 25437 / 25437 · 32 / 32 of 34 |
 
 ### Checks
 
@@ -36,12 +36,30 @@ Browser logs count printed PASS and FAIL lines. The regression groups are boot, 
 
 | Run | Pass | Fail | State in Pacific time |
 | --- | ---: | ---: | --- |
-| base-reg | 39 | 1 | running |
+| base-reg | 58 | 1 | running |
+| a-reg | 11 | 0 | running |
 | title-base | 12 | 2 | exit 1 at 00:38:33 |
 | title-final | 14 | 0 | exit 0 at 00:49:48 |
+| a-embedded | 0 | 0 | running |
+| a-park-375 | 2 | 0 | exit 0 at 01:48:56 |
+| a-park-1440 | 2 | 0 | exit 0 at 02:12:30 |
 | b-park-base-375 | 2 | 0 | exit 0 at 23:47:49 |
 | b-park-base-1440-staged | 2 | 0 | exit 0 at 00:13:04 |
 | actions-r7-base | 20 | 1 | exit 1 at 00:25:53 |
+| actions-r7-after | 21 | 0 | exit 0 at 01:25:33 |
+| phone-brake-original | 3 | 0 | exit 0 at 01:10:31 |
+| b-park-after-375 | 2 | 0 | exit 0 at 01:12:23 |
+| b-park-base-375-staged | 2 | 0 | exit 0 at 02:05:46 |
+| b-park-after-375-staged | 2 | 0 | exit 0 at 01:27:03 |
+| b-park-after-1440-staged | 2 | 0 | exit 0 at 01:47:56 |
+
+The original title sampler sometimes missed the element before the DOM read. Reading on the presenting tick captured the original 100% or early dismissal one tick before the walking draw at each size (7,091 ms and 2,839 ms). The revised game passed all 14 checks, with zero early ticks. The first phone handbrake check on the baseline reported an active pulled brake with its red arc still at zero opacity. The test had swallowed its polling timeout. It now waits for a display callback using the existing frame allowance, surfaces the timeout, and separately enforces the 80 ms CSS response and the original opacity requirement. Both skins plus page errors passed (3/3) on the same frozen original at 01:10 PT.
+
+The initial street build failed V&V ground contrast on exit at 375 and 1440. Extending the lane marking to the actual private-drive opening restored the 375 minima from 1.92/1.87 to 29.05/30.71. The >8 threshold stayed unchanged. The revised 375 immediate run passed 123/123 motion frames across the two venues with no holds, repeats, loading surfaces or covers.
+
+A staged exits and returns at 375 and 1440 passed all 188 motion frames across the two venues at 02:12. The four JPEG pairs are in `control/gfx/r7-smoothness/`. At 375 the loop peaks for V&V were Low 123.5 → 111.7 MiB, High 295.3 → 274.8, Ultra 305.9 → 283.2. The taproom was 136.0 → 121.9 on Low and 238.6 → 228.8 on High. The first walking intervals on High were 82,903 → 72,785 ms at V&V and 26,572 → 8,779 ms at the taproom on the shared software renderer. Neither figure is an estimate of actual time on iPhone.
+
+B staged street visits also passed 188/188 frames (375 and 1440) with the revised paint. V&V had no active traffic in those short street captures. The approach check originally inherited throttle from the menu driver. Explicit neutral pedal input restored the same velocity thresholds. 85 routed ticks across 5 exits and 527 ticks across all 31 return ramps passed. C final checks passed 11/11 for guest behavior and sight and 21/21 for on-foot actions, up from 20/21. The visibility cache missed the bartender through glass. Stale frames fell from 24/30 to zero across the three presets. At V&V the reply controls now clear Sit, the caption draws over markers, and matched Low peaks stayed at 95 calls and 93,681 triangles at 375 and 97 calls and 98,813 triangles at 1440. Estimated memory stayed at 103.5 MiB.
 
 ## Codex round 6 follow-up · 2026-12-15 PT · Vega & Vinnie’s loading artwork
 

@@ -5,7 +5,7 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Codex round 7 · 2026-12-16 · 00:55 PT
+## Codex round 7 · 2026-12-16 · 02:13 PT
 
 Review #45 (smoothness), #46 (streets) and #47 (people) together. The proof directories start with `control/gfx/r7-`. See the corresponding progress entry for the run counts and limitations.
 
