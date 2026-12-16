@@ -1932,10 +1932,38 @@ function makeBody(P: ShapeParams) {
       // a flange round the opening, on the paint, that covers the skin's stepped edge
       const fl = edge.map((p) => { const d = v3(Math.sign(p.x) * (Math.abs(Math.abs(p.x) - L.x) < 1e-4 ? 1 : 0), 0, Math.abs(p.z - L.z0) < 1e-4 ? -1 : Math.abs(p.z - L.z1) < 1e-4 ? 1 : 0); const q = p.clone().addScaledVector(d, 0.022); return v3(q.x, body.top(q.z, Math.abs(q.x)) + 0.002, q.z); });
       kit.add('trim', gridGeo([fl, top.map((p) => p.clone().setY(p.y + 0.001))], { flip: false }), null, 0.1);
+      // (the free cars' round 2, audit item 8: from the chase camera the panel drew as one flat dark slab, gloss black
+      // blades over a black well. The blades now in the body's paint, so it
+      // reads as a slatted engine lid; and down its middle, between two banks of blades, the engine's top under them:
+      // the GT's two cam covers, the Folata's one, the Tempesta's carbon plenum, each a step under the skin)
+      const cw = L.engine === 'twin' ? 0.19 : L.engine === 'one' ? 0.1 : L.engine === 'carbon' ? 0.13 : 0;
       for (let b = 0; b < L.n; b++) {
-        const z = L.z0 + 0.06 + (L.z1 - L.z0 - 0.12) * (b / (L.n - 1)), r0: V3[] = [], r1: V3[] = [];
-        for (let j = 0; j <= 10; j++) { const x = -L.x + 0.01 + (2 * L.x - 0.02) * (j / 10), y = body.top(z, Math.abs(x)); r0.push(v3(x, y - 0.002, z - 0.03)); r1.push(v3(x, y - 0.03, z + 0.03)); }
-        kit.add('trim', gridGeo([r0, r1], { flip: false }), null, 0.2);
+        const z = L.z0 + 0.06 + (L.z1 - L.z0 - 0.12) * (b / (L.n - 1));
+        for (const [xa, xb, nj] of (cw ? [[-L.x + 0.01, -cw, 5], [cw, L.x - 0.01, 5]] : [[-L.x + 0.01, L.x - 0.01, 10]]) as [number, number, number][]) {
+          const r0: V3[] = [], r1: V3[] = [];
+          const r2: V3[] = [];
+          for (let j = 0; j <= nj; j++) { const x = xa + (xb - xa) * (j / nj), y = body.top(z, Math.abs(x)); r0.push(v3(x, y - 0.002, z - 0.03)); r1.push(v3(x, y - 0.03, z + 0.03)); r2.push(v3(x, y - 0.0235, z + 0.016)); }
+          kit.add(L.blade ?? 'trim', gridGeo([r0, r1], { flip: false }), null, 0.2);
+          // (a painted blade's shadowed rear edge, a hair over it: the gaps between them hide from the chase camera)
+          if (L.blade) kit.add('dark', gridGeo([r2.map((p) => v3(p.x, p.y + 0.0012, p.z)), r1.map((p) => v3(p.x, p.y + 0.0012, p.z))], { flip: false }), null, 0.2);
+        }
+      }
+      if (cw) {
+        const key = L.engine === 'carbon' ? 'carbon' : 'exhaust', za = L.z0 + 0.03, zb = L.z1 - 0.03;
+        const banks: [number, number][] = L.engine === 'twin' ? [[-0.1, 0.075], [0.1, 0.075]] : [[0, cw - 0.015]];
+        for (const [cx, hw] of banks) {
+          const row = (z: number) => { const lo = body.top(z, Math.abs(cx)) - 0.048, hi = body.top(z, Math.abs(cx)) - 0.01;
+            return [v3(cx - hw, lo, z), v3(cx - hw + 0.012, hi, z), v3(cx - hw + 0.03, hi + 0.004, z), v3(cx + hw - 0.03, hi + 0.004, z), v3(cx + hw - 0.012, hi, z), v3(cx + hw, lo, z)]; };
+          const rows: V3[][] = []; for (let i = 0; i <= 10; i++) rows.push(row(za + (zb - za) * (i / 10)));
+          kit.add(key, gridGeo(rows, { flip: false }), null, 0.2);
+          // its rear end, square to the chase camera
+          const e = row(zb); kit.add(key, gridGeo([e, e.map((p) => v3(p.x, body.top(zb, Math.abs(cx)) - 0.048, p.z))], { flip: false }), null, 0.2);
+          // (the cam covers' ribs: three raised bars across each)
+          if (L.engine === 'twin') for (let r = 0; r < 3; r++) {
+            const z = za + 0.18 + (zb - za - 0.36) * (r / 2), y = body.top(z, Math.abs(cx)) - 0.004;
+            kit.add(key, gridGeo([[v3(cx - hw + 0.02, y - 0.006, z - 0.02), v3(cx + hw - 0.02, y - 0.006, z - 0.02)], [v3(cx - hw + 0.02, y, z), v3(cx + hw - 0.02, y, z)], [v3(cx - hw + 0.02, y - 0.006, z + 0.02), v3(cx + hw - 0.02, y - 0.006, z + 0.02)]], { flip: false }), null, 0.2);
+          }
+        }
       }
     }
     // the roof scoop (Corsa): a carbon periscope on the roof's crown, its mouth facing forward over the windscreen

@@ -45,7 +45,7 @@ export interface ShapeParams {
   roofGlass: { z0: number; z1: number; x: number } | null;
   carbonRoof: boolean;
   intake: { z0: number; z1: number; y0: number; y1: number } | null;   // side intakes
-  louvre: { z0: number; z1: number; x: number; n: number } | null;     // engine-cover louvres
+  louvre: { z0: number; z1: number; x: number; n: number; blade?: 'paint' | 'carbon'; engine?: 'twin' | 'one' | 'carbon' } | null;     // engine-cover louvres (blade: their key, 'trim' without; engine: a cover down the middle between two banks of blades)
   door: [number, number][];              // door shut line (side plane, z y)
   frontLid: [number, number][];          // bonnet shut line (top plane, x z)
   head: [number, number][];              // headlamp patch on the fender top (x, z): inner-front, outer-front, outer-rear, inner-rear
@@ -222,7 +222,7 @@ const GT: ShapeParams = {
   RG: { x0: 0.43, x1: 0.37, z0: 0.5, z1: 0.84 },
   roofGlass: null, carbonRoof: false,
   intake: { z0: 0.6, z1: 0.86, y0: 0.42, y1: 0.64 },
-  louvre: { z0: 0.92, z1: 1.86, x: 0.38, n: 9 },
+  louvre: { z0: 0.92, z1: 1.86, x: 0.38, n: 9, blade: 'paint', engine: 'twin' },
   door: [[-0.9, 0.22], [0.4, 0.22], [0.47, 0.905], [-0.86, 0.885]],
   frontLid: [[-0.5, -2.13], [0.5, -2.13], [0.57, -1.2], [-0.57, -1.2]],
   head: [[0.36, -2.17], [0.79, -2.095], [0.86, -1.93], [0.5, -2.0]], headStyle: 'twin',
@@ -266,7 +266,7 @@ const BRIO: ShapeParams = {
   SG: { fb: [-0.9, 0.875], rb: [0.5, 0.93], rt: [0.38, 1.175], ftZ: -0.175 },
   RG: { x0: 0.42, x1: 0.36, z0: 0.48, z1: 0.8 },
   intake: { z0: 0.56, z1: 0.78, y0: 0.47, y1: 0.62 },
-  louvre: { z0: 0.95, z1: 1.6, x: 0.3, n: 6 },
+  louvre: { z0: 0.95, z1: 1.6, x: 0.3, n: 6, blade: 'paint', engine: 'one' },
   door: [[-0.88, 0.23], [0.34, 0.23], [0.41, 0.895], [-0.84, 0.875]],
   frontLid: [[-0.48, -1.96], [0.48, -1.96], [0.54, -1.15], [-0.54, -1.15]],
   head: [[0.47, -2.0], [0.77, -1.9], [0.8, -1.74], [0.53, -1.8]], headStyle: 'gust',
@@ -310,7 +310,7 @@ const CORSA: ShapeParams = {
   scallop: { depth: 0.11, z0: -0.6, z1: 0.48, e0: 0.86, e1: 0.97, yc: 0.51, h: 0.19 },
   carbonRoof: true,
   intake: { z0: 0.54, z1: 0.88, y0: 0.37, y1: 0.66 },
-  louvre: { z0: 0.92, z1: 1.86, x: 0.4, n: 11 },
+  louvre: { z0: 0.92, z1: 1.86, x: 0.4, n: 9, blade: 'paint', engine: 'carbon' },
   frontLid: [[-0.52, -2.2], [0.52, -2.2], [0.57, -1.2], [-0.57, -1.2]],
   head: [[0.4, -2.26], [0.8, -2.17], [0.88, -2.0], [0.52, -2.08]],
   // (cars pass 2, item 2 of the brief: the Tempesta had the GT's twin lamps) its own, 'bolt': over each corner intake a
