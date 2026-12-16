@@ -815,6 +815,10 @@ export class Crowd {
 
   // ------------------------------------------------------------------------------------------------ one guest's step
   private stepNpc(n: Npc, dS: number, now: number) {
+    if (this.life.visits.visitor === n && !n.path && !n.party.leaving) {
+      n.y = this.c.grid.height(n.x, n.z);
+      return;
+    }
     // hidden in the restrooms
     if (n.hiddenUntil > now) return;
     if (n.hiddenUntil && n.hiddenUntil <= now) { n.hiddenUntil = 0; n.needs.bladder = 100; this.finish(n, 'done'); }
@@ -1030,6 +1034,7 @@ export class Crowd {
     const t0 = performance.now();
     while (this.dueQ.length && k < 6) {
       const n = this.dueQ.shift()!; if (!this.byKey.has(n.key) || n.mode !== 'live' || n.path || n.hiddenUntil > now) continue;
+      if (this.life.visits.visitor === n) continue;
       this.decideFor(n, now); k++;
     }
     if (k) { this.decideMs.push(performance.now() - t0); if (this.decideMs.length > 400) this.decideMs.shift(); }
@@ -1683,7 +1688,7 @@ export class Crowd {
       const p = n.p!; p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading; this.setFill(p, n.x, n.z);
       const held = !!n.path && this.social.heldByYou(n);
       const atCounter = n.slot?.startsWith('bar gap ') && !n.hand.drink && !n.hand.food && !this.life.clips.playing(p);
-      p.play(n.path && !held ? 'walk' : seated ? 'sit' : held || this.talking(n) ? 'talk' : atCounter ? 'counter' : 'idle');
+      p.play(this.life.visits.walking(n) || (n.path && !held) ? 'walk' : seated ? 'sit' : this.life.visits.speaker === n || held || this.talking(n) ? 'talk' : atCounter ? 'counter' : 'idle');
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;
       p.group.userData.seatKind = chair?.kind;

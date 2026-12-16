@@ -111,7 +111,10 @@
 
   /* S2a: Lot 57's P1b HUD pieces (its Hud binds them): captions, reply chips, the order and holding chip, the order sheet */
   #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: calc(17px * var(--ts)); line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
-  #caption.on { opacity: 1; }
+  /* Head markers are appended after the caption. A reply can move between
+     the speech bubble and the caption while the player is turning. */
+  #caption, #speech, #chips { z-index: 2; }
+  #caption.on { opacity: 1; background-color: #171426; }
   #caption b { display: block; font-size: calc(12px * var(--ts)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); margin-bottom: 2px; }
   #chips { position: absolute; left: 50%; bottom: calc(62px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 10px; }
   #chips.on { display: flex; }
@@ -260,6 +263,11 @@
   #act2 { width: 56px; height: 56px; font-size: calc(14px * var(--ts)); right: calc(104px + var(--safe-r)); bottom: calc(98px + var(--safe-b)); background: var(--violet); }
   #cheer { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(84px + var(--safe-b)); width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--chalk); background: var(--lime); color: var(--violet); font-family: var(--wide); font-weight: 900; font-size: calc(18px * var(--ts)); letter-spacing: 0.04em; display: none; box-shadow: 0 6px 22px rgba(195, 242, 58, 0.45); }
   #chips { bottom: calc(88px + var(--safe-b)); }
+  /* A nearby guest can ask a question while Sit or Order is available. Keep both tap areas clear. */
+  @media (max-width: 680px) and (min-height: 481px) {
+    #hud:has(#act.on, #act2.on) #chips { bottom: calc(176px + var(--safe-b)); }
+    #hud:has(#cheer.on) #chips { bottom: calc(192px + var(--safe-b)); }
+  }
   /* the map credit: a slim line at the foot, under the pills (in full for the first seconds on a big screen; a tap
      shows it in full again) */
   #credit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(3px + var(--safe-b)); max-width: min(780px, calc(100% - 24px)); padding: 1px 8px; border-radius: 8px; background: rgba(18, 16, 24, 0.66); color: #ECEAF2; font-size: calc(10px * var(--ts)); line-height: 1.35; cursor: pointer; z-index: 1; }

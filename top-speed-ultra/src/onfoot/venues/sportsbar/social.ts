@@ -868,6 +868,7 @@ export class Social {
   }
   // ---- your exchange: a line, warm or quip, two or three times, then the wrap-up
   private startExchange(n: Npc) {
+    this.life.visits.interrupt();
     this.ex = { n, count: 0, wrapAt: 2 + (this.r() < 0.5 ? 1 : 0), chips: null };
     this.nextLine();
   }
@@ -882,6 +883,7 @@ export class Social {
   /** your reply chip: warm adds 2; quip adds 4 if they're playful above 0.5 and takes 2 otherwise */
   reply(i: 0 | 1) {
     const e = this.ex; if (!e) return null;
+    if (e.chips) this.life.visits.choice(e.n, e.chips[i]);
     const n = e.n, delta = i === 0 ? 2 : n.traits.playful > 0.5 ? 4 : -2;
     // (owner, 2026-12-08) your reply over your head
     if (e.chips?.[i]) this.life.sayBubble({ kind: 'you' }, 'You', e.chips[i]);

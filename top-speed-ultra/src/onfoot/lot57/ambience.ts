@@ -52,6 +52,8 @@ export class PatioSound {
     document.addEventListener('visibilitychange', this.visibility);
   }
 
+  guestVolume() { return !this.muted && this.ctx?.state === 'running' ? this.ambient * this.volume : 0; }
+
   private start = () => {
     if (this.ctx) {
       if (this.ctx.state !== 'running' && !this.muted) void this.ctx.resume().catch(() => {});

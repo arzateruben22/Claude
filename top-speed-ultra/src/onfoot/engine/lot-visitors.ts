@@ -17,14 +17,19 @@ export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], 
     scene.add(body.group);
     return {body, skin: look.skin, shirt: outfit[0].color};
   });
-  const advance = (dt: number) => {
-    a.elapsed += dt;
+  let greeting = 2.5;
+  const advance = (dt: number, player?: {x: number; z: number}, greet?: () => void) => {
+    a.elapsed += dt; greeting -= dt;
     for (let i = 0; i < people.length; i++) {
       const {body} = people[i], v = visitor(a.site, i, time());
       body.group.position.set(v.x - ox, v.ground, v.z - oz);
       body.group.rotation.y = v.h;
       body.play(v.walking ? 'walk' : i >= 2 ? 'talk' : 'idle');
       body.update(dt);
+      const p = body.group.position;
+      if (player && greet && greeting <= 0 && greeting > -14 && Math.hypot(player.x - p.x, player.z - p.z) < 8) {
+        greet(); greeting = -15;
+      }
     }
   };
   advance(0);

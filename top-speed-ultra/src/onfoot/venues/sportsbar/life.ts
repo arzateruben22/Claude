@@ -41,7 +41,9 @@ import type { BarView } from './views';
 import type { BarVenue } from './venue';
 import type { BarMats } from './mats';
 import { BAR_NAME, BAR_OLD_NAMES } from './brand';
-import { Crowd } from './crowd';
+import { Crowd, type Npc } from './crowd';
+import { GuestVisits, outfitName } from '../../engine/guest-visits';
+import { CAR_NAMES } from '../../lot57/talk';
 import { Guard, IdCard, idFields, portraitOf, GUARD_NAME, GUARD_NEAR_M } from './guard';
 import { ChatBox, Replies, maskLine, CHAT_MAX, CHAT_COOLDOWN_S, REPLY_DELAY_S } from './chat';
 import type { PersonOptions } from '../../people';
@@ -64,7 +66,8 @@ export interface LifeCtx {
   visState: () => VisState;
   avatarDrawn: () => 0 | 1 | 2;
   /** (owner, 2026-12-08) your character's display name and options (the guard's ID card) */
-  you?: { name: string; opts: PersonOptions };
+  voiceGain(): number;
+  you?: { name: string; opts: PersonOptions; car: string };
 }
 type Slot = BarVenue['slots'][number];
 interface Held { item: BarItem; left: number; next: number; sipT: number; nudged?: boolean }
@@ -128,6 +131,7 @@ export class BarLife {
   private ctx!: LifeCtx;
   /** S3a: the crowd, the staff, the fillers and how people are drawn (crowd.ts) */
   crowd!: Crowd;
+  visits!: GuestVisits<Npc>;
   get ctxRef() { return this.ctx; }
   objects: SmartObject[] = placed();
   private slots = new Map<string, Slot>();
@@ -226,6 +230,15 @@ export class BarLife {
   weekNow() { return this.week ?? this.deviceWeek; }
   private note(what: string) { this.log.push({ t: this.T, what }); if (this.log.length > 200) this.log.shift(); }
 
+  private screenReaction(ch: 1 | 2 | 3) {
+    if (ch === 3) return 'Run those highlights back! I missed the last one.';
+    const match = this.tv.inPlay(ch, this.T);
+    if (!match) return;
+    const [a, b] = this.tv.scoreAt(match, this.T);
+    return a === b ? 'All tied up! Nobody change the channel.' :
+      `${a > b ? match.home.abbr : match.away.abbr} up by ${Math.abs(a - b)}. Can they hold on?`;
+  }
+
   // ------------------------------------------------------------------------------------------------ attach to the page
   attach(ctx: LifeCtx) {
     this.ctx = ctx;
@@ -293,10 +306,35 @@ export class BarLife {
     this.syncClock();
     // S3a: the crowd (the slots, the staff plan, the room settled, the filler atlas painted before the first frame)
     this.crowd = new Crowd(this, ctx.renderer, ctx.scene);
+    this.visits = new GuestVisits<Npc>({
+      player: ctx.player, set: ctx.set, guests: () => this.crowd.npcs,
+      audible: n => n.mode === 'live' && n.draw !== 'off' && !n.hiddenUntil && !n.party.leaving &&
+        Math.hypot(ctx.player.x - n.x, ctx.player.z - n.z) < 4.8 &&
+        this.crowd.indoorXZ(ctx.player.x, ctx.player.z) === this.crowd.indoorXZ(n.x, n.z) &&
+        ctx.set.ray(ctx.player.x, ctx.player.z, n.x, n.z, isTall) >= 1,
+      standing: n => !!n.slot && this.crowd.slots.get(n.slot)?.kind === 'stand' && !n.path &&
+        !n.party.leaving && !n.hiddenUntil && n.mode === 'live' && this.crowd.byId(n.id) === n &&
+        (n.act?.action === 'stand' || n.act?.action === 'stand-watch'),
+      busy: () => !!ctx.hud.captionText || ctx.hud.repliesShown || ctx.hud.orderOpen || ctx.barHud.anySheet(),
+      nearby: n => {
+        const game = this.games.spots.find(s => Math.hypot(s.startW[0] - n.x, s.startW[1] - n.z) < 6);
+        const ch = n.act?.screen ? this.channelOf(n.act.screen) : this.tv.bigChannel(this.T);
+        const tv = this.screenReaction(ch);
+        return { game: game?.kind ?? 'pool', playing: game?.npcBusy ? {
+          pool: 'Easy on the cue! That ball’s leaving the table.',
+          darts: 'Hey, save a little bullseye for the rest of us!',
+          shuffleboard: 'Easy, easy! Keep it on the board!',
+        }[game.kind] : undefined, tv };
+      },
+      voiceGain: ctx.voiceGain, outfit: outfitName(ctx.you?.opts.outfit), car: CAR_NAMES[ctx.you?.car ?? ''] ?? 'ride',
+      say: (n, line, time) => this.sayCaption(n.name, line, time, { kind: 'npc', id: n.id }),
+      you: line => this.sayCaption('You', line, 1.25, { kind: 'you' }),
+      chips: pair => ctx.hud.replies(pair),
+    });
     this.crowd.attach(q);
     // S3b: the friendships the device kept (yours and the regulars'), your reply chips, People here
     this.relsLoaded = this.crowd.social.load(this.save.social);
-    ctx.hud.onReply = (i) => { this.crowd.social.reply(i); };
+    ctx.hud.onReply = (i) => { if (!this.visits.reply(i)) this.crowd.social.reply(i); };
     bh.onPeople = () => this.crowd.social.openPeople();
     // (owner, 2026-12-08: the seamless HUD) Tonight's sheet, and a tap on the chat bubble over someone's head
     bh.onTonight = () => this.openTonight();
@@ -446,6 +484,13 @@ export class BarLife {
       this.drift += c.clock().live ? (dt / 60) * (this.timeScale - 1) : dMin;
       const T1 = this.clockMinute() + this.drift;
       this.simulate(T1 - this.T, dt);
+      if (!this.chat.open) this.visits.tick(dt, c.clock().open && c.view() !== 'overhead' && !c.hud.orderOpen &&
+        !c.barHud.anySheet() && !c.barHud.radialOpen && !this.games.mine && !c.player.path &&
+        !this.crowd.social.exchange && !this.watching && !this.idCard.open);
+      if (this.watching && this.visits.canReact && !this.chat.open && Math.random() < dt * .05) {
+        const line = this.screenReaction(this.channelOf(this.watching.screen));
+        if (line) this.visits.reaction(line, 'tv');
+      }
     }
     this.afterAvatar(dt, hideAvatar);
     this.games.frame(dt);
@@ -1390,6 +1435,7 @@ export class BarLife {
   /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
   openChat(to: number | 'guard' | null) {
     const c = this.ctx; this.closeRadial();
+    to ??= this.visits.speaker?.id ?? null;
     this.chatTo = to;
     const name = to === 'guard' ? GUARD_NAME : to !== null ? this.crowd.byId(to)?.name ?? null : null;
     this.chat.show(name);
@@ -1424,9 +1470,11 @@ export class BarLife {
     this.lastSaid = now;
     const m = maskLine(text);
     const onScreen = this.speech.say({ kind: 'you' }, 'You', m.text, { announce: true });
-    const who = this.listener(to);
-    const r = who ? this.replies.pick(m.text, who.kind === 'guard') : null;
-    if (who && r) {
+    const who = this.listener(to ?? this.visits.speaker?.id ?? null);
+    const npc = who?.kind === 'npc' ? this.crowd.byId(who.id) : null;
+    const r = npc ? this.visits.typed(npc, m.text, this.replies) : who ? this.replies.pick(m.text, true) : null;
+    if (r && npc && this.visits.speaker === npc) this.visits.respond(m.text, r.line);
+    else if (who && r) {
       setTimeout(() => {
         if (who.kind === 'guard') { if (this.guard?.on) this.guardSay(r.line); return; }
         const n = this.crowd.byId(who.id); if (!n || n.mode !== 'live') return;
@@ -1497,6 +1545,8 @@ export class BarLife {
     const p = this.ctx.person(); if (p && o.won) this.clips.play(p, 'cheer', { upper: false });
     // S3b: a game with a guest counts for both of you
     const vs = this.games.vs; if (vs) this.crowd.social.playedWith(vs.id, o.won, o.close);
+    this.visits.reaction(o.won ? `Okay, who taught you ${o.kind}?!` :
+      o.close ? 'That close! You’ve got to run it back.' : 'Shake it off. I’ve lost worse.', 'game');
   }
   // ------------------------------------------------------------------------------------------------ S3b's needs of the social layer
   /** your next game's opponent (an accepted Challenge), set before your walk to it */
