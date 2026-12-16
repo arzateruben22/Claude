@@ -669,7 +669,7 @@ import { initPortfolio } from "./portfolio.js";
     const p = post.place, b = $("#pGym");
     $("#pGymName").textContent = p ? p.gym : "Pick a gym";
     $("#pGymSub").textContent = p ? p.sub || gymSub(p) : "Search the list, or type your own";
-    b.classList.toggle("is-empty", !p);
+    b.classList.toggle("is-empty", !p); b.querySelector(".gp-change").textContent = p ? "Change" : "Pick";   // QC: "Pick" until a gym is set
   }
   async function choosePostGym(q) {
     const r = await pickGym({ mode: "post", current: post.place, q });

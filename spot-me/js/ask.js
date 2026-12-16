@@ -48,7 +48,7 @@ export function initFirstRun(ctx) {
     const g = fr.gym;
     $("#frGymName").textContent = g ? g.gym : "Pick your gym";
     $("#frGymSub").textContent = g ? ctx.gymSub(g) || "Your gym" : "Search by name, brand or city";
-    $("#frGym").classList.toggle("is-empty", !g);
+    $("#frGym").classList.toggle("is-empty", !g); $("#frGym").querySelector(".gp-change").textContent = g ? "Change" : "Pick";   // QC: "Pick" until a gym is set
     $("#frTimes").querySelectorAll("[data-time]").forEach((b) => b.setAttribute("aria-pressed", String(fr.times.includes(b.dataset.time))));
     d.querySelectorAll("input[name=frlevel]").forEach((i) => { i.checked = i.value === fr.level; });
     $("#frAlerts").checked = fr.alerts;
@@ -160,7 +160,7 @@ export function initFirstRun(ctx) {
     const me = ctx.getMe() || {}, home = ctx.homeOf(me);
     $("#prGymName").textContent = home ? home.gym : "Pick your gym";
     $("#prGymSub").textContent = home ? ctx.gymSub(home) || "Your gym" : "Search by name, brand or city";
-    $("#prGym").classList.toggle("is-empty", !home);
+    $("#prGym").classList.toggle("is-empty", !home); $("#prGym").querySelector(".gp-change").textContent = home ? "Change" : "Pick";   // QC: "Pick" until a gym is set
     $("#prGymRemove").hidden = !home;
     const times = me.usual_times || [];
     $("#prTimes").innerHTML = USUAL_TIMES.map((t) => timeChip(t, times.includes(t.id))).join("");
@@ -278,7 +278,7 @@ export function initAskSheet(ctx) {
     const g = ak.gym;
     $("#akGymName").textContent = g ? g.gym : "Pick a gym";
     $("#akGymSub").textContent = g ? ctx.gymSub(g) || (g.gym_id ? "" : "Where they train") : "Search by name, brand or city";
-    $("#akGym").classList.toggle("is-empty", !g);
+    $("#akGym").classList.toggle("is-empty", !g); $("#akGym").querySelector(".gp-change").textContent = g ? "Change" : "Pick";   // QC: "Pick" until a gym is set
     $("#akTitle1").textContent = ak.instead ? `Another time for ${firstName(ak.name)}` : "When?";
     if (ak.step === 1) drawWhen();
     if (ak.step === 2) {
