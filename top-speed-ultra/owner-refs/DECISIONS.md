@@ -1383,6 +1383,13 @@ Natural, the owner's version". After round 8D's server; Fable designs (back Sun 
 ### 2026-12-16 ~1:55 PM PT · "Eta ? And give me a live link when it's done and unbiasedly how much has the game improved with incorporating ChatGPT"
 v76 updated ~2:00 PM PT (round 7's #45 and #47); the assessment is in the chat and in PROGRESS.
 
+### 2026-12-16 ~2:05 PM PT · a dead end on S Dupont Dr (screenshot)
+Owner (iPhone screenshot, `images/street-ends-2026-12-16/dupont-dr-dead-end-2026-12-16.png`: stopped at 1 mph at the
+end of S Dupont Dr, "Back to the freeway I-405 North" card): "I thought we fixed issues like this ? Where there's
+supposed to be a roundabout for closer streets and no awkward invisible wall ?"
+The turnarounds at Anaheim road ends are Codex round 7B (#46), held back at v76 for its loop-ramp bug; Codex pushed
+the fix (`408e2f762`); QC it and put it live if it passes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
