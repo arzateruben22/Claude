@@ -1412,7 +1412,40 @@ function makeBody(P: ShapeParams) {
         // a gloss-black band across the tail; in it a thin LED line, and at each end a lamp that turns down
         // (the Scarlatta Crimson: its oval Y lamps instead)
         const hw = tailX(yl) - 0.02;
-        if (P.yLamps) yLampPods(yl - 0.01); else {
+        if (P.yLamps) yLampPods(yl - 0.01);
+        else if (P.id === 'rossini-corsa') {
+          // (the cars 2026-12-16 garage pass, the audit's item 5: the Tempesta's tail was the GT's, the same band, line and
+          // swept clusters, so the track car read as the starter car from behind. Its own: a carbon panel across the tail
+          // in place of the gloss band, and in it each side its headlamps' bolt as the tail lamp, a lit stroke running out
+          // from the inner end, cutting back down and out again to the corner, thickening as it goes; no centre line (the
+          // rain light in the diffuser is its centre). Under the carbon and lamp keys: triangles only)
+          const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.12, 0.016, 0, yl - 0.012), 4); band.translate(0, 0, ZR + 0.002);
+          kit.add('carbon', band, null, 0.2);
+          for (const sd of [-1, 1]) {
+            const path: [number, number][] = [[0.27, yl - 0.004], [0.53, yl + 0.026], [0.455, yl - 0.022], [hw - 0.018, yl + 0.012]];
+            const w0 = 0.022, w1 = 0.042, seg = 0.02, pts: [number, number][] = [], corner: boolean[] = [];
+            for (let i = 0; i < path.length - 1; i++) {
+              const [x0, y0] = path[i], [x1, y1] = path[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / seg));
+              for (let k = 0; k < n; k++) { pts.push([x0 + (x1 - x0) * (k / n), y0 + (y1 - y0) * (k / n)]); corner.push(k === 0 && i > 0); }
+            }
+            pts.push(path[path.length - 1]); corner.push(false);
+            const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+            const L = cum[cum.length - 1], A: V3[] = [], B: V3[] = [];
+            const dir = (i: number, j: number) => { const x = pts[j][0] - pts[i][0], y = pts[j][1] - pts[i][1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+            for (let i = 0; i < pts.length; i++) {
+              const din = dir(Math.max(0, i - 1), Math.max(1, i)), dout = dir(Math.min(i, pts.length - 2), Math.min(i + 1, pts.length - 1));
+              let nx = -(din[1] + dout[1]), ny = din[0] + dout[0]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+              const miter = corner[i] ? 1 / Math.max(0.35, nx * -dout[1] + ny * dout[0]) : 1;
+              const w = (w0 + (w1 - w0) * (cum[i] / L)) / 2 * miter;
+              A.push(v3(sd * (pts[i][0] + nx * w), pts[i][1] + ny * w, ZR + 0.005)); B.push(v3(sd * (pts[i][0] - nx * w), pts[i][1] - ny * w, ZR + 0.005));
+            }
+            let g = gridGeo([A, B]);
+            if ((g.attributes.normal as THREE.BufferAttribute).getZ(0) < 0) g = gridGeo([A, B], { flip: true });
+            const uv = g.attributes.uv as THREE.BufferAttribute;
+            for (let i = 0; i < pts.length; i++) { uv.setXY(i, 0.25, 0.38); uv.setXY(pts.length + i, 0.25, 0.58); }
+            kit.add('tail', g);
+          }
+        } else {
         const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.1, 0.022, 0, yl - 0.004), 4); band.translate(0, 0, ZR + 0.002);
         kit.add('trim', band, null, 0.2);
         kit.add('tail', bar(hw * 2 - 0.5, 0.012, yl + 0.016));
@@ -1606,7 +1639,9 @@ function makeBody(P: ShapeParams) {
       }
       // exhausts: thick-walled titanium tips with a rolled lip, sooty inside
       const tips: [number, number, number, number][] = P.exhaust === 'twin' ? [[0.135, 0.54, 1, 0.058], [-0.135, 0.54, 1, 0.058]]
-        : P.exhaust === 'high' ? [[0.11, P.rearMesh!.cy + 0.02, 1, 0.066], [-0.11, P.rearMesh!.cy + 0.02, 1, 0.066]]
+        // (the garage pass, item 5: the Tempesta's pair drew as the GT's twin; now a centre-exit pair set close and higher
+        // in its mesh, as a track car's)
+        : P.exhaust === 'high' ? (P.id === 'rossini-corsa' ? [[0.08, P.rearMesh!.cy + 0.045, 1, 0.062], [-0.08, P.rearMesh!.cy + 0.045, 1, 0.062]] : [[0.11, P.rearMesh!.cy + 0.02, 1, 0.066], [-0.11, P.rearMesh!.cy + 0.02, 1, 0.066]])
           : P.exhaust === 'single' ? [[0, 0.4, 1.55, 0.05]]
             // (the OC Hypercar, the owner's references: two round tips side by side on the centre line, out of the
             // honeycomb panel under the plate; ported from the unjudged G1 lane)
