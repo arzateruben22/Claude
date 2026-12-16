@@ -15228,3 +15228,21 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
 - `tests/vv-title.mjs` 6/6 at 390x844 and 1280x720 (title, art, button on screen, Go inside → on foot, no page
   errors). Frames in `control/vv-title-2026-12-15/`.
 - **Published ~10:58 PM PT:** V&V `1797404321-c78a` (main unchanged).
+
+## 2026-12-15 ~11:19 PM PT · PR #44 merged; V&V link: Roblox-style loading screen (v72)
+
+- Owner: "This should be the new screen like the Roblox. Characters in the back and loading bar" (image of PR #44's art),
+  and the round 7 session reported PR #44 (Codex r6-vv-crowd: blocky crowd, 1024×1536 Ultra art) unmerged and blocking.
+- Merged `codex/r6-vv-crowd` into `claude/pursuit-one` (06c804f75, pushed ~11:12 PM PT); GitHub shows #44 merged.
+- `VenueTitle.tsx`: no Go inside button; PR #44's Ultra art, a bar, step text and percent. The boot creeps to 8%, the drive
+  to the door fills to 14% (Game.start's progress), then `Game.jumpToVenue(id, handoff)` skips the park fade and the
+  door fade, and the bar's own loading screen carries the bar on from 14% (`MountOptions.loadFrom`,
+  `loadscreen.setLoadBase`). The title is removed in the same task the venue's markup goes in (no uncovered frame).
+- `tests/vv-title.mjs` (rewritten, per-frame log) all passed at 390×844 and 1280×720: covered on every frame from the
+  title to the venue's first frame, straight hand-over (no overlap), the bar never goes back (0% → 100%, 3% → 18% at the
+  hand-over), on foot, no page errors. A screencast before the fix showed a ~0.6 s black dip (arriveVenue's park fade);
+  after: no dark frame but the very first one before the page paints. Frames: `control/vv-title-2026-12-16/`.
+- `LOADING_UHD=1 tests/venue-loading.mjs` all passed (layouts and the UHD export); regression `--only=venues` 15/15.
+- Still there (round 7's): after 100% the loading screen fades to an empty dark for ~1 s on SwiftShader before the
+  first walking frame.
+- **Published ~11:19 PM PT:** V&V `1797405541-13ae` (seq 23), main `1797405545-5669` (seq 71).
