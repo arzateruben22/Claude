@@ -1105,6 +1105,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner, verbatim: "Okay done, what's next?" (after the W-9 and the DSA choice). B2 marked done pending Apple's
   processing of the Paid Apps agreement. Next: register the App ID, create the app record, Small Business Program, Mac.
 
+## 2026-12-15 ~6:20 PM PT · App record created in App Store Connect
+- Owner, verbatim: "Okay done, app record created" (the App ID com.topspeedoc.ultra and the app record "Top Speed OC:
+  Ultra"). Asked of the owner next: the founder window (Dec 31, 2026) versus the app's likely launch date, and the
+  Remove ads price. The store has never been live (test mode), so no founder sale has happened yet and moving the
+  window breaks no promise.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
