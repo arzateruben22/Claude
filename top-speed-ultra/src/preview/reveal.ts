@@ -142,7 +142,39 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   // light in the cabin, on the stage only: a warm point under the roof between the seats, reaching 1.9 m, so the seats,
   // the dash and the wheel show through the glass; the paint and the glass face away from it. Not on the OC Hypercar,
   // whose stage is the Founder Edition's reveal, kept as it is
-  if (car !== FOUNDER_CAR) { const cabinLight = new THREE.PointLight(0xffe4c4, 3.4, 1.3, 2); cabinLight.position.set(0, 0.96, -0.12); model.add(cabinLight); }
+  // (cars round 2, 2026-12-16, the audit's item 8: the paid cars' cabins still drew black through the glass here, the
+  // glass box on the Ultra stage luminance 0/0/3 (the OC Hypercar) and 0/0/20 (the Rovente): their canopy keeps 86 % of
+  // the light out (car-shape HYPER glassTint) over a silhouette cabin in near-black (car.ts SIL 'hyper', 0x141416), so
+  // even the Rovente's courtesy light had nothing to show. On the stage only, both paid cars now have the courtesy light
+  // (the Founder Edition's coming up with the room, so its reveal still opens dark), their silhouette cabin in its own
+  // trim's tones (the hypercar's charcoal buckets and dark dash; the Rovente's oxblood with its cream seats) and their
+  // glass at STAGE_CABIN.glass. Clones of the shared materials, freed with the stage (keep), the same programs (colour
+  // and opacity are uniforms): the car on the road, its cabin and its glass are as they were)
+  const STAGE_CABIN: Partial<Record<string, { glass: number; interior: number; seats: number; light: [number, number, number] }>> = {
+    'oc-hyper': { glass: 0.6, interior: 0x3a3c42, seats: 0x56585f, light: [6, 1.15, -0.12] },
+    'rossini-scarlatta': { glass: 0.6, interior: 0x5a1a1c, seats: 0x9c8868, light: [6, 1.15, -0.12] },
+  };
+  const sc = STAGE_CABIN[car];
+  let cabinLight: THREE.PointLight | null = null;
+  if (car !== FOUNDER_CAR || sc) {
+    cabinLight = sc ? new THREE.PointLight(0xffe4c4, sc.light[0], sc.light[1], 2) : new THREE.PointLight(0xffe4c4, 3.4, 1.3, 2);
+    cabinLight.position.set(0, sc ? 0.92 : 0.96, sc ? sc.light[2] : -0.12); model.add(cabinLight);
+  }
+  if (sc) {
+    const twins = new Map<THREE.Material, THREE.Material>();
+    const twin = (src: THREE.Material, set: (m: THREE.MeshStandardMaterial) => void) => {
+      let m = twins.get(src);
+      if (!m) { m = keep(src.clone()); m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey; set(m as THREE.MeshStandardMaterial); twins.set(src, m); }
+      return m;
+    };
+    model.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      if (mesh.name === 'glass') mesh.material = twin(mesh.material, (m) => { m.opacity = sc.glass; });
+      else if (mesh.name === 'interior') mesh.material = twin(mesh.material, (m) => m.color.setHex(sc.interior));
+      else if (mesh.name === 'seatSil') mesh.material = twin(mesh.material, (m) => m.color.setHex(sc.seats));
+    });
+  }
 
   // the room's lights, seen behind the car and in the floor
   const lightsMat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
@@ -205,6 +237,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     // while the sweep runs the key and the fill drop back, so its pool of light reads as it travels
     const dim = s >= 0 ? Math.sin(Math.PI * s) : 0;
     hemi.intensity = 0.35 * up * (1 - 0.5 * dim); key.intensity = 1.6 * up * (1 - 0.8 * dim); rim.intensity = 1.1 * up;
+    if (cabinLight && sc && car === FOUNDER_CAR) cabinLight.intensity = sc.light[0] * up;
     if (s >= 0) {
       // a pool of light that runs over the car from the nose to the tail (in the room's frame, so it crosses whatever
       // side the table shows), high and a little toward the camera, brightest in the middle of its run
