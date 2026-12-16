@@ -55,7 +55,7 @@ import { restyleCar } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
 import { FOUNDER_CAR, FOUNDER_UNTIL, GLACIER_SILVER, FOUNDER_ICE, founderSerial, setFounderSerial, plaqueLine, plaqueNumber, finishesFor, paintFor as founderPaint } from './founder';
-import { Traffic, PlayerView } from './traffic/Traffic';
+import { Traffic, PlayerView, PassEvent } from './traffic/Traffic';
 import { Environment } from './env/Environment';
 import { AudioEngine } from './audio/AudioEngine';
 import * as P from './road/props';
@@ -512,6 +512,7 @@ export class Game {
   private roads!: Roads;
   private terrain!: Terrain;
   private traffic!: Traffic;
+  private readonly passEvents: PassEvent[] = [];
   private car: PlayerCar;
   readonly phys = new CarPhysics();
   path!: Path;                       // the road you're on
@@ -851,15 +852,18 @@ export class Game {
     this.ev.loading(true, text, from);
     if (this.city) { this.stream(25); return; }
     const p = this.phys, h = p.psi;
-    let done = 0;
-    for (let i = 0; i < 600; i++) {
-      const a = this.roads.update(p.x, p.z, Math.sin(h), Math.cos(h), 6), b = this.terrain.update(p.x, p.z, 3);
+    let done = 0, slice = performance.now();
+    for (let i = 0; i < 1800; i++) {
+      // A three-level interchange costs much more than an open road.
+      // Check the elapsed budget after each small batch, not every 36 chunks.
+      const a = this.roads.update(p.x, p.z, Math.sin(h), Math.cos(h), 2), b = this.terrain.update(p.x, p.z, 1);
       if (a === 0 && b === 0) break;
       done += a + b;
-      if (i % 4 === 3) {
+      if (performance.now() - slice >= 8) {
         const left = this.roads.pending(p.x, p.z) + this.terrain.left;
         this.ev.loading(true, text, from + (to - from) * (done / Math.max(1, done + left)));
         await new Promise((r) => setTimeout(r, 0));
+        slice = performance.now();
       }
     }
     this.ev.loading(true, text, to);
@@ -878,14 +882,14 @@ export class Game {
   // mapping and colour space: the composer's linear target, not the screen); then one hidden frame from every camera
   // View cycles to (the shadow map and its depth materials, the mirrors, the post passes and their targets at the final
   // size, the GPU's pipelines), each finished on the GPU (a one-pixel read) before the bar moves on. The frame loop
-  // draws nothing meanwhile (`warming`), and the governor doesn't see the gap. Low, Medium and Retro skip it (no post:
-  // their start is unchanged). Warm-ups run one at a time (warmChain).
+  // draws nothing meanwhile (`warming`), and the governor doesn't see the gap. Low, Medium and Retro prepare their
+  // actual shaders and shadow storage only. Warm-ups run one at a time (warmChain).
   private warming = 0;
   private starts = 0;                // runs started (a switch's sheet doesn't take down a newer run's loading screen)
   // a new preset mid-drive: the drive stays as it is (paused under Settings) behind a "Preparing Ultra" sheet until the
   // warm-up is done; the frame loop draws nothing meanwhile
   private async prepareSwitch() {
-    if (!this.warmNeeded()) return;
+    if (!this.warmNeeded()) return this.warmUp(null);
     const text = `Preparing ${presetFor(this.settings).label}`, run = this.starts;
     this.ev.loading(true, text, 0);
     await this.warmUp(text, 0, 1);
@@ -914,7 +918,9 @@ export class Game {
     return job;
   }
   private async warmJob(text: string | null, from: number, to: number, views: CamMode[]) {
-    if (!this.warmNeeded() || this.ctxLost || !this.net || !this.roads) return;
+    if (this.ctxLost || !this.net || !this.roads) return;
+    const world = this.roads, composer = this.composer;
+    const stale = () => this.ctxLost || world !== this.roads || composer !== this.composer;
     const r = this.renderer, gl = r.getContext(), t0 = performance.now(), p0 = r.info.programs?.length ?? 0;
     const say = (k: number) => { if (text) this.ev.loading(true, text, from + (to - from) * k); };
     // on a phone (2026-11-24, the iPhone crash) the work is staged: the yields wait for a display frame (the browser
@@ -924,50 +930,71 @@ export class Game {
     const phone = this.dev.phone;
     const breathe = () => new Promise<void>((res) => { if (phone && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(res, 0)); else setTimeout(res, 0); });
     // the crash-loop breaker (render/budget.ts): marked before a phone's High or Ultra warm-up, cleared once it has drawn
-    if (phone) { armGpuRisk(this.settings.quality, text ?? 'quiet'); this.riskArmed = true; this.riskAt = 0; this.riskFrames = 0; }
+    const post = this.warmNeeded();
+    if (phone && post) { armGpuRisk(this.settings.quality, text ?? 'quiet'); this.riskArmed = true; this.riskAt = 0; this.riskFrames = 0; }
     const px = new Uint8Array(4);
     const finish = () => { try { r.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } catch { /* a lost context */ } };
     this.warming++;
     try {
+      if (!post) {
+        // Queue the actual programme variants before the first live frame,
+        // without uploading the hidden parts of a low-tier car or world.
+        if (this.style) this.style.precompile(this.scene, this.camera);
+        else r.compile(this.scene, this.camera);
+        if (this.prepareShadowStorage()) await breathe();
+        return;
+      }
       // the scene as the first frame will have it: the lamps and beams for this hour and weather, and the environment
       // map for this sky (a run's start sets its atmosphere: the map would otherwise be made on its first seconds)
       this.weatherTick(0);
       this.env.flushEnv();
       // 1. textures (a traffic class not on the road yet, the cockpit while the view is outside: hidden, still uploaded)
-      const tex = new Set<THREE.Texture>();
-      const add = (v: unknown) => {
-        const t = v as (THREE.Texture & { isRenderTargetTexture?: boolean }) | null;
-        if (t && t.isTexture && !t.isRenderTargetTexture && t.image) tex.add(t);
-      };
-      const walk = (o: THREE.Object3D) => {
-        if (phone && !o.visible) return;
-        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-        if (m) for (const mm of Array.isArray(m) ? m : [m]) {
-          const rec = mm as unknown as Record<string, unknown>;
-          for (const k in rec) add(rec[k]);
-          const u = (mm as THREE.ShaderMaterial).uniforms;
-          if (u) for (const k in u) add(u[k]?.value);
-        }
-        for (const c of o.children) walk(c);
-      };
-      walk(this.scene);
-      add(this.scene.environment); add(this.scene.background);
-      let i = 0;
+      const tex = this.sceneTextures(phone);
+      for (const v of [this.scene.environment, this.scene.background]) {
+        if (v instanceof THREE.Texture && !v.isRenderTargetTexture) tex.add(v);
+      }
+      let i = 0, batch = 0, slice = performance.now();
       for (const t of tex) {
+        i++;
+        if (!t.image) continue;
+        // initTexture is idempotent. A texture shared with the last view
+        // shouldn't cost another display frame just for being in the set.
+        const resident = r.info.memory.textures;
         r.initTexture(t); this.warmTex.add(t);
-        if (++i % (phone ? 4 : 12) === 0) { say((0.25 * i) / tex.size); await breathe(); if (this.ctxLost) return; }
+        if (r.info.memory.textures > resident) batch++;
+        if (batch >= (phone ? 4 : 12) || performance.now() - slice >= 5) {
+          say((0.25 * i) / tex.size);
+          await breathe(); if (stale()) return;
+          slice = performance.now(); batch = 0;
+        }
       }
       say(0.25); await breathe();
+      if (stale()) return;
       // 2. programs, for the target the main view draws into (the composer's; the live mirrors draw into the same kind)
       const prev = r.getRenderTarget();
       r.setRenderTarget(this.composer ? this.composer.renderTarget1 : null);
       let compiled: Promise<unknown>;
       try { compiled = r.compileAsync(this.scene, this.camera); } finally { r.setRenderTarget(prev); }
       await compiled;
-      if (this.ctxLost) return;
-      // (the reflection probe's first map, behind the loading screen: its targets and its filter's programs)
-      this.probeFlush();
+      if (stale()) return;
+      // Split the six cube faces and PMREM filter over display turns. Never
+      // yield with a hidden mesh or shifted sky still installed.
+      if (this.probeEvery()) {
+        const steps = this.probe.flushSteps(r, this.scene, this.car.root.position, this.phys.psi, this.probeArgs());
+        let face = 0;
+        for (;;) {
+          this.probeBackdrop(true);
+          let done: boolean;
+          try { done = !!steps.next().done; } finally { this.probeBackdrop(false); }
+          if (done) break;
+          say(0.35 + ++face * 0.025);
+          await breathe(); if (stale()) return;
+        }
+        this.probeCycle = this.probe.stats.cycles; this.probeMaterials();
+      } else this.probe.dispose();
+      if (this.prepareShadowStorage()) { await breathe(); if (stale()) return; }
       say(0.55); await breathe();
+      if (stale()) return;
       // 3. a hidden frame from each camera (on the menu its own film camera only), finished on the GPU
       const list: CamMode[] = this.attract ? ['cinematic'] : views;
       const keep = { cam: this.cam, blend: this.camBlend, free: this.input.freeLook, p: this.camera.position.clone(), q: this.camera.quaternion.clone(), fov: this.camera.fov,
@@ -982,7 +1009,7 @@ export class Game {
           finish();
           say(0.55 + (0.45 * (k + 1)) / list.length);
           await breathe();
-          if (this.ctxLost) return;
+          if (stale()) return;
         }
       } finally {
         if (mine === null || this.cam === mine) { this.cam = keep.cam; this.camBlend = keep.blend; this.input.freeLook = keep.free; }
@@ -1170,7 +1197,12 @@ export class Game {
     const run = this.starts, intro = this.introPlan(mode, !challenge && !!opts.intro);
     this.introPrewarm(intro);
     const warm = this.warmNeeded();
-    await this.prebuild(district ? district.label : 'Merging onto ' + m.label, 0, warm ? 0.5 : 1);
+    // Yielding in a busy interchange must not run the race clock or draw
+    // unfinished chunks under the menu before the player has control.
+    this.warming++;
+    try {
+      await this.prebuild(district ? district.label : 'Merging onto ' + m.label, 0, warm ? 0.5 : 1);
+    } finally { this.warming--; }
     await this.warmUp(`Preparing ${presetFor(this.settings).label}`, 0.5, 1);   // High and Ultra: every camera ready before you drive
     this.setPaused(false);
     this.ev.loading(false);
@@ -2240,19 +2272,41 @@ export class Game {
     c.dispose();
   }
   // every texture the scene's materials hold (not render targets' own): what a preset switch compares, before and after
-  private sceneTextures(): Set<THREE.Texture> {
-    const out = new Set<THREE.Texture>();
+  // Allocate the sun's single PCF depth target in a separate turn from
+  // its first caster draw. This is the same target and filter three r160
+  // uses in WebGLShadowMap.render. Three still draws all the depth passes.
+  private prepareShadowStorage() {
+    const r = this.renderer, sun = this.env.sun, shadow = sun.shadow;
+    if (!r.shadowMap.enabled || !sun.castShadow || shadow.map) return false;
+    const size = Math.min(shadow.mapSize.x, r.capabilities.maxTextureSize);
+    const target = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    target.texture.name = sun.name + '.shadowMap';
+    const prev = r.getRenderTarget();
+    try {
+      r.setRenderTarget(target);
+      shadow.map = target;
+      shadow.needsUpdate = true;
+    } finally { r.setRenderTarget(prev); }
+    return true;
+  }
+
+  private sceneTextures(visibleOnly = false): Set<THREE.Texture> {
+    const out = new Set<THREE.Texture>(), seen = new Set<THREE.Material>();
     const add = (v: unknown) => { const t = v as (THREE.Texture & { isRenderTargetTexture?: boolean }) | null; if (t && t.isTexture && !t.isRenderTargetTexture) out.add(t); };
-    this.scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-      if (!m) return;
-      for (const mm of Array.isArray(m) ? m : [m]) {
-        const rec = mm as unknown as Record<string, unknown>;
-        for (const k in rec) add(rec[k]);
-        const u = (mm as THREE.ShaderMaterial).uniforms;
-        if (u) for (const k in u) add(u[k]?.value);
-      }
-    });
+    const inspect = (m: THREE.Material) => {
+      if (seen.has(m)) return;
+      seen.add(m);
+      const rec = m as unknown as Record<string, unknown>;
+      for (const k in rec) add(rec[k]);
+      const u = (m as THREE.ShaderMaterial).uniforms;
+      if (u) for (const k in u) add(u[k]?.value);
+    };
+    const visit = (o: THREE.Object3D) => {
+      const m = (o as THREE.Mesh).material;
+      if (Array.isArray(m)) { for (const mm of m) inspect(mm); }
+      else if (m) inspect(m);
+    };
+    if (visibleOnly) this.scene.traverseVisible(visit); else this.scene.traverse(visit);
     return out;
   }
 
@@ -3328,7 +3382,9 @@ export class Game {
       this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
         true,this.departure ? p : undefined,this.outing?.route);
     }
-    const passes = this.city ? [] : this.traffic.step(dt * this.worldScale, view, this.time);
+    const passes = this.passEvents;
+    if (this.city) passes.length = 0;
+    else this.traffic.step(dt * this.worldScale, view, this.time, passes);
     const nContacts = this.traffic.collide(view, dt, dt * this.worldScale);
     for (let ci = 0; ci < nContacts; ci++) {
       const contact = this.traffic.contacts[ci];
@@ -4433,27 +4489,52 @@ export class Game {
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   private driveParked = false;
-  // Hold the CPU scene, canvas, programs, car and traffic in place. Drop
-  // their replayable GPU allocations while the walking renderer owns the view.
-  private parkGpu() {
-    if (this.driveParked || this.ctxLost) return;
-    this.driveParked = true;
-    this.composer?.renderTarget1.dispose();
-    this.composer?.renderTarget2.dispose();
-    if (this.env.sun.shadow.map) {
+  // A phone can reach this lot with every freeway atlas from the menu
+  // still uploaded. The parked drive keeps drawing while the venue builds.
+  // Include hidden materials (the cockpit, the outside of the car) and sky
+  // so a cancelled step or a camera turn needs no replacement street maps.
+  private prepareWalkMemory() {
+    if (!this.dev.phone || !this.city || this.approach || this.departure || this.ctxLost || this.warming || this.driveParked) return;
+    if (this.warmTex.size) {
+      const live = this.sceneTextures();
+      for (const t of this.warmTex) {
+        if (live.has(t) || t === this.scene.background || t === this.scene.environment || t.isRenderTargetTexture) continue;
+        // The CPU image remains cached for three to upload on a later ramp.
+        t.dispose();
+        this.warmTex.delete(t);
+      }
+    }
+    this.releaseDriveTargets(false);
+  }
+  // Settings and the governor can leave the targets of disabled passes
+  // allocated. Active passes keep theirs through the last driving draw.
+  private releaseDriveTargets(retired: boolean) {
+    if (retired) {
+      this.composer?.renderTarget1.dispose();
+      this.composer?.renderTarget2.dispose();
+      if (this.dev.phone) this.style?.pass.target.dispose();
+    }
+    if ((retired || !this.renderer.shadowMap.enabled) && this.env.sun.shadow.map) {
       this.env.sun.shadow.map.dispose();
       this.env.restoreShadows();
     }
-    if (this.bloom) {
+    if (this.bloom && (retired || !this.bloom.enabled)) {
       this.bloom.renderTargetBright.dispose();
       for (const t of [...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.dispose();
     }
-    if (this.gtao) {
+    if (this.gtao && (retired || !this.gtao.enabled)) {
       // Three r160 exposes the normal target at runtime only.
       (this.gtao as GTAOPass & { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.dispose();
       this.gtao.gtaoRenderTarget.dispose();
       this.gtao.pdRenderTarget.dispose();
     }
+  }
+  // Hold the CPU scene, canvas, programs, car and traffic in place. Drop
+  // their replayable GPU allocations while the walking renderer owns the view.
+  private parkGpu() {
+    if (this.driveParked || this.ctxLost) return;
+    this.driveParked = true;
+    this.releaseDriveTargets(true);
     this.probe.dispose();
     this.env.parkSky();
     const textures = this.sceneTextures();
@@ -4513,6 +4594,8 @@ export class Game {
   private footHostFor() { const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); return host; }
   private mountFor(vs: NonNullable<Game['venueState']>, host: HTMLElement, cross: CabinStep | undefined) {
     const vid = vs.vr.venue.id;
+    // Shared by staging at Park and an immediate Get out before its timer.
+    if (cross) this.prepareWalkMemory();
     return mountVenue(vid, host, {
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),

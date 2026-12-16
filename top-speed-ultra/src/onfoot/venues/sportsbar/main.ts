@@ -8,6 +8,8 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { compileVenue, lotBuffer, warmLot } from '../../engine/lot-warmup';
+import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
@@ -108,6 +110,7 @@ async function main() {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -123,30 +126,6 @@ async function main() {
   const env = new Environment(scene, renderer);
   env.set('live', embed?.weather ?? 'clear', true);
   for (const o of [env.sky, env.clouds, env.mountains, env.stars]) o.userData.group = 'sky';
-  // the game's sky lights the scene through an environment map over a plain ground disc that doesn't darken at night;
-  // the page dims it with the daylight at runtime, as Lot 57's page does (the game's file is unchanged)
-  const envInternals = env as unknown as { envScene?: THREE.Scene; envDirty?: boolean; envT?: number };
-  const envGround = envInternals.envScene?.children.find((o) => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry?.type === 'CircleGeometry') as THREE.Mesh | undefined;
-  const envGroundHex = envGround ? (envGround.material as THREE.MeshBasicMaterial).color.getHex() : 0;
-  // the game's Environment rebuilds its PMREM environment map whenever the sky moves or the page dims its ground (every
-  // clock change here, and once a minute while the page follows the real clock), and frees only the old map's
-  // texture, which leaves the old 768 x 1024 render target on the GPU each time (S1's repair measured 4 of them a
-  // round of quality switches with a pose each). The page does the same rebuild on its own instance and frees the old
-  // render target; the game's file is unchanged (the handoff tells its owners)
-  {
-    const envRebuild = env as unknown as { rebuildEnv(): void; envTex?: THREE.Texture };
-    let envRT: THREE.WebGLRenderTarget | null = null;
-    envRebuild.rebuildEnv = () => {
-      if (!envInternals.envScene) return;
-      const pm = new THREE.PMREMGenerator(renderer);
-      const rt = pm.fromScene(envInternals.envScene, 0.02);
-      pm.dispose();
-      scene.environment = rt.texture;
-      if (envRT) envRT.dispose(); else envRebuild.envTex?.dispose();
-      envRT = rt; envRebuild.envTex = rt.texture;
-    };
-  }
-  const dimEnvGround = () => { if (!envGround) return; (envGround.material as THREE.MeshBasicMaterial).color.setHex(envGroundHex).multiplyScalar(0.03 + 0.97 * env.daylight ** 1.5); envInternals.envDirty = true; envInternals.envT = 0; };
 
   // ------------------------------------------------------------------------------------------ build the world
   // (owner, 2026-12-09, the new loading screen: loadscreen.ts) each step's words name the real work that follows it:
@@ -432,7 +411,7 @@ async function main() {
     // a set clock: what was on screen (a toast, a caption) belonged to the old time (the live clock's own minute
     // ticks don't count)
     if (!firstTime && !tick) life.clearMessages();
-    env.update(1000, simDate); dimEnvGround(); env.update(1000, simDate);
+    env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setBarNight(mats, night, open, quality !== 'low');
     barLook.setNight(night, open, env.sunDir.y, env.daylight);
@@ -541,18 +520,11 @@ async function main() {
       env.restoreShadows();
     }
     renderer.shadowMap.enabled = P.shadows > 0;
-    // release the old post chain: EffectComposer.dispose() frees only its two targets and its copy pass, so each pass
-    // (the render pass, GTAO's targets and materials, bloom's mip chain, the output pass) is disposed first
-    if (composer) {
-      for (const ps of composer.passes) if (ps !== barLook.grade) ps.dispose();
-      // r160 leaves these shader materials out of the pass disposers.
-      gtao?.gtaoMaterial.dispose(); gtao?.blendMaterial.dispose();
-      bloom?.materialHighPassFilter.dispose();
-      composer.dispose();
-    }
+    if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
     composer = null; bloom = null; gtao = null;
     const pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
-    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
+    firstReflection = !!embed?.crossing && !embed.crossing.presented;
     if (P.post) {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: P.msaa });
@@ -582,6 +554,7 @@ async function main() {
         const g = gtao, base = g.overrideVisibility.bind(g);
         // Both filters read depth from the normal pass's depth texture.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
+        if (pr > 1) compactVenueAO(g, renderer);
         g.overrideVisibility = () => {
           base();
           scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible) return; const mt = m.material; if (!m.geometry.attributes.normal || (!Array.isArray(mt) && !mt.depthWrite)) m.visible = false; });
@@ -589,6 +562,7 @@ async function main() {
       }
       if (P.bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        if (pr > 1) shareFirstBloom(bloom);
         bloom.renderTargetBright.depthBuffer = false;
         for (const target of [...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) target.depthBuffer = false;
         tuneBloom(); c.addPass(bloom);
@@ -597,9 +571,9 @@ async function main() {
       if (!barLook.disposed) c.addPass(barLook.grade);                         // S4: the grade, in display space (look.ts)
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
       composer = c;
-      // Both target formats must be supported, including the multisampled scene.
-      guard.checkTarget(c.renderTarget2);
-      guard.checkTarget(c.renderTarget1);
+      // Checking allocates both full-sized targets (including MSAA). On the
+      // street these must wait for the driving renderer to retire.
+      if (!firstReflection) { guard.checkTarget(c.renderTarget2); guard.checkTarget(c.renderTarget1); }
     }
     guard.soon();
     makeLights(qq); lightLevels();
@@ -626,17 +600,16 @@ async function main() {
     vis.applyCasting(qq);
     life.setQuality(qq, rebuildPeople);
     barLook.setQuality(qq);
-    firstReflection = !!embed?.crossing && !embed.crossing.presented;
     if (!firstReflection) barLook.bake(cubeAt, night);
     sound.setQuality(qq);
-    renderer.compile(scene, camera);
+    compileVenue(renderer, scene, camera);
   };
   /** the point the parked cars' near set is taken round: the overhead's target, or the camera (one object, reused) */
   const _near = { x: 0, z: 0 };
   const nearPoint = () => { if (view === 'overhead') { _near.x = overhead.target.x; _near.z = overhead.target.z; } else { _near.x = camera.position.x; _near.z = camera.position.z; } return _near; };
   const onResize = () => {
     const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
-    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     composer?.setPixelRatio(pr); composer?.setSize(innerWidth, innerHeight); barLook.resize();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   };
@@ -968,16 +941,31 @@ async function main() {
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
-  let precompiled = false;
+  let warmup: ReturnType<typeof warmLot> | null = null;
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
-    // built ahead while the car is parked (game/CabinStep.ts held): compile the scene's shaders now, once, so the first
-    // walking frame at the step doesn't stall on them (programs only: no textures or targets are allocated early)
-    if (embed?.crossing?.held && !precompiled) { precompiled = true; try { renderer.compile(scene, camera); } catch { /* the first draw compiles them */ } }
-    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
-    if (frozen) { lastT = now; return; }
-    if (firstReflection) { firstReflection = false; barLook.bake(cubeAt, night); }
+    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      warmup ??= warmLot(renderer, scene, camera, mats);
+      warmup.step();
+      lastT = now;
+      return;
+    }
+    if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
+    if (!frames) buffer.activate(onResize);
+    while (firstReflection) {
+      firstReflection = false;
+      if (composer) {
+        const msaa = guard.checkTarget(composer.renderTarget2), post = guard.checkTarget(composer.renderTarget1);
+        if ((!msaa || !post) && quality !== 'low') {
+          // The drive renderer is already retired. Use the usual guard fallback
+          // immediately so a bad target can't surface for two frames on entry.
+          stepDown(guard.take() ?? 'target', true);
+          continue;
+        }
+      }
+      barLook.bake(cubeAt, night);
+    }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     if (!hud.paused) visitors?.advance(dt);
     const tf = performance.now();
@@ -1043,16 +1031,21 @@ async function main() {
       const bad = guard.take(); if (bad) stepDown(bad);
     }
     frameMs = performance.now() - tf;
+    if (!frames && renderer.getContext().isContextLost()) return;
+    if (warmup) { warmup.finish(); warmup = null; }
+    // Keep the title visible until this canvas really has pixels, including with reduced motion.
+    if (frames === 0) { loadStep(1, 'Ready'); doneLoading(reduced); }
     frames++;
     embed?.crossing?.drawn();
   };
   /** (2026-12-09) the render guard saw this preset fail here: one preset down (Ultra to HD, HD to Low), said in a toast */
-  const stepDown = (why: GuardReason) => {
+  const stepDown = (why: GuardReason, immediate = false) => {
     if (quality === 'low') { console.warn('render guard at Low:', why); return; }
     const from = quality, next: Quality = quality === 'ultra' ? 'hd' : 'low';
     guard.log.steps.push({ from, reason: why, t: Math.round(performance.now()) });
     console.warn(`render guard: ${LABEL[from]} failed (${why}); switching to ${LABEL[next]}`);
-    switchQuality(next);
+    if (immediate) applyQuality(next, PRESET[from].people !== PRESET[next].people);
+    else switchQuality(next);
     hud.toast(`${LABEL[from]} graphics couldn't draw on this device (${REASON_TEXT[why]}), so we switched to ${LABEL[next]}.`, 6);
   };
   const handleAction = (a: BarAction) => {
@@ -1726,7 +1719,16 @@ async function main() {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { removeEventListener('resize', onResize); releaseS4(); s4Release = () => {}; em.release(renderer, scene, [visitors, person, parked, composer], [hud, barHud, bin]); };
+  if (em) em.cleanup = () => {
+    warmup?.finish();
+    removeEventListener('resize', onResize);
+    releaseS4(); s4Release = () => {};
+    // The driving renderer is returning now. Free the offscreen targets
+    // explicitly, even if the browser delays dropping the old canvas.
+    if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
+    env.parkSky();
+    em.release(renderer, scene, [visitors, person, parked, life.crowd], [hud, barHud, bin]);
+  };
   { const t = document.querySelector('#place b'); if (t) t.textContent = BAR_NAME.toUpperCase(); }
   // a lost WebGL context (iOS drops it in the background): the venue's own canvas, in the game too (the venue draws on
   // its own renderer and canvas, not the game's, so the game's onContextRestored never fires for it). On the restore,
@@ -1736,8 +1738,8 @@ async function main() {
   const onRestored = () => {
     ctxRestored++;
     try {
-      (env as unknown as { rebuildEnv(): void }).rebuildEnv();
-      envInternals.envDirty = true;
+      env.restore();
+      env.restoreShadows();
       barLook.bake(cubeAt, night, true);
       renderer.shadowMap.needsUpdate = true;
       for (const l of poolSpots) if (l) l.shadow.needsUpdate = true;
@@ -1750,9 +1752,8 @@ async function main() {
   else { canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored); }
   ctxInfo = () => ({ lost: ctxLost, restored: ctxRestored, isLost: renderer.getContext().isContextLost() });
   hud.show();
-  loadStep(1, 'Ready');
+  loadStep(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);
-  doneLoading(reduced);
   canvas.focus();
   requestAnimationFrame((t) => { lastT = t; frame(t); });
   const waitReady = () => { if (frames >= 2) hooks.ready = true; else if (!embed?.dead) requestAnimationFrame(waitReady); };

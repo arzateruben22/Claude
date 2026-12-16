@@ -4,6 +4,123 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Codex round 7 · 2026-12-16 · 10:19 PT
+
+Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.
+
+- [#45](https://github.com/arzateruben22/Claude/pull/45) stages texture, shader, shadow and reflection work, avoids rendering unfinished runs under the menu, and keeps the arrival art through the first presented walking frame. [Timing and strips](control/gfx/r7-smoothness/). In `node tests/drive-pacing.mjs`, 300 traffic frames at 157 mph requested 408,060,848 → 59,810,712 bytes after first upload, 600 → 0 roster copies and 10,388 → 2,050 worst-frame terrain reads. Live transforms, colours and final terrain bytes matched.
+- [#46](https://github.com/arzateruben22/Claude/pull/46) routes both destinations to mapped parking aisles. [Network](control/gfx/r7-network/) 148.76 → 156.89 km, 15 → 22 connected off-ramps and 22 → 31 on-ramps. Across the expanded set of sample points the largest geometry went from 3,287,346 to 3,961,632 bytes and 60,586 to 73,621 triangles. The 24 existing Node suites passed before and after. The eight new simulated drives passed 175,342 ticks without wall contact. [Returns](control/gfx/r7-loops/) passed 198 player and 158 AI runs at 79 street ends, 220 player and 440 AI runs at 220 freeway cuts. A second search opened 12 additional paths (included above). The final 659,714 player ticks had no wall hits. Geometry, wall clearance, typecheck and exact assignment replay passed. 79 cuts retain the prior rejoin.
+- [#47](https://github.com/arzateruben22/Claude/pull/47) adds [guest approaches, local reactions and visit memory](control/gfx/r7-people/). `chat-replies` passed 15/15 before and after. `guest-visits` passed 10/10 including 107/107 completed approaches in twelve seeded ten-minute sessions. At Diamond Boulevard the Low Packed comparison retained the same draw and triangle counts and 111.6 MiB peak at both widths.
+
+### Browser timing
+
+All 81 profile pairs finished by 10:18 PT. The original recorded 2,745 display ticks and the revision 2,690. P95 improved in 42 of 81 comparisons and worsened in 39. Through-walk peaks at 375 stayed at or below 271.1 MiB. At 393 DPR 3, Ultra still exceeded 296 MiB at both venues (V&V 372.1, Diamond 343.3). The first walking interval fell in all six 375 comparisons and all three 393 Diamond runs. It rose in all three 393 V&V runs. No score increase for smoothness.
+
+Each row pools the same completed profiles in each build. Values are p50 / p95 / p99 / maximum ms and counts over 33 / 50 ms of all recorded display ticks. A transition extends the sample beyond 60 seconds if necessary. The [per-profile CSV](control/gfx/r7-smoothness/timings.csv) separates widths and quality. SwiftShader and other tests share four CPU cores. Long waits, shifting contention and small samples make these unsuitable as iPhone times or evidence of a consistent frame-rate improvement.
+
+| Scene | Pairs | Frozen original | Round 7A |
+| --- | ---: | --- | --- |
+| Menu to road | 9 | 1843 / 45746 / 67076 / 89489 · 200 / 199 of 201 | 3559 / 72725 / 102760 / 109561 · 123 / 118 of 128 |
+| Freeway | 9 | 4199 / 43696 / 59918 / 59918 · 60 / 60 of 60 | 3698 / 52192 / 73300 / 73300 · 60 / 60 of 61 |
+| Heat 5 | 9 | 6787 / 60916 / 97260 / 97260 · 57 / 57 of 57 | 4937 / 37348 / 126368 / 126368 · 71 / 70 of 71 |
+| Anaheim | 9 | 2315 / 29089 / 57098 / 67294 · 101 / 101 of 103 | 1746 / 36396 / 63335 / 65809 · 114 / 112 of 118 |
+| V&V park to return | 9 | 6597 / 30118 / 98006 / 148036 · 709 / 688 of 766 | 6543 / 29880 / 107657 / 193200 · 717 / 697 of 769 |
+| Taproom park to return | 9 | 6154 / 34779 / 77769 / 141014 · 745 / 720 of 816 | 5748 / 37995 / 72948 / 146134 · 740 / 726 of 814 |
+| Quality switches | 9 | 2415 / 42070 / 67877 / 130614 · 505 / 498 of 532 | 2242 / 34063 / 73610 / 93909 · 503 / 485 of 540 |
+| Night patio | 9 | 4401 / 22825 / 45960 / 45960 · 85 / 85 of 85 | 7820 / 29831 / 43852 / 43852 · 73 / 73 of 74 |
+| Night taproom | 9 | 3478 / 16209 / 29882 / 30870 · 120 / 118 of 125 | 3172 / 23822 / 38784 / 47865 · 109 / 107 of 115 |
+
+### Checks
+
+The game and both standalone builds passed at 23:34, 23:47, 04:18 and 05:49 PT (original, first revision, mobile targets, teardown). `venue-warmup` 5/5, `cabin-step` 4/4, `venue-batches` 7/7 and `venue-sky` passed. A combined checkout of the three changes passed the build and nine Node suites at 00:05 PT. The first integration script unpacked the wrong Git subtree and failed before testing. Repeating from the repository root fixed the temporary copy. The updated combined sources passed 11 suites and a build at 04:22. The final integration with the upstream car changes at `3dc9ce78` passed all eleven again, full TypeScript and the build at 06:01 PT. These were temporary integration builds. Neither the base nor the store was edited.
+
+Browser logs count printed PASS and FAIL lines. The regression groups are boot, phone, economy and venues. The title check includes the new first-draw assertion. The action checks use the standalone on-foot build.
+
+| Run | Pass | Fail | State in Pacific time |
+| --- | ---: | ---: | --- |
+| base-reg | 80 | 2 | exit 1 at 03:38:11 |
+| phone-brake-original | 3 | 0 | exit 0 at 01:10:31 |
+| base-venues-retry | 15 | 0 | exit 0 at 04:25:09 |
+| a-reg | 86 | 5 | exit 1 at 07:05:23 |
+| a-dials | 3 | 0 | exit 0 at 04:39:43 |
+| a-route | 4 | 0 | exit 0 at 04:55:33 |
+| a-retro | 2 | 0 | exit 0 at 05:14:26 |
+| title-base | 12 | 2 | exit 1 at 00:38:33 |
+| title-final | 14 | 0 | exit 0 at 00:49:48 |
+| a-embedded | 2 | 0 | exit 0 at 03:48:40 |
+| mobile-embed | 2 | 0 | exit 0 at 07:30:16 |
+| a-park-375 | 2 | 0 | exit 0 at 01:48:56 |
+| a-park-1440 | 2 | 0 | exit 0 at 02:12:30 |
+| mob-staged | 2 | 0 | exit 0 at 05:30:09 |
+| release-staged-375 | 2 | 0 | exit 0 at 08:36:03 |
+| release-staged-1440 | 2 | 0 | exit 0 at 09:00:10 |
+| b-venues-after | 28 | 0 | exit 0 at 03:20:35 |
+| b-park-base-375 | 2 | 0 | exit 0 at 23:47:49 |
+| b-park-after-375 | 2 | 0 | exit 0 at 01:12:23 |
+| b-park-base-375-staged | 2 | 0 | exit 0 at 02:05:46 |
+| b-park-after-375-staged | 2 | 0 | exit 0 at 01:27:03 |
+| b-park-base-1440 | 2 | 0 | exit 0 at 03:41:52 |
+| b-park-after-1440 | 2 | 0 | exit 0 at 04:07:45 |
+| b-park-base-1440-staged | 2 | 0 | exit 0 at 00:13:04 |
+| b-park-after-1440-staged | 2 | 0 | exit 0 at 01:47:56 |
+| chat-r7-base | 15 | 0 | exit 0 at 23:34:16 |
+| chat-r7-after | 15 | 0 | exit 0 at 23:46:33 |
+| actions-r7-base | 20 | 1 | exit 1 at 00:25:53 |
+| actions-r7-after | 21 | 0 | exit 0 at 01:25:33 |
+| latest-venues | 18 | 1 | exit 1 at 07:49:45 |
+| latest-venues-retry | 16 | 0 | exit 0 at 08:57:10 |
+
+The original title sampler sometimes missed the element before the DOM read. Reading on the presenting tick captured the original 100% or early dismissal one tick before the walking draw at each size (7,091 ms and 2,839 ms). The revised game passed all 14 checks, with zero early ticks. The first phone handbrake check on the baseline reported an active pulled brake with its red arc still at zero opacity. The test had swallowed its polling timeout. It now waits for a display callback using the existing frame allowance, surfaces the timeout, and separately enforces the 80 ms CSS response and the original opacity requirement. Both skins plus page errors passed (3/3) on the same frozen original at 01:10 PT.
+
+The initial street build failed V&V ground contrast on exit at 375 and 1440. Extending the lane marking to the actual private-drive opening restored the 375 minima from 1.92/1.87 to 29.05/30.71. The >8 threshold stayed unchanged. The revised 375 immediate run passed 123/123 motion frames across the two venues with no holds, repeats, loading surfaces or covers.
+
+Part B staged street visits also passed 188/188 frames (375 and 1440) with the revised paint. V&V had no active traffic in those short street captures. The approach check originally inherited throttle from the menu driver. Explicit neutral pedal input restored the same velocity thresholds. 85 routed ticks across 5 exits and 527 ticks across all 31 return ramps passed. Part C final checks passed 11/11 for guest behavior and sight and 21/21 for on-foot actions, up from 20/21. The visibility cache missed the bartender through glass. Stale frames fell from 24/30 to zero across the three presets. At V&V the reply controls now clear Sit, the caption draws over markers, and matched Low peaks stayed at 95 calls and 93,681 triangles at 375 and 97 calls and 98,813 triangles at 1440. Estimated memory stayed at 103.5 MiB.
+
+The baseline venues launch timed out after a Start click. Its unchanged rerun passed 15/15. The first revised regression run lost the High overpass check to a warm-up timeout. It left High active for the Low wheel check. The test now waits for shader preparation, observes the same 12 live frames and restores Low even on failure. Both checks and the error guard passed together. A phone screenshot timeout also interrupted navigation, leaving no map canvas in the following check. All route assertions passed on retry. The full run's Retro screenshot showed 45 mph on the live cluster while the duplicate overlay was hidden. The fresh Retro check passed with the overlay visible. These are separate retries, not a clean first run.
+
+The first staged builds passed all 188 Low motion frames across both sizes and venues. At 375, the initial moving embedded comparison passed all 24 matched views in daylight and after dark on Low, HD and Ultra. Walking peaks at V&V stayed at 278.5 MiB and Diamond Boulevard went from 285.7 to 283.4. V&V arrival fell from 298.9 to 281.8 and return rose 280.4 to 280.6. Diamond arrival fell from 285.0 to 282.0 and return from 289.1 to 286.8. The separate 393×852 DPR 3 quality-switch check passed at the same 269.7 then 270.0 MiB peaks on both builds.
+
+High-DPR staging now leaves the walking canvas at one pixel until its first draw. The post effects reuse a bloom target and store scalar occlusion in a single half-float channel. The first comparison had differently seeded noise and a blown-out AO diagnostic. Matching the seeds and separating the diagnostic from bloom gave 8/8 exact pixel comparisons across HD and Ultra including both sizes and diagnostic views. The final `venue-targets` also checks disposal back to baseline. `drive-retirement`, 7/7 `venue-warmup` and 4/4 `cabin-step` passed. After V&V, Diamond's 393 High step was 310.2 MiB versus 272.1 isolated. Explicitly releasing the post chain, sky and guest targets before leaving brought that second visit to 272.4. The first venue stayed at 289.3.
+
+The first 7A group run passed boot 27/27, venues 15/15, economy 9/9, phone 35/40. The five phone failures passed their targeted reruns (nine assertions including the accompanying checks). Original counts were boot 27/27, phone 39/40, venues five passes before the timeout, economy 9/9.
+
+The mobile target comparison repeated all 24 moving 375 px views. The combined walking peaks fell from 289.4 to 279.7 MiB at Diamond and 294.5 to 274.8 MiB at V&V. The final teardown build passed all 188 frames again at 08:36 and 09:00 PT. The combined build on the newer car base passed all 12 interchanges. The first venues launch hit the same Start click timeout as the original (18/19 printed across the two groups). The full venue rerun finished 16/16 at 08:57 PT.
+
+
+### Reading the measurements
+
+Counts below are profiles that decreased / stayed level / increased. Peak draw calls and triangles sample driving frames. Standalone venue rows take the final walking sample. The 375 baseline predates those two counters. Movement, timing and different numbers of completed frames can change which maxima are observed. The fixed-view tests are separate.
+
+| Width | Pairs | p95 ms | Peak MiB | High calls | High triangles |
+| --- | ---: | --- | --- | --- | --- |
+| 375 | 27 | 16 / 0 / 11 | 23 / 2 / 2 | — | — |
+| 393 | 27 | 13 / 0 / 14 | 17 / 4 / 6 | 1 / 4 / 4 | 3 / 1 / 5 |
+| 1440 | 27 | 13 / 0 / 14 | 14 / 7 / 6 | 0 / 6 / 3 | 0 / 5 / 4 |
+| All | 81 | 42 / 0 / 39 | 54 / 13 / 14 | 1 / 10 / 7 | 3 / 6 / 9 |
+
+No physical phone was used. The sampled High calls and some p95s increased. The data do not establish a universal improvement or a fixed 1.2-second stall on hardware. The walking peaks include the staged drive, the step and walking up to Drive. Whole-loop peaks also include return. Values are original → revised. The first walking frame and worst interval between Get out and control returning are in milliseconds.
+
+| Width | Venue | Preset | Through walk MiB | First walking interval | Worst step interval | Loop MiB |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 375 | V&V | Low | 122.1 → 107.2 | 8352 → 3201 | 8352 → 8145 | 123.5 → 107.8 |
+| 375 | V&V | High | 295.3 → 224.9 | 82903 → 75688 | 82903 → 75688 | 295.3 → 224.9 |
+| 375 | V&V | Ultra | 305.9 → 271.1 | 108932 → 49874 | 108932 → 49874 | 305.9 → 271.9 |
+| 375 | Diamond Boulevard | Low | 136 → 103.5 | 6306 → 5374 | 6828 → 7972 | 136 → 103.5 |
+| 375 | Diamond Boulevard | High | 238.6 → 195.8 | 26572 → 14593 | 26572 → 31355 | 238.6 → 195.8 |
+| 375 | Diamond Boulevard | Ultra | 294 → 242.2 | 43002 → 10966 | 43002 → 26433 | 294 → 242.2 |
+| 393 | V&V | Low | 156.8 → 156.5 | 13677 → 20816 | 13677 → 20816 | 157.8 → 157.6 |
+| 393 | V&V | High | 404.8 → 289.3 | 82992 → 91566 | 82992 → 91566 | 404.8 → 289.3 |
+| 393 | V&V | Ultra | 422.1 → 372.1 | 105523 → 107657 | 105523 → 107657 | 422.1 → 373 |
+| 393 | Diamond Boulevard | Low | 174 → 149.6 | 10848 → 10734 | 10848 → 10734 | 174 → 149.6 |
+| 393 | Diamond Boulevard | High | 321.3 → 272.4 | 42153 → 18003 | 46122 → 27356 | 321.3 → 272.4 |
+| 393 | Diamond Boulevard | Ultra | 443.2 → 343.3 | 72097 → 26792 | 78807 → 40797 | 443.2 → 343.3 |
+| 1440 | V&V | Low | 193 → 195.1 | 13432 → 10761 | 18874 → 20496 | 194.4 → 196.1 |
+| 1440 | V&V | High | 487.4 → 414.4 | 107839 → 110399 | 107839 → 110399 | 487.4 → 414.4 |
+| 1440 | V&V | Ultra | 610.1 → 538.4 | 104277 → 107734 | 104277 → 107734 | 610.1 → 538.4 |
+| 1440 | Diamond Boulevard | Low | 207.6 → 189.2 | 12498 → 10708 | 12784 → 13481 | 207.6 → 189.2 |
+| 1440 | Diamond Boulevard | High | 344.7 → 305 | 40785 → 21424 | 40785 → 28922 | 344.7 → 305 |
+| 1440 | Diamond Boulevard | Ultra | 512.4 → 436.2 | 34382 → 31278 | 34382 → 42479 | 512.4 → 436.2 |
+
 ## Codex round 6 follow-up · 2026-12-15 PT · Vega & Vinnie’s loading artwork
 
 The patio guests, bartender, indoor crowd and TV players now match the driver’s blocky style. Ultra uses a 1024 × 1536 background. Low and HD keep a 480 × 720 background. The [phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) renders the actual 60% screen at 2160 × 3840. The logo and text render at output resolution. The artwork scales up. The game HTML grew by 359,650 bytes. Score unchanged at 71/100.
