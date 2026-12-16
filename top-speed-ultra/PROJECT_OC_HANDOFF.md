@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Vega & Vinnie’s artwork · 2026-12-15 PT
+
+The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
+
 ## Smoothness everywhere · owner 2026-12-15 ~10:40 PM PT · Codex round 7 + Fable queue
 
 Owner: "Keep rendering and making graphics all around smooth with no lags or glitches." Standing priority: frame pacing

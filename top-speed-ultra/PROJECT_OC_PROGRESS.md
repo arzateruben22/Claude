@@ -4,6 +4,12 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Codex round 6 follow-up · 2026-12-15 PT · Vega & Vinnie’s loading artwork
+
+The patio guests, bartender, indoor crowd and TV players now match the driver’s blocky style. Ultra uses a 1024 × 1536 background. Low and HD keep a 480 × 720 background. The [phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) renders the actual 60% screen at 2160 × 3840. The logo and text render at output resolution. The artwork scales up. The game HTML grew by 359,650 bytes. Score unchanged at 71/100.
+
+Both game and bar builds passed before and after. The original loading check passed 4/4. The extended test on the old build passed 12/12 layouts and failed the new Ultra size assertion as expected. On the revised build all 12 layouts, the preset dimensions and the UHD export passed. See [pairs and commands](control/gfx/r6-vv-crowd/). This was a SwiftShader loading-screen check only.
+
 ## Codex round 6 · 2026-12-15 PT
 
 Proposed **66 → 71/100** if Claude accepts #38–42 together. One point each on 1a, 1b, 1c, 3a and 5a. The device test earns no point by itself. Frozen builds start at `668e82a3`. The linked JPEGs and measurements use headless Chromium with SwiftShader. These are software estimates. We have no physical iPhone results.
