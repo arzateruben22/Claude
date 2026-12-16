@@ -31,7 +31,7 @@ export class BarPlayer extends Player {
   /** the eased distance from your head to the third-person camera (-1: not yet placed) */
   private camEase = -1;
   /** forget the eased distance (a jump, a seat, a view change) */
-  resetCamEase() { this.camEase = -1; this.camSide = 1; this.doorK = 0; this.talkK = 0; }
+  resetCamEase() { this.camEase = -1; this.camSide = 1; this.doorK = 0; this.talkK = this.attention = 0; }
   /** (2026-12-08) the head of the guest you're talking with (the page sets it before each camera() call; null: nobody).
    *  While set, the third-person camera eases to a conversation's over-the-shoulder framing: further to the side, a
    *  touch back and up, aimed between the two heads, so your own head no longer covers theirs */
@@ -39,6 +39,9 @@ export class BarPlayer extends Player {
   /** the conversation blend: 0 the usual orbit, 1 the conversation's framing (eased both ways; at once with reduced motion) */
   private talkK = 0;
   private orbitYaw = 0;
+  private closeTalk = 0;
+  private attention = 0;
+  private guest = { x: 0, y: 0, z: 0 };
   /** the conversation blend now (the hooks) */
   get talkBlend() { return this.talkK; }
   /** this frame's look target in third person standing (the ceiling cap re-aims at it) */
@@ -67,7 +70,7 @@ export class BarPlayer extends Player {
   }
   private barCamera(cam: THREE.PerspectiveCamera) {
     this.lookT.on = false;
-    if (this.view !== 'third' || this.seat) { this.camEase = -1; this.talkK = 0; return this.capped(cam); }
+    if (this.view !== 'third' || this.seat) { this.camEase = -1; this.talkK = this.attention = 0; return this.capped(cam); }
     const out = super.camera(cam);
     // third person, standing: Lot 57's orbit, with four changes so walking out of the door and along the front never
     // shows a wall pressed against the lens (the owner's seamless exit; the 2026-11-23 art review: at the threshold the
@@ -99,7 +102,17 @@ export class BarPlayer extends Player {
     // you turn the look away), and the walls' clearance below applies
     // to it as to the usual orbit. Over about a second each way; with reduced motion it cuts
     let face = 0;
-    if (ta) { const dx = ta.x - hx, dz = ta.z - hz, dl = Math.hypot(dx, dz); if (dl > 1e-3) { const c = (dx * fx + dz * fz) / dl; face = c > 0 ? c * c : 0; } }
+    if (ta) {
+      const dx = ta.x - hx, dz = ta.z - hz, dl = Math.hypot(dx, dz);
+      if (dl > 1e-3) {
+        const c = (dx * fx + dz * fz) / dl;
+        face = c > 0 ? c * c : 0;
+      }
+      // Close guests overlap the player's head in portrait. Bring the
+      // camera around the shoulder, keeping the same clearance checks.
+      // Keep the last distance during the ease back to the normal orbit.
+      this.closeTalk = Math.max(0, Math.min(1, (1.06 - dl) / 0.4));
+    }
     // Eyes shift as a guest speaks. Allow about 14 degrees around their
     // centre before fading the conversation out as the player looks away.
     const wantT = Math.min(1, face / 0.94);
@@ -108,7 +121,7 @@ export class BarPlayer extends Player {
     // (a conversation by a door, say just inside it, takes over from the door's head-follow: that is for walking through
     // the opening, and a talk is stood still; the wall clearance below still keeps the lens off the jambs)
     const tk = this.talkK, dk = this.doorK * (1 - tk);
-    const back = (2.4 - 1.25 * dk) * (1 - tk) + 1.65 * tk, right = 0.45 * (1 - dk) * (1 - tk) + 1.5 * tk, up = 1.75 - this.eye + 0.2 * tk, oy = up - back * sp;
+    const back = (2.4 - 1.25 * dk) * (1 - tk) + (1.65 - this.closeTalk * 0.88) * tk, right = 0.45 * (1 - dk) * (1 - tk) + 1.5 * tk, up = 1.75 - this.eye + 0.2 * tk, oy = up - back * sp;
     // (the frame's orbit, in scratch fields: offset() and keepAt() allocate nothing per frame)
     const o = this.orb; o.hx = hx; o.hz = hz; o.fx = fx; o.fz = fz; o.back = back * cp; o.right = right;
     const kR = this.keepAt(1), kL = this.keepAt(-1);
@@ -123,7 +136,27 @@ export class BarPlayer extends Player {
     cam.position.set(hx + ox * keep, Math.max(0.35, hy + oy * (0.4 + 0.6 * keep)), hz + oz * keep);
     // the look target: Lot 57's (4 m ahead), or in a conversation the point between the two heads, a touch low
     let tx = hx + fx * 4 * cp, ty = hy - 0.35 + sp * 4, tz = hz + fz * 4 * cp;
-    if (ta && tk > 0) { tx += ((hx + ta.x) / 2 - tx) * tk; ty += ((hy + ta.y) / 2 - 0.12 - ty) * tk; tz += ((hz + ta.z) / 2 - tz) * tk; }
+    // The conversation starts while the shoulder orbit is still turning.
+    // Aim toward both faces first, so the reply stays in portrait bounds.
+    // Equal angular space on either side also works for a closer guest.
+    let focus = 0;
+    const g = this.guest;
+    if (ta) {
+      g.x = ta.x; g.y = ta.y; g.z = ta.z;
+      const d = Math.atan2(g.x - hx, g.z - hz) - this.yaw;
+      const facing = Math.max(0, Math.cos(d));
+      focus = Math.min(1, facing * facing / 0.94);
+    }
+    const speed = focus > this.attention ? 14 : 5;
+    this.attention = this.reducedMotion ? focus : this.attention + (focus - this.attention) * (1 - Math.exp(-dt * speed));
+    if (this.attention > 0.001) {
+      const cp = cam.position;
+      const a = Math.hypot(cp.x - hx, cp.z - hz);
+      const ratio = a / Math.max(0.1, a + Math.hypot(cp.x - g.x, cp.z - g.z));
+      tx += (hx + (g.x - hx) * ratio - tx) * this.attention;
+      ty += (hy + (g.y - hy) * ratio - 0.12 - ty) * this.attention;
+      tz += (hz + (g.z - hz) * ratio - tz) * this.attention;
+    }
     const L = this.lookT; L.x = tx; L.y = ty; L.z = tz; L.on = true;
     cam.lookAt(tx, ty, tz);
     const dist = Math.hypot(cam.position.x - this.x, cam.position.z - this.z);
