@@ -1,11 +1,7 @@
-// Vega & Vinnie's loading screen (owner, 2026-12-09, owner-refs/images/vv-loading-2026-12-09/loading-screen-ref.png;
-// brief owner-refs/briefs/vv-loading-hud-2026-12-09.md): shown while the bar builds, both when you get out of the car
-// in the game and on the page's own link. The owner's own art behind it (the ref cropped to the storefront, without its
-// baked text and bar: vv-loading-bg.webp, 480 x 690, about 34 KB, inlined by the build), darkened toward the foot; the
-// OC mark at the top left (traced in code from the mask, src/preview/oc-mark.ts: no image); the street in small ice-blue
-// italic caps, the name huge and heavy, the line under it; a slanted ice-blue bar driven by the real build steps, the
-// step's own words on the left and the percent on the right. The markup is in sportsbar.html (it reads without JS);
-// this paints the art and the mark and moves the bar. Reduced motion: the bar jumps, no fade (doneLoading).
+// Vega & Vinnie's loading screen (owner brief vv-loading-hud-2026-12-09.md).
+// The owner's original storefront, illustrated with our on-foot driver. Inline WebP, 480 × 720, 32 KB.
+// Keep the title and progress live so the artwork is independent of the build stage and viewport.
+// The OC mark at the top left is traced in code from src/preview/oc-mark.ts.
 import bg from './vv-loading-bg.webp';
 import { OC_MARK, OC_MARK_BOX } from '../../../preview/oc-mark';
 
