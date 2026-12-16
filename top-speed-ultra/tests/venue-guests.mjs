@@ -91,10 +91,33 @@ try{
             return r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
               !controls.some(c=>overlaps(c,r));
           });
-          return {calls:s.calls,tris:s.triangles,peak:mem.peak,quality:s.quality,w:b.width,h:b.height,visible,cap:document.getElementById('caption').textContent};
+          // The fallback caption comes before the clickable heads in the DOM.
+          // Probe their paint order without changing the screenshot or swallowing input.
+          const talk=document.getElementById('talk'), caption=document.getElementById('caption');
+          const layer=el=>parseInt(getComputedStyle(el).zIndex,10)||0;
+          let clear=true;
+          if(talk && caption.classList.contains('on')){
+            const speech=document.getElementById('speech');
+            clear=layer(caption)>layer(talk)&&layer(speech)>layer(talk);
+            const labels=caption.classList.contains('bubbled')?speech.querySelectorAll('.say.on'):[caption];
+            for(const label of labels){
+              const a=label.getBoundingClientRect();
+              for(const icon of talk.querySelectorAll('button.on .bub')){
+                const r=icon.getBoundingClientRect();
+                if(!overlaps(a,r)) continue;
+                const x=(Math.max(a.left,r.left)+Math.min(a.right,r.right))/2;
+                const y=(Math.max(a.top,r.top)+Math.min(a.bottom,r.bottom))/2;
+                const current=label.style.pointerEvents;
+                label.style.pointerEvents='auto';
+                clear=clear && label.contains(document.elementFromPoint(x,y));
+                label.style.pointerEvents=current;
+              }
+            }
+          }
+          return {calls:s.calls,tris:s.triangles,peak:mem.peak,quality:s.quality,w:b.width,h:b.height,visible,clear,cap:caption.textContent};
         });
         console.log(venue,width,tag,stage,JSON.stringify(m));
-        if(stage>=2&&!before)assert(m.w>=44&&m.h>=44&&m.visible&&m.cap.length);
+        if(stage>=2&&!before)assert(m.w>=44&&m.h>=44&&m.visible&&m.clear&&m.cap.length);
       }
     }
     if(!before){

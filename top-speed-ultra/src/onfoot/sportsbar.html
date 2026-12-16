@@ -111,7 +111,10 @@
 
   /* S2a: Lot 57's P1b HUD pieces (its Hud binds them): captions, reply chips, the order and holding chip, the order sheet */
   #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: calc(17px * var(--ts)); line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
-  #caption.on { opacity: 1; }
+  /* Head markers are appended after the caption. A reply can move between
+     the speech bubble and the caption while the player is turning. */
+  #caption, #speech, #chips { z-index: 2; }
+  #caption.on { opacity: 1; background-color: #171426; }
   #caption b { display: block; font-size: calc(12px * var(--ts)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime); margin-bottom: 2px; }
   #chips { position: absolute; left: 50%; bottom: calc(62px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 10px; }
   #chips.on { display: flex; }
