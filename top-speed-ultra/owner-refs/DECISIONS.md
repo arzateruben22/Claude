@@ -1040,6 +1040,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   continue, our notice before Apple's tracking prompt, and Remove ads. They run on the test provider until the owner's
   AdMob account gives the app id and rewarded unit id (B7), and the AdMob plugin is installed on a Mac (C6).
 
+## 2026-12-15 ~4:55 PM PT · Owner has a Mac available (B3)
+- Owner, verbatim: "i also have a mac available whnever we need to do whatver on there"
+- No folder is shared through Remote Control yet (list_computer_folders is empty). To connect it: the Claude desktop
+  app on the Mac, Settings > Claude Code > Remote Control, then add a folder (a checkout of this repo).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
