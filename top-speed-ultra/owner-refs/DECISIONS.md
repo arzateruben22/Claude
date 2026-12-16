@@ -1169,6 +1169,16 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - So: the "Passport · First visit 3/9" pill leaves the on-foot screen (the passport keeps counting; Goals and passport
   in the menu still shows it).
 
+## 2026-12-15 ~11:05 PM PT · Vega & Vinnie's by street; NPCs that answer back
+- Owner, verbatim: "Make Vega and v injures accessible through streets too like how diamond boulevard is and make the
+  interaction get out as well too so integrate that prompt into the master ChatGPt prompt, also make the npcs more
+  interactive with responses. They should be able to converse and rebuttal like an actual person for instance if I say
+  \"you look dumb\" the npc should say something like \"that just sounds like a hater talking am I right guys?\" And if I
+  say something like \"f*** you\" it'll say something like \"get a load of this guy\""
+- So: (1) Vega & Vinnie's reached by Anaheim streets with the same park / Get out flow as Diamond Boulevard: into the
+  Codex round 7 master prompt. (2) Typed chat at both venues answers insults and swearing with playful comebacks (never
+  swearing back), plus more everyday topics.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
