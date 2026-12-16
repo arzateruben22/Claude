@@ -298,6 +298,7 @@ button.avatar { cursor: pointer; padding: 0; }
 .seg > * { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: transparent; color: hsl(var(--muted-foreground)); font: 600 14px/1 var(--font-display); text-decoration: none; cursor: pointer; }
 .seg > [aria-pressed="true"], .seg > [aria-current="page"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .sub-seg { justify-self: start; }
+@media (max-width: 360px) { #feedTabs > * { padding: 0 12px; } }   /* B23: Feed / Leaderboards / Challenges fits at 320 */
 
 /* feed layout: one column on phones, the week card beside the feed on wide screens */
 .feed-layout { display: grid; gap: 16px; padding-block: 8px 72px; align-items: start; }
@@ -689,13 +690,18 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
   .bottom-nav.bn-expand { display: flex; justify-content: space-around; align-items: center; gap: 4px; padding: 8px max(10px, env(safe-area-inset-left, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)); }
   .bn-expand > a { position: relative; display: inline-flex !important; align-items: center; justify-content: center; gap: 0; min-height: 48px; min-width: 48px; padding: 0 12px !important;
     border-radius: 16px; color: hsl(var(--muted-foreground)); font: 700 14px/1 var(--font-display) !important;
-    transition: gap .45s cubic-bezier(.2,.8,.2,1), padding .45s cubic-bezier(.2,.8,.2,1), background-color .3s, color .3s; }
+    transition: gap .25s cubic-bezier(.2,.8,.2,1), padding .25s cubic-bezier(.2,.8,.2,1), background-color .2s, color .2s, transform .12s ease; }
   .bn-expand > a svg { width: 23px; height: 23px; flex: none; }
-  .bn-expand .bn-label { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
-    transition: max-width .45s cubic-bezier(.2,.8,.2,1), opacity .25s ease .05s; }
-  .bn-expand > [aria-current="page"] { gap: 8px; padding: 0 18px !important; background: hsl(var(--brand) / .14); color: hsl(var(--brand)); border-radius: 16px; }
+  /* M8: the label opens to its real width (one grid column 0fr → 1fr), in step with the one closing */
+  .bn-expand .bn-label { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .25s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
+  .bn-expand .bn-label > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .bn-expand > [aria-current="page"] { flex: none; gap: 8px; padding: 0 18px !important; background: hsl(var(--brand) / .14); color: hsl(var(--brand)); border-radius: 16px; }
   .bn-expand > [aria-current="page"] svg { color: currentColor; }
-  .bn-expand > [aria-current="page"] .bn-label { max-width: 7.5em; opacity: 1; }
+  .bn-expand > [aria-current="page"] .bn-label { grid-template-columns: 1fr; opacity: 1; }
+  /* M7: no animation until the first route has run (launch and deep links paint at rest) */
+  .bn-expand:not(.bn-ready) > a, .bn-expand:not(.bn-ready) .bn-label { transition: none; }
+  /* B18: a focused control never sits behind the bar */
+  html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .bn-expand .tab-count { position: absolute; top: 4px; left: calc(50% + 4px); margin: 0; }
   .bn-expand > [aria-current="page"] .tab-count { position: static; margin-left: 2px; }
   .bn-expand > a:not([aria-current="page"]):active { background: hsl(var(--muted)); }
@@ -796,28 +802,51 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .wall { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; padding: 0; margin-top: 16px; }
 .wall-copy { position: relative; z-index: 2; display: grid; gap: 12px; padding: 22px 20px 18px; }
 .wall-copy .h2 { font-size: clamp(1.5rem, 5.5vw, 2rem); letter-spacing: -0.035em; }
+/* M3: fade on all four sides (the two layers intersect) */
 .wall-cols { position: relative; height: 300px; overflow: hidden; perspective: 320px; border-top: 1px solid hsl(var(--border));
-  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
-  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect; }
 .wall-tilt { position: absolute; left: 50%; top: 50%; display: flex; gap: 12px; width: max-content;
   transform: translate(-50%, -50%) translateZ(-60px) rotateX(18deg) rotateY(-8deg) rotateZ(14deg); }
 .wall-col { height: 560px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
-.wall-track { display: flex; flex-direction: column; gap: 12px; animation: wallUp var(--dur, 40s) linear infinite; }
+.wall-track { flex: none; display: flex; flex-direction: column; gap: 12px; animation: wallUp var(--dur, 60s) linear infinite; }
 .wall-col.is-rev .wall-track { animation-direction: reverse; }
-.wall-cols:hover .wall-track { animation-play-state: paused; }
+/* M2 + B5: paused under a mouse, while held, or by the Pause button (a tap never leaves it stuck) */
+@media (hover: hover) { .wall-cols:hover .wall-track { animation-play-state: paused; } }
+.wall-cols.is-held .wall-track, .wall.is-paused .wall-track { animation-play-state: paused; }
 @keyframes wallUp { from { transform: translateY(0); } to { transform: translateY(calc(-100% - 12px)); } }
+.wall-pause { position: absolute; right: 6px; bottom: 6px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none;
+  color: hsl(var(--muted-foreground)); cursor: pointer; }
+.wall-pause::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid hsl(var(--border)); background: hsl(var(--card) / .92); }
+.wall-pause svg { position: relative; width: 14px; height: 14px; }
+.wall-pause:hover, .wall-pause[aria-pressed="true"] { color: hsl(var(--foreground)); }
+.wall-pause[aria-pressed="true"] .wp-pause, .wall-pause:not([aria-pressed="true"]) .wp-play { display: none; }
 .wall-card { width: 200px; margin: 0; display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); box-shadow: 0 10px 30px -14px #000; }
 .wall-card blockquote { margin: 0; font-size: 13px; line-height: 1.45; }
 .wall-card figcaption { display: flex; align-items: center; gap: 8px; }
-.wall-card figcaption > span:last-child { display: grid; gap: 1px; font-size: 12px; }
-.wall-card .avatar { width: 30px; height: 30px; font-size: 11px; }
+.wall-card figcaption > span:last-child { display: grid; gap: 2px; font-size: 12px; min-width: 0; }
+.wall-card .avatar { width: 30px; height: 30px; font-size: 11px; flex: none; }
+/* B9: the level on its own line with its plate colour, never a dangling "·" */
+.wall-lv { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.wall-lv .dot { width: 7px; height: 7px; box-shadow: none; }
 .wall-tags { display: flex; gap: 4px; flex-wrap: wrap; }
 .wall-tags span { padding: 3px 7px; border-radius: 999px; background: hsl(var(--brand) / .12); color: hsl(var(--brand)); font: 600 10.5px/1 var(--font-display); }
 .wall-tags .is-sample { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+/* M1: a flat, swipeable row of the same cards for reduced motion and for too few reviews to fill the wall */
+.wall-cols.is-flat { height: auto; perspective: none; display: flex; gap: 12px; padding: 16px 20px 18px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); -webkit-mask-composite: source-over;
+  mask-image: linear-gradient(90deg, #000 86%, transparent); mask-composite: add; }
+.wall-cols.is-flat::-webkit-scrollbar { display: none; }
+.wall-cols.is-flat:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -4px; }
+.wall-cols.is-flat .wall-card { flex: none; width: min(240px, 78%); scroll-snap-align: start; box-shadow: none; }
 @media (min-width: 800px) {
   .wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   .wall-copy { align-content: center; padding: 32px; }
   .wall-cols { height: 340px; border-top: 0; border-left: 1px solid hsl(var(--border)); }
+  .wall-cols.is-flat { height: auto; align-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { .wall-track { animation: none; } .rv-panels .in-r, .rv-panels .in-l, .shake, .done-mark { animation: none; } .done-mark .ping { display: none; } .done-mark path { stroke-dashoffset: 0; } }
 

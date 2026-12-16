@@ -1092,7 +1092,7 @@ import { initFirstRun, initAskSheet } from "./ask.js";
     catch (err) { e.target.checked = !e.target.checked; toast(err.reason || err.message); }
   });
   $("#setMod").addEventListener("change", async (e) => {
-    try { const r = await api.demoModerator(e.target.checked); state.me = r.me; drawAll(); toast(e.target.checked ? "Moderator view on. See the Moderate tab." : "Moderator view off."); if (e.target.checked) { closeSheet("profileSheet"); nav("#mod"); } }
+    try { const r = await api.demoModerator(e.target.checked); state.me = r.me; drawAll(); toast(e.target.checked ? "Moderator view on. Open the queue any time from You." : "Moderator view off."); if (e.target.checked) { closeSheet("profileSheet"); nav("#mod"); } }
     catch (err) { toast(err.reason || err.message); }
   });
   $("#deleteAcct").addEventListener("click", async () => {
@@ -1351,10 +1351,18 @@ import { initFirstRun, initAskSheet } from "./ask.js";
     if (prevView !== v) inbox.viewChanged();   // the poll: 30 s on the Feed, 60 s elsewhere
     nowBar.draw();   // the now-bar: Feed, Partners and You, never Sessions
     if (prevView && prevView !== v) window.scrollTo(0, 0);
+    // M7: the bar paints at rest on launch (a deep link switches once, unanimated); only later taps animate
+    if (!prevView) requestAnimationFrame(() => requestAnimationFrame(() => $(".bottom-nav").classList.add("bn-ready")));
     prevView = v;
   }
   let prevView = "";
   window.addEventListener("hashchange", route);
+  /* B19: tapping the tab you're on takes you back to the top, as on iOS (You while on #mod still goes to You) */
+  $(".bottom-nav").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-view]"); if (!a || a.dataset.view !== curView()) return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 
   /* ════════════ the training side (js/train.js) ════════════ */
   const train = initTrain({
@@ -1410,7 +1418,6 @@ import { initFirstRun, initAskSheet } from "./ask.js";
   function drawAll() {
     const name = state.me && state.me.name;
     $("#acctBtn").textContent = signedIn() ? (name || "My profile") : "Sign in";
-    $("[data-me-label]").textContent = "You";
     document.querySelectorAll("[data-mod-tab]").forEach((t) => { t.hidden = !(state.me && state.me.role === "moderator"); });
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
     const home = homeOf(state.me), yg = $("#youGym");

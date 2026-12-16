@@ -622,7 +622,7 @@ export function initTrain(ctx) {
     const m = me();
     $("#youName").textContent = ins && m ? m.name : "Your progress";
     const l = m && m.level && levelById(m.level);
-    $("#youBadges").innerHTML = ins ? `${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}${m && m.shows_up ? `<span class="pill pill-ok">Shows up</span>` : ""}${m && m.role === "moderator" ? `<span class="pill pill-brand">Moderator</span>` : ""}` : "";
+    $("#youBadges").innerHTML = ins ? `${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}${m && m.shows_up ? `<span class="pill pill-ok">Shows up</span>` : ""}${m && m.role === "moderator" ? `<a class="btn btn-secondary btn-sm you-modq" href="#mod">Moderator queue</a>` : ""}` : "";   // M9: phones have no Moderate tab
     // Shows up (LK5, SPEC 5.8): the badge's line, or one positive line toward it; never another reliability number
     const yr = $("#youRely"); yr.hidden = !(ins && m); yr.textContent = ins && m ? relyLine(m) : "";
     if (!ins || !prog.items) return;
