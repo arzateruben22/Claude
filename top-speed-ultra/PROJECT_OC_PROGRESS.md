@@ -4,6 +4,45 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Codex round 7 · 2026-12-16 · 00:55 PT
+
+Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before and 71/100 retained pending matched performance and device review.
+
+- [#45](https://github.com/arzateruben22/Claude/pull/45) stages texture, shader, shadow and reflection work, avoids rendering unfinished runs under the menu, and keeps the arrival art through the first presented walking frame. [Timing and strips](control/gfx/r7-smoothness/). In `node tests/drive-pacing.mjs`, 300 traffic frames at 157 mph requested 408,060,848 → 59,810,712 bytes after first upload, 600 → 0 roster copies and 10,388 → 2,050 worst-frame terrain reads. Live transforms, colours and final terrain bytes matched.
+- [#46](https://github.com/arzateruben22/Claude/pull/46) routes both destinations to mapped parking aisles. [Network](control/gfx/r7-network/) 148.76 → 156.89 km, 15 → 22 connected off-ramps and 22 → 31 on-ramps. Across the expanded set of sample points the largest geometry went from 3,287,346 to 3,961,400 bytes and 60,586 to 73,617 triangles. The 24 existing Node suites passed before and after. The eight new simulated drives passed 175,342 ticks without wall contact. [Returns](control/gfx/r7-loops/) passed 198 player and 158 AI runs at 79 street ends, 208 player and 416 AI runs at 208 freeway cuts. 91 cuts retain the prior rejoin.
+- [#47](https://github.com/arzateruben22/Claude/pull/47) adds [guest approaches, local reactions and visit memory](control/gfx/r7-people/). `chat-replies` passed 15/15 before and after. `guest-visits` passed 10/10 including 107/107 completed approaches in twelve seeded ten-minute sessions. At Diamond Boulevard the Low Packed comparison retained the same draw and triangle counts and 111.6 MiB peak at both widths.
+
+### Browser timing
+
+12 of 81 matched profile pairs. Each row pools the same completed profiles in each build. Values are p50 / p95 / p99 / maximum ms and counts over 33 / 50 ms of all recorded display ticks. A transition extends the sample beyond 60 seconds if necessary. The [per-profile CSV](control/gfx/r7-smoothness/timings.csv) separates widths and quality. SwiftShader and other tests share four CPU cores. Long waits, shifting contention and small samples make these unsuitable as iPhone times or evidence of a consistent frame-rate improvement.
+
+| Scene | Pairs | Frozen original | Round 7A |
+| --- | ---: | --- | --- |
+| Menu to road | 2 | 2559 / 26869 / 54326 / 54326 · 50 / 50 of 51 | 1699 / 45594 / 89817 / 89817 · 26 / 24 of 27 |
+| Freeway | 2 | 1602 / 36113 / 38112 / 38112 · 21 / 21 of 21 | 2644 / 22506 / 27064 / 27064 · 30 / 30 of 30 |
+| Heat 5 | 2 | 7752 / 60916 / 60916 / 60916 · 13 / 13 of 13 | 3402 / 23710 / 24110 / 24110 · 21 / 21 of 21 |
+| Anaheim | 1 | 1448 / 6919 / 22595 / 22595 · 22 / 22 of 22 | 1291 / 7365 / 14332 / 14332 · 31 / 31 of 31 |
+| V&V park to return | 1 | 678 / 8574 / 29880 / 93583 · 80 / 76 of 102 | 1129 / 13994 / 53395 / 53395 · 76 / 72 of 94 |
+| Taproom park to return | 1 | 430 / 13387 / 34260 / 37472 · 78 / 69 of 105 | 449 / 11724 / 44397 / 67918 · 89 / 83 of 103 |
+| Quality switches | 1 | 1633 / 36997 / 78978 / 78978 · 69 / 69 of 74 | 1202 / 27610 / 47109 / 47109 · 61 / 59 of 63 |
+| Night patio | 1 | 2083 / 4295 / 13209 / 13209 · 26 / 26 of 26 | 3165 / 43852 / 43852 / 43852 · 10 / 10 of 10 |
+| Night taproom | 1 | 1598 / 4516 / 22232 / 22232 · 24 / 24 of 25 | 2398 / 4190 / 15175 / 15175 · 23 / 23 of 24 |
+
+### Checks
+
+Game and both standalone builds passed at 23:34 and 23:47 PT. `venue-warmup` 5/5, `cabin-step` 4/4, `venue-batches` 7/7 and `venue-sky` passed. A combined checkout of the three changes passed the build and nine Node suites at 00:05 PT. The first integration script unpacked the wrong Git subtree and failed before testing. Repeating from the repository root fixed the temporary copy.
+
+Browser logs count printed PASS and FAIL lines. The regression groups are boot, phone, economy and venues. The title check includes the new first-draw assertion. The action checks use the standalone on-foot build.
+
+| Run | Pass | Fail | State in Pacific time |
+| --- | ---: | ---: | --- |
+| base-reg | 39 | 1 | running |
+| title-base | 12 | 2 | exit 1 at 00:38:33 |
+| title-final | 14 | 0 | exit 0 at 00:49:48 |
+| b-park-base-375 | 2 | 0 | exit 0 at 23:47:49 |
+| b-park-base-1440-staged | 2 | 0 | exit 0 at 00:13:04 |
+| actions-r7-base | 20 | 1 | exit 1 at 00:25:53 |
+
 ## Codex round 6 follow-up · 2026-12-15 PT · Vega & Vinnie’s loading artwork
 
 The patio guests, bartender, indoor crowd and TV players now match the driver’s blocky style. Ultra uses a 1024 × 1536 background. Low and HD keep a 480 × 720 background. The [phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) renders the actual 60% screen at 2160 × 3840. The logo and text render at output resolution. The artwork scales up. The game HTML grew by 359,650 bytes. Score unchanged at 71/100.

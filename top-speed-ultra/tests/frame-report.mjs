@@ -14,7 +14,7 @@ const scenes = {
   switches:'Quality switches',patio:'V&V · night patio',taproom:'Taproom · night',
 };
 const qualities = ['low','high','ultra'];
-const csv = ['width,quality,scene,version,seconds,frames,p50_ms,p95_ms,p99_ms,max_ms,over33,over50,idle,peak_MiB,through_walk_MiB,step_ms,worst_step_frame_ms,back_ms,start_ms,calls,triangles'];
+const csv = ['width,quality,scene,version,seconds,frames,p50_ms,p95_ms,p99_ms,max_ms,over33,over50,idle,peak_MiB,through_walk_MiB,step_ms,first_walk_frame_ms,worst_step_frame_ms,back_ms,start_ms,calls,triangles'];
 let pairs=0;
 function summary(width,quality,scene,folder) {
   const path=join(folder,[scene,width,quality].join('-')+'.json');
@@ -30,7 +30,7 @@ function summary(width,quality,scene,folder) {
   for(const t of [33,50])assert.equal(a.filter(x=>x>t).length,r['over'+t]);
   const gaps=r.ticks.filter(x=>x[1]==='get-out').map(x=>x[0]);
   const row = [width,quality,scene,folder===before?'base':'r7',duration/1000,r.n,r.p50,r.p95,r.p99,r.max,
-    r.over33,r.over50,r.idle,r.peak,r.stepPeak||null,r.step,gaps.length?Math.max(...gaps):null,r.back,r.start,r.calls,r.triangles];
+    r.over33,r.over50,r.idle,r.peak,r.stepPeak||null,r.step,r.step ? r.ticks.find(x=>x[2]==='walk')?.[0] : null,gaps.length?Math.max(...gaps):null,r.back,r.start,r.calls,r.triangles];
   csv.push(row.map(x=>typeof x==='number'?Math.round(x*10)/10:x).join(','));
   return [r.p50,r.p95,r.p99,r.max];
 }

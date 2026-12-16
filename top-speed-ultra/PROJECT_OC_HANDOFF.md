@@ -5,6 +5,14 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Codex round 7 · 2026-12-16 · 00:55 PT
+
+Review #45 (smoothness), #46 (streets) and #47 (people) together. The proof directories start with `control/gfx/r7-`. See the corresponding progress entry for the run counts and limitations.
+
+- Measure on the physical iPhone before approving a new score. Compare cold and staged exits at 393×852 DPR 3 against the 296 MiB reference at 375. Check the first real walking draw, reflections, shadow pass, return to driving and ten-minute heat drift. A covered first frame fixes the dark gap but does not guarantee a quick transition.
+- 91 freeway cuts still need a designed return. I-405 North hit a rail. Of the other 90, 56 feed from another ramp, 31 shoulder routes conflict with a road and three cross grades. Keep the two CA-22 transfers (339 and 1016) open until licensed source coverage reaches them. Inspect the five long merges, roadside clearance, opposing traffic and multi-unit pursuits in person.
+- Check both venues on-device with speech enabled and muted. Installed local English voices are optional. Captions stay available. Verify that calls and replies feel natural during games and that walking away ends the exchange.
+
 ## Vega & Vinnie’s artwork · 2026-12-15 PT
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
