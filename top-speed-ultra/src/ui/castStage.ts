@@ -85,8 +85,19 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
     // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
     const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
-    const cap = state.effect ? 1.13 : 1;
-    camera.position.set(0, h * 0.62 * cap, h * 2.35 * cap); camera.lookAt(0, h * 0.52 * cap, 0);
+    const body = p.group.getObjectByName('lod1') as THREE.Mesh | undefined;
+    if (body && (preview || Object.keys(wardrobe.slots).length)) {
+      // Centre the actual fit from soles to headwear. The old head-biased
+      // camera cropped the toes, especially in a tall crown and at 3/4.
+      body.geometry.computeBoundingBox();
+      const bounds = body.geometry.boundingBox!;
+      const height = bounds.max.y - bounds.min.y, centre = (bounds.max.y + bounds.min.y)/2;
+      camera.position.set(0,centre+height*0.1,height*2.73);
+      camera.lookAt(0,centre,0);
+    } else {
+      camera.position.set(0,h*0.62,h*2.35);
+      camera.lookAt(0,h*0.52,0);
+    }
     Object.assign(state, { id, lod: 1, tris: p.stats().tris, ms: Math.round(performance.now() - t0) });
     // the close-up body a moment later (it takes a few seconds on a phone: the patio body stays up meanwhile)
     upgrade = window.setTimeout(() => {

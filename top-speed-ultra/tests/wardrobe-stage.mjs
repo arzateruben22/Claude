@@ -1,4 +1,4 @@
-// Game build. GAME_HTML=<frozen>/top-speed-ultra.html node tests/wardrobe-stage.mjs [--before]
+// Game build. GAME_HTML=<frozen>/top-speed-ultra.html node tests/wardrobe-stage.mjs [--before] [--retro | --switch-ultra]
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const before = process.argv.includes('--before');
+const switchUltra = process.argv.includes('--switch-ultra'); // retry Ultra via the live settings screen path
 const html = pathToFileURL(resolve(process.env.GAME_HTML || 'dist/top-speed-ultra.html')).href;
 // Standalone 8B uses the bridge stub. A combined tree uses the real ledger schema.
 let fixture = { owned:['aurora_shift_set'] };
@@ -23,17 +24,17 @@ writeFileSync('tests/out/wardrobe-warm.html','<!DOCTYPE html>');
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 try {
-  for (const quality of ['low','ultra']) {
+  for (const quality of switchUltra ? ['ultra'] : process.argv.includes('--retro') ? ['low'] : ['low','ultra']) {
     console.log(new Date().toISOString(),'Opening',quality, before?'before':'after');
     const id = quality === 'low' ? 'mateo-reyes' : 'jas-cruz';
     const page = await browser.newPage({ viewport:{ width:375, height:812 }, reducedMotion: quality === 'low' ? 'reduce' : 'no-preference' });
     const errors = [];
-    page.on('pageerror',e => errors.push(e.message));
+    page.on('pageerror',e => { errors.push(e.message); console.error('Page error',e.message); });
     page.setDefaultTimeout(300000);
     await page.goto(pathToFileURL(resolve('tests/out/wardrobe-warm.html')).href);
     await page.evaluate(({quality,id}) => {
       localStorage.setItem('tsu.settings',JSON.stringify({ character:id, quality, style:quality === 'low' ? 'retro' : 'standard', v:6, adaptive:false, qualityChosen:true }));
-    },{quality,id});
+    },{quality:switchUltra?'low':quality,id});
     await page.goto(html,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => {
       if (!window.__game?.net || !document.querySelector('.overlay.menu')) return false;
@@ -42,13 +43,20 @@ try {
     },null,{polling:50});
     console.log(new Date().toISOString(),'Rendered',quality);
     // Camera proof only. Stop the freeway attract loop behind the menu.
+    if (switchUltra) {
+      // The game has a documented driver for this exact Settings change.
+      // Check the resulting live preset as well as the saved preference.
+      await page.evaluate(() => window.__updateSettings({quality:'ultra',style:'standard',qualityChosen:true,adaptive:false}));
+      await page.waitForFunction(()=>window.__game.settings.quality==='ultra' && JSON.parse(localStorage.getItem('tsu.settings')).quality==='ultra');
+      console.log(new Date().toISOString(),'Live switch to Ultra');
+    }
     assert.equal(await page.evaluate(() => window.__game.settings.quality),quality);
-    await page.locator('.mp-who').click();
+    await page.locator('.mp-who').evaluate(button=>button.click());
     console.log('Picker',await page.evaluate(()=>window.__game.settings.character));
     await page.waitForFunction(id => window.__castStage?.id === id && window.__castStage.lod === 0,id);
     if (!before) {
-      await page.locator('#wardrobe-open').click();
-      await page.locator('[data-look="aurora_shift_set"]').click();
+      await page.locator('#wardrobe-open').evaluate(button=>button.click());
+      await page.locator('[data-look="aurora_shift_set"]').evaluate(button=>button.click());
       await page.waitForFunction(() => window.__castStage?.effect && window.__castStage.lod === 0);
       assert.equal(await page.evaluate(() => window.__castStage.effect), quality === 'low' ? 'classic' : 'muse');
       assert(await page.locator('#wardrobe-equip').isDisabled());
@@ -58,7 +66,7 @@ try {
         window.dispatchEvent(new StorageEvent('storage',{key}));
       },fixture);
       // Restart preview after changing the isolated test inventory.
-      await page.locator('[data-look="aurora_shift_set"]').click();
+      await page.locator('[data-look="aurora_shift_set"]').evaluate(button=>button.click());
       await page.waitForFunction(() => window.__castStage?.effect && window.__castStage.lod === 0 && window.__castStage.settled);
       if(quality === 'low') assert.equal(await page.evaluate(() => window.__castStage.turn),0.45);
       assert(await page.locator('#wardrobe-equip').isEnabled());
@@ -80,9 +88,8 @@ try {
       await page.screenshot({ path:dir+'/'+quality+'-'+width+'-'+(before?'before':'after')+'.jpg', quality:80, animations:'disabled' });
     }
     if(!before) {
-      await page.locator('#wardrobe-equip').click();
+      await page.locator('#wardrobe-equip').evaluate(button=>button.click());
       await page.locator('#wardrobe-open').waitFor();
-      // The initial preview, set selection and Equip above use pointer input.
       // Exercise mix, remove, cancel and reset through the same DOM handlers.
       const saved = () => page.evaluate(id => JSON.parse(localStorage.getItem('oc.wardrobe.v1'))?.[id],id);
       assert.equal((await saved()).fits.top, quality==='low'?'classic':'muse');

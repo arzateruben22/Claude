@@ -20,7 +20,7 @@ globalThis.matchMedia = () => ({matches:false});
 globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const mod = {};
 new Function('module',js.text)(mod);
-const {IDS,CROWN,RIGS,base,B,change,defaults,resolve,equip,saved,firstFit,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
+const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
 assert.equal(IDS.length,6);
 assert.deepEqual(Object.keys(RIGS).sort(),Object.keys(base).sort());
 assert.equal(Object.keys(base).length,8);
@@ -68,6 +68,28 @@ assert.equal(pose(600).lift,1);
 assert.deepEqual(pose(1200),pose(4000));
 console.log('PASS one-shot crown and bow timing');
 const before = JSON.stringify(base);
+// Resolve every legal per-rig mix, including empty slots, opposite fits,
+// a top without any other Crown piece, and the glove-only Silverline look.
+let combinations = 0;
+function mix(id,look,pieces,index=0) {
+  const slot = SLOTS[index];
+  if (!slot) {
+    const expected = Object.keys(pieces).length ? pieces : undefined;
+    assert.deepEqual(resolve(id,look),pieces);
+    assert.deepEqual(fitted(base[id],look).pieces,expected);
+    combinations++;
+    return;
+  }
+  mix(id,look,pieces,index+1);
+  for (const item of IDS) {
+    const piece = LOOKS[item].panels[slot];
+    if (piece) mix(id,change(look,item,'classic',slot),{...pieces,[slot]:piece},index+1);
+    if (item===CROWN && MUSE[slot]) mix(id,change(look,item,'muse',slot),{...pieces,[slot]:MUSE[slot]},index+1);
+  }
+}
+for(const id of Object.keys(base)) mix(id,defaults(),{});
+assert.equal(combinations,8*8*6*6*2);
+console.log('PASS',combinations,'slot configurations including defaults on 8 rigs');
 let levels=0, fits=0, maxTris=[0,0,0];
 for(const id of Object.keys(base)) {
   for (const key of IDS) for (const fit of key===CROWN?['classic','muse']:['classic']) {
