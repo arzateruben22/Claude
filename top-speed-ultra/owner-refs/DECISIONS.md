@@ -1142,6 +1142,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   then install everything on the Mac and submit ?" Claude: yes, with the Mac set up in parallel (Xcode is a long
   download); the app build is made from the same code, so Codex's final round goes into the app too.
 
+## 2026-12-15 ~7:55 PM PT · Go: build the permanent colours package
+- Owner, verbatim: "Yes build the permanent colours package now".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
