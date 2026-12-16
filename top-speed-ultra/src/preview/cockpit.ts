@@ -1576,7 +1576,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // drew as flat white slabs (sRGB 192, 193, 194 with the wheel turned) where Ultra's mirror the dark cabin (47, 62, 73).
   // On Retro their albedo is a third (render/style.ts userData.retroAlbedo): a mid grey with a lit and a shaded band and
   // the hard glint. Ultra reads none of it. No new mesh: the wheel's 'alu' parts were already their own draw.)
-  const wheelAlu = hyper ? M.brushed(q, 0xc6cace, { key: 'hyperWheel' }) : null;
+  // (cars round 2: the OC Hypercar's own; the Rovente shares its 'hyper' interior but wears its own wheel
+  // (scarlattaWheelMats), so it no longer makes this material for nothing)
+  const wheelAlu = id === 'oc-hyper' ? M.brushed(q, 0xc6cace, { key: 'hyperWheel' }) : null;
   if (wheelAlu) { wheelAlu.userData.retroAlbedo = 0.35; mats.wheelAlu = wheelAlu; }   // (filed for PlayerCar.trimMaterials: Ultra's probe lights it as the cabin's 'alu')
   // (cars round 2, 2026-12-16: at night on Retro Low the spokes went a flat dark periwinkle, (28,34,49) with the wheel turned:
   // the night's cool floor light on a mid-grey metal is all a toon twin has, where Ultra's cabin fill lays a warm brushed
