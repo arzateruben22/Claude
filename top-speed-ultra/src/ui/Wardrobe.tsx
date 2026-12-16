@@ -42,7 +42,7 @@ export function Wardrobe({ id, locked, initial, selection, show, close }: {
     <div className="wr-sets" role="group" aria-label="Outfits">
       {IDS.filter(key=>!scope || slotsOf(key).includes(scope)).map(key=>
         <button key={key} data-look={key} aria-pressed={key===active} onClick={()=>choose(key,style)}>
-          {rankOf(key) ? <Rarity id={key} compact/> : <i style={{background:LOOKS[key].color}}/>}
+          {rankOf(key) ? <Rarity id={key}/> : <i aria-hidden="true" style={{backgroundColor:LOOKS[key].color}}/>}
           <span>{LOOKS[key].name}</span>
         </button>)}
       {scope && <button onClick={()=>clear()}>Remove</button>}

@@ -80,13 +80,13 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
   const locked = c.unlock === 'pack' && !unlocked;
   const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
-    <h2>{draft ? 'Wardrobe' : 'Character'}</h2>
+    <h2 className={draft?'wr-title':undefined}>{draft ? 'Wardrobe' : 'Character'}</h2>
     {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
     <div className={draft?'cast-pick fitting':'cast-pick'}>
       <figure className="cast-stage">
         <canvas ref={canvas} aria-label={`${c.name}, turning`} />
         <figcaption><b>{c.name}</b>{draft ? <>
-          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} · {draft.fits[s]??LOOKS[key].name}</span>; })}
+          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{draft.fits[s]??LOOKS[key].name}</em></span>; })}
           <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
         </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
