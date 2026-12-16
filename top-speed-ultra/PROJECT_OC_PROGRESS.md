@@ -15503,3 +15503,18 @@ rounds' paint options kept).
   40/40, render 33/34 (the known "blocky arms … no metal mesh"). Earlier on all three: progress 105/106 (known), the
   bar's budget check 6/16 on both the pre-round-7 and round-7 bar (pre-existing; needs its own fix).
 - **Updated:** main `1797458388-869e`, V&V `1797458392-189e`.
+
+## 2026-12-16 ~2:50 PM PT · v77: Codex round 7B (#46), Anaheim road-end turnarounds and freeway returns
+
+- Owner ~2:02 PM PT (screenshot, a dead end on S Dupont Dr): the turnarounds were in #46, held back at v76. Codex's fix
+  `408e2f762` joins the cloverleaf returns at the shoulder (measured gaps 5.78 m 176→703, 5.74 m 319→751, 5.87 m
+  533→860). Merged on local branch `r7b` onto v76's `claude/pursuit-one`, then into it (`c6ef88601`).
+- **QC** (`/home/user/r7b/`): build, V&V, on-foot and bar builds ok; anaheim-network, anaheim-turnarounds,
+  freeway-turnarounds (passed 220), drive-pacing, drive-retirement, venue-targets, guest-visits, guest-sight,
+  venue-warmup, venue-guests (vv, lot57), venue-loading exit 0; vv-title all passed; anaheim-park and park-staged exit
+  0; regression boot 27/27 (the loop-ramp check now passes), venues 16/16, phone 39/40 under load (iPhone safe areas,
+  a Store label 5 px from the edge at 852×393; re-run alone 2/2 on this build and on v76), render 33/34 (the known
+  blocky arms).
+- Not covered by #46 (its own notes): 79 ramp ends, all of I-405 North's among them, still use the old rejoin; queued
+  (Fable, "one drive, the hard four").
+- **Updated:** main `1797461438-9338`, V&V `1797461442-d58b`.

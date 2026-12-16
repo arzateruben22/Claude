@@ -60,7 +60,7 @@ showcase; not yet sent):
 
 Round 7 (owner ~11:50 AM PT, "check and push everything from ChatGPT"): #45 and #47 merged and live as v76 (~2:00 PM PT);
 #46's return loops cut through loop ramps 703, 751 and 860 (regression boot, the loop-ramps check; it passes on v75),
-so its fix leads the prompt above. Codex pushed it (`408e2f762`, ~1:49 PM PT); QC running ~2:10 PM PT on local branch
+so its fix leads the prompt above. Codex pushed it (`408e2f762`, ~1:49 PM PT); merged and live as v77 (~2:50 PM PT). QC was on local branch
 `r7b` (worktree `.claude/worktrees/r7-integrate`, builds `/home/user/r7b/`, script and logs in the session scratchpad
 `r7b-qc.sh`, `r7b/`). The owner's Dupont Dr dead-end screenshot is what #46's turnarounds fix.
 Round 8 PRs open (~2:00 PM PT): #48 8D cloud, #49 8A rewards, #50 8B wardrobe, #51 8C garage, #52 8E showcase (base
