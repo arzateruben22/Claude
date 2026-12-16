@@ -8,6 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { compileVenue, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
@@ -96,18 +97,6 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const env = new Environment(scene, renderer);
   env.rainShelter = (x, z) => shedLight(x, z) > 0.5;
   env.set('live', embed?.weather ?? 'clear', true);
-  // The game's sky lights the scene through an environment map rendered from its sky over a plain beige ground disc,
-  // and that disc doesn't darken at night: every wall here kept a daylight bounce from below at 21:00 (the business
-  // park looked floodlit). The page dims that ground with the daylight, at runtime; the game's file is unchanged in
-  // Phase 1 (the same fix belongs in Environment.ts when the hangout joins the game).
-  const envInternals = env as unknown as { envScene?: THREE.Scene; envDirty?: boolean; envT?: number };
-  const envGround = envInternals.envScene?.children.find((o) => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry?.type === 'CircleGeometry') as THREE.Mesh | undefined;
-  const envGroundHex = envGround ? (envGround.material as THREE.MeshBasicMaterial).color.getHex() : 0;
-  const dimEnvGround = () => {
-    if (!envGround) return;
-    (envGround.material as THREE.MeshBasicMaterial).color.setHex(envGroundHex).multiplyScalar(0.03 + 0.97 * env.daylight ** 1.5);
-    envInternals.envDirty = true; envInternals.envT = 0;
-  };
   env.sun.shadow.camera.layers.enable(1);            // your own body casts a shadow in first person (layer 1)
 
   // ------------------------------------------------------------------------------------------ build the world
@@ -395,7 +384,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     open = C.isOpen(clock.day, clock.hour); share = C.crowdShare(clock.day, clock.hour); level = C.crowdLevel(clock.day, clock.hour);
     // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
-    env.update(1000, simDate); dimEnvGround(); env.update(1000, simDate);
+    env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
     tuneBloom();
@@ -488,7 +477,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
     hud.setQuality(qq);
     look.apply(qq, pr);
-    renderer.compile(scene, camera);
+    compileVenue(renderer, scene, camera);
   };
   applyQuality(quality, false);
   const onResize = () => {
@@ -776,14 +765,16 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const unregister = registerRestore?.(restore);
   if (!embed) canvas.addEventListener('webglcontextrestored', restore);
   let frozen = false;
-  let precompiled = false;
+  let warmup: ReturnType<typeof warmLot> | null = null;
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
-    // built ahead while the car is parked (game/CabinStep.ts held): compile the scene's shaders now, once, so the first
-    // walking frame at the step doesn't stall on them (programs only: no textures or targets are allocated early)
-    if (embed?.crossing?.held && !precompiled) { precompiled = true; try { renderer.compile(scene, camera); } catch { /* the first draw compiles them */ } }
-    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
+    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      warmup ??= warmLot(renderer, scene, camera, mats);
+      warmup.step();
+      lastT = now;
+      return;
+    }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
@@ -856,6 +847,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     hud.tick(dt);
     render();
     frameMs = performance.now() - tf;
+    if (!frames && renderer.getContext().isContextLost()) return;
+    if (warmup) { warmup.finish(); warmup = null; }
+    // Keep the title visible until this canvas really has pixels, including with reduced motion.
+    if (frames === 0) { loading(1, 'Ready'); doneLoading(reduced); }
     frames++;
     embed?.crossing?.drawn();
   };
@@ -1123,11 +1118,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
-  loading(1, 'Ready');
+  loading(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);
-  doneLoading(reduced);
   canvas.focus();
   requestAnimationFrame((t) => { lastT = t; frame(t); });
   // ready after a couple of frames have drawn

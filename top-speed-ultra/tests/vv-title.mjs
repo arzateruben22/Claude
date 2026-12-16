@@ -3,13 +3,13 @@
 // bar"): the art, the title and one loading bar that runs on into the bar's own loading screen, then on foot. Every
 // animation frame is logged: a loading screen is up on each one until you're on foot, and the percent never goes back.
 // Build: VITE_START_VENUE=stoppage npm run build, then copy dist/top-speed-ultra.html.
-import { chromium } from 'playwright';
+import { venueBrowser } from './venue-browser.mjs';
 import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const file = path.resolve(process.argv[2] || 'dist/top-speed-ultra.html'), OUT = 'tests/out/vv-title';
+const file = path.resolve(process.argv[2] || 'dist/top-speed-ultra.html'), OUT = process.env.VV_OUT || 'tests/out/vv-title';
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await venueBrowser();
 let bad = 0; const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) bad++; };
 const recorder = () => {
   window.__vvFrames = [];
@@ -18,8 +18,9 @@ const recorder = () => {
     const title = document.querySelector('[data-vv-title]'), load = document.querySelector('#onfoot-host #loading');
     const t = vis(title), l = vis(load), phase = window.__game?.venue?.()?.phase ?? null;
     const pctEl = t ? title.querySelector('[data-vv-pct]') : l ? load.querySelector('#pct') : null;
-    window.__vvFrames.push({ ms: Math.round(performance.now()), t, l, phase, pct: pctEl ? parseInt(pctEl.textContent, 10) : null });
-    if (phase !== 'foot') requestAnimationFrame(tick);
+    const drawn = window.__onfoot?.frames ?? 0;
+    window.__vvFrames.push({ drawn, dismissed: load?.style.opacity === '0' || !l, ms: Math.round(performance.now()), t, l, phase, pct: pctEl ? parseInt(pctEl.textContent, 10) : null });
+    if (phase !== 'foot' || drawn < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 };
@@ -27,7 +28,10 @@ for (const vp of [{ width: 390, height: 844, mobile: true }, { width: 1280, heig
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 2, isMobile: vp.mobile, hasTouch: vp.mobile });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(recorder);
-  await page.goto(pathToFileURL(file).href);
+  page.setDefaultTimeout(900000);
+  const url = pathToFileURL(file);
+  if (process.argv.includes('--direct')) url.searchParams.set('venue', 'stoppage');
+  await page.goto(url.href);
   await page.waitForSelector('[data-vv-bar]', { timeout: 120000 });
   await page.waitForTimeout(250);
   const tag = `${vp.width}x${vp.height}`;
@@ -42,6 +46,7 @@ for (const vp of [{ width: 390, height: 844, mobile: true }, { width: 1280, heig
   await page.waitForFunction(() => window.__vvFrames.some((f) => f.l), null, { timeout: 900000 }).catch(() => {});
   await page.screenshot({ path: path.join(OUT, `vv-venue-loading-${tag}.png`) });
   await page.waitForFunction(() => window.__game?.venue()?.phase === 'foot', null, { timeout: 900000 }).catch(() => {});
+  await page.waitForFunction(() => window.__vvFrames.some(f => f.drawn > 0));
   const fr = await page.evaluate(() => window.__vvFrames);
   await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, `vv-on-foot-${tag}.png`) });
   const end = fr.findIndex((f) => f.phase === 'foot'), run = end < 0 ? fr : fr.slice(0, end);
@@ -53,6 +58,12 @@ for (const vp of [{ width: 390, height: 844, mobile: true }, { width: 1280, heig
   ok(firstT >= 0 && lastL > firstT && gaps.length === 0, `${tag}: a loading screen on every frame from the title to the bar's first drawn frame (frames ${firstT}–${lastL}, before the title ${firstT}, after ${run.length - 1 - lastL}; uncovered ${gaps.length}${gaps.length ? ' first at ' + JSON.stringify(gaps[0]) : ''})`);
   ok(firstL >= 0 && firstL === lastT + 1, `${tag}: the title hands straight to the bar's loading screen (last title frame ${lastT}, first venue frame ${firstL}, overlapping ${both.length})`);
   ok(back.length === 0 && pcts[0] <= 5 && Math.max(...pcts) >= 95, `${tag}: one bar, never backwards (${pcts[0]}% → ${Math.max(...pcts)}%, at the hand-over ${run[lastT]?.pct}% → ${run[firstL]?.pct}%, back-steps ${back.length})`);
+  // A title may leave the DOM before a walking frame exists. Looking at the venue phase
+  // alone misses this case, especially if the renderer stalls at 100% for one long tick.
+  const first = fr.findIndex(f => f.drawn > 0);
+  const tooSoon = fr.slice(firstL, first).filter(f => f.dismissed || f.pct === 100);
+  const delay = tooSoon.length ? fr[first].ms - tooSoon[0].ms : 0;
+  ok(first >= firstL && !tooSoon.length, `${tag}: first draw precedes dismissal and 100% (${tooSoon.length} early ticks, ${delay} ms)`);
   await page.close();
 }
 await browser.close();
