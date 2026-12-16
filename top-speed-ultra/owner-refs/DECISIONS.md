@@ -1054,6 +1054,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   the rest the game's own boards; and give sponsors the spots near Anaheim exits, venues and slow traffic, where boards
   are actually seen.
 
+## 2026-12-15 ~5:15 PM PT · Sponsor boards: design text boards for now
+- Owner, verbatim: "design text boards for now, 1.) Lumevina.com 2.) https://www.twitch.tv/steveeeyyy"
+- Two of the three sponsors named (the third, a website, still to come). Text boards designed by Claude, labelled "Ad",
+  no logos (no Twitch logo either: the platform is named in plain text only).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
