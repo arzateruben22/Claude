@@ -7,7 +7,7 @@ import { audit, connectors, network } from '../tools/anaheim/entrances.mjs';
 const read = async name => JSON.parse(await readFile('src/data/anaheim/'+name+'.json'));
 const net = await network(), {entrances,evidence} = audit(net);
 assert.deepEqual(entrances,await read('drive-entrances'));
-assert.equal(evidence.length,22);
+assert.equal(evidence.length,31);
 assert.deepEqual(entrances[472],[-55481,-80370,0]);
 assert.deepEqual(evidence.find(e=>e.path===472).chain,[472,850,643,0]);
 
@@ -42,16 +42,17 @@ for (const {x,z,h,label} of CITY_STARTS) {
       else if (r.twoWay) queue.push(r.from);
     }
   }
-  for (const {road,path} of evidence) assert(seen.has(graph.links[road].from),label+' cannot approach '+path);
+  for (const {road,path,reverse} of evidence) assert(seen.has(reverse ? graph.links[road].to : graph.links[road].from),label+' cannot approach '+path);
   console.log(label,'reaches all',evidence.length,'incoming streets');
 }
 
 let gap = 0, rise = 0, yaw = 0, joins = 0;
-for (const {path,chain,road,destination} of evidence) {
+for (const {path,chain,road,reverse,destination} of evidence) {
   const [x,z,s] = entrances[path], ramp = net.paths[path], a = ramp.at(s,0);
   assert.equal(s,0);
   assert(Math.hypot(a.x-x/10,a.z-z/10)<0.002 && ramp.end>=55 && ramp.lanes===1);
-  const street = graph.links[road].path(), q = street.project(a.x,a.z,street.len/2);
+  assert(!reverse || graph.links[road].twoWay, 'illegal direction at '+path);
+  const street = graph.links[road].path(reverse), q = street.project(a.x,a.z,street.len/2);
   const b = street.at(Math.min(street.len,Math.max(0,q.s)),0);
   gap = Math.max(gap,Math.hypot(a.x-b.x,a.z-b.z));
   rise = Math.max(rise,Math.abs(a.y-b.y));

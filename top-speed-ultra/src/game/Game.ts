@@ -2,6 +2,7 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import * as THREE from 'three';
+import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
 import { ACTIVITY_ROUTES } from './anaheim/ActivityRoutes';
 import { ActivityRun, activityBest } from './anaheim/Activities';
@@ -84,14 +85,15 @@ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Mat
 import { equippedPaint } from '../store/locker';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
-import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
+import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, fade, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
-import { shownRoad } from './venue-names';
+import { LOT_START } from '../onfoot/lot57/coords';
+import { BAR_AISLE, shownRoad } from './venue-names';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
 const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
@@ -139,7 +141,9 @@ export const CORNER_PX = [112, 150, 196];
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
-const ARRIVE_M = 80;               // a venue's ramp: how far before the street the fade parks you (the plans' 80 m)
+const VENUE_PINS = [
+  { ...LOT_START, label: 'DB' }, { ...BAR_AISLE, label: 'V&V' },
+];
 // the seat view on a portrait screen: its horizontal field of view (degrees), the cap on its vertical base (degrees,
 // before the player's setting and the speed's widening) and where the horizon sits (from the top)
 const SEAT_HFOV_P = 50, SEAT_VMAX_P = 76, SEAT_HORIZON_P = 0.31, DEG = Math.PI / 180;
@@ -406,6 +410,9 @@ export class Game {
       this.roads.clear(); this.terrain.clear();
       this.traffic.cars.length = 0;
     }
+    const destination = ramp && this.routeVenue?.venue;
+    const handBack = this.autoDrive;
+    if (handBack) this.input.clear();
     this.setRoute(null);
     if (entry) {
       // Same driving session and world pose. Only the path-relative coordinates
@@ -419,7 +426,12 @@ export class Game {
       this.placeCar(start.path, start.s, start.lane, ramp ? Math.min(12, Math.abs(p.vx)) : 0);
     }
     this.stream(25);
-    if (ramp) this.ev.toast('Anaheim · ' + (entry ? start.path.label : 'Map gap skipped'), 'info');
+    if (destination) {
+      // Use the projected entry and the same vehicle. Only the navigator
+      // changes at the seam. Street driving is always under player control.
+      if (this.navigateTo(destination.name))
+        this.ev.toast((handBack ? 'Auto-drive off · Take the wheel' : 'Anaheim')+' · Follow the line to '+destination.name, 'info');
+    } else if (ramp) this.ev.toast('Anaheim · ' + (entry ? start.path.label : 'Map gap skipped'), 'info');
     return start;
   }
   private departure?: RampView;
@@ -2058,20 +2070,18 @@ export class Game {
       this.ev.toast('No street link · Starting on the '+label+' ramp','info');
       this.leaveCity(); this.placeCar(best,4,0,0); this.stream(100); this.traffic.fill(this.view());
     }
-    // a venue (Lot 57, Stoppage Time): the route ends on its default exit ramp (another of its exits if that one can't
-    // be reached from here), and Auto-drive and the guidance carry on down the ramp to where the fade parks you
+    // Plan to the last ramp of each mapped exit. In particular the
+    // southbound I-5 approach forks onto 573 after leaving on 791.
     const v = venueByName(label);
     if (v) {
-      for (const exit of v.exits) {
-        const target = this.net.paths[exit.ramps[0]];
-        if (!target) continue;
-        const r = target === this.path || this.vramps().get(this.path)?.exit === exit ? [] : this.net.route(this.path, Math.max(0, this.phys.s), target);
-        if (!r) continue;
-        this.route = r; this.routeTarget = r.length ? target : this.path; this.routeVenue = { venue: v, exit }; this.navNow();
-        if (!r.length) this.ev.toast(`${v.name} is down this ramp`, 'info');
-        return true;
-      }
-      this.ev.toast(`No way to ${label} from here`, 'bad'); return false;
+      const route=venueRoute(this.net, this.path, this.phys.s, v);
+      if (!route) { this.ev.toast(`No way to ${label} from here`, 'bad'); return false; }
+      this.route=route.junctions;
+      this.routeTarget=route.target;
+      this.routeVenue={venue:v,exit:route.exit};
+      this.navNow();
+      if (!this.route.length) this.ev.toast(`${v.name} · Follow the line into Anaheim`, 'info');
+      return true;
     }
     const target = this.net.mains.find((m) => m.label === label);
     if (!target) return false;
@@ -2898,17 +2908,24 @@ export class Game {
       if (ss > q.len && q.next) { ss -= q.len; q = q.next; }
       kmax = Math.max(kmax, Math.abs(q.sample(clamp(ss, 0, q.len)).k));
     }
-    const curve = Math.sqrt(7.5 / Math.max(kmax, 1e-5));
+    // The return lane is already guiding this turn. Keep traffic braking
+    // but avoid fighting the guide or braking twice for its first corner.
+    if(path instanceof FreewayReturn) c.steer=0;
+    const curve = path instanceof FreewayReturn ? (path.source.main?22:15) : Math.sqrt(7.5 / Math.max(kmax, 1e-5));
     // the driver's gas under Auto-drive (one step a call, DT): held, the cruise follows the car up as it speeds; let go,
     // it comes back down at 1.2 m/s² (about a coast at freeway speed, so no stab of brake). Traffic and curves still rule
     const push = this.autoDrive && !this.attract;
     if (push) this.apPush = gas > 0.05 ? Math.max(this.apPush, p.vx, cruise) : Math.max(cruise, this.apPush - 1.2 * DT);
-    const target = Math.min(push ? Math.max(cruise, this.apPush) : cruise, curve);
+    // Ease down before handing the wheel back. A sharp turn can follow
+    // the seam by only 30 m, so a freeway cruise here would overshoot it.
+    const exit=push && this.routeVenue && path===this.routeTarget && ANAHEIM_EXITS[path.id];
+    const approach=exit ? Math.sqrt(49+5*Math.max(0,Math.min(path.end,exit[2])-30-p.s)) : Infinity;
+    const target = Math.min(push ? Math.max(cruise, this.apPush) : cruise, curve, approach);
     const lead = ahead(this.apLane), closing = Math.max(0, p.vx - lead.v);
     const safe = 10 + p.vx * 0.5 + (closing * closing) / 14;
     const tooFast = p.vx > target + 1.5;
     c.throttle = p.vx < target && lead.g > safe ? 0.85 : 0.04;
-    if (push && gas > 0.05 && lead.g > safe && p.vx < curve) c.throttle = Math.max(c.throttle, gas);
+    if (push && gas > 0.05 && lead.g > safe && p.vx < curve && p.vx < approach) c.throttle = Math.max(c.throttle, gas);
     // in a slide, lift as a driver does: from 1.4° of body slip, down to 5 % by 3.4°. In Simulation the traction control
     // only catches a spin, so 0.85 throttle out of a slow-down could step a torquey car's tail out and walk it across a
     // lane (the OC Hypercar's race tune into a box truck, hypercar M4); the arcade profiles rarely pass 1°
@@ -3258,7 +3275,7 @@ export class Game {
       this.clearDeparture();
     }
     const ramp = this.path;
-    const exit = !ramp.main && this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[ramp.id];
+    const exit = !ramp.main && this.venueAllowed && (!this.routeTarget || this.routeVenue) && ANAHEIM_EXITS[ramp.id];
     const station = exit ? Math.min(ramp.end,exit[2])-30 : Infinity;
     const canPreview = exit && ramp.id !== 339 && ramp.id !== 1016 && station-p.s <= 160;
     if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
@@ -3314,7 +3331,7 @@ export class Game {
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
       if (!p.airborne) {
-        const q = this.city.graph.locate(p.x,p.z,p.psi,this.path);
+        const q = this.city.graph.guideReturn(p,this.path,dt) ?? this.city.graph.locate(p.x,p.z,p.psi,this.path);
         // Last guard for a late amber when even full braking would cross the line.
         const stop = this.streetChase?.stopAt ?? -1;
         if (stop >= 0 && q.path === this.path && q.s > stop) p.placeAt(q.path, stop, q.d, 0);
@@ -3323,24 +3340,29 @@ export class Game {
         if (this.city.graph.ramps.length) this.updateDeparture();
       }
     } else {
-      if (!p.airborne) this.trackPath();
+      if (!p.airborne) {
+        const join=followReturn(this.net,p,this.path,dt);
+        if (!join) this.trackPath();
+        else if (join.path instanceof FreewayReturn) {
+          this.path=join.path; p.s=join.s; p.d=join.d;
+        } else {
+          this.route=[];
+          this.enterPath(join.path,join.s,join.d);
+        }
+      }
       // A road that starts from nothing drawn (a venue's on-ramp after Drive on, a freeway's first metre) ends behind
       // you in a barrier: reversing stops there instead of rolling off the map (owner bug report, 2026-12-15)
       const back = this.path;
-      if (!p.airborne && p.s < 1.5 && p.vx < 0 && !back.prev && !back.inc.some((j) => j.s < 6)) {
+      if (!p.airborne && p.s < 1.5 && p.vx < 0 && !(back instanceof FreewayReturn) && !back.prev && !back.inc.some((j) => j.s < 6)) {
         if (p.vx < -6) this.audio.thump(-p.vx);
         p.placeAt(back, 1.5, clamp(p.d, back.paveL + 1, back.paveR - 1), 0);
       }
       if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
-      // A routed visit parks as before. Pass the optional Park prompt to drive the street.
-      const district = this.venueAllowed && !this.routeTarget && ANAHEIM_EXITS[this.path.id];
-      if (this.venueAllowed && (this.routeVenue || !district)) {
-        const vr = this.vramps().get(this.path);
-        if (vr && toStreet(this.vramps(), vr, p.s) <= ARRIVE_M) { this.arriveVenue(vr); return; }
-      }
+      // A routed visit follows the same continuous approach as Free Drive.
+      const district = this.venueAllowed && (!this.routeTarget || this.routeVenue) && ANAHEIM_EXITS[this.path.id];
       if (!p.airborne && p.s > (district ? Math.min(district[2], this.path.end) : this.path.end) - 30 && p.vx > 0.5) {
         if (district) this.enterCity({ x:p.x,z:p.z,h:p.psi },this.path.id);
-        else if (!this.path.next) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
+        else if (!this.path.next && !freewayReturn(this.net,this.path)) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
       }
     }
     // a missed hand-off on this road: plan again from here (four times a second)
@@ -4083,6 +4105,24 @@ export class Game {
     if (this.city) {
       this.routeDrawn=0;
       if (this.streetRoute) this.drawRoute(g,W,k,dpr);
+      if (this.mode==='free' && !this.outing) {
+        // A short badge keeps the yellow line and the player arrow in view,
+        // including on the 76 px portrait map. The full name is on Park.
+        g.save();
+        g.font='bold '+Math.round(9*dpr)+'px sans-serif';
+        g.textAlign='center'; g.textBaseline='middle';
+        for (const point of VENUE_PINS) {
+          if (Math.abs(point.x-p.x)>R || Math.abs(point.z-p.z)>R) continue;
+          const [x,y]=tx(point.x,point.z);
+          const badgeY=y-16*dpr;
+          g.fillStyle='#fcd57a';
+          g.fillRect(x-11*dpr,badgeY-6*dpr,22*dpr,12*dpr);
+          g.beginPath(); g.moveTo(x-3*dpr,badgeY+5*dpr);
+          g.lineTo(x+3*dpr,badgeY+5*dpr); g.lineTo(x,y); g.fill();
+          g.fillStyle='#101723'; g.fillText(point.label,x,badgeY,20*dpr);
+        }
+        g.restore();
+      }
     }
     g.fillStyle = '#d0141e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
     const cy = W * 0.62;
@@ -4204,7 +4244,7 @@ export class Game {
     const side = turn === 'right' ? 'Keep right' : turn === 'left' ? 'Keep left' : 'Continue';
     const main = this.route.find((r) => r.to.main);
     const rv = this.routeVenue;
-    const to = rv && j.to === this.routeTarget ? `${rv.exit.sign} exit to ${rv.venue.name}` : main ? main.to.label : this.net.leadsTo(j.to) || 'the ramp';
+    const to = rv && rv.exit.ramps.includes(j.to.id) ? `${rv.exit.sign} exit to ${rv.venue.name}` : main ? main.to.label : this.net.leadsTo(j.to) || 'the ramp';
     return [`${side} for ${to}`, Math.max(0, j.s - this.phys.s), turn, side, to];
   }
   // which side a hand-off leaves from: the network's own data for that ramp (the side its guide sign stands for, from
@@ -4271,7 +4311,7 @@ export class Game {
     if (routed) {
       let s = p.s; for (const j of this.route) { destDist += Math.max(0, j.s - s); s = j.toS; }
       const vr = this.routeVenue ? this.vramps().get(this.routeTarget!) : undefined;   // and down the venue's ramp
-      if (vr) destDist += Math.max(0, toStreet(this.vramps(), vr, s) - ARRIVE_M);
+      if (vr) destDist += Math.max(0, toStreet(this.vramps(), vr, s) - 30);
     }
     // world x runs east and z south (tools/oc-network/common.py), and the car points along (sin psi, cos psi): its
     // bearing from north is pi - psi
@@ -4292,7 +4332,7 @@ export class Game {
       view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
-      venuePrompt: !this.venueState && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
+      venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
       parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
@@ -4421,11 +4461,8 @@ export class Game {
   }
 
   // ----------------------------------------------------------------------------------------- the venues (Phase 3a)
-  // Lot 57 and Stoppage Time (venues.ts). On one of a venue's exit ramps in Free Drive, ARRIVE_M before the street (or
-  // on a tap of the venue's prompt), the screen fades and the car is parked at the venue: the game stops driving and
-  // explains the automatic parking from the exit. Get out mounts the venue's own page over the paused game (its
-  // loop, sound and renderer stop: no frames drawn, no hidden GPU work); its Drive (or Drive on, from the car) fades
-  // back to the cockpit on the nearest on-ramp to the freeway, the venue disposed completely.
+  // Routed visits use the Anaheim parking aisle. The optional shortcut
+  // on an unrouted exit and the title links still use automatic parking.
   private vr: Map<Path, VenueRamp> | null = null;
   private vramps() { return (this.vr ??= venueRamps(this.net)); }
   private get venueAllowed() { return !this.outing && !this.attract && !this.over && this.mode === 'free'; }

@@ -27,7 +27,7 @@ try {
   },exits);
   console.log(JSON.stringify({result,errors},null,2));
   assert.deepEqual(errors,[]);
-  assert.equal(result.length,17);
+  assert.equal(result.length,24);
   for (const row of result) {
     assert.equal(row.count,25);
     if (row.id==='339' || row.id==='1016') {

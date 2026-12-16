@@ -420,7 +420,28 @@ not on signs.
 
 Run `node tools/anaheim/drive.mjs` from the game directory to regenerate
 `src/data/anaheim/drive.json` and `drive-exits.json` from the checked-in
-Overture / OpenStreetMap extracts. This step works offline. Run
+Overture / OpenStreetMap extracts. Rebuild the dependent map layers offline in order.
+
+```sh
+node tools/anaheim/drive.mjs
+node tools/anaheim/entrances.mjs --write
+node tools/anaheim/footprints.mjs
+node tools/anaheim/forecourts.mjs
+node tools/anaheim/furniture.mjs
+node tests/anaheim-network.mjs
+```
+
+The city extract supplies named local streets with at least one point within
+900 m of either venue. Only connected pieces are kept. The half-open
+`residential` range identifies these links for neighbourhood signal placement.
+The private parking road uses the east end of service aisle 415, between
+connectors 653 and 680 in the sports-bar extract. A single shared lane
+fits between the court's existing rows of parked cars.
+
+The city extract has no motorway subclass field. For the added approaches,
+require an exact Overture junction shared by a directed motorway and
+arterial, plus the game's baked ramp coordinates. Verify the heading and
+directed path to a labelled mainline for departures. Run
 `node tests/anaheim-graph.mjs` to exercise all starts, street entries, tile
 residency, signal timing, local traffic and the vehicle physics. For a built
 game, `node tests/anaheim.mjs dist/top-speed-ultra.html after` exercises the
@@ -440,11 +461,11 @@ at every exit and checks for a position, speed, height or heading reset.
   northbound point at the slice boundary because the extract stops short of
   the freeway there.
 * Continuing past the optional venue prompt takes a manual Free Drive into
-  the street district. At the 15 mapped exits the final approach uses the
+  the street district. At the 22 mapped exits the final approach uses the
   freeway alignment through to the street node. The layers change with the
   player's position, yaw and speed intact. The two clipped CA-22 exits still
-  transfer. A routed venue visit still parks automatically. In the city,
-  **Go to** starts freeway guidance from a nearby real entrance.
+  transfer. Venue guidance continues along streets to the parking aisle.
+  In the city, **Go to** starts freeway guidance from one of 31 entrances.
 * The street district streams a five-by-five window of 160 m tiles. Streets
   share an approximate plane fitted to the existing OC terrain. It rises
   2.76 m/km east and 2.34 m/km north. At a mapped exit its elevation is
