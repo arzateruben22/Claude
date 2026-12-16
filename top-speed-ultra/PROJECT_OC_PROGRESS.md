@@ -15090,5 +15090,7 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
     ad card too).
   - Looked fine: the menu, the store (scrolls; sticky Done), the driving HUD in both orientations (no off-screen or
     overlapping buttons, nothing under 36 px).
-- Suite (targeted): boot, phone, store pass. store-founders failed first on the old $5 price check (updated); its
-  re-run with cast-pack and `tests/app-build.mjs` on the app build: see the next line.
+- Suite (targeted): boot, phone, store: every check passed (87, before the 1500 s timeout cut the run in
+  store-founders). store-founders, cast, cast-pack and scarlatta, after updating the old $5 and $22.22 price checks:
+  40/40. `tests/app-build.mjs` on the app build: 28 PASS, 0 FAIL.
+- v65 published 2026-12-15 ~4:16 PM PT (standing go): main `1797380179-3b45` (seq 65), V&V direct `1797380183-79a1`.

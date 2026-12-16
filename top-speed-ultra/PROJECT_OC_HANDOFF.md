@@ -61,6 +61,14 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 **Standing go (owner, 2026-12-15):** publish each Codex round live once it passes QC and genuinely improves the game; no separate go per round. Still never publish anything else without a go.
 
+## v65 live (2026-12-15 ~4:16 PM PT) · iPhone app first (owner): prices set, phone layout fixed
+- Prices: Chad Pack $12.99 (still not on sale: the Rovente isn't finished), OC Hypercar $9.99, Founders Package (the
+  colours for every car) $4.99. More sheet and ads ask fixed on an iPhone. See PROGRESS.
+- Left for release (owner steps in `PROJECT_OC_APP_STORE.md` part B): Apple Developer account, tax/bank, a Mac with
+  Xcode (StoreKit in `src/store/iap.ts` is a stub until then), the real app id (`com.topspeedoc.ultra` is a
+  placeholder), AdMob, hosting the privacy/support pages, a real iPhone test, B5 (Chad Pack in v1: no, until the
+  Rovente is done). Open question: Online free or paid (Claude recommends free; DECISIONS).
+
 ## v64 live (2026-12-15 ~1:41 PM PT): v63 (Drive on reverse barrier; Anaheim street exit and entrance prompts) and v64 (truck and semi panels on Ultra), both from owner reports. See PROGRESS.
 
 ## v62 live (2026-12-15 ~7:14 AM PT): Codex round 5 merged (f663ddc25) and on both links; owner "Push everything asap". Suite results still coming in (see PROGRESS). Next: Codex `codex-prompts/master.txt` (round 6, with the owner's five standing priorities).
