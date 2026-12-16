@@ -79,3 +79,9 @@ The full run exposed two heads just 53 px apart. The closer shoulder view now ke
 ## Full suite
 
 The first full candidate passed 208/210 and exited 1. The failures were the extra TV texture and the 53 px conversation. The targeted reruns above passed 2/2 and 10/10. The host-to-car walk covered 453 frames. The largest camera step was 0.065 m and the minimum luma was 37.3. The WebGL recovery check observed one loss and one restore.
+
+The full original run on `668e82a3` passed 186/208 and incorrectly exited 0. The 22 failures comprised 17 scenery budgets, the obstructed avatar shadow, the parked-car quality switch, retained memory, selection of a moving guest and typed speech. The original 19/39 result above covered only the first four areas. Two extra clear-orbit cases account for the increase to 210 checks.
+
+The next full run passed 209/210 and exited 1. It caught a 1.961 m step on the conversation check. A visible Talk icon can be up to 10 m away, but the test hook moves the player beside a guest beyond 2.2 m. This could put the camera sample before that shortcut and the next one after it. The revised check starts in speaking range, disables the shortcut, asserts zero displacement on acceptance and captures the pre-acceptance pose on the same frame. It retains the 0.35 m and 60 px limits. This last change affects the test harness only.
+
+Running `node tests/sportsbar.mjs --only=seamless` against that same frozen HTML passed 10/10 and exited 0. The heads were 142 px apart, with steps up to 0.066 m in and 0.129 m back. The two logs contain 210 distinct passing checks between them. We have no single 210/210 run. Both used the same standalone bar build, SHA-256 `a7070464f788fd5e07c488d4787be46be68fe4587b286e6a4cbce0d72e6abe29`.
