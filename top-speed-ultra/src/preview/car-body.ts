@@ -1566,17 +1566,31 @@ function makeBody(P: ShapeParams) {
         const gw = new THREE.PlaneGeometry(hw * 2 + 0.12, 0.11); gw.translate(0, yb, ZR + 0.008); kit.add('brakeGlow', gw);
       } else {
         // Vela: one lit line across the whole tail, wrapping round the corners, over a gloss-black band
-        const hw = tailX(yl) - 0.006;
-        const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.064, 0.014, 0, yl), 4); band.translate(0, 0, ZR + 0.002);
+        // (the cars 2026-12-16 garage pass, the audit's item 4: from the chase camera the tail was a plain white panel with
+        // a red hairline: the 22 mm bar mapped the lamp map's whole height, whose lit core is a quarter of it, so 5 mm of
+        // it lit, a pixel or two at the chase camera's distance. Now a 9 cm gloss-black glass band carries a 30 mm bar lit
+        // across its whole height, wrapping round the corners as before, and under each end of it five matrix cells, the
+        // nose's 'sail' language; all under the band's and the lamps' own keys)
+        const hw = tailX(yl) - 0.006, yb = yl + 0.008, BH = 0.03;
+        const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.09, 0.02, 0, yl - 0.01), 4); band.translate(0, 0, ZR + 0.002);
         kit.add('trim', band, null, 0.2);
-        kit.add('tail', bar(hw * 2 - 0.02, 0.022, yl));
+        const lit = (g: THREE.BufferGeometry, v0 = 0.38, v1 = 0.58) => {
+          const uA = g.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < uA.count; k++) uA.setY(k, v0 + (v1 - v0) * uA.getY(k));
+          return g;
+        };
+        kit.add('tail', lit(bar(hw * 2 - 0.02, BH, yb)));
         for (const sd of [-1, 1]) {
           // round the corner: a strip on the side skin just ahead of the tail
           const rowsW: V3[][] = [];
-          for (let k = 0; k <= 6; k++) { const z = ZR - 0.16 * (k / 6), x = sd * (body.side(z, yl) + 0.003); rowsW.push([v3(x, yl - 0.011, z), v3(x, yl + 0.011, z)]); }
+          for (let k = 0; k <= 6; k++) { const z = ZR - 0.16 * (k / 6), x = sd * (body.side(z, yb) + 0.003); rowsW.push([v3(x, yb - BH / 2, z), v3(x, yb + BH / 2, z)]); }
           const wg = gridGeo(rowsW, { flip: sd > 0 }), wu = wg.attributes.uv as THREE.BufferAttribute;
-          for (let k = 0; k < wu.count; k++) wu.setXY(k, 0.25, k % 2 ? 0.55 : 0.4);
+          for (let k = 0; k < wu.count; k++) wu.setXY(k, 0.25, k % 2 ? 0.58 : 0.38);
           kit.add('tail', wg);
+          // the five matrix cells under the bar's end, from 4 cm in from the corner inward
+          for (let k = 0; k < 5; k++) {
+            const cg = lit(bar(0.024, 0.016, yl - 0.032, ZR + 0.004, 0.25, 0.25));
+            cg.translate(sd * (hw - 0.052 - k * 0.036), 0, 0); kit.add('tail', cg);
+          }
         }
       }
       if (meshR && TRC) {
@@ -2054,7 +2068,7 @@ function makeBody(P: ShapeParams) {
       kit.add('badge', disc);
     }
     if (!hyper && keep(v3(0, 0.86, ZR))) {
-      const yw = P.tailStyle === 'brio' ? 0.5 : P.tailStyle === 'vela' ? body.shoulder(ZR).Ys - ends(ZR)[1] - 0.15 : body.shoulder(ZR).Ys - ends(ZR)[1] - 0.03;
+      const yw = P.tailStyle === 'brio' ? 0.5 : P.tailStyle === 'vela' ? body.shoulder(ZR).Ys - ends(ZR)[1] - 0.165 : body.shoulder(ZR).Ys - ends(ZR)[1] - 0.03;
       const w = new THREE.PlaneGeometry(0.36, 0.045); w.translate(0, P.tailStyle === 'gt' || P.tailStyle === 'corsa' ? Math.min(yw, 0.885) : yw, ZR + 0.003); kit.add('word', w);
     }
   }

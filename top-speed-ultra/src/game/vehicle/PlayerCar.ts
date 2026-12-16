@@ -95,7 +95,10 @@ function disposeGeometry(o: THREE.Object3D) {
 // The OC Hypercar and the Rovente have none: the hypercar's tail bar and brake haze and the Rovente's chevrons and their
 // brake haze are their own (the owner's references and sheet; a haze over the chevrons blurred them into two red bars)
 const TAIL_GLOW = { night: 0.55, brake: 1.0 };
-function tailGlowFor(ext: THREE.Object3D): THREE.Mesh | null {
+// (the cars 2026-12-16 garage pass: padX, how much wider than the lamps' box each side's haze is. The Vela E's line wraps
+// round the tail's corners onto the sides, so its box already reaches the body's edge and the 14 cm haze stood 7-17 px
+// past the body's outline at night from the chase camera: its haze stays 2 cm inside the box)
+function tailGlowFor(ext: THREE.Object3D, padX = 0.14): THREE.Mesh | null {
   const tail = ext.getObjectByName('tail') as THREE.Mesh | undefined;
   if (!tail?.isMesh) return null;
   ext.updateMatrixWorld(true);
@@ -105,7 +108,7 @@ function tailGlowFor(ext: THREE.Object3D): THREE.Mesh | null {
     const box = new THREE.Box3();
     for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(toExt); if (v.x * sd > 0.05) box.expandByPoint(v); }
     if (box.isEmpty()) continue;
-    const q = new THREE.PlaneGeometry(box.max.x - box.min.x + 0.14, Math.max(0.04, box.max.y - box.min.y) + 0.12);
+    const q = new THREE.PlaneGeometry(box.max.x - box.min.x + padX, Math.max(0.04, box.max.y - box.min.y) + 0.12);
     q.translate((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, box.max.z + 0.012);
     quads.push(q);
   }
@@ -312,7 +315,7 @@ export class PlayerCar {
     (this.pool.material as THREE.MeshBasicMaterial).color.setRGB(POOL_LEVEL * poolC[0], POOL_LEVEL * poolC[1], POOL_LEVEL * poolC[2]);
     this.lamps = { L: ext.getObjectByName('sigL') ?? null, R: ext.getObjectByName('sigR') ?? null, rev: ext.getObjectByName('reverse') ?? null, glow: ext.getObjectByName('brakeGlow') ?? null };
     (this.tailGlow?.material as THREE.Material | undefined)?.dispose();
-    this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext);
+    this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext, c.car === 'vela-e' ? -0.04 : 0.14);
     if (this.tailGlow) ext.add(this.tailGlow);
     // (the cars and cabins at night, item 2) the Rovente's chevrons light its lower at night on the realistic looks: the
     // grille's mesh, the carbon and the diffuser under them take a red spill from a point between the chevrons, behind
