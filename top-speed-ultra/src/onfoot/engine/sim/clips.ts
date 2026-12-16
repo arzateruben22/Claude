@@ -10,11 +10,15 @@
 import * as THREE from 'three';
 import type { Person } from '../../people';
 
-export type ClipName = 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide';
+export type ClipName = 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide' | 'party' | 'party-small' | 'shake';
 export const CLIPS: ClipName[] = ['drink', 'eat', 'sway', 'two-step', 'arm-pump', 'cheer', 'groan', 'clap'];
 export const DANCES: ClipName[] = ['sway', 'two-step', 'arm-pump'];
 /** how long each runs (seconds), or a loop */
-export const CLIP_SECONDS: Record<ClipName, number | 'loop'> = { drink: 2.4, eat: 2.2, sway: 'loop', 'two-step': 'loop', 'arm-pump': 'loop', cheer: 1.8, groan: 1.6, clap: 2.2, wipe: 'loop', 'pool-stance': 'loop', 'pool-shot': 1.1, 'dart-throw': 1.0, 'shuffle-slide': 1.3 };
+export const CLIP_SECONDS: Record<ClipName, number | 'loop'> = { drink: 2.4, eat: 2.2, sway: 'loop', 'two-step': 'loop', 'arm-pump': 'loop', cheer: 1.8, groan: 1.6, clap: 2.2, wipe: 'loop', 'pool-stance': 'loop', 'pool-shot': 1.1, 'dart-throw': 1.0, 'shuffle-slide': 1.3, party: 'loop', 'party-small': 'loop', shake: 1.4 };
+/** (owner, 2026-12-16: engine/onfoot-social.ts) the party guest's dance (hops, arm pumps, a bounce and a little
+ *  shuffle; 'party-small' is the reduced-motion one: no hops, no shuffle, smaller arms) and the others' eye-roll head
+ *  shake. Both venues: Lot 57's crowd and the bar's play them through this same layer */
+export const SOCIAL_CLIPS: ClipName[] = ['party', 'party-small', 'shake'];
 /** S2b's game clips: the pool stance (a loop while aiming) and shot, the dart throw and the shuffleboard slide */
 export const GAME_CLIPS: ClipName[] = ['pool-stance', 'pool-shot', 'dart-throw', 'shuffle-slide'];
 /** the staff's work pose (wiping down, pouring): not one of the plan's guest clips, the bar's own for its staff */
@@ -184,6 +188,38 @@ export class ClipLayer {
         set('armR', arm(1, 8, (30 + 42 * push) * up, 6)); set('foreR', fore(1, (60 - 52 * push) * up + 10));
         set('armL', arm(-1, 16, 20 * up, 8)); set('foreL', fore(-1, 50));
         if (!c.upper) legs(B, a, 16 * up, 8 * up, k);
+        break;
+      }
+      case 'party': {
+        // bouncy and goofy, about 126 beats a minute: alternate fists pumped high, the chest bouncing and swaying, the
+        // head bobbing, a little shuffle side to side and (standing) a hop on every other beat
+        const B2 = Math.PI * 2 * 2.1 * T + ph, s = Math.sin(B2 / 2), bob = Math.abs(Math.sin(B2));
+        const upR = Math.max(0, s), upL = Math.max(0, -s);
+        set('armR', arm(1, 40 + 115 * upR, 22, 8)); set('foreR', fore(1, 95 - 60 * upR));
+        set('armL', arm(-1, 40 + 115 * upL, 22, 8)); set('foreL', fore(-1, 95 - 60 * upL));
+        mul('chest', 1, 0, 0, -6 * DEG * bob); mul('spine', 0, 0, 1, 7 * DEG * s); mul('chest', 0, 1, 0, 10 * DEG * s);
+        mul('head', 1, 0, 0, 9 * DEG * bob); mul('head', 0, 0, 1, -6 * DEG * s);
+        if (!c.upper) {
+          p.dance(0.07 * s * k, 0.035 * bob * k, 0.06 * s * Math.abs(s) * k);
+          if (root && c.jump > 0) root.position.y += c.jump * Math.max(0, Math.sin(B2)) * k;
+        }
+        break;
+      }
+      case 'party-small': {
+        // (reduced motion) the same mood, smaller: the arms swing at the chest, a gentle bounce, no hops or shuffle
+        const B2 = Math.PI * 2 * 1.6 * T + ph, s = Math.sin(B2 / 2), bob = Math.abs(Math.sin(B2));
+        set('armR', arm(1, 22 + 14 * Math.max(0, s), 34, 12)); set('foreR', fore(1, 82));
+        set('armL', arm(-1, 22 + 14 * Math.max(0, -s), 34, 12)); set('foreL', fore(-1, 82));
+        mul('spine', 0, 0, 1, 3 * DEG * s); mul('head', 1, 0, 0, 4 * DEG * bob);
+        if (!c.upper) p.dance(0, 0.012 * bob * k, 0);
+        break;
+      }
+      case 'shake': {
+        // an eye-roll and a slow head shake: the head tips back and rolls, then shakes no twice, the shoulders drop
+        const e = smooth(c.t / 0.25) * smooth((c.dur - c.t) / 0.3), roll = Math.sin(Math.min(1, c.t / 0.5) * Math.PI);
+        mul('head', 1, 0, 0, -12 * DEG * roll * e); mul('head', 0, 0, 1, 8 * DEG * roll * e);
+        mul('head', 0, 1, 0, 16 * DEG * Math.sin(Math.PI * 2 * 1.7 * Math.max(0, c.t - 0.45)) * smooth((c.t - 0.45) / 0.2) * e);
+        mul('chest', 1, 0, 0, 5 * DEG * e); mul('neck', 1, 0, 0, 3 * DEG * e);
         break;
       }
       case 'arm-pump': {

@@ -565,18 +565,18 @@ if (want('shots')) {
       expect(u.ok && n.doing.fun === 'dance' && !/closed/i.test(t) && !/Enjoy/.test(c), `dance ${JSON.stringify(u)} ${JSON.stringify(n.doing)}; toast "${t}", caption "${c}"`);
       return `${a}: dancing; the 05:00 toast was "${closedToast}"; at 21:00 the toast is "${t}" and the caption "${c}"`;
     });
-    await check('shots 844x390 Low: the big screen\'s radial menu stays below the top row (and above the credit; the needs strip came off the screen 2026-12-16)', async () => {
+    await check('shots 844x390 Low: the big screen\'s radial menu stays below the top row and above the foot (the credit, off the screen since 2026-12-16, or the view and chat buttons; the needs strip came off 2026-12-16)', async () => {
       const q = await H(page, 'window.__onfoot.queue()'); for (const a of q) await H(page, `window.__onfoot.cancelAction(${a.id})`);
       await H(page, 'window.__onfoot.view("first")');
       const [x, z] = await H(page, at(29.6, 4.75)); await H(page, `window.__onfoot.go(${x}, ${z})`);
       await lookAt(page, 35.8, 2.6, 4.75);
       await frames(page, 1);
       const items = await H(page, `window.__onfoot.radial('screen-big')`);
-      const r = await H(page, `(() => { const s = document.getElementById('tonight').getBoundingClientRect(), c = document.getElementById('credit').getBoundingClientRect(), b = [...document.querySelectorAll('#radial button')].map((e) => e.getBoundingClientRect()); return { strip: s.bottom, credit: c.top, top: Math.min(...b.map((x) => x.top)), bottom: Math.max(...b.map((x) => x.bottom)), n: b.length }; })()`);
+      const r = await H(page, `(() => { const s = document.getElementById('tonight').getBoundingClientRect(), c = document.getElementById('credit').getBoundingClientRect(), b = [...document.querySelectorAll('#radial button')].map((e) => e.getBoundingClientRect()), foot = Math.min(...['viewBtn', 'chatBtn'].map((id) => document.getElementById(id).getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.top), innerHeight); return { strip: s.bottom, credit: c.height ? Math.min(c.top, foot) : foot, top: Math.min(...b.map((x) => x.top)), bottom: Math.max(...b.map((x) => x.bottom)), n: b.length }; })()`);
       const a = await shot(page, png('s2a-radial-big-844x390'));
       await H(page, 'window.__onfoot.closeRadial()');
       expect(items && r.n >= 2 && r.top >= r.strip && r.bottom <= r.credit, JSON.stringify(r));
-      return `${a}: ${items.map((i) => i.label).join(', ')}; the pills from ${r.top.toFixed(0)} to ${r.bottom.toFixed(0)} px, the top row ends at ${r.strip.toFixed(0)}, the credit starts at ${r.credit.toFixed(0)}`;
+      return `${a}: ${items.map((i) => i.label).join(', ')}; the pills from ${r.top.toFixed(0)} to ${r.bottom.toFixed(0)} px, the top row ends at ${r.strip.toFixed(0)}, the foot starts at ${r.credit.toFixed(0)}`;
     });
     await check('shots 844x390: no console errors', async () => { expect(!errors.length, errors.slice(0, 5).join(' | ')); });
     await ctx.close().catch(() => {});

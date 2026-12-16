@@ -360,9 +360,10 @@ export class BarHud {
       (el.querySelector('button[role=menuitem]') as HTMLElement | null)?.focus();
       return;
     }
-    const strip = $('needs').getBoundingClientRect(), credit = $('credit').getBoundingClientRect();
+    // (the needs strip under the top row is gone with the Mood pill, 2026-12-16: the top row's edge is the limit)
+    const credit = $('credit').getBoundingClientRect();
     const foot = Math.min(credit.height ? credit.top : innerHeight, this.footTop || innerHeight);
-    const top = Math.max(strip.height ? strip.bottom : 0, this.topBottom) + 6, bottom = Math.min(innerHeight, foot) - 6, HALF = 34;
+    const top = this.topBottom + 6, bottom = Math.min(innerHeight, foot) - 6, HALF = 34;
     // the ring's radius: the usual, or less on a screen too short for it between the top row and the foot
     const R = Math.max(56, Math.min(portrait ? 80 : 92, (bottom - top) / 2 - HALF));
     const cx = Math.max(R + 60, Math.min(innerWidth - R - 60, x)), cy = Math.max(top + R + HALF, Math.min(bottom - R - HALF, y));

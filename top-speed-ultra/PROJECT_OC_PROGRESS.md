@@ -4,6 +4,50 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## On-foot social pass · 2026-12-16 ~3:30 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
+
+The owner's three asks (DECISIONS, ~2:11 and ~2:14 PM PT) are built at both walkable venues: talking groups greet
+you, the Mood pill is gone, and there is one party guest per venue.
+- **Frames.** Before and after at 375 wide: [control/gfx/onfoot-social/](control/gfx/onfoot-social/).
+- **Greetings.** `src/onfoot/engine/onfoot-social.ts` `Greeter`.
+  - Trigger: within 4.5 m of a talking group, its centre within 20° of your look, held 1.2 s.
+  - Timing: no reply in 4.5 s and they turn back ("Anyway..."). The same group waits 2–3 min; there are at least
+    20 s between any two greetings.
+- **The party guest.** `PartyGuest`, with the `party` and `party-small` clips (reduced motion: no hops or spins).
+  - He moves group to group (and to guests on their own at V&V) and stays at least 1 m clear of everyone.
+  - The groups react with a groan line and head shakes.
+  - He comes to you at most about once a minute, from 40 s in; he steps round you and leaves if ignored.
+- **The Mood pill.** Removed from V&V at every width; the needs sheet stays on Tab.
+  - Its removal broke the object radial menu, which measured the removed `#needs` strip (a TypeError, found by
+    `sportsbar-s2a`). Fixed in `hud.ts`: it now uses the top row's edge.
+- **In a real page.** Headless probes on both pages, with no page errors:
+  - Greetings: Lena at Diamond Boulevard ("Yo! How's it going?", Kenji "Hey.", back to talking with "So,
+    anyway..."), and Elisa at V&V.
+  - Party guest: Ryan at V&V crashed three conversations in 36 s (the first a guest on their own), with "Okay,
+    bye." and head shakes.
+
+Checks, all on this branch:
+- `npm run typecheck`: clean.
+- `npm run build`: exit 0.
+- `npx vite build --config src/onfoot/vite.config.ts`: 1,896,108 B, against 1,866,366 before.
+- `npx vite build --config src/onfoot/vite.sportsbar.config.ts`: 3,052,073 B, against 3,029,950 before.
+- `node --test tests/onfoot-social.mjs tests/guest-visits.mjs tests/guest-sight.mjs`: 27/27. The 16 new seeded
+  tests cover the greeting's trigger, choice, timeout and cooldowns, the party guest's crashes, reactions, approach
+  spacing, step-aside, arm's length and reduced motion, the PG line lint, and the pill's absence.
+- `node tests/venue-guests.mjs dist after vv` and `… after lot57`: PASS. Draw calls, triangles and peak memory are
+  identical to the build before this work. That test samples the first frames, before the guest comes out.
+- `node tests/chat-replies.mjs`: 15/15.
+- `node tests/sportsbar.mjs --only=seamless`: 10/10.
+  - The top-row check now skips the on-screen map credit, hidden since 173b6cf04.
+  - The same group with the old test on the old build failed that check and a flaky "nobody within speaking
+    distance" Talk check. The Talk check passed in both runs on this branch.
+- `node tests/sportsbar-s2a.mjs --only=shots`: 9/9. The radial check now measures the top row and the foot; the
+  credit is gone.
+- `node tests/vv-hud.mjs`: 10 shots, no page errors.
+
+Not run: the full regression suite. `tests/vv-passport.mjs` and `tests/regression.mjs` still list `needs` among HUD
+ids, but both accept it being missing.
+
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.

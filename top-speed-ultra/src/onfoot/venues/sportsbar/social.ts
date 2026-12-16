@@ -51,6 +51,8 @@ export interface SGroup extends TalkGroup {
   /** where the group is: a party's homes' centre, a circle's centre when it formed */
   cx: number; cz: number;
   formed: number;
+  /** (2026-12-16) its own talk paused: 1 while a greeting to you runs, 2 while the party guest crashes it */
+  hush?: number;
 }
 /** an interaction under way: the walk up, then the beat (the clip, the line, the outcome at its end) */
 interface Beat { kind: Kind; actor: Npc; target: Npc; second: Npc | null; game: GameKind | null; spot: string | null; p: number; seat: string | null; prev: Act | null; score: number; t0: number }
@@ -148,8 +150,8 @@ export class Social {
   }
   /** a guest is gone (left the bar, sent home, a filler again) or held: out of their group, their beat and their match;
    *  a walk-in is forgotten */
-  gone(n: Npc, forget: boolean) {
-    this.leave(n, forget ? 'gone' : 'held');
+  gone(n: Npc, forget: boolean, why?: string) {
+    this.leave(n, why ?? (forget ? 'gone' : 'held'));
     const s = this.st.get(n); if (s) s.beat = null;
     this.games.drop(n);
     if (this.pendingYou?.n === n) this.pendingYou = null;
@@ -206,6 +208,8 @@ export class Social {
     for (let gi = this.groups.length - 1; gi >= 0; gi--) {
       const g = this.groups[gi];
       this.anchor(g);
+      // (2026-12-16) greeting you, or crashed by the party guest: the turn ends and nobody starts one till it's over
+      if (g.hush) { if (g.speaker > 0) { g.prev = g.speaker; g.speaker = -1; } g.pauseT = Math.max(g.pauseT, 0.6); continue; }
       const pr = this._pr; pr.length = 0;
       for (const id of g.members) if (this.present(g, id)) pr.push(id);
       const ev = stepGroup(g, pr, dS, this.r);
@@ -214,11 +218,13 @@ export class Social {
         if (sp) {
           if (sp.p && sp.draw !== 'card' && sp.draw !== 'off' && this.crowd.slots.get(sp.slot ?? '')?.seatId === undefined) sp.p.play('talk');
           const inYours = this.youIn === g, near = Math.hypot(sp.x - pl.x, sp.z - pl.z) < 3.5;
-          if ((inYours || near) && !this.ex && now - this.lastCaption > 6) {
+          // (2026-12-16) while a greeting or the party guest waits on your reply, the talk nearby is bubbles only
+          const hold = this.life.socialHold();
+          if ((inYours || near) && !hold && !this.ex && now - this.lastCaption > 6) {
             const night = this.c.clock().night > 0.5, matchOn = this.life.tv.bigChannel(this.life.T) !== 3;
             const gn = this.goalNow(), l = pickLine(hash32('line', sp.id, g.turns), night, matchOn, gn.goal60, gn.late);
             this.lastCaption = now; this.life.sayCaption(sp.name, l.text, Math.min(5.5, 1.2 + l.text.length * 0.055), { kind: 'npc', id: sp.id });
-          } else if (!inYours && !near && now - this.lastAmbient > 4 && Math.hypot(sp.x - pl.x, sp.z - pl.z) < 10) {
+          } else if ((hold || (!inYours && !near)) && now - this.lastAmbient > 4 && Math.hypot(sp.x - pl.x, sp.z - pl.z) < 10) {
             // (owner, 2026-12-08) the chatter of a group farther off (within 10 m): its bubble only, not read out
             const night = this.c.clock().night > 0.5, matchOn = this.life.tv.bigChannel(this.life.T) !== 3;
             const gn = this.goalNow(), l = pickLine(hash32('line', sp.id, g.turns), night, matchOn, gn.goal60, gn.late);
@@ -256,12 +262,27 @@ export class Social {
    *  to who they look at; heads look by the people builder's lookAt, refreshed when the target changes */
   frame(dt: number) {
     const k = Math.min(1, dt * 4);
+    // (2026-12-16) a moment's attention (a greeting: on you; the party guest's crash: on him) comes first
+    for (let i = this.attN.length - 1; i >= 0; i--) {
+      const n = this.attN[i], a = this.att.get(n);
+      if (!a || n.mode !== 'live' || !this.crowd.byId(n.id)) { this.attN.splice(i, 1); this.att.delete(n); continue; }
+      if (n.path) continue;
+      const tgt = a.to === 'you' || a.to === 'glance' ? YOU : a.to.id;
+      const hd = this.headOf(tgt), tx = hd.x, ty = hd.y, tz = hd.z, yaw = Math.atan2(tx - n.x, tz - n.z);
+      const slot = n.slot ? this.crowd.slots.get(n.slot) : null, seat = slot && slot.seatId !== undefined ? this.c.venue.seats[slot.seatId] : null;
+      if (a.to === 'glance') { /* a glance: the head only */ }
+      else if (seat) n.heading = seat.face + clamp(wrap(yaw - seat.face), -0.45, 0.45);
+      else { const lim = a.to === 'you' ? 1.22 : 0.7, want = a.base + clamp(wrap(yaw - a.base) * 0.75, -lim, lim); n.heading += wrap(want - n.heading) * k; }
+      const st = this.s(n);
+      st.lookT -= dt;
+      if (n.p && (st.lookId !== tgt || st.lookT <= 0)) { st.lookId = tgt; st.lookT = 0.4; n.p.lookAt(this._v.set(tx, ty, tz)); }
+    }
     for (const g of this.groups) {
       const sp = g.speaker;
       for (const id of g.members) {
         if (id === YOU) continue;
         const n = this.npc(id); if (!n || n.path || n.mode !== 'live' || n.act?.action === 'game') continue;
-        if (!this.present(g, id)) continue;
+        if (!this.present(g, id) || this.att.has(n)) continue;
         const tgt = id === sp ? g.lookAt : sp;
         const st = this.s(n);
         if (tgt < 0 || tgt === id) { if (st.lookId !== -1) { st.lookId = -1; n.p?.lookAt(null); } continue; }
@@ -274,6 +295,30 @@ export class Social {
         if (n.p && (st.lookId !== tgt || st.lookT <= 0)) { st.lookId = tgt; st.lookT = 1.2; n.p.lookAt(this._v.set(tx, ty, tz)); }
       }
     }
+  }
+  // ------------------------------------------------------------------------------------------------ 2026-12-16
+  /** where someone's attention is for a moment (engine/onfoot-social.ts): on you, a glance at you (the head only), on
+   *  another guest (the party guest); null: back on their group (their heads and bodies turn back in frame()) */
+  private att = new Map<Npc, { to: Npc | 'you' | 'glance'; base: number }>();
+  private attN: Npc[] = [];
+  attend(n: Npc, to: Npc | 'you' | 'glance' | null) {
+    if (!to) { if (this.att.delete(n)) { const i = this.attN.indexOf(n); if (i >= 0) this.attN.splice(i, 1); this.s(n).lookId = -99; } return; }
+    const was = this.att.get(n);
+    this.att.set(n, { to, base: was ? was.base : n.heading });
+    if (!was) this.attN.push(n);
+  }
+  attending(n: Npc) { return this.att.get(n)?.to ?? null; }
+  /** a group's own talk paused (bit 1: a greeting; bit 2: the party guest) or picked up again */
+  hush(id: number, bit: number, on: boolean) {
+    const g = this.groups.find((k) => k.id === id); if (!g) return;
+    g.hush = on ? (g.hush ?? 0) | bit : (g.hush ?? 0) & ~bit;
+    if (!g.hush) g.pauseT = Math.min(g.pauseT, 0.5);
+  }
+  /** the party guest's look (they're in no group while they dance): at you, at a guest, or ahead */
+  lookFor(n: Npc, to: Npc | 'you' | null) {
+    if (!n.p) return;
+    if (!to) { n.p.lookAt(null); return; }
+    const hd = this.headOf(to === 'you' ? YOU : to.id); n.p.lookAt(this._v.set(hd.x, hd.y, hd.z));
   }
   /** a person's head point: a guest's eyes from their body when drawn, else their standing or seated height; written
    *  into one scratch vector (read it before the next call) */
@@ -317,7 +362,7 @@ export class Social {
   private conceded(team: string | null, within: number) { if (!team) return false; for (let i = this.scored.length - 1; i >= 0; i--) { const s = this.scored[i]; if (this.T - s.t > within) break; if (s.against === team) return true; } return false; }
 
   // ------------------------------------------------------------------------------------------------ who offers what
-  private available(t: Npc) { return t.mode === 'live' && !t.party.leaving && t.hiddenUntil <= this.T && !(t.act?.action === 'leave'); }
+  private available(t: Npc) { return t.mode === 'live' && !t.party.leaving && t.hiddenUntil <= this.T && !(t.act?.action === 'leave') && !t.partying; }
   /** the candidate rule: at most 8 people: first everyone present with friendship 20 or more toward the decider, most
    *  friendly first; then everyone within 8 m or in the same zone, nearest first. Staff and fillers aren't candidates
    *  (they aren't guests); neither are held guests, people leaving, or you (ours: guests don't start interactions with
@@ -599,7 +644,8 @@ export class Social {
       const l = this.lineFor(actor, t, kind, ok); line = l.text; who = l.who;
       // (owner, 2026-12-08) a guest's joke over their own head first, then the listener's answer over theirs
       if (l.pre && actor) this.life.sayBubble(this.spk(actor), actor.name, l.pre);
-      if (line) { this.lastCaption = this.T; this.life.sayCaption(who, line, Math.min(5.5, 1.4 + line.length * 0.05), this.spk(l.by)); }
+      if (line && actor && this.life.socialHold()) this.life.sayBubble(this.spk(l.by), who, line, false);
+      else if (line) { this.lastCaption = this.T; this.life.sayCaption(who, line, Math.min(5.5, 1.4 + line.length * 0.05), this.spk(l.by)); }
     }
     this.spark(t, ok && D.acc.rapport >= 0 ? (ok ? 'good' : 'bad') : ok ? 'good' : 'bad');
     if (actor && kind !== 'goodbye') this.spark(actor, ok ? 'good' : 'bad');

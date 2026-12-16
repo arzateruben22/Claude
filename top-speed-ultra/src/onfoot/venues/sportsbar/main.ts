@@ -1586,6 +1586,9 @@ async function main() {
     overheadAt(u: number, v: number, dist: number) { const [x, z] = L(u, v); overhead.target.set(x, 0.5, z); overhead.dist = dist; overhead.clamp(); return hooks.overheadState(); },
     startAt() { return { door: G(...L(DOOR_START[0], DOOR_START[1])) }; },
     guestVisit: (s = 0) => life.visits.report(frozen ? s : 0),
+    /** (2026-12-16) the greeting and the party guest (engine/onfoot-social.ts); frozen, their clocks run `s` first. The
+     *  talking groups' centres and the party guest's place are in game coordinates, as go() takes them */
+    social: (s = 0) => { const r = life.socialReport(frozen ? s : 0); return { ...r, circles: r.circles.map((c) => ({ ...c, ...G(c.x, c.z) })), partyAt: r.partyAt ? { ...r.partyAt, ...G(r.partyAt.x, r.partyAt.z) } : null }; },
     frozen() { return frozen; },
     /** S1's walk test on the real grid: from just inside the front door, every slot's stand point has a reachable
      *  free cell within `within` metres, H is reached, and no reachable cell lies in the lane or the flap; then again

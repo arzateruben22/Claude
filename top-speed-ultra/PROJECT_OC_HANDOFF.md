@@ -25,13 +25,28 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 ~9:20 AM PT, "It's near 90%": everything but cars round 2 stopped; where each piece stopped and how to resume it:
 `control/paused-2026-12-16/README.md` (patches of every local branch there too).
 
-## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · building
+## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · built (local branch, not pushed), review next
 
 Three asks at both venues (DECISIONS, the two entries of ~2:11 and ~2:14 PM PT; screenshot
 `owner-refs/images/on-foot-2026-12-16/`): talking groups greet you when you stand near and look at them, then go back
 to their conversation if you don't answer; the "Mood · Fine" chip removed; one dancing, over-friendly party guest per
 venue who talks to every stranger and NPC (PG). Workflow `wf_33789932-adc`: builder in its own worktree on local
 branch `claude/onfoot-social-2026-12-16`, one review, one repair round; then QC and live under the standing go.
+
+Builder's status, ~3:40 PM PT:
+- **Done on the branch.**
+  - The engine, `src/onfoot/engine/onfoot-social.ts`, has `Greeter` and `PartyGuest`. Each runs on its own seed and
+    is wired into both pages (Lot 57: `lot57/doings.ts` and `npcs.ts`; V&V: `venues/sportsbar/life.ts`, `crowd.ts`
+    and `social.ts`).
+  - The `party`, `party-small` and `shake` clips are in `engine/sim/clips.ts`.
+  - The V&V Mood pill is gone; the needs sheet stays on Tab.
+  - The unit tests are `tests/onfoot-social.mjs`.
+  - The frames and README are in `control/gfx/onfoot-social/`.
+- **Results.** In PROGRESS, under "On-foot social pass".
+- **Left.**
+  - The review, with one repair round.
+  - Merging into `claude/pursuit-one`.
+  - The full suite before a release.
 
 ## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
 

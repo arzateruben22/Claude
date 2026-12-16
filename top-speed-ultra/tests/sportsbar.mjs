@@ -983,13 +983,14 @@ if (want('seamless')) {
     // (owner, 2026-12-16: "Get rid of the mood icon too") no Mood pill on the screen at any width
     expect(b.needs === null && !(await H(page, `!!document.getElementById('moodText') || !!document.getElementById('moodDot') || /Mood ·/.test(document.body.innerText)`)), 'the mood pill is still on the screen: ' + JSON.stringify(b.needs));
     const vp = page.viewportSize(), inV = (r) => r.shown && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 0.5 && r.y + r.h <= vp.height + 0.5;
-    expect(['tonight', 'menu', 'car', 'viewBtn', 'credit'].every((k) => inV(b[k])), JSON.stringify(b));
+    // (the on-screen map credit came off 2026-12-16, 173b6cf04: the full credit is in the info sheet; checked only if shown)
+    expect(['tonight', 'menu', 'car', 'viewBtn'].every((k) => inV(b[k])) && (!b.credit.shown || inV(b.credit)), JSON.stringify(b));
     expect(!b.crowd.shown && !b.tvchip.shown && !b.place.shown, 'a chip is still on the HUD: ' + JSON.stringify({ crowd: b.crowd, tv: b.tvchip, place: b.place }));
     const top = Math.max(b.tonight.y + b.tonight.h, b.menu.y + b.menu.h);
     // (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk") My car under
     // Tonight at the top left, 44 px to tap, not at the foot
     expect(top < 80 && b.car.y >= b.tonight.y + b.tonight.h && b.car.y + b.car.h < 150 && b.car.x < vp.width / 2 && b.car.h >= 44 && b.viewBtn.y > vp.height - 100, `top row ends at ${top}; car at ${JSON.stringify(b.car)}, view at ${b.viewBtn.y}`);
-    const pairs = [['tonight', 'menu'], ['car', 'viewBtn'], ['car', 'tonight'], ['credit', 'car'], ['credit', 'viewBtn']];
+    const pairs = [['tonight', 'menu'], ['car', 'viewBtn'], ['car', 'tonight'], ...(b.credit.shown ? [['credit', 'car'], ['credit', 'viewBtn']] : [])];
     if (b.act.shown) pairs.push(['act', 'viewBtn'], ['act', 'car']);
     for (const [p, q] of pairs) expect(!over(b[p], b[q]), `${p} overlaps ${q}: ${JSON.stringify([b[p], b[q]])}`);
     const tonight = await H(page, `document.getElementById('tonight').textContent`);

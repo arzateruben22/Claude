@@ -43,6 +43,7 @@ import type { BarMats } from './mats';
 import { BAR_NAME, BAR_OLD_NAMES } from './brand';
 import { Crowd, type Npc } from './crowd';
 import { GuestVisits, outfitName } from '../../engine/guest-visits';
+import { Greeter, PartyGuest, type Circle } from '../../engine/onfoot-social';
 import { CAR_NAMES } from '../../lot57/talk';
 import { Guard, IdCard, idFields, portraitOf, GUARD_NAME, GUARD_NEAR_M } from './guard';
 import { ChatBox, Replies, maskLine, CHAT_MAX, CHAT_COOLDOWN_S, REPLY_DELAY_S } from './chat';
@@ -132,6 +133,9 @@ export class BarLife {
   /** S3a: the crowd, the staff, the fillers and how people are drawn (crowd.ts) */
   crowd!: Crowd;
   visits!: GuestVisits<Npc>;
+  /** (owner, 2026-12-16) talking groups notice you, and the party guest (engine/onfoot-social.ts) */
+  greet!: Greeter<Npc>;
+  party!: PartyGuest<Npc>;
   get ctxRef() { return this.ctx; }
   objects: SmartObject[] = placed();
   private slots = new Map<string, Slot>();
@@ -307,14 +311,14 @@ export class BarLife {
     this.crowd = new Crowd(this, ctx.renderer, ctx.scene);
     this.visits = new GuestVisits<Npc>({
       player: ctx.player, set: ctx.set, guests: () => this.crowd.npcs,
-      audible: n => n.mode === 'live' && n.draw !== 'off' && !n.hiddenUntil && !n.party.leaving &&
+      audible: n => n.mode === 'live' && n.draw !== 'off' && !n.hiddenUntil && !n.party.leaving && !n.partying &&
         Math.hypot(ctx.player.x - n.x, ctx.player.z - n.z) < 4.8 &&
         this.crowd.indoorXZ(ctx.player.x, ctx.player.z) === this.crowd.indoorXZ(n.x, n.z) &&
         ctx.set.ray(ctx.player.x, ctx.player.z, n.x, n.z, isTall) >= 1,
       standing: n => !!n.slot && this.crowd.slots.get(n.slot)?.kind === 'stand' && !n.path &&
-        !n.party.leaving && !n.hiddenUntil && n.mode === 'live' && this.crowd.byId(n.id) === n &&
+        !n.party.leaving && !n.hiddenUntil && n.mode === 'live' && !n.partying && this.crowd.byId(n.id) === n &&
         (n.act?.action === 'stand' || n.act?.action === 'stand-watch'),
-      busy: () => !!ctx.hud.captionText || ctx.hud.repliesShown || ctx.hud.orderOpen || ctx.barHud.anySheet(),
+      busy: () => !!ctx.hud.captionText || ctx.hud.repliesShown || ctx.hud.orderOpen || ctx.barHud.anySheet() || this.greet.active || this.party.withYou,
       nearby: n => {
         const game = this.games.spots.find(s => Math.hypot(s.startW[0] - n.x, s.startW[1] - n.z) < 6);
         const ch = n.act?.screen ? this.channelOf(n.act.screen) : this.tv.bigChannel(this.T);
@@ -330,10 +334,55 @@ export class BarLife {
       you: line => this.sayCaption('You', line, 1.25, { kind: 'you' }),
       chips: pair => ctx.hud.replies(pair),
     });
+    // (owner, 2026-12-16) the greeting and the party guest, on their own seeds (never the page's Math.random)
+    const say = (n: Npc, text: string, s: number, toYou: boolean) => {
+      n.p?.say(text, s); n.sayTill = performance.now() / 1000 + s;
+      if (toYou) this.sayCaption(n.name, text, s, { kind: 'npc', id: n.id });
+      // (a line not to you: its bubble only, near you, not read out, as a group's chatter)
+      else if (Math.hypot(n.x - ctx.player.x, n.z - ctx.player.z) < 10) this.sayBubble({ kind: 'npc', id: n.id }, n.name, text, false);
+    };
+    const quiet = () => !ctx.hud.captionText && !ctx.hud.repliesShown && !this.visits.speaker && !this.visits.visitor && !this.crowd.social.exchange;
+    this.greet = new Greeter<Npc>({
+      player: ctx.player, venue: 'bar',
+      facing: () => (ctx.view() === 'third' ? ctx.player.heading : ctx.player.yaw),
+      groups: () => this.circles(false),
+      free: () => this.socialFree(),
+      quiet: () => quiet() && !this.party.withYou,
+      sees: (x, z) => ctx.set.ray(ctx.player.x, ctx.player.z, x, z, isTall) >= 1 && this.crowd.indoorXZ(ctx.player.x, ctx.player.z) === this.crowd.indoorXZ(x, z),
+      standing: (n) => !n.slot || this.crowd.slots.get(n.slot)?.seatId === undefined,
+      hour: () => this.now().hour,
+      say, you: (line) => this.sayCaption('You', line, 1.25, { kind: 'you' }),
+      chips: (pair) => ctx.hud.replies(pair),
+      attend: (n, to) => this.crowd.social.attend(n, to),
+      hush: (id, on) => this.crowd.social.hush(id, 1, on),
+    }, mulberry(hash32('greet', 7)));
+    const side = (x: number, z: number) => this.crowd.indoorXZ(x, z);
+    this.party = new PartyGuest<Npc>({
+      player: ctx.player, venue: 'bar',
+      lively: () => ctx.clock().open && ctx.clock().share >= 0.25 && this.crowd.social.groups.length >= 2 && this.crowd.liveGuests >= 8,
+      recruit: () => this.recruitParty(),
+      alive: (n) => !!n.partying && n.mode === 'live' && !n.party.leaving && this.crowd.byId(n.id) === n,
+      home: (n) => { const sl = n.slot ? this.crowd.slots.get(n.slot) : null; return sl ? { x: sl.x, z: sl.z, heading: ctx.F.yawFromFrame(sl.face[0], sl.face[1]) } : { x: n.x, z: n.z, heading: n.heading }; },
+      release: (n) => this.crowd.partyOff(n),
+      groups: () => this.circles(true),
+      route: (ax, az, bx, bz) => { const p = this.crowd.partyRoute(ax, az, bx, bz); return p ? p.map(([x, z]) => ({ x, z })) : null; },
+      walkable: (x, z) => { const g = this.party.guest; return ctx.grid.isFree(x, z) && (!g || side(x, z) === side(g.x, g.z)); },
+      free: () => this.socialFree(),
+      quiet: () => quiet() && !this.greet.active,
+      typing: () => this.chat.open,
+      reduced: ctx.reduced,
+      move: (n, how) => this.crowd.partyMove(n, how),
+      look: (n, to) => this.crowd.social.lookFor(n, to),
+      say,
+      react: (m, kind, guest) => { if (kind === 'groan' || kind === 'shake') this.crowd.play(m, kind); else this.crowd.social.attend(m, kind === 'watch' ? guest : null); },
+      you: (line) => this.sayCaption('You', line, 1.25, { kind: 'you' }),
+      chips: (pair) => ctx.hud.replies(pair),
+      hush: (id, on) => this.crowd.social.hush(id, 2, on),
+    }, mulberry(hash32('party', 7)));
     this.crowd.attach(q);
     // S3b: the friendships the device kept (yours and the regulars'), your reply chips, People here
     this.relsLoaded = this.crowd.social.load(this.save.social);
-    ctx.hud.onReply = (i) => { if (!this.visits.reply(i)) this.crowd.social.reply(i); };
+    ctx.hud.onReply = (i) => { if (!this.greet.reply(i) && !this.party.reply(i) && !this.visits.reply(i)) this.crowd.social.reply(i); };
     bh.onPeople = () => this.crowd.social.openPeople();
     // (owner, 2026-12-08: the seamless HUD) Tonight's sheet, and a tap on the chat bubble over someone's head
     bh.onTonight = () => this.openTonight();
@@ -486,6 +535,9 @@ export class BarLife {
       if (!this.chat.open) this.visits.tick(dt, c.clock().open && c.view() !== 'overhead' && !c.hud.orderOpen &&
         !c.barHud.anySheet() && !c.barHud.radialOpen && !this.games.mine && !c.player.path &&
         !this.crowd.social.exchange && !this.watching && !this.idCard.open);
+      // (2026-12-16) the greeting (held while you type your answer) and the party guest
+      if (!this.chat.open) this.greet.tick(dt);
+      this.party.tick(dt);
       if (this.watching && this.visits.canReact && !this.chat.open && Math.random() < dt * .05) {
         const line = this.screenReaction(this.channelOf(this.watching.screen));
         if (line) this.visits.reaction(line, 'tv');
@@ -1429,10 +1481,74 @@ export class BarLife {
     setTimeout(() => { this.idCard.close(true); this.tell('Waved in · the back door is all yours', 2.5); }, 1100);
     return true;
   }
+  // ------------------------------------------------------------------------------------------------ 2026-12-16
+  /** a greeting or the party guest is talking to you: the guests' own chatter nearby stays in bubbles */
+  socialHold() { return !!(this.greet?.active || this.party?.withYou); }
+  /** who is waiting on your reply chips outside a Talk: a greeting's speaker or the party guest */
+  private offeredBy(): Npc | null { return this.greet?.offering ? this.greet.speaker : this.party?.offering ? this.party.guest : null; }
+  /** on foot and free: not overhead, in a sheet, a menu, a game, a seat, a Talk, your group, a screen you watch, the ID
+   *  card or the chat box */
+  private socialFree() {
+    const c = this.ctx;
+    return c.clock().open && c.view() !== 'overhead' && !c.hud.paused && !c.hud.orderOpen && !c.barHud.anySheet() && !c.barHud.radialOpen &&
+      !this.games.mine && !c.player.seat && !this.crowd.social.exchange && !this.crowd.social.youIn && !this.watching && !this.idCard.open && !this.chat.open;
+  }
+  /** the talking groups here now (present members, not yours, not one the other piece has paused); for the party guest
+   *  also the guests on their own (strangers), on his side of the walls */
+  private circles(party: boolean): Circle<Npc>[] {
+    const out: Circle<Npc>[] = [], S = this.crowd.social, guest = this.party?.guest ?? null;
+    const gs = party && guest ? this.crowd.indoorXZ(guest.x, guest.z) : null;
+    for (const g of S.groups) {
+      if (g === S.youIn || (g.hush ?? 0) & (party ? 1 : 2)) continue;
+      // (the party guest dances off to other people, not back to his own friends)
+      if (party && guest && g === guest.party.group) continue;
+      const ms: Npc[] = [];
+      let cx = 0, cz = 0, mine = false;
+      for (const id of g.members) {
+        if (id === 0) continue;
+        const n = S.npc(id); if (!n || n.partying || n.mode !== 'live' || !S.present(g, id)) continue;
+        if (S.heldByYou(n)) mine = true;
+        ms.push(n); cx += n.x; cz += n.z;
+      }
+      if (mine || ms.length < 2) continue;
+      cx /= ms.length; cz /= ms.length;
+      if (gs !== null && this.crowd.indoorXZ(cx, cz) !== gs) continue;
+      out.push({ id: g.id, members: ms, cx, cz });
+    }
+    if (party) for (const n of this.crowd.npcs) {
+      if (n.grp || n.partying || n.mode !== 'live' || n.path || n.hiddenUntil || n.party.leaving || n.act?.action === 'game' || S.heldByYou(n) || this.visits.visitor === n) continue;
+      if (gs !== null && this.crowd.indoorXZ(n.x, n.z) !== gs) continue;
+      out.push({ id: 100000 + n.id, members: [n], cx: n.x, cz: n.z });
+    }
+    return out;
+  }
+  /** the party guest: a live guest standing at their place (a group of two or more keeps talking without him), not near
+   *  you (nobody you're looking at is taken off), not in a game, a Talk or a visit */
+  private recruitParty(): Npc | null {
+    const C = this.crowd, P = this.ctx.player, S = C.social;
+    let best: Npc | null = null, bs = -Infinity;
+    for (const n of C.npcs) {
+      if (n.mode !== 'live' || n.path || n.party.leaving || n.hiddenUntil || n.partying || this.visits.visitor === n || S.heldByYou(n)) continue;
+      const sl = n.slot ? C.slots.get(n.slot) : null;
+      if (!sl || sl.kind !== 'stand' || n.act?.action === 'game' || (n.grp && n.grp === S.youIn)) continue;
+      const d = Math.hypot(n.x - P.x, n.z - P.z);
+      const sc = (n.party.members.length >= 3 ? 2 : n.party.members.length >= 2 ? 1 : 0) - (d < 6 ? 3 : 0) + (hash32('party', n.id) % 100) / 1000;
+      if (sc > bs) { bs = sc; best = n; }
+    }
+    if (best) C.partyOn(best);
+    return best;
+  }
+  /** the hooks: the greeting's and the party guest's state; frozen, their clocks run `seconds` first (at 30 Hz) */
+  socialReport(seconds = 0) {
+    for (let i = 0; i < Math.round(seconds * 30); i++) { this.greet.tick(1 / 30); this.party.tick(1 / 30); }
+    const g = this.party.guest;
+    return { greet: this.greet.report(), party: this.party.report(), circles: this.circles(false).map((c) => ({ id: c.id, n: c.members.length, x: +c.cx.toFixed(2), z: +c.cz.toFixed(2) })),
+      partyAt: g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2), heading: +g.heading.toFixed(3), how: g.partying, clip: g.p ? this.clips.playing(g.p) : null, draw: g.draw } : null };
+  }
   /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
   openChat(to: number | 'guard' | null) {
     const c = this.ctx; this.closeRadial();
-    to ??= this.visits.speaker?.id ?? null;
+    to ??= this.visits.speaker?.id ?? this.offeredBy()?.id ?? null;
     this.chatTo = to;
     const name = to === 'guard' ? GUARD_NAME : to !== null ? this.crowd.byId(to)?.name ?? null : null;
     this.chat.show(name);
@@ -1467,10 +1583,13 @@ export class BarLife {
     this.lastSaid = now;
     const m = maskLine(text);
     const onScreen = this.speech.say({ kind: 'you' }, 'You', m.text, { announce: true });
-    const who = this.listener(to ?? this.visits.speaker?.id ?? null);
+    const who = this.listener(to ?? this.visits.speaker?.id ?? this.offeredBy()?.id ?? null);
     const npc = who?.kind === 'npc' ? this.crowd.byId(who.id) : null;
     const r = npc ? this.visits.typed(npc, m.text, this.replies) : who ? this.replies.pick(m.text, true) : null;
     if (r && npc && this.visits.speaker === npc) this.visits.respond(m.text, r.line);
+    // (2026-12-16) a greeting's or the party guest's question answered in your own words
+    else if (r && npc && this.greet.offering && this.greet.speaker === npc) this.greet.respond(m.text, r.line);
+    else if (r && npc && this.party.offering && this.party.guest === npc) this.party.respond(m.text, r.line);
     else if (who && r) {
       setTimeout(() => {
         if (who.kind === 'guard') { if (this.guard?.on) this.guardSay(r.line); return; }

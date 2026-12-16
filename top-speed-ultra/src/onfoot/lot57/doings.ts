@@ -9,6 +9,8 @@
 import { ChatBox, Replies, maskLine, CHAT_MAX } from '../venues/sportsbar/chat';
 import { TYPED, CAR_NAMES } from './talk';
 import { GuestVisits } from '../engine/guest-visits';
+import { Greeter, PartyGuest, type Circle } from '../engine/onfoot-social';
+import { mulberry, hash32 } from '../engine/sim/rng';
 import * as THREE from 'three';
 import type { Player } from './player';
 import type { Venue, Seat, CounterSpot } from './venue';
@@ -48,6 +50,12 @@ export interface DoCtx {
   open: () => boolean;
   outfit: string;
   voiceGain: () => number;
+  /** (2026-12-16, the greeting and the party guest) the clock's hour, reduced motion, a short walk on the walk grid
+   *  (straight when it's clear) and whether a spot is free to stand on */
+  hour: () => number;
+  reduced: () => boolean;
+  route: (ax: number, az: number, bx: number, bz: number) => [number, number][] | null;
+  walkable: (x: number, z: number) => boolean;
 }
 
 export class Doings {
@@ -70,15 +78,18 @@ export class Doings {
   private availK = 0;
 
   readonly visits: GuestVisits<Npc>;
+  /** (owner, 2026-12-16) talking groups notice you, and the party guest (engine/onfoot-social.ts) */
+  readonly greet: Greeter<Npc>;
+  readonly party: PartyGuest<Npc>;
   constructor(private c: DoCtx) {
     const { player, hud } = c;
     this.visits = new GuestVisits<Npc>({
       player, set: c.set, guests: () => c.crowd().npcs,
-      audible: n => n.shown && n.role === 'regular' && !!n.group?.ready && n.group.active &&
+      audible: n => n.shown && n.role === 'regular' && !!n.group?.ready && n.group.active && !n.away &&
         Math.hypot(player.x - n.x, player.z - n.z) < 4.8 && this.canSee(n.x, n.z),
-      standing: n => n.mode === 'circle' && n.placed && n.shown && !n.route &&
+      standing: n => n.mode === 'circle' && n.placed && n.shown && !n.route && !n.away &&
         n.group?.you === null && !n.group.talk && c.crowd().npcs.includes(n),
-      busy: () => !!hud.captionText || hud.repliesShown || hud.orderOpen || !!this.joined || !!this.pending,
+      busy: () => !!hud.captionText || hud.repliesShown || hud.orderOpen || !!this.joined || !!this.pending || this.greet.active || this.party.withYou,
       nearby: n => {
         const lawn = c.venue.spots.some(s => s.kind === 'game' && Math.hypot(s.x - n.x, s.z - n.z) < 9);
         return { game: 'bag toss', playing: lawn ? 'Off the back of the board counts for style, right?' : undefined,
@@ -89,6 +100,46 @@ export class Doings {
       you: line => hud.caption('You', line, 1.25),
       chips: pair => hud.replies(pair),
     });
+    const crowd = () => c.crowd();
+    const groupOf = (id: number) => crowd().groups.find((g) => g.id === id);
+    // (the seeds are their own: nothing here draws from the page's Math.random or the crowd's generator)
+    this.greet = new Greeter<Npc>({
+      player, venue: 'lot',
+      facing: () => (player.view === 'third' ? player.heading : player.yaw),
+      groups: () => this.circles(false),
+      free: () => this.socialFree(),
+      quiet: () => !hud.captionText && !hud.repliesShown && !this.visits.speaker && !this.visits.visitor && !this.party.withYou,
+      sees: (x, z) => this.canSee(x, z),
+      standing: (n) => n.mode === 'circle',
+      hour: c.hour,
+      say: (n, text, s, toYou) => this.socialSay(n, text, s, toYou),
+      you: (line) => hud.caption('You', line, 1.25),
+      chips: (pair) => hud.replies(pair),
+      attend: (n, to) => crowd().attend(n, to),
+      hush: (id, on) => { const g = groupOf(id); if (g) crowd().hush(g, 1, on); },
+    }, mulberry(hash32('greet', 57)));
+    this.party = new PartyGuest<Npc>({
+      player, venue: 'lot',
+      lively: () => { if (!c.open()) return false; let k = 0; for (const g of crowd().groups) if (g.active && g.ready) k++; return k >= 3; },
+      recruit: () => this.recruitParty(),
+      alive: (n) => n.shown && !!n.away && !!n.group?.active && crowd().npcs.includes(n),
+      home: (n) => ({ x: n.tx, z: n.tz, heading: n.th }),
+      release: (n) => crowd().partyOff(n),
+      groups: () => this.circles(true),
+      route: (ax, az, bx, bz) => { const p = c.route(ax, az, bx, bz); return p ? p.map(([x, z]) => ({ x, z })) : null; },
+      walkable: c.walkable,
+      free: () => this.socialFree(),
+      quiet: () => !hud.captionText && !hud.repliesShown && !this.visits.speaker && !this.visits.visitor && !this.greet.active,
+      typing: () => !!this.chat?.open,
+      reduced: c.reduced,
+      move: (n, how) => crowd().partyMove(n, how),
+      look: (n, to) => crowd().partyLook(n, to),
+      say: (n, text, s, toYou) => this.socialSay(n, text, s, toYou),
+      react: (m, kind, guest) => { if (kind === 'groan' || kind === 'shake') crowd().react(m, kind); else crowd().attend(m, kind === 'watch' ? guest : null); },
+      you: (line) => hud.caption('You', line, 1.25),
+      chips: (pair) => hud.replies(pair),
+      hush: (id, on) => { const g = groupOf(id); if (g) crowd().hush(g, 2, on); },
+    }, mulberry(hash32('party', 57)));
     c.hud.onOrderPick = (id) => this.pick(id);
     c.hud.onOrderClose = () => this.closeSheet();
     c.hud.onReply = (i) => this.reply(i);
@@ -274,7 +325,7 @@ export class Doings {
     this.c.crowd().arrive(g);
   }
   reply(i: 0 | 1): boolean {
-    const g = this.joined; if (!g) return this.visits.reply(i);
+    const g = this.joined; if (!g) return this.greet.reply(i) || this.party.reply(i) || this.visits.reply(i);
     const t = g.talk, choice = t?.replies?.[i];
     const ok = this.c.crowd().reply(g, i);
     if (ok && t && choice) this.visits.choice(t.by, choice);
@@ -287,7 +338,7 @@ export class Doings {
   lastTyped: { text: string; masked: number; answer: string; shown: boolean } | null = null;
   openType(): boolean {
     const t = this.joined?.talk;
-    const who = t?.stage === 'reply' ? t.by : this.visits.offering ? this.visits.speaker : null;
+    const who = t?.stage === 'reply' ? t.by : this.offeredBy();
     if (!who) return false;
     if (!this.chat) {
       this.chat = new ChatBox();
@@ -302,11 +353,12 @@ export class Doings {
   /** a typed line: masked, said as yours, and answered */
   sayTyped(raw: string): boolean {
     const g = this.joined, text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
-    const n = g?.talk?.stage === 'reply' ? g.talk.by : this.visits.offering ? this.visits.speaker : null;
+    const n = g?.talk?.stage === 'reply' ? g.talk.by : this.offeredBy();
     if (!n || !text) return false;
     const m = maskLine(text), a = this.visits.typed(n, m.text, this.typedReplies).line;
     const shown = g ? this.c.crowd().replyTyped(g, m.text, a) : true;
-    if (!g) this.visits.respond(m.text, a);
+    // (2026-12-16) a greeting's or the party guest's question answered in your own words: their follow-up is the answer
+    if (!g) { if (this.greet.offering && this.greet.speaker === n) this.greet.respond(m.text, a); else if (this.party.offering && this.party.guest === n) this.party.respond(m.text, a); else this.visits.respond(m.text, a); }
     this.lastTyped = { text: m.text, masked: m.masked, answer: a, shown };
     if (shown) this.log.push('typed');
     return shown;
@@ -332,7 +384,63 @@ export class Doings {
     if (this.order?.stage === 'choosing') { this.c.hud.closeOrder(); this.c.inputEnabled(true); }
     this.order = null;
     if (this.joined || this.pending) { const g = this.joined ?? this.pending!; this.c.crowd().leave(g); this.joined = null; this.pending = null; this.c.refreshPeople(); }
+    this.greet.cancel(); this.dropParty();
     this.c.hud.replies(null); this.c.hud.caption(null, '');
+  }
+  /** the party guest let go at once (closing time, a rebuilt crowd): back in their place if they're still here */
+  dropParty() { const n = this.party.guest; this.party.drop(); if (n && this.c.crowd().npcs.includes(n)) this.c.crowd().partyOff(n); }
+
+  // ------------------------------------------------------------------------------------------ social (2026-12-16)
+  /** who is waiting on your reply chips, outside a circle you've joined: a visit's guest, a greeting, the party guest */
+  private offeredBy(): Npc | null {
+    return this.visits.offering ? this.visits.speaker ?? null : this.greet.offering ? this.greet.speaker : this.party.offering ? this.party.guest : null;
+  }
+  /** on foot and free: not in a circle (or on the way to one), a seat, the order sheet, the pause sheet or the chat box */
+  private socialFree() {
+    const P = this.c.player;
+    return this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.seat && !this.chat?.open;
+  }
+  /** a greeting's or the party guest's line: the mouth always; the caption when it's said to you, or near you (8 m, in
+   *  sight) with the caption free (Lot 57 has no bubbles over heads) */
+  private socialSay(n: Npc, text: string, seconds: number, toYou: boolean) {
+    this.c.crowd().sayLine(n, text, seconds);
+    const P = this.c.player, hud = this.c.hud;
+    if (toYou || (!hud.captionText && !hud.repliesShown && Math.hypot(P.x - n.x, P.z - n.z) < 8 && this.canSee(n.x, n.z))) hud.caption(n.name, text, seconds + 0.4);
+  }
+  /** the talking groups here now, with where their members stand (not yours, not one the other piece has paused) */
+  private circles(party: boolean): Circle<Npc>[] {
+    const out: Circle<Npc>[] = [];
+    for (const g of this.c.crowd().groups) {
+      if (!g.active || !g.ready || g.you !== null || (g.talk && g.talk.stage !== 'done') || g === this.joined || g === this.pending) continue;
+      if (g.hush & (party ? 1 : 2)) continue;
+      // (the party guest dances off to other people, not back to his own friends)
+      if (party && g === this.party?.guest?.group) continue;
+      const ms = g.members.filter((m) => m.shown && !m.away && !m.route && m.placed && m.role === 'regular');
+      if (ms.length < (party ? 1 : 2)) continue;
+      let cx = 0, cz = 0; for (const m of ms) { cx += m.x + m.ox; cz += m.z + m.oz; }
+      out.push({ id: g.id, members: ms, cx: cx / ms.length, cz: cz / ms.length });
+    }
+    return out;
+  }
+  /** the party guest: one of a standing circle (a circle of three keeps talking without him; P1b's first group, where a
+   *  visit's guest comes from, only when there's no other), the last of its members (not the host, who speaks first) */
+  private recruitParty(): Npc | null {
+    const C = this.c.crowd(), P = this.c.player;
+    let best: Npc | null = null, bs = -Infinity;
+    for (const g of C.groups) {
+      if (!g.active || !g.ready || g.seated || g.you !== null || g.talk || g.hush || g.members.length < 2 || g === this.joined || g === this.pending) continue;
+      const m = g.members[g.members.length - 1];
+      if (!m.shown || m.route || m.away || !m.placed || this.visits.visitor === m) continue;
+      const sc = (g.members.length >= 3 ? 2 : 0) - (g.id === 0 ? 5 : 0) - Math.hypot(m.x - P.x, m.z - P.z) / 100;
+      if (sc > bs) { bs = sc; best = m; }
+    }
+    if (best) C.partyOn(best);
+    return best;
+  }
+  /** the hooks: the greeting's and the party guest's state; frozen, their clocks run `seconds` first (at 30 Hz) */
+  socialReport(seconds = 0) {
+    for (let i = 0; i < Math.round(seconds * 30); i++) { this.greet.tick(1 / 30); this.party.tick(1 / 30); }
+    return { greet: this.greet.report(), party: this.party.report(), circles: this.circles(false).map((c) => ({ id: c.id, n: c.members.length, x: c.cx, z: c.cz })) };
   }
 
   // ------------------------------------------------------------------------------------------ the frame
@@ -340,6 +448,10 @@ export class Doings {
     const P = this.c.player;
     if (!this.chat?.open) this.visits.tick(dt, this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
       !this.joined && !this.pending && !P.path && !P.seat && !this.order);
+    // (2026-12-16) the greeting (held while you type your answer) and the party guest
+    const C = this.c.crowd(); C.reduced = this.c.reduced();
+    if (!this.chat?.open) this.greet.tick(dt);
+    this.party.tick(dt);
     // staff mouths: speaking only for the line's length
     for (let i = 0; i < this.staffTalkT.length; i++) {
       const t = this.staffTalkT[i];
