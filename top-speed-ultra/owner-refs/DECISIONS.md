@@ -1412,6 +1412,14 @@ Building now (Opus, both venues): stand near a pair or group that is talking and
 them turns, greets you ("Hey, what's up dude!"), the other glances; you can answer with the reply chips or the chat;
 if you say nothing they turn back to each other and carry on. Cooldowns so it never repeats on the same group.
 
+### 2026-12-16 ~2:14 PM PT · no mood icon; one obnoxious party guy at each venue
+Owner: "Get rid of the mood icon too" and "Also make there be at least one obnoxious npc just dancing around and
+taking between every stranger for both Vega and vinnies and diamond boulevard"
+Building with the talking-couples greeting (one change): the "Mood · Fine" chip comes off the on-foot screen at both
+venues; one guest at Diamond Boulevard and one at Vega & Vinnie's is the life of the party: dances around, bounces from
+group to group talking to every stranger (the player too, with a cooldown), interrupts conversations, and the others
+react (eye-rolls, "not again"). Kept PG for 13+: loud and over-friendly, never drunk, rude or touching anyone.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
