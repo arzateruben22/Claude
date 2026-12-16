@@ -3055,6 +3055,31 @@ await group('abilities', async (use) => {
   // (a tap of THRUST: the control's one job since 2026-11-16), part of its Unleashed tune in Free Drive only. Owner mode puts the
   // car in the garage for the test; nothing is bought.
   await game(page, hyperHelpers);
+  // (owner, 2026-12-16: "fix the reverse sound to not sound so sharp when reversing"; the voice itself: tests/reverse-sound.mjs)
+  await check('reverse sound: holding the brake at a standstill backs up and the engine sound is told it is reversing (lower, darker, no limiter buzz); forward again, it is not', async () => {
+    await game(page, async () => {
+      const g = window.__game;
+      g.setPaused(true); await g.start('free'); g.setPaused(true);
+      const st = window.findStraight('I-405 North', 900), m = g.findMain(st.label);
+      g.placeCar(m, st.s0 + 200, 1, 0); g.apLane = 1; g.traffic.clearAround(g.phys.x, g.phys.z, 400);
+      window.__rev = []; const a = g.audio, up = a.update.bind(a);
+      a.update = (dt, s) => { window.__rev.push({ rev: !!s.reverse, gear: g.phys.gear, vx: +g.phys.vx.toFixed(1), rpm: Math.round(s.rpm) }); return up(dt, s); };
+      g.setPaused(false);
+    });
+    await page.keyboard.down('KeyS');
+    await page.waitForFunction(() => window.__game.phys.vx < -3, null, { timeout: 900000, polling: 100 });
+    await frames(page, 4, 900000);
+    const back = await game(page, () => { const r = window.__rev; return { last: r[r.length - 1], n: r.length }; });
+    await page.keyboard.up('KeyS');
+    await page.keyboard.down('KeyW');
+    await page.waitForFunction(() => window.__game.phys.vx > 3, null, { timeout: 900000, polling: 100 });
+    await frames(page, 4, 900000);
+    await page.keyboard.up('KeyW');
+    const fwd = await game(page, () => { const g = window.__game, r = window.__rev; g.setPaused(true); delete g.audio.update; return { last: r[r.length - 1] }; });
+    expect(back.last.rev && back.last.gear === -1 && back.last.vx < -3, `backing up: ${JSON.stringify(back)}`);
+    expect(!fwd.last.rev && fwd.last.gear > 0 && fwd.last.vx > 3, `forward again: ${JSON.stringify(fwd)}`);
+    return `backing up at ${back.last.vx} m/s (gear ${back.last.gear}, ${back.last.rpm} rpm): reverse sound on; forward at ${fwd.last.vx} m/s (gear ${fwd.last.gear}): off`;
+  });
   await check('OC Hypercar: THRUST comes with its Unleashed tune in Free Drive, and with no other car', async () => {
     const before = await game(page, () => { const g = window.__game; return { car: g.driving, live: g.hyper.live, keys: g.input.thrustLive, btn: !document.querySelector('.hud-thrustbtn')?.hidden }; });
     const r = await hyperIn(page, 'free');

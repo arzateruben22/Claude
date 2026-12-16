@@ -1431,6 +1431,12 @@ after ChatGPT pushes each.
   while reversing the engine sound is lower in pitch, darker, quieter and smooth at the limiter, with no turbo whine
   or exhaust pops.
 
+- **2026-12-16 ~3:11 PM PT, the "62-minute game" reel.** Owner sent an 18 s screen recording of an Instagram reel
+  (stics.ai: "GPT-6.3 Astra built an open-world cyberpunk game in 62 minutes with just two prompts. The entire game
+  runs in a browser") and asked: "How is that possible in 62 minutes? Are they not including the fact of an insane
+  amount of usage tokens and a super computer?" A question, not a feature request. Two frames kept (not the video):
+  `images/reference-2026-12-16/reel-62-minute-game-*.jpg`. Answered in chat; nothing built from it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
