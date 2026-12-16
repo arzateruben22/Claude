@@ -1,0 +1,8 @@
+start retro game buffer {"pr":1,"buf":[393,852]}
+oc-hyper {"calls":33,"tris":77173,"tiles":4,"built":true,"canvas":[642,362]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[642,362]}
+errors 0 []
+start ultra game buffer {"pr":0.75,"buf":[294,639]}
+oc-hyper {"calls":32,"tris":150292,"tiles":10,"built":true,"canvas":[642,362]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[642,362]}
+errors 0 []
