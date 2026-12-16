@@ -50,6 +50,7 @@ import type { WheelStyle } from '../preview/car-wheel';
 // the garage stage's stills: rendered at this many times the card's own resolution and scaled down (Game.drawStage)
 const STAGE_SS = 2, STAGE_PX = 4.2e6;
 import { WAKE } from '../preview/car-wake';
+import { EYE } from '../preview/car-mats';
 import { restyleCar } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
@@ -3042,6 +3043,10 @@ export class Game {
       // order relative to one another, ahead of transparent cloud sprites.
       sky.renderOrder=100; stars.renderOrder=101; mountains.renderOrder=102;
     }
+    // the paint's near-eye terms (car-mats.ts EYE: the Vela E's sky in its clear coat, the free cars' night lift) for this
+    // render only, and only from the seat or the hood camera: not the intro's outside shots, the look back, a venue's
+    // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
+    EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !this.input.c.lookBack && !this.crossing?.active ? 1 : 0;
     if (this.composer) {
       const c = this.composer;
       c.render(dt);
@@ -3049,6 +3054,7 @@ export class Game {
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) this.style.render(this.scene, this.camera, this.env); else this.renderer.render(this.scene, this.camera);
+    EYE.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
       sky.renderOrder=skyOrder; stars.renderOrder=starOrder; mountains.renderOrder=hillOrder;
