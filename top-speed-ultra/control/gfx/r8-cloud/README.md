@@ -1,12 +1,12 @@
 # 8D · Account & saves
 
-Open More → Profile → Account & saves. The left side in each pair is the same profile before adding the account entry. The right side is the default offline panel. Sign-in actions and uploads require an explicitly configured sandbox project.
+These pairs compare the account panel in `324c8547` with its revised controls. Retro shows the initial signed-in view. Ultra follows the new Delete account button to the confirmation, where the player can keep the account and review how to stop Apple renewals. The earlier build had no deletion action.
 
-| Style | 375 × 812 | 1440 × 810 |
+| View | 375 × 812 | 1440 × 810 |
 |---|---|---|
-| Retro | [Before](before-low-375.jpg) · [After](after-low-375.jpg) | [Before](before-low-1440.jpg) · [After](after-low-1440.jpg) |
-| Ultra | [Before](before-ultra-375.jpg) · [After](after-ultra-375.jpg) | [Before](before-ultra-1440.jpg) · [After](after-ultra-1440.jpg) |
+| Retro · Wallet choice | [Before](before-low-375.jpg) · [After](after-low-375.jpg) | [Before](before-low-1440.jpg) · [After](after-low-1440.jpg) |
+| Ultra · Account deletion | [Before](before-ultra-375.jpg) · [After](after-ultra-375.jpg) | [Before](before-ultra-1440.jpg) · [After](after-ultra-1440.jpg) |
 
-Both runs of `tests/cloud-panel.mjs` passed all four captures on frozen HTML (set GAME_HTML and add --before on the original). Chromium used SwiftShader. The road loop was held behind the static menu. The new panel fit, closed, raised no page errors and triggered no HTTPS requests. JPEG quality 80, maximum 67 KiB. Build size 14,229,907 bytes, up 18,189.
+The isolated fixture rendered the actual `CloudAccount` React component with game CSS and local fonts in headless Chromium with SwiftShader. The earlier source came from Git and both versions were bundled in memory. Sign-in and storage were simulated. Each run first opened the offline panel and checked that account actions were absent. All eight panels fit horizontally. The fixture made no external requests and deleted no account. JPEG quality 80.
 
-The Supabase fixture covered nine database/Edge scenarios. Three Apple bridge and verification groups passed. The client PKCE/nonce, local save recovery, and analytics checks passed. See `server/supabase/ULTRA_ACCOUNTS.md`. These results measure software and local fixtures. Apple credentials, native sheets, production policy, real certificates and device performance require external validation.
+`npm test -- --only=ultra-cloud` runs the account checks, including the full game's offline panel and a separate deletion fixture. See `server/supabase/ULTRA_ACCOUNTS.md` for sandbox setup. Apple credentials, native sheets and real device behaviour still require independent checks.
