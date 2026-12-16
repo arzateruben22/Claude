@@ -77,8 +77,8 @@ for(const road of graph.ramps) {
   }
   assert(approaches>count,'No approach to '+road.departure.ramp.id);
 }
-assert.equal(graph.ramps.length,22);
-assert.equal(approaches,25);
+assert.equal(graph.ramps.length,31);
+assert.equal(approaches,35);
 assert(firstSeen<7);
 console.log('PASS', {approaches,ticks,peakOffset,firstSeen});
 
@@ -114,11 +114,10 @@ function check(view) {
 }
 for(const {departure:{ramp,station}} of graph.ramps) check(new RampView(ramp,station,net,city));
 for(const [id,[,,end]] of Object.entries(ANAHEIM_EXITS)) {
-  if(+id===339 || +id===1016) continue;
   const ramp=net.paths[id], view=new RampView(ramp,Math.min(end,ramp.end)-30,net);
   check(view);
   view.city.dispose();
 }
 city.dispose();
-assert.equal(seams,37);
+assert.equal(seams,53);
 console.log('PASS rear cameras',{seams,samples});

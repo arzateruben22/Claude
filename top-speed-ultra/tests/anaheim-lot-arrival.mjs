@@ -7,16 +7,17 @@ const {outputFiles}=await build({
   stdin:{contents:`
     export {District} from './src/game/anaheim/District';
     export {Batch} from './src/game/anaheim/StreetMesh';
+    export {key} from './src/game/anaheim/StreetGraph';
     export {cantina} from './src/game/anaheim/Claudina';
     export {lot57,paintTaproom,taproomSigns} from './src/game/anaheim/Lot57';
-    export {LOT57_NAME,LOT57_ROAD} from './src/game/venue-names';
+    export {LOT57_NAME,LOT57_ROAD,BAR_ROAD} from './src/game/venue-names';
   `,resolveDir:process.cwd()},
   format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
   plugins:[{name:'raw',setup(b) {
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],
 });
-const {Batch,District,lot57,cantina,paintTaproom,taproomSigns,LOT57_NAME,LOT57_ROAD}=
+const {Batch,key,District,lot57,cantina,paintTaproom,taproomSigns,LOT57_NAME,LOT57_ROAD,BAR_ROAD}=
   await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const words=[];
@@ -42,6 +43,22 @@ for(let i=0;i<uv.length;i+=2) {
 
 const city=new District(), g=city.graph;
 const aisle=g.links.find(link=>link.label===LOT57_ROAD).path();
+// Markings reach the parking entrance from both directions. A normal 20 m
+// intersection gap leaves nothing under the driver's feet on the way out.
+const court=g.links.find(link=>link.label===BAR_ROAD);
+const through=g.nodes.get(court.from).filter(link=>link!==court);
+assert.equal(through.length,2);
+for (const link of through) {
+  const b=new Batch(), {x,z}=court.path().at(0,0);
+  let gap=Infinity;
+  const strip=b.strip.bind(b);
+  b.strip=(path,s,t,l,r,y,colour,blend)=>{
+    if(colour===0xefbc4e) gap=Math.min(gap,link.from===court.from ? s : path.len-t);
+    strip(path,s,t,l,r,y,colour,blend);
+  };
+  b.road(link,key(x,z),g);
+  assert(gap>=court.halfWidth(0) && gap<=court.halfWidth(0)+.5,'paint gap '+gap);
+}
 // Caps are the frozen pre-change draw for each site, including a reserve
 // from these triangles for the additional daytime travellers and signs.
 for(const [emit,bytes,triangles,boards,x,z] of [

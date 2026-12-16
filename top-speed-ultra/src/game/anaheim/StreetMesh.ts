@@ -1,3 +1,6 @@
+import { drawReturn } from './Turnaround';
+import { isVenueRoad } from '../venue-names';
+import { courtGuidePosts } from './Claudina';
 import { furniture } from './Furniture';
 import { drivewayAt, forecourts } from './Forecourts';
 import type { Banner } from './Banners';
@@ -232,12 +235,23 @@ export class Batch {
     const p = road.path(), w = road.width;
     const crossing=(graph.cells.get(id) ?? []).filter(other=>other!==road &&
       (join || other.arrival || other.departure));
-    const start = road.departure ? 13 : (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
-    const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
+    // A parking throat branches off an otherwise continuous street.
+    // Stop at its flared lip rather than erasing 20 m of approach paint.
+    const setback = (node:number) => {
+      const arms=graph.nodes.get(node);
+      if (!arms || arms.length<=2) return 0;
+      if (arms.length===3 && arms.some(a=>a!==road && a.label===road.label)) {
+        const aisle=arms.find(a=>isVenueRoad(a.label));
+        if (aisle && aisle!==road) return aisle.halfWidth(0)+0.2;
+      }
+      return 10;
+    };
+    const start = road.departure ? 13 : setback(road.from);
+    const end = p.len - setback(road.to);
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
-      if (road.label === 'Lot 57') {
+      if (isVenueRoad(road.label)) {
         // The lot emitter owns the parking rows, right up to the aisle.
         // Only the Dupont mouth needs a wider apron for turning cars.
         const edge=road.halfWidth(a);
@@ -281,7 +295,14 @@ export class Batch {
         // before the end of the apron. Continue this edge to the opening.
         const enclosed=road.arrival && v<=road.arrival.station+12 && (side<0 ? !road.openLeft : !road.openRight);
         if (enclosed) this.strip(p,u,v,line-half,line+half,0.014,paint);
-        else this.paint(p,u,v,line,half,paint,crossing);
+        else if (road.departure && road.sign?.s!==31 && v-u>4) {
+          // A gantry moved down the ramp indicates a long, shallow merge.
+          // Clip at the 4 m centreline samples so both stripes emerge
+          // cleanly from the cross street, including the Lincoln split.
+          const mid=(u+v)/2;
+          this.paint(p,u,mid,line,half,paint,crossing);
+          this.paint(p,mid,v,line,half,paint,crossing);
+        } else this.paint(p,u,v,line,half,paint,crossing);
       }
       for (let lane=1;lane<p.lanes;lane++) {
         const offset = p.edgeL + lane * LANE_W;
@@ -374,6 +395,10 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
       signals.push(a); junctionMesh(b,a);
     }
   }
+  for(const p of graph.returnCells.get(id) ?? []) {
+    if(key(p.xs[0],p.zs[0])===id) drawReturn(b,p);
+  }
+  courtGuidePosts(b,id);
   forecourts(b,graph,id);
   blocks(b,id,graph,banners);
   furniture(b,graph,id);

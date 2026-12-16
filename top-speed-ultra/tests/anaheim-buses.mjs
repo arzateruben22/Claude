@@ -23,7 +23,7 @@ for(const tile of Object.values(tiles)) for(let i=0;i<tile.length;i+=4) {
   const {path,s,d}=graph.locate(x,z,h);
   stops.push({x,z,h,path,s,d,observer:path.at(s+7,d+12)});
 }
-assert.equal(stops.length,71);
+assert.equal(stops.length,72);
 function start(stop,offset=0,density=2.2) {
   const sim=new LocalTraffic(graph), cars=[];
   let frame=0;

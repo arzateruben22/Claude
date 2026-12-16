@@ -16,7 +16,7 @@ const {Network,Traffic,District,ANAHEIM_EXITS,RampView}=await import('data:text/
 const net=await Network.load(), traffic=new Traffic(net);
 traffic.viewAhead=960;
 const density=traffic.level.perKmLane, dt=1/120;
-const inbound=Object.keys(ANAHEIM_EXITS).map(Number).filter(id=>id!==339 && id!==1016);
+const inbound=Object.keys(ANAHEIM_EXITS).map(Number);
 const outbound=Object.keys(JSON.parse(readFileSync('src/data/anaheim/drive-entrances.json','utf8'))).map(Number);
 for(const leaving of [false,true]) {
   let visible=0,retiring=0,moving=0,turns=0;
