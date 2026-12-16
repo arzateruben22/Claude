@@ -1117,6 +1117,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   off; the separate Remove ads item ($2.99 proposed) is no longer sold. Open: the founder deadline (Dec 31, 2026),
   since after it no one could buy the colours or turn ads off.
 
+## 2026-12-15 ~7:20 PM PT · Owner asks how to enroll in the App Store Small Business Program
+- Owner, verbatim: "How do we enroll for Apple smal developer". Steps given in chat (developer.apple.com, Small
+  Business Program, Enroll).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
