@@ -1122,6 +1122,11 @@ a, button, label, summary, [role="button"] { touch-action: manipulation; }
 .code-field { font: 600 20px/1 var(--font-mono); letter-spacing: .3em; text-align: center; }
 .code-field::placeholder { letter-spacing: .3em; color: hsl(var(--muted-foreground) / .5); }
 .sheet-foot .signin-again { flex: 1 1 100%; justify-content: center; }
+/* QC: on a narrow phone a two-button footer (Sign out + Save, Cancel + Save workout) stays one row; it wraps only if the words don't fit */
+@media (max-width: 420px) {
+  .sheet-foot:not(.rv-foot) > .btn { flex: 1 1 0; min-width: fit-content; }
+  .sheet-foot > #signoutBtn { flex: 0 0 auto; padding-inline: 16px; }
+}
 /* Spot me tapped before signing in: the row asks once you're in (never sent by itself) */
 .p-card.has-offer { border-color: hsl(var(--brand) / .55); }
 .p-card.has-offer .p-join { display: none; }
