@@ -11,8 +11,12 @@ The morning of 2026-12-16 Pacific. Commits went in between 6:30 AM and 8:06 AM P
 
 **Builds.**
 - **START.** `/home/user/cars-v73/top-speed-ultra.html` (v73, `5200f8fe3`).
-- **Final.** Frozen at `/home/user/cars-paid2-final/top-speed-ultra.html`, md5 `76dab7e35ddfd1377a7cac3858f990e2`. Its
-  source is `f38f8d722`; the README commit after it changes no source.
+- **Final.** Frozen at `/home/user/cars-paid2-final/top-speed-ultra.html`, now the repaired build: md5
+  `00d7ff6d930a75ca81012e1fa320f958`, built from the "Review and repair" commit's source (at the end of this file).
+  - It overwrote round 2's own build (md5 `76dab7e35ddfd1377a7cac3858f990e2`, source `f38f8d722`; the README commit
+    after it changed no source).
+  - The figures under "Kept", "Per-car cost" and "Tests" were taken on round 2's build. The repair changes only the
+    OC Hypercar's garage stage (the Founder Edition reveal), back to START.
 
 **How the pairs were made.** Every pair shoots START and a build with the change from the same cameras, in the same
 pose order on one page.
@@ -44,6 +48,9 @@ Ranked by how much each shows. "Item N" is the round's brief order, which the pa
   - `src/preview/car-mats.ts` (`paint`, RC block)
   - `src/preview/car-shape.ts` (SCARLATTA `retroCandy` gained 2 values)
 - **Pair.** `01-rovente-retro-tail.jpg` (day, sunset, night).
+  - This pair and the table below were shot on `9f12b9e6a` (this item's own commit), not round 2's final build.
+  - The reviewer re-shot the final build, chase tail box: sunset (53,2,4) → (100,2,10), night (46,1,3) → (108,1,11).
+    The claim holds.
 - **Measured, START → AFTER.**
 
   | Box | Day | Sunset | Night |
@@ -62,10 +69,12 @@ Ranked by how much each shows. "Item N" is the round's brief order, which the pa
   chase camera's car):
   - The candy's bands run from deep 0.3 to light 1.0 (the body's are 0.5 to 0.85).
   - The crest (faces within acos 0.985 of straight up) takes 1.35x.
-  - The candy has four steps in place of three.
   - Hue is unchanged and the glint is laid on after the candy as before, so the pink glint and the haunch dash are not
     back. Saturation stays 0.97-1.00.
   - Retro toon twin only.
+- **Everywhere, not only near the eye** (corrected in the review): the candy has four steps in place of three
+  (`retroCandy[4]`, `uRetroCandyBand.x`). The chase camera's car has them too. Its haunch reads the same (the
+  reviewer's final-build frames: sunset (137,27,35) → (138,27,35), night (80,3,10) → (80,3,10)).
 - **Files.**
   - `src/preview/car-mats.ts` (`o.retroForm`, `uRetroCandyForm`)
   - `src/preview/car-shape.ts` (SCARLATTA `retroForm`, steps 4)
@@ -139,6 +148,8 @@ Ranked by how much each shows. "Item N" is the round's brief order, which the pa
 
 ### 5. Garage stage: the paid cars' seats and dash show through the glass (item 6, audit 8): `86a667d11`
 
+- **Since the review: the Rovente only.** The OC Hypercar's half is taken out ("Review and repair", R1). Its stage, the
+  Founder Edition reveal, is as at START again, with no courtesy light. What follows describes round 2 as committed.
 - **What changed.** On the stage only, both paid cars get:
   - A courtesy light (a warm point light, 0xffe4c4, intensity 6, range 1.15 m, at seat height 0.92 m, z -0.12).
     - The hypercar's light comes up with the room (`sc.light[0] * up`), so the Founder Edition's reveal still opens
@@ -354,3 +365,134 @@ Run from `top-speed-ultra/` with `GAME_HTML=<build>` before each command. Final 
   - `rv-b11` and `rv2-b11` are item 6's build (343, then 334).
   - `rv3-final` is the final.
 - `compare.jpg`: the best pairs on one sheet (items 1-4 and 6).
+- Added in the review and repair:
+  - `scripts/stage-shoot.mjs`: the garage stage, also logging `buildMs`.
+  - `data/repair-reveal-*.json`: the reveal runs (START, ROUND 2 on Ultra, REPAIR).
+  - `data/repair-stage-wide.log`: the wide stage's counts.
+  - `data/repair-test-*.log`: the test runs.
+
+## Review and repair (2026-12-16, 9:18 to 10:01 AM PT)
+
+One reviewer and this one repair round. The verdict was not ready to ship, with one must-fix, one drop and seven nits.
+
+- **The reviewer's frames.** `/home/user/cars-review2-paid2/`, outside the repo.
+- **Builds compared.**
+  - START: `/home/user/cars-v73/top-speed-ultra.html`.
+  - ROUND 2: `4e696dd07`, md5 `76dab7e3...`, the reviewer's "final".
+  - REPAIR: this round's build, now frozen at `/home/user/cars-paid2-final/top-speed-ultra.html`, md5 `00d7ff6d...`.
+- **The shoots repeat exactly.** Shot here with `scripts/reveal-shoot.mjs`, START's Retro frames (0.3, 0.8, 1.2 and 4 s)
+  and its Ultra frames (1.2 and 4 s) are byte-identical to the reviewer's START frames. ROUND 2's Ultra frames (1.2 and
+  4 s) are byte-identical to the reviewer's ROUND 2 frames. So the reviewer's ROUND 2 Retro frames serve as that column
+  in the pairs.
+
+### R1. The Founder Edition reveal: no tan hump over the roof (the must-fix and the drop, item 6)
+
+- **The fault.** Round 2 gave the OC Hypercar's stage three changes:
+  - a warm courtesy light (intensity 6, 0xffe4c4);
+  - lighter seat silhouettes (0x56585f);
+  - glass at 0.6.
+
+  That stage is the Founder Edition's reveal. The seat backs and bulkhead sit inside the canopy's upper glass dome. The
+  dome is invisible against the black room, so the lit seats read as a tan fin over the roof line. It showed in the
+  reveal's profile pass and in its hero still, and in warm tan, not the car's own charcoal cabin.
+- **The repair: the drop, as written** (`src/preview/reveal.ts`).
+  - The `'oc-hyper'` entry is out of `STAGE_CABIN`.
+  - The reveal's `cabinLight.intensity` line is gone.
+  - The light's condition is START's own again (`car !== FOUNDER_CAR`), so the hypercar's stage has no courtesy light,
+    as at START.
+  - The Rovente's half of item 6 is kept as round 2 left it.
+- **Not tried: the reviewer's other path** (a charcoal cabin and a cool light kept below the rail). It would be new work
+  on the car whose reveal the owner has queued for its own review, and this round only repairs.
+- **Measured.** `scripts/reveal-shoot.mjs --gov=1 --mem --times=0.3,0.8,1.2,4`, on the phone (393 x 852 @3), on both
+  looks.
+  - **All eight REPAIR frames are byte-identical to START's** (`cmp`). The roof band (380-620, 140-200) is START's
+    again. The reviewer's tan pixels there are gone (Ultra at 1.2 s, for example: START (14,16,19), ROUND 2
+    (101,94,86)).
+  - Retro Low's frames are identical too, so nothing else in round 2 reaches the Founder reveal. Item 4's silver is
+    off-stage.
+- **The garage stage at desktop size.** `scripts/stage-shoot.mjs` is new: a copy of cars pass 2's `garage-shoot.mjs`
+  that also logs `buildMs`. Run on Ultra at 1440 x 900:
+  - The hypercar's stage is byte-identical to START's.
+  - The Rovente's stage is byte-identical to ROUND 2's (the reviewer's frame), so its half of item 6 and item 7 are
+    kept.
+  - Logs: `data/repair-stage-wide.log`.
+- **Pairs.**
+  - `09-founder-reveal-roof-repair.jpg`: START | ROUND 2 | REPAIR, the roof line, x1.5. Ultra and Retro Low at 0.3,
+    0.8, 1.2 and 4 s.
+  - `10-stage-wide-cabins-repair.jpg`: the wide Ultra stage, both paid cars.
+  - `06-paid-cabins-on-stage.jpg` and `compare.jpg` still show ROUND 2's hypercar cabin. That half is now gone.
+- **Cost.**
+  - **The reveal's calls and triangles.** 36 calls and 77,703 triangles on Retro Low, 36 and 150,942 on Ultra. The
+    same on START, ROUND 2 and REPAIR.
+  - **Point lights.** The Founder scene has none again, as at START (ROUND 2 had one). That also settles nit 6.
+  - **GPU memory model** (`data/repair-reveal-*.json`). MB; "peak" is the peak since the menu.
+
+    | Build | Retro Low total / peak | Ultra peak | Ultra total at 0.3 / 0.8 / 1.2 / 4 s |
+    |---|---|---|---|
+    | START | 129.9 / 145.1 | 334 (`bufferData`) | 258.2 / 257.5 / 244.3 / 243.0 |
+    | ROUND 2 | 129.9 / 145.1 (the reviewer's run) | 334 (`bufferData`) | 258.2 / 257.5 / 244.3 / 243.0 |
+    | REPAIR | 129.9 / 145.1 | 334 (`bufferData`) | 258.2 / 257.5 / 244.3 / 243.0 |
+
+    The Ultra menu snapshot read 301.9 (START), 288.5 (ROUND 2) and 288.6 (REPAIR).
+
+### The nits
+
+- **Taken** (notes only; no code change but a comment):
+  - **Nit 2 (item 2's note).** The four candy steps apply everywhere, not only near the eye. Corrected under item 2
+    above and in the `car-shape.ts` comment on SCARLATTA's `retroForm`. The build's md5 is `00d7ff6d...` with or
+    without that comment.
+  - **Nit 3 (item 1's pair was shot on `9f12b9e6a`).** The reviewer's final-build figures are added under item 1.
+  - **Nit 6 (a point light in the Founder scene).** Settled by R1.
+- **Not taken** (not one-line safe fixes; for the next car round):
+  - **Nit 1 (the hypercar's silver on Retro Low).** It reads darker at sunset and at night than the pairs showed. The
+    reviewer's sunset chase deck: p90 169 → 127, median 106 against the road's 107. A gentler night factor (0.68) or a
+    lower N.V window is a retune that needs its own sunset and night pairs.
+  - **Nit 4 (the gold R at night).** It nearly disappears against the redder tail: badge (51,4,4) → (115,4,13). It
+    needs its own night level.
+  - **Nit 5 (the bullseye on the Rovente's bonnet from the seat).** A matter of taste.
+  - **Nit 7 (`smoothNormals`' time on the main thread).** Not measured: it needs a measurement, not a fix.
+    `stage-shoot.mjs` logs `revealState.buildMs`. The Rovente's stage is built as a neighbour's still before it is
+    centred, so it reads 0 there. A timer round `smoothNormals` (or a probe that opens the Rovente first) is the way.
+
+### Seen, not fixed
+
+- **The Rovente's stage has the same kind of lit shape over its roof line**: its seat backs through the upper glass.
+  - It is there on START too, from START's own courtesy light.
+  - Round 2's stronger light makes it a little brighter. On the wide Ultra stage, box (465,100)-(545,135): mean
+    (26.9,28.6,29.9) → (34.0,34.9,35.5), luminance p90 71 → 87.
+  - The review keeps the Rovente's half, so it stays. Worth a look in the next car round: a cooler light kept below
+    the rail, or the reviewer's dark-dome rule.
+
+### Tests (REPAIR)
+
+The tests ran from 9:36 to 9:59 AM PT on `/home/user/cars-paid2-final/top-speed-ultra.html` (`GAME_HTML`), from
+`top-speed-ultra/`. Another agent's render and phone groups shared the machine for most of that time. The logs are in
+`data/repair-test-*.log`.
+
+- **Type check.** `npx tsc --noEmit -p tsconfig.game.json`: exit 0, no output.
+- **`node tests/regression.mjs --only=render,scarlatta,store-founders`**: `51/53 passed. Failed:` (exit 1). Two checks
+  failed:
+  - `blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline):
+    [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]`. This is the known one, the same on START and
+    ROUND 2. No arms or people were touched.
+  - `OC Hypercar: seat, beams from the blades, brake bar and haze, turn signals, reversing lamps (M2): low-speed turns:
+    [{"steer":-1,"v":10.76,"signal":1},{"steer":1,"v":2.54,"signal":1}]`. In the group run the left turn came at
+    10.76 m/s; run alone it came at 2.57. So the car entered the check in a different state from the group's drive.
+    That is the run's state, not the change, which touches only the garage stage.
+- **The M2 check rerun alone**, `node tests/regression.mjs --only=render '--check=turn signals, reversing lamps (M2)'`:
+  `2/2 passed`. Its turns ran at 2.57 and 2.56 m/s.
+- **`node tests/regression.mjs --only=phone '--check=garage|Founder Edition card|steering wheel|forearms|hood from the
+  seat'`**: `8/8 passed` (exit 0).
+  - The Founder Edition card: 36 calls, 77,703 triangles.
+  - The forearms: Lhand 77.9 % and 76.7 % in its first two poses, at 101 mph.
+- **The memory ceiling** (extra), `node tests/regression.mjs --only=phone '--check=mid-drive switch to Ultra'
+  --phone-seed`: `2/2 passed`.
+  - Retro Low 102.2 MB; switch peaks 273.4 and 273.8 MB; budget 350 MB.
+  - The same as START and ROUND 2: 76 MB of margin.
+
+### Budgets after the repair
+
+- **Triangles per car.** As under "Per-car cost": +168 per paid car on Retro Low and +720 on Ultra (item 8's shroud).
+  R1 adds none.
+- **Draw calls.** No new Retro Low draw call.
+- **The Founder reveal.** As START in calls, triangles, lights, frames and the memory model.

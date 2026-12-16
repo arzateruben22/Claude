@@ -1,0 +1,9 @@
+handling 0.35 (Custom)
+
+phone
+  PASS  phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline  Retro Low 102.2 MB (pixel ratio 2); round 1: switch peak 273.4 MB, Ultra 273.4 MB at pixel ratio 1.5, back on Retro Low 101.8 MB; round 2: switch peak 273.8 MB, Ultra 273.8 MB at pixel ratio 1.5, back on Retro Low 99.8 MB; budget 350 MB  (83.9 s)
+  PASS  phone: no page errors    (0.0 s)
+  (99 s)
+
+2/2 passed
+exit 0
