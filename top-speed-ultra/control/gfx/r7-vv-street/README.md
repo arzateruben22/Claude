@@ -2,22 +2,24 @@
 
 Go to follows the off-ramp into the district and keeps the selected venue on the street map. On the freeway, Auto-drive slows and hands back at the join. Follow the street arrows and tap Park. The direct shortcut on an unrouted ramp still offers automatic parking.
 
+`npm test -- --only=venues,interchanges` passed 28/28. Tapping each map marker displayed the correct Free Drive start button. Auto-drive handed back at 7.1 m/s on 1142 and 8.1 m/s on 124. The test samples all seven legs of each plan, parks at the assigned aisle, walks 66.1 m to the taproom bar or 37.7 m through the cantina door, and checks that Drive returns to the parked pose. [Network proof](../r7-network/) covers uninterrupted simulated drives.
+
 ## Get out / Drive
 
-Frozen HTML builds, headless Chromium with SwiftShader, Retro Low, moderate traffic, daytime, DPR 1. Counts are submitted frames in each direction. Every passing row had zero held or repeated frames, loading cards, black curtains and canvas resizes during the step. These are continuity checks. They do not establish frame times or iPhone thermals.
+Frozen HTML builds, headless Chromium with SwiftShader, Retro Low, moderate traffic, daytime, DPR 1. Counts show Get out / Drive frames. The 438 baseline and 436 revised frames had no held or repeated image, loading card, black curtain or canvas resize. All four revised runs also checked effective canvas and ancestor opacity on each frame. The first two baseline captures predated that additional check. These are continuity checks. They do not establish frame times or iPhone thermals.
 
 | Width and parking | Venue | Before | After |
 |---|---|---:|---:|
 | 375 immediate | Diamond Boulevard | 41 / 23 | 39 / 23 |
 | 375 immediate | Vega & Vinnie's | 38 / 23 | 38 / 23 |
-| 1440 immediate | Diamond Boulevard | No result | No result |
-| 1440 immediate | Vega & Vinnie's | No result | No result |
+| 1440 immediate | Diamond Boulevard | 41 / 23 | 41 / 23 |
+| 1440 immediate | Vega & Vinnie's | 38 / 23 | 38 / 23 |
 | 375 staged | Diamond Boulevard | 24 / 23 | 24 / 23 |
 | 375 staged | Vega & Vinnie's | 24 / 23 | 24 / 23 |
 | 1440 staged | Diamond Boulevard | 24 / 23 | 24 / 23 |
 | 1440 staged | Vega & Vinnie's | 24 / 23 | 24 / 23 |
 
-The first build clipped the center markings 10 m before the narrow court. The step looked down at a patch of plain asphalt. The minimum luminance standard deviation dropped to 1.92 out and 1.87 back at 375, then 5.76 and 6.13 at 1440 staged, both below the existing threshold of 8. The revision stops paint at the flared lip. The revision measured 29.05 and 30.71 at 375 immediate, 34.08 and 33.73 at 1440 staged. The assertion is unchanged and the geometry now has a separate check in `tests/anaheim-lot-arrival.mjs`.
+The first build clipped the center markings 10 m before the narrow court. The step looked down at a patch of plain asphalt. The minimum luminance standard deviation dropped to 1.92 out and 1.87 back at 375, then 5.76 and 6.13 at 1440 staged, both below the existing threshold of 8. Stopping paint at the flared lip restored contrast to 29.05 and 30.71 at 375 immediate, 34.08 and 33.73 at 1440 staged. The assertion is unchanged and the geometry now has a separate check in `tests/anaheim-lot-arrival.mjs`.
 
 ## Street to door
 
