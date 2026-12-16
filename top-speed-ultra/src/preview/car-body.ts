@@ -128,7 +128,10 @@ function makeBody(P: ShapeParams) {
   // (hyperHood, the OC Hypercar's only (Sunday pass A): the front fenders raised over each front wheel outboard of one
   // soft crease along the front lid's shut line, fading toward the nose; over the shoulder's roll it eases back to
   // nothing at the side, so the side surface and the arches are as they were)
-  const HH = P.id === 'oc-hyper' ? P.hyperHood ?? null : null;
+  // (the cars 2026-12-16 garage pass: the Rossini GT, the Folata, the Tempesta and the Vela E take their own hood block
+  // too (car-shape), so from the seat their bonnets stand over the dash as the paid cars' do; the Rovente spreads HYPER's
+  // keys and still never takes the hypercar's)
+  const HH = P.id !== 'rossini-scarlatta' ? P.hyperHood ?? null : null;
   const lidX = (z: number) => { const L = P.frontLid, t = clamp((z - L[1][1]) / (L[2][1] - L[1][1]), 0, 1); return L[1][0] + (L[2][0] - L[1][0]) * t; };
   const hoodLift = (z: number) => HH ? HH.lift * sstep(HH.z[0], HH.z[1], z) * (1 - sstep(HH.z[2], HH.z[3], z)) : 0;
   // (the repair round, the coordinator against the owner's sightline guide: the bonnet's middle raised to a deck rising
@@ -485,7 +488,9 @@ function makeBody(P: ShapeParams) {
     // of the base ones, so the step's turn doesn't shade the fangs in facets)
     // (the hypercar's deck, the repair round: fine stations up its ramp from the cowl, so the skin's facets follow the
     // ramp and stay under the vents' wells laid on it)
-    if (DK) for (let z = DK.z[1] - 0.05; z <= DK.z[0] + 0.005; z += high ? 0.01 : 0.015) zset.add(+z.toFixed(4));
+    // (the free cars' hoods, the garage pass: their ramps are 1-3 cm over 10 cm with no vents on them, so they keep the
+    // base stations and their triangles)
+    if (DK && HUMPED) for (let z = DK.z[1] - 0.05; z <= DK.z[0] + 0.005; z += high ? 0.01 : 0.015) zset.add(+z.toFixed(4));
     if (P.faceStations) {
       const [a, b, sh, sp] = P.faceStations, st = high ? sh : sp, n = Math.ceil((b - a) / st);
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);

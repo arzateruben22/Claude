@@ -386,20 +386,25 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (the hypercar's screen runs up over its driver's head: more rows, so its top row of frit, the band under the
   // header, stays as narrow as the others' and above the seat camera's frame, portrait included)
   const NS = high ? 30 : 18, NT = hyper ? (high ? 28 : 18) : high ? 18 : 10;
+  // (the cars 2026-12-16 garage pass: the other cars' frit along the screen's base is its first row of cells, a tenth of
+  // the glass on Low (about 9 cm up the rake) and an eighteenth on high: from the seat it stood over the cowl as a black bar
+  // across the bottom of the screen and hid the bonnet's rear. Its row now ends 2.5 cm up the glass, as the hypercar's
+  // slim frit keeps its base thin; the rows above are where they were)
+  const wsLen = wsPoint(0, 0).distanceTo(wsPoint(0, 1)), wsT = (i: number) => (!hyper && i === 1 ? Math.min(1 / NT, 0.025 / wsLen) : i / NT);
   const wsRows: V3[][] = [];
-  for (let i = 0; i <= NT; i++) { const r: V3[] = []; for (let j = 0; j <= NS; j++) r.push(wsPoint(-1 + 2 * (j / NS), i / NT, -0.006)); wsRows.push(r); }
+  for (let i = 0; i <= NT; i++) { const r: V3[] = []; for (let j = 0; j <= NS; j++) r.push(wsPoint(-1 + 2 * (j / NS), wsT(i), -0.006)); wsRows.push(r); }
   {
     const g = gridGeo(wsRows, { flip: true });
     const uv = g.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) uv.setXY(i * (NS + 1) + j, j / NS, i / NT);
+    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) uv.setXY(i * (NS + 1) + j, j / NS, wsT(i));
     const [clear, frit] = splitGrid(g, NT + 1, NS + 1, (i, j) => !hyper && (i === 0 || j === 0 || i === NT - 1 || j === NS - 1 || (i >= NT - 3 && Math.abs(j - NS / 2 - 1) <= 1)));
     kit.add('glass', clear);
     for (const f of hyper ? slimFrit(wsPoint, WS, NT) : [frit]) kit.add('frit', f);
     // the dust film, just inside the glass (UV 0..1 across and up, as the dust texture expects)
-    const dRows = wsRows.map((r, i) => r.map((_, j) => wsPoint(-1 + 2 * (j / NS), i / NT, -0.0075)));
+    const dRows = wsRows.map((r, i) => r.map((_, j) => wsPoint(-1 + 2 * (j / NS), wsT(i), -0.0075)));
     const d = gridGeo(dRows, { flip: true });
     const duv = d.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) duv.setXY(i * (NS + 1) + j, j / NS, i / NT);
+    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) duv.setXY(i * (NS + 1) + j, j / NS, wsT(i));
     kit.add('dust', d);
   }
 
