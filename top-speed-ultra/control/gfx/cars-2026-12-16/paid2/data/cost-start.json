@@ -1,0 +1,124 @@
+{
+ "oc-hyper-hood-retro-day": {
+  "car": "oc-hyper",
+  "q": "phone",
+  "cam": "hood",
+  "calls": 266,
+  "tris": 510908,
+  "style": "retro",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "oc-hyper-seat-retro-straight-day": {
+  "car": "oc-hyper",
+  "q": "phone",
+  "cam": "cockpit",
+  "calls": 366,
+  "tris": 572879,
+  "style": "retro",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "oc-hyper-chase-retro-day": {
+  "car": "oc-hyper",
+  "q": "phone",
+  "cam": "chase",
+  "calls": 403,
+  "tris": 605548,
+  "style": "retro",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "rossini-scarlatta-hood-retro-day": {
+  "car": "rossini-scarlatta",
+  "q": "phone",
+  "cam": "hood",
+  "calls": 317,
+  "tris": 523987,
+  "style": "retro",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "rossini-scarlatta-seat-retro-straight-day": {
+  "car": "rossini-scarlatta",
+  "q": "phone",
+  "cam": "cockpit",
+  "calls": 360,
+  "tris": 562626,
+  "style": "retro",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "rossini-scarlatta-chase-retro-day": {
+  "car": "rossini-scarlatta",
+  "q": "phone",
+  "cam": "chase",
+  "calls": 400,
+  "tris": 594725,
+  "style": "retro",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "errors-retro": [],
+ "oc-hyper-hood-ultra-day": {
+  "car": "oc-hyper",
+  "q": "high",
+  "cam": "hood",
+  "calls": 443,
+  "tris": 2234583,
+  "style": "standard",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "oc-hyper-seat-ultra-straight-day": {
+  "car": "oc-hyper",
+  "q": "high",
+  "cam": "cockpit",
+  "calls": 636,
+  "tris": 2348205,
+  "style": "standard",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "oc-hyper-chase-ultra-day": {
+  "car": "oc-hyper",
+  "q": "high",
+  "cam": "chase",
+  "calls": 815,
+  "tris": 2514049,
+  "style": "standard",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "rossini-scarlatta-hood-ultra-day": {
+  "car": "rossini-scarlatta",
+  "q": "high",
+  "cam": "hood",
+  "calls": 771,
+  "tris": 2382414,
+  "style": "standard",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "rossini-scarlatta-seat-ultra-straight-day": {
+  "car": "rossini-scarlatta",
+  "q": "high",
+  "cam": "cockpit",
+  "calls": 859,
+  "tris": 2479186,
+  "style": "standard",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "rossini-scarlatta-chase-ultra-day": {
+  "car": "rossini-scarlatta",
+  "q": "high",
+  "cam": "chase",
+  "calls": 941,
+  "tris": 2602808,
+  "style": "standard",
+  "day": 1,
+  "wakeHold": 99
+ },
+ "errors-ultra": []
+}
