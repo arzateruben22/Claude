@@ -15246,3 +15246,62 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
 - Still there (round 7's): after 100% the loading screen fades to an empty dark for ~1 s on SwiftShader before the
   first walking frame.
 - **Published ~11:19 PM PT:** V&V `1797405541-13ae` (seq 23), main `1797405545-5669` (seq 71).
+
+## 2026-12-16 ~3:20 AM PT · Cars graphics pass, the free cars (Rossini GT, Folata, Tempesta, Vela E), Retro and Ultra
+
+- Owner (2026-12-15 ~11:35 PM PT): "keep making the graphics better for the cars on both retro and ultra specifically
+  the paid models but also the other ones as well too". Brief: `owner-refs/briefs/cars-graphics-2026-12-16.md`.
+- Branch `claude/cars-garage-2026-12-16` from `a4f195300`, not pushed. Notes, numbers and pairs:
+  `control/gfx/cars-2026-12-16/garage/README.md`. Frozen builds: START `/home/user/cars-start/top-speed-ultra.html`,
+  final `/home/user/cars-garage-final/top-speed-ultra.html` (from `a64f8838b`). The paid cars are not touched here.
+- **Seven audit items fixed, one commit each.**
+  1. `445c41679`: from the seat, the bonnet stands over the dash. Raised fenders and a cowl bulge; the windscreen's frit
+     row is slimmer. Retro bonnet share: GT 0.54 to 0.89 %, Folata 0.41 to 0.65, Tempesta 0.50 to 0.66, Vela E 0.97 to
+     1.36.
+  2. `4700d9f72`: Retro Low bonnets mirror the sky in two toon steps near the eye. Repaired in review, below.
+  3. `e6fae7217`: the cabins carry their theme colours: the GT's cognac dash top, the Folata's navy, the Vela E's cream.
+  4. `a6f282a92`: the Vela E's tail is a lit bar on gloss black, with matrix cells.
+  5. `9f105deac`: the Tempesta's tail gets its own carbon panel, bolt lamps and exhausts.
+  6. `dcbce9d16`: the Tempesta's yellow keeps its colour on Ultra (saturation 0.41 to 0.55 in the chase frame).
+  7. `d3c87572f`: the Vela E's white is a solid gloss white.
+- **Cost.** No new draw calls on Retro Low. Triangles: Tempesta +14, Vela E +20, GT and Folata +0. The iPhone memory
+  ceiling holds; see the tests below.
+- **Review** (one reviewer, verdict: not ready to ship). Two must-fix items, both done:
+  - The upper sky step washed the GT's red pale coral pink from the hood camera. Fixed in `a64f8838b`: on a warm,
+    saturated paint the step takes the sky's light in the paint's own hue. Median colour of row 1450, START / fixer /
+    repair, with saturation:
+    - by day (214, 50, 53) 0.76 / (222, 98, 102) 0.56 / (233, 69, 69) 0.71;
+    - at sunset (214, 39, 41) 0.82 / (222, 85, 90) 0.62 / (230, 57, 58) 0.75.
+
+    The Folata's, Tempesta's and Vela E's hood boxes are as they were: 0 px differ at sunset, and by day 0, 0 and 4 px.
+    Shader only. Pairs:
+    `pair-2r-hood-retro-gt.jpg`, `pair-2r-seat-retro-gt.jpg`, `pair-2r-hood-retro-others.jpg`.
+  - This log entry was missing.
+
+  Of the nits, only the VELA_WHITE comment was reworded (comment only; the build is byte-identical). The rest are
+  listed as left in the README.
+- **Tests, fixer** (1:23 to 2:00 AM PT), with START and the fixer's final:
+  - `--only=render`: START "33/34 passed. Failed: blocky arms: the watch band and bangle stand clear of the sleeve or
+    skin under them (the Closer, Chadaline): [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]"; the
+    fixer's final, the same.
+  - `--check=watch band` alone: "1/2 passed. Failed:" on both builds.
+  - `--only=phone '--check=garage|steering wheel|forearms'`: "6/6 passed" on both.
+  - `--only=phone '--check=GPU memory budget'`: "2/2 passed" on both. Retro Low 102.2 MB, switch peaks 273.4 and
+    273.8 MB, against the 350 MB ceiling.
+- **Tests, reviewer**, on the fixer's final:
+  - `--only=boot,perf` 50/50 passed.
+  - `--only=scarlatta` 14/14 passed.
+  - `--only=phone '--check=hood from the seat|Founder Edition card'` 3/3 passed.
+- **Tests, repair**, on the repaired final (2:56 to 3:17 AM PT):
+  - `npx tsc --noEmit -p tsconfig.game.json`: exit 0.
+  - `--only=render`: "33/34 passed. Failed: blocky arms: the watch band and bangle stand clear of the sleeve or skin
+    under them (the Closer, Chadaline): [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]" (905 s).
+  - `--only=render '--check=watch band'` alone: "1/2 passed. Failed:" with the same output (40 s). The same failure is
+    on START; it concerns the people's watch mesh, not a car.
+  - `--only=phone '--check=garage|steering wheel|forearms'`: "6/6 passed" (229 s).
+- **Left:**
+  - Audit items 8 to 13: the Rossinis' rear glass, the Tempesta's bonnet vent, the wheels, the Tempesta on the stage,
+    the Vela E's headliner, and the black hood view at night on Ultra.
+  - Item 6's stage part.
+  - The Tempesta's vent specks from the seat.
+  - The owner's sign-off on item 1's new bonnet silhouette (`pair-1-6-7-stage-wide.jpg`).

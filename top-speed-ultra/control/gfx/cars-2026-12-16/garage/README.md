@@ -7,8 +7,8 @@ specifically the paid models but also the other ones as well too." This folder i
 
 - **Branch:** `claude/cars-garage-2026-12-16`, cut from `a4f195300`. Not pushed.
 - **START build:** `/home/user/cars-start/top-speed-ultra.html` (commit `a4f195300`).
-- **Final build (frozen):** `/home/user/cars-garage-final/top-speed-ultra.html`, built from the last item commit
-  (`d3c87572f`).
+- **Final build (frozen):** `/home/user/cars-garage-final/top-speed-ultra.html`, rebuilt after the review from
+  `a64f8838b` (the repair below; the fixer's build from `d3c87572f` was overwritten).
 - **Looks only.** Nothing here changes how a car drives (no `Physics.ts`, no machine specs), the store, the paints as
   sold, names, the world, people, venues or UI. The paid cars (OC Hypercar, Rovente) are untouched: every change is
   gated to the four free cars.
@@ -92,7 +92,8 @@ camera. The car's own geometry (geo.mjs) is the better read of what a change cos
   Folata (5, 22, 80) to (5, 23, 83).
 - **Tried and dropped:** v1 (the sky's own colour at 0.16, steps at 0.04 and 0.24) washed the bonnets pale pink with a
   dark blob; this one tints by the paint's own colour.
-- **Pairs:** `pair-2-hood-retro.jpg`.
+- **Pairs:** `pair-2-hood-retro.jpg`. **Repaired after review** (the upper step washed the GT's red pink): see "Review and
+  repair" below and `pair-2r-hood-retro-gt.jpg`.
 - **Cost:** shader only, Retro only: hood frame GT 321 / 509,344, Folata 316 / 505,884, Tempesta 319 / 517,381 to
   517,399 (item 5), Vela 320 / 499,078; START and after alike.
 
@@ -208,3 +209,114 @@ Run 2026-12-16 1:23 to 2:00 AM PT from `top-speed-ultra/`, START build then fina
   is darker but still a cool lilac-blue; the bonnet gain from the seat on Ultra is modest for the Folata and the Vela E
   (+0.11 and +0.03 points); the item 1 bulge is a geometry change seen from outside (low and short, but the owner should
   see the stage pair before it ships).
+
+## Review and repair (2026-12-16, 2:45 to 3:20 AM PT)
+
+One reviewer, one repair round (CLAUDE.md, lean usage). The reviewer's verdict on `4b8a8c7f7`: not ready to ship.
+Two must-fix items, nothing to drop, six nits. The reviewer's own frames are under `/home/user/cars-review-garage/`.
+
+### Must-fix 1: the upper sky step washed the Rossini GT's red pink - fixed, `a64f8838b`
+
+- **What the review found:** on Retro Low from the hood camera, item 2's upper step (`step(0.34, rwP.y) * 0.18`
+  times the sky's colour) added the sky's blue-white to the paint. It turned the near third of the GT's bonnet pale
+  coral pink by day and at sunset. That is the pink-red the earlier passes treated as a defect, and the reason item 2's
+  v1 was dropped.
+- **The fix (`src/game/render/style.ts`, `RETRO_PAINT_SKY`):** on a warm, saturated paint the upper step is now the
+  sky's light (its luminance) in the paint's own hue. A warm, saturated paint is red over blue: weight
+  `smoothstep(0.3, 0.6, saturation) * smoothstep(0, 0.25, (r - b) / max)` of the base colour. Cool and pale paints keep
+  the sky's colour, as before. The rule reads the drawn base colour, so it covers store paints as well as factory
+  paints. The Folata's factory blue (r < b) and the Vela E's white (saturation 0.06) get weight 0, so they draw as they
+  did. The Tempesta's yellow gets weight 1, but its paint does not change in the frames shot, so the upper step does
+  not reach it from these cameras. In the hood frames, by day and at sunset, 0 yellow pixels differ. In the seat frame
+  at sunset, 149 do: 144 are a yellow object on the road at the horizon (y 400-410) and 5 are edge pixels. The lower
+  step is unchanged.
+- **Measured.** Median colour of row 1450, x 60-720 (the near third of the bonnet), with HSV saturation:
+
+  | GT hood, Retro Low | START `a4f195300` | fixer `4b8a8c7f7` | repair `a64f8838b` |
+  |---|---|---|---|
+  | day | (214, 50, 53) 0.76 | (222, 98, 102) 0.56 | (233, 69, 69) 0.71 |
+  | sunset | (214, 39, 41) 0.82 | (222, 85, 90) 0.62 | (230, 57, 58) 0.75 |
+
+  - The near band is now a lighter red at the lower band's saturation. Day, lower band (226, 63, 66) at 0.72.
+  - Hood box (x 60-720, y 1250-1480), colours covering 2 % or more of the box:
+    - fixer by day: 7 colours, and the pink ones (220, 96, 96), (220, 100, 104) and (220, 96, 104) cover 29 % at
+      saturation 0.55-0.56.
+    - repair by day: 6 colours, all reds at saturation 0.71-0.75, 0 % pink.
+    - repair at sunset: the pink (220, 84, 88) and (212, 84, 80) at 0.62 are gone. In their place are (228, 56, 56),
+      (228, 52, 48) and (228, 52, 56) at 0.75-0.79. The pale oval (236, 192, 172) is the sun's glint, the same as on
+      START.
+  - The GT from the seat at sunset (wheel left) had the same pink on the left fender's crest. The mean of the pixels
+    that changed at x 60-300, y 680-745: fixer (185, 112, 117) at 0.39; repair (192, 97, 100) at 0.50 (START
+    (168, 81, 83) at 0.52).
+  - The other three free cars, repair against the fixer's final frames at sunset (the reviewer's, same script):
+    - Folata, Tempesta and Vela E hood boxes: 0 px differ.
+    - Tempesta yellow pixels anywhere in the frame: 0 differ.
+    - Seat frames: 750 to 929 px differ, the world's run-to-run noise.
+    - By day, the Vela E's hood box differs from the fixer's b9 frame in 4 px. The Folata's and Tempesta's hood frames
+      differ from the fixer's b8 frames (b8 draws the cars as the final build does by day) only in rows 700-900:
+      1,276 and 2,104 px of road, 0 in the hood box.
+- **Pairs:**
+  - `pair-2r-hood-retro-gt.jpg`: the GT's hood, START / fixer / repair, by day and at sunset.
+  - `pair-2r-seat-retro-gt.jpg`: the GT's seat view at sunset, the left fender.
+  - `pair-2r-hood-retro-others.jpg`: Folata, Tempesta and Vela E at sunset, fixer / repair.
+- **Frame sources:**
+  - Repair frames: `scripts/shoot.mjs --looks=retro --views=hood,seat --steer=left
+    --car=rossini-gt,rossini-brio,rossini-corsa,vela-e --time=day|sunset` on the frozen build, shot at ~2:50 AM PT.
+  - START day frames: the fixer's (same script, START build).
+  - START and fixer sunset frames: the reviewer's (`/home/user/cars-review-garage/sunset/`, same script).
+  - Fixer day frame: the fixer's b9 run, which is the fixer's final build (md5 `219e7b84...`).
+  - No page errors in either repair run.
+- **Cost:** shader only, Retro only.
+  - Repair frames against START, calls / triangles:
+    - By day, equal for every frame except the GT's hood: Folata hood 316 / 505,884, Vela hood 320 / 499,078, GT seat
+      358 / 524,213. The Tempesta's frames are +18 triangles, from item 5's tail.
+    - The GT's hood (269 / 486,436 by day, 283 / 494,426 at sunset) was the first frame of each run, so less of the
+      world had streamed in. It equals the fixer's b9 GT hood frame, which was also its run's first: 269 / 486,436.
+  - No draw calls added; the car's geometry is unchanged.
+
+### Must-fix 2: the progress log entry - done
+
+`PROJECT_OC_PROGRESS.md` now has this pass's entry, with the fixer's and this round's test counts verbatim.
+
+### The nits
+
+- **VELA_WHITE comment (done, comment only):** `src/preview/car.ts` no longer says the sky's horizon shows in the
+  bonnet. It now says the white reads white, not silver, and that no horizon line shows: by day on Ultra the hood view
+  is a near-flat bright white (luminance p5-p95 236.5-239.7 against START's 196.5-206.2, the reviewer's numbers). This
+  README's item 7 made no horizon claim. The rebuilt `dist/top-speed-ultra.html` is byte-identical to the build shot
+  above (md5 `70061ce0...`), so the comment changes nothing drawn.
+- **Not done** (this round fixes only the must-fix items):
+  - The Tempesta's fender vent from the seat: two cream specks and a dark pinch crease.
+  - A START-against-after Ultra hood pair. The reviewer's reshoot (`z-gthood-reshoot.png`) gave identical START and
+    final GT frames: mean (150, 35, 46), 448 calls / 2,167,682 tris.
+  - The GT's cognac and the Folata's navy dash against their bonnets from the seat. A taste point.
+  - The owner's sign-off on item 1's new silhouette.
+- **Test groups the fixer skipped:** the reviewer ran them on the fixer's final build, and all passed:
+  - `--only=boot,perf`: 50/50.
+  - `--only=scarlatta`: 14/14.
+  - `--only=phone '--check=hood from the seat|Founder Edition card'`: 3/3.
+
+  They were not re-run on the repaired build. The repair is one Retro shader term on the free cars' paint, and the
+  paid cars never compile it.
+
+### Tests on the repaired final build (`/home/user/cars-garage-final/top-speed-ultra.html`, md5 `70061ce0...`)
+
+Run from `top-speed-ultra/` between 2:56 and 3:17 AM PT.
+
+- `npx tsc --noEmit -p tsconfig.game.json`: exit 0.
+- `GAME_HTML=/home/user/cars-garage-final/top-speed-ultra.html node tests/regression.mjs --only=render` (905 s):
+  - Result: `33/34 passed. Failed: blocky arms: the watch band and bangle stand clear of the sleeve or skin under them
+    (the Closer, Chadaline): [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]`.
+  - This is the same check, with the same output, as on START and on the fixer's final.
+  - Run alone, `--only=render '--check=watch band'` gives `1/2 passed. Failed:` with the same output (40 s).
+  - It is not timing. A mesh it looks for is missing on START too, and it concerns the people's watch, not a car.
+  - The Retro checks pass, including the seat-view ray probe: 0 coplanar layers in every car's cabin.
+- `GAME_HTML=/home/user/cars-garage-final/top-speed-ultra.html node tests/regression.mjs --only=phone
+  '--check=garage|steering wheel|forearms'`: `6/6 passed` (229 s).
+
+### Still left after the repair
+
+- Everything under "What is left" above: audit items 8 to 13, item 6's stage part, and the weak points listed there.
+- The four nits under "Not done".
+- On a warm, saturated store paint on these cars (the oranges, for example), the upper step now takes the paint's hue
+  too. Only the factory paints were shot.
