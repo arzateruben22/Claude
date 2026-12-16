@@ -57,7 +57,7 @@ await test("visitors can read the board, but not post", async () => {
 
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
-  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", shows_up: false, kept: 0, usual_times: [], asks_from: "everyone", onboarded: false });
+  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", shows_up: false, kept: 0, usual_times: [], asks_from: "everyone", onboarded: false, alerts_on: false, quiet_start: 1320, quiet_end: 420, mail: true });
 });
 
 await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {

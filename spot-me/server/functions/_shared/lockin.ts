@@ -5,8 +5,9 @@
 //                        told, so a retry, a double tap or a second tab tells nobody twice (scan #84, #85). A new notice
 //                        whose kind has an email goes out at once and is stamped emailed_at first (the claim), so one
 //                        notice is one email at most. A joined or partner_out email goes once per person per session
-//                        (sent_messages), so a join/cancel loop emails the host once each. Quiet hours and the held mail
-//                        arrive with the 10-minute cron (LK8).
+//                        (sent_messages), so a join/cancel loop emails the host once each. A quiet kind inside the
+//                        member's quiet hours is held (emailed_at empty) and the 10-minute cron sends it after (LK8).
+//   deliver(db, n, who)  one notice's email by mailPlan: claimed, then sent; held in quiet hours; stamped when never due
 //   lockedIds(db, id)    the people locked in to a session (never a waiting or declined requester)
 //   lockedSessionIds     the sessions a member is locked in to
 //   release(db, id)      lift_release for a member being banned or deleting their account, and its notices (LK3): the
@@ -21,7 +22,7 @@
 // SQL functions do. test-lockin.mjs greps for it.
 
 // deno-lint-ignore-file no-explicit-any
-import { chatSession, commitsOf, keepNext, lockRules, noticeEmail, noticesFor, RELY, reliability, sharedSession, shortName, showsUp } from "./levels.js";
+import { chatSession, commitsOf, keepNext, lockRules, mailPlan, noticeEmail, noticesFor, RELY, reliability, sharedSession, shortName, showsUp } from "./levels.js";
 import { nowDate, nowIso, nowMs } from "./clock.ts";
 import { page, para, sendEmail, site } from "./mail.ts";
 
@@ -51,12 +52,16 @@ export async function peopleFacts(db: any, ids: (string | null | undefined)[]) {
   return { names, levels };
 }
 
-const LINK: Record<string, string> = { request_new: "#sessions", joined: "#sessions", locked: "#sessions", partner_out: "#sessions", session_off: "#partners" };
+const LINK: Record<string, string> = { request_new: "#sessions", joined: "#sessions", locked: "#sessions", partner_out: "#sessions", session_off: "#partners", gym_new: "#partners" };
 
 /** Kinds whose email goes once per person per session, however often they join and cancel (scan #84). */
 const ONCE_MAIL = ["joined", "partner_out"];
 
-/** Writes each notice once; returns how many were new. */
+/** What a member's row needs for their notices' email (mailPlan). */
+export const MAIL_COLS = "id, email, email_ok, tz, quiet_start, quiet_end";
+
+/** Writes each notice once; returns how many were new. A new notice's email goes at once when mailPlan says "send";
+ *  "held" (quiet hours) leaves emailed_at empty for the cron (step 4). */
 export async function tell(db: any, rows: any[]): Promise<number> {
   let told = 0;
   for (const r of rows) {
@@ -65,22 +70,36 @@ export async function tell(db: any, rows: any[]): Promise<number> {
     }).select("id").single();
     if (error) { if (error.code !== "23505") console.error("tell", error); continue; }
     told++;
-    const mail = noticeEmail(r, nowDate());
-    if (mail.policy === "never") continue;
-    const { data: who } = await db.from("lifters").select("email, email_ok").eq("id", r.to).maybeSingle();
-    if (!who?.email || who.email_ok === false) continue;
-    // the claim: only the call that stamps it sends it
-    const { data: mine } = await db.from("lift_notices").update({ emailed_at: nowIso() }).eq("id", data.id).is("emailed_at", null).select("id");
-    if (!mine?.length) continue;
-    // a join/cancel loop writes a notice each time (the feed stays true) but emails the host once per person per session
-    if (ONCE_MAIL.includes(r.kind) && r.session_id && r.actor_id) {
-      const { error: dup } = await db.from("sent_messages").insert({ kind: `${r.kind}_mail`, ref: `${r.session_id}:${r.actor_id}` });
-      if (dup) { if (dup.code !== "23505") console.error("tell ledger", dup); continue; }
-    }
-    await sendEmail(who.email, mail.subject, page(mail.subject, para(mail.line),
-      site() ? { href: `${site()}/${LINK[r.kind] ?? "#sessions"}`, label: "Open Sessions" } : undefined));
+    if (noticeEmail(r).policy === "never" || !mailOn()) continue;
+    const { data: who } = await db.from("lifters").select(MAIL_COLS).eq("id", r.to).maybeSingle();
+    await deliver(db, { ...r, id: data.id, lifter_id: r.to }, who);
   }
   return told;
+}
+
+/** Email exists once the server has a mail key; until then every notice is in-app only and nothing is claimed. */
+export const mailOn = () => !!Deno.env.get("RESEND_API_KEY");
+
+/**
+ * One notice's email (SPEC 3.4, LK8): "sent", "held" (a quiet kind in the member's quiet hours: left for the cron), or
+ * "none" (never emailed: no address, emails off, a kind with no email). A notice that will never be emailed is stamped
+ * too, so the cron never reads it again. The claim (emailed_at, only where still empty) comes before the send, so one
+ * notice is one email at most, whichever of tell() and the cron gets there first.
+ */
+export async function deliver(db: any, n: any, who: any): Promise<"sent" | "held" | "none"> {
+  const plan = mailPlan(n, who, nowDate());
+  if (plan === "held") return "held";
+  const { data: mine } = await db.from("lift_notices").update({ emailed_at: nowIso() }).eq("id", n.id).is("emailed_at", null).select("id");
+  if (!mine?.length || plan === "none") return "none";
+  // a join/cancel loop writes a notice each time (the feed stays true) but emails the host once per person per session
+  if (ONCE_MAIL.includes(n.kind) && n.session_id && n.actor_id) {
+    const { error: dup } = await db.from("sent_messages").insert({ kind: `${n.kind}_mail`, ref: `${n.session_id}:${n.actor_id}` });
+    if (dup) { if (dup.code !== "23505") console.error("deliver ledger", dup); return "none"; }
+  }
+  const mail = noticeEmail(n);
+  const ok = await sendEmail(who.email, mail.subject, page(mail.subject, para(mail.line),
+    site() ? { href: `${site()}/${LINK[n.kind] ?? "#sessions"}`, label: "Open Sessions" } : undefined));
+  return ok ? "sent" : "none";
 }
 
 /** Everything a member had ahead of them ends (SPEC R10, S9), and the people it involved are told (session_off,
@@ -115,7 +134,9 @@ export async function takeDown(db: any, sessionId: string): Promise<any | null> 
 export function meView(me: any) {
   return { id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "",
     shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)),
-    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from ?? "everyone", onboarded: !!me.onboarded_at };
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from ?? "everyone", onboarded: !!me.onboarded_at,
+    // alerts (LK8): on or off, and quiet hours; mail: the server can send email, so the page shows quiet hours
+    alerts_on: me.alerts_on === true, quiet_start: Number.isInteger(me.quiet_start) ? me.quiet_start : 1320, quiet_end: Number.isInteger(me.quiet_end) ? me.quiet_end : 420, mail: mailOn() };
 }
 
 /** SPEC 3.6 refreshRely: that member's commitments in the last RELY.days (partner rows of theirs that were ever locked, and

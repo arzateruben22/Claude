@@ -81,7 +81,6 @@ alter table lifters drop constraint if exists lifters_home_gym_ref;
 alter table lifters add constraint lifters_home_gym_ref check (length(home_gym_key) <= 72 and (
      (home_gym_id is null and (home_gym_key = '' or home_gym_key ~ '^tx:.'))
   or (home_gym_id is not null and home_gym_id ~ '^g[0-9a-z]{4}$' and home_gym_key = 'id:' || home_gym_id)));
-create index if not exists lifters_home_gym on lifters (home_gym_key);   -- plain for now; the alerts slice narrows it
 
 -- ── who asked to join, and who is locked in (written only by the lift_ functions below, I9) ──
 create table if not exists lift_partners (
@@ -440,6 +439,9 @@ alter table lifters add column if not exists onboarded_at  timestamptz;         
 alter table lifters add column if not exists alerts_on     boolean not null default false;    -- "tell me about new sessions at my gym"
 alter table lifters add column if not exists quiet_start   int not null default 1320 check (quiet_start between 0 and 1439);   -- 10:00 PM
 alter table lifters add column if not exists quiet_end     int not null default 420  check (quiet_end between 0 and 1439);     -- 7:00 AM
+-- the cron's alert lookup (LK8, SPEC 1.3): members with alerts on at a gym. Re-created narrowed (it was plain before alerts)
+drop index if exists lifters_home_gym;
+create index lifters_home_gym on lifters (home_gym_key) where alerts_on and home_gym_key <> '';
 alter table lifters add column if not exists asks_from     text not null default 'everyone' check (asks_from in ('everyone', 'connections', 'nobody'));
 alter table lifters add column if not exists shows_up      boolean not null default false;    -- the only reliability fact that ever leaves the server
 alter table lifters add column if not exists rely          jsonb not null default '{}'::jsonb; -- { kept, late, no_show, counted, partners, at }: moderators only
@@ -1120,6 +1122,19 @@ begin
   return jsonb_build_object('requests', reqs, 'asks', asks);
 end $$;
 
+-- The cron's purge of the function-owned tables (LK8, SPEC 3.6 step 6): running-late notes 30 days after they were sent, and
+-- presence rows not seen for 30 days (a member who comes back starts hidden again, as on day one). { late, presence }
+create or replace function lift_purge(p_rules jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a int; b int;
+begin
+  delete from session_late where at < now() - interval '30 days';
+  get diagnostics a = row_count;
+  delete from lifter_presence where seen_at < now() - interval '30 days';
+  get diagnostics b = row_count;
+  return jsonb_build_object('late', a, 'presence', b);
+end $$;
+
 -- One member blocks another (GC part D, slice G6). Silent: their connection ends (accepted → ended, pending → withdrawn),
 -- pending asks between them are withdrawn, every request or lock between them in a session not yet started ends with
 -- end_code 'blocked' and never late, and a private session left with nobody locked in is off.
@@ -1212,22 +1227,23 @@ revoke all on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(u
   lift_lock(uuid, uuid, uuid, jsonb), lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean), lift_call_off(uuid, uuid, text, jsonb),
   lift_edit(uuid, uuid, jsonb, jsonb), lift_checkin(uuid, uuid, boolean, jsonb), lift_late(uuid, uuid, int, jsonb),
   lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb),
-  lift_block(uuid, uuid)
+  lift_block(uuid, uuid), lift_purge(jsonb)
   from public, anon, authenticated;
 grant execute on function lift_blocked(uuid, uuid), lift_guard(uuid[]), lift_busy(uuid, timestamptz, uuid, int),
   lift_clear_offers(uuid, timestamptz, uuid, int), lift_post(uuid, jsonb, jsonb), lift_join(uuid, uuid, jsonb, timestamptz),
   lift_lock(uuid, uuid, uuid, jsonb), lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean), lift_call_off(uuid, uuid, text, jsonb),
   lift_edit(uuid, uuid, jsonb, jsonb), lift_checkin(uuid, uuid, boolean, jsonb), lift_late(uuid, uuid, int, jsonb),
   lift_ask(uuid, uuid, jsonb, jsonb), lift_ask_answer(uuid, uuid, text, jsonb, text), lift_sweep(uuid, jsonb), lift_release(uuid, jsonb),
-  lift_block(uuid, uuid)
+  lift_block(uuid, uuid), lift_purge(jsonb)
   to service_role;
 
--- ── hourly reminders (pg_cron + pg_net, as in Lumevina). scripts/setup-supabase.mjs schedules the block below as written.
--- It becomes '*/10 * * * *' (C16: requests close on the hour a member chose, held emails don't wait an hour) in the same
--- slice that teaches spotme-reminders the sweep and the 10-minute windows (LK8); until then the function's windows are hourly.
+-- ── the cron, every 10 minutes (pg_cron + pg_net, as in Lumevina; C16: requests close on the hour a member chose, held
+-- emails don't wait an hour, alerts go out 10 to 70 minutes after a post). scripts/setup-supabase.mjs schedules the block
+-- below as written. spotme-reminders runs its steps in order: sweep, gym alerts, reminders, reconcile, deliver held email,
+-- Shows up, key old typed gyms, late exits by Block, purge.
 -- Fill in the project ref and store CRON_KEY in Vault first:
 --   select vault.create_secret('<the same value as the CRON_KEY function secret>', 'spotme_cron_key');
--- select cron.schedule('spotme-reminders', '7 * * * *', $$
+-- select cron.schedule('spotme-reminders', '*/10 * * * *', $$
 --   select net.http_post(
 --     url := 'https://<project-ref>.supabase.co/functions/v1/spotme-reminders',
 --     headers := jsonb_build_object('Content-Type', 'application/json',

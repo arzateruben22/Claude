@@ -8,7 +8,8 @@
 //                                                                                     match { score, reason } from MY settings only: Best matches);
 //                                                                                     typed: gyms members typed in (open or last 30 days).
 //                                                                                     Private sessions never; partners = locked in only
-// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id?, usual_times?, asks_from?, tz?, onboarded? } → { me }
+// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id?, usual_times?, asks_from?, tz?, onboarded?,
+//        alerts_on?, quiet_start?, quiet_end? } → { me }                            (alerts: "tell me about new sessions at my gym", LK8)
 //                                                                                     member: the home gym goes through placeFrom
 //                                                                                     (a closed id only when unchanged); a new key
 //                                                                                     is one `place` call (1 per 10 min, the first
@@ -86,7 +87,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
+import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, whenFull, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
   noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
@@ -523,7 +524,7 @@ async function handle(req: Request): Promise<Response> {
     const o: any = OPEN_TO.find((x: any) => x.id === openTo);
     return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
   };
-  const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`;
+  const facts = (s: any) => `${s.focus} · ${whenFull(String(s.date).slice(0, 10), s.start_min, s.tz)} · ${s.gym}`;   // emails: the date and zone (scan #40)
   // an answer (yes, no, withdraw) the database refused, in SPEC 3.2's words; name: the other person's short name
   const answerSay = async (r: any, name: string) => {
     if (r.code === "busy") return busySay(r.with);
@@ -569,9 +570,11 @@ async function handle(req: Request): Promise<Response> {
       const no = needMe() ?? await slow("profile", 30, 60); if (no) return no;
       const patch: any = {};
       // my training settings (SPEC 4.6): only what was sent is checked and saved; a bad value refuses the whole save
-      const pref = checkPrefs({ usual_times: body.usual_times, asks_from: body.asks_from, tz: body.tz, onboarded: body.onboarded });
+      const pref = checkPrefs({ usual_times: body.usual_times, asks_from: body.asks_from, tz: body.tz, onboarded: body.onboarded,
+        alerts_on: body.alerts_on, quiet_start: body.quiet_start, quiet_end: body.quiet_end });
       if (!pref.ok) return say(pref.reason);
       const pv: any = pref.value;
+      for (const k of ["alerts_on", "quiet_start", "quiet_end"]) if (pv[k] !== undefined) patch[k] = pv[k];   // alerts (LK8)
       if (pv.usual_times) patch.usual_times = pv.usual_times;
       if (pv.asks_from) patch.asks_from = pv.asks_from;
       if (pv.tz) patch.tz = pv.tz;

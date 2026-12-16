@@ -93,6 +93,17 @@ export function instantIn(date, min, tz) {
 /** Minutes after midnight on the wall clock of a time zone (the viewer's own when tz is omitted). */
 export const minutesIn = (d, tz) => ((zoneMinutes(d, tz) % 1440) + 1440) % 1440;
 
+/** Minutes past midnight on that member's clock (only called with a known zone: see inQuietHours). */
+export const localMin = (now, tz) => minutesIn(new Date(typeof now === "number" || typeof now === "string" ? now : now.getTime()), tz);
+
+/** Quiet hours (SPEC 4.7): they wrap past midnight (10:00 PM to 7:00 AM is start 1320, end 420); start === end means never
+ *  quiet. An empty or unknown tz means never quiet: holding mail on UTC would run quiet hours backwards for most members. */
+export function inQuietHours(now, tz, start = 1320, end = 420) {
+  if (start === end || !validTz(tz)) return false;
+  const m = localMin(now, tz);
+  return start < end ? m >= start && m < end : m >= start || m < end;
+}
+
 const offsetAt = (t, tz) => zoneMinutes(t, tz) - Math.floor(t.getTime() / 6e4);
 
 /**
@@ -122,6 +133,18 @@ export function whenLabel(date, min, now = new Date(), tz, viewerTz) {
   const [y, m, d] = date.split("-").map(Number);
   const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   return `${day} · ${time}`;
+}
+
+/**
+ * "Tue, Dec 15 · 6:00 PM PST": the calendar date and the gym's zone, always (emails: read later, maybe in another zone, so
+ * never "Today" or "Tomorrow", scan #40, KNOWN #16). The zone is the gym's short name at that moment ("UTC", "GMT+1").
+ */
+export function whenFull(date, min, tz) {
+  const zone = validTz(tz) ? tz : "UTC";
+  const [y, m, d] = String(date).split("-").map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(instantIn(String(date), min, zone)).find((x) => x.type === "timeZoneName");
+  return `${day} · ${fmtTime(min)}${p ? ` ${p.value}` : ""}`;
 }
 
 /* ── input checks (the server runs the same ones; it never trusts the page) ── */
@@ -853,6 +876,17 @@ export function noticesFor(event, result, ctx = {}) {
     else if (result.now === "accepted") { add(other, "keep_yes", `${pair}:${at}`, null, ctx.me); add(ctx.me, "keep_yes", `${pair}:${at}`, null, other); }
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
+  } else if (event === "alert" && s) {
+    // a new session at my gym (LK8, SPEC 3.5): one a day per gym, on my own calendar day (the session's while my zone is
+    // unknown). ctx.to: [{ id, tz }] already through wantsAlert. The host's name and level; never the note
+    const day = (tz) => ymdIn(new Date(at * 1000), validTz(tz) ? tz : validTz(s.tz) ? s.tz : "UTC");
+    (ctx.to || []).forEach((m) => add(m.id, "gym_new", `${s.gym_key}:${day(m.tz)}`, s, s.host_id, { level: (ctx.levels || {})[s.host_id] ?? null }));
+  } else if (event === "soon" && s) {
+    // starts_soon (the cron): the host and the people locked in, once per person per start time (a moved session reminds
+    // again, scan #35/#74). host: am I hosting; with: the others' short names; waiting: requests still open (the host only)
+    const ids = [s.host_id, ...(ctx.locked || [])].filter(Boolean);
+    ids.forEach((id) => add(id, "starts_soon", `${sid}:${secs(s.starts_at)}`, s, s.host_id, {
+      host: id === s.host_id, with: ids.filter((x) => x !== id).map(nameOf).join(", "), waiting: id === s.host_id ? (ctx.waiting || 0) : 0 }));
   } else if (event === "sweep") {
     (result.requests || []).forEach((r) => { const x = (ctx.sessions || {})[r.session_id]; if (x) add(r.lifter_id, "request_closed", `${x.id}:${r.lifter_id}:${at}:timeout`, x, x.host_id, { why: "timeout" }); });
     (result.asks || []).forEach((a) => add(a.from_id, "ask_closed", `${a.id}`, null, a.to_id, { why: "expired" }));
@@ -864,8 +898,11 @@ const tail = (near) => (near > 0 ? ` ${near} more near your level.` : "");
 /** The line in Recently, from a notice's kind and facts (exact text in SPEC 3.4 and 2.1). near: other sessions near my
  *  level on the board (0 drops the "4 more near your level" tail). "" for kinds whose own card is the notice. */
 export function noticeLine(n, near = 0, now = new Date()) {
+  const f = (n && n.facts) || {};
+  return lineOf(n, near, f.date ? whenLabel(f.date, f.start_min ?? 0, now, f.tz || "UTC") : "");
+}
+function lineOf(n, near, when) {
   const f = (n && n.facts) || {}, name = f.name || "Member";
-  const when = f.date ? whenLabel(f.date, f.start_min ?? 0, now, f.tz || "UTC") : "";
   const reason = (CANCEL_REASONS.find((c) => c.id === f.reason) || {}).name;
   switch (n && n.kind) {
     case "joined": return `${name} joined your ${f.focus} session.`;
@@ -898,26 +935,51 @@ export function noticeLine(n, near = 0, now = new Date()) {
 }
 
 /** A notice's email: { subject, line, policy }. policy "never" means in-app only. */
-export function noticeEmail(n, now = new Date()) {
+export function noticeEmail(n) {
   const f = (n && n.facts) || {}, name = f.name || "Member", kind = n && n.kind;
   const policy = NOTICE_KINDS[kind] || "never";
-  const when = f.date ? whenLabel(f.date, f.start_min ?? 0, now, f.tz || "UTC") : "";
+  // always the date and the gym's zone: an email is read later, and maybe somewhere else (scan #40, KNOWN #16)
+  const when = f.date ? whenFull(f.date, f.start_min ?? 0, f.tz || "UTC") : "";
+  const stop = (t) => (t.endsWith(".") ? t : t + ".");   // "Hosted by Hana K." never gets a second full stop
+  const waiting = f.waiting > 0 ? ` ${f.waiting} ${f.waiting === 1 ? "person is" : "people are"} waiting for your answer.` : "";
   const lv = f.level ? ` (${(levelById(f.level) || {}).name || f.level})` : "";
   const subjects = {
     request_new: [`${name} wants to join your ${f.focus} session`, `${name}${lv} asked to join ${f.focus} · ${when} · ${f.gym}. Lock them in or pass before requests close, an hour before the start.`],
     joined: [`${name} joined your ${f.focus} session`, `${name}${lv} joined ${f.focus} · ${when} · ${f.gym}.${f.locked != null && f.wanted != null ? ` ${f.locked}/${f.wanted} locked in.` : ""}`],
     locked: [`Locked in: ${f.focus} with ${name}, ${when}`, `${name} locked you in for ${f.focus} · ${when} · ${f.gym}. Check in from 30 minutes before.`],
-    partner_out: [`${name} can't make ${f.focus}, ${when}`, noticeLine(n, 0, now)],
-    session_off: [f.why === "removed" ? `Session off: ${f.focus}, ${when}` : `Session off: ${f.focus} with ${name}`, noticeLine(n, 0, now)],
+    partner_out: [`${name} can't make ${f.focus}, ${when}`, lineOf(n, 0, when)],
+    session_off: [f.why === "removed" ? `Session off: ${f.focus}, ${when}` : `Session off: ${f.focus} with ${name}`, lineOf(n, 0, when)],
     late: [`${name} is running ${f.minutes} min late`, `${name} says ${f.minutes} minutes late for ${f.focus} · ${when} · ${f.gym}.`],
     ask_new: [`${name} asked you to train`, `${f.focus} · ${when} · ${f.gym}. Say yes and you're both locked in.`],
     ask_yes: [`Locked in: ${f.focus} with ${name}, ${when}`, `${name} said yes to ${f.focus} · ${when} · ${f.gym}. Check in from 30 minutes before.`],
-    starts_soon: [`Lifting ${when}: ${f.focus} at ${f.gym}`, `${f.focus} · ${when} · ${f.gym}. Check in from 30 minutes before.`],
+    starts_soon: [`Lifting ${when}: ${f.focus} at ${f.gym}`, `${f.focus} · ${when} · ${f.gym}. ${stop(f.host ? "You're hosting" : `Hosted by ${name}`)}${f.with ? ` ${stop(`Lifting with: ${f.with}`)}` : ""} Check in from 30 minutes before.${waiting}`],
     gym_new: [`New at ${f.gym}: ${f.focus}, ${when}`, `${name}${lv} posted ${f.focus} · ${when}.`],
   };
   const [subject, line] = policy === "never" || !subjects[kind] ? ["", ""] : subjects[kind];
   return { subject, line, policy: subject ? policy : "never" };
 }
+
+/**
+ * What happens to a notice's email for this member right now (SPEC 3.4): "send", "held" (a quiet kind inside their quiet
+ * hours: the cron sends it once they end), or "none" (in-app only: the kind is never emailed, no address, or emails off).
+ * m: { email, email_ok, tz, quiet_start, quiet_end }.
+ */
+export function mailPlan(n, m, now = new Date()) {
+  const policy = noticeEmail(n).policy;
+  if (policy === "never" || !m || !m.email || m.email_ok === false) return "none";
+  const start = Number.isInteger(m.quiet_start) ? m.quiet_start : 1320, end = Number.isInteger(m.quiet_end) ? m.quiet_end : 420;
+  return policy === "quiet" && inQuietHours(now, m.tz, start, end) ? "held" : "send";
+}
+
+/* ── alerts for new sessions at my gym (SPEC 3.5, GC Δ L9; the cron in spotme-reminders, and the demo's sample post) ── */
+/** A post alerts from 10 to 70 minutes after it went up (one taken down at once alerts nobody), from a host whose account
+ *  is a day old, to at most 200 members (the oldest first). */
+export const ALERT = { fromMin: 10, toMin: 70, hostHours: 24, max: 200 };
+/** Does this member hear about this session? Alerts on, same gym (equal, non-empty gym_key: two branches never match),
+ *  not banned, not the host, a level within one step (a member with no level yet isn't held back by it), and able to
+ *  join its group (sex is read on the server only). Blocks are checked by the caller. */
+export const wantsAlert = (m, s) => !!m && !!s && m.alerts_on === true && !m.banned_at && !m.banned && m.id !== s.host_id
+  && !!s.gym_key && m.home_gym_key === s.gym_key && (!m.level || isNear(s.level, m.level)) && canJoinOpenTo(s.open_to, m.sex ?? null);
 
 /** The Sessions badge: a number while something needs my answer ("9+" past nine), else a dot for unread news. */
 export function inboxBadge(counts) {

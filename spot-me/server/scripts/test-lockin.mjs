@@ -41,6 +41,8 @@ const call = async (action, body = {}, tok, fn = spotme) => {
   return { ...json, status: res.status, json };
 };
 let passed = 0;
+/** The cron's answer, cut to the two counts the older tests check (LK8 added swept, alerted, reconciled, emailed, …). */
+const rr = (r) => ({ reminded: r.reminded, refreshed: r.refreshed });
 const test = async (name, fn) => { try { await fn(); } finally { db.realTime(); } passed++; console.log("  ok  " + name); };
 
 await test("LS7.4 the mock clock: at pins it, tick moves it, realTime lets it go; inserts take their timestamps from it", async () => {
@@ -532,7 +534,7 @@ await test("LS7.2#13 only the host locks; the lock tells the requester and puts 
   assert.equal(rowOf(sid, B).status, "locked");
   const n = noticesTo(B, "locked");
   assert.equal(n.length, 1); assert.equal(n[0].ref, `${sid}:${B}:${Math.floor(Date.parse(rowOf(sid, B).requested_at) / 1000)}`);
-  assert.deepEqual(net.emails.map((m) => [m.to, m.subject]), [["ben@example.com", "Locked in: Legs with Ana R., Today 5:00 PM"]]);
+  assert.deepEqual(net.emails.map((m) => [m.to, m.subject]), [["ben@example.com", "Locked in: Legs with Ana R., Mon, May 3 · 5:00 PM UTC"]]);
   assert.equal((await call("board", {}, "tok-c")).sessions.find((x) => x.id === sid).partners[0].name, "Ben P.");
 });
 
@@ -719,7 +721,7 @@ await test("LK2b review scan#35 a lock ends, the session moves, a new partner lo
   const reminders = handlers[handlers.length - 1];
   const go = () => reminders(new Request("https://x", { method: "POST", headers: { "x-cron-key": env.CRON_KEY } })).then((r) => r.json());
   const sid = mk(A, 150); lockedRow(sid, B);
-  assert.deepEqual(await go(), { reminded: 2, refreshed: 0 });
+  assert.deepEqual(rr(await go()), { reminded: 2, refreshed: 0 });
   assert.equal((await call("cancel", { id: sid }, "tok-b")).status, 200);
   const s = db.tables.lift_sessions.find((x) => x.id === sid);
   const tomorrow = new Date(Date.parse(s.starts_at) + 864e5).toISOString().slice(0, 10);
@@ -728,9 +730,9 @@ await test("LK2b review scan#35 a lock ends, the session moves, a new partner lo
   assert.equal((await call("join", { id: sid }, "tok-c")).json.status, "requested");
   assert.equal((await call("lock", { id: sid, lifter: C }, "tok-a")).status, 200);
   db.tick(24 * 60); net.emails.length = 0;
-  assert.deepEqual(await go(), { reminded: 2, refreshed: 0 });
+  assert.deepEqual(rr(await go()), { reminded: 2, refreshed: 0 });
   assert.deepEqual(net.emails.map((m) => m.to).sort(), ["ana@example.com", "cal@example.com"]);
-  assert.deepEqual(await go(), { reminded: 0, refreshed: 0 }, "still once per person per start");
+  assert.deepEqual(rr(await go()), { reminded: 0, refreshed: 0 }, "still once per person per start");
 });
 
 await test("scan#35 a session with someone locked in can't move, so its one reminder per person is never stale", async () => {
@@ -2002,6 +2004,261 @@ await test("GC-S31 what thread, send, inbox, block and blocks answer holds no em
   const hits = walk(root).filter((f) => f.endsWith(".ts")).flatMap((f) => [...readFileSync(f, "utf8").matchAll(re)].map((m) => relative(root, f) + " " + m[1]));
   assert.deepEqual(hits, ["spotme/index.ts delete"], "only unblock's delete of the member's own row");
   assert.match(readFileSync(join(root, "spotme/index.ts"), "utf8"), /\.delete\(\)\.eq\("blocker_id", me\.id\)/);
+});
+
+
+/* ── alerts, quiet hours, email from notices, the 10-minute cron (SPEC 3.4-3.6, slice LK8) ── */
+const lk8Start = async () => {
+  await lockStart();
+  for (const t of ["lift_reports", "lift_blocks", "lift_messages", "lift_connections", "sent_messages", "session_late", "lifter_presence", "lift_reviews", "session_checkins"]) db.tables[t] = [];
+  for (const l of db.tables.lifters) Object.assign(l, { alerts_on: false, home_gym: "", home_gym_id: null, home_gym_key: "", tz: "", email_ok: true, quiet_start: 1320, quiet_end: 420, level: "intermediate", sex: null, shows_up: false, rely: {} });
+  env.RESEND_API_KEY = "re_test";
+};
+const fan = (id, o = {}) => Object.assign(lifterOf(id), { alerts_on: true, home_gym: "Iron Works", home_gym_key: "tx:iron works", ...o });
+const gymNew = (who) => noticesTo(who, "gym_new");
+const mailsTo = (addr) => net.emails.filter((m) => m.to === addr);
+
+await test("LS7.2#81 #97 a women-only post at Iron Works, 10 minutes on: only the near-level woman and the one who typed it differently hear it; not the far level, the host, a banned member or a man; not at 5 minutes; never the note", async () => {
+  await lk8Start();
+  lifterOf(A).sex = "female";
+  fan(B, { sex: "female" }); fan(C, { sex: "female", level: "beginner" }); fan(A, {}); fan(D, { sex: "female", banned_at: "2027-04-01T00:00:00.000Z" });
+  fan(E, { sex: "male" }); fan(W, { sex: "female", home_gym: "IRON  works" });
+  const sid = mk(A, 600, { open_to: "women", level: "advanced", note: "text me 555 0100", created_at: new Date(db.now() - 5 * 60000).toISOString() });
+  assert.equal((await cron()).alerted, 0, "5 minutes old: nobody yet (a post taken down at once alerts nobody)");
+  db.tick(6);
+  const r = await cron();
+  assert.equal(r.alerted, 2);
+  assert.deepEqual(db.tables.lift_notices.filter((x) => x.kind === "gym_new").map((x) => x.lifter_id).sort(), [B, W].sort());
+  const n = gymNew(B)[0];
+  assert.equal(n.ref, "tx:iron works:2027-05-03"); assert.equal(n.session_id, sid); assert.equal(n.actor_id, A);
+  assert.equal((await call("sessions", {}, "tok-b")).recent[0].line, "New at Iron Works: Ana R. · Legs · Today 10:00 PM.");
+  assert.ok(!JSON.stringify(gymNew(B)).includes("555") && !mailsTo("ben@example.com").some((m) => m.text.includes("555")), "the note never travels");
+  assert.match(mailsTo("ben@example.com")[0].subject, /^New at Iron Works: Legs, Mon, May 3 · 10:00 PM UTC$/, "quiet kind outside quiet hours (tz unknown: never quiet) goes at once");
+  assert.equal((await cron()).alerted, 0, "the next run: still once");
+});
+
+await test("LS7.2#97 a host whose account is 2 hours old, and a post called off at minute 3: no gym_new", async () => {
+  await lk8Start();
+  fan(B);
+  lifterOf(C).created_at = new Date(db.now() - 2 * 36e5).toISOString();
+  mk(C, 600, { created_at: new Date(db.now() - 15 * 60000).toISOString() });
+  mk(A, 900, { created_at: new Date(db.now() - 15 * 60000).toISOString(), status: "cancelled", cancel_code: "host" });
+  assert.equal((await cron()).alerted, 0);
+  assert.equal(gymNew(B).length, 0);
+});
+
+await test("LS7.2#82 GC-S7 one a day per gym: a second post at Iron Works the same day adds nothing; the next day one more; a member at the other branch of a chain never hears it", async () => {
+  await lk8Start();
+  fan(B, { home_gym: "Chain Gym · Irvine", home_gym_id: "gaaa1", home_gym_key: "id:gaaa1" });
+  fan(C, { home_gym: "Chain Gym · Tustin", home_gym_id: "gaaa2", home_gym_key: "id:gaaa2" });
+  const at = { gym: "Chain Gym · Irvine", gym_id: "gaaa1", gym_key: "id:gaaa1", created_at: new Date(db.now() - 15 * 60000).toISOString() };
+  mk(A, 600, at);
+  assert.equal((await cron()).alerted, 1);
+  mk(D, 700, { ...at, created_at: new Date(db.now() - 12 * 60000).toISOString() });
+  assert.equal((await cron()).alerted, 0, "same gym, same day");
+  assert.deepEqual([gymNew(B).length, gymNew(C).length], [1, 0], "the Tustin branch is another gym");
+  db.tick(24 * 60);
+  mk(E, 600, { ...at, created_at: new Date(db.now() - 15 * 60000).toISOString() });
+  assert.equal((await cron()).alerted, 1, "the next day");
+  assert.equal(gymNew(B).length, 2);
+});
+
+await test("LS7.2#83 #99 quiet hours: a request to a host in Los Angeles at 11:00 PM there is held; the cron at 7:01 AM sends it once; a second run sends nothing. At 3:00 PM there, and for a host whose zone is unknown, it goes at once", async () => {
+  await lk8Start();
+  db.at("2027-05-04T06:00:00.000Z");   // 11:00 PM in Los Angeles
+  Object.assign(lifterOf(A), { tz: "America/Los_Angeles" });
+  const sid = mk(A, 30 * 60);
+  assert.equal((await call("join", { id: sid }, "tok-b")).json.status, "requested");
+  assert.equal(noticesTo(A, "request_new").length, 1, "the card is there at once");
+  assert.equal(mailsTo("ana@example.com").length, 0, "held");
+  assert.equal(noticesTo(A, "request_new")[0].emailed_at, null);
+  assert.deepEqual([(await cron()).held, mailsTo("ana@example.com").length], [1, 0], "still quiet at 11 PM");
+  db.at("2027-05-04T14:01:00.000Z");   // 7:01 AM there
+  const r = await cron();
+  assert.equal(r.emailed, 1);
+  assert.deepEqual(mailsTo("ana@example.com").map((m) => m.subject), ["Ben P. wants to join your Legs session"]);
+  assert.match(mailsTo("ana@example.com")[0].text, /Wed, May 5 · 12:00 PM UTC/, "the date and the zone, never Tomorrow");
+  assert.equal((await cron()).emailed, 0, "once");
+  // 3:00 PM in Los Angeles (23:00 UTC), and a host with no zone at all: at once
+  await lk8Start();
+  db.at("2027-05-03T23:00:00.000Z");
+  Object.assign(lifterOf(A), { tz: "America/Los_Angeles" });
+  const s2 = mk(A, 600), s3 = mk(C, 600);
+  await call("join", { id: s2 }, "tok-b"); await call("join", { id: s3 }, "tok-b");
+  assert.equal(mailsTo("ana@example.com").length, 1, "3:00 PM there");
+  assert.equal(mailsTo("cal@example.com").length, 1, "an unknown zone is never quiet");
+});
+
+await test("LS7.2#83 (dropped) a held request that closes before the morning is never emailed", async () => {
+  await lk8Start();
+  db.at("2027-05-04T06:00:00.000Z");
+  lifterOf(A).tz = "America/Los_Angeles";
+  const sid = mk(A, 30 * 60);
+  await call("join", { id: sid }, "tok-b");
+  assert.equal((await call("cancel", { id: sid }, "tok-b")).status, 200, "Ben withdraws");
+  db.at("2027-05-04T14:01:00.000Z");
+  const r = await cron();
+  assert.equal(r.emailed, 0); assert.equal(mailsTo("ana@example.com").length, 0);
+  assert.ok(noticesTo(A, "request_new")[0].emailed_at, "stamped: never read again");
+});
+
+await test("LS7.2#84 at 11:00 PM in Los Angeles, Session off and Running late go at once (now kinds ignore quiet hours)", async () => {
+  await lk8Start();
+  db.at("2027-05-04T06:00:00.000Z");
+  for (const id of [A, B]) lifterOf(id).tz = "America/Los_Angeles";
+  const s1 = mk(A, 100); lockedRow(s1, B);
+  assert.equal((await call("late", { id: s1, minutes: 10 }, "tok-b")).status, 200);
+  assert.deepEqual(mailsTo("ana@example.com").map((m) => m.subject), ["Ben P. is running 10 min late"]);
+  const s2 = mk(C, 600); lockedRow(s2, B);
+  assert.equal((await call("delete", { id: s2 }, "tok-c")).status, 200);
+  assert.deepEqual(mailsTo("ben@example.com").map((m) => m.subject), ["Session off: Legs with Cal M."]);
+});
+
+await test("LS7.2#85 emails off, or no mail key: the in-app row is written, no email goes, and nothing is claimed without a key", async () => {
+  await lk8Start();
+  lifterOf(A).email_ok = false;
+  const s1 = mk(A, 600);
+  await call("join", { id: s1 }, "tok-b");
+  assert.equal(noticesTo(A, "request_new").length, 1); assert.equal(mailsTo("ana@example.com").length, 0);
+  env.RESEND_API_KEY = "";
+  try {
+    const s2 = mk(C, 600);
+    await call("join", { id: s2 }, "tok-b");
+    assert.equal(noticesTo(C, "request_new").length, 1); assert.equal(net.emails.length, 0);
+    assert.equal(noticesTo(C, "request_new")[0].emailed_at, null, "left for the day a key exists");
+    const r = await cron();
+    assert.deepEqual([r.emailed, r.held, net.emails.length], [0, 0, 0]);
+    assert.equal((await call("board", {}, "tok-c")).me.mail, false, "the page hides quiet hours");
+  } finally { env.RESEND_API_KEY = "re_test"; }
+  assert.equal((await call("board", {}, "tok-c")).me.mail, true);
+});
+
+await test("LS7.2#86 7.0 reminders row: a timed-out request and a session in 2 hours with one locked and one waiting; the cron twice: one request_closed; starts_soon to the host and the locked partner only, once, saying who's waiting", async () => {
+  await lk8Start();
+  const old = mk(C, 30); db.tables.lift_partners.push({ session_id: old, lifter_id: D, joined_at: new Date(db.now()).toISOString(), status: "requested", requested_at: new Date(db.now() - 36e5).toISOString(), locked_at: null, ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+  const sid = mk(A, 120, { partners_wanted: 2 }); lockedRow(sid, B);
+  await call("join", { id: sid }, "tok-e");
+  net.emails.length = 0;
+  const r1 = await cron(), r2 = await cron();
+  assert.deepEqual([r1.swept, r1.reminded, r2.swept, r2.reminded], [1, 2, 0, 0]);
+  assert.equal(noticesTo(D, "request_closed").length, 1);
+  assert.deepEqual(db.tables.lift_notices.filter((x) => x.kind === "starts_soon").map((x) => x.lifter_id).sort(), [A, B].sort());
+  assert.equal(noticesTo(E, "starts_soon").length, 0, "a waiting request is not a plan");
+  assert.match(mailsTo("ana@example.com").find((m) => /^Lifting/.test(m.subject)).text, /You(&#39;|')re hosting\. Lifting with: Ben P\. Check in from 30 minutes before\. 1 person is waiting for your answer\./);
+  assert.match(mailsTo("ben@example.com")[0].subject, /^Lifting Mon, May 3 · 2:00 PM UTC: Legs at Iron Works$/);
+});
+
+await test("LS7.2#87 #105 reconcile: a host's lock whose locked notice is missing gets it (once); an accepted ask, an instant join and a legacy row never get 'locked you in'", async () => {
+  await lk8Start();
+  const hostLock = mk(A, 600);
+  db.tables.lift_partners.push({ session_id: hostLock, lifter_id: B, joined_at: new Date(db.now() - 36e5).toISOString(), status: "locked", requested_at: new Date(db.now() - 36e5).toISOString(), locked_at: new Date(db.now() - 6e5).toISOString(), ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+  const instant = mk(C, 60, { instant: true }); lockedRow(instant, D);
+  const legacy = mk(W, 900); const t3 = new Date(db.now() - 3 * 36e5).toISOString();
+  db.tables.lift_partners.push({ session_id: legacy, lifter_id: E, joined_at: t3, status: "locked", requested_at: t3, locked_at: t3, ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+  const asked = mk(D, 1200, { visibility: "private", origin: "ask" });
+  db.tables.lift_partners.push({ session_id: asked, lifter_id: C, joined_at: t3, status: "locked", requested_at: t3, locked_at: new Date(db.now() - 6e5).toISOString(), ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+  db.tables.lift_asks.push({ id: "a5a5a5a5-0000-4000-8000-000000000001", from_id: C, to_id: D, gym: "Iron Works", gym_id: null, gym_key: "tx:iron works", date: "2027-05-04", start_min: 240, tz: "UTC",
+    starts_at: db.tables.lift_sessions.find((x) => x.id === asked).starts_at, focus: "Legs", status: "accepted", expires_at: new Date(db.now() + 864e5).toISOString(), session_id: asked,
+    created_at: t3, responded_at: new Date(db.now() - 6e5).toISOString() });
+  const r = await cron();
+  assert.equal(r.reconciled, 2);
+  assert.deepEqual(db.tables.lift_notices.filter((x) => x.kind === "locked").map((x) => [x.lifter_id, x.session_id]), [[B, hostLock]]);
+  assert.deepEqual(noticesTo(C).map((x) => x.kind).filter((k) => k !== "starts_soon"), ["ask_yes"], "the asker hears the yes, never 'locked you in'");
+  assert.equal((await cron()).reconciled, 0, "again: nothing new");
+});
+
+await test("LS7.2#87 reconcile: a partner's Can't make it with no partner_out (a crash after the write) is told to the host once; one that was told is left alone", async () => {
+  await lk8Start();
+  const s1 = mk(A, 600); lockedRow(s1, B);
+  assert.equal((await call("cancel", { id: s1 }, "tok-b")).status, 200);
+  assert.equal(noticesTo(A, "partner_out").length, 1);
+  assert.equal((await cron()).reconciled, 0, "told already");
+  db.tables.lift_notices = [];
+  assert.equal((await cron()).reconciled, 1);
+  assert.match(noticesTo(A, "partner_out")[0].facts.name, /^Ben P\.$/);
+  assert.equal((await cron()).reconciled, 0);
+});
+
+await test("LS7.2#88 the cron without its key: 401", async () => {
+  const res = await (globalThis.__reminders ?? (await cron(), globalThis.__reminders))(new Request("https://x", { method: "POST", headers: { "x-cron-key": "nope".repeat(8) } }));
+  assert.equal(res.status, 401);
+});
+
+await test("GC-S8 typed rows with no key: the cron keys every one (a listed name gets the id, refused text a typed key), the text unchanged; the next run reads none of them", async () => {
+  await lk8Start();
+  const ids = [mk(A, 600, { gym: "LA Fitness", gym_key: "" }), mk(C, 600, { gym: "Tustin Fitness, 17602 17th St", gym_key: "" }), mk(D, 600, { gym: "Garage Gym Ridge", gym_key: "" })];
+  const r = await cron();
+  assert.equal(r.keyed, 3);
+  const rows = ids.map((id) => db.tables.lift_sessions.find((x) => x.id === id));
+  assert.deepEqual(rows.map((x) => x.gym), ["LA Fitness", "Tustin Fitness, 17602 17th St", "Garage Gym Ridge"], "text unchanged");
+  assert.ok(rows.every((x) => /^(tx:.+|id:g[0-9a-z]{4})$/.test(x.gym_key)), JSON.stringify(rows.map((x) => x.gym_key)));
+  assert.equal(rows[2].gym_key, "tx:garage ridge"); assert.equal(rows[2].gym_id, null);
+  assert.equal((await cron()).keyed, 0);
+});
+
+await test("GC-S38 a member whose Block ends a lock less than 2 hours before the start three times in 30 days: one moderator item, filed as automatic; the hosts' notices are the usual partner_out (never who blocked), no late mark", async () => {
+  await lk8Start();
+  lifterOf(W).role = "moderator";
+  for (const host of [A, C, D]) { const sid = mk(host, 90); lockedRow(sid, B); }
+  const far = mk(E, 600); lockedRow(far, B);   // more than 2 hours ahead: not counted
+  for (const id of [A, C]) assert.equal((await call("block", { id: B }, `tok-${id === A ? "a" : "c"}`)).status, 200);
+  assert.equal((await cron()).flagged, 0, "two");
+  assert.equal((await call("block", { id: E }, "tok-b")).status, 200);
+  assert.equal((await cron()).flagged, 0, "B blocking E released a lock 10 hours ahead");
+  assert.equal((await call("block", { id: B }, "tok-d")).status, 200);
+  assert.equal((await cron()).flagged, 0, "three blockers, one each: nobody did it three times");
+  // now B blocks three hosts of locks that start within 2 hours
+  await lk8Start();
+  lifterOf(W).role = "moderator";
+  const hosts = [A, C, D];
+  for (const host of hosts) { const sid = mk(host, 90); lockedRow(sid, B); }
+  for (const host of hosts) assert.equal((await call("block", { id: host }, "tok-b")).status, 200);
+  assert.equal((await cron()).flagged, 1);
+  assert.equal((await cron()).flagged, 0, "once");
+  const q = await call("mod_reports", {}, "tok-w", train);
+  const item = q.reports.find((x) => x.subject && x.subject.member.id === B);
+  assert.equal(item.reason, "Late exits by Block"); assert.equal(item.reporter.name, "Spot Me (automatic)");
+  for (const host of hosts) {
+    assert.deepEqual(noticesTo(host).map((x) => x.kind), ["partner_out"], "told the usual way");
+    assert.equal(noticesTo(host)[0].actor_id, null, "and never who blocked");
+  }
+  assert.ok(db.tables.lift_partners.filter((p) => p.lifter_id === B).every((p) => p.late_cancel === false), "no late mark");
+});
+
+await test("GC 6 chat purge: session chat between two people who didn't keep each other goes 30 days after the session; kept while a report is open, or between partners; LS 3.6 purge: running-late notes and presence after 30 days, notices after 60", async () => {
+  await lk8Start();
+  const s1 = mk(A, 60), s2 = mk(C, 60), s3 = mk(D, 60);
+  lockedRow(s1, B); lockedRow(s2, B); lockedRow(s3, E);
+  const msg = (from, to, sid) => db.tables.lift_messages.push({ id: crypto.randomUUID(), sender_id: from, recipient_id: to, body: "On my way.", quick: "on_way", session_id: sid, read_at: null, created_at: new Date(db.now()).toISOString() });
+  msg(B, A, s1); msg(A, B, s1); msg(B, C, s2); msg(E, D, s3);
+  db.tables.lift_reports.push({ id: crypto.randomUUID(), reporter_id: C, subject_type: "message", subject_id: db.tables.lift_messages[2].id, reason: "Spam or fake", status: "open", details: "", created_at: new Date(db.now()).toISOString() });
+  db.tables.lift_connections.push({ requester_id: D, addressee_id: E, status: "accepted", note: "", session_id: s3, created_at: new Date(db.now()).toISOString(), responded_at: null, ended_at: null });
+  db.tables.session_late.push({ session_id: s1, lifter_id: B, minutes: 5, sent: 1, at: new Date(db.now()).toISOString() });
+  db.tables.lifter_presence.push({ lifter_id: B, seen_at: new Date(db.now()).toISOString(), hidden: true, picked: false, gym: "", gym_id: null, gym_key: "", gym_until: null, spot_until: null, beats: 0, beats_from: new Date(db.now()).toISOString() });
+  db.tables.lift_notices.push({ id: 999001, lifter_id: A, kind: "here", ref: "old", session_id: null, actor_id: null, facts: {}, created_at: new Date(db.now()).toISOString(), read_at: null, emailed_at: null });
+  db.tick(29 * 1440);
+  await cron();
+  assert.equal(db.tables.lift_messages.length, 4, "29 days: everything stays");
+  db.tick(2 * 1440);
+  const r = await cron();
+  assert.deepEqual(db.tables.lift_messages.map((m) => m.session_id).sort(), [s2, s3].sort(), "the reported chat and the partners' stay");
+  assert.equal(db.tables.session_late.length, 0); assert.equal(db.tables.lifter_presence.length, 0);
+  assert.ok(db.tables.lift_notices.some((x) => x.id === 999001), "a notice stays 60 days");
+  assert.ok(r.purged >= 4);
+  db.tick(30 * 1440);
+  await cron();
+  assert.ok(!db.tables.lift_notices.some((x) => x.id === 999001), "and goes after");
+});
+
+await test("LK8 profile_save: alerts on and quiet hours are saved and come back on me; a bad value refuses the whole save", async () => {
+  await lk8Start();
+  const r = await call("profile_save", { alerts_on: true, quiet_start: 1380, quiet_end: 360 }, "tok-b");
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([r.me.alerts_on, r.me.quiet_start, r.me.quiet_end, r.me.mail], [true, 1380, 360, true]);
+  for (const bad of [{ alerts_on: "yes" }, { quiet_start: 1440 }, { quiet_end: 7.5 }, { alerts_on: false, quiet_start: -1 }]) {
+    assert.equal((await call("profile_save", bad, "tok-b")).status, 400, JSON.stringify(bad));
+  }
+  assert.equal(lifterOf(B).alerts_on, true, "nothing saved by a refused one");
 });
 
 console.log(`lock-in: ${passed} tests passed`);

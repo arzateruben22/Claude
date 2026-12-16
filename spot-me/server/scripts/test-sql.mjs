@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftCheckin, liftLate, liftBlock, liftAsk, liftAskAnswer } from "../../js/lockin.js";
+import { presencePulse, liftBusy, liftClearOffers, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftCheckin, liftLate, liftBlock, liftAsk, liftAskAnswer, liftPurge } from "../../js/lockin.js";
 import { lockRules } from "../../js/levels.js";
 
 let PGlite;
@@ -39,7 +39,7 @@ const LIFT_FUNCTIONS = ["lift_rule(jsonb, text, int)", "presence_pulse(uuid, tex
   "lift_join(uuid, uuid, jsonb, timestamptz)", "lift_lock(uuid, uuid, uuid, jsonb)", "lift_drop(uuid, uuid, uuid, text, text, jsonb, boolean)",
   "lift_call_off(uuid, uuid, text, jsonb)", "lift_edit(uuid, uuid, jsonb, jsonb)", "lift_checkin(uuid, uuid, boolean, jsonb)",
   "lift_late(uuid, uuid, int, jsonb)", "lift_ask(uuid, uuid, jsonb, jsonb)", "lift_ask_answer(uuid, uuid, text, jsonb, text)",
-  "lift_sweep(uuid, jsonb)", "lift_release(uuid, jsonb)", "lift_block(uuid, uuid)"];
+  "lift_sweep(uuid, jsonb)", "lift_release(uuid, jsonb)", "lift_block(uuid, uuid)", "lift_purge(jsonb)"];
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("  ok  " + name); };
@@ -1371,6 +1371,33 @@ await test("GC-Q4 lift_blocks has RLS and no grants for the API roles; anon and 
     for (const priv of ["select", "insert", "update", "delete"]) assert.equal((await rows(db, `select has_table_privilege('${role}', 'lift_blocks', '${priv}') as ok`))[0].ok, false, `${role} ${priv}`);
     assert.equal((await rows(db, `select has_function_privilege('${role}', 'lift_block(uuid, uuid)', 'execute') as ok`))[0].ok, false);
   }
+});
+
+
+await test("LK8 lift_purge: running-late notes and presence rows older than 30 days go, newer ones stay; again purges nothing; the twin answers the same and leaves the same rows. The alerts index is partial", async () => {
+  const pg = await fresh(); await pg.exec(schema);
+  const [A, B, C] = [await member(pg), await member(pg), await member(pg)];
+  const at = (days) => new Date(Date.now() - days * 864e5).toISOString();
+  const S = "33333333-0000-4000-8000-000000000001";
+  await pg.query("insert into lift_sessions (id, host_id, level, gym, gym_key, date, start_min, tz, starts_at, focus, partners_wanted) values ($1, $2, 'beginner', 'Forge', 'tx:forge', $3, 600, 'UTC', $4, 'Legs', 2)", [S, A, at(40).slice(0, 10), at(40)]);
+  const store = { sessions: [], partners: [], asks: [], blocks: [], presence: [], checkins: [], late: [], lifter: () => null, newId: () => null };
+  for (const [who, days] of [[B, 31], [C, 29]]) {
+    await pg.query("insert into session_late (session_id, lifter_id, minutes, sent, at) values ($1, $2, 5, 1, $3)", [S, who, at(days)]);
+    store.late.push({ session_id: S, lifter_id: who, minutes: 5, sent: 1, at: at(days) });
+  }
+  for (const [who, days] of [[A, 45], [B, 2]]) {
+    await pg.query("insert into lifter_presence (lifter_id, seen_at) values ($1, $2)", [who, at(days)]);
+    store.presence.push({ lifter_id: who, seen_at: at(days) });
+  }
+  const [{ r }] = await rows(pg, "select lift_purge('{}'::jsonb) as r");
+  assert.deepEqual(r, { late: 1, presence: 1 });
+  assert.deepEqual(liftPurge(store, Date.now()), r, "the twin answers the same");
+  assert.deepEqual((await rows(pg, "select lifter_id from session_late")).map((x) => x.lifter_id), store.late.map((x) => x.lifter_id));
+  assert.deepEqual((await rows(pg, "select lifter_id from lifter_presence")).map((x) => x.lifter_id), store.presence.map((x) => x.lifter_id));
+  assert.deepEqual((await rows(pg, "select lift_purge('{}'::jsonb) as r"))[0].r, { late: 0, presence: 0 });
+  const [{ def }] = await rows(pg, "select indexdef as def from pg_indexes where indexname = 'lifters_home_gym'");
+  assert.match(def, /WHERE \(alerts_on AND \(home_gym_key <> ''::text\)\)/);
+  assert.match(schema, /cron\.schedule\('spotme-reminders', '\*\/10 \* \* \* \*'/, "the cron runs every 10 minutes (C16)");
 });
 
 console.log(`sql: ${passed} checks passed`);

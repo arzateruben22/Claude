@@ -712,7 +712,9 @@ async function handle(req: Request): Promise<Response> {
         }
         out.push({ id: r.id, kind: r.subject_type, reason: r.reason, text: r.details ?? "", at: r.created_at,
           count: reports.filter((x: any) => x.subject_type === r.subject_type && x.subject_id === r.subject_id).length,
-          reporter: who.get(r.reporter_id) ? pub(who.get(r.reporter_id)) : { id: r.reporter_id, name: "Member" }, subject });
+          // the cron's own items (late exits by Block, LK8) are filed under the member themselves: say who really added them
+          reporter: r.reporter_id === r.subject_id && r.subject_type === "lifter" ? { id: r.reporter_id, name: "Spot Me (automatic)" }
+            : who.get(r.reporter_id) ? pub(who.get(r.reporter_id)) : { id: r.reporter_id, name: "Member" }, subject });
       }
       return json({ reports: out });
     }
