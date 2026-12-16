@@ -4,7 +4,7 @@
 <rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
 <path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
 <ellipse cx="128" cy="198" rx="60" ry="8" fill="#06241B" opacity=".35"/>
-<g transform="translate(122 116) rotate(-28) scale(1.12)" stroke="#06241B" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(122 116) rotate(-28) scale(1.1)" stroke="#06241B" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
 <path d="M72-36l12-9M74-16h17M72 4l12 9" fill="none" stroke="#F4F4F0" stroke-width="5"/>
 <path d="M-170-14L-34-18Q-26-26-14-24H52Q60-24 60-16T52-8H16Q24-8 24 0T16 8Q22 9 22 16T14 23Q19 25 18 30T8 36H-18Q-28 34-32 24L-170 24Z" fill="#F4F4F0"/>
 <path d="M-168 14L-36 15Q-31 29-18 30H8Q14 30 17 33Q14 36 8 36H-18Q-28 34-32 24L-168 24Z" fill="#C3CCC7" stroke="none"/>
