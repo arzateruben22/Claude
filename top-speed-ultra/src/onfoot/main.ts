@@ -822,6 +822,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
     else { const c = player.camera(camera); hideAvatar = c.hide; }
     embed?.crossing?.walk(camera, lot.door, dt);
+    person?.signature?.(!hideAvatar && !player.seat && player.view === 'third');
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
     // what you hold, in the corner of the first-person view; and the light on it (the string lights after dark,

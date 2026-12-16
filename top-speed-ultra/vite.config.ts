@@ -16,7 +16,7 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 4000,
-    assetsInlineLimit: 0,
+    assetsInlineLimit: (file) => /\/(black-crown|muse-bow)\.glb$/.test(file),
     modulePreload: false,
     rollupOptions: { output: { manualChunks: undefined } },
   },

@@ -12,6 +12,8 @@ import { lodMaterial } from '../people/lod';
 import type { Person } from '../people/person';
 import type { PersonOptions } from '../people/params';
 import { LOOKS } from './spec';
+import { fitted } from '../../ultra/wardrobe/fit';
+import { signature } from '../../ultra/wardrobe/signature';
 import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V } from './faces';
 
@@ -33,7 +35,9 @@ const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return (
 
 export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const t0 = performance.now();
-  const L = LOOKS[id], y = layout(L), rig = blockyRig(L, y), uni = uniformOf(o);
+  const uni = uniformOf(o), preview = !!o.wardrobePreview;
+  const L = fitted(LOOKS[id],uni ? undefined : o.wardrobe), y = layout(L), rig = blockyRig(L, y);
+  const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
   const group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`;
@@ -49,7 +53,9 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
 
   const buildLod = (n: 0 | 1 | 2) => {
     const t1 = performance.now();
-    const mb = buildFigure(L, y, n, uni);
+    const mb = buildFigure(L, y, n, uni, preview && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const effect = effects[n] = signature(mb,L,y,preview,n);
+    if (effect) group.userData.signature = effect.effect;
     const g = mb.build();
     const mat = lodMaterial();
     mat.map = faceAtlas(atlasSpecs());
@@ -106,6 +112,14 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       face(dt);
+    },
+    signature(visible,elapsedMs) {
+      for (let n=0;n<effects.length;n++) {
+        const effect = effects[n], g = faces[n]?.mesh.geometry;
+        if (!g || !effect) continue;
+        g.setDrawRange(0,visible ? Infinity : effect.start);
+        if (elapsedMs !== undefined && n===lod) effect.reveal(g,elapsedMs);
+      }
     },
     setLod(n) {
       if (n === lod) return;

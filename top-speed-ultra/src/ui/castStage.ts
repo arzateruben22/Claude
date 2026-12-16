@@ -4,12 +4,13 @@
 // Phone-cheap: the patio-distance body (LOD 1, one draw call) shows at once; the close-up body (LOD 0, the builder's
 // phone quality) replaces it a moment later. One renderer, one person at a time; the previous one is disposed.
 import * as THREE from 'three';
+import { saved, type Selection } from '../ultra/wardrobe/outfits';
 import { buildPerson, Person } from '../onfoot/people';
 import { castPerson, crowdPerson, CastId, CAST_IDS, CAST, CAST_PACK, CROWD_CAST } from '../onfoot/cast';
 import { packUnlocked, packOwned, packTestOffered, packOffer } from '../game/castPack';
 import { saleState, skuById, forSale } from '../store/catalog';
 
-export interface Stage { show(id: CastId): void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null } }
+export interface Stage { show(id: CastId, selection?:Selection): void; skip():void; rotate():void; dispose(): void; readonly state: { id: string | null; lod: number; tris: number; ms: number; turn: number; hold: number | null; settled:boolean; effect:string } }
 
 export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' = 'phone'): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -34,11 +35,13 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
   });
   // (turn: the turntable's angle in radians, 0 = facing the camera; hold: a test sets it to stop the turntable at that
   // angle, null turns as usual. The picker's regression grab uses both)
-  const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null };
+  const state = { id: null as string | null, lod: -1, tris: 0, ms: 0, turn: 0, hold: null as number | null, settled:true, effect:'' };
   let person: Person | null = null, raf = 0, last = performance.now(), upgrade = 0, dead = false;
   // reduced motion: the character stands still, three-quarter on, instead of turning
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let lookKey = '', cue = 0, preview = false;
+  const skip = () => { state.settled = true; person?.signature?.(true,1200); };
   const size = () => {
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 400;
     renderer.setSize(w, h, false);
@@ -52,24 +55,38 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     // smoothing gain 1 - exp(-dt * 22) into a large negative number, so the morph weights blew up: the mouth opened on the
     // teeth and the face folded away behind the hair for the next few seconds (the judges' picker frame at 390x844)
     const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
-    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still) turn.rotation.y += dt * 0.5;
+    if (state.hold !== null) turn.rotation.y = state.hold; else if (!still && !preview) turn.rotation.y += dt * 0.5;
     state.turn = turn.rotation.y % (2 * Math.PI);
-    person?.update(dt);
+    if (!still) person?.update(dt);
+    if (!state.settled) {
+      const ms = Math.max(0,t-cue);
+      if (ms >= 1200) skip(); else person?.signature?.(true,ms);
+    }
     renderer.render(scene, camera);
   };
-  const show = (id: CastId) => {
-    if (state.id === id) return;
+  const show = (id: CastId, selection?:Selection) => {
+    const wardrobe = selection ?? saved(id);
+    const key = JSON.stringify([id,!!selection,wardrobe]);
+    if (key === lookKey) return;
+    const replay = !preview || state.id !== id || !state.effect || state.effect !== wardrobe.fits.top;
+    lookKey = key; preview = !!selection;
+    size();
     clearTimeout(upgrade);
     if (person) { turn.remove(person.group); person.dispose(); person = null; }
     const t0 = performance.now();
-    const p = buildPerson({ ...castPerson(id), quality, lod: 1 });
+    const p = buildPerson({ ...castPerson(id), quality, lod: 1, wardrobe, wardrobePreview:preview });
     opaque(p);
     p.play('idle');
     turn.add(p.group); person = p;
+    state.effect = p.group.userData.signature ?? '';
+    state.settled = still || !preview || !state.effect || !replay;
+    cue = performance.now();
+    if (!state.settled) p.signature?.(true,0);
     turn.rotation.y = 0.45;            // a new pick starts facing you, three-quarter on
     // (2026-12-07) a blocky figure's hair and cap stand up to a tenth above its height: framed with them
     const h = p.options.body.height * (p.group.userData.blocky ? 1.08 : 1);
-    camera.position.set(0, h * 0.62, h * 2.35); camera.lookAt(0, h * 0.52, 0);
+    const cap = state.effect ? 1.13 : 1;
+    camera.position.set(0, h * 0.62 * cap, h * 2.35 * cap); camera.lookAt(0, h * 0.52 * cap, 0);
     Object.assign(state, { id, lod: 1, tris: p.stats().tris, ms: Math.round(performance.now() - t0) });
     // the close-up body a moment later (it takes a few seconds on a phone: the patio body stays up meanwhile)
     upgrade = window.setTimeout(() => {
@@ -84,7 +101,7 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
   addEventListener('resize', size);
   raf = requestAnimationFrame(frame);
   return {
-    show, state,
+    show, state, skip, rotate() { turn.rotation.y += Math.PI / 2; },
     dispose() {
       dead = true; cancelAnimationFrame(raf); clearTimeout(upgrade); removeEventListener('resize', size);
       if (person) person.dispose();

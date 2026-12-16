@@ -22,6 +22,8 @@ export interface Build {
 }
 export type ShoeKind = 'sneakers' | 'chunky' | 'oxfords' | 'slides' | 'blockHeels' | 'stilettos';
 export interface Look {
+  pieces?: Partial<Record<'top' | 'bottom' | 'shoes' | 'gloves',string>>;
+  gloves?: number;
   id: FaceId;
   skin: number;
   build: Build;

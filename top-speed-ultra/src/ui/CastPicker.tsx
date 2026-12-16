@@ -15,6 +15,9 @@ import { packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter 
 import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
 import { DEFAULT_CHARACTER } from '../game/settings';
+import { onUltra } from '../ultra/bridge';
+import { change, defaults, firstFit, saved, wardrobeKey, SLOTS, LOOKS, type Outfit, type Selection } from '../ultra/wardrobe/outfits';
+import { Wardrobe } from './Wardrobe';
 import type { Stage } from './castStage';
 // (the app build hides the pack while it is coming soon: src/platform.ts SHOW_COMING_SOON)
 import { SHOW_COMING_SOON } from '../platform';
@@ -31,11 +34,29 @@ export const PORTRAITS: Record<CastId, string> = { 'mateo-reyes': mateo, 'danny-
 
 declare global { interface Window { __castStage?: Stage['state'] } }
 
-export function CastPicker({ settings, update, onClose }: { settings: Settings; update: (p: Partial<Settings>) => void; onClose: () => void }) {
+export function CastPicker({ settings, update, onClose, preview }: { preview?:Outfit; settings: Settings; update: (p: Partial<Settings>) => void; onClose: () => void }) {
   const unlocked = packUnlocked(settings), owned = packOwned(), testOffered = packTestOffered(), offer = packOffer();
   const chosen = playableCharacter(settings);
   const closest = closestCharacter(settings.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, settings.skin))]);
   const [sel, setSel] = useState<CastId>(chosen?.id ?? closest);
+  const [draft,show] = useState<Selection | undefined>(() => preview ? change(defaults(),preview,firstFit(sel)) : undefined);
+  const [revision,bump] = useState(0);
+  const [showSkip,setShowSkip] = useState(false);
+  useEffect(()=>{
+    if (!draft?.fits.top || matchMedia('(prefers-reduced-motion: reduce)').matches) { setShowSkip(false); return; }
+    setShowSkip(true);
+    const timer = window.setTimeout(()=>setShowSkip(false),1200);
+    return ()=>clearTimeout(timer);
+  },[draft?.fits.top]);
+  const live = useRef({sel,draft});
+  live.current = {sel,draft};
+  useEffect(()=>{
+    let account = wardrobeKey();
+    return onUltra(()=>{
+      if (account !== wardrobeKey()) { account = wardrobeKey(); show(undefined); }
+      bump(n=>n+1);
+    });
+  },[]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const [err, setErr] = useState('');
@@ -44,24 +65,34 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
     const quality = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'high';
     import('./castStage').then(({ castStage }) => {
       if (dead || !canvas.current) return;
-      try { stage.current = castStage(canvas.current, quality); stage.current.show(sel); window.__castStage = stage.current.state; } catch (e) { setErr(String((e as Error)?.message ?? e)); }
+      try { stage.current = castStage(canvas.current, quality); stage.current.show(live.current.sel,live.current.draft); window.__castStage = stage.current.state; } catch (e) { setErr(String((e as Error)?.message ?? e)); }
     }, (e) => setErr(String(e)));
     return () => { dead = true; stage.current?.dispose(); stage.current = null; delete window.__castStage; };
     // (the stage is made once; show() follows the selection below)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { stage.current?.show(sel); }, [sel]);
+  useEffect(() => { stage.current?.show(sel,draft); }, [sel,draft,revision]);
+  useEffect(() => {
+    const panel = canvas.current?.closest('.panel');
+    if (panel) panel.scrollTop = 0;
+  },[!!draft]);
   const c = castById(sel)!;
   const locked = c.unlock === 'pack' && !unlocked;
   const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
-    <h2>Character</h2>
-    {SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>}
-    <div className="cast-pick">
+    <h2>{draft ? 'Wardrobe' : 'Character'}</h2>
+    {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
+    <div className={draft?'cast-pick fitting':'cast-pick'}>
       <figure className="cast-stage">
         <canvas ref={canvas} aria-label={`${c.name}, turning`} />
-        <figcaption><b>{c.name}</b><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>{err && <span className="fine">The 3D view couldn't start here ({err}).</span>}</figcaption>
+        <figcaption><b>{c.name}</b>{draft ? <>
+          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} · {draft.fits[s]??LOOKS[key].name}</span>; })}
+          <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
+          {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
+        </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
+          <button id="wardrobe-open" type="button" className="btn" onClick={()=>show(saved(sel))}>Wardrobe</button></>}{err && <span className="fine">The 3D view couldn't start here ({err}).</span>}</figcaption>
       </figure>
+      {draft ? <Wardrobe id={sel} initial={preview} locked={locked} selection={draft} show={show} close={()=>preview?onClose():show(undefined)} /> : <>
       <div className="cast-grid" role="radiogroup" aria-label="Character">
         {CAST.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} className={'cast-card' + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
@@ -95,11 +126,14 @@ export function CastPicker({ settings, update, onClose }: { settings: Settings; 
           <p className="fine">Test build only. This switch lets you play the two and drive the pack's car now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
         </>}
       </section> : null}
+      </>}
     </div>
+    {!draft && <>
     <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
     <div className="row">
       <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
       <button className="btn" onClick={onClose}>Back</button>
     </div>
+    </>}
   </>;
 }

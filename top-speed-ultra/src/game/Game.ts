@@ -69,6 +69,8 @@ import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 import { IOS_APP } from '../platform';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
+import { onUltra } from '../ultra/bridge';
+import { saved as savedOutfit } from '../ultra/wardrobe/outfits';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Score } from './audio/Score';
@@ -694,6 +696,7 @@ export class Game {
   // the profile's credits (the one currency, shown as cash): earned only, never sold.
   readonly progress = new Progress((() => { try { return localStorage; } catch { return null; } })(),
     { cash: () => this.profile.p.credits, add: (n) => { this.profile.p.credits = Math.max(0, this.profile.p.credits + n); } }, Date.now, this.profile.p.vehicles);
+  private offWardrobe: () => void = () => {};
   private offStore: () => void = () => {};
   // the abilities (owner, 2026-12-06): no driver or character gives one; Pursuit's pickups do (pickups.ts). `held` is the
   // item in hand (one at a time), `fx` the effects running (each on its own clock, no cooldown)
@@ -782,6 +785,7 @@ export class Game {
     this.applyCarChoice();
     // a store paint equipped or no longer owned; a store car bought, restored on sign-in, refunded or signed out (the
     // car you drive changes on the menu at once, and mid-run at the next start, like the garage)
+    this.offWardrobe = onUltra(() => this.configureCar());
     this.offStore = onStoreChange(() => { setFounderSerial(serialOf('plaque-founder-edition')); if (this.syncStoreCars() && this.attract) this.applyCarChoice(); else this.configureCar(); });
     this.syncAtmosphere(true);         // the menu opens in the car's atmosphere, no fade from the settings' sky
     this.input = new Input(canvas);
@@ -1848,6 +1852,7 @@ export class Game {
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
+      wardrobe: savedOutfit(playableCharacter(s)?.id ?? 'marcus-bell'),
       character: playableCharacter(s)?.id ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
     });
     this.style?.restyle(this.car.root);
@@ -4858,6 +4863,7 @@ export class Game {
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);
+    this.offWardrobe();
     this.offStore();
     removeEventListener('resize', this.onResize);
     this.resizeObs?.disconnect();

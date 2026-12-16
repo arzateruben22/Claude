@@ -1,0 +1,164 @@
+// CPU contract and mesh tests. No browser or standalone venue build required.
+import { build } from 'esbuild';
+import assert from 'node:assert/strict';
+const {outputFiles:[js]} = await build({
+  bundle:true,write:false,platform:'node',format:'cjs',loader:{'.webp':'dataurl','.glb':'dataurl'},
+  stdin:{resolveDir:process.cwd(),contents:`
+    export * from './src/ultra/wardrobe/outfits';
+    export * from './src/ultra/wardrobe/fit';
+    export {pose} from './src/ultra/wardrobe/signature';
+    export {LOOKS as base} from './src/onfoot/blocky/spec';
+    export {B} from './src/onfoot/people/body';
+    export {armLookOf} from './src/onfoot/blocky/arms';
+    export {buildBlocky} from './src/onfoot/blocky/person';
+    export {castPerson} from './src/onfoot/cast';
+    export {installUltra} from './src/ultra/bridge';
+  `},
+});
+const store = new Map();
+globalThis.matchMedia = () => ({matches:false});
+globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+const mod = {};
+new Function('module',js.text)(mod);
+const {IDS,CROWN,RIGS,base,B,change,defaults,resolve,equip,saved,firstFit,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
+assert.equal(IDS.length,6);
+assert.deepEqual(Object.keys(RIGS).sort(),Object.keys(base).sort());
+assert.equal(Object.keys(base).length,8);
+let owned = [];
+installUltra(()=>({owned,equipped:{}}));
+const legacy = 'oc.wardrobe.v1', id='jas-cruz', old = {slots:{top:CROWN}};
+store.set(legacy,JSON.stringify({[id]:old,untouched:{x:2}}));
+const missing = change(defaults(),CROWN,'muse');
+assert(resolve(id,missing,true));
+assert(!resolve(id,missing));
+assert(!await equip(id,missing));
+assert.deepEqual(saved(id),defaults());
+owned = [CROWN];
+assert.equal(firstFit(id),'muse');
+assert.equal(saved(id).fits.top,'classic');
+assert.equal(JSON.parse(store.get(legacy))[id].fits.top,'classic');
+const mixed = change(missing,CROWN,'classic','bottom');
+assert(await equip(id,mixed));
+assert.equal(saved(id).fits.bottom,'classic');
+assert.deepEqual(JSON.parse(store.get(legacy)).untouched,{x:2});
+assert.equal(resolve(id,mixed).top,'muse_ivory_jacket');
+assert.equal(resolve(id,mixed).bottom,'onyx_trousers');
+for (const bad of [{slots:{gloves:CROWN},fits:{gloves:'muse'}},{slots:{top:CROWN},fits:{top:'unknown'}},{slots:{},fits:{top:'muse'}},{slots:{top:'fake'},fits:{}}]) assert(!await equip(id,bad));
+assert(!await equip('unknown',mixed));
+owned = [];
+assert(!await equip(id,mixed));
+owned = IDS;
+assert.deepEqual(saved(id),mixed);
+const original = globalThis.localStorage.setItem;
+globalThis.localStorage.setItem=()=>{throw Error('out of space');};
+assert(!await equip(id,defaults()));
+assert.deepEqual(saved(id),mixed);
+globalThis.localStorage.setItem=original;
+assert(await equip(id,defaults()));
+assert.deepEqual(saved(id),defaults());
+console.log('PASS private preview, stale ledger, invalid slot/fit/id, mixed fits, v0 Classic migration, failed write, reset');
+assert.equal(pose(0).spread,0.18);
+assert.equal(pose(840).spread,0);
+assert.equal(pose(840).crown,0);
+assert.equal(pose(1020).crown,0.32);
+assert.equal(pose(420).pin,0);
+assert.equal(pose(600).pin,1);
+assert.equal(pose(780).pin,0);
+assert.equal(pose(600).lift,1);
+assert.deepEqual(pose(1200),pose(4000));
+console.log('PASS one-shot crown and bow timing');
+const before = JSON.stringify(base);
+let levels=0, fits=0, maxTris=[0,0,0];
+for(const id of Object.keys(base)) {
+  for (const key of IDS) for (const fit of key===CROWN?['classic','muse']:['classic']) {
+    const selection=change(defaults(),key,fit);
+    assert(await equip(id,selection));
+    const style=fitted(base[id],saved(id));
+    assert.deepEqual(style.pieces,resolve(id,selection));
+    assert.equal(style.id,id);
+    assert.equal(style.skin,base[id].skin);
+    assert.equal(style.hair,base[id].hair);
+    assert.equal(style.build,base[id].build);
+    const arms = armLookOf(id,{scale:1},saved(id));
+    assert.equal(arms.sleeve.color,style.outer?.color ?? style.top.color);
+    assert.equal(arms.gloves,style.gloves??null);
+    // The retired pack character has no picker entry. Fit her actual blocks
+    // and use her own height on the common animation skeleton.
+    const opts=castPerson(id);
+    opts.body.height=base[id].build.H;
+    const p=buildBlocky({...opts,wardrobe:saved(id),wardrobePreview:true},id);
+    for (const lod of [2,1,0]) {
+      p.setLod(lod);
+      const mesh=p.group.getObjectByName('lod'+lod);
+      const g=mesh.geometry, a=g.attributes;
+      assert.equal(p.stats().calls,1);
+      // Original CAST_BUDGET from tests/regression.mjs, including the prop.
+      assert(p.stats().tris <= [90000,14000,2500][lod],id+' '+key+' '+fit+' LOD '+lod+' over budget: '+p.stats().tris);
+      assert(mesh.userData.faceDecal>0);
+      assert(a.position.array.every(Number.isFinite));
+      assert(a.skinIndex.array.includes(B.head));
+      assert(a.skinIndex.array.includes(B.footL));
+      assert(a.skinIndex.array.includes(B.handR));
+      assert(g.index.array.every(i=>i<a.position.count));
+      maxTris[lod]=Math.max(maxTris[lod],p.stats().tris);
+      if(key===CROWN) {
+        assert.equal(p.group.userData.signature,fit);
+        const pos=a.position.array.slice(), col=a.color.array.slice();
+        p.signature(true,fit==='classic'?0:600);
+        assert.notDeepEqual(a.position.array,pos);
+        p.signature(true,fit==='classic'?1020:600);
+        assert.notDeepEqual(a.color.array,col);
+        p.signature(true,1200);
+        assert.deepEqual(a.position.array,pos);
+        assert.deepEqual(a.color.array,col);
+        p.signature(false);
+        assert(g.drawRange.count<g.index.count);
+      } else assert.equal(p.group.userData.signature,undefined);
+      for (const anim of ['walk','sit','idle']) {
+        p.play(anim); p.update(0.05); p.group.updateMatrixWorld(true);
+        assert(mesh.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)));
+      }
+      levels++;
+    }
+    p.dispose();
+    fits++;
+  }
+  const pants = change(change(defaults(),CROWN,'muse'),'coastline_tee','classic','top');
+  assert.equal(resolve(id,pants).top,'ivory_tee_steel_wave');
+  assert.equal(resolve(id,pants).bottom,'muse_wrap_skirt_tights');
+  assert.equal(fitted(base[id],defaults()),base[id]);
+}
+assert.equal(JSON.stringify(base),before);
+assert.equal(levels,168);
+console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
+
+// The same event shape as the rewards adapter. Reject a stale response even
+// when both accounts own the same outfit.
+let account = 'owner-a', equipped = {}, approve = true;
+installUltra(()=>({account,equipped,owned}));
+globalThis.window = new EventTarget();
+let review;
+window.addEventListener('ocu:equip',event=>{
+  const {slot,item,expected,complete} = event.detail;
+  assert.equal(slot,'outfit');
+  assert.equal(expected,equipped.outfit??'');
+  review=()=>{ if (approve) equipped={outfit:item}; complete(approve); };
+});
+let request=equip(id,mixed);
+review();
+assert(await request);
+assert.deepEqual(saved(id),mixed);
+account='owner-b'; equipped={};
+assert.deepEqual(saved(id),defaults());
+approve=false;
+request=equip(id,mixed); review(); assert(!await request);
+assert.deepEqual(saved(id),defaults());
+approve=true;
+request=equip(id,mixed); account='owner-c'; review(); assert(!await request);
+account='owner-b'; equipped={};
+assert.deepEqual(saved(id),defaults());
+account='owner-a'; equipped={outfit:CROWN};
+request=equip(id,defaults()); review(); assert(await request);
+assert.deepEqual(saved(id),defaults());
+assert.equal(equipped.outfit,'');
+console.log('PASS isolated guest/account wardrobes, wallet approval, stale response and removal');

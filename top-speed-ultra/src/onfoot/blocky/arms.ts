@@ -22,6 +22,8 @@ import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, rimAt, rimA, rimB } from '../..
 import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
 import { sunUniform, armRotUniform, worldUniform, withSunShade, SUN_PTS } from '../../preview/hands-sun';
 import { MeshBuild, V3 } from './geo';
+import { fitted } from '../../ultra/wardrobe/fit';
+import type { Selection } from '../../ultra/wardrobe/outfits';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 
@@ -39,14 +41,15 @@ export interface ArmLook {
 }
 
 /** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
-export function armLookOf(character: string | null | undefined, d: DriverLook): ArmLook {
-  const L = character ? LOOKS[character as FaceId] : undefined;
+export function armLookOf(character: string | null | undefined, d: DriverLook, outfit?: Selection): ArmLook {
+  const base = character ? LOOKS[character as FaceId] : undefined;
+  const L = base && fitted(base, outfit);
   if (L) {
     const o = L.outer, t = L.top;
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
       : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    return { skin: L.skin, sleeve, watch: L.acc.watch, bangle: L.acc.bangle, rings: L.acc.rings, gloves: null, scale: d.scale };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, scale: d.scale };
   }
   const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
