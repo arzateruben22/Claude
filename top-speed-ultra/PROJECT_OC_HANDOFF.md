@@ -61,6 +61,13 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 **Standing go (owner, 2026-12-15):** publish each Codex round live once it passes QC and genuinely improves the game; no separate go per round. Still never publish anything else without a go.
 
+## v66 live (2026-12-15 ~7:18 PM PT) · Option A: permanent colours package, founder deadline March 31, 2027
+- The Founders Package ($4.99; in the app also no ads) has no end date; its founder extras, the OC Hypercar Founder
+  Edition and Founders' Road end March 31, 2027 11:59:59 PM PT. App Store: create both products (hypercar_founder
+  $9.99, founders_package $4.99) once the Paid Apps agreement is Active. Owner steps done today: Apple Developer
+  Program, App Store Connect, agreements/tax/bank, App ID, app record, Small Business Program (submitted). Next: the
+  Mac (Xcode, a clone of `claude/pursuit-one`, Remote Control), AdMob ids, Codex's final round.
+
 ## Sponsor billboards (owner, 2026-12-15): Lumevina, steveeeyyy, Bite Club in the app build
 - Done: the three boards, every other board, labelled "Ad" (`src/ads/creatives.ts`, `src/ads/boards/`). Left: real AdMob ids (B7); the sponsors' OK on file (owner). See PROGRESS and
   `control/ads/sponsors-2026-12-15/README.md`.
