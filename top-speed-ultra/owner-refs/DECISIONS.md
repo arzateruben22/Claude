@@ -1183,6 +1183,16 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner, verbatim (with a screenshot of the Vega & Vinnie's loading screen, `images/vv-menu-2026-12-15/`): "Make that
   the new menu for Vega and vinnies"
 
+### 2026-12-16 (~11:00 PM PT, 12-15 night) · V&V screen "like the Roblox" and PR #44
+- (image `images/vv-menu-2026-12-16/roblox-style-loading-menu.png`, PR #44's art at 60%) "This should be the new screen
+  like the Roblox. Characters in the back and loading bar". Done: PR #44's blocky-crowd art, and the V&V link's title
+  screen is now a loading bar (no Go inside button) that hands straight to the bar's own loading screen, one bar 0 to
+  100%, no black fades.
+- (screenshot `images/round7-2026-12-16/pr44-blocks-round7.png`) "Also": the round 7 session said PR #44 was unmerged
+  and blocking. Merged into `claude/pursuit-one` (06c804f75) and pushed.
+- (screenshot `images/round7-2026-12-16/check-every-30-min.png`) "I told chat to check every 30 mins": the other
+  session polls until #44 is in the branch; it is now.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
