@@ -79,13 +79,16 @@ function Links({ car, wrap, connected }: { car: string; wrap: string; connected:
       }}>Copy link</button></>}
     {!cardHost ? <p>Public links need a configured game address.</p> : ask ? <>
       <p>Anyone with the link can see your starter car, verified store cars, wraps, outfits and badges. Your name and balances stay private. A new link replaces the old link and listing.</p>
-      <p>{car !== featured && 'Your selected car stays off this card. '}Featured car · {carFor(featured)?.name} · {wrapLabel(wrap)}</p>
+      <p className="sc-featured">{car !== featured && 'Your selected car stays off this card. '}Featured car · {carFor(featured)?.name} · {wrapLabel(wrap)}</p>
       <label><input type="checkbox" checked={listed} disabled={busy} onChange={e=>list(e.currentTarget.checked)} />
         Also show my featured car and wrap in Recent shares for signed-in players aged 13 and over.</label>
-      <button disabled={busy} onClick={()=>void act(false)}>Create public link</button>
+      <button className="oc-primary" disabled={busy} onClick={()=>void act(false)}>Create public link</button>
       <button disabled={busy} onClick={()=>{confirm(false); list(false);}}>Cancel</button>
-    </> : <button disabled={busy || !car} onClick={()=>confirm(true)}>{link ? 'Replace link' : 'Share by link'}</button>}
-    <button disabled={busy} onClick={()=>void act(true)}>Revoke link</button>
+    </> : <button className="oc-primary" disabled={busy || !car} onClick={()=>confirm(true)}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 1-3 3a4.2 4.2 0 0 0 6 6l3-3m2-2 3-3a4.2 4.2 0 0 0-6-6l-3 3"/></svg>
+      {link ? 'Replace link' : 'Share by link'}
+    </button>}
+    <button className="sc-revoke" disabled={busy} onClick={()=>void act(true)}>Revoke link</button>
     {note && <p role="status">{note}</p>}
   </div>;
 }
@@ -102,7 +105,7 @@ function Rankings({ connected }: { connected: boolean }) {
     {connected && <>
       <h3>Recent shares</h3>
       <p>Players’ featured cars and wraps, newest first. Driving scores stay on this device.</p>
-      <button disabled={busy} onClick={async () => {
+      <button className="sc-refresh" disabled={busy} onClick={async () => {
         wait(true); fail(false);
         try { set(await styles()); } catch { fail(true); } finally { wait(false); }
       }}>{busy ? 'Loading…' : 'Show recent shares'}</button>
