@@ -53,7 +53,7 @@ export class ReflectionProbe {
   /** this frame's step: its draw calls and triangles (0 on a frame without one), for the frame's own counts */
   frameCalls = 0; frameTris = 0;
 
-  constructor(readonly size = 256) {}
+  constructor(readonly size = 256, private readonly sharedFilter?: () => THREE.PMREMGenerator) {}
 
   /** the finished map (null until the first cycle is done) */
   get texture(): THREE.Texture | null { return this.stats.cycles > 0 && this.out ? this.out.texture : null; }
@@ -96,7 +96,7 @@ export class ReflectionProbe {
     // (CubeCamera sets its six cameras up on its first update; this is that set-up without the six renders)
     const rig = this.rig as THREE.CubeCamera & { coordinateSystem: number; updateCoordinateSystem(): void };
     rig.coordinateSystem = r.coordinateSystem; rig.updateCoordinateSystem();
-    this.pm = new THREE.PMREMGenerator(r);
+    this.pm = this.sharedFilter?.() ?? new THREE.PMREMGenerator(r);
   }
 
   private order(psi: number) {
@@ -221,7 +221,7 @@ export class ReflectionProbe {
   /** let the GPU side go (the tier no longer runs it, or the context was lost: `drop` leaves the stale handles alone) */
   dispose(drop = false) {
     this.apply(false);
-    if (!drop) { this.cube?.dispose(); this.out?.dispose(); this.pm?.dispose(); }
+    if (!drop) { this.cube?.dispose(); this.out?.dispose(); if (!this.sharedFilter) this.pm?.dispose(); }
     this.cube = null; this.rig = null; this.pm = null; this.out = null;
     this.step = 0; this.wait = 0; this.lastAt.set(1e9, 0, 0);
     this.stats.on = false; this.stats.cycles = 0; this.stats.calls = []; this.stats.tris = []; this.stats.ms = [];

@@ -768,6 +768,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
+    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
@@ -809,6 +810,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     let hideAvatar = player.view === 'first';
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
     else { const c = player.camera(camera); hideAvatar = c.hide; }
+    embed?.crossing?.walk(camera, lot.door, dt);
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
     // what you hold, in the corner of the first-person view; and the light on it (the string lights after dark,
@@ -838,6 +840,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     render();
     frameMs = performance.now() - tf;
     frames++;
+    embed?.crossing?.drawn();
   };
   const handleAction = (a: Action) => {
     if (a === 'pause') { hud.pause(!hud.paused); return; }
