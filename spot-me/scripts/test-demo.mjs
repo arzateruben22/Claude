@@ -689,4 +689,25 @@ await test("LS e2e#19 (demo half) repost: sessions().last is my newest board pos
   assert.notEqual((await api.sessions()).last.focus, "Push");
 });
 
+await test("PHOTO (demo) the same rules as the server: no photo unless At the gym at that listed gym; a sample gym has no position; too far is refused; sample members' photos are drawn and marked Sample; three reports hide one", async () => {
+  await fresh();
+  const notAt = /Set your status to At the gym first/;
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), notAt);
+  await api.pulse({ set: "gym", gym_id: "s0001" });
+  await assert.rejects(api.photoAdd({ gym_id: "s0001", lat: 1, lng: 1, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), /no map position/);
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), /not the gym your status shows/);
+  const d = db(); delete d.me.place_at; put(d);
+  await api.pulse({ set: "gym", gym_id: "g00kt" });
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 34.05, lng: -118.24, accuracy: 10, image: { size: 1000, type: "image/jpeg" } }), /You need to be at Chuze Fitness · Fullerton to add a photo\./);
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 900, image: { size: 1000, type: "image/jpeg" } }), /Location too rough/);
+  await assert.rejects(api.photoAdd({ gym_id: "g00kt", lat: 33.8591, lng: -117.9205, accuracy: 10, image: { size: 5e6, type: "image/jpeg" } }), /didn't come through/);
+  const maya = (await api.photos("h1")).photos;
+  assert.equal(maya.length, 3); assert.ok(maya.every((p) => p.sample && /^data:image\/svg\+xml/.test(p.url) && /^Photo at Sample /.test(p.alt)));
+  assert.equal(maya[0].status, undefined, "another member's photos carry no status");
+  for (const who of ["h2", "h3"]) { const x = db(); x.reports.push({ id: "r-" + who, kind: "photo", subject: maya[0].id, reason: "Something else", text: "", at: new Date().toISOString(), reporter: who, count: 1, status: "open" }); put(x); }
+  await api.report("photo", maya[0].id, "Something else", "");
+  assert.equal((await api.photos("h1")).photos.length, 2, "three reports hide it");
+  await assert.rejects(api.report("photo", maya[0].id, "Something else", ""), /That photo is gone/);
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

@@ -247,6 +247,10 @@
       <div id="youIn" class="stack" style="--stack-gap:20px" hidden>
         <div class="card demo-fill" id="demoFill" hidden><p class="small"><b>Demo:</b> your charts fill in as you log. Want to see them with six weeks of sample training in your name?</p><button type="button" class="btn btn-secondary btn-sm" id="demoFillBtn">Fill with sample history</button></div>
         <div class="tiles" id="youTiles"></div>
+        <section class="card gph-card" id="youPhotos" aria-labelledby="youPhotosHead" hidden>
+          <div class="gph-head"><h2 class="h3" id="youPhotosHead">Gym photos</h2><span class="small muted" id="youPhotosCount"></span></div>
+          <div id="youPhotosBody" class="gph-body"></div>
+        </section>
         <div class="card chart-card">
           <div class="chart-head"><h2 class="h3">Weekly totals</h2><div class="chip-row chip-row-sm" id="wkMetric" role="toolbar" aria-label="Measure"></div></div>
           <div class="chart" id="wkChart"></div>
@@ -582,6 +586,16 @@
     <div id="memberTrain" class="stack" style="--stack-gap:12px"></div>
   </div>
 </dialog>
+
+<!-- ═══ GYM PHOTO (js/portfolio.js, slice PHOTO): one photo with its stamp, or adding one; it stacks on the profile ═══ -->
+<dialog class="sheet gph-sheet" id="photoSheet" aria-labelledby="photoTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head"><h2 class="h2" id="photoTitle">Photo</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div id="photoBody" class="stack" style="--stack-gap:12px"></div>
+  </div>
+</dialog>
+<!-- the camera, opened by Add a photo: capture="environment" opens the back camera on a phone (no camera-roll picker in the UI) -->
+<input type="file" id="photoInput" class="gph-input" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" aria-label="Take a gym photo">
 
 <!-- ═══ REPORT ═══ -->
 <dialog class="sheet" id="reportSheet" aria-labelledby="reportTitle">

@@ -110,7 +110,7 @@ export function initOnline(ctx) {
       box.className = "st-panel is-gym";
       box.innerHTML = `${ended ? `<p class="small st-ended">Your spotter ask ended.</p>` : ""}
         <p class="small"><b>At ${esc(me.gym)}</b> <span class="muted">· shows for <span data-left>${left}</span> min, then turns off.</span></p>
-        <div class="st-links"><button type="button" class="link-btn small" data-st-change>Change gym</button>${hide}</div>${err}`;
+        <div class="st-links"><button type="button" class="link-btn small" data-st-change>Change gym</button>${/^g[0-9a-z]{4}$/.test(String(me.gym_id || "")) ? `<button type="button" class="link-btn small" data-photo-add>Add a gym photo</button>` : ""}${hide}</div>${err}`;
       return;
     }
     box.className = "st-panel is-spot";
@@ -202,6 +202,8 @@ export function initOnline(ctx) {
   draw();
   return {
     take, fail,
+    /** My status as the server last answered it (signed in only): { status, gym, gym_id, until, ... } or null. */
+    me: () => (signedIn() && last && last.me ? last.me : null),
     /** Redraw from the last answer; after signing out nothing of mine is shown until the next answer. */
     refresh() { if (!signedIn() && last) last = { ...last, me: null, people: [] }; error = ""; draw(); },
   };

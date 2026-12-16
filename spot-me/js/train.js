@@ -833,14 +833,14 @@ export function initTrain(ctx) {
     const done = skel(el, "review", 2, { replace: true });
     let r; try { r = await api.modReports(); } catch (err) { done(); el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
     done();
-    const KIND = { session: "Session", user: "Member", lifter: "Member", workout: "Workout", comment: "Comment", message: "Message" };
+    const KIND = { session: "Session", user: "Member", lifter: "Member", workout: "Workout", comment: "Comment", message: "Message", photo: "Photo" };
     el.innerHTML = r.reports.length ? r.reports.map((x) => {
       const s = x.subject;
-      const canHide = ["session", "workout", "comment"].includes(x.kind) && s && !s.hidden;
+      const canHide = ["session", "workout", "comment", "photo"].includes(x.kind) && s && !s.hidden;
       const moodOnly = (x.kind === "user" || x.kind === "lifter") && s && s.mood;   // a reported mood (slice MOOD): clearing it is the hide
       return `<li class="card mod-card" data-rid="${esc(x.id)}">
         <div class="s-top"><span class="pill pill-brand">${esc(KIND[x.kind] || x.kind)}</span><span class="pill">${esc(x.reason)}</span>${x.count > 1 ? `<span class="pill">${x.count} reports</span>` : ""}${s && s.hidden ? `<span class="pill">Hidden</span>` : ""}<span class="grow"></span><span class="small muted">${esc(ago(x.at))}</span></div>
-        ${s ? `<p class="s-focus">${esc(s.label)}</p>${s.body ? `<p class="quote">“${esc(s.body)}”</p>` : ""}<p class="small muted">By <button type="button" class="who" data-member="${esc(s.member.id)}">${esc(s.member.name)}</button> · reported by ${esc(x.reporter.name)}</p>` : `<p class="muted">The reported item has been deleted.</p>`}
+        ${s ? `<p class="s-focus">${esc(s.label)}</p>${s.photo ? `<img class="mod-photo" src="${esc(s.photo)}" alt="The reported photo" loading="lazy" decoding="async">` : ""}${s.body ? `<p class="quote">“${esc(s.body)}”</p>` : ""}<p class="small muted">By <button type="button" class="who" data-member="${esc(s.member.id)}">${esc(s.member.name)}</button> · reported by ${esc(x.reporter.name)}</p>` : `<p class="muted">The reported item has been deleted.</p>`}
         ${x.text ? `<p class="small">Reporter said: ${esc(x.text)}</p>` : ""}
         ${s && s.rely ? `<p class="small mod-rely">Shows up record: ${Number(s.rely.kept) || 0} kept · ${Number(s.rely.late) || 0} late · ${Number(s.rely.no_show) || 0} no-show, of ${Number(s.rely.counted) || 0} counted</p>` : ""}
         <div class="field-group"><label class="label small-label" for="note-${esc(x.id)}">Outcome note <span class="muted">(kept with the report)</span></label><input class="field" id="note-${esc(x.id)}" maxlength="200" data-note></div>

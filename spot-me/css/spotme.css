@@ -1537,3 +1537,32 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .on-mood { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; line-height: 1.2; font-style: italic; color: hsl(var(--muted-foreground)); }
 /* a profile's review tag counts are static chips: they wrap at 320 instead of becoming a scroller nobody can focus (axe) */
 .chip-row.rv-tagcount { flex-wrap: wrap; overflow: visible; padding-right: 2px; }
+
+/* ── gym photos (js/portfolio.js, slice PHOTO): a quiet grid on You and the profile, one photo with its stamp ── */
+.gph-card { display: grid; gap: 12px; }
+.gph-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gph-body { display: grid; gap: 12px; }
+.gph-body > p, .gph-add-row p { margin: 0; }
+.gph-add-row { display: grid; gap: 6px; justify-items: start; }
+.gph-add-row .btn { min-height: 44px; }
+.gph-row { display: grid; gap: 8px; }
+.gph-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 721px) { .gph-card .gph-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.gph-thumb { position: relative; display: block; width: 100%; min-height: 44px; aspect-ratio: 3 / 4; padding: 0; border: 1px solid hsl(var(--border));
+  border-radius: 10px; overflow: hidden; background: hsl(var(--muted)); cursor: pointer; }
+.gph-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gph-thumb:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@media (hover: hover) { .gph-thumb:hover img { opacity: .88; } }
+.gph-tag { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: var(--radius-pill); font: 500 10.5px/1.5 var(--font-mono);
+  letter-spacing: .06em; text-transform: uppercase; color: hsl(var(--foreground)); background: hsl(var(--background) / .82); }
+.gph-fig { margin: 0; display: grid; gap: 10px; }
+.gph-frame { display: grid; place-items: center; border-radius: 14px; overflow: hidden; background: hsl(var(--background)); }
+.gph-img { display: block; max-width: 100%; max-height: min(52vh, 620px); object-fit: contain; }
+.gph-stamp { font: 500 13px/1.45 var(--font-mono); letter-spacing: .02em; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.gph-step { margin: 0; }
+.gph-ok { font-weight: 600; }
+.gph-acts { display: flex; justify-content: flex-end; gap: 12px; }
+.gph-acts:empty { display: none; }
+.gph-acts .link-btn, .gph-acts .btn { min-height: 44px; }
+.gph-input { position: fixed; left: -10px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.mod-photo { display: block; max-width: 160px; max-height: 213px; object-fit: cover; border-radius: 10px; }

@@ -90,7 +90,7 @@ const MEMBER_EMPTY = { connections: { incoming: [], outgoing: [], connected: [] 
 const LIVE_EMPTY = { board: { sessions: [], me: null }, reviews_wall: { reviews: [] }, feed: { workouts: [], next: null },
   pulse: { now: new Date().toISOString(), code: "ok", me: null, people: [], counts: { online: 0, gym: 0, spot: 0 }, inbox: null } };   // what an empty server answers
 async function openLive(browser, size, hash = "", opts = {}) {
-  const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block" });
+  const ctx = await browser.newContext({ ...sizes[size], serviceWorkers: "block", ...(opts.ctx || {}) });   // opts.ctx: more context options (geolocation)
   if (opts.init) await ctx.addInitScript(opts.init);
   await ctx.route("**/js/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: `window.SPOTME_CONFIG = { supabase: "${FAKE_SUPABASE}", key: "e2e-public-key" };` }));
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
@@ -4127,6 +4127,168 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       assert.deepEqual(sent, ["nope", "Back squat day"]);
       assert.equal(await text(p, "#moodNow"), "“Back squat day”");
       await p.context().close();
+    });
+  }
+
+  /* ── PHOTO: gym photos, taken at the gym, stamped, screened (owner request, Dec 15) ── */
+  {
+    const CHUZE = { latitude: 33.8591, longitude: -117.9205 };   // Chuze Fitness · Fullerton (g00kt) in the directory
+    const near = { latitude: CHUZE.latitude + 0.0009, longitude: CHUZE.longitude, accuracy: 25 };   // about 100 m north
+    const STAMP = /^Chuze Fitness · Fullerton · \d\d\/\d\d\/\d{4} · \d{1,2}:\d\d (AM|PM)$/;
+    const openGeo = async (size, hash = "#feed") => {
+      const ctx = await browser.newContext({ ...sizes[size], geolocation: near, permissions: ["geolocation"] });
+      const page = await ctx.newPage();
+      page.errors = [];
+      page.on("pageerror", (e) => page.errors.push(e.message));
+      page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
+      await page.goto(URL + "/"); await page.evaluate(() => localStorage.clear());
+      await page.goto(URL + "/" + hash); await page.reload(); await page.waitForTimeout(1100);
+      await page.evaluate(() => document.querySelector("#installX")?.click());
+      return page;
+    };
+    /* a real JPEG (the browser's own encoder), with an EXIF block put in after its start: the page must drop it */
+    const photoFile = async (p) => {
+      const b64 = await p.evaluate(() => { const c = document.createElement("canvas"); c.width = 900; c.height = 1200; const g = c.getContext("2d");
+        g.fillStyle = "#2b2824"; g.fillRect(0, 0, 900, 1200); g.fillStyle = "#f3573f"; g.fillRect(120, 500, 660, 60); return c.toDataURL("image/jpeg", 0.9).split(",")[1]; });
+      const jpg = Buffer.from(b64, "base64"), exif = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 16]), Buffer.from("Exif\0\0GPS-HOME!", "latin1").subarray(0, 14)]);
+      return { name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: Buffer.concat([jpg.subarray(0, 2), exif, jpg.subarray(2)]) };
+    };
+    const take = async (p, file) => {
+      const [chooser] = await Promise.all([p.waitForEvent("filechooser"), p.locator("[data-photo-add]:visible").first().click()]);
+      await chooser.setFiles(file); await p.waitForTimeout(1500);
+    };
+    for (const size of ["phone", "small", "desktop"]) {
+      const px = size === "phone" ? 390 : size === "small" ? 320 : 1280;
+      const p = await openGeo(size);
+      let file;
+      await check(`PHOTO ${px}: no Add a photo until At the gym at a listed gym (a sample gym has no map position); then the status panel and You offer it, quiet and 44px`, async () => {
+        await signIn(p);
+        file = await photoFile(p);
+        await go(p, "you");
+        assert.equal(await p.isVisible("#youPhotos"), true);
+        assert.equal(await count(p, "#youPhotos [data-photo-add]"), 0, "not at the gym: no button");
+        assert.match(await text(p, "#youPhotosBody"), /set your status to At the gym/);
+        await go(p, "feed");
+        await pickGym(p, "#myStatus [data-st=gym]", "", "Sample Fitness");
+        assert.equal(await count(p, "#statusPanel [data-photo-add]"), 0, "a sample gym: no photos");
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); delete db.me.place_at; localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });   // past the 10-minute wait for a new gym
+        await pickGym(p, "[data-st-change]", "Chuze Fullerton", "Chuze");
+        assert.match(await text(p, "#statusPanel"), /At Chuze Fitness · Fullerton/);
+        assert.equal(await text(p, "#statusPanel [data-photo-add]"), "Add a gym photo");
+        await go(p, "you");
+        const b = await p.locator("#youPhotos [data-photo-add]").boundingBox();
+        assert.ok(b && b.height >= 44, JSON.stringify(b));
+        assert.ok(await p.$eval("#youPhotos [data-photo-add]", (e) => e.classList.contains("btn-secondary")), "the coral stays on Log a workout");
+        const inp = await p.$eval("#photoInput", (e) => ({ type: e.type, accept: e.accept, capture: e.getAttribute("capture"), multiple: e.multiple }));
+        assert.deepEqual(inp, { type: "file", accept: "image/*", capture: "environment", multiple: false }, "the camera, not the camera roll");
+        await p.evaluate(() => document.querySelector("#youPhotos").scrollIntoView({ block: "center" })); await shot(p, `photo-you-add-${px}`);
+        await noHScroll(p);
+      });
+      await check(`PHOTO ${px}: far from the gym the photo is refused with the gym's name; a rough fix asks to step outside; nothing is added`, async () => {
+        await p.context().setGeolocation({ latitude: 34.0522, longitude: -118.2437, accuracy: 20 });
+        await take(p, file);
+        assert.equal(await p.evaluate(() => document.querySelector("#photoSheet").open), true);
+        assert.equal(await text(p, "#photoBody .form-error"), "You need to be at Chuze Fitness · Fullerton to add a photo.");
+        assert.equal(await text(p, "#photoBody [data-photo-add]"), "Take it again");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.context().setGeolocation({ ...near, accuracy: 600 });
+        await take(p, file);
+        assert.equal(await text(p, "#photoBody .form-error"), "Location too rough, step outside or try again.");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        assert.equal(await count(p, "#youPhotos .gph-thumb"), 0);
+      });
+      await check(`PHOTO ${px}: at the gym it's added with the stamp (gym · date · time), says the screen is a sample, shows in the grid; the viewer shows stamp and alt; Delete takes it away`, async () => {
+        await p.context().setGeolocation(near);
+        await take(p, file);
+        assert.match(await text(p, "#photoBody .gph-stamp"), /Chuze Fitness · Fullerton · \d\d\/\d\d\/\d{4} · \d{1,2}:\d\d (AM|PM)/);
+        assert.match(await text(p, "#photoBody"), /Added to your gym photos\. Sample: screening runs on the live site\./);
+        await shot(p, `photo-added-${px}`);
+        await noHScroll(p);
+        await p.click("#photoBody [data-close]"); await p.waitForTimeout(600);
+        assert.equal(await count(p, "#youPhotos .gph-thumb"), 1);
+        assert.equal(await text(p, "#youPhotosCount"), "1/12");
+        const alt = await p.getAttribute("#youPhotos .gph-thumb img", "alt");
+        assert.match(alt, /^Photo at Chuze Fitness · Fullerton, \d\d\/\d\d\/\d{4}$/);
+        await p.click("#youPhotos .gph-thumb"); await p.waitForSelector("#photoSheet[open]");
+        assert.equal(await text(p, "#photoTitle"), "Your photo");
+        assert.match((await text(p, "#photoBody .gph-stamp")).replace(/^Stamp: /, ""), STAMP);
+        assert.equal(await p.getAttribute("#photoBody .gph-img", "alt"), alt);
+        const img = await p.$eval("#photoBody .gph-img", (e) => ({ w: e.naturalWidth, h: e.naturalHeight, right: e.getBoundingClientRect().right }));
+        assert.ok(img.w === 900 && img.h === 1200, `re-encoded at its size: ${JSON.stringify(img)}`);
+        assert.ok(img.right <= (size === "desktop" ? 1280 : px), "fits the screen");
+        assert.equal(await count(p, "#photoBody [data-photo-report]"), 0, "no Report on my own");
+        if (size === "phone" && AXE) await axeClean(p, "#photoSheet");
+        await shot(p, `photo-viewer-${px}`);
+        await noHScroll(p);
+        await p.click("#photoBody [data-photo-del]"); await p.waitForSelector("#confirmSheet[open]");
+        await p.click("#confirmYes"); await p.waitForTimeout(700);
+        assert.equal(await count(p, "#youPhotos .gph-thumb"), 0);
+      });
+      await check(`PHOTO ${px}: a sample member's profile shows their Sample photos (drawn, no people); the viewer offers Report, which reports This photo`, async () => {
+        await go(p, "partners");
+        await p.evaluate(() => { const b = document.createElement("button"); b.dataset.member = "h1"; document.querySelector("#cards").prepend(b); b.click(); b.remove(); });
+        await p.waitForSelector("#memberSheet[open]"); await p.waitForTimeout(900);
+        assert.equal(await text(p, "#memberPhotosHead"), "Gym photos");
+        assert.equal(await count(p, "#memberPhotos .gph-thumb"), 3);
+        assert.equal(await count(p, "#memberPhotos .gph-tag"), 3, "each marked Sample");
+        assert.match(await p.getAttribute("#memberPhotos .gph-thumb img", "src"), /^data:image\/svg\+xml/);
+        await shot(p, `photo-profile-${px}`);
+        await noHScroll(p);
+        await p.click("#memberPhotos .gph-thumb"); await p.waitForSelector("#photoSheet[open]");
+        assert.match(await text(p, "#photoTitle"), /^Maya .*'s photo$/);
+        assert.match(await text(p, "#photoBody .gph-stamp"), /Sample Barbell Club · Demo City · \d\d\/\d\d\/\d{4}/);
+        await p.click("#photoBody [data-photo-report]"); await p.waitForSelector("#reportSheet[open]");
+        assert.equal(await text(p, '#rTarget [aria-checked="true"]'), "This photo");
+        await p.click('#rReason [data-v="Something else"]'); await p.click("#reportForm button[type=submit]"); await p.waitForTimeout(500);
+        assert.equal(await p.evaluate(() => document.querySelector("#reportSheet").open), false);
+        const rep = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).reports.find((r) => r.kind === "photo"));
+        assert.ok(rep && rep.subject === "sp1", JSON.stringify(rep));
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      });
+      await check(`PHOTO ${px}: no console errors`, async () => noErrors(p));
+      await p.context().close();
+    }
+    /* live: the same flow sends photo_add with the position and a stripped JPEG, and shows what the server answers */
+    await check("PHOTO live: Add a photo sends gym_id, the position and a JPEG without EXIF; the server's refusal shows its sentence and never the photo; pending says it's being checked", async () => {
+      const sent = [];
+      const me = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Chris Hall", level: "intermediate", stats: {}, role: "member", mood: null, mood_at: null, onboarded: true };
+      const st = { status: "gym", gym: "Chuze Fitness · Fullerton", gym_id: "g00kt", until: new Date(Date.now() + 80 * 60000).toISOString(), hidden: false, picked: true };
+      let answer = "refused";
+      const ctxOpts = { geolocation: near, permissions: ["geolocation"] };
+      const p = await openLive(browser, "phone", "#you", {
+        ctx: ctxOpts,
+        init: () => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); },
+        reply: (path, body) => {
+          if (body.action === "board") return { sessions: [], me, typed: [] };
+          if (body.action === "pulse") return { now: new Date().toISOString(), code: "ok", me: st, people: [], counts: { online: 0, gym: 1, spot: 0 }, inbox: null };
+          if (body.action === "photos") return { photos: [] };
+          if (body.action === "photo_add") {
+            sent.push(body);
+            if (answer === "refused") return { __status: 422, message: "This photo can't be posted. Spot Me doesn't allow nudity.", code: "refused" };
+            return { photo: { id: "p1", url: "", stamp: "Chuze Fitness · Fullerton · 12/15/2026 · 6:37 AM", place: "Chuze Fitness · Fullerton", at: "2026-12-15T14:37:00Z", alt: "Photo at Chuze Fitness · Fullerton, 12/15/2026", status: "pending" }, pending: true, message: "Your photo is being checked. It shows once it passes." };
+          }
+          return MEMBER_EMPTY[body.action] || null;
+        },
+      });
+      try {
+        await p.waitForTimeout(800); await p.evaluate(() => { location.hash = "#feed"; }); await p.waitForTimeout(400); await p.evaluate(() => { location.hash = "#you"; }); await p.waitForTimeout(900);
+        const f = await photoFile(p);
+        await take(p, f);
+        assert.equal(sent.length, 1, "one photo_add");
+        const b = sent[0];
+        assert.equal(b.gym_id, "g00kt"); assert.ok(Math.abs(b.lat - near.latitude) < 1e-6 && Math.abs(b.lng - near.longitude) < 1e-6 && b.accuracy === 25, JSON.stringify({ lat: b.lat, lng: b.lng, acc: b.accuracy }));
+        const img = Buffer.from(b.image, "base64");
+        assert.ok(img[0] === 0xff && img[1] === 0xd8, "a JPEG"); assert.ok(!img.includes(Buffer.from("Exif")) && !img.includes(Buffer.from("GPS-HOME")), "no EXIF");
+        assert.ok(!("stamp" in b) && !("taken_at" in b), "the page never sends a stamp");
+        assert.equal(await text(p, "#photoBody .form-error"), "This photo can't be posted. Spot Me doesn't allow nudity.");
+        assert.equal(await count(p, "#photoBody img"), 0, "a refused photo isn't shown");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        answer = "pending";
+        await take(p, f);
+        assert.match(await text(p, "#photoBody"), /Your photo is being checked\. It shows once it passes\./);
+        assert.match((await text(p, "#photoBody .gph-stamp")).replace(/^Stamp: /, ""), STAMP);
+        assert.deepEqual(p.errors.filter((e) => !/status of 422/.test(e)), [], "console errors (the 422 is the server's answer)");
+      } finally { await p.context().close(); }
     });
   }
 

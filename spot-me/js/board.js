@@ -14,6 +14,7 @@ import { initInbox, initSessions, initNowBar, serverNow, offWords, andList } fro
 import { initReviews } from "./reviews.js";
 import { initFirstRun, initAskSheet } from "./ask.js";
 import { initMood, moodTag } from "./mood.js";
+import { initPortfolio } from "./portfolio.js";
 
 {
   const $ = (s, el = document) => el.querySelector(s);
@@ -1172,8 +1173,10 @@ import { initMood, moodTag } from "./mood.js";
           : `<p class="small muted">Stats and contact details are shared only between partners.</p>`}
         ${ak.html}
         ${!signedIn() ? `<button type="button" class="btn btn-primary" data-open-signin>Sign in to train together</button>` : m.connection === "self" ? `<button type="button" class="btn btn-secondary" data-conn="edit">Edit my stats</button>` : ""}
+        <div id="memberPhotos"></div>
         ${reviews.memberReviews(m)}`;
       train.memberExtra(id, m);
+      portfolio.member(m);
     } catch (err) { done(); $("#memberBody").innerHTML = `<p class="form-error">${esc(err.reason || err.message)}</p>`; }
   }
   $("#memberBody").addEventListener("click", async (e) => {
@@ -1350,6 +1353,7 @@ import { initMood, moodTag } from "./mood.js";
     if (v === "sessions") drawMine();
     else if (prevView === "sessions") sessions.flush();   // a pass inside its 5 seconds is sent as the screen is left
     if (v === "feed") reviews.drawWall();
+    if (v === "you" && prevView !== v) portfolio.drawYou();
     if (v === "partners") gymHash();
     train.show(v);
     if (prevView !== v) inbox.viewChanged();   // the poll: 30 s on the Feed, 60 s elsewhere
@@ -1379,7 +1383,7 @@ import { initMood, moodTag } from "./mood.js";
   /* ════════════ who's online (js/online.js), on the one poll (js/inbox.js) ════════════ */
   const inbox = initInbox({
     view: () => (location.hash.slice(1).split("?")[0] || "feed"),
-    onAnswer: (r, sent) => { online.take(r, sent); sessions.counts(r.inbox); if (r.inbox) nowBar.take(r.inbox.bar); else nowBar.draw(); },
+    onAnswer: (r, sent) => { online.take(r, sent); portfolio.status(); sessions.counts(r.inbox); if (r.inbox) nowBar.take(r.inbox.bar); else nowBar.draw(); },
     onFail: (n) => online.fail(n),
   });
   const curView = () => (location.hash.slice(1).split("?")[0] || "feed");
@@ -1396,6 +1400,9 @@ import { initMood, moodTag } from "./mood.js";
     $, esc, initials, toast, openMember, openSignin, pickGym, inbox, serverNow, getMe: () => state.me, homeOf: () => homeOf(state.me),
     spotPost: (g) => openPost(undefined, { spotNow: g }),
   });
+
+  /* ════════════ gym photos (js/portfolio.js, slice PHOTO): You, the profile, and Add a photo while At the gym ════════════ */
+  const portfolio = initPortfolio({ $, esc, toast, openSheet, closeSheet, confirmBox, openReportFor, openSignin, presence: () => online.me(), getMe: () => state.me });
 
   /* ════════════ how I'm feeling (js/mood.js, slice MOOD): the slim card at the top of the Feed ════════════ */
   const mood = initMood({ $, esc, toast, getMe: () => state.me, setMe: (m) => { state.me = m; },
@@ -1433,7 +1440,7 @@ import { initMood, moodTag } from "./mood.js";
     const ym = $("#youMood"), myMood = signedIn() && state.me ? state.me.mood : null;
     ym.hidden = !myMood; ym.innerHTML = myMood ? `<span class="sr-only">Feeling: </span>“${esc(myMood)}”` : "";
     mood.draw();
-    drawBarbell(); drawChips(); drawCards(); drawMine(); online.refresh(); reviews.drawWall();
+    drawBarbell(); drawChips(); drawCards(); drawMine(); online.refresh(); reviews.drawWall(); portfolio.drawYou(false);
   }
   const STALE_MS = 30000;
   state.loadedAt = 0;
