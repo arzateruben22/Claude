@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CastId } from '../onfoot/cast';
 import { ownsUltra } from '../ultra/bridge';
+import { Rarity, rankOf } from '../ultra/Rarity';
 import { CROWN, IDS, LOOKS, SLOTS, change, defaults, equip, firstFit, resolve, saved, slotsOf, type Fit, type Outfit, type Selection, type Slot } from '../ultra/wardrobe/outfits';
 import './wardrobe.css';
 
@@ -41,7 +42,8 @@ export function Wardrobe({ id, locked, initial, selection, show, close }: {
     <div className="wr-sets" role="group" aria-label="Outfits">
       {IDS.filter(key=>!scope || slotsOf(key).includes(scope)).map(key=>
         <button key={key} data-look={key} aria-pressed={key===active} onClick={()=>choose(key,style)}>
-          <i style={{background:LOOKS[key].color}}/>{LOOKS[key].name}
+          {rankOf(key) ? <Rarity id={key} compact/> : <i style={{background:LOOKS[key].color}}/>}
+          <span>{LOOKS[key].name}</span>
         </button>)}
       {scope && <button onClick={()=>clear()}>Remove</button>}
     </div>
@@ -49,7 +51,10 @@ export function Wardrobe({ id, locked, initial, selection, show, close }: {
       <span>One unlock</span>
       {(['classic','muse'] as const).map(fit=><button key={fit} aria-pressed={fit===style} onClick={()=>choose(CROWN,fit)}>{fit}</button>)}
     </div>}
-    <div className="wr-note" role="status">{busy ? 'Saving…' : hint}</div>
+    <div className="wr-note" role="status">
+      {active && !error && !busy && <Rarity id={active}/>}
+      <span>{busy ? 'Saving…' : hint}</span>
+    </div>
     <div className="wr-actions">
       <button id="wardrobe-equip" className="btn primary" disabled={!allowed} onClick={commit}>Equip</button>
       <button id="wardrobe-default" className="btn" onClick={()=>clear(true)}>Default</button>

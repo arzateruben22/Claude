@@ -1,4 +1,4 @@
-// Game build. GAME_HTML=<frozen>/top-speed-ultra.html node tests/wardrobe-stage.mjs [--before] [--retro | --switch-ultra]
+// Game build. GAME_HTML=<frozen>/top-speed-ultra.html node tests/wardrobe-stage.mjs [--before] [--retro | --switch-ultra | --live]
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const before = process.argv.includes('--before');
+const live = process.argv.includes('--live'); // Retro and Ultra on one device, joined by the Settings switch
 const switchUltra = process.argv.includes('--switch-ultra'); // retry Ultra via the live settings screen path
 const html = pathToFileURL(resolve(process.env.GAME_HTML || 'dist/top-speed-ultra.html')).href;
 // Standalone 8B uses the bridge stub. A combined tree uses the real ledger schema.
@@ -24,29 +25,42 @@ writeFileSync('tests/out/wardrobe-warm.html','<!DOCTYPE html>');
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 try {
+  let previous;
   for (const quality of switchUltra ? ['ultra'] : process.argv.includes('--retro') ? ['low'] : ['low','ultra']) {
     console.log(new Date().toISOString(),'Opening',quality, before?'before':'after');
     const id = quality === 'low' ? 'mateo-reyes' : 'jas-cruz';
-    const page = await browser.newPage({ viewport:{ width:375, height:812 }, reducedMotion: quality === 'low' ? 'reduce' : 'no-preference' });
+    const page = previous ?? await browser.newPage({ viewport:{ width:375, height:812 }, reducedMotion: quality === 'low' ? 'reduce' : 'no-preference' });
     const errors = [];
     page.on('pageerror',e => { errors.push(e.message); console.error('Page error',e.message); });
     page.setDefaultTimeout(300000);
-    await page.goto(pathToFileURL(resolve('tests/out/wardrobe-warm.html')).href);
-    await page.evaluate(({quality,id}) => {
-      localStorage.setItem('tsu.settings',JSON.stringify({ character:id, quality, style:quality === 'low' ? 'retro' : 'standard', v:6, adaptive:false, qualityChosen:true }));
-    },{quality:switchUltra?'low':quality,id});
-    await page.goto(html,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => {
-      if (!window.__game?.net || !document.querySelector('.overlay.menu')) return false;
-      cancelAnimationFrame(window.__game.raf);
-      return true;
-    },null,{polling:50});
-    console.log(new Date().toISOString(),'Rendered',quality);
-    // Camera proof only. Stop the freeway attract loop behind the menu.
-    if (switchUltra) {
+    if (previous) {
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!window.__castStage);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.setViewportSize({width:375,height:812});
+      await page.evaluate(()=>{
+        const key='oc.ultra.sandbox.v1';
+        localStorage.removeItem(key);
+        window.dispatchEvent(new StorageEvent('storage',{key}));
+      });
+    } else {
+      await page.goto(pathToFileURL(resolve('tests/out/wardrobe-warm.html')).href);
+      await page.evaluate(({quality,id}) => {
+        localStorage.setItem('tsu.settings',JSON.stringify({ character:id, quality, style:quality === 'low' ? 'retro' : 'standard', v:6, adaptive:false, qualityChosen:true }));
+      },{quality:switchUltra?'low':quality,id});
+      await page.goto(html,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(() => {
+        if (!window.__game?.net || !document.querySelector('.overlay.menu')) return false;
+        cancelAnimationFrame(window.__game.raf);
+        return true;
+      },null,{polling:50});
+      console.log(new Date().toISOString(),'Rendered',quality);
+      // Camera proof only. Stop the freeway attract loop behind the menu.
+    }
+    if (switchUltra || previous) {
       // The game has a documented driver for this exact Settings change.
       // Check the resulting live preset as well as the saved preference.
-      await page.evaluate(() => window.__updateSettings({quality:'ultra',style:'standard',qualityChosen:true,adaptive:false}));
+      await page.evaluate(character => window.__updateSettings({character,quality:'ultra',style:'standard',qualityChosen:true,adaptive:false}),id);
       await page.waitForFunction(()=>window.__game.settings.quality==='ultra' && JSON.parse(localStorage.getItem('tsu.settings')).quality==='ultra');
       console.log(new Date().toISOString(),'Live switch to Ultra');
     }
@@ -60,6 +74,12 @@ try {
       await page.waitForFunction(() => window.__castStage?.effect && window.__castStage.lod === 0);
       assert.equal(await page.evaluate(() => window.__castStage.effect), quality === 'low' ? 'classic' : 'muse');
       assert(await page.locator('#wardrobe-equip').isDisabled());
+      // Case looks use their exact catalog tiers. Style Project rewards have
+      // no odds or rarity. A non-colour label stays visible on the active fit.
+      assert.deepEqual(await page.locator('.wr-sets [data-look]').evaluateAll(buttons =>
+        buttons.map(button=>button.querySelector('[data-rank]')?.dataset.rank ?? null)
+      ), ['common','rare','epic','ultra',null,null]);
+      assert.equal(await page.locator('.wr-note [data-rank]').textContent(),'Ultra');
       await page.evaluate(state => {
         const key = 'oc.ultra.sandbox.v1';
         localStorage.setItem(key,JSON.stringify(state));
@@ -118,7 +138,8 @@ try {
       assert.deepEqual((await saved()).slots,{});
     }
     assert.deepEqual(errors,[]);
-    await page.close();
+    if (live && quality==='low') previous=page;
+    else await page.close();
     console.log('PASS', quality, id);
   }
 } finally { await browser.close(); }
