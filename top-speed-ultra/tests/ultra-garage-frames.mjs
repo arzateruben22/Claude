@@ -23,7 +23,14 @@ try{
     await pg.goto(file);console.log(quality,'loaded');
     await pg.waitForFunction(()=>window.__game?.net&&document.querySelector('.overlay.menu'));
     console.log(quality,'menu');
-    await pg.evaluate(()=>{window.__game.setCovered(true);document.querySelector('.mp-carline').click();});
+    await pg.evaluate(()=>{
+      // Changing between portrait and landscape can uncover the hidden
+      // motorway during the resize. Keep the garage's covered flag set
+      // throughout. The real stage still renders and compiles every model.
+      const cover=()=>{window.__game.setCovered(true);requestAnimationFrame(cover);};
+      cover();
+      document.querySelector('.mp-carline').click();
+    });
     await pg.locator('.seg[aria-label=Garage]').getByRole('button',{name:'Paint & Wheels',exact:true}).evaluate(b=>b.click());
     const checkStyles=await pg.evaluate(()=>[window.__game.settings.quality,window.__game.settings.style]);
     assert.deepEqual(checkStyles,[quality,style]);console.log(quality,'garage');
