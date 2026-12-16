@@ -58,7 +58,7 @@ import { Visibility, setHiddenCaster } from './visibility';
 import { laneTest, pathAt, pathLength } from './staff';
 import { BAR_NAME } from './brand';
 import { GUARD_AT } from './layout';
-import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_OUT, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
+import { FRONT, LOT_SIGN, fd, DOOR_START, HANDOFF, TREES, ZONES, PZONES, furniture, UNIT, PATIO, southWallV, patioArea, BACK_OUT, MAIN_DOOR, DARTS, sbU, BAR, BOOTH_US } from './layout';
 import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
@@ -441,9 +441,10 @@ async function main() {
     barHud.setCrowdOpen(open);
     hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {
-      const path = lastCall.walk(...L(MAIN_OUT[0], -2.6));
+      life.cancelForClosing();
+      const path = lastCall.walk(lot.door.x, lot.door.z);
       showPath(path);
-      hud.toast(`Last call · ${BAR_NAME} is closed · ${path ? 'Walking to the front' : 'Leave through the front door'}`, 5);
+      hud.toast(`Last call · ${BAR_NAME} is closed · ${path ? 'Walking to your car' : 'Leave through the front door'}`, 5);
     } else if ((open || firstTime) && player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) {
       player.place(player.x, player.z); player.rescues++;
     }

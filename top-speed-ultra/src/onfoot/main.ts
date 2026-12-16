@@ -417,10 +417,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {
-      const path = lastCall.walk(-5,13.5, player.indoors ? backWalk : undefined);
+      const path = lastCall.walk(lot.door.x, lot.door.z, player.indoors ? backWalk : undefined);
       showPath(path);
       followWalk = !reduced;
-      hud.toast(`Last call · ${LOT57_NAME} is closed · ${path ? 'Walking to the lot' : 'Leave through the lot gate'}`, 5);
+      hud.toast(`Last call · ${LOT57_NAME} is closed · ${path ? 'Walking to your car' : 'Leave through the lot gate'}`, 5);
     } else if ((open || firstTime) && player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) {
       player.place(player.x, player.z); player.rescues++;
     }

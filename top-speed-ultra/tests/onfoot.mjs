@@ -249,13 +249,13 @@ if (want('desktop')) {
         max=Math.max(max,Math.hypot(path[i]-x,path[i+1]-z));
         x=path[i]; z=path[i+1];
       }
-      return { c, pos:o.pos(), start, before, steps:path.length/2, max, pending:o.lastCall(),
+      return { c, pos:o.pos(), atCar:o.actions().includes('Drive'), start, before, steps:path.length/2, max, pending:o.lastCall(),
         hours:document.getElementById('hours').textContent, crowd:document.getElementById('crowdText').textContent,
         toast, tapIn:o.tap(-5098,-8362) };
     })()`);
     expect(r.start.moving && r.start.x===r.before.x && r.start.z===r.before.z && /last call/i.test(r.toast), JSON.stringify(r));
     expect(r.steps>60 && r.max<=0.056 && !r.pending && !r.pos.moving && !r.pos.gaveUp, JSON.stringify(r));
-    expect(!r.c.open && r.pos.z > -8340 && /Closed/.test(r.hours) && /Closed/.test(r.crowd), JSON.stringify(r));
+    expect(r.atCar && !r.c.open && r.pos.z > -8340 && /Closed/.test(r.hours) && /Closed/.test(r.crowd), JSON.stringify(r));
     // a tap into the yard from the lot finds no way in (the gates are shut), or ends outside the fence
     const end = r.tapIn ? r.tapIn.waypoints[r.tapIn.waypoints.length - 1] : null;
     expect(!end || end.z > -8340, `a path into the closed yard: ${JSON.stringify(r.tapIn)}`);

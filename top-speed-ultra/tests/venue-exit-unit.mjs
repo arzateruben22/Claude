@@ -1,7 +1,9 @@
 // CPU checks for interrupted last-call walks and reversible view changes.
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const {outputFiles:[js]}=await build({bundle:true,write:false,platform:'node',format:'cjs',stdin:{resolveDir:process.cwd(),contents:`
+const {outputFiles:[js]}=await build({bundle:true,write:false,platform:'node',format:'cjs',loader:{'.webp':'dataurl','.glb':'dataurl'},stdin:{resolveDir:process.cwd(),contents:`
+  export {BarLife} from './src/onfoot/venues/sportsbar/life';
+  export {loadSite} from './src/onfoot/venues/sportsbar/def';
   export {LastCall} from './src/onfoot/engine/lastcall';
   export {OverheadBlend} from './src/onfoot/engine/overhead';
   export {seg} from './src/onfoot/engine/collide';
@@ -35,6 +37,24 @@ const replacement=player.goTo(4,-2);
 closing.closing(false,true);
 assert.equal(player.path,replacement); // a manual tap survives
 console.log('PASS close, live tick, interruption, clear threshold, relock and reopen');
+
+// Last call wins over a TV session with a pending walk. Starting even
+// one of these actions could overwrite the path to the driver's door.
+const {BarLife,loadSite}=mod.exports;
+const life=new BarLife((await loadSite()).def);
+life.ctx={player};
+life.start=()=>assert.fail('Last call started a queued action');
+for (const stage of ['doing','walking','queued']) {
+  const watch=life.queue.add({action:'watch',object:'screen-big',label:'Watch',icon:'watch'});
+  watch.stage=stage;
+  life.watching={screen:'big',since:0};
+  life.queue.add({action:'water', object:'water',label:'Water',icon:'drink'});
+  life.cancelForClosing();
+  assert.equal(life.queue.current,null);
+  assert.equal(life.watching,null);
+  if(stage==='walking') assert.equal(player.path,null);
+}
+console.log('PASS last call cancels TV and waiting actions without starting the next one');
 
 for (const fps of [15,30,60,120]) {
   const cam=new PerspectiveCamera(65), move=new OverheadBlend();
