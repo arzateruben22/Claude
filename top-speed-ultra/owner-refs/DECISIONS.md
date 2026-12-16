@@ -1288,6 +1288,28 @@ Analysis, mapping onto this game and the conflicts resolved (jobs/needs/crews do
 Crew Arrival is solo with the cast; the two-tune paid cars kept; our own grilles; the 16 MiB artifact cap; one economy
 with the paused house): `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`. Handed to ChatGPT/Codex as round 8.
 
+### 2026-12-16 ~1:30 PM PT · business first: paid cases back
+Owner, on "gems for cosmetics anywhere; cases earned only": "Why ? The whole point of a game is to be profitable so
+let's make sure this operates as a business too"
+Why it said earned-only: the package's own rule (`CLAUDE_MASTER_PROMPT.md` line 156: "No sales for cash or gems,
+keys, buyable rerolls …"), which the session let override the owner's morning rule (paid chests allowed) without
+asking. The owner's latest word wins. Decision:
+- **Gems buy After Hours Cases** (and the house's crates, the same thing): one case 150 gems, ten for 1,350
+  (proposals, TODO owner). Earned and bought cases share one set of odds (60/30/9/1) and one guarantee counter (Epic
+  or better within 8, an Ultra within 24); bought cases keep the earned ones flowing, never replace them.
+- Guardrails, so it can ship and stay up: the exact odds, the guarantee counters, the real-money cost and the most it
+  can take to reach the next guarantee, shown before every case purchase and open (App Store 3.1.1); every case item
+  also buyable directly for gems; prizes are cosmetics, Style Credits or cash (credits), never gems or anything
+  cashable, tradeable or giftable; odds never change with spending.
+- **Who can buy cases (default):** 18 and over, from the age given at the first case purchase (Apple's age-range
+  signal where available); younger players still earn cases free and buy everything else. Off in Belgium (paid loot
+  boxes are banned there). Why 18: Brazil's law 15.211 bars paid loot boxes for under-18s since March 2026, and the
+  FTC's 2025 Genshin Impact order barred loot-box sales to under-16s without a parent's consent. The owner can choose
+  16+ with a parent's OK later (more to build).
+- The rest of the business stays: gem packs (a first-purchase bonus is allowed), the $9.99 Ultra Pass, the gem
+  catalog and bundles, style projects finished with gems, the paid cars, colours + Remove ads, ads and sponsors.
+  Still never: power, credits for money, paid odds boosts on a case, or anything sold before it exists.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

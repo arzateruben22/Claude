@@ -19,7 +19,9 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 
 ## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
 
-"Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Six zips, merged and saved
+"Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Owner ~1:30 PM PT, "the
+whole point of a game is to be profitable": cases are also sold for gems, with guardrails (brief, "The business
+model"; CLAUDE.md "Gems and cases"; DECISIONS). Six zips, merged and saved
 whole at `owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/` (212 files, 178 MB, all match its SHA256SUMS; owner
 reference only, never shipped or imported by the game). Analysis and mapping: `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`.
 Rule change in CLAUDE.md ("Gems and cases") and DECISIONS. Flags for the reviewer: the Monarch and Halo renders' grilles
@@ -27,9 +29,13 @@ read like a real maker's slatted grille (ours must differ); some card background
 real brand (don't ship those); keep the added inline size ≤ 1.2 MB (16 MiB artifact cap). Review the three PRs as
 round 8 when they land (QC as round 7: their tests, `--only=` groups, phone, vv-title, frames).
 
-Codex prompt (one line, as sent to the owner):
+Codex prompt (one line; revised ~1:30 PM PT after the owner's "make sure this operates as a business"):
 
-> Round 8 (rewards, wardrobe and garage from the owner's OC Ultra Master package): work in arzateruben22/claude on top-speed-ultra/, branching from claude/pursuit-one; read top-speed-ultra/owner-refs/briefs/oc-ultra-rewards-2026-12-16.md first (it maps the package onto this game and lists what to change or skip), then top-speed-ultra/owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/CLAUDE_MASTER_PROMPT.md as the active product brief (ignore history/; run node verify.mjs there first), and top-speed-ultra/CLAUDE.md, whose rules win on any conflict; open three PRs into claude/pursuit-one: 8A Rewards (one local-first, server-ready ledger: Ultra Gems, Style Credits, weekly goals mapped to this game's real events, style projects, earned-only After Hours Cases with the guarantee schedule and exact odds shown before every open, the 30-level California Nights pass, and the gem catalog, all in store test mode with checkout sandboxed and nothing sold that doesn't exist yet), 8B Wardrobe (the six outfits fitted to the eight existing cast rigs, Black Crown Classic and Muse under one unlock with the supplied crown and bow models, preview/equip/remove, reduced motion), 8C Garage (the Aurora pearl wrap on painted panels, the OC Vespera appearance on an earnable two-seat car as the two-item collection reward, the Monarch and Halo hover prototypes behind a private preview flag with our own grilles and no handling or collision change, and Crew Arrival with the game's own cast until multiplayer exists); keep every existing save, purchase and the two-tune exceptions, never sell power, credits, cases or odds, keep the package outside shipped assets, and prove each PR with its tests, the package's verify, the regression groups it touches and before/after frames at 375 and 1440 on Retro and Ultra.
+> Round 8 (rewards, wardrobe and garage from the owner's OC Ultra Master package): work in arzateruben22/claude on top-speed-ultra/, branching from claude/pursuit-one; read top-speed-ultra/owner-refs/briefs/oc-ultra-rewards-2026-12-16.md first (it maps the package onto this game, lists what to change or skip, and its "The business model" section overrules the package: cases are also sold for gems), then top-speed-ultra/owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/CLAUDE_MASTER_PROMPT.md as the product brief (ignore history/; run node verify.mjs there first), and top-speed-ultra/CLAUDE.md, whose rules win on any conflict; open three PRs into claude/pursuit-one: 8A Rewards (one local-first, server-ready ledger: Ultra Gems and gem packs with a first-purchase bonus, Style Credits, weekly goals mapped to this game's real events, style projects finishable with gems, After Hours Cases earned and bought for gems (150 each, 10 for 1,350) on one odds table and one guarantee counter, with the exact odds, counters, real-money cost and most-to-next-guarantee shown before every purchase and open, a direct gem price for every case item, case purchases 18+ and switched off in Belgium, the 30-level California Nights Ultra Pass at $9.99, and the gem catalog with a rotating featured shelf and bundles, all in store test mode with checkout sandboxed and nothing sold that doesn't exist yet), 8B Wardrobe (the six outfits fitted to the eight existing cast rigs, Black Crown Classic and Muse under one unlock with the supplied crown and bow models, preview/equip/remove, reduced motion), 8C Garage (the Aurora pearl wrap on painted panels, the OC Vespera appearance on an earnable two-seat car as the two-item collection reward, the Monarch and Halo hover prototypes behind a private preview flag with our own grilles and no handling or collision change, and Crew Arrival with the game's own cast until multiplayer exists); keep every existing save, purchase and the two-tune exceptions, never sell power, credits or better odds, keep the package outside shipped assets, and prove each PR with its tests, the package's verify, the regression groups it touches and before/after frames at 375 and 1440 on Retro and Ultra.
+
+If the first version was already sent, the follow-up line:
+
+> Update to round 8: the owner overrules the package's no-sale rule; After Hours Cases are also sold for gems (150 each, 10 for 1,350) on the same odds table and guarantee counter, with exact odds, counters, real-money cost and most-to-next-guarantee shown before every purchase and open, a direct gem price for every case item, case purchases 18+ and off in Belgium, plus a gem-pack first-purchase bonus, a rotating featured shelf and bundles; re-read "The business model" in top-speed-ultra/owner-refs/briefs/oc-ultra-rewards-2026-12-16.md and top-speed-ultra/CLAUDE.md before 8A.
 
 ## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
 
@@ -45,8 +51,9 @@ preview page, not wired into the game until the core and venue pass review) and 
 `wf_e709041b-1de`, `claude/house-cards-a-2026-12-16` and `-b-`, SVGs under `src/game/house/art/`, one shared style spec,
 one joint review). **Before anything is sold:** the Fable adversarial review of the economy
 (Fable queue entry "the house's economy, chests and gems") once Fable is back.
-**Superseded in part (owner's package, ~1:00 PM PT):** one economy for the whole game. The house's paid gem crates are
-dropped; crates are earned only, and house decor joins the After Hours Case pools and the gem catalog later. Revise
+**Superseded in part (owner's package ~1:00 PM PT, business model ~1:30 PM PT):** one economy for the whole game. The
+house's crates are After Hours Cases, earned and bought for gems under the same guardrails (18+ to buy, off in
+Belgium); house decor joins the case pools and the gem catalog later. Revise
 `PROJECT_OC_HOUSE.md` to the package's ledger before the house resumes (section above).
 
 ## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress

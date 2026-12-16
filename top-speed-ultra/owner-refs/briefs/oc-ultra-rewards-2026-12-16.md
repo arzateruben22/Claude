@@ -15,8 +15,9 @@ The package is reference material: it is not imported by the game and none of it
     - **Ten weekly goals**: 3 goals give an After Hours Case and a style milestone, 5 give 25 gems, 6 give another
       case and milestone.
     - **Style projects**: each milestone takes 100 gems off one pinned item.
-    - **After Hours Cases** are earned only, never sold, with no paid odds. Odds are 60/30/9/1. There's a guaranteed
-      Epic or better every 8 cases and an Ultra every 24, with no useless duplicates.
+    - **After Hours Cases**: the package has them earned only, never sold (overruled by the owner; see "The business
+      model" below). Odds are 60/30/9/1. There's a guaranteed Epic or better every 8 cases and an Ultra every 24, with
+      no useless duplicates.
     - **A gem catalog** (plate 100, … Midnight Chrome 500, … Yacht party theme 2,500).
     - **The Ultra Pass**: a one-time $9.99 for 28 days, 30 levels, no auto-renewal and no random prizes.
     - **Crew Arrival**: a skippable group arrival at Vega & Vinnie's.
@@ -43,7 +44,8 @@ The package is reference material: it is not imported by the game and none of it
 | --- | --- | --- |
 | OC Cash | cash (shown as credits), earned driving (`profile.ts`) | the same wallet; never sold; gems never become cash |
 | Reputation | XP and level (`profile.ts`), Road Points (`progress.ts`) | the existing ones; nothing new |
-| Ultra Gems | none (the house plan proposed gems) | **the game's one premium currency, for cosmetics anywhere** (replaces "only in the house") |
+| Ultra Gems | none (the house plan proposed gems) | **the game's one premium currency, for cosmetics and cases anywhere** (replaces "only in the house") |
+| After Hours Cases | none (the house plan proposed chests) | **earned and bought** (owner ~1:30 PM PT, overrules the package): see "The business model" |
 | Style Credits | none | new, earned only, case collection only; never called just "credits" in the UI (credits = cash) |
 | Weekly goals: "bartender shift", "marketing job", crews, needs | the game has no jobs, needs or crews | goals map to **real events**: active miles, a clean drive, Pursuit Heat and escapes, a freeway exit to a venue, visiting Diamond Boulevard / Vega & Vinnie's, darts and pool, talking with a guest (round 7C), new Anaheim streets (round 7B), Photo Mode |
 | Server-authoritative wallet | local saves (`progress.ts`, `profile.ts`); Supabase built but not live (`server/`) | a **local-first ledger with a server-ready adapter** (the package allows it); real money stays off until authoritative persistence is live |
@@ -51,7 +53,7 @@ The package is reference material: it is not imported by the game and none of it
 | The gem catalog | Some items have nothing in the game to work on yet: the penthouse, the party themes, the phone theme | an item is `available:false` until its feature works end to end; nothing pre-sold |
 | "Never sell performance vehicles" | the owner's two exceptions: the OC Hypercar Founder Edition and the Rovente (two-tune rule) | **kept as they are**; write the package's "equitable migration proposal" as a document only; change nothing |
 | Crew Arrival with consenting friends | multiplayer is roadmap only | **solo**, with the game's own cast as the crew (their cars, their outfits); the friends version waits for multiplayer; no claim that it exists |
-| The house's crates, cards and gem crates (`PROJECT_OC_HOUSE.md`, paused, unmerged) | the economy core, screens and card art are on local branches, paused at the usage cap | **one economy**: the package's rules win. Cases are earned only; the house plan's paid gem crates (its slice 7) are dropped; the house's decor cards join the case pools and the catalog later. When the house resumes, revise `PROJECT_OC_HOUSE.md` to fit. Codex builds no second currency |
+| The house's crates, cards and gem crates (`PROJECT_OC_HOUSE.md`, paused, unmerged) | the economy core, screens and card art are on local branches, paused at the usage cap | **one economy**: the house's crates are After Hours Cases, earned and bought for gems with the same guardrails; the house plan's separate gem crates (its slice 7) fold into them; the house's decor cards join the case pools and the catalog later. When the house resumes, revise `PROJECT_OC_HOUSE.md` to fit. Codex builds no second currency |
 | Hover prototypes | none | owner test build only (the artifact's owner mode); absent from the public and iOS builds |
 
 ## Things to fix on the way in
@@ -70,13 +72,44 @@ The package is reference material: it is not imported by the game and none of it
 - **Saves.** Every existing save, purchase, cash balance, Founders entitlement and paint keeps working (migration
   tests).
 - **Odds and fairness.**
-  - The exact next-case odds and both guarantee counters are shown before every open.
+  - The exact next-case odds and both guarantee counters are shown before every open and every case purchase.
   - Odds never depend on spending.
-  - No near-misses, no buy prompts after a reveal, and reduced motion is honoured.
+  - No fake near-misses and reduced motion is honoured. After a reveal, "open another" may show only if the player
+    has a case; "buy cases" is a plain shop button, not a pop-up.
+
+## The business model (owner ~1:30 PM PT: "the whole point of a game is to be profitable")
+
+The package's line 156 forbids selling cases for cash or gems. The owner overruled it: the game is a business.
+Every way the game makes money, test mode until the owner says live:
+
+| Lever | What | Status |
+| --- | --- | --- |
+| Gem packs | $0.99/100 … $99.99/14,000 (package); a first-purchase bonus allowed | round 8A, sandbox |
+| **Paid After Hours Cases** | 150 gems each, 10 for 1,350 (TODO owner); same odds and guarantee counter as earned ones | round 8A, sandbox |
+| Ultra Pass | $9.99 for 28 days, 30 levels; a new season every 4 weeks | round 8A, sandbox |
+| Gem catalog and bundles | plates, wraps, outfits, themes; a rotating featured shelf; bundles at a discount | round 8A; each item gated on its feature existing |
+| Style projects | finish a pinned item early with gems | round 8A |
+| Direct price on every case item | the FTC's expectation and a second sale path for players who want one item | round 8A |
+| Paid cars, colours + Remove ads | Chad Pack $12.99, OC Hypercar $9.99, colours + Remove ads $4.99 | live in test mode |
+| Ads and sponsors | billboards, the rewarded Pursuit continue, Lumevina, steveeeyyy, Bite Club | built; AdMob IDs pending |
+
+Paid cases' guardrails (what keeps them on the App Store and out of trouble):
+- Before every case purchase and open: the exact odds, both guarantee counters, the real-money cost, and the most it
+  can take to reach the next guarantee (App Store guideline 3.1.1 requires the odds before purchase).
+- **18 and over** for case purchases: the player gives their age at the first case purchase (Apple's age-range
+  signal where available). Younger players earn cases free and buy everything else. Brazil's law 15.211 bars paid
+  loot boxes for under-18s (in force March 2026); the FTC's January 2025 order against Genshin Impact's maker barred
+  loot-box sales to under-16s without a parent's consent and required a direct way to buy case items. The owner can
+  choose 16+ with a parent's OK later.
+- Off in Belgium (paid loot boxes are illegal there); a region switch in config for any other.
+- Prizes are cosmetics, Style Credits or cash (credits); never gems and never anything cashable, tradeable or
+  giftable. Odds never change with spending, and no paid odds boosts on a case.
+- A spending history the player can see; gem prices always show their real-money value.
 
 ## Rules that win over the package (`CLAUDE.md`)
 
-Store test mode until the owner says live; never sell power, credits, cases or odds; purchases 13+; our own brands;
+Store test mode until the owner says live; never sell power, credits or odds boosts; paid cases only with the
+guardrails above (18+, off in Belgium); other purchases 13+; our own brands;
 honest claims (multiplayer roadmap only); original or licensed audio (the exhaust sound sets included); nothing sold
 before it exists; the map attribution stays.
 
@@ -85,7 +118,8 @@ before it exists; the map attribution stays.
 - **8A Rewards:**
   - The ledger (gems, Style Credits, milestones) and the weekly goals on real events.
   - Style projects.
-  - After Hours Cases, with the guarantee schedule, Style Credits, the odds sheet and reveal.
+  - After Hours Cases, earned and bought for gems, with the guarantee schedule, Style Credits, the odds sheet, the
+    reveal, the 18+ case-purchase gate and the Belgium switch.
   - The gem catalog with availability gates, the gem packs and the California Nights pass. All in sandbox.
   - A free-path simulation test and the package's `system/cases` and `system/progression` tests ported.
 - **8B Wardrobe:**
@@ -112,5 +146,5 @@ Then merge and publish under the standing go (test mode).
 
 ## Placeholders (TODO, the owner's)
 
-Gem pack prices, the Ultra Pass price and its themes are the package's proposals; App Store Connect products need the
+Gem pack prices, the case price (150 gems, 10 for 1,350), the Ultra Pass price and its themes are proposals; App Store Connect products need the
 Paid Apps agreement first; the US-only launch for paid gems is this brief's default.
