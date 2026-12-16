@@ -1080,6 +1080,14 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner, verbatim: "this one might be more hd" (the same banner, 1707 x 282:
   `owner-refs/images/steveeeyyy-2026-12-15/banner-hd.jpg`) / "but a burger icon next to bite club".
 
+## 2026-12-15 ~7:00 PM PT · Bite Club's web address
+- Owner, verbatim: "https://joinbiteclubusa.com That's the 3rd one". The board shows joinbiteclubusa.com.
+
+## 2026-12-15 ~5:35 PM PT (owner's phone time) · Apple approved the developer account (B1 done)
+- Owner, verbatim: "Are we approved ?" with two emails from Apple, both 5:01 PM: "Welcome to the Apple Developer
+  Program." and "Welcome to App Store Connect." (The screenshots are not saved here: they show the owner's personal
+  email address.) Yes: B1 is done; App Store Connect is open to the owner.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

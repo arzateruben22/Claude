@@ -36,7 +36,7 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 
 | # | Item | Status |
 | --- | --- | --- |
-| B1 | Apple Developer account ($99 a year; a company account needs a D-U-N-S number) | owner: **signed up 2026-12-15** (approval pending) |
+| B1 | Apple Developer account ($99 a year; a company account needs a D-U-N-S number) | owner: **done 2026-12-15** (approved; App Store Connect access the same day) |
 | B2 | Tax and bank forms in App Store Connect (needed to sell anything) | owner |
 | B3 | A Mac with Xcode, or a session attached to one | owner: **has a Mac (2026-12-15)**; not yet connected to a session |
 | B4 | Where the privacy policy and support page are hosted (a public address) | owner: the site kit is ready (2026-12-09 PT, `PROJECT_OC_WEBSITE.md`; the pages are `site/privacy.html` and `site/support.html`, web + app); create the public repo and turn Pages on |
