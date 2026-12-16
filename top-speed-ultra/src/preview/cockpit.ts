@@ -260,6 +260,21 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   mats.dashTop = T.dash === 'alc' ? mats.alc : mats.nappa;
   mats.band = T.band === 'carbon' ? mats.carbon : mats.alu;
   mats.doorLow = T.door === 'carbon' ? mats.carbon : mats.nappa;
+  // (the cars 2026-12-16 garage pass, the audit's item 3: from the seat the free cars were one charcoal cabin, each
+  // theme's colour on seats the camera never sees. By materials only, the theme carried onto what the seat sees: the GT's
+  // dash top in cognac Nappa, a shade under its seats; the Folata's Nappa (the dash, its lip and fascia, the binnacle's
+  // cowl, the door cards) in its navy; the Vela E's in its cream, the dash top kept dark so the windscreen keeps no
+  // glare. The same leather maps, recoloured: no new texture. (The Tempesta's fascia in carbon was tried and dropped:
+  // on Retro its clear coat's hard glints drew white streaks along the cowl and the dash's left end; it keeps its black
+  // Alcantara and yellow stitching)
+  // (two-sided as the theme's own Nappa is; only these new leathers: the Tempesta's door cards share the exterior's carbon,
+  // whose roof scoop drew its inside through its mouth as a pale blue box when that went two-sided)
+  if (!hyper) {
+    const two = (m: THREE.Material) => { m.side = THREE.DoubleSide; return m; };
+    if (P.interior === 'gt') mats.dashTop = two(M.leather(q, 0x6a3418, { tile: 0.12, sheen: 0.45 }));
+    else if (P.interior === 'brio') { mats.nappa = two(M.leather(q, 0x1f2b49, { tile: 0.12, sheen: 0.4 })); mats.dashTop = mats.nappa; mats.doorLow = mats.nappa; }
+    else if (P.interior === 'vela') { mats.dashTop = mats.nappa; mats.nappa = two(M.leather(q, 0xb3aa98, { tile: 0.12, sheen: 0.4 })); mats.doorLow = mats.nappa; }
+  }
   // the hypercar after the owner's interior reference (2026-11-23, part 2): white leather for the panels that flow from
   // the dash's ends into the doors and for the seats' side bolsters, and carbon door cards under a calm clear coat (the
   // M2 card's full gloss, a hand's width from the eye at a grazing angle, mirrored the sky as a grey slab: this one takes
