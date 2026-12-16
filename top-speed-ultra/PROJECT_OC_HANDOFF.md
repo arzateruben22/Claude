@@ -9,6 +9,12 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
 
+## Usage cap · owner 2026-12-16 ~9:15 AM PT
+
+"Pause at 94% weekly usage." The session can't read the percentage; the owner watches it (Settings → Usage) and says
+when. Then: stop every running workflow, commit what's on disk, note here where each piece stopped. The weekly limit
+resets Sun Dec 20, 2 PM PT (Fable's too).
+
 ## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
 
 Brief `owner-refs/briefs/house-2026-12-16.md`; rule change in CLAUDE.md and DECISIONS. Fable-class core (business-rule

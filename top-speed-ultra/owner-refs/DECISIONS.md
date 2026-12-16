@@ -1251,6 +1251,14 @@ and Counter; `claude/house-ui-2026-12-16`) and the art for all 80 cards (two age
 
 The owner asked for updated ETAs. Answered in chat from the branches' commits and the workflows' journals; no decision.
 
+### 2026-12-16 ~9:15 AM PT · "Pause at 94% weekly usage"
+
+Standing instruction: stop all agents and workflows when the owner's weekly usage reaches 94%. This session can't read
+the percentage (it sees only that the weekly limit is in its warning zone, resetting Sun Dec 20, 2 PM PT); the owner
+sees it in the Claude app (Settings → Usage) and says when. On "pause": stop every running workflow at once (TaskStop),
+commit what is on disk, log where each piece stopped in `PROJECT_OC_HANDOFF.md`, resume after the reset or on the
+owner's go. No new workflows meanwhile beyond those running.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
