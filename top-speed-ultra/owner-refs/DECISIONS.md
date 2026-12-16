@@ -1193,6 +1193,14 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - (screenshot `images/round7-2026-12-16/check-every-30-min.png`) "I told chat to check every 30 mins": the other
   session polls until #44 is in the branch; it is now.
 
+### 2026-12-16 (~11:25 PM PT, 12-15 night) · round 7 prompt updated: streets, turnarounds, NPCs
+- "Also tell ChatGPT to get a new updated prompt which is to keep covering all streets surrounded by both venues to
+  small have freeway exits and entrances and start covering every minor streets as well too and for every place not
+  fully built yet, to have a smooth roundabout to turn the user around instead of having an awkward invisible wall that
+  blocks you. Also start getting more in depth with npcs being more interactive randomly for the venues"
+- Done: the updated one-line round 7 prompt (parts A smoothness, B streets and turnarounds, C NPCs) is in
+  PROJECT_OC_HANDOFF.md "Smoothness everywhere".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
