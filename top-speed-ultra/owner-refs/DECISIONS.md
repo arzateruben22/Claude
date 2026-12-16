@@ -1101,6 +1101,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   storefronts), so no home address is published. Later: get a business address (a PO box or virtual mailbox), a
   business phone and email, switch to trader and add the EU.
 
+## 2026-12-15 ~6:10 PM PT · Owner: agreements and tax done
+- Owner, verbatim: "Okay done, what's next?" (after the W-9 and the DSA choice). B2 marked done pending Apple's
+  processing of the Paid Apps agreement. Next: register the App ID, create the app record, Small Business Program, Mac.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
