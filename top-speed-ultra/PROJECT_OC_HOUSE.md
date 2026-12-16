@@ -918,7 +918,8 @@ budget
 
 ### 14.6 What the sim leaves out (push on these)
 
-- The cash per active mile is assumed (14 at mid); slice 1's drive soak measures it.
+- The cash per active mile was assumed (14 at mid); slice 1's drive soak measured 12.6 blended and 9.7 in Free Drive
+  alone (§14.8).
 - Players are idealised: they check in on schedule and spend sensibly. Real players will be slower; the p90s are the
   honest bound for a planned player, not a careless one.
 - Season cards, signature pieces and friendship are not simulated (they carry no Style and no currency by design).
@@ -935,6 +936,39 @@ crates per 15 miles (was 10); fewer draws per free crate; the Counter fixed to o
 buy the same daily offer at every check-in) with weekly Epic and Legendary offers; the lived-in Chrome Crate (casual
 147 to 132); Landmark Style 950 and cash 30,000; Epic 150 and Legendary 600 gems (the heavy row was 26% sooner at high
 cash before). Each step was rerun (20-seed runs while tuning; the tables above are the final 200- and 100-seed runs); `--debug='regular, free'` prints one seed's copies by source, Parts and cash sinks.
+
+### 14.8 Measured: the drive soak and the shipped code (slice 1, 2026-12-16)
+
+`tests/house-soak.mjs` drove the built game (`dist/top-speed-ultra.html`, headless Chromium, SwiftShader) with the
+suite's autopilot through `window.__game.fastForward`, 480 simulated seconds a stretch, with the daily goals, the
+all-three bonus and the weekly challenge marked done first (the sim pays those from `progress.ts`'s numbers). Cash read
+from the profile's credits and its counters; active miles from `progress.s.miles`.
+
+| Stretch | Active mi | Avg mph | Cash | Distance | Clean passes | Interchanges | First freeways | Speed bonus | Per active mile (repeatable) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Free Drive, 75 mph cruise | 9.61 | 72 | 142 | 77 | 0 | 15 | 50 | 0 | 9.62 |
+| Free Drive, 110 mph cruise | 12.32 | 92 | 164 | 99 | 0 | 15 | 50 | 0 | 9.27 |
+| Free Drive, 160 mph cruise | 11.38 | 85 | 180 | 92 | 0 | 30 | 50 | 8 | 11.39 |
+| Pursuit (Medium), 110 mph cruise, 5 runs to heat 3 to 5 | 14.03 | 104 | 410 | 113 | 297 | 0 | 0 | 0 | 29.23 |
+
+Free Drive pays distance (8.05 a mile), interchanges and the speed bonus; the near-miss and clean-pass pay comes in
+runs. Weighted by active miles (40 % at 75 mph, 35 % at 110, 10 % at 160, 15 % Pursuit; an assumption, stated in the
+script): **12.6 cash a mile** (16.6 counting this session's one-time first-freeway bonuses); Free Drive alone 9.7. A
+second soak of the same build read 14.9 with a single 44 s Pursuit run (too short to trust), Free Drive 10.8 to 11.8:
+traffic varies run to run.
+
+At the measured numbers the free path holds:
+
+| Cash a mile | Simulator, regular free (200 seeds): Landmark min / p10 / median / p90 | Shipped code (`tests/house-engine.mjs`, 20 seeds): min / median / p90 |
+| --- | --- | --- |
+| 14 (mid, assumed) | 39 / 41 / 43 / 45 | 41 / 43 / 45 |
+| 12.6 (measured blend) | 40 / 42 / 44 / 46 | 42 / 44 / 47 |
+| 9.7 (Free Drive only) | 41 / 42 / 45 / 47 | 41 / 45 / 47 |
+
+The mid case is about 10 % generous; Landmark moves by one week and stays inside 52 at p90. `tests/house-engine.mjs` is
+the simulator's regular free player played through `HouseBook` itself (crates, bench, pity, gates, the Counter and
+the Workbench as shipped); it agrees with the simulator's own model within a week. Rerun: `npm run build && node
+--experimental-strip-types --no-warnings tests/house-soak.mjs`.
 
 ## 15. What changes in `PROJECT_OC_MONETIZATION.md`
 
@@ -1223,6 +1257,6 @@ Questions to press on:
 - The support email for purchase questions and refunds.
 - The parent's-yes wording (teen gem packs).
 - Season 1's two card names.
-- The measured cash per active mile (slice 1's soak); until then, the mid case (14) is an assumption.
+- ~~The measured cash per active mile~~: measured in slice 1 (§14.8): 12.6 a mile blended, 9.7 in Free Drive alone.
 - The App Store Connect product ids (proposed in §7.3) and their availability per country.
 - The rechecks marked "search" in §11, and the FTC and Korea pages from a session that can reach them.
