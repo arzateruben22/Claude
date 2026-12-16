@@ -313,7 +313,7 @@ float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * 
 // (the guide is a Retro frame: at the full 0.7 its band's p90 fell to 185, under the start's 198), and its faces that
 // look straight up (the crests, the deck's top: what a silver mirrors the sky on) 1.22x as bright, one hard step, as a
 // cel shader draws a sheen. Without it the shader is exactly as before.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number, number, number]; flop?: [number, number, number, number]; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -330,23 +330,25 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
     // lift (the OC Hypercar, M1b): the base coat drawn this much lighter than its colour (linear, capped at 0.97), in the
     // shader so it holds when the game repaints the material (PlayerCar.setPaint); without it the shader is unchanged
     const L = o.lift !== undefined && (Array.isArray(o.lift) || o.lift !== 1), lv = Array.isArray(o.lift) ? o.lift : [o.lift ?? 1, o.lift ?? 1, o.lift ?? 1];
-    const CA = (o.candy ?? 0) > 0, FL = !!o.flop, CW = !!o.cowl, HD = !!o.hood && FL;
+    const CA = (o.candy ?? 0) > 0, RC = CA && !!o.retroCandy, FL = !!o.flop, CW = !!o.cowl, HD = !!o.hood && FL;
     const uniforms = { uShut: { value: packShut(lines) }, uShutN: { value: Math.min(MAX_SHUT, lines.length) }, uFlake: { value: q === 'high' ? (o.flake ?? 0.15) : 0 },
       ...(L ? { uLift: { value: new THREE.Vector3(lv[0], lv[1], lv[2]) } } : {}),
       ...(FL ? { uFlop: { value: new THREE.Vector4(...o.flop!) } } : {}),
       ...(CW ? { uCowl: { value: new THREE.Vector4(...o.cowl!) } } : {}),
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
-      ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}) };
+      ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
+      ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyRim: { value: new THREE.Vector4(o.retroCandy![4], o.retroCandy![5], o.retroCandy![6], o.retroCandy![8]) },
+        uRetroCandyTint: { value: candyTint(hex).multiply(new THREE.Vector3(1, o.retroCandy![7], o.retroCandy![7])) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (FL ? '+flop' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? 'uniform vec4 uRetroCandy;\nuniform vec4 uRetroCandyRim;\nuniform vec3 uRetroCandyTint;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
           diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}${HD ? `
           float hoodW = hoodK();
@@ -394,6 +396,28 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           material.clearcoat *= 1.0 - 0.5 * candyA;
           #endif
           #endif`);
+      // (the cars pass, 2026-12-16: the candy on Retro, the factory paint's o.retroCandy only, the Rovente's Scarlatta Crimson.
+      // The candy above is at the physical shader's transmission chunk, which the toon twin lacks, so on Retro Low the paint
+      // was its base colour under the toon's one lit band, its near-blacks' lift (style.ts POSTER, 0.04 on green and blue)
+      // turning the crimson a light scarlet: from the hood camera one flat slab (bonnet luminance p10/p90 83/85). Here, on
+      // the toon twin only: its light taken through the coat's own hue (the red channel times the swatch's hue, so the
+      // lift's grey goes), in bands by how squarely the panel faces the eye: deep where it faces it (x), lighter toward a
+      // grazing angle (y), between N.V z and w, three steps; and a narrow rim of the sky's light at the crests (N.V under
+      // uRetroCandyRim.x, at .y), so the nose dome, the pods and the bonnet's far edge read. A shut line and a gloss-black
+      // mask keep their own. Ultra's physical material compiles without it (STANDARD))
+      if (RC) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifndef STANDARD
+          {
+            float rcA = uCandy * ( 1.0 - ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
+            float rcNV = saturate( dot( normal, geometryViewDir ) );
+            float rcS = smoothstep( uRetroCandy.z, uRetroCandy.w, rcNV );
+            rcS = floor( rcS * uRetroCandyRim.z + 0.5 ) / uRetroCandyRim.z;
+            float rcN = 1.0 + uRetroCandyRim.w * saturate( uRetroFloor.b * 4.0 );
+            vec3 rcC = outgoingLight.r * uRetroCandyTint * mix( uRetroCandy.y, uRetroCandy.x, rcS ) * rcN;
+            rcC += uRetroSky * step( rcNV, uRetroCandyRim.x ) * uRetroCandyRim.y;
+            outgoingLight = mix( outgoingLight, rcC, rcA );
+          }
+          #endif
+          #include <opaque_fragment>`);
       // (the flop: the colour coat's light only, before the clear coat is laid over it, on the realistic looks; on the toon
       // twin, which has no clear coat, the whole of its light, in three bands; a shut line and a gloss-black mask keep
       // their own)
