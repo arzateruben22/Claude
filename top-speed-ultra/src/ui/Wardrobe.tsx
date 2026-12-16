@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CastId } from '../onfoot/cast';
 import { ownsUltra } from '../ultra/bridge';
 import { Rarity, rankOf } from '../ultra/Rarity';
-import { CROWN, IDS, LOOKS, SLOTS, change, defaults, equip, firstFit, resolve, saved, slotsOf, type Fit, type Outfit, type Selection, type Slot } from '../ultra/wardrobe/outfits';
+import { CROWN, IDS, LOOKS, outfitSource, SLOTS, change, defaults, equip, firstFit, resolve, saved, slotsOf, type Fit, type Outfit, type Selection, type Slot } from '../ultra/wardrobe/outfits';
 import './wardrobe.css';
 
 export function Wardrobe({ id, locked, initial, selection, show, close }: {
@@ -32,7 +32,7 @@ export function Wardrobe({ id, locked, initial, selection, show, close }: {
   const allowed = !locked && !!resolve(id,selection);
   const missing = IDS.find(key => Object.values(selection.slots).includes(key) && !ownsUltra(key));
   const hint = error || (locked ? 'Preview only · Character locked' : missing
-    ? 'Preview only · '+LOOKS[missing].name+' · '+LOOKS[missing].source
+    ? 'Preview only · '+LOOKS[missing].name+' · '+outfitSource(missing)
     : active ? LOOKS[active].name+' · '+slotsOf(active).join(' / ') : 'Choose a set or mix individual pieces');
   return <fieldset className="wr" disabled={busy} aria-label="Wardrobe">
     <div className="wr-tabs" role="group" aria-label="Choose pieces">

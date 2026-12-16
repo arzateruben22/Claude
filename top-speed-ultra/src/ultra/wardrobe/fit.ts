@@ -31,12 +31,12 @@ export function fitted(base:Look, selection?:Selection):Look {
     case 'black_crown_bomber':
       l.top = {kind:'tee', color:0x141417, sleeve:'short'};
       l.outer = {kind:'bomber', color:0x24232c, sleeve:'long', rib:0x141417, zip:0xc6cad2};
-      l.acc.chain = 0xc6cad2; l.acc.watch = {side:'L', band:0xd3d8e2, face:0xfbfdff};
+      // details.ts draws the fitted V chain and pendant over the collar.
+      l.acc.watch = {side:'L', band:0xd3d8e2, face:0xfbfdff};
       break;
     case 'muse_ivory_jacket':
       l.top = {kind:'tank', color:0x770e24, sleeve:'none'};
       l.outer = {kind:'blazer', color:0xf4dec9, sleeve:'long', cuff:0xe8bd78};
-      l.acc.chain = 0xe8bd78;
       break;
     case 'plum_double_breasted':
       l.top = {kind:'shirt', color:0x0c0b0f, sleeve:'long'};

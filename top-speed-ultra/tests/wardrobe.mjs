@@ -184,3 +184,60 @@ request=equip(id,defaults()); review(); assert(await request);
 assert.deepEqual(saved(id),defaults());
 assert.equal(equipped.outfit,'');
 console.log('PASS isolated guest/account wardrobes, wallet approval, stale response and removal');
+
+// Frequent wallet publishes must not touch the current rig or parse its save.
+const {driverWardrobe,outfitSource} = mod.exports;
+account='fresh-cloud'; equipped={outfit:CROWN}; owned=[CROWN];
+assert.equal(saved(id).fits.top,'classic');
+assert.equal(firstFit(id),'muse');
+assert.equal(outfitSource(CROWN),'Not owned yet');
+window.addEventListener('ocu:outfit-source',e=>{
+  assert.equal(e.detail.id,CROWN);
+  e.detail.source='An available catalog route';
+},{once:true});
+assert.equal(outfitSource(CROWN),'An available catalog route');
+const driver=driverWardrobe();
+let refits=0, reads=0;
+const get=localStorage.getItem;
+localStorage.getItem=k=>{if(k.startsWith('oc.wardrobe.')) reads++; return get(k);};
+assert.equal(driver.read(undefined),undefined);
+assert.equal(reads,0);
+assert.equal(driver.read(id).fits.top,'classic');
+const off=driver.watch(()=>refits++);
+const publish=()=>installUltra(()=>({account,equipped,owned}));
+for(let n=0;n<100;n++) publish();
+assert.equal(reads,1);
+assert.equal(refits,0);
+assert(await equip(id,missing)); // switch fit without changing the ledger id
+assert.equal(refits,1);
+assert.equal(driver.read(id).fits.top,'muse');
+assert(await equip(id,missing));
+assert.equal(refits,1);
+assert(await equip('marcus-bell',missing));
+assert.equal(refits,1);
+owned=[]; publish(); assert.equal(refits,2);
+owned=[CROWN]; publish(); assert.equal(refits,3);
+account='unrelated'; equipped={}; publish(); assert.equal(refits,4);
+driver.read(undefined);
+account='fresh-cloud'; equipped={outfit:CROWN}; publish(); assert.equal(refits,4);
+off(); localStorage.getItem=get;
+console.log('PASS legacy cloud Classic, live catalog, no wardrobe read/refit for 100 unrelated ledger updates, fit and ownership changes');
+
+const previewMesh=reduce=>{
+  globalThis.matchMedia=()=>({matches:reduce});
+  const p=buildBlocky({...castPerson(id),lod:0,wardrobe:missing,wardrobePreview:true},id);
+  const g=p.group.getObjectByName('lod0').geometry;
+  const vertices=g.attributes.position.array.slice();
+  p.dispose();
+  return vertices;
+};
+assert.deepEqual(previewMesh(true),previewMesh(false));
+for(const fit of ['classic','muse']) {
+  const p=buildBlocky({...castPerson(id),lod:0,wardrobe:change(defaults(),CROWN,fit)},id);
+  p.play('sit'); p.update(0.05);
+  const g=p.group.getObjectByName('lod0').geometry;
+  p.signature(false); assert(g.drawRange.count<g.index.count);
+  p.signature(true); assert(g.drawRange.count>=g.index.count);
+  p.dispose();
+}
+console.log('PASS identical reduced-motion Muse preview including bag, seated crown and bow visibility');

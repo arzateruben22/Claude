@@ -25,6 +25,7 @@ for (const [i,html] of markup.entries()) {
   const ranks=['common','rare','epic','ultra'];
   assert.deepEqual(tiers,i<4?[...ranks,ranks[i]]:ranks);
   assert(html.includes('Preview only'));
+  assert(html.includes('Not owned yet'));
 }
 const route={tab:'Cases',item:'aurora_shift_set',scroll:218,from:1};
 assert.equal(returnToRewards(),false);

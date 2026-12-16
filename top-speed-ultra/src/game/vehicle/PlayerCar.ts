@@ -20,7 +20,7 @@ import type { PaintFinish, CaliperLook } from '../../preview/car';
 import { buildCockpit, Cockpit } from '../../preview/cockpit';
 import type { DashReadout } from '../../preview/car-dash';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
-import type { Selection } from '../../ultra/wardrobe/outfits';
+import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
 import { addWheel, type WheelStyle } from '../../preview/car-wheel';
 import { Kit, mat } from '../../preview/car-kit';
@@ -259,7 +259,7 @@ export class PlayerCar {
     const wheelsChanged = !carChanged && (o!.wheel !== c.wheel || caliperChanged);
     // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
     // setTone; anything else about the arms rebuilds them
-    const handsChanged = carChanged || JSON.stringify(o!.wardrobe) !== JSON.stringify(c.wardrobe) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
+    const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     const toneChanged = !handsChanged && o!.look.skin !== c.look.skin;
     this.cfg = c;
     const t0 = performance.now();

@@ -18,7 +18,7 @@ if (!before && existsSync('src/ultra/rules.ts')) {
   new Function('module',bundle.text)(mod);
   fixture = {...mod.exports.fresh(Date.now()), ...fixture};
 }
-const dir = 'control/gfx/r8-wardrobe';
+const dir = process.env.R8_PROOF_DIR || 'control/gfx/r8-wardrobe';
 mkdirSync(dir, { recursive: true });
 mkdirSync('tests/out', { recursive: true });
 writeFileSync('tests/out/wardrobe-warm.html','<!DOCTYPE html>');

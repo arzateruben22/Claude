@@ -8,6 +8,8 @@
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
 //                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
+//   npm test -- --only=ultra-rewards      Round 8 also adds ultra-wardrobe, ultra-garage, ultra-cloud and
+//                                         ultra-showcase. See tests/round8.mjs for Node 24 and fixture setup.
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -28,6 +30,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { loadavg } from 'node:os';
+import { round8 } from './round8.mjs';
 import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -11102,6 +11105,7 @@ await group('chat', async () => {
 });
 
 await browser.close();
+await round8({ root: ROOT, game: GAME, only, group, check });
 
 // ------------------------------------------------------------------------------------------- summary
 const failed = results.filter((r) => !r.ok);

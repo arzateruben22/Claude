@@ -53,7 +53,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
 
   const buildLod = (n: 0 | 1 | 2) => {
     const t1 = performance.now();
-    const mb = buildFigure(L, y, n, uni, preview && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const mb = buildFigure(L, y, n, uni, preview);
     const effect = effects[n] = signature(mb,L,y,preview,n);
     if (effect) group.userData.signature = effect.effect;
     const g = mb.build();
