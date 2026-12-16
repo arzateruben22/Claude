@@ -56,10 +56,13 @@ try {
     // A selected venue is the exception to freeway-route isolation.
     // Start on the selected exit and roll from the former automatic
     // parking point through the seam, then verify the whole street plan.
+    // Simulate directly, as in anaheim-return. No normal input tick
+    // overwrites the attract driver's last pedal values during this probe.
     const visits=[];
     for (const [id,venue] of [[1142,0],[562,0],[1264,0],[124,1],[573,1]]) {
       const ramp=g.net.paths[id],destination=g.venues[venue],station=Math.min(ramp.end,exits[id][2])-30;
       g.leaveCity(); g.traffic.clear(); g.input.clear();
+      Object.assign(g.input.c,{throttle:0,brake:0,steer:0,handbrake:false});
       g.placeCar(ramp,station-60,0,12);
       if (!g.navigateTo(destination) || g.routeTarget!==ramp || !g.setAutoDrive(true)) throw Error('Missing route on '+id);
       g.stream(30);
@@ -81,7 +84,8 @@ try {
         const step=Math.hypot(p.x-x,p.z-z);
         if (!(step>.096 && step<.103 && Math.abs(p.y-y)<.01 && Math.abs(v-p.vx)<.03) ||
             (tick<4 ? g.city || !g.autoDriving : g.city!==city || g.autoDriving))
-          throw Error('Discontinuous Go to '+id+' tick '+tick+' at '+step);
+          throw Error('Discontinuous Go to '+id+' tick '+tick+' '+JSON.stringify({step,dy:p.y-y,dv:p.vx-v,
+            joined:g.inAnaheim,retained:g.city===city,auto:g.autoDriving}));
         travelled+=step;
       }
       const legs=g.streetRoute.legs;
