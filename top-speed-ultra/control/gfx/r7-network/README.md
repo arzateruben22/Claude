@@ -24,3 +24,12 @@
 [View the 1440 px plot](steps-1440.jpg)
 
 The plot is regenerated in `tests/out/r7-network.svg`. For the broader network, run `node tests/anaheim-graph.mjs` and `node tests/anaheim-side-streets.mjs`. Across the expanded sample of starts and exits, peak tile geometry grew from 3,287,346 bytes and 60,586 triangles to 3,961,400 bytes and 73,617 triangles. Those figures cover geometry at different sets of locations. Whole-phone memory still needs a device check. Two CA-22 transfers remain outside the available street data.
+
+## Frozen game checks
+
+- `node tests/anaheim-approach.mjs` passed 22 continuous handoffs, both exclusions and 85 routed ticks across exits 1142, 562, 1264, 124 and 573. The first attempt inherited the menu driver's throttle. The revised probe starts with neutral pedals and keeps the original distance, speed and height limits.
+- `node tests/anaheim-entries.mjs` passed all 24 cases, including the two known transfers. The largest next-tick height change on continuous entries was 5.4 mm.
+- `node tests/anaheim-return.mjs` passed 527 consecutive simulation ticks across 31 entrances. All 2,525 traffic cars counted at the joins carried through.
+- `node tests/anaheim-rear-views.mjs` passed the Ultra views on 944 at 375 and 384 at 1440, including cleanup.
+
+These are SwiftShader checks of a frozen HTML build. Simulation ticks measure continuity and are independent of display refresh.
