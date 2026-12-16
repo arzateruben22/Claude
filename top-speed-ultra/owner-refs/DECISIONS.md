@@ -1045,6 +1045,15 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - No folder is shared through Remote Control yet (list_computer_folders is empty). To connect it: the Claude desktop
   app on the Mac, Settings > Claude Code > Remote Control, then add a folder (a checkout of this repo).
 
+## 2026-12-15 ~5:05 PM PT · First billboard sponsors: three (two websites, one streamer)
+- Owner, verbatim: "okay for the first billboard ads, lets incoprate three in have in mind and how often should we put
+  billboards in there?" / "two are websites and one is a streamer"
+- Waiting on: each sponsor's name, web address or channel, logo or art (or OK to design a text board), a one-line
+  message, and that each has agreed to appear. Claude's frequency recommendation: keep today's density (one board about
+  every 2 km, about one a minute at 70 mph); the three sponsors share about half of the faces (each about 1 board in 6),
+  the rest the game's own boards; and give sponsors the spots near Anaheim exits, venues and slow traffic, where boards
+  are actually seen.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
