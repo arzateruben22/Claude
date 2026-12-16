@@ -15211,3 +15211,14 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
 - **Vega & Vinnie's by street:** already reachable: `anaheim-park.mjs` parks there from the Anaheim streets and Gets
   out (both paths PASS tonight). Discoverability and parity (signs, Go to, map marker) are in the round 7 prompt.
 - **Published ~10:46 PM PT:** main v70 `1797403582-60bf`, V&V `1797403586-7780`.
+
+## 2026-12-15 ~10:58 PM PT · V&V link: title screen (V&V v71)
+
+- Owner (screenshot of the V&V loading screen): "Make that the new menu for Vega and vinnies"; chosen in chat: the
+  Vega & Vinnie's link's start screen.
+- `src/ui/VenueTitle.tsx` + `venueTitle.css`: the direct link (`?venue=stoppage` or the `VITE_START_VENUE=stoppage`
+  build) opens on the loading screen's art, OC mark and title with a GO INSIDE button (shows "Loading…" until the game
+  is ready); the tap goes to the door (`Game.jumpToVenue`). `?venue=lot57` and the main link are unchanged.
+- `tests/vv-title.mjs` 6/6 at 390x844 and 1280x720 (title, art, button on screen, Go inside → on foot, no page
+  errors). Frames in `control/vv-title-2026-12-15/`.
+- **Published ~10:58 PM PT:** V&V `1797404321-c78a` (main unchanged).
