@@ -1,0 +1,116 @@
+# Brief: the OC Ultra Master package (rewards, wardrobe, garage) · owner 2026-12-16 ~1 PM PT
+
+Owner: "Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready" with six zips
+(`OC_Ultra_01_Prompt_and_Rewards` … `06_Design_History`). Saved whole, merged into one tree, at
+`owner-refs/oc-ultra-master-2026-12-16/OC_Ultra_Master/` (212 files, 178 MB; every file matches its `SHA256SUMS`).
+The package is reference material: it is not imported by the game and none of it ships as-is.
+
+## What the package is
+
+- **`CLAUDE_MASTER_PROMPT.md`** (the active brief; `history/` is inactive) asks for one cosmetic economy and three
+  features:
+  - **Rewards:**
+    - **Ultra Gems**, earned (about 300 free per 4 weeks) or bought: 100 for $0.99 up to 14,000 for $99.99.
+    - **Style Credits**, from duplicates once a rarity is complete, to choose a case item outright.
+    - **Ten weekly goals**: 3 goals give an After Hours Case and a style milestone, 5 give 25 gems, 6 give another
+      case and milestone.
+    - **Style projects**: each milestone takes 100 gems off one pinned item.
+    - **After Hours Cases** are earned only, never sold, with no paid odds. Odds are 60/30/9/1. There's a guaranteed
+      Epic or better every 8 cases and an Ultra every 24, with no useless duplicates.
+    - **A gem catalog** (plate 100, … Midnight Chrome 500, … Yacht party theme 2,500).
+    - **The Ultra Pass**: a one-time $9.99 for 28 days, 30 levels, no auto-renewal and no random prizes.
+    - **Crew Arrival**: a skippable group arrival at Vega & Vinnie's.
+  - **Wardrobe:**
+    - Six outfits for the **eight existing cast rigs** (Mateo, Jas, Chad, Chadaline, Kate, Marcus, Leila, Danny).
+    - **Black Crown** is one unlock with two fits. Classic is Mateo's, with the floating onyx crown (`black-crown.glb`).
+      Muse is Jas's, with a ruby dress and a bow with a fixed crown pin (`muse-bow.glb`).
+  - **Garage:**
+    - **Aurora**, a moving pearl wrap on painted panels only.
+    - **OC Vespera**, a black-cherry two-seater look. You earn it once by owning both Ultra items (Black Crown and
+      Aurora).
+    - **OC Monarch** (hover SUV) and **OC Halo** (hover coupe), private preview only: never sold, never in a case. The
+      lift is cosmetic: no change to handling, collision or the camera.
+- **Reference code** under `system/` (cases, progression, wardrobe, aurora, vespera, hover, crown, demo bridge) comes
+  with tests, plus `verify.mjs` (Node 24). It is example behaviour to port, not a module to import.
+- **Art:**
+  - The rarity card frames, badges and meters as SVG and PNG.
+  - Currency and case art, outfit sheets and cards, the Vespera exterior and cabin, the hover cards and scenes.
+  - A 0.8 MB Black Crown reveal video.
+
+## How it maps onto this game
+
+| Package | This game today | Decision (default until the owner says otherwise) |
+| --- | --- | --- |
+| OC Cash | cash (shown as credits), earned driving (`profile.ts`) | the same wallet; never sold; gems never become cash |
+| Reputation | XP and level (`profile.ts`), Road Points (`progress.ts`) | the existing ones; nothing new |
+| Ultra Gems | none (the house plan proposed gems) | **the game's one premium currency, for cosmetics anywhere** (replaces "only in the house") |
+| Style Credits | none | new, earned only, case collection only; never called just "credits" in the UI (credits = cash) |
+| Weekly goals: "bartender shift", "marketing job", crews, needs | the game has no jobs, needs or crews | goals map to **real events**: active miles, a clean drive, Pursuit Heat and escapes, a freeway exit to a venue, visiting Diamond Boulevard / Vega & Vinnie's, darts and pool, talking with a guest (round 7C), new Anaheim streets (round 7B), Photo Mode |
+| Server-authoritative wallet | local saves (`progress.ts`, `profile.ts`); Supabase built but not live (`server/`) | a **local-first ledger with a server-ready adapter** (the package allows it); real money stays off until authoritative persistence is live |
+| Gem packs and the Ultra Pass | the store in test mode (`src/store/`); Apple IAP pending the owner's Paid Apps agreement | in the catalog **test mode / sandbox only**; 13+; Apple IAP in the iPhone app; nothing sold before it exists |
+| The gem catalog | Some items have nothing in the game to work on yet: the penthouse, the party themes, the phone theme | an item is `available:false` until its feature works end to end; nothing pre-sold |
+| "Never sell performance vehicles" | the owner's two exceptions: the OC Hypercar Founder Edition and the Rovente (two-tune rule) | **kept as they are**; write the package's "equitable migration proposal" as a document only; change nothing |
+| Crew Arrival with consenting friends | multiplayer is roadmap only | **solo**, with the game's own cast as the crew (their cars, their outfits); the friends version waits for multiplayer; no claim that it exists |
+| The house's crates, cards and gem crates (`PROJECT_OC_HOUSE.md`, paused, unmerged) | the economy core, screens and card art are on local branches, paused at the usage cap | **one economy**: the package's rules win. Cases are earned only; the house plan's paid gem crates (its slice 7) are dropped; the house's decor cards join the case pools and the catalog later. When the house resumes, revise `PROJECT_OC_HOUSE.md` to fit. Codex builds no second currency |
+| Hover prototypes | none | owner test build only (the artifact's owner mode); absent from the public and iOS builds |
+
+## Things to fix on the way in
+
+- **Our own brands.**
+  - Monarch's and Halo's concept grilles read as a real luxury maker's tall slatted grille. Give the game's models
+    our own grille and badge (the "OC" script is fine).
+  - Some card illustrations have a black supercar in the background that resembles a real brand's car. Don't ship
+    those backgrounds. Render cards from the game's own cars and cast, or crop.
+- **File size.**
+  - The single-file game is 14.2 MB of the artifact's 16 MiB cap, and the package's PNGs are 1–3 MB each.
+  - Ship compressed WebP at display size, with at most 1.2 MB added inline in total.
+  - The video is not shipped; the reveal is built in code (840 ms plates, 360 ms glint).
+  - The GLBs (44 KB and 92 KB) are fine.
+- **The package stays out of shipped assets.** Port what is needed into `src/`; nothing imports from `owner-refs/`.
+- **Saves.** Every existing save, purchase, cash balance, Founders entitlement and paint keeps working (migration
+  tests).
+- **Odds and fairness.**
+  - The exact next-case odds and both guarantee counters are shown before every open.
+  - Odds never depend on spending.
+  - No near-misses, no buy prompts after a reveal, and reduced motion is honoured.
+
+## Rules that win over the package (`CLAUDE.md`)
+
+Store test mode until the owner says live; never sell power, credits, cases or odds; purchases 13+; our own brands;
+honest claims (multiplayer roadmap only); original or licensed audio (the exhaust sound sets included); nothing sold
+before it exists; the map attribution stays.
+
+## The round for ChatGPT (Codex): round 8, three PRs into `claude/pursuit-one`
+
+- **8A Rewards:**
+  - The ledger (gems, Style Credits, milestones) and the weekly goals on real events.
+  - Style projects.
+  - After Hours Cases, with the guarantee schedule, Style Credits, the odds sheet and reveal.
+  - The gem catalog with availability gates, the gem packs and the California Nights pass. All in sandbox.
+  - A free-path simulation test and the package's `system/cases` and `system/progression` tests ported.
+- **8B Wardrobe:**
+  - The six outfits fitted to the eight cast rigs at every graphics setting.
+  - Black Crown Classic and Muse under one key (`aurora_shift_set`), with the crown and bow models and their reveals.
+  - Preview, equip, remove and defaults, plus legacy-save migration.
+- **8C Garage:**
+  - The Aurora wrap (one material sweep, still fallback).
+  - The OC Vespera appearance on an earnable two-seater, granted once.
+  - Monarch, then Halo, as private hover previews: exterior lift only, stock look in first person, Pursuit and tight
+    spots.
+  - Solo Crew Arrival at Vega & Vinnie's.
+
+Each PR proves itself with:
+- its own tests;
+- `node verify.mjs` in the package (Node 24);
+- the regression groups it touches;
+- before/after frames at 375 and 1440 on Retro and Ultra;
+- the GPU memory check;
+- the single-file size.
+
+Our QC: the regression groups, the venue checks, the phone memory budget, the artifact size, a look at every frame.
+Then merge and publish under the standing go (test mode).
+
+## Placeholders (TODO, the owner's)
+
+Gem pack prices, the Ultra Pass price and its themes are the package's proposals; App Store Connect products need the
+Paid Apps agreement first; the US-only launch for paid gems is this brief's default.

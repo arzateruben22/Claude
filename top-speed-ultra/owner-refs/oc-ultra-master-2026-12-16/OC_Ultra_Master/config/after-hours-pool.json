@@ -1,0 +1,6 @@
+{
+  "common": ["coastal_plate_frame", "coastline_tee"],
+  "rare": ["pacific_tide_underglow", "nightwave_bomber"],
+  "epic": ["prism_garage_lighting", "prism_street_set"],
+  "ultra": ["aurora_wrap", "aurora_shift_set"]
+}

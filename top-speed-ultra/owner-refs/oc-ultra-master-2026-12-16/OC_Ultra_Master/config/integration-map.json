@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "use": "Implementation reference only. Map identifiers into the current game's catalog. Never auto-import test products or create a second ledger.",
+  "brief": "CLAUDE_MASTER_PROMPT.md",
+  "liveEnabled": false,
+  "sources": {
+    "caseRules": "system/cases/rules.json",
+    "progression": "system/progression/rules.json",
+    "illustratedPool": "config/after-hours-pool.json",
+    "candidatePool": "config/launch-candidate.json",
+    "redemptionOnly": "config/archive-candidate.json",
+    "wardrobe": "config/wardrobe.json",
+    "season": "config/california-nights.json",
+    "store": "config/store.json",
+    "ui": "art-pack/manifest.json",
+    "walkthrough": "system/demo/run.mjs",
+    "exampleTransactions": "system/demo/bridge.mjs"
+  },
+  "illustratedCaseItems": {
+    "coastal_plate_frame": {"name":"Coastal","illustration":"art-pack/art/coastal.png"},
+    "coastline_tee": {"name":"Coastline","illustration":"characters/coastline-tee.png"},
+    "pacific_tide_underglow": {"name":"Pacific Tide","illustration":"art-pack/art/pacific-tide.png"},
+    "nightwave_bomber": {"name":"Nightwave","illustration":"characters/nightwave-bomber.png"},
+    "prism_garage_lighting": {"name":"Prism","illustration":"art-pack/art/prism.png"},
+    "prism_street_set": {"name":"Prism Street","illustration":"characters/prism-street.png"},
+    "aurora_wrap": {
+      "name":"Aurora","illustration":"art-pack/art/aurora.png",
+      "controller":"system/aurora/aurora.mjs","material":"system/aurora/aurora-shift.glsl",
+      "slot":"vehicle_paint"
+    },
+    "aurora_shift_set": {
+      "name":"Black Crown","illustration":"characters/black-crown.png",
+      "oneSharedUnlock":true,
+      "fits":{
+        "classic":{"lead":"mateo","art":"characters/black-crown.png","accessory":"system/crown/black-crown.glb","view":"system/wardrobe/crown-view.mjs"},
+        "muse":{"lead":"jas","art":"characters/black-crown-jas.png","accessory":"system/muse/muse-bow.glb","view":"system/wardrobe/muse-view.mjs"}
+      }
+    }
+  },
+  "collectionMilestone": {
+    "id":"oc_vespera","name":"OC Vespera","requiresAll":["aurora_shift_set","aurora_wrap"],
+    "consumeRequirements":false,"grantsBaseCar":false,"source":"system/vespera/vespera.mjs",
+    "art":["vehicles/oc-vespera.png","vehicles/oc-vespera-rear.png","vehicles/oc-vespera-cockpit.png","previews/Muse_and_Vespera.png"]
+  },
+  "hover": {
+    "previewOnly":true,"grantsOwnership":false,"changesPhysics":false,"source":"system/hover/hover.mjs",
+    "comparison":"previews/OC_Ultra_Hover_Cards.png",
+    "prototypeOrder":[
+      {"previewId":"oc_monarch","name":"OC Monarch","front":"vehicles/hover/art/OC_Monarch.png","scene":"vehicles/hover/art/Monarch_Arrival.png"},
+      {"previewId":"oc_halo","name":"OC Halo","front":"vehicles/hover/art/OC_Halo.png","scene":"vehicles/hover/art/Halo_Coast_Drive.png"}
+    ]
+  }
+}

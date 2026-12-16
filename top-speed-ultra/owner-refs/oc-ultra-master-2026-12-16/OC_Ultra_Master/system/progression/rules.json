@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "resetTimezone": "UTC",
+  "daysPerWeek": 7,
+  "weeksPerSeason": 4,
+  "weeklyGoalSlots": 10,
+  "weeklyThresholds": [
+    { "goals": 3, "cases": 1, "milestones": 1 },
+    { "goals": 5, "gems": 25 },
+    { "goals": 6, "cases": 1, "milestones": 1 }
+  ],
+  "gems": {
+    "tutorial": 100,
+    "daily": 5,
+    "soloOrCrewWeekly": 15,
+    "career": 50,
+    "achievement": 100
+  },
+  "pass": {
+    "maxLevel": 30,
+    "premiumGemLevels": [6, 12, 18, 24, 30],
+    "gemsPerAward": 100
+  },
+  "discountPerMilestone": 100,
+  "projectPrices": {
+    "custom_plate": 100,
+    "dance_animation": 200,
+    "animated_underglow": 300,
+    "phone_theme": 300,
+    "midnight_chrome": 500,
+    "exhaust_sound_set": 500,
+    "designer_outfit_collection": 600,
+    "crew_arrival": 700,
+    "butterfly_doors": 800,
+    "hypercar_body_kit": 1000,
+    "penthouse_interior": 1500,
+    "nightclub_party_theme": 2000,
+    "yacht_party_theme": 2500,
+    "nightfall_tailoring": 600,
+    "silverline_racing": 900
+  }
+}

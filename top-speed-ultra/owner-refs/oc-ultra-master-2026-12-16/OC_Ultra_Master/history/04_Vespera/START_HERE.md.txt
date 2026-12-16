@@ -1,0 +1,40 @@
+# OC Ultra | Muse and Vespera
+
+Open **Muse_and_Vespera.png** for the launch scene and **Ultra_Collection.png** for the three cards. **Black_Crown_Cards.png** shows the Classic and Muse outfits together. **Black_Crown_Reveal.mp4** demonstrates Mateo's original four-piece crown.
+
+## Give this to Claude Code
+
+Extract the folder beside the playable OC Ultra project. Open the game project, allow access to this folder and paste the following.
+
+> Read OC_Ultra_Vespera/CLAUDE_IMPLEMENTATION.md and implement the revised After Hours system inside my existing playable OC Ultra project. Preserve Mateo's Classic outfit and floating crown. Use Muse as Jas's new default Black Crown look. Keep both fits under one unlock. Build the OC Vespera using the supplied art and unlock it as the reward for collecting Black Crown and the Aurora vehicle wrap. Keep all existing odds and gameplay performance. Verify the private demo first, then test on the actual rigs and car. Keep live purchases, publishing and production changes off. Show the result and report anything that still needs asset or integration work.
+
+## What's included
+
+- **Characters** contains the eight source sheets, six wardrobe designs, two Black Crown fits and their cards. The 3D hair accessories, rebuild scripts and fitting notes are in system/crown and system/muse.
+- **Vehicles** includes front, rear and cabin concepts plus the Vespera card and modeling guide. The system/vespera module handles eligibility, preview and the parked ruby light cue.
+- **Art-pack** retains the previous cases, badges, gems, meters and original Aurora vehicle art. The four prior interface previews are in art-pack/previews.
+- **System** contains the reference progression, free case engine, wardrobe selection, cosmetic effects and in-memory demo. **Config** includes the two test pools, redemption archive, 30-level pass, wardrobe and disabled store offers.
+- **Docs** contains the wardrobe guide, concept prompts, validation results and historical brief. CLAUDE_IMPLEMENTATION.md takes precedence.
+
+## Unlocks
+
+The first case on a fresh account has a 1% Ultra chance, split evenly between Black Crown and the Aurora wrap. One Black Crown grant includes both Classic and Muse. The existing internal wardrobe ID stays `aurora_shift_set`. Earn both distinct Ultras to receive the OC Vespera style. It has no additional roll or payment. It uses an existing gameplay-earnable two-seater's performance. The previous case counters and 500 Style Credit selections still apply.
+
+## Run locally
+
+From this extracted folder with Node.js 24, run the reference suite and walkthrough.
+
+```sh
+node --test system/*/*.test.mjs
+node system/demo/run.mjs
+```
+
+The walkthrough uses scripted results. The milestone tests are in system/demo/vespera-bridge.test.mjs. The optional vehicle wrap shader check runs with Python 3 and Mesa on Linux.
+
+```sh
+python3 system/aurora/check-gles.py
+```
+
+## Before release
+
+The accessory GLBs and local reference logic are included. The garments, bag, Vespera body, cabin and doors still require actual game meshes and in-engine testing. The 28-item test pool adds 20 ideas beyond the illustrated eight. Verify all assets before enabling any collection. Connect durable storage, game events, authority checks and account reconciliation inside the real project. Keep live spending disabled.

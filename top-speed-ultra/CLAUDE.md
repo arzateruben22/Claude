@@ -45,11 +45,13 @@ here, then read:
       Free Drive only (no clock, no rivals; Unleashed runs rank on their own board) and runs a race tune at or under
       the Tempesta in every scored mode. Nothing else sold changes how a car drives.
   - Never sell credits. Credits are earned by driving only.
-  - Chests and gems (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"): only
-    in the house's progression (`PROJECT_OC_HOUSE.md`). Gems may buy chests, speed-ups and better chest odds, never
-    power and never credits; the top is reachable free by playing. Odds shown before every chest purchase (App Store
-    3.1.1); gems through Apple in-app purchase in the iPhone app; the real-money cost beside every gem price; paid
-    chests off where the law bans them; 13+; test mode until the owner says live.
+  - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency" and the
+    morning's "chests and gems only in the house"): Ultra Gems are the one premium currency, for cosmetics anywhere
+    (`owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`, the owner's package). Gems buy chosen cosmetics, cosmetic
+    project completion and themes; never power, never credits (cash), never odds. After Hours Cases (and the house's
+    crates) are earned only: never sold for money or gems, no keys, no paid odds; exact odds shown before every open.
+    The Ultra Pass is a one-time cosmetic season pass. Gems through Apple in-app purchase in the iPhone app; 13+;
+    test mode until the owner says live.
   - Ads (owner, 2026-12-09; replaces "no ads at launch"): iPhone app only. Free Drive: in-world freeway billboards,
     no interruptions. Pursuit: an optional rewarded ad to continue the chase once after a bust (that run leaves the
     leaderboard). A "Remove ads" purchase. No pop-up (interstitial) ads. Apple's tracking prompt; non-personal ads

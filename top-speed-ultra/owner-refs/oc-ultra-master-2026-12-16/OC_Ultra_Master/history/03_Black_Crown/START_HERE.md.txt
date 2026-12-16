@@ -1,0 +1,36 @@
+# OC Ultra | After Hours and Black Crown
+
+Open `Black_Crown_Cards.png` for both character fits, `Black_Crown_Reveal.mp4` for the accessory motion study and `OC_Ultra_Wardrobe.png` for the six designs. Extract this folder beside your actual OC Ultra project. Open the game project in Claude Code and give it access to this folder. Paste the following brief.
+
+> Read OC_Ultra_Black_Crown/CLAUDE_IMPLEMENTATION.md and implement it inside my playable OC Ultra project. Use the supplied blocky cast and the Black Crown wardrobe direction. Run the provided tests and demo, then connect and verify the reward loop in the game. Keep the project private, preserve my existing work, and leave production, publishing and live purchases off. Report which features work in-game and list any art or integration work still outstanding.
+
+## What is here
+
+- **Art pack** contains the original 48 reward visuals and their handoff notes. The four previews live in art-pack/previews. The original art-pack README describes that subfolder only.
+- **Characters** includes the eight source character sheets, seven blocky character illustrations for six outfits, the matching cards in PNG and editable SVG. The artwork shows the visual target. Actual clothing meshes, fit tests and game-specific material bindings still belong in the game project.
+- **System** contains dependency-free reference modules for progression, cases, Style Credits, wardrobe ownership, a four-piece 3D crown, its reveal controller, an Aurora car shader and an in-memory walkthrough. The server, real account system, payment validation, gameplay events and production storage still need the real project.
+- **Config** contains two test collections, an archive proposal, wardrobe, the 30-level California Nights manifest and disabled store products. The 28-item collection includes 20 extra design IDs beyond the illustrated eight. The pass lists 60 proposed rewards. Do not sell unavailable assets or expose unimplemented items in a live pool.
+- **Docs** contains art and rig notes, character image prompts, validation results and the original brief for comparison. The root implementation prompt supersedes the older brief.
+
+## Quick check
+
+Run in this extracted folder with Node.js 24. No package installation is required.
+
+```sh
+node --test system/*/*.test.mjs
+node system/demo/run.mjs
+```
+
+The demo uses scripted outcomes for repeatability. The default case engine uses server randomness. Each case study uses 100,000 accounts per cohort and 24 openings per account. See system/cases/README.md for both simulations. Run the optional OpenGL ES smoke test on Linux with Python 3 and Mesa.
+
+```sh
+python3 system/aurora/check-gles.py
+```
+
+## Black Crown edition
+
+Black Crown replaces the proposed character treatment in this version. The old inventory key `aurora_shift_set` stays in the case engine to preserve receipts, test fixtures and existing ownership. Only display **Black Crown** in the wardrobe. The separate `aurora_wrap` keeps its iridescent car finish. The included accessory is a real GLB. The two illustrations show the target clothing. Build and fit the garments to the actual game rigs before enabling them.
+
+## Decision on rarity
+
+Keep the most recognizable finish earnable. A fresh account starts with a 1% Ultra chance, split equally between the outfit and wrap. After 12 misses the Ultra chance rises to 10%. After 23 consecutive misses, case 24 guarantees an Ultra result. A guaranteed tier can pay credits if its collection is full. Players who already own the wrap get the outfit on the next Ultra while these two are the only Ultra items. They can also choose the outfit directly for 500 earned Style Credits.

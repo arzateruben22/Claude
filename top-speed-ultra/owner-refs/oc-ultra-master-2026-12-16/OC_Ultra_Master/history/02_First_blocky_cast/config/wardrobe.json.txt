@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "status": "concept_art_and_reference_logic",
+  "liveEnabled": false,
+  "cast": ["mateo", "danny", "marcus", "leila", "jas", "kate", "chad", "chadaline"],
+  "outfits": [
+    {
+      "id": "coastline_tee", "name": "Coastline", "art": "coastline-tee",
+      "mode": "case", "tier": "common", "shownOn": ["kate"],
+      "panels": {"top": "ivory_tee_steel_wave"},
+      "colors": ["#F7EBD8","#BAC3C7","#586F8B"]
+    },
+    {
+      "id": "nightwave_bomber", "name": "Nightwave", "art": "nightwave-bomber",
+      "mode": "case", "tier": "rare", "shownOn": ["danny"],
+      "panels": {"top": "navy_bomber_cobalt_wave"},
+      "colors": ["#0D1733","#134FFF","#BDC9D8"]
+    },
+    {
+      "id": "prism_street_set", "name": "Prism Street", "art": "prism-street",
+      "mode": "case", "tier": "epic", "shownOn": ["marcus"],
+      "panels": {"top": "prism_moto", "bottom": "prism_cargo", "shoes": "prism_high_tops"},
+      "colors": ["#12111B","#7C2BCB","#CD74FF"]
+    },
+    {
+      "id": "aurora_shift_set", "name": "Aurora Shift", "art": "aurora-shift",
+      "mode": "case", "tier": "ultra", "shownOn": ["mateo","jas"],
+      "panels": {"top": "aurora_bomber", "bottom": "aurora_side_stripe", "shoes": "aurora_sneakers"},
+      "effect": "aurora_shift", "matchingVehicleFinish": "aurora_wrap",
+      "colors": ["#10111D","#44E7BB","#22B6E5","#BA74ED","#E1F9FF"]
+    },
+    {
+      "id": "nightfall_tailoring", "name": "Nightfall", "art": "nightfall-tailoring",
+      "mode": "project", "shownOn": ["chad", "chadaline"],
+      "panels": {"top": "plum_double_breasted", "bottom": "plum_dress_trousers", "shoes": "onyx_dress_shoes"},
+      "colors": ["#241320","#0C0B0F","#DABDA0"]
+    },
+    {
+      "id": "silverline_racing", "name": "Silverline", "art": "silverline-racing",
+      "mode": "project", "shownOn": ["leila"],
+      "panels": {"top": "silver_race_jacket", "bottom": "graphite_track_pants", "shoes": "pearl_low_tops", "gloves": "matte_black_gloves"},
+      "colors": ["#DDE1E4","#8D959E","#202129"]
+    }
+  ]
+}

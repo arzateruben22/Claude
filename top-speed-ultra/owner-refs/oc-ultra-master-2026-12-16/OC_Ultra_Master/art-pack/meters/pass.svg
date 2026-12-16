@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="110" viewBox="0 0 720 110" id="ocu-pass" role="progressbar" aria-label="Ultra Pass, levels" aria-valuemin="0" aria-valuenow="18" aria-valuemax="30">
+  <defs>
+    <linearGradient id="ocu-pass-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#92A8BC"/><stop offset=".19" stop-color="#334C65"/><stop offset=".7" stop-color="#0C1726"/><stop offset="1" stop-color="#516980"/>
+    </linearGradient>
+    <linearGradient id="ocu-pass-recess" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#17212F"/><stop offset=".57" stop-color="#2C3D52"/><stop offset="1" stop-color="#35465A"/>
+    </linearGradient>
+    <linearGradient id="ocu-pass-beam">
+      <stop stop-color="#138EC6"/><stop offset=".55" stop-color="#67E6FF"/><stop offset=".91" stop-color="#67E6FF"/><stop offset="1" stop-color="#D7FCFF"/>
+    </linearGradient>
+    <linearGradient id="ocu-pass-lens" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF" stop-opacity=".8"/><stop offset=".14" stop-color="#FFFFFF" stop-opacity=".13"/><stop offset=".54" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".88" stop-color="#0B5791" stop-opacity=".4"/><stop offset="1" stop-color="#67E6FF" stop-opacity=".3"/>
+    </linearGradient>
+    <filter id="ocu-pass-halo" filterUnits="userSpaceOnUse" x="0" y="42" width="720" height="60">
+      <feGaussianBlur stdDeviation="4.5"/>
+    </filter>
+    <clipPath id="ocu-pass-cells" clipPathUnits="userSpaceOnUse">
+      <path d="M18 63H702V81H18Z"/>
+    </clipPath>
+  </defs>
+  <g color="#7EEAFF" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="currentColor" stroke="none"><path d="M12 42L21 20H29L20 42Z" opacity=".43"/><path d="M23 42L32 20H39L30 42Z" opacity=".76"/><path d="M33 42L42 20H48L39 42Z"/></g>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text id="ocu-pass-label" x="58" y="40" fill="#F1F7FF" font-size="28" font-weight="bold" letter-spacing="-.55">Ultra Pass</text>
+    <text x="707" y="40" text-anchor="end" fill="#BBCBDE" font-size="24">Level <tspan id="ocu-pass-value" fill="#7EEAFF" font-weight="bold" font-size="27">18</tspan> of 30</text>
+  </g>
+  <g transform="matrix(1 0 -.31 1 22.32 0)">
+    <rect x="13" y="58" width="694" height="28" rx="4" fill="#070D16" stroke="url(#ocu-pass-rim)" stroke-width="1.6"/>
+    <g clip-path="url(#ocu-pass-cells)">
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-pass-recess)"/>
+      <!-- Update width to 684 times current divided by maximum. -->
+      <rect id="ocu-pass-fill" x="18" y="63" width="410.4" height="18" fill="url(#ocu-pass-beam)"/>
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-pass-lens)" opacity=".65"/>
+    </g>
+    <g filter="url(#ocu-pass-halo)" opacity=".32"><g clip-path="url(#ocu-pass-cells)"><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#ocu-pass-fill"/></g></g>
+  </g>
+</svg>

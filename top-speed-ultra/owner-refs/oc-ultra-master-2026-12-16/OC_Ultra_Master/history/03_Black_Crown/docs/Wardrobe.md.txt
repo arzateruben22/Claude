@@ -1,0 +1,46 @@
+# OC Ultra wardrobe | Art and implementation
+
+The eight original avatar turnarounds in `characters/cast-references` define the build. The seven wardrobe illustrations show suggested outfits. When a concept render diverges from a base character, preserve the actual character's face decal, silhouette, accessories, hair, skin tone, proportions, rig and animation. The more realistic cars, lighting and architectural settings remain intentional.
+
+## One unlock across the cast
+
+| Look | Preview cast | Access | Pieces |
+|---|---|---|---|
+| Coastline | Kate | Common case tier or 50 Style Credits | Ivory wave tee |
+| Nightwave | Danny | Rare case tier or 100 Style Credits | Navy bomber with a cobalt stripe |
+| Prism Street | Marcus | Epic case tier or 225 Style Credits | Violet chevron jacket, cargo pants and high-tops |
+| Black Crown | Mateo and Jas | Ultra case tier or 500 Style Credits | Quilted jacket, jewelry, floating crown, trousers and sneakers |
+| Nightfall | Chad and Chadaline | 600 gems or six project milestones | Dark plum tailoring, trousers and dress shoes |
+| Silverline | Leila | 900 gems or nine project milestones | Satin-silver jacket, trousers, sneakers and gloves |
+
+Credit selections and direct purchases are exact choices. The case awards one random cosmetic unlock. Every set grants its listed parts together, permanently, for every supported cast member. Allow mixing parts. A jacket owned on Jas stays unlocked on Mateo. Never roll a second copy for a different fit. Other clothing and props in the screenshots belong to their original owners. Display those as context and clearly list what a reward includes.
+
+## Fit the original rigs
+
+1. Inspect the existing cast implementation. The original reference names `src/onfoot/cast.ts`. Confirm its current location and character IDs. Map all eight original names from `config/wardrobe.json` to actual IDs without renaming save keys. Use upper and lower block limbs with small bevels, chunky hair, simplified hands and flat printed expressions. No human anatomy replacements, simulated wrinkled cloth or imported third-party character models.
+2. Attach garment shells to each existing torso, arm, thigh, shin and foot block using the current skeleton or transforms. Reuse geometry and material instances across fits where possible. Leave clean joint gaps and preserve the character's original pivots. Hide only covered wardrobe pieces. For a one-piece base dress, substitute a compatible neutral top or bottom when applying partial pieces. Restore the original on removal. Preserve recognizable caps, glasses, hoops, hair and chains, with intentional clearance around collars.
+3. Create a per-rig mapping for the symbolic mesh keys in `config/wardrobe.json`. Supply actual fitted pieces and the trusted merged inventory to `system/wardrobe/equip.mjs`. A private preview can display a locked look. Always resolve ownership and slot compatibility again on the authoritative equip action. Persist equipped item IDs and slots only after validation. Restore the last valid look on cancellation, stale data, offline failure or incompatible combinations.
+4. Keep Black Crown and the Aurora wrap independently wearable. Both are entirely earnable. Let players see the crown in the wardrobe or at a free social arrival. Do not require the paid Crew Arrival theme.
+5. Test each of the six looks across all eight rigs. Check arm swing, elbows, driving hand grips, seats, entering and exiting vehicles, dance poses, crouch if available, photo mode, low detail and first-person clipping. The shipped tests only check symbolic slot compatibility. Mesh fit requires the playable project.
+
+## Ultra signature | Black Crown
+
+At a car meet, a player should recognize the wide ivory collar and the crown hovering above the cap or ponytail from across the street. Up close the quilted black leather, diamond-cut edges and matching pendant reward a closer look. Give the coat a clean quilted back so the ivory collar frames the character in the usual rear camera. Keep the changing colors on the Aurora car wrap.
+
+The illustrations show two fits for the same reward. Give Mateo the broad bomber with a black tee and room for his OC cap. On Jas, bring the hem to the waist, keep her white top and fit the collar around the two hair strands. Preserve the original avatar sheets whenever the proportions in the illustration differ. Use comparable sizing on the remaining six rigs. Matte cloth and shaped clumps of shearling should stay readable on a phone.
+
+| Slot | Player receives |
+|---|---|
+| Top | Black quilted leather jacket with ivory shearling, platinum chain, crown pendant, watch and optional floating crown |
+| Bottom | Wide black trousers |
+| Shoes | Black and ivory sneakers |
+
+Treat the jewelry as part of the top. Suppress overlapping base jewelry while the top is worn and restore it on removal. Keep the original hair, face, cap and other compatible accessories. The car and location in the pictures are scenery. The reward covers both hero fits and all six other cast members. Never create separate rolls for a crown, a character fit or an animation.
+
+### Motion and fitting
+
+Use the included four-section GLB and controller in `system/crown`. Drive the visibility through `system/wardrobe/crown-view.mjs`. Equip the jacket to use the crown. With just the trousers or shoes equipped, the crown stays off. Allow a player to wear the top with the crown hidden. Allow local viewers to turn effects off too.
+
+For the first 840 ms, the four parts slide together. The rim catches a white glint for 360 ms. The crown then sits still. Use one reveal in the wardrobe or at a consenting social arrival. Keep it out of first person, races, Pursuit and crowded nameplates. Use a static crown with reduced motion. On devices where even a static accessory exceeds the budget, fall back to the complete worn outfit and pendant. Preserve ownership at every quality level.
+
+`Black_Crown_Reveal.mp4` shows the actual accessory under studio lights. Its camera push and lighting are for inspection only. Keep the player's normal camera in the game. All clearances, character poses, draw cost and device performance still need testing in OC Ultra.

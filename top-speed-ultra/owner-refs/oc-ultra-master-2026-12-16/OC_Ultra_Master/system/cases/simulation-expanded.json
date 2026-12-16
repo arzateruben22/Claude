@@ -1,0 +1,310 @@
+{
+  "rules": "after-hours-1.0.0",
+  "poolHash": "893c1585971d6dd45ae4884e6d6d8acce95609b04a67077adabef8ef6140b62e",
+  "seed": 203433490,
+  "accountsPerScenario": 100000,
+  "openingsPerAccount": 24,
+  "weeksAtTwoCasesPerWeek": 12,
+  "assumptions": "Independent cohorts with fresh counters and no redemption. Rates are fractions. Target eligibility includes accumulated Style Credits.",
+  "target": "aurora_shift_set",
+  "exactFirstUltra": {
+    "meanCases": 17.721949,
+    "byCase": {
+      "8": 0.077255,
+      "12": 0.113615,
+      "16": 0.418443,
+      "23": 0.721843,
+      "24": 1
+    }
+  },
+  "fresh": {
+    "startingInventory": [],
+    "meanCasesToFirstUltra": 17.70387,
+    "maximumCasesToFirstUltra": 24,
+    "completedTierBonusRate": 0.039841,
+    "meanCreditsBanked": 28.65255,
+    "ownsTargetAtEnd": 0.55047,
+    "byCase": {
+      "8": {
+        "firstUltraByThisCase": 0.07822,
+        "ownsTarget": 0.04211,
+        "ownsOrCanChooseTarget": 0.04211
+      },
+      "12": {
+        "firstUltraByThisCase": 0.11412,
+        "ownsTarget": 0.06176,
+        "ownsOrCanChooseTarget": 0.06176
+      },
+      "16": {
+        "firstUltraByThisCase": 0.41905,
+        "ownsTarget": 0.22081,
+        "ownsOrCanChooseTarget": 0.22081
+      },
+      "23": {
+        "firstUltraByThisCase": 0.72324,
+        "ownsTarget": 0.40574,
+        "ownsOrCanChooseTarget": 0.40574
+      },
+      "24": {
+        "firstUltraByThisCase": 1,
+        "ownsTarget": 0.55047,
+        "ownsOrCanChooseTarget": 0.55047
+      }
+    },
+    "outcomesByMode": {
+      "base": {
+        "observations": 1631943,
+        "rates": {
+          "common": 0.599618,
+          "rare": 0.300373,
+          "epic": 0.089835,
+          "ultra": 0.010174
+        }
+      },
+      "epic_guarantee": {
+        "observations": 90138,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0.990648,
+          "ultra": 0.009352
+        }
+      },
+      "boosted": {
+        "observations": 597978,
+        "rates": {
+          "common": 0.509887,
+          "rare": 0.299518,
+          "epic": 0.090513,
+          "ultra": 0.100082
+        }
+      },
+      "epic_guarantee_boosted": {
+        "observations": 52265,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0.897082,
+          "ultra": 0.102918
+        }
+      },
+      "ultra_guarantee": {
+        "observations": 27676,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0,
+          "ultra": 1
+        }
+      }
+    }
+  },
+  "halfOwned": {
+    "startingInventory": [
+      "coastal_plate_frame",
+      "coastline_tee",
+      "fog_silver_cap",
+      "harbor_canvas_low_tops",
+      "slate_cuffed_pants",
+      "jetty_beanie",
+      "alpine_wristband",
+      "pacific_tide_underglow",
+      "nightwave_bomber",
+      "ocean_drive_high_tops",
+      "azure_forged_wheel_skin",
+      "prism_garage_lighting",
+      "prism_street_set",
+      "aurora_wrap"
+    ],
+    "meanCasesToFirstUltra": 17.71831,
+    "maximumCasesToFirstUltra": 24,
+    "completedTierBonusRate": 0.420488,
+    "meanCreditsBanked": 256.29625,
+    "ownsTargetAtEnd": 1,
+    "byCase": {
+      "8": {
+        "firstUltraByThisCase": 0.07676,
+        "ownsTarget": 0.07676,
+        "ownsOrCanChooseTarget": 0.07676
+      },
+      "12": {
+        "firstUltraByThisCase": 0.11375,
+        "ownsTarget": 0.11375,
+        "ownsOrCanChooseTarget": 0.11375
+      },
+      "16": {
+        "firstUltraByThisCase": 0.41851,
+        "ownsTarget": 0.41851,
+        "ownsOrCanChooseTarget": 0.41852
+      },
+      "23": {
+        "firstUltraByThisCase": 0.72203,
+        "ownsTarget": 0.72203,
+        "ownsOrCanChooseTarget": 0.72253
+      },
+      "24": {
+        "firstUltraByThisCase": 1,
+        "ownsTarget": 1,
+        "ownsOrCanChooseTarget": 1
+      }
+    },
+    "outcomesByMode": {
+      "base": {
+        "observations": 1632417,
+        "rates": {
+          "common": 0.600097,
+          "rare": 0.299536,
+          "epic": 0.090371,
+          "ultra": 0.009997
+        }
+      },
+      "epic_guarantee": {
+        "observations": 89843,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0.989793,
+          "ultra": 0.010207
+        }
+      },
+      "boosted": {
+        "observations": 597605,
+        "rates": {
+          "common": 0.510145,
+          "rare": 0.3001,
+          "epic": 0.089624,
+          "ultra": 0.100131
+        }
+      },
+      "epic_guarantee_boosted": {
+        "observations": 52338,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0.899003,
+          "ultra": 0.100997
+        }
+      },
+      "ultra_guarantee": {
+        "observations": 27797,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0,
+          "ultra": 1
+        }
+      }
+    }
+  },
+  "fullyOwned": {
+    "startingInventory": [
+      "coastal_plate_frame",
+      "coastline_tee",
+      "fog_silver_cap",
+      "harbor_canvas_low_tops",
+      "slate_cuffed_pants",
+      "jetty_beanie",
+      "alpine_wristband",
+      "pearl_valve_caps",
+      "pacific_pinstripe",
+      "dusk_key_fob",
+      "canyon_floor_mats",
+      "seawall_phone_wallpaper",
+      "sea_glass_sunglasses",
+      "harbor_keychain",
+      "pacific_tide_underglow",
+      "nightwave_bomber",
+      "ocean_drive_high_tops",
+      "azure_forged_wheel_skin",
+      "ice_blue_garage_sign",
+      "marina_carbon_watch",
+      "breakwater_roof_graphic",
+      "shoreline_photo_pose",
+      "prism_garage_lighting",
+      "prism_street_set",
+      "violet_hour_wheel_skin",
+      "twilight_entrance_pose",
+      "aurora_wrap",
+      "aurora_shift_set"
+    ],
+    "meanCasesToFirstUltra": 17.74278,
+    "maximumCasesToFirstUltra": 24,
+    "completedTierBonusRate": 1,
+    "meanCreditsBanked": 823.7157,
+    "ownsTargetAtEnd": 1,
+    "byCase": {
+      "8": {
+        "firstUltraByThisCase": 0.07688,
+        "ownsTarget": 1,
+        "ownsOrCanChooseTarget": 1
+      },
+      "12": {
+        "firstUltraByThisCase": 0.1134,
+        "ownsTarget": 1,
+        "ownsOrCanChooseTarget": 1
+      },
+      "16": {
+        "firstUltraByThisCase": 0.41822,
+        "ownsTarget": 1,
+        "ownsOrCanChooseTarget": 1
+      },
+      "23": {
+        "firstUltraByThisCase": 0.71949,
+        "ownsTarget": 1,
+        "ownsOrCanChooseTarget": 1
+      },
+      "24": {
+        "firstUltraByThisCase": 1,
+        "ownsTarget": 1,
+        "ownsOrCanChooseTarget": 1
+      }
+    },
+    "outcomesByMode": {
+      "base": {
+        "observations": 1630070,
+        "rates": {
+          "common": 0.600074,
+          "rare": 0.300116,
+          "epic": 0.089714,
+          "ultra": 0.010096
+        }
+      },
+      "boosted": {
+        "observations": 599461,
+        "rates": {
+          "common": 0.509966,
+          "rare": 0.300211,
+          "epic": 0.090413,
+          "ultra": 0.099409
+        }
+      },
+      "epic_guarantee": {
+        "observations": 90122,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0.990369,
+          "ultra": 0.009631
+        }
+      },
+      "epic_guarantee_boosted": {
+        "observations": 52296,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0.900337,
+          "ultra": 0.099663
+        }
+      },
+      "ultra_guarantee": {
+        "observations": 28051,
+        "rates": {
+          "common": 0,
+          "rare": 0,
+          "epic": 0,
+          "ultra": 1
+        }
+      }
+    }
+  }
+}

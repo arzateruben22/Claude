@@ -1,0 +1,603 @@
+{
+  "version": 1,
+  "season": 1,
+  "name": "California Nights",
+  "durationDays": 28,
+  "enabled": false,
+  "liveSalesEnabled": false,
+  "purpose": "Design preview only. Verify every entitlement and supported asset before release.",
+  "constraints": [
+    "Fit existing blocky toy rigs and preserve flat face decals, identity and proportions.",
+    "Keep rewards cosmetic. Preserve visibility, animation timing, physics, competitive statistics and core access.",
+    "Use the progression ledger for gems. Never grant a second time from displayOnly."
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "free": "free:1",
+      "premium": "premium:1"
+    },
+    {
+      "level": 2,
+      "free": "free:2",
+      "premium": "premium:2"
+    },
+    {
+      "level": 3,
+      "free": "free:3",
+      "premium": "premium:3"
+    },
+    {
+      "level": 4,
+      "free": "free:4",
+      "premium": "premium:4"
+    },
+    {
+      "level": 5,
+      "free": "free:5",
+      "premium": "premium:5"
+    },
+    {
+      "level": 6,
+      "free": "free:6",
+      "premium": "premium:6"
+    },
+    {
+      "level": 7,
+      "free": "free:7",
+      "premium": "premium:7"
+    },
+    {
+      "level": 8,
+      "free": "free:8",
+      "premium": "premium:8"
+    },
+    {
+      "level": 9,
+      "free": "free:9",
+      "premium": "premium:9"
+    },
+    {
+      "level": 10,
+      "free": "free:10",
+      "premium": "premium:10"
+    },
+    {
+      "level": 11,
+      "free": "free:11",
+      "premium": "premium:11"
+    },
+    {
+      "level": 12,
+      "free": "free:12",
+      "premium": "premium:12"
+    },
+    {
+      "level": 13,
+      "free": "free:13",
+      "premium": "premium:13"
+    },
+    {
+      "level": 14,
+      "free": "free:14",
+      "premium": "premium:14"
+    },
+    {
+      "level": 15,
+      "free": "free:15",
+      "premium": "premium:15"
+    },
+    {
+      "level": 16,
+      "free": "free:16",
+      "premium": "premium:16"
+    },
+    {
+      "level": 17,
+      "free": "free:17",
+      "premium": "premium:17"
+    },
+    {
+      "level": 18,
+      "free": "free:18",
+      "premium": "premium:18"
+    },
+    {
+      "level": 19,
+      "free": "free:19",
+      "premium": "premium:19"
+    },
+    {
+      "level": 20,
+      "free": "free:20",
+      "premium": "premium:20"
+    },
+    {
+      "level": 21,
+      "free": "free:21",
+      "premium": "premium:21"
+    },
+    {
+      "level": 22,
+      "free": "free:22",
+      "premium": "premium:22"
+    },
+    {
+      "level": 23,
+      "free": "free:23",
+      "premium": "premium:23"
+    },
+    {
+      "level": 24,
+      "free": "free:24",
+      "premium": "premium:24"
+    },
+    {
+      "level": 25,
+      "free": "free:25",
+      "premium": "premium:25"
+    },
+    {
+      "level": 26,
+      "free": "free:26",
+      "premium": "premium:26"
+    },
+    {
+      "level": 27,
+      "free": "free:27",
+      "premium": "premium:27"
+    },
+    {
+      "level": 28,
+      "free": "free:28",
+      "premium": "premium:28"
+    },
+    {
+      "level": 29,
+      "free": "free:29",
+      "premium": "premium:29"
+    },
+    {
+      "level": 30,
+      "free": "free:30",
+      "premium": "premium:30"
+    }
+  ],
+  "rewards": {
+    "free:1": {
+      "itemId": "cn_sunset_pier_tee",
+      "name": "Sunset Pier Tee",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:1": {
+      "itemId": "cn_balboa_varsity_jacket",
+      "name": "Balboa Varsity Jacket",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:2": {
+      "itemId": "cn_foam_line_phone_wallpaper",
+      "name": "Foam Line Phone Wallpaper",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:2": {
+      "itemId": "cn_night_ferry_phone_theme",
+      "name": "Night Ferry Phone Theme",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:3": {
+      "itemId": "cn_sunset_crew_socks",
+      "name": "Sunset Crew Socks",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:3": {
+      "itemId": "cn_catalina_silver_cuff",
+      "name": "Catalina Silver Cuff",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:4": {
+      "itemId": "cn_sandbar_sill_decal",
+      "name": "Sandbar Sill Decal",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:4": {
+      "itemId": "cn_newport_navy_satin_paint",
+      "name": "Newport Navy Satin Paint",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:5": {
+      "itemId": "cn_boardwalk_postcard_print",
+      "name": "Boardwalk Postcard Print",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:5": {
+      "itemId": "cn_oceanfront_record_console",
+      "name": "Oceanfront Record Console",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:6": {
+      "itemId": "cn_pier_wave_emote",
+      "name": "Pier Wave Emote",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:6": {
+      "itemId": "cn_pacific_swing_dance",
+      "name": "Pacific Swing Dance",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false,
+      "displayOnly": {
+        "gems": 100
+      }
+    },
+    "free:7": {
+      "itemId": "cn_shore_break_shorts",
+      "name": "Shore Break Shorts",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:7": {
+      "itemId": "cn_cypress_track_pants",
+      "name": "Cypress Track Pants",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:8": {
+      "itemId": "cn_orchard_key_clip",
+      "name": "Orchard Key Clip",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:8": {
+      "itemId": "cn_cove_shoulder_bag",
+      "name": "Cove Shoulder Bag",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:9": {
+      "itemId": "cn_palm_stamp_profile_icon",
+      "name": "Palm Stamp Profile Icon",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:9": {
+      "itemId": "cn_last_light_profile_frame",
+      "name": "Last Light Profile Frame",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:10": {
+      "itemId": "cn_dune_mirror_cap_finish",
+      "name": "Dune Mirror Cap Finish",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:10": {
+      "itemId": "cn_seabreeze_turbine_wheel_finish",
+      "name": "Seabreeze Turbine Wheel Finish",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:11": {
+      "itemId": "cn_little_aloe_pot",
+      "name": "Little Aloe Pot",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:11": {
+      "itemId": "cn_canyon_leather_lounge_chair",
+      "name": "Canyon Leather Lounge Chair",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:12": {
+      "itemId": "cn_sandstone_slip_ons",
+      "name": "Sandstone Slip Ons",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:12": {
+      "itemId": "cn_venice_high_tops",
+      "name": "Venice High Tops",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false,
+      "displayOnly": {
+        "gems": 100
+      }
+    },
+    "free:13": {
+      "itemId": "cn_overlook_photo_pose",
+      "name": "Overlook Photo Pose",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:13": {
+      "itemId": "cn_crew_album_photo_pose",
+      "name": "Crew Album Photo Pose",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:14": {
+      "itemId": "cn_highway_canvas_belt",
+      "name": "Highway Canvas Belt",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:14": {
+      "itemId": "cn_lighthouse_steel_watch",
+      "name": "Lighthouse Steel Watch",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:15": {
+      "itemId": "cn_coast_road_fender_decal",
+      "name": "Coast Road Fender Decal",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:15": {
+      "itemId": "cn_pier_sunset_side_stripe",
+      "name": "Pier Sunset Side Stripe",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:16": {
+      "itemId": "cn_bonfire_chat_sticker",
+      "name": "Bonfire Chat Sticker",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:16": {
+      "itemId": "cn_breakwater_message_bubbles",
+      "name": "Breakwater Message Bubbles",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:17": {
+      "itemId": "cn_jetty_floor_cushion",
+      "name": "Jetty Floor Cushion",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:17": {
+      "itemId": "cn_bluff_view_glass_table",
+      "name": "Bluff View Glass Table",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:18": {
+      "itemId": "cn_faded_indigo_hoodie",
+      "name": "Faded Indigo Hoodie",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:18": {
+      "itemId": "cn_skyline_denim_set",
+      "name": "Skyline Denim Set",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false,
+      "displayOnly": {
+        "gems": 100
+      }
+    },
+    "free:19": {
+      "itemId": "cn_dockside_steering_wheel_trim",
+      "name": "Dockside Steering Wheel Trim",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:19": {
+      "itemId": "cn_laguna_saddle_upholstery",
+      "name": "Laguna Saddle Upholstery",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:20": {
+      "itemId": "cn_low_five_emote",
+      "name": "Low Five Emote",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:20": {
+      "itemId": "cn_marina_two_step_dance",
+      "name": "Marina Two Step Dance",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:21": {
+      "itemId": "cn_beach_club_cap",
+      "name": "Beach Club Cap",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:21": {
+      "itemId": "cn_palm_court_chain",
+      "name": "Palm Court Chain",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:22": {
+      "itemId": "cn_westbound_player_banner",
+      "name": "Westbound Player Banner",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:22": {
+      "itemId": "cn_horizon_photo_border",
+      "name": "Horizon Photo Border",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:23": {
+      "itemId": "cn_moonrise_wall_clock",
+      "name": "Moonrise Wall Clock",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:23": {
+      "itemId": "cn_beach_house_slat_lamp",
+      "name": "Beach House Slat Lamp",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:24": {
+      "itemId": "cn_boardwalk_plate_backing",
+      "name": "Boardwalk Plate Backing",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:24": {
+      "itemId": "cn_coastal_copper_brake_caliper_finish",
+      "name": "Coastal Copper Brake Caliper Finish",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false,
+      "displayOnly": {
+        "gems": 100
+      }
+    },
+    "free:25": {
+      "itemId": "cn_fogbank_joggers",
+      "name": "Fogbank Joggers",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:25": {
+      "itemId": "cn_coral_cove_knit_set",
+      "name": "Coral Cove Knit Set",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:26": {
+      "itemId": "cn_pier_lean_pose",
+      "name": "Pier Lean Pose",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:26": {
+      "itemId": "cn_west_coast_arrival_pose",
+      "name": "West Coast Arrival Pose",
+      "category": "social",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:27": {
+      "itemId": "cn_surf_shop_wrist_strap",
+      "name": "Surf Shop Wrist Strap",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:27": {
+      "itemId": "cn_afterglow_leather_satchel",
+      "name": "Afterglow Leather Satchel",
+      "category": "accessory",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:28": {
+      "itemId": "cn_paddleboard_wall_plaque",
+      "name": "Paddleboard Wall Plaque",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:28": {
+      "itemId": "cn_rooftop_modular_sofa",
+      "name": "Rooftop Modular Sofa",
+      "category": "furniture",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:29": {
+      "itemId": "cn_salt_air_hood_graphic",
+      "name": "Salt Air Hood Graphic",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:29": {
+      "itemId": "cn_golden_hour_two_tone_paint",
+      "name": "Golden Hour Two Tone Paint",
+      "category": "vehicle",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "free:30": {
+      "itemId": "cn_california_nights_season_badge",
+      "name": "California Nights Season Badge",
+      "category": "ui",
+      "status": "concept_only",
+      "verifiedAsset": false
+    },
+    "premium:30": {
+      "itemId": "cn_pacific_club_dinner_suit",
+      "name": "Pacific Club Dinner Suit",
+      "category": "clothing",
+      "status": "concept_only",
+      "verifiedAsset": false,
+      "displayOnly": {
+        "gems": 100
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="110" viewBox="0 0 720 110" id="ocu-ultra" role="progressbar" aria-label="Ultra guarantee, cases" aria-valuemin="0" aria-valuenow="14" aria-valuemax="24">
+  <defs>
+    <linearGradient id="ocu-ultra-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#92A8BC"/><stop offset=".19" stop-color="#334C65"/><stop offset=".7" stop-color="#0C1726"/><stop offset="1" stop-color="#516980"/>
+    </linearGradient>
+    <linearGradient id="ocu-ultra-recess" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#17212F"/><stop offset=".57" stop-color="#2C3D52"/><stop offset="1" stop-color="#35465A"/>
+    </linearGradient>
+    <linearGradient id="ocu-ultra-beam">
+      <stop stop-color="#138EC6"/><stop offset=".55" stop-color="#67E6FF"/><stop offset=".91" stop-color="#67E6FF"/><stop offset="1" stop-color="#D7FCFF"/>
+    </linearGradient>
+    <linearGradient id="ocu-ultra-lens" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF" stop-opacity=".8"/><stop offset=".14" stop-color="#FFFFFF" stop-opacity=".13"/><stop offset=".54" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".88" stop-color="#0B5791" stop-opacity=".4"/><stop offset="1" stop-color="#67E6FF" stop-opacity=".3"/>
+    </linearGradient>
+    <filter id="ocu-ultra-halo" filterUnits="userSpaceOnUse" x="0" y="42" width="720" height="60">
+      <feGaussianBlur stdDeviation="4.5"/>
+    </filter>
+    <clipPath id="ocu-ultra-cells" clipPathUnits="userSpaceOnUse">
+      <path d="M18 63H44.5V81H18Z M48.5 63H73V81H48.5Z M77 63H101.5V81H77Z M105.5 63H130V81H105.5Z M134 63H158.5V81H134Z M162.5 63H187V81H162.5Z M191 63H215.5V81H191Z M219.5 63H244V81H219.5Z M248 63H272.5V81H248Z M276.5 63H301V81H276.5Z M305 63H329.5V81H305Z M333.5 63H358V81H333.5Z M362 63H386.5V81H362Z M390.5 63H415V81H390.5Z M419 63H443.5V81H419Z M447.5 63H472V81H447.5Z M476 63H500.5V81H476Z M504.5 63H529V81H504.5Z M533 63H557.5V81H533Z M561.5 63H586V81H561.5Z M590 63H614.5V81H590Z M618.5 63H643V81H618.5Z M647 63H671.5V81H647Z M675.5 63H702V81H675.5Z"/>
+    </clipPath>
+  </defs>
+  <g color="#7EEAFF" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 27L20 18H38L45 27L29 44Z M13 27H45 M20 18L24 27L29 44L34 27L38 18 M24 27L29 18L34 27" stroke-width="2.2"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text id="ocu-ultra-label" x="58" y="40" fill="#F1F7FF" font-size="28" font-weight="bold" letter-spacing="-.55">Ultra guarantee</text>
+    <text x="707" y="40" text-anchor="end" fill="#BBCBDE" font-size="24"><tspan id="ocu-ultra-value" fill="#7EEAFF" font-weight="bold" font-size="27">14</tspan> of 24 cases</text>
+  </g>
+  <g transform="matrix(1 0 -.31 1 22.32 0)">
+    <rect x="13" y="58" width="694" height="28" rx="4" fill="#070D16" stroke="url(#ocu-ultra-rim)" stroke-width="1.6"/>
+    <g clip-path="url(#ocu-ultra-cells)">
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-ultra-recess)"/>
+      <!-- Update width to 684 times current divided by maximum. -->
+      <rect id="ocu-ultra-fill" x="18" y="63" width="399" height="18" fill="url(#ocu-ultra-beam)"/>
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-ultra-lens)" opacity=".65"/>
+    </g>
+    <g filter="url(#ocu-ultra-halo)" opacity=".32"><g clip-path="url(#ocu-ultra-cells)"><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#ocu-ultra-fill"/></g></g>
+  </g>
+</svg>

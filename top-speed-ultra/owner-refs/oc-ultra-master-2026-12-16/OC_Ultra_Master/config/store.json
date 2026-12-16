@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "currency": "USD",
+  "market": "US",
+  "testOnly": true,
+  "enabled": false,
+  "liveSalesEnabled": false,
+  "purpose": "Reference prices for tests. Resolve real localized prices through verified platform products before checkout.",
+  "products": [
+    {
+      "id": "gem_pack_100",
+      "kind": "gem_pack",
+      "priceCents": 99,
+      "gems": 100,
+      "enabled": false
+    },
+    {
+      "id": "gem_pack_500",
+      "kind": "gem_pack",
+      "priceCents": 499,
+      "gems": 500,
+      "enabled": false
+    },
+    {
+      "id": "gem_pack_1100",
+      "kind": "gem_pack",
+      "priceCents": 999,
+      "gems": 1100,
+      "enabled": false
+    },
+    {
+      "id": "gem_pack_2400",
+      "kind": "gem_pack",
+      "priceCents": 1999,
+      "gems": 2400,
+      "enabled": false
+    },
+    {
+      "id": "gem_pack_6500",
+      "kind": "gem_pack",
+      "priceCents": 4999,
+      "gems": 6500,
+      "enabled": false
+    },
+    {
+      "id": "gem_pack_14000",
+      "kind": "gem_pack",
+      "priceCents": 9999,
+      "gems": 14000,
+      "enabled": false
+    },
+    {
+      "id": "top_up_200",
+      "kind": "top_up",
+      "priceCents": 199,
+      "gems": 200,
+      "enabled": false
+    },
+    {
+      "id": "top_up_300",
+      "kind": "top_up",
+      "priceCents": 299,
+      "gems": 300,
+      "enabled": false
+    },
+    {
+      "id": "top_up_400",
+      "kind": "top_up",
+      "priceCents": 399,
+      "gems": 400,
+      "enabled": false
+    },
+    {
+      "id": "ultra_pass_california_nights",
+      "kind": "season_pass",
+      "season": 1,
+      "priceCents": 999,
+      "autoRenew": false,
+      "enabled": false
+    }
+  ]
+}

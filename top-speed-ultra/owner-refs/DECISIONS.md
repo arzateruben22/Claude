@@ -1270,6 +1270,24 @@ house screens and the card art were stopped and their work saved (`control/pause
 QC, merge and publish whatever ChatGPT/Codex has delivered (round 7 PRs: smoothness, streets and turnarounds, NPCs),
 under the standing go.
 
+### 2026-12-16 ~1:00 PM PT · the OC Ultra Master package: "Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready"
+
+Six zips (`OC_Ultra_01_Prompt_and_Rewards`, `02_Rarity_Cards_and_UI`, `03_Characters_and_Skins`, `04_Wardrobe_Cards`,
+`05_Vehicles_and_Hover`, `06_Design_History`), merged and saved whole at `owner-refs/oc-ultra-master-2026-12-16/`
+(212 files; all match the package's SHA256SUMS). Its master prompt is the owner's design for the game's cosmetic
+economy, wardrobe and garage. Recorded as the owner's decisions:
+- **Ultra Gems** are the game's one premium currency, for cosmetics anywhere (widens the 2026-12-16 morning rule "only
+  in the house"); bought in packs ($0.99/100 … $99.99/14,000, the package's proposal) or earned free; never power,
+  never cash/credits, never odds.
+- **After Hours Cases are earned only**: never sold for money or gems, no keys, no paid odds (this replaces the house
+  plan's paid gem crates). Guarantees: Epic or better every 8, Ultra every 24; no useless duplicates (Style Credits).
+- **The Ultra Pass**: one-time $9.99, 28 days, 30 levels, no random prizes (proposal; test mode).
+- **Black Crown** (Classic and Muse, one unlock), **Aurora** (car wrap), **OC Vespera** (the two-item collection
+  reward), **OC Monarch** and **OC Halo** (private hover prototypes, never sold).
+Analysis, mapping onto this game and the conflicts resolved (jobs/needs/crews don't exist; multiplayer roadmap only, so
+Crew Arrival is solo with the cast; the two-tune paid cars kept; our own grilles; the 16 MiB artifact cap; one economy
+with the paused house): `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md`. Handed to ChatGPT/Codex as round 8.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

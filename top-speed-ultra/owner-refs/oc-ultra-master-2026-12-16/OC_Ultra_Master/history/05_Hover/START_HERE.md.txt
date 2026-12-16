@@ -1,0 +1,25 @@
+# OC Ultra | Hover concepts
+
+Open **OC_Ultra_Hover_Cards.png** to compare both options at reward-card size. This is a stand-alone visual study. The OC Vespera handoff and the case economy remain unchanged.
+
+| Concept | Focus | Scene |
+|---|---|---|
+| OC Monarch | Obsidian SUV with warm gold lift pads and cream seating. Recommended for a Black Crown arrival. | art/Monarch_Arrival.png with Mateo and Jas |
+| OC Halo | Silver grand coupe with an ink-blue canopy, ice-blue lift rings and a ruby rear loop. | art/Halo_Coast_Drive.png in the driving view |
+
+**Design choice.** Prototype Monarch first. Match the gold roof and lights to Jas’s crown pin. Keep the visible strip of air and a detached shadow readable with effects set to low. The pads should lift the car’s exterior once, settle quietly and hold still. Keep Halo available as the alternative with a lower roof and a cooler palette.
+
+## Claude Code preview brief
+
+Use the two square front illustrations in art and the related scene for each design. Import the reward cards in cards as preview options in a private development garage. Preserve the existing handoff, all ownership and the live game. Do not add new drops, change the Vespera grant or publish a build from this study.
+
+- Fit each candidate to an existing gameplay-earnable body of the same size and seating capacity. Keep original seats, handling, camera, physics, collision, roads, travel, access and earning potential. The vehicle stays on the road and stops at every obstacle. No flight or shortcuts.
+- Prototype just the exterior presentation with logic/hover.mjs. Keep the occupant anchors and cabin aligned. Use the stock appearance if the proposed geometry cannot clear the driver, ground, doors or camera. The exaggerated air gap in the illustrations is art direction. The reference applies a smaller 16 cm offset above the fitted model's baseline and reaches at most 18 cm while settling.
+- In a private preview or a consenting parked arrival, show the lift once over 1.4 seconds. During ordinary driving hold the appearance steady on clear roads. Check ramps, speed bumps, curbs, road crests, garages, tunnels, entry and exit, first person, races, Pursuit, low graphics and reduced motion. Use the normal vehicle for competitive play.
+- Confirm the same travel times and collisions as the base vehicle. Compare parked, road and chase views before deciding which concept to release.
+
+The four images are design renders. The two editable SVG cards embed the illustrations and have PNG exports. The optional reference code calculates presentation values. Production vehicle models, rig fitting, lights and game integration remain to be built. Run the tests from the extracted folder with Node.js.
+
+```sh
+node --test logic/hover.test.mjs
+```

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>OC Ultra • After Hours</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:#090d14;color:#f4f6fc;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--blue:#a2eeff;--quiet:#b0bfd0;--edge:#26303d;--gap:clamp(12px,1.6vw,22px)}
+header,main,footer{max-width:1380px;margin:auto;padding-inline:4vw}
+header,nav,.row,footer{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
+header,footer{justify-content:space-between;padding-block:24px}
+.logo{font-weight:900;font-size:22px;font-style:italic;letter-spacing:.06em;line-height:1}.logo b{color:var(--blue)}
+a{color:inherit;text-decoration:none}a:hover{color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+nav{font-size:14px;gap:clamp(16px,3vw,42px);font-weight:600;color:#d4dfec}
+.banner{display:grid;grid-template-columns:35% 65%;align-items:center;background:linear-gradient(120deg,#122436,#0b1320 50%);border-radius:12px;margin-bottom:12px}
+.banner .copy{padding:24px 0 24px clamp(20px,3vw,38px);position:relative;z-index:1}
+.banner .hero{overflow:hidden;border-radius:0 12px 12px 0;mask-image:linear-gradient(90deg,transparent 0%,black 16%)}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(52px,6.5vw,94px);line-height:.91;letter-spacing:-.055em;font-weight:900;font-style:italic;margin:18px 0 20px;background:linear-gradient(140deg,#fff 25%,#addefb 75%);background-clip:text;color:transparent}
+small{display:block;text-transform:uppercase;font:bold 12px/1.3 ui-monospace,monospace;letter-spacing:.13em;color:var(--blue)}
+p{color:var(--quiet);max-width:66ch} .copy p{max-width:32ch}.row{margin-top:24px;font-size:14px;font-weight:bold;color:#dce4ee}
+.mainlink{display:inline-block;background:var(--blue);color:#091829;padding:11px 16px;border-radius:6px}.mainlink:hover{background:#fff;color:#061729}
+section{padding:clamp(30px,4.4vw,62px) 0;border-bottom:1px solid var(--edge)}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:24px}.intro p{width:51%}
+h2{font-size:clamp(32px,4vw,54px);line-height:1.05;margin-top:8px;letter-spacing:-.045em}
+.grid{display:grid;gap:var(--gap);grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+.asset{display:block;cursor:zoom-in}img,video{display:block;width:100%;height:auto}
+figure img,video{border-radius:8px;background:#101823}figure .asset:hover img{outline:1px solid #65c6e3}
+figcaption{font-size:14px;line-height:1.45;color:#cfdbe7;margin-top:10px}.grid+.grid,details{margin-top:26px}
+summary{color:var(--blue);padding:14px 0;font-weight:600;font-size:15px;border-top:1px solid var(--edge);cursor:pointer}
+video{aspect-ratio:1.6;object-fit:contain}.clip{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center}.clip p{font-size:15px;max-width:40ch}
+dialog{background:#0c111a;color:white;max-width:96vw;max-height:96dvh;padding:12px;border:1px solid #3d4959;border-radius:10px}
+dialog::backdrop{background:#020408ed}dialog img{width:auto;max-width:90vw;max-height:74vh;max-height:74dvh;margin:auto;object-fit:contain}
+dialog form{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:0 2px 12px;font-size:14px}dialog a{color:var(--blue)}
+button{background:#213148;color:white;border:0;border-radius:5px;cursor:pointer;padding:10px 12px;font-size:14px}
+footer{font-size:14px;color:var(--quiet);margin-bottom:28px}
+@media(max-width:910px){.banner{grid-template-columns:40% 60%}.banner .hero,.hero img{height:100%}.hero img{object-fit:cover}.copy p{font-size:14px}.row{gap:14px}.mainlink{padding:10px 12px}.intro p{font-size:15px}}
+@media(max-width:760px){.banner{display:flex;flex-direction:column-reverse;align-items:stretch}.banner .hero{mask-image:none;border-radius:10px 10px 0 0}.hero img{object-fit:contain}.banner .copy{padding:20px}h1{font-size:clamp(34px,9.3vw,66px);margin:12px 0}.copy p{max-width:unset}.row{margin-top:18px}.intro{display:block}.intro p{width:auto;margin-top:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.solo,.clip{grid-template-columns:1fr}.wide{grid-column:1/-1}.clip p{max-width:none}figcaption{font-size:13px}header{padding-block:18px}nav{gap:18px;font-size:13px}.logo{font-size:20px}}
+@media(max-width:540px){nav{justify-content:space-between;width:100%;gap:4px}.banner .copy{padding:18px 16px}}
+</style>
+<header id="top"><a class="logo" href="#top">OC <b>ULTRA</b></a><nav aria-label="Collections"><a href="#wardrobe">Wardrobe</a><a href="#vespera">Vespera</a><a href="#hover">Hover cars</a><a href="#rewards">Rewards</a></nav></header>
+<main>
+<div class="banner">
+<div class="copy"><small>Visual guide</small><h1>AFTER HOURS</h1><p>Explore the outfits, cars and rewards. Select an image to see the details.</p>
+<div class="row"><a class="mainlink" href="CLAUDE_MASTER_PROMPT.md">Master prompt ↗</a><a href="START_HERE.md">Start here ↗</a></div></div>
+<a class="asset hero" href="previews/Muse_and_Vespera.png"><img src="previews/Muse_and_Vespera.png" width="1536" height="1024" alt="Jas in Muse beside the OC Vespera at sunset"></a>
+</div><section id="wardrobe"><div class="intro"><div><small>01 / Wardrobe</small><h2>Black Crown</h2></div><p>One Ultra unlock includes Classic and Muse. Mix their pieces across all eight characters. Mateo starts in Classic and Jas starts in Muse.</p></div>
+<div class="grid " style="--n:2">
+<figure><a class="asset" href="characters/black-crown.png"><img loading="lazy" decoding="async" src="characters/black-crown.png" alt="Mateo · Classic"></a><figcaption>Mateo · Classic</figcaption></figure>
+<figure><a class="asset" href="characters/black-crown-jas.png"><img loading="lazy" decoding="async" src="characters/black-crown-jas.png" alt="Jas · Muse"></a><figcaption>Jas · Muse</figcaption></figure>
+</div>
+<details><summary>Watch the crown reveal</summary><div class="clip"><video controls playsinline preload="none" aria-label="Silent studio clip of the four pieces of Mateo’s crown coming together" src="previews/Black_Crown_Reveal.mp4"></video><p>In this silent study, four onyx plates assemble into Mateo’s floating crown. The platinum rim glints once. Jas wears a fixed gold pin on a ruby bow.</p></div></details>
+<details><summary>Wardrobe and reward cards</summary><div class="grid " style="--n:3">
+<figure><a class="asset" href="previews/Black_Crown_Cards.png"><img loading="lazy" decoding="async" src="previews/Black_Crown_Cards.png" alt="Black Crown fits"></a><figcaption>Black Crown fits</figcaption></figure>
+<figure><a class="asset" href="previews/OC_Ultra_Wardrobe.png"><img loading="lazy" decoding="async" src="previews/OC_Ultra_Wardrobe.png" alt="Six wardrobe designs"></a><figcaption>Six wardrobe designs</figcaption></figure>
+<figure class="wide"><a class="asset" href="previews/Ultra_Collection.png"><img loading="lazy" decoding="async" src="previews/Ultra_Collection.png" alt="Ultra collection"></a><figcaption>Ultra collection</figcaption></figure>
+</div>
+</details>
+<details><summary>Original character sheets</summary><div class="grid " style="--n:4">
+<figure><a class="asset" href="characters/cast-references/mateo.png"><img loading="lazy" decoding="async" src="characters/cast-references/mateo.png" alt="Mateo"></a><figcaption>Mateo</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/jas.png"><img loading="lazy" decoding="async" src="characters/cast-references/jas.png" alt="Jas"></a><figcaption>Jas</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/danny.png"><img loading="lazy" decoding="async" src="characters/cast-references/danny.png" alt="Danny"></a><figcaption>Danny</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/kate.png"><img loading="lazy" decoding="async" src="characters/cast-references/kate.png" alt="Kate"></a><figcaption>Kate</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/marcus.png"><img loading="lazy" decoding="async" src="characters/cast-references/marcus.png" alt="Marcus"></a><figcaption>Marcus</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/leila.png"><img loading="lazy" decoding="async" src="characters/cast-references/leila.png" alt="Leila"></a><figcaption>Leila</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/chad.png"><img loading="lazy" decoding="async" src="characters/cast-references/chad.png" alt="Chad"></a><figcaption>Chad</figcaption></figure>
+<figure><a class="asset" href="characters/cast-references/chadaline.png"><img loading="lazy" decoding="async" src="characters/cast-references/chadaline.png" alt="Chadaline"></a><figcaption>Chadaline</figcaption></figure>
+</div>
+</details>
+</section>
+<section id="vespera"><div class="intro"><div><small>02 / Collection reward</small><h2>OC Vespera</h2></div><p>Collect Black Crown and the Aurora vehicle wrap to unlock the Vespera body and cabin for a compatible earned car. You keep both rewards.</p></div>
+<div class="grid " style="--n:2">
+<figure><a class="asset" href="art-pack/art/aurora.png"><img loading="lazy" decoding="async" src="art-pack/art/aurora.png" alt="Aurora · Vehicle wrap"></a><figcaption>Aurora · Vehicle wrap</figcaption></figure>
+<figure><a class="asset" href="vehicles/oc-vespera.png"><img loading="lazy" decoding="async" src="vehicles/oc-vespera.png" alt="Vespera · Black cherry finish"></a><figcaption>Vespera · Black cherry finish</figcaption></figure>
+</div>
+<div class="grid " style="--n:2">
+<figure><a class="asset" href="vehicles/oc-vespera-rear.png"><img loading="lazy" decoding="async" src="vehicles/oc-vespera-rear.png" alt="Split ruby taillights"></a><figcaption>Split ruby taillights</figcaption></figure>
+<figure><a class="asset" href="vehicles/oc-vespera-cockpit.png"><img loading="lazy" decoding="async" src="vehicles/oc-vespera-cockpit.png" alt="Ivory and oxblood interior"></a><figcaption>Ivory and oxblood interior</figcaption></figure>
+</div>
+</section>
+<section id="hover"><div class="intro"><div><small>03 / Private prototypes</small><h2>Hover cars</h2></div><p>Monarch and Halo are design studies. Their visual lift preserves normal road handling and collision. Neither appears in the case pool.</p></div>
+<div class="grid " style="--n:2">
+<figure><a class="asset" href="vehicles/hover/art/OC_Monarch.png"><img loading="lazy" decoding="async" src="vehicles/hover/art/OC_Monarch.png" alt="OC Monarch · Obsidian SUV"></a><figcaption>OC Monarch · Obsidian SUV</figcaption></figure>
+<figure><a class="asset" href="vehicles/hover/art/OC_Halo.png"><img loading="lazy" decoding="async" src="vehicles/hover/art/OC_Halo.png" alt="OC Halo · Silver coupe"></a><figcaption>OC Halo · Silver coupe</figcaption></figure>
+</div>
+<div class="grid solo" style="--n:2">
+<figure><a class="asset" href="vehicles/hover/art/Monarch_Arrival.png"><img loading="lazy" decoding="async" src="vehicles/hover/art/Monarch_Arrival.png" alt="Monarch · Hotel arrival"></a><figcaption>Monarch · Hotel arrival</figcaption></figure>
+<figure><a class="asset" href="vehicles/hover/art/Halo_Coast_Drive.png"><img loading="lazy" decoding="async" src="vehicles/hover/art/Halo_Coast_Drive.png" alt="Halo · Coastal drive"></a><figcaption>Halo · Coastal drive</figcaption></figure>
+</div>
+<details><summary>Compare the hover cards</summary><div class="grid solo" style="--n:1">
+<figure><a class="asset" href="previews/OC_Ultra_Hover_Cards.png"><img loading="lazy" decoding="async" src="previews/OC_Ultra_Hover_Cards.png" alt="Ultra card concepts"></a><figcaption>Ultra card concepts</figcaption></figure>
+</div>
+</details>
+</section>
+<section id="rewards"><div class="intro"><div><small>04 / Rewards</small><h2>After Hours</h2></div><p>Players earn cases through weekly goals. Each case awards an unowned item in the rolled tier or Style Credits when the tier is complete. The screens below show sample balances and progress.</p></div>
+<div class="grid solo" style="--n:2">
+<figure><a class="asset" href="art-pack/previews/OC_Ultra_Collection.png"><img loading="lazy" decoding="async" src="art-pack/previews/OC_Ultra_Collection.png" alt="Collection overview"></a><figcaption>Collection overview</figcaption></figure>
+<figure><a class="asset" href="art-pack/scenes/showroom-reveal.png"><img loading="lazy" decoding="async" src="art-pack/scenes/showroom-reveal.png" alt="Showroom reveal"></a><figcaption>Showroom reveal</figcaption></figure>
+</div>
+<div class="grid " style="--n:3">
+<figure><a class="asset" href="art-pack/previews/OC_Ultra_Cards.png"><img loading="lazy" decoding="async" src="art-pack/previews/OC_Ultra_Cards.png" alt="Rarity cards"></a><figcaption>Rarity cards</figcaption></figure>
+<figure><a class="asset" href="art-pack/previews/OC_Ultra_Inventory.png"><img loading="lazy" decoding="async" src="art-pack/previews/OC_Ultra_Inventory.png" alt="Case inventory"></a><figcaption>Case inventory</figcaption></figure>
+<figure class="wide"><a class="asset" href="art-pack/previews/OC_Ultra_Progress.png"><img loading="lazy" decoding="async" src="art-pack/previews/OC_Ultra_Progress.png" alt="Progress meters"></a><figcaption>Progress meters</figcaption></figure>
+</div>
+<details><summary>Cases and currencies</summary><div class="grid " style="--n:2">
+<figure><a class="asset" href="art-pack/cases/after-hours-closed.png"><img loading="lazy" decoding="async" src="art-pack/cases/after-hours-closed.png" alt="Closed case"></a><figcaption>Closed case</figcaption></figure>
+<figure><a class="asset" href="art-pack/cases/after-hours-open.png"><img loading="lazy" decoding="async" src="art-pack/cases/after-hours-open.png" alt="Open case"></a><figcaption>Open case</figcaption></figure>
+</div>
+<div class="grid " style="--n:3">
+<figure><a class="asset" href="art-pack/currency/ultra-gem.png"><img loading="lazy" decoding="async" src="art-pack/currency/ultra-gem.png" alt="Ultra Gem"></a><figcaption>Ultra Gem</figcaption></figure>
+<figure><a class="asset" href="art-pack/currency/style-credit.png"><img loading="lazy" decoding="async" src="art-pack/currency/style-credit.png" alt="Style Credit"></a><figcaption>Style Credit</figcaption></figure>
+<figure class="wide"><a class="asset" href="art-pack/currency/ultra-gem-bundle.png"><img loading="lazy" decoding="async" src="art-pack/currency/ultra-gem-bundle.png" alt="Gem bundle"></a><figcaption>Gem bundle</figcaption></figure>
+</div>
+</details>
+</section></main>
+<footer><a href="#top">Back to top ↑</a><span>OC Ultra &nbsp; / &nbsp; Concept art and interface studies</span></footer>
+<dialog aria-label="Expanded artwork">
+<form method="dialog"><a id="original" href="#" target="_blank" rel="noopener">Full size ↗</a><button autofocus>Close ×</button></form><img id="art" alt="">
+</dialog>
+<script>
+const viewer = document.querySelector('dialog');
+const full = document.getElementById('original');
+const img = document.getElementById('art');
+if (typeof viewer.showModal === 'function') {
+  document.querySelectorAll('a.asset').forEach(a => a.addEventListener('click', e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button!==0) return;
+    e.preventDefault();
+    img.alt=a.querySelector('img').alt;
+    img.src=full.href=a.href;
+    viewer.showModal();
+  }));
+  viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+}
+</script>
+</html>

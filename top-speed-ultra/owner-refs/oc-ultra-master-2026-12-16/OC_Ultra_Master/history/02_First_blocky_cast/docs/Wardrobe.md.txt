@@ -1,0 +1,32 @@
+# OC Ultra wardrobe | Art and implementation
+
+The eight original avatar turnarounds in `characters/cast-references` define the build. The six wardrobe images show suggested outfits. When a concept render diverges from a base character, preserve the actual character's face decal, silhouette, accessories, hair, skin tone, proportions, rig and animation. The more realistic cars, lighting and architectural settings remain intentional.
+
+## One unlock across the cast
+
+| Look | Preview cast | Access | Pieces |
+|---|---|---|---|
+| Coastline | Kate | Common case tier or 50 Style Credits | Ivory wave tee |
+| Nightwave | Danny | Rare case tier or 100 Style Credits | Navy bomber with a cobalt stripe |
+| Prism Street | Marcus | Epic case tier or 225 Style Credits | Violet chevron jacket, cargo pants and high-tops |
+| Aurora Shift | Mateo and Jas | Ultra case tier or 500 Style Credits | Holographic jacket, side-stripe trousers and sneakers |
+| Nightfall | Chad and Chadaline | 600 gems or six project milestones | Dark plum tailoring, trousers and dress shoes |
+| Silverline | Leila | 900 gems or nine project milestones | Satin-silver jacket, trousers, sneakers and gloves |
+
+Credit selections and direct purchases are exact choices. The case awards one random cosmetic unlock. Every set grants its listed parts together, permanently, for every supported cast member. Allow mixing parts. A jacket owned on Jas stays unlocked on Mateo. Never roll a second copy for a different fit. Other clothing and props in the screenshots belong to their original owners. Display those as context and clearly list what a reward includes.
+
+## Fit the original rigs
+
+1. Inspect the existing cast implementation. The original reference names `src/onfoot/cast.ts`. Confirm its current location and character IDs. Map all eight original names from `config/wardrobe.json` to actual IDs without renaming save keys. Use upper and lower block limbs with small bevels, chunky hair, simplified hands and flat printed expressions. No human anatomy replacements, simulated wrinkled cloth or imported third-party character models.
+2. Attach garment shells to each existing torso, arm, thigh, shin and foot block using the current skeleton or transforms. Reuse geometry and material instances across fits where possible. Leave clean joint gaps and preserve the character's original pivots. Hide only covered wardrobe pieces. For a one-piece base dress, substitute a compatible neutral top or bottom when applying partial pieces. Restore the original on removal. Preserve recognizable caps, glasses, hoops, hair and chains, with intentional clearance around collars.
+3. Create a per-rig mapping for the symbolic mesh keys in `config/wardrobe.json`. Supply actual fitted pieces and the trusted merged inventory to `system/wardrobe/equip.mjs`. A private preview can display a locked look. Always resolve ownership and slot compatibility again on the authoritative equip action. Persist equipped item IDs and slots only after validation. Restore the last valid look on cancellation, stale data, offline failure or incompatible combinations.
+4. Keep avatar and vehicle entitlements independent. Neither the Aurora Shift outfit nor the Aurora wrap should require the other. Both can share the same color sequence on a parked arrival. Do not tie the effect to purchasing Crew Arrival. A free social equip or wardrobe preview already displays the effect.
+5. Test each of the six looks across all eight rigs. Check arm swing, elbows, driving hand grips, seats, entering and exiting vehicles, dance poses, crouch if available, photo mode, low detail and first-person clipping. The shipped tests only check symbolic slot compatibility. Mesh fit requires the playable project.
+
+## Ultra signature
+
+Give the top-tier character the car's color-shifting treatment. Highlight broad chest panels, shoulder blocks and sleeves with glossy icy cyan, mint and lilac. Keep the collar, cuffs, pocket edges, waistband and trouser base dark. Carry a narrow angled strip down the leg blocks to the heels. Preserve the face and hands. Common uses quiet silver printing, Rare uses cobalt satin and Epic uses violet geometric panels. Keep the Ultra spectrum exclusive to that tier.
+
+The preview image shows the desired look in a showroom. Use the shader and timing example in `system/aurora` to create it in motion. Bake the blue channel of the mask in shared outfit height across blocks. Never restart the sweep at each joint. Use a single 1.2-second sweep from the shoes to the collar at equip, a deliberate wardrobe preview or an eligible social arrival. The surface then responds gently to the camera. No permanent trails, particles, bloom clouds or flashes. The local viewer can skip it or use still colors. During races and Pursuit apply the same neutral competitive visibility rules to every player. Keep the reward card art unchanged.
+
+The look and ownership should be independent of rendering quality. LOW and reduced motion use the still finish, while HD and ULTRA can show the directional effect. Verify the effect on the intended phone and web targets. The supplied shader smoke test uses software OpenGL ES and does not establish device performance.

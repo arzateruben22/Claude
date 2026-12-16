@@ -1,0 +1,1830 @@
+{
+  "OC_Ultra_Vespera.zip": {
+    "OC_Ultra_Vespera/Black_Crown_Reveal.mp4": {
+      "location": "previews/Black_Crown_Reveal.mp4",
+      "sha256": "df10f4bcea4a1b5f0811fd95b0901fdb882a349a2355d9f1803b69e9548db978"
+    },
+    "OC_Ultra_Vespera/docs/Original_brief.md": {
+      "location": "history/Original_brief.md.txt",
+      "sha256": "7d254f13e5cdf3315fa29dfacc85cd89b4f81901bc20b700fabfb9a83b147019"
+    },
+    "OC_Ultra_Vespera/docs/Wardrobe_art_prompts.md": {
+      "location": "docs/Wardrobe_art_prompts.md",
+      "sha256": "82d4107669b6ca034b94e89cfe00e10bbd70bd02147e97d49872462d5ab78b7b"
+    },
+    "OC_Ultra_Vespera/docs/Checks.md": {
+      "location": "history/04_Vespera/docs/Checks.md.txt",
+      "sha256": "5797f6ba8559c506a91aa5ee2a9f8cf1be36dfe9ff6a0f789328ff959dffa984"
+    },
+    "OC_Ultra_Vespera/docs/Wardrobe.md": {
+      "location": "history/04_Vespera/docs/Wardrobe.md.txt",
+      "sha256": "19e1af556e83848520083dc683106abb9eccb382ec80fa8f26ba5cd37450b37f"
+    },
+    "OC_Ultra_Vespera/SHA256SUMS": {
+      "location": "history/04_Vespera/SHA256SUMS.txt",
+      "sha256": "eb8fa4dfc5f18e9880d9bc4f9721260c1e6a181ef3d3c903b80bd7d0451befae"
+    },
+    "OC_Ultra_Vespera/START_HERE.md": {
+      "location": "history/04_Vespera/START_HERE.md.txt",
+      "sha256": "aa12783442f9cccf4e07b601fc648967ebe1b3069ed77dc7c9af5ce1cc7e8237"
+    },
+    "OC_Ultra_Vespera/characters/cards/black-crown-jas.svg": {
+      "location": "characters/cards/black-crown-jas.svg",
+      "sha256": "284bcd7a570b5b13f89aeb86fc96363dd053bd8b61d2d5229df226d6a6b89c5b"
+    },
+    "OC_Ultra_Vespera/characters/cards/black-crown.png": {
+      "location": "characters/cards/black-crown.png",
+      "sha256": "1c6cf98bedd1679aa783066295e047fb793f084603c7281493fd212259854871"
+    },
+    "OC_Ultra_Vespera/characters/cards/silverline-racing.png": {
+      "location": "characters/cards/silverline-racing.png",
+      "sha256": "da4d2e3757e82c7bbc3b9bec9514539745f96507066689d3f68f9b7f236bff65"
+    },
+    "OC_Ultra_Vespera/characters/cards/nightfall-tailoring.svg": {
+      "location": "characters/cards/nightfall-tailoring.svg",
+      "sha256": "f2f62378b622030e42f7d9b456eecc3e9fd9d9c3b55d4b03e15ef8f135cc2fb2"
+    },
+    "OC_Ultra_Vespera/characters/cards/nightwave-bomber.png": {
+      "location": "characters/cards/nightwave-bomber.png",
+      "sha256": "03b2fbc6c075b7ae0440aab5552e6277bcab960abe03328de9b49b2da97c2e08"
+    },
+    "OC_Ultra_Vespera/characters/cards/silverline-racing.svg": {
+      "location": "characters/cards/silverline-racing.svg",
+      "sha256": "2393441f4de2dfe81273800f53fee45b38fa9d74efb6080b5de74d017a4b9ecb"
+    },
+    "OC_Ultra_Vespera/characters/cards/black-crown-jas.png": {
+      "location": "characters/cards/black-crown-jas.png",
+      "sha256": "2166eac111c94f1488b4a80b877208c54bab1c63a53e7d2489afa5b3e7f4cf3a"
+    },
+    "OC_Ultra_Vespera/characters/cards/black-crown.svg": {
+      "location": "characters/cards/black-crown.svg",
+      "sha256": "65e72223e1bbe14b02eccc0f81d67576647edad8368bd299eecdb076cf4e4467"
+    },
+    "OC_Ultra_Vespera/characters/cards/coastline-tee.png": {
+      "location": "characters/cards/coastline-tee.png",
+      "sha256": "b85bdda85bbd69d6021ea7d3b0a5337c9111f10a588297f40fcb4489e63fdf95"
+    },
+    "OC_Ultra_Vespera/characters/cards/nightfall-tailoring.png": {
+      "location": "characters/cards/nightfall-tailoring.png",
+      "sha256": "13e37ea33a3b51167b2e5f40e8a0452e123e24c10f3c14007dde5980f3e9ff3f"
+    },
+    "OC_Ultra_Vespera/characters/cards/prism-street.svg": {
+      "location": "characters/cards/prism-street.svg",
+      "sha256": "75c76bbe6a3e90cbdb076cd3e72fb125e176109c21bbe491d5a7e4574e9550a3"
+    },
+    "OC_Ultra_Vespera/characters/cards/coastline-tee.svg": {
+      "location": "characters/cards/coastline-tee.svg",
+      "sha256": "a1b54e9ff284639558f9167bf60bb24534fa808ac4af608700b8885af017b612"
+    },
+    "OC_Ultra_Vespera/characters/cards/nightwave-bomber.svg": {
+      "location": "characters/cards/nightwave-bomber.svg",
+      "sha256": "c139a35347da31a107a0a3794f35307ff84098b1bb8d97b03534910010b8f8e8"
+    },
+    "OC_Ultra_Vespera/characters/cards/prism-street.png": {
+      "location": "characters/cards/prism-street.png",
+      "sha256": "f55776e7456399c4c61cc81d3c851958bf49affeb94fde65db90564feffeda36"
+    },
+    "OC_Ultra_Vespera/characters/black-crown.png": {
+      "location": "characters/black-crown.png",
+      "sha256": "b01f593a841e6d448561597a0f876f197479f7755c5ed2281e2580f152cd882e"
+    },
+    "OC_Ultra_Vespera/characters/silverline-racing.png": {
+      "location": "characters/silverline-racing.png",
+      "sha256": "75969931147bbc68a25633d8869dee840568c9d266e9d884a40a9a452cef8240"
+    },
+    "OC_Ultra_Vespera/characters/nightwave-bomber.png": {
+      "location": "characters/nightwave-bomber.png",
+      "sha256": "50c47908055d5cdb766926bd9b7e1a2991d5589e8e2eeac78b7b8a62c723e88e"
+    },
+    "OC_Ultra_Vespera/characters/black-crown-jas.png": {
+      "location": "characters/black-crown-jas.png",
+      "sha256": "570318479e06be0d2206dbd250d0a22267557b3948ecc5ef6913fcace6b5c37c"
+    },
+    "OC_Ultra_Vespera/characters/coastline-tee.png": {
+      "location": "characters/coastline-tee.png",
+      "sha256": "46b195d26f7ed24204ace182b1702ccef89be81937028464fc10c8ca607a0a4a"
+    },
+    "OC_Ultra_Vespera/characters/nightfall-tailoring.png": {
+      "location": "characters/nightfall-tailoring.png",
+      "sha256": "412a6c3498cfb98dbbd042efe57817664099e7504ea534342826ec8f9ba47a96"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/chadaline.png": {
+      "location": "characters/cast-references/chadaline.png",
+      "sha256": "9c0eda6e322fbc2282c68892c1da14709620e06c4eddc2522c2e1731da2d5405"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/leila.png": {
+      "location": "characters/cast-references/leila.png",
+      "sha256": "9133deac550e58b725c703abbe1dc09bab95f4e29314d1dc9ed328cd24422f26"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/mateo.png": {
+      "location": "characters/cast-references/mateo.png",
+      "sha256": "85c9d2e20eb1c16c465453c8a7ca591afc44a981a7b21f1943367b25651ce20a"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/danny.png": {
+      "location": "characters/cast-references/danny.png",
+      "sha256": "63f69d4bce04c261a8cf583f6a754bee10fc278d49d368f4db31fb76a65f2626"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/kate.png": {
+      "location": "characters/cast-references/kate.png",
+      "sha256": "70003ba229f5eb5455148ab2be25a8b8f2dc7f027f7c980132acccd4c8b8814e"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/chad.png": {
+      "location": "characters/cast-references/chad.png",
+      "sha256": "ada568b4f97071de12d017f8dfa54c3a4fffedd6c28ba9c68ee288332bf9a6dc"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/jas.png": {
+      "location": "characters/cast-references/jas.png",
+      "sha256": "ff9ff97d272ba195d3146311f0e99fff3052fbef77092fc08d6c950df4276e9c"
+    },
+    "OC_Ultra_Vespera/characters/cast-references/marcus.png": {
+      "location": "characters/cast-references/marcus.png",
+      "sha256": "4304afdf188028402c5c8082b2a48739419e3200b6e187c4d3ddf96c1934771e"
+    },
+    "OC_Ultra_Vespera/characters/prism-street.png": {
+      "location": "characters/prism-street.png",
+      "sha256": "19007f3430de68f83fa149d6b8faf3795badf179ac80a06431add26aef8f8683"
+    },
+    "OC_Ultra_Vespera/art-pack/README.md": {
+      "location": "art-pack/README.md",
+      "sha256": "b900bd86f3fba44932b9b643dd1ea15a494a46c2f3d01d82d5f437dcf24a90d1"
+    },
+    "OC_Ultra_Vespera/art-pack/currency/ultra-gem.png": {
+      "location": "art-pack/currency/ultra-gem.png",
+      "sha256": "dbf264edeab67101ca4f6e87ad435b983163447f00602ecfd85c86ec11d79166"
+    },
+    "OC_Ultra_Vespera/art-pack/currency/style-credit.png": {
+      "location": "art-pack/currency/style-credit.png",
+      "sha256": "00fbce33aba5d025cee29eb43fc72076f5bdc42c7732a07b67a171bc133706db"
+    },
+    "OC_Ultra_Vespera/art-pack/currency/ultra-gem-bundle.png": {
+      "location": "art-pack/currency/ultra-gem-bundle.png",
+      "sha256": "71a5a2dd858480f1aa7f050f6548847e184f14e9c2852d711edaa42a19b9f81d"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/rare.png": {
+      "location": "art-pack/cards/rare.png",
+      "sha256": "f16c8c8b6d946b73fe4fb36e988d4bce2b0836f0f4f847bdafc8f913950bd6fe"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/epic.svg": {
+      "location": "art-pack/cards/epic.svg",
+      "sha256": "85415d8a990ae85c008931581c4e6d26bf144e3313812f4aebd45eab2de948a7"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/back.svg": {
+      "location": "art-pack/cards/back.svg",
+      "sha256": "44f0d47db0301aad3a0be74c9d04fa6ac0c2d185b2309dab92c345791bcc57bc"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/common.png": {
+      "location": "art-pack/cards/common.png",
+      "sha256": "38a545d29a7bf13455f05d2ff4b9bc1ad40484fed10b241314f5261459b649d9"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/back.png": {
+      "location": "art-pack/cards/back.png",
+      "sha256": "308aaa544627d2205af30c06f3b93b00a837f0eed7bb70b5de3ebf184a8e1b47"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/common.svg": {
+      "location": "art-pack/cards/common.svg",
+      "sha256": "395119eb5a0bc0b4eb99caacf8f459ca707f6c3f7d79d975857098c7c4245e7d"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/epic.png": {
+      "location": "art-pack/cards/epic.png",
+      "sha256": "28b9defaf4714e865ffb4b47be273fe019f6a1d4ecba5aea115efcba54cd24ce"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/ultra.svg": {
+      "location": "art-pack/cards/ultra.svg",
+      "sha256": "c24e72101bc3ae2ce5d41e1dc70c8e4c9a6c6836e22ec72f60fa4c890413534c"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/rare.svg": {
+      "location": "art-pack/cards/rare.svg",
+      "sha256": "507f91ed97cb7f7620708a8f0a7ccd1797fe17a8f7e61c22df1a251bd1c9d9c5"
+    },
+    "OC_Ultra_Vespera/art-pack/cards/ultra.png": {
+      "location": "art-pack/cards/ultra.png",
+      "sha256": "315ee781b1bf20e09d8d9d33cac8c9db344d2d70f57a0f2eb1dd6de08eb1d413"
+    },
+    "OC_Ultra_Vespera/art-pack/cases/after-hours-closed.png": {
+      "location": "art-pack/cases/after-hours-closed.png",
+      "sha256": "172c95be7358573ad8602032ba68351a15bccefa3596e53942471a87e05818c4"
+    },
+    "OC_Ultra_Vespera/art-pack/cases/after-hours-open.png": {
+      "location": "art-pack/cases/after-hours-open.png",
+      "sha256": "2678219f48b8ed064d5419b14a8df9981889642a4b7c1c7499c95b31f263fa37"
+    },
+    "OC_Ultra_Vespera/art-pack/manifest.json": {
+      "location": "art-pack/manifest.json",
+      "sha256": "94ed57fd23ca856e974222e27c08c5f55a26d892e07ffb09cfb961524922698c"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/epic.svg": {
+      "location": "art-pack/meters/epic.svg",
+      "sha256": "0a08959b8735f80a854002193f622e873131896862910dce4b7d6a103d508e06"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/pass.svg": {
+      "location": "art-pack/meters/pass.svg",
+      "sha256": "0208cc7ac8e895ae476d518dcdb36ba73077f9c45a7ecfadf8e67242f76d5bf0"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/pass.png": {
+      "location": "art-pack/meters/pass.png",
+      "sha256": "c3ed5ba940adfb3e680f04ca499465401baae0c88595b718ea524faa13c68f34"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/project.svg": {
+      "location": "art-pack/meters/project.svg",
+      "sha256": "7f2346e2a8f848e7efccc8a422a882b1baa2d86028f0c78b07efc3dcf7776404"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/project.png": {
+      "location": "art-pack/meters/project.png",
+      "sha256": "73f4030a9fc589798063b0192f902f28f9bb60fc46100924fde7a3ce1a4b3ed8"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/epic.png": {
+      "location": "art-pack/meters/epic.png",
+      "sha256": "693beb23c7b24c6438549c42f6660be1eb5eb02f0a2bba8c0dadadb5186340ec"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/ultra.svg": {
+      "location": "art-pack/meters/ultra.svg",
+      "sha256": "cfc4e958ffa7e0efab24c605c9d501b95626917afe219320b5bc15b5ab42e2f2"
+    },
+    "OC_Ultra_Vespera/art-pack/meters/ultra.png": {
+      "location": "art-pack/meters/ultra.png",
+      "sha256": "69a994bcdd9b26310357f0b3427e8c895de15121650b8c7f905445f2196d43e0"
+    },
+    "OC_Ultra_Vespera/art-pack/notes/Image_Prompts.md": {
+      "location": "art-pack/notes/Image_Prompts.md",
+      "sha256": "eb6811742aa3f83f80e023022388e4392e224e88f6fa3f2e71ddca26f98c00bd"
+    },
+    "OC_Ultra_Vespera/art-pack/art/pacific-tide.png": {
+      "location": "art-pack/art/pacific-tide.png",
+      "sha256": "ea6fa3d0adb7402b5857f3c5b1661820c023b81c193f0e2010295af1a517472d"
+    },
+    "OC_Ultra_Vespera/art-pack/art/aurora.png": {
+      "location": "art-pack/art/aurora.png",
+      "sha256": "c87d4a52803dc6e1e26c9355977b7a3100c2d3adf3c7fbf818d540877a78f9b5"
+    },
+    "OC_Ultra_Vespera/art-pack/art/prism.png": {
+      "location": "art-pack/art/prism.png",
+      "sha256": "d66322a3285d383adc5f41593139c5166bc16dc5a4f072c04314272f4a09b554"
+    },
+    "OC_Ultra_Vespera/art-pack/art/coastal.png": {
+      "location": "art-pack/art/coastal.png",
+      "sha256": "e887023b3e732acf9194f0344620ed76695f83be7f47ca46f24f255528d920b1"
+    },
+    "OC_Ultra_Vespera/art-pack/scenes/showroom-reveal.png": {
+      "location": "art-pack/scenes/showroom-reveal.png",
+      "sha256": "9227b423c5526c8463ffad2ece08823b36532f438ad333c2dc4be8374e32452b"
+    },
+    "OC_Ultra_Vespera/art-pack/previews/OC_Ultra_Collection.png": {
+      "location": "art-pack/previews/OC_Ultra_Collection.png",
+      "sha256": "9bd83d45d4d412b7b3a94bc405c90c7bcb9d357a47806bd564e30287407a5e15"
+    },
+    "OC_Ultra_Vespera/art-pack/previews/OC_Ultra_Inventory.png": {
+      "location": "art-pack/previews/OC_Ultra_Inventory.png",
+      "sha256": "f3564ddcad70778d22b5312e2a1bc8312d49f8dcef2f9a160854322250c0dc0f"
+    },
+    "OC_Ultra_Vespera/art-pack/previews/OC_Ultra_Cards.png": {
+      "location": "art-pack/previews/OC_Ultra_Cards.png",
+      "sha256": "4e5de86e8d6519a98b541bcab545b2cb53efd671f0e05c383aaffacb9d931663"
+    },
+    "OC_Ultra_Vespera/art-pack/previews/OC_Ultra_Progress.png": {
+      "location": "art-pack/previews/OC_Ultra_Progress.png",
+      "sha256": "ba5448ff6c533b3baca72853f3863fb1f09e231005ad1184c17b3c0e9e82e958"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/rare.png": {
+      "location": "art-pack/frames/rare.png",
+      "sha256": "c900f96a399b43ed94731cff44ee6fe0d2b73cbe4fec929394ebbd76baa69ecd"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/epic.svg": {
+      "location": "art-pack/frames/epic.svg",
+      "sha256": "68e66dfd7abfb134d0596ea149ab711a9375d6cb6b72ff78193801f52ee24b5c"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/common.png": {
+      "location": "art-pack/frames/common.png",
+      "sha256": "d88e0a3a07ffa3588e82f88e2c07eab9565ec9e743198383e4db07a01aaa3cef"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/common.svg": {
+      "location": "art-pack/frames/common.svg",
+      "sha256": "df3acacb87037c71315cd51ebb939046fe77c7a7e517f2c3608d327f61f104c2"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/epic.png": {
+      "location": "art-pack/frames/epic.png",
+      "sha256": "d348ca91a02ff2b94f11072ca0683821d582dbf325e98e2807f2235657393f27"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/ultra.svg": {
+      "location": "art-pack/frames/ultra.svg",
+      "sha256": "b9d3fc334140f53ca7df21806fbf626d9a680956d16f3538562d59636475dbc9"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/rare.svg": {
+      "location": "art-pack/frames/rare.svg",
+      "sha256": "f3473276c76b199d76ddd1d1b402ab4bfcbc55dc6c28dd55f45ac01fddca947c"
+    },
+    "OC_Ultra_Vespera/art-pack/frames/ultra.png": {
+      "location": "art-pack/frames/ultra.png",
+      "sha256": "1c683d65d46e0ce3ab1c2009860132fc01b99c42434e7d0d6224432bc05f4011"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/rare.png": {
+      "location": "art-pack/badges/rare.png",
+      "sha256": "f19a6dcea3c9c0ad81d32eda4c9a3db7e2d917834ae22a43515ef49a3698f022"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/epic.svg": {
+      "location": "art-pack/badges/epic.svg",
+      "sha256": "6643e3d285a74a80cec42d3e04647c4415f047aa8b0b7050ff8f5dfcc20ef251"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/common.png": {
+      "location": "art-pack/badges/common.png",
+      "sha256": "32a9959afd82e91730261dff6a7033df9a53fcc97e098f9f6d691361d13ed0ec"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/common.svg": {
+      "location": "art-pack/badges/common.svg",
+      "sha256": "c98e0e010b13b5458d8041914a006ac48cb0d7678bd9a28cd22147246bdd6ead"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/epic.png": {
+      "location": "art-pack/badges/epic.png",
+      "sha256": "0ed31e1552ad9e7530b004b8c7d409983a42828a6ee9784319afcee6891398fa"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/ultra.svg": {
+      "location": "art-pack/badges/ultra.svg",
+      "sha256": "71ccf491cda7f3baef23a31facc91881291a6fdaf860e81ab8387fc841807798"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/rare.svg": {
+      "location": "art-pack/badges/rare.svg",
+      "sha256": "1dbf39b5e2badafed676176cf355e86258145655e99b002010661fece6e221bd"
+    },
+    "OC_Ultra_Vespera/art-pack/badges/ultra.png": {
+      "location": "art-pack/badges/ultra.png",
+      "sha256": "5842825e439570209fea738fa6870d750ce27bc736c811efe1af868cbb033cda"
+    },
+    "OC_Ultra_Vespera/config/launch-candidate.json": {
+      "location": "config/launch-candidate.json",
+      "sha256": "504f1e72c56609660e22ef824fe21a2fbca6441f69e219e12ff5a8a9a1514b03"
+    },
+    "OC_Ultra_Vespera/config/archive-candidate.json": {
+      "location": "config/archive-candidate.json",
+      "sha256": "5efd6daae0dd27ffc9c358b5864a303403c245a1c94c62ee2479e783a566c33f"
+    },
+    "OC_Ultra_Vespera/config/wardrobe.json": {
+      "location": "config/wardrobe.json",
+      "sha256": "1d32513c692c7400444463456b56ecae41abdec7da79ec171af156cb396d2867"
+    },
+    "OC_Ultra_Vespera/config/store.json": {
+      "location": "config/store.json",
+      "sha256": "123d4dec4596767162ffe37cbbec75e08cc2ab8d43e6af9ca490d8589521cb65"
+    },
+    "OC_Ultra_Vespera/config/after-hours-pool.json": {
+      "location": "config/after-hours-pool.json",
+      "sha256": "6e2d6e726518515849e255ced9e8d8cd2200ef65f2ef91c43f0ac695c17eb811"
+    },
+    "OC_Ultra_Vespera/config/california-nights.json": {
+      "location": "config/california-nights.json",
+      "sha256": "939b753c4e5aa48f4d201ca06b837ae920d8dcd650bb4292e498f728525235d0"
+    },
+    "OC_Ultra_Vespera/vehicles/README.md": {
+      "location": "history/04_Vespera/vehicles/README.md.txt",
+      "sha256": "3632a4938aefe47c8498e80b27d8cd23deb909bbddd4a56ebf8258c001f2e8d0"
+    },
+    "OC_Ultra_Vespera/vehicles/oc-vespera-cockpit.png": {
+      "location": "vehicles/oc-vespera-cockpit.png",
+      "sha256": "bddba4bf605963f1f72918b73d89ec26eaa26858c013cc8057cbd0e2165fbcbb"
+    },
+    "OC_Ultra_Vespera/vehicles/cards/oc-vespera.svg": {
+      "location": "vehicles/cards/oc-vespera.svg",
+      "sha256": "2b65b99aeb6e3c86be45ec1efd3b809831bcc6f6b62d0ef12c80d0f33236529c"
+    },
+    "OC_Ultra_Vespera/vehicles/cards/oc-vespera.png": {
+      "location": "vehicles/cards/oc-vespera.png",
+      "sha256": "006cd5913dbbef99ac677c2fffad9b95f1657c1634b947fc3f7e645b8dbd0115"
+    },
+    "OC_Ultra_Vespera/vehicles/Art_direction.md": {
+      "location": "history/04_Vespera/vehicles/Art_direction.md.txt",
+      "sha256": "bd49f5cbf6e50fd9fe7a0141e5dda78e1a7afd00bde913cb2580d12844a0460c"
+    },
+    "OC_Ultra_Vespera/vehicles/oc-vespera-rear.png": {
+      "location": "vehicles/oc-vespera-rear.png",
+      "sha256": "73bb0b46e589b0c12ce3a0baf9d3bac0549346128066add0dbcdaaf01c095708"
+    },
+    "OC_Ultra_Vespera/vehicles/oc-vespera.png": {
+      "location": "vehicles/oc-vespera.png",
+      "sha256": "4f3b56ca4ab9b4e5d7c86380addf78676d264c4e5fed1e4553c246504295dbb1"
+    },
+    "OC_Ultra_Vespera/Ultra_Collection.png": {
+      "location": "previews/Ultra_Collection.png",
+      "sha256": "e31398bf217aae744e79af7ae722d70b0cb1871c93b73d6a161020ea70429077"
+    },
+    "OC_Ultra_Vespera/CLAUDE_IMPLEMENTATION.md": {
+      "location": "history/04_Vespera/CLAUDE_IMPLEMENTATION.md.txt",
+      "sha256": "0cbf4cca3a2945812abd1df5ce3a8cb9357ab2444a73e8bea834f8e161c3f6ee"
+    },
+    "OC_Ultra_Vespera/OC_Ultra_Wardrobe.png": {
+      "location": "previews/OC_Ultra_Wardrobe.png",
+      "sha256": "899fc82e63e088edf8ac0cbdc8df4651304219420f554f980d5729de6abb3020"
+    },
+    "OC_Ultra_Vespera/Muse_and_Vespera.png": {
+      "location": "previews/Muse_and_Vespera.png",
+      "sha256": "823981454453d1354a13a708f3ff907ad318db6d187b704f3ba50bee63303e9a"
+    },
+    "OC_Ultra_Vespera/Black_Crown_Cards.png": {
+      "location": "previews/Black_Crown_Cards.png",
+      "sha256": "2e8d67ce8af3dec4f03f4264da3c45211a3b7ded9f4fa2ff7b0852f97a4c573c"
+    },
+    "OC_Ultra_Vespera/system/aurora/README.md": {
+      "location": "system/aurora/README.md",
+      "sha256": "aeed3014fd01994977286397c6fb4fd32c6c17590ef1318438f417239448bb0d"
+    },
+    "OC_Ultra_Vespera/system/aurora/aurora.test.mjs": {
+      "location": "system/aurora/aurora.test.mjs",
+      "sha256": "de90f3a62e728cf149d5aaf9ae8a868243bb13c0ff3651b39b4e49b75c390d63"
+    },
+    "OC_Ultra_Vespera/system/aurora/aurora-shift.glsl": {
+      "location": "system/aurora/aurora-shift.glsl",
+      "sha256": "3c783d8dd918f378fc4ea6d3cf64091cdd7c631686c0bee5db09eae782c5c2f5"
+    },
+    "OC_Ultra_Vespera/system/aurora/aurora.mjs": {
+      "location": "system/aurora/aurora.mjs",
+      "sha256": "4ede5ef2d5f1ad2bbde71725f082d0cf530e048fda1468e893d769ad2fa797e2"
+    },
+    "OC_Ultra_Vespera/system/aurora/check-gles.py": {
+      "location": "system/aurora/check-gles.py",
+      "sha256": "624d9a086ed0e23d5b0c3e891291334fbe81c649af7330b20d75a93732205dac"
+    },
+    "OC_Ultra_Vespera/system/progression/README.md": {
+      "location": "system/progression/README.md",
+      "sha256": "3d15f6174c78328165306629d5cd0ae211919992e58a37130d3b178d450d47e3"
+    },
+    "OC_Ultra_Vespera/system/progression/rules.json": {
+      "location": "system/progression/rules.json",
+      "sha256": "761887ce56b7309d35f0a1c39b7828790152ea116ad8442fd9efaf5fff0ea77e"
+    },
+    "OC_Ultra_Vespera/system/progression/catalog.test.mjs": {
+      "location": "system/progression/catalog.test.mjs",
+      "sha256": "fd7dab8813147557bb8d989abe254b5a5edad84502382fb26e010b6996407ec8"
+    },
+    "OC_Ultra_Vespera/system/progression/engine.test.mjs": {
+      "location": "system/progression/engine.test.mjs",
+      "sha256": "c72ec4ff863b774335b8c5b64d86b1507f3b0129f9b35f2864460c8b3f036db8"
+    },
+    "OC_Ultra_Vespera/system/progression/engine.mjs": {
+      "location": "system/progression/engine.mjs",
+      "sha256": "88ea12c19ec1cd58552f096a058bbd9005f1e0b2dca727dc8a709ea117c817e3"
+    },
+    "OC_Ultra_Vespera/system/muse/README.md": {
+      "location": "system/muse/README.md",
+      "sha256": "ae72f982d68bd91f5487fd8cee2379ddecb3f201469a2d5453a93ae9170fb2c5"
+    },
+    "OC_Ultra_Vespera/system/muse/build-muse.py": {
+      "location": "system/muse/build-muse.py",
+      "sha256": "a5a917a59da41452b3ec25376d5fede244b48513de9326443554f6b2b0a60c38"
+    },
+    "OC_Ultra_Vespera/system/muse/muse-bow.glb": {
+      "location": "system/muse/muse-bow.glb",
+      "sha256": "75f1fbdcdc8e891d7fed7866925019dc20367656bf188e3552c457acbbb57f3a"
+    },
+    "OC_Ultra_Vespera/system/cases/simulation.json": {
+      "location": "system/cases/simulation.json",
+      "sha256": "11de845dee99e54f882aabb7e88c59a2456fe2455c94742aacb439c63a1178d9"
+    },
+    "OC_Ultra_Vespera/system/cases/README.md": {
+      "location": "system/cases/README.md",
+      "sha256": "97b366cd78c3fd311f1f913a08b341759b87f5af887fa3136505bd2b1ac3abf9"
+    },
+    "OC_Ultra_Vespera/system/cases/rules.json": {
+      "location": "system/cases/rules.json",
+      "sha256": "ed7a06cf026f42c75b98cd8a836fa83c73865af7facc9d53acccbc9d667f0485"
+    },
+    "OC_Ultra_Vespera/system/cases/simulate.mjs": {
+      "location": "system/cases/simulate.mjs",
+      "sha256": "ad0dac83c30b31dbf0804c5cd76a0075fd92cb5f8758e876728e0a3ff03d6cb4"
+    },
+    "OC_Ultra_Vespera/system/cases/engine.test.mjs": {
+      "location": "system/cases/engine.test.mjs",
+      "sha256": "429f298625519e7c1316c7db8e6e3d85c57907778344daec34d54003dd8a59db"
+    },
+    "OC_Ultra_Vespera/system/cases/simulation-expanded.json": {
+      "location": "system/cases/simulation-expanded.json",
+      "sha256": "86a46eb91536f63098e47ea017eba19d3148acc15bf7f9d9e734e856e03e18c3"
+    },
+    "OC_Ultra_Vespera/system/cases/engine.mjs": {
+      "location": "system/cases/engine.mjs",
+      "sha256": "c7af76963960d2d71eb3164599158517af2c85c817562fb141b2db0f2d956679"
+    },
+    "OC_Ultra_Vespera/system/demo/README.md": {
+      "location": "system/demo/README.md",
+      "sha256": "64977495c575044b60680d09e7975c52d787c9fee9b507c1097463081312f6c0"
+    },
+    "OC_Ultra_Vespera/system/demo/bridge.mjs": {
+      "location": "system/demo/bridge.mjs",
+      "sha256": "ae07bc9d2fe1e441b6fc88859482dfc8d29cebba31e5e3ac7ae8dcba63d02922"
+    },
+    "OC_Ultra_Vespera/system/demo/vespera-bridge.test.mjs": {
+      "location": "system/demo/vespera-bridge.test.mjs",
+      "sha256": "8ed271a6577faeacd8fc18f79e6a1582e2facee07c3a783c3f0722859c68a942"
+    },
+    "OC_Ultra_Vespera/system/demo/run.mjs": {
+      "location": "system/demo/run.mjs",
+      "sha256": "8a03af62bbe7b88393df5a8f7e92cd18c4309e02aa10ce0918792fa51aa32580"
+    },
+    "OC_Ultra_Vespera/system/demo/bridge.test.mjs": {
+      "location": "system/demo/bridge.test.mjs",
+      "sha256": "c826fef29889a5b6f0c9f3fa07c3e304ce1bfa1780ef6bbcf8e946f490c81de9"
+    },
+    "OC_Ultra_Vespera/system/crown/black-crown.glb": {
+      "location": "system/crown/black-crown.glb",
+      "sha256": "c582fd3c39a059187fbbfe7ffcbf1e0067459517c8eacef3039e0c4794587d28"
+    },
+    "OC_Ultra_Vespera/system/crown/README.md": {
+      "location": "system/crown/README.md",
+      "sha256": "e8edf2b389301363a5d57eddf830d321cef8174472905201aafe8db65e586f42"
+    },
+    "OC_Ultra_Vespera/system/crown/black-crown.test.mjs": {
+      "location": "system/crown/black-crown.test.mjs",
+      "sha256": "4ee760537b4b98dcf58edb5e7c5642e9beac37420ef33af51b4a7f38c1482ba6"
+    },
+    "OC_Ultra_Vespera/system/crown/build-crown.mjs": {
+      "location": "system/crown/build-crown.mjs",
+      "sha256": "a23a2462a23cb1356f833dae664a921a13b031bed9065583db79b91a71af9e3e"
+    },
+    "OC_Ultra_Vespera/system/crown/black-crown.mjs": {
+      "location": "system/crown/black-crown.mjs",
+      "sha256": "10426132d762c62b4c241da50ee7ea09a31bc1cdde33f272c1d062be95a34cc0"
+    },
+    "OC_Ultra_Vespera/system/vespera/README.md": {
+      "location": "system/vespera/README.md",
+      "sha256": "24ee9017d3776283177cb76a6dd837eb4533f4d774956eb2b42d2251708a2f6c"
+    },
+    "OC_Ultra_Vespera/system/vespera/vespera.mjs": {
+      "location": "system/vespera/vespera.mjs",
+      "sha256": "5dc4b8f15947218faa612edee8fb2d81df8897e1d07c18d1662785a9214ca55e"
+    },
+    "OC_Ultra_Vespera/system/vespera/vespera.test.mjs": {
+      "location": "system/vespera/vespera.test.mjs",
+      "sha256": "1837363255096166529c8fa14c33c737b26fe3b834a1d7249006e4362439c08c"
+    },
+    "OC_Ultra_Vespera/system/wardrobe/muse-view.mjs": {
+      "location": "system/wardrobe/muse-view.mjs",
+      "sha256": "7ece173b407bd545b8464ccdf9e7e696fb3c307fd212d269a987d3cb5360efba"
+    },
+    "OC_Ultra_Vespera/system/wardrobe/equip.test.mjs": {
+      "location": "system/wardrobe/equip.test.mjs",
+      "sha256": "ed72db829839d3fa2b8cb7f0d0813bd478281ee90891426ce66359115f0f1343"
+    },
+    "OC_Ultra_Vespera/system/wardrobe/muse.test.mjs": {
+      "location": "system/wardrobe/muse.test.mjs",
+      "sha256": "f10f32e0d74a96917b985f559a379af961781941b1d597ce4ec2a9cb3e7cd1d2"
+    },
+    "OC_Ultra_Vespera/system/wardrobe/crown-view.mjs": {
+      "location": "system/wardrobe/crown-view.mjs",
+      "sha256": "1cefc1d8e8137729d76126fcd349bb9991a9ca792dcdd66c0c39ea946cbc1e91"
+    },
+    "OC_Ultra_Vespera/system/wardrobe/equip.mjs": {
+      "location": "system/wardrobe/equip.mjs",
+      "sha256": "24b1ec382c3a12fef2fc1217dd4c39a1793fa431729b9163e6c0a8147bba2fe1"
+    }
+  },
+  "OC_Ultra_Hover_Concepts.zip": {
+    "hover-study/SHA256SUMS": {
+      "location": "history/05_Hover/SHA256SUMS.txt",
+      "sha256": "f4a6ff124a961d206748c4e5d252aab153dfb4268b2cd40f80e67ea70af19596"
+    },
+    "hover-study/START_HERE.md": {
+      "location": "history/05_Hover/START_HERE.md.txt",
+      "sha256": "fd4a597e2495dec650b013dad37479d5e568950f858ae0fee2be7e5021698920"
+    },
+    "hover-study/cards/OC_Halo.png": {
+      "location": "vehicles/hover/cards/OC_Halo.png",
+      "sha256": "18dc408f083f7b524d80c8874fc9e4635302bbefde23d038bd896c81507e01d8"
+    },
+    "hover-study/cards/OC_Monarch.svg": {
+      "location": "vehicles/hover/cards/OC_Monarch.svg",
+      "sha256": "229e09d0e43435d83de6b1d2fb219e4f4e358e68b8a170091760cebd53547132"
+    },
+    "hover-study/cards/OC_Halo.svg": {
+      "location": "vehicles/hover/cards/OC_Halo.svg",
+      "sha256": "7046ccb146c81f7e778a0dcc8ded531883ba2b0d9981fa0bcf644bffa6c41edc"
+    },
+    "hover-study/cards/OC_Monarch.png": {
+      "location": "vehicles/hover/cards/OC_Monarch.png",
+      "sha256": "e57bf495851e0421eb26c0420ccf0ecd2fdbb80ea22b161ad478d2cffc6c8eef"
+    },
+    "hover-study/OC_Ultra_Hover_Cards.png": {
+      "location": "previews/OC_Ultra_Hover_Cards.png",
+      "sha256": "8ec7bf58b6c3de730a4fe424f20501bc3624bfb413efa991fc3ba8a60f2f419a"
+    },
+    "hover-study/logic/README.md": {
+      "location": "system/hover/README.md",
+      "sha256": "77d75410f14b5572078d1652b6d9cccb8bf85dbb293930ec4f7f5d9c35e3e534"
+    },
+    "hover-study/logic/hover.mjs": {
+      "location": "system/hover/hover.mjs",
+      "sha256": "e80530c55c44a10b58eb376036b1b7f064ebec23e73ec1de75ddf0b65dd21dfb"
+    },
+    "hover-study/logic/hover.test.mjs": {
+      "location": "system/hover/hover.test.mjs",
+      "sha256": "6cfc17ed7b54b7946929be4dc60e1e5bd387e1abac1995de77403f133969b128"
+    },
+    "hover-study/art/OC_Halo.png": {
+      "location": "vehicles/hover/art/OC_Halo.png",
+      "sha256": "b5b2d849bbab7730844c38e3c10a6414b0b92fea71dfe8fcf7ac8b2f0330440f"
+    },
+    "hover-study/art/OC_Monarch.png": {
+      "location": "vehicles/hover/art/OC_Monarch.png",
+      "sha256": "1463d5d2af3129702f83555473223a6a1cfaa606ef1da08394a6bc0036132589"
+    },
+    "hover-study/art/Monarch_Arrival.png": {
+      "location": "vehicles/hover/art/Monarch_Arrival.png",
+      "sha256": "672a08db60cde2d11276c478899ed24953aad63005b5955c4f26c1df4078f814"
+    },
+    "hover-study/art/Halo_Coast_Drive.png": {
+      "location": "vehicles/hover/art/Halo_Coast_Drive.png",
+      "sha256": "e3ff5a2ca21c8b1771a29df77315a433a095fb697c62e69ce0e6eb1d3a911372"
+    },
+    "hover-study/Art_Prompts.md": {
+      "location": "history/05_Hover/Art_Prompts.md.txt",
+      "sha256": "468deb10c11c0a716a9029f64764ba31aae9cddb12992f066fb267e0080eb345"
+    }
+  },
+  "OC_Ultra_Black_Crown.zip": {
+    "OC_Ultra_Black_Crown/Black_Crown_Reveal.mp4": {
+      "location": "previews/Black_Crown_Reveal.mp4",
+      "sha256": "df10f4bcea4a1b5f0811fd95b0901fdb882a349a2355d9f1803b69e9548db978"
+    },
+    "OC_Ultra_Black_Crown/docs/Original_brief.md": {
+      "location": "history/Original_brief.md.txt",
+      "sha256": "7d254f13e5cdf3315fa29dfacc85cd89b4f81901bc20b700fabfb9a83b147019"
+    },
+    "OC_Ultra_Black_Crown/docs/Wardrobe_art_prompts.md": {
+      "location": "history/03_Black_Crown/docs/Wardrobe_art_prompts.md.txt",
+      "sha256": "e15ed94aab2c87f089321af8a1af8c51b8aec4b67e7e4843abec5d03c9195c24"
+    },
+    "OC_Ultra_Black_Crown/docs/Checks.md": {
+      "location": "history/03_Black_Crown/docs/Checks.md.txt",
+      "sha256": "266538f237cf421cd335e28c4febe688de066a5a854d7ae0b3ace385a10d6186"
+    },
+    "OC_Ultra_Black_Crown/docs/Wardrobe.md": {
+      "location": "history/03_Black_Crown/docs/Wardrobe.md.txt",
+      "sha256": "0fa60b0fa64440e58e152a963de5fec25f499567769dd123843ecc88b4772c69"
+    },
+    "OC_Ultra_Black_Crown/SHA256SUMS": {
+      "location": "history/03_Black_Crown/SHA256SUMS.txt",
+      "sha256": "b50a97afd7bc84282d79151da05e45082a6627b6aa6918ceaba88c2a23672dff"
+    },
+    "OC_Ultra_Black_Crown/START_HERE.md": {
+      "location": "history/03_Black_Crown/START_HERE.md.txt",
+      "sha256": "92803a511be455f89274f6e639599233371167270df678fbc0a5d5c5a6b033e2"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/black-crown-jas.svg": {
+      "location": "history/03_Black_Crown/characters/cards/black-crown-jas.svg",
+      "sha256": "42fa2b6d8e74d91b1df9af78bb3f35d157a5bf7296b493fd1dc25e663e1ce3d7"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/black-crown.png": {
+      "location": "characters/cards/black-crown.png",
+      "sha256": "1c6cf98bedd1679aa783066295e047fb793f084603c7281493fd212259854871"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/silverline-racing.png": {
+      "location": "characters/cards/silverline-racing.png",
+      "sha256": "da4d2e3757e82c7bbc3b9bec9514539745f96507066689d3f68f9b7f236bff65"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/nightfall-tailoring.svg": {
+      "location": "characters/cards/nightfall-tailoring.svg",
+      "sha256": "f2f62378b622030e42f7d9b456eecc3e9fd9d9c3b55d4b03e15ef8f135cc2fb2"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/nightwave-bomber.png": {
+      "location": "characters/cards/nightwave-bomber.png",
+      "sha256": "03b2fbc6c075b7ae0440aab5552e6277bcab960abe03328de9b49b2da97c2e08"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/silverline-racing.svg": {
+      "location": "characters/cards/silverline-racing.svg",
+      "sha256": "2393441f4de2dfe81273800f53fee45b38fa9d74efb6080b5de74d017a4b9ecb"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/black-crown-jas.png": {
+      "location": "history/03_Black_Crown/characters/cards/black-crown-jas.png",
+      "sha256": "bc9082a57d0be0eaee71adc3167a68ea13e0ca12d733376e871519be37c4af6a"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/black-crown.svg": {
+      "location": "characters/cards/black-crown.svg",
+      "sha256": "65e72223e1bbe14b02eccc0f81d67576647edad8368bd299eecdb076cf4e4467"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/coastline-tee.png": {
+      "location": "characters/cards/coastline-tee.png",
+      "sha256": "b85bdda85bbd69d6021ea7d3b0a5337c9111f10a588297f40fcb4489e63fdf95"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/nightfall-tailoring.png": {
+      "location": "characters/cards/nightfall-tailoring.png",
+      "sha256": "13e37ea33a3b51167b2e5f40e8a0452e123e24c10f3c14007dde5980f3e9ff3f"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/prism-street.svg": {
+      "location": "characters/cards/prism-street.svg",
+      "sha256": "75c76bbe6a3e90cbdb076cd3e72fb125e176109c21bbe491d5a7e4574e9550a3"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/coastline-tee.svg": {
+      "location": "characters/cards/coastline-tee.svg",
+      "sha256": "a1b54e9ff284639558f9167bf60bb24534fa808ac4af608700b8885af017b612"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/nightwave-bomber.svg": {
+      "location": "characters/cards/nightwave-bomber.svg",
+      "sha256": "c139a35347da31a107a0a3794f35307ff84098b1bb8d97b03534910010b8f8e8"
+    },
+    "OC_Ultra_Black_Crown/characters/cards/prism-street.png": {
+      "location": "characters/cards/prism-street.png",
+      "sha256": "f55776e7456399c4c61cc81d3c851958bf49affeb94fde65db90564feffeda36"
+    },
+    "OC_Ultra_Black_Crown/characters/black-crown.png": {
+      "location": "characters/black-crown.png",
+      "sha256": "b01f593a841e6d448561597a0f876f197479f7755c5ed2281e2580f152cd882e"
+    },
+    "OC_Ultra_Black_Crown/characters/silverline-racing.png": {
+      "location": "characters/silverline-racing.png",
+      "sha256": "75969931147bbc68a25633d8869dee840568c9d266e9d884a40a9a452cef8240"
+    },
+    "OC_Ultra_Black_Crown/characters/nightwave-bomber.png": {
+      "location": "characters/nightwave-bomber.png",
+      "sha256": "50c47908055d5cdb766926bd9b7e1a2991d5589e8e2eeac78b7b8a62c723e88e"
+    },
+    "OC_Ultra_Black_Crown/characters/black-crown-jas.png": {
+      "location": "history/03_Black_Crown/characters/black-crown-jas.png",
+      "sha256": "8cfbdf8ab1c4016bd624c85d13dca4e3de7a12e5f4902e96c9fa984617df81ae"
+    },
+    "OC_Ultra_Black_Crown/characters/coastline-tee.png": {
+      "location": "characters/coastline-tee.png",
+      "sha256": "46b195d26f7ed24204ace182b1702ccef89be81937028464fc10c8ca607a0a4a"
+    },
+    "OC_Ultra_Black_Crown/characters/nightfall-tailoring.png": {
+      "location": "characters/nightfall-tailoring.png",
+      "sha256": "412a6c3498cfb98dbbd042efe57817664099e7504ea534342826ec8f9ba47a96"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/chadaline.png": {
+      "location": "characters/cast-references/chadaline.png",
+      "sha256": "9c0eda6e322fbc2282c68892c1da14709620e06c4eddc2522c2e1731da2d5405"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/leila.png": {
+      "location": "characters/cast-references/leila.png",
+      "sha256": "9133deac550e58b725c703abbe1dc09bab95f4e29314d1dc9ed328cd24422f26"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/mateo.png": {
+      "location": "characters/cast-references/mateo.png",
+      "sha256": "85c9d2e20eb1c16c465453c8a7ca591afc44a981a7b21f1943367b25651ce20a"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/danny.png": {
+      "location": "characters/cast-references/danny.png",
+      "sha256": "63f69d4bce04c261a8cf583f6a754bee10fc278d49d368f4db31fb76a65f2626"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/kate.png": {
+      "location": "characters/cast-references/kate.png",
+      "sha256": "70003ba229f5eb5455148ab2be25a8b8f2dc7f027f7c980132acccd4c8b8814e"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/chad.png": {
+      "location": "characters/cast-references/chad.png",
+      "sha256": "ada568b4f97071de12d017f8dfa54c3a4fffedd6c28ba9c68ee288332bf9a6dc"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/jas.png": {
+      "location": "characters/cast-references/jas.png",
+      "sha256": "ff9ff97d272ba195d3146311f0e99fff3052fbef77092fc08d6c950df4276e9c"
+    },
+    "OC_Ultra_Black_Crown/characters/cast-references/marcus.png": {
+      "location": "characters/cast-references/marcus.png",
+      "sha256": "4304afdf188028402c5c8082b2a48739419e3200b6e187c4d3ddf96c1934771e"
+    },
+    "OC_Ultra_Black_Crown/characters/prism-street.png": {
+      "location": "characters/prism-street.png",
+      "sha256": "19007f3430de68f83fa149d6b8faf3795badf179ac80a06431add26aef8f8683"
+    },
+    "OC_Ultra_Black_Crown/art-pack/README.md": {
+      "location": "art-pack/README.md",
+      "sha256": "b900bd86f3fba44932b9b643dd1ea15a494a46c2f3d01d82d5f437dcf24a90d1"
+    },
+    "OC_Ultra_Black_Crown/art-pack/currency/ultra-gem.png": {
+      "location": "art-pack/currency/ultra-gem.png",
+      "sha256": "dbf264edeab67101ca4f6e87ad435b983163447f00602ecfd85c86ec11d79166"
+    },
+    "OC_Ultra_Black_Crown/art-pack/currency/style-credit.png": {
+      "location": "art-pack/currency/style-credit.png",
+      "sha256": "00fbce33aba5d025cee29eb43fc72076f5bdc42c7732a07b67a171bc133706db"
+    },
+    "OC_Ultra_Black_Crown/art-pack/currency/ultra-gem-bundle.png": {
+      "location": "art-pack/currency/ultra-gem-bundle.png",
+      "sha256": "71a5a2dd858480f1aa7f050f6548847e184f14e9c2852d711edaa42a19b9f81d"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/rare.png": {
+      "location": "art-pack/cards/rare.png",
+      "sha256": "f16c8c8b6d946b73fe4fb36e988d4bce2b0836f0f4f847bdafc8f913950bd6fe"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/epic.svg": {
+      "location": "art-pack/cards/epic.svg",
+      "sha256": "85415d8a990ae85c008931581c4e6d26bf144e3313812f4aebd45eab2de948a7"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/back.svg": {
+      "location": "art-pack/cards/back.svg",
+      "sha256": "44f0d47db0301aad3a0be74c9d04fa6ac0c2d185b2309dab92c345791bcc57bc"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/common.png": {
+      "location": "art-pack/cards/common.png",
+      "sha256": "38a545d29a7bf13455f05d2ff4b9bc1ad40484fed10b241314f5261459b649d9"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/back.png": {
+      "location": "art-pack/cards/back.png",
+      "sha256": "308aaa544627d2205af30c06f3b93b00a837f0eed7bb70b5de3ebf184a8e1b47"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/common.svg": {
+      "location": "art-pack/cards/common.svg",
+      "sha256": "395119eb5a0bc0b4eb99caacf8f459ca707f6c3f7d79d975857098c7c4245e7d"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/epic.png": {
+      "location": "art-pack/cards/epic.png",
+      "sha256": "28b9defaf4714e865ffb4b47be273fe019f6a1d4ecba5aea115efcba54cd24ce"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/ultra.svg": {
+      "location": "art-pack/cards/ultra.svg",
+      "sha256": "c24e72101bc3ae2ce5d41e1dc70c8e4c9a6c6836e22ec72f60fa4c890413534c"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/rare.svg": {
+      "location": "art-pack/cards/rare.svg",
+      "sha256": "507f91ed97cb7f7620708a8f0a7ccd1797fe17a8f7e61c22df1a251bd1c9d9c5"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cards/ultra.png": {
+      "location": "art-pack/cards/ultra.png",
+      "sha256": "315ee781b1bf20e09d8d9d33cac8c9db344d2d70f57a0f2eb1dd6de08eb1d413"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cases/after-hours-closed.png": {
+      "location": "art-pack/cases/after-hours-closed.png",
+      "sha256": "172c95be7358573ad8602032ba68351a15bccefa3596e53942471a87e05818c4"
+    },
+    "OC_Ultra_Black_Crown/art-pack/cases/after-hours-open.png": {
+      "location": "art-pack/cases/after-hours-open.png",
+      "sha256": "2678219f48b8ed064d5419b14a8df9981889642a4b7c1c7499c95b31f263fa37"
+    },
+    "OC_Ultra_Black_Crown/art-pack/manifest.json": {
+      "location": "art-pack/manifest.json",
+      "sha256": "94ed57fd23ca856e974222e27c08c5f55a26d892e07ffb09cfb961524922698c"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/epic.svg": {
+      "location": "art-pack/meters/epic.svg",
+      "sha256": "0a08959b8735f80a854002193f622e873131896862910dce4b7d6a103d508e06"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/pass.svg": {
+      "location": "art-pack/meters/pass.svg",
+      "sha256": "0208cc7ac8e895ae476d518dcdb36ba73077f9c45a7ecfadf8e67242f76d5bf0"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/pass.png": {
+      "location": "art-pack/meters/pass.png",
+      "sha256": "c3ed5ba940adfb3e680f04ca499465401baae0c88595b718ea524faa13c68f34"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/project.svg": {
+      "location": "art-pack/meters/project.svg",
+      "sha256": "7f2346e2a8f848e7efccc8a422a882b1baa2d86028f0c78b07efc3dcf7776404"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/project.png": {
+      "location": "art-pack/meters/project.png",
+      "sha256": "73f4030a9fc589798063b0192f902f28f9bb60fc46100924fde7a3ce1a4b3ed8"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/epic.png": {
+      "location": "art-pack/meters/epic.png",
+      "sha256": "693beb23c7b24c6438549c42f6660be1eb5eb02f0a2bba8c0dadadb5186340ec"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/ultra.svg": {
+      "location": "art-pack/meters/ultra.svg",
+      "sha256": "cfc4e958ffa7e0efab24c605c9d501b95626917afe219320b5bc15b5ab42e2f2"
+    },
+    "OC_Ultra_Black_Crown/art-pack/meters/ultra.png": {
+      "location": "art-pack/meters/ultra.png",
+      "sha256": "69a994bcdd9b26310357f0b3427e8c895de15121650b8c7f905445f2196d43e0"
+    },
+    "OC_Ultra_Black_Crown/art-pack/notes/Image_Prompts.md": {
+      "location": "art-pack/notes/Image_Prompts.md",
+      "sha256": "eb6811742aa3f83f80e023022388e4392e224e88f6fa3f2e71ddca26f98c00bd"
+    },
+    "OC_Ultra_Black_Crown/art-pack/art/pacific-tide.png": {
+      "location": "art-pack/art/pacific-tide.png",
+      "sha256": "ea6fa3d0adb7402b5857f3c5b1661820c023b81c193f0e2010295af1a517472d"
+    },
+    "OC_Ultra_Black_Crown/art-pack/art/aurora.png": {
+      "location": "art-pack/art/aurora.png",
+      "sha256": "c87d4a52803dc6e1e26c9355977b7a3100c2d3adf3c7fbf818d540877a78f9b5"
+    },
+    "OC_Ultra_Black_Crown/art-pack/art/prism.png": {
+      "location": "art-pack/art/prism.png",
+      "sha256": "d66322a3285d383adc5f41593139c5166bc16dc5a4f072c04314272f4a09b554"
+    },
+    "OC_Ultra_Black_Crown/art-pack/art/coastal.png": {
+      "location": "art-pack/art/coastal.png",
+      "sha256": "e887023b3e732acf9194f0344620ed76695f83be7f47ca46f24f255528d920b1"
+    },
+    "OC_Ultra_Black_Crown/art-pack/scenes/showroom-reveal.png": {
+      "location": "art-pack/scenes/showroom-reveal.png",
+      "sha256": "9227b423c5526c8463ffad2ece08823b36532f438ad333c2dc4be8374e32452b"
+    },
+    "OC_Ultra_Black_Crown/art-pack/previews/OC_Ultra_Collection.png": {
+      "location": "art-pack/previews/OC_Ultra_Collection.png",
+      "sha256": "9bd83d45d4d412b7b3a94bc405c90c7bcb9d357a47806bd564e30287407a5e15"
+    },
+    "OC_Ultra_Black_Crown/art-pack/previews/OC_Ultra_Inventory.png": {
+      "location": "art-pack/previews/OC_Ultra_Inventory.png",
+      "sha256": "f3564ddcad70778d22b5312e2a1bc8312d49f8dcef2f9a160854322250c0dc0f"
+    },
+    "OC_Ultra_Black_Crown/art-pack/previews/OC_Ultra_Cards.png": {
+      "location": "art-pack/previews/OC_Ultra_Cards.png",
+      "sha256": "4e5de86e8d6519a98b541bcab545b2cb53efd671f0e05c383aaffacb9d931663"
+    },
+    "OC_Ultra_Black_Crown/art-pack/previews/OC_Ultra_Progress.png": {
+      "location": "art-pack/previews/OC_Ultra_Progress.png",
+      "sha256": "ba5448ff6c533b3baca72853f3863fb1f09e231005ad1184c17b3c0e9e82e958"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/rare.png": {
+      "location": "art-pack/frames/rare.png",
+      "sha256": "c900f96a399b43ed94731cff44ee6fe0d2b73cbe4fec929394ebbd76baa69ecd"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/epic.svg": {
+      "location": "art-pack/frames/epic.svg",
+      "sha256": "68e66dfd7abfb134d0596ea149ab711a9375d6cb6b72ff78193801f52ee24b5c"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/common.png": {
+      "location": "art-pack/frames/common.png",
+      "sha256": "d88e0a3a07ffa3588e82f88e2c07eab9565ec9e743198383e4db07a01aaa3cef"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/common.svg": {
+      "location": "art-pack/frames/common.svg",
+      "sha256": "df3acacb87037c71315cd51ebb939046fe77c7a7e517f2c3608d327f61f104c2"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/epic.png": {
+      "location": "art-pack/frames/epic.png",
+      "sha256": "d348ca91a02ff2b94f11072ca0683821d582dbf325e98e2807f2235657393f27"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/ultra.svg": {
+      "location": "art-pack/frames/ultra.svg",
+      "sha256": "b9d3fc334140f53ca7df21806fbf626d9a680956d16f3538562d59636475dbc9"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/rare.svg": {
+      "location": "art-pack/frames/rare.svg",
+      "sha256": "f3473276c76b199d76ddd1d1b402ab4bfcbc55dc6c28dd55f45ac01fddca947c"
+    },
+    "OC_Ultra_Black_Crown/art-pack/frames/ultra.png": {
+      "location": "art-pack/frames/ultra.png",
+      "sha256": "1c683d65d46e0ce3ab1c2009860132fc01b99c42434e7d0d6224432bc05f4011"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/rare.png": {
+      "location": "art-pack/badges/rare.png",
+      "sha256": "f19a6dcea3c9c0ad81d32eda4c9a3db7e2d917834ae22a43515ef49a3698f022"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/epic.svg": {
+      "location": "art-pack/badges/epic.svg",
+      "sha256": "6643e3d285a74a80cec42d3e04647c4415f047aa8b0b7050ff8f5dfcc20ef251"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/common.png": {
+      "location": "art-pack/badges/common.png",
+      "sha256": "32a9959afd82e91730261dff6a7033df9a53fcc97e098f9f6d691361d13ed0ec"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/common.svg": {
+      "location": "art-pack/badges/common.svg",
+      "sha256": "c98e0e010b13b5458d8041914a006ac48cb0d7678bd9a28cd22147246bdd6ead"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/epic.png": {
+      "location": "art-pack/badges/epic.png",
+      "sha256": "0ed31e1552ad9e7530b004b8c7d409983a42828a6ee9784319afcee6891398fa"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/ultra.svg": {
+      "location": "art-pack/badges/ultra.svg",
+      "sha256": "71ccf491cda7f3baef23a31facc91881291a6fdaf860e81ab8387fc841807798"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/rare.svg": {
+      "location": "art-pack/badges/rare.svg",
+      "sha256": "1dbf39b5e2badafed676176cf355e86258145655e99b002010661fece6e221bd"
+    },
+    "OC_Ultra_Black_Crown/art-pack/badges/ultra.png": {
+      "location": "art-pack/badges/ultra.png",
+      "sha256": "5842825e439570209fea738fa6870d750ce27bc736c811efe1af868cbb033cda"
+    },
+    "OC_Ultra_Black_Crown/config/launch-candidate.json": {
+      "location": "config/launch-candidate.json",
+      "sha256": "504f1e72c56609660e22ef824fe21a2fbca6441f69e219e12ff5a8a9a1514b03"
+    },
+    "OC_Ultra_Black_Crown/config/archive-candidate.json": {
+      "location": "config/archive-candidate.json",
+      "sha256": "5efd6daae0dd27ffc9c358b5864a303403c245a1c94c62ee2479e783a566c33f"
+    },
+    "OC_Ultra_Black_Crown/config/wardrobe.json": {
+      "location": "history/03_Black_Crown/config/wardrobe.json.txt",
+      "sha256": "b5ba6fb0ea5607c71e86b515c5f0097b05336394fab812c10b37bf2628e9ff1b"
+    },
+    "OC_Ultra_Black_Crown/config/store.json": {
+      "location": "config/store.json",
+      "sha256": "123d4dec4596767162ffe37cbbec75e08cc2ab8d43e6af9ca490d8589521cb65"
+    },
+    "OC_Ultra_Black_Crown/config/after-hours-pool.json": {
+      "location": "config/after-hours-pool.json",
+      "sha256": "6e2d6e726518515849e255ced9e8d8cd2200ef65f2ef91c43f0ac695c17eb811"
+    },
+    "OC_Ultra_Black_Crown/config/california-nights.json": {
+      "location": "config/california-nights.json",
+      "sha256": "939b753c4e5aa48f4d201ca06b837ae920d8dcd650bb4292e498f728525235d0"
+    },
+    "OC_Ultra_Black_Crown/CLAUDE_IMPLEMENTATION.md": {
+      "location": "history/03_Black_Crown/CLAUDE_IMPLEMENTATION.md.txt",
+      "sha256": "a825e0c58fe4b832cec4fd296b653cc9330827410aeb490cfa20ca1a24d46971"
+    },
+    "OC_Ultra_Black_Crown/OC_Ultra_Wardrobe.png": {
+      "location": "previews/OC_Ultra_Wardrobe.png",
+      "sha256": "899fc82e63e088edf8ac0cbdc8df4651304219420f554f980d5729de6abb3020"
+    },
+    "OC_Ultra_Black_Crown/Black_Crown_Cards.png": {
+      "location": "history/03_Black_Crown/Black_Crown_Cards.png",
+      "sha256": "6320dcc1df97c059c76d5367b786438677e3a7afa0ff4b0be1215f004ef7c0c5"
+    },
+    "OC_Ultra_Black_Crown/system/aurora/README.md": {
+      "location": "system/aurora/README.md",
+      "sha256": "aeed3014fd01994977286397c6fb4fd32c6c17590ef1318438f417239448bb0d"
+    },
+    "OC_Ultra_Black_Crown/system/aurora/aurora.test.mjs": {
+      "location": "system/aurora/aurora.test.mjs",
+      "sha256": "de90f3a62e728cf149d5aaf9ae8a868243bb13c0ff3651b39b4e49b75c390d63"
+    },
+    "OC_Ultra_Black_Crown/system/aurora/aurora-shift.glsl": {
+      "location": "system/aurora/aurora-shift.glsl",
+      "sha256": "3c783d8dd918f378fc4ea6d3cf64091cdd7c631686c0bee5db09eae782c5c2f5"
+    },
+    "OC_Ultra_Black_Crown/system/aurora/aurora.mjs": {
+      "location": "system/aurora/aurora.mjs",
+      "sha256": "4ede5ef2d5f1ad2bbde71725f082d0cf530e048fda1468e893d769ad2fa797e2"
+    },
+    "OC_Ultra_Black_Crown/system/aurora/check-gles.py": {
+      "location": "system/aurora/check-gles.py",
+      "sha256": "624d9a086ed0e23d5b0c3e891291334fbe81c649af7330b20d75a93732205dac"
+    },
+    "OC_Ultra_Black_Crown/system/progression/README.md": {
+      "location": "system/progression/README.md",
+      "sha256": "3d15f6174c78328165306629d5cd0ae211919992e58a37130d3b178d450d47e3"
+    },
+    "OC_Ultra_Black_Crown/system/progression/rules.json": {
+      "location": "system/progression/rules.json",
+      "sha256": "761887ce56b7309d35f0a1c39b7828790152ea116ad8442fd9efaf5fff0ea77e"
+    },
+    "OC_Ultra_Black_Crown/system/progression/catalog.test.mjs": {
+      "location": "system/progression/catalog.test.mjs",
+      "sha256": "fd7dab8813147557bb8d989abe254b5a5edad84502382fb26e010b6996407ec8"
+    },
+    "OC_Ultra_Black_Crown/system/progression/engine.test.mjs": {
+      "location": "system/progression/engine.test.mjs",
+      "sha256": "c72ec4ff863b774335b8c5b64d86b1507f3b0129f9b35f2864460c8b3f036db8"
+    },
+    "OC_Ultra_Black_Crown/system/progression/engine.mjs": {
+      "location": "system/progression/engine.mjs",
+      "sha256": "88ea12c19ec1cd58552f096a058bbd9005f1e0b2dca727dc8a709ea117c817e3"
+    },
+    "OC_Ultra_Black_Crown/system/cases/simulation.json": {
+      "location": "system/cases/simulation.json",
+      "sha256": "11de845dee99e54f882aabb7e88c59a2456fe2455c94742aacb439c63a1178d9"
+    },
+    "OC_Ultra_Black_Crown/system/cases/README.md": {
+      "location": "system/cases/README.md",
+      "sha256": "97b366cd78c3fd311f1f913a08b341759b87f5af887fa3136505bd2b1ac3abf9"
+    },
+    "OC_Ultra_Black_Crown/system/cases/rules.json": {
+      "location": "system/cases/rules.json",
+      "sha256": "ed7a06cf026f42c75b98cd8a836fa83c73865af7facc9d53acccbc9d667f0485"
+    },
+    "OC_Ultra_Black_Crown/system/cases/simulate.mjs": {
+      "location": "system/cases/simulate.mjs",
+      "sha256": "ad0dac83c30b31dbf0804c5cd76a0075fd92cb5f8758e876728e0a3ff03d6cb4"
+    },
+    "OC_Ultra_Black_Crown/system/cases/engine.test.mjs": {
+      "location": "system/cases/engine.test.mjs",
+      "sha256": "429f298625519e7c1316c7db8e6e3d85c57907778344daec34d54003dd8a59db"
+    },
+    "OC_Ultra_Black_Crown/system/cases/simulation-expanded.json": {
+      "location": "system/cases/simulation-expanded.json",
+      "sha256": "86a46eb91536f63098e47ea017eba19d3148acc15bf7f9d9e734e856e03e18c3"
+    },
+    "OC_Ultra_Black_Crown/system/cases/engine.mjs": {
+      "location": "system/cases/engine.mjs",
+      "sha256": "c7af76963960d2d71eb3164599158517af2c85c817562fb141b2db0f2d956679"
+    },
+    "OC_Ultra_Black_Crown/system/demo/README.md": {
+      "location": "history/03_Black_Crown/system/demo/README.md.txt",
+      "sha256": "422177fb189583029503f054a10036445303f4b7a2e5e55eb0f311babfd2d6ac"
+    },
+    "OC_Ultra_Black_Crown/system/demo/bridge.mjs": {
+      "location": "history/03_Black_Crown/system/demo/bridge.mjs.txt",
+      "sha256": "6e658da31f26cdfd3ede161d69b9d80b20c70fce6cad9c2d654a1a4f77c55f25"
+    },
+    "OC_Ultra_Black_Crown/system/demo/run.mjs": {
+      "location": "system/demo/run.mjs",
+      "sha256": "8a03af62bbe7b88393df5a8f7e92cd18c4309e02aa10ce0918792fa51aa32580"
+    },
+    "OC_Ultra_Black_Crown/system/demo/bridge.test.mjs": {
+      "location": "system/demo/bridge.test.mjs",
+      "sha256": "c826fef29889a5b6f0c9f3fa07c3e304ce1bfa1780ef6bbcf8e946f490c81de9"
+    },
+    "OC_Ultra_Black_Crown/system/crown/black-crown.glb": {
+      "location": "system/crown/black-crown.glb",
+      "sha256": "c582fd3c39a059187fbbfe7ffcbf1e0067459517c8eacef3039e0c4794587d28"
+    },
+    "OC_Ultra_Black_Crown/system/crown/README.md": {
+      "location": "system/crown/README.md",
+      "sha256": "e8edf2b389301363a5d57eddf830d321cef8174472905201aafe8db65e586f42"
+    },
+    "OC_Ultra_Black_Crown/system/crown/black-crown.test.mjs": {
+      "location": "system/crown/black-crown.test.mjs",
+      "sha256": "4ee760537b4b98dcf58edb5e7c5642e9beac37420ef33af51b4a7f38c1482ba6"
+    },
+    "OC_Ultra_Black_Crown/system/crown/build-crown.mjs": {
+      "location": "system/crown/build-crown.mjs",
+      "sha256": "a23a2462a23cb1356f833dae664a921a13b031bed9065583db79b91a71af9e3e"
+    },
+    "OC_Ultra_Black_Crown/system/crown/black-crown.mjs": {
+      "location": "system/crown/black-crown.mjs",
+      "sha256": "10426132d762c62b4c241da50ee7ea09a31bc1cdde33f272c1d062be95a34cc0"
+    },
+    "OC_Ultra_Black_Crown/system/wardrobe/equip.test.mjs": {
+      "location": "history/03_Black_Crown/system/wardrobe/equip.test.mjs.txt",
+      "sha256": "bed7294fc15411ce9f45b362cedb2d04ad93c075fad149c69187fecff2338bb6"
+    },
+    "OC_Ultra_Black_Crown/system/wardrobe/crown-view.mjs": {
+      "location": "system/wardrobe/crown-view.mjs",
+      "sha256": "1cefc1d8e8137729d76126fcd349bb9991a9ca792dcdd66c0c39ea946cbc1e91"
+    },
+    "OC_Ultra_Black_Crown/system/wardrobe/equip.mjs": {
+      "location": "history/03_Black_Crown/system/wardrobe/equip.mjs.txt",
+      "sha256": "94dd360d08334526b58764bf355049e3cc24e3f0c3a9e2a65661ff7375212032"
+    }
+  },
+  "OC_Ultra_Handoff.zip": {
+    "OC_Ultra_Handoff/docs/Original_brief.md": {
+      "location": "history/Original_brief.md.txt",
+      "sha256": "7d254f13e5cdf3315fa29dfacc85cd89b4f81901bc20b700fabfb9a83b147019"
+    },
+    "OC_Ultra_Handoff/docs/Wardrobe_art_prompts.md": {
+      "location": "history/02_First_blocky_cast/docs/Wardrobe_art_prompts.md.txt",
+      "sha256": "b735204f2a1ca869ca2211c30e0c47d2545ffa72ca50954bd5aef2ae16a91553"
+    },
+    "OC_Ultra_Handoff/docs/Checks.md": {
+      "location": "history/02_First_blocky_cast/docs/Checks.md.txt",
+      "sha256": "134ae21d2d884f39e917cc29f440920636b33cbdd3b7635d6037a7ac39341564"
+    },
+    "OC_Ultra_Handoff/docs/Wardrobe.md": {
+      "location": "history/02_First_blocky_cast/docs/Wardrobe.md.txt",
+      "sha256": "8ec8cdae6527188fc0478bcacd331cee25fd8f23649cf70841299b86e510aabd"
+    },
+    "OC_Ultra_Handoff/SHA256SUMS": {
+      "location": "history/02_First_blocky_cast/SHA256SUMS.txt",
+      "sha256": "fce505c5fb22ef0b5ed8782d46369a21b548ac09ba61cbdb9d495620b4e0056c"
+    },
+    "OC_Ultra_Handoff/START_HERE.md": {
+      "location": "history/02_First_blocky_cast/START_HERE.md.txt",
+      "sha256": "621d089ccb3c7442975a2815782430aade375e941840a0a4b8d3d30a31999b2c"
+    },
+    "OC_Ultra_Handoff/characters/aurora-shift.png": {
+      "location": "history/02_First_blocky_cast/characters/aurora-shift.png",
+      "sha256": "eb0c1e8fa7963c93e93a82528eb175634851881247026da07ecda04d7516e629"
+    },
+    "OC_Ultra_Handoff/characters/cards/aurora-shift.png": {
+      "location": "history/02_First_blocky_cast/characters/cards/aurora-shift.png",
+      "sha256": "b353f247167bd0c43c4487dcb3f9e26e21cbaa48b44c2d1647d226f85a22c828"
+    },
+    "OC_Ultra_Handoff/characters/cards/aurora-shift.svg": {
+      "location": "history/02_First_blocky_cast/characters/cards/aurora-shift.svg",
+      "sha256": "97e8640cec0287e3931bc00d61064efb1e5ab084f6fade707ba8132e0c60a0c6"
+    },
+    "OC_Ultra_Handoff/characters/cards/silverline-racing.png": {
+      "location": "characters/cards/silverline-racing.png",
+      "sha256": "da4d2e3757e82c7bbc3b9bec9514539745f96507066689d3f68f9b7f236bff65"
+    },
+    "OC_Ultra_Handoff/characters/cards/nightfall-tailoring.svg": {
+      "location": "characters/cards/nightfall-tailoring.svg",
+      "sha256": "f2f62378b622030e42f7d9b456eecc3e9fd9d9c3b55d4b03e15ef8f135cc2fb2"
+    },
+    "OC_Ultra_Handoff/characters/cards/nightwave-bomber.png": {
+      "location": "characters/cards/nightwave-bomber.png",
+      "sha256": "03b2fbc6c075b7ae0440aab5552e6277bcab960abe03328de9b49b2da97c2e08"
+    },
+    "OC_Ultra_Handoff/characters/cards/silverline-racing.svg": {
+      "location": "characters/cards/silverline-racing.svg",
+      "sha256": "2393441f4de2dfe81273800f53fee45b38fa9d74efb6080b5de74d017a4b9ecb"
+    },
+    "OC_Ultra_Handoff/characters/cards/coastline-tee.png": {
+      "location": "characters/cards/coastline-tee.png",
+      "sha256": "b85bdda85bbd69d6021ea7d3b0a5337c9111f10a588297f40fcb4489e63fdf95"
+    },
+    "OC_Ultra_Handoff/characters/cards/nightfall-tailoring.png": {
+      "location": "characters/cards/nightfall-tailoring.png",
+      "sha256": "13e37ea33a3b51167b2e5f40e8a0452e123e24c10f3c14007dde5980f3e9ff3f"
+    },
+    "OC_Ultra_Handoff/characters/cards/prism-street.svg": {
+      "location": "characters/cards/prism-street.svg",
+      "sha256": "75c76bbe6a3e90cbdb076cd3e72fb125e176109c21bbe491d5a7e4574e9550a3"
+    },
+    "OC_Ultra_Handoff/characters/cards/coastline-tee.svg": {
+      "location": "characters/cards/coastline-tee.svg",
+      "sha256": "a1b54e9ff284639558f9167bf60bb24534fa808ac4af608700b8885af017b612"
+    },
+    "OC_Ultra_Handoff/characters/cards/nightwave-bomber.svg": {
+      "location": "characters/cards/nightwave-bomber.svg",
+      "sha256": "c139a35347da31a107a0a3794f35307ff84098b1bb8d97b03534910010b8f8e8"
+    },
+    "OC_Ultra_Handoff/characters/cards/prism-street.png": {
+      "location": "characters/cards/prism-street.png",
+      "sha256": "f55776e7456399c4c61cc81d3c851958bf49affeb94fde65db90564feffeda36"
+    },
+    "OC_Ultra_Handoff/characters/silverline-racing.png": {
+      "location": "characters/silverline-racing.png",
+      "sha256": "75969931147bbc68a25633d8869dee840568c9d266e9d884a40a9a452cef8240"
+    },
+    "OC_Ultra_Handoff/characters/nightwave-bomber.png": {
+      "location": "characters/nightwave-bomber.png",
+      "sha256": "50c47908055d5cdb766926bd9b7e1a2991d5589e8e2eeac78b7b8a62c723e88e"
+    },
+    "OC_Ultra_Handoff/characters/coastline-tee.png": {
+      "location": "characters/coastline-tee.png",
+      "sha256": "46b195d26f7ed24204ace182b1702ccef89be81937028464fc10c8ca607a0a4a"
+    },
+    "OC_Ultra_Handoff/characters/nightfall-tailoring.png": {
+      "location": "characters/nightfall-tailoring.png",
+      "sha256": "412a6c3498cfb98dbbd042efe57817664099e7504ea534342826ec8f9ba47a96"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/chadaline.png": {
+      "location": "characters/cast-references/chadaline.png",
+      "sha256": "9c0eda6e322fbc2282c68892c1da14709620e06c4eddc2522c2e1731da2d5405"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/leila.png": {
+      "location": "characters/cast-references/leila.png",
+      "sha256": "9133deac550e58b725c703abbe1dc09bab95f4e29314d1dc9ed328cd24422f26"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/mateo.png": {
+      "location": "characters/cast-references/mateo.png",
+      "sha256": "85c9d2e20eb1c16c465453c8a7ca591afc44a981a7b21f1943367b25651ce20a"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/danny.png": {
+      "location": "characters/cast-references/danny.png",
+      "sha256": "63f69d4bce04c261a8cf583f6a754bee10fc278d49d368f4db31fb76a65f2626"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/kate.png": {
+      "location": "characters/cast-references/kate.png",
+      "sha256": "70003ba229f5eb5455148ab2be25a8b8f2dc7f027f7c980132acccd4c8b8814e"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/chad.png": {
+      "location": "characters/cast-references/chad.png",
+      "sha256": "ada568b4f97071de12d017f8dfa54c3a4fffedd6c28ba9c68ee288332bf9a6dc"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/jas.png": {
+      "location": "characters/cast-references/jas.png",
+      "sha256": "ff9ff97d272ba195d3146311f0e99fff3052fbef77092fc08d6c950df4276e9c"
+    },
+    "OC_Ultra_Handoff/characters/cast-references/marcus.png": {
+      "location": "characters/cast-references/marcus.png",
+      "sha256": "4304afdf188028402c5c8082b2a48739419e3200b6e187c4d3ddf96c1934771e"
+    },
+    "OC_Ultra_Handoff/characters/prism-street.png": {
+      "location": "characters/prism-street.png",
+      "sha256": "19007f3430de68f83fa149d6b8faf3795badf179ac80a06431add26aef8f8683"
+    },
+    "OC_Ultra_Handoff/art-pack/README.md": {
+      "location": "art-pack/README.md",
+      "sha256": "b900bd86f3fba44932b9b643dd1ea15a494a46c2f3d01d82d5f437dcf24a90d1"
+    },
+    "OC_Ultra_Handoff/art-pack/currency/ultra-gem.png": {
+      "location": "art-pack/currency/ultra-gem.png",
+      "sha256": "dbf264edeab67101ca4f6e87ad435b983163447f00602ecfd85c86ec11d79166"
+    },
+    "OC_Ultra_Handoff/art-pack/currency/style-credit.png": {
+      "location": "art-pack/currency/style-credit.png",
+      "sha256": "00fbce33aba5d025cee29eb43fc72076f5bdc42c7732a07b67a171bc133706db"
+    },
+    "OC_Ultra_Handoff/art-pack/currency/ultra-gem-bundle.png": {
+      "location": "art-pack/currency/ultra-gem-bundle.png",
+      "sha256": "71a5a2dd858480f1aa7f050f6548847e184f14e9c2852d711edaa42a19b9f81d"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/rare.png": {
+      "location": "art-pack/cards/rare.png",
+      "sha256": "f16c8c8b6d946b73fe4fb36e988d4bce2b0836f0f4f847bdafc8f913950bd6fe"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/epic.svg": {
+      "location": "art-pack/cards/epic.svg",
+      "sha256": "85415d8a990ae85c008931581c4e6d26bf144e3313812f4aebd45eab2de948a7"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/back.svg": {
+      "location": "art-pack/cards/back.svg",
+      "sha256": "44f0d47db0301aad3a0be74c9d04fa6ac0c2d185b2309dab92c345791bcc57bc"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/common.png": {
+      "location": "art-pack/cards/common.png",
+      "sha256": "38a545d29a7bf13455f05d2ff4b9bc1ad40484fed10b241314f5261459b649d9"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/back.png": {
+      "location": "art-pack/cards/back.png",
+      "sha256": "308aaa544627d2205af30c06f3b93b00a837f0eed7bb70b5de3ebf184a8e1b47"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/common.svg": {
+      "location": "art-pack/cards/common.svg",
+      "sha256": "395119eb5a0bc0b4eb99caacf8f459ca707f6c3f7d79d975857098c7c4245e7d"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/epic.png": {
+      "location": "art-pack/cards/epic.png",
+      "sha256": "28b9defaf4714e865ffb4b47be273fe019f6a1d4ecba5aea115efcba54cd24ce"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/ultra.svg": {
+      "location": "art-pack/cards/ultra.svg",
+      "sha256": "c24e72101bc3ae2ce5d41e1dc70c8e4c9a6c6836e22ec72f60fa4c890413534c"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/rare.svg": {
+      "location": "art-pack/cards/rare.svg",
+      "sha256": "507f91ed97cb7f7620708a8f0a7ccd1797fe17a8f7e61c22df1a251bd1c9d9c5"
+    },
+    "OC_Ultra_Handoff/art-pack/cards/ultra.png": {
+      "location": "art-pack/cards/ultra.png",
+      "sha256": "315ee781b1bf20e09d8d9d33cac8c9db344d2d70f57a0f2eb1dd6de08eb1d413"
+    },
+    "OC_Ultra_Handoff/art-pack/cases/after-hours-closed.png": {
+      "location": "art-pack/cases/after-hours-closed.png",
+      "sha256": "172c95be7358573ad8602032ba68351a15bccefa3596e53942471a87e05818c4"
+    },
+    "OC_Ultra_Handoff/art-pack/cases/after-hours-open.png": {
+      "location": "art-pack/cases/after-hours-open.png",
+      "sha256": "2678219f48b8ed064d5419b14a8df9981889642a4b7c1c7499c95b31f263fa37"
+    },
+    "OC_Ultra_Handoff/art-pack/manifest.json": {
+      "location": "art-pack/manifest.json",
+      "sha256": "94ed57fd23ca856e974222e27c08c5f55a26d892e07ffb09cfb961524922698c"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/epic.svg": {
+      "location": "art-pack/meters/epic.svg",
+      "sha256": "0a08959b8735f80a854002193f622e873131896862910dce4b7d6a103d508e06"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/pass.svg": {
+      "location": "art-pack/meters/pass.svg",
+      "sha256": "0208cc7ac8e895ae476d518dcdb36ba73077f9c45a7ecfadf8e67242f76d5bf0"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/pass.png": {
+      "location": "art-pack/meters/pass.png",
+      "sha256": "c3ed5ba940adfb3e680f04ca499465401baae0c88595b718ea524faa13c68f34"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/project.svg": {
+      "location": "art-pack/meters/project.svg",
+      "sha256": "7f2346e2a8f848e7efccc8a422a882b1baa2d86028f0c78b07efc3dcf7776404"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/project.png": {
+      "location": "art-pack/meters/project.png",
+      "sha256": "73f4030a9fc589798063b0192f902f28f9bb60fc46100924fde7a3ce1a4b3ed8"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/epic.png": {
+      "location": "art-pack/meters/epic.png",
+      "sha256": "693beb23c7b24c6438549c42f6660be1eb5eb02f0a2bba8c0dadadb5186340ec"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/ultra.svg": {
+      "location": "art-pack/meters/ultra.svg",
+      "sha256": "cfc4e958ffa7e0efab24c605c9d501b95626917afe219320b5bc15b5ab42e2f2"
+    },
+    "OC_Ultra_Handoff/art-pack/meters/ultra.png": {
+      "location": "art-pack/meters/ultra.png",
+      "sha256": "69a994bcdd9b26310357f0b3427e8c895de15121650b8c7f905445f2196d43e0"
+    },
+    "OC_Ultra_Handoff/art-pack/notes/Image_Prompts.md": {
+      "location": "art-pack/notes/Image_Prompts.md",
+      "sha256": "eb6811742aa3f83f80e023022388e4392e224e88f6fa3f2e71ddca26f98c00bd"
+    },
+    "OC_Ultra_Handoff/art-pack/art/pacific-tide.png": {
+      "location": "art-pack/art/pacific-tide.png",
+      "sha256": "ea6fa3d0adb7402b5857f3c5b1661820c023b81c193f0e2010295af1a517472d"
+    },
+    "OC_Ultra_Handoff/art-pack/art/aurora.png": {
+      "location": "art-pack/art/aurora.png",
+      "sha256": "c87d4a52803dc6e1e26c9355977b7a3100c2d3adf3c7fbf818d540877a78f9b5"
+    },
+    "OC_Ultra_Handoff/art-pack/art/prism.png": {
+      "location": "art-pack/art/prism.png",
+      "sha256": "d66322a3285d383adc5f41593139c5166bc16dc5a4f072c04314272f4a09b554"
+    },
+    "OC_Ultra_Handoff/art-pack/art/coastal.png": {
+      "location": "art-pack/art/coastal.png",
+      "sha256": "e887023b3e732acf9194f0344620ed76695f83be7f47ca46f24f255528d920b1"
+    },
+    "OC_Ultra_Handoff/art-pack/scenes/showroom-reveal.png": {
+      "location": "art-pack/scenes/showroom-reveal.png",
+      "sha256": "9227b423c5526c8463ffad2ece08823b36532f438ad333c2dc4be8374e32452b"
+    },
+    "OC_Ultra_Handoff/art-pack/previews/OC_Ultra_Collection.png": {
+      "location": "art-pack/previews/OC_Ultra_Collection.png",
+      "sha256": "9bd83d45d4d412b7b3a94bc405c90c7bcb9d357a47806bd564e30287407a5e15"
+    },
+    "OC_Ultra_Handoff/art-pack/previews/OC_Ultra_Inventory.png": {
+      "location": "art-pack/previews/OC_Ultra_Inventory.png",
+      "sha256": "f3564ddcad70778d22b5312e2a1bc8312d49f8dcef2f9a160854322250c0dc0f"
+    },
+    "OC_Ultra_Handoff/art-pack/previews/OC_Ultra_Cards.png": {
+      "location": "art-pack/previews/OC_Ultra_Cards.png",
+      "sha256": "4e5de86e8d6519a98b541bcab545b2cb53efd671f0e05c383aaffacb9d931663"
+    },
+    "OC_Ultra_Handoff/art-pack/previews/OC_Ultra_Progress.png": {
+      "location": "art-pack/previews/OC_Ultra_Progress.png",
+      "sha256": "ba5448ff6c533b3baca72853f3863fb1f09e231005ad1184c17b3c0e9e82e958"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/rare.png": {
+      "location": "art-pack/frames/rare.png",
+      "sha256": "c900f96a399b43ed94731cff44ee6fe0d2b73cbe4fec929394ebbd76baa69ecd"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/epic.svg": {
+      "location": "art-pack/frames/epic.svg",
+      "sha256": "68e66dfd7abfb134d0596ea149ab711a9375d6cb6b72ff78193801f52ee24b5c"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/common.png": {
+      "location": "art-pack/frames/common.png",
+      "sha256": "d88e0a3a07ffa3588e82f88e2c07eab9565ec9e743198383e4db07a01aaa3cef"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/common.svg": {
+      "location": "art-pack/frames/common.svg",
+      "sha256": "df3acacb87037c71315cd51ebb939046fe77c7a7e517f2c3608d327f61f104c2"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/epic.png": {
+      "location": "art-pack/frames/epic.png",
+      "sha256": "d348ca91a02ff2b94f11072ca0683821d582dbf325e98e2807f2235657393f27"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/ultra.svg": {
+      "location": "art-pack/frames/ultra.svg",
+      "sha256": "b9d3fc334140f53ca7df21806fbf626d9a680956d16f3538562d59636475dbc9"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/rare.svg": {
+      "location": "art-pack/frames/rare.svg",
+      "sha256": "f3473276c76b199d76ddd1d1b402ab4bfcbc55dc6c28dd55f45ac01fddca947c"
+    },
+    "OC_Ultra_Handoff/art-pack/frames/ultra.png": {
+      "location": "art-pack/frames/ultra.png",
+      "sha256": "1c683d65d46e0ce3ab1c2009860132fc01b99c42434e7d0d6224432bc05f4011"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/rare.png": {
+      "location": "art-pack/badges/rare.png",
+      "sha256": "f19a6dcea3c9c0ad81d32eda4c9a3db7e2d917834ae22a43515ef49a3698f022"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/epic.svg": {
+      "location": "art-pack/badges/epic.svg",
+      "sha256": "6643e3d285a74a80cec42d3e04647c4415f047aa8b0b7050ff8f5dfcc20ef251"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/common.png": {
+      "location": "art-pack/badges/common.png",
+      "sha256": "32a9959afd82e91730261dff6a7033df9a53fcc97e098f9f6d691361d13ed0ec"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/common.svg": {
+      "location": "art-pack/badges/common.svg",
+      "sha256": "c98e0e010b13b5458d8041914a006ac48cb0d7678bd9a28cd22147246bdd6ead"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/epic.png": {
+      "location": "art-pack/badges/epic.png",
+      "sha256": "0ed31e1552ad9e7530b004b8c7d409983a42828a6ee9784319afcee6891398fa"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/ultra.svg": {
+      "location": "art-pack/badges/ultra.svg",
+      "sha256": "71ccf491cda7f3baef23a31facc91881291a6fdaf860e81ab8387fc841807798"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/rare.svg": {
+      "location": "art-pack/badges/rare.svg",
+      "sha256": "1dbf39b5e2badafed676176cf355e86258145655e99b002010661fece6e221bd"
+    },
+    "OC_Ultra_Handoff/art-pack/badges/ultra.png": {
+      "location": "art-pack/badges/ultra.png",
+      "sha256": "5842825e439570209fea738fa6870d750ce27bc736c811efe1af868cbb033cda"
+    },
+    "OC_Ultra_Handoff/config/launch-candidate.json": {
+      "location": "config/launch-candidate.json",
+      "sha256": "504f1e72c56609660e22ef824fe21a2fbca6441f69e219e12ff5a8a9a1514b03"
+    },
+    "OC_Ultra_Handoff/config/archive-candidate.json": {
+      "location": "config/archive-candidate.json",
+      "sha256": "5efd6daae0dd27ffc9c358b5864a303403c245a1c94c62ee2479e783a566c33f"
+    },
+    "OC_Ultra_Handoff/config/wardrobe.json": {
+      "location": "history/02_First_blocky_cast/config/wardrobe.json.txt",
+      "sha256": "8755486a88d68a9335aa4836813e8a1751a7ee0a19c4d799e1dcba3200a94d46"
+    },
+    "OC_Ultra_Handoff/config/store.json": {
+      "location": "config/store.json",
+      "sha256": "123d4dec4596767162ffe37cbbec75e08cc2ab8d43e6af9ca490d8589521cb65"
+    },
+    "OC_Ultra_Handoff/config/after-hours-pool.json": {
+      "location": "config/after-hours-pool.json",
+      "sha256": "6e2d6e726518515849e255ced9e8d8cd2200ef65f2ef91c43f0ac695c17eb811"
+    },
+    "OC_Ultra_Handoff/config/california-nights.json": {
+      "location": "config/california-nights.json",
+      "sha256": "939b753c4e5aa48f4d201ca06b837ae920d8dcd650bb4292e498f728525235d0"
+    },
+    "OC_Ultra_Handoff/CLAUDE_IMPLEMENTATION.md": {
+      "location": "history/02_First_blocky_cast/CLAUDE_IMPLEMENTATION.md.txt",
+      "sha256": "6a8adf58f497167b2657cce4829dadeba2ffbda989199b1dc84d87a689f0b006"
+    },
+    "OC_Ultra_Handoff/OC_Ultra_Wardrobe.png": {
+      "location": "history/02_First_blocky_cast/OC_Ultra_Wardrobe.png",
+      "sha256": "546984cc3b5b682e36019d4b5489baee73a25c3fc4f2af0ac340a36db8f18d00"
+    },
+    "OC_Ultra_Handoff/system/aurora/README.md": {
+      "location": "history/02_First_blocky_cast/system/aurora/README.md.txt",
+      "sha256": "b531b6b06bd0af5f2adde31de78e6eb232ebbd32593c867922d236738435b2cf"
+    },
+    "OC_Ultra_Handoff/system/aurora/aurora.test.mjs": {
+      "location": "history/02_First_blocky_cast/system/aurora/aurora.test.mjs.txt",
+      "sha256": "c0774c4fe46dc213ccdda386e1c2fa50b22de95bd684f8d46e4546de04cb8b37"
+    },
+    "OC_Ultra_Handoff/system/aurora/aurora-shift.glsl": {
+      "location": "history/02_First_blocky_cast/system/aurora/aurora-shift.glsl.txt",
+      "sha256": "bddce16be2ddb69a07249bf2de4160347b6435af8361a83dc7a929ca6586209d"
+    },
+    "OC_Ultra_Handoff/system/aurora/aurora.mjs": {
+      "location": "history/02_First_blocky_cast/system/aurora/aurora.mjs.txt",
+      "sha256": "8dff6b4566fdb09b6d95146341898f42c27fb6a1ee60b126f87ffa38311bd082"
+    },
+    "OC_Ultra_Handoff/system/aurora/check-gles.py": {
+      "location": "system/aurora/check-gles.py",
+      "sha256": "624d9a086ed0e23d5b0c3e891291334fbe81c649af7330b20d75a93732205dac"
+    },
+    "OC_Ultra_Handoff/system/progression/README.md": {
+      "location": "history/02_First_blocky_cast/system/progression/README.md.txt",
+      "sha256": "0098ade8607b00ce0d6a18cd7a6daab773605fc6acd03a58999cefdd5f9406e1"
+    },
+    "OC_Ultra_Handoff/system/progression/rules.json": {
+      "location": "system/progression/rules.json",
+      "sha256": "761887ce56b7309d35f0a1c39b7828790152ea116ad8442fd9efaf5fff0ea77e"
+    },
+    "OC_Ultra_Handoff/system/progression/catalog.test.mjs": {
+      "location": "system/progression/catalog.test.mjs",
+      "sha256": "fd7dab8813147557bb8d989abe254b5a5edad84502382fb26e010b6996407ec8"
+    },
+    "OC_Ultra_Handoff/system/progression/engine.test.mjs": {
+      "location": "system/progression/engine.test.mjs",
+      "sha256": "c72ec4ff863b774335b8c5b64d86b1507f3b0129f9b35f2864460c8b3f036db8"
+    },
+    "OC_Ultra_Handoff/system/progression/engine.mjs": {
+      "location": "system/progression/engine.mjs",
+      "sha256": "88ea12c19ec1cd58552f096a058bbd9005f1e0b2dca727dc8a709ea117c817e3"
+    },
+    "OC_Ultra_Handoff/system/cases/simulation.json": {
+      "location": "system/cases/simulation.json",
+      "sha256": "11de845dee99e54f882aabb7e88c59a2456fe2455c94742aacb439c63a1178d9"
+    },
+    "OC_Ultra_Handoff/system/cases/README.md": {
+      "location": "history/02_First_blocky_cast/system/cases/README.md.txt",
+      "sha256": "e5e59950f80eec98ec42e0a17560b8710969318b6789a5679bb400e686d3b0e6"
+    },
+    "OC_Ultra_Handoff/system/cases/rules.json": {
+      "location": "system/cases/rules.json",
+      "sha256": "ed7a06cf026f42c75b98cd8a836fa83c73865af7facc9d53acccbc9d667f0485"
+    },
+    "OC_Ultra_Handoff/system/cases/simulate.mjs": {
+      "location": "system/cases/simulate.mjs",
+      "sha256": "ad0dac83c30b31dbf0804c5cd76a0075fd92cb5f8758e876728e0a3ff03d6cb4"
+    },
+    "OC_Ultra_Handoff/system/cases/engine.test.mjs": {
+      "location": "system/cases/engine.test.mjs",
+      "sha256": "429f298625519e7c1316c7db8e6e3d85c57907778344daec34d54003dd8a59db"
+    },
+    "OC_Ultra_Handoff/system/cases/simulation-expanded.json": {
+      "location": "system/cases/simulation-expanded.json",
+      "sha256": "86a46eb91536f63098e47ea017eba19d3148acc15bf7f9d9e734e856e03e18c3"
+    },
+    "OC_Ultra_Handoff/system/cases/engine.mjs": {
+      "location": "system/cases/engine.mjs",
+      "sha256": "c7af76963960d2d71eb3164599158517af2c85c817562fb141b2db0f2d956679"
+    },
+    "OC_Ultra_Handoff/system/demo/README.md": {
+      "location": "history/02_First_blocky_cast/system/demo/README.md.txt",
+      "sha256": "a7eb7664ef27b51e35b580ddef82f1eb33d987253c3822891f3446d6ad79e973"
+    },
+    "OC_Ultra_Handoff/system/demo/bridge.mjs": {
+      "location": "history/03_Black_Crown/system/demo/bridge.mjs.txt",
+      "sha256": "6e658da31f26cdfd3ede161d69b9d80b20c70fce6cad9c2d654a1a4f77c55f25"
+    },
+    "OC_Ultra_Handoff/system/demo/run.mjs": {
+      "location": "system/demo/run.mjs",
+      "sha256": "8a03af62bbe7b88393df5a8f7e92cd18c4309e02aa10ce0918792fa51aa32580"
+    },
+    "OC_Ultra_Handoff/system/demo/bridge.test.mjs": {
+      "location": "system/demo/bridge.test.mjs",
+      "sha256": "c826fef29889a5b6f0c9f3fa07c3e304ce1bfa1780ef6bbcf8e946f490c81de9"
+    },
+    "OC_Ultra_Handoff/system/wardrobe/equip.test.mjs": {
+      "location": "history/02_First_blocky_cast/system/wardrobe/equip.test.mjs.txt",
+      "sha256": "9645208a72feb8c91354fb4cbbd1e5ad643c38bd9a68ebef9ef1664a00bb6e26"
+    },
+    "OC_Ultra_Handoff/system/wardrobe/equip.mjs": {
+      "location": "history/02_First_blocky_cast/system/wardrobe/equip.mjs.txt",
+      "sha256": "98815aab4bb540b05d4ac4be4c622f5bee8dbd6b88eeb9a7b60fdae7f33564d8"
+    }
+  },
+  "OC_Ultra_After_Hours.zip": {
+    "README.md": {
+      "location": "art-pack/README.md",
+      "sha256": "b900bd86f3fba44932b9b643dd1ea15a494a46c2f3d01d82d5f437dcf24a90d1"
+    },
+    "currency/ultra-gem.png": {
+      "location": "art-pack/currency/ultra-gem.png",
+      "sha256": "dbf264edeab67101ca4f6e87ad435b983163447f00602ecfd85c86ec11d79166"
+    },
+    "currency/style-credit.png": {
+      "location": "art-pack/currency/style-credit.png",
+      "sha256": "00fbce33aba5d025cee29eb43fc72076f5bdc42c7732a07b67a171bc133706db"
+    },
+    "currency/ultra-gem-bundle.png": {
+      "location": "art-pack/currency/ultra-gem-bundle.png",
+      "sha256": "71a5a2dd858480f1aa7f050f6548847e184f14e9c2852d711edaa42a19b9f81d"
+    },
+    "cards/rare.png": {
+      "location": "art-pack/cards/rare.png",
+      "sha256": "f16c8c8b6d946b73fe4fb36e988d4bce2b0836f0f4f847bdafc8f913950bd6fe"
+    },
+    "cards/epic.svg": {
+      "location": "art-pack/cards/epic.svg",
+      "sha256": "85415d8a990ae85c008931581c4e6d26bf144e3313812f4aebd45eab2de948a7"
+    },
+    "cards/back.svg": {
+      "location": "art-pack/cards/back.svg",
+      "sha256": "44f0d47db0301aad3a0be74c9d04fa6ac0c2d185b2309dab92c345791bcc57bc"
+    },
+    "cards/common.png": {
+      "location": "art-pack/cards/common.png",
+      "sha256": "38a545d29a7bf13455f05d2ff4b9bc1ad40484fed10b241314f5261459b649d9"
+    },
+    "cards/back.png": {
+      "location": "art-pack/cards/back.png",
+      "sha256": "308aaa544627d2205af30c06f3b93b00a837f0eed7bb70b5de3ebf184a8e1b47"
+    },
+    "cards/common.svg": {
+      "location": "art-pack/cards/common.svg",
+      "sha256": "395119eb5a0bc0b4eb99caacf8f459ca707f6c3f7d79d975857098c7c4245e7d"
+    },
+    "cards/epic.png": {
+      "location": "art-pack/cards/epic.png",
+      "sha256": "28b9defaf4714e865ffb4b47be273fe019f6a1d4ecba5aea115efcba54cd24ce"
+    },
+    "cards/ultra.svg": {
+      "location": "art-pack/cards/ultra.svg",
+      "sha256": "c24e72101bc3ae2ce5d41e1dc70c8e4c9a6c6836e22ec72f60fa4c890413534c"
+    },
+    "cards/rare.svg": {
+      "location": "art-pack/cards/rare.svg",
+      "sha256": "507f91ed97cb7f7620708a8f0a7ccd1797fe17a8f7e61c22df1a251bd1c9d9c5"
+    },
+    "cards/ultra.png": {
+      "location": "art-pack/cards/ultra.png",
+      "sha256": "315ee781b1bf20e09d8d9d33cac8c9db344d2d70f57a0f2eb1dd6de08eb1d413"
+    },
+    "cases/after-hours-closed.png": {
+      "location": "art-pack/cases/after-hours-closed.png",
+      "sha256": "172c95be7358573ad8602032ba68351a15bccefa3596e53942471a87e05818c4"
+    },
+    "cases/after-hours-open.png": {
+      "location": "art-pack/cases/after-hours-open.png",
+      "sha256": "2678219f48b8ed064d5419b14a8df9981889642a4b7c1c7499c95b31f263fa37"
+    },
+    "manifest.json": {
+      "location": "art-pack/manifest.json",
+      "sha256": "94ed57fd23ca856e974222e27c08c5f55a26d892e07ffb09cfb961524922698c"
+    },
+    "meters/epic.svg": {
+      "location": "art-pack/meters/epic.svg",
+      "sha256": "0a08959b8735f80a854002193f622e873131896862910dce4b7d6a103d508e06"
+    },
+    "meters/pass.svg": {
+      "location": "art-pack/meters/pass.svg",
+      "sha256": "0208cc7ac8e895ae476d518dcdb36ba73077f9c45a7ecfadf8e67242f76d5bf0"
+    },
+    "meters/pass.png": {
+      "location": "art-pack/meters/pass.png",
+      "sha256": "c3ed5ba940adfb3e680f04ca499465401baae0c88595b718ea524faa13c68f34"
+    },
+    "meters/project.svg": {
+      "location": "art-pack/meters/project.svg",
+      "sha256": "7f2346e2a8f848e7efccc8a422a882b1baa2d86028f0c78b07efc3dcf7776404"
+    },
+    "meters/project.png": {
+      "location": "art-pack/meters/project.png",
+      "sha256": "73f4030a9fc589798063b0192f902f28f9bb60fc46100924fde7a3ce1a4b3ed8"
+    },
+    "meters/epic.png": {
+      "location": "art-pack/meters/epic.png",
+      "sha256": "693beb23c7b24c6438549c42f6660be1eb5eb02f0a2bba8c0dadadb5186340ec"
+    },
+    "meters/ultra.svg": {
+      "location": "art-pack/meters/ultra.svg",
+      "sha256": "cfc4e958ffa7e0efab24c605c9d501b95626917afe219320b5bc15b5ab42e2f2"
+    },
+    "meters/ultra.png": {
+      "location": "art-pack/meters/ultra.png",
+      "sha256": "69a994bcdd9b26310357f0b3427e8c895de15121650b8c7f905445f2196d43e0"
+    },
+    "notes/Image_Prompts.md": {
+      "location": "art-pack/notes/Image_Prompts.md",
+      "sha256": "eb6811742aa3f83f80e023022388e4392e224e88f6fa3f2e71ddca26f98c00bd"
+    },
+    "art/pacific-tide.png": {
+      "location": "art-pack/art/pacific-tide.png",
+      "sha256": "ea6fa3d0adb7402b5857f3c5b1661820c023b81c193f0e2010295af1a517472d"
+    },
+    "art/aurora.png": {
+      "location": "art-pack/art/aurora.png",
+      "sha256": "c87d4a52803dc6e1e26c9355977b7a3100c2d3adf3c7fbf818d540877a78f9b5"
+    },
+    "art/prism.png": {
+      "location": "art-pack/art/prism.png",
+      "sha256": "d66322a3285d383adc5f41593139c5166bc16dc5a4f072c04314272f4a09b554"
+    },
+    "art/coastal.png": {
+      "location": "art-pack/art/coastal.png",
+      "sha256": "e887023b3e732acf9194f0344620ed76695f83be7f47ca46f24f255528d920b1"
+    },
+    "scenes/showroom-reveal.png": {
+      "location": "art-pack/scenes/showroom-reveal.png",
+      "sha256": "9227b423c5526c8463ffad2ece08823b36532f438ad333c2dc4be8374e32452b"
+    },
+    "previews/OC_Ultra_Collection.png": {
+      "location": "art-pack/previews/OC_Ultra_Collection.png",
+      "sha256": "9bd83d45d4d412b7b3a94bc405c90c7bcb9d357a47806bd564e30287407a5e15"
+    },
+    "previews/OC_Ultra_Inventory.png": {
+      "location": "art-pack/previews/OC_Ultra_Inventory.png",
+      "sha256": "f3564ddcad70778d22b5312e2a1bc8312d49f8dcef2f9a160854322250c0dc0f"
+    },
+    "previews/OC_Ultra_Cards.png": {
+      "location": "art-pack/previews/OC_Ultra_Cards.png",
+      "sha256": "4e5de86e8d6519a98b541bcab545b2cb53efd671f0e05c383aaffacb9d931663"
+    },
+    "previews/OC_Ultra_Progress.png": {
+      "location": "art-pack/previews/OC_Ultra_Progress.png",
+      "sha256": "ba5448ff6c533b3baca72853f3863fb1f09e231005ad1184c17b3c0e9e82e958"
+    },
+    "frames/rare.png": {
+      "location": "art-pack/frames/rare.png",
+      "sha256": "c900f96a399b43ed94731cff44ee6fe0d2b73cbe4fec929394ebbd76baa69ecd"
+    },
+    "frames/epic.svg": {
+      "location": "art-pack/frames/epic.svg",
+      "sha256": "68e66dfd7abfb134d0596ea149ab711a9375d6cb6b72ff78193801f52ee24b5c"
+    },
+    "frames/common.png": {
+      "location": "art-pack/frames/common.png",
+      "sha256": "d88e0a3a07ffa3588e82f88e2c07eab9565ec9e743198383e4db07a01aaa3cef"
+    },
+    "frames/common.svg": {
+      "location": "art-pack/frames/common.svg",
+      "sha256": "df3acacb87037c71315cd51ebb939046fe77c7a7e517f2c3608d327f61f104c2"
+    },
+    "frames/epic.png": {
+      "location": "art-pack/frames/epic.png",
+      "sha256": "d348ca91a02ff2b94f11072ca0683821d582dbf325e98e2807f2235657393f27"
+    },
+    "frames/ultra.svg": {
+      "location": "art-pack/frames/ultra.svg",
+      "sha256": "b9d3fc334140f53ca7df21806fbf626d9a680956d16f3538562d59636475dbc9"
+    },
+    "frames/rare.svg": {
+      "location": "art-pack/frames/rare.svg",
+      "sha256": "f3473276c76b199d76ddd1d1b402ab4bfcbc55dc6c28dd55f45ac01fddca947c"
+    },
+    "frames/ultra.png": {
+      "location": "art-pack/frames/ultra.png",
+      "sha256": "1c683d65d46e0ce3ab1c2009860132fc01b99c42434e7d0d6224432bc05f4011"
+    },
+    "badges/rare.png": {
+      "location": "art-pack/badges/rare.png",
+      "sha256": "f19a6dcea3c9c0ad81d32eda4c9a3db7e2d917834ae22a43515ef49a3698f022"
+    },
+    "badges/epic.svg": {
+      "location": "art-pack/badges/epic.svg",
+      "sha256": "6643e3d285a74a80cec42d3e04647c4415f047aa8b0b7050ff8f5dfcc20ef251"
+    },
+    "badges/common.png": {
+      "location": "art-pack/badges/common.png",
+      "sha256": "32a9959afd82e91730261dff6a7033df9a53fcc97e098f9f6d691361d13ed0ec"
+    },
+    "badges/common.svg": {
+      "location": "art-pack/badges/common.svg",
+      "sha256": "c98e0e010b13b5458d8041914a006ac48cb0d7678bd9a28cd22147246bdd6ead"
+    },
+    "badges/epic.png": {
+      "location": "art-pack/badges/epic.png",
+      "sha256": "0ed31e1552ad9e7530b004b8c7d409983a42828a6ee9784319afcee6891398fa"
+    },
+    "badges/ultra.svg": {
+      "location": "art-pack/badges/ultra.svg",
+      "sha256": "71ccf491cda7f3baef23a31facc91881291a6fdaf860e81ab8387fc841807798"
+    },
+    "badges/rare.svg": {
+      "location": "art-pack/badges/rare.svg",
+      "sha256": "1dbf39b5e2badafed676176cf355e86258145655e99b002010661fece6e221bd"
+    },
+    "badges/ultra.png": {
+      "location": "art-pack/badges/ultra.png",
+      "sha256": "5842825e439570209fea738fa6870d750ce27bc736c811efe1af868cbb033cda"
+    }
+  },
+  "Early character studies": {
+    "aurora-shift.png": {
+      "location": "history/00_Initial_concepts/aurora-shift.png",
+      "sha256": "74fbbc89ac16f85a80aef144d4e95ffb796b060664526f32f2d2898e4bdc3f6f"
+    },
+    "coastline-tee.png": {
+      "location": "history/00_Initial_concepts/coastline-tee.png",
+      "sha256": "954e4c36ae3aefd2effea1a205db5c05cce200d652916bfa0778826d213fd970"
+    },
+    "nightfall-tailoring.png": {
+      "location": "history/00_Initial_concepts/nightfall-tailoring.png",
+      "sha256": "7732137917faf0b32c4a98a16b1db486949e6c744d00d36ed85d251008b6654b"
+    },
+    "nightwave-bomber.png": {
+      "location": "history/00_Initial_concepts/nightwave-bomber.png",
+      "sha256": "4e4a1e6cf02906b48604d3a6da5d39f05068d132248acb3e9ad2fdbd15c0d82a"
+    },
+    "prism-street.png": {
+      "location": "history/00_Initial_concepts/prism-street.png",
+      "sha256": "698acd485080367cd7c01ea55162b9b3c910e6a6a4a45c67fabfdf6fbb8eb699"
+    },
+    "silverline-racing.png": {
+      "location": "history/00_Initial_concepts/silverline-racing.png",
+      "sha256": "d4fdcf8317dc0d435677f7a315fe6340650be4167c477c24ab8502c60012319e"
+    }
+  }
+}

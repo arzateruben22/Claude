@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="110" viewBox="0 0 720 110" id="ocu-project" role="progressbar" aria-label="Midnight Chrome, milestones" aria-valuemin="0" aria-valuenow="3" aria-valuemax="5">
+  <defs>
+    <linearGradient id="ocu-project-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#92A8BC"/><stop offset=".19" stop-color="#334C65"/><stop offset=".7" stop-color="#0C1726"/><stop offset="1" stop-color="#516980"/>
+    </linearGradient>
+    <linearGradient id="ocu-project-recess" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#17212F"/><stop offset=".57" stop-color="#2C3D52"/><stop offset="1" stop-color="#35465A"/>
+    </linearGradient>
+    <linearGradient id="ocu-project-beam">
+      <stop stop-color="#138EC6"/><stop offset=".55" stop-color="#67E6FF"/><stop offset=".91" stop-color="#67E6FF"/><stop offset="1" stop-color="#D7FCFF"/>
+    </linearGradient>
+    <linearGradient id="ocu-project-lens" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF" stop-opacity=".8"/><stop offset=".14" stop-color="#FFFFFF" stop-opacity=".13"/><stop offset=".54" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".88" stop-color="#0B5791" stop-opacity=".4"/><stop offset="1" stop-color="#67E6FF" stop-opacity=".3"/>
+    </linearGradient>
+    <filter id="ocu-project-halo" filterUnits="userSpaceOnUse" x="0" y="42" width="720" height="60">
+      <feGaussianBlur stdDeviation="4.5"/>
+    </filter>
+    <clipPath id="ocu-project-cells" clipPathUnits="userSpaceOnUse">
+      <path d="M18 63H151.8V81H18Z M157.8 63H288.6V81H157.8Z M294.6 63H425.4V81H294.6Z M431.4 63H562.2V81H431.4Z M568.2 63H702V81H568.2Z"/>
+    </clipPath>
+  </defs>
+  <g color="#7EEAFF" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(29 31)"><circle r="14"/><circle r="4" fill="none"/><path d="M0-13V-5M12.35-4.02L4.75-1.54M7.64 10.51L2.94 4.05M-7.64 10.51L-2.94 4.05M-12.35-4.02L-4.75-1.54"/></g>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text id="ocu-project-label" x="58" y="40" fill="#F1F7FF" font-size="28" font-weight="bold" letter-spacing="-.55">Midnight Chrome</text>
+    <text x="707" y="40" text-anchor="end" fill="#BBCBDE" font-size="24"><tspan id="ocu-project-value" fill="#7EEAFF" font-weight="bold" font-size="27">3</tspan> of 5 milestones</text>
+  </g>
+  <g transform="matrix(1 0 -.31 1 22.32 0)">
+    <rect x="13" y="58" width="694" height="28" rx="4" fill="#070D16" stroke="url(#ocu-project-rim)" stroke-width="1.6"/>
+    <g clip-path="url(#ocu-project-cells)">
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-project-recess)"/>
+      <!-- Update width to 684 times current divided by maximum. -->
+      <rect id="ocu-project-fill" x="18" y="63" width="410.4" height="18" fill="url(#ocu-project-beam)"/>
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-project-lens)" opacity=".65"/>
+    </g>
+    <g filter="url(#ocu-project-halo)" opacity=".32"><g clip-path="url(#ocu-project-cells)"><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#ocu-project-fill"/></g></g>
+  </g>
+</svg>

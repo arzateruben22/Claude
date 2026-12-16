@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="110" viewBox="0 0 720 110" id="ocu-epic" role="progressbar" aria-label="Epic or better, cases" aria-valuemin="0" aria-valuenow="6" aria-valuemax="8">
+  <defs>
+    <linearGradient id="ocu-epic-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#92A8BC"/><stop offset=".19" stop-color="#334C65"/><stop offset=".7" stop-color="#0C1726"/><stop offset="1" stop-color="#516980"/>
+    </linearGradient>
+    <linearGradient id="ocu-epic-recess" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#17212F"/><stop offset=".57" stop-color="#2C3D52"/><stop offset="1" stop-color="#35465A"/>
+    </linearGradient>
+    <linearGradient id="ocu-epic-beam">
+      <stop stop-color="#8042F2"/><stop offset=".55" stop-color="#BB91FF"/><stop offset=".91" stop-color="#BB91FF"/><stop offset="1" stop-color="#F0E4FF"/>
+    </linearGradient>
+    <linearGradient id="ocu-epic-lens" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF" stop-opacity=".8"/><stop offset=".14" stop-color="#FFFFFF" stop-opacity=".13"/><stop offset=".54" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".88" stop-color="#5214A7" stop-opacity=".4"/><stop offset="1" stop-color="#BB91FF" stop-opacity=".3"/>
+    </linearGradient>
+    <filter id="ocu-epic-halo" filterUnits="userSpaceOnUse" x="0" y="42" width="720" height="60">
+      <feGaussianBlur stdDeviation="4.5"/>
+    </filter>
+    <clipPath id="ocu-epic-cells" clipPathUnits="userSpaceOnUse">
+      <path d="M18 63H100.5V81H18Z M106.5 63H186V81H106.5Z M192 63H271.5V81H192Z M277.5 63H357V81H277.5Z M363 63H442.5V81H363Z M448.5 63H528V81H448.5Z M534 63H613.5V81H534Z M619.5 63H702V81H619.5Z"/>
+    </clipPath>
+  </defs>
+  <g color="#CCA6FF" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 34L29 26L43 34V41L29 33L15 41Z M15 23L29 15L43 23" stroke-linejoin="miter"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text id="ocu-epic-label" x="58" y="40" fill="#F1F7FF" font-size="28" font-weight="bold" letter-spacing="-.55">Epic or better</text>
+    <text x="707" y="40" text-anchor="end" fill="#BBCBDE" font-size="24"><tspan id="ocu-epic-value" fill="#CCA6FF" font-weight="bold" font-size="27">6</tspan> of 8 cases</text>
+  </g>
+  <g transform="matrix(1 0 -.31 1 22.32 0)">
+    <rect x="13" y="58" width="694" height="28" rx="4" fill="#070D16" stroke="url(#ocu-epic-rim)" stroke-width="1.6"/>
+    <g clip-path="url(#ocu-epic-cells)">
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-epic-recess)"/>
+      <!-- Update width to 684 times current divided by maximum. -->
+      <rect id="ocu-epic-fill" x="18" y="63" width="513" height="18" fill="url(#ocu-epic-beam)"/>
+      <rect x="18" y="63" width="684" height="18" fill="url(#ocu-epic-lens)" opacity=".65"/>
+    </g>
+    <g filter="url(#ocu-epic-halo)" opacity=".32"><g clip-path="url(#ocu-epic-cells)"><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#ocu-epic-fill"/></g></g>
+  </g>
+</svg>

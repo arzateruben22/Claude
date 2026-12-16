@@ -1,0 +1,13 @@
+{
+  "version": "after-hours-1.0.0",
+  "tierOrder": ["common", "rare", "epic", "ultra"],
+  "basisPoints": {
+    "base": [6000, 3000, 900, 100],
+    "boosted": [5100, 3000, 900, 1000]
+  },
+  "boostAfterUltraMisses": 12,
+  "epicOrBetterEvery": 8,
+  "ultraEvery": 24,
+  "completedTierCredits": { "common": 10, "rare": 25, "epic": 75, "ultra": 250 },
+  "chooseItemCost": { "common": 50, "rare": 100, "epic": 225, "ultra": 500 }
+}
