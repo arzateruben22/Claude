@@ -14,6 +14,10 @@
 //                                                                                     (a closed id only when unchanged); a new key
 //                                                                                     is one `place` call (1 per 10 min, the first
 //                                                                                     ever exempt); "" clears it. Never shown to others
+// POST { action: "mood_save", mood }                    → { me }                     member: how I'm feeling (slice MOOD): checkMood (under 30
+//                                                                                     characters, one line, no contact details); "" or null clears it.
+//                                                                                     20 an hour. Shown for 24 hours (moodLive): under the name on feed
+//                                                                                     cards, Online rows and the profile; never to a blocked pair
 // POST { action: "post", session }                      → { session }                member: one upcoming open session each;
 //                                                                                     session.gym_id (a listed gym) or session.gym (typed),
 //                                                                                     decided by placeFrom (_shared/gyms.js)
@@ -89,13 +93,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, whenFull, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED, checkMood } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
-import { keepFacts, lift, lockedIds, meView as sharedMeView, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
+import { keepFacts, lift, lockedIds, meView as sharedMeView, moodOut, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
 
@@ -237,7 +241,7 @@ async function handle(req: Request): Promise<Response> {
     return { allow, live };
   }
   async function memberView(id: string) {
-    const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up").eq("id", id).maybeSingle();
+    const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up, mood, mood_at").eq("id", id).maybeSingle();
     if (!m) return null;
     const self = !!me && me.id === id;
     const link = me && !self ? await linkWith(id) : null;
@@ -276,6 +280,8 @@ async function handle(req: Request): Promise<Response> {
     return {
       id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session, place,
       can_keep: canKeepNow, keep, thread,
+      // how they're feeling (slice MOOD): while under 24 hours old; a banned member's is never shown (a blocked pair got a 404)
+      ...(m.banned_at && !self ? { mood: null, mood_at: null } : moodOut(m)),
       note: connection === "incoming" ? link?.note ?? "" : "",
       ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
       ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
@@ -629,6 +635,20 @@ async function handle(req: Request): Promise<Response> {
       }
       if (Object.keys(patch).length) { await db.from("lifters").update(patch).eq("id", me.id); Object.assign(me, patch); }
       if (newPlace) await counted("place");
+      return json({ me: meView() });
+    }
+
+    case "mood_save": {
+      // how I'm feeling (slice MOOD): set (checkMood: one line, under 30 characters, no way to reach me) or clear.
+      // A banned member may clear theirs, never set one: it is text other members read
+      const no = needMe() ?? await slow("mood", 20, 60); if (no) return no;
+      if (body.mood !== undefined && body.mood !== null && typeof body.mood !== "string") return say("Write how you're feeling, or leave it blank to clear it.");
+      const c = checkMood(body.mood); if (!c.ok) return say(c.reason);
+      if (c.value) { const bad = needGood(); if (bad) return bad; }
+      const patch = { mood: c.value, mood_at: c.value ? nowIso() : null };
+      const { error } = await db.from("lifters").update(patch).eq("id", me.id);
+      if (error) { console.error("mood_save", error); return say("Couldn't save that just now. Try again.", 500); }
+      Object.assign(me, patch);
       return json({ me: meView() });
     }
 
@@ -1297,8 +1317,12 @@ async function handle(req: Request): Promise<Response> {
       const viewer = { home_gym_key: me.home_gym_key ?? "", home_gym_since: me.home_gym_since ?? null, gym_key: mine && (mine.status === "gym" || mine.status === "spot") ? mine.gym_key : "" };
       const rank: Record<string, number> = { spot: 0, gym: 1, online: 2 };
       const hidden = await blockedIds();
+      // how they're feeling (slice MOOD): one read for the whole list, while under 24 hours old
+      const listed = ids.filter((id: string) => !hidden.has(id));
+      const { data: moods } = listed.length ? await db.from("lifters").select("id, mood, mood_at").in("id", listed) : { data: [] };
+      const moodOf = new Map((moods ?? []).map((l: any) => [l.id, moodOut(l).mood]));
       const people = (r.people ?? []).filter((p: any) => !hidden.has(p.id)).map((p: any) => {
-        const base = { id: p.id, name: shortName(p.display_name), level: p.level ?? null };
+        const base = { id: p.id, name: shortName(p.display_name), level: p.level ?? null, mood: moodOf.get(p.id) ?? null };
         return placeVisible(viewer, p, { connected: connected.has(p.id), partner: partner.has(p.id) }, nowDate())
           ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id ?? null, until: p.until }
           : { ...base, status: "online", gym: "", until: null };

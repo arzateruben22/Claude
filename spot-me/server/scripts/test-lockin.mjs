@@ -171,13 +171,13 @@ await test("LS7.2#71 signed out: pulse answers the counts only (no people, no me
   assert.equal(JSON.stringify(db.tables.lifter_presence), before, "a visitor's set writes nothing");
 });
 
-await test("LS7.2#72 two members who picked Online see each other with exactly id, name, level, status, gym, until; nobody sees themselves", async () => {
+await test("LS7.2#72 two members who picked Online see each other with exactly id, name, level, mood, status, gym, until; nobody sees themselves", async () => {
   freshPresence();
   await pulse("tok-a", { set: "online" }); await pulse("tok-b", { set: "online" });
   const a = await pulse("tok-a"), b = await pulse("tok-b");
   assert.deepEqual(a.people.map((p) => p.id), [B]); assert.deepEqual(b.people.map((p) => p.id), [A]);
-  assert.deepEqual(Object.keys(a.people[0]).sort(), ["gym", "id", "level", "name", "status", "until"]);
-  assert.deepEqual(a.people[0], { id: B, name: "Ben P.", level: null, status: "online", gym: "", until: null });
+  assert.deepEqual(Object.keys(a.people[0]).sort(), ["gym", "id", "level", "mood", "name", "status", "until"]);
+  assert.deepEqual(a.people[0], { id: B, name: "Ben P.", level: null, mood: null, status: "online", gym: "", until: null });
   assert.equal(a.me.status, "online"); assert.equal(a.me.picked, true);
   assert.ok(!JSON.stringify(a).includes("ben@example.com"), "never an email");
 });
@@ -298,7 +298,7 @@ await test("LS7.2#93 where someone is shows only to: a home gym held 7 days, the
   for (const [tok, sees] of [["tok-b", true], ["tok-d", true], ["tok-e", true], ["tok-c", false], ["tok-w", false]]) {
     const a = listed(await pulse(tok), A);
     if (sees) { assert.equal(a.status, "gym", tok); assert.equal(a.gym, "Iron Works", tok); assert.ok(a.until, tok); }
-    else assert.deepEqual(a, { id: A, name: "Ana R.", level: null, status: "online", gym: "", until: null }, tok);
+    else assert.deepEqual(a, { id: A, name: "Ana R.", level: null, mood: null, status: "online", gym: "", until: null }, tok);
   }
   // the session moves to 13 hours away: E no longer sees it; C moves to Iron Works: C sees it at once (mutual)
   db.tables.lift_sessions[0].starts_at = new Date(db.now() + 13 * 36e5).toISOString();
@@ -2297,6 +2297,25 @@ await test("GC-E1 (Tell me half, server) Yes on \"Make {gym} your home gym?\" is
   r = await call("profile_save", { home_gym: "Steel Barn", alerts_on: true }, "tok-b");
   assert.equal(r.status, 200, r.message);
   assert.deepEqual([r.me.home_gym, r.me.alerts_on], ["Steel Barn", true]);
+});
+
+await test("MOOD pulse: Online rows carry each person's mood under a day old (one read), null once 24 hours pass; a blocked pair is left out with it", async () => {
+  freshPresence();
+  db.tables.lift_blocks = [];
+  await pulse("tok-a", { set: "online" }); await pulse("tok-b", { set: "online" });
+  const b = db.tables.lifters.find((l) => l.id === B);
+  Object.assign(b, { mood: "Chasing a 3 plate squat", mood_at: new Date(db.now() - 60e3).toISOString() });
+  assert.equal(listed(await pulse("tok-a"), B).mood, "Chasing a 3 plate squat");
+  assert.equal(listed(await pulse("tok-b"), A).mood, null, "no mood: null");
+  db.tick(24 * 60);
+  await pulse("tok-b", { set: "online" });
+  assert.equal(listed(await pulse("tok-a", { set: "online" }), B).mood, null, "a day later: gone");
+  b.mood_at = new Date(db.now()).toISOString();
+  db.tables.lift_blocks = [{ blocker_id: B, blocked_id: A, created_at: new Date(db.now()).toISOString() }];
+  const r = await pulse("tok-a");
+  assert.equal(listed(r, B), undefined); assert.ok(!JSON.stringify(r).includes("3 plate"));
+  db.tables.lift_blocks = [];
+  Object.assign(b, { mood: null, mood_at: null });
 });
 
 console.log(`lock-in: ${passed} tests passed`);

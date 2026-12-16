@@ -287,6 +287,13 @@ alter table lifters       add column if not exists role text not null default 'm
 alter table lifters drop constraint if exists lifters_role_check;   -- the column added above came without its check (scan #129)
 alter table lifters add constraint lifters_role_check check (role in ('member', 'moderator'));
 alter table lifters       add column if not exists show_on_sex_boards boolean not null default false;
+-- How I'm feeling (slice MOOD): one line under the name, under 30 characters (checkMood in _shared/levels.js counts code
+-- points, as char_length does), set and cleared only by the mood_save action. Shown while mood_at is under 24 hours old
+-- (moodLive): the edge functions send null after that, so an old mood never leaves the server. RLS unchanged.
+alter table lifters add column if not exists mood    text;
+alter table lifters add column if not exists mood_at timestamptz;
+alter table lifters drop constraint if exists lifters_mood_check;
+alter table lifters add constraint lifters_mood_check check (mood is null or (char_length(mood) between 1 and 29 and mood !~ '[\r\n]'));
 alter table lift_connections add column if not exists session_id uuid references lift_sessions (id) on delete set null;
 alter table lift_connections add column if not exists ended_at timestamptz;
 alter table lift_connections drop constraint if exists lift_connections_status_check;

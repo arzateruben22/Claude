@@ -22,7 +22,7 @@
 // SQL functions do. test-lockin.mjs greps for it.
 
 // deno-lint-ignore-file no-explicit-any
-import { chatSession, commitsOf, keepNext, lockRules, mailPlan, noticeEmail, noticesFor, RELY, reliability, sharedSession, shortName, showsUp } from "./levels.js";
+import { chatSession, commitsOf, keepNext, lockRules, mailPlan, moodLive, noticeEmail, noticesFor, RELY, reliability, sharedSession, shortName, showsUp } from "./levels.js";
 import { nowDate, nowIso, nowMs } from "./clock.ts";
 import { page, para, sendEmail, site } from "./mail.ts";
 
@@ -136,7 +136,14 @@ export function meView(me: any) {
     shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)),
     usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from ?? "everyone", onboarded: !!me.onboarded_at,
     // alerts (LK8): on or off, and quiet hours; mail: the server can send email, so the page shows quiet hours
-    alerts_on: me.alerts_on === true, quiet_start: Number.isInteger(me.quiet_start) ? me.quiet_start : 1320, quiet_end: Number.isInteger(me.quiet_end) ? me.quiet_end : 420, mail: mailOn() };
+    alerts_on: me.alerts_on === true, quiet_start: Number.isInteger(me.quiet_start) ? me.quiet_start : 1320, quiet_end: Number.isInteger(me.quiet_end) ? me.quiet_end : 420, mail: mailOn(),
+    // how I'm feeling (slice MOOD): mine while it is under 24 hours old, then null, and when it was set
+    ...moodOut(me) };
+}
+/** A member's mood as every answer sends it: { mood, mood_at } while under 24 hours old, else both null (moodLive). */
+export function moodOut(row: any): { mood: string | null; mood_at: string | null } {
+  const mood = moodLive(row?.mood, row?.mood_at, nowDate());
+  return { mood, mood_at: mood ? new Date(Date.parse(row.mood_at)).toISOString() : null };
 }
 
 /** SPEC 3.6 refreshRely: that member's commitments in the last RELY.days (partner rows of theirs that were ever locked, and

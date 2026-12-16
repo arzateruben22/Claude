@@ -58,7 +58,7 @@ import { TEST_DAY, canKeep } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
-import { keepFacts, lockedIds, lockedSessionIds, meView as sharedMeView, release, takeDown, tell } from "../_shared/lockin.ts";
+import { keepFacts, lockedIds, lockedSessionIds, meView as sharedMeView, moodOut, release, takeDown, tell } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -114,7 +114,7 @@ async function handle(req: Request): Promise<Response> {
   const people = async (ids: string[]) => {
     const uniq = [...new Set(ids)].filter(Boolean);
     if (!uniq.length) return new Map();
-    const { data } = await db.from("lifters").select("id, display_name, level, sex, stats, banned_at, show_on_sex_boards").in("id", uniq);
+    const { data } = await db.from("lifters").select("id, display_name, level, sex, stats, banned_at, show_on_sex_boards, mood, mood_at").in("id", uniq);
     return new Map((data ?? []).map((l: any) => [l.id, l]));
   };
 
@@ -153,8 +153,19 @@ async function handle(req: Request): Promise<Response> {
   }
 
   // ── a workout the way the page shows it ──
+  /** The people I blocked and who blocked me (G6): their mood never reaches me (slice MOOD). */
+  async function blockedIds(): Promise<Set<string>> {
+    if (!me) return new Set();
+    const { data: b1 } = await db.from("lift_blocks").select("blocked_id").eq("blocker_id", me.id);
+    const { data: b2 } = await db.from("lift_blocks").select("blocker_id").eq("blocked_id", me.id);
+    return new Set([...(b1 ?? []).map((r: any) => r.blocked_id), ...(b2 ?? []).map((r: any) => r.blocker_id)]);
+  }
+  /** The author line of a workout: name and level, and how they're feeling (slice MOOD) while under 24 hours old, never
+   *  for a blocked pair or a banned author. */
+  const authorOf = (l: any, blocked: Set<string>) => ({ ...pub(l), mood: blocked.has(l.id) || l.banned_at ? null : moodOut(l).mood });
   async function views(rows: any[]) {
     if (!rows.length) return [];
+    const blocked = await blockedIds();
     const ids = rows.map((w) => w.id);
     const { data: spots } = await db.from("workout_spots").select("workout_id, lifter_id").in("workout_id", ids);
     const { data: comments } = await db.from("workout_comments").select("workout_id").in("workout_id", ids).is("hidden_at", null);
@@ -165,7 +176,7 @@ async function handle(req: Request): Promise<Response> {
       const cf = (confirms ?? []).filter((c: any) => c.workout_id === w.id).map((c: any) => c.lifter_id);
       const author = who.get(w.lifter_id);
       return {
-        id: w.id, author: author ? pub(author) : { id: w.lifter_id, name: "Member", level: null }, mine: !!me && w.lifter_id === me.id,
+        id: w.id, author: author ? authorOf(author, blocked) : { id: w.lifter_id, name: "Member", level: null, mood: null }, mine: !!me && w.lifter_id === me.id,
         title: w.title, done_on: String(w.done_on).slice(0, 10), created_at: w.created_at, gym: w.gym ?? "", notes: w.notes ?? "", feel: w.feel ?? null,
         visibility: w.visibility, kind: w.kind, lifts: w.lifts ?? [], cardio: w.cardio ?? [], duration_min: w.duration_min ?? null, prs: w.prs ?? [],
         with: (w.with_ids ?? []).map((id: string) => who.get(id)).filter(Boolean).map(pub),
@@ -707,7 +718,8 @@ async function handle(req: Request): Promise<Response> {
           // a reported member's Shows up counts (SPEC 3.6, LK5): here for moderators, and nowhere else
           const { data: rl } = await db.from("lifters").select("rely").eq("id", r.subject_id).maybeSingle();
           const c = rl?.rely ?? {};
-          if (a) subject = { label: "Member", body: "", member: pub(a), hidden: false,
+          // their mood as stored (slice MOOD), so a moderator sees what was reported; Hide it clears it
+          if (a) subject = { label: "Member", body: a.mood ? `Mood: ${a.mood}` : "", mood: !!a.mood, member: pub(a), hidden: false,
             rely: { kept: Number(c.kept) || 0, late: Number(c.late) || 0, no_show: Number(c.no_show) || 0, counted: Number(c.counted) || 0 } };
         }
         out.push({ id: r.id, kind: r.subject_type, reason: r.reason, text: r.details ?? "", at: r.created_at,
@@ -729,6 +741,7 @@ async function handle(req: Request): Promise<Response> {
       // a moderator taking a session down ends it for everyone in it, and tells them (S6b); three reports only hide (S6a)
       if (body.hide === true && r.subject_type === "session") { if (!(await takeDown(db, r.subject_id))) return say("Couldn't save that just now. Nothing was changed. Try again.", 500); }
       else if (body.hide === true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: now }).eq("id", r.subject_id);
+      else if (body.hide === true && r.subject_type === "lifter") await db.from("lifters").update({ mood: null, mood_at: null }).eq("id", r.subject_id);   // a reported mood (slice MOOD)
       if (body.ban === true) {
         let who = r.subject_type === "lifter" ? r.subject_id : null;
         if (r.subject_type === "session") who = (await db.from("lift_sessions").select("host_id").eq("id", r.subject_id).maybeSingle()).data?.host_id;

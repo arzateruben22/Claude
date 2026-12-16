@@ -273,6 +273,39 @@ export function checkName(v) {
   return { ok: true, value: name };
 }
 
+/* ── How I'm feeling (slice MOOD): one short line under a member's name, for 24 hours ── */
+/** Under 30 characters, counted by code points (an emoji is one, never half of one); gone 24 hours after it was set. */
+export const MOOD = { max: 29, hours: 24 };
+export const MOOD_MAX = MOOD.max;
+/** A mood's length as the counter and the database count it (char_length): code points, so a surrogate pair is one. */
+export const moodLength = (v) => [...String(v ?? "")].length;
+/** The first `max` code points: what a field may hold, never splitting an emoji's surrogate pair. */
+export const moodCut = (v, max = MOOD.max) => [...String(v ?? "")].slice(0, max).join("");
+/**
+ * A mood as typed. { ok: true, value: "Leg day" } to set it, { ok: true, value: null } to clear it (blank, or only
+ * spaces and invisible characters), or { ok: false, reason }. One line (line breaks and tabs become one space), trimmed,
+ * at most MOOD.max code points (half an emoji, a lone surrogate, is dropped), and no way to reach the member: the contact rule (phone, email, @handle, link,
+ * "snap maya") and the name rule's asking words ("dm me", "text me"), since everyone who can see the name can see the mood.
+ */
+/** The name rule's asking words. Its bare app names ("snap", "ig") stay with contactIn's handle rule, which already
+ *  refuses "snap maya" and keeps "Snap Fitness then tacos": a mood names gyms more than a name does. */
+const MOOD_WORDS = /\b(?:onlyfans|text me|dm me)\b/i;
+export function checkMood(v) {
+  if (v != null && typeof v !== "string") return { ok: false, reason: "Write how you're feeling, or leave it blank to clear it." };
+  const t = String(v ?? "").replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").replace(/\p{Cs}/gu, "").replace(/\s+/g, " ").trim();
+  if (!t.replace(INVISIBLE, "").replace(/[\s\u200d]+/g, "")) return { ok: true, value: null };
+  if (moodLength(t) > MOOD.max) return { ok: false, reason: `Keep it under ${MOOD.max + 1} characters.` };
+  const hit = contactIn(t) || (MOOD_WORDS.exec(plainText(t)) || [""])[0];
+  if (hit) return { ok: false, reason: `Take out "${hit}". Your mood is shown to other members.` };
+  return { ok: true, value: t };
+}
+/** The mood to show: the text while it is under MOOD.hours old, else null (never a mood from the future either). */
+export function moodLive(mood, at, now = new Date()) {
+  if (!mood || !at) return null;
+  const t = Date.parse(at), n = typeof now === "number" ? now : Date.parse(now instanceof Date ? now.toISOString() : now);
+  return Number.isFinite(t) && t <= n + 60000 && n - t < MOOD.hours * 3600000 ? String(mood) : null;
+}
+
 /** "Maya Lopez" → "Maya L." (what other members see). */
 export const shortName = (name) => {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);

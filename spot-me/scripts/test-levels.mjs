@@ -19,6 +19,7 @@ import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_U
 import { ASK, ASK_FOCUS, checkAsk, askExpires, askExpired } from "../js/levels.js";
 import { sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../js/levels.js";
 import { repostOf, REPOST_LEAD_MIN } from "../js/levels.js";
+import { MOOD, MOOD_MAX, checkMood, moodLive, moodLength, moodCut } from "../js/levels.js";
 import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
@@ -1188,6 +1189,36 @@ test("LS7.1#30 repostOf: a 6:00 PM post asked at 5:00 PM → tomorrow; 3:45 PM (
     assert.equal(isInstant(r.focus, instantIn(r.date, r.start_min, r.tz), now), false, `never instant at ${h}:${m}`);
     assert.equal(checkSession(r, now).ok, true, "the server's post check takes it");
   }
+});
+
+test("MOOD checkMood: 29 ok, 30 refused; emoji count as one (29 fit, never half of one); blank clears; one line; contact and handle words refused", () => {
+  assert.equal(MOOD_MAX, 29); assert.equal(MOOD.hours, 24);
+  assert.deepEqual(checkMood("a".repeat(29)), { ok: true, value: "a".repeat(29) });
+  assert.deepEqual(checkMood("a".repeat(30)), { ok: false, reason: "Keep it under 30 characters." });
+  assert.deepEqual(checkMood("💪".repeat(29)), { ok: true, value: "💪".repeat(29) }, "58 UTF-16 units, 29 characters");
+  assert.equal(checkMood("💪".repeat(30)).ok, false);
+  assert.equal(moodLength("💪💪"), 2); assert.equal(moodCut("💪".repeat(31)), "💪".repeat(29)); assert.equal(moodCut("ab💪c", 3), "ab💪");
+  assert.deepEqual(checkMood("hi \ud83d"), { ok: true, value: "hi" }, "a lone half of an emoji is dropped");
+  assert.equal(checkMood("👨‍👩‍👧 gym fam").value, "👨‍👩‍👧 gym fam", "a joined emoji keeps its joiners");
+  for (const v of ["", "   ", null, undefined, "​​", "\n\t"]) assert.deepEqual(checkMood(v), { ok: true, value: null }, JSON.stringify(v));
+  assert.deepEqual(checkMood("  Leg day,\n\nwish me luck "), { ok: true, value: "Leg day, wish me luck" });
+  assert.equal(checkMood("a b").value, "a b");
+  for (const [v, hit] of [["call 714 555 0134", "714 555 0134"], ["maya@gmail.com", "maya@gmail.com"], ["@mayalifts", "@mayalifts"],
+    ["see mayalifts.com", "mayalifts.com"], ["ig: maya.lifts", "ig: maya.lifts"], ["dm me", "dm me"], ["onlyfans", "onlyfans"]]) {
+    assert.deepEqual(checkMood(v), { ok: false, reason: `Take out "${hit}". Your mood is shown to other members.` }, v);
+  }
+  for (const v of ["225 x 5 today", "Snap Fitness then tacos", "Rest day 😴", "@ the gym"]) assert.equal(checkMood(v).ok, true, v);
+  assert.equal(checkMood(42).ok, false, "not text");
+});
+
+test("MOOD moodLive: shown under 24 hours, gone at 24; nothing for no mood, no time or a time far ahead", () => {
+  const at = "2027-03-01T08:00:00.000Z", t = Date.parse(at);
+  assert.equal(moodLive("Leg day", at, new Date(t)), "Leg day");
+  assert.equal(moodLive("Leg day", at, new Date(t + 24 * 36e5 - 1)), "Leg day");
+  assert.equal(moodLive("Leg day", at, new Date(t + 24 * 36e5)), null);
+  assert.equal(moodLive("Leg day", at, t + 30 * 36e5), null, "a number works as now");
+  assert.equal(moodLive("Leg day", at, new Date(t - 3600e3)), null, "set an hour in the future: not trusted");
+  assert.equal(moodLive("", at, new Date(t)), null); assert.equal(moodLive("Leg day", null, new Date(t)), null); assert.equal(moodLive("x", "nope", new Date(t)), null);
 });
 
 console.log(`levels: ${passed} tests passed`);

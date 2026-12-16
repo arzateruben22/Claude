@@ -331,7 +331,7 @@ await test("LK5 review: log_workout and settings_save answer the same me as the 
     const r = await call("log_workout", { workout: lift(40, 5, { visibility: "only_me" }) }, "tok-c");
     assert.equal(r.status, 200, r.message);
     assert.deepEqual([r.me.shows_up, r.me.kept], [true, 5]);
-    assert.deepEqual(Object.keys(r.me).sort(), ["alerts_on", "asks_from", "contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "mail", "name", "onboarded", "quiet_end", "quiet_start", "role", "sex", "sex_boards", "shows_up", "stats", "usual_times"]);
+    assert.deepEqual(Object.keys(r.me).sort(), ["alerts_on", "asks_from", "contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "mail", "mood", "mood_at", "name", "onboarded", "quiet_end", "quiet_start", "role", "sex", "sex_boards", "shows_up", "stats", "usual_times"]);
     const s = await call("settings_save", { email_ok: true }, "tok-c");
     assert.deepEqual([s.me.shows_up, s.me.kept], [true, 5]);
     assert.ok(!/rely|no_show|counted/.test(JSON.stringify([r.me, s.me])), "the counts stay on the server");
@@ -564,6 +564,33 @@ await test("scan#7 a cancel stamped after the start (from before delete refused 
   assert.deepEqual(await names(), ["Pia L."]);
   s.cancelled_at = new Date(Date.parse(s.starts_at) - 6e4).toISOString();
   assert.deepEqual(await names(), [], "called off before it started: off the board");
+});
+
+await test("MOOD feed: a workout's author carries their mood under a day old; null after 24 hours, for a blocked pair and for a banned author", async () => {
+  db.tables.request_log = [];
+  const w = await call("log_workout", { workout: lift(90, 5, { title: "Mood day" }) }, "tok-c");
+  assert.equal(w.status, 200, w.message);
+  const row = db.tables.lifters.find((l) => l.id === C);
+  Object.assign(row, { mood: "Leg day, wish me luck", mood_at: new Date(Date.now() - 36e5).toISOString() });
+  const author = async (tok) => ((await call("feed", {}, tok)).workouts.find((x) => x.title === "Mood day") || {}).author;
+  assert.deepEqual(await author("tok-a"), { id: C, name: "Cal F.", level: "intermediate", mood: "Leg day, wish me luck" });
+  assert.equal((await author()).mood, "Leg day, wish me luck", "a visitor reads it beside the name");
+  (db.tables.lift_blocks ??= []).push({ blocker_id: C, blocked_id: A, created_at: new Date().toISOString() });
+  assert.equal((await author("tok-a")).mood, null, "they blocked me: no mood");
+  db.tables.lift_blocks = db.tables.lift_blocks.filter((x) => x.blocker_id !== C);
+  row.mood_at = new Date(Date.now() - 24 * 36e5 - 1000).toISOString();
+  assert.equal((await author("tok-a")).mood, null, "older than 24 hours");
+  row.mood_at = new Date().toISOString(); row.banned_at = new Date().toISOString();
+  assert.equal((await author("tok-c")).mood, null, "banned (their own feed still lists it)");
+  row.banned_at = null;
+  // reported: the moderator's card shows the mood as stored, and Hide it clears it
+  (db.tables.lift_reports ??= []).push({ id: "9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e9e", reporter_id: A, subject_type: "lifter", subject_id: C, reason: "Something else", details: "", status: "open", created_at: new Date().toISOString() });
+  const q = (await call("mod_reports", {}, "tok-m")).reports.find((x) => x.id === "9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e9e");
+  assert.equal(q.subject.body, "Mood: Leg day, wish me luck"); assert.equal(q.subject.mood, true);
+  assert.equal((await call("mod_resolve", { id: "9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e9e", outcome: "actioned", hide: true }, "tok-m")).status, 200);
+  assert.deepEqual([row.mood, row.mood_at], [null, null], "Hide it clears the mood");
+  db.tables.lift_reports = db.tables.lift_reports.filter((x) => x.subject_id !== C);
+  db.tables.request_log = [];
 });
 
 console.log(`train: ${passed} tests passed`);

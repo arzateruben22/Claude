@@ -1400,4 +1400,16 @@ await test("LK8 lift_purge: running-late notes and presence rows older than 30 d
   assert.match(schema, /cron\.schedule\('spotme-reminders', '\*\/10 \* \* \* \*'/, "the cron runs every 10 minutes (C16)");
 });
 
+await test("MOOD lifters.mood: under 30 characters counted as code points (29 emoji fit), one line; null clears; re-runnable", async () => {
+  const pg = await fresh(); await pg.exec(schema); await pg.exec(schema);
+  const id = await member(pg);
+  const set = (v) => pg.query("update lifters set mood = $1, mood_at = now() where id = $2", [v, id]);
+  await set("a".repeat(29)); await set("😀".repeat(29)); await set(null);
+  assert.ok(await refused(pg, "update lifters set mood = $1 where id = $2", ["a".repeat(30), id]), "30 refused");
+  assert.ok(await refused(pg, "update lifters set mood = $1 where id = $2", ["", id]), "empty refused (null clears)");
+  assert.ok(await refused(pg, "update lifters set mood = $1 where id = $2", ["two\nlines", id]), "a line break refused");
+  const [{ n }] = await rows(pg, "select count(*)::int as n from information_schema.columns where table_name = 'lifters' and column_name in ('mood', 'mood_at')");
+  assert.equal(n, 2);
+});
+
 console.log(`sql: ${passed} checks passed`);

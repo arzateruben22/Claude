@@ -57,7 +57,7 @@ await test("visitors can read the board, but not post", async () => {
 
 await test("first signed-in call creates the member from their sign-in name", async () => {
   const r = await call("board", {}, "tok-a");
-  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", shows_up: false, kept: 0, usual_times: [], asks_from: "everyone", onboarded: false, alerts_on: false, quiet_start: 1320, quiet_end: 420, mail: true });
+  assert.deepEqual(r.me, { id: A, name: "Alex Rivera", level: null, sex: null, stats: {}, contact: "", role: "member", email_ok: true, feed: false, sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", shows_up: false, kept: 0, usual_times: [], asks_from: "everyone", onboarded: false, alerts_on: false, quiet_start: 1320, quiet_end: 420, mail: true, mood: null, mood_at: null });
 });
 
 await test("GC-S34 (sign-in half) scan#0 a blank sign-in name is Member, never the email; join refused until named", async () => {
@@ -883,6 +883,85 @@ await test("GC-S5 two sessions at two branches of one chain, me with one as home
   assert.ok((await call("board")).sessions.every((x) => x.match === null), "a visitor gets no match");
   db.tables.lift_connections = db.tables.lift_connections.filter((c) => c.id !== "c-lk6");
   clear(G1); clear(B);
+});
+
+/* ── slice MOOD: how I'm feeling ── */
+await test("MOOD mood_save: sets a mood (trimmed, one line), clears it with blank or null; refuses 30, contact details and a non-string; visitors 401", async () => {
+  db.tables.request_log = [];
+  assert.equal((await call("mood_save", { mood: "Leg day" })).status, 401);
+  const r = await call("mood_save", { mood: "  Leg day,\n wish me luck  " }, "tok-b");
+  assert.equal(r.status, 200, r.message);
+  assert.equal(r.me.mood, "Leg day, wish me luck");
+  assert.ok(Date.parse(r.me.mood_at) <= Date.now() && Date.parse(r.me.mood_at) > Date.now() - 6e4);
+  const row = db.tables.lifters.find((l) => l.id === B);
+  assert.equal(row.mood, "Leg day, wish me luck"); assert.ok(row.mood_at);
+  assert.equal((await call("mood_save", { mood: "a".repeat(29) }, "tok-b")).me.mood, "a".repeat(29), "29 is under 30");
+  assert.equal((await call("mood_save", { mood: "😀".repeat(29) }, "tok-b")).me.mood, "😀".repeat(29), "29 emoji: counted by code points");
+  for (const [mood, msg] of [["a".repeat(30), "Keep it under 30 characters."], ["😀".repeat(30), "Keep it under 30 characters."],
+    ["text 714 555 0134", 'Take out "714 555 0134". Your mood is shown to other members.'], ["snap maya", 'Take out "snap maya". Your mood is shown to other members.'],
+    ["me@gmail.com", 'Take out "me@gmail.com". Your mood is shown to other members.'], [42, "Write how you're feeling, or leave it blank to clear it."]]) {
+    const no = await call("mood_save", { mood }, "tok-b");
+    assert.equal(no.status, 400, String(mood)); assert.equal(no.message, msg);
+  }
+  assert.equal(db.tables.lifters.find((l) => l.id === B).mood, "😀".repeat(29), "a refusal changes nothing");
+  for (const mood of ["", "   ", null, "​"]) {
+    await call("mood_save", { mood: "Back at it" }, "tok-b");
+    const c = await call("mood_save", { mood }, "tok-b");
+    assert.equal(c.status, 200); assert.deepEqual([c.me.mood, c.me.mood_at], [null, null], JSON.stringify(mood));
+    assert.deepEqual([db.tables.lifters.find((l) => l.id === B).mood, db.tables.lifters.find((l) => l.id === B).mood_at], [null, null]);
+  }
+  db.tables.request_log = [];
+});
+
+await test("MOOD 24 hours: the board's me, member and profile show it under a day old, then null (the server never sends an old one)", async () => {
+  db.tables.request_log = [];
+  await call("mood_save", { mood: "Deload week" }, "tok-b");
+  const set = Date.parse(db.tables.lifters.find((l) => l.id === B).mood_at);
+  assert.equal((await call("member", { id: B }, "tok-a")).member.mood, "Deload week");
+  assert.equal((await call("member", { id: B })).member.mood, "Deload week", "a visitor reads it like the name");
+  assert.equal((await call("board", {}, "tok-b")).me.mood, "Deload week");
+  try {
+    db.at(new Date(set + 23.9 * 36e5).toISOString());
+    assert.equal((await call("member", { id: B }, "tok-a")).member.mood, "Deload week", "23.9 hours");
+    db.at(new Date(set + 24 * 36e5).toISOString());
+    const m = (await call("member", { id: B }, "tok-a")).member;
+    assert.deepEqual([m.mood, m.mood_at], [null, null], "24 hours: gone");
+    assert.deepEqual([(await call("board", {}, "tok-b")).me.mood], [null]);
+    assert.ok(!JSON.stringify(await call("member", { id: B }, "tok-a")).includes("Deload"), "not in the answer at all");
+  } finally { db.realTime(); }
+  await call("mood_save", { mood: null }, "tok-b");
+  db.tables.request_log = [];
+});
+
+await test("MOOD rate limit: 20 saves an hour (slow mood 20/60), the 21st is 429 and changes nothing", async () => {
+  db.tables.request_log = [];
+  for (let i = 0; i < 20; i++) assert.equal((await call("mood_save", { mood: "Set " + i }, "tok-b")).status, 200);
+  const no = await call("mood_save", { mood: "One more" }, "tok-b");
+  assert.equal(no.status, 429); assert.equal(no.message, "That's a lot in a short time. Try again in an hour.");
+  assert.equal(db.tables.lifters.find((l) => l.id === B).mood, "Set 19");
+  assert.equal(db.tables.request_log.filter((r) => r.key === `mood:m:${B}`).length, 20);
+  db.tables.request_log = [];
+  await call("mood_save", { mood: null }, "tok-b");
+  db.tables.request_log = [];
+});
+
+await test("MOOD privacy: a blocked pair never reads it (404 on member); a banned member's is never shown, and they can clear but not set one", async () => {
+  db.tables.request_log = [];
+  await call("mood_save", { mood: "PR attempt today" }, "tok-b");
+  (db.tables.lift_blocks ??= []).push({ blocker_id: A, blocked_id: B, created_at: new Date().toISOString() });
+  const blocked = await call("member", { id: B }, "tok-a");
+  assert.equal(blocked.status, 404); assert.ok(!JSON.stringify(blocked).includes("PR attempt"));
+  db.tables.lift_blocks = db.tables.lift_blocks.filter((x) => !(x.blocker_id === A && x.blocked_id === B));
+  const row = db.tables.lifters.find((l) => l.id === B);
+  row.banned_at = new Date().toISOString();
+  try {
+    assert.equal((await call("member", { id: B }, "tok-a")).member.mood, null, "a banned member's mood isn't shown");
+    const no = await call("mood_save", { mood: "Still here" }, "tok-b");
+    assert.equal(no.status, 403); assert.equal(row.mood, "PR attempt today");
+    assert.equal((await call("mood_save", { mood: "" }, "tok-b")).status, 200, "clearing is always allowed");
+    assert.equal(row.mood, null);
+  } finally { row.banned_at = null; }
+  db.tables.request_log = [];
 });
 
 console.log(`server: ${passed} tests passed`);
