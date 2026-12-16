@@ -1159,6 +1159,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Read as: remove the "Simulated crowd · Easy" pill and the map-data line at the bottom of the on-foot view; make getting
   out of the car quicker and smooth (keep the look of the transition); add a typing box to the chat with people.
 
+## 2026-12-15 ~10:40 PM PT · Smoothness everywhere
+- Owner, verbatim: "Keep rendering and making graphics all around smooth with no lags or glitches"
+- So: a standing priority on frame pacing (no hitches, no stalls at transitions) across driving, Pursuit, Anaheim and
+  both venues, on iPhone first. Routed as Codex round 7 + the Fable queue (rendering architecture).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
