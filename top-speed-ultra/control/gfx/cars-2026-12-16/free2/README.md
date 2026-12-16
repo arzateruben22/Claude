@@ -8,13 +8,14 @@ tail and the hypercar are the paid half, in `../paid/`.
 - Branch `claude/cars-free2-2026-12-16`, from `5200f8fe3` (v73, the cars pass merged).
 - START is the frozen v73 build (`/home/user/cars-v73/top-speed-ultra.html`); the final build is frozen at
   `/home/user/cars-free2-final/top-speed-ultra.html` (md5 `31e13f732a934ffd0ed80092ad1926e0`, built from `b9a1aca6f`).
-- Work ran on 2026-12-16, its commits from 07:51 to 10:25 PT, one per kept item (and one follow-up, `b9a1aca6f`).
+- Work ran on 2026-12-16, its commits from 07:51 to 10:19 PT, one per kept item (and one follow-up, `b9a1aca6f`).
 - Looks only: no physics, no car specs, no store paints, names, world, people, venues or UI touched. The owner's
   choices stay: the Folata's gloss white wheels and lower spoke, the hypercar's wheel and hood band, the Rovente's tail.
 
 Results are ranked by how much they change what a player sees; each heading names the round's item number, which is
 also the number in the pair's file name. Every pair is START on the left (or top) and the final build on the right (or
-bottom), labelled, the same camera, seed and moment. `compare.jpg` stacks the six that matter most (pairs 1, 2, 7, 3,
+bottom), labelled, the same camera, seed and pose (pair-6's START frame was taken at another moment of the run: its HUD
+reads CLEAN 1.24, Goal 2 mi against 0.12, Goal 1 mi; the review found it). `compare.jpg` stacks the six that matter most (pairs 1, 2, 7, 3,
 4 and 5).
 
 ## Ranked results
@@ -23,8 +24,9 @@ bottom), labelled, the same camera, seed and moment. `compare.jpg` stacks the si
 
 - **What.** The factory white (the Vela's `VELA_WHITE` finish) now reflects the sky in its clear coat near the eye:
   a gradient from the windscreen out to a horizon line at the bonnet's front edge, a touch of the sky's blue in it,
-  instead of a flat, blown-out sheet. Only the clear coat's reflection is reshaped, only within about 5 m of the
-  camera (the bonnet from the hood and the fenders from the seat) and only while there's daylight in the sky probe
+  instead of a flat, blown-out sheet. Only the clear coat's reflection is reshaped, only from the seat and hood
+  cameras and within about 5 m of them (the bonnet from the hood and the fenders from the seat; the camera gate is the
+  review repair's, below) and only while there's daylight in the sky probe
   (iblIrradiance), so the chase view, night and the Retro look are untouched.
 - **Files.** `src/preview/car-mats.ts` (`paint()` takes a `sky` option: the sky term and its uniform, chained like the
   other patches), `src/preview/car.ts` (`VELA_WHITE` takes `sky: [0.4, 1.1, 0.6, 0.66]`).
@@ -58,7 +60,8 @@ bottom), labelled, the same camera, seed and moment. `compare.jpg` stacks the si
 - **What.** At night on Ultra the bonnet from the hood camera was black (the sky probe gives the paint nothing to
   reflect). Near the eye, when the probe is dark, the paint now gets a small lift in its own colour, brighter on the
   surfaces that face up, so the bonnet reads as red, blue or yellow paint and its shape shows. Off by day (it fades
-  out as the sky probe brightens), off in the chase view, off on Retro. Each free car's factory paint only: the Vela
+  out as the sky probe brightens), off in the chase view and Photo Mode (the seat and hood cameras only, since the
+  review repair), off on Retro. Each free car's factory paint only: the Vela
   E's factory white (it already read, and the lift washed it to a grey sheet, (123,123,129)), the garage's other
   colours (a light one such as the GT's Bianco would wash the same way) and every store paint (all carry a finish)
   draw as before. A first version reached the garage's other colours too; the follow-up commit `b9a1aca6f` holds it to
@@ -188,6 +191,13 @@ bottom), labelled, the same camera, seed and moment. `compare.jpg` stacks the si
   778, the rest identical; with meshes unchanged in the census, those are the world's streaming, not the cars. The
   bonnet's share of the frame from the seat is unchanged (GT 0.89 / 0.92, Folata 0.65 / 0.76, Tempesta 0.66 / 0.94,
   Vela 1.36 / 1.24 of the reference, Retro / Ultra). No page errors in either build.
+- **Frame triangles** (the review's note; the same `frames-*.json`, START to final, the game's own count of the whole
+  frame): Retro by day GT +540 (chase +784), Folata +360 (chase +470), Tempesta -456 in every view, Vela +632 seat,
+  0 hood, +2,528 chase; Ultra by day GT +720 (chase -376), Folata +480 to +768, Tempesta -1,174 in every view, Vela
+  +1,264 seat, 0 hood, +5,056 chase; at night alike (Retro: Folata +1,074, Tempesta +258). They are not the census's
+  figures because a frame counts every pass over the parts its camera does not cull, and where the quality draws a
+  shadow map, only the keys car.ts marks as casting shadows go into it (paint, mirror paint, tyre, rim paint, dark,
+  carbon). The Tempesta's fall against its census +254 was not traced to a part in this round.
 - **Memory.** See the tests: the phone group's GPU memory check (350 MB) on START and final.
 
 ## Tests
@@ -241,3 +251,93 @@ for it; this folder's intermediate builds and frames were deleted to keep room.
 `scripts/shoot.mjs` (every car from the seat, the hood and the chase, day or night, with draw calls and triangles),
 `scripts/exp.mjs` (one car, one camera, a paint), `scripts/stage.mjs` (the garage stage), `scripts/geo.mjs` (the
 geometry census), `scripts/box.py` (box statistics), `scripts/pair.py` (labelled before/after pairs).
+
+## Review and repair
+
+The review (one reviewer, 2026-12-16) did not ship the round: one must-fix, nothing to drop, seven notes. This is the
+one repair round, run 2026-12-16 from 10:54 PT, on the same branch. The final build is now
+`/home/user/cars-free2-final/top-speed-ultra.html` (md5 `cb459c021d3ee5d2328f8d8c473e33c7`, overwriting the reviewed
+build `31e13f73…`, which is kept for comparison at `/home/user/cars-free2-repair/fixer-final.html`).
+
+### Must-fix: the near-eye paint terms follow the driver's cameras, not any camera within 5.5 m
+
+- **What was wrong.** Item 1's sky term (the Vela E's factory white) switched on for any camera 3.5 to 5.5 m from the
+  car by day. Photo Mode's Distance slider reaches 2 m, so a player's close shot turned the Vela E's near fender, door
+  and bumper into a grey chrome mirror of the sound walls (and blacked out the door-mirror pod); the garage stage, the
+  Pursuit rear view, the desktop's live mirrors and the on-foot lots' parked car were under the same gate. Item 7's
+  night lift used the same gate (the review's note: the GT self-lit red in Photo Mode at night).
+- **Fix.** A shared uniform, `EYE` in `src/preview/car-mats.ts` (0 by default), multiplies both near-eye terms (`o.sky`
+  and its bloom share, `o.night`). `src/game/Game.ts` sets it to 1 just before the main view's render, and only when
+  that view is the seat (driver's seat or free look) or the hood camera, not the intro's outside shots, the look back
+  or a venue crossing, and back to 0 right after it. Photo Mode's view is the chase's, so it stays 0; the garage stage
+  and the showroom stills draw before the main view and the Pursuit rear view after it, so they stay 0; the on-foot
+  lots never set it. A live mirror (desktop High and Ultra) draws inside the main render, so `src/preview/car-mirror.ts`
+  sets it to 0 for its own render and puts it back.
+- **Proof: Photo Mode is START again** (`pair-r1-photo-mode-gate.jpg`; Ultra, phone 390x844 DPR 2, the reviewer's
+  `photo.mjs`, I-405 North 45 %, the wheel left; START and repair shot in this repair, the reviewed build's frames are the
+  reviewer's from the same script and pose). Box mean RGB and lightness p5, START / reviewed / repair:
+  - Vela E by day at 3.5 m, front fender (20,640)-(160,760): (219,222,224) p5 150.7 / (188,195,198) p5 78.1 /
+    (218,222,224) p5 148.3. Door (440,710)-(570,830): (218,220,218) / (204,206,204) / (220,222,220). The 5 m frame
+    the same way: white, no chrome. What still differs from START is item 4's blue caliper ring on the wheel and thin
+    lines along the body's edges (the frames are not pixel-exact from one run to the next).
+  - Rossini GT at night at 3.5 m, door (300,700)-(560,900): (14,1,1) / (35,1,1) / (14,1,1).
+- **Proof: the driver's cameras keep round 2's look** (`pair-r1-driver-cams-kept.jpg`; START, the reviewed build and the
+  repair, all three shot in this repair with the same `rshoot.mjs` commands: `batch.sh` for START and the repair,
+  `drive.sh` for the reviewed build). The Vela E's hood box by
+  day (60,1250)-(720,1480): START (237,239,240) L p5-p95 237.6-240.6; reviewed and repair both (217,222,225) L
+  212.2-227.3. (Round 2's figure above, (211,218,222), which the reviewer matched, came from runs that shot other views before
+  the hood; the world's streaming differs with the order.) The Vela E's seat view, wheel left: the repair against the reviewed build
+  differs by the film grain only (mean 1.2 levels, 0.05 % of pixels over 8). The GT's hood at night, the night lift:
+  START (12,2,1), reviewed (50,2,2), repair (50,2,2).
+- **Desktop mirrors.** A desktop seat frame (1440x900, Ultra, the Vela E by day; START, and the repair built with the
+  cam-cover trial below, which does not touch the Vela E) shows the road in the door mirror, not the car's paint, so
+  at this pose the mirror's zeroing changes nothing visible; it keeps the terms out of a mirror whatever it sees. The bonnet in that frame carries the sky term, as round 2 meant.
+- **Cost.** No geometry, no meshes, no draw calls, no new materials or programs: one shared uniform in the two
+  programs that already carry the terms. Draw calls in this repair's frames, START / repair: Vela hood 454 / 454, seat
+  651 / 651, GT hood at night 470 / 470; Vela desktop seat 763 / 763.
+- **Files.** `src/preview/car-mats.ts`, `src/game/Game.ts`, `src/preview/car-mirror.ts`.
+
+### The review's notes
+
+- **The night lift takes the same gate (taken).** It is the same uniform, so Photo Mode at night is START again (above)
+  and the hood view keeps the lift.
+- **The hood camera at sunset and the cool day bonnet (left for the owner).** The base's x0.4 also dims the sun's
+  glint into the sun at sunset, and by day the bonnet sits at a cool blue-grey; the review asks the owner to judge.
+  Unchanged.
+- **The GT's and Folata's cam covers in iridescent exhaust steel (tried, not kept).** One line moved them to the
+  existing carbon key (`pair-r1-nit-camcovers-tried.jpg`, START / reviewed / tried, chase camera). They read neutral
+  grey at sunset instead of lilac and as grey streaks at night. But in the same script the Folata's Retro Low chase
+  drew 397 calls against 396 for both START and the reviewed build, and frame triangles rose (GT Retro chase +244,
+  Folata +1,122, GT Ultra night chase +244): not a safe one-line fix under the no-new-Retro-draw-calls rule, so it was
+  reverted. Next round: choose the covers' key (carbon with the call explained, or the existing dark key) and shoot it.
+- **README accuracy (fixed above).** The commits ran 07:51 to 10:19 PT; pair-6's START frame was taken at another
+  moment of the run.
+- **Frame triangles next to the census (added above, under Budgets).** The Tempesta's fall is reported, not traced.
+- **Tests the brief lists that neither round ran in full.** Perf was not run in either round. The review ran the
+  scarlatta group (14/14) and the phone "Founder Edition card" check (2/2) on the reviewed build; this repair did not
+  rerun them (the repair's uniform is 0 while the garage stage and the reveal draw).
+- **The store's cl10 wheel hooks.** Unchanged: once the three store `cl10` wheel setups are wired, they will show item
+  4's machined chamfers. The owner should hear this before they are wired.
+
+### Tests (repair)
+
+Run 2026-12-16 from 11:19 to 11:43 PT in `top-speed-ultra/` of this worktree, on the final build
+`/home/user/cars-free2-final/top-speed-ultra.html` (md5 `cb459c021d3ee5d2328f8d8c473e33c7`, built from `6724fca83`;
+the same bytes as the build every repair frame above was shot on).
+
+- `npx tsc --noEmit -p tsconfig.game.json`: exit 0.
+- `GAME_HTML=<final> node tests/regression.mjs --only=render,boot` (11:19 to 11:36 PT): `60/61 passed. Failed: blocky
+  arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline):
+  [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]`, the known failure that START and the reviewed build
+  have word for word (round 2's tests above).
+- `GAME_HTML=<final> node tests/regression.mjs --only=phone '--check=garage|steering wheel|forearms|hood from the seat'`
+  (11:36 to 11:40 PT): `7/7 passed`; the hood from the seat reads "bonnet 3.6% of the frame (floor 1.4%), 81 rows, from
+  39.4% down", as on START and the reviewed build.
+- `GAME_HTML=<final> node tests/regression.mjs --only=phone '--check=GPU memory budget'` (11:41 to 11:43 PT): `2/2
+  passed`: Retro Low 102.2 MB; round 1 switch peak 273.5 MB; round 2 switch peak 273.7 MB; budget 350 MB.
+- No check failed on timing, so nothing was rerun alone. No page errors in any repair run (every Photo Mode log and
+  every frame report's error list is empty).
+
+The repair's scripts are in `scripts/review-repair/`: `photo.mjs` and `rshoot.mjs` (the reviewer's, `rshoot.mjs` with
+`--desktop`), `batch.sh` (Photo Mode and the driver's cameras, START and repair), `drive.sh` (the driver's cameras for
+the reviewed build), `lids.sh` (the cam-cover trial) and `tests.sh`. They write to `/home/user/cars-free2-repair/`.
