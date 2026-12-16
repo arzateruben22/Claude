@@ -428,6 +428,10 @@
         <span class="hint" id="prGymHint">Best matches start here. Only you see it. <button type="button" class="link-btn" id="prGymRemove" hidden>Remove</button></span></div>
       <div class="pr-row"><span class="pr-head"><b id="prTimesHead">Usual times</b><span class="pr-saved" id="prTimesSaved" role="status"></span></span>
         <div class="fr-times" id="prTimes" role="group" aria-labelledby="prTimesHead"></div></div>
+      <div class="pr-row"><label class="switch-row" id="prAlertsRow"><span><span class="pr-head"><b>Tell me about new sessions at my gym</b><span class="pr-saved" id="prAlertsSaved" role="status"></span></span><span class="hint" id="prAlertsHint">At most one a day per gym. Shows in your Sessions tab.</span></span><input type="checkbox" class="switch" id="prAlerts" aria-describedby="prAlertsHint"></label></div>
+      <div class="pr-row" id="prQuietRow" hidden><span class="pr-head"><b id="prQuietHead">Quiet hours</b><span class="pr-saved" id="prQuietSaved" role="status"></span></span>
+        <div class="pr-quiet" role="group" aria-labelledby="prQuietHead"><label class="pr-quiet-at"><span>From</span><select class="field" id="prQuietFrom"></select></label><label class="pr-quiet-at"><span>To</span><select class="field" id="prQuietTo"></select></label></div>
+        <span class="hint">Emails about new requests, asks and posts wait until these end. Changes to a session you're locked into still arrive.</span></div>
       <div class="pr-row"><span class="pr-head"><b id="prAsksHead">Who can ask me to train</b><span class="pr-saved" id="prAsksSaved" role="status"></span></span>
         <div class="seg seg-sm" id="prAsks" role="radiogroup" aria-labelledby="prAsksHead"></div></div>
       <p class="form-error" id="trainError" role="alert"></p>
@@ -461,6 +465,7 @@
       <h2 class="h2" id="frTitle0" tabindex="-1">Where do you train?</h2>
       <p class="small muted" id="frGymHint">We'll show you people at your gym first. Only you see this.</p>
       <button type="button" class="field gp-open gp-field" id="frGym" aria-haspopup="dialog" aria-describedby="frGymHint"><span class="gp-open-text"><span class="gp-label" id="frGymName">Pick your gym</span><span class="gp-open-sub" id="frGymSub">Search by name, brand or city</span></span><span class="gp-change">Change</span></button>
+      <label class="switch-row fr-alerts"><span><b>Tell me when someone posts here</b><span class="hint" id="frAlertsHint">At most one a day. Shows in your Sessions tab.</span></span><input type="checkbox" class="switch" id="frAlerts" aria-describedby="frAlertsHint"></label>
     </section>
     <section class="fr-step" data-fr="1" hidden>
       <h2 class="h2" id="frTitle1" tabindex="-1">When do you usually train?</h2>

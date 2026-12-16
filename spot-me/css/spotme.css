@@ -1421,6 +1421,13 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .pr-row .hint .link-btn { min-height: 44px; display: inline-flex; align-items: center; margin-left: 4px; }
 .seg > [aria-checked="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 #prAsks > * { min-height: 44px; }
+/* alerts and quiet hours (LK8): the switch waits for a home gym; quiet hours show only once the server can email */
+.switch:disabled { opacity: .45; cursor: not-allowed; }
+.switch-row:has(.switch:disabled) { cursor: default; }
+.fr-alerts { margin-top: 4px; }
+.pr-quiet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pr-quiet-at { display: grid; gap: 4px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.pr-quiet-at .field { font-size: 16px; min-height: 44px; width: 100%; }
 .fr-time:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 /* a skipped first-run step keeps readable text (contrast); the dashed dot says it was skipped */
 .fr-top .st.is-skip .st-label { opacity: 1; color: hsl(var(--muted-foreground)); }

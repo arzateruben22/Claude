@@ -637,4 +637,35 @@ await test("C22 (demo) review answers can_keep: true after training, false once 
   assert.equal((await api.review(dev.id, "h2", { outcome: "good", tags: [], note: "" })).can_keep, false, "Dev is already my partner");
 });
 
+
+/* ── alerts (LK8) ── */
+await test("LS e2e (LK8) GC Δ L18 alerts on with a sample home gym: Kai posts there a moment later and Recently says New at …; once a day; a real home gym saves and says samples only post at sample gyms", async () => {
+  await fresh(); await settled();
+  let r = await api.saveProfile({ home_gym_id: "s0002", home_gym: "", alerts_on: true });
+  assert.equal(r.me.alerts_on, true); assert.equal(r.note, undefined);
+  assert.deepEqual([r.me.quiet_start, r.me.quiet_end, r.me.mail], [1320, 420, false], "the demo sends no email: quiet hours stay hidden");
+  await wait(150); await api.board();
+  const ls1 = await lines();
+  assert.ok(ls1.some((l) => /^New at Sample Fitness · Demo City: Kai M\. · Upper · Tomorrow 6:00 PM/.test(l)), ls1.join(" | "));
+  const kai = (await api.board()).sessions.find((s) => s.host.id === "h8");
+  assert.ok(kai && kai.gym_id === "s0002" && kai.level === "intermediate", "his post is on the board, at my gym and level");
+  // off and on again the same day: no second post, no second line
+  await api.saveProfile({ alerts_on: false }); await api.saveProfile({ alerts_on: true });
+  await wait(150); await api.board();
+  assert.equal((await lines()).filter((l) => /^New at /.test(l)).length, 1, "one a day per gym");
+  await assert.rejects(api.saveProfile({ quiet_start: 1500 }), /Pick a time for quiet hours\./);
+  // a real gym: the switch saves, nobody posts
+  await fresh(); await settled();
+  r = await api.saveProfile({ home_gym_id: "g0050", home_gym: "", alerts_on: true });   // a real listed gym
+  assert.deepEqual([r.me.alerts_on, r.me.home_gym_key], [true, "id:g0050"]);
+  assert.equal(r.note, "Sample members only post at sample gyms in the demo.");
+  await wait(150); await api.board();
+  assert.ok(!(await lines()).some((l) => /^New at /.test(l)));
+  // quiet hours save when the page shows them (a test flag stands in for a server with email)
+  ls.set("spotme.demo.mail", "1");
+  r = await api.saveProfile({ quiet_start: 1380, quiet_end: 360 });
+  assert.deepEqual([r.me.quiet_start, r.me.quiet_end, r.me.mail], [1380, 360, true]);
+  ls.delete("spotme.demo.mail");
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

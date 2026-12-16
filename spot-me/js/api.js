@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK, wantsAlert } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -652,7 +652,10 @@ const showsUpOf = (db, id) => showsUp(relyOf(db, id));
 const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, ...m } = me; const r = db ? relyOf(db, me.id) : null;
   return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
     shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0,
-    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at }; };
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at,
+    // alerts (LK8): the demo sends no email, so mail is off (quiet hours stay hidden) unless a test turns spotme.demo.mail on
+    alerts_on: me.alerts_on === true, quiet_start: Number.isInteger(me.quiet_start) ? me.quiet_start : 1320, quiet_end: Number.isInteger(me.quiet_end) ? me.quiet_end : 420,
+    mail: store.get("spotme.demo.mail") === 1 || store.get("spotme.demo.mail") === "1" }; };
 /* Best matches (SPEC 4.5): the server's matchScore / matchReason on the same view, from my settings and my partners only */
 function withMatch(db, views) {
   const me = db.me; if (!me) return views;
@@ -974,6 +977,7 @@ function runAutos(db, now = Date.now()) {
   if (due.length) { db.autos = db.autos.filter((a) => a.at > now); changed = true; }
   for (const a of due) {
     if (a.ask_id || a.do === "ask_in") { if (db.me) askAuto(db, a); continue; }
+    if (a.do === "gym_post") { if (db.me) gymPost(db, a.at); continue; }
     if (a.do === "keep_back") {
       // a sample keeps me back (GC 7): my offer, still waiting, becomes a partnership, and I'm told as the server would
       const l = db.me && linkOf(db, "me", a.who);
@@ -1035,6 +1039,24 @@ function askAuto(db, a) {
     tellDemo(db, "ask_answer", r, null, { me: a.who, ask: before, code: "another_time", back: true }, a.at);
     if (r.code === "ok") { const at = a.at + demoDelay(); (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_back", who: a.who, ask_id: row.id }); nextDue = Math.min(nextDue, at); }
   }
+}
+/* The demo's alert (LK8): Kai, a sample member who posts only for this, puts up a session at my sample home gym (tomorrow
+   at 6:00 PM, at my level) through the same lift_post a real post runs, and I'm told the way the cron tells a member whose
+   alerts are on (gym_new, one a day per gym). */
+const ALERT_HOST = "h8";
+function gymPost(db, at) {
+  const me = db.me, g = me && me.alerts_on && SAMPLE_GYMS.find((x) => x.id === me.home_gym_id);
+  if (!g) return;
+  db.members[ALERT_HOST] ||= { id: ALERT_HOST, name: "Kai Morgan", level: "intermediate", sex: "male", stats: { unit: "kg", height_cm: 180, weight_kg: 80, bench: 95, squat: 125, deadlift: 160 }, contact: "", sex_boards: true };
+  const day = addDays(todayIn(TZ, at), 1), T = instantIn(day, 18 * 60, TZ);
+  const st = lockStore(db);
+  st.newId = () => "gp-" + (db.seq = (db.seq | 0) + 1);
+  const r = liftPost(st, ALERT_HOST, { level: me.level || "intermediate", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id, date: day, start_min: 18 * 60, tz: TZ,
+    starts_at: T.toISOString(), focus: "Upper", partners_wanted: 2, note: "Sample: bench and rows, then arms. Spotter welcome.", open_to: "everyone" }, lockRules(), at);
+  if (!r.id) return;
+  const s = db.sessions.find((x) => x.id === r.id);
+  Object.assign(s, { sample: true, host: db.members[ALERT_HOST] });
+  if (wantsAlert({ ...me, id: "me" }, s)) tellDemo(db, "alert", { code: "ok" }, s, { to: [{ id: "me", tz: TZ }] }, at);
 }
 /** Where a sample person asks me: my home gym when it's a sample gym, else the first sample gym (never a real place, C18). */
 function samplePlaceFor(db) {
@@ -1177,9 +1199,9 @@ const demoApi = {
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
     return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: withMatch(db, db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me))), typed };
   },
-  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id, usual_times, asks_from, tz, onboarded }) {
+  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id, usual_times, asks_from, tz, onboarded, alerts_on, quiet_start, quiet_end }) {
     // my training settings: the server's checkPrefs, before anything else is saved (a bad value refuses the whole save)
-    const pref = checkPrefs({ usual_times, asks_from, tz, onboarded }); if (!pref.ok) fail(pref.reason);
+    const pref = checkPrefs({ usual_times, asks_from, tz, onboarded, alerts_on, quiet_start, quiet_end }); if (!pref.ok) fail(pref.reason);
     // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
     const homeSent = home_gym !== undefined || home_gym_id !== undefined;
     const clearHome = homeSent && !String(home_gym ?? "").trim() && !home_gym_id;
@@ -1216,8 +1238,17 @@ const demoApi = {
     if (pv.asks_from) me.asks_from = pv.asks_from;
     if (pv.tz) me.tz = pv.tz;
     if (pv.onboarded && !me.onboarded_at) me.onboarded_at = new Date().toISOString();   // once: the first run never opens again
+    // alerts (LK8): when they go on (or my gym changes with them on) and my home gym is a sample gym, a sample member posts
+    // there a moment later and the alert arrives as the cron would send it. A real gym gets no sample posts (GC Δ L18)
+    const before = { on: me.alerts_on === true, key: me.home_gym_key || "" };
+    for (const k of ["alerts_on", "quiet_start", "quiet_end"]) if (pv[k] !== undefined) me[k] = pv[k];
+    let note = "";
+    if (me.alerts_on && (!before.on || before.key !== (me.home_gym_key || "")) && me.home_gym_key) {
+      if (SAMPLE_GYMS.some((g) => g.id === me.home_gym_id)) addAuto(db, "gym_post", ALERT_HOST, null, 1.4);
+      else note = "Sample members only post at sample gyms in the demo.";
+    }
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
-    saveDemo(db); return { me: meOut(me, db) };
+    saveDemo(db); return note ? { me: meOut(me, db), note } : { me: meOut(me, db) };
   },
   async pulse(input = {}) {
     const c = checkPresence(input); if (!c.ok) fail(c.reason);
