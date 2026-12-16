@@ -1587,3 +1587,13 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .gph-acts .link-btn, .gph-acts .btn { min-height: 44px; }
 .gph-input { position: fixed; left: -10px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .mod-photo { display: block; max-width: 160px; max-height: 213px; object-fit: cover; border-radius: 10px; }
+
+/* QC: 44px hit areas that leave the layout as it was. Text links get vertical padding and the same negative margin (their
+   line keeps its height); the Feed tabs (40px pills inside a 3px-padded track) get an invisible box 2px taller each way. */
+:where(.who):not(.lk-title .who, .rq-who .who), .w-open, .wm-title .w-open, .confirm-list .link-btn[data-wact=open], .bubble .link-btn[data-report-msg] {
+  display: inline-block; --hit: max(0px, calc((44px - 1lh) / 2)); padding-block: var(--hit); margin-block: calc(var(--hit) * -1);
+}
+:where(.who):not(.lk-title .who, .rq-who .who):focus-visible, .wm-title .w-open:focus-visible, .w-open:focus-visible { outline-offset: calc(var(--hit) * -1 + 2px); }
+.bubble .link-btn[data-report-msg] { font-size: 13px; line-height: 1.3; padding-inline: 4px; margin-inline: -4px; }
+.seg:not(.seg-sm) > * { position: relative; }
+.seg:not(.seg-sm) > *::after { content: ""; position: absolute; inset: -2px 0; }
