@@ -1217,6 +1217,22 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   lot outside Vega & Vinnie's: on foot (the bar page's lot) and from the car (the Anaheim street lot), day and night,
   Retro Low and Ultra. Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`.
 
+### 2026-12-16 (~5:30 AM PT) · the house feature, one house near Diamond Boulevard; chests and gems (rule change)
+- Verbatim: "And start working on the house feature now but let's just stick with one house and make it near diamond
+  boulevard - the goal should having users be very engaged and have more than driving and the social interaction to
+  look forward too. They should want to seek progress and want to hit a goal of having something that's hard to attain
+  and well make there be loot boxes to incorporate a clash of clans and / or clash royale style type of play where
+  buying gems isn't necessary for getting to the top but it helps with unlocking features or greater chances of
+  unlocking cards / features, etc."
+- **Rule change (the owner's):** this replaces "No random paid rewards (no loot boxes), no premium currency" (owner,
+  2026-10-16) for the house's progression. Kept: never sell power (nothing that changes how a car drives or scores),
+  never sell credits (gems never become cash), store test mode until the owner says live, purchases 13+, nothing sold
+  before it exists. Required with it (platform and law, not choices): odds shown before every chest purchase (App Store
+  guideline 3.1.1), gems through Apple in-app purchase in the iPhone app, the real-money cost shown beside gem prices,
+  paid chests off where the law bans them, the top reachable free. Exact design: `PROJECT_OC_HOUSE.md` (Fable-designed).
+- The house: one home, the Orangewood Studio (`src/game/homes.ts`, ~620 m from Diamond Boulevard), made a place you
+  drive to, park and walk into, which grows as you level it. Brief `owner-refs/briefs/house-2026-12-16.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

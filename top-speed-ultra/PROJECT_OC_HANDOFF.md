@@ -9,6 +9,14 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
 
+## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
+
+Brief `owner-refs/briefs/house-2026-12-16.md`; rule change in CLAUDE.md and DECISIONS. Fable-class core (business-rule
+design: the economy, chests, gems, compliance) dispatched to `fable` agents from this session; the routine build on Opus.
+Workflow run started ~5:40 AM PT (see PROGRESS when done): three independent designs → judge and synthesis →
+`PROJECT_OC_HOUSE.md` → economy core on `claude/house-core-2026-12-16` (Fable review) → the house venue on
+`claude/house-venue-2026-12-16` (review) → one repair round each. Fable prompt (also in the Fable queue) below.
+
 ## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
 
 "Keep rendering the outside parking lot for Vega and vinnies too." Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`
@@ -969,6 +977,17 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ## Fable queue (hard items waiting for an overnight session)
 
 - **Smoothness architecture (2026-12-15):** see "Smoothness everywhere" near the top for the full Fable prompt.
+
+### Fable prompt: the house's economy, chests and gems (queued 2026-12-16 ~5:40 AM PT; being run from the main session)
+
+> Design the house's progression and economy for OC Ultra (brief `owner-refs/briefs/house-2026-12-16.md`; the owner's
+> words and the rule change in `owner-refs/DECISIONS.md` 2026-12-16; CLAUDE.md's store rules as updated;
+> `PROJECT_OC_MONETIZATION.md`; `src/game/progress.ts`, `profile.ts`, `homes.ts`, `src/store/`). One house near Diamond
+> Boulevard that grows by levels; cards and collections; chests earned free and bought with gems; gems that speed up
+> and improve odds but never sell power or credits; a hard-to-attain top reachable free; odds disclosure, Apple IAP,
+> real-money cost beside gem prices, regional switches, 13+, honest claims. Verify every legal/platform claim with a
+> source. Output `PROJECT_OC_HOUSE.md` (numbers, odds tables, the free path's pace simulated, data model, build slices,
+> tests). Proof: a free-path simulation table; a compliance table with sources. Log in PROGRESS.
 
 ### Fable prompt: the Founder Edition reveal's multisampled pass (queued 2026-12-16 ~4:45 AM PT, cars pass)
 
