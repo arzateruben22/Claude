@@ -316,7 +316,7 @@ alter table lift_sessions add constraint lift_sessions_focus_check check (focus 
 alter table lift_sessions drop constraint if exists lift_sessions_partners_wanted_check;
 alter table lift_sessions add constraint lift_sessions_partners_wanted_check check (partners_wanted between 1 and 12);
 alter table lift_reports drop constraint if exists lift_reports_subject_type_check;
-alter table lift_reports add constraint lift_reports_subject_type_check check (subject_type in ('session', 'lifter', 'workout', 'comment', 'message'));
+alter table lift_reports add constraint lift_reports_subject_type_check check (subject_type in ('session', 'lifter', 'workout', 'comment', 'message', 'photo'));
 -- names made from an email before the fix (scan #0): the old fallback was the address's local part, cut to 40 characters.
 -- Those members become "Member" and are asked for a name before they join, connect or message. Runs once in effect:
 -- after it, no name equals its email's local part unless a member typed it in themselves since (then it asks again).
@@ -583,6 +583,48 @@ alter table lift_asks        enable row level security;
 alter table lift_notices     enable row level security;
 alter table lift_blocks      enable row level security;
 revoke all on lift_blocks from anon, authenticated;
+
+-- ── gym photos (slice PHOTO): a portfolio of up to 12 photos, taken in the app at the gym the member's At the gym status
+-- shows. Only the spotme function writes it (photo_add, photo_delete), and the cron (screening a pending photo again).
+-- place and stamp are the server's ("Chuze · Fullerton · 12/15/2026 · 6:37 AM", the gym's time zone, server time); the
+-- page never sends them. status: pending (in the private quarantine bucket, waiting for the screen), live (passed, copied
+-- to the photos bucket), refused (the image deleted; the row stays for the 24-hour counts). deleted_at: the owner deleted
+-- it (the image goes at once; the row keeps the day's count honest). hidden_at: three reports, or a moderator. ──
+create table if not exists lift_photos (
+  id           uuid primary key default gen_random_uuid(),
+  lifter_id    uuid not null references lifters (id) on delete cascade,
+  gym_id       text not null check (gym_id ~ '^g[0-9a-z]{4}$'),
+  place        text not null check (length(place) between 1 and 80),
+  stamp        text not null check (length(stamp) between 1 and 120),
+  taken_at     timestamptz not null default now(),
+  path         text not null check (length(path) <= 120),
+  bytes        int not null default 0 check (bytes between 0 and 2000000),
+  w            int check (w between 1 and 4096),
+  h            int check (h between 1 and 4096),
+  status       text not null default 'pending' check (status in ('pending', 'live', 'refused')),
+  verdict      text not null default '' check (length(verdict) <= 80),
+  tries        int not null default 0,
+  screened_at  timestamptz,
+  hidden_at    timestamptz,
+  deleted_at   timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index if not exists lift_photos_owner on lift_photos (lifter_id, created_at desc);
+create index if not exists lift_photos_pending on lift_photos (created_at) where status = 'pending';
+alter table lift_photos enable row level security;
+revoke all on lift_photos from anon, authenticated;
+
+-- The two buckets, both private: no storage policy names them, so only the service role (the edge functions) can read or
+-- write; members get signed links that last an hour. JPEG only, under 1 MB. Supabase only: a plain Postgres has no
+-- storage schema, and this block then does nothing.
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('photos-quarantine', 'photos-quarantine', false, 1000000, array['image/jpeg']),
+             ('photos', 'photos', false, 1000000, array['image/jpeg'])
+      on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+  end if;
+end $$;
 
 -- ── the writes that must not race ──
 drop function if exists lift_post(uuid, jsonb);

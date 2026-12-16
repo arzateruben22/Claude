@@ -593,4 +593,53 @@ await test("MOOD feed: a workout's author carries their mood under a day old; nu
   db.tables.request_log = [];
 });
 
+await test("PHOTO report: a shown photo of another member's; three reports hide it; moderators see it with its stamp and image; Dismiss puts it back; a ban reaches its owner", async () => {
+  db.tables.request_log = [];
+  const P = "abababab-abab-4bab-8bab-abababababab", path = `${C}/${P}.jpg`;
+  const row = { id: P, lifter_id: C, gym_id: "g00pb", place: "EoS Fitness · Anaheim", stamp: "EoS Fitness · Anaheim · 12/15/2026 · 6:37 AM", taken_at: "2026-12-15T14:37:00Z", path, status: "live", hidden_at: null, deleted_at: null };
+  (db.tables.lift_photos ??= []).push(row);
+  await db.storage.from("photos").upload(path, new Uint8Array([0xff, 0xd8]));
+  const D2 = "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2", E2 = "e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e2e2";
+  users["tok-d2"] = { id: D2, email: "d2@example.com", user_metadata: { name: "Dana Two" } };
+  users["tok-e2"] = { id: E2, email: "e2@example.com", user_metadata: { name: "Eli Two" } };
+  db.tables.lifters.push(L(D2, "d2@example.com", "Dana Two"), L(E2, "e2@example.com", "Eli Two"));
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-c")).status, 404, "not my own");
+  (db.tables.lift_blocks ??= []).push({ blocker_id: C, blocked_id: D2, created_at: new Date().toISOString() });
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-d2")).status, 404, "a blocked pair can't see it to report it");
+  db.tables.lift_blocks = db.tables.lift_blocks.filter((x) => x.blocker_id !== C);
+  const H2 = "a3a3a3a3-a3a3-4a3a-8a3a-a3a3a3a3a3a3", I2 = "a4a4a4a4-a4a4-4a4a-8a4a-a4a4a4a4a4a4";
+  users["tok-h2"] = { id: H2, email: "h2@example.com", user_metadata: { name: "Hu Two" } };
+  users["tok-i2"] = { id: I2, email: "i2@example.com", user_metadata: { name: "Ida Two" } };
+  db.tables.lifters.push(L(H2, "h2@example.com", "Hu Two"), L(I2, "i2@example.com", "Ida Two"));
+  for (const tok of ["tok-h2", "tok-i2"]) assert.equal((await call("report", { kind: "photo", id: P, reason: "Unsafe or harassing" }, tok)).status, 200);
+  assert.equal(row.hidden_at, null, "two reports don't hide it");
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Unsafe or harassing" }, "tok-d2")).status, 200);
+  assert.ok(row.hidden_at, "three hide it");
+  assert.equal((await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-e2")).status, 404, "hidden: nothing to report");
+  const item = (await call("mod_reports", {}, "tok-m")).reports.find((r) => r.kind === "photo");
+  assert.equal(item.subject.label, "Photo"); assert.equal(item.subject.body, row.stamp); assert.match(item.subject.photo, /\/sign\/photos\//);
+  assert.equal(item.subject.member.id, C); assert.equal(item.count, 3); assert.equal(item.subject.hidden, true);
+  assert.equal((await call("mod_resolve", { id: item.id, outcome: "dismissed" }, "tok-m")).status, 200);
+  assert.equal(row.hidden_at, null, "Dismiss puts it back");
+  await call("report", { kind: "photo", id: P, reason: "Something else" }, "tok-e2");
+  const again = (await call("mod_reports", {}, "tok-m")).reports.find((r) => r.kind === "photo");
+  await call("mod_resolve", { id: again.id, outcome: "actioned", hide: true, ban: true }, "tok-m");
+  assert.ok(row.hidden_at); assert.ok(db.tables.lifters.find((l) => l.id === C).banned_at, "the ban reached the photo's owner");
+  db.tables.lifters.find((l) => l.id === C).banned_at = null;
+  db.tables.lift_reports = db.tables.lift_reports.filter((x) => x.subject_type !== "photo");
+  db.tables.request_log = [];
+});
+
+await test("PHOTO delete_account takes the member's photo images from storage (storage doesn't cascade)", async () => {
+  const F2 = "f9f9f9f9-f9f9-4f9f-8f9f-f9f9f9f9f9f9";
+  users["tok-f2"] = { id: F2, email: "f2@example.com", user_metadata: { name: "Fay Two" } };
+  db.tables.lifters.push(L(F2, "f2@example.com", "Fay Two"));
+  db.tables.lift_photos.push({ id: "f9000000-0000-4000-8000-000000000001", lifter_id: F2, path: `${F2}/a.jpg`, status: "live" }, { id: "f9000000-0000-4000-8000-000000000002", lifter_id: F2, path: `${F2}/b.jpg`, status: "pending" });
+  await db.storage.from("photos").upload(`${F2}/a.jpg`, new Uint8Array([1]));
+  await db.storage.from("photos-quarantine").upload(`${F2}/b.jpg`, new Uint8Array([1]));
+  assert.equal((await call("delete_account", {}, "tok-f2")).status, 200);
+  assert.equal(db.buckets.photos.has(`${F2}/a.jpg`), false); assert.equal(db.buckets["photos-quarantine"].has(`${F2}/b.jpg`), false);
+  assert.equal(db.tables.lift_photos.filter((p) => p.lifter_id === F2).length, 0);
+});
+
 console.log(`train: ${passed} tests passed`);

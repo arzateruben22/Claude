@@ -49,7 +49,7 @@ await test("LS7.3#1 schema.sql runs twice on an empty database", async () => {
   await db.exec(schema);
   await db.exec(schema);
   const t = (await rows(db, "select count(*)::int as n from pg_tables where schemaname = 'public'"))[0].n;
-  assert.equal(t, 20, "15 tables, then session_checkins, session_late, lift_asks, lift_notices, lift_blocks (LK2a)");
+  assert.equal(t, 21, "15 tables, then session_checkins, session_late, lift_asks, lift_notices, lift_blocks (LK2a), lift_photos (PHOTO)");
 });
 
 await test("LS7.3#4 privileges and RLS: every table has row level security; the API roles can't run the lift_ functions", async () => {
@@ -1410,6 +1410,24 @@ await test("MOOD lifters.mood: under 30 characters counted as code points (29 em
   assert.ok(await refused(pg, "update lifters set mood = $1 where id = $2", ["two\nlines", id]), "a line break refused");
   const [{ n }] = await rows(pg, "select count(*)::int as n from information_schema.columns where table_name = 'lifters' and column_name in ('mood', 'mood_at')");
   assert.equal(n, 2);
+});
+
+await test("PHOTO lift_photos: a listed gym id, a status of three, the stamp's length; photo reports; RLS on; re-runnable", async () => {
+  const pg = await fresh(); await pg.exec(schema); await pg.exec(schema);
+  const id = await member(pg);
+  const add = (o = {}) => pg.query("insert into lift_photos (lifter_id, gym_id, place, stamp, path, status) values ($1, $2, $3, $4, $5, $6)",
+    [id, o.gym ?? "g0abc", "Chuze · Fullerton", o.stamp ?? "Chuze · Fullerton · 12/15/2026 · 6:37 AM", `${id}/x.jpg`, o.status ?? "pending"]);
+  await add(); await add({ status: "live" }); await add({ status: "refused" });
+  assert.ok(await refused(pg, "insert into lift_photos (lifter_id, gym_id, place, stamp, path) values ($1, 's0001', 'a', 'b', 'c')", [id]), "a sample gym id refused");
+  assert.ok(await refused(pg, "insert into lift_photos (lifter_id, gym_id, place, stamp, path, status) values ($1, 'g0abc', 'a', 'b', 'c', 'shown')", [id]), "an unknown status refused");
+  assert.ok(await refused(pg, "insert into lift_photos (lifter_id, gym_id, place, stamp, path) values ($1, 'g0abc', 'a', $2, 'c')", [id, "x".repeat(121)]), "a long stamp refused");
+  const [{ rls }] = await rows(pg, "select relrowsecurity as rls from pg_class where relname = 'lift_photos'");
+  assert.equal(rls, true);
+  const [{ pid }] = await rows(pg, "select id as pid from lift_photos limit 1");
+  await pg.query("insert into lift_reports (reporter_id, subject_type, subject_id, reason) values ($1, 'photo', $2, 'Something else')", [id, pid]);
+  await pg.query("delete from lifters where id = $1", [id]);
+  const [{ n }] = await rows(pg, "select count(*)::int as n from lift_photos");
+  assert.equal(n, 0, "a member's photos go with them");
 });
 
 console.log(`sql: ${passed} checks passed`);

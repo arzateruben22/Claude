@@ -21,8 +21,10 @@
 //   8  purge       notices after 60 days; running-late notes and presence rows after 30 (lift_purge); session chat between
 //                  two people who didn't keep each other 30 days after the session (or a block, if later), never while a
 //                  report on one of those messages is open (GC 6)
+//   9  photos      gym photos still pending (the image screen couldn't answer at upload; slice PHOTO) are screened again,
+//                  20 a run, the oldest first; a refusal deletes the image and may pause the member's uploads (photos.ts)
 //
-// POST {} + x-cron-key: <CRON_KEY>  → { swept, alerted, reminded, reconciled, emailed, held, refreshed, keyed, flagged, purged }
+// POST {} + x-cron-key: <CRON_KEY>  → { swept, alerted, reminded, reconciled, emailed, held, refreshed, keyed, flagged, purged, screened }
 // Deploy:  supabase functions deploy spotme-reminders --no-verify-jwt
 // Secrets: CRON_KEY (24+ characters), REMIND_HOURS (optional), RESEND_API_KEY, FROM_EMAIL, SITE_URL
 
@@ -34,6 +36,7 @@ import { deliver, lift, lockedIds, mailOn, MAIL_COLS, peopleFacts, refreshRely, 
 import { ALERT, CHAT, LOCK, NOTICE_KINDS, noticesFor, requestOpen, shortName, wantsAlert } from "../_shared/levels.js";
 import gymsData from "../_shared/gyms-data.js";
 import { keyOf, makeIndex } from "../_shared/gyms.js";
+import { afterRefusal, screenPhoto } from "../_shared/photos.ts";
 
 let gymIndex: any = null;
 const gyms = () => (gymIndex ??= makeIndex(gymsData as any));
@@ -49,7 +52,7 @@ Deno.serve(async (req) => {
   if (g) return new Response(JSON.stringify({ reason: g.reason }), { status: g.status });
 
   const now = nowDate(), n = now.getTime();
-  const out = { swept: 0, alerted: 0, reminded: 0, reconciled: 0, emailed: 0, held: 0, refreshed: 0, keyed: 0, flagged: 0, purged: 0 };
+  const out = { swept: 0, alerted: 0, reminded: 0, reconciled: 0, emailed: 0, held: 0, refreshed: 0, keyed: 0, flagged: 0, purged: 0, screened: 0 };
   const sessionsById = async (ids: (string | null)[]) => {
     const list = [...new Set(ids.filter(Boolean))] as string[];
     const map: Record<string, any> = {};
@@ -219,6 +222,16 @@ Deno.serve(async (req) => {
   const pg = await lift(db, "lift_purge", {});
   if (pg) out.purged += (Number(pg.late) || 0) + (Number(pg.presence) || 0);
   out.purged += await purgeChats(db, n);
+
+  // 9 photos: the screen again for what it couldn't answer (never published unscreened)
+  const { data: waiting } = await db.from("lift_photos").select("*").eq("status", "pending").is("deleted_at", null)
+    .lt("created_at", new Date(n - 60000).toISOString()).order("created_at").limit(20);
+  for (const ph of waiting ?? []) {
+    const st = await screenPhoto(db, ph);
+    if (st === "pending") continue;
+    out.screened++;
+    if (st === "refused") await afterRefusal(db, ph.lifter_id, ph.id);
+  }
 
   return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } });
 });

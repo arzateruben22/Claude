@@ -18,6 +18,17 @@
 //                                                                                     characters, one line, no contact details); "" or null clears it.
 //                                                                                     20 an hour. Shown for 24 hours (moodLive): under the name on feed
 //                                                                                     cards, Online rows and the profile; never to a blocked pair
+// POST { action: "photos", id }                        → { photos }                 a member's gym photos (slice PHOTO): their own (pending and
+//                                                                                     hidden ones marked), or another's shown ones; signed in only;
+//                                                                                     404 for a blocked pair; none from a banned member
+// POST { action: "photo_add", gym_id, lat, lng, accuracy, image } → { photo, pending? }   good standing (slice PHOTO): only while my
+//                                                                                     At the gym status (lifter_presence) is at that listed gym, from a fix
+//                                                                                     within 250 m that is no rougher than 250 m (photoPlace); image: a
+//                                                                                     base64 JPEG, metadata stripped here (jpegClean). The stamp is this
+//                                                                                     server's clock in the gym's time zone. 12 kept, 6 a day, paused 24 h
+//                                                                                     after 3 refusals (photoLimits). Screened before it shows (photos.ts):
+//                                                                                     422 when refused, { pending: true } when the screen can't answer yet
+// POST { action: "photo_delete", id }                   → { ok }                     the owner: the image goes from both buckets at once
 // POST { action: "post", session }                      → { session }                member: one upcoming open session each;
 //                                                                                     session.gym_id (a listed gym) or session.gym (typed),
 //                                                                                     decided by placeFrom (_shared/gyms.js)
@@ -102,6 +113,8 @@ import { createFeedToken } from "../_shared/calendar.ts";
 import { keepFacts, lift, lockedIds, meView as sharedMeView, moodOut, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
+import { PHOTO, PHOTO_TEXT, jpegClean, photoLimits, photoPlace, photoStamp, stampPlace } from "../_shared/photo-rules.js";
+import { QUARANTINE, afterRefusal, dropImage, fromB64, photoLinks, photoView, screenPhoto } from "../_shared/photos.ts";
 
 // The gym directory (js/gyms-data.js's copy), indexed once per instance on the first write that needs it.
 let gymIndex: any = null;
@@ -636,6 +649,70 @@ async function handle(req: Request): Promise<Response> {
       if (Object.keys(patch).length) { await db.from("lifters").update(patch).eq("id", me.id); Object.assign(me, patch); }
       if (newPlace) await counted("place");
       return json({ me: meView() });
+    }
+
+    case "photos": {
+      // a member's gym photos (slice PHOTO): signed-in members only (a visitor sees none); a blocked pair, either way, is a
+      // member who isn't there; a banned member's are never shown to others
+      const no0 = await reading(); if (no0) return no0;
+      if (!UUID.test(String(body.id))) return say("That member isn't here.", 404);
+      if (!me) return json({ photos: [] });
+      if ((await blockedIds()).has(body.id)) return say(CHAT_GONE, 404);
+      const self = me.id === body.id;
+      const { data: who } = self ? { data: me } : await db.from("lifters").select("id, banned_at").eq("id", body.id).maybeSingle();
+      if (!who) return say("That member isn't here.", 404);
+      if (who.banned_at && !self) return json({ photos: [] });
+      let q = db.from("lift_photos").select("*").eq("lifter_id", body.id).is("deleted_at", null);
+      q = self ? q.in("status", ["pending", "live"]) : q.eq("status", "live").is("hidden_at", null);
+      const { data: rows } = await q.order("created_at", { ascending: false }).limit(PHOTO.max);
+      const links = await photoLinks(db, rows ?? []);
+      return json({ photos: (rows ?? []).map((r: any) => photoView(r, links.get(r.path) ?? "", self)) });
+    }
+
+    case "photo_add": {
+      // slice PHOTO: taken in the app, at the gym my status shows, checked here again from what the phone sent
+      const no = needGood() ?? needName() ?? await slow("photo", 30, 60); if (no) return no;
+      const gymId = String(body.gym_id ?? "");
+      const { data: pr } = await db.from("lifter_presence").select("hidden, gym_id, gym_until").eq("lifter_id", me.id).maybeSingle();
+      if (!pr || pr.hidden || !pr.gym_until || Date.parse(pr.gym_until) <= nowMs() || !pr.gym_id) return say(PHOTO_TEXT.notAtGym, 409);
+      if (pr.gym_id !== gymId) return say(PHOTO_TEXT.wrongGym, 409);
+      const g = gyms().all.get(gymId);
+      if (!g || g.closed) return say(PHOTO_TEXT.noPlace, 409);
+      const at = photoPlace({ lat: g.lat, lng: g.lng, label: g.label }, { lat: body.lat, lng: body.lng, accuracy: body.accuracy });
+      if (!at.ok) return say(at.reason, at.code === "far" ? 403 : 400);
+      // the limits: 12 kept, 6 uploads in 24 hours (deleted and refused ones count), paused after 3 refusals
+      const since = new Date(nowMs() - PHOTO.windowHours * 36e5).toISOString();
+      const { data: recent } = await db.from("lift_photos").select("status, created_at, screened_at").eq("lifter_id", me.id).gte("created_at", since);
+      const { count: kept } = await db.from("lift_photos").select("id", { count: "exact", head: true }).eq("lifter_id", me.id).is("deleted_at", null).in("status", ["pending", "live"]);
+      const lim = photoLimits({ kept: kept ?? 0, today: (recent ?? []).length,
+        refusedAts: (recent ?? []).filter((r: any) => r.status === "refused").map((r: any) => r.screened_at ?? r.created_at) }, nowMs());
+      if (!lim.ok) return json({ message: lim.reason, code: lim.code, ...(lim.until ? { until: lim.until } : {}) }, 429);
+      // the image: a JPEG, at most PHOTO.edge on its longest side, its metadata dropped here whatever the page did
+      const raw = typeof body.image === "string" ? body.image : "";
+      if (!raw || raw.length > Math.ceil(PHOTO.maxBytes * 4 / 3) + 32) return say(PHOTO_TEXT.bad);
+      const decoded = fromB64(raw), clean = decoded ? jpegClean(decoded) : null;
+      if (!clean || clean.bytes.length > PHOTO.maxBytes || Math.max(clean.w, clean.h) > PHOTO.edge) return say(PHOTO_TEXT.bad);
+      const id = crypto.randomUUID(), path = `${me.id}/${id}.jpg`, taken = nowIso(), place = stampPlace(g);
+      const up = await db.storage.from(QUARANTINE).upload(path, clean.bytes, { contentType: "image/jpeg", upsert: false });
+      if (up.error) { console.error("photo upload", up.error); return say("Couldn't save that photo just now. Try again.", 500); }
+      const row = { id, lifter_id: me.id, gym_id: gymId, place, stamp: photoStamp(place, taken), taken_at: taken, path, bytes: clean.bytes.length, w: clean.w, h: clean.h, status: "pending" };
+      const { error } = await db.from("lift_photos").insert(row);
+      if (error) { console.error("photo row", error); await dropImage(db, [path]); return say("Couldn't save that photo just now. Try again.", 500); }
+      const st = await screenPhoto(db, row, clean.bytes);
+      if (st === "refused") { await afterRefusal(db, me.id, id); return json({ message: PHOTO_TEXT.refused, code: "refused" }, 422); }
+      const { data: saved } = await db.from("lift_photos").select("*").eq("id", id).maybeSingle();
+      const links = await photoLinks(db, [saved ?? row]);
+      return json({ photo: photoView(saved ?? row, links.get(path) ?? "", true), ...(st === "pending" ? { pending: true, message: PHOTO_TEXT.pending } : {}) });
+    }
+
+    case "photo_delete": {
+      const no = needMe() ?? await slow("photo_delete", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say(PHOTO_TEXT.gone, 404);
+      const { data: r } = await db.from("lift_photos").select("id, lifter_id, path, deleted_at").eq("id", body.id).maybeSingle();
+      if (!r || r.lifter_id !== me.id || r.deleted_at) return say(PHOTO_TEXT.gone, 404);
+      await dropImage(db, [r.path]);
+      await db.from("lift_photos").update({ deleted_at: nowIso() }).eq("id", r.id);
+      return json({ ok: true });
     }
 
     case "mood_save": {

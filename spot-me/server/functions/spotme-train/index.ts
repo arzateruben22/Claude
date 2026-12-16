@@ -27,7 +27,8 @@
 // POST { action: "send", id, quick? | body? }    → { message }                   good standing: chatState decides (quick replies until they
 //                                                 answer, 200 characters and no contact details in a session chat, 3 in a row, 30 a chat);
 //                                                 one msg notice per unread run; a nudge email, once a day per pair
-// POST { action: "report", kind, id, reason, text? } → { ok }                    workout | comment | message
+// POST { action: "report", kind, id, reason, text? } → { ok }                    workout | comment | message | photo (slice PHOTO:
+//                                                 a shown photo of another member's, never a blocked pair's; three reports hide it)
 // POST { action: "settings_save", email_ok }     → { me }
 // POST { action: "delete_account" }              → { ok }                        lift_release first: everyone involved is told
 // POST { action: "mod_reports" }                 → { reports }                   moderators
@@ -58,6 +59,7 @@ import { TEST_DAY, canKeep } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
+import { photoLinks, dropImage, AUTO_PHOTO_REASON } from "../_shared/photos.ts";
 import { keepFacts, lockedIds, lockedSessionIds, meView as sharedMeView, moodOut, release, takeDown, tell } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -636,7 +638,7 @@ async function handle(req: Request): Promise<Response> {
 
     case "report": {
       const no = needMe() ?? await slow("report", 10, 24 * 60); if (no) return no;
-      const kind = ["workout", "comment", "message"].includes(body.kind) ? body.kind : "";
+      const kind = ["workout", "comment", "message", "photo"].includes(body.kind) ? body.kind : "";
       if (!kind || !UUID.test(String(body.id))) return say("Pick what you're reporting.");
       const reason = String(body.reason ?? "");
       if (!REASONS.includes(reason)) return say("Pick a reason.");
@@ -652,13 +654,20 @@ async function handle(req: Request): Promise<Response> {
         const { data: m } = await db.from("lift_messages").select("*").eq("id", body.id).maybeSingle();
         if (!m || m.recipient_id !== me.id) return say("You can report messages sent to you.", 403); excerpt = m.body;
       }
+      if (kind === "photo") {
+        // a shown photo of someone else's (slice PHOTO): never my own, a hidden or deleted one, a banned member's or a blocked pair's
+        const { data: ph } = await db.from("lift_photos").select("*").eq("id", body.id).maybeSingle();
+        const { data: owner } = ph ? await db.from("lifters").select("banned_at").eq("id", ph.lifter_id).maybeSingle() : { data: null };
+        if (!ph || ph.status !== "live" || ph.hidden_at || ph.deleted_at || ph.lifter_id === me.id || !owner || owner.banned_at || (await blockedIds()).has(ph.lifter_id)) return say("That photo is gone.", 404);
+        excerpt = `Photo: ${ph.stamp}`;
+      }
       const { error } = await db.from("lift_reports").insert({ reporter_id: me.id, subject_type: kind, subject_id: body.id, reason, details });
       if (error && error.code !== "23505") { console.error("report", error); return say("Couldn't send the report just now. Try again.", 500); }
       if (error) return json({ ok: true });
       const count = await reportsCounting(kind, body.id);
       let hidden = false;
-      if ((kind === "workout" || kind === "comment") && count >= HIDE_AFTER_REPORTS) {
-        await db.from(kind === "workout" ? "workouts" : "workout_comments").update({ hidden_at: nowIso() }).eq("id", body.id).is("hidden_at", null);
+      if ((kind === "workout" || kind === "comment" || kind === "photo") && count >= HIDE_AFTER_REPORTS) {
+        await db.from(kind === "workout" ? "workouts" : kind === "photo" ? "lift_photos" : "workout_comments").update({ hidden_at: nowIso() }).eq("id", body.id).is("hidden_at", null);
         hidden = true;
       }
       const mod = Deno.env.get("MODERATOR_EMAIL");
@@ -686,6 +695,9 @@ async function handle(req: Request): Promise<Response> {
       // their rate-limit rows go too (keyed by member id; older rows were keyed by email)
       await db.from("request_log").delete().like("key", `%:m:${me.id}`);
       await db.from("request_log").delete().like("key", `%:email:${String(me.email ?? "").toLowerCase().replace(/[\\%_]/g, "\\$&")}`);
+      // their gym photos' images (slice PHOTO): storage doesn't cascade, so they go first
+      const { data: shots } = await db.from("lift_photos").select("path").eq("lifter_id", me.id);
+      await dropImage(db, (shots ?? []).map((x: any) => x.path));
       // the auth user goes; every row of theirs follows by "on delete cascade". On the lock-in schema the lifters_release
       // trigger first calls their upcoming sessions off and releases their partners (schema.sql, after lift_release)
       const { error } = await db.auth.admin.deleteUser(me.id);
@@ -710,6 +722,14 @@ async function handle(req: Request): Promise<Response> {
         } else if (r.subject_type === "comment") {
           const { data: c } = await db.from("workout_comments").select("*").eq("id", r.subject_id).maybeSingle();
           if (c) { const a = (await people([c.lifter_id])).get(c.lifter_id); subject = { label: "Comment", body: c.body, member: a ? pub(a) : { id: c.lifter_id, name: "Member" }, hidden: !!c.hidden_at }; }
+        } else if (r.subject_type === "photo") {
+          // slice PHOTO: the photo as it is, with a signed link while its image still exists (a refused one's is gone)
+          const { data: ph } = await db.from("lift_photos").select("*").eq("id", r.subject_id).maybeSingle();
+          if (ph) {
+            const a = (await people([ph.lifter_id])).get(ph.lifter_id), links = await photoLinks(db, ph.deleted_at ? [] : [ph]);
+            subject = { label: ph.status === "refused" ? "Photos refused by the screen" : "Photo", body: ph.stamp, photo: links.get(ph.path) ?? "",
+              member: a ? pub(a) : { id: ph.lifter_id, name: "Member" }, hidden: !!ph.hidden_at };
+          }
         } else if (r.subject_type === "message") {
           const { data: m } = await db.from("lift_messages").select("*").eq("id", r.subject_id).maybeSingle();
           if (m) { const a = (await people([m.sender_id])).get(m.sender_id); subject = { label: "Message", body: m.body, member: a ? pub(a) : { id: m.sender_id, name: "Member" }, hidden: false }; }
@@ -725,7 +745,7 @@ async function handle(req: Request): Promise<Response> {
         out.push({ id: r.id, kind: r.subject_type, reason: r.reason, text: r.details ?? "", at: r.created_at,
           count: reports.filter((x: any) => x.subject_type === r.subject_type && x.subject_id === r.subject_id).length,
           // the cron's own items (late exits by Block, LK8) are filed under the member themselves: say who really added them
-          reporter: r.reporter_id === r.subject_id && r.subject_type === "lifter" ? { id: r.reporter_id, name: "Spot Me (automatic)" }
+          reporter: (r.reporter_id === r.subject_id && r.subject_type === "lifter") || (r.subject_type === "photo" && r.reason === AUTO_PHOTO_REASON) ? { id: r.reporter_id, name: "Spot Me (automatic)" }
             : who.get(r.reporter_id) ? pub(who.get(r.reporter_id)) : { id: r.reporter_id, name: "Member" }, subject });
       }
       return json({ reports: out });
@@ -737,7 +757,7 @@ async function handle(req: Request): Promise<Response> {
       const { data: r } = await db.from("lift_reports").select("*").eq("id", body.id).maybeSingle();
       if (!r) return say("That report is gone.", 404);
       const now = nowIso();
-      const table: Record<string, string> = { session: "lift_sessions", workout: "workouts", comment: "workout_comments" };
+      const table: Record<string, string> = { session: "lift_sessions", workout: "workouts", comment: "workout_comments", photo: "lift_photos" };
       // a moderator taking a session down ends it for everyone in it, and tells them (S6b); three reports only hide (S6a)
       if (body.hide === true && r.subject_type === "session") { if (!(await takeDown(db, r.subject_id))) return say("Couldn't save that just now. Nothing was changed. Try again.", 500); }
       else if (body.hide === true && table[r.subject_type]) await db.from(table[r.subject_type]).update({ hidden_at: now }).eq("id", r.subject_id);
@@ -748,6 +768,7 @@ async function handle(req: Request): Promise<Response> {
         if (r.subject_type === "workout") who = (await oneWorkout(r.subject_id))?.lifter_id;
         if (r.subject_type === "comment") who = (await db.from("workout_comments").select("lifter_id").eq("id", r.subject_id).maybeSingle()).data?.lifter_id;
         if (r.subject_type === "message") who = (await db.from("lift_messages").select("sender_id").eq("id", r.subject_id).maybeSingle()).data?.sender_id;
+        if (r.subject_type === "photo") who = (await db.from("lift_photos").select("lifter_id").eq("id", r.subject_id).maybeSingle()).data?.lifter_id;
         // a ban releases everything they had ahead of them (scan #9, #47, #76): hosted sessions off, their locks and
         // requests end, asks close, presence goes, and everyone involved is told
         if (who && who !== me.id) {

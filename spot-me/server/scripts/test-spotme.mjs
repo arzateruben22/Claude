@@ -964,4 +964,178 @@ await test("MOOD privacy: a blocked pair never reads it (404 on member); a banne
   db.tables.request_log = [];
 });
 
+/* ════════ PHOTO: the gym photo portfolio (slice PHOTO) ════════ */
+const { makeIndex: mkIx } = await import("../functions/_shared/gyms.js");
+const { sigV4 } = await import("../functions/_shared/photos.ts");
+const PIX = mkIx(gymData);
+const PG = [...PIX.all.values()].find((g) => !g.closed && g.brand && Number.isFinite(g.lat));
+const PG2 = [...PIX.all.values()].find((g) => !g.closed && g.id !== PG.id && Number.isFinite(g.lat));
+const seg = (m, payload) => [0xff, m, ((payload.length + 2) >> 8) & 255, (payload.length + 2) & 255, ...payload];
+const jpeg = (w = 1200, h = 1600) => Buffer.from([0xff, 0xd8, ...seg(0xe0, [0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]),
+  ...seg(0xe1, [0x45, 0x78, 0x69, 0x66, 0, 0, 0x47, 0x50, 0x53, 9, 9, 9]), ...seg(0xdb, Array(65).fill(1)),
+  ...seg(0xc0, [8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 0x11, 0]), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 0x12, 0x34, 0xff, 0xd9]).toString("base64");
+const at = (g, m = 0, acc = 20) => ({ gym_id: g.id, lat: g.lat + m / 111195, lng: g.lng, accuracy: acc, image: jpeg() });
+const SHIRTLESS = { ModerationLabels: [{ Name: "Barechested Male", ParentName: "Suggestive", Confidence: 99 }, { Name: "Suggestive", ParentName: "", Confidence: 99 }] };
+const EXPLICIT = { ModerationLabels: [{ Name: "Exposed Male Genitalia", ParentName: "Explicit Nudity", Confidence: 97, TaxonomyLevel: 3 }, { Name: "Explicit Nudity", ParentName: "Explicit", Confidence: 97, TaxonomyLevel: 2 }] };
+const quiet = () => { db.tables.request_log = []; };
+const photosOf = (id) => (db.tables.lift_photos ?? []).filter((p) => p.lifter_id === id);
+const resetPhotos = () => { db.tables.lift_photos = []; for (const b of Object.values(db.buckets)) b.clear(); db.tables.lift_reports = (db.tables.lift_reports ?? []).filter((r) => r.subject_type !== "photo"); };
+Object.assign(env, { AWS_ACCESS_KEY_ID: "AKIDTEST", AWS_SECRET_ACCESS_KEY: "secret", AWS_REGION: "us-west-2" });
+
+await test("PHOTO sigV4 signs as AWS documents it (the get-vanilla example of the SigV4 test suite)", async () => {
+  const h = await sigV4({ method: "GET", host: "example.amazonaws.com", path: "/", body: "", headers: {}, region: "us-east-1", service: "service",
+    id: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", at: new Date("2015-08-30T12:36:00Z") });
+  assert.equal(h.Authorization, "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, Signature=5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31");
+});
+
+await test("PHOTO photo_add only while At the gym, at that listed gym, within 250 m from a fix no rougher than 250 m (the server's check)", async () => {
+  quiet(); resetPhotos(); net.screen = () => SHIRTLESS;
+  db.tables.lifter_presence = (db.tables.lifter_presence ?? []).filter((r) => r.lifter_id !== G1);
+  assert.equal((await call("photo_add", at(PG))).status, 401);
+  const none = await call("photo_add", at(PG), "tok-g1");
+  assert.equal(none.status, 409); assert.equal(none.message, "Set your status to At the gym first. Photos can only be added at the gym you're at.");
+  assert.equal((await call("pulse", { set: "online" }, "tok-g1")).me.status, "online");
+  assert.equal((await call("photo_add", at(PG), "tok-g1")).status, 409, "Online is not At the gym");
+  assert.equal((await call("pulse", { set: "gym", gym_id: PG.id }, "tok-g1")).me.status, "gym");
+  const wrong = await call("photo_add", at(PG2), "tok-g1");
+  assert.equal(wrong.status, 409); assert.equal(wrong.message, "That's not the gym your status shows. Change your status first.");
+  const far = await call("photo_add", at(PG, 400), "tok-g1");
+  assert.equal(far.status, 403); assert.equal(far.message, `You need to be at ${PG.label} to add a photo.`);
+  assert.equal((await call("photo_add", at(PG, 0, 600), "tok-g1")).message, "Location too rough, step outside or try again.");
+  assert.equal((await call("photo_add", { ...at(PG), accuracy: undefined }, "tok-g1")).status, 400);
+  assert.equal(net.screens.length, 0, "nothing refused here reached the screen");
+  assert.equal(photosOf(G1).length, 0);
+  // the status ends (90 minutes): no more photos
+  db.tick(91);
+  assert.equal((await call("photo_add", at(PG), "tok-g1")).status, 409);
+  db.realTime();
+});
+
+await test("PHOTO a passed photo: the stamp is the server's (gym place, date and time in Los Angeles), EXIF gone, live in the photos bucket only", async () => {
+  quiet(); resetPhotos(); net.screen = () => SHIRTLESS; net.screens.length = 0;
+  db.at("2026-12-15T14:37:00Z");
+  try {
+    await call("pulse", { set: "gym", gym_id: PG.id }, "tok-g1");
+    const r = await call("photo_add", { ...at(PG, 120), stamp: "Fake Gym · 01/01/2020", taken_at: "2020-01-01T00:00:00Z" }, "tok-g1");
+    assert.equal(r.status, 200, r.message);
+    const place = `${PG.brand.name} · ${PG.city}`;
+    assert.equal(r.photo.stamp, `${place} · 12/15/2026 · 6:37 AM`);
+    assert.equal(r.photo.alt, `Photo at ${place}, 12/15/2026`);
+    assert.equal(r.photo.status, "live"); assert.equal(r.pending, undefined);
+    assert.match(r.photo.url, /\/sign\/photos\//);
+    const row = photosOf(G1)[0];
+    assert.equal(row.taken_at, "2026-12-15T14:37:00.000Z"); assert.equal(row.gym_id, PG.id); assert.equal(row.w, 1200); assert.equal(row.h, 1600);
+    const stored = db.buckets.photos.get(row.path);
+    assert.ok(stored && !Buffer.from(stored).includes(Buffer.from("Exif")), "metadata stripped on the server");
+    assert.equal(db.buckets["photos-quarantine"].size, 0, "quarantine emptied");
+    // what went to the screen: the stripped image, signed
+    assert.equal(net.screens.length, 1);
+    assert.match(net.screens[0].headers.Authorization, /^AWS4-HMAC-SHA256 Credential=AKIDTEST\/20261215\/us-west-2\/rekognition\/aws4_request/);
+    assert.ok(!Buffer.from(net.screens[0].body.Image.Bytes, "base64").includes(Buffer.from("Exif")));
+    // others see it; a visitor doesn't
+    const seen = await call("photos", { id: G1 }, "tok-a");
+    assert.equal(seen.photos.length, 1); assert.equal(seen.photos[0].stamp, r.photo.stamp); assert.equal(seen.photos[0].status, undefined);
+    assert.deepEqual((await call("photos", { id: G1 })).photos, []);
+  } finally { db.realTime(); }
+});
+
+await test("PHOTO refused: the image is deleted and the member told plainly; the third in 24 hours pauses uploads and tells the moderators", async () => {
+  quiet(); resetPhotos(); net.screen = () => EXPLICIT; net.emails.length = 0;
+  await call("pulse", { set: "gym", gym_id: PG.id }, "tok-g1");
+  for (let i = 1; i <= 3; i++) {
+    const r = await call("photo_add", at(PG), "tok-g1");
+    assert.equal(r.status, 422); assert.equal(r.message, "This photo can't be posted. Spot Me doesn't allow nudity."); assert.equal(r.code, "refused");
+    assert.equal(db.buckets["photos-quarantine"].size + db.buckets.photos.size, 0, "no image kept");
+  }
+  assert.deepEqual(photosOf(G1).map((p) => p.status), ["refused", "refused", "refused"]);
+  assert.equal(photosOf(G1)[0].verdict, "Exposed Male Genitalia");
+  const auto = db.tables.lift_reports.filter((r) => r.subject_type === "photo");
+  assert.equal(auto.length, 1); assert.equal(auto[0].reporter_id, G1); assert.equal(auto[0].reason, "Photos refused by the screen");
+  assert.equal(net.emails.filter((e) => e.to === "mods@example.com" && /uploads paused/i.test(e.subject)).length, 1);
+  net.screen = () => SHIRTLESS;
+  const paused = await call("photo_add", at(PG), "tok-g1");
+  assert.equal(paused.status, 429); assert.equal(paused.code, "paused"); assert.equal(paused.message, "Photo uploads are paused for 24 hours after 3 refused photos.");
+  assert.deepEqual((await call("photos", { id: G1 }, "tok-a")).photos, [], "nothing refused is ever shown");
+});
+
+await test("PHOTO screen down: the photo stays pending in quarantine (the owner sees it waiting, nobody else); the cron screens it again", async () => {
+  quiet(); resetPhotos(); net.screen = () => "down";
+  await call("pulse", { set: "gym", gym_id: PG.id }, "tok-g1");
+  const r = await call("photo_add", at(PG), "tok-g1");
+  assert.equal(r.status, 200); assert.equal(r.pending, true); assert.equal(r.message, "Your photo is being checked. It shows once it passes.");
+  assert.equal(r.photo.status, "pending"); assert.match(r.photo.url, /photos-quarantine/);
+  assert.equal(db.buckets.photos.size, 0); assert.equal(db.buckets["photos-quarantine"].size, 1);
+  assert.deepEqual((await call("photos", { id: G1 }, "tok-a")).photos, [], "never shown unscreened");
+  assert.equal((await call("photos", { id: G1 }, "tok-g1")).photos[0].status, "pending");
+  net.screen = () => "throw";
+  assert.equal((await call("photo_add", at(PG), "tok-g1")).pending, true, "no connection: pending too");
+  // no key at all: pending, and the screen is never called
+  const key = env.AWS_ACCESS_KEY_ID; delete env.AWS_ACCESS_KEY_ID; const n0 = net.screens.length;
+  try { assert.equal((await call("photo_add", at(PG), "tok-g1")).pending, true); assert.equal(net.screens.length, n0); }
+  finally { env.AWS_ACCESS_KEY_ID = key; }
+  // the cron, a few minutes on: first still down, then the screen answers
+  db.tick(5);
+  try {
+    net.screen = () => "down";
+    const cron = (b = {}) => reminders(new Request("https://x/functions/v1/spotme-reminders", { method: "POST", headers: { "x-cron-key": env.CRON_KEY }, body: JSON.stringify(b) }));
+    assert.equal((await (await cron()).json()).screened, 0);
+    assert.equal(photosOf(G1).filter((p) => p.status === "pending").length, 3);
+    net.screen = () => SHIRTLESS;
+    assert.equal((await (await cron()).json()).screened, 3);
+    assert.equal(photosOf(G1).filter((p) => p.status === "live").length, 3);
+    assert.equal(db.buckets["photos-quarantine"].size, 0); assert.equal(db.buckets.photos.size, 3);
+    assert.equal((await call("photos", { id: G1 }, "tok-a")).photos.length, 3);
+  } finally { db.realTime(); }
+});
+
+await test("PHOTO limits on the server: 12 kept, 6 uploads in 24 hours (deleted ones count); delete is the owner's and takes the image", async () => {
+  quiet(); resetPhotos(); net.screen = () => SHIRTLESS;
+  await call("pulse", { set: "gym", gym_id: PG.id }, "tok-g1");
+  const old = new Date(Date.now() - 30 * 36e5).toISOString();
+  for (let i = 0; i < 12; i++) db.tables.lift_photos.push({ id: `0000000${i % 10}-0000-4000-8000-0000000000${String(i).padStart(2, "0")}`, lifter_id: G1, gym_id: PG.id, place: "x", stamp: "x", taken_at: old, path: `${G1}/old${i}.jpg`, status: "live", created_at: old, hidden_at: null, deleted_at: null, tries: 0 });
+  const full = await call("photo_add", at(PG), "tok-g1");
+  assert.equal(full.status, 429); assert.equal(full.message, "Your portfolio holds 12 photos. Delete one to add another.");
+  // someone else can't delete it; the owner can
+  const one = db.tables.lift_photos[0];
+  db.buckets.photos.set(one.path, new Uint8Array([1]));
+  assert.equal((await call("photo_delete", { id: one.id }, "tok-a")).status, 404);
+  assert.equal((await call("photo_delete", { id: one.id }, "tok-g1")).status, 200);
+  assert.ok(one.deleted_at); assert.equal(db.buckets.photos.has(one.path), false);
+  assert.equal((await call("photo_delete", { id: one.id }, "tok-g1")).status, 404, "already gone");
+  // now 11 kept: uploads go through, six in a day, deleting doesn't give one back
+  for (let i = 0; i < 6; i++) {
+    const r = await call("photo_add", at(PG), "tok-g1"); assert.equal(r.status, 200, r.message);
+    if (i < 5) await call("photo_delete", { id: r.photo.id }, "tok-g1");
+  }
+  const day = await call("photo_add", at(PG), "tok-g1");
+  assert.equal(day.status, 429); assert.equal(day.message, "That's 6 photos today. Try again tomorrow.");
+});
+
+await test("PHOTO privacy and input: a blocked pair gets 404; a banned owner's are never shown and they can't add; hidden ones stay off; only a JPEG under the size", async () => {
+  quiet(); resetPhotos(); net.screen = () => SHIRTLESS;
+  await call("pulse", { set: "gym", gym_id: PG.id }, "tok-g1");
+  const r = await call("photo_add", at(PG), "tok-g1"); assert.equal(r.status, 200);
+  (db.tables.lift_blocks ??= []).push({ blocker_id: G1, blocked_id: A, created_at: new Date().toISOString() });
+  try { assert.equal((await call("photos", { id: G1 }, "tok-a")).status, 404); }
+  finally { db.tables.lift_blocks = db.tables.lift_blocks.filter((x) => !(x.blocker_id === G1 && x.blocked_id === A)); }
+  photosOf(G1)[0].hidden_at = new Date().toISOString();
+  assert.deepEqual((await call("photos", { id: G1 }, "tok-a")).photos, [], "hidden by reports");
+  assert.equal((await call("photos", { id: G1 }, "tok-g1")).photos[0].hidden, true, "the owner sees it marked");
+  photosOf(G1)[0].hidden_at = null;
+  const me = db.tables.lifters.find((l) => l.id === G1);
+  me.banned_at = new Date().toISOString();
+  try {
+    assert.deepEqual((await call("photos", { id: G1 }, "tok-a")).photos, []);
+    assert.equal((await call("photo_add", at(PG), "tok-g1")).status, 403);
+  } finally { me.banned_at = null; }
+  quiet();
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]).toString("base64");
+  assert.equal((await call("photo_add", { ...at(PG), image: png }, "tok-g1")).message, "That photo didn't come through. Take it again.");
+  assert.equal((await call("photo_add", { ...at(PG), image: "A".repeat(1300000) }, "tok-g1")).status, 400, "too big");
+  assert.equal((await call("photo_add", { ...at(PG), image: jpeg(2400, 1600) }, "tok-g1")).status, 400, "over 1600 px");
+  assert.equal((await call("photo_add", { ...at(PG), image: 42 }, "tok-g1")).status, 400);
+  assert.equal((await call("photos", { id: "nope" }, "tok-a")).status, 404);
+  resetPhotos(); quiet();
+});
+
 console.log(`server: ${passed} tests passed`);
