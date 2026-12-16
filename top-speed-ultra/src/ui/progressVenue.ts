@@ -31,7 +31,10 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
   // and the card opens from a "Passport" row in that sheet instead; progress keeps counting and the stamp messages still
   // show under the top-left group
   const tonightRows = host.querySelector<HTMLElement>('#tonightSheet .trows');
-  if (tonightRows) pill.style.display = 'none';
+  // (owner, 2026-12-15, from an iPhone at Diamond Boulevard: "take off the passport visit as well too") Lot 57's pill is
+  // off the HUD too: the card opens from a Passport button in its pause sheet, above Resume
+  const pauseGo = tonightRows ? null : host.querySelector<HTMLElement>('#pause .go[data-close]');
+  if (tonightRows || pauseGo) pill.style.display = 'none';
   let row: HTMLButtonElement | null = null, rowText: HTMLElement | null = null, rowSub: HTMLElement | null = null;
   const msg = mk('div', { pointerEvents: 'none', marginTop: '6px', padding: '7px 11px', borderRadius: '10px', background: 'rgba(30,111,216,.92)', color: '#fff', font: `600 12.5px/1.35 ${font}`, display: 'none' });
   msg.dataset.passportMsg = ''; msg.setAttribute('role', 'status');
@@ -70,6 +73,14 @@ export function mountVenueCard(host: HTMLElement, id: string, pr: Progress): Ven
     tonightRows.append(row);
     // the Tonight sheet down (through its own Close, so the venue knows), then the card at the top left
     row.addEventListener('click', () => { (host.querySelector<HTMLElement>('#tonightSheet [data-close]'))?.click(); open = true; place(); render(); close?.focus(); });
+  } else if (pauseGo) {
+    row = document.createElement('button'); row.type = 'button'; row.className = 'go'; row.dataset.passportRow = ''; row.setAttribute('aria-haspopup', 'dialog');
+    Object.assign(row.style, { background: 'transparent', border: '2px solid currentColor', marginBottom: '8px' });
+    row.innerHTML = '<span class="rt"><span></span> <small style="opacity:.75;font-weight:500"></small></span>';
+    rowText = row.querySelector('.rt > span'); rowSub = row.querySelector('.rt > small');
+    pauseGo.before(row);
+    // Resume (through the sheet's own button, so the page unpauses), then the card at the top left
+    row.addEventListener('click', () => { pauseGo.click(); open = true; place(); render(); close?.focus(); });
   }
 
   function render() {

@@ -8849,20 +8849,19 @@ async function venuesPhone(page) {
         opened = await game(page, () => getComputedStyle(document.querySelector('[data-passport-panel]')).display !== 'none' && !document.getElementById('tonightSheet').classList.contains('on'));
         await page.locator('[data-passport-close]').click(); await page.waitForTimeout(300);
       } else {
-        await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(500);
-        opened = await game(page, () => getComputedStyle(document.querySelector('[data-passport-panel]')).display !== 'none');
-        await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(300);
+        // (owner, 2026-12-15: "take off the passport visit as well too") Diamond Boulevard's card opens from its pause sheet
+        await page.locator('#onfoot-host #menu').click(); await page.waitForTimeout(500);
+        rowText = await game(page, () => document.querySelector('[data-passport-row]')?.textContent ?? null);
+        await page.locator('[data-passport-row]').click(); await page.waitForTimeout(500);
+        opened = await game(page, () => getComputedStyle(document.querySelector('[data-passport-panel]')).display !== 'none' && getComputedStyle(document.querySelector('#onfoot-host #pause')).display === 'none');
+        await page.locator('[data-passport-close]').click(); await page.waitForTimeout(300);
       }
       await game(page, () => document.querySelector('#onfoot-host #menu, #onfoot-host #pause, #onfoot-host [aria-label^="Settings"]')?.click()); await page.waitForTimeout(800);
       const hidden = await game(page, () => { const sh = [...document.querySelectorAll('#onfoot-host .sheet')].some((e) => getComputedStyle(e).display !== 'none'); return { sheet: sh, pill: getComputedStyle(document.querySelector('[data-passport]')).visibility }; });
       await game(page, () => { for (const b of document.querySelectorAll('#onfoot-host [data-close], #onfoot-host .resume')) if (b.offsetParent) { b.click(); break; } });
       await page.screenshot({ path: path.join(OUT, `venues-phone-passport-${name}.png`) });
       res[name] = { ...r, opened, hidden, rowText };
-      if (name === 'vv') expect(!r.pill && /^Passport · .+\d+ of \d+ stamps/.test(rowText ?? ''), `vv: the pill ${JSON.stringify(r.pill)} (should be off the HUD); Tonight's row "${rowText}"`);
-      else {
-        expect(r.pill && r.pill.y + r.pill.h < r.vh / 3 && r.pill.x < r.vw / 2 && r.pill.h >= 32, `${name}: the pill at ${JSON.stringify(r.pill)} (not at the top left)`);
-        expect(!r.hits.length, `${name}: the pill overlaps ${r.hits.join(', ')}: ${JSON.stringify({ pill: r.pill, hud: r.hud })}`);
-      }
+      expect(!r.pill && /^Passport · .+\d+ of \d+ stamps/.test(rowText ?? ''), `${name}: the pill ${JSON.stringify(r.pill)} (should be off the HUD); the Passport row "${rowText}"`);
       expect(!r.own.length, `${name}: a tap at the centre of ${r.own.join(', ')} lands on something else`);
       expect(!r.inZone.length && r.under === 'view', `${name}: in the walk stick's corner: ${r.inZone.join(', ')}; under the thumb: ${r.under}`);
       expect(opened, `${name}: the pill's tap did not open the card`);
@@ -8894,6 +8893,13 @@ function govFeedInPage({ seconds, model }) {
 // The economy (progress.ts; the pure logic is tests/progress.mjs): active miles in the real game, the miles gate and unlock
 // moment in the garage, Road Points and the free OC Hypercar, the speed-bonus cash, the widgets, the passport at Vega &
 // Vinnie's with its cash membership. Frames go to tests/out/econ-*.png.
+// (owner, 2026-12-09 and 2026-12-15) no passport pill on either venue's HUD: the card opens from a Passport row, in
+// Vega & Vinnie's Tonight sheet or Diamond Boulevard's pause sheet
+const OPEN_PASSPORT = async (page) => {
+  const vv = await page.evaluate(() => !!document.querySelector('#onfoot-host #tonightSheet [data-passport-row]'));
+  await page.locator(vv ? '#onfoot-host #tonight' : '#onfoot-host #menu').click(); await page.waitForTimeout(500);
+  await page.locator('[data-passport-row]').click(); await page.waitForTimeout(600);
+};
 // scroll the menu sheet (not the page) so a card sits at the top of it
 const ECON_SCROLL = (page, sel) => page.evaluate((sel) => { const sc = document.querySelector('.sheet-scroll'), e = document.querySelector(sel); if (sc && e) sc.scrollTop += e.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; }, sel);
 // (a frame is taken once the sheet's entrance has finished, with transitions off so a bar shows its value: on a loaded
@@ -9326,7 +9332,7 @@ await group('economy-lot57', async (use) => {
     const c = await read();
     expect(c.hook.talking && c.stamps.includes('talk'), `talking ${c.hook.talking}, stamps ${c.stamps.join(',')}`);
     // the card: the stamp is lit, the crowd is labelled simulated, the copy is honest
-    await page.locator('[data-passport-pill]').click(); await page.waitForTimeout(800);
+    await OPEN_PASSPORT(page);
     const card = await page.evaluate(() => { const e = document.querySelector('[data-passport-panel]'), r = e.getBoundingClientRect(); return { text: e.innerText, box: [r.x, r.y, r.width, r.height], vw: innerWidth, vh: innerHeight }; });
     expect(/Diamond Boulevard/.test(card.text) && /simulated crowd/.test(card.text) && /Talked to someone/.test(card.text) && /Saved on this device/.test(card.text) && !/Marketer cash/.test(card.text), card.text.slice(0, 300));
     expect(card.box[0] >= 0 && card.box[0] + card.box[2] <= card.vw + 1 && card.box[1] >= 0 && card.box[1] + card.box[3] <= card.vh + 1, `card box ${JSON.stringify(card.box)}`);
@@ -9386,9 +9392,8 @@ await group('economy-phone', async (use) => {
     await page.waitForTimeout(3500);
     const r = await page.evaluate(() => { const o = window.__onfoot, seat = o.seats().find((s) => { const p = o.go(s.approach.x, s.approach.z); return p && o.passport().spot === 'bar'; }); return { bar: !!seat }; });
     await page.waitForTimeout(2500);
-    await page.locator('[data-passport-pill]').click();
-    await page.waitForTimeout(800);
-    const card = await page.evaluate(() => { const e = document.querySelector('[data-passport-panel]').getBoundingClientRect(), pill = document.querySelector('[data-passport-pill]').textContent; return { pill, box: [e.x, e.y, e.width, e.height].map(Math.round), vw: innerWidth, vh: innerHeight }; });
+    await OPEN_PASSPORT(page);
+    const card = await page.evaluate(() => { const e = document.querySelector('[data-passport-panel]').getBoundingClientRect(), pill = document.querySelector('[data-passport-row]').textContent; return { pill, box: [e.x, e.y, e.width, e.height].map(Math.round), vw: innerWidth, vh: innerHeight }; });
     expect(r.bar && card.box[0] >= 0 && card.box[0] + card.box[2] <= card.vw + 1 && card.box[1] + card.box[3] <= card.vh + 1, JSON.stringify({ r, card }));
     await ECON_VIEW(page, 'econ-passport-390x844.png');
     return `membership panel ${g1.m.join('x')} above Get out ${g1.b[3]} px tall; on foot the card reads "${card.pill}" and opens to ${card.box[2]} x ${card.box[3]} px inside the screen`;
