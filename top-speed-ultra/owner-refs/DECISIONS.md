@@ -1344,6 +1344,15 @@ Round 7: PR #46 (`codex/r7-streets`) fails a regression check (its new freeway-r
 319 and 533 cut through loop ramps 703, 751 and 860 at 1.1–4.5 m); #45 and #47 go ahead without it; the fix leads the
 round 8 prompt.
 
+### 2026-12-16 ~2:15 PM PT · player vs player? (open)
+Owner: "Should we add in a player vs player game mode kind of like a clash royal or clash of clans or blooms tower
+defense type of game? So gems can be worth more? More of a reason for players to want to keep playing ?"
+Session's recommendation (`owner-refs/briefs/pvp-2026-12-16.md`): yes, in the game's own form: async duels against
+recorded runs with trophies, leagues and seasons; crews and weekly district wars on the real OC map; Pursuit route
+challenges; live races later. Not a card battler or tower defence (a second game, and its gems work by selling power,
+pay-to-win here). Gems buy what opponents see, never power or trophies. After round 8D's server; design queued for
+Fable (back Sun Dec 20, 2 PM PT). Waiting on the owner's yes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

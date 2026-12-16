@@ -1018,6 +1018,17 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### Fable prompt: player vs player (queued 2026-12-16 ~2:15 PM PT; owner's yes pending)
+
+> Design OC Ultra's player vs player for the owner (brief `owner-refs/briefs/pvp-2026-12-16.md`; rules in
+> `top-speed-ultra/CLAUDE.md`, never sell power; the two-tune rule in `PROJECT_OC_MONETIZATION.md`; the server and
+> accounts from round 8D, `server/`): async duels against recorded runs on real OC freeways and Anaheim streets with a
+> trophy ladder, leagues, arenas and seasons; crews and weekly district wars; Pursuit route challenges; the house as a
+> crew base; live races as a later phase. Decide matchmaking (trophies, car class), run validation and anti-cheat
+> (server replay checks), what gems buy (cosmetics opponents see; never trophies, power or prize entry), moderation
+> (preset messages, crew names), 13+, and the build slices for Codex with each one's proof. Output
+> `PROJECT_OC_PVP.md`; log in `PROJECT_OC_PROGRESS.md`.
+
 - **Smoothness architecture (2026-12-15):** see "Smoothness everywhere" near the top for the full Fable prompt.
 
 ### Fable prompt: the house's economy, chests and gems (queued 2026-12-16 ~5:40 AM PT; being run from the main session)
