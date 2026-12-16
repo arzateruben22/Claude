@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const before=process.argv.includes('--before'),out='control/gfx/r8-cloud';
+const before=process.argv.includes('--before'),out=process.env.R8_PROOF_DIR || 'control/gfx/r8-cloud';
 mkdirSync(out,{recursive:true});
 const browser=await venueBrowser();
 try{

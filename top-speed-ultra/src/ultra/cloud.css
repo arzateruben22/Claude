@@ -15,3 +15,4 @@
 .oc-safe {display:flex;align-items:center;gap:14px;padding:14px;border-radius:15px;background:linear-gradient(125deg,#153b5b,#0b1d33);border:1px solid #375a75;margin:0 0 14px}
 .oc-safe svg {width:42px;flex:none;stroke:#90dfff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .oc-safe p {font-size:14px;margin:3px 0 0}
+.oc-cloud button[data-delete-cloud] {color:#ffbbb8;border-color:#be6c74;background:#391c2a}

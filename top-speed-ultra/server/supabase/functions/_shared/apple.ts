@@ -2,7 +2,7 @@
 // any claims enter the Ultra wallet. The CA comes only from function settings.
 import { Buffer } from 'node:buffer';
 import { Environment, SignedDataVerifier, type JWSTransactionDecodedPayload } from 'npm:@apple/app-store-server-library@3.1.0';
-import { PRODUCTS } from '../../../../src/ultra/rules.ts';
+import { PRODUCTS } from './rules.ts';
 
 const bundle = 'com.topspeedoc.ultra';
 const kind = {
@@ -29,7 +29,7 @@ const date = (v?: number): v is number => Number.isSafeInteger(v) && v! > 0;
 
 // Called only with authenticated claims. No clock, account, price, quantity,
 // entitlement or product supplied separately by the buyer can change a grant.
-function claims(t: JWSTransactionDecodedPayload, accountId: string) {
+function claims(t: JWSTransactionDecodedPayload, accountId: string, record = false) {
   const item = PRODUCTS.find(p => bundle + '.' + p.id === t.productId);
   const now = Date.now();
   if (!item || t.environment !== 'Sandbox' || t.bundleId !== bundle ||
@@ -37,7 +37,7 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string) {
       t.appAccountToken?.toLowerCase() !== accountId.toLowerCase() ||
       !appleId(t.transactionId) || !appleId(t.originalTransactionId) ||
       t.inAppOwnershipType !== 'PURCHASED' || t.type !== kind[item.kind] || t.quantity !== 1 ||
-      t.isUpgraded || t.storefront !== 'USA' || t.currency !== 'USD' || t.price !== item.cents * 10 ||
+      t.isUpgraded ||
       !date(t.purchaseDate) || !date(t.signedDate) || t.signedDate > now + 60_000 ||
       t.purchaseDate > t.signedDate + 60_000 || t.purchaseDate > now + 60_000 ||
       (t.revocationDate !== undefined && (!date(t.revocationDate) || t.revocationDate > now + 60_000)) ||
@@ -45,6 +45,10 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string) {
       (item.kind === 'club' ? !date(t.expiresDate) || t.expiresDate <= t.purchaseDate : t.expiresDate !== undefined))
     throw new Error('Ineligible App Store transaction');
 
+  // Storefront eligibility belongs to preflight. A switched storefront cannot
+  // cancel a signed renewal. Never credit an unrecognized price automatically.
+  const priceMismatch = t.currency !== 'USD' || t.price !== item.cents * 10;
+  if (priceMismatch && !record) throw new Error('Ineligible App Store price');
   // Restored non-consumables refer to the same purchase. Every renewal is a
   // separate paid period. Never use notification UUIDs as purchase IDs.
   const durable = item.kind === 'starter' || item.kind === 'pass';
@@ -55,12 +59,13 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string) {
     purchaseAt: t.purchaseDate,
     expiresAt: t.expiresDate,
     revoked: t.revocationDate !== undefined,
+    ...(priceMismatch ? { review: 'price' as const } : {}),
   };
 }
 
-export async function verifyApple(signedTransactionInfo: string, accountId: string) {
+export async function verifyApple(signedTransactionInfo: string, accountId: string, record = false) {
   compactJws(signedTransactionInfo);
-  return claims(await sandbox().verifyAndDecodeTransaction(signedTransactionInfo), accountId);
+  return claims(await sandbox().verifyAndDecodeTransaction(signedTransactionInfo), accountId, record);
 }
 
 export async function verifyAppleNotification(signedPayload: unknown) {
@@ -70,7 +75,8 @@ export async function verifyAppleNotification(signedPayload: unknown) {
   compactJws(data?.signedTransactionInfo);
   const t = await sandbox().verifyAndDecodeTransaction(data.signedTransactionInfo);
   const accountId = t.appAccountToken?.toLowerCase() ?? '';
-  const tx = claims(t, accountId);
+  if (!accountId || !PRODUCTS.some(p => bundle + '.' + p.id === t.productId)) return null;
+  const tx = claims(t, accountId, true);
   if (tx.revoked !== (notificationType === 'REFUND' || notificationType === 'REVOKE'))
     throw new Error('Inconsistent revocation');
   return { accountId, tx };

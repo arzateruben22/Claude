@@ -66,9 +66,9 @@ off renewal as a refund. The signed period end controls access. Renewal settings
 3. Route App Store Server Notifications V2 sandbox messages to the test project's
    `/functions/v1/apple-notifications`. The outer notification and embedded transaction are independently
    verified. Both this route and the signed-in wallet use the same transaction grant function. Validate
-   the signed account UUID, US storefront, quantity, price in thousandths of USD, product type, period
-   and revocation. Use the original ID for permanent purchases and a distinct transaction ID per renewal.
-4. Check cancellation, Ask to Buy, loss of connectivity after purchase, restart, repeat delivery,
+   the signed account UUID, quantity, price in thousandths of USD, product type, period
+   and revocation. Restrict new checkouts to the US before purchase. Deliver or record charged renewals even after a region change. Use the original ID for permanent purchases and a distinct transaction ID per renewal.
+4. Check cancellation, Ask to Buy after more than 15 minutes, loss of connectivity after purchase, restart, repeat delivery,
    wrong-account restore, duplicate refund and renewal. StoreKit finishes only after the wallet commits.
    A retry reads unfinished transactions. **Restore Purchases** explicitly requests Apple sync and checks
    active entitlements. A finished consumable is recovered from the account ledger, never from Apple sync.

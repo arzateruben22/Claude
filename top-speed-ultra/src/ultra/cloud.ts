@@ -1,10 +1,12 @@
 import {IOS_APP} from '../platform';
 import {CLUB_LINKS,purchaseUltra,restoreUltra,ultraPrice} from '../store/iap';
-import {setAuthority,type Authority} from './authority';
-import {accountId,assertAccount,cloudCall,cloudEnabled,connect,disconnect,recordMetric,resumeAccount} from './cloudAuth';
+import {authority,setAuthority,type Authority} from './authority';
+import {accountId,assertAccount,cloudCall,cloudEnabled,connect,disconnect,recordMetric,resumeAccount,requestDeletion} from './cloudAuth';
 import {attachShowcase} from './channel';
 import {checked,localSnapshot,restoreOnBoot,type Snapshot} from './cloudSave';
-import type {Ledger} from './rules';
+import {fresh,transact,type Ledger,type Action} from './rules';
+import {current} from '../store/account';
+import {LOCAL_ULTRA} from './bridge';
 
 type Reply={ledger:Ledger;policy:ReturnType<Authority['policy']>};
 type Verification=Parameters<typeof purchaseUltra>[3];
@@ -25,12 +27,39 @@ export async function writeSave(snapshot:Snapshot){
   const data=checked(localSnapshot(localStorage));
   return walletCall<Snapshot>({op:'save',revision:snapshot.revision,data});
 }
+// Keep the same device wallet earning even while viewing a cloud purchase.
+// Client events cannot enter the server wallet without a trusted run reporter.
+async function localGoal(action:Action){
+  const key=LOCAL_ULTRA+(current()?.userId?'.'+current()!.userId:'');
+  const write=()=>{
+    const raw=localStorage.getItem(key);
+    const s:Ledger=raw===null?fresh(Date.now()):JSON.parse(raw);
+    const next=transact(s,{...action,revision:s.revision},{now:Date.now(),age:0,country:'',garage:false,wardrobe:false});
+    if(next!==s)localStorage.setItem(key,JSON.stringify(next));
+  };
+  if(navigator.locks)await navigator.locks.request(key,write);
+  else write();
+}
+
+const pendingKey=(id:string)=>'ocu.store.deferred.'+id;
+async function extendApproval(id:string,approval:string){
+  assertAccount(id);
+  const key=pendingKey(id);
+  // The approval UUID alone cannot grant anything. Retain it for retry if the
+  // connection drops between Ask to Buy and the pending acknowledgment.
+  try{localStorage.setItem(key,approval);}catch{ /* still send the request */ }
+  await walletCall({op:'pending',approval});
+  try{if(localStorage.getItem(key)===approval)localStorage.removeItem(key);}catch{ /* safe replay */ }
+}
+
 function client(id:string):Authority{
+  let snapshot:Ledger;
   let policy:Reply['policy']={age:0,country:'',off:['checkout']};
   function update(r:Reply){
     assertAccount(id);
     policy=r.policy;
-    return r.ledger;
+    snapshot=r.ledger;
+    return snapshot;
   }
   return {
     account:id,
@@ -40,6 +69,10 @@ function client(id:string):Authority{
     club:CLUB_LINKS,
     async submit(action,consent){
       assertAccount(id);
+      if(action.type==='event'){
+        await localGoal(action);assertAccount(id);
+        return snapshot;
+      }
       if(action.type!=='payment')return update(await walletCall({op:'submit',action,...consent}));
       if(!IOS_APP)throw new Error('This cloud sandbox accepts verified Apple sandbox purchases only.');
       const {approval}=await walletCall<{approval:string}>({op:'authorize',action,...consent});
@@ -47,7 +80,7 @@ function client(id:string):Authority{
       let receipt:Reply|undefined;
       await purchaseUltra(id,action.product,approval,async body=>{
         assertAccount(id);receipt=await walletCall(body);return receipt;
-      });
+      },pending=>extendApproval(id,pending));
       if(!receipt)throw new Error('Pending Apple approval. Restore once approved.');
       return update(receipt);
     }
@@ -60,18 +93,32 @@ export async function restorePurchases(sync=true){
   if(restoring)throw new Error('Restore already in progress.');
   restoring=true;
   const verify:Verification=body=>{assertAccount(id);return walletCall(body);};
-  try{return await restoreUltra(id,verify,sync);}
+  try{
+    const approval=localStorage.getItem(pendingKey(id));
+    if(approval)await extendApproval(id,approval).catch(()=>{}); // Do not block other receipts.
+    return await restoreUltra(id,verify,sync);
+  }
   finally{
     restoring=false;
-    if(id===accountId())window.dispatchEvent(new Event('ocu:authority'));
+    if(id===accountId()&&authority())window.dispatchEvent(new Event('ocu:authority'));
   }
 }
 function drain(){
   if(IOS_APP&&accountId()&&!restoring)void restorePurchases(false).catch(()=>{cloudProblem='A receipt is pending. Retry Restore.';notify();});
 }
+export function selectCloudWallet(active:boolean){
+  const id=accountId();assertAccount(id);
+  setAuthority(active?client(id):null);
+  notify();
+}
+export async function removeAccount(){
+  const deleted=await requestDeletion();
+  if(deleted)activate();
+  return deleted;
+}
 function activate(){
   const id=accountId();
-  setAuthority(id?client(id):null);
+  setAuthority(null);
   cloudProblem='';notify();
   if(id){metric('active');drain();}
 }
@@ -96,5 +143,8 @@ export function startCloud(){
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){drain();metric('active');}
   });
-  void resumeAccount().then(activate).catch(e=>{cloudProblem=String(e);notify();});
+  void resumeAccount().then(deleted=>{
+    activate();
+    if(deleted){cloudProblem='Account deleted. Your offline progress stays on this device.';notify();}
+  }).catch(e=>{activate();cloudProblem=String(e);notify();});
 }

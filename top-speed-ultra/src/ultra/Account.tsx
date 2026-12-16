@@ -5,16 +5,17 @@ import {IOS_APP} from '../platform';
 import {ageState,validEmail} from '../store/account';
 import {onStoreChange} from '../store/bus';
 import {CLUB_LINKS} from '../store/iap';
+import {authority} from './authority';
 import {accountId,cloudEnabled} from './cloudAuth';
 import {previousSave,queueRestore,type Snapshot} from './cloudSave';
-import {cloudProblem,consent,optedIn,readSave,restorePurchases,signIn,signOut,writeSave} from './cloud';
+import {cloudProblem,consent,optedIn,readSave,restorePurchases,signIn,signOut,writeSave,removeAccount,selectCloudWallet} from './cloud';
 import './cloud.css';
 
 export function CloudAccount(){
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
-  const [save,setSave]=useState<Snapshot|null>(null),[confirm,setConfirm]=useState<'save'|'restore'|'undo'|''>('');
+  const [save,setSave]=useState<Snapshot|null>(null),[confirm,setConfirm]=useState<'save'|'restore'|'undo'|'delete'|''>('');
   const [email,setEmail]=useState(''),[,tick]=useState(0);
-  const id=accountId();
+  const id=accountId(),remote=!!authority();
   useEffect(()=>{
     const update=()=>tick(v=>v+1);
     const off=onStoreChange(update);
@@ -44,6 +45,9 @@ export function CloudAccount(){
   }
   function apply(){
     void run(async()=>{
+      if(confirm==='delete'){
+        return await removeAccount()?'Account deleted. Local progress is unchanged.':'Continue with Apple to confirm deletion.';
+      }
       if(confirm==='save'&&save){
         const current=await writeSave(save);setSave(current);
         return 'Backup saved. Version '+current.revision+'.';
@@ -57,12 +61,12 @@ export function CloudAccount(){
     <button type="button" className="btn oc-account" data-cloud-entry onClick={()=>setOpen(true)}>Account &amp; saves</button>
     {open&&createPortal(<div className="oc-account-layer">
       <div role="dialog" className="oc-cloud" aria-modal="true" aria-labelledby="oc-account-title">
-        <button type="button" data-cloud-close aria-label="Close account" autoFocus onClick={()=>setOpen(false)}>×</button>
+        <button type="button" data-cloud-close disabled={busy} aria-label="Close account" autoFocus onClick={()=>setOpen(false)}>×</button>
         <small>OC Ultra   /   Test mode</small>
         <h2 id="oc-account-title">Account &amp; saves</h2>
         <div className="oc-safe"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M14 20v-6a10 10 0 0 1 20 0v6m-23 0h26v21H11zm13 8v6"/></svg>
           <div><b>{id?'Cloud account':'On this device'}</b>
-          <p>{id?'Signed in · Sandbox':'Your drives, cars and rewards stay here.'}</p></div>
+          <p>{id?(remote?'Signed in · Cloud wallet':'Signed in · Device wallet'):cloudEnabled?'Signed out · Offline wallet':'Your drives, cars and rewards stay here.'}</p></div>
         </div>
         {!cloudEnabled?<><h3>Offline play</h3>
           <p>Cloud backup and Sign in with Apple are unavailable in this build. You can keep playing without an account.</p>
@@ -78,10 +82,19 @@ export function CloudAccount(){
             </form>}
           </fieldset>:
           <fieldset disabled={busy}>
-            <p>Back up your driver name, progress and settings. Purchases and the wallet sync separately.</p>
+            <p>Cloud backups include your driver name, driving progress and settings. Goals, free gems, cases and pass progress stay on this device, even when you sign in.</p>
             {save&&<p>{save.revision?'Saved version '+save.revision+' · '+Math.floor(Number(save.data['tsu.profile']?.xp||0))+' XP':'No cloud save yet.'}</p>}
-            {confirm?<><p>{confirm==='save'?'Replace the server copy with this device’s current progress?':'Replace local progress and reload? A copy of your current save will stay on this device.'}</p>
+            {confirm==='delete'?<>
+              <h3>Delete your cloud account?</h3>
+              <p>This permanently removes your cloud save, wallet, purchases in the sandbox and analytics. Your offline progress stays here. Apple may ask you to confirm your identity.</p>
+              <p>Deleting the account won’t cancel Apple subscriptions. Manage them separately to stop renewals.</p>
+              <a href={CLUB_LINKS.manage}>Manage Apple subscriptions</a>
+              <button onClick={()=>setConfirm('')}>Keep my account</button>
+              <button data-delete-cloud onClick={apply}>Permanently delete account</button>
+            </>:confirm?<><p>{confirm==='save'?'Replace the server copy with this device’s current progress?':'Replace local progress and reload? A copy of your current save will stay on this device.'}</p>
               <button onClick={apply}>Confirm</button><button onClick={()=>setConfirm('')}>Cancel</button></>:<>
+              <p>{remote?'You’re viewing your separate cloud wallet. Switch back to see the goals and rewards you earned on this device.':'Switch to the cloud wallet to use Apple sandbox purchases and claim Club benefits. Balances stay separate.'}</p>
+              <button onClick={()=>selectCloudWallet(!remote)}>{remote?'Use device wallet':'Use cloud wallet'}</button>
               <button onClick={()=>void run(async()=>{setSave(await readSave());return '';})}>Check cloud save</button>
               {save&&<button onClick={()=>setConfirm('save')}>Back up this device</button>}
               {!!save?.revision&&<button onClick={()=>setConfirm('restore')}>Restore and reload</button>}
@@ -90,8 +103,10 @@ export function CloudAccount(){
                 <a href={CLUB_LINKS.manage}>Manage subscriptions</a></>}
               <label><input type="checkbox" checked={optedIn()} onChange={e=>consent(e.target.checked)}/>Share activity days and store steps with OC Ultra for analytics. Optional, no third-party trackers.</label>
               <button onClick={()=>{signOut();setMessage('Signed out.');}}>Sign out</button>
+              <button data-delete-cloud onClick={()=>{setConfirm('delete');setMessage('');}}>Delete account</button>
             </>}
           </fieldset>}
+        {cloudEnabled&&CLUB_LINKS.privacy&&<a href={CLUB_LINKS.privacy}>Privacy policy</a>}
         <p role="status">{busy?'Working…':message||cloudProblem}</p>
       </div>
     </div>,document.body)}

@@ -66,13 +66,15 @@ await assert.rejects(verifyApple(altered,account), /signature/);
 for (const bad of [
   {bundleId:'unknown'}, {environment:'Production'}, {environment:'Xcode'}, {appAccountToken:undefined},
   {transactionId:'0'}, {originalTransactionId:'invalid'}, {productId:bundle+'.credits'},
-  {price:99}, {price:undefined}, {storefront:'BEL'}, {currency:'EUR'}, {quantity:2},
+  {price:99}, {price:undefined}, {currency:'EUR'}, {quantity:2},
   {inAppOwnershipType:'FAMILY_SHARED'}, {type:'Non-Consumable'}, {isUpgraded:true},
   {purchaseDate:now+120000}, {signedDate:0}, {revocationDate:-1}, {revocationReason:1},
 ]) await assert.rejects(verifyApple(signed({...model,...bad}),account),/Ineligible/);
 const club = {...model,type:'Auto-Renewable Subscription',price:4990,transactionId:'919200002',
   productId:bundle+'.club',expiresDate:now+300000};
 const renewal = await verifyApple(signed(club),account);
+assert.deepEqual(await verifyApple(signed({...club,storefront:'CAN'}),account),renewal);
+assert.equal((await verifyApple(signed({...club,currency:'CAD'}),account,true)).review,'price');
 assert.equal(renewal.id,club.transactionId);
 assert.equal(renewal.originalId,model.transactionId);
 assert.equal(renewal.expiresAt,club.expiresDate);
@@ -116,14 +118,23 @@ const verifyReceipt = async body => {
 };
 const purchase = async check => {
   assert.equal(await client.ultraPrice(proof.product),'$0.99');
-  await client.purchaseUltra(account,proof.product,approval,check);
+  await client.purchaseUltra(account,proof.product,approval,check,async token=>{
+    assert.equal(token,approval);
+    ops.push('extend-approval');
+  });
 };
 await assert.rejects(client.purchaseUltra(account,proof.product,approval,verifyReceipt));
 await purchase(async body=>{assert.equal(body.approval,approval);await verifyReceipt(body);});
 assert.deepEqual(ops.splice(0),['price','purchase','grant','finish']);
 await assert.rejects(purchase(async()=>{throw new Error('offline');}),/offline/);
 assert.deepEqual(ops.splice(0),['price','purchase']);
-for (status of ['pending','cancelled','invalid']) {
+status='pending';
+await assert.rejects(purchase(verifyReceipt),/Waiting for Apple approval/);
+assert.deepEqual(ops.splice(0),['price','purchase','extend-approval']);
+restore=[t];
+assert.equal(await client.restoreUltra(account,verifyReceipt,false),1);
+assert.deepEqual(ops.splice(0),['pending','grant','finish']);
+for (status of ['cancelled','invalid']) {
   await assert.rejects(purchase(verifyReceipt));
   assert.deepEqual(ops.splice(0),['price','purchase']);
 }

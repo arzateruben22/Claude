@@ -158,14 +158,18 @@ async function deliver(b: UltraNative, account: string, t: UltraReceipt, verify:
   await b.postMessage({op: 'finish', account, id: t.id});
 }
 
-export async function purchaseUltra(account: string, product: string, approval: string, verify: VerifyUltra): Promise<void> {
+export async function purchaseUltra(account: string, product: string, approval: string, verify: VerifyUltra,
+  pending: (approval:string)=>Promise<unknown>): Promise<void> {
   const b = ultraNative(), item = PRODUCTS.find(p => p.id === product), price = quoted.get(product);
   if (!b || !item || !price || !account || !approval) throw new Error('Review this sandbox purchase again.');
   quoted.delete(product);
   const productId = ultraId(product);
   const t = await b.postMessage({ op: 'purchase', productId, account, price, cents: String(item.cents) });
   if (t.status === 'cancelled') throw new Error('Purchase cancelled.');
-  if (t.status === 'pending') throw new Error('Waiting for Apple approval. Check Restore Purchases later.');
+  if (t.status === 'pending') {
+    await pending(approval);
+    throw new Error('Waiting for Apple approval. Use Restore purchases once approved.');
+  }
   if (t.status !== 'purchased' || t.productId !== productId) throw new Error('Unexpected App Store response.');
   await deliver(b, account, t, verify, approval);
 }

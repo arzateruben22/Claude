@@ -13,14 +13,15 @@ private func localRequest(_ message: WKScriptMessage) -> [String: String]? {
     return message.body as? [String: String]
 }
 
-// The anonymous Apple subject is enough. No name, email, auth code or Apple
-// credentials enter storage. Supabase validates the identity token and nonce.
+// The anonymous Apple subject is enough. Supabase validates the identity
+// token and nonce. Only an explicit deletion returns a fresh single-use code.
 @MainActor
 final class OCAppleSignIn: NSObject, WKScriptMessageHandlerWithReply,
     ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     private var reply: ((Any?, String?) -> Void)?
     private var window: UIWindow?
     private var controller: ASAuthorizationController?
+    private var deleting = false
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage,
@@ -28,6 +29,7 @@ final class OCAppleSignIn: NSObject, WKScriptMessageHandlerWithReply,
         guard reply == nil, let window = message.webView?.window,
               let nonce = localRequest(message)?["nonce"], (32...256).contains(nonce.utf8.count)
         else { return replyHandler(nil, "Sign in unavailable") }
+        deleting = localRequest(message)?["purpose"] == "delete"
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
         let auth = ASAuthorizationController(authorizationRequests: [request])
@@ -59,6 +61,11 @@ final class OCAppleSignIn: NSObject, WKScriptMessageHandlerWithReply,
         guard let apple = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = apple.identityToken, let token = String(data: data, encoding: .utf8)
         else { return finish(nil, "No Apple ID token") }
+        if deleting {
+            guard let code = apple.authorizationCode, let value = String(data: code, encoding: .utf8)
+            else { return finish(nil, "Missing Apple authorization") }
+            return finish(["code": value], nil)
+        }
         finish(["idToken": token], nil)
     }
 }

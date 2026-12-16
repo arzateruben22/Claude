@@ -5,6 +5,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '../../../tests/out/r8-db/node_modules/@electric-sql/pglite/dist/index.js';
+import { notify } from '../functions/_shared/notify.ts';
+import { SETTINGS_V } from '../functions/_shared/settings-version.ts';
 import { handleUltra, grantApple as grantVerified } from '../functions/_shared/ultra.ts';
 
 // Compare the JSON that crosses the function boundary. Optional undefined
@@ -13,13 +15,15 @@ const grantApple=async(...args)=>Response.json(await grantVerified(...args)).jso
 const db=new PGlite();
 const a='11111111-1111-1111-1111-111111111111';
 const b='22222222-2222-2222-2222-222222222222';
-const env={SUPABASE_URL:'https://test.invalid',ULTRA_GARAGE:'1',ULTRA_WARDROBE:'1',ULTRA_CHECKOUT:'sandbox'};
+const c='33333333-3333-3333-3333-333333333333';
+const env={SUPABASE_SERVICE_ROLE_KEY:'mock',SUPABASE_URL:'https://test.invalid',ULTRA_GARAGE:'1',ULTRA_WARDROBE:'1',ULTRA_CHECKOUT:'sandbox'};
 const oldFetch=globalThis.fetch;
 const query=async (sql,args=[]) => (await db.query(sql,args)).rows;
 const single=async (sql,args=[]) => (await query(sql,args))[0];
 const rpc={
   ultra_apply:['p_user','p_expected','p_state','p_source'],
   ultra_save:['p_user','p_expected','p_data'],
+  ultra_pending:['p_user','p_approval'],
   ultra_authorize:['p_user','p_expected','p_request','p_product','p_parent','p_agreed'],
 };
 const failures=[];
@@ -31,13 +35,22 @@ before(async()=>{
     await db.exec(migration);
     await db.exec(migration);
   }
+  await query('insert into auth.users(id) values($1)',[c]);
   globalThis.Deno={env:{get:name=>env[name]}};
   globalThis.fetch=async(url,init)=>{
     const {pathname,searchParams}=new URL(url);
     const reply=(result,status=200)=>Response.json(result,{status});
     if(pathname==='/auth/v1/user'){
       const id=init.headers.Authorization?.split(' ')[1];
-      return [a,b].includes(id)?reply({id}):reply(null,401);
+      return [a,b,c].includes(id)?reply({id}):reply(null,401);
+    }
+    if(pathname==='/auth/v1/admin/users/'+c){
+      if(init.method==='GET')return reply({id:c,identities:[]});
+      assert.equal(init.method,'DELETE');
+      await db.exec('reset role');
+      await query('delete from auth.users where id=$1',[c]);
+      await db.exec('set role service_role');
+      return reply({});
     }
     const body=init.body?JSON.parse(init.body):null;
     const table=pathname.split('/').pop();
@@ -55,7 +68,7 @@ before(async()=>{
       const params=keys.map((_,i)=>'$'+(i+1)).join(',');
       const {result}=await single('select public.'+table+'('+params+') as result',args);
       return reply(result);
-    }catch(error){failures.push(error.message);return reply({message:error.message},409);}
+    }catch(error){failures.push(error.message);return reply({code:error.code,message:error.message},409);}
   };
   await db.exec('set role service_role');
 });
@@ -119,6 +132,10 @@ test('cloud backup has separate revision, account isolation and strict size and 
   assert.deepEqual(await request(a,{op:'load'}),result);
   assert.deepEqual(await request(b,{op:'load',user_id:a}),{revision:0,data:{}});
   await request(a,save,409);
+  await request(a,{...save,revision:1,data:{...data,'tsu.settings':{v:1}}});
+  await request(a,{...save,revision:2,data:{...data,'tsu.settings':{v:SETTINGS_V}}});
+  for(const v of [-1,0,1.5,'7',SETTINGS_V+1])
+    await request(a,{...save,revision:3,data:{...data,'tsu.settings':{v}}},400);
   for(const invalid of [{...data,wallet:{}},{...data,'tsu.progress':{v:1,miles:0,gems:10}},
     {...data,'tsu.profile':{...profile,token:'secret'}},{...data,'tsu.settings':[]},
     {...data,'tsu.profile':{...profile,['__proto__']:{}}},{'tsu.profile':{xp:0}}]){
@@ -168,10 +185,13 @@ test('US age, Guardian, Club consent and rollout checks apply to approvals and o
 });
 
 test('one authenticated, approved and verified transaction delivers once even after disconnect',async()=>{
-  const action=payment('gem_pack_100','order-1',2);
+  const action=payment('gem_pack_100','order-1',3);
   const denied=receipt('1701');
   signed.set('denied',{user:a,data:denied});
-  await apple(a,'denied',undefined,409);
+  const deniedResult=await apple(a,'denied');
+  assert.equal(deniedResult.ledger.held[0].reason,'approval');
+  assert.equal(deniedResult.ledger.gems,0);
+  assert.deepEqual(await apple(a,'denied'),deniedResult);
   assert.equal(failures.at(-1),'Missing purchase approval');
   const review=await auth(a,action);
   assert.deepEqual(await auth(a,action),review);
@@ -183,7 +203,9 @@ test('one authenticated, approved and verified transaction delivers once even af
   assert.deepEqual(await apple(a,'confirmed'),granted);
   await assert.rejects(grantApple(b,tx));
   assert.equal(failures.at(-1),'Receipt mismatch');
-  await assert.rejects(grantApple(a,receipt('1703')));
+  const reused=await grantApple(a,receipt('1703'));
+  assert.equal(reused.ledger.gems,110);
+  assert.equal(reused.ledger.held.at(-1).reason,'approval');
   assert.equal(failures.at(-1),'Missing purchase approval');
   assert.equal((await read(b)).gems,0);
   const refunded=await grantApple(a,{...tx,revoked:true});
@@ -219,13 +241,26 @@ test('refund before purchase, provider delivery without client, and review after
 test('subscription renewal follows a verified original period, background notifications pay no daily gems',async()=>{
   const initial=await read(a);
   const now=Date.now(),expiresAt=now+60000;
-  await assert.rejects(grantApple(a,receipt('3100','club',{originalId:'3000',expiresAt})));
-  await auth(a,payment('club','member',initial.revision),{agreed:true});
+  const missing=await grantApple(a,receipt('3099','club',{originalId:'3000',expiresAt}));
+  assert.equal(missing.ledger.held.at(-1).reason,'subscription');
+  assert.equal(missing.ledger.clubUntil,0);
+  await auth(a,payment('club','member',initial.revision+1),{agreed:true});
   const start=await grantApple(a,receipt('3000','club',{expiresAt}));
   assert.equal(start.ledger.gems,0);
+  // A refund does not invalidate a later real renewal. Neither an emergency
+  // freeze nor a changed policy can silently lose a verified paid period.
+  await grantApple(a,receipt('3000','club',{expiresAt,revoked:true}));
+  await policy(a,13,'BE');
+  await db.exec("reset role;update ultra_policy set disabled='{checkout}' where user_id='"+a+"';set role service_role");
+  env.ULTRA_OFF='checkout';
+  env.ULTRA_CHECKOUT='';
+  await auth(a,payment('club','blocked',(await read(a)).revision),{agreed:true,parentApproved:true},403);
   const renew=await grantApple(a,receipt('3100','club',{originalId:'3000',expiresAt:expiresAt+60000}));
   assert.equal(renew.ledger.clubUntil,expiresAt+60000);
   assert.equal(renew.ledger.gems,0);
+  assert.ok(renew.ledger.owned.some(x=>x.startsWith('club_')));
+  env.ULTRA_OFF='';
+  env.ULTRA_CHECKOUT='sandbox';
   const signIn={type:'signIn',revision:renew.ledger.revision,id:'visit'};
   assert.equal((await submit(a,signIn)).ledger.gems,40);
   assert.equal((await submit(a,signIn)).ledger.gems,40);
@@ -254,6 +289,7 @@ test('RLS, service-only writes and original store separation across two users',a
     await assert.rejects(query('select * from '+table),/permission denied/);
   }
   await assert.rejects(query("select ultra_save($1,1,'{}')",[a]),/permission denied/);
+  await assert.rejects(query("select ultra_pending($1,$2)",[a,b]),/permission denied/);
   await assert.rejects(query("select ultra_apply($1,1,'{}','{}')",[a]),/permission denied/);
   await assert.rejects(query("select ultra_authorize($1,1,'x','club',true,true)",[a]),/permission denied/);
   await db.exec('reset role;set role anon');
@@ -264,4 +300,67 @@ test('RLS, service-only writes and original store separation across two users',a
   const ledger=await single('select revision from ultra_wallets where user_id=$1',[a]);
   const journal=await single('select count(*)::int as n from ultra_journal where user_id=$1',[a]);
   assert.equal(journal.n,ledger.revision);
+});
+
+test('Ask to Buy extends one approval once and settles after a checkout freeze',async()=>{
+  await policy(c,13);
+  const initial=await auth(c,payment('gem_pack_500','ask',0),{parentApproved:true});
+  const pending={op:'pending',approval:initial.approval};
+  await request(a,pending,409);
+  const extended=await request(c,pending);
+  assert.equal(extended.expires-initial.expires,7*86400000-900000);
+  assert.deepEqual(await request(c,pending),extended);
+  // Advance the simulated provider purchase one hour after review without
+  // requiring any client-supplied timestamps in the real pending endpoint.
+  await db.exec('reset role');
+  await query("update ultra_approvals set issued_at=issued_at-interval '1 hour',expires_at=expires_at-interval '1 hour' where approval=$1",[initial.approval]);
+  const approved=await single('select * from ultra_approvals where approval=$1',[initial.approval]);
+  assert.equal(approved.parent_approved,true);
+  assert.equal(approved.policy.age_band,13);
+  await db.exec('set role service_role');
+  await policy(c,13,'BE');
+  env.ULTRA_OFF='checkout';
+  await auth(c,payment('gem_pack_500','later',0),{parentApproved:true},403);
+  const tx=receipt('4100','gem_pack_500');
+  signed.set('deferred',{user:c,data:tx});
+  const result=await apple(c,'deferred');
+  assert.equal(result.ledger.gems,550);
+  assert.deepEqual(await grantApple(c,tx),result);
+  await request(c,pending,409);
+  env.ULTRA_OFF='';
+});
+
+test('a paid but unrecognized amount is held exactly once with no grant and can be refunded',async()=>{
+  const tx=receipt('4200','gem_pack_100',{review:'price'});
+  const first=await grantApple(c,tx);
+  assert.equal(first.ledger.gems,550);
+  assert.equal(first.ledger.held[0].reason,'price');
+  assert.equal(first.ledger.held[0].status,'review');
+  assert.deepEqual(await grantApple(c,tx),first);
+  const reversed=await grantApple(c,{...tx,revoked:true});
+  assert.equal(reversed.ledger.held.length,0);
+  assert.equal(reversed.ledger.gems,550);
+  assert.deepEqual(await grantApple(c,tx),reversed);
+});
+
+test('verified notification classification, deleted account cascade and outage handling',async()=>{
+  const send=verify=>notify(new Request(env.SUPABASE_URL,{method:'POST',body:JSON.stringify({signedPayload:'test'})}),verify);
+  assert.equal((await send(async()=>null)).status,200);
+  assert.equal((await send(async()=>{throw new Error('verifier down');})).status,503);
+  const tx=receipt('4100','gem_pack_500');
+  assert.equal((await send(async()=>({accountId:c,tx}))).status,204);
+  assert.equal((await send(async()=>({accountId:a,tx}))).status,200);
+  const get=globalThis.fetch;
+  globalThis.fetch=async()=>Response.json({code:'XX000'},{status:503});
+  try{assert.equal((await send(async()=>({accountId:c,tx}))).status,503);}
+  finally{globalThis.fetch=get;}
+  await request(null,{op:'delete',confirm:'DELETE'},401);
+  await request(c,{op:'delete'},503);
+  assert.equal((await read(c)).gems,550);
+  assert.deepEqual(await request(c,{op:'delete',confirm:'DELETE',user_id:a}),{deleted:true});
+  assert.equal((await send(async()=>({accountId:c,tx}))).status,200);
+  await db.exec('reset role');
+  for(const t of ['ultra_wallets','ultra_saves','ultra_policy','ultra_journal','ultra_apple_receipts','ultra_approvals'])
+    assert.deepEqual(await query('select user_id from '+t+' where user_id=$1',[c]),[]);
+  assert.equal((await single('select id from auth.users where id=$1',[a])).id,a);
 });

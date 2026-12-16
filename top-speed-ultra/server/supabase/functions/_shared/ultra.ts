@@ -2,13 +2,17 @@
 // attestation, dates, provider outcomes or account IDs. Use the same pure rules
 // as the offline sandbox, with all test randomness and unsigned payments off.
 import { cors, env, json, rest, userFrom } from './store.ts';
+import { deleteAccount } from './deletion.ts';
+import { SETTINGS_V } from './settings-version.ts';
 import {
   fresh, PRODUCTS, reconcileRefund, transact,
   type Action, type Context, type Ledger,
-} from '../../../../src/ultra/rules.ts';
+} from './rules.ts';
 
 type Policy = {age_band:number;country:string;disabled:NonNullable<Context['off']>};
-type Verified = {id:string;originalId:string;product:string;purchaseAt:number;expiresAt?:number;revoked:boolean};
+type Verified = {review?:'price';id:string;originalId:string;product:string;purchaseAt:number;expiresAt?:number;revoked:boolean};
+type HoldReason='price'|'subscription'|'approval'|'delivery';
+type WithHolds=Ledger & {held?:{id:string;product:string;at:number;status:'review';reason:HoldReason}[]};
 type Verify = (signed:string,user:string)=>Promise<Verified>;
 type Account = {user:string;ledger:Ledger;ctx:Context;policy?:Policy};
 type Body = {op?:string;action?:Action;parentApproved?:boolean;agreed?:boolean;approval?:string;
@@ -17,7 +21,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAVE_LIMIT=192*1024;
 const flags=['cases','checkout','pass','rewards','projects','social'] as const;
 const stores=['tsu.profile','tsu.progress','tsu.settings'];
-class Refused extends Error {
+export class Refused extends Error {
   status:number;
   constructor(status:number,message:string){super(message);this.status=status;}
 }
@@ -46,7 +50,7 @@ function validSave(data:unknown){
   const profile=saves['tsu.profile'],progress=saves['tsu.progress'],settings=saves['tsu.settings'];
   if(profile?.v!==1 || !Array.isArray(profile.vehicles) || !Number.isFinite(profile.xp) ||
     !Number.isFinite(profile.credits) || progress && (progress.v!==1 || !Number.isFinite(progress.miles)) ||
-    settings && ![6,7].includes(Number(settings.v)))return false;
+    settings && (!Number.isInteger(settings.v) || Number(settings.v)<1 || Number(settings.v)>SETTINGS_V))return false;
   // Reject accidental credential uploads and keys unsafe in downstream merges.
   const pending:[unknown,number][]=[[data,0]];
   while(pending.length){
@@ -77,7 +81,7 @@ async function load(user:string):Promise<Account>{
   for(const flag of flags)if(emergency.includes(flag))off.add(flag);
   if(env('ULTRA_CHECKOUT')!=='sandbox')off.add('checkout');
   const ctx:Context={now,signedIn:true,age:policy?.age_band??0,country:policy?.country??'',off:[...off],
-    garage:env('ULTRA_GARAGE')==='1',wardrobe:env('ULTRA_WARDROBE')==='1'};
+    crew:env('ULTRA_CREW')==='1',garage:env('ULTRA_GARAGE')==='1',wardrobe:env('ULTRA_WARDROBE')==='1'};
   return {user,ledger:saved?.state??fresh(now),ctx,policy};
 }
 function response(a:Account,ledger:Ledger){
@@ -88,10 +92,21 @@ function next(a:Account,action:Action,ctx=a.ctx){
   try{return transact(a.ledger,action,ctx);}
   catch(e){throw new Refused(409,e instanceof Error?e.message:'Unavailable.');}
 }
+class NeedsReview extends Error {
+  reason:HoldReason;
+  constructor(reason:HoldReason){super(reason);this.reason=reason;}
+}
 async function write(a:Account,state:Ledger,source:Record<string,unknown>){
   const result=await rest<boolean>('POST','rpc/ultra_apply',{
     p_user:a.user,p_expected:a.ledger.revision,p_state:state,p_source:{...source,policy:a.policy??{}},
   });
+  if(!result.ok && source.apple){
+    const code=(result.data as unknown as {code?:string}|null)?.code;
+    if(code==='P4801')throw new NeedsReview('approval');
+    if(code==='P4802')throw new NeedsReview('subscription');
+    if(code==='P4803'||code==='P4804')throw new Refused(409,'Account or receipt no longer eligible.');
+    throw new Refused(503,'Could not record this charge. Retry delivery.');
+  }
   check(result.ok,409,'Could not confirm this transaction. Refresh your wallet before retrying.');
   return result.data===true;
 }
@@ -127,6 +142,17 @@ async function submit(a:Account,b:Body){
   return response(a,state);
 }
 
+// A signed charge that cannot safely deliver gets a durable zero-grant entry.
+// The device can finish it. The support record preserves no JWS or key data.
+function hold(a:Account,tx:Verified,reason:HoldReason):WithHolds{
+  const s:WithHolds=a.ledger;
+  const id='apple/'+tx.id, at=a.ctx.now;
+  return {...s,clock:at,revision:s.revision+1,
+    held:[...(s.held??[]),{id,at,product:tx.product,status:'review',reason}],
+    history:[...s.history,{id:'held/'+id,at,label:'Apple purchase under review',fingerprint:'held',
+      product:tx.product,gems:0,cents:0,credits:0,earned:0,purchased:0,grants:[]}]};
+}
+
 // Only callers with an Apple-verified, account-bound sandbox transaction may
 // enter here. The provider ID is the durable idempotency key, never a JWS.
 export async function grantApple(user:string,tx:Verified,approval?:string){
@@ -137,15 +163,36 @@ export async function grantApple(user:string,tx:Verified,approval?:string){
   for(let retry=0;retry<3;retry++){
     const a=await load(user);
     const {ledger,ctx}=a;
+    const held=(ledger as WithHolds).held??[];
     const prior=ledger.history.find(h=>h.id===id);
     if(prior)check(prior.product===tx.product,409,'Receipt product mismatch.');
-    if(ledger.refunds.some(r=>r.id===id) || prior && !tx.revoked)return response(a,ledger);
+    if(ledger.refunds.some(r=>r.id===id) || (!tx.revoked && (prior || held.some(h=>h.id===id))))
+      return response(a,ledger);
     const verified={...ctx,verified:true,purchaseAt:tx.purchaseAt,expiresAt:tx.expiresAt};
-    const state=tx.revoked?reconcileRefund(ledger,verified,id):
-      next(a,{id,type:'payment',product:tx.product,revision:ledger.revision},verified);
-    if(await write(a,state,{apple:tx,approval}))return response(a,state);
+    if(tx.revoked){
+      const state:WithHolds=reconcileRefund(ledger,verified,id);
+      if(held.length)state.held=held.filter(h=>h.id!==id);
+      if(await write(a,state,{apple:tx}))return response(a,state);
+      continue;
+    }
+    try{
+      if(tx.review)throw new NeedsReview(tx.review);
+      let state:Ledger;
+      try{state=next(a,{id,type:'payment',product:tx.product,revision:ledger.revision},verified);}
+      catch(error){
+        // Late post-season charges and conflicting one-time purchases must
+        // never be credited twice or lost. Do not absorb database failures.
+        if(error instanceof Refused)throw new NeedsReview('delivery');
+        throw error;
+      }
+      if(await write(a,state,{apple:tx,approval}))return response(a,state);
+    }catch(error){
+      if(!(error instanceof NeedsReview))throw error;
+      const state=hold(a,tx,error.reason);
+      if(await write(a,state,{apple:tx,review:error.reason}))return response(a,state);
+    }
   }
-  throw new Refused(409,'Wallet changed. Restore this purchase again.');
+  throw new Refused(503,'Wallet changed. Restore this purchase again.');
 }
 
 export async function handleUltra(req:Request,verify:Verify):Promise<Response>{
@@ -161,6 +208,14 @@ export async function handleUltra(req:Request,verify:Verify):Promise<Response>{
     check(b && typeof b==='object');
     const user=u.id;
     switch(b.op){
+      case 'delete':
+        return json(req,200,await deleteAccount(user,b));
+      case 'pending':{
+        check(typeof b.approval==='string' && UUID.test(b.approval));
+        const r=await rest('POST','rpc/ultra_pending',{p_user:user,p_approval:b.approval});
+        check(r.ok,409,'No active purchase approval.');
+        return json(req,200,r.data);
+      }
       case 'load':{
         const row=await first('ultra_saves',user,'revision,data');
         return json(req,200,row??{revision:0,data:{}});

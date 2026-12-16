@@ -21,7 +21,8 @@ The offline answers below apply only with cloud disabled. An account-enabled bui
 
 First-party measurement is off by default. Turning it off stops new events. Each account contributes once a day per stage and product. No contacts, GPS, advertising IDs, device fingerprints, raw messages, payment card details or cross-app profiles enter these metrics. Day 1, 7 and 30 are measured from the first opted-in day. Test funnel completions do not establish revenue. Shared photo exports use the system share sheet and stay local until the player sends them.
 
-Before distribution, review actual provider logs and retention with the owner, deploy the current privacy notice and deletion flow, and confirm the policy URL, support contact, regional rules, Kids Category settings and Apple privacy manifest. This checklist describes the implemented sandbox. It does not certify App Review readiness.
+The customer-facing draft is `ios-app/pages/privacy.html`. It covers offline and connected sandbox builds.
+Before enabling accounts for testers, supply the support contact, legal entity and effective date, review actual provider logs and retention with the owner, deploy the current privacy notice and deletion flow, and confirm the policy URL, support contact, regional rules, Kids Category settings and Apple privacy manifest. This checklist describes the implemented sandbox. It does not certify App Review readiness.
 
 
 ## Offline state 1 · the app build today (test ads, no AdMob plugin): **Data Not Collected**

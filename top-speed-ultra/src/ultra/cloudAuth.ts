@@ -12,7 +12,7 @@ const apiKey=String(env.VITE_SUPABASE_ANON_KEY||'');
 export const cloudEnabled=!CONFIG.live && env.VITE_OC_CLOUD_SANDBOX==='true' &&
   /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint) && !!apiKey;
 const KEY='ocu.connected.session.'+endpoint;
-const verifierKey=KEY+'.challenge';
+const verifierKey=KEY+'.challenge', deletionKey=KEY+'.deletion';
 let session:Session|null=null,epoch=0;
 let refreshing:Promise<Session>|undefined;
 const canUse=()=>cloudEnabled&&ageState()==='ok';
@@ -29,7 +29,7 @@ function base64(bytes:Uint8Array){
 }
 async function request<T>(path:string,body?:object,token='',publicRead=false):Promise<T>{
   if(!(publicRead?cloudEnabled:canUse()))throw new Error('Cloud is unavailable for this account.');
-  const control=new AbortController(), timer=setTimeout(()=>control.abort(),18000);
+  const control=new AbortController(), timer=setTimeout(()=>control.abort(),(body as {op?:string})?.op==='delete'?30000:18000);
   try{
     const r=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{
       apikey:apiKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})
@@ -103,10 +103,50 @@ export async function connect(provider:'apple'|'email',email=''){
   }
   return false;
 }
+
+async function finishDeletion(id:string,proof:Record<string,string>){
+  assertAccount(id);
+  const response=await cloudCall<{deleted:boolean}>('ultra-wallet',{op:'delete',confirm:'DELETE',...proof});
+  if(!response?.deleted)throw new Error('Account deletion was not confirmed. Try again.');
+  try{localStorage.removeItem('ocu.metrics.opt.'+id);localStorage.removeItem('ocu.store.deferred.'+id);}catch{ /* No session survives a completed deletion. */ }
+  disconnect();
+  return true;
+}
+
+// Called only after the second, explicit in-app confirmation. An Apple user
+// grants a new, single-use code for revocation. It never enters storage.
+export async function requestDeletion(){
+  const id=accountId();
+  const u=await request<{id:string;identities?:{provider:string}[];app_metadata?:{providers?:string[]}}>('/auth/v1/user',undefined,await token());
+  assertAccount(id);
+  if(id!==u.id)throw new Error('Account changed. Sign in again.');
+  if(!u.identities?.some(i=>i.provider==='apple')&&!u.app_metadata?.providers?.includes('apple'))return finishDeletion(id,{});
+  const raw=nonce();
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+  const appleNonce=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if(IOS_APP){
+    type Native={webkit?:{messageHandlers?:{ocAppleSignIn?:{postMessage(arg:{nonce:string;purpose:string}):Promise<{code?:string}>}}}};
+    const bridge=(window as Native).webkit?.messageHandlers?.ocAppleSignIn;
+    const code=(await bridge?.postMessage({nonce:raw,purpose:'delete'}))?.code;
+    if(!code)throw new Error('Confirm your Apple ID to delete the account.');
+    return finishDeletion(id,{applePlatform:'ios',appleCode:code,appleNonce});
+  }
+  const service=env.VITE_OC_APPLE_WEB_ID;
+  if(!service||location.protocol!=='https:')throw new Error('To confirm Apple account deletion, use the connected iPhone app.');
+  const state='ocu-delete-'+nonce();
+  sessionStorage.setItem(deletionKey,JSON.stringify({id,state,appleNonce,until:Date.now()+300000}));
+  const query=new URLSearchParams({client_id:service,redirect_uri:location.origin+location.pathname,response_type:'code',
+    response_mode:'query',state,nonce:appleNonce});
+  location.assign('https://appleid.apple.com/auth/authorize?'+query);
+  return false;
+}
+
 export async function resumeAccount(){
   if(!canUse())return;
   const q=new URLSearchParams(location.search),code=q.get('code');
-  if(q.get('ocu_auth')==='return'){
+  const deleting=q.get('state')?.startsWith('ocu-delete-');
+  if(deleting)history.replaceState(null,'',location.pathname);
+  if(!deleting&&q.get('ocu_auth')==='return'){
     history.replaceState(null,'',location.pathname);
     const saved=JSON.parse(sessionStorage.getItem(verifierKey)||'null');
     sessionStorage.removeItem(verifierKey);
@@ -120,11 +160,18 @@ export async function resumeAccount(){
       session=prev;
       try{await token();}catch{session=null;throw new Error('Cloud unavailable. Your offline save is intact.');}
     }
+    if(deleting){
+      const pending=JSON.parse(sessionStorage.getItem(deletionKey)||'null');
+      sessionStorage.removeItem(deletionKey);
+      if(!pending||!code||pending.id!==accountId()||pending.state!==q.get('state')||pending.until<Date.now())
+        throw new Error('Account deletion cancelled. Confirm again to continue.');
+      return finishDeletion(pending.id,{applePlatform:'web',appleCode:code,appleNonce:pending.appleNonce});
+    }
   }
 }
 export function disconnect(){
   const old=session;
   epoch++;session=null;
-  sessionStorage.removeItem(KEY);sessionStorage.removeItem(verifierKey);
+  sessionStorage.removeItem(KEY);sessionStorage.removeItem(verifierKey);sessionStorage.removeItem(deletionKey);
   if(old)void request('/auth/v1/logout?scope=local',{},old.token).catch(()=>{});
 }

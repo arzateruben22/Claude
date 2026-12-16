@@ -11,7 +11,7 @@ export const GOALS = {
 export type Goal = keyof typeof GOALS;
 export type Activity = Goal | 'daily' | 'solo' | 'crew' | 'tutorial' | 'career' | 'achievement';
 export type Context = {
-  now: number; age: number; country: string; wardrobe: boolean; garage: boolean;
+  now: number; age: number; country: string; wardrobe: boolean; garage: boolean; crew?: boolean;
   sandbox?: boolean; verified?: boolean; signedIn?: boolean;
   random?: (max: number) => number; purchaseAt?: number; expiresAt?: number;
   off?: ('checkout' | 'projects' | 'pass' | 'cases' | 'rewards' | 'social')[];
@@ -169,7 +169,7 @@ export function available(id:string,ctx:Context):boolean {
   if(!def)return false;
   if(def.kind==='project'){
     if(id==='nightfall_tailoring'||id==='silverline_racing')return ctx.wardrobe;
-    if(id==='crew_arrival')return ctx.garage && !ctx.off?.includes('social');
+    if(id==='crew_arrival')return !!ctx.crew && !ctx.off?.includes('social');
     return id==='custom_plate'||id==='midnight_chrome';
   }
   if(id==='aurora_wrap'||id==='oc_vespera')return ctx.garage;
@@ -271,8 +271,8 @@ function copyPool(pool:Pool):Pool {
   const snapshot={} as Pool;
   for(const tier of TIERS){
     const ids=pool[tier];
-    check(Array.isArray(ids) && ids.length===POOL[tier].length && new Set(ids).size===ids.length &&
-      ids.every(id=>POOL[tier].includes(id) && item(id).tier===tier),'Invalid case pool');
+    check(Array.isArray(ids) && ids.length>0 && new Set(ids).size===ids.length &&
+      ids.every(id=>ITEMS.some(i=>i.kind==='case' && i.id===id && i.tier===tier)),'Invalid case pool');
     snapshot[tier]=[...ids];
   }
   return snapshot;
@@ -415,7 +415,9 @@ function sandboxMonth(now:number) {
 }
 function purchase(s:Ledger,product:Product,ctx:Context,id:string){
   check(ctx.verified || ctx.sandbox,'Unverified transaction');
-  check(ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout'),'Checkout unavailable');
+  // Only the server's verified settlement of an already approved order may
+  // outlive the offer. New orders still go through the eligibility review.
+  check(ctx.verified || (ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout')),'Checkout unavailable');
   check(!s.refunds.some(r=>r.id===id),'Revoked transaction');
   const paidAt=ctx.verified?ctx.purchaseAt??ctx.now:ctx.now;
   check(natural(paidAt) && paidAt<=ctx.now,'Invalid transaction time');
@@ -426,7 +428,7 @@ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
       s.firstPack=true;
       break;
     case 'starter':
-      check(allowedCases(ctx),'Paid cases unavailable');
+      check(ctx.verified || allowedCases(ctx),'Paid cases unavailable');
       check(!s.starter,'Starter pack already claimed');
       add(s,product.gems,true);
       grant(s,'starter_wrap');
@@ -447,7 +449,7 @@ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
       break;
     }
     case 'pass':{
-      check(!ctx.off?.includes('pass') && seasonActive(paidAt),'Pass unavailable for this season');
+      check((ctx.verified || !ctx.off?.includes('pass')) && seasonActive(paidAt),'Pass unavailable for this season');
       const p=s.seasons[SEASON]??={level:0,premium:false};
       check(!p.premium,'Pass already owned');
       p.premium=true;

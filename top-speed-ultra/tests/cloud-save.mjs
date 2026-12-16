@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {checked,localSnapshot,restoreOnBoot} from '../src/ultra/cloudSave.ts';
+import {build} from 'esbuild';
+const result=await build({entryPoints:['src/ultra/cloudSave.ts'],write:false,bundle:true,format:'esm',define:{'import.meta.env':'{}'}});
+const {checked,localSnapshot,restoreOnBoot}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 class Storage extends Map {
   getItem(k){return this.get(k)??null}
   setItem(k,v){if(this.fail===k){this.fail='';throw Error('storage full')}this.set(k,v)}
@@ -12,6 +14,8 @@ local.setItem('ocu.store.session','auth');
 local.setItem('oc.ultra.sandbox.v1','wallet');
 local.setItem('ocu.store.receipts','prior purchase');
 assert.deepEqual(localSnapshot(local),old);
+for(const v of [1,2,3,4,5,6,7])checked({...old,'tsu.settings':{v}});
+for(const v of [0,-1,1.5,1e6,'6',null])assert.throws(()=>checked({...old,'tsu.settings':{v}}));
 assert.throws(()=>checked({...old,'oc.ultra.sandbox.v1':{gems:999}}));
 assert.throws(()=>checked({...old,'tsu.profile':{v:55}}));
 assert.throws(()=>checked({...old,'tsu.settings':{v:7,huge:'🎵'.repeat(60000)}}));
