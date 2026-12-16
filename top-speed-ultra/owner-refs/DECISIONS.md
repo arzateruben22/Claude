@@ -1028,6 +1028,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   cosmetics, the founder car and Remove ads. A paid lobby would split a small player base. The iPhone app hides the
   Online switch (`SHOW_COMING_SOON` is off), so it isn't shown there. Waiting on the owner's call.
 
+## 2026-12-15 ~4:38 PM PT · Owner signed up for the Apple Developer Program (B1)
+- Owner, verbatim: "Okay I signed up for Appel developer program"
+- B1 is started. Apple may take up to about 48 hours to approve the account. Next owner steps: B2 (the agreements, tax
+  and bank forms in App Store Connect), B3 (a Mac with Xcode), the bundle ID, and reserving the app name.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
