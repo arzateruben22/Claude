@@ -1550,8 +1550,16 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // bezel's chrome)
   // (Sunday pass A: the caps gloss white, the flat bottom its own satin-coated carbon, carbonLow)
   const rimCarbon = rimCarbonMat ? { carbon: rimCarbonMat, carbonLow: rimCarbonLow!, rimCap: mats.rimCapW } : {};
+  // (the cars pass, 2026-12-16: the hypercar's wheel keeps its own brushed silver, the same material as the cabin's
+  // 'alu' under its own key, so its upper spokes, their edges and the toggles can be told apart on Retro Low: there a
+  // metal has no reflection, only its albedo under the toon's light, and the spokes, the wheel's biggest metal faces,
+  // drew as flat white slabs (sRGB 192, 193, 194 with the wheel turned) where Ultra's mirror the dark cabin (47, 62, 73).
+  // On Retro their albedo is a third (render/style.ts userData.retroAlbedo): a mid grey with a lit and a shaded band and
+  // the hard glint. Ultra reads none of it. No new mesh: the wheel's 'alu' parts were already their own draw.)
+  const wheelAlu = hyper ? M.brushed(q, 0xc6cace, { key: 'hyperWheel' }) : null;
+  if (wheelAlu) { wheelAlu.userData.retroAlbedo = 0.35; mats.wheelAlu = wheelAlu; }   // (filed for PlayerCar.trimMaterials: Ultra's probe lights it as the cabin's 'alu')
   const wMats = scar ? { ...mats, ...scarlattaWheelMats(q) }
-    : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
+    : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon, ...(wheelAlu ? { alu: wheelAlu } : {}) } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
   wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon', 'carbonLow'].includes(k) });
   // the sport wheel's parts by name (the suite looks for them): the dials' displays, the knurled rings, the thumb pads,
   // the 12 o'clock stripe
