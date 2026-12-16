@@ -44,6 +44,12 @@ The new Round 8 suites are in `npm test`. One selected check from each passed (l
 
 **Regression limits.** Broader boot and interchange run 38/39 on #46, then 1/2 on the focused retry. The portrait check timed out once and sampled the 44 px face at 17.6 px during its scale-in animation on retry. Base Store and economy run 25/27. The revised 390 px Store, checkout and receipt fit passed after the Founders strip fix. The economy widget's 10-second wait timed out on both builds. The original cast-pack run also timed out on More. The 393 × 852 DPR 3 phone switch check passed 2/2 per tested initial build. Peaks in MB were 270.2 on base, 270.0 on 8B, 270.2 on 8D and 270.0 on 8E.
 
+### Wallet and menu follow-up · 3:08 PM PT
+
+* #49 replaces 11 repeated availability labels with one shared label. The balance now sits over an original vector skyline. The case, Club crest and gems distinguish the three groups, with all nine pack sizes under one disclosure. History and Weekly goals go directly to their content. The four revised browser fixtures passed at 375 / 1440 on Retro and Ultra, including those navigation actions. Checkout buttons stayed at zero and the test balance stayed at 250. Compare `control/gfx/r8-rewards/`. The earlier 11-to-zero pricing review remains in `6ce2f427`. The React sandbox checkout walkthrough passed again.
+* #50 and #51 bring the same typography, selected states and labeled ranks to Wardrobe and Collection. The 20 isolated layout checks passed at 320, 375, 812 landscape and 1440. Touch targets measured at least 44 px with no horizontal overflow. All six wardrobe cards and seven garage checks passed. The 3D stages in the isolated layout tests were placeholders. The earlier renderer proof covers the car and outfit fixes.
+* #48 Account and #52 Showcase share the profile sheet style. Eight rendered views fitted at 375 and 1440 and all 42 measured controls met 44 px. The account client, deletion, showcase inventory and core fixtures passed. See `control/gfx/r8-cloud/` and `control/gfx/r8-showcase/`. Future menu guidance is in `PROJECT_OC_STYLE_GUIDE.md`.
+
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.

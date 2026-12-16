@@ -1,15 +1,15 @@
-## Rewards review · Wallet
+# Rewards · Wallet and new menu design
 
-These four pairs show the Wallet at 375 × 812 with the iPhone build flag and 1440 × 810 with the public web flag. Each uses the game's Retro Low or Ultra settings, actual React panel, styles and bundled fonts, frozen at `2813394b` and `be39498e`. The fixture used the same 128-mile local save, guest account and season day in every run.
+The pairs compare the public preview after the eligibility review (`6ce2f427`) with the redesigned Wallet. They use the same 128-mile save with 250 gems, season day, guest account, fonts, Retro Low and Ultra. The phone is 375 × 812 with the iPhone build flag. The wide view is 1440 × 810 with the public web flag. These are the actual React panel, bundled assets and CSS in an isolated Playwright Chromium fixture with SwiftShader. JPEG quality 80. No physical iPhone, GPU timings or live payments.
 
-| Each of four comparisons | Before | After |
+| Wallet check | Before | After |
 | --- | ---: | ---: |
-| Real-money review buttons in Wallet | 11 | 0 |
-| Wallet offers marked Coming soon | 0 | 11 |
-| Gems after loading the old save | 0 | 250 |
+| Real-money review buttons | 0 | 0 |
+| Visible Coming soon labels | 11 | 1 |
+| Gems after loading the save | 250 | 250 |
+| Horizontal overflow in 4 views | 0 | 0 |
 
-All eight renders fit horizontally. The layout stays consistent across presets. Captures used one Playwright Chromium instance with SwiftShader, JPEG quality 80 and reduced motion. This isolated browser fixture includes no 3D scene or live payment service. For the associated checks, run `node tests/ultra-preview.mjs`. Physical iPhone behavior remains unverified.
-
+The weekly shortcut opens Tonight. History goes to the existing receipts. Gem packs expand to all nine sizes. The four new views passed all three navigation checks. Use `node tests/ultra-preview.mjs` and `node tests/ultra-storeflow.mjs` to check preview and sandbox behavior. The earlier pricing and save-migration pairs are preserved in `6ce2f427`.
 
 ## 8A · Earlier gameplay checks
 

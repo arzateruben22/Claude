@@ -79,3 +79,78 @@
 .ur-scroll:focus {outline:none}
 .ur [role=status] {position:sticky;top:0;background:#17324a;border:1px solid #4c7799;color:#f8fcff;padding:10px;border-radius:10px;z-index:1}
 @media(max-width:470px){.ur .ur-odds>div>b{flex:0 0 88px;align-items:start;flex-direction:column;gap:2px}.ur .ur-odds>div strong{padding-left:29px}.ur .ur-odds>div{padding:9px 0}.ur .ur-odds>div>span{font-size:13px}}
+
+/* California Nights. Keep the art inside the menu, above the fold. */
+.ur {background:linear-gradient(162deg,#12243a 0,#081322 30%,#060d19 70%);border-color:#344861;--r-line:#2d4159;--r-ice:#9be6ff}
+.ur header {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-block:3px;background:#060d1980}
+.ur header button:first-child {justify-self:start;color:#d5e4f4}
+.ur header button:last-child {justify-self:end}
+.ur header strong {font-style:italic;font-size:clamp(19px,2.4vw,25px);letter-spacing:-.045em}
+.ur header .ur-receipt {display:flex;align-items:center;justify-content:center;gap:5px;color:var(--r-ice);font-size:13px}
+.ur header .ur-balance {background:#0b182b;border:1px solid #2d4560;font-size:13px;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+.ur nav {padding-inline:clamp(4px,2vw,18px);gap:2px;background:#030b1766}
+.ur nav button {font-size:clamp(12px,3.3vw,15px);color:#b9cbe0}
+.ur nav button[aria-current] {color:#c6f3ff;background:linear-gradient(transparent,#68ceff1c);box-shadow:inset 0 -2px var(--r-ice)}
+.ur-scroll>small:first-child::before,.ur-wallet-hero small::before {
+  content:"";display:inline-block;width:4px;height:10px;background:#a1ecff;transform:skew(-27deg);box-shadow:6px 0 #69a5ff;margin:0 14px 0 3px;
+}
+.ur .ur-wallet-hero {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  padding:clamp(16px,3.4vw,32px);min-height:clamp(148px,24vw,212px);
+  background:linear-gradient(130deg,#112b48,#122039);border:1px solid #48709a;border-radius:16px;
+}
+.ur-wallet-hero .ur-coast {position:absolute;height:100%;width:auto;max-width:none;right:0;top:0;z-index:-3}
+.ur-wallet-hero::before {
+  content:"";position:absolute;inset:0;z-index:-2;
+  background:linear-gradient(90deg,#0b1931 0%,#0d2039f5 20%,#0c223e9e 48%,transparent 77%),linear-gradient(0deg,#06101f77,transparent 49%);
+}
+.ur-wallet-hero .ur-jewel {position:absolute;width:31%;max-width:162px;top:50%;right:6%;transform:translateY(-50%) rotate(8deg);filter:drop-shadow(0 9px 12px #02122fdb) drop-shadow(0 0 20px #1fbfff66);z-index:-1}
+.ur .ur-wallet-hero small {color:#c3ebff;font-weight:750}
+.ur .ur-wallet-hero h2 {display:flex;flex-wrap:wrap;gap:0 9px;align-items:baseline;max-width:68%;margin:7px 0;font-size:clamp(17px,2.5vw,28px);letter-spacing:-.035em;text-shadow:0 2px 5px #030b2077}
+.ur-wallet-hero h2 b {font:italic 800 clamp(39px,6.6vw,68px)/1.13 var(--f-ui,system-ui);letter-spacing:-.055em;color:#fff}
+.ur-credit {display:flex;align-items:center;gap:6px;font-weight:600;font-size:clamp(14px,2vw,17px);color:#f0e6ff}
+.ur-credit img {width:23px;height:23px}
+.ur button.ur-earn {
+  display:flex;align-items:center;gap:10px;width:100%;margin:9px 0 0;padding:8px 15px;min-height:50px;
+  background:linear-gradient(110deg,#142c46,#0e1b30);border-color:#314f6b;color:#ebf8ff;font-size:15px;
+}
+.ur-earn svg {width:21px;height:21px;color:#9be6ff}
+.ur-earn span:nth-of-type(2) {margin-left:auto;font:600 13px var(--f-mono,monospace);color:#9be6ff}
+.ur-earn span:last-child {font:400 24px/1 system-ui;color:#c4ecff}
+.ur-shop-title {display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px;gap:4px}
+.ur-shop-title h3 {margin:0;font-weight:800;font-style:italic;letter-spacing:-.035em;font-size:clamp(20px,3vw,24px)}
+.ur-shop-title span {border:1px solid #40597a;background:#16253b;color:#c5dcf7;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700}
+.ur .ur-specials {margin-bottom:9px;gap:9px}
+.ur .ur-deal {overflow:hidden;background:linear-gradient(112deg,#102039,#0d182a)}
+.ur .ur-deal[data-kind="starter"] {background:linear-gradient(108deg,#17284b,#111b30 80%)}
+.ur .ur-deal[data-kind="club"] {background:linear-gradient(108deg,#2d2433,#131b2d 80%);border-color:#484055}
+.ur-product-art,.ur-sizes summary>img {width:clamp(71px,10vw,96px);flex-shrink:0;filter:drop-shadow(0 5px 6px #0006)}
+.ur-product-art {display:grid;align-items:center;justify-items:center;float:right}
+.ur-product-art img {width:100%;height:auto}
+.ur-product-art .ur-crest {width:80%}
+.ur .ur-preview,.ur .ur-sizes summary {display:flex;align-items:center;gap:12px;padding:8px 14px 8px 9px;min-height:83px}
+.ur .ur-preview h3,.ur .ur-sizes summary {margin:0;color:#f5faff;font-size:clamp(17px,2.3vw,21px);font-weight:800;line-height:1.2;letter-spacing:-.025em}
+.ur .ur-preview p,.ur .ur-sizes summary span span {display:block;margin:4px 0 0;font-size:clamp(14px,1.55vw,15px);line-height:1.3;color:#c4d5e9;font-weight:500;letter-spacing:0}
+.ur-sizes {border:1px solid var(--r-line);border-radius:16px;background:linear-gradient(108deg,#10273d,#0e1a2a 80%)}
+.ur-sizes summary {list-style:none}
+.ur-sizes summary::-webkit-details-marker {display:none}
+.ur-sizes summary::after {content:"";margin-left:auto;width:8px;height:8px;flex:none;border:solid #a2c6e2;border-width:0 2px 2px 0;transform:translate(-4px,-2px) rotate(45deg)}
+.ur-sizes[open] summary::after {transform:translate(-4px,2px) rotate(225deg)}
+.ur-sizes ul {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:8px 14px 14px}
+.ur-sizes li {display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;border-top:1px solid #30455f;padding-top:8px}
+.ur-sizes li img {width:18px}
+.ur .ur-terms {margin:14px 1px 10px;color:#afc2d9;font-size:13px;line-height:1.44}
+.ur .ur-history {border-top:1px solid var(--r-line);margin-top:12px}
+.ur :is(summary,button):focus-visible {outline:2px solid #bcf0ff;outline-offset:-3px}
+.app[data-skin="retro"] .ur :is(.ur-wallet-hero,.ur-preview,.ur-sizes,.ur-earn) {border-radius:6px}
+@media(max-width:389px) {
+  .ur .ur-preview,.ur .ur-sizes summary {gap:9px}
+  .ur .ur-scroll {padding:12px}
+  .ur nav button {letter-spacing:0}
+}
+@media(max-width:349px) {
+  .ur header strong {font-size:16px}
+  .ur .ur-receipt svg {display:none}
+  .ur nav button {font-size:11px}
+  .ur-wallet-hero .ur-jewel {right:2%}
+}

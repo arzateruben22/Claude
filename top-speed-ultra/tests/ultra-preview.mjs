@@ -50,6 +50,25 @@ try {
       await p.locator('.ur nav button').filter({hasText:tab}).evaluate(b=>b.click());
       await p.waitForFunction(tab=>document.querySelector('.ur nav [aria-current=page]')?.textContent===tab,tab);
       assert.match((await p.locator('.ur').innerText()).toLowerCase(),/coming soon/);
+      if(tab==='Wallet'){
+        assert.equal(await p.locator('.ur-wallet-hero h2 b').textContent(),'250');
+        assert.equal((await p.locator('.ur').innerText()).match(/coming soon/gi)?.length,1);
+        await p.locator('.ur-sizes summary').click();
+        assert.equal(await p.locator('.ur-sizes li').count(),9);
+        for(const width of [375,1440]){
+          await p.setViewportSize({width,height:812});
+          assert.ok(await p.locator('.ur-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          assert.ok(await p.locator('.ur button,.ur summary').evaluateAll(els=>els.every(el=>{
+            const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;
+          })));
+        }
+        await p.setViewportSize({width:375,height:812});
+        await p.getByRole('button',{name:'Transaction history'}).click();
+        assert.ok(await p.locator('.ur-history').evaluate(node=>node.open));
+        await p.locator('.ur-earn').click();
+        await p.waitForSelector('.ur-goal');
+        await p.locator('.ur nav button').filter({hasText:'Wallet'}).click();
+      }
       assert.equal(await p.locator('[data-offer],.ur form,.ur [data-confirm]').count(),0);
     }
     await p.locator('[data-look=coastal_plate_frame]').first().evaluate(b=>b.click());

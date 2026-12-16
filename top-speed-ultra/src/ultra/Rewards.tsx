@@ -16,6 +16,7 @@ import diamond from './ultra-gem.webp';
 import packs from './ultra-gem-bundle.webp';
 import './rewards.css';
 
+import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
 import {Rarity} from './Rarity';
 import {rememberReward,rewardTabs as tabs,type RewardRoute} from './returnRoute';
 type Tab=typeof tabs[number];
@@ -53,6 +54,8 @@ function offer(p:Product,s:Ledger,now:number){
     case 'pack':return s.firstPack?'One-time top-up.':'First gem pack · '+FIRST_PACK_PERCENT+'% extra, '+(p.gems*FIRST_PACK_PERCENT/100)+' bonus gems.';
   }
 }
+const packSizes=PRODUCTS.filter(p=>p.kind==='pack');
+const amount=(n:number)=>n.toLocaleString('en-US');
 const comingSoon=CONFIG.preview||IOS_APP;
 export function ProfileMedal(){
   const [,refresh]=useState(0);
@@ -91,6 +94,15 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     return ()=>{off();clearInterval(id);};
   },[]);
   const place=focus?tab+'/'+focus:tab;
+  const inWallet=tab==='Wallet' && !focus && !review;
+  const historyPanel=useRef<HTMLDetailsElement>(null);
+  function showHistory(){
+    const panel=historyPanel.current;
+    if(!panel)return;
+    panel.open=true;
+    panel.querySelector('summary')?.focus({preventScroll:true});
+    panel.scrollIntoView({block:'start'});
+  }
   const revealing=tab==='Cases'&&!!s.reveal&&!focus;
   function keepPlace(){
     if(review||!top.current||revealing)return;
@@ -156,8 +168,16 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   }
   function product(p:Product){
     const done=p.kind==='club'?club:p.kind==='starter'?s.starter:p.kind==='pass'?pass.premium:false;
-    if(comingSoon&&!done)return <section key={p.id} className="ur-deal"><h3>{p.name}</h3><p>Coming soon</p></section>;
-    return <section key={p.id} className="ur-deal"><h3>{p.name}</h3><p>{offer(p,s,ctx.now)}</p>
+    const art=p.kind==='club'?<ClubCrest/>:p.kind==='starter'?<img src={closed} alt=""/>:null;
+    if(comingSoon&&!done){
+      if(!art)return <section key={p.id} className="ur-deal"><h3>{p.name}</h3><p>Coming soon</p></section>;
+      return <section key={p.id} className="ur-deal ur-preview" data-kind={p.kind}>
+        <span className="ur-product-art">{art}</span>
+        <div><h3>{p.name}</h3><p>{p.kind==='starter'?'500 gems, a wrap and a case':'Monthly wrap and daily sign-in gems'}</p></div>
+      </section>;
+    }
+    return <section key={p.id} className="ur-deal" data-kind={p.kind}>{art&&<span className="ur-product-art">{art}</span>}
+      <h3>{p.name}</h3><p>{offer(p,s,ctx.now)}</p>
       {p.kind==='starter'&&<button onClick={()=>go(tab,'starter_wrap')}>See wrap</button>}
       {p.kind==='club'&&<button onClick={()=>go(tab,clubWrap(ctx.now))}>See wrap</button>}
       {done?<b>{club&&p.kind==='club'?'Active until '+pt(s.clubUntil):'Owned'}</b>:
@@ -309,13 +329,33 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <div className="ur-level"><b>LV</b><b>Free</b><b>Premium</b></div>{track}
     </>;
     return <>
-      <small>{ctx.signedIn?'Account':'Guest'} · {comingSoon?'Wallet':'Test wallet'}</small><h2>Ultra Gems</h2>
-      <p>{terms} Your guest and account wallets are separate. {ctx.signedIn||comingSoon?'':'Sign in at the Store before testing a pack.'}</p>
-      <div className="ur-grid">{PRODUCTS.filter(p=>p.kind==='club'||p.kind==='starter').map(product)}</div>
+      <div className="ur-wallet-hero">
+        <NightDrive/>
+        <WalletGem/>
+        <small>{ctx.signedIn?'Account':'Guest'} {comingSoon?'wallet':'test wallet'}</small>
+        <h2><b>{amount(s.gems)}</b> Ultra Gems</h2>
+        <div className="ur-credit"><img src={coin} alt=""/>{amount(s.styleCredits)} Style Credits</div>
+      </div>
+      <button className="ur-earn" onClick={()=>go('Tonight')}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+          <path d="M4 22V3c5-4 11 4 16 0v11c-5 4-11-4-16 0"/>
+          <path fill="currentColor" stroke="none" d="M4 3h5v5H4zm5 5 5 1v5l-5-1zm5-3 6-1v5l-6 1z"/>
+        </svg>
+        <span>Weekly goals</span><span>{count} / {goalList.length}</span><span aria-hidden="true">›</span>
+      </button>
+      {!comingSoon&&<p>{terms} Your guest and account wallets are separate. {!ctx.signedIn&&'Sign in at the Store before testing a pack.'}</p>}
+      <div className="ur-shop-title"><h3>Wallet extras</h3><span>{comingSoon?'Coming soon':'Test mode'}</span></div>
+      <div className="ur-grid ur-specials">{PRODUCTS.filter(p=>p.kind==='club'||p.kind==='starter').map(product)}</div>
       {club&&(authority()?<a href="https://apps.apple.com/account/subscriptions">Manage with Apple</a>:s.clubRenew?<button onClick={()=>ask({type:'cancelClub'},'Cancel test renewal? Your wraps stay.')}>Cancel test renewal</button>:<p>Renewal cancelled</p>)}
-      <h3><img src={packs} alt=""/> Gem packs{!comingSoon&&' · US test prices'}</h3>
-      <div className="ur-grid">{PRODUCTS.filter(p=>p.kind==='pack').map(product)}</div>
-      <details><summary>Transaction history · {s.history.length}</summary>
+      {comingSoon?<details className="ur-sizes">
+        <summary><img src={packs} alt=""/><span>Gem packs<span>{amount(packSizes[0].gems)} to {amount(packSizes[packSizes.length-1].gems)} Ultra Gems</span></span></summary>
+        <ul>{packSizes.map(p=><li key={p.id}><img src={diamond} alt=""/>{amount(p.gems)}</li>)}</ul>
+      </details>:<>
+        <h3><img src={packs} alt=""/> Gem packs · US test prices</h3>
+        <div className="ur-grid">{packSizes.map(product)}</div>
+      </>}
+      {comingSoon&&<p className="ur-terms">{terms} Your guest and account wallets are separate.</p>}
+      <details className="ur-history" ref={historyPanel}><summary>Transaction history · {s.history.length}</summary>
       {!s.history.length&&<p>No transactions yet.</p>}
       {s.history.slice().reverse().map(h=><section key={h.id}><small>{pt(h.at)} PT · {dollars(h.cents)}</small>
         <b>{h.label}</b><p>{h.gems} gems · {h.credits} Style Credits {h.grants.map(id=>ITEMS.find(i=>i.id===id)?.name).join(' · ')}</p></section>)}</details>
@@ -324,8 +364,11 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   return <div className="overlay center ur-layer">
     <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true">
       <header><button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':focus||revealing?tab:'Store'}</button><strong>Rewards</strong>
-        <button className="ur-balance" onClick={()=>go('Wallet')} aria-label={s.gems+' gems, '+s.styleCredits+' Style Credits'}>
-          <img src={diamond} alt=""/>{s.gems}<img src={coin} alt=""/>{s.styleCredits}</button></header>
+        {inWallet?<button className="ur-receipt" onClick={showHistory} aria-label="Transaction history">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3.5 2"/>
+          </svg>History</button>:<button className="ur-balance" onClick={()=>go('Wallet')} aria-label={s.gems+' gems, '+s.styleCredits+' Style Credits'}>
+          <img src={diamond} alt=""/>{s.gems}<img src={coin} alt=""/>{s.styleCredits}</button>}</header>
       <nav aria-label="Reward sections" onKeyDown={e=>{
         if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
         e.preventDefault();
@@ -334,7 +377,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         go(tabs[next]);requestAnimationFrame(()=>n.querySelectorAll('button')[next]?.focus({preventScroll:true}));
       }}>{tabs.map(t=><button key={t} aria-current={t===tab?'page':undefined} onClick={()=>go(t)}>{t}</button>)}</nav>
       <div className="ur-scroll" ref={top} tabIndex={-1}>
-        <small>OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>
+        {(!inWallet||!comingSoon)&&<small>OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}
         {(bank||note)&&<p role="status">{bank||note} {bank&&<button onClick={()=>void reloadWallet()}>Retry</button>}</p>}
         {body()}
       </div>
