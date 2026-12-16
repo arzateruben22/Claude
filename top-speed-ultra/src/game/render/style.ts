@@ -991,6 +991,17 @@ export class RetroStyle {
     for (const c of this.scene!.children) if (!this.roots.includes(c)) visit(c, false);
   }
 
+  // The toon materials draw into a linear half-float target, so compiling
+  // against the display would leave their real programs cold.
+  precompile(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    this.styleNew();
+    const r = this.renderer, prev = r.getRenderTarget(), target = this.pass.target;
+    const size = r.getDrawingBufferSize(new THREE.Vector2());
+    target.setSize(Math.max(1, size.x), Math.max(1, size.y));
+    try { r.setRenderTarget(target); r.compile(scene, camera); }
+    finally { r.setRenderTarget(prev); }
+  }
+
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, world: RetroWorld) {
     if (this.scene !== scene) this.attach(scene, this.roots);
     this.styleNew();

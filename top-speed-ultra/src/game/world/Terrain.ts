@@ -13,12 +13,20 @@ import { fbm2, rng, smoothstep, clamp, lerp } from '../util';
 import type { QualityPreset } from '../settings';
 
 export const TILE = 480;
-interface Tile { key: number; tx: number; tz: number; lod: number; group: THREE.Group }
+const DETAIL = 520;
+interface Surface { H: Float32Array; geo: THREE.BufferGeometry }
+interface Tile {
+  key: number; tx: number; tz: number; lod: number; group: THREE.Group;
+  preparing?: Generator<void, Surface>;
+  ready?: Surface;
+}
 const tKey = (tx: number, tz: number) => (tx + 512) * 1024 + (tz + 512);
 
 export class Terrain {
   readonly group = new THREE.Group();
   private tiles = new Map<number, Tile>();
+  private lastX = NaN; private lastZ = NaN;
+  private readonly want: [number, number, number, number][] = [];
   private mat: THREE.MeshStandardMaterial;
   private sea: THREE.Mesh;
 
@@ -38,29 +46,47 @@ export class Terrain {
   update(x: number, z: number, budget = 1, radius = this.q.drawDistance + 300) {
     const R = radius;
     const t0x = Math.floor((x - R) / TILE), t1x = Math.floor((x + R) / TILE), t0z = Math.floor((z - R) / TILE), t1z = Math.floor((z + R) / TILE);
-    for (const [k, t] of this.tiles) {
+    const dx = x - this.lastX, dz = z - this.lastZ;
+    this.lastX = x; this.lastZ = z;
+    const ahead = budget === 1 && (dx || dz) ? 90 / Math.hypot(dx, dz) : 0;
+    let next: Tile | undefined, nearest = DETAIL + 90;
+    for (const t of this.tiles.values()) {
       const cx = (t.tx + 0.5) * TILE, cz = (t.tz + 0.5) * TILE, d = Math.hypot(cx - x, cz - z) - TILE * 0.71;
-      if (d > R + 300) { this.drop(t); this.tiles.delete(k); }
+      if (d > R + 300) { this.drop(t); this.tiles.delete(t.key); }
+      else if (d > DETAIL + 120 && (t.preparing || t.ready)) { t.preparing = undefined; t.ready = undefined; }
+      else if (ahead && t.lod === 1 && !t.ready && d >= DETAIL && d < nearest
+        && Math.hypot(cx - x - dx * ahead, cz - z - dz * ahead) < DETAIL + TILE * 0.71) {
+        next = t; nearest = d;
+      }
     }
-    const want: [number, number, number, number][] = [];
+    const want = this.want; want.length = 0;
     for (let tx = t0x; tx <= t1x; tx++) for (let tz = t0z; tz <= t1z; tz++) {
       const cx = (tx + 0.5) * TILE, cz = (tz + 0.5) * TILE, d = Math.max(0, Math.hypot(cx - x, cz - z) - TILE * 0.71);
       if (d > R) continue;
-      const lod = d < 520 ? 0 : 1;
+      const lod = d < DETAIL ? 0 : 1;
       const have = this.tiles.get(tKey(tx, tz));
       if (have && have.lod <= lod) continue;
       want.push([d, tx, tz, lod]);
     }
-    want.sort((a, b) => a[0] - b[0]);
+    if (want.length > 1 && budget > 0) want.sort((a, b) => a[0] - b[0]);
     let n = 0;
     for (const [, tx, tz, lod] of want) {
       if (n >= budget) break;
       const old = this.tiles.get(tKey(tx, tz));
       if (old) this.drop(old);
-      this.tiles.set(tKey(tx, tz), this.build(tx, tz, lod));
+      this.tiles.set(tKey(tx, tz), this.build(tx, tz, lod, old));
       n++;
     }
     this.left = want.length - n;
+    // At 150 mph, 90 m gives over a second to prepare the next detailed
+    // surface. Use just one slice when the road and tile queues are idle.
+    // Nothing attaches or uploads until the original threshold. A warp or
+    // a busy interchange can finish a partial surface synchronously.
+    if (next && !want.length) {
+      const it = next.preparing ??= this.surface(next.tx, next.tz, 0);
+      const step = it.next();
+      if (step.done) { next.ready = step.value; next.preparing = undefined; }
+    }
     this.sea.position.x = Math.round((x - ORIGIN.x) / 100) * 100; this.sea.position.z = Math.round((z - ORIGIN.z) / 100) * 100;
     return n;
   }
@@ -86,10 +112,9 @@ export class Terrain {
     return (1 - smoothstep(110, 260, g)) * (1 - smoothstep(0.06, 0.2, sl)) * (g > 1.5 ? 1 : 0);
   }
 
-  private build(tx: number, tz: number, lod: number): Tile {
+  private *surface(tx: number, tz: number, lod: number): Generator<void, Surface> {
     const net = this.net, sp = lod === 0 ? 12 : 40, n = TILE / sp + 1;
     const x0 = tx * TILE, z0 = tz * TILE;
-    const group = new THREE.Group(); group.position.set(x0 - ORIGIN.x, 0, z0 - ORIGIN.z);
     // ground, before the roads
     const H = new Float32Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -97,6 +122,7 @@ export class Terrain {
       const g = net.ground(x, z);
       H[j * n + i] = g + (g > 2 ? (fbm2(x * 0.012, z * 0.012, 3, 5) - 0.5) * 2.4 : 0);
     }
+    if (!lod) yield;
     // the roads' influence: for every vertex, the strongest pull toward a road surface
     const best = new Float32Array(n * n).fill(1e9), target = new Float32Array(n * n), cap = new Float32Array(n * n).fill(1e9);
     const R = 60;
@@ -139,9 +165,11 @@ export class Terrain {
     }
     this.ridgeCut(H, n, sp, x0, z0);
     keepUnder(H, n, sp, x0, z0, roads);
+    if (!lod) yield;
     // mesh with colours: dry grass, green where it's watered, chaparral on the slopes, sand by the sea
     const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (!lod && i === 0 && j && j % 10 === 0) yield;
       const v = j * n + i, x = x0 + i * sp, z = z0 + j * sp, y = H[v];
       pos[v * 3] = i * sp; pos[v * 3 + 1] = y; pos[v * 3 + 2] = j * sp;
       uv[v * 2] = x / 9; uv[v * 2 + 1] = z / 9;
@@ -163,6 +191,21 @@ export class Terrain {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
+    return { H, geo };
+  }
+
+  private build(tx: number, tz: number, lod: number, old?: Tile): Tile {
+    let data = old?.ready;
+    if (!data) {
+      const it = old?.preparing ?? this.surface(tx, tz, lod);
+      let step = it.next();
+      while (!step.done) step = it.next();
+      data = step.value;
+    }
+    // The floating origin can change between preparation and attachment.
+    const { H, geo } = data, sp = lod === 0 ? 12 : 40, n = TILE / sp + 1;
+    const x0 = tx * TILE, z0 = tz * TILE;
+    const group = new THREE.Group(); group.position.set(x0 - ORIGIN.x, 0, z0 - ORIGIN.z);
     const mesh = new THREE.Mesh(geo, this.mat); mesh.receiveShadow = true; mesh.userData.own = true;
     group.add(mesh);
     if (lod === 0) this.scenery(group, tx, tz, (x, z) => {

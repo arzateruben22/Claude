@@ -16,7 +16,7 @@ export const CHUNK = 160;
 const DASH = 3.66, GAP = 10.97, PERIOD = DASH + GAP;
 const TOLL = new Set(['SR-73', 'SR-133', 'SR-241', 'SR-261']);
 
-interface Desc { key: number; path: Path | null; k: number; over: Overpass | null; x: number; z: number; r: number }
+interface Desc { seen?: number; priority?: number; key: number; path: Path | null; k: number; over: Overpass | null; x: number; z: number; r: number }
 interface Built {
   desc: Desc; group: THREE.Group; ox: number; oz: number;
   lamps?: number[];
@@ -32,6 +32,8 @@ export class Roads {
   private descs: Desc[] = [];
   private dgrid = new Map<number, Desc[]>();
   private built = new Map<number, Built>();
+  private scan = 0;
+  private readonly pendingBuild: Desc[] = [];
   private m: Record<string, THREE.Material>;
   private signsBy = new Map<number, Sign[]>();
   private readonly signUses = new Map<THREE.Texture, number>();
@@ -246,29 +248,33 @@ export class Roads {
   // build what's within the draw distance (nearest and in front first), drop what's well beyond it
   update(x: number, z: number, hx: number, hz: number, budget = 1, radius = this.q.drawDistance) {
     const R = radius;
-    for (const [k, b] of this.built) {
+    for (const b of this.built.values()) {
       const d = b.desc;
-      if (Math.hypot(d.x - x, d.z - z) - d.r > R + 250) { this.drop(b); this.built.delete(k); if (b.lamps) this.lampsDirty = true; }
+      if (Math.hypot(d.x - x, d.z - z) - d.r > R + 250) { this.drop(b); this.built.delete(d.key); if (b.lamps) this.lampsDirty = true; }
     }
-    const want: [number, Desc][] = [];
+    const want = this.pendingBuild; want.length = 0;
     const c0 = Math.floor((x - R) / DCELL), c1 = Math.floor((x + R) / DCELL), r0 = Math.floor((z - R) / DCELL), r1 = Math.floor((z + R) / DCELL);
-    const seen = new Set<number>();
-    for (let cx = c0; cx <= c1; cx++) for (let cz = r0; cz <= r1; cz++) {
+    // One descriptor spans several cells. Stamp it once per scan. While
+    // driving only the nearest chunk can be built; ties keep grid order.
+    const scan = ++this.scan;
+    for (let cx = c0; budget > 0 && cx <= c1; cx++) for (let cz = r0; cz <= r1; cz++) {
       const a = this.dgrid.get(dKey(cx, cz));
       if (!a) continue;
       for (const d of a) {
-        if (seen.has(d.key) || this.built.has(d.key)) continue;
-        seen.add(d.key);
-        const dx = d.x - x, dz = d.z - z, dist = Math.hypot(dx, dz) - d.r;
+        if (d.seen === scan) continue;
+        d.seen = scan;
+        if (this.built.has(d.key)) continue;
+        const dx = d.x - x, dz = d.z - z, length = Math.hypot(dx, dz), dist = length - d.r;
         if (dist > R) continue;
-        // in front of you counts as closer
-        const ahead = (dx * hx + dz * hz) / Math.max(1, Math.hypot(dx, dz));
-        want.push([Math.max(0, dist) * (1.4 - ahead * 0.6), d]);
+        const ahead = (dx * hx + dz * hz) / Math.max(1, length);
+        d.priority = Math.max(0, dist) * (1.4 - ahead * 0.6);
+        if (budget > 1) want.push(d);
+        else if (!want.length || d.priority < want[0].priority!) want[0] = d;
       }
     }
-    want.sort((a, b) => a[0] - b[0]);
+    if (want.length > 1) want.sort((a, b) => a.priority! - b.priority!);
     let n = 0;
-    for (const [, d] of want) {
+    for (const d of want) {
       if (n >= budget) break;
       const b = d.path ? this.buildChunk(d) : this.buildOverpass(d);
       this.built.set(d.key, b);
