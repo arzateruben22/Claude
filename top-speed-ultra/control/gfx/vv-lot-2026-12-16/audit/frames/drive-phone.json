@@ -1,0 +1,219 @@
+{
+ "html": "/home/user/vvlot-start/top-speed-ultra.html",
+ "rows": [
+  {
+   "file": "roll-cockpit-retro-day-phone.jpg",
+   "shot": "roll-cockpit",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 125,
+   "tris": 240570,
+   "x": -6598.0430947392715,
+   "z": -9411.529433742477
+  },
+  {
+   "file": "roll-chase-retro-day-phone.jpg",
+   "shot": "roll-chase",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 160,
+   "tris": 347296,
+   "x": -6597.992095559873,
+   "z": -9402.640385413615
+  },
+  {
+   "file": "approach-cockpit-retro-day-phone.jpg",
+   "shot": "approach-cockpit",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 123,
+   "tris": 225227,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088936,
+    "venue": true
+   }
+  },
+  {
+   "file": "approach-chase-retro-day-phone.jpg",
+   "shot": "approach-chase",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 160,
+   "tris": 294475,
+   "placed": {
+    "x": -6597.822152619714,
+    "z": -9382.664510050476,
+    "psi": -0.06327279357088936,
+    "venue": true
+   }
+  },
+  {
+   "file": "m-lot-retro-day-phone.jpg",
+   "shot": "m-lot",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 61,
+   "tris": 254489,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.666
+  },
+  {
+   "file": "m-overhead-retro-day-phone.jpg",
+   "shot": "m-overhead",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 75,
+   "tris": 286019,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-street-retro-day-phone.jpg",
+   "shot": "m-street",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 158,
+   "tris": 337579,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.64
+  },
+  {
+   "file": "m-edge-retro-day-phone.jpg",
+   "shot": "m-edge",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 61,
+   "tris": 259085,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.763
+  },
+  {
+   "file": "m-strip-retro-day-phone.jpg",
+   "shot": "m-strip",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 59,
+   "tris": 251098,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.712
+  },
+  {
+   "file": "m-door-retro-day-phone.jpg",
+   "shot": "m-door",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 60,
+   "tris": 259323,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.709
+  },
+  {
+   "file": "m-end-retro-day-phone.jpg",
+   "shot": "m-end",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "calls": 59,
+   "tris": 254297,
+   "w": 786,
+   "h": 1704,
+   "origin": [
+    -6598,
+    -9384
+   ],
+   "plane": [
+    43.7432,
+    0.00276,
+    -0.00234
+   ],
+   "ground": 43.702
+  },
+  {
+   "file": "parked-retro-day-phone.jpg",
+   "shot": "parked",
+   "look": "retro",
+   "time": "day",
+   "size": "phone",
+   "venue": {
+    "id": "stoppage",
+    "name": "Vega & Vinnie's",
+    "phase": "parked",
+    "ramp": 124,
+    "street": "Anaheim Way",
+    "from": "I-5 North"
+   }
+  }
+ ]
+}
