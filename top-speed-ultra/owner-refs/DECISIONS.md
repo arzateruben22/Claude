@@ -1145,6 +1145,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 ## 2026-12-15 ~7:55 PM PT · Go: build the permanent colours package
 - Owner, verbatim: "Yes build the permanent colours package now".
 
+## 2026-12-15 ~7:25 PM PT · Earning the OC Hypercar: a long 5-star chase and miles
+- Owner, verbatim: "Just make the oc hypercar have both a high timed 5 star police chase and x amount of miles driven"
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
