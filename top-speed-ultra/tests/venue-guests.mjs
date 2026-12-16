@@ -44,8 +44,8 @@ try{
       if(vv){
         const f=o.frame();
         const from=(u,v)=>[f.O[0]+u*f.A[0]+v*f.B[0],f.O[1]+u*f.A[1]+v*f.B[1]];
-        // Stand on the open floor, looking between the two rows of TV watchers.
-        window.shotCamera=[...from(25.23,6.36),...from(22.5,7.10)];
+        // Stand on the open floor facing the near row of TV watchers.
+        window.shotCamera=[...from(25.23,6.36),...from(21.9,4.6)];
       }else{
         const g=o.groups()[0];window.shotCamera=[g.x,g.z+4.1,g.x,g.z];
       }
@@ -84,7 +84,14 @@ try{
         await page.screenshot({path:shot});
         const m=await page.evaluate(()=>{
           const o=__onfoot,b=document.getElementById('reply0').getBoundingClientRect(),s=o.stats(),mem=window.__gpuMem.snap();
-          return {calls:s.calls,tris:s.triangles,peak:mem.peak,quality:s.quality,w:b.width,h:b.height,visible:b.x>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,cap:document.getElementById('caption').textContent};
+          const overlaps=(a,b)=>a.width>0&&a.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+          const controls=[...document.querySelectorAll('#act,#act2,#viewBtn,#chatBtn,#cheer')].map(el=>el.getBoundingClientRect());
+          const visible=[...document.querySelectorAll('#chips button')].every(el=>{
+            const r=el.getBoundingClientRect();
+            return r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
+              !controls.some(c=>overlaps(c,r));
+          });
+          return {calls:s.calls,tris:s.triangles,peak:mem.peak,quality:s.quality,w:b.width,h:b.height,visible,cap:document.getElementById('caption').textContent};
         });
         console.log(venue,width,tag,stage,JSON.stringify(m));
         if(stage>=2&&!before)assert(m.w>=44&&m.h>=44&&m.visible&&m.cap.length);
