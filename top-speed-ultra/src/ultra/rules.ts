@@ -1,0 +1,668 @@
+// Pure v1 Ultra ledger. Shared by the local sandbox and a trusted server adapter.
+// Do not derive Context from an RPC body. A write must persist state and receipt
+// together, conditional on the expected revision, before revealing its result.
+export type Tier = 'common' | 'rare' | 'epic' | 'ultra';
+export const GOALS = {
+  miles: 'Drive an active mile', clean: 'Complete a clean drive', heat: 'Raise Pursuit heat',
+  escape: 'Escape a Pursuit', exit: 'Take a freeway exit to a venue',
+  lot57: 'Visit the taproom', stoppage: "Visit Vega & Vinnie’s", darts: 'Play darts',
+  pool: 'Play pool', photo: 'Take a Photo Mode shot',
+};
+export type Goal = keyof typeof GOALS;
+export type Activity = Goal | 'daily' | 'solo' | 'crew' | 'tutorial' | 'career' | 'achievement';
+export type Context = {
+  now: number; age: number; country: string; wardrobe: boolean; garage: boolean;
+  sandbox?: boolean; verified?: boolean; signedIn?: boolean;
+  random?: (max: number) => number; purchaseAt?: number; expiresAt?: number;
+  off?: ('checkout' | 'projects' | 'pass' | 'cases' | 'rewards' | 'social')[];
+};
+export type Intent =
+  | { type: 'event'; event: Activity }
+  | { type: 'payment'; product: string }
+  | { type: 'cases'; count: 1 | 10 }
+  | { type: 'open' | 'dismiss' | 'cancelClub' | 'signIn' }
+  | { type: 'pin' | 'buy' | 'redeem' | 'bundle'; item: string }
+  | { type: 'equip'; item: string; slot?: string };
+export type Action = Intent & { id: string; revision: number };
+export type Product = { id:string; name:string; gems:number; cents:number; kind:'pack'|'starter'|'club'|'pass' };
+export type Item = {
+  id:string; name:string; slot:string; hex:string; gems:number; credits:number;
+  tier?:Tier; kind:'case'|'project'|'archive'|'pass'|'wrap'|'collection';
+};
+export type Pool = Record<Tier, string[]>;
+export type Result = { tier:Tier; item:string; bonus:number };
+export type Quote = { revision:number; epicIn:number; ultraIn:number;
+  rows: {tier:Tier; bp:number; items:string[]; bonus:number}[] };
+export type Case = { id:string; version:number; pool:Pool; source:'earned'|'gems'|'starter'; cost:number };
+export type Entry = { id:string; at:number; label:string; gems:number; credits:number; cents:number;
+  grants:string[]; product?:string; removed?:string[]; fingerprint:string; draw?:Result; earned:number; purchased:number };
+export type Ledger = {
+  version:1; revision:number; clock:number;
+  gems:number; earned:number; purchased:number; styleCredits:number;
+  owned:string[]; equipped:Record<string,string>; history:Entry[];
+  pinned:string; milestones:number; projects:Record<string,{remaining:number;applied:number}>;
+  cases:Case[]; epicMisses:number; ultraMisses:number; reveal:Result|null;
+  starter:boolean; firstPack:boolean; clubUntil:number; clubRenew:boolean;
+  goals:Record<string,Goal[]>; seasons:Record<string,{level:number;premium:boolean}>;
+  claims:string[]; retired:string[]; refunds:{id:string; status:'pending'|'review'|'reversed'; reason:string}[];
+};
+
+export const VERSION = 1;
+export const TIERS: Tier[] = ['common','rare','epic','ultra'];
+export const CASE_PRICES = { 1:150, 10:1350 };
+export const GUARANTEE = { epic:8, ultra:24, boostAfter:12 };
+export const FIRST_PACK_PERCENT = 10;
+export const US_ONLY = ['US'];
+export const FUTURE_THEMES = ['Coastal Luxury','After Hours','Midnight Racing',"Billionaire’s Club"];
+export const PRODUCTS:Product[] = [
+  ...[[100,99],[200,199],[300,299],[400,399],[500,499],[1100,999],[2400,1999],[6500,4999],[14000,9999]]
+    .map(([gems,cents])=>({id:(gems>100 && gems<500?'top_up_':'gem_pack_')+gems, name:gems.toLocaleString('en-US')+' Ultra Gems', gems,cents,kind:'pack' as const})),
+  {id:'starter',name:'Starter pack',gems:500,cents:299,kind:'starter'},
+  {id:'club',name:'OC Ultra Club',gems:0,cents:499,kind:'club'},
+  {id:'ultra_pass_california_nights',name:'California Nights Ultra Pass',gems:0,cents:999,kind:'pass'},
+];
+export const BUNDLES = [
+  {id:'pacific',name:'Pacific Coast',items:['custom_plate','midnight_chrome'],discount:15},
+  {id:'after_dark',name:'After Dark',items:['nightfall_tailoring','silverline_racing'],discount:20},
+];
+export const POOL:Pool = {
+  common:['coastal_plate_frame','coastline_tee'], rare:['pacific_tide_underglow','nightwave_bomber'],
+  epic:['prism_garage_lighting','prism_street_set'], ultra:['aurora_wrap','aurora_shift_set'],
+};
+export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
+const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
+const direct:Record<Tier,number> = {common:150,rare:300,epic:675,ultra:1500};
+
+function cosmetic(id:string,name:string,slot:string,hex:string,kind:Item['kind'],tier?:Tier,gems=0):Item {
+  return {id,name,slot,hex,kind,tier,gems:tier && kind==='case'?direct[tier]:gems,credits:tier?exact[tier]:0};
+}
+const projects:[string,string,number,string,string][] = [
+  ['custom_plate','Custom plate',100,'plate','#add4f5'],
+  ['dance_animation','Dance animation',200,'emote','#ff906a'],
+  ['animated_underglow','Animated underglow',300,'light','#f669cc'],
+  ['phone_theme','Phone theme',300,'phone','#54cee0'],
+  ['midnight_chrome','Midnight Chrome',500,'paint','#324257'],
+  ['exhaust_sound_set','Exhaust sound set',500,'exhaust','#9dbdda'],
+  ['designer_outfit_collection','Designer outfits',600,'outfit','#cea282'],
+  ['crew_arrival','Crew Arrival',700,'arrival','#cedeef'],
+  ['butterfly_doors','Butterfly doors',800,'doors','#93c4d3'],
+  ['hypercar_body_kit','Hypercar body kit',1000,'body','#956847'],
+  ['penthouse_interior','Penthouse interior',1500,'home','#dcb471'],
+  ['nightclub_party_theme','Nightclub party',2000,'theme','#ca8cff'],
+  ['yacht_party_theme','Yacht party',2500,'theme','#65b2d1'],
+  ['nightfall_tailoring','Nightfall Tailoring',600,'outfit','#563453'],
+  ['silverline_racing','Silverline Racing',900,'outfit','#bccee5'],
+];
+// Manifest v1 maps each free:N / premium:N to a working finish or badge.
+// Use separate IDs to leave room for the unbuilt clothing, interiors, etc.
+const nightDesigns:[string,string,string,string][] = [
+  ['Sunset Pier','#dc7353','Balboa Varsity','#9b273f'],
+  ['Foam Line','#ccfbf4','Night Ferry','#172957'],
+  ['Sunset Crew','#d28871','Catalina Silver','#c6cdd9'],
+  ['Sandbar','#cea075','Newport Navy','#1a294e'],
+  ['Boardwalk','#bf8a60','Oceanfront','#144261'],
+  ['Pier Wave','#28d8e7','Pacific Swing','#674fb4'],
+  ['Shore Break','#80c6d2','Cypress','#173f43'],
+  ['Orchard','#8fa15b','Cove','#037887'],
+  ['Palm Stamp','#51b880','Last Light','#f56c7e'],
+  ['Dune Mirror','#dbaf80','Seabreeze','#85a7be'],
+  ['Little Aloe','#72bb95','Canyon','#913429'],
+  ['Sandstone','#db9371','Venice','#3f4fcd'],
+  ['Overlook','#99b7db','Crew Album','#ecb65b'],
+  ['Highway','#598098','Lighthouse Steel','#b6c5dc'],
+  ['Coast Road','#7ab4b5','Pier Sunset','#e96949'],
+  ['Bonfire','#d94b29','Breakwater','#227581'],
+  ['Jetty','#638699','Bluff View','#c6815f'],
+  ['Faded Indigo','#7081af','Skyline Denim','#183861'],
+  ['Dockside','#638ca7','Laguna Saddle','#b35f2c'],
+  ['Low Five','#ed905e','Marina Two Step','#885ccb'],
+  ['Beach Club','#e3c79d','Palm Court','#166845'],
+  ['Westbound','#7f71ab','Horizon','#d15d92'],
+  ['Moonrise','#c9cfef','Beach House','#fbe4c8'],
+  ['Boardwalk Blue','#457596','Coastal Copper','#b45537'],
+  ['Fogbank','#adbed4','Coral Cove','#fe694f'],
+  ['Pier Lean','#d8aa94','West Coast','#fcc146'],
+  ['Surf Shop','#56b4cf','Afterglow','#e94370'],
+  ['Paddleboard','#dba572','Rooftop','#343065'],
+  ['Salt Air','#b5dbde','Golden Hour','#daa23e'],
+  ['California Nights','#7dbeff','Pacific Club','#6d44ae'],
+];
+export const PASS = nightDesigns.map(([f,fh,p,ph],i)=>{
+  const make=(premium:boolean,name:string,hex:string)=>{
+    const slot=(i%2===0)!==premium?'paint':'award';
+    return cosmetic('cn_'+(premium?'premium_':'free_')+(i+1),name+(slot==='paint'?' wrap':' badge'),slot,hex,'pass');
+  };
+  return {level:i+1,free:make(false,f,fh),premium:make(true,p,ph),gems:(i+1)%6===0?100:0};
+});
+const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a','#de493b','#f4b641','#c4613f','#4c4690','#6b3c5e','#96c9cf'];
+export const ITEMS:Item[] = [
+  cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
+  cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
+  cosmetic('pacific_tide_underglow','Pacific Tide','light','#2dd3ea','case','rare'),
+  cosmetic('nightwave_bomber','Nightwave','outfit','#223479','case','rare'),
+  cosmetic('prism_garage_lighting','Prism lighting','garage','#ae6eff','case','epic'),
+  cosmetic('prism_street_set','Prism Street','outfit','#7040ac','case','epic'),
+  cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
+  cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
+  // Archive v1 consists entirely of usable, redemption-only variants.
+  cosmetic('archive_steel','Steel badge','award','#bdc5dc','archive','common'),
+  cosmetic('archive_blue_hour','Blue Hour wrap','paint','#345ea4','archive','rare'),
+  cosmetic('archive_orchid','Orchid badge','award','#bc64c7','archive','epic'),
+  cosmetic('archive_afterlight','Afterlight wrap','paint','#41af91','archive','ultra'),
+  ...projects.map(([id,name,gems,slot,hex])=>cosmetic(id,name,slot,hex,'project',undefined,gems)),
+  cosmetic('oc_vespera','OC Vespera','body','#621c32','collection'),
+  cosmetic('starter_wrap','First Light wrap','paint','#ee7250','wrap'),
+  ...clubDesigns.map((hex,i)=>cosmetic('club_'+String(i+1).padStart(2,'0'),'Club '+(i+1)+' wrap','paint',hex,'wrap')),
+  ...PASS.flatMap(p=>[p.free,p.premium]),
+];
+const byId=new Map(ITEMS.map(i=>[i.id,i]));
+function check(value:unknown,msg:string):asserts value {
+  if(!value)throw new Error(msg);
+}
+export function item(id:string):Item {
+  const i=byId.get(id);
+  check(i,'Unknown cosmetic');
+  return i;
+}
+export function available(id:string,ctx:Context):boolean {
+  const def=byId.get(id);
+  if(!def)return false;
+  if(def.kind==='project'){
+    if(id==='nightfall_tailoring'||id==='silverline_racing')return ctx.wardrobe;
+    if(id==='crew_arrival')return ctx.garage && !ctx.off?.includes('social');
+    return id==='custom_plate'||id==='midnight_chrome';
+  }
+  if(id==='aurora_wrap'||id==='oc_vespera')return ctx.garage;
+  return def.slot!=='outfit'||ctx.wardrobe;
+}
+export function allowedCases(ctx:Context):boolean {
+  return ctx.age>=18 && US_ONLY.includes(ctx.country) && ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases');
+}
+export function clubActive(ledger:Ledger,now:number){return ledger.clubUntil>now;}
+export function price(ledger:Ledger,id:string) {
+  if(ledger.owned.includes(id))return 0;
+  const current=item(id).gems;
+  const progress=ledger.projects[id];
+  return progress?Math.min(progress.remaining,Math.max(0,current-100*progress.applied)):current;
+}
+export function bundlePrice(ledger:Ledger,id:string) {
+  const b=BUNDLES.find(x=>x.id===id);
+  check(b,'Unknown bundle');
+  return Math.ceil(b.items.reduce((sum,key)=>sum+price(ledger,key),0)*(100-b.discount)/100);
+}
+
+// Pacific-local calendar days use UTC date arithmetic, never 24 hours added
+// to a local instant. Both DST transitions therefore have one daily claim.
+const DAY=86_400_000;
+const formatDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+export const SEASON='2026-12-14';
+const start=Date.parse(SEASON);
+const key=(epoch:number)=>new Date(epoch).toISOString().slice(0,10);
+function midnight(date:number){
+  const seven=date+7*3_600_000;
+  return formatDay.format(seven)===key(date)?seven:seven+3_600_000;
+}
+export const SEASON_START=midnight(start);
+export const SEASON_END=midnight(start+28*DAY);
+export function seasonActive(now:number){return now>=SEASON_START && now<SEASON_END;}
+export function calendar(now:number){
+  const day=formatDay.format(now);
+  const date=Date.parse(day);
+  const season=start+Math.floor((date-start)/(28*DAY))*28*DAY;
+  const index=Math.floor((date-season)/(7*DAY))+1;
+  const week=season+(index-1)*7*DAY;
+  return {day,week:key(week),season:key(season),index,end:midnight(season+28*DAY),
+    nextWeek:midnight(week+7*DAY),nextDay:midnight(date+DAY)};
+}
+export function clubWrap(now:number){return 'club_'+formatDay.format(now).slice(5,7);}
+export function featured(now:number):Item[]{
+  const week=Math.floor(Date.parse(calendar(now).week)/(7*DAY));
+  const shelf=['custom_plate','coastal_plate_frame','midnight_chrome','pacific_tide_underglow','prism_garage_lighting'];
+  return [0,1,2].map(n=>item(shelf[(week+n)%shelf.length]));
+}
+export function topUp(s:Ledger,cost:number){
+  if(s.gems>=cost)return null;
+  for(const product of PRODUCTS.filter(p=>p.kind==='pack')){
+    const bonus=s.firstPack?0:product.gems*FIRST_PACK_PERCENT/100;
+    const leftover=s.gems+product.gems+bonus-cost;
+    if(leftover>=0)return {product,bonus,leftover};
+  }
+  return null;
+}
+
+export function fresh(now:number):Ledger {
+  check(Number.isSafeInteger(now) && now>=0,'Invalid clock');
+  return {version:1,revision:0,clock:now,gems:0,earned:0,purchased:0,styleCredits:0,
+    owned:[],equipped:{},history:[],pinned:'',milestones:0,projects:{},cases:[],
+    epicMisses:0,ultraMisses:0,reveal:null,starter:false,firstPack:false,clubUntil:0,clubRenew:false,
+    goals:{},seasons:{},claims:[],retired:[],refunds:[]};
+}
+
+function natural(n:number){return Number.isSafeInteger(n) && n>=0;}
+function validate(s:Ledger){
+  check(s.version===VERSION,'Unsupported ledger version');
+  check([s.revision,s.clock,s.gems,s.earned,s.purchased,s.styleCredits,s.milestones,s.clubUntil].every(natural)
+    && s.gems===s.earned+s.purchased,'Invalid balance or overflow');
+  check(s.owned.every(k=>typeof k==='string' && !!k) && new Set(s.owned).size===s.owned.length,'Invalid ownership');
+  check(s.history.length===s.revision,'Corrupt history');
+  weights(s.epicMisses,s.ultraMisses);
+  for(const p of Object.values(s.projects))check(natural(p.remaining) && natural(p.applied),'Invalid project');
+  for(const p of Object.values(s.seasons))check(natural(p.level) && p.level<=PASS.length && typeof p.premium==='boolean','Invalid season');
+}
+export function weights(epic:number,ultra:number):number[] {
+  check(natural(epic)&&natural(ultra)&&epic<=ultra&&epic<GUARANTEE.epic&&ultra<GUARANTEE.ultra,'Invalid guarantee counters');
+  if(ultra+1===GUARANTEE.ultra)return [0,0,0,10000];
+  const boosted=ultra>=GUARANTEE.boostAfter;
+  const bp=boosted?1000:100;
+  return epic+1===GUARANTEE.epic?[0,0,10000-bp,bp]:[6100-bp,3000,900,bp];
+}
+export function tierAt(bp:number[],roll:number):Tier {
+  check(natural(roll)&&roll<10000,'Invalid case roll');
+  for(let i=0;i<4;i++){
+    if(roll<bp[i])return TIERS[i];
+    roll-=bp[i];
+  }
+  throw new Error('Invalid case distribution');
+}
+export function misses(tier:Tier,epic:number,ultra:number){
+  return {epicMisses:tier==='ultra'||tier==='epic'?0:epic+1,ultraMisses:tier==='ultra'?0:ultra+1};
+}
+function copyPool(pool:Pool):Pool {
+  const snapshot={} as Pool;
+  for(const tier of TIERS){
+    const ids=pool[tier];
+    check(Array.isArray(ids) && ids.length===POOL[tier].length && new Set(ids).size===ids.length &&
+      ids.every(id=>POOL[tier].includes(id) && item(id).tier===tier),'Invalid case pool');
+    snapshot[tier]=[...ids];
+  }
+  return snapshot;
+}
+for(const tier of TIERS)Object.freeze(POOL[tier]);
+Object.freeze(POOL);
+export function quote(s:Ledger,_ctx?:Context):Quote {
+  validate(s);
+  const first=s.cases[0];
+  if(first)check(first.version===VERSION,'Unknown case season');
+  const pool=copyPool(first?first.pool:POOL);
+  const odds=weights(s.epicMisses,s.ultraMisses);
+  const rows=TIERS.map((tier,i)=>{
+    const items=pool[tier].filter(id=>!s.owned.includes(id));
+    return {tier,bp:odds[i],items,bonus:items.length?0:BONUSES[tier]};
+  });
+  return {revision:s.revision,rows,epicIn:GUARANTEE.epic-s.epicMisses,ultraIn:GUARANTEE.ultra-s.ultraMisses};
+}
+function random(max:number,ctx:Context){
+  if(ctx.random && ctx.sandbox && !ctx.verified){
+    const r=ctx.random(max);
+    check(natural(r)&&r<max,'Invalid case roll');
+    return r;
+  }
+  const buffer=new Uint32Array(1);
+  const limit=Math.floor(0x100000000/max)*max;
+  do{crypto.getRandomValues(buffer);}while(buffer[0]>=limit);
+  return buffer[0]%max;
+}
+function openCase(s:Ledger,ctx:Context):Result {
+  check(!s.reveal,'Finish the previous reveal');
+  check(s.cases.length,'No unopened case');
+  check(ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases'),'Case rewards unavailable');
+  const {rows}=quote(s,ctx);
+  const tier=tierAt(rows.map(r=>r.bp),random(10000,ctx));
+  const {items,bonus}=rows[TIERS.indexOf(tier)];
+  const id=items.length?items[random(items.length,ctx)]:'';
+  if(id)s.owned.push(id);
+  else s.styleCredits+=bonus;
+  Object.assign(s,misses(tier,s.epicMisses,s.ultraMisses));
+  s.cases.shift();
+  return s.reveal={tier,item:id,bonus};
+}
+
+function grant(s:Ledger,id:string) {
+  if(s.owned.includes(id))return;
+  s.owned.push(id);
+  if(s.pinned===id)s.pinned='';
+  delete s.projects[id];
+}
+function add(s:Ledger,n:number,paid=false){
+  s.gems+=n;
+  if(paid)s.purchased+=n;
+  else s.earned+=n;
+}
+function debit(s:Ledger,cost:number){
+  check(natural(cost) && cost>0,'Invalid price');
+  check(s.gems>=cost,'Insufficient Ultra Gems');
+  const earned=Math.min(cost,s.earned);
+  s.earned-=earned;
+  s.purchased-=cost-earned;
+  s.gems-=cost;
+}
+function addCase(s:Ledger,source:Case['source'],id:string,cost=0) {
+  s.cases.push({id,source,version:VERSION,cost,pool:copyPool(POOL)});
+}
+function assign(s:Ledger) {
+  const id=s.pinned;
+  if(!id)return;
+  const project=s.projects[id]??={applied:0,remaining:item(id).gems};
+  project.remaining=Math.min(project.remaining,Math.max(0,item(id).gems-100*project.applied));
+  while(s.milestones && project.remaining>0){
+    s.milestones--;
+    project.applied++;
+    project.remaining=Math.max(0,project.remaining-100);
+  }
+  if(!project.remaining)grant(s,id);
+}
+function claim(s:Ledger,key:string,amount:number){
+  if(s.claims.includes(key))return false;
+  s.claims.push(key);
+  add(s,amount);
+  return true;
+}
+function progress(s:Ledger,event:Activity,ctx:Context,id:string) {
+  check(!ctx.off?.includes('rewards'),'Rewards temporarily unavailable');
+  const {day,week,index}=calendar(ctx.now);
+  switch(event){
+    case 'daily':return claim(s,'day:'+day,5);
+    case 'solo':
+    case 'crew':return claim(s,'week:'+week,15);
+    case 'tutorial':return claim(s,event,100);
+    case 'career':return claim(s,event,50);
+    case 'achievement':return claim(s,event,100);
+  }
+  check(Object.prototype.hasOwnProperty.call(GOALS,event),'Unknown objective');
+  // Fill this week's slot first. A later, distinct play of the same goal
+  // may make up one past week for pass levels only, never weekly rewards.
+  const active=seasonActive(ctx.now) && !ctx.off?.includes('pass');
+  const p=active?(s.seasons[SEASON]??={level:0,premium:false}):null;
+  const current=s.goals[week]??=[];
+  if(!current.includes(event)){
+    current.push(event);
+    if(current.length===3 || current.length===6){
+      addCase(s,'earned',id);
+      s.milestones++;
+      assign(s);
+    }
+    if(current.length===5)add(s,25);
+  }else{
+    if(!p || p.level===PASS.length)return false;
+    let matched=false;
+    for(let i=0;i<index-1;i++){
+      const past=s.goals[key(start+7*DAY*i)]??=[];
+      if(!past.includes(event)){past.push(event);matched=true;break;}
+    }
+    if(!matched)return false;
+  }
+  if(p && p.level<PASS.length){
+    const level=PASS[p.level++];
+    grant(s,level.free.id);
+    if(p.premium){
+      grant(s,level.premium.id);
+      add(s,level.gems);
+    }
+  }
+  return true;
+}
+function signIn(s:Ledger,ctx:Context){
+  check(ctx.signedIn,'Sign in to claim Club rewards');
+  check(clubActive(s,ctx.now),'Club subscription inactive');
+  return claim(s,'club:'+calendar(ctx.now).day,40);
+}
+function sandboxMonth(now:number) {
+  const date=new Date(now);
+  const day=date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth()+1,1);
+  const last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+  return date.setUTCDate(Math.min(day,last));
+}
+function purchase(s:Ledger,product:Product,ctx:Context,id:string){
+  check(ctx.verified || ctx.sandbox,'Unverified transaction');
+  check(ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout'),'Checkout unavailable');
+  check(!s.refunds.some(r=>r.id===id),'Revoked transaction');
+  const paidAt=ctx.verified?ctx.purchaseAt??ctx.now:ctx.now;
+  check(natural(paidAt) && paidAt<=ctx.now,'Invalid transaction time');
+  switch(product.kind){
+    case 'pack':
+      add(s,product.gems,true);
+      if(!s.firstPack)add(s,product.gems*FIRST_PACK_PERCENT/100);
+      s.firstPack=true;
+      break;
+    case 'starter':
+      check(allowedCases(ctx),'Paid cases unavailable');
+      check(!s.starter,'Starter pack already claimed');
+      add(s,product.gems,true);
+      grant(s,'starter_wrap');
+      addCase(s,'starter',id);
+      s.starter=true;
+      break;
+    case 'club':{
+      check(ctx.signedIn,'Sign in to join Club');
+      if(!ctx.verified)check(!clubActive(s,ctx.now),'Already subscribed');
+      const until=ctx.verified?ctx.expiresAt:sandboxMonth(paidAt);
+      check(until!==undefined && natural(until) && until>paidAt,'Invalid subscription period');
+      if(until>s.clubUntil){
+        s.clubUntil=until;
+        s.clubRenew=until>ctx.now;
+      }
+      grant(s,clubWrap(paidAt));
+      if(ctx.signedIn && !ctx.verified && clubActive(s,ctx.now))signIn(s,ctx);
+      break;
+    }
+    case 'pass':{
+      check(!ctx.off?.includes('pass') && seasonActive(paidAt),'Pass unavailable for this season');
+      const p=s.seasons[SEASON]??={level:0,premium:false};
+      check(!p.premium,'Pass already owned');
+      p.premium=true;
+      for(const level of PASS.slice(0,p.level)){
+        grant(s,level.premium.id);
+        add(s,level.gems);
+      }
+      break;
+    }
+  }
+}
+function buyable(s:Ledger,id:string,ctx:Context) {
+  const def=item(id);
+  check(available(id,ctx) && !s.retired.includes(id),'Cosmetic unavailable');
+  check(!s.owned.includes(id),'Already owned');
+  return def;
+}
+function fingerprint(a:Action){
+  return JSON.stringify([a.type,'item' in a?a.item:null,'product' in a?a.product:null,
+    'event' in a?a.event:null,'count' in a?a.count:null,'slot' in a?a.slot:null]);
+}
+// Only clone the containers mutated by an action. The case snapshots and prior
+// receipts are append-only. History amounts always describe the committed delta.
+function draft(s:Ledger):Ledger {
+  validate(s);
+  return {...s,history:s.history.slice(),cases:s.cases.slice(),owned:s.owned.slice(),equipped:{...s.equipped},
+    projects:structuredClone(s.projects),claims:s.claims.slice(),retired:s.retired.slice(),refunds:s.refunds.slice(),
+    goals:structuredClone(s.goals),seasons:structuredClone(s.seasons)};
+}
+function commit(prev:Ledger,s:Ledger,ctx:Context,id:string,signature:string,label:string,cents=0,draw?:Result,product?:string,removed?:string[]) {
+  check(natural(ctx.now) && ctx.now>=prev.clock,'Backdated transaction');
+  if(s.owned.includes('aurora_wrap') && s.owned.includes('aurora_shift_set'))grant(s,'oc_vespera');
+  s.clock=ctx.now;
+  s.revision++;
+  s.history.push({id,at:ctx.now,label,cents,fingerprint:signature,draw,product,removed,
+    gems:s.gems-prev.gems,credits:s.styleCredits-prev.styleCredits,
+    earned:s.earned-prev.earned,purchased:s.purchased-prev.purchased,grants:s.owned.slice(prev.owned.length)});
+  validate(s);
+  return s;
+}
+export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
+  check(typeof a.id==='string' && a.id.trim().length>0 && a.id.length<=200,'Invalid request ID');
+  const existing=current.history.find(e=>e.id===a.id);
+  const signature=fingerprint(a);
+  if(existing){
+    check(existing.fingerprint===signature,'Request ID collision');
+    return current;
+  }
+  check(current.revision===a.revision,'Stale quote. Refresh and confirm again.');
+  const s=draft(current);
+  let cents=0;
+  let label:string=a.type;
+  let draw:Result|undefined;
+  switch(a.type){
+    case 'event':
+      if(!progress(s,a.event,ctx,a.id))return current;
+      label=Object.prototype.hasOwnProperty.call(GOALS,a.event)?GOALS[a.event as Goal]:a.event;
+      break;
+    case 'payment':{
+      const product=PRODUCTS.find(p=>p.id===a.product);
+      check(product,'Unknown product');
+      purchase(s,product,ctx,a.id);
+      cents=product.cents;
+      label=product.name;
+      break;
+    }
+    case 'signIn':
+      if(!signIn(s,ctx))return current;
+      label='Club daily sign-in';
+      break;
+    case 'cancelClub':
+      check(ctx.sandbox && !ctx.verified && s.clubRenew,'Manage this subscription with the provider');
+      s.clubRenew=false;
+      label='Club renewal cancelled';
+      break;
+    case 'cases':
+      check(allowedCases(ctx) && !ctx.off?.includes('checkout'),'Paid cases unavailable');
+      check(a.count===1 || a.count===10,'Invalid quantity');
+      debit(s,CASE_PRICES[a.count]);
+      for(let i=0;i<a.count;i++)addCase(s,'gems',a.id+'/'+i,CASE_PRICES[a.count]/a.count);
+      label=a.count===1?'After Hours Case':'10 After Hours Cases';
+      break;
+    case 'open':
+      draw=openCase(s,ctx);
+      label='Opened After Hours Case';
+      break;
+    case 'dismiss':
+      check(s.reveal,'No reveal pending');
+      s.reveal=null;
+      label='Reveal complete';
+      break;
+    case 'pin':
+      check(!ctx.off?.includes('projects'),'Projects unavailable');
+      if(a.item!=='')check(buyable(s,a.item,ctx).kind==='project','Not a project');
+      s.pinned=a.item;
+      assign(s);
+      label=a.item?'Pinned '+item(a.item).name:'Cleared project';
+      break;
+    case 'buy':{
+      check(ctx.age>=13 && !ctx.off?.includes('checkout'),'Purchases unavailable');
+      const def=buyable(s,a.item,ctx);
+      check(def.kind==='case'||def.kind==='project','No direct gem price');
+      debit(s,price(s,a.item));
+      grant(s,a.item);
+      label=def.name;
+      break;
+    }
+    case 'bundle':{
+      check(ctx.age>=13 && !ctx.off?.includes('checkout'),'Purchases unavailable');
+      const b=BUNDLES.find(x=>x.id===a.item);
+      check(b && b.items.every(id=>available(id,ctx) && !s.retired.includes(id)),'Unavailable bundle');
+      debit(s,bundlePrice(s,b.id));
+      for(const id of b.items)grant(s,id);
+      label=b.name+' bundle';
+      break;
+    }
+    case 'redeem':{
+      const def=buyable(s,a.item,ctx);
+      check(def.credits>0 && s.styleCredits>=def.credits,'Insufficient Style Credits');
+      s.styleCredits-=def.credits;
+      grant(s,a.item);
+      label=def.name;
+      break;
+    }
+    case 'equip':{
+      if(a.item===''){
+        check(a.slot && Object.prototype.hasOwnProperty.call(s.equipped,a.slot),'Unknown slot');
+        delete s.equipped[a.slot];
+        label='Cleared '+a.slot;
+      }else{
+        const def=item(a.item);
+        check(available(a.item,ctx) && s.owned.includes(a.item),'Equip owned items only');
+        check(!a.slot || a.slot===def.slot,'Incompatible slot');
+        s.equipped[def.slot]=a.item;
+        label='Equipped '+def.name;
+      }
+      break;
+    }
+    default:throw new Error('Unsupported request');
+  }
+  return commit(current,s,ctx,a.id,signature,label,cents,draw,a.type==='payment'?a.product:undefined);
+}
+
+// Trusted migrations only. Never dispatch these operations from a player RPC.
+export function reconcile(current:Ledger,ctx:Context,legacy:string[]=[],retired:string[]=[]){
+  const s=draft(current);
+  for(const id of retired){
+    check(item(id).kind==='project','Cannot retire a case or paid entitlement');
+    if(!s.retired.includes(id))s.retired.push(id);
+  }
+  for(const id of new Set([...retired,...legacy])){
+    item(id);
+    if(s.projects[id]){
+      s.milestones+=s.projects[id].applied;
+      delete s.projects[id];
+    }
+    if(s.pinned===id)s.pinned='';
+    if(legacy.includes(id))grant(s,id);
+  }
+  if(s.owned.includes('aurora_wrap') && s.owned.includes('aurora_shift_set'))grant(s,'oc_vespera');
+  if(s.owned.length===current.owned.length && s.retired.length===current.retired.length)return current;
+  return commit(current,s,ctx,'migration/'+current.revision,'migration','Cosmetics reconciled');
+}
+
+// Call only after verifying the provider notification and account binding.
+// Revocation can arrive before confirmation. Preserve that tombstone. If
+// another debit could have consumed any attributable funds, do not silently
+// substitute unrelated earnings, confiscate a roll or create a negative wallet.
+export function reconcileRefund(current:Ledger,ctx:Context,id:string):Ledger {
+  check(ctx.verified && typeof id==='string' && id.trim() && id.length<=200,'Verified transaction ID required');
+  if(current.refunds.some(r=>r.id===id))return current;
+  const s=draft(current);
+  const index=s.history.findIndex(h=>h.id===id);
+  const paid=s.history[index];
+  const receipt='refund/'+id;
+  check(!s.history.some(h=>h.id===receipt),'Refund key collision');
+  function flag(status:'pending'|'review',reason:string){
+    s.refunds.push({id,status,reason});
+    return commit(current,s,ctx,receipt,'refund',reason);
+  }
+  if(!paid)return flag('pending','Revoked before delivery');
+  const product=PRODUCTS.find(x=>x.id===paid.product);
+  check(product && paid.cents>0,'Not a purchase');
+  const later=s.history.slice(index+1);
+  const removed=[...paid.grants];
+  let earned=paid.earned;
+  if(product.kind==='pass'){
+    for(const level of PASS){
+      if(!s.owned.includes(level.premium.id) || removed.includes(level.premium.id))continue;
+      removed.push(level.premium.id);
+      earned+=level.gems;
+    }
+  }
+  if(product.kind==='club'){
+    // Adjacent paid periods can share a wrap or cover the same Pacific day.
+    if(s.history.some(h=>h!==paid && h.product===product.id))
+      return flag('review','Review overlapping Club periods');
+    earned+=later.filter(h=>h.label==='Club daily sign-in').reduce((n,h)=>n+h.earned,0);
+  }
+  if(product.kind==='starter' && !s.cases.some(c=>c.source==='starter' && c.id===id))
+    return flag('review','Review opened starter reward');
+  if(s.earned<earned || s.purchased<paid.purchased ||
+    later.some(h=>earned>0 && h.earned<0 || paid.purchased>0 && h.purchased<0))
+    return flag('review','Review previously spent balance');
+  if(product.kind==='starter'){
+    s.starter=false;
+    s.cases=s.cases.filter(c=>c.source!=='starter'||c.id!==id);
+  }
+  if(product.kind==='pass')s.seasons[SEASON].premium=false;
+  if(product.kind==='club'){s.clubRenew=false;s.clubUntil=0;}
+  s.gems-=earned+paid.purchased;
+  s.earned-=earned;
+  s.purchased-=paid.purchased;
+  s.owned=s.owned.filter(key=>!removed.includes(key));
+  for(const slot of Object.keys(s.equipped))if(removed.includes(s.equipped[slot]))delete s.equipped[slot];
+  s.refunds.push({id,status:'reversed',reason:'Provider reversal'});
+  return commit(current,s,ctx,receipt,'refund',product.name+' reversed',-paid.cents,undefined,undefined,removed);
+}

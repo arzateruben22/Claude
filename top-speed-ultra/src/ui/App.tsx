@@ -5,6 +5,7 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
+import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import garageMap from './assets/loading-oc.webp';
@@ -1614,6 +1615,7 @@ function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; o
   const av = AVATARS[p.avatar];
   const hours = p.timeDriven / 3600;
   return <>
+    <CloudAccount/>
     <div className="who">
       <span className="avatar" style={{ background: av.bg, color: av.fg }} aria-hidden="true">{(p.username || 'D').slice(0, 1).toUpperCase()}</span>
       <div className="who-main">

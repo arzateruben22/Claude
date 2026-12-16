@@ -1,0 +1,99 @@
+import {useEffect,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {AgeGate} from '../ui/Store';
+import {IOS_APP} from '../platform';
+import {ageState,validEmail} from '../store/account';
+import {onStoreChange} from '../store/bus';
+import {CLUB_LINKS} from '../store/iap';
+import {accountId,cloudEnabled} from './cloudAuth';
+import {previousSave,queueRestore,type Snapshot} from './cloudSave';
+import {cloudProblem,consent,optedIn,readSave,restorePurchases,signIn,signOut,writeSave} from './cloud';
+import './cloud.css';
+
+export function CloudAccount(){
+  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const [save,setSave]=useState<Snapshot|null>(null),[confirm,setConfirm]=useState<'save'|'restore'|'undo'|''>('');
+  const [email,setEmail]=useState(''),[,tick]=useState(0);
+  const id=accountId();
+  useEffect(()=>{
+    const update=()=>tick(v=>v+1);
+    const off=onStoreChange(update);
+    window.addEventListener('ocu:cloud',update);
+    return ()=>{off();window.removeEventListener('ocu:cloud',update);};
+  },[]);
+  useEffect(()=>{setSave(null);setConfirm('');},[id]);
+  useEffect(()=>{
+    if(!open)return;
+    const close=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.stopImmediatePropagation();if(!busy)setOpen(false);}
+    };
+    window.addEventListener('keydown',close,true);
+    return ()=>window.removeEventListener('keydown',close,true);
+  },[open,busy]);
+  async function run(task:()=>Promise<string>){
+    if(busy)return;
+    setBusy(true);setMessage('');
+    try{setMessage(await task());}catch(e){setMessage(e instanceof Error?e.message:'Check your connection and try again.');}
+    finally{setConfirm('');setBusy(false);}
+  }
+  async function login(provider:'apple'|'email'){
+    if(provider==='email'&&!validEmail(email))return 'Enter a valid email address.';
+    const ok=await signIn(provider,email);
+    setEmail('');
+    return ok?'Signed in.':provider==='email'?'Open the email link in this tab.':'Continue with Apple.';
+  }
+  function apply(){
+    void run(async()=>{
+      if(confirm==='save'&&save){
+        const current=await writeSave(save);setSave(current);
+        return 'Backup saved. Version '+current.revision+'.';
+      }
+      const choice=confirm==='undo'?previousSave():save;
+      if(choice)queueRestore(choice);
+      return 'Reloading your drive…';
+    });
+  }
+  return <>
+    <button type="button" className="btn oc-account" data-cloud-entry onClick={()=>setOpen(true)}>Account &amp; saves</button>
+    {open&&createPortal(<div className="oc-account-layer">
+      <div role="dialog" className="oc-cloud" aria-modal="true" aria-labelledby="oc-account-title">
+        <button type="button" data-cloud-close aria-label="Close account" autoFocus onClick={()=>setOpen(false)}>×</button>
+        <small>OC Ultra   /   Test mode</small>
+        <h2 id="oc-account-title">Account &amp; saves</h2>
+        <div className="oc-safe"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M14 20v-6a10 10 0 0 1 20 0v6m-23 0h26v21H11zm13 8v6"/></svg>
+          <div><b>{id?'Cloud account':'On this device'}</b>
+          <p>{id?'Signed in · Sandbox':'Your drives, cars and rewards stay here.'}</p></div>
+        </div>
+        {!cloudEnabled?<><h3>Offline play</h3>
+          <p>Cloud backup and Sign in with Apple are unavailable in this build. You can keep playing without an account.</p>
+          <p>No gameplay data is sent to a server. Keep this device’s game data to retain your save.</p></>:
+        ageState()==='under13'?<p>Accounts are unavailable. Keep playing offline.</p>:
+        ageState()!=='ok'?<AgeGate/>:!id?
+          <fieldset disabled={busy} data-cloud-open>
+            <p>Use one account across devices. Your offline wallet stays separate.</p>
+            <button className="oc-apple" onClick={()=>void run(()=>login('apple'))}>Sign in with Apple</button>
+            {!IOS_APP&&<form onSubmit={e=>{e.preventDefault();void run(()=>login('email'));}}>
+              <label>Email address<input value={email} autoComplete="email" type="email" required maxLength={254} onChange={e=>setEmail(e.target.value)}/></label>
+              <button type="submit">Send sign-in link</button>
+            </form>}
+          </fieldset>:
+          <fieldset disabled={busy}>
+            <p>Back up your driver name, progress and settings. Purchases and the wallet sync separately.</p>
+            {save&&<p>{save.revision?'Saved version '+save.revision+' · '+Math.floor(Number(save.data['tsu.profile']?.xp||0))+' XP':'No cloud save yet.'}</p>}
+            {confirm?<><p>{confirm==='save'?'Replace the server copy with this device’s current progress?':'Replace local progress and reload? A copy of your current save will stay on this device.'}</p>
+              <button onClick={apply}>Confirm</button><button onClick={()=>setConfirm('')}>Cancel</button></>:<>
+              <button onClick={()=>void run(async()=>{setSave(await readSave());return '';})}>Check cloud save</button>
+              {save&&<button onClick={()=>setConfirm('save')}>Back up this device</button>}
+              {!!save?.revision&&<button onClick={()=>setConfirm('restore')}>Restore and reload</button>}
+              {previousSave()&&<button onClick={()=>setConfirm('undo')}>Return to previous local save</button>}
+              {IOS_APP&&<><button onClick={()=>void run(async()=>String(await restorePurchases())+' Apple transactions verified.')}>Restore purchases</button>
+                <a href={CLUB_LINKS.manage}>Manage subscriptions</a></>}
+              <label><input type="checkbox" checked={optedIn()} onChange={e=>consent(e.target.checked)}/>Share activity days and store steps with OC Ultra for analytics. Optional, no third-party trackers.</label>
+              <button onClick={()=>{signOut();setMessage('Signed out.');}}>Sign out</button>
+            </>}
+          </fieldset>}
+        <p role="status">{busy?'Working…':message||cloudProblem}</p>
+      </div>
+    </div>,document.body)}
+  </>;
+}

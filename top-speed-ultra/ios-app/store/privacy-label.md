@@ -5,9 +5,26 @@ question is about data **collected**: sent off the device to us or to a third pa
 and keep it longer than needed to serve the request. Data kept only on the device is not "collected". Third-party
 SDKs count: what Google's AdMob SDK collects goes on OUR label.
 
-There are two states. Submit the one that matches the build being submitted.
+## Connected sandbox and connected release builds · December 16, 2026
 
-## State 1: the app build today (test ads, no AdMob plugin): **Data Not Collected**
+The offline answers below apply only with cloud disabled. An account-enabled build collects data even with the test ad provider. Treat all items in this table as **linked to the user**, **no tracking**, and first-party processing via Supabase. Add the ad SDK answers separately only if that SDK ships. The current default has no connected project or third-party analytics SDK.
+
+| App Store Connect category | What leaves the device | Purpose |
+| --- | --- | --- |
+| Contact Info · Email Address | Sign-in email or Apple relay address held by Supabase Auth | App functionality |
+| Identifiers · User ID | Auth user UUID and Apple account binding | App functionality, analytics when opted in |
+| Purchases · Purchase History | Verified sandbox transaction references, entitlement history, renewals and refunds | App functionality |
+| User Content · Gameplay Content | Manually backed up profile, progress, credits, vehicles and settings. Published collection and leaderboard only after explicit sharing | App functionality |
+| User Content · Other User Content | Custom driver name in the private backup | App functionality |
+| Other Data | Age band and storefront eligibility for checkout, with no date of birth stored | App functionality |
+| Usage Data · Product Interaction | Optional participation days, store visits, product reviews, confirmations and cancellations | Analytics |
+
+First-party measurement is off by default. Turning it off stops new events. Each account contributes once a day per stage and product. No contacts, GPS, advertising IDs, device fingerprints, raw messages, payment card details or cross-app profiles enter these metrics. Day 1, 7 and 30 are measured from the first opted-in day. Test funnel completions do not establish revenue. Shared photo exports use the system share sheet and stay local until the player sends them.
+
+Before distribution, review actual provider logs and retention with the owner, deploy the current privacy notice and deletion flow, and confirm the policy URL, support contact, regional rules, Kids Category settings and Apple privacy manifest. This checklist describes the implemented sandbox. It does not certify App Review readiness.
+
+
+## Offline state 1 · the app build today (test ads, no AdMob plugin): **Data Not Collected**
 
 The ads are the built-in test provider (`src/ads/test-provider.ts`, labelled "Test ad"): no SDK, no network.
 `tests/app-build.mjs` group `ads` checks that no request leaves the page in the pre-prompt, the Free Drive boards, the
@@ -16,7 +33,7 @@ answer saved is "unavailable" and nothing is personalized. If version 1 ships li
 collect data** and "Does this app track?" is **No** (then take `NSUserTrackingUsageDescription` and the AdMob keys out of
 `Info.plist`, or Apple may ask why they are there).
 
-## State 2: with Google AdMob wired (PROJECT_OC_ADS.md part 5): the answers
+## Offline state 2 · with Google AdMob wired (PROJECT_OC_ADS.md part 5): the answers
 
 Source: Google's "App Store data disclosure" page for the Google Mobile Ads SDK on iOS
 (developers.google.com/admob/ios/privacy/data-disclosure). That page could not be opened from this session (network
@@ -50,7 +67,7 @@ the app); their impression count stays on the phone (`ocu.ads.impressions`). If 
 server, add **Usage Data > Advertising Data** (App Functionality / Analytics, not linked, not tracking) for it.
 An intrinsic in-game ad network (Anzu, Admix, Frameplay) would bring its own SDK and its own list: re-do this table.
 
-## The rest, unchanged from A11 (from the code)
+## Additional offline-only answers
 
 | Where in the code | What it does | Leaves the device? |
 | --- | --- | --- |
