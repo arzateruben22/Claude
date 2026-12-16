@@ -419,6 +419,7 @@ async function main() {
   const fillShare = () => (open ? clamp(0.12 + share * 0.92, 0, 0.96) : 0.05);
   // S2a: the life-sim layer (venues/sportsbar/life.ts); made here because the crowd's x1.25 reads its TV schedule
   const life = new BarLife(def);
+  const parkingCall = () => life.visits.parked(line => hud.caption('Guest in the lot', line, 3.5));
   /** the real lights' levels follow the clock too (S4's repair: they were set only on a change of graphics, so a page
    *  loaded at noon kept Ultra's patio lights off after a set clock moved it to the night); set once the lights exist */
   let relight = () => {};
@@ -979,7 +980,7 @@ async function main() {
     if (frozen) { lastT = now; return; }
     if (firstReflection) { firstReflection = false; barLook.bake(cubeAt, night); }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-    if (!hud.paused) visitors?.advance(dt);
+    if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt); bin.pollPad();
     for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
@@ -1071,7 +1072,8 @@ async function main() {
   await stage();
   // (in the game the games' pointer listeners on window are tracked, so they come off with the venue)
   track(() => life.attach({ scene, camera, F, def, venue, mats, grid, set, player, hud, barHud, person: () => person, view: () => view, quality: () => quality, reduced: () => reduced,
-    you: { name: choice.name, opts: personOpts }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
+    voiceGain: () => sound.ctx?.state === 'running' ? sound.mix.room : 0,
+    you: { name: choice.name, opts: personOpts, car: choice.car }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
     renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
@@ -1590,6 +1592,7 @@ async function main() {
     /** S3b: the overhead camera over a frame point at a distance (the guests' pool match screenshot) */
     overheadAt(u: number, v: number, dist: number) { const [x, z] = L(u, v); overhead.target.set(x, 0.5, z); overhead.dist = dist; overhead.clamp(); return hooks.overheadState(); },
     startAt() { return { door: G(...L(DOOR_START[0], DOOR_START[1])) }; },
+    guestVisit: (s = 0) => life.visits.report(frozen ? s : 0),
     frozen() { return frozen; },
     /** S1's walk test on the real grid: from just inside the front door, every slot's stand point has a reachable
      *  free cell within `within` metres, H is reached, and no reachable cell lies in the lane or the flap; then again

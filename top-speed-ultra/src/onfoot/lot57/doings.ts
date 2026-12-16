@@ -7,7 +7,8 @@
 // against the walls, fences, gates, glass, doors, trucks, tanks and buildings (the colliders), as well as being in
 // range. The test hooks can stretch the ranges (`reach`) to show that the line test, not only the distance, holds.
 import { ChatBox, Replies, maskLine, CHAT_MAX } from '../venues/sportsbar/chat';
-import { TYPED } from './talk';
+import { TYPED, CAR_NAMES } from './talk';
+import { GuestVisits } from '../engine/guest-visits';
 import * as THREE from 'three';
 import type { Player } from './player';
 import type { Venue, Seat, CounterSpot } from './venue';
@@ -44,6 +45,9 @@ export interface DoCtx {
   inputEnabled: (on: boolean) => void;
   focusView: () => void;
   rand: () => number;
+  open: () => boolean;
+  outfit: string;
+  voiceGain: () => number;
 }
 
 export class Doings {
@@ -65,7 +69,26 @@ export class Doings {
   /** how many of the pair available() has filled */
   private availK = 0;
 
+  readonly visits: GuestVisits<Npc>;
   constructor(private c: DoCtx) {
+    const { player, hud } = c;
+    this.visits = new GuestVisits<Npc>({
+      player, set: c.set, guests: () => c.crowd().npcs,
+      audible: n => n.shown && n.role === 'regular' && !!n.group?.ready && n.group.active &&
+        Math.hypot(player.x - n.x, player.z - n.z) < 4.8 && this.canSee(n.x, n.z),
+      standing: n => n.mode === 'circle' && n.placed && n.shown && !n.route &&
+        n.group?.you === null && !n.group.talk && c.crowd().npcs.includes(n),
+      busy: () => !!hud.captionText || hud.repliesShown || hud.orderOpen || !!this.joined || !!this.pending,
+      nearby: n => {
+        const lawn = c.venue.spots.some(s => s.kind === 'game' && Math.hypot(s.x - n.x, s.z - n.z) < 9);
+        return { game: 'bag toss', playing: lawn ? 'Off the back of the board counts for style, right?' : undefined,
+          tv: lawn ? undefined : 'Look at that Pursuit shot on the TV. Think you could lose them?' };
+      },
+      voiceGain: c.voiceGain, outfit: c.outfit, car: CAR_NAMES[c.crowd().car] ?? 'ride',
+      say: (n, line, time) => { n.p.say(line, time); hud.caption(n.name, line, time); },
+      you: line => hud.caption('You', line, 1.25),
+      chips: pair => hud.replies(pair),
+    });
     c.hud.onOrderPick = (id) => this.pick(id);
     c.hud.onOrderClose = () => this.closeSheet();
     c.hud.onReply = (i) => this.reply(i);
@@ -251,8 +274,10 @@ export class Doings {
     this.c.crowd().arrive(g);
   }
   reply(i: 0 | 1): boolean {
-    const g = this.joined; if (!g) return false;
+    const g = this.joined; if (!g) return this.visits.reply(i);
+    const t = g.talk, choice = t?.replies?.[i];
     const ok = this.c.crowd().reply(g, i);
+    if (ok && t && choice) this.visits.choice(t.by, choice);
     if (ok) this.log.push(`reply ${i}`);
     return ok;
   }
@@ -261,23 +286,27 @@ export class Doings {
   private typedReplies = new Replies(TYPED);
   lastTyped: { text: string; masked: number; answer: string; shown: boolean } | null = null;
   openType(): boolean {
-    const g = this.joined; if (!g?.talk || g.talk.stage !== 'reply') return false;
+    const t = this.joined?.talk;
+    const who = t?.stage === 'reply' ? t.by : this.visits.offering ? this.visits.speaker : null;
+    if (!who) return false;
     if (!this.chat) {
       this.chat = new ChatBox();
       this.chat.onSend = (raw) => this.sayTyped(raw);
       this.chat.onClose = () => { this.c.inputEnabled(true); this.c.hud.typing(false); };
     }
     this.c.inputEnabled(false); this.c.hud.typing(true);
-    this.chat.show(g.talk.by.name);
+    this.chat.show(who.name);
     this.log.push('type');
     return true;
   }
   /** a typed line: masked, said as yours, and answered */
   sayTyped(raw: string): boolean {
     const g = this.joined, text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
-    if (!g || !text) return false;
-    const m = maskLine(text), a = this.typedReplies.pick(m.text).line;
-    const shown = this.c.crowd().replyTyped(g, m.text, a);
+    const n = g?.talk?.stage === 'reply' ? g.talk.by : this.visits.offering ? this.visits.speaker : null;
+    if (!n || !text) return false;
+    const m = maskLine(text), a = this.visits.typed(n, m.text, this.typedReplies).line;
+    const shown = g ? this.c.crowd().replyTyped(g, m.text, a) : true;
+    if (!g) this.visits.respond(m.text, a);
     this.lastTyped = { text: m.text, masked: m.masked, answer: a, shown };
     if (shown) this.log.push('typed');
     return shown;
@@ -309,6 +338,8 @@ export class Doings {
   // ------------------------------------------------------------------------------------------ the frame
   tick(dt: number) {
     const P = this.c.player;
+    if (!this.chat?.open) this.visits.tick(dt, this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
+      !this.joined && !this.pending && !P.path && !P.seat && !this.order);
     // staff mouths: speaking only for the line's length
     for (let i = 0; i < this.staffTalkT.length; i++) {
       const t = this.staffTalkT[i];

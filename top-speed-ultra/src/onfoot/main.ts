@@ -8,6 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { outfitName } from './engine/guest-visits';
 import { lotVisitors } from './engine/lot-visitors';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
@@ -347,8 +348,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     player, venue, set, items, hud, scene, camera, crowd: () => crowd, door: lot.door,
     refreshPeople: () => { grid.computeFree(set, true, peopleNow()); },
     inputEnabled: (on) => { if (inputRef) inputRef.enabled = on && !hud.paused; },
-    focusView: () => canvas.focus(), rand: rnd,
+    voiceGain: () => patioSound.guestVolume(), focusView: () => canvas.focus(), rand: rnd, open: () => open, outfit: outfitName(personOpts.outfit),
   });
+  const parkingCall = () => doings.visits.parked(line => hud.caption('Guest in the lot', line, 3.5));
   peopleNow = () => crowd.blockers(peopleBlock);
   // what hides a person from you: something full height (a wall, a building, a truck's body, a tank, a door), but
   // not glass (the tank room's window), a wall's stretch with a window in it (the storefront, the tank-room window in
@@ -356,6 +358,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // it; cars are 'tall' only to the third-person camera). (Acting on something is stricter: doings.ts blocksSight.)
   const blocksView = (o: Collider) => o.tall && o.tag !== 'glass' && o.tag !== 'car' && !o.see && !(o.k === 'circ' && o.r < 0.5);
   wireCrowd = (c) => {
+    c.visits = doings.visits;
     c.onCaption = (who, text, sec) => hud.caption(who, text, sec); c.onReplies = (r) => hud.replies(r); c.occluded = (ax, az, bx, bz) => set.ray(ax, az, bx, bz, blocksView) < 1;
     // the impostors carry no lighting of their own: the day's light, and after dark the string lights in the yard,
     // the Shed's pendants inside, the street lamps outside (the same levels as the venue's baked night light)
@@ -787,7 +790,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-    if (!hud.paused) visitors?.advance(dt);
+    if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt);
     for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
@@ -875,6 +878,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     get contextRestores() { return restores; },
     ready: false,
     sound: () => patioSound.stats(),
+    guestVisit: (s = 0) => doings.visits.report(frozen ? s : 0),
     frames: 0,
     buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
