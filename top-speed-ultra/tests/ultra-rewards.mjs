@@ -41,6 +41,29 @@ try {
    }
    if(!before){
      const tab=t=>p.locator('.ur nav button').filter({hasText:t}).evaluate(b=>b.click());
+     // Exercise both 8B and 8C only in a merged build. A standalone wallet
+     // does not advertise an external preview without the feature installed.
+     if(process.argv.includes('--integrated')){
+       for (const [id,view,close] of [
+         ['aurora_shift_set','Wardrobe','#wardrobe-cancel'],
+         ['aurora_wrap','Garage','.oc-studio-bar button'],
+       ]) {
+         const tile=p.locator('[data-look='+id+']').first();
+         await tile.evaluate(el=>el.scrollIntoView({block:'center'}));
+         const y=()=>p.locator('.ur-scroll').evaluate(el=>el.scrollTop);
+         const at=await y();assert.ok(at>0);
+         await tile.evaluate(el=>el.click());
+         const entry=p.getByRole('button',{name:'Preview in '+view,exact:true});
+         await entry.evaluate(el=>el.click());
+         await p.locator(close).first().evaluate(el=>el.click());
+         await entry.waitFor();
+         assert.equal(await p.locator('.ur-kicker .oc-rank').textContent(),'Ultra');
+         await p.locator('[data-ultra-back]').evaluate(el=>el.click());
+         await tile.waitFor();
+         assert.equal(await y(),at);
+         console.log('Restored',view,at);
+       }
+     }
      await tab('Pass');assert.equal(await p.locator('.ur-level').count(),31);
      await tab('Cases');assert.equal(await p.locator('.ur-odds>div').count(),4);
      await tab('Wallet');assert.equal(await p.locator('[data-offer]').count(),11);
