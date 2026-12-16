@@ -236,6 +236,16 @@ const GT: ShapeParams = {
   wing: null, scoop: false, bonnetVent: false, fenderVents: false, handles: 'hidden',
   mirrorAt: [1.025, 0.975, -0.7], cabinW: 0.866,
   wheel: 'twin5', rimColor: 0x2b2d31, caliper: 0xe0a800, interior: 'gt',
+  // (the cars 2026-12-16 garage pass, the audit's item 1: from the seat the free cars showed almost no bonnet, a flat dash
+  // and two slivers of paint at the corners, where the paid cars' bonnets fill the screen's foot. Each takes the
+  // hypercar's hood block (car-body hyperHood) in its own character; nothing changes behind z -1.12, so the cowl, the
+  // windscreen's foot and the cockpit fitted to them are as they were. The GT: the fenders 2 cm higher over the front
+  // wheels outboard of the bonnet's shut lines, and between them a power bulge off the cowl (4.7 cm on the centre line
+  // at z -1.3, nothing at the shut lines, tapering to the old line by z -1.75), so from the seat its paint stands over the
+  // dash. Its front never falls more steeply than the old bonnet's: a steeper front (the first try, 7 cm at z -1.6 back
+  // to nothing by -1.98) mirrored the road and the walls from the hood camera on Ultra as a dark oval on the paint)
+  hyperHood: { lift: 0.02, z: [-1.12, -1.3, -1.6, -1.95], gap: 0.03, rise: 0.08,
+    deck: { z: [-1.12, -1.27, -1.9, -2.0], h: [0.805, 0.5], inset: 0.05, fade: 0.1, soft: 0.04, crown: [0.012, 0.22] } },
 };
 
 const BRIO: ShapeParams = {
@@ -280,6 +290,10 @@ const BRIO: ShapeParams = {
   // the Folata's silver five-spoke both silver. The Folata's own five-spoke now gloss white with its machined lip: blue
   // over white, beside the GT's silver and the Tempesta's black; it was 0xb8bbbf metallic silver)
   wheel: 'five', rimColor: 0xe8eaed, rimFinish: 'paint', caliper: 0x1a1a1c, interior: 'brio',
+  // (the garage pass, item 1) the Folata's soft round hood: the fenders only 1.2 cm higher, the bonnet a wide soft bulge
+  // off the cowl (5.5 cm on the centre line at z -1.25, a broad crown, tapering to the old line by z -1.65)
+  hyperHood: { lift: 0.012, z: [-1.1, -1.28, -1.5, -1.85], gap: 0.04, rise: 0.1,
+    deck: { z: [-1.1, -1.25, -1.8, -1.9], h: [0.795, 0.5], inset: 0.05, fade: 0.12, soft: 0.05, crown: [0.018, 0.3] } },
 };
 
 const CORSA: ShapeParams = {
@@ -317,6 +331,17 @@ const CORSA: ShapeParams = {
   scoop: true, bonnetVent: true, fenderVents: true,
   mirrorAt: [1.04, 0.97, -0.7], cabinW: 0.87,
   wheel: 'cl10', rimColor: 0x16171a, caliper: 0xc0161c, interior: 'corsa',
+  // (the garage pass, item 1) the Tempesta's track hood: the fenders 2.5 cm higher over the front wheels behind a crisper
+  // crease along the shut lines, the bonnet between them a flatter bulge off the cowl (5 cm on the centre line at
+  // z -1.35, a narrow crown, tapering to the old line by z -1.75, a centimetre or two under its vent's rear edge)
+  hyperHood: { lift: 0.025, z: [-1.12, -1.3, -1.62, -1.98], gap: 0.025, rise: 0.06,
+    deck: { z: [-1.12, -1.32, -1.9, -2.0], h: [0.785, 0.5], inset: 0.05, fade: 0.1, soft: 0.04, crown: [0.008, 0.16] } },
+  // (the garage pass, the audit's item 6: on Ultra by day Track Yellow read cream or khaki, the pale sky in the colour
+  // coat's reflections washing it out (chase median saturation 0.43 against the paint's 0.90; the GT keeps 0.76). Its
+  // factory paint takes the candy coat the reds take (car.ts candyFor, car-mats paint o.candy): those reflections tinted
+  // toward its own yellow and the clear coat's sheen eased. Read for the candy only (metal and rough are the oc path's);
+  // the hex as sold is unchanged, and the store's paints on this car are as they were)
+  paintFinish: { metal: 0.62, rough: 0.36, candy: 0.75 },
 };
 
 const VELA: ShapeParams = {
@@ -359,6 +384,10 @@ const VELA: ShapeParams = {
   handles: 'flush',
   mirrorAt: [1.03, 0.98, -0.7], cabinW: 0.87,
   wheel: 'aero', rimColor: 0x1e2024, caliper: 0x2d6fd8, interior: 'vela',
+  // (the garage pass, item 1) the Vela E's clean hood: no fender lift and no crease, the bonnet one smooth, wide crown
+  // off the cowl (4.4 cm on the centre line at z -1.32, tapering to the old line by z -1.75)
+  hyperHood: { lift: 0, z: [-1.12, -1.3, -1.6, -1.95], gap: 0.03, rise: 0.08,
+    deck: { z: [-1.12, -1.32, -1.9, -2.0], h: [0.805, 0.54], inset: 0.06, fade: 0.14, soft: 0.05, crown: [0.01, 0.32] } },
 };
 
 // The OC Hypercar Prototype 01, from the owner's reference sheet (PROJECT_OC_HYPERCAR.md section 3 and 4.2: 8.0 mm/px

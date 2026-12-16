@@ -1,0 +1,75 @@
+{
+ "vela-e-hood-retro": {
+  "car": "vela-e",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 280,
+  "tris": 489988,
+  "style": "retro",
+  "day": 0
+ },
+ "vela-e-chase-retro": {
+  "car": "vela-e",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 400,
+  "tris": 559125,
+  "style": "retro",
+  "day": 0
+ },
+ "rossini-gt-hood-retro": {
+  "car": "rossini-gt",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 333,
+  "tris": 532206,
+  "style": "retro",
+  "day": 0
+ },
+ "rossini-gt-chase-retro": {
+  "car": "rossini-gt",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 408,
+  "tris": 575123,
+  "style": "retro",
+  "day": 0
+ },
+ "rossini-brio-hood-retro": {
+  "car": "rossini-brio",
+  "q": "phone",
+  "cam": "hood",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 328,
+  "tris": 528746,
+  "style": "retro",
+  "day": 0
+ },
+ "rossini-brio-chase-retro": {
+  "car": "rossini-brio",
+  "q": "phone",
+  "cam": "chase",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 409,
+  "tris": 574151,
+  "style": "retro",
+  "day": 0
+ },
+ "errors-retro": []
+}

@@ -128,7 +128,10 @@ function makeBody(P: ShapeParams) {
   // (hyperHood, the OC Hypercar's only (Sunday pass A): the front fenders raised over each front wheel outboard of one
   // soft crease along the front lid's shut line, fading toward the nose; over the shoulder's roll it eases back to
   // nothing at the side, so the side surface and the arches are as they were)
-  const HH = P.id === 'oc-hyper' ? P.hyperHood ?? null : null;
+  // (the cars 2026-12-16 garage pass: the Rossini GT, the Folata, the Tempesta and the Vela E take their own hood block
+  // too (car-shape), so from the seat their bonnets stand over the dash as the paid cars' do; the Rovente spreads HYPER's
+  // keys and still never takes the hypercar's)
+  const HH = P.id !== 'rossini-scarlatta' ? P.hyperHood ?? null : null;
   const lidX = (z: number) => { const L = P.frontLid, t = clamp((z - L[1][1]) / (L[2][1] - L[1][1]), 0, 1); return L[1][0] + (L[2][0] - L[1][0]) * t; };
   const hoodLift = (z: number) => HH ? HH.lift * sstep(HH.z[0], HH.z[1], z) * (1 - sstep(HH.z[2], HH.z[3], z)) : 0;
   // (the repair round, the coordinator against the owner's sightline guide: the bonnet's middle raised to a deck rising
@@ -485,7 +488,9 @@ function makeBody(P: ShapeParams) {
     // of the base ones, so the step's turn doesn't shade the fangs in facets)
     // (the hypercar's deck, the repair round: fine stations up its ramp from the cowl, so the skin's facets follow the
     // ramp and stay under the vents' wells laid on it)
-    if (DK) for (let z = DK.z[1] - 0.05; z <= DK.z[0] + 0.005; z += high ? 0.01 : 0.015) zset.add(+z.toFixed(4));
+    // (the free cars' hoods, the garage pass: their ramps are 1-3 cm over 10 cm with no vents on them, so they keep the
+    // base stations and their triangles)
+    if (DK && HUMPED) for (let z = DK.z[1] - 0.05; z <= DK.z[0] + 0.005; z += high ? 0.01 : 0.015) zset.add(+z.toFixed(4));
     if (P.faceStations) {
       const [a, b, sh, sp] = P.faceStations, st = high ? sh : sp, n = Math.ceil((b - a) / st);
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);
@@ -1407,7 +1412,40 @@ function makeBody(P: ShapeParams) {
         // a gloss-black band across the tail; in it a thin LED line, and at each end a lamp that turns down
         // (the Scarlatta Crimson: its oval Y lamps instead)
         const hw = tailX(yl) - 0.02;
-        if (P.yLamps) yLampPods(yl - 0.01); else {
+        if (P.yLamps) yLampPods(yl - 0.01);
+        else if (P.id === 'rossini-corsa') {
+          // (the cars 2026-12-16 garage pass, the audit's item 5: the Tempesta's tail was the GT's, the same band, line and
+          // swept clusters, so the track car read as the starter car from behind. Its own: a carbon panel across the tail
+          // in place of the gloss band, and in it each side its headlamps' bolt as the tail lamp, a lit stroke running out
+          // from the inner end, cutting back down and out again to the corner, thickening as it goes; no centre line (the
+          // rain light in the diffuser is its centre). Under the carbon and lamp keys: triangles only)
+          const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.12, 0.016, 0, yl - 0.012), 4); band.translate(0, 0, ZR + 0.002);
+          kit.add('carbon', band, null, 0.2);
+          for (const sd of [-1, 1]) {
+            const path: [number, number][] = [[0.27, yl - 0.004], [0.53, yl + 0.026], [0.455, yl - 0.022], [hw - 0.018, yl + 0.012]];
+            const w0 = 0.022, w1 = 0.042, seg = 0.02, pts: [number, number][] = [], corner: boolean[] = [];
+            for (let i = 0; i < path.length - 1; i++) {
+              const [x0, y0] = path[i], [x1, y1] = path[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / seg));
+              for (let k = 0; k < n; k++) { pts.push([x0 + (x1 - x0) * (k / n), y0 + (y1 - y0) * (k / n)]); corner.push(k === 0 && i > 0); }
+            }
+            pts.push(path[path.length - 1]); corner.push(false);
+            const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+            const L = cum[cum.length - 1], A: V3[] = [], B: V3[] = [];
+            const dir = (i: number, j: number) => { const x = pts[j][0] - pts[i][0], y = pts[j][1] - pts[i][1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+            for (let i = 0; i < pts.length; i++) {
+              const din = dir(Math.max(0, i - 1), Math.max(1, i)), dout = dir(Math.min(i, pts.length - 2), Math.min(i + 1, pts.length - 1));
+              let nx = -(din[1] + dout[1]), ny = din[0] + dout[0]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+              const miter = corner[i] ? 1 / Math.max(0.35, nx * -dout[1] + ny * dout[0]) : 1;
+              const w = (w0 + (w1 - w0) * (cum[i] / L)) / 2 * miter;
+              A.push(v3(sd * (pts[i][0] + nx * w), pts[i][1] + ny * w, ZR + 0.005)); B.push(v3(sd * (pts[i][0] - nx * w), pts[i][1] - ny * w, ZR + 0.005));
+            }
+            let g = gridGeo([A, B]);
+            if ((g.attributes.normal as THREE.BufferAttribute).getZ(0) < 0) g = gridGeo([A, B], { flip: true });
+            const uv = g.attributes.uv as THREE.BufferAttribute;
+            for (let i = 0; i < pts.length; i++) { uv.setXY(i, 0.25, 0.38); uv.setXY(pts.length + i, 0.25, 0.58); }
+            kit.add('tail', g);
+          }
+        } else {
         const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.1, 0.022, 0, yl - 0.004), 4); band.translate(0, 0, ZR + 0.002);
         kit.add('trim', band, null, 0.2);
         kit.add('tail', bar(hw * 2 - 0.5, 0.012, yl + 0.016));
@@ -1561,17 +1599,31 @@ function makeBody(P: ShapeParams) {
         const gw = new THREE.PlaneGeometry(hw * 2 + 0.12, 0.11); gw.translate(0, yb, ZR + 0.008); kit.add('brakeGlow', gw);
       } else {
         // Vela: one lit line across the whole tail, wrapping round the corners, over a gloss-black band
-        const hw = tailX(yl) - 0.006;
-        const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.064, 0.014, 0, yl), 4); band.translate(0, 0, ZR + 0.002);
+        // (the cars 2026-12-16 garage pass, the audit's item 4: from the chase camera the tail was a plain white panel with
+        // a red hairline: the 22 mm bar mapped the lamp map's whole height, whose lit core is a quarter of it, so 5 mm of
+        // it lit, a pixel or two at the chase camera's distance. Now a 9 cm gloss-black glass band carries a 30 mm bar lit
+        // across its whole height, wrapping round the corners as before, and under each end of it five matrix cells, the
+        // nose's 'sail' language; all under the band's and the lamps' own keys)
+        const hw = tailX(yl) - 0.006, yb = yl + 0.008, BH = 0.03;
+        const band = new THREE.ShapeGeometry(roundRect(hw * 2, 0.09, 0.02, 0, yl - 0.01), 4); band.translate(0, 0, ZR + 0.002);
         kit.add('trim', band, null, 0.2);
-        kit.add('tail', bar(hw * 2 - 0.02, 0.022, yl));
+        const lit = (g: THREE.BufferGeometry, v0 = 0.38, v1 = 0.58) => {
+          const uA = g.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < uA.count; k++) uA.setY(k, v0 + (v1 - v0) * uA.getY(k));
+          return g;
+        };
+        kit.add('tail', lit(bar(hw * 2 - 0.02, BH, yb)));
         for (const sd of [-1, 1]) {
           // round the corner: a strip on the side skin just ahead of the tail
           const rowsW: V3[][] = [];
-          for (let k = 0; k <= 6; k++) { const z = ZR - 0.16 * (k / 6), x = sd * (body.side(z, yl) + 0.003); rowsW.push([v3(x, yl - 0.011, z), v3(x, yl + 0.011, z)]); }
+          for (let k = 0; k <= 6; k++) { const z = ZR - 0.16 * (k / 6), x = sd * (body.side(z, yb) + 0.003); rowsW.push([v3(x, yb - BH / 2, z), v3(x, yb + BH / 2, z)]); }
           const wg = gridGeo(rowsW, { flip: sd > 0 }), wu = wg.attributes.uv as THREE.BufferAttribute;
-          for (let k = 0; k < wu.count; k++) wu.setXY(k, 0.25, k % 2 ? 0.55 : 0.4);
+          for (let k = 0; k < wu.count; k++) wu.setXY(k, 0.25, k % 2 ? 0.58 : 0.38);
           kit.add('tail', wg);
+          // the five matrix cells under the bar's end, from 4 cm in from the corner inward
+          for (let k = 0; k < 5; k++) {
+            const cg = lit(bar(0.024, 0.016, yl - 0.032, ZR + 0.004, 0.25, 0.25));
+            cg.translate(sd * (hw - 0.052 - k * 0.036), 0, 0); kit.add('tail', cg);
+          }
         }
       }
       if (meshR && TRC) {
@@ -1587,7 +1639,9 @@ function makeBody(P: ShapeParams) {
       }
       // exhausts: thick-walled titanium tips with a rolled lip, sooty inside
       const tips: [number, number, number, number][] = P.exhaust === 'twin' ? [[0.135, 0.54, 1, 0.058], [-0.135, 0.54, 1, 0.058]]
-        : P.exhaust === 'high' ? [[0.11, P.rearMesh!.cy + 0.02, 1, 0.066], [-0.11, P.rearMesh!.cy + 0.02, 1, 0.066]]
+        // (the garage pass, item 5: the Tempesta's pair drew as the GT's twin; now a centre-exit pair set close and higher
+        // in its mesh, as a track car's)
+        : P.exhaust === 'high' ? (P.id === 'rossini-corsa' ? [[0.08, P.rearMesh!.cy + 0.045, 1, 0.062], [-0.08, P.rearMesh!.cy + 0.045, 1, 0.062]] : [[0.11, P.rearMesh!.cy + 0.02, 1, 0.066], [-0.11, P.rearMesh!.cy + 0.02, 1, 0.066]])
           : P.exhaust === 'single' ? [[0, 0.4, 1.55, 0.05]]
             // (the OC Hypercar, the owner's references: two round tips side by side on the centre line, out of the
             // honeycomb panel under the plate; ported from the unjudged G1 lane)
@@ -2049,7 +2103,7 @@ function makeBody(P: ShapeParams) {
       kit.add('badge', disc);
     }
     if (!hyper && keep(v3(0, 0.86, ZR))) {
-      const yw = P.tailStyle === 'brio' ? 0.5 : P.tailStyle === 'vela' ? body.shoulder(ZR).Ys - ends(ZR)[1] - 0.15 : body.shoulder(ZR).Ys - ends(ZR)[1] - 0.03;
+      const yw = P.tailStyle === 'brio' ? 0.5 : P.tailStyle === 'vela' ? body.shoulder(ZR).Ys - ends(ZR)[1] - 0.165 : body.shoulder(ZR).Ys - ends(ZR)[1] - 0.03;
       const w = new THREE.PlaneGeometry(0.36, 0.045); w.translate(0, P.tailStyle === 'gt' || P.tailStyle === 'corsa' ? Math.min(yw, 0.885) : yw, ZR + 0.003); kit.add('word', w);
     }
   }

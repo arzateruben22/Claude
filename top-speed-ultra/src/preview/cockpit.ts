@@ -260,6 +260,21 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   mats.dashTop = T.dash === 'alc' ? mats.alc : mats.nappa;
   mats.band = T.band === 'carbon' ? mats.carbon : mats.alu;
   mats.doorLow = T.door === 'carbon' ? mats.carbon : mats.nappa;
+  // (the cars 2026-12-16 garage pass, the audit's item 3: from the seat the free cars were one charcoal cabin, each
+  // theme's colour on seats the camera never sees. By materials only, the theme carried onto what the seat sees: the GT's
+  // dash top in cognac Nappa, a shade under its seats; the Folata's Nappa (the dash, its lip and fascia, the binnacle's
+  // cowl, the door cards) in its navy; the Vela E's in its cream, the dash top kept dark so the windscreen keeps no
+  // glare. The same leather maps, recoloured: no new texture. (The Tempesta's fascia in carbon was tried and dropped:
+  // on Retro its clear coat's hard glints drew white streaks along the cowl and the dash's left end; it keeps its black
+  // Alcantara and yellow stitching)
+  // (two-sided as the theme's own Nappa is; only these new leathers: the Tempesta's door cards share the exterior's carbon,
+  // whose roof scoop drew its inside through its mouth as a pale blue box when that went two-sided)
+  if (!hyper) {
+    const two = (m: THREE.Material) => { m.side = THREE.DoubleSide; return m; };
+    if (P.interior === 'gt') mats.dashTop = two(M.leather(q, 0x6a3418, { tile: 0.12, sheen: 0.45 }));
+    else if (P.interior === 'brio') { mats.nappa = two(M.leather(q, 0x1f2b49, { tile: 0.12, sheen: 0.4 })); mats.dashTop = mats.nappa; mats.doorLow = mats.nappa; }
+    else if (P.interior === 'vela') { mats.dashTop = mats.nappa; mats.nappa = two(M.leather(q, 0xb3aa98, { tile: 0.12, sheen: 0.4 })); mats.doorLow = mats.nappa; }
+  }
   // the hypercar after the owner's interior reference (2026-11-23, part 2): white leather for the panels that flow from
   // the dash's ends into the doors and for the seats' side bolsters, and carbon door cards under a calm clear coat (the
   // M2 card's full gloss, a hand's width from the eye at a grazing angle, mirrored the sky as a grey slab: this one takes
@@ -386,20 +401,25 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // (the hypercar's screen runs up over its driver's head: more rows, so its top row of frit, the band under the
   // header, stays as narrow as the others' and above the seat camera's frame, portrait included)
   const NS = high ? 30 : 18, NT = hyper ? (high ? 28 : 18) : high ? 18 : 10;
+  // (the cars 2026-12-16 garage pass: the other cars' frit along the screen's base is its first row of cells, a tenth of
+  // the glass on Low (about 9 cm up the rake) and an eighteenth on high: from the seat it stood over the cowl as a black bar
+  // across the bottom of the screen and hid the bonnet's rear. Its row now ends 2.5 cm up the glass, as the hypercar's
+  // slim frit keeps its base thin; the rows above are where they were)
+  const wsLen = wsPoint(0, 0).distanceTo(wsPoint(0, 1)), wsT = (i: number) => (!hyper && i === 1 ? Math.min(1 / NT, 0.025 / wsLen) : i / NT);
   const wsRows: V3[][] = [];
-  for (let i = 0; i <= NT; i++) { const r: V3[] = []; for (let j = 0; j <= NS; j++) r.push(wsPoint(-1 + 2 * (j / NS), i / NT, -0.006)); wsRows.push(r); }
+  for (let i = 0; i <= NT; i++) { const r: V3[] = []; for (let j = 0; j <= NS; j++) r.push(wsPoint(-1 + 2 * (j / NS), wsT(i), -0.006)); wsRows.push(r); }
   {
     const g = gridGeo(wsRows, { flip: true });
     const uv = g.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) uv.setXY(i * (NS + 1) + j, j / NS, i / NT);
+    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) uv.setXY(i * (NS + 1) + j, j / NS, wsT(i));
     const [clear, frit] = splitGrid(g, NT + 1, NS + 1, (i, j) => !hyper && (i === 0 || j === 0 || i === NT - 1 || j === NS - 1 || (i >= NT - 3 && Math.abs(j - NS / 2 - 1) <= 1)));
     kit.add('glass', clear);
     for (const f of hyper ? slimFrit(wsPoint, WS, NT) : [frit]) kit.add('frit', f);
     // the dust film, just inside the glass (UV 0..1 across and up, as the dust texture expects)
-    const dRows = wsRows.map((r, i) => r.map((_, j) => wsPoint(-1 + 2 * (j / NS), i / NT, -0.0075)));
+    const dRows = wsRows.map((r, i) => r.map((_, j) => wsPoint(-1 + 2 * (j / NS), wsT(i), -0.0075)));
     const d = gridGeo(dRows, { flip: true });
     const duv = d.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) duv.setXY(i * (NS + 1) + j, j / NS, i / NT);
+    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NS; j++) duv.setXY(i * (NS + 1) + j, j / NS, wsT(i));
     kit.add('dust', d);
   }
 

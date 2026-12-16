@@ -1,0 +1,23 @@
+start retro game buffer {"pr":2,"buf":[780,1688]}
+rossini-gt {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+rossini-brio {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+rossini-corsa {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+vela-e {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+oc-hyper {"calls":33,"tris":77173,"tiles":2,"built":true,"canvas":[636,358]}
+errors 0 []
+start ultra game buffer {"pr":1.5,"buf":[585,1266]}
+rossini-gt {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+rossini-brio {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+rossini-corsa {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+vela-e {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[636,358]}
+oc-hyper {"calls":33,"tris":150292,"tiles":3,"built":true,"canvas":[636,358]}
+errors 0 []
+start ultra game buffer {"pr":1,"buf":[1440,900]}
+rossini-gt {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[894,430]}
+rossini-brio {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[894,430]}
+rossini-corsa {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[894,430]}
+vela-e {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[894,430]}
+rossini-scarlatta {"calls":0,"tris":0,"tiles":0,"built":false,"stills":6,"canvas":[894,430]}
+errors 0 []

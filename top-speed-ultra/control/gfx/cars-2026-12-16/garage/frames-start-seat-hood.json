@@ -1,0 +1,140 @@
+{
+ "rossini-gt-seat-retro-straight": {
+  "car": "rossini-gt",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 305,
+  "tris": 501017,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.54,
+   "rows": 29,
+   "top": 0.418
+  }
+ },
+ "rossini-brio-seat-retro-straight": {
+  "car": "rossini-brio",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 358,
+  "tris": 523999,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.41,
+   "rows": 21,
+   "top": 0.427
+  }
+ },
+ "rossini-corsa-seat-retro-straight": {
+  "car": "rossini-corsa",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 357,
+  "tris": 531862,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.5,
+   "rows": 27,
+   "top": 0.422
+  }
+ },
+ "vela-e-seat-retro-straight": {
+  "car": "vela-e",
+  "q": "phone",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 351,
+  "tris": 510659,
+  "style": "retro",
+  "day": 1,
+  "hood": {
+   "share": 0.97,
+   "rows": 31,
+   "top": 0.415
+  }
+ },
+ "errors-retro": [],
+ "rossini-gt-seat-ultra-straight": {
+  "car": "rossini-gt",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 89,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 524,
+  "tris": 2178722,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 0.73,
+   "rows": 31,
+   "top": 0.419
+  }
+ },
+ "rossini-brio-seat-ultra-straight": {
+  "car": "rossini-brio",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 632,
+  "tris": 2223846,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 0.65,
+   "rows": 24,
+   "top": 0.427
+  }
+ },
+ "rossini-corsa-seat-ultra-straight": {
+  "car": "rossini-corsa",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": null,
+  "calls": 742,
+  "tris": 2280096,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 0.76,
+   "rows": 31,
+   "top": 0.422
+  }
+ },
+ "vela-e-seat-ultra-straight": {
+  "car": "vela-e",
+  "q": "high",
+  "cam": "cockpit",
+  "mph": 90,
+  "wheel": 0,
+  "cluster": "90 6",
+  "calls": 842,
+  "tris": 2292668,
+  "style": "standard",
+  "day": 1,
+  "hood": {
+   "share": 1.21,
+   "rows": 35,
+   "top": 0.415
+  }
+ },
+ "errors-ultra": []
+}

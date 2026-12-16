@@ -1,0 +1,640 @@
+{
+ "hood-day-retro-rossini-gt": {
+  "mean_rgb": [
+   210,
+   51,
+   54
+  ],
+  "L_std": 7.1,
+  "L_p10": 82,
+  "L_p90": 88,
+  "levels": 1
+ },
+ "hood-day-retro-rossini-brio": {
+  "mean_rgb": [
+   62,
+   97,
+   179
+  ],
+  "L_std": 18.4,
+  "L_p10": 90,
+  "L_p90": 95,
+  "levels": 4
+ },
+ "hood-day-retro-rossini-corsa": {
+  "mean_rgb": [
+   101,
+   94,
+   59
+  ],
+  "L_std": 67.1,
+  "L_p10": 49,
+  "L_p90": 202,
+  "levels": 3
+ },
+ "hood-day-retro-vela-e": {
+  "mean_rgb": [
+   223,
+   224,
+   221
+  ],
+  "L_std": 10.3,
+  "L_p10": 223,
+  "L_p90": 227,
+  "levels": 2
+ },
+ "hood-day-retro-oc-hyper": {
+  "mean_rgb": [
+   197,
+   201,
+   205
+  ],
+  "L_std": 15.5,
+  "L_p10": 178,
+  "L_p90": 215,
+  "levels": 5
+ },
+ "hood-day-retro-rossini-scarlatta": {
+  "mean_rgb": [
+   211,
+   49,
+   57
+  ],
+  "L_std": 6.9,
+  "L_p10": 83,
+  "L_p90": 85,
+  "levels": 2
+ },
+ "hood-day-ultra-rossini-gt": {
+  "mean_rgb": [
+   136,
+   22,
+   37
+  ],
+  "L_std": 16.8,
+  "L_p10": 38,
+  "L_p90": 58,
+  "levels": 4
+ },
+ "hood-day-ultra-rossini-brio": {
+  "mean_rgb": [
+   67,
+   105,
+   163
+  ],
+  "L_std": 26.5,
+  "L_p10": 80,
+  "L_p90": 136,
+  "levels": 10
+ },
+ "hood-day-ultra-rossini-corsa": {
+  "mean_rgb": [
+   70,
+   75,
+   63
+  ],
+  "L_std": 67.8,
+  "L_p10": 25,
+  "L_p90": 182,
+  "levels": 6
+ },
+ "hood-day-ultra-vela-e": {
+  "mean_rgb": [
+   194,
+   204,
+   210
+  ],
+  "L_std": 9.8,
+  "L_p10": 200,
+  "L_p90": 205,
+  "levels": 2
+ },
+ "hood-day-ultra-oc-hyper": {
+  "mean_rgb": [
+   182,
+   196,
+   206
+  ],
+  "L_std": 14.1,
+  "L_p10": 175,
+  "L_p90": 205,
+  "levels": 6
+ },
+ "hood-day-ultra-rossini-scarlatta": {
+  "mean_rgb": [
+   128,
+   6,
+   30
+  ],
+  "L_std": 17.0,
+  "L_p10": 28,
+  "L_p90": 41,
+  "levels": 4
+ },
+ "hood-night-retro-rossini-gt": {
+  "mean_rgb": [
+   54,
+   6,
+   15
+  ],
+  "L_std": 10.8,
+  "L_p10": 14,
+  "L_p90": 19,
+  "levels": 2
+ },
+ "hood-night-retro-rossini-brio": {
+  "mean_rgb": [
+   5,
+   22,
+   81
+  ],
+  "L_std": 12.0,
+  "L_p10": 20,
+  "L_p90": 21,
+  "levels": 4
+ },
+ "hood-night-retro-rossini-corsa": {
+  "mean_rgb": [
+   34,
+   30,
+   12
+  ],
+  "L_std": 36.7,
+  "L_p10": 3,
+  "L_p90": 87,
+  "levels": 4
+ },
+ "hood-night-retro-vela-e": {
+  "mean_rgb": [
+   108,
+   120,
+   147
+  ],
+  "L_std": 6.2,
+  "L_p10": 117,
+  "L_p90": 122,
+  "levels": 2
+ },
+ "hood-night-retro-oc-hyper": {
+  "mean_rgb": [
+   71,
+   86,
+   121
+  ],
+  "L_std": 15.7,
+  "L_p10": 61,
+  "L_p90": 101,
+  "levels": 7
+ },
+ "hood-night-retro-rossini-scarlatta": {
+  "mean_rgb": [
+   54,
+   6,
+   16
+  ],
+  "L_std": 10.8,
+  "L_p10": 14,
+  "L_p90": 19,
+  "levels": 2
+ },
+ "hood-night-ultra-rossini-gt": {
+  "mean_rgb": [
+   11,
+   2,
+   1
+  ],
+  "L_std": 18.6,
+  "L_p10": 1,
+  "L_p90": 4,
+  "levels": 1
+ },
+ "hood-night-ultra-rossini-brio": {
+  "mean_rgb": [
+   9,
+   9,
+   18
+  ],
+  "L_std": 22.9,
+  "L_p10": 1,
+  "L_p90": 39,
+  "levels": 6
+ },
+ "hood-night-ultra-rossini-corsa": {
+  "mean_rgb": [
+   10,
+   7,
+   2
+  ],
+  "L_std": 20.4,
+  "L_p10": 0,
+  "L_p90": 20,
+  "levels": 5
+ },
+ "hood-night-ultra-vela-e": {
+  "mean_rgb": [
+   33,
+   32,
+   38
+  ],
+  "L_std": 18.8,
+  "L_p10": 25,
+  "L_p90": 41,
+  "levels": 6
+ },
+ "hood-night-ultra-oc-hyper": {
+  "mean_rgb": [
+   26,
+   27,
+   36
+  ],
+  "L_std": 17.9,
+  "L_p10": 21,
+  "L_p90": 30,
+  "levels": 3
+ },
+ "hood-night-ultra-rossini-scarlatta": {
+  "mean_rgb": [
+   15,
+   2,
+   2
+  ],
+  "L_std": 19.7,
+  "L_p10": 2,
+  "L_p90": 3,
+  "levels": 3
+ },
+ "seat-bonnet-day-retro-rossini-scarlatta": {
+  "share_of_frame_pct": 4.06,
+  "rows_over_20pct": 92
+ },
+ "seat-bonnet-day-retro-rossini-gt": {
+  "share_of_frame_pct": 0.58,
+  "rows_over_20pct": 13
+ },
+ "seat-bonnet-day-retro-rossini-brio": {
+  "share_of_frame_pct": 0.34,
+  "rows_over_20pct": 10
+ },
+ "seat-bonnet-day-retro-rossini-corsa": {
+  "share_of_frame_pct": 0.41,
+  "rows_over_20pct": 0
+ },
+ "seat-bonnet-day-ultra-rossini-scarlatta": {
+  "share_of_frame_pct": 3.78,
+  "rows_over_20pct": 84
+ },
+ "seat-bonnet-day-ultra-rossini-gt": {
+  "share_of_frame_pct": 0.77,
+  "rows_over_20pct": 26
+ },
+ "seat-bonnet-day-ultra-rossini-brio": {
+  "share_of_frame_pct": 0.05,
+  "rows_over_20pct": 0
+ },
+ "seat-bonnet-day-ultra-rossini-corsa": {
+  "share_of_frame_pct": 0.15,
+  "rows_over_20pct": 0
+ },
+ "seat-cabin-colour-day-retro-rossini-gt": {
+  "coloured_pct": 0.9
+ },
+ "seat-cabin-colour-day-retro-rossini-brio": {
+  "coloured_pct": 0.8
+ },
+ "seat-cabin-colour-day-retro-rossini-corsa": {
+  "coloured_pct": 1.0
+ },
+ "seat-cabin-colour-day-retro-vela-e": {
+  "coloured_pct": 0.2
+ },
+ "seat-cabin-colour-day-retro-oc-hyper": {
+  "coloured_pct": 1.7
+ },
+ "seat-cabin-colour-day-retro-rossini-scarlatta": {
+  "coloured_pct": 38.8
+ },
+ "seat-cabin-colour-day-ultra-rossini-gt": {
+  "coloured_pct": 1.1
+ },
+ "seat-cabin-colour-day-ultra-rossini-brio": {
+  "coloured_pct": 1.2
+ },
+ "seat-cabin-colour-day-ultra-rossini-corsa": {
+  "coloured_pct": 1.3
+ },
+ "seat-cabin-colour-day-ultra-vela-e": {
+  "coloured_pct": 0.5
+ },
+ "seat-cabin-colour-day-ultra-oc-hyper": {
+  "coloured_pct": 1.9
+ },
+ "seat-cabin-colour-day-ultra-rossini-scarlatta": {
+  "coloured_pct": 26.1
+ },
+ "chase-paint-day-retro-rossini-corsa": {
+  "px": 17676,
+  "median_sat": 0.68,
+  "median_v": 0.9
+ },
+ "chase-paint-day-retro-rossini-gt": {
+  "px": 18684,
+  "median_sat": 0.77,
+  "median_v": 0.81
+ },
+ "chase-paint-day-retro-rossini-brio": {
+  "px": 22732,
+  "median_sat": 0.74,
+  "median_v": 0.68
+ },
+ "chase-reardeck-day-retro-rossini-gt": {
+  "mean_rgb": [
+   59,
+   52,
+   52
+  ],
+  "L_p10": 49,
+  "L_p90": 54
+ },
+ "chase-reardeck-day-retro-rossini-brio": {
+  "mean_rgb": [
+   52,
+   66,
+   96
+  ],
+  "L_p10": 49,
+  "L_p90": 95
+ },
+ "chase-reardeck-day-retro-rossini-corsa": {
+  "mean_rgb": [
+   59,
+   59,
+   54
+  ],
+  "L_p10": 49,
+  "L_p90": 54
+ },
+ "chase-reardeck-day-retro-vela-e": {
+  "mean_rgb": [
+   116,
+   116,
+   116
+  ],
+  "L_p10": 60,
+  "L_p90": 223
+ },
+ "chase-reardeck-day-retro-oc-hyper": {
+  "mean_rgb": [
+   155,
+   158,
+   162
+  ],
+  "L_p10": 52,
+  "L_p90": 209
+ },
+ "chase-reardeck-day-retro-rossini-scarlatta": {
+  "mean_rgb": [
+   67,
+   57,
+   58
+  ],
+  "L_p10": 44,
+  "L_p90": 66
+ },
+ "chase-paint-day-ultra-rossini-corsa": {
+  "px": 17880,
+  "median_sat": 0.43,
+  "median_v": 0.67
+ },
+ "chase-paint-day-ultra-rossini-gt": {
+  "px": 19047,
+  "median_sat": 0.76,
+  "median_v": 0.46
+ },
+ "chase-paint-day-ultra-rossini-brio": {
+  "px": 26220,
+  "median_sat": 0.7,
+  "median_v": 0.46
+ },
+ "chase-reardeck-day-ultra-rossini-gt": {
+  "mean_rgb": [
+   35,
+   48,
+   66
+  ],
+  "L_p10": 43,
+  "L_p90": 49
+ },
+ "chase-reardeck-day-ultra-rossini-brio": {
+  "mean_rgb": [
+   34,
+   64,
+   100
+  ],
+  "L_p10": 40,
+  "L_p90": 94
+ },
+ "chase-reardeck-day-ultra-rossini-corsa": {
+  "mean_rgb": [
+   37,
+   56,
+   71
+  ],
+  "L_p10": 45,
+  "L_p90": 51
+ },
+ "chase-reardeck-day-ultra-vela-e": {
+  "mean_rgb": [
+   90,
+   106,
+   119
+  ],
+  "L_p10": 46,
+  "L_p90": 203
+ },
+ "chase-reardeck-day-ultra-oc-hyper": {
+  "mean_rgb": [
+   138,
+   149,
+   159
+  ],
+  "L_p10": 6,
+  "L_p90": 212
+ },
+ "chase-reardeck-day-ultra-rossini-scarlatta": {
+  "mean_rgb": [
+   47,
+   48,
+   58
+  ],
+  "L_p10": 6,
+  "L_p90": 72
+ },
+ "vela-tail-day-retro": {
+  "rows": [
+   978,
+   979
+  ],
+  "cols": [
+   309,
+   470
+  ]
+ },
+ "vela-tail-day-ultra": {
+  "rows": [
+   979,
+   979
+  ],
+  "cols": [
+   309,
+   469
+  ]
+ },
+ "vela-tail-night-retro": {
+  "rows": [
+   975,
+   983
+  ],
+  "cols": [
+   264,
+   515
+  ]
+ },
+ "vela-tail-night-ultra": {
+  "rows": [
+   975,
+   983
+  ],
+  "cols": [
+   264,
+   514
+  ]
+ },
+ "stage-door-rossini-gt": {
+  "mean_rgb": [
+   50,
+   5,
+   6
+  ],
+  "hsv": [
+   359,
+   0.89,
+   0.2
+  ],
+  "paint_hex": "#a80d10",
+  "paint_hsv": [
+   359,
+   0.92,
+   0.66
+  ]
+ },
+ "stage-door-rossini-brio": {
+  "mean_rgb": [
+   17,
+   27,
+   53
+  ],
+  "hsv": [
+   224,
+   0.68,
+   0.21
+  ],
+  "paint_hex": "#1d4f9c",
+  "paint_hsv": [
+   216,
+   0.81,
+   0.61
+  ]
+ },
+ "stage-door-rossini-corsa": {
+  "mean_rgb": [
+   104,
+   85,
+   24
+  ],
+  "hsv": [
+   45,
+   0.77,
+   0.41
+  ],
+  "paint_hex": "#f5c518",
+  "paint_hsv": [
+   47,
+   0.9,
+   0.96
+  ]
+ },
+ "stage-door-vela-e": {
+  "mean_rgb": [
+   104,
+   106,
+   107
+  ],
+  "hsv": [
+   207,
+   0.03,
+   0.42
+  ],
+  "paint_hex": "#f3f1ec",
+  "paint_hsv": [
+   43,
+   0.03,
+   0.95
+  ]
+ },
+ "stage-front-wheel-rossini-gt": {
+  "L_mean": 48,
+  "L_p90": 122
+ },
+ "stage-front-wheel-rossini-brio": {
+  "L_mean": 87,
+  "L_p90": 176
+ },
+ "stage-front-wheel-rossini-corsa": {
+  "L_mean": 30,
+  "L_p90": 81
+ },
+ "stage-front-wheel-vela-e": {
+  "L_mean": 51,
+  "L_p90": 118
+ },
+ "stage-tempesta-scoop-vs-roof": {
+  "scoop_rgb": [
+   65,
+   58,
+   51
+  ],
+  "roof_rgb": [
+   34,
+   43,
+   51
+  ]
+ },
+ "seat-roof-day-retro-vela-e": {
+  "mean_rgb": [
+   51,
+   45,
+   32
+  ]
+ },
+ "seat-roof-day-ultra-vela-e": {
+  "mean_rgb": [
+   74,
+   72,
+   67
+  ]
+ },
+ "seat-roof-day-retro-rossini-gt": {
+  "mean_rgb": [
+   12,
+   10,
+   8
+  ]
+ },
+ "seat-roof-day-ultra-rossini-gt": {
+  "mean_rgb": [
+   26,
+   26,
+   26
+  ]
+ }
+}
