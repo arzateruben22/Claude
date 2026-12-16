@@ -1,3 +1,5 @@
+import { travelLane as inLane, type Turnaround } from './Turnaround';
+import { isVenueRoad } from '../venue-names';
 import * as THREE from 'three';
 import { Path, STEP, type RoadPoint } from '../world/Path';
 import type { TrafficCar } from '../traffic/Traffic';
@@ -21,11 +23,17 @@ class PatrolTurn extends Path {
 interface Driver {
   street: Link;
   phaseHeading?: number;
-  turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number };
+  turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number; loop?:Turnaround };
   crossing?: boolean;
 }
 const paints = [0xc2c6c8, 0x365268, 0x9f4740, 0x1e2531, 0xe0dac7, 0x505358];
-const inLane = (road:Link) => road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
+
+
+function onPhotoLine(route:ActivityRoute,x:number,z:number,margin:number) {
+  const [a,b]=route.points, dx=b.x-a.x, dz=b.z-a.z;
+  const u=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);
+  return Math.hypot(x-a.x-u*dx,z-a.z-u*dz)<margin;
+}
 
 // Same instanced vehicles and swept collision as the freeway, with urban decisions.
 // Cars follow directed map links. Intersections connect the actual lane centres by a
@@ -50,7 +58,7 @@ export class LocalTraffic {
     const h = path.heading(path.len);
     const choices = [];
     for (const edge of this.graph.nodes.get(node) ?? []) {
-      if (edge === street || edge.label === 'Lot 57' || (edge.from !== node && !edge.twoWay)) continue;
+      if (edge === street || isVenueRoad(edge.label) || (edge.from !== node && !edge.twoWay)) continue;
       const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
       const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
       if (Math.abs(angle) > 2.2) continue; // no U-turn through opposing traffic
@@ -83,6 +91,12 @@ export class LocalTraffic {
   private plan(c:TrafficCar, street:Link) {
     const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
     this.drivers.set(c,driver);
+    const loop=this.graph.returns.get(c.path);
+    if(loop){
+      driver.phaseHeading=undefined;
+      driver.turn={path:loop.target,street:loop.street,lane:loop.lane,begin:c.path.len,end:0,angle:Math.PI,loop};
+      return;
+    }
     const choices = this.turnsFrom(c.path,street);
     if (c.cls===SHUTTLE) {
       const next=choices[0]; // follow the through road, not random side streets
@@ -109,6 +123,11 @@ export class LocalTraffic {
     const q = driver.turn;
     if (!q) return false;
     if (!driver.crossing) {
+      if(q.loop) {
+        c.path=q.loop; c.ps=c.s=Math.max(0,c.s-q.begin); c.pd=c.d=c.d-q.loop.start;
+        driver.crossing=true; this.turns++;
+        return true;
+      }
       const a = c.path.at(q.begin,c.d), b = q.path.at(q.end,q.path.laneCenter(q.lane));
       const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
       if (lead > 0.15) {
@@ -123,17 +142,18 @@ export class LocalTraffic {
       }
     }
     c.lane = c.to = c.from = q.lane;
-    c.path = q.path; c.ps = c.s = q.end; c.pd = c.d = c.path.laneCenter(q.lane);
+    const residual = q.loop ? c.s-c.path.len : 0;
+    c.path = q.path; c.ps = c.s = q.end + residual; c.pd = c.d = c.path.laneCenter(q.lane);
     c.sig = 0; this.plan(c,q.street);
     return true;
   }
 
-  private seed(cars:TrafficCar[], x:number,z:number, density:number, first:boolean) {
+  private seed(cars:TrafficCar[], x:number,z:number, density:number, first:boolean, outing?:ActivityRoute) {
     const ids = new Set<Link>(), k = key(x,z);
     for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
       for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
     }
-    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
+    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && !isVenueRoad(e.label));
     const limit = Math.min(32,Math.round(density*6.5));
     // Leave the challenge's seeded traffic and patrol unchanged.
     const free=!this.target && !cars.some(c=>c.cop);
@@ -161,6 +181,8 @@ export class LocalTraffic {
       const d = parked ? p.edgeR - 0.65 : p.laneCenter(lane);
       const pt = p.at(s,d), dist = Math.hypot(pt.x-x,pt.z-z);
       if (dist > 290 || dist < (first ? 22 : 150) || cars.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<15)) continue;
+      // Keep the photo lane open without removing existing parked cars.
+      if (parked && outing?.kind==='photo' && onPhotoLine(outing,pt.x,pt.z,3)) continue;
       const v0 = parked ? 0 : (10 + 5*this.random());
       const car: TrafficCar = { cls:Math.floor(this.random()*types),path:p,s,d,v:v0*0.8,v0,lane,from:lane,to:lane,t:-1,
         sig:0,sigT:0,acc:0,ps:s,pd:d,spin:0,decide:0,hitT:0,stopT:0,color:new THREE.Color(paints[this.id%paints.length]),
@@ -171,27 +193,20 @@ export class LocalTraffic {
     }
   }
 
-  // Opposing unprotected left turns can stop nose to nose in a small
-  // junction, permanently blocking the single-lane exit from a delivery.
-  // Near a delivery gate, send only the later driver straight if legal.
-  // Never redirect a committed turn, a shuttle or the player's car.
-  private deliveryTurns(cars:TrafficCar[], route:ActivityRoute) {
+  // Don't dispatch unprotected left turns across a marked delivery
+  // intersection or photo run. Two opposing lefts can deadlock a short
+  // junction even after several lights. Pick a legal through movement
+  // before commitment, keeping shuttles, patrols and all contacts intact.
+  private activityTurns(cars:TrafficCar[], route:ActivityRoute) {
     for (const c of cars) {
       const d=this.drivers.get(c), left=c.path.len-c.s;
       if (left>55 || left<STOP || !d?.street.twoWay || d.crossing || c.cop || c.cls===SHUTTLE ||
           d.phaseHeading===undefined || !d.turn || d.turn.angle<=.65) continue;
       const end=c.path.n-1, x=c.path.xs[end], z=c.path.zs[end];
-      if (!route.points.some(p=>Math.hypot(p.x-x,p.z-z)<30)) continue;
-      for (const o of cars) {
-        const other=this.drivers.get(o);
-        if (!other?.turn || other.turn.angle<=.65 || other.street===d.street ||
-            other.turn.path.xs[0]!==x || other.turn.path.zs[0]!==z || Math.cos(c.h-o.h)>-.6) continue;
-        const theirs=o.path.len-o.s;
-        if (!other.crossing && (theirs>left || (theirs===left && o.id>c.id))) continue;
-        const straight=this.turnsFrom(c.path,d.street)[0];
-        if (straight && Math.abs(straight.angle)<.35) { d.turn=straight; c.sig=0; }
-        break;
-      }
+      if (route.kind==='photo' ? !onPhotoLine(route,x,z,12)
+          : !route.points.some(p=>Math.hypot(p.x-x,p.z-z)<30)) continue;
+      const straight=this.turnsFrom(c.path,d.street)[0];
+      if (straight && Math.abs(straight.angle)<.35) { d.turn=straight; c.sig=0; }
     }
   }
 
@@ -199,12 +214,12 @@ export class LocalTraffic {
        entering?:{psi:number;vx:number},outing?:ActivityRoute) {
     this.density=density;
     if (allowSeed && time >= this.seedAt) {
-      this.seed(cars,x,z,density,this.seedAt === 0);
+      this.seed(cars,x,z,density,this.seedAt === 0, outing);
       this.seedAt = time+0.85;
     }
     const decide = time >= this.nextDecision;
     if (decide) this.nextDecision = time + 0.1;
-    if (decide && outing?.kind==='delivery') this.deliveryTurns(cars,outing);
+    if (decide && outing && outing.kind!=='sprint') this.activityTurns(cars,outing);
     for (let i=cars.length-1;i>=0;i--) {
       const c = cars[i], driver = this.drivers.get(c);
       if (Math.abs(c.x-x)>330 || Math.abs(c.z-z)>330 || (!density && !c.cop)) { cars.splice(i,1); continue; }
@@ -220,7 +235,8 @@ export class LocalTraffic {
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
         const turn = driver.turn;
-        if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
+        if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,10);
+        else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
           c.sig = -Math.sign(turn.angle);
           target = Math.min(target,6);
         }
@@ -264,8 +280,15 @@ export class LocalTraffic {
         c.s = line; c.v = 0;
       }
       if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }
+      if (driver.crossing && driver.turn?.loop) c.d*=clamp(1-c.v*dt/Math.max(2,18-c.s),0,1);
       if (bus && !driver.crossing) this.shuttles.pullIn(c);
-      const pt = c.path.at(c.s,c.d);
+      // Enter the bulb at the true end of a partial Path sample.
+      let station=c.s;
+      if (driver.turn?.loop && !driver.crossing) {
+        const a=(c.path.n-2)*STEP;
+        if (station>a && c.path.len>a) station=a+STEP*(station-a)/(c.path.len-a);
+      }
+      const pt = c.path.at(station,c.d);
       c.h = pt.h; c.x = pt.x; c.z = pt.z; c.y = pt.y;
       if (bus && c.s>c.ps) c.h-=Math.atan((c.d-c.pd)/(c.s-c.ps));
     }

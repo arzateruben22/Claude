@@ -41,7 +41,13 @@ try {
       g.simulate(1/120);g.stream(1);
       if(inbound!==!!g.city || !v?.joined) throw Error('missing transfer '+id);
       const anchor=v.anchor;
-      if(inbound)g.placeCar(g.city.graph.links[881].path(),155,0,12);
+      if(inbound) {
+        const graph=g.city.graph;
+        // The exit splits Harbor at the true ramp terminal. Look up its
+        // outgoing carriageway independently of the baked link count.
+        const next=graph.nodes.get(graph.entry.to).find(road=>road!==graph.entry && road.from===graph.entry.to);
+        g.placeCar(next.path(),155,0,12);
+      }
       else g.placeCar(r,260,0,12);
       const distance=Math.hypot(p.x-anchor.x,p.z-anchor.z);
       g.car.update(0,1,p,false,0,g.path);

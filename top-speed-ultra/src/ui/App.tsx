@@ -145,10 +145,11 @@ const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
 declare const __START_VENUE__: string;
 const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined' ? __START_VENUE__ : '');
+const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || START_VENUE === 'lot57');
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
-const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · Claudina Way, Anaheim' }];
+const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' }];
 const ROUTES = ['I-5', 'I-405', 'CA-55', 'CA-57', 'CA-22', 'CA-91', 'CA-73', 'CA-133', 'CA-241', 'CA-261'];
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
 const GHOST_MS = 260;      // how long the outgoing content of the sheet lingers while it fades (styles.css: sheet-out)
@@ -181,17 +182,16 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const lastHud = useRef<HudData | null>(null);                        // the latest readouts, for the pause screen
   const mapRef = useRef<HTMLCanvasElement>(null);
   const [screen, setScreen] = useState<Screen>('loading');
-  // the Vega & Vinnie's link's title screen (VenueTitle.tsx): up from the first frame, its button live once the game is ready
-  const [vvTitle, setVvTitle] = useState(START_VENUE === 'stoppage');
-  // the title screen's bar (owner, 2026-12-16: "like the Roblox ... loading bar"): the boot creeps to 8%, the drive to
-  // the door (Game.start's own progress) fills to HANDOFF, and the bar's loading screen takes it from there
-  const [vvDriving, setVvDriving] = useState(false);
-  const [vvT, setVvT] = useState(0);
+  // One title covers a direct landing from the first paint until CabinStep
+  // presents the first walking frame. Street arrivals never enter this state.
+  const [directTitle, setDirectTitle] = useState(DIRECT_LINK);
+  const [linkDriving, setLinkDriving] = useState(false);
+  const [linkTime, setLinkTime] = useState(0);
   useEffect(() => {
-    if (!vvTitle || vvDriving) return;
-    const t0 = performance.now(), id = window.setInterval(() => setVvT((performance.now() - t0) / 1000), 150);
+    if (!directTitle || linkDriving) return;
+    const t0 = performance.now(), id = window.setInterval(() => setLinkTime((performance.now() - t0) / 1000), 150);
     return () => window.clearInterval(id);
-  }, [vvTitle, vvDriving]);
+  }, [directTitle, linkDriving]);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
@@ -264,11 +264,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // (owner, 2026-12-02, with a picture of the check's card over the menu: "is there a way to just fully load graphics in
   // the loading screen instead of the home menu?") a first visit's graphics check runs behind the loading screen as its
   // last step: the loading screen stays up until the check ends or is skipped, and says what it is doing
-  const [benchBoot, setBenchBoot] = useState(() => !DEVICE_TEST && isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
+  const [benchBoot, setBenchBoot] = useState(() => !DEVICE_TEST && !DIRECT_LINK && isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
   // and the menu's car pictures (each car's showroom still, the owner's menu mockup of 2026-12-06) are built behind it too,
   // after the check, at most STILLS_MAX_MS; {ready, total} while they build. (Not under automation: the suite's pages don't
   // wait on pictures; `?stills=1` asks for it there.)
-  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
+  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && !DIRECT_LINK && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
   // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on
@@ -294,10 +294,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // (a long one, the venues' arrival and drive-off, stays long enough to read)
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
-  // straight to the venue's door (Game.jumpToVenue): at load, or from the Vega & Vinnie's title screen's Go inside
+  // Direct links enter through the real street lot and staged walk.
   const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => { void g.jumpToVenue(START_VENUE, handoff).then((ok) => { if (!ok) { handoff?.shown(); toast('Could not open that venue from here: use Go to on the map', 'info'); } }, (e) => { handoff?.shown(); toast(`Could not open that venue: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad'); }); };
-  // the title screen goes the moment the bar's own loading screen is in the page (before it is painted: no frame between)
-  const vvShown = () => { const el = document.querySelector<HTMLElement>('[data-vv-title]'); if (el) el.style.display = 'none'; setVvTitle(false); };
+  // No residual menu loading fade when the driver returns to the bay.
+  const linkShown = () => { setLoadShown(false); setDirectTitle(false); };
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...settingsRef.current, ...patch };
@@ -342,7 +342,13 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
         return;
       }
-      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE === 'stoppage') { setVvDriving(true); goVenue(g, { from: HANDOFF, shown: vvShown }); } else if (START_VENUE) goVenue(g); }, (e) => setError(String(e)));
+      setScreen('menu');
+      if (bootNote.current) setBootShown(bootNote.current);
+      if (DIRECT_LINK) {
+        setLinkDriving(true);
+        goVenue(g, { from: HANDOFF, shown: linkShown });
+      } else if (START_VENUE) goVenue(g);
+    }, (e) => setError(String(e)));
     return () => { g.dispose(); game.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -384,7 +390,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => clearTimeout(t);
   }, [loadingOn]);
 
-  const inMenu = screen === 'menu' && !busy && !error;
+  const inMenu = screen === 'menu' && !directTitle && !busy && !error;
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and
   // the pick is saved for the governor and Settings' hint. Asked for from Settings, the player asked for its pick
@@ -591,9 +597,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <h2>Go to</h2>
           {game.current?.inAnaheim
             ? <p className="fine">Follow the map and turn arrows to a green entrance or a venue. Tap Park when you arrive. Auto-drive is available on the freeway. If no street route connects, Go to starts you on a freeway entrance instead.</p>
-            : <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>}
+            : <p className="fine">Follow the blue chevrons to your exit. Take the wheel on Anaheim streets, follow the map into the lot and tap Park.</p>}
           <h3>Places</h3>
-          {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}
+          {/* The same destination stays selected from the freeway to its parking aisle. */}
           <div className="grid places">
             {VENUE_LIST.map((v) => (
               <button key={v.name} className={'gcell place' + (navTarget === v.name ? ' on' : '')} onClick={() => navigate(v.name)}><b>{v.name}</b><span>{v.blurb}</span></button>
@@ -867,9 +873,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {error && <div className="overlay center"><div className="panel narrow"><Brand /><p>{error}</p></div></div>}
-      {vvTitle && !error && <VenueTitle
-        progress={vvDriving ? 0.08 + (HANDOFF - 0.08) * (loadProgress ?? 0) : 0.08 * (1 - Math.exp(-vvT / 3))}
-        text={vvDriving ? 'Parking out front…' : vvT < 2.5 ? 'Finding South Claudina Way…' : 'Waking up Anaheim…'} />}
+      {directTitle && !error && <VenueTitle taproom={START_VENUE === 'lot57'}
+        progress={linkDriving ? 0.08 + (HANDOFF - 0.08) * (loadProgress ?? 0) : 0.08 * (1 - Math.exp(-linkTime / 3))}
+        text={linkDriving ? 'Parking out front…' : linkTime < 2.5 ? 'Finding South Claudina Way…' : 'Waking up Anaheim…'} />}
 
       {inMenu && (
         <div className="overlay menu themed" data-panel={panel ?? 'home'}>
@@ -1022,7 +1028,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <WorldMap game={game.current} driving={screen !== 'menu'} navTarget={navTarget} focusHome={mapHome} onClose={() => { setMapHome(undefined); setPanel(null); }}
           onNavigate={(l) => navigate(l)}
           onGoTo={() => { setMapHome(undefined); setNavFrom('map'); setPanel('nav'); }}
-          onStartFreeway={(l) => { update({ start: l, exit: '' }); setPanel(null); }}
+          onStartFreeway={(l) => { update({ start: l, exit: '', ...(l.startsWith('Anaheim: ') ? { tile: 'free' as const } : {}) }); setPanel(null); }}
           onStartExit={(k) => { update({ exit: k }); setMapHome(undefined); setPanel(null); }} />
       )}
 
@@ -1033,7 +1039,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
-      {(loadingOn || loadShown) && !error && (
+      {(loadingOn || loadShown) && !directTitle && !error && (
         <LoadingScreen leaving={!loadingOn}
           // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
           // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)

@@ -55,6 +55,6 @@ for (const {road,graph,s} of joins) {
     closed++;
   }
 }
-assert.equal(joins.length,37);
+assert.equal(joins.length,53);
 assert(closed>0 && open>0);
 console.log({joins:joins.length,closed,open,triangles,worstMillimetres:+(1000*worst).toFixed(3)});

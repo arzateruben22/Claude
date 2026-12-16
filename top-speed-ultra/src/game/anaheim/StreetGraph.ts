@@ -4,11 +4,13 @@ import raw from '../../data/anaheim/drive.json?raw';
 import { Path, LANE_W } from '../world/Path';
 import type { Network, Wall } from '../world/Network';
 import { clamp } from '../util';
-import { LOT57_ROAD } from '../venue-names';
+import { Turnaround, travelLane } from './Turnaround';
+import type { CarPhysics } from '../vehicle/Physics';
+import { BAR_ROAD, LOT57_ROAD, isVenueRoad } from '../venue-names';
 import { LOT_START } from '../../onfoot/lot57/coords';
 
 interface Data {
-  names: string[]; roads: number[][]; buildings: number[][]; walls: number[][];
+  names: string[]; roads: number[][]; residential:[number,number]; buildings: number[][]; walls: number[][];
 }
 export const TILE = 160;
 export const key = (x: number, z: number) => Math.floor(x / TILE) + 1000 * Math.floor(z / TILE);
@@ -34,8 +36,11 @@ export class Link {
   private back?: Path;
   constructor(readonly id: number, readonly data: number[], readonly label: string, private readonly base = datum) {
     this.twoWay = data[1] < 0;
-    this.lanes = this.twoWay ? -2 * data[1] : data[1];
-    this.width = this.lanes * LANE_W / 2 + 0.6;
+    // Two drivers can take turns using the mapped private aisle, but
+    // two full-width lanes would run straight through the parked cars.
+    const shared = label===BAR_ROAD;
+    this.lanes = shared ? 1 : this.twoWay ? -2 * data[1] : data[1];
+    this.width = this.lanes * LANE_W / 2 + (shared ? 0.3 : 0.6);
     this.from = junction(data[2]/10, data[3]/10);
     this.to = junction(data[data.length-2]/10, data[data.length-1]/10);
   }
@@ -60,6 +65,7 @@ export class Link {
   // Room for a left or right turn through the flared driveway at Dupont.
   // Outside the first 15 metres keep to the two marked lanes.
   halfWidth(s:number) {
+    if (this.label===BAR_ROAD) return this.width+2*clamp((7-s)/3,0,1);
     return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
   }
   // Signed distance to the same strip and round end caps used by wallsNear.
@@ -99,6 +105,9 @@ export class StreetGraph {
   readonly nodes = new Map<number, Link[]>();
   readonly lots = new Map<number, number[][]>();
   readonly ramps:Link[] = [];
+  readonly returns = new Map<Path,Turnaround>();
+  private readonly returned = new Set<Path>();
+  readonly returnCells = new Map<number,Turnaround[]>();
   constructor(anchor?: Anchor, entry?: number[], net?:Network) {
     this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
     if (entry) {
@@ -143,6 +152,46 @@ export class StreetGraph {
       link.checkMerge(net,ramp,station);
       this.links.push(link); this.ramps.push(link);
     }
+    // A terminal is directional. Two divided carriageways ending beside one
+    // another should connect, not both turn back against one-way traffic.
+    const exits=new Map<number,Link[]>();
+    for (const e of this.links) for (const node of e.twoWay?[e.from,e.to]:[e.from]) {
+      if (!exits.has(node)) exits.set(node,[]);
+      exits.get(node)!.push(e);
+    }
+    for (let i=0; i<this.links.length; i++) {
+      const road=this.links[i];
+      if (road===this.entry || road.departure || isVenueRoad(road.label)) continue;
+      for (const rev of road.twoWay?[false,true]:[false]) {
+        const node=rev?road.from:road.to;
+        if (exits.get(node)?.some(e=>e!==road)) continue;
+        let source=road.path(rev), back=road, reverse=!rev;
+        if (!road.twoWay) {
+          const x=source.xs[source.n-1], z=source.zs[source.n-1];
+          const pair=road.label && this.links.find(e=>
+            e!==road && !e.twoWay && !e.departure && e.label===road.label &&
+            Math.hypot(e.data[2]/10-x,e.data[3]/10-z)<26 &&
+            Math.cos(e.path().hs[0]-source.hs[source.n-1])<-.95);
+          if (pair) { back=pair; reverse=false; }
+          else {
+            // No opposing carriageway at a clipped one-way stub. Stripe a
+            // temporary lane back to its junction instead of sending cars
+            // the wrong way down a one-way lane. Keep the map data intact.
+            back=this.links[i]=new Link(i,[road.data[0],-1,...road.data.slice(2)],road.label,this.base);
+            source=back.path();
+          }
+        }
+        const lane=travelLane(this.links[i]);
+        const arc=new Turnaround(source,source.laneCenter(lane),back.path(reverse),back,travelLane(back));
+        this.returns.set(source,arc); this.returned.add(arc.target);
+        for (let x=Math.floor((arc.minX-20)/TILE);x<=Math.floor((arc.maxX+20)/TILE);x++)
+          for (let z=Math.floor((arc.minZ-20)/TILE);z<=Math.floor((arc.maxZ+20)/TILE);z++) {
+            const id=x+1000*z;
+            if(!this.returnCells.has(id)) this.returnCells.set(id,[]);
+            this.returnCells.get(id)!.push(arc);
+          }
+      }
+    }
     for (const link of this.links) {
       const d = link.data;
       // Leave the local AI on its street network. Ramp traffic belongs to Traffic.
@@ -186,6 +235,21 @@ export class StreetGraph {
     }
   }
   near(x: number,z: number) { return this.cells.get(key(x,z)) ?? []; }
+  guideReturn(car:CarPhysics,road:Path,dt:number) {
+    const turn=road instanceof Turnaround ? road : this.returns.get(road);
+    if (turn) {
+      // Ease off progressively on the approach, including at full throttle.
+      const gap=road===turn ? 0 : Math.max(0,road.len-car.s);
+      const limit=Math.sqrt(11*11+13*gap);
+      if(car.vx>limit) car.vx=Math.max(limit,car.vx-dt*8);
+      return turn.follow(car,road,dt);
+    }
+  }
+  onReturn(x:number,z:number,pad=0) {
+    const turns=this.returnCells.get(key(x,z));
+    if (turns) for(const arc of turns) if(arc.contains(x,z,pad)) return true;
+    return false;
+  }
   locate(x: number, z: number, h: number, current?: Path) {
     let score = Infinity, s = 0, d = 0, path = current;
     for (const road of this.near(x,z)) {
@@ -194,6 +258,10 @@ export class StreetGraph {
       const cos = Math.cos(h - point.h);
       const backwards = road.twoWay && cos < 0;
       const candidate = backwards ? road.path(true) : p;
+      // A parallel frontage can be closer than the centreline for the
+      // first few metres after a return. Hold the actual lane through the join.
+      if(candidate===current && (backwards?p.len-along:along)<=4 && Math.abs(q.d)<road.width && this.returned.has(current))
+        return {path:current,s:backwards?p.len-along:along,d:backwards?-q.d:q.d};
       const cost = Math.hypot(q.s - along, q.d) + 7 * (1 - (backwards ? -cos : cos))
         + (current && current !== candidate ? 0.4 : 0);
       if (cost >= score) continue;
@@ -212,6 +280,7 @@ export class StreetGraph {
   private readonly point = { x:0,z:0,y:0,h:0,k:0,slope:0 };
   wallsNear(x:number, z:number, _y:number, r:number, out:Wall[]) {
     out.length = 0;
+    if (this.onReturn(x,z)) return out;
     let room = -Infinity, nx = 0, nz = 0, owner:Link|undefined;
     for (const road of this.near(x,z)) {
       const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
