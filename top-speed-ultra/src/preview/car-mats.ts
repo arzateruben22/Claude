@@ -510,9 +510,12 @@ export function machined(q: Quality) {
 // o.gun (the OC Hypercar's rims, 2026-11-23: in the game they read bright silver, the rim's barrel and lip mirroring the
 // sky at a glancing angle, where the references have dark gunmetal): less metal, a satin coat and a calmer sky
 // o.paint (the Folata's factory rims, cars pass 1): a solid gloss paint, not a metallic: a white that stays white
-export function rimPaint(color = 0x2b2d31, rough = 0.42, o: { gun?: boolean; paint?: boolean } = {}) {
-  return once('rimpaint' + color + (rough === 0.42 ? '' : 'r' + rough) + (o.gun ? 'gun' : '') + (o.paint ? 'paint' : ''), () => withAO(Object.assign(new THREE.MeshPhysicalMaterial(o.gun
-    ? { color, metalness: 0.55, roughness: rough, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 0.55 }
+// o.gloss (the cars pass, 2026-12-16, the OC Hypercar's black multi-spoke rims): the gunmetal under a full, glassy clear
+// coat, so a stage's soft panels and the sky lay a streak along each spoke; at 0.35 and 0.18 rough the rims, the tyres
+// and the arch merged into one black disc on the garage stage (front wheel luminance p50 5). Same black, same metal.
+export function rimPaint(color = 0x2b2d31, rough = 0.42, o: { gun?: boolean; paint?: boolean; gloss?: boolean } = {}) {
+  return once('rimpaint' + color + (rough === 0.42 ? '' : 'r' + rough) + (o.gun ? 'gun' : '') + (o.paint ? 'paint' : '') + (o.gloss ? 'gloss' : ''), () => withAO(Object.assign(new THREE.MeshPhysicalMaterial(o.gun
+    ? { color, metalness: 0.55, roughness: rough, clearcoat: o.gloss ? 1 : 0.35, clearcoatRoughness: o.gloss ? 0.05 : 0.18, envMapIntensity: o.gloss ? 1 : 0.55 }
     : o.paint ? { color, metalness: 0.05, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05 }
     : { color, metalness: 0.75, roughness: rough, clearcoat: 0.7, clearcoatRoughness: rough < 0.3 ? 0.04 : 0.12 }), { name: 'rimpaint' })));
 }
