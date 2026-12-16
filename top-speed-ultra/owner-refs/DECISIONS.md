@@ -1265,6 +1265,11 @@ Weekly usage near 90% (pause at 94%). At the morning's burn (eight agents) the l
 so only cars round 2 kept running (the one piece that can go live today); the V&V lot, the house core and venue, the
 house screens and the card art were stopped and their work saved (`control/paused-2026-12-16/README.md`).
 
+### 2026-12-16 ~11:50 AM PT · "Check and push everything from ChatGPT"
+
+QC, merge and publish whatever ChatGPT/Codex has delivered (round 7 PRs: smoothness, streets and turnarounds, NPCs),
+under the standing go.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
