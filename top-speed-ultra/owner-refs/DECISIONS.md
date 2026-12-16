@@ -1070,6 +1070,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   Aesthetics Spa, Woodland Hills, California; "The art of healthy skin."; "Correct · Nourish · Transform"; the round
   line-drawn logo; warm close-up skin photo).
 
+## 2026-12-15 ~6:05 PM PT · steveeeyyy's board from his channel banner
+- Owner, verbatim: "put that for stevey" with his channel banner: `owner-refs/images/steveeeyyy-2026-12-15/banner.png`.
+- The banner carries other companies' marks (a pro team's logo and jersey, clothing brands, a baseball cap logo, the
+  YouTube/Instagram/Twitch logos, a car maker's car, a store sign). The game shows no third-party brands, so the board
+  uses only the banner's photos of Steve with no visible marks, in his style, with the board's own words.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
