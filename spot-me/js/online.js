@@ -61,7 +61,7 @@ export function initOnline(ctx) {
     const people = ins ? last.people || [] : [];
     const now = serverNow();
     const list = [];
-    if (ins && last.me.status !== "hidden") list.push({ key: "you", you: true, id: me ? me.id : "", name: "You", level: (me && me.level) || "", status: last.me.status, gym: last.me.gym, until: last.me.until });
+    if (ins && last.me.status !== "hidden") list.push({ key: "you", you: true, id: me ? me.id : "", name: "You", level: (me && me.level) || "", status: last.me.status, gym: last.me.gym, until: last.me.until, mood: (me && me.mood) || null });
     for (const p of people) list.push({ key: "p-" + p.id, ...p });
     $(".tonight-card .tn-online").classList.toggle("is-stale", failed);
     const others = people.length;
@@ -71,10 +71,10 @@ export function initOnline(ctx) {
     ul.innerHTML = list.map((p) => {
       const line = personLine(p, now);
       const lv = p.level && levelById(p.level) ? `<span class="dot ${esc(p.level)}" aria-hidden="true"></span>` : "";
-      return `<li><button type="button" class="on-person st-${esc(p.status)}${p.you ? " is-you" : ""}" data-online="${esc(p.key)}"><span class="sr-only">${esc(p.name)}, ${esc(line)}${p.sample ? ", sample" : ""}</span>
+      return `<li><button type="button" class="on-person st-${esc(p.status)}${p.you ? " is-you" : ""}" data-online="${esc(p.key)}"><span class="sr-only">${esc(p.name)}, ${esc(line)}${p.mood ? `, feeling “${esc(p.mood)}”` : ""}${p.sample ? ", sample" : ""}</span>
         <span class="avatar on-av" aria-hidden="true">${esc(initials(p.you ? (me && me.name) || "You" : p.name))}${lv}<i class="on-dot" aria-hidden="true"></i></span>
         <span class="on-name" aria-hidden="true">${esc(p.name)}</span>
-        <span class="on-line" title="${esc(line)}" aria-hidden="true" data-line="${esc(p.key)}">${lineHtml(esc, p, now)}</span>${p.sample ? `<span class="on-sample" aria-hidden="true">Sample</span>` : ""}</button></li>`;
+        <span class="on-line" title="${esc(line)}" aria-hidden="true" data-line="${esc(p.key)}">${lineHtml(esc, p, now)}</span>${p.mood ? `<span class="on-mood" title="${esc(p.mood)}" aria-hidden="true">“${esc(p.mood)}”</span>` : ""}${p.sample ? `<span class="on-sample" aria-hidden="true">Sample</span>` : ""}</button></li>`;
     }).join("");
     const note = presenceNote({ signedIn: signedIn(), live: LIVE, me: last?.me || null, people, counts: last?.counts, failed });
     const n = $("#onlineNote"); n.textContent = note; n.hidden = !note;

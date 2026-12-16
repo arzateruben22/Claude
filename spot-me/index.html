@@ -61,6 +61,24 @@
         <button type="button" class="wall-pause" id="wallPause" aria-pressed="false" aria-label="Pause the moving reviews" hidden><svg class="wp-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="6" width="3.5" height="12" rx="1"/><rect x="13.5" y="6" width="3.5" height="12" rx="1"/></svg><svg class="wp-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
       </div>
     </section>
+    <div class="gutter container" id="moodWrap" hidden>
+      <form class="card mood-card" id="moodForm" novalidate>
+        <div class="mood-view" id="moodView" hidden>
+          <p class="mood-now"><span class="small muted">You're feeling</span> <b id="moodNow"></b></p>
+          <button type="button" class="link-btn" id="moodEditBtn">Edit</button>
+          <button type="button" class="link-btn" id="moodClear">Clear</button>
+        </div>
+        <div class="mood-edit" id="moodEdit">
+          <div class="mood-top"><label class="label" for="moodInput">How are you feeling?</label><span class="small muted mood-count" id="moodCount" aria-live="polite">0/29</span></div>
+          <div class="mood-row">
+            <input class="field" id="moodInput" type="text" maxlength="58" autocomplete="off" enterkeyhint="done" placeholder="Leg day, wish me luck" aria-describedby="moodHint moodError">
+            <button type="submit" class="btn btn-secondary" id="moodSave">Save</button>
+          </div>
+          <p class="sr-only" id="moodHint">Up to 29 characters. Shown under your name for 24 hours.</p>
+          <p class="form-error" id="moodError" role="alert"></p>
+        </div>
+      </form>
+    </div>
     <div class="gutter container" id="installBanner" hidden>
       <div class="card install-card">
         <img src="icons/icon-192.png" alt="" width="44" height="44">
@@ -219,6 +237,7 @@
     <div class="hero hero-tight gutter container">
       <h2 class="h2" id="youName">Your progress</h2>
       <div class="row" id="youBadges"></div>
+      <p class="mood-tag" id="youMood" hidden></p>
       <p class="small muted" id="youGym" hidden></p>
       <p class="small muted" id="youRely" hidden></p>
       <div class="row"><button type="button" class="btn btn-brand" data-log>+ Log a workout</button><button type="button" class="btn btn-secondary" data-open-profile-btn>Profile, stats &amp; settings</button></div>

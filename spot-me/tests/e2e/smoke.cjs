@@ -3992,6 +3992,144 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     await p.context().close();
   }
 
+  /* ── MOOD: "How are you feeling?" on the Feed (owner request, Dec 15) ── */
+  {
+    const moodShot = shot;
+    for (const size of ["phone", "small", "desktop"]) {
+      const px = size === "phone" ? 390 : size === "small" ? 320 : 1280;
+      const p = await open(browser, size, "#feed");
+      await check(`MOOD ${px}: signed out there is no mood card; signed in it sits under the head, above the install banner: a 16px field, a live n/29 counter, a quiet Save (the coral stays on Log workout)`, async () => {
+        assert.equal(await p.isVisible("#moodWrap"), false, "signed out: not shown");
+        await signIn(p);
+        await go(p, "feed");
+        assert.equal(await p.isVisible("#moodWrap"), true);
+        assert.equal(await text(p, "label[for=moodInput]"), "How are you feeling?");
+        const order = await p.evaluate(() => { const a = document.querySelector("#moodWrap"), b = document.querySelector("#installBanner"), w = document.querySelector("#reviewWall"); return [!!(w.compareDocumentPosition(a) & 4), !!(a.compareDocumentPosition(b) & 4)]; });
+        assert.deepEqual(order, [true, true], "below the hero, above the install banner");
+        const f = await p.$eval("#moodInput", (e) => ({ size: parseFloat(getComputedStyle(e).fontSize), h: e.getBoundingClientRect().height }));
+        assert.ok(f.size >= 16 && f.h >= 44, JSON.stringify(f));
+        const b = await p.locator("#moodSave").boundingBox(); assert.ok(b.height >= 44 && b.width >= 44, JSON.stringify(b));
+        assert.ok(await p.$eval("#moodSave", (e) => e.classList.contains("btn-secondary") && !e.classList.contains("btn-brand")), "Save is quiet");
+        assert.equal(await text(p, "#moodCount"), "0/29");
+        await p.fill("#moodInput", "Leg day");
+        assert.equal(await text(p, "#moodCount"), "7/29");
+        await p.fill("#moodInput", "x".repeat(40));
+        assert.equal(await p.inputValue("#moodInput"), "x".repeat(29), "never more than 29");
+        assert.equal(await text(p, "#moodCount"), "29/29");
+        await p.fill("#moodInput", "💪".repeat(31));
+        assert.equal(await p.inputValue("#moodInput"), "💪".repeat(29), "29 emoji fit, none split");
+        assert.equal(await text(p, "#moodCount"), "29/29");
+        await p.fill("#moodInput", "");
+        await moodShot(p, `mood-card-${px}`);
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await check(`MOOD ${px}: a phone number is refused with the sentence; a good mood saves, reads back with Edit and Clear, and shows under my name on my feed card, my Online tile and You`, async () => {
+        await p.fill("#moodInput", "text me 714 555 0134"); await p.click("#moodSave"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#moodError"), 'Take out "714 555 0134". Your mood is shown to other members.');
+        assert.equal(await p.getAttribute("#moodInput", "aria-invalid"), "true");
+        await moodShot(p, `mood-refused-${px}`);
+        await p.fill("#moodInput", "Leg day, wish me luck 🦵"); await p.click("#moodSave"); await p.waitForTimeout(700);
+        assert.equal(await text(p, "#moodError"), "");
+        assert.equal(await p.isVisible("#moodView"), true); assert.equal(await p.isVisible("#moodEdit"), false);
+        assert.equal(await text(p, "#moodNow"), "“Leg day, wish me luck 🦵”");
+        assert.deepEqual(await p.evaluate(() => { const m = JSON.parse(localStorage.getItem("spotme_demo_v1")).me; return [m.mood, typeof m.mood_at]; }), ["Leg day, wish me luck 🦵", "string"]);
+        await p.click("#myStatus [data-st=online]"); await p.waitForTimeout(900);
+        assert.match(await text(p, "#onlineList .is-you"), /Leg day, wish me luck/, "my Online tile");
+        await moodShot(p, `mood-set-${px}`);
+        await go(p, "you"); await p.waitForTimeout(300);
+        assert.equal(await text(p, "#youMood"), "Feeling: “Leg day, wish me luck 🦵”");
+        await moodShot(p, `mood-you-${px}`);
+        await noHScroll(p);
+        await go(p, "feed");
+        await p.click("#moodEditBtn"); await p.waitForTimeout(150);
+        assert.equal(await p.inputValue("#moodInput"), "Leg day, wish me luck 🦵", "Edit opens with it");
+        assert.equal(await text(p, "#moodCount"), "23/29");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+        assert.equal(await p.isVisible("#moodView"), true, "Escape puts it back");
+        if (AXE) await axeClean(p, "#moodWrap");
+        noErrors(p);
+      });
+      await check(`MOOD ${px}: sample members' moods show under their names on feed cards, Online tiles and the profile (escaped), with Report on the profile; Clear removes mine`, async () => {
+        // a sample member's mood written as markup stays text
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.members.h1.mood = "<img src=x onerror=window.__pwn=1>"; db.members.h1.mood_at = new Date().toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });
+        await p.reload(); await p.waitForTimeout(1200); await go(p, "feed"); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => window.__pwn), undefined);
+        assert.equal(await p.locator("#feedList img[src=x], #onlineList img[src=x]").count(), 0);
+        const tags = await p.locator("#feedList .mood-tag").allTextContents();
+        assert.ok(tags.length > 0, "sample moods on feed cards");
+        assert.ok(tags.some((t) => t.includes("<img src=x")), tags.join(" | "));
+        const tiles = await p.locator("#onlineList .on-mood").allTextContents();
+        assert.ok(tiles.some((t) => /Chasing a bench PR/.test(t)), tiles.join(" | "));
+        const dev = p.locator("#feedList .w-card", { has: p.locator(".mood-tag", { hasText: "Chasing a bench PR" }) }).first();
+        if (await dev.count()) await dev.scrollIntoViewIfNeeded();
+        await moodShot(p, `mood-feed-${px}`);
+        // open the profile of the member whose card carries a mood
+        await p.evaluate(() => { const b = [...document.querySelectorAll("#feedList [data-member]")].find((x) => x.closest(".w-card")?.querySelector(".mood-tag")?.textContent.includes("Chasing")); b?.click(); });
+        await p.waitForSelector("#memberSheet[open]"); await p.waitForTimeout(500);
+        assert.match(await text(p, "#memberBody .pf-mood"), /Chasing a bench PR/);
+        assert.equal(await p.isVisible("[data-mood-report]"), true);
+        const r = await p.locator("[data-mood-report]").boundingBox(); assert.ok(r.height >= 44, "a reachable Report");
+        await moodShot(p, `mood-profile-${px}`);
+        if (AXE) await axeClean(p, "#memberSheet");
+        await p.click("[data-mood-report]"); await p.waitForSelector("#reportSheet[open]");
+        assert.match(await text(p, "#rTarget"), /mood/);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(200); await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+        await p.click("#moodClear"); await p.waitForTimeout(600);
+        assert.equal(await p.isVisible("#moodEdit"), true);
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.mood), null);
+        await go(p, "you"); assert.equal(await p.isVisible("#youMood"), false);
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await check(`MOOD ${px}: a mood older than 24 hours is gone everywhere (the demo answers null, as the server)`, async () => {
+        await p.evaluate(() => { const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.me.mood = "Yesterday's mood"; db.me.mood_at = new Date(Date.now() - 24 * 36e5 - 1000).toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db)); });
+        await p.reload(); await p.waitForTimeout(1200); await go(p, "feed");
+        assert.equal(await p.isVisible("#moodEdit"), true, "nothing set: the field");
+        assert.ok(!(await p.locator("body").innerText()).includes("Yesterday's mood"));
+        noErrors(p);
+      });
+      if (size === "phone") await check("MOOD 390 moderation: a reported member's card shows their mood, and Clear mood clears it (Mood cleared.)", async () => {
+        await p.evaluate(async () => {
+          const db = JSON.parse(localStorage.getItem("spotme_demo_v1")); db.members.h7.mood = "Sample mood to review"; db.members.h7.mood_at = new Date().toISOString(); localStorage.setItem("spotme_demo_v1", JSON.stringify(db));
+          const { api } = await import(new URL("js/api.js", location.href).href); await api.demoModerator(true);
+        });
+        await p.reload(); await p.waitForTimeout(1000); await go(p, "mod"); await p.waitForTimeout(600);
+        const card = p.locator("#modList .mod-card", { hasText: "Mood: Sample mood to review" }).first();
+        assert.equal(await card.count(), 1);
+        await card.scrollIntoViewIfNeeded(); await moodShot(p, "mood-moderate-390");
+        await card.locator("[data-mood-clear]").click(); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).members.h7.mood), null);
+        assert.equal(await text(p, "#toast"), "Mood cleared.");
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await p.context().close();
+    }
+    /* live: the same card calls mood_save on the server and shows what it answers */
+    await check("MOOD live: Save sends mood_save with the text, shows the server's refusal as is, and reads back the server's me", async () => {
+      const sent = [];
+      const me = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Chris Hall", level: "intermediate", stats: {}, role: "member", mood: null, mood_at: null, onboarded: true };
+      const p = await openLive(browser, "phone", "#feed", {
+        init: () => { localStorage.setItem("spotme_auth", JSON.stringify({ access: "a", refresh: "r", expiresAt: Date.now() + 3600e3 })); localStorage.setItem("spotme_known", "1"); },
+        reply: (path, body) => {
+          if (body.action === "board") return { sessions: [], me, typed: [] };
+          if (body.action === "mood_save") { sent.push(body.mood); return body.mood === "nope" ? { __status: 400, message: "Server said no." } : { me: { ...me, mood: body.mood, mood_at: new Date().toISOString() } }; }
+          return MEMBER_EMPTY[body.action] || null;
+        },
+      });
+      await p.waitForTimeout(800);
+      if (!(await p.isVisible("#moodWrap"))) { await p.context().close(); throw new Error("the card isn't shown for a live signed-in member"); }
+      await p.fill("#moodInput", "nope"); await p.click("#moodSave"); await p.waitForTimeout(500);
+      assert.equal(await text(p, "#moodError"), "Server said no.");
+      await p.fill("#moodInput", "Back squat day"); await p.click("#moodSave"); await p.waitForTimeout(600);
+      assert.deepEqual(sent, ["nope", "Back squat day"]);
+      assert.equal(await text(p, "#moodNow"), "“Back squat day”");
+      await p.context().close();
+    });
+  }
+
   /* CS3: the review wall (BL review-wall) and the bottom bar (BL bottom-bar) */
   {
     /* the wall's columns at three phases of their loop: every column covered top to bottom (BL B1, M0) */

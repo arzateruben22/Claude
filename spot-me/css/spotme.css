@@ -1511,3 +1511,29 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .ib-other { margin: 6px 0 0; text-align: center; }
 .ib-other .link-btn { min-height: 44px; }
 #mineCards .form-error:empty { display: none; }
+
+/* ═══════════ How I'm feeling (slice MOOD) ═══════════ */
+#view-feed #moodWrap { margin-top: 12px; }
+.mood-card { display: grid; gap: 8px; padding: 12px 14px; }
+.mood-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mood-count { font-variant-numeric: tabular-nums; }
+.mood-count.is-full { color: hsl(var(--foreground)); font-weight: 600; }
+.mood-row { display: flex; gap: 8px; align-items: stretch; }
+.mood-row .field { flex: 1; min-width: 0; height: 44px; font-size: 16px; }
+.mood-row .btn { flex: none; min-height: 44px; padding-inline: 16px; }
+.mood-edit { display: grid; gap: 8px; }
+.mood-edit .form-error { margin: 0; }
+.mood-edit .form-error:empty { display: none; }
+.mood-view { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; min-height: 44px; }
+.mood-now { flex: 1 1 12rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.mood-now b { font-weight: 600; }
+.mood-view .link-btn { min-height: 44px; min-width: 44px; }
+/* the line under a name: quiet, one line on cards and the strip */
+.mood-tag { margin: 1px 0 0; font-size: 13px; line-height: 1.3; color: hsl(var(--muted-foreground)); font-style: italic; overflow-wrap: anywhere; }
+.w-who .mood-tag, .wm-main .mood-tag { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-mood { display: flex; align-items: center; gap: 4px 12px; margin-top: -6px; }
+.pf-mood .mood-tag { flex: 1; min-width: 0; margin: 0; font-size: 14px; }
+.pf-mood-report { flex: none; min-height: 44px; min-width: 44px; font-size: 13px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.on-mood { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; line-height: 1.2; font-style: italic; color: hsl(var(--muted-foreground)); }
+/* a profile's review tag counts are static chips: they wrap at 320 instead of becoming a scroller nobody can focus (axe) */
+.chip-row.rv-tagcount { flex-wrap: wrap; overflow: visible; padding-right: 2px; }

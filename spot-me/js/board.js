@@ -13,6 +13,7 @@ import { initOnline } from "./online.js";
 import { initInbox, initSessions, initNowBar, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
 import { initFirstRun, initAskSheet } from "./ask.js";
+import { initMood, moodTag } from "./mood.js";
 
 {
   const $ = (s, el = document) => el.querySelector(s);
@@ -1160,7 +1161,9 @@ import { initFirstRun, initAskSheet } from "./ask.js";
       const l = m.level && levelById(m.level);
       $("#memberName").textContent = m.connection === "self" ? "You" : m.name;
       const open = m.connection === "connected" || m.connection === "self";
+      const self = m.connection === "self";
       $("#memberBody").innerHTML = `
+        ${m.mood ? `<div class="pf-mood">${moodTag(esc, m.mood)}${signedIn() && !self ? `<button type="button" class="link-btn pf-mood-report" data-mood-report>Report</button>` : ""}</div>` : ""}
         <div class="row">${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}
           ${m.shows_up ? `<button type="button" class="up-btn" aria-expanded="false" aria-controls="memberUpWhy"><span class="pill pill-ok">Shows up</span></button>` : ""}
           ${m.connection === "connected" ? `<span class="pill pill-ok">Partner</span>` : ""}${m.sample ? `<span class="pill">Sample</span>` : ""}</div>
@@ -1175,6 +1178,7 @@ import { initFirstRun, initAskSheet } from "./ask.js";
   }
   $("#memberBody").addEventListener("click", async (e) => {
     // the Shows up pill explains itself on tap (SPEC 5.5)
+    if (e.target.closest("[data-mood-report]") && memberNow) return openReportFor([["user", memberNow.id, `${memberNow.name}'s mood`]]);
     const up = e.target.closest(".up-btn");
     if (up) { const why = $("#memberUpWhy"), open = why.hidden; why.hidden = !open; up.setAttribute("aria-expanded", String(open)); return; }
     if (e.target.closest(".ak-srow [data-act=join]")) { await onCardClick(e); if ($("#memberSheet").open && memberId) openMember(memberId); return; }
@@ -1393,6 +1397,10 @@ import { initFirstRun, initAskSheet } from "./ask.js";
     spotPost: (g) => openPost(undefined, { spotNow: g }),
   });
 
+  /* ════════════ how I'm feeling (js/mood.js, slice MOOD): the slim card at the top of the Feed ════════════ */
+  const mood = initMood({ $, esc, toast, getMe: () => state.me, setMe: (m) => { state.me = m; },
+    redraw: () => { drawAll(); train.refreshAll(); if ($("#memberSheet").open && memberId) openMember(memberId); } });
+
   /* ════════════ first run and my training settings (js/ask.js) ════════════ */
   const firstRun = initFirstRun({
     $, esc, toast, openSheet, closeSheet, pickGym, gymSub, placeKey, api, getMe: () => state.me, setMe: (m) => { state.me = m; }, homeOf,
@@ -1422,6 +1430,9 @@ import { initFirstRun, initAskSheet } from "./ask.js";
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
     const home = homeOf(state.me), yg = $("#youGym");
     yg.hidden = !home; yg.textContent = home ? `Your gym: ${home.gym}` : "";
+    const ym = $("#youMood"), myMood = signedIn() && state.me ? state.me.mood : null;
+    ym.hidden = !myMood; ym.innerHTML = myMood ? `<span class="sr-only">Feeling: </span>“${esc(myMood)}”` : "";
+    mood.draw();
     drawBarbell(); drawChips(); drawCards(); drawMine(); online.refresh(); reviews.drawWall();
   }
   const STALE_MS = 30000;

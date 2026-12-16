@@ -7,7 +7,7 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK, wantsAlert } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK, wantsAlert, checkMood, moodLive } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
@@ -649,8 +649,8 @@ const relyOf = (db, id) => {
   return b ? { kept: b.kept + r.kept, late: b.late + r.late, no_show: b.no_show + r.no_show, counted: b.counted + r.counted, partners: Math.max(b.partners, r.partners) } : r;
 };
 const showsUpOf = (db, id) => showsUp(relyOf(db, id));
-const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, ...m } = me; const r = db ? relyOf(db, me.id) : null;
-  return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
+const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, mood_saves: _ms, ...m } = me; const r = db ? relyOf(db, me.id) : null;
+  return { ...m, ...moodOf(me), feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
     shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0,
     usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at,
     // alerts (LK8): the demo sends no email, so mail is off (quiet hours stay hidden) unless a test turns spotme.demo.mail on
@@ -667,6 +667,12 @@ function withMatch(db, views) {
   });
 }
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
+/** How a member is feeling (slice MOOD), as the server's moodOut: { mood, mood_at } while under 24 hours old, else nulls. */
+const moodOf = (p) => { const mood = p ? moodLive(p.mood, p.mood_at, new Date()) : null; return { mood, mood_at: mood ? p.mood_at : null }; };
+/** The line under a name on feed cards and Online rows: nothing for a blocked pair or a banned member (the server's rule). */
+const moodFor = (db, id) => (blockedSet(db).has(id) || isBanned(db, id) ? null : moodOf(personOf(db, id)).mood);
+/** Sample moods (slice MOOD): stamped with the sample presence, so they are always under a day old. Sample members only. */
+const SAMPLE_MOODS = { h1: "Leg day, wish me luck", h2: "Chasing a bench PR 💪", h4: "Deload week, still showing up", h6: "First time squatting heavy" };
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 /** Who is in a session: the host and the people locked in (never a waiting or declined requester), as the server's peopleIn. */
 const lockedIds = (db, sid) => (db.partners || []).filter((p) => p.session_id === sid && p.status === "locked").map((p) => p.lifter_id);
@@ -738,7 +744,7 @@ function memberOf(db, id) {
     keep = link && link.status === "pending" ? (link.from === me.id ? "mine" : "theirs") : null;
     thread = link && link.status === "accepted" ? "partner" : k.live ? "session" : "none";
   }
-  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
+  return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), ...(m.banned && id !== (me && me.id) ? { mood: null, mood_at: null } : moodOf(m)), note: connection === "incoming" ? link.note : "", sample: id !== "me",
     can_ask: canAsk, ask, session, place: null, can_keep: canKeepNow, keep, thread,
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
@@ -763,7 +769,7 @@ function workoutView(db, w) {
   const me = db.me, author = personOf(db, w.author) || { id: w.author, name: "Member" };
   const spots = (db.spots[w.id] || []);
   return {
-    id: w.id, sample: !!w.sample, author: pub(author), mine: !!me && w.author === me.id, title: w.title, done_on: w.done_on, created_at: w.created_at,
+    id: w.id, sample: !!w.sample, author: { ...pub(author), mood: moodFor(db, w.author) }, mine: !!me && w.author === me.id, title: w.title, done_on: w.done_on, created_at: w.created_at,
     gym: w.gym || "", notes: w.notes || "", feel: w.feel ?? null, visibility: w.visibility, kind: w.kind || (w.lifts.length && w.cardio.length ? "mixed" : w.lifts.length ? "lift" : "cardio"),
     lifts: w.lifts, cardio: w.cardio, duration_min: w.duration_min ?? null, prs: w.prs || [],
     with: (w.with || []).map((id) => personOf(db, id)).filter(Boolean).map(pub),
@@ -828,7 +834,7 @@ function reportSubject(db, r) {
   // a reported member's Shows up counts, for moderators only (LK5), as the server's queue item
   const m = personOf(db, r.subject); if (!m) return null;
   const { kept, late, no_show, counted } = relyOf(db, r.subject);
-  return { label: "Member", body: "", member: pub(m), hidden: false, rely: { kept, late, no_show, counted } };
+  return { label: "Member", body: m.mood ? `Mood: ${m.mood}` : "", mood: !!m.mood, member: pub(m), hidden: false, rely: { kept, late, no_show, counted } };
 }
 function testDayView(db, s) {
   const me = db.me, people = peopleIn(db, s);
@@ -871,6 +877,7 @@ function seedPresence(db, now = Date.now()) {
     row("h2", { ...g(0), gym_until: at(PRESENCE.gymMin), spot_until: at(PRESENCE.spotMin) }),
     row("h4", {}),
   );
+  for (const [id, mood] of Object.entries(SAMPLE_MOODS)) if (db.members && db.members[id]) Object.assign(db.members[id], { mood, mood_at: at(0) });
   db.presenceSeeded = true;
 }
 const presenceStore = (db) => ({
@@ -1250,6 +1257,18 @@ const demoApi = {
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
     saveDemo(db); return note ? { me: meOut(me, db), note } : { me: meOut(me, db) };
   },
+  /* how I'm feeling (slice MOOD): the server's checkMood, its 20 an hour, and a banned member may only clear it */
+  async moodSave(mood) {
+    const db = demo(); const me = needMe(db);
+    if (mood != null && typeof mood !== "string") fail("Write how you're feeling, or leave it blank to clear it.");
+    const c = checkMood(mood); if (!c.ok) fail(c.reason);
+    if (c.value && me.banned) fail(BANNED);
+    const now = Date.now(), recent = (me.mood_saves || []).filter((t) => now - t < 3600e3);
+    if (recent.length >= 20) fail("That's a lot in a short time. Try again in an hour.");
+    me.mood_saves = [...recent, now];
+    Object.assign(me, { mood: c.value, mood_at: c.value ? new Date(now).toISOString() : null });
+    saveDemo(db); return { me: meOut(me, db) };
+  },
   async pulse(input = {}) {
     const c = checkPresence(input); if (!c.ok) fail(c.reason);
     const set = c.value.set;
@@ -1287,7 +1306,7 @@ const demoApi = {
     const rank = { spot: 0, gym: 1, online: 2 };
     const hidden = blockedSet(db);
     const people = r.people.filter((p) => !hidden.has(p.id)).map((p) => {
-      const base = { id: p.id, name: shortName(p.display_name), level: p.level, sample: /^h\d$/.test(p.id) };
+      const base = { id: p.id, name: shortName(p.display_name), level: p.level, mood: moodFor(db, p.id), sample: /^h\d$/.test(p.id) };
       return placeVisible(viewer, p, { connected: isConnected(db, "me", p.id), partner: sharesSoon(db, p.id, now) }, now)
         ? { ...base, status: p.status, gym: p.gym, gym_id: p.gym_id, until: p.until }
         : { ...base, status: "online", gym: "", until: null };
@@ -1977,6 +1996,7 @@ const demoApi = {
       tellDemo(db, "call_off", res, item, { me: null, why: "taken_down" });
       db.autos = (db.autos || []).filter((a) => a.session_id !== item.id);
     } else if (item && hide) item.hidden = true;
+    else if (hide && r.kind === "user" && personOf(db, r.subject)) Object.assign(personOf(db, r.subject), { mood: null, mood_at: null });   // a reported mood (slice MOOD)
     // Dismiss puts back what the reports hid (scan #53), never what a moderator took down (scan #75)
     else if (item && outcome === "dismissed" && !db.reports.some((x) => x.kind === r.kind && x.subject === r.subject && x.status === "actioned")) item.hidden = false;
     // a ban releases everything the member had ahead of them, as the server's lift_release (scan #9, #47, #76)
@@ -1995,6 +2015,7 @@ const demoApi = {
 const liveApi = {
   board: () => call("board"),
   saveProfile: (p) => call("profile_save", p),
+  moodSave: (mood) => call("mood_save", { mood }),
   post: (s) => call("post", { session: { ...s, tz: TZ } }),
   edit: (id, s) => call("edit", { id, session: s }),
   remove: (id) => call("delete", { id }),
