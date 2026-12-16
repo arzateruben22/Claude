@@ -371,6 +371,10 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   mats.spokeW = M.brushed(q, 0x9097a0, { key: 'spokeW', env: 0.9 });
   // the headliner, pillars and visors: one Alcantara per car (dark grey, grey, black, ivory)
   mats.head = M.alcantara(q, T.head, 0.08); (mats.head as THREE.Material).side = THREE.DoubleSide;
+  // (the free cars' round 2, audit item 12: the Vela E's ivory headliner round its glass roof, in the cabin's shade,
+  // filled the top of the seat view on Retro as an olive-brown band, (51, 45, 32); there it is never darker than the
+  // sky's light on it (style.ts RETRO_SKY_SHADE), so ivory stays ivory in shade. Its colour is the Vela's own)
+  if (P.interior === 'vela') (mats.head as THREE.Material).userData.retroSkyShade = 0.9;
   // the hypercar's ambient line: its LED, dimmed to a cabin accent
   if (hyper && P.led) { const led = o.edition === 'standard' ? STANDARD_LED : P.led; mats.amb = once('m.amb' + q + (o.edition === 'standard' ? '-std' : ''), () => { const m = M.led(led.color, led.halo, q, led.edge).clone(); m.emissiveIntensity = q === 'high' ? 1.25 : 0.9; m.side = THREE.DoubleSide;   // (a touch softer since the polish round)
     // (the cockpit repair, 2026-11-23: added light, not an opaque strip, so a strip 1.5-3 cm wide reads as a soft glow on
