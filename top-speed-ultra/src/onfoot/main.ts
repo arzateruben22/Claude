@@ -8,7 +8,9 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { compileVenue, lotBuffer, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
+import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -84,6 +86,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -96,18 +99,6 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const env = new Environment(scene, renderer);
   env.rainShelter = (x, z) => shedLight(x, z) > 0.5;
   env.set('live', embed?.weather ?? 'clear', true);
-  // The game's sky lights the scene through an environment map rendered from its sky over a plain beige ground disc,
-  // and that disc doesn't darken at night: every wall here kept a daylight bounce from below at 21:00 (the business
-  // park looked floodlit). The page dims that ground with the daylight, at runtime; the game's file is unchanged in
-  // Phase 1 (the same fix belongs in Environment.ts when the hangout joins the game).
-  const envInternals = env as unknown as { envScene?: THREE.Scene; envDirty?: boolean; envT?: number };
-  const envGround = envInternals.envScene?.children.find((o) => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry?.type === 'CircleGeometry') as THREE.Mesh | undefined;
-  const envGroundHex = envGround ? (envGround.material as THREE.MeshBasicMaterial).color.getHex() : 0;
-  const dimEnvGround = () => {
-    if (!envGround) return;
-    (envGround.material as THREE.MeshBasicMaterial).color.setHex(envGroundHex).multiplyScalar(0.03 + 0.97 * env.daylight ** 1.5);
-    envInternals.envDirty = true; envInternals.envT = 0;
-  };
   env.sun.shadow.camera.layers.enable(1);            // your own body casts a shadow in first person (layer 1)
 
   // ------------------------------------------------------------------------------------------ build the world
@@ -347,8 +338,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     player, venue, set, items, hud, scene, camera, crowd: () => crowd, door: lot.door,
     refreshPeople: () => { grid.computeFree(set, true, peopleNow()); },
     inputEnabled: (on) => { if (inputRef) inputRef.enabled = on && !hud.paused; },
-    focusView: () => canvas.focus(), rand: rnd,
+    voiceGain: () => patioSound.guestVolume(), focusView: () => canvas.focus(), rand: rnd, open: () => open, outfit: outfitName(personOpts.outfit),
   });
+  const parkingCall = () => doings.visits.parked(line => hud.caption('Guest in the lot', line, 3.5));
   peopleNow = () => crowd.blockers(peopleBlock);
   // what hides a person from you: something full height (a wall, a building, a truck's body, a tank, a door), but
   // not glass (the tank room's window), a wall's stretch with a window in it (the storefront, the tank-room window in
@@ -356,6 +348,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // it; cars are 'tall' only to the third-person camera). (Acting on something is stricter: doings.ts blocksSight.)
   const blocksView = (o: Collider) => o.tall && o.tag !== 'glass' && o.tag !== 'car' && !o.see && !(o.k === 'circ' && o.r < 0.5);
   wireCrowd = (c) => {
+    c.visits = doings.visits;
     c.onCaption = (who, text, sec) => hud.caption(who, text, sec); c.onReplies = (r) => hud.replies(r); c.occluded = (ax, az, bx, bz) => set.ray(ax, az, bx, bz, blocksView) < 1;
     // the impostors carry no lighting of their own: the day's light, and after dark the string lights in the yard,
     // the Shed's pendants inside, the street lamps outside (the same levels as the venue's baked night light)
@@ -395,7 +388,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     open = C.isOpen(clock.day, clock.hour); share = C.crowdShare(clock.day, clock.hour); level = C.crowdLevel(clock.day, clock.hour);
     // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
-    env.update(1000, simDate); dimEnvGround(); env.update(1000, simDate);
+    env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
     tuneBloom();
@@ -443,8 +436,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
     const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
-    renderer.setPixelRatio(pr);
-    renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     // a few real lights near you on High and Ultra (the yard's strings and heaters), so your driver is lit by them
     while (pointLights.length > P.lights) { const l = pointLights.pop()!; scene.remove(l); l.dispose(); }
     while (pointLights.length < P.lights) { const l = new THREE.PointLight(0xffb56a, 0, 15, 2); l.castShadow = false; scene.add(l); pointLights.push(l); }
@@ -488,12 +480,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
     hud.setQuality(qq);
     look.apply(qq, pr);
-    renderer.compile(scene, camera);
+    compileVenue(renderer, scene, camera);
   };
   applyQuality(quality, false);
   const onResize = () => {
     const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
-    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+    buffer.resize(innerWidth, innerHeight, pr);
     look.resize(pr);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   };
@@ -776,18 +768,21 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const unregister = registerRestore?.(restore);
   if (!embed) canvas.addEventListener('webglcontextrestored', restore);
   let frozen = false;
-  let precompiled = false;
+  let warmup: ReturnType<typeof warmLot> | null = null;
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
-    // built ahead while the car is parked (game/CabinStep.ts held): compile the scene's shaders now, once, so the first
-    // walking frame at the step doesn't stall on them (programs only: no textures or targets are allocated early)
-    if (embed?.crossing?.held && !precompiled) { precompiled = true; try { renderer.compile(scene, camera); } catch { /* the first draw compiles them */ } }
-    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
+    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      warmup ??= warmLot(renderer, scene, camera, mats);
+      warmup.step();
+      lastT = now;
+      return;
+    }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
+    if (!frames) buffer.activate(onResize);
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-    if (!hud.paused) visitors?.advance(dt);
+    if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt);
     for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
@@ -856,6 +851,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     hud.tick(dt);
     render();
     frameMs = performance.now() - tf;
+    if (!frames && renderer.getContext().isContextLost()) return;
+    if (warmup) { warmup.finish(); warmup = null; }
+    // Keep the title visible until this canvas really has pixels, including with reduced motion.
+    if (frames === 0) { loading(1, 'Ready'); doneLoading(reduced); }
     frames++;
     embed?.crossing?.drawn();
   };
@@ -875,6 +874,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     get contextRestores() { return restores; },
     ready: false,
     sound: () => patioSound.stats(),
+    guestVisit: (s = 0) => doings.visits.report(frozen ? s : 0),
     frames: 0,
     buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
@@ -1123,11 +1123,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // in the game: what dispose releases (embed.ts)
   const em = embed;
-  if (em) em.cleanup = () => { unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
+  if (em) em.cleanup = () => { warmup?.finish(); unregister?.(); removeEventListener('resize', onResize); doings.cancelAll(); env.parkSky(); em.release(renderer, scene, [visitors, crowd, person, parked, look, dots], [hud, input, doings]); };
   hud.show();
-  loading(1, 'Ready');
+  loading(0.98, 'Drawing the lot…');
   hooks.buildMs = Math.round(performance.now() - t0);
-  doneLoading(reduced);
   canvas.focus();
   requestAnimationFrame((t) => { lastT = t; frame(t); });
   // ready after a couple of frames have drawn

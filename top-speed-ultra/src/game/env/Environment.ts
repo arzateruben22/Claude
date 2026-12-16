@@ -325,8 +325,16 @@ export class Environment {
     return { alt, az, turb: w.turb, sun: w.sun, sky: w.sky, cloud: w.cloud, cloudDark: w.cloudDark, fogNear: w.fogNear, fogFar: w.fogFar, haze, wet: w.wet, grip: w.grip };
   }
 
+  // The venues set the clock in one step. Settle the sky and dim the bounce from the ground
+  // before generating the reflection map, so we never bake (and immediately discard) a daylight map.
+  private venue = false;
+  setVenueTime(now: Date) {
+    this.venue = true;
+    this.update(1000, now, true);
+  }
+
   // ease toward the target conditions; call every frame
-  update(dt: number, now = new Date()) {
+  update(dt: number, now = new Date(), settingClock = false) {
     this.liveT -= dt;
     if (this.liveT <= 0) { this.liveT = 20; this.tgt = this.targetFor(now); }
     const k = 1 - Math.exp(-dt / 2.5), c = this.cur, t = this.tgt;
@@ -337,6 +345,10 @@ export class Environment {
     let daz = t.az - c.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz)); c.az += daz * k; moved += Math.abs(daz);
     c.haze.lerp(t.haze, k);
     if (moved > 1e-4) { this.apply(); if (moved > 0.02) this.envDirty = true; }
+    if (settingClock) {
+      this.envGround.color.copy(ENV_GROUND).multiplyScalar(0.03 + 0.97 * this.daylight ** 1.5);
+      this.envDirty = true;
+    }
     this.envT -= dt;
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
   }
@@ -466,6 +478,9 @@ export class Environment {
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)
     this.envRT = rt;
     this.envTex = rt.texture;
+    // The drive probe reuses the scratch target frequently. A venue only bakes on clock changes.
+    // Keep its output, free the filter before warming any lot maps alongside the driving renderer.
+    if (this.venue) { this.pm?.dispose(); this.pm = null; }
   }
   private envRT: THREE.WebGLRenderTarget | null = null;
   // After a lost WebGL context comes back (Game's restore path): the environment map lived only on the GPU, so it is

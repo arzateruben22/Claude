@@ -225,6 +225,22 @@ async function frames(page, n, timeout = FRAMES_MS) {
   const f0 = await game(page, () => window.__game.frames);
   await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout });
 }
+// An 80 ms CSS transition needs a compositor tick. On a software renderer a
+// round trip can outlast the old polling loop before the arc's first paint.
+// Enforce the CSS response time independently and surface any missing paint.
+async function waitForBrakeArc(page) {
+  const duration = await game(page, () => {
+    const arc = document.querySelector('.pedal.brake.pulled .bk-arc');
+    if (!arc) throw Error('No handbrake arc on the pulled pedal');
+    const t = getComputedStyle(arc).transitionDuration;
+    return parseFloat(t) * (t.endsWith('ms') ? 1 : 1000);
+  });
+  expect(duration >= 0 && duration <= 80, `handbrake transition takes ${duration} ms`);
+  await page.waitForFunction(() => {
+    const arc = document.querySelector('.pedal.brake.pulled .bk-arc');
+    return arc && Number(getComputedStyle(arc).opacity) > 0.9;
+  }, null, {timeout: FRAMES_MS, polling: 'raf'});
+}
 // start a mode the way a player does: pick it on the menu, tap Drive, wait for the loading screen to go
 // (since 2026-12-01 Pursuit is one run with no heat picker: 'Speed Survival', 'Pursuit', 'Easy', 'Medium' and 'Extreme' all
 // take the Pursuit tile, which runs Medium's heat)
@@ -6106,7 +6122,7 @@ await group('phone', async (use) => {
     const slide = await scenario('slide', { start: async () => { await fire('.pedal.brake', 'pointerdown', 0, 0, 26); await fire('.pedal.brake', 'pointermove', 0, -40, 26); } });
     expect(slide.during.hb && slide.during.touchHb && !slide.during.touchBrake && slide.during.pulled && slide.during.hbSteps > 50, `slide: ${JSON.stringify(slide.during)}`);
     expect(slide.during.activeSteps > 20 && slide.during.maxA > 10, `slide: no drift started at ${slide.before.mph} mph ${JSON.stringify(slide)}`);
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.pedal.brake .bk-arc')).opacity) > 0.9, null, { timeout: 30000, polling: 100 }).catch(() => {}); const lit = await game(page, brakeEmblemInPage);
+    await waitForBrakeArc(page); const lit = await game(page, brakeEmblemInPage);
     expect(lit.pulled && lit.arcOn > 0.9, `the ring's red arc while pulled: ${JSON.stringify(lit)}`);
     // the readout, with the slide held (the game is paused where it stands; the HUD reads the drift as it is)
     await frames(page, 4);
@@ -6324,7 +6340,7 @@ await group('phone', async (use) => {
       }, { sel, type, dx, dy, id });
       const hb = () => game(page, () => ({ touch: window.__game.input.touch.handbrake, pulled: document.querySelector('.pedal.brake').classList.contains('pulled'), brake: window.__game.input.touch.brake }));
       await fire('.pedal.brake', 'pointerdown', 0, 0, 41); const tap = await hb(); await fire('.pedal.brake', 'pointerup', 0, 0, 41);
-      await fire('.pedal.brake', 'pointerdown', 0, 0, 42); await fire('.pedal.brake', 'pointermove', 0, -40, 42); const slide = await hb(); await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.pedal.brake .bk-arc')).opacity) > 0.9, null, { timeout: 30000, polling: 100 }).catch(() => {}); const emb = await game(page, brakeEmblemInPage);
+      await fire('.pedal.brake', 'pointerdown', 0, 0, 42); await fire('.pedal.brake', 'pointermove', 0, -40, 42); const slide = await hb(); await waitForBrakeArc(page); const emb = await game(page, brakeEmblemInPage);
       await page.screenshot({ path: path.join(OUT, 'phone-retro-handbrake-pulled.png') });
       await fire('.pedal.brake', 'pointerup', 0, -40, 42); const slideUp = await hb();
       const dom = await game(page, () => ({ round: !!document.querySelector('.hb-round, .hb-lever'), assists: !!document.querySelector('.hud-assists, .asw') }));
@@ -6564,68 +6580,81 @@ await group('phone', async (use) => {
   await check('sleeves under an overpass (High): the arms go dark with the cabin', async () => {
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     await page.setViewportSize({ width: 393, height: 852 });
-    const spot = await game(page, () => {
-      const g = window.__game, m = g.findMain('I-405 North'), sd = g.env.sunDir;
-      g.updateSettings({ ...g.settings, quality: 'high', driver: 'closer', presentation: 'm', character: '' });
-      g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit');
-      // where the arms (about 1 m over the road) see a Jeffrey Road deck's middle toward the sun (the name has more
-      // than one bridge; the one over this road is the one with a spot)
-      let best = null;
-      for (const o of g.net.overpasses.filter((x) => x.name === 'Jeffrey Road')) {
-        const vx = o.bx - o.ax, vz = o.bz - o.az, L = Math.hypot(vx, vz), nx = -vz / L, nz = vx / L;
-        for (let s = 0; s < m.len; s += 1) {
-          const a = m.at(s, 0);
-          if (Math.abs(a.x - (o.ax + o.bx) / 2) > 400 || Math.abs(a.z - (o.az + o.bz) / 2) > 400) continue;
-          const h = o.y - a.y - 1;
-          if (h < 3 || h > 20) continue;
-          const t = h / Math.max(0.05, sd.y), px = a.x + sd.x * t, pz = a.z + sd.z * t;
-          const along = ((px - o.ax) * vx + (pz - o.az) * vz) / (L * L), d = Math.abs((px - o.ax) * nx + (pz - o.az) * nz);
-          if (along > 0.05 && along < 0.95 && (!best || d < best.d)) best = { s, d, o };
+    try {
+      const spot = await game(page, () => {
+        const g = window.__game, m = g.findMain('I-405 North'), sd = g.env.sunDir;
+        g.updateSettings({ ...g.settings, quality: 'high', driver: 'closer', presentation: 'm', character: '' });
+        g.car.configure({ ...g.car.config, car: 'oc-hyper' }); g.setCam('cockpit');
+        // where the arms (about 1 m over the road) see a Jeffrey Road deck's middle toward the sun (the name has more
+        // than one bridge; the one over this road is the one with a spot)
+        let best = null;
+        for (const o of g.net.overpasses.filter((x) => x.name === 'Jeffrey Road')) {
+          const vx = o.bx - o.ax, vz = o.bz - o.az, L = Math.hypot(vx, vz), nx = -vz / L, nz = vx / L;
+          for (let s = 0; s < m.len; s += 1) {
+            const a = m.at(s, 0);
+            if (Math.abs(a.x - (o.ax + o.bx) / 2) > 400 || Math.abs(a.z - (o.az + o.bz) / 2) > 400) continue;
+            const h = o.y - a.y - 1;
+            if (h < 3 || h > 20) continue;
+            const t = h / Math.max(0.05, sd.y), px = a.x + sd.x * t, pz = a.z + sd.z * t;
+            const along = ((px - o.ax) * vx + (pz - o.az) * vz) / (L * L), d = Math.abs((px - o.ax) * nx + (pz - o.az) * nz);
+            if (along > 0.05 && along < 0.95 && (!best || d < best.d)) best = { s, d, o };
+          }
         }
+        return best && { name: best.o.name, s: best.s, d: +best.d.toFixed(1), w: best.o.w, sun: [sd.x, sd.y, sd.z].map((v) => +v.toFixed(2)) };
+      });
+      // During the switch the hidden camera passes set camBlend to 1 and suspend live frames.
+      await game(page, () => window.__game.warmIdle());
+      expect(!!spot, 'no spot under an overpass on the I-405 North');
+      const at = async (s, delta = 0) => {
+        await game(page, ([s, delta]) => {
+          const g = window.__game, m = g.findMain('I-405 North'), p = g.phys;
+          g.setPaused(false); g.placeCar(m, s, 1, 79.6); g.apLane = 1;
+          for (let i = 0; i < 600; i++) { const a = g.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6), b = g.terrain.update(p.x, p.z, 3); if (a === 0 && b === 0) break; }
+          g.setPaused(true); p.delta = delta;
+        }, [s, delta]);
+        await page.waitForFunction(() => window.__game.camBlend >= 1, null, { timeout: FRAMES_MS });
+        // Keep the same 12 live frames. Check progress every three on a busy software renderer.
+        const first = await game(page, () => window.__game.frames);
+        for (let n = 3; n <= 12; n += 3) await page.waitForFunction(t => window.__game.frames >= t, first + n, { timeout: FRAMES_MS });
+        return game(page, sleevesInPage);
+      };
+      // (since the seat camera came up and forward (2026-11-16) the wheel held straight shows the sleeves only as slivers
+      // at the frame's edges, about 0.6 % of it each, the left in the cabin's shade by the door in the open and under the
+      // deck alike (0.92); then both places are measured again at full lock, where they cover 10 % and 5.6 %: 0.73 and
+      // 0.70 there, and 1.0 and 1.0 with the deck test taken out of PlayerCar.updateSunShade, round 1's behaviour)
+      // (a sleeve the sun reaches in the open: its wrist's or elbow's visibility at least a half (sunShade: R knuckles,
+      // wrist, elbow, then the left's). One in the cabin's shade by the door in the open has only its fill share of the
+      // sun to lose under the deck, the sky's share staying: it is held to SHADED. Since the left elbow keeps inside the
+      // hypercar's door (car-shape armRoom, 2026-11-17) its sleeve shows 4.8 % of the frame held straight, in that shade
+      // (the sun 0 at its wrist and elbow): 0.90 under the deck after the phone group's earlier checks, 0.75 alone)
+      const lit = (o, side) => !!o.sun && Math.max(o.sun[side === 'L' ? 4 : 1], o.sun[side === 'L' ? 5 : 2]) >= 0.5;
+      const SHADED = 0.95;
+      let open = await at(spot.s - 150), under = await at(spot.s), lock = '';
+      if (!['L', 'R'].some((sd) => open[sd] && open[sd].px / open.frame >= SLAB && lit(open, sd))) {
+        lock = ` (straight: L ${pc((open.L?.px ?? 0) / open.frame)}, R ${pc((open.R?.px ?? 0) / open.frame)} of the frame, L ${open.L?.mean} to ${under.L?.mean}, R ${open.R?.mean} to ${under.R?.mean}; at full lock)`;
+        open = await at(spot.s - 150, 0.6); under = await at(spot.s, 0.6);
       }
-      return best && { name: best.o.name, s: best.s, d: +best.d.toFixed(1), w: best.o.w, sun: [sd.x, sd.y, sd.z].map((v) => +v.toFixed(2)) };
-    });
-    expect(!!spot, 'no spot under an overpass on the I-405 North');
-    const at = async (s, delta = 0) => {
-      await game(page, ([s, delta]) => {
-        const g = window.__game, m = g.findMain('I-405 North'), p = g.phys;
-        g.setPaused(false); g.placeCar(m, s, 1, 79.6); g.apLane = 1;
-        for (let i = 0; i < 600; i++) { const a = g.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6), b = g.terrain.update(p.x, p.z, 3); if (a === 0 && b === 0) break; }
-        g.setPaused(true); p.delta = delta;
-      }, [s, delta]);
-      await page.waitForFunction(() => window.__game.camBlend >= 1, null, { timeout: FRAMES_MS });
-      await frames(page, 12);
-      return game(page, sleevesInPage);
-    };
-    // (since the seat camera came up and forward (2026-11-16) the wheel held straight shows the sleeves only as slivers
-    // at the frame's edges, about 0.6 % of it each, the left in the cabin's shade by the door in the open and under the
-    // deck alike (0.92); then both places are measured again at full lock, where they cover 10 % and 5.6 %: 0.73 and
-    // 0.70 there, and 1.0 and 1.0 with the deck test taken out of PlayerCar.updateSunShade, round 1's behaviour)
-    // (a sleeve the sun reaches in the open: its wrist's or elbow's visibility at least a half (sunShade: R knuckles,
-    // wrist, elbow, then the left's). One in the cabin's shade by the door in the open has only its fill share of the
-    // sun to lose under the deck, the sky's share staying: it is held to SHADED. Since the left elbow keeps inside the
-    // hypercar's door (car-shape armRoom, 2026-11-17) its sleeve shows 4.8 % of the frame held straight, in that shade
-    // (the sun 0 at its wrist and elbow): 0.90 under the deck after the phone group's earlier checks, 0.75 alone)
-    const lit = (o, side) => !!o.sun && Math.max(o.sun[side === 'L' ? 4 : 1], o.sun[side === 'L' ? 5 : 2]) >= 0.5;
-    const SHADED = 0.95;
-    let open = await at(spot.s - 150), under = await at(spot.s), lock = '';
-    if (!['L', 'R'].some((sd) => open[sd] && open[sd].px / open.frame >= SLAB && lit(open, sd))) {
-      lock = ` (straight: L ${pc((open.L?.px ?? 0) / open.frame)}, R ${pc((open.R?.px ?? 0) / open.frame)} of the frame, L ${open.L?.mean} to ${under.L?.mean}, R ${open.R?.mean} to ${under.R?.mean}; at full lock)`;
-      open = await at(spot.s - 150, 0.6); under = await at(spot.s, 0.6);
-      await game(page, () => { window.__game.phys.delta = 0; });
+      const k = (a, b) => +(b / Math.max(1, a)).toFixed(2);
+      const cab = k(open.cabin, under.cabin), L = open.L && under.L ? k(open.L.mean, under.L.mean) : null, R = open.R && under.R ? k(open.R.mean, under.R.mean) : null;
+      const msg = `under ${spot.name} (s ${spot.s}, the deck's shadow ${spot.d} m off, sun ${spot.sun})${lock}: the cabin ${open.cabin} to ${under.cabin} (${cab}); L sleeve ${open.L?.mean} to ${under.L?.mean} (${L}); R sleeve ${open.R?.mean} to ${under.R?.mean} (${R}); sun at the arms ${open.sun?.join(',')} to ${under.sun?.join(',')}`;
+      expect(cab < 0.85, `the cabin didn't go dark under the deck: ${msg}`);
+      // (a sleeve under SLAB of the frame in the open is reported, not held to it)
+      const big = (o) => o && o.px / open.frame >= SLAB, msg2 = `${msg}; in the open L ${pc((open.L?.px ?? 0) / open.frame)} of the frame, R ${pc((open.R?.px ?? 0) / open.frame)}`;
+      const held = (r, sd) => !big(open[sd]) || r < (lit(open, sd) ? 0.88 : SHADED);
+      expect(L !== null && R !== null && held(L, 'L') && held(R, 'R') && ((big(open.L) && lit(open, 'L')) || (big(open.R) && lit(open, 'R'))), `the sleeves stayed lit under the deck: ${msg2}`);
+      return msg2;
+    } finally {
+      // The following wheel budget is for the phone mesh, even if a High capture failed.
+      await game(page, () => {
+        const g = window.__game;
+        g.phys.delta = 0; g.setPaused(false);
+        g.updateSettings({ ...g.settings, quality: 'low' });
+        g.car.configure({ ...g.car.config, car: 'rossini-gt' }); g.setCam('chase');
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await game(page, () => window.__game.warmIdle());
+      await frames(page, 2);
     }
-    await game(page, () => { const g = window.__game; g.setPaused(false); g.updateSettings({ ...g.settings, quality: 'low' }); g.car.configure({ ...g.car.config, car: 'rossini-gt' }); g.setCam('chase'); });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await frames(page, 2);
-    const k = (a, b) => +(b / Math.max(1, a)).toFixed(2);
-    const cab = k(open.cabin, under.cabin), L = open.L && under.L ? k(open.L.mean, under.L.mean) : null, R = open.R && under.R ? k(open.R.mean, under.R.mean) : null;
-    const msg = `under ${spot.name} (s ${spot.s}, the deck's shadow ${spot.d} m off, sun ${spot.sun})${lock}: the cabin ${open.cabin} to ${under.cabin} (${cab}); L sleeve ${open.L?.mean} to ${under.L?.mean} (${L}); R sleeve ${open.R?.mean} to ${under.R?.mean} (${R}); sun at the arms ${open.sun?.join(',')} to ${under.sun?.join(',')}`;
-    expect(cab < 0.85, `the cabin didn't go dark under the deck: ${msg}`);
-    // (a sleeve under SLAB of the frame in the open is reported, not held to it)
-    const big = (o) => o && o.px / open.frame >= SLAB, msg2 = `${msg}; in the open L ${pc((open.L?.px ?? 0) / open.frame)} of the frame, R ${pc((open.R?.px ?? 0) / open.frame)}`;
-    const held = (r, sd) => !big(open[sd]) || r < (lit(open, sd) ? 0.88 : SHADED);
-    expect(L !== null && R !== null && held(L, 'L') && held(R, 'R') && ((big(open.L) && lit(open, 'L')) || (big(open.R) && lit(open, 'R'))), `the sleeves stayed lit under the deck: ${msg2}`);
-    return msg2;
   });
   // the luxury sport steering wheel (owner, 2026-11-09: "looks all fresh ... with the button widgets attached";
   // 2026-11-16: "I just want the hypercar and Chad car to only have it and the other cars have default sports steering

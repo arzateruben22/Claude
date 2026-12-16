@@ -42,6 +42,8 @@ const BAR_Z = -0.1;                  // the light bar's place along the patrol c
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
 
 const A = IDM.accel, B = IDM.comfort;
+interface TrafficWindow { path: Path; start: number; end: number; count: number }
+const byStation = (a: TrafficCar, b: TrafficCar) => a.s - b.s;
 
 export class Traffic {
   readonly group = new THREE.Group();
@@ -56,6 +58,14 @@ export class Traffic {
     // All classes share the paint and glass.
     for (const m of [this.meshes[0].body.material, this.meshes[0].glass.material]) if (!Array.isArray(m)) out.add(m);
   }
+  // The capacity of each class includes all possible cars. Only a prefix
+  // of each attribute changes. Keep the range records even after three
+  // clears its upload list, including across frames with no cars in a class.
+  private readonly uploads: { mesh: THREE.InstancedMesh; attr: THREE.BufferAttribute; range: { start: number; count: number } }[] = [];
+  private readonly counts = new Uint32Array(this.classes.length);
+  private readonly queues = new WeakMap<Path, TrafficCar[]>();
+  private readonly active: TrafficCar[][] = [];
+  private readonly options: number[] = [];
   private r = rng(91);
   private nextId = 1;
   level: TrafficLevel = { perKmLane: 5, bold: 0 };
@@ -129,6 +139,11 @@ export class Traffic {
     }
     this.barY = (roof > 0 ? roof : this.classes[0].height) - 0.015;
     this.group.name = 'traffic';
+    for (const mesh of this.group.children as THREE.InstancedMesh[]) {
+      for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+        if (attr) this.uploads.push({ mesh, attr, range: { start: 0, count: 0 } });
+      }
+    }
   }
   // Pursuit's intro (pursuitIntro.ts): a patrol car that is only drawn (never stepped, never in `cars`, so the run's
   // traffic and its random numbers are untouched), the seconds every car is drawn back along its road (`rewind`: the
@@ -197,7 +212,7 @@ export class Traffic {
   // path through it projected) and ran at every simulation step, 120 times a second, a few ms a frame and the largest
   // share of the frame's garbage after three's own; the top-up spawns at random inside these stretches, so 20 m of
   // staleness changes nothing it decides
-  private win: Map<Path, [number, number]> | null = null;
+  private win: Map<Path, TrafficWindow> | null = null;
   private winAt = { x: 0, z: 0, r: 0 };
   private windows(px: number, pz: number) {
     const w = this.winAt;
@@ -206,13 +221,14 @@ export class Traffic {
     return (this.win = this.search(px, pz));
   }
   private search(px: number, pz: number) {
-    const R = this.viewAhead, out = new Map<Path, [number, number]>();
+    const R = this.viewAhead, out = new Map<Path, TrafficWindow>();
     for (const h of this.net.near(px, pz, R)) {
       if (!h.path.main) continue;
       const w = Math.sqrt(Math.max(0, R * R - h.dist * h.dist));
       const a = clamp(h.s - w, 0, h.path.len), b = clamp(h.s + w, 0, h.path.len);
       const cur = out.get(h.path);
-      out.set(h.path, cur ? [Math.min(cur[0], a), Math.max(cur[1], b)] : [a, b]);
+      if (cur) { cur.start = Math.min(cur.start, a); cur.end = Math.max(cur.end, b); }
+      else out.set(h.path, { path: h.path, start: a, end: b, count: 0 });
     }
     return out;
   }
@@ -225,11 +241,13 @@ export class Traffic {
   private topUp(player: PlayerView, initial: boolean) {
     const per = this.level.perKmLane * this.scale;
     if (per <= 0) return;
-    const counts = new Map<Path, number>();
-    for (const c of this.cars) counts.set(c.path, (counts.get(c.path) ?? 0) + 1);
-    for (const [p, [a, b]] of this.windows(player.x, player.z)) {
+    const windows = this.windows(player.x, player.z);
+    for (const w of windows.values()) w.count = 0;
+    for (const c of this.cars) { const w = windows.get(c.path); if (w) w.count++; }
+    for (const w of windows.values()) {
+      const p = w.path, a = w.start, b = w.end;
       const want = Math.round(per * p.lanes * (b - a) / 1000);
-      let have = counts.get(p) ?? 0, guard = 0;
+      let have = w.count, guard = 0;
       while (have < want && guard++ < (initial ? want * 3 : 3)) {
         const s = a + this.r() * (b - a);
         if (this.spawn(p, s, player, initial)) have++;
@@ -271,8 +289,8 @@ export class Traffic {
   }
 
   // AI at the physics rate. Returns cars you just passed.
-  step(dt: number, player: PlayerView, time: number): PassEvent[] {
-    const passes: PassEvent[] = [];
+  step(dt: number, player: PlayerView, time: number, passes: PassEvent[] = []): PassEvent[] {
+    passes.length = 0;
     this.topUp(player, false);
     const R = this.viewAhead * 1.25;
     // off the end of a freeway: on into the next one if it carries on, otherwise gone
@@ -299,15 +317,27 @@ export class Traffic {
       c.path = pp; c.s = c.ps = pr.s; c.d = c.pd = pr.d;
       c.lane = c.from = c.to = clamp(pp.laneOf(pr.d), 0, pp.lanes - 1); c.t = -1; c.sig = 0;
     }
-    this.cars = this.cars.filter((c) => c.v >= 0 && Math.hypot(c.x - player.x, c.z - player.z) < R);
+    // Stable in-place compaction. Preserve first-seen carriageway order
+    // each tick: it decides which driver uses the next seeded random number.
+    let kept = 0;
+    const active = this.active;
+    for (const list of active) list.length = 0;
+    active.length = 0;
+    for (const c of this.cars) {
+      if (!(c.v >= 0 && Math.hypot(c.x - player.x, c.z - player.z) < R)) continue;
+      this.cars[kept++] = c;
+      let list = this.queues.get(c.path);
+      if (!list) { list = []; this.queues.set(c.path, list); }
+      if (!list.length) active.push(list);
+      list.push(c);
+    }
+    this.cars.length = kept;
     this.gatherCops();
-    // each carriageway is its own queue
-    const byPath = new Map<Path, TrafficCar[]>();
-    for (const c of this.cars) { let a = byPath.get(c.path); if (!a) byPath.set(c.path, (a = [])); a.push(c); }
     const pOn = player.path;
     const pLane = pOn.laneOf(player.d);
-    for (const [path, list] of byPath) {
-      list.sort((a, b) => a.s - b.s);
+    for (const list of active) {
+      const path = list[0].path;
+      list.sort(byStation);
       const playerHere = path === pOn && player.d > path.paveL - 1 && player.d < path.paveR + 1;
       for (let i = 0; i < list.length; i++) {
         const c = list[i], cl = this.classes[c.cls];
@@ -401,7 +431,7 @@ export class Traffic {
           if (c.decide <= 0 || (behind && c.decide < 1.5 && c.lane < path.lanes - 1)) {
             c.decide = (c.bold ? 1.5 : 3) + this.r() * (c.bold ? 3 : 6);
             const slow = gap < 70 && vl < c.v0 - 2;
-            const options: number[] = [];
+            const options = this.options; options.length = 0;
             if (behind && !c.bold && this.r() < 0.7) options.push(c.lane + 1);
             if (slow) options.push(c.lane - 1, c.lane + 1);
             else if (this.r() < (c.bold ? 0.35 : 0.12)) options.push(c.lane + (this.r() < 0.5 ? -1 : 1));
@@ -566,7 +596,7 @@ export class Traffic {
   // near: a point in the scene (your car); the cars within nearR of it go first in each class (see nearCount)
   private readonly forward = new THREE.Vector3();
   render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60, eye?:THREE.Camera) {
-    const counts = this.meshes.map(() => 0);
+    const counts = this.counts.fill(0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
     let nb = 0;
     const order = this.order; order.length = 0;
@@ -608,11 +638,13 @@ export class Traffic {
       m.body.setColorAt(i, c.color);
       const brake = c.acc < -0.9 || c.stopT > 0 ? this.brakeLevel : 1;
       m.tail.instanceColor!.setXYZ(i, brake, brake, brake);
-      cl.wheels.forEach(([x, y, z], w) => {
-        this.wq.setFromAxisAngle(X_AXIS, -c.spin);
-        this.w4.compose(V.set(x, y, z), this.wq, S.set(1, cl.wheelR, cl.wheelR));
+      this.wq.setFromAxisAngle(X_AXIS, -c.spin);
+      S.set(1, cl.wheelR, cl.wheelR);
+      for (let w = 0; w < cl.wheels.length; w++) {
+        const hub = cl.wheels[w];
+        this.w4.compose(V.set(hub[0], hub[1], hub[2]), this.wq, S);
         m.wheels.setMatrixAt(i * cl.wheels.length + w, this.w4.premultiply(this.m4));
-      });
+      }
       if (c.cop && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
         const y = this.barY;
@@ -629,16 +661,19 @@ export class Traffic {
         m.blink.setMatrixAt(i * 2 + k, this.w4.premultiply(this.m4));
       }
     }
-    for (const im of [this.bars.red, this.bars.blue, this.bars.foot, this.bars.core]) { im.count = nb; im.instanceMatrix.needsUpdate = true; }
-    this.meshes.forEach((m, k) => {
-      const n = counts[k], cl = this.classes[k];
+    this.bars.red.count = this.bars.blue.count = this.bars.foot.count = this.bars.core.count = nb;
+    for (let k = 0; k < this.meshes.length; k++) {
+      const m = this.meshes[k], n = counts[k], cl = this.classes[k];
       m.body.count = m.glass.count = m.tail.count = m.head.count = n;
       if (m.trim) m.trim.count = n;
       m.wheels.count = n * cl.wheels.length; m.blink.count = n * 2;
-      for (const im of [m.body, m.glass, m.tail, m.head, m.wheels, m.blink, m.trim]) if (im) im.instanceMatrix.needsUpdate = true;
-      if (m.body.instanceColor) m.body.instanceColor.needsUpdate = true;
-      if (m.tail.instanceColor) m.tail.instanceColor.needsUpdate = true;
-    });
+    }
+    for (const { mesh, attr, range } of this.uploads) {
+      if (!mesh.count) continue;
+      range.count = mesh.count * attr.itemSize;
+      attr.updateRanges[0] = range;
+      attr.needsUpdate = true;
+    }
   }
 }
 const AT = { x: 0, y: 0, z: 0, h: 0 }, AT2 = { x: 0, y: 0, z: 0, h: 0 }, PR = { s: 0, d: 0 };

@@ -12,6 +12,7 @@
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
 import * as THREE from 'three';
+import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../engine/venue-targets';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -107,11 +108,8 @@ export class Look {
   private releasePasses() {
     // Three r160's composer only owns the ping-pong buffers. The passes own their intermediate targets.
     if (this.composer) {
-      for (const pass of this.composer.passes) pass.dispose();
-      // The r160 pass disposers omit these shader materials.
-      this.gtao?.gtaoMaterial.dispose(); this.gtao?.blendMaterial.dispose();
-      this.bloom?.materialHighPassFilter.dispose();
-      this.composer.dispose(); this.composer = null;
+      releaseVenueComposer(this.composer, this.gtao, this.bloom);
+      this.composer = null;
       this.bloom = null; this.gtao = null; this.grade = null;
     }
     if (this.mirror) { this.scene.remove(this.mirror.mesh); this.mirror.dispose(); this.mirror = null; }
@@ -155,6 +153,7 @@ export class Look {
         const g = new GTAOPass(this.scene, this.camera, size.x, size.y);
         // Ambient occlusion reads the normal pass's depth texture. Both filters draw fullscreen.
         g.gtaoRenderTarget.depthBuffer = g.pdRenderTarget.depthBuffer = false;
+        if (pr > 1) compactVenueAO(g, r);
         // strong in the yard's contact areas: under the tables and benches, round the planters' and the Shed's feet,
         // between the chairs, under the canopies (nearly two metres' reach, weighted to what's close, the occluders
         // taken as thick, no fall-off with distance along a sample's path, the result raised to 2.2: three's
@@ -168,6 +167,7 @@ export class Look {
       }
       if (P.bloom) {
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        if (pr > 1) shareFirstBloom(this.bloom);
         this.bloom.renderTargetBright.depthBuffer = false;
         for (const target of [...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) target.depthBuffer = false;
         // Ultra: what goes into the glow is capped, keeping its hue (a bulb's emissive is many times white, and blurred through the

@@ -28,7 +28,8 @@ export function paintLoadScreen(reduced: boolean, ultra: boolean) {
 
 /** a build step: the bar to frac (0 to 1), the step's words, the percent */
 export function loadStep(frac: number, text: string) {
-  const pct = Math.round((base + (1 - base) * Math.max(0, Math.min(1, frac))) * 100);
+  // Even a title that handed over at 95% must leave the last percent for a rendered frame.
+  const pct = frac >= 1 ? 100 : Math.min(99, Math.round((base + (1 - base) * Math.max(0, frac)) * 100));
   const fill = document.querySelector<HTMLElement>('#bar i'), st = document.getElementById('status'), pc = document.getElementById('pct');
   if (fill) { const jump = first && base > 0; if (reducedNow || jump) fill.style.transition = 'none'; fill.style.width = `${pct}%`; if (jump && !reducedNow) { void fill.offsetWidth; fill.style.transition = ''; } }
   first = false;

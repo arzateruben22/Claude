@@ -83,9 +83,17 @@ export class ReflectionProbe {
 
   /** a whole cycle now (the warm-up, a placement, a proof frame): six faces and the filter in this call */
   flush(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, psi: number, o: ProbeView) {
+    const steps = this.flushSteps(r, scene, at, psi, o);
+    while (!steps.next().done) { /* synchronous placement */ }
+  }
+
+  *flushSteps(r: THREE.WebGLRenderer, scene: THREE.Scene, at: THREE.Vector3, psi: number, o: ProbeView) {
     this.step = 0;
-    const zero = new THREE.Vector3();
-    for (let k = 0; k <= FACES; k++) this.doStep(r, scene, at, zero, psi, { ...o, every: 1 });
+    const zero = new THREE.Vector3(), view = { ...o, every: 1 };
+    for (let k = 0; k <= FACES; k++) {
+      this.doStep(r, scene, at, zero, psi, view);
+      if (k < FACES) yield;
+    }
     this.wait = 0; this.frameCalls = 0; this.frameTris = 0;     // (not a frame's step: the frame's counts leave it out)
   }
 

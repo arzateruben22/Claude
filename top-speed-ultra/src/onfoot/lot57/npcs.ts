@@ -227,6 +227,7 @@ export interface CrowdCtx {
 }
 
 export class Crowd {
+  visits?: import('../engine/guest-visits').GuestVisits<Npc>;
   npcs: Npc[] = []; groups: Group[] = []; staff: Npc[] = []; crew: Npc[] = []; walkers: Npc[] = [];
   readonly root = new THREE.Group();
   view: PeopleView;
@@ -849,6 +850,12 @@ export class Crowd {
       else if (n.mode === 'crew') this.stepCrew(n, dt, player);
       else if (n.route) this.stepRoute(n, dt, player);
       else if (n.mode === 'seat') this.stepSeat(n, dt);
+      else if (this.visits?.visitor === n && n.group?.you === null) {
+        // Keep the original circle slot reserved for their return.
+        const clip = this.visits.walking(n) ? 'walk' : 'talk';
+        if (n.anim !== clip) this.setAnim(n, clip);
+        if (this.ctx) n.y = this.ctx.height(n.x, n.z);
+      }
       else {
         // walking to a slot (little side-steps), stepping aside for you; staff along their counter
         const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz);
