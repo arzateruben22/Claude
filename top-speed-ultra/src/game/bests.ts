@@ -101,7 +101,7 @@ export class DriftTracker {
 }
 
 // ---------------------------------------------------------------------------------------------- on this device
-export interface BestEntry { v: number; when: number; car: string; road: string; run: 'free' | 'survival' }
+export interface BestEntry { v: number; when: number; car: string; wrap?: string; road: string; run: 'free' | 'survival' }
 // the store: Fastest Minute lists per board and difficulty, and Free Drive's Best drift list per board
 interface Store { v: 2; minute: Partial<Record<Board, Partial<Record<Difficulty, BestEntry[]>>>>; drift: Partial<Record<Board, BestEntry[]>> }
 const KEY = 'tsu.bests.v2', OLD_KEY = 'tsu.bests.v1';

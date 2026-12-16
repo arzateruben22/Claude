@@ -1,0 +1,164 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Game } from '../game/Game';
+import type { Settings } from '../game/settings';
+import { paintForEdition, type CarDef } from '../game/cars';
+import { board } from '../game/records';
+import { equippedPaint } from '../store/locker';
+import { onUltra, ultraSnapshot } from './bridge';
+import { showcaseChannel } from './channel';
+import { carFor, cardHost, collection, groups, loadCard, names, publish, revoke, reward, runLabel, styles, wrapLabel, type Card, type StyleEntry } from './showcase';
+import './showcase.css';
+
+function Inventory({ card }: { card: Card }) {
+  return <div className="sc-collection">
+    {groups.map(group => {
+      const ids = card[group];
+      const title = <><b>{ids.length}</b>{names[group]}</>;
+      if (!ids.length) return <div className="sc-empty" key={group}>{title}</div>;
+      return <details key={group}>
+        <summary>{title}</summary>
+        <ul>{ids.map(id => {
+          const item = group === 'cars' ? carFor(id) : reward(id);
+          return <li key={id}>{item && 'hex' in item && <i style={{ background: item.hex }} />}{item?.name}</li>;
+        })}</ul>
+      </details>;
+    })}
+  </div>;
+}
+
+// A visitor never sees the signed-in person's local car or inventory, even on an expired link.
+function Visitor({ token }: { token: string }) {
+  const [card, set] = useState<Card>();
+  const [error, fail] = useState(false);
+  useEffect(() => {
+    let active = true;
+    loadCard(token).then(c => { if (active) set(c); }, () => { if (active) fail(true); });
+    return () => { active = false; };
+  }, [token]);
+  return <>
+    <div className="sc-cover">
+      <small>OC Ultra / Shared collection</small>
+      <h2>{card ? carFor(card.cars[0])?.name || 'Showcase' : 'Showcase'}</h2>
+      {card && <p>Shared garage snapshot · {card.cars.length} cars</p>}
+    </div>
+    {card ? <Inventory card={card}/> : <p role="status">{error ? 'This link is unavailable. It may have been revoked or you may be offline.' : 'Opening the card…'}</p>}
+  </>;
+}
+
+function Links({ car, wrap, connected }: { car: string; wrap: string; connected: boolean }) {
+  const [link, show] = useState('');
+  const [busy, wait] = useState(false);
+  const [note, say] = useState('');
+  const [ask, confirm] = useState(false);
+  async function act(remove: boolean) {
+    if (busy) return;
+    wait(true); say('');
+    try {
+      if (remove) { await revoke(); show(''); say('The previous link no longer works.'); }
+      else {
+        const {url,card} = await publish(car, wrap);
+        show(url);
+        say('Shared from your cloud save · ' + groups.map(k => card[k].length + ' ' + names[k].toLowerCase()).join(' · '));
+      }
+      confirm(false);
+    } catch { say(remove ? 'Could not confirm revocation. Try again.' : 'Could not confirm publication. Sync your save or choose the starter car.'); }
+    finally { wait(false); }
+  }
+  if (!connected) return <p className="sc-local">Private preview · Sign in on a connected build to share or revoke a link.</p>;
+  return <div className="sc-links">
+    {link && <><input aria-label="Public card link" readOnly value={link} onFocus={e=>e.currentTarget.select()} />
+      <button onClick={async () => {
+        try { await navigator.clipboard.writeText(link); say('Link copied.'); }
+        catch { say('Select the link to copy it.'); }
+      }}>Copy link</button></>}
+    {!cardHost ? <p>Public links need a configured game address.</p> : ask ? <>
+      <p>Anyone with the link can see a snapshot of the cars, wraps, outfits and badges saved in your account. Your name and balances stay private. A new link replaces the old one.</p>
+      <button disabled={busy} onClick={()=>void act(false)}>Create public link</button>
+      <button disabled={busy} onClick={()=>confirm(false)}>Cancel</button>
+    </> : <button disabled={busy || !car} onClick={()=>confirm(true)}>{link ? 'Replace link' : 'Share by link'}</button>}
+    <button disabled={busy} onClick={()=>void act(true)}>Revoke link</button>
+    {note && <p role="status">{note}</p>}
+  </div>;
+}
+
+function Rankings({ connected }: { connected: boolean }) {
+  const [rows, set] = useState<StyleEntry[]>();
+  const [busy, wait] = useState(false);
+  const [error, fail] = useState(false);
+  const runs = board('survival');
+  return <section className="sc-ranks">
+    <h3>Pursuit · This device</h3>
+    {runs.length ? <ol>{runs.map((r,i)=><li key={r.when + ':' + i}><span>{runLabel(r)}</span><b>{r.score.toLocaleString()} pts</b></li>)}</ol>
+      : <p>Finish a ranked Pursuit run to see the car and wrap you used.</p>}
+    {connected && <>
+      <h3>Shared collections</h3>
+      <p>Ranked by the number of cosmetics in each shared collection. Driving scores stay on this device.</p>
+      <button disabled={busy} onClick={async () => {
+        wait(true); fail(false);
+        try { set(await styles()); } catch { fail(true); } finally { wait(false); }
+      }}>{busy ? 'Loading…' : 'Load style board'}</button>
+      {error && <p role="status">Could not load the style board.</p>}
+      {rows && (rows.length ? <ol>{rows.map((r,i)=><li key={i}><span>{carFor(r.car)?.name} · {wrapLabel(r.wrap)}</span><b>{r.score} items</b></li>)}</ol> : <p>No shared collections yet.</p>)}
+    </>}
+  </section>;
+}
+
+// Use the game's single showroom renderer. Browsing a car never selects it for driving.
+function Stage({ game, car, settings, wrap }: { game: Game; car: CarDef; settings: Settings; wrap: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const cv = canvas.current!;
+    cv.width = Math.min(960, Math.round(Math.max(320,cv.clientWidth) * Math.min(2, devicePixelRatio || 1)));
+    cv.height = Math.round(cv.width * 9/16);
+    const paint = paintForEdition(car, settings.paints, game.hypercarEdition);
+    const show = {car:car.id,paint,look:equippedPaint(car.id)};
+    game.seedStage(cv, show);
+    game.openReveal(cv, false, show);
+    return () => game.closeReveal();
+  }, [game, car, settings.paints, wrap]);
+  return <figure>
+    <canvas ref={canvas} role="img" aria-label={car.name + ' in the showroom'}/>
+    <figcaption><strong>{car.name}</strong><span>{wrapLabel(wrap)}</span></figcaption>
+  </figure>;
+}
+
+function Private({ game, settings, connected }: { game: Game; settings: Settings; connected: boolean }) {
+  const [tab, go] = useState('Card');
+  const [pick, select] = useState('');
+  const s = ultraSnapshot(), p = game.profile.p;
+  const card = collection(p.vehicles,s.owned);
+  const car = carFor([pick,p.car,card.cars[0]].find(id=>card.cars.includes(id)) || '');
+  const wrap = card.wraps.includes(s.equipped?.paint) ? s.equipped.paint : '';
+  return <>
+    <header><small>OC Ultra / {connected ? 'My account' : 'This device'}</small><h2>Showcase</h2></header>
+    <nav aria-label="Showcase">{['Card','Showroom','Boards'].map(label=>
+      <button type="button" key={label} aria-pressed={tab===label} onClick={()=>go(label)}>{label}</button>)}</nav>
+    {tab !== 'Boards' && car && <Stage {...{game,car,settings,wrap}} />}
+    {tab === 'Showroom' && <>
+      <div className="sc-cars">{card.cars.map(id => <button key={id} aria-pressed={car?.id===id} onClick={()=>select(id)}>{carFor(id)?.name}</button>)}</div>
+      {car && <button onClick={()=>game.playReveal('reveal')}>Replay reveal</button>}
+      <p>Choose a car to feature on your card. Your driving selection stays the same.</p>
+    </>}
+    {tab === 'Card' && <section>
+      <Inventory card={card}/>
+      <Links car={car?.id||''} wrap={wrap} connected={connected}/>
+    </section>}
+    {tab === 'Boards' && <Rankings connected={connected}/>}
+  </>;
+}
+
+export function Showcase({ game, settings, token, back }: { game:Game; settings:Settings; token:string; back:()=>void }) {
+  const [, update] = useState(0);
+  useEffect(() => {
+    const sync = () => update(n=>n+1);
+    const off = onUltra(sync);
+    addEventListener('ocu:cloud',sync);
+    return () => { off(); removeEventListener('ocu:cloud',sync); };
+  }, []);
+  const channel = showcaseChannel(), connected = !!channel?.connected();
+  return <section className="oc-showcase" aria-label="Showcase">
+    {token ? <Visitor key={token + !!channel} token={token}/> :
+      <Private key={(ultraSnapshot().account || '') + connected} game={game} settings={settings} connected={connected}/>}
+    <button className="sc-back" onClick={back}>{token ? 'Open game' : 'Back to profile'}</button>
+  </section>;
+}

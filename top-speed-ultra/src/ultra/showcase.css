@@ -1,0 +1,63 @@
+.sc-launch { min-height:44px; }
+.oc-showcase {
+  --sc-light:#f6fbff;
+  --sc-dim:#b8cadc;
+  --sc-rule:#394456;
+  color:var(--sc-light);
+  display:grid;
+  gap:12px;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+  container-type:inline-size;
+}
+.oc-showcase :is(header,.sc-cover) { position:relative; margin:0; text-align:left; }
+.oc-showcase small { color:var(--cyan); font:600 11px/1.4 var(--f-mono); letter-spacing:.14em; text-transform:uppercase; }
+.oc-showcase h2 { margin:2px 0 0; text-align:left; font-size:clamp(30px,6vw,44px); line-height:1; }
+.oc-showcase h3 { margin:12px 0; font-size:19px; color:var(--sc-light); }
+.oc-showcase p { color:var(--sc-dim); margin:10px 0 0; font:500 14px/1.45 var(--f-ui); }
+.oc-showcase nav { display:grid; grid-template-columns:1fr 1.24fr 1fr; gap:4px; }
+.oc-showcase button,.oc-showcase input {
+  min-height:44px; color:var(--sc-light); background:#0c1421;
+  border:1px solid var(--sc-rule); border-radius:5px; padding:6px 10px;
+  font:600 14px/1.2 var(--f-ui);
+}
+.oc-showcase button:not(:disabled) { cursor:pointer; }
+.oc-showcase button:is([aria-pressed=true],:hover) { background:#18344b; border-color:var(--cyan); color:#fff; }
+.oc-showcase button:disabled { opacity:.7; }
+.oc-showcase :is(summary,button,input):focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+.oc-showcase figure { margin:0; position:relative; border-radius:7px; background:#020409; overflow:hidden; border:1px solid var(--sc-rule); }
+.oc-showcase canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; }
+.oc-showcase figcaption { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; padding:8px 13px 14px; }
+.oc-showcase figcaption strong { flex:auto; font:italic 650 22px/1.2 var(--f-ui); }
+.oc-showcase figcaption span { color:var(--sc-dim); font-size:13px; }
+.oc-showcase figcaption::before { content:''; width:19px; height:14px; transform:skew(-24deg); background:linear-gradient(to right,var(--cyan) 40%,transparent 40% 60%,var(--cyan) 60%); }
+.sc-collection { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; align-items:start; }
+.sc-collection :is(details,.sc-empty) { border:1px solid var(--sc-rule); border-radius:5px; background:#101b2a; }
+.sc-collection :is(.sc-empty,summary) { min-height:48px; display:flex; align-items:center; gap:8px; padding:6px 10px; font:600 14px/1 var(--f-ui); }
+.sc-collection .sc-empty { background:#090f19; color:var(--sc-dim); }
+.sc-collection b { color:var(--cyan); font:600 20px/1 var(--f-mono); }
+.sc-collection summary { cursor:pointer; list-style:none; }
+.sc-collection summary::-webkit-details-marker { display:none; }
+.sc-collection summary::after { content:'+'; margin-left:auto; }
+.sc-collection details[open] summary::after { content:'−'; }
+.sc-collection ul { display:grid; gap:8px; margin:0; padding:0 12px 12px; list-style:none; }
+.sc-collection li { display:flex; align-items:center; gap:6px; font:500 13px/1.35 var(--f-ui); overflow-wrap:anywhere; }
+.sc-collection i { width:10px; height:10px; border-radius:50%; flex:none; border:1px solid #adb9ce; }
+.sc-cars,.sc-links { display:flex; flex-wrap:wrap; gap:6px; }
+.sc-cars button { flex:auto; }
+.sc-links { margin-top:10px; }
+.sc-links input { width:100%; }
+.sc-links p { width:100%; }
+.sc-links button { flex:auto; }
+.sc-cover { padding:32px 16px; border-top:2px solid var(--cyan); background:linear-gradient(115deg,#061326 50%,#123d62 50.3%,#0a1626 80%); }
+.sc-ranks ol { padding:0; counter-reset:rank; list-style:none; }
+.sc-ranks li { display:grid; align-items:center; grid-template-columns:24px minmax(0,1fr) auto; gap:8px; padding:10px 0; border-bottom:1px solid var(--sc-rule); font-size:14px; }
+.sc-ranks li::before { counter-increment:rank; content:counter(rank,decimal-leading-zero); color:var(--cyan); font-family:var(--f-mono); }
+.sc-ranks p { margin-bottom:10px; }
+.board li .sc-run,.bests-list li .sc-run { display:block; font-size:12px; color:var(--cyan); white-space:normal; overflow-wrap:anywhere; }
+.panel.bests .board li span:has(.sc-run) { white-space:normal; }
+@container (min-width:560px) {
+  .sc-collection { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .oc-showcase figure { text-align:center; }
+  .oc-showcase canvas { width:min(100%,490px); margin:auto; }
+}
