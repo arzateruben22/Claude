@@ -225,6 +225,22 @@ async function frames(page, n, timeout = FRAMES_MS) {
   const f0 = await game(page, () => window.__game.frames);
   await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout });
 }
+// An 80 ms CSS transition needs a compositor tick. On a software renderer a
+// round trip can outlast the old polling loop before the arc's first paint.
+// Enforce the CSS response time independently and surface any missing paint.
+async function waitForBrakeArc(page) {
+  const duration = await game(page, () => {
+    const arc = document.querySelector('.pedal.brake.pulled .bk-arc');
+    if (!arc) throw Error('No handbrake arc on the pulled pedal');
+    const t = getComputedStyle(arc).transitionDuration;
+    return parseFloat(t) * (t.endsWith('ms') ? 1 : 1000);
+  });
+  expect(duration >= 0 && duration <= 80, `handbrake transition takes ${duration} ms`);
+  await page.waitForFunction(() => {
+    const arc = document.querySelector('.pedal.brake.pulled .bk-arc');
+    return arc && Number(getComputedStyle(arc).opacity) > 0.9;
+  }, null, {timeout: FRAMES_MS, polling: 'raf'});
+}
 // start a mode the way a player does: pick it on the menu, tap Drive, wait for the loading screen to go
 // (since 2026-12-01 Pursuit is one run with no heat picker: 'Speed Survival', 'Pursuit', 'Easy', 'Medium' and 'Extreme' all
 // take the Pursuit tile, which runs Medium's heat)
@@ -6106,7 +6122,7 @@ await group('phone', async (use) => {
     const slide = await scenario('slide', { start: async () => { await fire('.pedal.brake', 'pointerdown', 0, 0, 26); await fire('.pedal.brake', 'pointermove', 0, -40, 26); } });
     expect(slide.during.hb && slide.during.touchHb && !slide.during.touchBrake && slide.during.pulled && slide.during.hbSteps > 50, `slide: ${JSON.stringify(slide.during)}`);
     expect(slide.during.activeSteps > 20 && slide.during.maxA > 10, `slide: no drift started at ${slide.before.mph} mph ${JSON.stringify(slide)}`);
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.pedal.brake .bk-arc')).opacity) > 0.9, null, { timeout: 30000, polling: 100 }).catch(() => {}); const lit = await game(page, brakeEmblemInPage);
+    await waitForBrakeArc(page); const lit = await game(page, brakeEmblemInPage);
     expect(lit.pulled && lit.arcOn > 0.9, `the ring's red arc while pulled: ${JSON.stringify(lit)}`);
     // the readout, with the slide held (the game is paused where it stands; the HUD reads the drift as it is)
     await frames(page, 4);
@@ -6324,7 +6340,7 @@ await group('phone', async (use) => {
       }, { sel, type, dx, dy, id });
       const hb = () => game(page, () => ({ touch: window.__game.input.touch.handbrake, pulled: document.querySelector('.pedal.brake').classList.contains('pulled'), brake: window.__game.input.touch.brake }));
       await fire('.pedal.brake', 'pointerdown', 0, 0, 41); const tap = await hb(); await fire('.pedal.brake', 'pointerup', 0, 0, 41);
-      await fire('.pedal.brake', 'pointerdown', 0, 0, 42); await fire('.pedal.brake', 'pointermove', 0, -40, 42); const slide = await hb(); await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.pedal.brake .bk-arc')).opacity) > 0.9, null, { timeout: 30000, polling: 100 }).catch(() => {}); const emb = await game(page, brakeEmblemInPage);
+      await fire('.pedal.brake', 'pointerdown', 0, 0, 42); await fire('.pedal.brake', 'pointermove', 0, -40, 42); const slide = await hb(); await waitForBrakeArc(page); const emb = await game(page, brakeEmblemInPage);
       await page.screenshot({ path: path.join(OUT, 'phone-retro-handbrake-pulled.png') });
       await fire('.pedal.brake', 'pointerup', 0, -40, 42); const slideUp = await hb();
       const dom = await game(page, () => ({ round: !!document.querySelector('.hb-round, .hb-lever'), assists: !!document.querySelector('.hud-assists, .asw') }));
