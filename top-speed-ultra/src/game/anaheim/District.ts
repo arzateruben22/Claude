@@ -65,9 +65,7 @@ export class District {
   time = 0;
   lift = 0;
   constructor(ramp?: Path, anchor?: Anchor, net?:Network) {
-    // The CA-22 approaches end south of the extract. Keep their signed
-    // transfers to The City Drive, never manufacture half a kilometre of map.
-    const join = ramp && ramp.id !== 339 && ramp.id !== 1016 ? approach(ramp) : undefined;
+    const join = ramp && ANAHEIM_EXITS[ramp.id] ? approach(ramp) : undefined;
     this.graph = new StreetGraph(join ? anchor : undefined,join,net);
     if (this.graph.entry && ramp && anchor) {
       const p=this.graph.entry.path();
@@ -102,7 +100,7 @@ export class District {
   start(at:Start, ramp?:number) {
     const p = ramp ? ANAHEIM_EXITS[ramp] : null;
     const x = p ? p[0]/10 : at.x, z = p ? p[1]/10 : at.z;
-    const q = this.graph.locate(x,z,ramp === 339 || ramp === 1016 ? Math.PI : at.h);
+    const q = this.graph.locate(x,z,at.h);
     let { path, s } = q;
     // At an incoming edge's end, carry on along the straightest legal outgoing link.
     if (s > path.len - 1) {

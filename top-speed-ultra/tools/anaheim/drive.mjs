@@ -187,9 +187,9 @@ for (const id of [929,1188,203,383,525,577,1020]) {
   assert(valid,'Unmapped freeway terminal '+id);
   exits[id]=[x,z,nearest([id],x,z)[1]];
 }
-// SR-22 reaches The City Drive south of the clipped map. Transfer at its two signed exits
-// to the actual, northern continuation, leaving the unmapped section out of the game.
-for (const id of [339, 1016]) exits[id] = [-56027, -71450, 10000];
+// The CA-22 terminals outside the extract use 339’s return and 1016’s mapped continuation
+// until the street data reaches both terminals (tools/anaheim/ca22.mjs).
+for (const id of [339,1016]) assert(!(id in exits));
 
 for (const [id, [x, z]] of Object.entries(exits)) {
   assert(roads.some(e => e.some((v, i) => i >= 2 && i % 2 === 0 && v === x && e[i+1] === z)), 'Unreachable exit ' + id);

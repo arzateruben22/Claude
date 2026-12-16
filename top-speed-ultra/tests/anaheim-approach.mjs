@@ -18,10 +18,6 @@ try {
       g.placeCar(r,Math.max(0,s-12),0,12);
       g.stream(2); g.stream(2);
       const area = g.approach?.city;
-      if (+id===339 || +id===1016) {
-        if (area) throw Error('Preview beyond the map');
-        continue;
-      }
       const local = g.approach?.cars.slice() ?? [];
       const world = g.approach?.city.group;
       g.placeCar(r,s-0.04,0,12); g.stream(2);
@@ -47,13 +43,36 @@ try {
     g.placeCar(r,r.end-55,0,10); g.stream(30);
     const open=!!g.approach?.visible;
     const pending=g.approach?.city.group;
-    g.placeCar(r,r.end-195,0,10); g.stream(2);
+    g.placeCar(r,r.end-275,0,10); g.stream(2);
     const restored=!pending?.parent && !g.approach && !g.traffic.rampView && !g.renderer.localClippingEnabled;
     g.mode='survival'; g.placeCar(r,r.end-45,0,12); g.stream(30);
     const pursuit=!g.approach;
-    g.mode='free'; g.routeTarget=r; g.stream(30); g.routeTarget=null;
-    const routed=!g.approach;
-    // A selected venue is the exception to freeway-route isolation.
+    // Take a different exit from a real freeway plan, then let the
+    // navigator find a physical way back out of the district.
+    g.mode='free'; g.traffic.clear(); g.input.clear();
+    const main=g.net.paths[0], j=main.out.find(j=>j.to===r);
+    g.placeCar(main,j.s-500,0,12);
+    if (!g.navigateTo('CA-91 East')) throw Error('Missing initial freeway plan');
+    const target=g.routeTarget;
+    g.placeCar(r,r.end-250,0,12); g.followRoute(r,g.phys.s);
+    g.stream(1);
+    const staged=g.approach;
+    if (!staged || staged.visible || staged.city.ready) throw Error('Missing progressive preview');
+    const seam=Math.min(r.end,exits[124][2])-30;
+    g.placeCar(r,seam-.04,0,12); g.stream(2);
+    g.simulate(1/120);
+    const nav=g.streetRoute, last=nav?.legs.at(-1);
+    const exit=last && g.city.graph.links[(-last.path.id-1)>>1].departure;
+    const routed=!!(staged.visible && staged.joined && g.city===staged.city && target===nav?.target &&
+      nav.legs[0].path===g.path && exit && g.net.route(exit.ramp,exit.station,target)?.length);
+    for(const label of ['CA-73 North','CA-261 North']) {
+      const p=g.phys, before=[p.x,p.y,p.z,p.psi,p.vx,p.s,p.d];
+      if (g.navigateTo(label) || nav!==g.streetRoute || g.city!==staged.city ||
+          [p.x,p.y,p.z,p.psi,p.vx,p.s,p.d].some((v,i)=>before[i]!==v))
+        throw Error('Unreachable target changed car or navigation: '+label);
+    }
+    g.navigateTo(null);
+    // A selected venue also keeps its destination through the seam.
     // Start on the selected exit and roll from the former automatic
     // parking point through the seam, then verify the whole street plan.
     // Simulate directly, as in anaheim-return. No normal input tick
@@ -110,6 +129,6 @@ try {
     assert(open && restored && pursuit && routed, JSON.stringify({open,restored,pursuit,routed}));
     assert.equal(result.visits.length,5);
     console.log('PASS 85 consecutive routed simulation frames, 5 exit plans to both parking aisles');
-    console.log('PASS 22 handoffs, both transfers excluded, backing out, Pursuit and route isolation');
+    console.log('PASS 22 handoffs, backing out, Pursuit isolation, freeway reroute and two in-place refusals');
   }
 } finally { await close(); }
