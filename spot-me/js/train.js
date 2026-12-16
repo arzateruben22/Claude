@@ -228,9 +228,9 @@ export function initTrain(ctx) {
   /* nothing to show: the scope's empty state, or (the server has older pages) a way to look further back */
   function feedEmpty() {
     return feed.next ? emptyBox("Nothing to show here yet", "Older workouts may be further back.", `<button type="button" class="btn btn-secondary btn-sm" data-feed-more>Look further back</button>`)
-      : feed.scope === "mine" ? emptyBox("Nothing logged yet", "Log your first workout. New bests update your stats and level.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`)
+      : feed.scope === "mine" ? emptyBox("Nothing logged yet", "Log your first workout. New bests update your stats and level.", `<button type="button" class="btn btn-secondary" data-log>+ Log a workout</button>`)
       : feed.scope === "connections" ? emptyBox("Quiet in here", "Train with someone, keep them as a partner, and their workouts show up here.", `<a class="btn btn-secondary" href="#partners">Find a partner</a>`)
-      : emptyBox("No workouts yet", "Be the first to log one.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`);
+      : emptyBox("No workouts yet", "Be the first to log one.", `<button type="button" class="btn btn-secondary" data-log>+ Log a workout</button>`);
   }
 
   function drawWeek() {
@@ -631,7 +631,7 @@ export function initTrain(ctx) {
     $("#demoFill").hidden = LIVE || prog.items.filter((w) => !w.sample).length >= 6 || prog.items.some((w) => w.sample);
     tiles(); weekChart(); liftChart(); calendar(); bests();
     $("#youList").innerHTML = prog.items.length ? prog.items.slice(0, 20).map((w) => card(w)).join("")
-      : emptyBox("No workouts yet", "Log your first one. Your charts fill in as you go.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`);
+      : emptyBox("No workouts yet", "Log your first one. Your charts fill in as you go.", `<button type="button" class="btn btn-secondary" data-log>+ Log a workout</button>`);
   }
 
   $("#demoFillBtn").addEventListener("click", async () => { await api.demoHistory(); toast("Sample history added. It's marked Sample."); await refreshAll(); });
