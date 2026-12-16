@@ -1131,6 +1131,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - 6:35 PM (owner's phone time): Small Business Program enrollment submitted ("Thank you for your submission";
   `owner-refs/images/app-store-2026-12-15/small-business-submitted.png`). Apple emails the result.
 
+## 2026-12-15 ~7:40 PM PT · Founder deadline: option A
+- Owner, verbatim: "Let's do A". The Founders Package (the five finishes for every car, and in the app no ads, $4.99)
+  stays on sale with no end date. The founder extras (Founder '26 badge, Founders run-card frame, the Founders roll)
+  and the OC Hypercar Founder Edition keep a deadline, moved from December 31, 2026 to March 31, 2027, 11:59:59 PM
+  Pacific. No sale has happened (the store has only been in test mode), so moving it breaks no promise.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
