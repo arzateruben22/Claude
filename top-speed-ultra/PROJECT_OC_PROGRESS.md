@@ -15131,7 +15131,9 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
   economy-hyper: 35/35. `tests/app-build.mjs`: 44/44.
 - v66 published 2026-12-15 ~7:18 PM PT: main `1797391091-82c1` (seq 66), V&V direct `1797391094-7077`.
 
-## 2026-12-15 ~8:30 PM PT · Founders' Road: 500 miles and a 5:00 Heat 5 chase (v67)
+## 2026-12-15 ~7:35 PM PT · Founders' Road: 500 miles and a 5:00 Heat 5 chase (v67)
+
+Published ~7:36 PM PT: main v67 `1797392178-ed1a`, V&V `1797392181-0406`.
 
 Owner: "Just make the oc hypercar have both a high timed 5 star police chase and x amount of miles driven."
 
