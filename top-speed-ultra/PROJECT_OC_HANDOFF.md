@@ -14,6 +14,8 @@ The standalone loader shows the blocky crowd on every preset. Review the [60% ph
 "Pause at 94% weekly usage." The session can't read the percentage; the owner watches it (Settings → Usage) and says
 when. Then: stop every running workflow, commit what's on disk, note here where each piece stopped. The weekly limit
 resets Sun Dec 20, 2 PM PT (Fable's too).
+~9:20 AM PT, "It's near 90%": everything but cars round 2 stopped; where each piece stopped and how to resume it:
+`control/paused-2026-12-16/README.md` (patches of every local branch there too).
 
 ## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
 

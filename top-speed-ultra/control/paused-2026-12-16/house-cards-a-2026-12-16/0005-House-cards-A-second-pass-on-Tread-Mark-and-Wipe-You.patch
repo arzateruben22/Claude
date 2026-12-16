@@ -1,0 +1,263 @@
+From 85760783c2cb546b476b3416dbf1ff55ebf55200 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 17:05:13 +0000
+Subject: [PATCH 5/6] House cards A: second pass on Tread Mark and Wipe Your
+ Hands; spec checker
+
+Tread Mark's border is now a chevron tread print (one scoped <pattern>,
+no filter) so the frame reads as rubber at 64 px; Wipe Your Hands is
+redrawn as a fist wiping an open hand with a red shop rag (the sliding
+hands read as pointing). Dash periods on the hubcap slots, the dartboard,
+the poster sunburst, the tee print and the marquee bulbs are rounded to
+one decimal (radii nudged so the segments still close). check.py holds
+all 40 cards A to the shared spec: viewBox, no width/height, 5 KB each
+and 160 KB total, no rasters/styles/external refs, ids scoped to the
+card, one glow on each Legendary and none elsewhere, at most 3 glyphs in
+system-ui 800, the dark-tone 2 px outline group, no pure black.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../gfx/house-2026-12-16/cards-a/cards.py     | 62 ++++++++++---------
+ .../gfx/house-2026-12-16/cards-a/check.py     | 60 ++++++++++++++++++
+ .../house/art/diamond-nights/bulb-marquee.svg |  2 +-
+ .../art/game-night/dartboard-cabinet.svg      |  2 +-
+ .../game/house/art/tyre-shop/hubcap-clock.svg |  2 +-
+ .../art/tyre-shop/mounted-and-balanced.svg    |  2 +-
+ .../src/game/house/art/tyre-shop/shop-tee.svg |  2 +-
+ .../game/house/art/tyre-shop/tread-mark.svg   |  2 +-
+ .../house/art/tyre-shop/wipe-your-hands.svg   |  2 +-
+ 9 files changed, 101 insertions(+), 35 deletions(-)
+ create mode 100644 top-speed-ultra/control/gfx/house-2026-12-16/cards-a/check.py
+
+diff --git a/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py b/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py
+index 7baf29277..a3699a784 100644
+--- a/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py
++++ b/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py
+@@ -50,8 +50,8 @@ card('tyre-shop', 'hubcap-clock', '''
+ <path d="M62.8 73A66 66 0 0 1 142.6 44" fill="none" stroke="#EEF2F6" stroke-width="6"/>
+ <path d="M185 117.5A66 66 0 0 1 77.6 156.6" fill="none" stroke="#8A94A3" stroke-width="7"/>
+ <circle cx="120" cy="106" r="58" fill="#A3ADBA"/>
+-<circle cx="120" cy="106" r="40" fill="none" stroke-width="20" stroke-dasharray="4 27.42" stroke-dashoffset="-13.7"/>
+-<circle cx="120" cy="106" r="40" fill="none" stroke="#2E333B" stroke-width="15" stroke-dasharray="4 27.42" stroke-dashoffset="-13.7"/>
++<circle cx="120" cy="106" r="40" fill="none" stroke-width="20" stroke-dasharray="4 27.4" stroke-dashoffset="-13.7"/>
++<circle cx="120" cy="106" r="40" fill="none" stroke="#2E333B" stroke-width="15" stroke-dasharray="4 27.4" stroke-dashoffset="-13.7"/>
+ <path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke-width="9"/>
+ <path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke="$A" stroke-width="5"/>
+ <path d="M120 106l-24-14M120 106l36-21" stroke-width="10"/>
+@@ -159,7 +159,7 @@ card('tyre-shop', 'shop-tee', '''
+ <path d="M78 84l18-6M50 104l20-18" stroke="#F7C764" stroke-width="4"/>
+ <path d="M76 178q44 6 88 0" fill="none" stroke="#B97F1E" stroke-width="2"/>
+ <circle cx="120" cy="130" r="17" fill="none" stroke-width="8"/>
+-<circle cx="120" cy="130" r="22.5" fill="none" stroke-width="4" stroke-dasharray="4 3.07" stroke-linecap="butt"/>
++<circle cx="120" cy="130" r="22.5" fill="none" stroke-width="4" stroke-dasharray="4 3.1" stroke-linecap="butt"/>
+ <circle cx="120" cy="130" r="5" fill="$D"/>
+ <path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke-width="7"/>
+ <path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke="#B9C2CE" stroke-width="3"/>
+@@ -188,7 +188,7 @@ card('tyre-shop', 'mounted-and-balanced', '''
+ <rect x="60" y="30" width="120" height="158" fill="#2A2F37"/>
+ <g clip-path="url(#$P-k)" stroke="none">
+ <rect x="66" y="36" width="108" height="146" fill="$A"/>
+-<circle cx="120" cy="108" r="50" fill="none" stroke="#FFCF6E" stroke-width="100" stroke-dasharray="9.82 9.82" stroke-linecap="butt"/>
++<circle cx="120" cy="108" r="50" fill="none" stroke="#FFCF6E" stroke-width="100" stroke-dasharray="9.8 9.8" stroke-linecap="butt"/>
+ <rect x="66" y="152" width="108" height="30" fill="#2E333B"/>
+ </g>
+ <rect x="66" y="36" width="108" height="146" fill="none"/>
+@@ -204,27 +204,33 @@ card('tyre-shop', 'mounted-and-balanced', '''
+ ''', shadow=(120, 190, 66, 6), defs='<clipPath id="$P-k"><rect x="66" y="36" width="108" height="146"/></clipPath>')
+ 
+ card('tyre-shop', 'wipe-your-hands', '''
+-<path d="M150 50q18-6 34 0M162 38q10-4 22 0M56 194q-14 4-26 0" fill="none" stroke="#FFD27E" stroke-width="4"/>
+-<use href="#$P-h" transform="matrix(-1 0 0 1 240 56)"/>
+-<path d="M96 112l58 6l4 40q-8 10-16 0q-10 12-18 0q-10 12-18-2z" fill="#C9443A"/>
+-<path d="M99 124l57 6" stroke="#F1E7DA" stroke-width="3"/>
+-<use href="#$P-h"/>
+-''', shadow=(120, 196, 54, 6), defs='''
+-<g id="$P-h">
+-<path d="M28 74l56-6q16-4 32 0l54 4q20 2 20 16t-20 14l-38 4q8 10-2 16q-12 4-26-8l-20-6l-56-2z" fill="$A"/>
+-<path d="M140 80h32M140 88h38M140 96h34" stroke="#C4862A" stroke-width="2.5"/>
+-<path d="M94 72q14-4 28 0" stroke="#FFD27E" stroke-width="4"/>
+-<path d="M28 70h14v40H28z" fill="#C4862A"/>
+-</g>''')
++<path d="M188 92q10 12 0 26M202 98q8 10 0 18M46 100q-9 12 0 26" fill="none" stroke="#FFD27E" stroke-width="4"/>
++<g transform="translate(8 0)">
++<path d="M62 190V104q0-46 17-48q16 0 16 16v46l9-10q7-6 10 1l-13 38q-5 12-6 42z" fill="$A"/>
++<path d="M70 64v34M78 60v38M86 62v36" stroke="#C4862A" stroke-width="2.5"/>
++<path d="M66 106q0-30 4-40" stroke="#FFD27E" stroke-width="4"/>
++<path d="M62 176h34v14H62z" fill="#C4862A"/>
++</g>
++<path d="M150 140l42 58h-34l-26-50z" fill="$A"/>
++<path d="M160 152l26 38" stroke="#C4862A" stroke-width="4"/>
++<path d="M62 112l48-10l34 16l-4 30l-8-6l-8 10l-8-10l-8 8l-6-12l-38 6z" fill="#C9443A"/>
++<path d="M64 124l46-8l32 14" fill="none" stroke="#F1E7DA" stroke-width="3"/>
++<path d="M80 138l24-4" stroke="#9C3029" stroke-width="3"/>
++<rect x="130" y="106" width="42" height="44" rx="14" fill="$A"/>
++<path d="M132 118h13M132 128h13M132 138h13" stroke="#C4862A" stroke-width="2.5"/>
++<path d="M138 110q6-12 22-8l6 8z" fill="$A"/>
++<path d="M150 106q8-2 14 2" stroke="#FFD27E" stroke-width="3"/>
++''', shadow=(124, 196, 58, 6))
+ 
+ card('tyre-shop', 'tread-mark', '''
+-<rect x="44" y="36" width="152" height="152" rx="12" fill="#22262D"/>
+-<rect x="56" y="48" width="128" height="128" rx="5" fill="none" stroke-width="18" stroke-dasharray="11 6" stroke-linecap="butt"/>
+-<rect x="56" y="48" width="128" height="128" rx="5" fill="none" stroke="#3B414B" stroke-width="14" stroke-dasharray="11 6" stroke-linecap="butt"/>
+-<path d="M48 176V50q0-10 10-10h128" fill="none" stroke="#5A6372" stroke-width="3"/>
+-<rect x="68" y="60" width="104" height="104" rx="3" fill="$A"/>
+-<rect x="72" y="64" width="96" height="96" fill="url(#$P-l)"/>
++<rect x="44" y="36" width="152" height="152" rx="12" fill="#262A31"/>
++<path d="M44 48q0-12 12-12h128q12 0 12 12v128q0 12-12 12H56q-12 0-12-12zM68 60v104h104V60z" fill="url(#$P-t)" fill-rule="evenodd" stroke="none"/>
++<rect x="44" y="36" width="152" height="152" rx="12" fill="none"/>
++<path d="M49 178V50q0-9 9-9h126" fill="none" stroke="#6A7484" stroke-width="3"/>
++<rect x="66" y="58" width="108" height="108" rx="3" fill="$A"/>
++<rect x="71" y="63" width="98" height="98" fill="url(#$P-l)"/>
+ ''', shadow=(120, 190, 80, 7), defs='''
++<pattern id="$P-t" width="16" height="13" patternUnits="userSpaceOnUse" x="40" y="36"><path d="M1 11l7-7l7 7" fill="none" stroke="#4E5664" stroke-width="5"/></pattern>
+ <linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#9AA6B8"/><stop offset=".6" stop-color="#4E5869"/><stop offset="1" stop-color="#363D49"/></linearGradient>''')
+ 
+ 
+@@ -399,9 +405,9 @@ card('diamond-nights', 'bulb-marquee', '''
+ <path d="M196 46v134q0 8-8 8H54" fill="none" stroke="#8A2A40" stroke-width="4"/>
+ <rect x="63" y="55" width="114" height="114" rx="3" fill="$A"/>
+ <rect x="67" y="59" width="106" height="106" fill="url(#$P-l)"/>
+-<rect x="52" y="44" width="136" height="136" fill="none" stroke-width="15" stroke-dasharray="0 19.43"/>
+-<rect x="52" y="44" width="136" height="136" fill="none" stroke="$A" stroke-width="11" stroke-dasharray="0 19.43"/>
+-<rect x="50.5" y="42.5" width="136" height="136" fill="none" stroke="#FFF6D8" stroke-width="4" stroke-dasharray="0 19.43"/>
++<rect x="53.5" y="45.5" width="133" height="133" fill="none" stroke-width="15" stroke-dasharray="0 19"/>
++<rect x="53.5" y="45.5" width="133" height="133" fill="none" stroke="$A" stroke-width="11" stroke-dasharray="0 19"/>
++<rect x="52" y="44" width="133" height="133" fill="none" stroke="#FFF6D8" stroke-width="4" stroke-dasharray="0 19"/>
+ ''', shadow=(120, 193, 84, 7), defs='''
+ <linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#F6DDB0"/><stop offset=".55" stop-color="#9A7AB8"/><stop offset="1" stop-color="#55408C"/></linearGradient>''')
+ 
+@@ -448,11 +454,11 @@ card('game-night', 'dartboard-cabinet', '''
+ <path d="M84 172V42h72" fill="none" stroke="#C98C58" stroke-width="3"/>
+ <rect x="86" y="44" width="68" height="104" fill="#1E3550"/>
+ <circle cx="120" cy="96" r="32" fill="#14202A"/>
+-<circle cx="120" cy="96" r="13" fill="none" stroke="#F2EBDD" stroke-width="26" stroke-dasharray="4.08 4.08" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
++<circle cx="120" cy="96" r="13.1" fill="none" stroke="#F2EBDD" stroke-width="26.2" stroke-dasharray="4.1 4.1" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+ <circle cx="120" cy="96" r="26" fill="none" stroke="$A" stroke-width="4"/>
+-<circle cx="120" cy="96" r="26" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.17 8.17" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
++<circle cx="120" cy="96" r="26.1" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.2 8.2" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+ <circle cx="120" cy="96" r="16" fill="none" stroke="$A" stroke-width="3"/>
+-<circle cx="120" cy="96" r="16" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5.03 5.03" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
++<circle cx="120" cy="96" r="15.9" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+ <circle cx="120" cy="96" r="26" fill="none"/>
+ <circle cx="120" cy="96" r="5" fill="$A"/><circle cx="120" cy="96" r="2.5" fill="#E8574A" stroke="none"/>
+ <path d="M126 88l20-18" stroke-width="3"/>
+diff --git a/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/check.py b/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/check.py
+new file mode 100644
+index 000000000..6967429bc
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/check.py
+@@ -0,0 +1,60 @@
++# Checks cards A against the shared card spec. Run from the game folder:
++#   python3 control/gfx/house-2026-12-16/cards-a/check.py
++# Exit 1 on any failure.
++import json, os, re, sys
++import xml.etree.ElementTree as ET
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++GAME = os.path.normpath(os.path.join(HERE, '../../../..'))
++ART = os.path.join(GAME, 'src/game/house/art')
++MINE = ['tyre-shop', 'diamond-nights', 'game-night', 'coast-patrol']
++DARK = {'tyre-shop': '#12151A', 'diamond-nights': '#0F0B26', 'game-night': '#071A24', 'coast-patrol': '#06101F'}
++NS = '{http://www.w3.org/2000/svg}'
++
++cards = [c for c in json.load(open(os.path.join(GAME, 'src/game/house/data.json')))['cards'] if c['col'] in MINE]
++fails, total, rows = [], 0, []
++for c in cards:
++    name = c['id'].split('.')[1]
++    path = os.path.join(ART, c['col'], name + '.svg')
++    tag = f"{c['col']}/{name}"
++    if not os.path.exists(path):
++        fails.append(f'{tag}: missing'); continue
++    raw = open(path, 'rb').read()
++    txt = raw.decode()
++    total += len(raw)
++    rows.append((len(raw), tag, c['r'], c['fam']))
++    root = ET.fromstring(txt)
++    if root.get('viewBox') != '0 0 240 240': fails.append(f'{tag}: viewBox')
++    if root.get('width') or root.get('height'): fails.append(f'{tag}: width/height on root')
++    if len(raw) > 5120: fails.append(f'{tag}: {len(raw)} B > 5 KB')
++    for bad in ('<image', '<style', '<script', '<foreignObject', 'xlink:', 'url(http', '@import'):
++        if bad in txt: fails.append(f'{tag}: contains {bad}')
++    hrefs = re.findall(r'href="([^"]*)"', txt)
++    if any(not h.startswith('#') for h in hrefs): fails.append(f'{tag}: external href')
++    ids = re.findall(r'\bid="([^"]*)"', txt)
++    pre = f"{c['col']}-{name}"
++    if any(not i.startswith(pre) for i in ids): fails.append(f'{tag}: id not scoped to the card')
++    if len(ids) != len(set(ids)): fails.append(f'{tag}: duplicate id')
++    filters = txt.count('<filter'); radials = txt.count('<radialGradient'); blurs = txt.count('<feGaussianBlur')
++    glows = filters + radials
++    if c['r'] == 'L':
++        if glows != 1 or blurs > 1: fails.append(f'{tag}: Legendary needs exactly one glow (filters {filters}, radial {radials})')
++    elif glows: fails.append(f'{tag}: glow on a non-Legendary card')
++    for t in root.iter(NS + 'text'):
++        glyphs = len(re.sub(r'\s', '', ''.join(t.itertext())))
++        if glyphs > 3: fails.append(f'{tag}: text with {glyphs} glyphs')
++        if t.get('font-weight') != '800' or not (t.get('font-family') or '').startswith('system-ui'): fails.append(f'{tag}: text font')
++    if '#000000' in txt.upper() or re.search(r'"#000"', txt) or 'black' in txt: fails.append(f'{tag}: pure black')
++    g = root.find(NS + 'g')
++    if g is None or g.get('stroke') != DARK[c['col']] or g.get('stroke-width') != '2' or g.get('stroke-linejoin') != 'round':
++        fails.append(f'{tag}: outline group is not the 2 px dark-tone round-join group')
++    if re.search(r'\d\.\d{2,}', txt): fails.append(f'{tag}: coordinate with more than one decimal')
++
++for size, tag, r, fam in rows:
++    print(f'{size:5d}  {r}  {fam:6s}  {tag}')
++print(f'{total:5d}  total for {len(rows)} files ({total / 1024:.1f} KiB)')
++if total > 160 * 1024: fails.append(f'total {total} B > 160 KB')
++if len(rows) != 40: fails.append(f'{len(rows)} files, expected 40')
++for f in fails: print('FAIL', f)
++print('ok' if not fails else f'{len(fails)} failures')
++sys.exit(1 if fails else 0)
+diff --git a/top-speed-ultra/src/game/house/art/diamond-nights/bulb-marquee.svg b/top-speed-ultra/src/game/house/art/diamond-nights/bulb-marquee.svg
+index eae49aee8..70b93f7a0 100644
+--- a/top-speed-ultra/src/game/house/art/diamond-nights/bulb-marquee.svg
++++ b/top-speed-ultra/src/game/house/art/diamond-nights/bulb-marquee.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="diamond-nights-bulb-marquee-bg" x2="0" y2="1"><stop offset="0" stop-color="#3B2A6B"/><stop offset="1" stop-color="#1B1640"/></linearGradient><linearGradient id="diamond-nights-bulb-marquee-l" x2="1" y2="1"><stop offset="0" stop-color="#F6DDB0"/><stop offset=".55" stop-color="#9A7AB8"/><stop offset="1" stop-color="#55408C"/></linearGradient></defs><rect width="240" height="240" fill="url(#diamond-nights-bulb-marquee-bg)"/><path d="M0 172h240v68H0z" fill="#0F0B26" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="193" rx="84" ry="7" fill="#0F0B26" opacity=".35"/><g stroke="#0F0B26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="32" width="160" height="160" rx="12" fill="#B23A55"/><path d="M44 182V46q0-10 10-10h134" fill="none" stroke="#D9566F" stroke-width="3"/><path d="M196 46v134q0 8-8 8H54" fill="none" stroke="#8A2A40" stroke-width="4"/><rect x="63" y="55" width="114" height="114" rx="3" fill="#FFD27A"/><rect x="67" y="59" width="106" height="106" fill="url(#diamond-nights-bulb-marquee-l)"/><rect x="52" y="44" width="136" height="136" fill="none" stroke-width="15" stroke-dasharray="0 19.43"/><rect x="52" y="44" width="136" height="136" fill="none" stroke="#FFD27A" stroke-width="11" stroke-dasharray="0 19.43"/><rect x="50.5" y="42.5" width="136" height="136" fill="none" stroke="#FFF6D8" stroke-width="4" stroke-dasharray="0 19.43"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="diamond-nights-bulb-marquee-bg" x2="0" y2="1"><stop offset="0" stop-color="#3B2A6B"/><stop offset="1" stop-color="#1B1640"/></linearGradient><linearGradient id="diamond-nights-bulb-marquee-l" x2="1" y2="1"><stop offset="0" stop-color="#F6DDB0"/><stop offset=".55" stop-color="#9A7AB8"/><stop offset="1" stop-color="#55408C"/></linearGradient></defs><rect width="240" height="240" fill="url(#diamond-nights-bulb-marquee-bg)"/><path d="M0 172h240v68H0z" fill="#0F0B26" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="193" rx="84" ry="7" fill="#0F0B26" opacity=".35"/><g stroke="#0F0B26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="32" width="160" height="160" rx="12" fill="#B23A55"/><path d="M44 182V46q0-10 10-10h134" fill="none" stroke="#D9566F" stroke-width="3"/><path d="M196 46v134q0 8-8 8H54" fill="none" stroke="#8A2A40" stroke-width="4"/><rect x="63" y="55" width="114" height="114" rx="3" fill="#FFD27A"/><rect x="67" y="59" width="106" height="106" fill="url(#diamond-nights-bulb-marquee-l)"/><rect x="53.5" y="45.5" width="133" height="133" fill="none" stroke-width="15" stroke-dasharray="0 19"/><rect x="53.5" y="45.5" width="133" height="133" fill="none" stroke="#FFD27A" stroke-width="11" stroke-dasharray="0 19"/><rect x="52" y="44" width="133" height="133" fill="none" stroke="#FFF6D8" stroke-width="4" stroke-dasharray="0 19"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/game-night/dartboard-cabinet.svg b/top-speed-ultra/src/game/house/art/game-night/dartboard-cabinet.svg
+index 370bb9f4d..273bd739a 100644
+--- a/top-speed-ultra/src/game/house/art/game-night/dartboard-cabinet.svg
++++ b/top-speed-ultra/src/game/house/art/game-night/dartboard-cabinet.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="game-night-dartboard-cabinet-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C6178"/><stop offset="1" stop-color="#0E2A3A"/></linearGradient></defs><rect width="240" height="240" fill="url(#game-night-dartboard-cabinet-bg)"/><path d="M0 172h240v68H0z" fill="#071A24" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="192" rx="74" ry="6" fill="#071A24" opacity=".35"/><g stroke="#071A24" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M80 40H42l-6 6v116l6 6h38z" fill="#7E4E28"/><path d="M160 40h38l6 6v116l-6 6h-38z" fill="#7E4E28"/><rect x="46" y="50" width="28" height="108" rx="2" fill="#243833"/><rect x="166" y="50" width="28" height="108" rx="2" fill="#243833"/><path d="M52 60v14M57 60v14M62 60v14M67 60v14M49 70l21-6M52 86v14M57 86v14M172 60v14M177 60v14M182 60v14M187 60v14M169 70l21-6M172 86v14" stroke="#EAF2EE" stroke-width="2.5"/><rect x="80" y="36" width="80" height="140" rx="4" fill="#A66B3C"/><path d="M84 172V42h72" fill="none" stroke="#C98C58" stroke-width="3"/><rect x="86" y="44" width="68" height="104" fill="#1E3550"/><circle cx="120" cy="96" r="32" fill="#14202A"/><circle cx="120" cy="96" r="13" fill="none" stroke="#F2EBDD" stroke-width="26" stroke-dasharray="4.08 4.08" stroke-linecap="butt" transform="rotate(-9 120 96)"/><circle cx="120" cy="96" r="26" fill="none" stroke="#5EE3C1" stroke-width="4"/><circle cx="120" cy="96" r="26" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.17 8.17" stroke-linecap="butt" transform="rotate(-9 120 96)"/><circle cx="120" cy="96" r="16" fill="none" stroke="#5EE3C1" stroke-width="3"/><circle cx="120" cy="96" r="16" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5.03 5.03" stroke-linecap="butt" transform="rotate(-9 120 96)"/><circle cx="120" cy="96" r="26" fill="none"/><circle cx="120" cy="96" r="5" fill="#5EE3C1"/><circle cx="120" cy="96" r="2.5" fill="#E8574A" stroke="none"/><path d="M126 88l20-18" stroke-width="3"/><path d="M146 70l4-10l2 8l8 2l-10 4z" fill="#5EE3C1"/><rect x="86" y="152" width="68" height="20" rx="2" fill="#7E4E28"/><path d="M98 162h20" stroke="#EAF2EE" stroke-width="5"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="game-night-dartboard-cabinet-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C6178"/><stop offset="1" stop-color="#0E2A3A"/></linearGradient></defs><rect width="240" height="240" fill="url(#game-night-dartboard-cabinet-bg)"/><path d="M0 172h240v68H0z" fill="#071A24" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="192" rx="74" ry="6" fill="#071A24" opacity=".35"/><g stroke="#071A24" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M80 40H42l-6 6v116l6 6h38z" fill="#7E4E28"/><path d="M160 40h38l6 6v116l-6 6h-38z" fill="#7E4E28"/><rect x="46" y="50" width="28" height="108" rx="2" fill="#243833"/><rect x="166" y="50" width="28" height="108" rx="2" fill="#243833"/><path d="M52 60v14M57 60v14M62 60v14M67 60v14M49 70l21-6M52 86v14M57 86v14M172 60v14M177 60v14M182 60v14M187 60v14M169 70l21-6M172 86v14" stroke="#EAF2EE" stroke-width="2.5"/><rect x="80" y="36" width="80" height="140" rx="4" fill="#A66B3C"/><path d="M84 172V42h72" fill="none" stroke="#C98C58" stroke-width="3"/><rect x="86" y="44" width="68" height="104" fill="#1E3550"/><circle cx="120" cy="96" r="32" fill="#14202A"/><circle cx="120" cy="96" r="13.1" fill="none" stroke="#F2EBDD" stroke-width="26.2" stroke-dasharray="4.1 4.1" stroke-linecap="butt" transform="rotate(-9 120 96)"/><circle cx="120" cy="96" r="26" fill="none" stroke="#5EE3C1" stroke-width="4"/><circle cx="120" cy="96" r="26.1" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.2 8.2" stroke-linecap="butt" transform="rotate(-9 120 96)"/><circle cx="120" cy="96" r="16" fill="none" stroke="#5EE3C1" stroke-width="3"/><circle cx="120" cy="96" r="15.9" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="butt" transform="rotate(-9 120 96)"/><circle cx="120" cy="96" r="26" fill="none"/><circle cx="120" cy="96" r="5" fill="#5EE3C1"/><circle cx="120" cy="96" r="2.5" fill="#E8574A" stroke="none"/><path d="M126 88l20-18" stroke-width="3"/><path d="M146 70l4-10l2 8l8 2l-10 4z" fill="#5EE3C1"/><rect x="86" y="152" width="68" height="20" rx="2" fill="#7E4E28"/><path d="M98 162h20" stroke="#EAF2EE" stroke-width="5"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/tyre-shop/hubcap-clock.svg b/top-speed-ultra/src/game/house/art/tyre-shop/hubcap-clock.svg
+index 90d65a4be..171865090 100644
+--- a/top-speed-ultra/src/game/house/art/tyre-shop/hubcap-clock.svg
++++ b/top-speed-ultra/src/game/house/art/tyre-shop/hubcap-clock.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-hubcap-clock-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-hubcap-clock-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="195" rx="52" ry="8" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M102 166l-10 28h56l-10-28z" fill="#8A94A3"/><circle cx="120" cy="106" r="72" fill="#B9C2CE"/><path d="M62.8 73A66 66 0 0 1 142.6 44" fill="none" stroke="#EEF2F6" stroke-width="6"/><path d="M185 117.5A66 66 0 0 1 77.6 156.6" fill="none" stroke="#8A94A3" stroke-width="7"/><circle cx="120" cy="106" r="58" fill="#A3ADBA"/><circle cx="120" cy="106" r="40" fill="none" stroke-width="20" stroke-dasharray="4 27.42" stroke-dashoffset="-13.7"/><circle cx="120" cy="106" r="40" fill="none" stroke="#2E333B" stroke-width="15" stroke-dasharray="4 27.42" stroke-dashoffset="-13.7"/><path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke-width="9"/><path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke="#F2B33D" stroke-width="5"/><path d="M120 106l-24-14M120 106l36-21" stroke-width="10"/><path d="M120 106l-24-14M120 106l36-21" stroke="#F2B33D" stroke-width="6"/><circle cx="120" cy="106" r="14" fill="#F2B33D"/><circle cx="116" cy="102" r="5" fill="#FFD27E" stroke="none"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-hubcap-clock-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-hubcap-clock-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="195" rx="52" ry="8" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M102 166l-10 28h56l-10-28z" fill="#8A94A3"/><circle cx="120" cy="106" r="72" fill="#B9C2CE"/><path d="M62.8 73A66 66 0 0 1 142.6 44" fill="none" stroke="#EEF2F6" stroke-width="6"/><path d="M185 117.5A66 66 0 0 1 77.6 156.6" fill="none" stroke="#8A94A3" stroke-width="7"/><circle cx="120" cy="106" r="58" fill="#A3ADBA"/><circle cx="120" cy="106" r="40" fill="none" stroke-width="20" stroke-dasharray="4 27.4" stroke-dashoffset="-13.7"/><circle cx="120" cy="106" r="40" fill="none" stroke="#2E333B" stroke-width="15" stroke-dasharray="4 27.4" stroke-dashoffset="-13.7"/><path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke-width="9"/><path d="M120 50v6M176 106h-6M120 162v-6M64 106h6" stroke="#F2B33D" stroke-width="5"/><path d="M120 106l-24-14M120 106l36-21" stroke-width="10"/><path d="M120 106l-24-14M120 106l36-21" stroke="#F2B33D" stroke-width="6"/><circle cx="120" cy="106" r="14" fill="#F2B33D"/><circle cx="116" cy="102" r="5" fill="#FFD27E" stroke="none"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/tyre-shop/mounted-and-balanced.svg b/top-speed-ultra/src/game/house/art/tyre-shop/mounted-and-balanced.svg
+index 81416e8c7..f74a5191d 100644
+--- a/top-speed-ultra/src/game/house/art/tyre-shop/mounted-and-balanced.svg
++++ b/top-speed-ultra/src/game/house/art/tyre-shop/mounted-and-balanced.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-mounted-and-balanced-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient><clipPath id="tyre-shop-mounted-and-balanced-k"><rect x="66" y="36" width="108" height="146"/></clipPath></defs><rect width="240" height="240" fill="url(#tyre-shop-mounted-and-balanced-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="190" rx="66" ry="6" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="60" y="30" width="120" height="158" fill="#2A2F37"/><g clip-path="url(#tyre-shop-mounted-and-balanced-k)" stroke="none"><rect x="66" y="36" width="108" height="146" fill="#F2B33D"/><circle cx="120" cy="108" r="50" fill="none" stroke="#FFCF6E" stroke-width="100" stroke-dasharray="9.82 9.82" stroke-linecap="butt"/><rect x="66" y="152" width="108" height="30" fill="#2E333B"/></g><rect x="66" y="36" width="108" height="146" fill="none"/><path d="M66 152h108" stroke-width="3"/><path d="M120 140l-14 14h28z" fill="#B9C2CE"/><circle cx="120" cy="104" r="34" fill="#2E333B"/><path d="M92 90a30 30 0 0 1 34-20" fill="none" stroke="#5A6372" stroke-width="4"/><circle cx="120" cy="104" r="19" fill="#B9C2CE"/><circle cx="120" cy="104" r="12" fill="#8A94A3"/><circle cx="120" cy="96" r="2.4" fill="#12151A"/><circle cx="127.6" cy="101.5" r="2.4" fill="#12151A"/><circle cx="124.7" cy="110.5" r="2.4" fill="#12151A"/><circle cx="115.3" cy="110.5" r="2.4" fill="#12151A"/><circle cx="112.4" cy="101.5" r="2.4" fill="#12151A"/><path d="M80 86a46 46 0 0 0 0 36M160 86a46 46 0 0 1 0 36" fill="none" stroke-width="5"/><circle cx="102" cy="168" r="4" fill="#F2B33D"/><circle cx="120" cy="168" r="4" fill="#F2B33D"/><circle cx="138" cy="168" r="4" fill="#F2B33D"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-mounted-and-balanced-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient><clipPath id="tyre-shop-mounted-and-balanced-k"><rect x="66" y="36" width="108" height="146"/></clipPath></defs><rect width="240" height="240" fill="url(#tyre-shop-mounted-and-balanced-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="190" rx="66" ry="6" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="60" y="30" width="120" height="158" fill="#2A2F37"/><g clip-path="url(#tyre-shop-mounted-and-balanced-k)" stroke="none"><rect x="66" y="36" width="108" height="146" fill="#F2B33D"/><circle cx="120" cy="108" r="50" fill="none" stroke="#FFCF6E" stroke-width="100" stroke-dasharray="9.8 9.8" stroke-linecap="butt"/><rect x="66" y="152" width="108" height="30" fill="#2E333B"/></g><rect x="66" y="36" width="108" height="146" fill="none"/><path d="M66 152h108" stroke-width="3"/><path d="M120 140l-14 14h28z" fill="#B9C2CE"/><circle cx="120" cy="104" r="34" fill="#2E333B"/><path d="M92 90a30 30 0 0 1 34-20" fill="none" stroke="#5A6372" stroke-width="4"/><circle cx="120" cy="104" r="19" fill="#B9C2CE"/><circle cx="120" cy="104" r="12" fill="#8A94A3"/><circle cx="120" cy="96" r="2.4" fill="#12151A"/><circle cx="127.6" cy="101.5" r="2.4" fill="#12151A"/><circle cx="124.7" cy="110.5" r="2.4" fill="#12151A"/><circle cx="115.3" cy="110.5" r="2.4" fill="#12151A"/><circle cx="112.4" cy="101.5" r="2.4" fill="#12151A"/><path d="M80 86a46 46 0 0 0 0 36M160 86a46 46 0 0 1 0 36" fill="none" stroke-width="5"/><circle cx="102" cy="168" r="4" fill="#F2B33D"/><circle cx="120" cy="168" r="4" fill="#F2B33D"/><circle cx="138" cy="168" r="4" fill="#F2B33D"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/tyre-shop/shop-tee.svg b/top-speed-ultra/src/game/house/art/tyre-shop/shop-tee.svg
+index 9377d931a..004a581ea 100644
+--- a/top-speed-ultra/src/game/house/art/tyre-shop/shop-tee.svg
++++ b/top-speed-ultra/src/game/house/art/tyre-shop/shop-tee.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-shop-tee-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-shop-tee-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="196" rx="50" ry="7" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M62 84Q120 58 178 84" fill="none" stroke-width="12"/><path d="M62 84Q120 58 178 84" fill="none" stroke="#B07A45" stroke-width="8"/><path d="M100 74q20 16 40 0l28 6l30 26l-16 20l-14-10v70q-48 6-96 0v-70l-14 10l-16-20l30-26z" fill="#E0A231"/><path d="M154 120v68q8 0 14-2v-70zM168 116l14 10l6-7l-14-12z" fill="#B97F1E" stroke="none"/><path d="M100 74q20 16 40 0q-20 6-40 0z" fill="#8A5A1E"/><path d="M78 84l18-6M50 104l20-18" stroke="#F7C764" stroke-width="4"/><path d="M76 178q44 6 88 0" fill="none" stroke="#B97F1E" stroke-width="2"/><circle cx="120" cy="130" r="17" fill="none" stroke-width="8"/><circle cx="120" cy="130" r="22.5" fill="none" stroke-width="4" stroke-dasharray="4 3.07" stroke-linecap="butt"/><circle cx="120" cy="130" r="5" fill="#12151A"/><path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke-width="7"/><path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke="#B9C2CE" stroke-width="3"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-shop-tee-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-shop-tee-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="196" rx="50" ry="7" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M62 84Q120 58 178 84" fill="none" stroke-width="12"/><path d="M62 84Q120 58 178 84" fill="none" stroke="#B07A45" stroke-width="8"/><path d="M100 74q20 16 40 0l28 6l30 26l-16 20l-14-10v70q-48 6-96 0v-70l-14 10l-16-20l30-26z" fill="#E0A231"/><path d="M154 120v68q8 0 14-2v-70zM168 116l14 10l6-7l-14-12z" fill="#B97F1E" stroke="none"/><path d="M100 74q20 16 40 0q-20 6-40 0z" fill="#8A5A1E"/><path d="M78 84l18-6M50 104l20-18" stroke="#F7C764" stroke-width="4"/><path d="M76 178q44 6 88 0" fill="none" stroke="#B97F1E" stroke-width="2"/><circle cx="120" cy="130" r="17" fill="none" stroke-width="8"/><circle cx="120" cy="130" r="22.5" fill="none" stroke-width="4" stroke-dasharray="4 3.1" stroke-linecap="butt"/><circle cx="120" cy="130" r="5" fill="#12151A"/><path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke-width="7"/><path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke="#B9C2CE" stroke-width="3"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/tyre-shop/tread-mark.svg b/top-speed-ultra/src/game/house/art/tyre-shop/tread-mark.svg
+index 9df100088..613b59412 100644
+--- a/top-speed-ultra/src/game/house/art/tyre-shop/tread-mark.svg
++++ b/top-speed-ultra/src/game/house/art/tyre-shop/tread-mark.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-tread-mark-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient><linearGradient id="tyre-shop-tread-mark-l" x2="1" y2="1"><stop offset="0" stop-color="#9AA6B8"/><stop offset=".6" stop-color="#4E5869"/><stop offset="1" stop-color="#363D49"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-tread-mark-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="190" rx="80" ry="7" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="44" y="36" width="152" height="152" rx="12" fill="#22262D"/><rect x="56" y="48" width="128" height="128" rx="5" fill="none" stroke-width="18" stroke-dasharray="11 6" stroke-linecap="butt"/><rect x="56" y="48" width="128" height="128" rx="5" fill="none" stroke="#3B414B" stroke-width="14" stroke-dasharray="11 6" stroke-linecap="butt"/><path d="M48 176V50q0-10 10-10h128" fill="none" stroke="#5A6372" stroke-width="3"/><rect x="68" y="60" width="104" height="104" rx="3" fill="#F2B33D"/><rect x="72" y="64" width="96" height="96" fill="url(#tyre-shop-tread-mark-l)"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-tread-mark-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient><pattern id="tyre-shop-tread-mark-t" width="16" height="13" patternUnits="userSpaceOnUse" x="40" y="36"><path d="M1 11l7-7l7 7" fill="none" stroke="#4E5664" stroke-width="5"/></pattern><linearGradient id="tyre-shop-tread-mark-l" x2="1" y2="1"><stop offset="0" stop-color="#9AA6B8"/><stop offset=".6" stop-color="#4E5869"/><stop offset="1" stop-color="#363D49"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-tread-mark-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="190" rx="80" ry="7" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="44" y="36" width="152" height="152" rx="12" fill="#262A31"/><path d="M44 48q0-12 12-12h128q12 0 12 12v128q0 12-12 12H56q-12 0-12-12zM68 60v104h104V60z" fill="url(#tyre-shop-tread-mark-t)" fill-rule="evenodd" stroke="none"/><rect x="44" y="36" width="152" height="152" rx="12" fill="none"/><path d="M49 178V50q0-9 9-9h126" fill="none" stroke="#6A7484" stroke-width="3"/><rect x="66" y="58" width="108" height="108" rx="3" fill="#F2B33D"/><rect x="71" y="63" width="98" height="98" fill="url(#tyre-shop-tread-mark-l)"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/tyre-shop/wipe-your-hands.svg b/top-speed-ultra/src/game/house/art/tyre-shop/wipe-your-hands.svg
+index 48495a646..dccf4abf4 100644
+--- a/top-speed-ultra/src/game/house/art/tyre-shop/wipe-your-hands.svg
++++ b/top-speed-ultra/src/game/house/art/tyre-shop/wipe-your-hands.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-wipe-your-hands-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient><g id="tyre-shop-wipe-your-hands-h"><path d="M28 74l56-6q16-4 32 0l54 4q20 2 20 16t-20 14l-38 4q8 10-2 16q-12 4-26-8l-20-6l-56-2z" fill="#F2B33D"/><path d="M140 80h32M140 88h38M140 96h34" stroke="#C4862A" stroke-width="2.5"/><path d="M94 72q14-4 28 0" stroke="#FFD27E" stroke-width="4"/><path d="M28 70h14v40H28z" fill="#C4862A"/></g></defs><rect width="240" height="240" fill="url(#tyre-shop-wipe-your-hands-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="196" rx="54" ry="6" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M150 50q18-6 34 0M162 38q10-4 22 0M56 194q-14 4-26 0" fill="none" stroke="#FFD27E" stroke-width="4"/><use href="#tyre-shop-wipe-your-hands-h" transform="matrix(-1 0 0 1 240 56)"/><path d="M96 112l58 6l4 40q-8 10-16 0q-10 12-18 0q-10 12-18-2z" fill="#C9443A"/><path d="M99 124l57 6" stroke="#F1E7DA" stroke-width="3"/><use href="#tyre-shop-wipe-your-hands-h"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="tyre-shop-wipe-your-hands-bg" x2="0" y2="1"><stop offset="0" stop-color="#3A4250"/><stop offset="1" stop-color="#1E232B"/></linearGradient></defs><rect width="240" height="240" fill="url(#tyre-shop-wipe-your-hands-bg)"/><path d="M0 172h240v68H0z" fill="#12151A" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="124" cy="196" rx="58" ry="6" fill="#12151A" opacity=".35"/><g stroke="#12151A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M188 92q10 12 0 26M202 98q8 10 0 18M46 100q-9 12 0 26" fill="none" stroke="#FFD27E" stroke-width="4"/><g transform="translate(8 0)"><path d="M62 190V104q0-46 17-48q16 0 16 16v46l9-10q7-6 10 1l-13 38q-5 12-6 42z" fill="#F2B33D"/><path d="M70 64v34M78 60v38M86 62v36" stroke="#C4862A" stroke-width="2.5"/><path d="M66 106q0-30 4-40" stroke="#FFD27E" stroke-width="4"/><path d="M62 176h34v14H62z" fill="#C4862A"/></g><path d="M150 140l42 58h-34l-26-50z" fill="#F2B33D"/><path d="M160 152l26 38" stroke="#C4862A" stroke-width="4"/><path d="M62 112l48-10l34 16l-4 30l-8-6l-8 10l-8-10l-8 8l-6-12l-38 6z" fill="#C9443A"/><path d="M64 124l46-8l32 14" fill="none" stroke="#F1E7DA" stroke-width="3"/><path d="M80 138l24-4" stroke="#9C3029" stroke-width="3"/><rect x="130" y="106" width="42" height="44" rx="14" fill="#F2B33D"/><path d="M132 118h13M132 128h13M132 138h13" stroke="#C4862A" stroke-width="2.5"/><path d="M138 110q6-12 22-8l6 8z" fill="#F2B33D"/><path d="M150 106q8-2 14 2" stroke="#FFD27E" stroke-width="3"/></g></svg>
+-- 
+2.43.0
+

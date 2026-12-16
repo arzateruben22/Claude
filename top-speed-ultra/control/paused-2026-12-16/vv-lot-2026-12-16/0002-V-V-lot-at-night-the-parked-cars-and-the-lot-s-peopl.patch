@@ -1,0 +1,4425 @@
+From 7ae4ba651fc62eb344fabc61657f692ab8c2b79f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 16:30:55 +0000
+Subject: [PATCH 2/6] V&V lot at night: the parked cars and the lot's people
+ take the lot's lights
+
+After dark the parked cars were cold navy silhouettes on a lit floor (the white, red and beige cars all the same slate
+blue). Each car now takes the same pole, wall-pack and street light as the asphalt under it (a per-car level, brighter
+on the roof and bonnet than the flanks), so a white car under a pole reads white, a red one red, a black one black;
+the lot's standers and walkers take the level where they stand. 0 draw calls, 0 triangles (one float per car).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../frames/3/costs-phone.json                 | 4180 +++++++++++++++++
+ .../gfx/vv-lot-2026-12-16/scripts/pair.py     |   19 +-
+ .../src/onfoot/venues/sportsbar/lotfolk.ts    |   15 +-
+ .../src/onfoot/venues/sportsbar/main.ts       |    7 +-
+ .../src/onfoot/venues/sportsbar/parked.ts     |   26 +-
+ 5 files changed, 4233 insertions(+), 14 deletions(-)
+ create mode 100644 top-speed-ultra/control/gfx/vv-lot-2026-12-16/frames/3/costs-phone.json
+
+diff --git a/top-speed-ultra/control/gfx/vv-lot-2026-12-16/frames/3/costs-phone.json b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/frames/3/costs-phone.json
+new file mode 100644
+index 000000000..1ef47b144
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/frames/3/costs-phone.json
+@@ -0,0 +1,4180 @@
++{
++ "page": "/tmp/claude-0/s/578810119474/scratchpad/bar-i3.html",
++ "size": "phone",
++ "rows": [
++  {
++   "file": "lot-low-night-phone.jpg",
++   "view": "lot",
++   "q": "low",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 7.9,
++   "frame": {
++    "calls": 78,
++    "tris": 116411
++   },
++   "parked": {
++    "calls": 13,
++    "tris": 21644
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 11,
++     "tris": 14589
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 4228
++    },
++    "venue": {
++     "calls": 20,
++     "tris": 35331
++    },
++    "trees": {
++     "calls": 1,
++     "tris": 108
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 16984
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 3112
++    },
++    "parked-coupe": {
++     "calls": 3,
++     "tris": 1512
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "people": {
++     "calls": 17,
++     "tris": 30164
++    },
++    "items": {
++     "calls": 4,
++     "tris": 1471
++    },
++    "staff": {
++     "calls": 2,
++     "tris": 4084
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 236
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1424
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 132
++    },
++    {
++     "name": "palm-trunks",
++     "calls": 1,
++     "tris": 108
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9316
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 6740
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5448
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5296
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 4928
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4840
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4704
++    },
++    {
++     "name": "lod1",
++     "group": "staff",
++     "calls": 1,
++     "tris": 4080
++    },
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 4004
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 5,
++   "folkBuilt": 5,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 1139.7,
++      "sy": 496.2,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 489.5,
++      "sy": 461.1,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": 288.1,
++      "sy": 450.2,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -107.7,
++      "sy": 467.1,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -1,
++      "sy": 455.1,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 1482.7,
++      "sy": 348,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "low",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "third-low-night-phone.jpg",
++   "view": "third",
++   "q": "low",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 9.6,
++   "frame": {
++    "calls": 103,
++    "tris": 158084
++   },
++   "parked": {
++    "calls": 13,
++    "tris": 23222
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 13,
++     "tris": 14611
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 3485
++    },
++    "venue": {
++     "calls": 16,
++     "tris": 31351
++    },
++    "trees": {
++     "calls": 1,
++     "tris": 108
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 13882
++    },
++    "parked-suv": {
++     "calls": 6,
++     "tris": 9304
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "your-car": {
++     "calls": 27,
++     "tris": 35102
++    },
++    "people": {
++     "calls": 16,
++     "tris": 38500
++    },
++    "avatar": {
++     "calls": 1,
++     "tris": 4908
++    },
++    "items": {
++     "calls": 4,
++     "tris": 1471
++    },
++    "staff": {
++     "calls": 2,
++     "tris": 532
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 238
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1424
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 132
++    },
++    {
++     "name": "palm-trunks",
++     "calls": 1,
++     "tris": 108
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "paint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 16942
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9316
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 6740
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 6004
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5448
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5296
++    },
++    {
++     "name": "lod1",
++     "group": "avatar",
++     "calls": 1,
++     "tris": 4908
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4840
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4840
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 5,
++   "folkBuilt": 5,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 393.6,
++      "sy": 342.5,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 91,
++      "sy": 329.4,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": -71.6,
++      "sy": 322.3,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -831.3,
++      "sy": 376.1,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -532.3,
++      "sy": 344,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 862.3,
++      "sy": 226.1,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "low",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "car-low-night-phone.jpg",
++   "view": "car",
++   "q": "low",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 8.6,
++   "frame": {
++    "calls": 72,
++    "tris": 125339
++   },
++   "parked": {
++    "calls": 13,
++    "tris": 21644
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 11,
++     "tris": 14589
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 3951
++    },
++    "venue": {
++     "calls": 15,
++     "tris": 31345
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 16984
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 3112
++    },
++    "parked-coupe": {
++     "calls": 3,
++     "tris": 1512
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "people": {
++     "calls": 16,
++     "tris": 38572
++    },
++    "avatar": {
++     "calls": 1,
++     "tris": 4908
++    },
++    "items": {
++     "calls": 4,
++     "tris": 1452
++    },
++    "staff": {
++     "calls": 2,
++     "tris": 4084
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 238
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1424
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 132
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9316
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 6740
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 6004
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5448
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5296
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 4928
++    },
++    {
++     "name": "lod1",
++     "group": "avatar",
++     "calls": 1,
++     "tris": 4908
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4840
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4840
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 5,
++   "folkBuilt": 5,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 1040,
++      "sy": 424.3,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 377.2,
++      "sy": 400.8,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": 128.1,
++      "sy": 391.9,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -798.8,
++      "sy": 448.6,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -371,
++      "sy": 409.1,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 631.7,
++      "sy": 338.3,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "low",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "street-low-night-phone.jpg",
++   "view": "street",
++   "q": "low",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 8.6,
++   "frame": {
++    "calls": 99,
++    "tris": 145342
++   },
++   "parked": {
++    "calls": 10,
++    "tris": 10854
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 13,
++     "tris": 14611
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 3180
++    },
++    "venue": {
++     "calls": 16,
++     "tris": 31351
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 9262
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 1556
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "your-car": {
++     "calls": 27,
++     "tris": 35102
++    },
++    "people": {
++     "calls": 16,
++     "tris": 38788
++    },
++    "items": {
++     "calls": 4,
++     "tris": 1452
++    },
++    "staff": {
++     "calls": 3,
++     "tris": 5212
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 236
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1424
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 132
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "paint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 16942
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9668
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 9316
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 6740
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5448
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5400
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5400
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5296
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4908
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4704
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 5,
++   "folkBuilt": 5,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 175,
++      "sy": 449.3,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 57.5,
++      "sy": 474.5,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": -485.3,
++      "sy": 591,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -4769.8,
++      "sy": -235.7,
++      "front": false
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -538.2,
++      "sy": 223.5,
++      "front": false
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 8907.8,
++      "sy": 712.9,
++      "front": true
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "low",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "lot-hd-night-phone.jpg",
++   "view": "lot",
++   "q": "hd",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 15.4,
++   "frame": {
++    "calls": 100,
++    "tris": 205462
++   },
++   "parked": {
++    "calls": 16,
++    "tris": 63368
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 11,
++     "tris": 14989
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 4228
++    },
++    "venue": {
++     "calls": 21,
++     "tris": 69245
++    },
++    "trees": {
++     "calls": 1,
++     "tris": 108
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 44754
++    },
++    "parked-suv": {
++     "calls": 6,
++     "tris": 11016
++    },
++    "parked-coupe": {
++     "calls": 3,
++     "tris": 7562
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "people": {
++     "calls": 33,
++     "tris": 34780
++    },
++    "avatar": {
++     "calls": 1,
++     "tris": 0
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5032
++    },
++    "staff": {
++     "calls": 3,
++     "tris": 8936
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 220
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "palm-trunks",
++     "calls": 1,
++     "tris": 108
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 18910
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 16760
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    },
++    {
++     "name": "bar-neon",
++     "group": "venue",
++     "calls": 1,
++     "tris": 6176
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 6004
++    },
++    {
++     "name": "venue-leaves@hi",
++     "group": "venue",
++     "calls": 1,
++     "tris": 5796
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 4908
++    },
++    {
++     "name": "lod1",
++     "group": "staff",
++     "calls": 1,
++     "tris": 4852
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 10,
++   "folkBuilt": 10,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 1139.7,
++      "sy": 496.2,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 489.5,
++      "sy": 461.1,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": 288.1,
++      "sy": 450.2,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -107.7,
++      "sy": 467.1,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -1,
++      "sy": 455.1,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 1482.7,
++      "sy": 348,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "hd",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "third-hd-night-phone.jpg",
++   "view": "third",
++   "q": "hd",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 25.2,
++   "frame": {
++    "calls": 121,
++    "tris": 325459
++   },
++   "parked": {
++    "calls": 13,
++    "tris": 62592
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 13,
++     "tris": 15011
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 3485
++    },
++    "venue": {
++     "calls": 17,
++     "tris": 60473
++    },
++    "trees": {
++     "calls": 1,
++     "tris": 108
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 40524
++    },
++    "parked-suv": {
++     "calls": 6,
++     "tris": 22032
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "your-car": {
++     "calls": 26,
++     "tris": 120976
++    },
++    "people": {
++     "calls": 32,
++     "tris": 33784
++    },
++    "avatar": {
++     "calls": 2,
++     "tris": 13836
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5032
++    },
++    "staff": {
++     "calls": 3,
++     "tris": 5384
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 222
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "palm-trunks",
++     "calls": 1,
++     "tris": 108
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "paint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 43010
++    },
++    {
++     "name": "tyre",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 33600
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 15128
++    },
++    {
++     "name": "lod0",
++     "group": "avatar",
++     "calls": 1,
++     "tris": 13836
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 13408
++    },
++    {
++     "name": "machined",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 12704
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    },
++    {
++     "name": "rimPaint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 9056
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 10,
++   "folkBuilt": 10,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 393.6,
++      "sy": 342.5,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 91,
++      "sy": 329.4,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": -71.6,
++      "sy": 322.3,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -831.3,
++      "sy": 376.1,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -532.3,
++      "sy": 344,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 862.3,
++      "sy": 226.1,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "hd",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "car-hd-night-phone.jpg",
++   "view": "car",
++   "q": "hd",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 20.6,
++   "frame": {
++    "calls": 94,
++    "tris": 235229
++   },
++   "parked": {
++    "calls": 16,
++    "tris": 63368
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 11,
++     "tris": 14989
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 3951
++    },
++    "venue": {
++     "calls": 16,
++     "tris": 60467
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 44754
++    },
++    "parked-suv": {
++     "calls": 6,
++     "tris": 11016
++    },
++    "parked-coupe": {
++     "calls": 3,
++     "tris": 7562
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "people": {
++     "calls": 31,
++     "tris": 59292
++    },
++    "avatar": {
++     "calls": 2,
++     "tris": 13836
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5072
++    },
++    "staff": {
++     "calls": 4,
++     "tris": 9476
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 222
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 18910
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 16760
++    },
++    {
++     "name": "lod0",
++     "group": "avatar",
++     "calls": 1,
++     "tris": 13836
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 6004
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 6004
++    },
++    {
++     "name": "venue-leaves@hi",
++     "group": "venue",
++     "calls": 1,
++     "tris": 5796
++    },
++    {
++     "name": "lod1",
++     "group": "people",
++     "calls": 1,
++     "tris": 5296
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 10,
++   "folkBuilt": 10,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 1040,
++      "sy": 424.3,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 377.2,
++      "sy": 400.8,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": 128.1,
++      "sy": 391.9,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -798.8,
++      "sy": 448.6,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -371,
++      "sy": 409.1,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 631.7,
++      "sy": 338.3,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "hd",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "street-hd-night-phone.jpg",
++   "view": "street",
++   "q": "hd",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 20.4,
++   "frame": {
++    "calls": 117,
++    "tris": 317226
++   },
++   "parked": {
++    "calls": 10,
++    "tris": 33822
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 13,
++     "tris": 15011
++    },
++    "far streets": {
++     "calls": 4,
++     "tris": 3180
++    },
++    "venue": {
++     "calls": 17,
++     "tris": 60473
++    },
++    "parked-sedan": {
++     "calls": 6,
++     "tris": 26178
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 7608
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "your-car": {
++     "calls": 26,
++     "tris": 120976
++    },
++    "people": {
++     "calls": 31,
++     "tris": 67476
++    },
++    "avatar": {
++     "calls": 1,
++     "tris": 0
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5112
++    },
++    "staff": {
++     "calls": 5,
++     "tris": 6400
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 220
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "paint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 43010
++    },
++    {
++     "name": "tyre",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 33600
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "machined",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 12704
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    },
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 11346
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 10056
++    },
++    {
++     "name": "rimPaint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 9056
++    },
++    {
++     "name": "venue-leaves@hi",
++     "group": "venue",
++     "calls": 1,
++     "tris": 5796
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 10,
++   "folkBuilt": 10,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 175,
++      "sy": 449.3,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 57.5,
++      "sy": 474.5,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": -485.3,
++      "sy": 591,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -4769.8,
++      "sy": -235.7,
++      "front": false
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -538.2,
++      "sy": 223.5,
++      "front": false
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 8907.8,
++      "sy": 712.9,
++      "front": true
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "hd",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "lot-ultra-night-phone.jpg",
++   "view": "lot",
++   "q": "ultra",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 56.1,
++   "frame": {
++    "calls": 127,
++    "tris": 311969
++   },
++   "parked": {
++    "calls": 10,
++    "tris": 76028
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 11,
++     "tris": 15789
++    },
++    "far streets": {
++     "calls": 15,
++     "tris": 62295
++    },
++    "venue": {
++     "calls": 21,
++     "tris": 69245
++    },
++    "trees": {
++     "calls": 1,
++     "tris": 108
++    },
++    "parked-sedan": {
++     "calls": 3,
++     "tris": 53214
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 15216
++    },
++    "parked-coupe": {
++     "calls": 3,
++     "tris": 7562
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "people": {
++     "calls": 53,
++     "tris": 64176
++    },
++    "avatar": {
++     "calls": 1,
++     "tris": 0
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5152
++    },
++    "staff": {
++     "calls": 5,
++     "tris": 14432
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 188
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "palm-trunks",
++     "calls": 1,
++     "tris": 108
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 26474
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 23464
++    },
++    {
++     "name": "far-buildings-tilt",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 19144
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "far-steel",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 15312
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    },
++    {
++     "name": "far-buildings-glass",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 9632
++    },
++    {
++     "name": "parked-suv-trim",
++     "group": "parked-suv-trim",
++     "calls": 1,
++     "tris": 6716
++    },
++    {
++     "name": "parked-suv-paint",
++     "group": "parked-suv-paint",
++     "calls": 1,
++     "tris": 6684
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 16,
++   "folkBuilt": 16,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 1139.7,
++      "sy": 496.2,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 489.5,
++      "sy": 461.1,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": 288.1,
++      "sy": 450.2,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -107.7,
++      "sy": 467.1,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -1,
++      "sy": 455.1,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 1482.7,
++      "sy": 348,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "ultra",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "third-ultra-night-phone.jpg",
++   "view": "third",
++   "q": "ultra",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 58.9,
++   "frame": {
++    "calls": 148,
++    "tris": 441331
++   },
++   "parked": {
++    "calls": 7,
++    "tris": 83682
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 13,
++     "tris": 15811
++    },
++    "far streets": {
++     "calls": 15,
++     "tris": 62295
++    },
++    "venue": {
++     "calls": 17,
++     "tris": 60473
++    },
++    "trees": {
++     "calls": 1,
++     "tris": 108
++    },
++    "parked-sedan": {
++     "calls": 3,
++     "tris": 53214
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 30432
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "your-car": {
++     "calls": 26,
++     "tris": 120976
++    },
++    "people": {
++     "calls": 52,
++     "tris": 63372
++    },
++    "avatar": {
++     "calls": 2,
++     "tris": 13836
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5152
++    },
++    "staff": {
++     "calls": 5,
++     "tris": 10880
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 190
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "palm-trunks",
++     "calls": 1,
++     "tris": 108
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "paint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 43010
++    },
++    {
++     "name": "tyre",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 33600
++    },
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 26474
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 23464
++    },
++    {
++     "name": "far-buildings-tilt",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 19144
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "far-steel",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 15312
++    },
++    {
++     "name": "lod0",
++     "group": "avatar",
++     "calls": 1,
++     "tris": 13836
++    },
++    {
++     "name": "parked-suv-trim",
++     "group": "parked-suv-trim",
++     "calls": 1,
++     "tris": 13432
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 16,
++   "folkBuilt": 16,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 393.6,
++      "sy": 342.5,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 91,
++      "sy": 329.4,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": -71.6,
++      "sy": 322.3,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -831.3,
++      "sy": 376.1,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -532.3,
++      "sy": 344,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 862.3,
++      "sy": 226.1,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "ultra",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "car-ultra-night-phone.jpg",
++   "view": "car",
++   "q": "ultra",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 47.8,
++   "frame": {
++    "calls": 121,
++    "tris": 341249
++   },
++   "parked": {
++    "calls": 10,
++    "tris": 76028
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 11,
++     "tris": 15789
++    },
++    "far streets": {
++     "calls": 15,
++     "tris": 62295
++    },
++    "venue": {
++     "calls": 16,
++     "tris": 60467
++    },
++    "parked-sedan": {
++     "calls": 3,
++     "tris": 53214
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 15216
++    },
++    "parked-coupe": {
++     "calls": 3,
++     "tris": 7562
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "people": {
++     "calls": 51,
++     "tris": 87964
++    },
++    "avatar": {
++     "calls": 2,
++     "tris": 13836
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5152
++    },
++    "staff": {
++     "calls": 6,
++     "tris": 14972
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 190
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 26474
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 23464
++    },
++    {
++     "name": "far-buildings-tilt",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 19144
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "far-steel",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 15312
++    },
++    {
++     "name": "lod0",
++     "group": "avatar",
++     "calls": 1,
++     "tris": 13836
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    },
++    {
++     "name": "far-buildings-glass",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 9632
++    },
++    {
++     "name": "parked-suv-trim",
++     "group": "parked-suv-trim",
++     "calls": 1,
++     "tris": 6716
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 16,
++   "folkBuilt": 16,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 1040,
++      "sy": 424.3,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 377.2,
++      "sy": 400.8,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": 128.1,
++      "sy": 391.9,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -798.8,
++      "sy": 448.6,
++      "front": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -371,
++      "sy": 409.1,
++      "front": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 631.7,
++      "sy": 338.3,
++      "front": false
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "ultra",
++   "pixelRatio": 2,
++   "errors": []
++  },
++  {
++   "file": "street-ultra-night-phone.jpg",
++   "view": "street",
++   "q": "ultra",
++   "time": "night",
++   "hour": 21,
++   "day": "Sat",
++   "size": "phone",
++   "secs": 46.2,
++   "frame": {
++    "calls": 147,
++    "tris": 474371
++   },
++   "parked": {
++    "calls": 7,
++    "tris": 38052
++   },
++   "groups": {
++    "sky": {
++     "calls": 4,
++     "tris": 4556
++    },
++    "near streets": {
++     "calls": 13,
++     "tris": 15811
++    },
++    "far streets": {
++     "calls": 15,
++     "tris": 62295
++    },
++    "venue": {
++     "calls": 17,
++     "tris": 60473
++    },
++    "parked-sedan": {
++     "calls": 3,
++     "tris": 30408
++    },
++    "parked-suv": {
++     "calls": 3,
++     "tris": 7608
++    },
++    "parked-contact": {
++     "calls": 1,
++     "tris": 36
++    },
++    "your-car": {
++     "calls": 26,
++     "tris": 120976
++    },
++    "people": {
++     "calls": 50,
++     "tris": 154448
++    },
++    "avatar": {
++     "calls": 1,
++     "tris": 0
++    },
++    "items": {
++     "calls": 4,
++     "tris": 5112
++    },
++    "staff": {
++     "calls": 8,
++     "tris": 12460
++    },
++    "cards": {
++     "calls": 2,
++     "tris": 188
++    }
++   },
++   "lotRows": [
++    {
++     "name": "venue-steel",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "venue-concrete",
++     "calls": 1,
++     "tris": 1952
++    },
++    {
++     "name": "venue-markings",
++     "calls": 1,
++     "tris": 948
++    },
++    {
++     "name": "lot-asphalt",
++     "calls": 1,
++     "tris": 825
++    },
++    {
++     "name": "lot-heads",
++     "calls": 1,
++     "tris": 168
++    },
++    {
++     "name": "lot-glow",
++     "calls": 1,
++     "tris": 0
++    }
++   ],
++   "top": [
++    {
++     "name": "paint",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 43010
++    },
++    {
++     "name": "tyre",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 33600
++    },
++    {
++     "name": "far-buildings-tilt",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 19144
++    },
++    {
++     "name": "bar-paint",
++     "group": "venue",
++     "calls": 1,
++     "tris": 18076
++    },
++    {
++     "name": "venue-steel",
++     "group": "venue",
++     "calls": 1,
++     "tris": 17754
++    },
++    {
++     "name": "far-steel",
++     "group": "far streets",
++     "calls": 1,
++     "tris": 15312
++    },
++    {
++     "name": "parked-sedan-paint",
++     "group": "parked-sedan-paint",
++     "calls": 1,
++     "tris": 15128
++    },
++    {
++     "name": "parked-sedan-trim",
++     "group": "parked-sedan-trim",
++     "calls": 1,
++     "tris": 13408
++    },
++    {
++     "name": "machined",
++     "group": "your-car",
++     "calls": 1,
++     "tris": 12704
++    },
++    {
++     "name": "venue-plants",
++     "group": "venue",
++     "calls": 1,
++     "tris": 11804
++    }
++   ],
++   "parkedCount": 18,
++   "folk": 16,
++   "folkBuilt": 16,
++   "clock": "Sat 21:00",
++   "night": 1,
++   "lamp": {
++    "k": [
++     1.8,
++     0.2,
++     0,
++     0
++    ],
++    "lights": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "y": 6,
++      "i": 110,
++      "reach": 26,
++      "down": 2,
++      "pole": true
++     },
++     {
++      "x": -6620.216,
++      "z": -9354.566,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6631.196,
++      "z": -9359.41,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6635.311,
++      "z": -9361.232,
++      "y": 3.4,
++      "i": 60,
++      "reach": 16,
++      "down": 1.6,
++      "pole": false
++     },
++     {
++      "x": -6600.15,
++      "z": -9381.2,
++      "y": 8.5,
++      "i": 60,
++      "reach": 28,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6603.25,
++      "z": -9361.3,
++      "y": 7.6,
++      "i": 55,
++      "reach": 24,
++      "down": 2,
++      "pole": false
++     },
++     {
++      "x": -6602,
++      "z": -9402.98,
++      "y": 6.9,
++      "i": 50,
++      "reach": 22,
++      "down": 2,
++      "pole": false
++     }
++    ],
++    "at": null,
++    "glowB": [
++     0.5,
++     0.43,
++     0.34
++    ],
++    "feet": [
++     {
++      "x": -6605.75,
++      "z": -9383.5,
++      "sx": 175,
++      "sy": 449.3,
++      "front": true
++     },
++     {
++      "x": -6619.5,
++      "z": -9383.5,
++      "sx": 57.5,
++      "sy": 474.5,
++      "front": true
++     },
++     {
++      "x": -6630.5,
++      "z": -9383.5,
++      "sx": -485.3,
++      "sy": 591,
++      "front": true
++     },
++     {
++      "x": -6632.6,
++      "z": -9363.5,
++      "sx": -4769.8,
++      "sy": -235.7,
++      "front": false
++     },
++     {
++      "x": -6637,
++      "z": -9369,
++      "sx": -538.2,
++      "sy": 223.5,
++      "front": false
++     },
++     {
++      "x": -6620.5,
++      "z": -9328.8,
++      "sx": 8907.8,
++      "sy": 712.9,
++      "front": true
++     }
++    ]
++   },
++   "open": true,
++   "crowd": "Open",
++   "quality": "ultra",
++   "pixelRatio": 2,
++   "errors": []
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/top-speed-ultra/control/gfx/vv-lot-2026-12-16/scripts/pair.py b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/scripts/pair.py
+index f5968cdd4..d0d84bfc8 100644
+--- a/top-speed-ultra/control/gfx/vv-lot-2026-12-16/scripts/pair.py
++++ b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/scripts/pair.py
+@@ -1,5 +1,6 @@
+ # Labelled before/after sheets for the V&V lot fixes (2026-12-16).
+ #   python3 pair.py OUT.jpg TITLE BEFORE_DIR AFTER_DIR frame1.jpg [frame2.jpg ...] [--scale=0.5] [--tag=after-suffix]
++#     [--before=START] [--after=AFTER] (the two labels); the title wraps to the sheet's width
+ # Each frame is one row: START (BEFORE_DIR/frame) left, the fix (AFTER_DIR/frame) right, each labelled with its file,
+ # the frame's draw calls / triangles and the parked rows (from costs-<size>.json beside the frames).
+ import sys, json, os
+@@ -7,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
+ args = [a for a in sys.argv[1:] if not a.startswith('--')]
+ opts = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
+ out, title, bdir, adir, frames = args[0], args[1], args[2], args[3], args[4:]
+-sc = float(opts.get('scale', '0.5')); atag = opts.get('tag', '')
++sc = float(opts.get('scale', '0.5')); atag = opts.get('tag', ''); BL = opts.get('before', 'START'); AL = opts.get('after', 'AFTER')
+ def costs(d):
+     rows = {}
+     for s in ('phone', 'wide'):
+@@ -29,11 +30,19 @@ for f in frames:
+     b = b.resize((int(b.width * sc), int(b.height * sc))); a = a.resize((int(a.width * sc), int(a.height * sc)))
+     row = Image.new('RGB', (b.width + a.width + 8, b.height + 44), (18, 18, 18)); d = ImageDraw.Draw(row)
+     row.paste(b, (0, 44)); row.paste(a, (b.width + 8, 44))
+-    d.text((4, 2), lab(B, f, 'START'), font=font, fill=(235, 235, 235)); d.text((b.width + 12, 2), lab(A, af, 'AFTER'), font=font, fill=(255, 226, 150))
++    d.text((4, 2), lab(B, f, BL), font=font, fill=(235, 235, 235)); d.text((b.width + 12, 2), lab(A, af, AL), font=font, fill=(255, 226, 150))
+     tiles.append(row)
+-W = max(t.width for t in tiles); H = sum(t.height for t in tiles) + 34
+-o = Image.new('RGB', (W, H), (10, 10, 10)); d = ImageDraw.Draw(o); d.text((6, 6), title, font=big, fill=(255, 255, 255))
+-y = 34
++W = max(t.width for t in tiles)
++lines, cur = [], ''
++for w in title.split(' '):
++    t = (cur + ' ' + w).strip()
++    if cur and big.getlength(t) > W - 12: lines.append(cur); cur = w
++    else: cur = t
++lines.append(cur); top = 10 + 24 * len(lines)
++H = sum(t.height for t in tiles) + top
++o = Image.new('RGB', (W, H), (10, 10, 10)); d = ImageDraw.Draw(o)
++for i, l in enumerate(lines): d.text((6, 6 + 24 * i), l, font=big, fill=(255, 255, 255))
++y = top
+ for t in tiles: o.paste(t, (0, y)); y += t.height
+ o.save(out, quality=84)
+ print(out, o.size)
+diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/lotfolk.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/lotfolk.ts
+index 5e6a4d763..0cf89101a 100644
+--- a/top-speed-ultra/src/onfoot/venues/sportsbar/lotfolk.ts
++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/lotfolk.ts
+@@ -20,6 +20,7 @@ import { circ, Collider, distTo } from '../../engine/collide';
+ import { RADIUS } from '../../engine/walkgrid';
+ import { apartFromSkin } from './dress';
+ import { withFillRim } from './look';
++import { LOT_LAMPS } from './mats';
+ 
+ interface Grid { path(ax: number, az: number, bx: number, bz: number, maxExpand?: number): P2[] | null; isFree(x: number, z: number): boolean; height(x: number, z: number): number; inRegion(x: number, z: number): boolean }
+ interface Folk {
+@@ -65,10 +66,18 @@ export class LotFolk {
+   }
+   /** the clock: open or not, how dark (the fill), and the day-and-hour seed (re-scatters on a new hour) */
+   setClock(open: boolean, night: number, seed: number) {
+-    this.fill.value.setRGB(0.12 * night, 0.11 * night, 0.1 * night);
+-    if (open === this.open && seed === this.seed && this.folk.length) return;
+-    this.open = open; this.seed = seed; this.reseed();
++    const changed = !(open === this.open && seed === this.seed && this.folk.length);
++    if (changed) { this.open = open; this.seed = seed; this.reseed(); }
++    // (V&V lot, 2026-12-16, item 3) after dark the lot's lights on the people as on the cars: their mean share where
++    // they stand (lot.ts lotLampAt, at chest height), at the street-and-lot channel's level in the heads' white, over
++    // the old flat fill (one fill for them all: the bodies' materials are shared)
++    let lamp = 0;
++    if (this.lampAt && this.folk.length) { for (const f of this.folk) lamp += this.lampAt(f.x, f.z); lamp /= this.folk.length; }
++    const k = 0.5 * 0.5 * night * lamp;
++    this.fill.value.setRGB(0.12 * night + k * LOT_LAMPS.tint.value.r, 0.11 * night + k * 0.86 * LOT_LAMPS.tint.value.g, 0.1 * night + k * 0.68 * LOT_LAMPS.tint.value.b);
+   }
++  /** (V&V lot, 2026-12-16) the lot's lights at a point (local x, z; set by the page) */
++  lampAt: ((x: number, z: number) => number) | null = null;
+   private reseed() {
+     // the bodies stay in the pool across a new hour or an opening (only the places and who walks change)
+     this.folk = []; this.colliders = [];
+diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+index 11e4f813d..49bfbf496 100644
+--- a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+@@ -287,7 +287,9 @@ async function main() {
+   // at their far level ('lod', about 1,250 triangles), so no car is a dark stand-in at any quality; every car has
+   // five-spoke rims up close and a soft contact shadow, and the lamps ride with the trim (the bar's own parked.ts)
+   const farCars = (qq: Quality): true | 'lod' => (qq !== 'low' ? true : 'lod');
+-  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality), arrival);
++  // (V&V lot, 2026-12-16, item 3) the lot's lights at each parked car's roof, as the asphalt takes them
++  const carLamp = (x: number, z: number) => lotLampAt(lotLights, lotPoles, x, 1.3, z);
++  let parked = new ParkedCars(def.parking.stalls, carQuality(quality), 0, farCars(quality), arrival); parked.lampAt = carLamp;
+   parked.group.userData.group = 'parked'; scene.add(parked.group);
+   const instancesInView = venueInstances(scene, camera, (pack) => { pack(parked.group); pack(treeGroup); });
+   let parkedFill: [number, number] = [0, 0];
+@@ -328,6 +330,7 @@ async function main() {
+   // (2026-12-08, the owner) people scattered round the lot (lotfolk.ts): standers and walkers, ambient only
+   // (2026-12-08, two doors) the lot's walkers head for the back door, the lot's own way in
+   const lotFolk = new LotFolk(grid, def.parking.stalls, [lot.spawn], L(...BACK_OUT), () => parked.colliders);
++  lotFolk.lampAt = (x, z) => lotLampAt(lotLights, lotPoles, x, 1.2, z);
+   scene.add(lotFolk.group);
+   // (owner, 2026-12-08) the security guard beside the back door while the bar is open: a body you walk round, as the lot's
+   // standers are (guard.ts)
+@@ -622,7 +625,7 @@ async function main() {
+     if (parked.quality !== carQuality(qq) || parked.farDetail !== farCars(qq)) {
+       // the same cars in the same stalls (same seed), built from the other set of models
+       scene.remove(parked.group); disposeParked(parked);
+-      parked = new ParkedCars(def.parking.stalls, carQuality(qq), 0, farCars(qq), arrival); parked.group.userData.group = 'parked'; scene.add(parked.group);
++      parked = new ParkedCars(def.parking.stalls, carQuality(qq), 0, farCars(qq), arrival); parked.lampAt = carLamp; parked.group.userData.group = 'parked'; scene.add(parked.group);
+       parked.fill(...parkedFill); refreshDynamic();
+     }
+     avDirty = true;
+diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts
+index f3db3ed65..084dcc5ec 100644
+--- a/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts
++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts
+@@ -24,6 +24,8 @@ import { Collider, box } from '../../engine/collide';
+ import type { Stall } from '../../engine/lot';
+ import { trafficParts, TrafficKind, TrafficParts } from '../../../preview/traffic';
+ import { contactShadow } from '../../../preview/car-tex';
++import { GLOW } from '../../engine/mats';
++import { LOT_LAMPS } from './mats';
+ 
+ const KINDS: { kind: TrafficKind; w: number }[] = [{ kind: 'sedan', w: 34 }, { kind: 'suv', w: 30 }, { kind: 'coupe', w: 10 }, { kind: 'pickup', w: 16 }, { kind: 'van', w: 5 }];
+ /** Lot 57's sixteen paints, the darkest five lifted (0x111214 x2 and 0x1c1d20 to charcoal, 0x23395f, 0x2c4a3a) */
+@@ -79,6 +81,8 @@ const CAR_VERT_PARS = /* glsl */ `
+ #include <common>
+ attribute float ao;
+ varying float vCarAO;
++attribute float lamp;
++varying float vLamp;
+ #ifdef CAR_GLOSS
+ attribute float gloss;
+ varying float vGloss;
+@@ -86,6 +90,7 @@ varying float vGloss;
+ const CAR_VERT = /* glsl */ `
+ #include <begin_vertex>
+ vCarAO = ao;
++vLamp = lamp;
+ #ifdef CAR_GLOSS
+ vGloss = gloss;
+ #endif`;
+@@ -93,7 +98,10 @@ const CAR_FRAG_PARS = /* glsl */ `
+ #include <common>
+ uniform vec3 uCoat;
+ uniform vec3 uCar;
++uniform vec3 uGlowB;
++uniform vec3 uLotTint;
+ varying float vCarAO;
++varying float vLamp;
+ #ifdef CAR_GLOSS
+ varying float vGloss;
+ #endif`;
+@@ -142,16 +150,20 @@ const COAT_FRAG = /* glsl */ `
+     totalEmissiveRadiance += directionalLights[ 0 ].color * ( cS * uCoat.z * cG * step( 0.0, dot( cN, cL ) ) );
+   }
+   #endif
++  // (V&V lot, 2026-12-16, item 3) the lot's lights on the car (its instance's share of the poles and wall packs, the
++  // asphalt's own sum: lot.ts lotLampAt), at the street-and-lot channel's night level in the heads' white: the roof and
++  // the bonnet most, the sides less, the coat's darker lower body least
++  totalEmissiveRadiance += uGlowB * uLotTint * diffuseColor.rgb * ( vLamp * ( 0.4 + 0.6 * max( cNU, 0.0 ) ) * mix( 0.55, 1.0, cLow ) );
+ }`;
+ function coated<T extends THREE.MeshStandardMaterial>(m: T, coat: readonly number[], car: readonly number[], key: string, gloss = false): T {
+   const u = { value: new THREE.Vector3(coat[0], coat[1], coat[2]) }, uc = { value: new THREE.Vector3(car[0], car[1], car[2]) };
+   m.onBeforeCompile = (sh) => {
+-    sh.uniforms.uCoat = u; sh.uniforms.uCar = uc;
++    sh.uniforms.uCoat = u; sh.uniforms.uCar = uc; sh.uniforms.uGlowB = GLOW.b; sh.uniforms.uLotTint = LOT_LAMPS.tint;
+     // (the toon look sets its own defines on its copy, so the gloss define is written into the shader here as well)
+     sh.vertexShader = (gloss ? '#define CAR_GLOSS\n' : '') + sh.vertexShader.replace('#include <common>', CAR_VERT_PARS).replace('#include <begin_vertex>', CAR_VERT);
+     sh.fragmentShader = (gloss ? '#define CAR_GLOSS\n' : '') + sh.fragmentShader.replace('#include <common>', CAR_FRAG_PARS).replace('#include <color_fragment>', CAR_COLOR).replace('#include <emissivemap_fragment>', COAT_FRAG);
+   };
+-  m.customProgramCacheKey = () => 'parked-coat2-' + key;
++  m.customProgramCacheKey = () => 'parked-coat3-' + key;
+   return m;
+ }
+ /** the parked cars' materials (Low: low, which the toon look converts, keeping the coat) */
+@@ -241,6 +253,9 @@ export class ParkedCars {
+   private contact: THREE.InstancedMesh;
+   private mats: ReturnType<typeof parkedMaterials>;
+   private lastX = Infinity; private lastZ = Infinity;
++  /** (V&V lot, 2026-12-16, item 3) the lot's lights at a car (local x, z; lot.ts lotLampAt, set by the page): 0 unlit */
++  lampAt: ((x: number, z: number) => number) | null = null;
++  private lamps: number[] = [];
+   /**
+    * quality: the nearest cars' models ('phone' at Low, 'high' at HD and Ultra). farDetail: the rest as the phone
+    * model (true: HD and Ultra) or as its far level ('lod': Low).
+@@ -261,6 +276,8 @@ export class ParkedCars {
+       liftTrim(trim);
+       for (const [geo, mat, name] of [[p.paint, mats.paint, 'paint'], [p.glass, mats.glass, 'glass'], [trim, mats.trim, 'trim']] as [THREE.BufferGeometry, THREE.Material, string][]) {
+         if (!geo.attributes.position.count) continue;
++        // (item 3) each instance's share of the lot's lights (set with its matrix in update())
++        geo.setAttribute('lamp', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
+         const im = new THREE.InstancedMesh(geo, mat, n);
+         im.name = `parked-${tag}${name}`; im.count = 0; im.visible = false; im.castShadow = shadow && name !== 'glass'; im.receiveShadow = true;
+         if (name === 'paint') im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+@@ -317,6 +334,7 @@ export class ParkedCars {
+       this.colliders.push(box(s.x + dx, zz, k.wid + 0.1, k.len + 0.1, face, 'car', true, true));
+     }
+     this.count = this.cars.length;
++    this.lamps = this.cars.map((c) => this.lampAt?.(c.x, c.z) ?? 0);
+     // the contact patches don't change with where you stand: set once a fill
+     const s = new THREE.Matrix4();
+     this.cars.forEach((c, j) => { const k = this.meshes[c.k]; s.makeScale(k.wid + 0.8, 1, k.len + 0.8).premultiply(c.m); s.elements[13] += 0.014; this.contact.setMatrixAt(j, s); });
+@@ -332,9 +350,9 @@ export class ParkedCars {
+     const order = this.cars.map((c, i) => ({ i, d: Math.hypot(c.x - x, c.z - z) })).sort((a, b) => a.d - b.d);
+     order.forEach(({ i, d }, rank) => {
+       const c = this.cars[i], k = this.meshes[c.k];
+-      for (const im of rank < Math.min(this.near, NEAR_CAP) && d < this.nearDist ? k.parts : k.far) { const j = im.count++; im.setMatrixAt(j, c.m); if (im.instanceColor) im.setColorAt(j, c.c); }
++      for (const im of rank < Math.min(this.near, NEAR_CAP) && d < this.nearDist ? k.parts : k.far) { const j = im.count++; im.setMatrixAt(j, c.m); if (im.instanceColor) im.setColorAt(j, c.c); (im.geometry.attributes.lamp as THREE.InstancedBufferAttribute).setX(j, this.lamps[i] ?? 0); }
+     });
+     // (a set with no instances is hidden: no empty call)
+-    for (const k of this.meshes) for (const im of [...k.parts, ...k.far]) { im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); }
++    for (const k of this.meshes) for (const im of [...k.parts, ...k.far]) { im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.geometry.attributes.lamp.needsUpdate = true; im.computeBoundingSphere(); }
+   }
+ }
+-- 
+2.43.0
+

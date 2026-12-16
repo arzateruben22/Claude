@@ -1,0 +1,98 @@
+From 6e3b96ad975cdb331113c193e90bca73e48248ab Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 17:17:42 +0000
+Subject: [PATCH 6/6] V&V lot: the tried-and-reverted notes so far (paused at
+ the owner's usage cap)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../tried/item6-band-hold.diff                | 27 ++++++++++++
+ .../tried/item8-strip-wall-packs.diff         | 41 +++++++++++++++++++
+ 2 files changed, 68 insertions(+)
+ create mode 100644 top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item6-band-hold.diff
+ create mode 100644 top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item8-strip-wall-packs.diff
+
+diff --git a/top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item6-band-hold.diff b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item6-band-hold.diff
+new file mode 100644
+index 000000000..e8188d176
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item6-band-hold.diff
+@@ -0,0 +1,27 @@
++diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts
++index 084dcc5ec..14f746f95 100644
++--- a/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts
+++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/parked.ts
++@@ -135,7 +135,21 @@ const COAT_FRAG = /* glsl */ `
++   #else
++     float cH = smoothstep( -0.015, 0.02, cY ), cB = smoothstep( 0.0, 0.025, cY ) * ( 1.0 - smoothstep( 0.1, 0.16, cY ) ), cT = smoothstep( 0.55, 0.9, cNU );
++   #endif
++-  vec3 cRef = mix( cGnd * 0.12, cSky * ( 0.8 + 0.6 * clamp( cY, 0.0, 1.0 ) ), cH ) + cSky * ( cB * uCar.y );
+++  // (V&V lot, 2026-12-16, item 6) the horizon band, held down when the sun is low: at sunset the sky colour is the bright
+++  // horizon and a car's upright front or back reflected 1.6 to 2.4 times it, a cream lamp brighter than the sky itself.
+++  // With the sun low the band keeps 0.7 of itself on the faces that look toward the sun's side of the horizon and a
+++  // quarter on the rest; with it high (noon) the band is as it was
+++  float cBandK = 1.0;
+++  #if NUM_DIR_LIGHTS > 0
+++  {
+++    vec3 cL0 = directionalLights[ 0 ].direction;
+++    float cE = dot( cL0, cUp );
+++    vec3 cRh = cR - cUp * cY, cLh = cL0 - cUp * cE;
+++    float cAz = dot( cRh, cLh ) / max( length( cRh ) * length( cLh ), 1e-4 );
+++    cBandK = mix( mix( 0.25, 0.7, smoothstep( 0.0, 1.0, cAz ) ), 1.0, smoothstep( 0.12, 0.45, cE ) );
+++  }
+++  #endif
+++  vec3 cRef = mix( cGnd * 0.12, cSky * ( 0.8 + 0.6 * clamp( cY, 0.0, 1.0 ) ), cH ) + cSky * ( cB * uCar.y * cBandK );
++   totalEmissiveRadiance += cRef * ( cF * uCoat.y * cG * mix( 0.3, 1.0, cLow ) );
++   totalEmissiveRadiance += cSky * ( cT * uCar.z ) * diffuseColor.rgb * 2.0;
++   #if NUM_DIR_LIGHTS > 0
+diff --git a/top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item8-strip-wall-packs.diff b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item8-strip-wall-packs.diff
+new file mode 100644
+index 000000000..df5f58360
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/vv-lot-2026-12-16/tried/item8-strip-wall-packs.diff
+@@ -0,0 +1,41 @@
++diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/lot.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/lot.ts
++index 03966ef2c..9e9fef54b 100644
++--- a/top-speed-ultra/src/onfoot/venues/sportsbar/lot.ts
+++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/lot.ts
++@@ -93,8 +93,10 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
++   const toL = (g: P2): P2 => F.toLocal(g[0], g[1]);
++   const lot = lotF.map(([u, v]) => F.fromFrame(u, v));
++   // the lot's asphalt (laid a touch under the street ribbons), and aisle 416 as ours
++-  // Give the baked lamp cones samples across the lot, not just at its perimeter.
++-  asphalt.plane(lot, [], (x, z) => [x, 0.012, z], [0, 1, 0], 0xffffff, 6.5);
+++  // Give the baked lamp cones samples across the lot, not just at its perimeter. (V&V lot, 2026-12-16, item 8) every
+++  // 3 m, from 6.5 m: the strip's wall packs (10 m reach) and the street lights baked into it land as pools, not as
+++  // the plane's big triangles
+++  asphalt.plane(lot, [], (x, z) => [x, 0.012, z], [0, 1, 0], 0xffffff, 3);
++   const aisle = aisle416(slice).map(toL), ribbon = ribbonRing(aisle, FRONT.aisle.w);
++   asphalt.ribbon(aisle, FRONT.aisle.w, 0.016, 0xffffff);
++   // one-way arrows down its middle, and the ride-share pick-up box opposite the door (s 6 to 12)
++diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/venue.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/venue.ts
++index 1d42244ce..771d993be 100644
++--- a/top-speed-ultra/src/onfoot/venues/sportsbar/venue.ts
+++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/venue.ts
++@@ -18,6 +18,7 @@ import { ATLAS, UV, WORD_UV, LOT_SIGN_ASPECT, STORE_ASPECT } from './tex';
++ import { lod } from './lod';
++ import { sprayFountain } from './leaves';
++ import { FOOTREST } from '../../people/booth';
+++import { LOT_CUT_X } from './def';
++ import { stoolTread } from '../../people/furniture';
++ import {
++   UNIT, FRONT, FN, LOT_SIGN, HOST_STAND, fd, frontU, furniture, slots as allSlots, POOL_TABLES, DART_BOARDS, HIGHTOPS, RAIL_V, BAR, PATIO, PATIO_TABLES, PT_CHAIRS,
++@@ -214,6 +215,11 @@ export function buildBarVenue(kit: Kit, m: BarMats, F: Frame, room: Room, restRi
++           const [lx, , lz] = Q(tp + 0.27, 0, 0.12);
++           lampsHi.box(lx, 3.05, lz, 0.22, 0.2, 0.16, 0x2a2833);
++           lampsLo.quadTo(Q(tp + 0.16, 2.95, 0.2), Q(tp + 0.38, 2.95, 0.2), Q(tp + 0.38, 3.15, 0.2), Q(tp + 0.16, 3.15, 0.2), out, 0x2a2833);
+++          // (V&V lot, 2026-12-16, item 8) on the court's faces each wall lamp lights the walk and the stall noses under
+++          // it after dark (baked, the street and lot channel), as the owner's strip photo has a wall pack over every
+++          // arch: the strip side of the lot was black. Only over the lot's own frontage, east of its cut (a first try lit the
+++          // bed's lawn a bright green after dark, brighter than the lot). No triangles, no calls
+++          if (i < 3) { const [ex, , ez] = Q(tp + 0.27, 0, 0.45); if (F.toGame(ex, ez)[0] > LOT_CUT_X) kit.light({ x: ex, y: 2.95, z: ez, ch: 1, i: 40, reach: 10, down: 1.6 }); }
++         }
++         // Occasional canvas shades in the court. Leave the tenant signs and arched
++         // transoms above them visible from the lot. Both sides show from the walk.
+-- 
+2.43.0
+

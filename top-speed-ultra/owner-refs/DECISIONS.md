@@ -1259,6 +1259,12 @@ sees it in the Claude app (Settings → Usage) and says when. On "pause": stop e
 commit what is on disk, log where each piece stopped in `PROJECT_OC_HANDOFF.md`, resume after the reset or on the
 owner's go. No new workflows meanwhile beyond those running.
 
+### 2026-12-16 ~9:20 AM PT · "It's near 90%"
+
+Weekly usage near 90% (pause at 94%). At the morning's burn (eight agents) the last 4% could go in well under an hour,
+so only cars round 2 kept running (the one piece that can go live today); the V&V lot, the house core and venue, the
+house screens and the card art were stopped and their work saved (`control/paused-2026-12-16/README.md`).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

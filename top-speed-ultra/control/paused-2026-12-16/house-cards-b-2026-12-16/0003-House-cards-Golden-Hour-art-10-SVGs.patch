@@ -1,0 +1,355 @@
+From c0a1fcb4d32bfd377077bb2241f5942d91e06625 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 16:58:34 +0000
+Subject: [PATCH 3/5] House cards: Golden Hour art (10 SVGs)
+
+Sunset Throw Rug, Copper Planter, Rattan Lounge Chair, Amber Pendant,
+the Sunset Window (Legendary, one cream radial glow round the sun),
+Linen Shirt, Golden Hour Overshirt (on a faceless bust), the Sunset on
+the 57 poster (our own shield), Shade Your Eyes, Amber Glow.
+Apricot-to-coral ground, #5C2A1E outlines; 19 KB.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../game/house/art/golden-hour/amber-glow.svg | 20 +++++++++++
+ .../house/art/golden-hour/amber-pendant.svg   | 22 +++++++++++++
+ .../house/art/golden-hour/copper-planter.svg  | 26 +++++++++++++++
+ .../art/golden-hour/golden-hour-overshirt.svg | 33 +++++++++++++++++++
+ .../house/art/golden-hour/linen-shirt.svg     | 23 +++++++++++++
+ .../art/golden-hour/rattan-lounge-chair.svg   | 27 +++++++++++++++
+ .../house/art/golden-hour/shade-your-eyes.svg | 18 ++++++++++
+ .../art/golden-hour/sunset-on-the-57.svg      | 27 +++++++++++++++
+ .../art/golden-hour/sunset-throw-rug.svg      | 30 +++++++++++++++++
+ .../house/art/golden-hour/sunset-window.svg   | 30 +++++++++++++++++
+ 10 files changed, 256 insertions(+)
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/amber-glow.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/amber-pendant.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/copper-planter.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/golden-hour-overshirt.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/linen-shirt.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/rattan-lounge-chair.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/shade-your-eyes.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/sunset-on-the-57.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/sunset-throw-rug.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/golden-hour/sunset-window.svg
+
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/amber-glow.svg b/top-speed-ultra/src/game/house/art/golden-hour/amber-glow.svg
+new file mode 100644
+index 000000000..0143277ea
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/amber-glow.svg
+@@ -0,0 +1,20 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-amber-glow-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<linearGradient id="gh-amber-glow-lit" x2=".4" y2="1"><stop offset="0" stop-color="#FFFBEA"/><stop offset="1" stop-color="#FFD9A0"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#gh-amber-glow-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="192" rx="90" ry="9" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M38 186V96Q38 30 120 30Q202 30 202 96v90z" fill="#C8743A"/>
++<path d="M170 42q32 18 32 54v90h-14V98q0-34-18-56z" fill="#9A522A" stroke="none"/>
++<path d="M42 180V96Q42 38 110 34" fill="none" stroke="#F0A868" stroke-width="3"/>
++<path d="M50 178V98Q50 42 120 42Q190 42 190 98v80z" fill="#E89A2E"/>
++<path d="M58 172V100Q58 52 120 52Q182 52 182 100v72z" fill="url(#gh-amber-glow-lit)"/>
++<path d="M61 170V100Q61 56 120 55" fill="none" stroke="#5C2A1E" stroke-opacity=".2" stroke-width="5"/>
++<path d="M98 30a22 22 0 0 1 44 0z" fill="#FFC24D"/>
++<path d="M120 30V12M104 30l-9-14M136 30l9-14M93 34l-15-8M147 34l15-8" stroke="#FFC24D" stroke-width="4"/>
++<g fill="#FFD9A0"><circle cx="44" cy="120" r="2.5"/><circle cx="44" cy="150" r="2.5"/><circle cx="196" cy="120" r="2.5"/><circle cx="196" cy="150" r="2.5"/></g>
++<rect x="32" y="182" width="176" height="8" rx="3" fill="#9A522A"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/amber-pendant.svg b/top-speed-ultra/src/game/house/art/golden-hour/amber-pendant.svg
+new file mode 100644
+index 000000000..2946d95af
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/amber-pendant.svg
+@@ -0,0 +1,22 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-amber-pendant-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#gh-amber-pendant-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="194" rx="44" ry="8" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M120 0v64" stroke-width="6"/>
++<path d="M120 0v64" stroke="#3A2A20" stroke-width="3"/>
++<path d="M110 60h20l2 18h-24z" fill="#C9A24A"/>
++<path d="M113 62v14" stroke="#F2D58A" stroke-width="2.5"/>
++<path d="M68 156Q66 78 120 76Q174 78 172 156z" fill="#E89A2E"/>
++<path d="M140 80q34 12 32 76h-22q4-50-10-76z" fill="#C26E1A" stroke="none"/>
++<path d="M120 77q-10 30-12 79M120 77q10 30 12 79M98 82q-18 30-20 74M142 82q18 30 20 74" fill="none" stroke="#C26E1A" stroke-width="1.5"/>
++<path d="M80 136Q78 98 102 84" fill="none" stroke="#FFD58A" stroke-width="5"/>
++<path d="M88 104q2-8 6-12" fill="none" stroke="#FFF1C7" stroke-width="3"/>
++<ellipse cx="120" cy="156" rx="52" ry="9" fill="#FFF1C7"/>
++<path d="M78 158q42 10 84 0" fill="none" stroke="#F5C06A" stroke-width="3"/>
++<circle cx="120" cy="156" r="11" fill="#FFFBEA"/>
++<path d="M115 156q2.5-5 5 0t5 0" fill="none" stroke="#E89A2E" stroke-width="1.5"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/copper-planter.svg b/top-speed-ultra/src/game/house/art/golden-hour/copper-planter.svg
+new file mode 100644
+index 000000000..fc9dff726
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/copper-planter.svg
+@@ -0,0 +1,26 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-copper-planter-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<g id="gh-copper-planter-l"><path d="M0 0Q-18-26 0-58Q18-26 0 0z" fill="#4E8A3E"/><path d="M0 0Q14-26 0-58Q10-26 0 0z" fill="#3A6E2E" stroke="none"/><path d="M0-4V-50" stroke="#7AB05A" stroke-width="2"/></g></defs>
++<rect width="240" height="240" fill="url(#gh-copper-planter-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="193" rx="52" ry="9" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<g transform="translate(120 124) scale(.86) translate(-120 -124)">
++<path d="M120 124q-6-30-26-58M120 124q2-40 8-74M120 124q10-26 34-50" fill="none" stroke="#3A6E2E" stroke-width="4"/>
++<use href="#gh-copper-planter-l" transform="translate(96 70) rotate(-38) scale(.9)"/>
++<use href="#gh-copper-planter-l" transform="translate(128 54) rotate(8)"/>
++<use href="#gh-copper-planter-l" transform="translate(152 76) rotate(46) scale(.9)"/>
++<use href="#gh-copper-planter-l" transform="translate(110 120) rotate(-70) scale(.85)"/>
++<use href="#gh-copper-planter-l" transform="translate(132 122) rotate(64) scale(.8)"/>
++<use href="#gh-copper-planter-l" transform="translate(120 112) rotate(-12) scale(.75)"/>
++</g>
++<path d="M84 130h72l-8 54q-1 6-7 6H99q-6 0-7-6z" fill="#C8743A"/>
++<path d="M140 131h15l-8 52q-1 6-7 6h-8z" fill="#9A522A" stroke="none"/>
++<path d="M94 136l6 46" stroke="#F0A868" stroke-width="4"/>
++<g fill="#F0A868" stroke="none"><circle cx="112" cy="146" r="2.5"/><circle cx="124" cy="160" r="2.5"/><circle cx="110" cy="172" r="2.5"/><circle cx="130" cy="140" r="2"/><circle cx="136" cy="174" r="2"/></g>
++<rect x="78" y="120" width="84" height="14" rx="5" fill="#D98A4E"/>
++<path d="M82 124h46" stroke="#FFC48A" stroke-width="3"/>
++<path d="M92 188h12v6H92zM136 188h12v6h-12z" fill="#7A3E1E"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/golden-hour-overshirt.svg b/top-speed-ultra/src/game/house/art/golden-hour/golden-hour-overshirt.svg
+new file mode 100644
+index 000000000..1bbf25d17
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/golden-hour-overshirt.svg
+@@ -0,0 +1,33 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-golden-hour-overshirt-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<clipPath id="gh-golden-hour-overshirt-c"><path d="M98 58h44l32 12-8 96H74l-8-96z"/></clipPath></defs>
++<rect width="240" height="240" fill="url(#gh-golden-hour-overshirt-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="192" rx="46" ry="8" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<ellipse cx="120" cy="189" rx="30" ry="6" fill="#5C3420"/>
++<rect x="116" y="162" width="8" height="27" fill="#C8A060"/>
++<path d="M108 62V42h24v20" fill="#D8CDBA"/>
++<rect x="104" y="34" width="32" height="9" rx="4" fill="#6E4A2C"/><rect x="116" y="27" width="8" height="8" rx="3" fill="#6E4A2C"/>
++<path d="M98 58h44l32 12-8 96H74l-8-96z" fill="#8F3A22"/>
++<g clip-path="url(#gh-golden-hour-overshirt-c)" stroke="none">
++<path d="M80 60v110M88 60v110M96 60v110M104 60v110M112 60v110M128 60v110M136 60v110M144 60v110M152 60v110M160 60v110" stroke="#7A3019" stroke-width="1.5"/>
++<path d="M138 58h40l-12 110h-26z" fill="#6E2A18"/>
++<path d="M60 84h120v7H60z" fill="#FFC24D"/><path d="M60 91h120v7H60z" fill="#F07A3A"/><path d="M60 98h120v7H60z" fill="#D9506A"/>
++</g>
++<path d="M66 70l8 96h92l8-96" fill="none"/>
++<path d="M60 84h120M60 105h120" stroke-width="1.5" opacity=".6"/>
++<path d="M66 70q-14 6-16 28l-4 58h24l6-56z" fill="#A84A2C"/>
++<path d="M174 70q14 6 16 28l4 58h-24l-6-56z" fill="#6E2A18"/>
++<path d="M64 76q-8 8-10 22" fill="none" stroke="#C86A44" stroke-width="3"/>
++<path d="M46 150h24l-1 10H45zM170 150h24l1 10h-24z" fill="#6E2A18"/>
++<path d="M120 62v104" fill="none"/>
++<path d="M80 112h28v24H80zM132 112h28v24h-28z" fill="#A84A2C"/>
++<path d="M132 112h28v24h-28z" fill="#7A3019"/>
++<path d="M78 108h32v10H78zM130 108h32v10h-32z" fill="#8F3A22"/>
++<path d="M98 56q10 14 22 26l-12 14-14-30zM142 56q-10 14-22 26l12 14 14-30z" fill="#6E2A18"/>
++<path d="M100 60q8 10 16 20" stroke="#B85633" stroke-width="2"/>
++<g fill="#E8C060"><circle cx="120" cy="116" r="3"/><circle cx="120" cy="136" r="3"/><circle cx="120" cy="156" r="3"/><circle cx="94" cy="113" r="2.5"/><circle cx="146" cy="113" r="2.5"/></g>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/linen-shirt.svg b/top-speed-ultra/src/game/house/art/golden-hour/linen-shirt.svg
+new file mode 100644
+index 000000000..a9fb90152
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/linen-shirt.svg
+@@ -0,0 +1,23 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-linen-shirt-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#gh-linen-shirt-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="200" rx="56" ry="8" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M120 62V38q0-12 11-12q10 0 10 9" fill="none" stroke-width="7"/>
++<path d="M120 62V38q0-12 11-12q10 0 10 9" fill="none" stroke="#E2C9A0" stroke-width="3.5"/>
++<path d="M64 80q-14 8-18 26l-6 30 24 6 10-34z" fill="#FFF1C7"/>
++<path d="M176 80q14 8 18 26l6 30-24 6-10-34z" fill="#EBD9A6"/>
++<path d="M40 132l24 6-2 10-24-6zM200 132l-24 6 2 10 24-6z" fill="#F5E2B4"/>
++<path d="M98 64h44l34 16-6 100q-14 12-30 6q-20 10-40 0q-16 6-30-6l-6-100z" fill="#FFF1C7"/>
++<path d="M142 65l33 16-5 99q-14 12-30 6l4-48z" fill="#EBD9A6" stroke="none"/>
++<path d="M70 88l4 88" stroke="#FFFBEA" stroke-width="3"/>
++<path d="M78 120h20M80 150h28M136 104h24M132 160h24" stroke="#E6CF9C" stroke-width="1.5"/>
++<path d="M120 92v96" fill="none"/>
++<path d="M132 104h22v20h-22z" fill="#FFF1C7"/>
++<path d="M98 62q10 16 22 30l-12 16-16-32z" fill="#FFFBEA"/>
++<path d="M142 62q-10 16-22 30l12 16 16-32z" fill="#EBD9A6"/>
++<g fill="#E2C9A0"><circle cx="120" cy="112" r="3"/><circle cx="120" cy="134" r="3"/><circle cx="120" cy="156" r="3"/></g>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/rattan-lounge-chair.svg b/top-speed-ultra/src/game/house/art/golden-hour/rattan-lounge-chair.svg
+new file mode 100644
+index 000000000..337e2cd83
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/rattan-lounge-chair.svg
+@@ -0,0 +1,27 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-rattan-lounge-chair-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<pattern id="gh-rattan-lounge-chair-w" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0l10 10M10 0L0 10" stroke="#8E5426" stroke-width="1.6"/></pattern></defs>
++<rect width="240" height="240" fill="url(#gh-rattan-lounge-chair-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="193" rx="80" ry="9" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M58 182l-4 10M182 182l4 10M80 184l-2 8M160 184l2 8" stroke="#8E5426" stroke-width="6"/>
++<path d="M54 140Q46 46 120 42Q194 46 186 140z" fill="#B9773A"/>
++<path d="M54 140Q46 46 120 42Q194 46 186 140z" fill="url(#gh-rattan-lounge-chair-w)" stroke="none"/>
++<path d="M150 50q38 18 36 90h-20q4-60-16-90z" fill="#8E5426" opacity=".35" stroke="none"/>
++<path d="M54 140Q46 46 120 42Q194 46 186 140" fill="none" stroke-width="13"/>
++<path d="M54 140Q46 46 120 42Q194 46 186 140" fill="none" stroke="#DDA060" stroke-width="9"/>
++<path d="M56 118Q52 54 112 46" fill="none" stroke="#F5C68A" stroke-width="3"/>
++<path d="M98 82q22 6 44 0q-4 18 0 36q-22-6-44 0q4-18 0-36z" fill="#D9506A"/>
++<path d="M142 82q-4 18 0 36q-10-3-20-2q6-16 20-34z" fill="#B23A52" stroke="none"/>
++<path d="M102 88q18 4 34 0" fill="none" stroke="#F08A9C" stroke-width="2.5"/>
++<circle cx="120" cy="100" r="3" fill="#FFF1C7"/>
++<path d="M56 146h128l-4 38H60z" fill="#B9773A"/>
++<path d="M56 146h128l-4 38H60z" fill="url(#gh-rattan-lounge-chair-w)" stroke="none"/>
++<path d="M58 132Q120 118 182 132l4 16Q120 160 54 148z" fill="#FFF1C7"/>
++<path d="M150 128q26 2 32 4l4 16q-14 4-34 6z" fill="#EBD9A6" stroke="none"/>
++<path d="M64 136Q110 126 140 128" fill="none" stroke="#FFFBEA" stroke-width="3"/>
++<path d="M58 184h124" stroke-width="3"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/shade-your-eyes.svg b/top-speed-ultra/src/game/house/art/golden-hour/shade-your-eyes.svg
+new file mode 100644
+index 000000000..4488fd2a1
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/shade-your-eyes.svg
+@@ -0,0 +1,18 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-shade-your-eyes-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#gh-shade-your-eyes-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="124" cy="198" rx="62" ry="8" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
++<circle cx="100" cy="40" r="17" fill="#FFE08A"/>
++<path d="M80 68l-6 12M100 66v16M120 68l6 12" fill="none" stroke="#FFF1C7" stroke-width="5"/>
++<path d="M206 252l-44-118" fill="none" stroke-width="36"/>
++<path d="M158 104Q140 100 112 106L70 108Q56 109 56 118Q56 127 70 127L108 129Q104 138 96 146Q91 153 98 155Q108 155 122 142L136 141Q154 148 168 146Q182 122 158 104Z" fill="#FFF1C7"/>
++<path d="M206 252l-44-118" fill="none" stroke="#FFF1C7" stroke-width="32"/>
++<path d="M214 250l-40-110" fill="none" stroke="#EBD9A6" stroke-width="10"/>
++<path d="M60 122q4 5 12 5l36 2q-4 10-10 16q14-4 22-14l18 2q-4 0 0 0" fill="none" stroke="#EBD9A6" stroke-width="4"/>
++<path d="M110 113H72M110 119H70M110 124H72" fill="none" stroke-width="1.6" opacity=".7"/>
++<path d="M164 110q-26-4-50 0" fill="none" stroke="#FFFBEA" stroke-width="3.5"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/sunset-on-the-57.svg b/top-speed-ultra/src/game/house/art/golden-hour/sunset-on-the-57.svg
+new file mode 100644
+index 000000000..9d1b37b8f
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/sunset-on-the-57.svg
+@@ -0,0 +1,27 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-sunset-on-the-57-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<clipPath id="gh-sunset-on-the-57-c"><rect x="68" y="36" width="104" height="128"/></clipPath></defs>
++<rect width="240" height="240" fill="url(#gh-sunset-on-the-57-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<rect x="67" y="35" width="116" height="141" rx="2" fill="#5C2A1E" opacity=".35"/>
++<path d="M120 16L70 30M120 16l50 14" fill="none" stroke="#5C2A1E" stroke-width="1.5"/>
++<circle cx="120" cy="16" r="3" fill="#E2C9A0" stroke="#5C2A1E" stroke-width="1.5"/>
++<rect x="62" y="30" width="116" height="140" rx="2" fill="#4A2238" stroke="#5C2A1E" stroke-width="2"/>
++<g clip-path="url(#gh-sunset-on-the-57-c)" stroke-linejoin="round" stroke-linecap="round">
++<rect x="68" y="36" width="104" height="128" fill="#5B2E6E"/>
++<path d="M68 62h104v22H68z" fill="#9A3E78"/>
++<path d="M68 84h104v18H68z" fill="#D9586A"/>
++<path d="M68 102h104v16H68z" fill="#F07A3A"/>
++<circle cx="120" cy="118" r="26" fill="#FFF1C7"/>
++<path d="M68 118h104v46H68z" fill="#3A1E36"/>
++<path d="M114 118h12l54 46H60z" fill="#4A2A48"/>
++<path d="M116 118l-40 46M124 118l40 46" stroke="#FFC24D" stroke-width="2.5"/>
++<path d="M120 122v6M120 136v9M120 154v12" stroke="#FFF1C7" stroke-width="3"/>
++<path d="M80 118q2-24-2-40M80 78q-12-2-16 8M80 78q-6-8-16-6M80 78q12-6 18 2M80 78q6 4 8 14" fill="none" stroke="#2A1428" stroke-width="3"/>
++<path d="M152 118v-26" stroke="#2A1428" stroke-width="3"/>
++<path d="M144 70h18v14q0 10-9 14q-9-4-9-14z" fill="#FFF1C7" stroke="#2A1428" stroke-width="2"/>
++</g>
++<text x="153" y="87" fill="#4A2A48" font-family="system-ui, sans-serif" font-weight="800" font-size="11" text-anchor="middle">57</text>
++<rect x="68" y="36" width="104" height="128" fill="none" stroke="#5C2A1E" stroke-width="2"/>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/sunset-throw-rug.svg b/top-speed-ultra/src/game/house/art/golden-hour/sunset-throw-rug.svg
+new file mode 100644
+index 000000000..7b764b54b
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/sunset-throw-rug.svg
+@@ -0,0 +1,30 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-sunset-throw-rug-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<clipPath id="gh-sunset-throw-rug-c"><rect x="64" y="34" width="112" height="124"/></clipPath></defs>
++<rect width="240" height="240" fill="url(#gh-sunset-throw-rug-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="190" rx="70" ry="9" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M70 34v-8M76 34v-8M82 34v-8M88 34v-8M94 34v-8M100 34v-8M106 34v-8M112 34v-8M118 34v-8M124 34v-8M130 34v-8M136 34v-8M142 34v-8M148 34v-8M154 34v-8M160 34v-8M166 34v-8M172 34v-8" stroke="#FFF1C7" stroke-width="2.5"/>
++<rect x="64" y="34" width="112" height="124" fill="#6E2C4F"/>
++<g clip-path="url(#gh-sunset-throw-rug-c)">
++<circle cx="120" cy="116" r="46" fill="#D9506A"/>
++<circle cx="120" cy="116" r="35" fill="#F07A3A"/>
++<circle cx="120" cy="116" r="24" fill="#FFC24D"/>
++<circle cx="120" cy="116" r="12" fill="#FFF1C7"/>
++<path d="M60 116h120v10H60z" fill="#FFF1C7"/>
++<path d="M60 126h120v14H60z" fill="#F07A3A"/>
++<path d="M60 140h120v20H60z" fill="#D9506A"/>
++<path d="M70 150l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6" fill="none" stroke="#FFF1C7" stroke-width="2.5"/>
++<path d="M164 34h12v124h-12z" fill="#5C2A1E" opacity=".25" stroke="none"/>
++</g>
++<rect x="70" y="40" width="100" height="112" fill="none" stroke="#FFF1C7" stroke-width="2" stroke-dasharray="6 4"/>
++<rect x="64" y="34" width="112" height="124" fill="none"/>
++<path d="M64 156h112v20q0 12-12 12H76q-12 0-12-12z" fill="#B8405A"/>
++<path d="M66 164h108" stroke="#E87A8C" stroke-width="3"/>
++<path d="M174 160v18" stroke="#8E2E44" stroke-width="5"/>
++<ellipse cx="64" cy="172" rx="9" ry="16" fill="#D9506A"/>
++<path d="M64 166a4 5 0 1 1-3 6" fill="none" stroke="#FFF1C7" stroke-width="2"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/golden-hour/sunset-window.svg b/top-speed-ultra/src/game/house/art/golden-hour/sunset-window.svg
+new file mode 100644
+index 000000000..f54bc6ebe
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/golden-hour/sunset-window.svg
+@@ -0,0 +1,30 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="gh-sunset-window-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
++<radialGradient id="gh-sunset-window-glow"><stop offset="0" stop-color="#FFF1C7"/><stop offset=".35" stop-color="#FFF1C7" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1C7" stop-opacity="0"/></radialGradient>
++<clipPath id="gh-sunset-window-c"><path d="M52 168V98Q52 38 120 38Q188 38 188 98v70z"/></clipPath></defs>
++<rect width="240" height="240" fill="url(#gh-sunset-window-bg)"/>
++<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
++<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
++<ellipse cx="120" cy="194" rx="94" ry="9" fill="#5C2A1E" opacity=".35"/>
++<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M40 178V96Q40 26 120 26Q200 26 200 96v82z" fill="#8A4A2E"/>
++<path d="M44 174V96Q44 32 112 30" fill="none" stroke="#B56A44" stroke-width="3"/>
++<g clip-path="url(#gh-sunset-window-c)">
++<rect x="50" y="30" width="140" height="140" fill="#6B3A7A"/>
++<path d="M50 70h140v24H50z" fill="#A8456E" stroke="none"/>
++<path d="M50 94h140v18H50z" fill="#D9586A" stroke="none"/>
++<path d="M50 112h140v20H50z" fill="#F07A3A" stroke="none"/>
++<ellipse cx="120" cy="128" rx="84" ry="70" fill="url(#gh-sunset-window-glow)" stroke="none"/>
++<circle cx="120" cy="130" r="22" fill="#FFF1C7" stroke="none"/>
++<path d="M50 134q30-10 60-4t80-2v40H50z" fill="#5C2A1E" stroke="none"/>
++<path d="M50 142h140v6H50zM74 148h6v20h-6zM118 148h6v20h-6zM162 148h6v20h-6z" fill="#3E1A14" stroke="none"/>
++<path d="M74 140q2-30-4-48M166 142q-2-28 6-50" fill="none" stroke="#3E1A14" stroke-width="3.5"/>
++<path d="M70 92q-14-2-20 8M70 92q-6-10-18-8M70 92q14-6 22 2M70 92q8 2 12 14M70 92q-2 6-10 14M172 92q-14-2-20 8M172 92q-6-10-18-8M172 92q14-6 22 2M172 92q8 2 12 14M172 92q-2 6-10 14" fill="none" stroke="#3E1A14" stroke-width="3"/>
++<path d="M62 60l30-24M62 82l50-42" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="5"/>
++</g>
++<path d="M52 168V98Q52 38 120 38Q188 38 188 98v70z" fill="none"/>
++<path d="M117 38h6v130h-6zM52 102h136v6H52z" fill="#8A4A2E"/>
++<rect x="32" y="172" width="176" height="12" rx="3" fill="#A65A36"/>
++<path d="M36 175h120" stroke="#D08A60" stroke-width="2.5"/>
++</g>
++</svg>
+-- 
+2.43.0
+

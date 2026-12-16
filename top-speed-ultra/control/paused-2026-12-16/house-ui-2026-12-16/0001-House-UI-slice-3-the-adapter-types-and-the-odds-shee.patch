@@ -1,0 +1,397 @@
+From eb03799173c30102702ecf303b88f76167a83824 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 16:56:26 +0000
+Subject: [PATCH 1/2] House UI (slice 3): the adapter types and the odds
+ sheet's view-model, tested against house-sim --odds
+
+src/ui/house/types.ts is the one thin interface the screens need from the economy core
+(view(), subscribe() and four actions: open, openMaraBox, levelUp, buyOffer); static content
+comes from data.json. src/ui/house/oddsView.ts is a pure function of a crate's draw table and
+the live pool; tests/house-ui-odds.mjs proves it prints the same lines as
+node tests/house-sim.mjs --odds for the full pool and two smaller ones, and checks the
+player's own odds (maxed cards leave, roll-down only, Spare Parts, the Legend rule, pity).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/ui/house/oddsView.ts | 179 +++++++++++++++++++++++
+ top-speed-ultra/src/ui/house/types.ts    |  84 +++++++++++
+ top-speed-ultra/tests/house-ui-odds.mjs  |  89 +++++++++++
+ 3 files changed, 352 insertions(+)
+ create mode 100644 top-speed-ultra/src/ui/house/oddsView.ts
+ create mode 100644 top-speed-ultra/src/ui/house/types.ts
+ create mode 100644 top-speed-ultra/tests/house-ui-odds.mjs
+
+diff --git a/top-speed-ultra/src/ui/house/oddsView.ts b/top-speed-ultra/src/ui/house/oddsView.ts
+new file mode 100644
+index 000000000..d03a54815
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/oddsView.ts
+@@ -0,0 +1,179 @@
++// The odds sheet's view-model (PROJECT_OC_HOUSE.md sections 6.3 to 6.5; App Store guideline 3.1.1): a PURE function
++// of one crate's draw table and the live pool, nothing else. No React, no DOM, no data.json import, so it runs under
++// `node --experimental-strip-types` and tests/house-ui-odds.mjs can prove it prints the same numbers as
++// `node tests/house-sim.mjs --odds` for the same pool.
++//
++// Two readings of the same function:
++//   - the Odds tab: the pool is every live card (nobody's progress in it). Each card's chance is its rarity's chance
++//     divided by the live cards of that rarity, exactly the sim's table.
++//   - the Your odds tab: the pool carries the player's copies (held, pending, max), so a card at its maximum leaves the
++//     pool (rule 2), and a rarity with nothing left rolls DOWN to the next rarity that has a card, never up (rule 3),
++//     or becomes Spare Parts when nothing is left at or below (rule 4). The Legend Crate's last draw is a Legendary you
++//     don't have yet while one exists (rule 7). Pity (rule 5) is reported as counters, since it moves a whole crate's
++//     first draw rather than any one card's odds.
++import type { Rarity } from './types';
++
++const RAR: readonly Rarity[] = ['C', 'R', 'E', 'L'];
++export const RARITY_NAME: Readonly<Record<Rarity, string>> = { C: 'Common', R: 'Rare', E: 'Epic', L: 'Legendary' };
++const PLURAL: Readonly<Record<Rarity, string>> = { C: 'Commons', R: 'Rares', E: 'Epics', L: 'Legendaries' };
++
++/** A crate's draw table, as data.json `crates[id]` holds it (draw groups of [count, percent by rarity]). */
++export interface OddsCrate {
++  id: string;
++  name: string;
++  mins: number;                                                     // unlock time
++  draws: ReadonlyArray<readonly [number, Readonly<Record<Rarity, number>>]>;
++  families?: readonly string[] | null;                              // a pool limited to these families (the Boulevard Crate)
++  newLegend?: boolean;                                              // the Legend Crate's 100% Legendary draw: one you lack first
++  paid?: number;                                                    // a gem crate's price (slice 7; never on a slice 3 screen)
++}
++/** One card in the live pool. held / pending / max are the player's (omit them for the general sheet). */
++export interface PoolCard { id: string; name: string; r: Rarity; fam: string; held?: number; pending?: number; max?: number }
++export interface OddsOptions {
++  version?: string;                                                 // the crate's odds version (odds.ts oddsVersion)
++  date?: string;                                                    // its date (data.json odds.date)
++  prices?: Readonly<Record<Rarity, number>>;                        // chosen-copy prices: the fair-value yardstick (slices 5-6)
++  pity?: { E: number; L: number; rule: { E: number; L: number; minDraws: number } };
++}
++
++export interface OddsRow {
++  first: number; last: number; n: number;                           // draws first..last (1-based), n of them
++  odds: Record<Rarity, number>;                                     // percent per draw, as the table states it
++  perCard: Record<Rarity, number | null>;                           // percent per card per draw (null: no card of it)
++  newLegend: boolean;                                               // the Legend Crate's "one you lack first" draw
++  text: { odds: Record<Rarity, string>; perCard: Record<Rarity, string> };   // printed exactly as the sim prints them
++}
++export interface CardOdds {
++  id: string; name: string; r: Rarity;
++  perDraw: number[];                                                // percent per draw, one per row (0 when it can't come)
++  perCrate: number;                                                 // chance of at least one copy in this crate, 0..1
++}
++export interface OddsView {
++  crate: string; name: string; mins: number; draws: number; paid: number | null;
++  version: string; date: string;
++  rows: OddsRow[];
++  pEpicPlus: number; pLegend: number;                               // P(at least one), 0..1, before pity (the table's columns)
++  expected: Record<Rarity, number>;                                 // expected copies per crate by rarity
++  value: number | null; valueRatio: number | null;                  // at chosen-copy prices, in gems (slices 5-6 only)
++  pool: Record<Rarity, number>;                                     // cards of each rarity in this crate's pool
++  open: Record<Rarity, number>;                                     // of those, still below their maximum
++  cards: CardOdds[];                                                // every card that can come from this crate now
++  parts: Record<Rarity, number>;                                    // percent per draw (summed over rows) that gives Spare Parts, by the draw's rarity
++  partsRow: number[];                                               // percent per draw that gives Spare Parts, one per row
++  notes: string[];                                                  // roll-down and the Legend rule, in a sentence each
++  pity: { applies: boolean; epicIn: number; legendIn: number; first: Rarity | null } | null;
++  empty: boolean;                                                   // no live card in this crate's pool at all
++}
++
++const pct = (r: Rarity, v: number) => v.toFixed(r === 'C' || r === 'R' ? 2 : 3) + '%';
++
++export function oddsView(crate: OddsCrate, livePool: readonly PoolCard[], opt: OddsOptions = {}): OddsView {
++  const inPool = livePool.filter((c) => !crate.families || crate.families.includes(c.fam));
++  const byR = (list: readonly PoolCard[]) => Object.fromEntries(RAR.map((r) => [r, list.filter((c) => c.r === r)])) as Record<Rarity, PoolCard[]>;
++  const all = byR(inPool);
++  // rule 2: a card at its maximum (held + sealed) leaves the pool
++  const isOpen = (c: PoolCard) => c.max == null || (c.held ?? 0) + (c.pending ?? 0) < c.max;
++  const avail = byR(inPool.filter(isOpen));
++
++  const rows: OddsRow[] = [];
++  const exp: Record<Rarity, number> = { C: 0, R: 0, E: 0, L: 0 };
++  const parts: Record<Rarity, number> = { C: 0, R: 0, E: 0, L: 0 };
++  const partsRow: number[] = crate.draws.map(() => 0);
++  const per = new Map<string, number[]>();
++  const rolled = new Map<Rarity, Rarity | 'parts'>();
++  let pNoEpicPlus = 1, pNoLeg = 1, value = 0, first = 1;
++  crate.draws.forEach(([n, odds], gi) => {
++    const tot = RAR.reduce((s, r) => s + odds[r], 0);
++    for (const r of RAR) { const p = odds[r] / tot; exp[r] += n * p; if (opt.prices) value += n * p * opt.prices[r]; }
++    pNoEpicPlus *= Math.pow(1 - (odds.E + odds.L) / tot, n);
++    pNoLeg *= Math.pow(1 - odds.L / tot, n);
++    const perCard = Object.fromEntries(RAR.map((r) => [r, odds[r] && all[r].length ? odds[r] / all[r].length : null])) as Record<Rarity, number | null>;
++    const newLegend = !!crate.newLegend && odds.L === 100;
++    rows.push({
++      first, last: first + n - 1, n, odds: { ...odds }, perCard, newLegend,
++      text: {
++        odds: Object.fromEntries(RAR.map((r) => [r, `${odds[r]}%`])) as Record<Rarity, string>,
++        perCard: Object.fromEntries(RAR.map((r) => [r, perCard[r] == null ? '-' : pct(r, perCard[r]!)])) as Record<Rarity, string>,
++      },
++    });
++    first += n;
++    // the player's own per-card chance in this row: its rarity, then down, never up; nothing left gives Parts
++    for (const r of RAR) {
++      if (!odds[r]) continue;
++      const p = (100 * odds[r]) / tot;
++      const order = [r, ...RAR.slice(0, RAR.indexOf(r)).reverse()];
++      let landed = false;
++      for (const rr of order) {
++        let list = avail[rr];
++        if (newLegend && rr === 'L') { const lack = list.filter((c) => (c.held ?? 0) + (c.pending ?? 0) === 0); if (lack.length) list = lack; }
++        if (!list.length) continue;
++        for (const c of list) { const a = per.get(c.id) ?? crate.draws.map(() => 0); a[gi] += p / list.length; per.set(c.id, a); }
++        if (rr !== r && !rolled.has(r)) rolled.set(r, rr);
++        landed = true; break;
++      }
++      if (!landed) { parts[r] += p; partsRow[gi] += p; if (!rolled.has(r)) rolled.set(r, 'parts'); }
++    }
++  });
++
++  const cards: CardOdds[] = inPool.filter((c) => per.has(c.id)).map((c) => {
++    const perDraw = per.get(c.id)!;
++    let none = 1;
++    crate.draws.forEach(([n], gi) => { none *= Math.pow(1 - perDraw[gi] / 100, n); });
++    return { id: c.id, name: c.name, r: c.r, perDraw, perCrate: 1 - none };
++  });
++
++  const notes: string[] = [];
++  for (const [r, to] of rolled) {
++    const why = all[r].length ? `All your ${PLURAL[r]} in this crate are at their maximum` : `No ${RARITY_NAME[r]} card is in this crate's pool yet`;
++    notes.push(to === 'parts' ? `${why}: its ${RARITY_NAME[r]} draws give Spare Parts.` : `${why}: its ${RARITY_NAME[r]} draws are ${PLURAL[to]}.`);
++  }
++  if (crate.newLegend && avail.L.length) {
++    notes.push(avail.L.some((c) => (c.held ?? 0) + (c.pending ?? 0) === 0)
++      ? 'The last draw is a Legendary you don\'t have yet.'
++      : 'You have every Legendary: the last draw is any Legendary you can still level.');
++  }
++
++  const nDraws = crate.draws.reduce((s, d) => s + d[0], 0);
++  let pity: OddsView['pity'] = null;
++  if (opt.pity) {
++    const { E, L, rule } = opt.pity;
++    pity = {
++      applies: nDraws >= rule.minDraws,
++      epicIn: Math.max(1, rule.E + 1 - E),
++      legendIn: Math.max(1, rule.L + 1 - L),
++      first: L >= rule.L ? 'L' : E >= rule.E ? 'E' : null,
++    };
++  }
++  const count = (m: Record<Rarity, PoolCard[]>) => Object.fromEntries(RAR.map((r) => [r, m[r].length])) as Record<Rarity, number>;
++  return {
++    crate: crate.id, name: crate.name, mins: crate.mins, draws: nDraws, paid: crate.paid ?? null,
++    version: opt.version ?? '', date: opt.date ?? '',
++    rows, pEpicPlus: 1 - pNoEpicPlus, pLegend: 1 - pNoLeg, expected: exp,
++    value: opt.prices ? value : null, valueRatio: opt.prices && crate.paid ? value / crate.paid : null,
++    pool: count(all), open: count(avail), cards, parts, partsRow, notes, pity, empty: inPool.length === 0,
++  };
++}
++
++/** The view as the lines `node tests/house-sim.mjs --odds` prints for this crate (one per draw group), so the test
++ *  can compare them byte for byte. The value column needs `prices` in the options. */
++export function simLines(v: OddsView): string[] {
++  return v.rows.map((row, i) => {
++    const head = i ? '' : v.name + (v.paid ? ` (${v.paid} gems)` : '');
++    const leg = row.text.odds.L + (row.newLegend ? ' (one you lack first)' : '');
++    const per = RAR.map((r) => row.text.perCard[r]).join(' / ');
++    const pE = i ? '' : (100 * v.pEpicPlus).toFixed(1) + '%';
++    const pL = i ? '' : (100 * v.pLegend).toFixed(1) + '%';
++    const val = i ? '' : Math.round(v.value ?? NaN) + ' gems' + (v.valueRatio ? ` (${v.valueRatio.toFixed(3)}x)` : '');
++    return `| ${head} | ${row.n} | ${row.text.odds.C} | ${row.text.odds.R} | ${row.text.odds.E} | ${leg} | ${per} | ${pE} | ${pL} | ${val} |`;
++  });
++}
++
++/** a percent for the screens: at least two significant figures, never "0%" for a chance that exists */
++export function fmtPct(p: number): string {
++  if (p === 0) return '0%';
++  if (p >= 99.95 && p < 100) return '99.9%';
++  if (p >= 10) return p.toFixed(1).replace(/\.0$/, '') + '%';
++  if (p >= 1) return p.toFixed(2).replace(/0$/, '').replace(/\.0$/, '') + '%';
++  const d = Math.min(4, 1 - Math.floor(Math.log10(p)));
++  return p.toFixed(d) + '%';
++}
+diff --git a/top-speed-ultra/src/ui/house/types.ts b/top-speed-ultra/src/ui/house/types.ts
+new file mode 100644
+index 000000000..216ef4823
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/types.ts
+@@ -0,0 +1,84 @@
++// The house's slice 3 screens (PROJECT_OC_HOUSE.md section 6, section 16 slice 3): the types they render, and the ONE
++// thin adapter the economy core (src/game/house/HouseBook.ts, built in parallel on claude/house-core-2026-12-16) feeds
++// them at integration. The screens never change house state themselves: they read `view()` and call the four actions.
++//
++// Static content (the 80 cards, the collections, every crate's draw table, the level tables, the Counter's prices) is
++// read from src/game/house/data.json by ./catalog.ts, so the adapter carries only the player's state. Each field below
++// maps straight onto the save of section 13.2 (HouseSave); the comment on each says from where.
++//
++// No gems are priced anywhere in slice 3 (gems are slices 5 to 6): the adapter has no gem field, no store product and
++// nothing that buys cash or power. The only "gems" the screens print is a collection's reward (40, once), as a reward.
++
++export type Rarity = 'C' | 'R' | 'E' | 'L';
++export const RARITIES: readonly Rarity[] = ['C', 'R', 'E', 'L'];
++export type Family = 'decor' | 'outfit' | 'poster' | 'emote' | 'frame';
++/** The crates slice 3 shows: the free ones. The gem crates (goldkey, showroom) are slice 7 and never appear here. */
++export type CrateKind = 'mara' | 'road' | 'chrome' | 'heat' | 'boulevard' | 'weekly' | 'legend';
++export type CrateSource = 'drive' | 'heat' | 'venue' | 'rung' | 'weekly' | 'livedin' | 'season' | 'welcome';
++/** One draw, as sealed in a crate (HouseSave Draw): a card copy, or Spare Parts when nothing was left at or below. */
++export type Draw = { card: string } | { parts: Rarity };
++
++/** A crate the player holds (HouseSave HeldCrate without its contents: the screens never see what is sealed inside
++ *  until the player opens it). */
++export interface HeldCrateView {
++  uid: number;                                  // HeldCrate.uid (the crate serial)
++  crate: CrateKind;                             // HeldCrate.crate
++  src: CrateSource;                             // HeldCrate.src
++  earnedAt: number;                             // HeldCrate.earnedAt (ms)
++  state: 'sealed' | 'unlocking' | 'ready';      // HeldCrate.state: sealed = waiting for the bench
++  until: number;                                // HeldCrate.until (ms): when an unlocking crate is ready
++  oddsVersion: string;                          // HeldCrate.oddsVersion: the odds it was sealed under
++}
++
++/** A card's state (HouseSave.cards[id]). `copies` counts every copy held, the first included (the sim's `copies`,
++ *  capped at the card's maximum); `lvl` is the level paid for (0 = not found). If the core stores spare copies
++ *  instead, the adapter adds the spent ones back. */
++export interface CardState { copies: number; lvl: 0 | 1 | 2 | 3 | 4 | 5 }
++
++/** One of Mara's Counter's offers (HouseBook.counterOffers()). Cash only, never gems. */
++export interface CounterOfferView {
++  id: string;                                   // the offer id buyOffer() takes ('C:2027-01-04', 'E:w2027-01-04')
++  slot: Rarity;                                 // today's Common / Rare, this week's Epic / Legendary
++  card: string;                                 // card id
++  copies: number;                               // 2 for the Common, 1 for the others (data.json counter)
++  cash: number;                                 // its price in cash (credits earned by driving)
++  period: 'day' | 'week';
++  bought: boolean;                              // each offer buys once
++}
++
++/** Everything the screens render. HouseBook maps its save onto this; every field is plain data. */
++export interface HouseView {
++  now: number;                                  // the injected clock (ms), the same one HouseBook uses
++  cash: number;                                 // the profile's credits (Wallet.cash())
++  hl: number;                                   // HouseSave.hl, 1 to 10
++  slots: number;                                // crate slots open now: 2 at HL1, 3 at HL3, 4 at HL5, 5 at HL7 or the early slot
++  crates: { slots: HeldCrateView[]; porch: HeldCrateView[]; mailbox: HeldCrateView[] };   // HouseSave, in earn order
++  driveWaiting: boolean;                        // slots and porch full: the drive cycle waits for room (section 6.2)
++  maraBox: { held: number; max: number; nextAt: number | null };   // HouseSave.maraBox; nextAt null while `max` wait
++  cards: Record<string, CardState>;             // HouseSave.cards (a card missing here is not found)
++  pending: Record<string, number>;              // HouseSave.pending: copies sealed in held crates (the pool rule)
++  collections: string[];                        // HouseSave.collections: found, their 40 gems paid once
++  counter: CounterOfferView[];                  // HouseBook.counterOffers()
++  pity: { E: number; L: number };               // HouseSave.pity: crates of 3+ draws in a row without one
++  live: string[];                               // card ids in the pools now: family live and art ready (R12)
++  odds: { version: Record<CrateKind, string>; date: string };   // odds.ts oddsVersion per crate now, and its date
++}
++
++/** The adapter: the whole interface the slice 3 screens need from the core. */
++export interface HouseAdapter {
++  view(): HouseView;
++  /** called whenever the house changes (HouseBook.on); returns the unsubscribe */
++  subscribe(fn: () => void): () => void;
++  /** open a ready crate (HouseBook.open): its sealed draws in the order drawn, or null if it isn't ready */
++  open(uid: number): Draw[] | null;
++  /** open one waiting Mara's Box (one draw, opened at once), or null if none waits */
++  openMaraBox(): Draw[] | null;
++  /** buy the next level of a card with cash (HouseBook.levelUp); false if the copies or the cash aren't there */
++  levelUp(card: string): boolean;
++  /** buy one of Mara's Counter's offers with cash (HouseBook.buyOffer); false if bought, short of cash or maxed */
++  buyOffer(id: string): boolean;
++}
++
++/** The look the rest of the UI is in: App.tsx's retroOn(settings) ? 'retro' : 'ultra' */
++export type Look = 'retro' | 'ultra';
++export type HouseTab = 'crates' | 'book' | 'counter';
+diff --git a/top-speed-ultra/tests/house-ui-odds.mjs b/top-speed-ultra/tests/house-ui-odds.mjs
+new file mode 100644
+index 000000000..812664a4d
+--- /dev/null
++++ b/top-speed-ultra/tests/house-ui-odds.mjs
+@@ -0,0 +1,89 @@
++// The house's odds sheet (slice 3, src/ui/house/oddsView.ts) against the simulator (tests/house-sim.mjs), the file
++// PROJECT_OC_HOUSE.md section 6.3's table comes from. No browser:
++//   node --experimental-strip-types --no-warnings tests/house-ui-odds.mjs
++// 1. The full pool (all 80 cards live, the sim's own pool): for every crate in data.json, the view-model's numbers,
++//    printed the sim's way (oddsView.simLines), equal `node tests/house-sim.mjs --odds` line for line, byte for byte.
++// 2. The same for two smaller live pools (slice 3's decor and posters only; and one with no Legendary at all): the sim
++//    is run on a copy of data.json holding just that pool (in a temporary folder; the real file is never touched), so
++//    "the same pool" means the same cards on both sides.
++// 3. The player's own odds (the Your odds tab): every row's per-card chances plus Spare Parts sum to the row's 100%;
++//    a maxed card is gone; roll-down only (a Common draw never gives a Rare); the Legend Crate's last draw goes to the
++//    Legendaries you lack; pity counters.
++import { execFileSync } from 'node:child_process';
++import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { oddsView, simLines } from '../src/ui/house/oddsView.ts';
++
++const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
++const DATA = JSON.parse(readFileSync(path.join(ROOT, 'src/game/house/data.json'), 'utf8'));
++let fails = 0, n = 0;
++const ok = (c, msg) => { n++; console.log(`  ${c ? 'PASS' : 'FAIL'}  ${msg}`); if (!c) fails++; };
++const RAR = ['C', 'R', 'E', 'L'];
++
++/** a crate as the screens build it from data.json (src/ui/house/catalog.ts does the same) */
++const crateOf = (id, D = DATA) => {
++  const c = D.crates[id];
++  return { id, name: c.name, mins: c.mins, draws: c.draws, families: c.pool === 'boulevard' ? D.boulevardFamilies : null, newLegend: !!c.newLegend, paid: c.paid };
++};
++const poolOf = (cards) => cards.map((c) => ({ id: c.id, name: c.name, r: c.r, fam: c.fam }));
++/** the view-model's lines for every crate in data.json's order, under the sim's header */
++const ours = (D, pool) => Object.keys(D.crates).flatMap((id) => simLines(oddsView(crateOf(id, D), pool, { prices: D.directGems })));
++/** run the sim's --odds on a data.json, from a temporary copy of the game's layout when it isn't the real one */
++function simOdds(D) {
++  if (D === DATA) return execFileSync(process.execPath, [path.join(ROOT, 'tests/house-sim.mjs'), '--odds'], { encoding: 'utf8' });
++  const dir = mkdtempSync(path.join(tmpdir(), 'house-ui-odds-'));
++  try {
++    mkdirSync(path.join(dir, 'tests')); mkdirSync(path.join(dir, 'src/game/house'), { recursive: true });
++    copyFileSync(path.join(ROOT, 'tests/house-sim.mjs'), path.join(dir, 'tests/house-sim.mjs'));
++    writeFileSync(path.join(dir, 'src/game/house/data.json'), JSON.stringify(D));
++    return execFileSync(process.execPath, [path.join(dir, 'tests/house-sim.mjs'), '--odds'], { encoding: 'utf8' });
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++}
++function same(label, D, pool) {
++  const sim = simOdds(D).trimEnd().split('\n').slice(2);       // the sim's two header lines are its own
++  const mine = ours(D, pool);
++  const diff = sim.findIndex((l, i) => l !== mine[i]);
++  ok(sim.length === mine.length && diff < 0, `${label}: ${mine.length} lines identical to house-sim.mjs --odds${diff >= 0 ? `\n      sim:  ${sim[diff]}\n      ours: ${mine[diff]}` : ''}`);
++  return sim;
++}
++
++console.log('the odds table against the simulator');
++const simFull = same('all 80 cards live', DATA, poolOf(DATA.cards));
++ok(simFull.some((l) => l.startsWith('| Road Crate | 4 | 75% | 22% | 2.6% | 0.4% | 2.34% / 0.92% / 0.163% / 0.050% | 11.5% | 1.6% |')), 'the Road Crate row reads as PROJECT_OC_HOUSE.md section 6.3 prints it');
++const slice3 = DATA.cards.filter((c) => c.fam === 'decor' || c.fam === 'poster');
++same(`slice 3's live pool (decor and posters: ${slice3.length} cards)`, { ...DATA, cards: slice3 }, poolOf(slice3));
++const noLeg = DATA.cards.filter((c) => c.r !== 'L');
++same(`no Legendary live (${noLeg.length} cards)`, { ...DATA, cards: noLeg }, poolOf(noLeg));
++
++console.log('the player\'s own odds');
++const pool = poolOf(DATA.cards).map((c) => ({ ...c, held: 0, pending: 0, max: 1 + DATA.levelCopies[c.r].reduce((a, b) => a + b, 0) }));
++const sums = (v) => v.rows.map((_, gi) => v.cards.reduce((s, c) => s + c.perDraw[gi], 0) + v.partsRow[gi]);
++for (const id of Object.keys(DATA.crates)) {
++  const v = oddsView(crateOf(id), pool);
++  const s = sums(v);
++  ok(s.every((x) => Math.abs(x - 100) < 1e-9), `${id}: each draw's card chances sum to 100% on a fresh book`);
++}
++// every Common maxed, every Legendary but one held: the Road Crate's Common draws give Spare Parts, its Legendary
++// draws all land on the one card left; the Legend Crate's last draw goes to the Legendary you lack
++const late = pool.map((c) => (c.r === 'C' ? { ...c, held: c.max } : c.r === 'L' && c.id !== 'night-drive.midnight-neon-wall' ? { ...c, held: 3 } : c));
++const road = oddsView(crateOf('road'), late);
++ok(Object.keys(DATA.crates).every((id) => sums(oddsView(crateOf(id), late)).every((x) => Math.abs(x - 100) < 1e-9)), 'late in the book too: every draw\'s card chances plus Spare Parts sum to 100%');
++ok(!road.cards.some((c) => c.r === 'C'), 'a maxed card leaves the pool (no Common can come)');
++ok(Math.abs(road.parts.C - 75) < 1e-9 && road.parts.R === 0, 'roll-down only: with every Common maxed, the 75% Common draws give Spare Parts, never a Rare');
++ok(road.notes.some((t) => /Commons in this crate are at their maximum: its Common draws give Spare Parts/.test(t)), 'the sheet says so in a sentence');
++const legend = oddsView(crateOf('legend'), late);
++const lastRow = legend.rows.length - 1;
++const neon = legend.cards.find((c) => c.id === 'night-drive.midnight-neon-wall');
++ok(neon && Math.abs(neon.perDraw[lastRow] - 100) < 1e-9, 'the Legend Crate\'s last draw is the Legendary you lack (100%)');
++const noE = oddsView(crateOf('heat'), pool.map((c) => (c.r === 'E' || c.r === 'L' ? { ...c, held: c.max } : c)));
++ok(noE.cards.every((c) => c.r === 'C' || c.r === 'R') && noE.notes.some((t) => /Epic draws are Rares/.test(t)), 'with Epics and Legendaries maxed, the Heat Crate\'s Epic draws are Rares (down, never up)');
++const pity = oddsView(crateOf('road'), pool, { pity: { E: 4, L: 30, rule: DATA.pity } });
++ok(pity.pity.applies && pity.pity.epicIn === 7 && pity.pity.first === 'L', 'pity: 4 dry crates put an Epic 7 crates away; 30 put a Legendary first in the next crate');
++ok(!oddsView(crateOf('mara'), pool, { pity: { E: 0, L: 0, rule: DATA.pity } }).pity.applies, 'pity: Mara\'s Box (1 draw) does not count');
++const empty = oddsView(crateOf('boulevard'), poolOf(slice3));
++ok(empty.empty && empty.cards.length === 0, 'the Boulevard Crate with only decor and posters live: an empty pool, said plainly');
++
++console.log(`\n${fails ? 'FAIL' : 'PASS'}: ${n - fails}/${n}`);
++process.exit(fails ? 1 : 0);
+-- 
+2.43.0
+

@@ -1,0 +1,399 @@
+From ce6531def88333564ff69c2f0f8796c141d63e11 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 16:50:48 +0000
+Subject: [PATCH 1/5] House cards: Freeway Signs art (10 SVGs) and the cards-b
+ render script
+
+Mile Marker, Reflector Lamp, Exit-Number Plate, Route Shield Print, the
+57 North Gantry Panel (Legendary, one radial glow), Hi-Vis Vest,
+Interchange Bomber, the Orange Crush poster, Point the Way, Green Sign.
+240 viewBox, green-to-deep-green ground, #06241B outlines, our own
+shield and numerals; 18 KB for the ten.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../gfx/house-2026-12-16/cards-b/render.mjs   | 53 +++++++++++++++++++
+ .../freeway-signs/57-north-gantry-panel.svg   | 28 ++++++++++
+ .../art/freeway-signs/exit-number-plate.svg   | 20 +++++++
+ .../house/art/freeway-signs/green-sign.svg    | 21 ++++++++
+ .../house/art/freeway-signs/hi-vis-vest.svg   | 21 ++++++++
+ .../art/freeway-signs/interchange-bomber.svg  | 33 ++++++++++++
+ .../house/art/freeway-signs/mile-marker.svg   | 22 ++++++++
+ .../house/art/freeway-signs/orange-crush.svg  | 29 ++++++++++
+ .../house/art/freeway-signs/point-the-way.svg | 15 ++++++
+ .../art/freeway-signs/reflector-lamp.svg      | 26 +++++++++
+ .../art/freeway-signs/route-shield-print.svg  | 23 ++++++++
+ 11 files changed, 291 insertions(+)
+ create mode 100644 top-speed-ultra/control/gfx/house-2026-12-16/cards-b/render.mjs
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/57-north-gantry-panel.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/exit-number-plate.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/green-sign.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/hi-vis-vest.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/interchange-bomber.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/mile-marker.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/orange-crush.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/point-the-way.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/reflector-lamp.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/freeway-signs/route-shield-print.svg
+
+diff --git a/top-speed-ultra/control/gfx/house-2026-12-16/cards-b/render.mjs b/top-speed-ultra/control/gfx/house-2026-12-16/cards-b/render.mjs
+new file mode 100644
+index 000000000..6dd0b1cce
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/house-2026-12-16/cards-b/render.mjs
+@@ -0,0 +1,53 @@
++// Renders the house card art (cards-b: freeway-signs, orange-groves, golden-hour, night-drive).
++// Run from the game folder (top-speed-ultra):
++//   node control/gfx/house-2026-12-16/cards-b/render.mjs check <collection> <out.png>
++//     one page: the collection at 240 px and 64 px on #030915 and on #E8ECEF
++//   node control/gfx/house-2026-12-16/cards-b/render.mjs sheet <out.jpg> [collections...]
++//     contact sheet: per collection a 240 px row and a 64 px row, labelled with name and rarity
++import { chromium } from 'playwright';
++import { readFileSync, writeFileSync } from 'node:fs';
++import { resolve, dirname } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { tmpdir } from 'node:os';
++
++const root = process.cwd();
++const data = JSON.parse(readFileSync(resolve(root, 'src/game/house/data.json'), 'utf8'));
++const names = Object.fromEntries(data.collections.map((c) => [c.id, c.name]));
++const art = (c) => pathToFileURL(resolve(root, 'src/game/house/art', c.col, c.id.split('.')[1] + '.svg')).href;
++const cardsOf = (col) => data.cards.filter((c) => c.col === col);
++const css = `body{margin:0;font:13px/1.3 system-ui,sans-serif}
++.p{padding:16px 20px}.d{background:#030915;color:#cfd8e3}.l{background:#E8ECEF;color:#223}
++.row{display:flex;gap:10px;margin:6px 0 12px}.c{width:240px}.c small{display:block;opacity:.75;height:30px}
++img{display:block}.s{display:flex;gap:16px;align-items:flex-end}.s img{width:64px;height:64px}
++.big img{width:240px;height:240px}h2{margin:4px 0;font-size:16px}`;
++const label = (c) => `${c.name} · ${c.r} ${c.fam}`;
++
++const [mode, ...args] = process.argv.slice(2);
++let html, out, full = true;
++if (mode === 'check') {
++  const [col, o] = args; out = o;
++  const cs = cardsOf(col);
++  const panel = (cls) => `<div class="p ${cls}"><h2>${names[col]} (${cls === 'd' ? '#030915' : '#E8ECEF'})</h2>
++  <div class="row big" style="flex-wrap:wrap;width:1250px">${cs.map((c) => `<div class="c"><img src="${art(c)}"><small>${label(c)}</small></div>`).join('')}</div>
++  <div class="s">${cs.map((c) => `<img src="${art(c)}" title="${c.name}">`).join('')}</div></div>`;
++  html = `<style>${css}</style>${panel('d')}${panel('l')}`;
++} else if (mode === 'sheet') {
++  const [o, ...cols] = args; out = o;
++  const list = cols.length ? cols : ['freeway-signs', 'orange-groves', 'golden-hour', 'night-drive'];
++  html = `<style>${css}</style><div class="p d">${list.map((col) => { const cs = cardsOf(col); return `<h2>${names[col]}</h2>
++  <div class="row big">${cs.map((c) => `<div class="c"><img src="${art(c)}"><small>${label(c)}</small></div>`).join('')}</div>
++  <div class="row" style="gap:186px;padding-left:88px">${cs.map((c) => `<img src="${art(c)}" style="width:64px;height:64px">`).join('')}</div>`; }).join('')}</div>`;
++} else { console.error('usage: render.mjs check <collection> <out.png> | sheet <out.jpg> [collections...]'); process.exit(1); }
++
++const page$ = resolve(tmpdir(), `house-cards-b-${process.pid}.html`);
++writeFileSync(page$, `<!doctype html><meta charset="utf-8">${html}`);
++const flags = ['--use-angle=swiftshader', '--allow-file-access-from-files'];
++const browser = await chromium.launch({ args: flags }).catch(() => chromium.launch({ args: flags, executablePath: '/opt/pw-browsers/chromium' }));
++const page = await browser.newPage({ viewport: { width: mode === 'sheet' ? 2560 : 1290, height: 800 } });
++await page.goto(pathToFileURL(page$).href);
++await page.waitForLoadState('load');
++const bad = await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src));
++if (bad.length) console.error('MISSING/BROKEN:', bad.join('\n'));
++await page.screenshot({ path: out, fullPage: full, ...(out.endsWith('.jpg') ? { type: 'jpeg', quality: 86 } : {}) });
++await browser.close();
++console.log('wrote', out);
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/57-north-gantry-panel.svg b/top-speed-ultra/src/game/house/art/freeway-signs/57-north-gantry-panel.svg
+new file mode 100644
+index 000000000..6c983dc18
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/57-north-gantry-panel.svg
+@@ -0,0 +1,28 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-57-north-gantry-panel-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient>
++<radialGradient id="fs-57-north-gantry-panel-glow"><stop offset="0" stop-color="#F4F4F0" stop-opacity=".85"/><stop offset=".55" stop-color="#F4F4F0" stop-opacity=".3"/><stop offset="1" stop-color="#F4F4F0" stop-opacity="0"/></radialGradient></defs>
++<rect width="240" height="240" fill="url(#fs-57-north-gantry-panel-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="112" rx="124" ry="92" fill="url(#fs-57-north-gantry-panel-glow)"/>
++<ellipse cx="120" cy="194" rx="106" ry="9" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<rect x="20" y="30" width="14" height="160" fill="#A9B4AE"/>
++<rect x="206" y="30" width="14" height="160" fill="#A9B4AE"/>
++<path d="M28 31h5v158h-5zM214 31h5v158h-5z" fill="#7C8681" stroke="none"/>
++<path d="M14 188h26v6H14zM200 188h26v6h-26z" fill="#5A6862"/>
++<path d="M36 50l12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14" fill="none" stroke-width="6"/>
++<path d="M36 50l12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14" fill="none" stroke="#A9B4AE" stroke-width="3"/>
++<rect x="18" y="26" width="204" height="9" fill="#C3CCC7"/>
++<rect x="18" y="49" width="204" height="9" fill="#A9B4AE"/>
++<path d="M66 57h8v8h-8zM166 57h8v8h-8z" fill="#5A6862"/>
++<rect x="38" y="62" width="164" height="102" rx="9" fill="#0F6B45"/>
++<path d="M189 64h6q5 0 5 5v88q0 5-5 5h-6z" fill="#0A5236" stroke="none"/>
++<path d="M41 86V72q0-8 9-8h40" fill="none" stroke="#3E9C6E" stroke-width="3"/>
++<rect x="45" y="69" width="150" height="88" rx="5" fill="none" stroke="#F4F4F0" stroke-width="4"/>
++<path d="M60 76h40v28q0 20-20 30q-20-10-20-30z" fill="#F4F4F0"/>
++<path d="M60 76h40v9H60z" fill="#F28A30"/>
++<path d="M150 134v14m-7-7l7 8 7-8" fill="none" stroke="#F4F4F0" stroke-width="4"/>
++</g>
++<g font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"><text x="80" y="114" fill="#0F6B45" font-size="22">57</text><text x="150" y="124" fill="#F4F4F0" font-size="56">N</text></g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/exit-number-plate.svg b/top-speed-ultra/src/game/house/art/freeway-signs/exit-number-plate.svg
+new file mode 100644
+index 000000000..3b46c6f57
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/exit-number-plate.svg
+@@ -0,0 +1,20 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-exit-number-plate-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-exit-number-plate-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="194" rx="76" ry="9" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<rect x="70" y="42" width="12" height="148" fill="#A9B4AE"/>
++<rect x="158" y="42" width="12" height="148" fill="#A9B4AE"/>
++<path d="M77 43h4v146h-4zM165 43h4v146h-4z" fill="#7C8681" stroke="none"/>
++<path d="M64 188h24v6H64zM152 188h24v6h-24z" fill="#5A6862"/>
++<rect x="44" y="56" width="152" height="86" rx="10" fill="#0F6B45"/>
++<path d="M182 58h7q5 0 5 5v72q0 5-5 5h-7z" fill="#0A5236" stroke="none"/>
++<path d="M58 58h70l-30 82H50q-4 0-4-4z" fill="#FFFFFF" opacity=".08" stroke="none"/>
++<path d="M47 80V65q0-7 8-7h40" fill="none" stroke="#3E9C6E" stroke-width="3"/>
++<rect x="52" y="64" width="136" height="70" rx="6" fill="none" stroke="#F4F4F0" stroke-width="4"/>
++<path d="M60 146h120" stroke="#06241B" stroke-opacity=".5" stroke-width="3"/>
++</g>
++<text x="120" y="118" fill="#F4F4F0" font-family="system-ui, sans-serif" font-weight="800" font-size="50" text-anchor="middle">26A</text>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/green-sign.svg b/top-speed-ultra/src/game/house/art/freeway-signs/green-sign.svg
+new file mode 100644
+index 000000000..7dc91adad
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/green-sign.svg
+@@ -0,0 +1,21 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-green-sign-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient>
++<linearGradient id="fs-green-sign-lit" x2=".5" y2="1"><stop offset="0" stop-color="#F6FBF8"/><stop offset="1" stop-color="#A9CFBA"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-green-sign-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="190" rx="88" ry="9" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<rect x="36" y="30" width="168" height="156" rx="12" fill="#0F6B45"/>
++<path d="M190 32h2q10 0 10 10v132q0 10-10 10h-2z" fill="#0A5236" stroke="none"/>
++<path d="M39 64V42q0-10 10-10h44" fill="none" stroke="#3E9C6E" stroke-width="3"/>
++<rect x="44" y="38" width="152" height="140" rx="7" fill="none" stroke="#F4F4F0" stroke-width="4"/>
++<rect x="58" y="52" width="124" height="112" rx="4" fill="url(#fs-green-sign-lit)"/>
++<path d="M61 161V55h118" fill="none" stroke="#06241B" stroke-opacity=".22" stroke-width="5"/>
++<circle cx="120" cy="45" r="2.5" fill="#C9D0CC" stroke-width="1"/>
++<circle cx="120" cy="171" r="2.5" fill="#C9D0CC" stroke-width="1"/>
++<rect x="140" y="10" width="56" height="30" rx="5" fill="#0F6B45"/>
++<rect x="145" y="15" width="46" height="20" rx="3" fill="none" stroke="#F4F4F0" stroke-width="3"/>
++<path d="M158 30l18-11m-9 0h9v8" fill="none" stroke="#F4F4F0" stroke-width="3.5"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/hi-vis-vest.svg b/top-speed-ultra/src/game/house/art/freeway-signs/hi-vis-vest.svg
+new file mode 100644
+index 000000000..02e78785b
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/hi-vis-vest.svg
+@@ -0,0 +1,21 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-hi-vis-vest-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-hi-vis-vest-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="200" rx="50" ry="8" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M120 66V40q0-12 11-12q10 0 10 9" fill="none" stroke-width="7"/>
++<path d="M120 66V40q0-12 11-12q10 0 10 9" fill="none" stroke="#C9D0CC" stroke-width="3.5"/>
++<path d="M62 80Q120 50 178 80l-2 9Q120 62 64 89z" fill="#B07A44"/>
++<path d="M70 79Q110 58 140 63" fill="none" stroke="#DDA86C" stroke-width="2"/>
++<path d="M98 72l22 50v68H74q-8 0-8-8v-58q18-10 18-40v-10q6-4 14-2z" fill="#D7EE35"/>
++<path d="M142 72l-22 50v68h46q8 0 8-8v-58q-18-10-18-40v-10q-6-4-14-2z" fill="#BCD52A"/>
++<path d="M71 120q11-10 11-34" fill="none" stroke="#F2FF9E" stroke-width="3"/>
++<path d="M68 142h51v12H68zM68 165h51v12H68zM121 142h51v12h-51zM121 165h51v12h-51z" fill="#E3E8E5"/>
++<path d="M88 75h10v67H88zM142 75h10v67h-10z" fill="#E3E8E5"/>
++<path d="M146 143h25v10h-25zM146 166h25v10h-25zM147 76h4v65h-4z" fill="#B9C2BD" stroke="none"/>
++<path d="M120 122v68M117 128h6v10h-6z" fill="#7C8681"/>
++<path d="M168 188h-2q-6 0-6-6M72 188q-4-2-4-6" fill="none" stroke="#9AB21F" stroke-width="2"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/interchange-bomber.svg b/top-speed-ultra/src/game/house/art/freeway-signs/interchange-bomber.svg
+new file mode 100644
+index 000000000..87ff00a1c
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/interchange-bomber.svg
+@@ -0,0 +1,33 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-interchange-bomber-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-interchange-bomber-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="192" rx="46" ry="8" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<ellipse cx="120" cy="189" rx="30" ry="6" fill="#5B3B22"/>
++<rect x="116" y="158" width="8" height="31" fill="#C8A060"/>
++<path d="M108 62V42h24v20" fill="#CDBFA6"/>
++<rect x="104" y="34" width="32" height="9" rx="4" fill="#7A5232"/><rect x="116" y="27" width="8" height="8" rx="3" fill="#7A5232"/>
++<path d="M108 37h12" stroke="#A87A50" stroke-width="2"/>
++<path d="M100 56h40l34 12-12 30-2 54H80l-2-54-12-30z" fill="#ECE8DC"/>
++<path d="M140 57l32 12-11 29-2 54h-21l14-54z" fill="#D2CDBF" stroke="none"/>
++<path d="M105 58l15 42 15-42z" fill="#F07A22"/>
++<path d="M112 58l8 24 8-24z" fill="#CDBFA6"/>
++<path d="M120 100v50" fill="none"/>
++<rect x="117" y="100" width="6" height="9" rx="1" fill="#C9D0CC"/>
++<path d="M99 56q21 15 42 0l-4-8q-17 12-34 0z" fill="#0F6B45"/>
++<path d="M104 53q16 10 32 0" fill="none" stroke="#F4F4F0" stroke-width="1.5"/>
++<path d="M68 66q-14 6-18 30l-4 52h30l6-50q-2-20-14-32z" fill="#ECE8DC"/>
++<path d="M172 66q14 6 18 30l4 52h-30l-6-50q2-20 14-32z" fill="#D2CDBF"/>
++<path d="M65 72q-10 8-12 24" fill="none" stroke="#FFFFFF" stroke-width="3"/>
++<path d="M46 148h30l-1 14H45zM164 148h30l1 14h-30z" fill="#0F6B45"/>
++<rect x="79" y="150" width="82" height="14" rx="2" fill="#0F6B45"/>
++<path d="M82 155h76M82 159.5h76M48 153h27M48 157.5h27M166 153h27M166 157.5h27" stroke="#F4F4F0" stroke-width="1.5"/>
++<rect x="172" y="86" width="14" height="20" rx="2" fill="#BEB9AB"/>
++<path d="M175 90h8" stroke="#F07A22" stroke-width="2"/>
++<circle cx="145" cy="86" r="13" fill="#0F6B45"/>
++<path d="M145 76v20M135 86h20" fill="none" stroke="#F4F4F0" stroke-width="1.5"/>
++<path d="M141 82a4 4 0 1 0 0.1 0M149 82a4 4 0 1 0 .1 0M141 90a4 4 0 1 0 .1 0M149 90a4 4 0 1 0 .1 0" fill="none" stroke="#F4F4F0" stroke-width="1.5"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/mile-marker.svg b/top-speed-ultra/src/game/house/art/freeway-signs/mile-marker.svg
+new file mode 100644
+index 000000000..60677547d
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/mile-marker.svg
+@@ -0,0 +1,22 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-mile-marker-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-mile-marker-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="195" rx="54" ry="9" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M92 181h56l5 13H87z" fill="#A3ACA7"/>
++<path d="M131 182h16l4 11h-20z" fill="#7E8883" stroke="none"/>
++<path d="M95 182h20" stroke="#CDD4CF" stroke-width="2"/>
++<rect x="110" y="128" width="20" height="54" fill="#A9B4AE"/>
++<path d="M122 129h7v52h-7z" fill="#7C8681" stroke="none"/>
++<path d="M112 129h4v52h-4z" fill="#D6DDD8" stroke="none"/>
++<rect x="78" y="30" width="84" height="106" rx="9" fill="#0F6B45"/>
++<path d="M149 32h6q5 0 5 5v92q0 5-5 5h-6z" fill="#0A5236" stroke="none"/>
++<path d="M81 52V40q0-7 8-7h34" fill="none" stroke="#3E9C6E" stroke-width="3"/>
++<rect x="86" y="38" width="68" height="90" rx="5" fill="none" stroke="#F4F4F0" stroke-width="4"/>
++<circle cx="120" cy="44.5" r="2.5" fill="#C9D0CC" stroke-width="1"/>
++<circle cx="120" cy="121.5" r="2.5" fill="#C9D0CC" stroke-width="1"/>
++</g>
++<g fill="#F4F4F0" font-family="system-ui, sans-serif" font-weight="800" font-size="40" text-anchor="middle"><text x="120" y="81">2</text><text x="120" y="117">6</text></g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/orange-crush.svg b/top-speed-ultra/src/game/house/art/freeway-signs/orange-crush.svg
+new file mode 100644
+index 000000000..a75b684c7
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/orange-crush.svg
+@@ -0,0 +1,29 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-orange-crush-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient>
++<clipPath id="fs-orange-crush-art"><rect x="68" y="36" width="104" height="128"/></clipPath></defs>
++<rect width="240" height="240" fill="url(#fs-orange-crush-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<rect x="67" y="35" width="116" height="141" rx="2" fill="#06241B" opacity=".35"/>
++<path d="M120 16L70 30M120 16l50 14" fill="none" stroke="#06241B" stroke-width="1.5"/>
++<circle cx="120" cy="16" r="3" fill="#C9D0CC" stroke="#06241B" stroke-width="1.5"/>
++<rect x="62" y="30" width="116" height="140" rx="2" fill="#D9BC8C" stroke="#06241B" stroke-width="2"/>
++<g clip-path="url(#fs-orange-crush-art)" stroke-linecap="round">
++<rect x="68" y="36" width="104" height="128" fill="#F7E6C4"/>
++<circle cx="120" cy="82" r="34" fill="#F7941D" stroke="#06241B" stroke-width="2"/>
++<path d="M90 70a32 32 0 0 1 30-22" fill="none" stroke="#FFC36B" stroke-width="5"/>
++<path d="M84 96h72M86 104h68M90 112h60" stroke="#F7E6C4" stroke-width="4"/>
++<rect x="60" y="142" width="120" height="30" fill="#0B3D2E"/>
++<path d="M86 120v30M112 128v20M140 116v34M160 112v36" stroke="#06241B" stroke-width="9"/>
++<path d="M86 120v30M112 128v20M140 116v34M160 112v36" stroke="#9FB5A8" stroke-width="5"/>
++<path d="M56 106c50 0 70 36 124 36" fill="none" stroke="#06241B" stroke-width="17"/>
++<path d="M56 106c50 0 70 36 124 36" fill="none" stroke="#E8661C" stroke-width="13"/>
++<path d="M56 130c40-14 80-14 124-2" fill="none" stroke="#06241B" stroke-width="17"/>
++<path d="M56 130c40-14 80-14 124-2" fill="none" stroke="#F4F4F0" stroke-width="13"/>
++<path d="M56 130c40-14 80-14 124-2" fill="none" stroke="#9FB5A8" stroke-width="1.5" stroke-dasharray="6 6"/>
++<path d="M56 150c40 0 64-46 124-46" fill="none" stroke="#06241B" stroke-width="17"/>
++<path d="M56 150c40 0 64-46 124-46" fill="none" stroke="#0F6B45" stroke-width="13"/>
++<path d="M56 150c40 0 64-46 124-46" fill="none" stroke="#F4F4F0" stroke-width="1.5" stroke-dasharray="6 6"/>
++</g>
++<rect x="68" y="36" width="104" height="128" fill="none" stroke="#06241B" stroke-width="2"/>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/point-the-way.svg b/top-speed-ultra/src/game/house/art/freeway-signs/point-the-way.svg
+new file mode 100644
+index 000000000..15afebf2f
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/point-the-way.svg
+@@ -0,0 +1,15 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-point-the-way-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-point-the-way-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="128" cy="198" rx="60" ry="8" fill="#06241B" opacity=".35"/>
++<g transform="translate(122 116) rotate(-28) scale(1.12)" stroke="#06241B" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
++<path d="M72-36l12-9M74-16h17M72 4l12 9" fill="none" stroke="#F4F4F0" stroke-width="5"/>
++<path d="M-170-14L-34-18Q-26-26-14-24H52Q60-24 60-16T52-8H16Q24-8 24 0T16 8Q22 9 22 16T14 23Q19 25 18 30T8 36H-18Q-28 34-32 24L-170 24Z" fill="#F4F4F0"/>
++<path d="M-168 14L-36 15Q-31 29-18 30H8Q14 30 17 33Q14 36 8 36H-18Q-28 34-32 24L-168 24Z" fill="#C3CCC7" stroke="none"/>
++<path d="M-84-15.4L-82 23.6M-92-15.2L-90 23.8" fill="none"/>
++<path d="M-24-10Q-2-16 12-8Q17-2 9 1L-14 4" fill="#E0E6E2"/>
++<path d="M16-8Q8-6 6 0M16 8Q8 9 6 14M14 23Q8 23 6 28M-10-24Q-4-20 4-24" fill="none"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/reflector-lamp.svg b/top-speed-ultra/src/game/house/art/freeway-signs/reflector-lamp.svg
+new file mode 100644
+index 000000000..dfc5eb7c3
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/reflector-lamp.svg
+@@ -0,0 +1,26 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-reflector-lamp-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-reflector-lamp-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="193" rx="52" ry="9" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M82 180v6a38 9 0 0 0 76 0v-6" fill="#2E3935"/>
++<ellipse cx="120" cy="180" rx="38" ry="9" fill="#5A6862"/>
++<path d="M92 178q10-5 24-5" fill="none" stroke="#8A9892" stroke-width="2"/>
++<rect x="105" y="86" width="30" height="96" rx="4" fill="#E6EAE5"/>
++<path d="M126 87h5q3 0 3 3v88q0 3-3 3h-5z" fill="#B7C0BA" stroke="none"/>
++<path d="M109 90v84" stroke="#FFFFFF" stroke-width="3"/>
++<rect x="105" y="108" width="30" height="14" fill="#F2A93B"/>
++<rect x="105" y="132" width="30" height="14" fill="#F2A93B"/>
++<path d="M126 109h8v12h-8zM126 133h8v12h-8z" fill="#C97F1C" stroke="none"/>
++<rect x="110" y="82" width="20" height="10" fill="#3E4A45"/>
++<circle cx="120" cy="56" r="38" fill="#3E4A45"/>
++<path d="M89 48a32 32 0 0 1 40-23" fill="none" stroke="#7C8A84" stroke-width="3"/>
++<circle cx="120" cy="56" r="30" fill="#F5A524"/>
++<path d="M140 78a30 30 0 0 1-44-2a30 30 0 0 0 48-38z" fill="#D9861A" stroke="none"/>
++<path d="M127 56l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7zm0-12.2l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7zm0 24.4l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7zm10.5-18.3l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7zm0 12.2l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7zm-21-12.2l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7zm0 12.2l-3.5 6.1h-7l-3.5-6.1 3.5-6.1h7z" fill="none" stroke="#B86A10" stroke-width="1.5"/>
++<path d="M98 50a24 24 0 0 1 18-17" fill="none" stroke="#FFE2A0" stroke-width="5"/>
++<circle cx="120" cy="56" r="7" fill="#FFD27A" stroke="none"/>
++</g>
++</svg>
+diff --git a/top-speed-ultra/src/game/house/art/freeway-signs/route-shield-print.svg b/top-speed-ultra/src/game/house/art/freeway-signs/route-shield-print.svg
+new file mode 100644
+index 000000000..fa134cc60
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/freeway-signs/route-shield-print.svg
+@@ -0,0 +1,23 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
++<defs><linearGradient id="fs-route-shield-print-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
++<rect width="240" height="240" fill="url(#fs-route-shield-print-bg)"/>
++<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
++<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
++<ellipse cx="120" cy="195" rx="58" ry="9" fill="#06241B" opacity=".35"/>
++<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
++<path d="M117 24l34 170h-8L121 60z" fill="#7A4E2A"/>
++<path d="M114 24h12L84 194h-10z" fill="#B98552"/>
++<path d="M126 24h-12l42 170h10z" fill="#9B6A3C"/>
++<path d="M114 25L78 170" stroke="#D9A770" stroke-width="2" fill="none"/>
++<rect x="62" y="160" width="116" height="10" rx="2" fill="#9B6A3C"/>
++<rect x="66" y="38" width="108" height="124" rx="3" fill="#8A5A30"/>
++<path d="M68 160V41h103" fill="none" stroke="#C08A52" stroke-width="3"/>
++<rect x="75" y="47" width="90" height="106" fill="#F1ECDD"/>
++<path d="M163 48v104H76z" fill="#E0D9C6" stroke="none" opacity=".6"/>
++<path d="M90 62h60v38q0 30-30 44q-30-14-30-44z" fill="#0F6B45"/>
++<path d="M90 62h60v12H90z" fill="#F28A30"/>
++<path d="M96 80h48v20q0 25-24 37q-24-12-24-37z" fill="none" stroke="#F4F4F0" stroke-width="3"/>
++<path d="M140 64h8v36q0 24-20 38q14-18 12-38z" fill="#0A5236" stroke="none"/>
++</g>
++<text x="120" y="119" fill="#F4F4F0" font-family="system-ui, sans-serif" font-weight="800" font-size="30" text-anchor="middle">57</text>
++</svg>
+-- 
+2.43.0
+

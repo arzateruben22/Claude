@@ -1,0 +1,882 @@
+From 4c7033d76a42e54192827813fbd7347e69fbfc29 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 17:15:24 +0000
+Subject: [PATCH 6/6] House slice 1: README (control/house-core-2026-12-16),
+ test and soak output, progress log
+
+What the slice is, where it lives, how it was tested (tests/house.mjs 299/299, the
+shipped-code free path, the drive soak at 12.6 a mile), the decisions made in code for
+the reviewer, what is not done, and the placeholders.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/PROJECT_OC_PROGRESS.md        |  17 +
+ .../control/house-core-2026-12-16/README.md   | 212 +++++++++
+ .../house-core-2026-12-16/house-soak.json     | 136 ++++++
+ .../house-core-2026-12-16/house-soak.txt      |  27 ++
+ .../house-test-output.txt                     | 430 ++++++++++++++++++
+ 5 files changed, 822 insertions(+)
+ create mode 100644 top-speed-ultra/control/house-core-2026-12-16/README.md
+ create mode 100644 top-speed-ultra/control/house-core-2026-12-16/house-soak.json
+ create mode 100644 top-speed-ultra/control/house-core-2026-12-16/house-soak.txt
+ create mode 100644 top-speed-ultra/control/house-core-2026-12-16/house-test-output.txt
+
+diff --git a/top-speed-ultra/PROJECT_OC_PROGRESS.md b/top-speed-ultra/PROJECT_OC_PROGRESS.md
+index 8ccf295da..ea92eae9f 100644
+--- a/top-speed-ultra/PROJECT_OC_PROGRESS.md
++++ b/top-speed-ultra/PROJECT_OC_PROGRESS.md
+@@ -15334,3 +15334,20 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
+   6 (target >20); the Vela E's Ultra hood a featureless white; the Tempesta's fender vent specks on Retro; paid audit items
+   2, 6, 8-11 and garage items 8-13 not done.
+ - **Published ~4:46 AM PT:** main `1797425171-246a` (seq 72), V&V `1797425174-ae55` (seq 24).
++
++## 2026-12-16 ~9:20 AM PT · the house, slice 1: the economy core (`claude/house-core-2026-12-16`, not pushed)
++
++- Spec `PROJECT_OC_HOUSE.md` (committed with the two designs it judges, `owner-refs/briefs/house-designs-2026-12-16/`),
++  section 16.1. README with the decisions, what is not done and the placeholders: `control/house-core-2026-12-16/README.md`.
++- `src/game/house/` (15 modules, pure TypeScript, not wired into `Game.ts`: no player-visible change; the build has no
++  house code). `progress.ts`: one new event, `chase`, emitted first in `chase()`. `profile.ts`: the Orangewood flags,
++  and Orangewood is not sold once it is the house.
++- `tests/house.mjs` (`npm run test:house`, regression group `house`): **299/299**, including a million draws per crate
++  against section 6.3's table, Progress paying byte-for-byte the same with the house attached, the Orangewood refund
++  paid once across a crash after every write, a v73-era save, and `tests/house-sim.mjs --check` PASS.
++  `tests/progress.mjs` 105/106 (the one FAIL, "setEarnedCars before syncGarage", is the same on `0bf848423`).
++- The shipped code played as the sim's regular free player (`tests/house-engine.mjs`, 20 seeds): Landmark week 43
++  median, 45 at p90 (the sim: 43 and 45).
++- Drive soak (`tests/house-soak.mjs`, the built game headless): **12.6 cash per active mile** blended (Free Drive 9.3 to
++  11.4, Pursuit 29.2); the sim assumed 14. Rerun at 12.6: Landmark median 44, p90 46 (sim) and 44, 47 (shipped code);
++  Free Drive alone (9.7) 45 and 47. Section 14.8 of the spec.
+diff --git a/top-speed-ultra/control/house-core-2026-12-16/README.md b/top-speed-ultra/control/house-core-2026-12-16/README.md
+new file mode 100644
+index 000000000..592d5220c
+--- /dev/null
++++ b/top-speed-ultra/control/house-core-2026-12-16/README.md
+@@ -0,0 +1,212 @@
++# House slice 1: the economy core · 2026-12-16
++
++Branch `claude/house-core-2026-12-16` (from `0bf848423`, not pushed). Spec: `PROJECT_OC_HOUSE.md` section 16.1.
++For the Fable review: every number is in `src/game/house/data.json`, every claim below has a command that reruns it,
++and the simulator and the shipped code read the same file.
++
++## What it is
++
++The house's economy as pure TypeScript under `src/game/house/`. It has no UI, sells nothing and is not wired into
++`Game.ts`, so players see no change. The built game does not contain it: `dist/top-speed-ultra.html` has no
++`tsu.house`, because nothing imports it yet.
++
++| File | What it does |
++| --- | --- |
++| `data.json` | Every number: the odds, the 80 cards, the levels, rooms, gates, crates, gems, packs, guardrails and `shipped` flags (all false). |
++| `regions.json` | The storefront table from section 10.4, plus the EU group. |
++| `types.ts` | The save types, `Draw` (a card or Spare Parts, nothing else) and the events. |
++| `config.ts` | Typed `data.json` and the live-card rule (a family is live AND its art is ready; nothing is live in slice 1). |
++| `rng.ts` | mulberry32 (the simulator's generator, number for number) and FNV-1a. A crate is `rng(hash(seed, uid))`. |
++| `cards.ts` | Levels, Style, the pool rules (maxed cards leave it, sealed copies count, roll-down only, Parts) and paying a level in cash. |
++| `odds.ts` | `oddsSheet`, `expectedValue`, `yourOdds` (this player's exact odds, notes and pity counters) and the odds version. |
++| `crates.ts` | Sealing (pity in earn order), slot / porch / mailbox, the bench, opening, the drive cycle and Mara's Box. |
++| `house.ts` | Gates, rooms, crews and builds, lived-in weeks and the Season Road. |
++| `counter.ts` | Mara's Counter: daily and weekly offers, cash only, each bought once. |
++| `gems.ts` | The gem buckets and ledger (earned spent first), prices, `money()` and `priceText()`. No purchase code. |
++| `policy.ts` | Age bands × storefront. Fails closed. The spending guardrails: caps, the 72 h raise, the pause after 3 buys. |
++| `save.ts` | `tsu.house` v1 and `tsu.gems` v1, every field checked on load, a migration table, read-only for a newer version. |
++| `HouseBook.ts` | The class the game will hold: earning, at home, read-outs. `allowed()` = the policy AND `shipped`. |
++| `hooks.ts` | `attachHouse(progress, profile, house)` and the crash-safe Orangewood migration. |
++| `index.ts` | The exports. |
++
++Two changes outside the folder:
++
++- **`progress.ts`:** one new event, `{ type: 'chase', secs, heat }`, emitted first in `chase()` (before the Founders'
++  Road early return). Nothing else changes.
++- **`profile.ts`:**
++  - two optional flags, `orangewoodRefund` and `orangewoodGranted`;
++  - `sellHome('orangewood')` refuses once either flag is set (otherwise a refunded buyer could also sell Orangewood
++    for 4,800).
++
++Neither flag can be set until the house is attached.
++
++The API is the spec's, with two additions:
++
++- `HouseBook`'s constructor takes an optional sixth argument, `opts`:
++  - `live`: which cards are in the pools;
++  - `seed`;
++  - `hideCrates`;
++  - `parentYes`.
++- `yourOdds(crate)` returns a `YourOdds` object (its `cards` are the spec's `CardOdds[]`, plus Parts, value, notes and
++  pity).
++
++`HouseSave` also keeps `rungs` and `heat4`, because `gates(n)` takes no arguments; `hooks.ts` copies them in from
++Progress.
++
++## How it was tested
++
++| Command | Result |
++| --- | --- |
++| `node --experimental-strip-types --no-warnings tests/house.mjs` (`npm run test:house`) | 299 of 299. Also regression group `house`. |
++| `node --experimental-strip-types --no-warnings tests/progress.mjs` | 105 of 106. The one FAIL is from before this branch (see below). |
++| `npm run build` (tsc on the game config, vite, single file) | Passes. |
++| `node tests/house-sim.mjs --check` (inside `tests/house.mjs`) | PASS, the same notes as section 14.4. |
++| `npm run build && node --experimental-strip-types --no-warnings tests/house-soak.mjs` | 12.6 cash per active mile; see below. |
++
++The one FAIL in `tests/progress.mjs`, "Game.ts calls setEarnedCars before syncGarage(this.profile) in the
++constructor", fails the same way on `0bf848423`.
++
++`tests/house.mjs`, by group:
++
++- **Odds:**
++  - `odds.sums`;
++  - `odds.mc`: 1,000,000 draws per crate through `seal()`, chi-square by rarity per draw group and by card within each
++    rarity, all under the 0.999 critical value;
++  - `odds.fairValue`: Gold Key 0.980x, Showroom 1.010x, each one pack;
++  - `odds.sheet`: section 6.3's table parsed from the spec and matched cell for cell: 17 rows, the per-card
++    percentages, P(Epic+), P(Legendary) and the value;
++  - the odds version changes with the live pool.
++- **Crates:**
++  - `crate.sealed`: a clock jump never changes contents, and neither does the order you open crates in;
++  - `crate.seeded`;
++  - `crate.noCash`:
++    - the type allows only a card or Parts;
++    - a 30-day run leaves the wallet untouched;
++    - static scans find that every wallet write in the house is a spend, that the one credit is the Orangewood refund
++      in `hooks.ts`, and that the house imports nothing from the game but `progress.ts`'s day helpers.
++- **The pool and pity:**
++  - `pool.maxedLeaves`;
++  - `pool.rollDownOnly`:
++    - a maxed Common gives Parts, never a Rare;
++    - maxed Rares roll down to Commons;
++    - with everything maxed, everything is Parts;
++    - holding 7 of 8 Legendaries, the Legend Crate brings the 8th in 200 of 200 saves;
++  - `pity`: no dry run longer than 10 or 30 crates in 20,000 Road Crates, and crates under 3 draws don't count.
++- **The bench and holding:** `bench.chain`, `porch.full` (the HUD line once, the cycle waits, cash unchanged),
++  `mailbox.neverLost`, `maraBox.hold3`.
++- **Cards, the Counter, the Workbench and gems:** `cards.levels` (Style 1,040; 2,424 copies; 96,560 cash), `counter.onceEach`
++  (the same offers for everyone; cash only), `workbench.parts`, `gems.earnedFirst` (one Legendary a day; under-13
++  earned only; Korea off), `gems.money`.
++- **The house:**
++  - `gates.each`: each Landmark gate alone blocks HL10, and the build takes nothing;
++  - `livedIn`;
++  - `season`.
++- **Policy:**
++  - `policy.failClosed`:
++    - 14 storefronts against section 10.4;
++    - unknown age or storefront: nothing paid;
++    - the regional switch: with `shipped` forced on, a US adult may buy and a switch to Belgium turns it off at once;
++    - gem crates stay off until every card of the pool is live;
++  - `policy.guardrails`.
++- **Regression:** `progress.unchanged`. A recorded week runs with and without the house attached: cash 5,834.266748 both
++  times, the same Road Points and the same progress save byte for byte. Game.ts only calls `chase` for runs the player
++  drives.
++- **Migration and saves:**
++  - `migrate.orangewood`: the refund is paid once even with a crash after any of the 6 writes, a cleared house save
++    never pays again, Orangewood is not sold, a non-buyer gets it with the key;
++  - `migrate.v73`: the saves the published build writes;
++  - `migrate.key`:
++    - 10 minutes of Auto-drive give no key;
++    - the key comes at 5 active miles;
++    - no crates for past miles;
++    - the welcome Legend Crate at 100 or more miles;
++    - a paid car counts at the earnings cap;
++  - `save.roundtrip`, `save.futureReadonly`.
++- **Data and the simulator:**
++  - `data`: 80 cards; no card shares a store item's name; `data.json`'s copy of `progress.ts` matches `progress.ts`;
++  - `rng.same`;
++  - `engine.freePath`;
++  - `sim.check`.
++
++**The free path through the shipped code** (`tests/house-engine.mjs`, in `engine.freePath`):
++
++- The simulator's "regular, free" player is played through `HouseBook` itself: its crates, bench, pity, gates,
++  Counter, Workbench and chosen copies.
++- Across 20 seeds, Landmark came in week 41 at the earliest, 43 at the median and 45 at p90.
++- The simulator's own model of that player (40 runs) gives 41, 43 and 45.
++
++**The drive soak** (`tests/house-soak.mjs`; output in `house-soak.txt` and `house-soak.json` here; the final `tests/house.mjs` run is `house-test-output.txt`):
++
++- **The run:** the built game, headless with SwiftShader, driven by the suite's autopilot through `fastForward`, with
++  the goals marked done.
++- **Free Drive:**
++  - 9.62 a mile at a 75 mph cruise;
++  - 9.27 at 110;
++  - 11.39 at 160.
++- **Pursuit:** five runs to heat 3 to 5 paid 29.23 a mile, mostly in clean passes.
++- **Blend:** weighted by active miles, 12.6 a mile against the 14 the simulator assumed.
++
++Rerun at 12.6, Landmark comes at a median of 44 and a p90 of 46 in the simulator, and 44 and 47 in the shipped code. In
++Free Drive alone (9.7), both give 45 and 47. The full table is in `PROJECT_OC_HOUSE.md` section 14.8.
++
++## Decisions made in code (the reviewer should push on these)
++
++- **Before the key, nothing is earned.** Miles before the key (and every mile before the house existed) earn no crate.
++  Rungs reached before the key are recorded for the gates, but their gems and Boulevard Crates are not paid
++  retroactively. The spec is silent on this, and it is an open question for the owner.
++- **A drive crate is delivered as soon as there is room.** When slots and porch are full, the cycle banks one crate's
++  worth (15 miles) and fires `benchFull` once. The crate arrives the moment a slot frees up (on open or check-in). The
++  simulator waits for the next drive, so it is slightly the more conservative of the two.
++- **Lived-in weeks count at once:** at the 6th goal or the weekly challenge. The Chrome Crate for a week lived in by
++  goals alone comes at the next rollover.
++- **The Season Road:** 28-day seasons from Monday 4 Jan 2027, local days. A new season starts from the Road Points last
++  seen.
++- **The clock** is the injected wall clock, kept monotonic within a session.
++- **A loaded save repairs itself:**
++  - a crate holding a card that no longer exists is dropped;
++  - the sealed-copy counts are rebuilt from the crates;
++  - unknown fields are dropped.
++- **Fail-closed reads:**
++  - storefront `null` (the web build) gets the 'web' row;
++  - a value that is not three letters gets 'unknown';
++  - a storefront's own row wins over its group's (Belgium).
++
++## Not done (by design or left for later slices)
++
++- **Not wired into `Game.ts`.** `attachHouse` is ready; slice 2 or 3 makes the call. No HUD line, toast or screen.
++- **No purchase code of any kind.** No gem packs, gem crates, paid time, early slot or early crew. Only the price
++  functions and the policy answers exist, and `allowed()` is false for every paid feature (`data.json` `shipped`).
++- **Season cards are not implemented.** Their names are TODO (section 19).
++- **Friendship, drop-ins and plaques beyond First Tenant, Landmark and Masterwork:** only the save fields exist.
++- **Doc edits held back:**
++  - The edits section 15 asks for in `PROJECT_OC_MONETIZATION.md` (rules 5 and 6) and the reading-list line in
++    `CLAUDE.md` are not done. `CLAUDE.md` is outside this task's remit.
++  - The `progress.ts` header note is not done either, because "nothing else in progress.ts changes".
++- **One name for the reviewer:** the Freeway Signs poster "Orange Crush" shares its name with an existing achievement in
++  `profile.ts`. It is not a store item. The `data` group prints it as a note.
++- **The soak's weights are an assumption:** 40 % at 75 mph, 35 % at 110, 10 % at 160 and 15 % Pursuit, by active
++  miles. Free Drive alone is reported beside the blend as the floor.
++
++## Placeholders (TODO)
++
++- **Season 1's two card names** (`data.json` `season.cards` is empty).
++- **The support email** for purchase questions and refunds.
++- **The parent's-yes wording** (teen gem packs).
++- **The App Store Connect product ids** (`com.topspeedoc.ultra.gems.100` to `.5000`, as proposed) and their
++  availability per country.
++- **The guardrail defaults** are the spec's section 18 answers until the owner confirms them:
++  - adults $50 per 30 days, raisable to $200 after 72 h;
++  - teens $10, at most $20, with a parent's yes.
++- **Brazil:** free crates on and gem crates off, with counsel to confirm. The rechecks marked "search" in section 11.
++- **Card art:** every card's art is `build`, and no card family is live.
++
++## Rerun everything
++
++```sh
++cd top-speed-ultra
++node --experimental-strip-types --no-warnings tests/house.mjs        # 299 checks, about 2 minutes (--quick skips the sim and engine)
++node tests/house-sim.mjs --check                                     # the simulator's own checks, about 50 s
++node tests/house-sim.mjs --cash=12.6 --only='regular, free'          # the free path at the measured cash
++npm run build && node --experimental-strip-types --no-warnings tests/house-soak.mjs   # the drive soak, about 7 minutes
++npm test -- --only=house                                             # the same as a regression group
++```
+diff --git a/top-speed-ultra/control/house-core-2026-12-16/house-soak.json b/top-speed-ultra/control/house-core-2026-12-16/house-soak.json
+new file mode 100644
+index 000000000..2ddca0cfa
+--- /dev/null
++++ b/top-speed-ultra/control/house-core-2026-12-16/house-soak.json
+@@ -0,0 +1,136 @@
++{
++ "game": "dist/top-speed-ultra.html",
++ "bootS": 27.092,
++ "secs": 480,
++ "rows": [
++  {
++   "secs": 480,
++   "ended": false,
++   "cruise": 33.5,
++   "mph": 75,
++   "avgMph": 72,
++   "maxMph": 75,
++   "activeMi": 9.612362591014339,
++   "distMi": 9.624402399018091,
++   "cash": 142.4448712722267,
++   "parts": {
++    "distance": 77.44487127222686,
++    "nearMiss": 0,
++    "cleanPass": 0,
++    "interchange": 15,
++    "firstFreeway": 50,
++    "speedAndOther": -1.7053025658242404e-13
++   },
++   "collisions": 0,
++   "replaced": 0,
++   "heatMax": 0,
++   "mult": 1,
++   "density": "moderate",
++   "name": "Free Drive, moderate traffic, 75 mph cruise",
++   "realS": 12.68,
++   "perMile": 14.818924059875199,
++   "perMileRepeat": 9.61728923528586
++  },
++  {
++   "secs": 480,
++   "ended": false,
++   "cruise": 49,
++   "mph": 110,
++   "avgMph": 92,
++   "maxMph": 110,
++   "activeMi": 12.320302720491643,
++   "distMi": 12.323747791433252,
++   "cash": 164.16574782828238,
++   "parts": {
++    "distance": 99.16574782828178,
++    "nearMiss": 0,
++    "cleanPass": 0,
++    "interchange": 15,
++    "firstFreeway": 50,
++    "speedAndOther": 5.968558980384842e-13
++   },
++   "collisions": 1,
++   "replaced": 1,
++   "heatMax": 0,
++   "mult": 1,
++   "density": "moderate",
++   "name": "Free Drive, moderate traffic, 110 mph cruise",
++   "realS": 10.866,
++   "perMile": 13.324814458920319,
++   "perMileRepeat": 9.266472619897328
++  },
++  {
++   "secs": 480,
++   "ended": false,
++   "cruise": 71.5,
++   "mph": 160,
++   "avgMph": 85,
++   "maxMph": 160,
++   "activeMi": 11.384017723108709,
++   "distMi": 11.387625923540178,
++   "cash": 179.7046559135025,
++   "parts": {
++    "distance": 91.63303727146922,
++    "nearMiss": 0,
++    "cleanPass": 0,
++    "interchange": 30,
++    "firstFreeway": 50,
++    "speedAndOther": 8.071618642033286
++   },
++   "collisions": 2,
++   "replaced": 1,
++   "heatMax": 0,
++   "mult": 1,
++   "density": "moderate",
++   "name": "Free Drive, moderate traffic, 160 mph cruise",
++   "realS": 10.011,
++   "perMile": 15.785697131225948,
++   "perMileRepeat": 11.393574664787433
++  },
++  {
++   "secs": 480,
++   "ended": false,
++   "cruise": 49,
++   "mph": 110,
++   "avgMph": 104,
++   "maxMph": 115,
++   "activeMi": 14.025567456727513,
++   "distMi": 14.030501320219017,
++   "cash": 409.8995155834322,
++   "parts": {
++    "distance": 112.89951558343279,
++    "nearMiss": 0,
++    "cleanPass": 297,
++    "interchange": 0,
++    "firstFreeway": 0,
++    "speedAndOther": -5.613287612504791e-13
++   },
++   "collisions": 1,
++   "replaced": 0,
++   "heatMax": 5,
++   "mult": 1,
++   "density": "moderate",
++   "name": "Pursuit (Medium heat), 110 mph cruise, 5 runs (134 s to heat 5, 70 s to heat 3, 70 s to heat 3, 99 s to heat 4, 107 s to heat 4)",
++   "realS": 59.733,
++   "perMile": 29.225164461122716,
++   "perMileRepeat": 29.225164461122716
++  }
++ ],
++ "weights": [
++  0.4,
++  0.35,
++  0.1,
++  0.15
++ ],
++ "blend": 12.61331324672556,
++ "allIn": 16.553599066863196,
++ "freeOnly": 9.681810091243708,
++ "cash": 12.6,
++ "engine": {
++  "min": 42,
++  "median": 44,
++  "p90": 47,
++  "reached": 20
++ },
++ "pageErrors": []
++}
+\ No newline at end of file
+diff --git a/top-speed-ultra/control/house-core-2026-12-16/house-soak.txt b/top-speed-ultra/control/house-core-2026-12-16/house-soak.txt
+new file mode 100644
+index 000000000..b5c08900e
+--- /dev/null
++++ b/top-speed-ultra/control/house-core-2026-12-16/house-soak.txt
+@@ -0,0 +1,27 @@
++house soak: dist/top-speed-ultra.html, booted in 27 s; 480 simulated seconds per stretch
++  Free Drive, moderate traffic, 75 mph cruise: 9.61 active mi of 9.62 driven in 480 s (avg 72 mph), 142 cash = 14.82 a mile (9.62 without first-freeway bonuses)  [13 s]
++  Free Drive, moderate traffic, 110 mph cruise: 12.32 active mi of 12.32 driven in 480 s (avg 92 mph), 164 cash = 13.32 a mile (9.27 without first-freeway bonuses)  [11 s]
++  Free Drive, moderate traffic, 160 mph cruise: 11.38 active mi of 11.39 driven in 480 s (avg 85 mph), 180 cash = 15.79 a mile (11.39 without first-freeway bonuses)  [10 s]
++  (a fresh page for Pursuit: booted in 21 s)
++  Pursuit (Medium heat), 110 mph cruise, 5 runs (134 s to heat 5, 70 s to heat 3, 70 s to heat 3, 99 s to heat 4, 107 s to heat 4): 14.03 active mi in 480 s (avg 104 mph), 410 cash = 29.23 a mile  [60 s]
++
++| Stretch | Active mi | Avg mph | Cash | Distance pay | Near misses | Clean passes | Interchanges | First freeways | Speed bonus and other | Cash per active mile | Without first-freeway |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
++| Free Drive, moderate traffic, 75 mph cruise | 9.61 | 72 | 142 | 77 | 0 | 0 | 15 | 50 | -0 | 14.82 | 9.62 |
++| Free Drive, moderate traffic, 110 mph cruise | 12.32 | 92 | 164 | 99 | 0 | 0 | 15 | 50 | 0 | 13.32 | 9.27 |
++| Free Drive, moderate traffic, 160 mph cruise | 11.38 | 85 | 180 | 92 | 0 | 0 | 30 | 50 | 8 | 15.79 | 11.39 |
++| Pursuit (Medium heat), 110 mph cruise, 5 runs (134 s to heat 5, 70 s to heat 3, 70 s to heat 3, 99 s to heat 4, 107 s to heat 4), heat 5 | 14.03 | 104 | 410 | 113 | 0 | 297 | 0 | 0 | -0 | 29.23 | 29.23 |
++
++blend (40 % at 75 mph, 35 % at 110, 10 % at 160, 15 % Pursuit, by active miles): 12.61 cash a mile repeatable, 16.55 with this session's first-freeway bonuses; Free Drive alone 9.68. The simulator assumes 10 / 14 / 20 (low / mid / high)
++
++node tests/house-sim.mjs --cash=12.6 --only='regular, free'
++OC Ultra house economy (synthesis), 200 seeds per row, cash 12.6 (12.6 a mile). Week N = reached during the Nth week of play. Medians unless marked.
++| Player | HL3 | HL5 | HL8 | HL9 | Landmark min / p10 / median / p90 | reached by wk 160 | Masterwork | $ to Landmark | free gems a week | cash a week | last gate before Landmark |
++| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
++| regular, free | 1 | 3 | 11 | 16 | 40 / 42 / **44** / 46 | 100% | 61 | $0.00 | 128 | 6208 | cash 100% |
++| regular, free, gems on crates | 1 | 3 | 11 | 16 | 37 / 42 / **44** / 46 | 100% | 60 | $0.00 | 127 | 6206 | cash 100% |
++| regular, free, under 18 | 1 | 3 | 11 | 16 | 40 / 42 / **44** / 46 | 100% | 61 | $0.00 | 128 | 6208 | cash 100% |
++shipped code (tests/house-engine.mjs, 20 seeds) at 12.6 a mile: Landmark week min 42, median 44, p90 47 (20 of 20 reached it by week 80)
++
++page errors: 0; total 423 s; tests/out/house-soak.json
++exit 0
+diff --git a/top-speed-ultra/control/house-core-2026-12-16/house-test-output.txt b/top-speed-ultra/control/house-core-2026-12-16/house-test-output.txt
+new file mode 100644
+index 000000000..bc876828e
+--- /dev/null
++++ b/top-speed-ultra/control/house-core-2026-12-16/house-test-output.txt
+@@ -0,0 +1,430 @@
++
++odds.sums
++  PASS  mara draw group 1: 80 + 19 + 1 + 0 = 100
++  PASS  road draw group 1: 75 + 22 + 2.6 + 0.4 = 100
++  PASS  chrome draw group 1: 65 + 30 + 4.4 + 0.6 = 100
++  PASS  chrome draw group 2: 0 + 88 + 10 + 2 = 100
++  PASS  heat draw group 1: 64 + 30 + 5 + 1 = 100
++  PASS  heat draw group 2: 0 + 0 + 94 + 6 = 100
++  PASS  boulevard draw group 1: 67 + 28 + 5 + 0 = 100
++  PASS  boulevard draw group 2: 0 + 90 + 10 + 0 = 100
++  PASS  weekly draw group 1: 62 + 30 + 7 + 1 = 100
++  PASS  weekly draw group 2: 0 + 88 + 10 + 2 = 100
++  PASS  weekly draw group 3: 0 + 0 + 92 + 8 = 100
++  PASS  legend draw group 1: 58 + 33 + 7.5 + 1.5 = 100
++  PASS  legend draw group 2: 0 + 0 + 0 + 100 = 100
++  PASS  goldkey draw group 1: 52 + 34 + 11 + 3 = 100
++  PASS  goldkey draw group 2: 0 + 72 + 22 + 6 = 100
++  PASS  showroom draw group 1: 43 + 35 + 15.5 + 6.5 = 100
++  PASS  showroom draw group 2: 0 + 0 + 80 + 20 = 100
++  PASS  mara: Your odds sum to 1 per draw (1.000000000000)
++  PASS  road: Your odds sum to 1 per draw (1.000000000000)
++  PASS  chrome: Your odds sum to 1 per draw (1.000000000000, 1.000000000000)
++  PASS  heat: Your odds sum to 1 per draw (1.000000000000, 1.000000000000)
++  PASS  boulevard: Your odds sum to 1 per draw (1.000000000000, 1.000000000000)
++  PASS  weekly: Your odds sum to 1 per draw (1.000000000000, 1.000000000000, 1.000000000000)
++  PASS  legend: Your odds sum to 1 per draw (1.000000000000, 1.000000000000)
++  PASS  goldkey: Your odds sum to 1 per draw (1.000000000000, 1.000000000000)
++  PASS  showroom: Your odds sum to 1 per draw (1.000000000000, 1.000000000000)
++  PASS  every Legendary maxed: none offered, and the sheet says so ("All your Legendarys are maxed: this crate's Legendary draws are Epics.")
++  (0.0 s)
++
++odds.mc
++  PASS  mara group 1 (1 x 1,000,000): C 79.984% (table 80%), R 19.005% (table 19%), E 1.010% (table 1%), L 0.000% (table 0%); chi-square 1.15 on 2 df (0.999 critical 13.816)
++  PASS  mara: each C card equally likely (32 cards, 799,843 copies; chi-square 29.2 on 31 df, critical 61.098)
++  PASS  mara: each R card equally likely (24 cards, 190,052 copies; chi-square 46.2 on 23 df, critical 49.728)
++  PASS  mara: each E card equally likely (16 cards, 10,105 copies; chi-square 12.5 on 15 df, critical 37.697)
++    (mara: 1,000,000 draws in 2.6 s; sheet per-card C 2.500%)
++  PASS  road group 1 (4 x 250,000): C 75.012% (table 75%), R 22.000% (table 22%), E 2.582% (table 2.6%), L 0.407% (table 0.4%); chi-square 2.51 on 3 df (0.999 critical 16.266)
++  PASS  road: each C card equally likely (32 cards, 750,118 copies; chi-square 32.2 on 31 df, critical 61.098)
++  PASS  road: each R card equally likely (24 cards, 219,997 copies; chi-square 25.6 on 23 df, critical 49.728)
++  PASS  road: each E card equally likely (16 cards, 25,816 copies; chi-square 15.2 on 15 df, critical 37.697)
++  PASS  road: each L card equally likely (8 cards, 4,069 copies; chi-square 11.5 on 7 df, critical 24.322)
++    (road: 1,000,000 draws in 6.9 s; sheet per-card C 2.344%)
++  PASS  chrome group 1 (5 x 166,667): C 65.007% (table 65%), R 29.987% (table 30%), E 4.415% (table 4.4%), L 0.591% (table 0.6%); chi-square 1.75 on 3 df (0.999 critical 16.266)
++  PASS  chrome group 2 (1 x 166,667): C 0.000% (table 0%), R 87.987% (table 88%), E 10.004% (table 10%), L 2.009% (table 2%); chi-square 0.08 on 2 df (0.999 critical 13.816)
++  PASS  chrome: each C card equally likely (32 cards, 541,724 copies; chi-square 28.1 on 31 df, critical 61.098)
++  PASS  chrome: each R card equally likely (24 cards, 249,895 copies; chi-square 22.0 on 23 df, critical 49.728)
++  PASS  chrome: each E card equally likely (16 cards, 36,795 copies; chi-square 13.2 on 15 df, critical 37.697)
++  PASS  chrome: each L card equally likely (8 cards, 4,921 copies; chi-square 3.7 on 7 df, critical 24.322)
++    (chrome: 1,000,002 draws in 7.7 s; sheet per-card C 2.031%)
++  PASS  heat group 1 (5 x 166,667): C 64.122% (table 64%), R 29.885% (table 30%), E 4.983% (table 5%), L 1.010% (table 1%); chi-square 6.97 on 3 df (0.999 critical 16.266)
++  PASS  heat group 2 (1 x 166,667): C 0.000% (table 0%), R 0.000% (table 0%), E 94.027% (table 94%), L 5.973% (table 6%); chi-square 0.22 on 1 df (0.999 critical 10.828)
++  PASS  heat: each C card equally likely (32 cards, 534,354 copies; chi-square 24.4 on 31 df, critical 61.098)
++  PASS  heat: each R card equally likely (24 cards, 249,042 copies; chi-square 25.7 on 23 df, critical 49.728)
++  PASS  heat: each E card equally likely (16 cards, 41,522 copies; chi-square 13.6 on 15 df, critical 37.697)
++  PASS  heat: each L card equally likely (8 cards, 8,417 copies; chi-square 2.3 on 7 df, critical 24.322)
++    (heat: 1,000,002 draws in 5.9 s; sheet per-card C 2.000%)
++  PASS  boulevard group 1 (3 x 250,000): C 66.964% (table 67%), R 28.026% (table 28%), E 5.010% (table 5%), L 0.000% (table 0%); chi-square 0.49 on 2 df (0.999 critical 13.816)
++  PASS  boulevard group 2 (1 x 250,000): C 0.000% (table 0%), R 89.968% (table 90%), E 10.032% (table 10%), L 0.000% (table 0%); chi-square 0.29 on 1 df (0.999 critical 10.828)
++  PASS  boulevard: each C card equally likely (16 cards, 502,227 copies; chi-square 6.9 on 15 df, critical 37.697)
++  PASS  boulevard: each R card equally likely (8 cards, 210,195 copies; chi-square 2.5 on 7 df, critical 24.322)
++  PASS  boulevard: each E card equally likely (8 cards, 37,578 copies; chi-square 6.8 on 7 df, critical 24.322)
++    (boulevard: 1,000,000 draws in 3.3 s; sheet per-card C 4.188%)
++  PASS  weekly group 1 (8 x 100,000): C 61.986% (table 62%), R 30.003% (table 30%), E 7.006% (table 7%), L 1.004% (table 1%); chi-square 0.19 on 3 df (0.999 critical 16.266)
++  PASS  weekly group 2 (1 x 100,000): C 0.000% (table 0%), R 87.993% (table 88%), E 9.957% (table 10%), L 2.050% (table 2%); chi-square 1.44 on 2 df (0.999 critical 13.816)
++  PASS  weekly group 3 (1 x 100,000): C 0.000% (table 0%), R 0.000% (table 0%), E 91.994% (table 92%), L 8.006% (table 8%); chi-square 0.00 on 1 df (0.999 critical 10.828)
++  PASS  weekly: each C card equally likely (32 cards, 495,892 copies; chi-square 26.6 on 31 df, critical 61.098)
++  PASS  weekly: each R card equally likely (24 cards, 240,027 copies; chi-square 26.2 on 23 df, critical 49.728)
++  PASS  weekly: each E card equally likely (16 cards, 56,051 copies; chi-square 12.6 on 15 df, critical 37.697)
++  PASS  weekly: each L card equally likely (8 cards, 8,030 copies; chi-square 4.3 on 7 df, critical 24.322)
++    (weekly: 1,000,000 draws in 5.6 s; sheet per-card C 1.938%)
++  PASS  legend group 1 (7 x 125,000): C 58.090% (table 58%), R 32.957% (table 33%), E 7.463% (table 7.5%), L 1.490% (table 1.5%); chi-square 3.91 on 3 df (0.999 critical 16.266)
++  PASS  legend group 2 (1 x 125,000): C 0.000% (table 0%), R 0.000% (table 0%), E 0.000% (table 0%), L 100.000% (table 100%); chi-square 0.00 on 0 df (0.999 critical -)
++  PASS  legend: each C card equally likely (32 cards, 508,290 copies; chi-square 37.0 on 31 df, critical 61.098)
++  PASS  legend: each R card equally likely (24 cards, 288,371 copies; chi-square 23.0 on 23 df, critical 49.728)
++  PASS  legend: each E card equally likely (16 cards, 65,303 copies; chi-square 23.2 on 15 df, critical 37.697)
++  PASS  legend: each L card equally likely (8 cards, 13,036 copies; chi-square 11.6 on 7 df, critical 24.322)
++    (legend: 1,000,000 draws in 5.9 s; sheet per-card C 1.813%)
++  PASS  goldkey group 1 (8 x 111,112): C 52.085% (table 52%), R 33.953% (table 34%), E 10.939% (table 11%), L 3.023% (table 3%); chi-square 6.37 on 3 df (0.999 critical 16.266)
++  PASS  goldkey group 2 (1 x 111,112): C 0.000% (table 0%), R 71.899% (table 72%), E 22.131% (table 22%), L 5.971% (table 6%); chi-square 1.18 on 2 df (0.999 critical 13.816)
++  PASS  goldkey: each C card equally likely (32 cards, 462,984 copies; chi-square 23.7 on 31 df, critical 61.098)
++  PASS  goldkey: each R card equally likely (24 cards, 301,805 copies; chi-square 24.9 on 23 df, critical 49.728)
++  PASS  goldkey: each E card equally likely (16 cards, 97,237 copies; chi-square 8.4 on 15 df, critical 37.697)
++  PASS  goldkey: each L card equally likely (8 cards, 26,870 copies; chi-square 3.2 on 7 df, critical 24.322)
++    (goldkey: 1,000,008 draws in 7.4 s; sheet per-card C 1.625%)
++  PASS  showroom group 1 (10 x 90,910): C 43.008% (table 43%), R 34.927% (table 35%), E 15.531% (table 15.5%), L 6.533% (table 6.5%); chi-square 3.53 on 3 df (0.999 critical 16.266)
++  PASS  showroom group 2 (1 x 90,910): C 0.000% (table 0%), R 0.000% (table 0%), E 80.155% (table 80%), L 19.845% (table 20%); chi-square 1.37 on 1 df (0.999 critical 10.828)
++  PASS  showroom: each C card equally likely (32 cards, 390,989 copies; chi-square 20.5 on 31 df, critical 61.098)
++  PASS  showroom: each R card equally likely (24 cards, 317,522 copies; chi-square 23.7 on 23 df, critical 49.728)
++  PASS  showroom: each E card equally likely (16 cards, 141,194 copies; chi-square 17.0 on 15 df, critical 37.697)
++  PASS  showroom: each L card equally likely (8 cards, 59,395 copies; chi-square 2.5 on 7 df, critical 24.322)
++    (showroom: 1,000,010 draws in 6.5 s; sheet per-card C 1.344%)
++  (51.8 s)
++
++odds.fairValue
++  PASS  goldkey: worth 490 gems at chosen-copy prices for 500: 0.980x (0.95 to 1.05)
++  PASS  goldkey: its price equals one pack exactly (com.topspeedoc.ultra.gems.500, $4.99)
++  PASS  goldkey: draws from the same pool as the free crates
++  PASS  showroom: worth 1011 gems at chosen-copy prices for 1000: 1.010x (0.95 to 1.05)
++  PASS  showroom: its price equals one pack exactly (com.topspeedoc.ultra.gems.1000, $9.99)
++  PASS  showroom: draws from the same pool as the free crates
++  PASS  the six packs are flat: 100 for $0.99, 200 for $1.99, 500 for $4.99, 1000 for $9.99, 2000 for $19.99, 5000 for $49.99
++  (0.0 s)
++
++odds.sheet
++  PASS  section 6.3: 17 rows, 129 cells match the code
++  PASS  odds version 1.ixry6d (all live) is stable and changes with the pool (1.1jme905 with decor only)
++  PASS  a sealed crate records its odds version (1.ixry6d)
++  (0.0 s)
++
++crate.sealed
++  PASS  two Road Crates sealed when earned, 4 draws each
++  PASS  opened after a clock jump: exactly the contents sealed at earn time
++  PASS  nothing left pending once both are open
++  PASS  opening in another order gives the same crates
++  (0.0 s)
++
++crate.seeded
++  PASS  the same seed and serials give the same crates
++  PASS  another seed gives other crates
++  PASS  contents depend on the seed and the serial only, not on the time
++  (0.0 s)
++
++crate.noCash
++  PASS  type level: a Draw is a card copy or Spare Parts, nothing else (types.ts)
++  PASS  earning, opening 56 crates and boxes, gems from goals: the wallet never touched (0 writes, 1234 cash)
++  PASS  every wallet write outside hooks.ts is a spend: cards.ts: add(-cost); house.ts: add(-cash); counter.ts: add(-o.cash)
++  PASS  outside hooks.ts no house code (comments aside) touches credits, XP, Road Points or miles (none)
++  PASS  hooks.ts credits cash in one place only, the Orangewood refund (credits += REFUND)
++  PASS  the house imports nothing from the game but progress.ts's day helpers (no car, physics, store or profile code): ../progress
++  (0.0 s)
++
++pool.maxedLeaves
++  PASS  16,000 draws: a card at its maximum (Hubcap Clock) and one full with sealed copies (Shop-Rag Curtains) never drawn (0)
++  PASS  copies cap at the maximum (37 of 37)
++  (0.1 s)
++
++pool.rollDownOnly
++  PASS  every Common maxed: a Common draw gives Spare Parts, never a Rare (Parts 79.9%, Rares 19.1%: the table's 80 and 19)
++  PASS  every Rare maxed: Rare draws roll down to Commons (Common 96.8% = 75 + 22), never up (Epic stays 2.83%)
++  PASS  every card maxed: every draw is Spare Parts (Common 1, Rare 3, Epic 12, Legendary 50: a Legend Crate gave 61)
++  PASS  holding 7 of the 8 Legendaries, the Legend Crate always brings the 8th (200 of 200 saves): its last draw is one you lack
++  (0.3 s)
++
++pity
++  PASS  after 10 dry crates the next one's first draw is an Epic (Boulevard Varsity)
++  PASS  after 30 crates without a Legendary the first draw is a Legendary (Yard String-Light Canopy)
++  PASS  Mara's Box (1 draw) neither counts nor triggers pity
++  PASS  20,000 Road Crates: the longest run without an Epic or better 10 (at most 10), without a Legendary 30 (at most 30)
++  PASS  the sheet shows the counters (Epic in 6, Legendary guaranteed in 12 crates)
++  (0.6 s)
++
++bench.chain
++  PASS  oldest first: road:unlocking,boulevard:sealed
++  PASS  back after 7.5 h: the bench worked through both by itself (ready at 3.0 h and 7.0 h)
++  PASS  the second started when the first finished (3 h + 4 h)
++  PASS  at 5 h: the Road Crate is ready and the Boulevard Crate unlocks from 3 h to 7 h (until 7.0 h)
++  PASS  a finished crate waits, ready, for a month (nothing expires)
++  (0.0 s)
++
++porch.full
++  PASS  five drive crates: 2 slots, 3 on the porch
++  PASS  full: the cycle waits (nothing sealed, one crate's worth banked: 15 mi), every mile still seen (120)
++  PASS  the HUD line, once: "Bench full: your next crate waits for room" (no countdown, no "losing")
++  PASS  cash unchanged by the house
++  PASS  coming home (2 Mara's Boxes opened) frees no slot: still waiting
++  PASS  room again: the waiting drive crate comes at once (cycle position 6)
++  (0.0 s)
++
++mailbox.neverLost
++  PASS  with slots and porch full every other crate lands in the mailbox (17: boulevard, weekly, heat)
++  PASS  90 days later every one is still there (17 in the mailbox, 3 on the porch)
++  PASS  opening one moves the line up: porch to slot, mailbox to porch
++  (0.0 s)
++
++maraBox.hold3
++  PASS  with the key: one waiting (1)
++  PASS  4 h: 2
++  PASS  8 h: 3
++  PASS  24 h: still 3 (at most 3 wait)
++  PASS  coming home opens all 3 at once (3 draws), none left
++  PASS  3.9 h later: none yet
++  PASS  4 h later: the next one
++  PASS  every 240 minutes, counted from when they last stopped piling up (1)
++  (0.0 s)
++
++cards.levels
++  PASS  C: levels at 1 / 3 / 7 / 17 / 37 copies (max 37), cash 25 / 60 / 120 / 250
++  PASS  R: levels at 1 / 3 / 7 / 15 / 29 copies (max 29), cash 50 / 120 / 250 / 500
++  PASS  E: levels at 1 / 2 / 5 / 11 / 25 copies (max 25), cash 120 / 250 / 500 / 1000
++  PASS  L: levels at 1 / 2 / 4 / 8 / 18 copies (max 18), cash 250 / 500 / 1000 / 2000
++  PASS  every card at level 5: Style 1040 (section 5.4: 1,040; Landmark needs 950)
++  PASS  Masterwork: 2,424 copies and 96,560 cash (section 5.4: 2,424 and 96,560)
++  PASS  one copy: no level 2 (needs 1 more copy)
++  PASS  the copies, but 100 cash of 120: refused, nothing taken
++  PASS  level 2 for 120 cash (380 left), Style 8
++  (0.0 s)
++
++counter.onceEach
++  PASS  today's offers: C:2027-01-04 Picker's Cap (2 for 300); R:2027-01-04 Tread Mark (1 for 700); E:w2027-01-04 Match-Night Track Top (1 for 2500); L:w2027-01-04 Packing-House Crate Wall (1 for 10000)
++  PASS  the same offers for everyone (another save, another seed)
++  PASS  bought C:2027-01-04
++  PASS  bought R:2027-01-04
++  PASS  bought E:w2027-01-04
++  PASS  bought L:w2027-01-04
++  PASS  cash only: 13500 cash taken, gems untouched (50)
++  PASS  each offer buys once
++  PASS  tomorrow: a new Common and Rare (C:2027-01-05), the same week's Epic, still bought (E:w2027-01-04)
++  PASS  next Monday: a new Epic and Legendary (E:w2027-01-11, L:w2027-01-11)
++  PASS  counter.ts never touches gems (static)
++  (0.0 s)
++
++workbench.parts
++  PASS  HL1: no Workbench yet (it opens at HL3)
++  PASS  HL3: a chosen Rare copy for 30 Parts (70 left, 2 copies)
++  PASS  only a card you have found
++  PASS  29 Parts: refused, nothing taken
++  PASS  a Legendary copy for 600 Parts; Parts are never gems
++  (0.0 s)
++
++gems.earnedFirst
++  PASS  150 from 100 earned + 200 test: earned first (earned 0, test 150)
++  PASS  the ledger: earned 100, earned -100, test -50
++  PASS  where bought gems may not be spent, only earned gems count
++  PASS  short: nothing taken
++  PASS  one Legendary chosen copy a day (1400 gems left)
++  PASS  and another tomorrow
++  PASS  only cards you have found
++  PASS  under 13: earned gems only (10 copies bought, test gems untouched 500)
++  PASS  Korea: no gem spending at all
++  (0.0 s)
++
++gems.money
++  PASS  money(150) = "$1.50"
++  PASS  money(0, 10, 1000, 123456) = $0.00, $0.10, $10.00, $1,234.56
++  PASS  "150 gems ($1.50)", "1,000 gems ($10.00)"
++  PASS  chosen copies: 10 gems ($0.10) / 30 gems ($0.30) / 150 gems ($1.50) / 600 gems ($6.00)
++  PASS  paid time is linear, rounded up: 1 ms 1, 1 h 10, 1 h + 1 ms 11, 96 h 960
++  PASS  the licence line: "Gems are a licence to use in-game items. They are not money and have no cash value."
++  (0.0 s)
++
++gates.each
++  PASS  every Landmark gate met: cash, style, miles, venues, heat4, lived, decor, rooms (Style 980)
++  PASS  cash alone blocks Landmark (gates off: cash; build refused, cash kept)
++  PASS  style alone blocks Landmark (gates off: style; build refused, cash kept)
++  PASS  miles alone blocks Landmark (gates off: miles; build refused, cash kept)
++  PASS  venues alone blocks Landmark (gates off: venues; build refused, cash kept)
++  PASS  lived alone blocks Landmark (gates off: lived; build refused, cash kept)
++  PASS  decor alone blocks Landmark (gates off: decor; build refused, cash kept)
++  PASS  rooms alone blocks Landmark (gates off: rooms; build refused, cash kept)
++  PASS  HL7 needs a Pursuit run to Heat 4 (heat4 alone off)
++  PASS  all met: the build starts and takes its 30,000
++  PASS  95 h: still building (96 h)
++  PASS  at 96 h: Landmark, its plaque and 50 gems
++  PASS  the studio's tier 2 for 800
++  PASS  one crew, busy: no second build at HL1
++  PASS  tier 2 done in 2 h; tier 3 needs HL2
++  PASS  a 2nd crew, free, at HL6
++  (0.0 s)
++
++livedIn
++  PASS  5 goals: not yet
++  PASS  6 goals in a week: a lived-in week
++  PASS  Monday: the goals route brings one Chrome Crate
++  PASS  and only one
++  PASS  the weekly challenge alone: a lived-in week
++  PASS  the weekly route (even with 6 goals too): no Chrome Crate, one week
++  PASS  30 weeks of 6 goals: 30 lived-in weeks; the Landmark gate (26) met
++  PASS  25 weeks: the lived-in gate still shut (no way to buy a week)
++  (0.0 s)
++
++season
++  PASS  Road Points from before count nothing
++  PASS  24.9 points: tier 0
++  PASS  tier 3: 12 gems
++  PASS  tier 5: a Chrome Crate
++  PASS  rewards once
++  PASS  tier 30 at most: 120 gems, chrome, chrome, chrome, chrome, chrome, legend
++  PASS  a new season (1) starts from the points at its start (2040)
++  PASS  and climbs again
++  PASS  seasons are 28 local days from Monday 4 Jan 2027
++  (0.0 s)
++
++policy.failClosed
++  PASS  unknown age, US storefront: nothing paid
++  PASS  adult, storefront "AUS": nothing paid
++  PASS  adult, storefront "CAN": nothing paid
++  PASS  adult, storefront "NZL": nothing paid
++  PASS  adult, storefront "XYZ": nothing paid
++  PASS  adult, storefront "us": nothing paid
++  PASS  adult, storefront "U$A": nothing paid
++  PASS  adult, storefront "": nothing paid
++  PASS  adult, storefront null: nothing paid
++  PASS  adult, storefront undefined: nothing paid
++  PASS  adult, storefront 42: nothing paid
++  PASS  Korea: nothing paid, no gem spending; free crates and the house still on
++  PASS  a feature the table does not know: false
++  PASS  section 10.4 for an adult: 14 storefronts match
++  PASS  Belgium has its own row; Germany the EU row with euMinorGemsOff
++  PASS  under 13: nothing paid; earned gems spend
++  PASS  13 to 17: spendBought; with a parent's yes: spendBought,gemPacks (never crates or time)
++  PASS  18+: spendBought,gemPacks,gemCrates,paidTime; with "Hide gem crates": spendBought,gemPacks,paidTime
++  PASS  migration: today's stored 'ok' reads as 'teen' until asked again
++  PASS  slice 1: HouseBook.allowed() is false for every paid feature, even for a US adult (none)
++  PASS  with crates shipped, a US adult may buy them
++  PASS  the storefront becomes Belgium: gem crates, paid time and packs off at once
++  PASS  a gem crate stays off until every family in its pool is live (R12)
++  PASS  with data.json's live flags (nothing live in slice 1): off
++  (0.0 s)
++
++policy.guardrails
++  PASS  caps: adult $50 per 30 days, teen $10, under 13 and unknown $0
++  PASS  an adult raise to $200 lands only after 72 h
++  PASS  never above $200
++  PASS  a cut lands at once and drops the pending raise
++  PASS  a teen cap is $20 at most
++  PASS  spent in 30 days: $29.98 (the 40-day-old pack left out)
++  PASS  adult: $19.99 more fits under $50
++  PASS  adult: $49.99 more does not ("Over your limit: $29.98 of $50.00 spent in 30 days")
++  PASS  teen: a parent's yes needed, then $10 a month
++  PASS  under 13, or outside the US: no packs
++  PASS  the pause sheet after 3 purchases in 24 hours
++  (0.0 s)
++
++progress.unchanged
++  PASS  cash after a week: 5834.266748 without the house, 5834.266748 with it
++  PASS  Road Points: 248.277936 and 248.277936
++  PASS  the whole progress save is byte for byte the same
++  PASS  meanwhile the house earned: crates {"drive":2,"rung":2,"venue":6,"heat":6,"season":1,"weekly":1} (drive cycle at 2), 186 gems, season tier 9
++  PASS  one Heat Crate a day at Heat 4+ (6 in 6 days of play, 250 steps a day)
++  PASS  progress.chase emits {type: chase, secs, heat} first, even when Founders' Road ignores the step
++  PASS  Game.ts calls progress.chase only when not Auto-drive, not the attract drive and not an ad-continued run
++  (0.4 s)
++
++migrate.orangewood
++  PASS  a buyer: 500 + 8,000 = 8500 cash, the plaque, Orangewood kept (garage slots 3 -> 3)
++  PASS  loaded again: no second refund
++  PASS  Orangewood is not sold now ("Orangewood is your house now: it is not sold"); the other homes still are
++  PASS  the three writes in order: house pending (#2), profile with credits and the flag (#3), house done (#4) of 6
++  PASS  a crash after any of the 6 writes, then two loads: paid exactly once every time (0:8500P 1:8500P 2:8500P 3:8500P 4:8500P 5:8500P)
++  PASS  the house save cleared after the refund: still 8500 (the profile's flag), plaque restored
++  PASS  never bought: Orangewood added (slots 1 -> 2), no cash
++  PASS  a cleared house save is not mistaken for a buyer
++  PASS  under 5 active miles: no key, the refund waits for it
++  (0.1 s)
++
++migrate.v73
++  PASS  the key at once; one Legend Crate (legend:welcome); no crate for the 250 past miles
++  PASS  50 housewarming gems only; the rungs (Diamond Boulevard 2, Vega & Vinnie's 1) and the Heat run count as gates, not paid again
++  PASS  Orangewood's buyer: 9234 cash (1,234 + 8,000), the First Tenant plaque, the home kept
++  PASS  the Season Road starts at the 300 Road Points already earned
++  PASS  the stored 'ok' (13 or over) reads as 13 to 17 until asked again: no gem crates, no paid time
++  PASS  the progress save untouched; the house adds only tsu.house and tsu.gems (ocu.store.age, tsu.gems, tsu.house, tsu.profile, tsu.progress)
++  PASS  loaded again the next day: the same house, no second refund
++  (0.0 s)
++
++migrate.key
++  PASS  10 minutes of Auto-drive at 60 mph: no key (0 active miles)
++  PASS  4 active miles: no key yet (4.00)
++  PASS  at 5 active miles (5.17): the key, once, and 50 housewarming gems
++  PASS  miles before the key earn no crate
++  PASS  15 active miles after the key: the first drive crate (road)
++  PASS  250 past miles: the key at once, one Legend Crate (legend:welcome), no drive crates for past miles
++  PASS  the Season Road starts from the Road Points at migration
++  PASS  60 past miles: the key, no welcome crate (under 100)
++  PASS  a car driven at 120 m/s and paid at 60 counts 22.37 miles for crates (the cap's distance)
++  (0.1 s)
++
++save.roundtrip
++  PASS  saved and loaded: the same house (6,126 bytes; 10 crates held, 8 cards) and gems (2 ledger lines)
++  PASS  the seed is the save's, not the new constructor's
++  PASS  a damaged save ({...) loads clean
++  PASS  a damaged save ([]...) loads clean
++  PASS  a damaged save ({"v":1,"slots":[{"crate":"nope...) loads clean
++  PASS  a tampered pending count is rebuilt from the held crates
++  (0.0 s)
++
++save.futureReadonly
++  PASS  a v2 save: read (HL4) but never written, whatever is called
++  PASS  a newer gem save makes the whole house read-only too
++  (0.0 s)
++
++data
++  PASS  80 cards: 32 Common, 24 Rare, 16 Epic, 8 Legendary; 40 decor
++  PASS  ids and names unique
++  PASS  every collection: decor C C R R L, outfit C E, poster E, emote C, frame R
++  PASS  each collection's Legendary is a house feature
++  PASS  slice 1: no art ready, no family live, so nothing is in any shipped pool
++  PASS  no card shares a name with any of the 104 store items (catalog.json, cosmetics.json): none
++    note for the reviewer: card names also used elsewhere in the game: Orange Crush (profile.ts achievements; not a store item)
++  PASS  house cash 77,000 + rooms 50,400 = 127,400; builds 296.5 h (section 4.3, 4.4)
++  PASS  decor spots at tier 3: 54 (section 4.4)
++  PASS  the six pack ids (section 7.3)
++  PASS  data.json's copy of progress.ts matches it: drive ok, fast ok, venue ok, allThree ok, streak ok, weekly ok, membership ok, venuePoints ok, marketerCap ok, goalPoints ok, rungs ok, key ok, marketerRate ok, rpPerMile ok
++  (0.0 s)
++
++rng.same
++  PASS  rng.ts's generator is the simulator's, number for number (4 seeds x 1,000)
++  PASS  and pickRarity walks the table the same way
++  PASS  the sim reads the same crate tables and cards as the game
++  (0.0 s)
++
++engine.freePath
++    shipped code (20 seeds): Landmark week min 41, median 43, p90 45; Masterwork median 61
++    simulator (40 runs):     Landmark week min 41, median 43, p90 45; Masterwork median 60
++    shipped code, medians: cash 6540 a week of play; 5613 free gems; 3186 crates and boxes opened; 285 miles waited with the bench full
++  PASS  the free path in the shipped code: Landmark within 52 weeks at p90 (45) and never before week 26 (earliest 41)
++  PASS  the shipped code and the simulator agree within 3 weeks (medians 43 and 43)
++  PASS  every cash write the house made was a spend (7,336 writes)
++  (7.7 s)
++
++sim.check
++    goldkey fair value 0.980x
++    showroom fair value 1.010x
++    low: regular free median 44 p90 46; under 18 median 44
++    low: regular $49.99 heavy median 38, min 36; dedicated $49.99 heavy min 26
++    mid: regular free median 43 p90 45; under 18 median 43
++    mid: regular $49.99 heavy median 34, min 32; dedicated $49.99 heavy min 26
++    high: regular free median 42 p90 44; under 18 median 42
++    high: regular $49.99 heavy median 33, min 29; dedicated $49.99 heavy min 26
++    PASS: odds sum to 100; paid crates share the free pool, equal one pack, and are worth 0.95-1.05x their price at direct-buy prices; packs are flat-rate; no crate or gem path touches cash, miles, Road Points or lived-in weeks; the Counter is cash only; Spare Parts come only from crates; under-18 players buy no crate and no paid time; regular free and under-18 players reach Landmark within 52 weeks at p90 (low, mid, high cash) and within 2 weeks of each other; no spender beats week 26; $49.99 a month brings Landmark at most 25% sooner; crates never beat direct buys at the same budget
++  PASS  node tests/house-sim.mjs --check exits 0 in 58 s, with the numbers from data.json
++  (58.3 s)
++
++299 of 299 checks passed
++
++real	1m59.963s
++user	1m24.130s
++sys	0m0.905s
++exit 0
+-- 
+2.43.0
+

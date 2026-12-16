@@ -1,0 +1,1711 @@
+From f545aa20b494e7ffb1e9ff0370cfc67382c607d8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 16:46:48 +0000
+Subject: [PATCH 3/6] House slice 1: the economy core (src/game/house), pure
+ TypeScript, not wired into the game
+
+HouseBook(store, cashWallet, now, age, storefront) with the spec's API (section 16.1):
+earning (syncMiles, goal, allThree, weekly, rung, chase, roadPoints), at home (checkin,
+open, levelUp, counterOffers/buyOffer, workbench, chooseCopy, build) and read-outs
+(gates, style, oddsSheet, yourOdds, allowed). Crates are sealed when earned from
+rng(hash(seed, uid)) with pity in earn order; one copy per draw, maxed cards leave the
+pool counting sealed copies, roll-down only, Spare Parts when nothing is left. The bench
+works while you are away; the porch and mailbox never lose a crate; a drive crate waits
+for room. Gems: earned first, a ledger, money beside every price; nothing paid is
+allowed in slice 1 (data.json shipped flags), and policy.ts fails closed by age and
+storefront (regions.json, section 10.4) with the spending guardrails.
+
+Saves: tsu.house v1 and tsu.gems v1, every field checked on load; a newer version
+loads read-only. hooks.ts attachHouse(progress, profile, house) listens to Progress and
+runs the Orangewood migration crash-safe (pending, then the profile write carrying
+the credits and orangewoodRefund, then done).
+
+progress.ts: one new event, {type: 'chase', secs, heat}, emitted first in chase()
+(nothing else changes). profile.ts: the two Orangewood flags, and Orangewood is not
+sold once it is the house.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/house/HouseBook.ts | 351 ++++++++++++++++++++
+ top-speed-ultra/src/game/house/cards.ts     | 114 +++++++
+ top-speed-ultra/src/game/house/config.ts    |  24 ++
+ top-speed-ultra/src/game/house/counter.ts   |  46 +++
+ top-speed-ultra/src/game/house/crates.ts    | 107 ++++++
+ top-speed-ultra/src/game/house/gems.ts      |  61 ++++
+ top-speed-ultra/src/game/house/hooks.ts     |  88 +++++
+ top-speed-ultra/src/game/house/house.ts     | 139 ++++++++
+ top-speed-ultra/src/game/house/index.ts     |  16 +
+ top-speed-ultra/src/game/house/odds.ts      | 133 ++++++++
+ top-speed-ultra/src/game/house/policy.ts    |  87 +++++
+ top-speed-ultra/src/game/house/regions.json |  19 ++
+ top-speed-ultra/src/game/house/rng.ts       |  38 +++
+ top-speed-ultra/src/game/house/save.ts      | 131 ++++++++
+ top-speed-ultra/src/game/house/types.ts     | 156 +++++++++
+ top-speed-ultra/src/game/profile.ts         |   5 +
+ top-speed-ultra/src/game/progress.ts        |   4 +-
+ 17 files changed, 1518 insertions(+), 1 deletion(-)
+ create mode 100644 top-speed-ultra/src/game/house/HouseBook.ts
+ create mode 100644 top-speed-ultra/src/game/house/cards.ts
+ create mode 100644 top-speed-ultra/src/game/house/config.ts
+ create mode 100644 top-speed-ultra/src/game/house/counter.ts
+ create mode 100644 top-speed-ultra/src/game/house/crates.ts
+ create mode 100644 top-speed-ultra/src/game/house/gems.ts
+ create mode 100644 top-speed-ultra/src/game/house/hooks.ts
+ create mode 100644 top-speed-ultra/src/game/house/house.ts
+ create mode 100644 top-speed-ultra/src/game/house/index.ts
+ create mode 100644 top-speed-ultra/src/game/house/odds.ts
+ create mode 100644 top-speed-ultra/src/game/house/policy.ts
+ create mode 100644 top-speed-ultra/src/game/house/regions.json
+ create mode 100644 top-speed-ultra/src/game/house/rng.ts
+ create mode 100644 top-speed-ultra/src/game/house/save.ts
+ create mode 100644 top-speed-ultra/src/game/house/types.ts
+
+diff --git a/top-speed-ultra/src/game/house/HouseBook.ts b/top-speed-ultra/src/game/house/HouseBook.ts
+new file mode 100644
+index 000000000..8a5de8429
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/HouseBook.ts
+@@ -0,0 +1,351 @@
++// HouseBook: the house the game holds (like Progress). PROJECT_OC_HOUSE.md section 16.1's API: the earning calls
++// hooks.ts makes from what Progress emits, the at-home calls slice 3's screens will make, and the read-outs.
++//
++// What it never does: write cash except to SPEND it (card levels, rooms and levels, Mara's Counter) through the Wallet it
++// is given (the profile's credits); the one cash credit of the whole house, the Orangewood refund, is in hooks.ts. No
++// crate, draw or gem path adds cash, XP, active miles, Road Points, lived-in weeks or anything a car does. Nothing is
++// sold here: allowed() is false for every paid feature in slice 1 (data.json `shipped`).
++//
++// Time is the injected clock (wall clock in the game), kept monotonic in a session: a clock moved back changes nothing
++// already earned. (On the device a clock moved forward can at worst speed a free crate: section 10.1.)
++import { dayKey, weekKey } from '../progress';
++import { CARDS, D, cardDef, liveFromData, type Live } from './config';
++import { addCopies, collectionDone, held, isOpen, levelUp as payLevel, masterwork, style as styleOf } from './cards';
++import { advanceBench, driveCrate, earnCrate, maraTick, openCrate, refill, seal } from './crates';
++import { buy as counterBuy, offers as counterOffers, type Offer } from './counter';
++import { balance, earn as earnGems, legendaryCopiesOn, spend as spendGems } from './gems';
++import { dueChromes, ensureCrews, finishBuilds, gatesFor, noteGoal, noteWeekly, seasonOf, seasonRoad, startBuild, tierReward, type Gates } from './house';
++import { expectedValue, oddsSheet, oddsVersion, yourOdds, type OddsRow, type Worth, type YourOdds } from './odds';
++import { allowed as policyAllowed, type Feature } from './policy';
++import { randomSeed } from './rng';
++import { loadGems, loadHouse, saveGems, saveHouse } from './save';
++import type { AgeBand, CardId, CrateId, CrateSrc, Draw, GemSave, HeldCrate, HouseEvent, HouseSave, RoomId, StorageLike, VenueId, Wallet } from './types';
++
++export interface HouseOpts {
++  live?: Live;                       // which cards are in the pools (default: data.json's family flags and art state)
++  seed?: number;                     // a new save's seed (default: random)
++  hideCrates?: () => boolean;        // the "Hide gem crates" setting
++  parentYes?: () => boolean;         // a parent's yes recorded on the device (teens' gem packs)
++}
++export interface Baseline { miles: number; points: number; rungs: Partial<Record<VenueId, number>>; heat4: boolean }
++
++export class HouseBook {
++  s: HouseSave;
++  gems: GemSave;
++  /** a save from a newer version: read, never written */
++  readonly readonly: boolean;
++  readonly live: Live;
++  private listeners: ((e: HouseEvent) => void)[] = [];
++  private store: StorageLike | null; private cashW: Wallet; private now: () => number;
++  private age: () => AgeBand; private storefront: () => string | null; private hideCrates: () => boolean; private parentYes: () => boolean;
++  private last = 0;                                  // the monotonic clock
++  private lastRp: number | null = null;              // Road Points last seen (a new season starts from them)
++  private milesSaved = 0; private waiting = false;
++  private heatSpan = { from: 0, until: 0 }; private seasonSpan = { from: 0, until: 0, id: 0 };
++  private batch: HouseEvent[] | null = null;
++
++  constructor(store: StorageLike | null, cash: Wallet, now: () => number = Date.now, age: () => AgeBand = () => 'unknown', storefront: () => string | null = () => null, opts: HouseOpts = {}) {
++    this.store = store; this.cashW = cash; this.now = now; this.age = age; this.storefront = storefront;
++    this.hideCrates = opts.hideCrates ?? (() => false); this.parentYes = opts.parentYes ?? (() => false);
++    this.live = opts.live ?? liveFromData;
++    const t = this.t();
++    const h = loadHouse(store, t, seasonOf(t), () => opts.seed ?? randomSeed()), g = loadGems(store);
++    this.s = h.s; this.gems = g.s; this.readonly = h.readonly || g.readonly;
++    this.milesSaved = this.s.drive.milesSeen;
++  }
++
++  // ------------------------------------------------------------------ events and saving
++  on(fn: (e: HouseEvent) => void) { this.listeners.push(fn); return () => { this.listeners = this.listeners.filter((f) => f !== fn); }; }
++  private emit(e: HouseEvent) { this.batch?.push(e); for (const f of this.listeners) { try { f(e); } catch { /* a listener must not stop the game */ } } }
++  save() { if (this.readonly) return; this.milesSaved = this.s.drive.milesSeen; saveHouse(this.store, this.s); saveGems(this.store, this.gems); }
++  private t() { const n = this.now(); if (n > this.last) this.last = n; return this.last; }
++  /** the first attach has run (the baseline): before it nothing is earned, so past miles can never earn a crate */
++  get started() { return this.s.migrated.welcome; }
++  get hasKey() { return this.s.keyAt != null; }
++  private get active() { return !this.readonly && this.started && this.hasKey; }
++
++  // ------------------------------------------------------------------ the first attach (migration, section 13.3)
++  /** the player's progress so far, once: miles seen (past miles earn no crates), the Season Road's start, the passport
++   *  rungs and Heat 4 reached (gate inputs; their gems and crates are not paid again), the key at 5 active miles, and one
++   *  Legend Crate for 100 or more lifetime active miles. Returns the events it made. */
++  baseline(b: Baseline): HouseEvent[] {
++    if (this.readonly || this.started) return [];
++    return this.collect(() => {
++      const t = this.t();
++      this.s.drive.milesSeen = Math.max(0, b.miles); this.s.drive.pending = 0;
++      this.s.season = { id: seasonOf(t), rpAtStart: Math.max(0, b.points), tier: 0 }; this.lastRp = b.points;
++      for (const v of ['lot57', 'stoppage'] as const) this.s.rungs[v] = Math.max(0, Math.min(3, Math.floor(b.rungs[v] ?? 0))) as 0 | 1 | 2 | 3;
++      this.s.heat4 = this.s.heat4 || b.heat4;
++      this.s.migrated.welcome = true;
++      if (b.miles >= D.key.miles) this.giveKey(t);
++      if (this.hasKey && b.miles >= D.migration.welcomeMiles) {
++        const h = seal(this.s, D.migration.welcomeCrate, 'welcome', t, this.live);
++        this.s.mailbox.push(h); this.emit({ type: 'crate', uid: h.uid, crate: h.crate, src: 'welcome', where: 'mailbox' });
++        this.readyEvents(refill(this.s, t));
++      }
++      this.save();
++    });
++  }
++  private giveKey(t: number) {
++    if (this.s.keyAt != null) return;
++    this.s.keyAt = t;
++    this.s.maraBox = { held: 1, anchor: t };
++    this.emit({ type: 'key', at: t });
++    this.gemsIn(D.freeGems.housewarming, 'housewarming');
++    this.save();
++  }
++  /** a plaque (earn-only): 'first-tenant' comes from hooks.ts with the Orangewood refund */
++  addPlaque(id: string) {
++    if (this.readonly || !D.plaques.includes(id) || this.s.plaques.includes(id)) return false;
++    this.s.plaques.push(id); this.emit({ type: 'plaque', id }); this.save(); return true;
++  }
++
++  // ------------------------------------------------------------------ earning (hooks.ts)
++  /** after every Progress tick: total ACTIVE miles (progress.ts counts them, Auto-drive never, paid cars at the earnings
++   *  cap). The key at 5; then one drive crate per 15, while there is room. */
++  syncMiles(totalActiveMiles: number) {
++    if (this.readonly || !this.started || !(totalActiveMiles >= 0)) return;
++    const d = this.s.drive;
++    if (totalActiveMiles <= d.milesSeen) { if (totalActiveMiles < d.milesSeen) { d.milesSeen = totalActiveMiles; this.save(); } return; }
++    const delta = totalActiveMiles - d.milesSeen;
++    d.milesSeen = totalActiveMiles;
++    if (!this.hasKey) { if (totalActiveMiles >= D.key.miles) this.giveKey(this.t()); else if (d.milesSeen - this.milesSaved >= 1) this.save(); return; }
++    d.pending += delta;
++    if (this.flushDrive(this.t()) > 0 || d.milesSeen - this.milesSaved >= 1) this.save();
++  }
++  /** the drive cycle: a crate per 15 miles banked; when slots and porch are full it waits (nothing sealed, nothing lost
++   *  but the miles past one crate's worth, which still paid their cash and Road Points) */
++  private flushDrive(t: number): number {
++    const d = this.s.drive, per = D.milesPerDriveCrate;
++    let n = 0;
++    while (d.pending >= per) {
++      const got = earnCrate(this.s, driveCrate(d.idx), 'drive', t, this.live, true);
++      if (!got) {
++        d.pending = per;
++        if (!this.waiting) { this.waiting = true; this.emit({ type: 'benchFull', text: 'Bench full: your next crate waits for room' }); }
++        break;
++      }
++      this.waiting = false; d.idx++; d.pending -= per; n++;
++      this.emit({ type: 'crate', uid: got.held.uid, crate: got.held.crate, src: 'drive', where: got.where });
++    }
++    return n;
++  }
++  /** a daily goal done (Progress 'goal'): counts toward a lived-in week; the venue goal brings a Boulevard Crate */
++  goal(kind: 'miles' | 'fast' | 'venue') {
++    if (!this.active) return;
++    const t = this.t();
++    this.rollWeeks(t);
++    if (noteGoal(this.s, t)) this.emit({ type: 'lived', week: weekKey(t), by: 'goals' });
++    if (kind === 'venue') this.crateIn('boulevard', 'venue', t);
++    this.save();
++  }
++  /** all three daily goals done (Progress 'allthree'): 5 gems */
++  allThree() { if (!this.active) return; this.gemsIn(D.freeGems.allThree, 'allThree'); this.save(); }
++  /** the weekly challenge done (Progress 'weekly'): 30 gems, a Weekly Crate and a lived-in week */
++  weekly() {
++    if (!this.active) return;
++    const t = this.t();
++    this.rollWeeks(t);
++    if (noteWeekly(this.s, t)) this.emit({ type: 'lived', week: weekKey(t), by: 'weekly' });
++    this.gemsIn(D.freeGems.weekly, 'weekly');
++    this.crateIn('weekly', 'weekly', t);
++    this.save();
++  }
++  /** a passport rung (Progress 'stamp' first visit, 'ladder'): 20 / 40 / 80 gems and a Boulevard Crate, once each */
++  rung(venue: VenueId, rung: 1 | 2 | 3) {
++    if (this.readonly || !this.started || (venue !== 'lot57' && venue !== 'stoppage')) return;
++    const before = this.s.rungs[venue];
++    if (!(rung > before) || rung > 3) return;
++    this.s.rungs[venue] = rung;
++    if (this.hasKey) {
++      const t = this.t();
++      for (let k = before + 1; k <= rung; k++) { this.gemsIn(D.freeGems.rung[k - 1], 'rung', `${venue}:${k}`); this.crateIn('boulevard', 'rung', t); }
++    }
++    this.save();
++  }
++  /** a Pursuit step (Progress 'chase'): one Heat Crate a day for a run at Heat 4 or more. Game.ts never calls
++   *  progress.chase for Auto-drive, the attract drive or an ad-continued run, so those earn nothing. */
++  chase(heat: number) {
++    if (!(heat >= D.heatCrate.minHeat) || this.readonly || !this.started) return;
++    const t = this.t();
++    if (!this.s.heat4) { this.s.heat4 = true; if (!this.hasKey) { this.save(); return; } }
++    if (!this.hasKey) return;
++    if (t >= this.heatSpan.from && t < this.heatSpan.until) return;          // today's is earned already (cheap path, every step)
++    const day = dayKey(t);
++    const d0 = new Date(t), from = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime(), until = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1).getTime();
++    if (this.s.heatDay !== day) { this.s.heatDay = day; this.crateIn('heat', 'heat', t); this.save(); }
++    this.heatSpan = { from, until };
++  }
++  /** Road Points (progress.ts s.points): the Season Road, 30 tiers of 25 earned this season */
++  roadPoints(total: number) {
++    if (!this.active || !(total >= 0)) return;
++    const t = this.t();
++    if (t >= this.seasonSpan.from && t < this.seasonSpan.until && this.seasonSpan.id === this.s.season.id) {
++      const tier = Math.min(D.season.tiers, Math.floor((total - this.s.season.rpAtStart) / D.season.rpPerTier));
++      if (tier <= this.s.season.tier) { this.lastRp = total; return; }
++    }
++    const r = seasonRoad(this.s, total, t, this.lastRp ?? total);
++    this.lastRp = total;
++    const id = this.s.season.id, ep = new Date(D.season.epoch + 'T00:00:00');
++    this.seasonSpan = { id, from: new Date(ep.getFullYear(), ep.getMonth(), ep.getDate() + id * D.season.days).getTime(), until: new Date(ep.getFullYear(), ep.getMonth(), ep.getDate() + (id + 1) * D.season.days).getTime() };
++    for (const k of r.tiers) {
++      const rw = tierReward(k);
++      if (rw.gems) this.gemsIn(rw.gems, 'season', `${id}:${k}`);
++      if (rw.crate) this.crateIn(rw.crate, 'season', t);
++      this.emit({ type: 'season', id, tier: k });
++    }
++    if (r.rolled || r.tiers.length) this.save();
++  }
++
++  // ------------------------------------------------------------------ at home (slice 3's screens)
++  /** coming home: Mara's Box (opened at once), finished builds, the bench, the porch and mailbox moving up, the drive
++   *  crate that waited for room, lived-in Chrome Crates due. Returns everything that happened. */
++  checkin(): HouseEvent[] {
++    if (!this.active) return [];
++    return this.collect(() => {
++      const t = this.t();
++      this.rollWeeks(t);
++      const n = maraTick(this.s, t);
++      if (n > 0) {
++        const draws: Draw[] = [];
++        for (let i = 0; i < n; i++) { const h = seal(this.s, 'mara', 'mara', t, this.live); draws.push(...this.applyOpen(h, t)); }
++        this.s.maraBox.held = 0;
++        this.emit({ type: 'maraBox', draws });
++      }
++      for (const j of finishBuilds(this.s, t)) {
++        if (j.kind === 'hl') {
++          this.emit({ type: 'level', hl: this.s.hl });
++          this.gemsIn(D.freeGems.houseLevel, 'houseLevel', String(this.s.hl));
++          if (this.s.hl === 10) this.plaqueIn('landmark');
++        } else this.emit({ type: 'room', room: j.room, tier: j.tier });
++      }
++      ensureCrews(this.s);
++      this.readyEvents(advanceBench(this.s, t));
++      this.readyEvents(refill(this.s, t));
++      this.flushDrive(t);
++      this.save();
++    });
++  }
++  /** open a ready crate (or a bought one, which waits sealed until you tap Open): its sealed draws */
++  open(uid: number): Draw[] | null {
++    if (!this.active) return null;
++    const t = this.t();
++    this.readyEvents(advanceBench(this.s, t));
++    const h = this.s.slots.find((c) => c.uid === uid && c.state === 'ready') ?? this.s.bought.find((c) => c.uid === uid);
++    if (!h) return null;
++    const draws = this.applyOpen(h, t);
++    this.emit({ type: 'opened', uid, crate: h.crate, draws });
++    this.readyEvents(refill(this.s, t));
++    this.flushDrive(t);
++    this.save();
++    return draws;
++  }
++  private applyOpen(h: HeldCrate, t: number): Draw[] {
++    const r = openCrate(this.s, h, t);
++    for (const id of r.found) this.foundCard(id);
++    return r.draws;
++  }
++  /** pay a card's next level with cash (the copies must allow it) */
++  levelUp(card: CardId): boolean {
++    if (!this.active || !payLevel(this.s, card, this.cashW)) return false;
++    this.emit({ type: 'card', card, lvl: this.s.cards[card].lvl, found: false });
++    if (masterwork(this.s)) this.plaqueIn('masterwork');
++    this.save(); return true;
++  }
++  counterOffers(): Offer[] { return counterOffers(this.s, this.t(), this.live); }
++  /** buy one of Mara's Counter's offers, with cash (each once) */
++  buyOffer(id: string): boolean {
++    if (!this.active) return false;
++    const r = counterBuy(this.s, id, this.cashW, this.t(), this.live);
++    if (!r) return false;
++    if (r.found) this.foundCard(r.card);
++    this.save(); return true;
++  }
++  /** the Workbench (HL3): Spare Parts buy one chosen copy of a found card at its gem price, in Parts */
++  workbench(card: CardId): boolean {
++    if (!this.active || this.s.hl < 3) return false;
++    const c = cardDef(card);
++    if (!c || held(this.s, card) === 0 || !isOpen(this.s, c)) return false;
++    const price = D.directGems[c.r];
++    if (this.s.parts < price) return false;
++    this.s.parts -= price;
++    addCopies(this.s, card, 1, this.t());
++    this.save(); return true;
++  }
++  /** a chosen copy of a found card for gems (earned gems first; one Legendary a day) */
++  chooseCopy(card: CardId): boolean {
++    if (!this.active || !this.allowed('spendEarned')) return false;
++    const c = cardDef(card), t = this.t();
++    if (!c || held(this.s, card) === 0 || !isOpen(this.s, c)) return false;
++    if (c.r === 'L' && legendaryCopiesOn(this.gems, dayKey(t), dayKey, (ref) => cardDef(ref)?.r === 'L') >= D.gems.legendDirectPerDay) return false;
++    if (!spendGems(this.gems, D.directGems[c.r], 'copy', t, { bought: this.allowed('spendBought'), ref: card })) return false;
++    addCopies(this.s, card, 1, t);
++    this.emit({ type: 'gems', delta: -D.directGems[c.r], src: 'copy', balance: this.gemBalance() });
++    this.save(); return true;
++  }
++  /** start a house level or a room's next tier (a free crew, every gate met, the cash paid now) */
++  build(job: { kind: 'hl' } | { kind: 'room'; room: RoomId }): boolean {
++    if (!this.active) return false;
++    const r = startBuild(this.s, job, this.cashW, this.t());
++    if (!r) return false;
++    this.emit({ type: 'build', job: r.job, until: r.until });
++    this.save(); return true;
++  }
++  /** "I've read the odds" for a crate's current odds version */
++  ackOdds(crate: CrateId) { if (this.readonly) return; this.s.seenOdds[crate] = oddsVersion(crate, this.live); this.save(); }
++
++  // ------------------------------------------------------------------ read-outs
++  gates(n: number): Gates { return gatesFor(this.s, n, this.cashW.cash()); }
++  style(): number { return styleOf(this.s); }
++  oddsSheet(crate: CrateId): OddsRow[] { return oddsSheet(crate, this.live); }
++  yourOdds(crate: CrateId): YourOdds { return yourOdds(crate, this.s, this.live); }
++  worth(crate: CrateId): Worth { return expectedValue(crate); }
++  oddsVersion(crate: CrateId) { return oddsVersion(crate, this.live); }
++  /** Mara's Boxes waiting now (read only: the anchor moves only when you come home) */
++  maraHeld(): number {
++    const m = this.s.maraBox, every = D.maraBox.everyMin * 60000;
++    return this.hasKey ? Math.min(D.maraBox.max, m.held + Math.max(0, Math.floor((this.t() - m.anchor) / every))) : 0;
++  }
++  gemBalance() { return balance(this.gems, this.allowed('spendBought')); }
++  /** the policy table's answer (age, storefront, "Hide gem crates") AND what has shipped: every paid feature is false in
++   *  slice 1. A gem crate also needs every card of its pool live (R12). */
++  allowed(feature: Feature): boolean {
++    if (!policyAllowed(feature, { age: this.age(), storefront: this.storefront(), hideCrates: this.hideCrates(), parentYes: this.parentYes() })) return false;
++    switch (feature) {
++      case 'gemPacks': return D.shipped.gemPacks;
++      case 'gemCrates': return D.shipped.gemCrates && CARDS.every((c) => this.live(c));
++      case 'paidTime': return D.shipped.paidTime;
++      case 'spendBought': return D.shipped.boughtGems;
++      default: return true;
++    }
++  }
++
++  // ------------------------------------------------------------------ inside
++  private collect(fn: () => void): HouseEvent[] {
++    const outer = this.batch, mine: HouseEvent[] = [];
++    this.batch = mine;
++    try { fn(); } finally { this.batch = outer; if (outer) outer.push(...mine); }
++    return mine;
++  }
++  private rollWeeks(t: number) { const n = dueChromes(this.s, t).length; for (let i = 0; i < n; i++) this.crateIn('chrome', 'livedin', t); }
++  private crateIn(crate: CrateId, src: CrateSrc, t: number) {
++    const got = earnCrate(this.s, crate, src, t, this.live)!;        // never null: only drive crates wait
++    this.emit({ type: 'crate', uid: got.held.uid, crate, src, where: got.where });
++  }
++  private readyEvents(list: HeldCrate[]) { for (const h of list) this.emit({ type: 'ready', uid: h.uid, crate: h.crate }); }
++  private gemsIn(n: number, src: string, ref?: string) {
++    if (earnGems(this.gems, n, src, this.t(), ref)) this.emit({ type: 'gems', delta: n, src, balance: this.gemBalance() });
++  }
++  private plaqueIn(id: string) { if (!this.s.plaques.includes(id)) { this.s.plaques.push(id); this.emit({ type: 'plaque', id }); } }
++  private foundCard(id: CardId) {
++    const c = cardDef(id);
++    if (!c) return;
++    this.emit({ type: 'card', card: id, lvl: this.s.cards[id]?.lvl ?? 1, found: true });
++    if (!this.s.collections.includes(c.col) && collectionDone(this.s, c.col)) {
++      this.s.collections.push(c.col);
++      this.emit({ type: 'collection', col: c.col });
++      this.gemsIn(D.freeGems.collectionFound, 'collection', c.col);
++    }
++  }
++}
++
+diff --git a/top-speed-ultra/src/game/house/cards.ts b/top-speed-ultra/src/game/house/cards.ts
+new file mode 100644
+index 000000000..d2060a422
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/cards.ts
+@@ -0,0 +1,114 @@
++// Cards (PROJECT_OC_HOUSE.md section 5): copies and levels, Style, the pool rules (one copy per draw, a card at its
++// maximum leaves the pool counting copies sealed in held crates, roll-down only, Spare Parts when nothing is left).
++// Pure functions over the save; the cash for a level goes through the Wallet (the profile's credits), never anything else.
++import { CARDS, D, cardDef, maxCopies, type Live } from './config';
++import { RARITIES, type CardDef, type CardId, type CardState, type HouseSave, type Rarity, type Wallet } from './types';
++
++export { maxCopies };
++
++/** the level a number of copies reaches (0 for none; the first copy is level 1) */
++export function levelOf(r: Rarity, copies: number): number {
++  if (copies <= 0) return 0;
++  let lv = 1, used = 1;
++  for (const k of D.levelCopies[r]) { if (copies >= used + k) { lv++; used += k; } else break; }
++  return lv;
++}
++/** extra copies still needed for the next level (0 at the maximum) */
++export function copiesToNext(r: Rarity, copies: number): number {
++  const lv = levelOf(r, copies);
++  if (lv >= 5) return 0;
++  if (lv === 0) return 1;
++  return 1 + D.levelCopies[r].slice(0, lv).reduce((a, b) => a + b, 0) - copies;
++}
++/** cash for the next level of a card at level `lvl` (1..4), or null at 0 or 5 */
++export const levelCash = (r: Rarity, lvl: number): number | null => (lvl >= 1 && lvl <= 4 ? D.levelCash[r][lvl - 1] : null);
++
++export const held = (s: HouseSave, id: CardId) => s.cards[id]?.copies ?? 0;
++export const pend = (s: HouseSave, id: CardId) => s.pending[id] ?? 0;
++/** a card stays in the pool while its held plus sealed copies are under its maximum */
++export const isOpen = (s: HouseSave, c: CardDef) => held(s, c.id) + pend(s, c.id) < maxCopies(c.r);
++
++/** the house's Style: each card's base times its (paid) level */
++export function style(s: HouseSave): number {
++  let n = 0;
++  for (const [id, st] of Object.entries(s.cards)) { const c = cardDef(id); if (c) n += D.styleBase[c.r] * st.lvl; }
++  return n;
++}
++/** the Style the copies alone would allow if every level were paid for (the sim's "copies allow Style 950" gate) */
++export function copyStyle(s: HouseSave): number {
++  let n = 0;
++  for (const [id, st] of Object.entries(s.cards)) { const c = cardDef(id); if (c) n += D.styleBase[c.r] * levelOf(c.r, st.copies); }
++  return n;
++}
++export const maxStyle = () => CARDS.reduce((n, c) => n + D.styleBase[c.r] * 5, 0);
++
++/** a crate's pool by rarity: the live cards of its families ('boulevard': outfits, emotes and frames), in data order.
++ *  Cached per live test (the card list is fixed); callers must not change the arrays. */
++const POOLS = new WeakMap<Live, Map<string, Record<Rarity, readonly CardDef[]>>>();
++export function poolCards(pool: 'all' | 'boulevard', live: Live): Record<Rarity, readonly CardDef[]> {
++  let m = POOLS.get(live);
++  if (!m) { m = new Map(); POOLS.set(live, m); }
++  let out = m.get(pool);
++  if (!out) {
++    const o = { C: [], R: [], E: [], L: [] } as Record<Rarity, CardDef[]>;
++    for (const c of CARDS) if (live(c) && (pool === 'all' || D.boulevardFamilies.includes(c.fam))) o[c.r].push(c);
++    out = o; m.set(pool, out);
++  }
++  return out;
++}
++/** the pool as it stands for this player: maxed cards (held + sealed) left out */
++export function openPool(s: HouseSave, pool: 'all' | 'boulevard', live: Live): Record<Rarity, CardDef[]> {
++  const p = poolCards(pool, live), out = {} as Record<Rarity, CardDef[]>;
++  for (const r of RARITIES) out[r] = p[r].filter((c) => isOpen(s, c));
++  return out;
++}
++/** the rarities a draw that rolled `r` tries, in order: its own, then down; never up */
++export const rollDown = (r: Rarity): Rarity[] => [r, ...RARITIES.slice(0, RARITIES.indexOf(r)).reverse()];
++
++/** one draw: the rolled rarity, then down, among the open cards; `wantNew` (the Legend Crate's last draw) prefers a
++ *  Legendary you have none of, held or sealed. null: nothing open at or below, so the draw is Spare Parts. */
++export function drawCard(s: HouseSave, pool: 'all' | 'boulevard', r: Rarity, u: number, live: Live, wantNew = false): CardDef | null {
++  const list = drawList(s, pool, r, live, wantNew);
++  return list ? list[Math.floor(u * list.length)] : null;
++}
++/** the cards a draw that rolled `r` chooses among, uniformly (the first rarity at or below with an open card), or null */
++export function drawList(s: HouseSave, pool: 'all' | 'boulevard', r: Rarity, live: Live, wantNew = false): readonly CardDef[] | null {
++  const p = poolCards(pool, live);
++  for (const rr of rollDown(r)) {
++    let list = p[rr].filter((c) => isOpen(s, c));
++    if (wantNew && rr === 'L') { const un = list.filter((c) => held(s, c.id) + pend(s, c.id) === 0); if (un.length) list = un; }
++    if (list.length) return list;
++  }
++  return null;
++}
++
++/** copies arrive (capped at the card's maximum); the first copy finds the card at level 1. Returns whether it was found now */
++export function addCopies(s: HouseSave, id: CardId, n: number, now: number): { found: boolean; added: number } {
++  const c = cardDef(id);
++  if (!c || !(n > 0)) return { found: false, added: 0 };
++  const st: CardState = s.cards[id] ?? (s.cards[id] = { copies: 0, lvl: 0, firstAt: 0 });
++  const before = st.copies;
++  st.copies = Math.min(maxCopies(c.r), before + n);
++  const found = before === 0 && st.copies > 0;
++  if (found) { st.lvl = 1; st.firstAt = now; }
++  return { found, added: st.copies - before };
++}
++
++/** pay a level the copies allow, with cash: false (nothing taken) when the copies or the cash are short */
++export function levelUp(s: HouseSave, id: CardId, wallet: Wallet): boolean {
++  const c = cardDef(id), st = s.cards[id];
++  if (!c || !st || st.lvl < 1 || st.lvl >= 5) return false;
++  if (levelOf(c.r, st.copies) <= st.lvl) return false;
++  const cost = levelCash(c.r, st.lvl)!;
++  if (!(wallet.cash() >= cost)) return false;
++  wallet.add(-cost);
++  st.lvl = (st.lvl + 1) as CardState['lvl'];
++  return true;
++}
++
++/** every card of the collection found (level 1 or more) */
++export const collectionDone = (s: HouseSave, col: string) => CARDS.every((c) => c.col !== col || held(s, c.id) > 0);
++/** every card at level 5 */
++export const masterwork = (s: HouseSave) => CARDS.every((c) => (s.cards[c.id]?.lvl ?? 0) === 5);
++/** decor cards found */
++export const decorFound = (s: HouseSave) => CARDS.filter((c) => c.fam === 'decor' && held(s, c.id) > 0).length;
+diff --git a/top-speed-ultra/src/game/house/config.ts b/top-speed-ultra/src/game/house/config.ts
+new file mode 100644
+index 000000000..cc5b2c098
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/config.ts
+@@ -0,0 +1,24 @@
++// data.json, typed (every number of the house lives there; tests/house-sim.mjs reads the same file), and the lookups the
++// other modules share. A card is LIVE (in a pool, in the Counter's offers) only when its family is live and its art is
++// ready (R12: nothing in a crate before it works in the game); tests and dev builds pass their own `live` test.
++import raw from './data.json';
++import type { CardDef, CardId, CrateId, HouseData, Rarity, RoomDef, RoomId } from './types';
++
++export const D = raw as unknown as HouseData;
++export const CARDS: readonly CardDef[] = D.cards;
++const BY_ID = new Map(CARDS.map((c) => [c.id, c]));
++export const cardDef = (id: CardId): CardDef | undefined => BY_ID.get(id);
++export const crateDef = (id: CrateId) => D.crates[id];
++export const CRATE_IDS = Object.keys(D.crates) as CrateId[];
++export const roomDef = (id: RoomId): RoomDef | undefined => D.rooms.find((r) => r.id === id);
++export const ROOM_IDS = D.rooms.map((r) => r.id);
++export const DECOR_COUNT = CARDS.filter((c) => c.fam === 'decor').length;
++
++export type Live = (c: CardDef) => boolean;
++/** the shipped rule: the family is live and the card's art is ready */
++export const liveFromData: Live = (c) => !!D.families[c.fam]?.live && c.art === 'ready';
++/** the planned book: every card live (the sim's assumption, the odds table in section 6.3, the tests) */
++export const ALL_LIVE: Live = () => true;
++
++/** a copy's most: the first copy plus every level's extra copies */
++export const maxCopies = (r: Rarity) => 1 + D.levelCopies[r].reduce((a, b) => a + b, 0);
+diff --git a/top-speed-ultra/src/game/house/counter.ts b/top-speed-ultra/src/game/house/counter.ts
+new file mode 100644
+index 000000000..248574e63
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/counter.ts
+@@ -0,0 +1,46 @@
++// Mara's Counter (PROJECT_OC_HOUSE.md section 6.6): the earned, no-chance path to a specific card. Cash only, never gems.
++// Today's Common (2 copies, 300) and Rare (1, 700); this week's Epic (1, 2,500) and Legendary (1, 10,000), Monday to
++// Sunday. The same offers for everyone (seeded by the local day or week and the live pool); each can be bought once.
++import { dayKey, weekKey } from '../progress';
++import { D, maxCopies, type Live } from './config';
++import { addCopies, held, pend, poolCards } from './cards';
++import { hash32, rng } from './rng';
++import { RARITIES, type CardId, type HouseSave, type Rarity, type Wallet } from './types';
++
++export interface Offer { id: string; rarity: Rarity; card: CardId; copies: number; cash: number; weekly: boolean; bought: boolean }
++
++/** the offers now: one per rarity with a live card (id 'C:2027-01-04' for a day, 'E:w2027-01-04' for a week) */
++export function offers(s: HouseSave, now: number, live: Live): Offer[] {
++  const out: Offer[] = [], pool = poolCards('all', live);
++  for (const r of RARITIES) {
++    const o = D.counter[r], list = pool[r];
++    if (!list.length) continue;
++    const id = o.weekly ? `${r}:w${weekKey(now)}` : `${r}:${dayKey(now)}`;
++    const c = list[Math.floor(rng(hash32('counter', id))() * list.length)];
++    out.push({ id, rarity: r, card: c.id, copies: o.copies, cash: o.cash, weekly: !!o.weekly, bought: s.counter.bought.includes(id) });
++  }
++  return out;
++}
++
++/** why an offer can't be bought now, or null */
++export function whyNotBuy(s: HouseSave, id: string, cash: number, now: number, live: Live): string | null {
++  const o = offers(s, now, live).find((x) => x.id === id);
++  if (!o) return 'That offer is not on the counter now';
++  if (o.bought) return 'Already bought: a new one comes ' + (o.weekly ? 'on Monday' : 'tomorrow');
++  const r = o.rarity, room = maxCopies(r) - held(s, o.card) - pend(s, o.card);
++  if (room <= 0) return 'That card is at its maximum';
++  if (!(cash >= o.cash)) return `${Math.ceil(o.cash - cash).toLocaleString()} more cash needed`;
++  return null;
++}
++
++/** buy an offer with cash (once); the copies arrive at once, never more than the card can still take */
++export function buy(s: HouseSave, id: string, wallet: Wallet, now: number, live: Live): { card: CardId; added: number; found: boolean } | null {
++  if (whyNotBuy(s, id, wallet.cash(), now, live)) return null;
++  const o = offers(s, now, live).find((x) => x.id === id)!;
++  const room = maxCopies(o.rarity) - held(s, o.card) - pend(s, o.card);
++  wallet.add(-o.cash);
++  const r = addCopies(s, o.card, Math.min(o.copies, room), now);
++  s.counter.bought.push(id);
++  if (s.counter.bought.length > D.counter.keep) s.counter.bought.splice(0, s.counter.bought.length - D.counter.keep);
++  return { card: o.card, added: r.added, found: r.found };
++}
+diff --git a/top-speed-ultra/src/game/house/crates.ts b/top-speed-ultra/src/game/house/crates.ts
+new file mode 100644
+index 000000000..a17433cef
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/crates.ts
+@@ -0,0 +1,107 @@
++// Crates (PROJECT_OC_HOUSE.md section 6): sealing (contents rolled once, when earned, with pity in earn order), where a
++// crate goes (a free slot, else the porch, else the mailbox; a drive crate waits instead of going to the mailbox), the
++// bench (works through the slots by itself, oldest first, one at a time, while you are away), opening, the drive cycle
++// (one crate per 15 active miles) and Mara's Box (one every 4 hours, up to 3 wait). Pure functions over the save; the
++// logic is the simulator's (tests/house-sim.mjs seal, earnChest, refill, advanceBench, openReady), in wall-clock ms.
++import { D, cardDef, crateDef, type Live } from './config';
++import { addCopies, drawList } from './cards';
++import { oddsVersion, pickRarity } from './odds';
++import { crateRng } from './rng';
++import type { CardId, CrateId, CrateSrc, Draw, HeldCrate, HouseSave, Rarity } from './types';
++
++const MIN = 60000;
++export const drawsIn = (crate: CrateId) => crateDef(crate).draws.reduce((a, d) => a + d[0], 0);
++
++/** roll a crate's contents now, from rng(hash(seed, uid)), and count its copies as pending (the pool rule) */
++export function seal(s: HouseSave, crate: CrateId, src: CrateSrc, now: number, live: Live): HeldCrate {
++  const ch = crateDef(crate), uid = ++s.serial, R = crateRng(s.seed, uid), n = drawsIn(crate), out: Draw[] = [];
++  const counts = n >= D.pity.minDraws;
++  let first = true;
++  for (const [k, odds] of ch.draws) for (let i = 0; i < k; i++) {
++    let r: Rarity;
++    if (first && counts && s.pity.L >= D.pity.L) r = 'L';
++    else if (first && counts && s.pity.E >= D.pity.E) r = 'E';
++    else r = pickRarity(odds, R());
++    first = false;
++    // the card's uniform is drawn only when there is a card to pick (the simulator's order)
++    const list = drawList(s, ch.pool, r, live, !!ch.newLegend && odds.L === 100);
++    if (list) { const pick = list[Math.floor(R() * list.length)]; out.push({ card: pick.id }); s.pending[pick.id] = (s.pending[pick.id] ?? 0) + 1; }
++    else out.push({ parts: r });
++  }
++  if (counts) {
++    const got = out.map((d) => ('parts' in d ? d.parts : cardDef(d.card)!.r));
++    s.pity.L = got.includes('L') ? 0 : s.pity.L + 1;
++    s.pity.E = got.includes('L') || got.includes('E') ? 0 : s.pity.E + 1;
++  }
++  return { uid, crate, earnedAt: now, src, oddsVersion: oddsVersion(crate, live), contents: out, state: 'sealed', until: 0 };
++}
++
++/** crate slots now: 2 at HL1, 3 at HL3, 4 at HL5, 5 at HL7 (or 5 with the early slot) */
++export function slotsCount(s: HouseSave): number {
++  let n = 0;
++  for (const [h, k] of D.slotsAt) if (s.hl >= h) n = k;
++  return Math.max(s.earlySlot ? 5 : 0, n);
++}
++
++/** a crate earned: a free slot, else the porch; a drive crate waits (null: the cycle pauses, nothing is sealed) when both
++ *  are full, and any other crate is never lost: it goes to the mailbox */
++export function earnCrate(s: HouseSave, crate: CrateId, src: CrateSrc, now: number, live: Live, drive = false): { held: HeldCrate; where: 'slot' | 'porch' | 'mailbox' } | null {
++  if (s.slots.length < slotsCount(s)) { const h = seal(s, crate, src, now, live); s.slots.push(h); advanceBench(s, now); return { held: h, where: 'slot' }; }
++  if (s.porch.length < D.porch) { const h = seal(s, crate, src, now, live); s.porch.push(h); return { held: h, where: 'porch' }; }
++  if (drive) return null;
++  const h = seal(s, crate, src, now, live); s.mailbox.push(h); return { held: h, where: 'mailbox' };
++}
++
++/** the bench works through the slots in earn order by itself, one crate at a time; a finished crate waits, ready.
++ *  Returns the crates that became ready. */
++export function advanceBench(s: HouseSave, now: number): HeldCrate[] {
++  const ready: HeldCrate[] = [];
++  const startNext = (at: number) => { const nx = s.slots.find((c) => c.state === 'sealed'); if (nx) { nx.state = 'unlocking'; nx.until = at + crateDef(nx.crate).mins * MIN; } };
++  for (;;) {
++    const bench = s.slots.find((c) => c.state === 'unlocking');
++    if (bench && bench.until <= now) { bench.state = 'ready'; ready.push(bench); startNext(bench.until); continue; }
++    if (!bench) startNext(now);
++    return ready;
++  }
++}
++
++/** room in the slots: the porch first, then the mailbox; then the mailbox into the porch */
++export function refill(s: HouseSave, now: number): HeldCrate[] {
++  const n = slotsCount(s);
++  while (s.slots.length < n && (s.porch.length || s.mailbox.length)) s.slots.push(s.porch.length ? s.porch.shift()! : s.mailbox.shift()!);
++  while (s.porch.length < D.porch && s.mailbox.length) s.porch.push(s.mailbox.shift()!);
++  return advanceBench(s, now);
++}
++
++/** open a crate: its sealed draws become copies and Spare Parts. Takes it out of wherever it was. */
++export function openCrate(s: HouseSave, h: HeldCrate, now: number): { draws: Draw[]; found: CardId[] } {
++  const found: CardId[] = [];
++  for (const d of h.contents) {
++    if ('parts' in d) { s.parts += D.partsPerDraw[d.parts]; continue; }
++    s.pending[d.card] = Math.max(0, (s.pending[d.card] ?? 0) - 1);
++    if (!s.pending[d.card]) delete s.pending[d.card];
++    if (addCopies(s, d.card, 1, now).found) found.push(d.card);
++  }
++  for (const list of [s.slots, s.porch, s.mailbox, s.bought]) { const i = list.indexOf(h); if (i >= 0) list.splice(i, 1); }
++  return { draws: h.contents.map((d) => ({ ...d })), found };
++}
++
++/** the crate the drive cycle gives at a position: RRCRRRCRRRRCRRRCRRRL, repeating */
++export const driveCrate = (idx: number): CrateId => D.driveCycleCrates[D.driveCycle[idx % D.driveCycle.length]];
++
++/** Mara's Box: one every 4 hours from the anchor, up to 3 held (a night's sleep loses nothing). Moves the anchor. */
++export function maraTick(s: HouseSave, now: number): number {
++  const m = s.maraBox, every = D.maraBox.everyMin * MIN;
++  const add = Math.floor((now - m.anchor) / every);
++  if (add > 0) { m.held = Math.min(D.maraBox.max, m.held + add); m.anchor = m.held === D.maraBox.max ? now : m.anchor + add * every; }
++  return m.held;
++}
++/** when the next Mara's Box comes (ms), or null while 3 wait */
++export const maraNext = (s: HouseSave) => (s.maraBox.held >= D.maraBox.max ? null : s.maraBox.anchor + D.maraBox.everyMin * MIN);
++
++/** every copy sealed in held crates, counted again from the crates themselves (a loaded save's `pending` is rebuilt) */
++export function countPending(s: HouseSave): Record<CardId, number> {
++  const out: Record<CardId, number> = {};
++  for (const list of [s.slots, s.porch, s.mailbox, s.bought]) for (const h of list) for (const d of h.contents) if ('card' in d) out[d.card] = (out[d.card] ?? 0) + 1;
++  return out;
++}
+diff --git a/top-speed-ultra/src/game/house/gems.ts b/top-speed-ultra/src/game/house/gems.ts
+new file mode 100644
+index 000000000..c8ef3c2be
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/gems.ts
+@@ -0,0 +1,61 @@
++// Gems (PROJECT_OC_HOUSE.md section 7): the wallet in buckets (earned on this device; bought, a mirror of the server
++// wallet slice 6 adds; test, StoreKit test gems wiped at live), the ledger, spending (earned gems first), the price
++// table and the money beside every price. No purchase code: nothing here sells or grants bought gems, and nothing here
++// touches cash (credits), XP, miles or Road Points. Gems never become cash.
++import { D } from './config';
++import type { GemLedgerEntry, GemSave, Rarity } from './types';
++
++export const freshGems = (): GemSave => ({ v: 1, earned: 0, boughtMirror: 0, test: 0, ledger: [] });
++
++function log(g: GemSave, e: GemLedgerEntry) {
++  g.ledger.push(e);
++  if (g.ledger.length > D.guardrails.ledgerMax) g.ledger.splice(0, g.ledger.length - D.guardrails.ledgerMax);
++}
++/** free gems (play only): into the earned bucket, with a ledger line */
++export function earn(g: GemSave, n: number, src: string, now: number, ref?: string): number {
++  if (!(n > 0) || !Number.isInteger(n)) return 0;
++  g.earned += n;
++  log(g, { at: now, delta: n, bucket: 'earned', src, ...(ref ? { ref } : {}) });
++  return n;
++}
++/** what can be spent: the earned bucket, plus the test and bought buckets when bought gems may be spent here */
++export const balance = (g: GemSave, bought = false) => g.earned + (bought ? g.test + g.boughtMirror : 0);
++/** spend gems, earned first, then test, then bought (when allowed): false and nothing taken if short */
++export function spend(g: GemSave, n: number, src: string, now: number, opts: { bought?: boolean; ref?: string } = {}): boolean {
++  if (!(n > 0) || !Number.isInteger(n) || balance(g, !!opts.bought) < n) return false;
++  let left = n;
++  const take = (bucket: 'earned' | 'test' | 'bought') => {
++    const key = bucket === 'bought' ? 'boughtMirror' : bucket;
++    const k = Math.min(g[key], left);
++    if (k > 0) { g[key] -= k; left -= k; log(g, { at: now, delta: -k, bucket, src, ...(opts.ref ? { ref: opts.ref } : {}) }); }
++  };
++  take('earned');
++  if (opts.bought) { take('test'); take('bought'); }
++  return left === 0;
++}
++
++// ------------------------------------------------------------------------------------------------ prices and money
++/** a chosen copy of a card you have found: Common 10, Rare 30, Epic 150, Legendary 600 */
++export const copyPrice = (r: Rarity) => D.directGems[r];
++/** paid time: 10 gems an hour left, rounded up, at least 1; linear (no "almost done" price) */
++export const timePrice = (msLeft: number) => Math.max(1, Math.ceil(Math.max(0, msLeft) / 3600000 * D.gems.speedPerHour));
++/** a gem's money: 1 gem = 1 US cent (the packs are flat: $0.99 for 100 to $49.99 for 5,000, no bonus gems) */
++export function money(gems: number): string {
++  const cents = Math.round(gems);
++  const d = Math.floor(cents / 100), c = cents % 100;
++  return `$${d.toLocaleString('en-US')}.${String(c).padStart(2, '0')}`;
++}
++/** every gem price with its money beside it: "150 gems ($1.50)" */
++export const priceText = (gems: number) => `${gems.toLocaleString('en-US')} gem${gems === 1 ? '' : 's'} (${money(gems)})`;
++/** the licence line for the pack sheet (California AB 2426) */
++export const LICENCE = 'Gems are a licence to use in-game items. They are not money and have no cash value.';
++
++/** a gem pack by its App Store product id (data.json packs; no purchase code here) */
++export const packFor = (id: string) => D.packs.find((p) => p.id === id) ?? null;
++
++/** Legendary chosen copies bought with gems on a local day (one a day): counted from the ledger */
++export function legendaryCopiesOn(g: GemSave, day: string, dayOf: (ms: number) => string, isLegendary: (ref: string) => boolean): number {
++  const refs = new Set<string>();
++  for (const e of g.ledger) if (e.src === 'copy' && e.delta < 0 && e.ref && dayOf(e.at) === day && isLegendary(e.ref)) refs.add(`${e.at}:${e.ref}`);
++  return refs.size;
++}
+diff --git a/top-speed-ultra/src/game/house/hooks.ts b/top-speed-ultra/src/game/house/hooks.ts
+new file mode 100644
+index 000000000..8fc88c946
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/hooks.ts
+@@ -0,0 +1,88 @@
++// attachHouse: the house earns from what Progress already emits (PROJECT_OC_HOUSE.md section 16.1), and the one-time
++// migration that needs the profile (section 13.3). Nothing Progress pays changes: the house only listens.
++//
++//   after every Progress tick      syncMiles(progress.s.miles), roadPoints(progress.s.points)
++//   after every venue tick         roadPoints(progress.s.points)
++//   'goal'                         goal(kind)                (the venue goal: a Boulevard Crate)
++//   'allthree'                     allThree()                (5 gems)
++//   'weekly'                       weekly()                  (30 gems, a Weekly Crate, a lived-in week)
++//   'stamp' (first visit), 'ladder' rung(venue, rung)        (rung gems and a Boulevard Crate, once each)
++//   'chase' (new, every Pursuit step) chase(heat)            (one Heat Crate a day at Heat 4)
++//
++// The ticks are wrapped on this Progress instance (restored by the returned function), so the game needs one call,
++// attachHouse(...), and no change where it calls progress.tick. Progress and the profile are imported as types only.
++import type { Progress } from '../progress';
++import type { Profile, ProfileBook } from '../profile';
++import type { HouseBook } from './HouseBook';
++import { D } from './config';
++import type { VenueId } from './types';
++
++const ORANGEWOOD = D.migration.orangewood, REFUND = D.migration.refund, PLAQUE = D.migration.plaque;
++type HouseProfile = Profile & { orangewoodRefund?: boolean; orangewoodGranted?: boolean };
++
++/** Orangewood becomes the house, crash-safe. A buyer (it is in profile.homes and the house never gave it) gets the 8,000
++ *  back once and the First Tenant plaque: (1) the house save says 'pending', (2) the profile is written with the credits
++ *  AND orangewoodRefund: true in the same write, (3) the house save says 'done' with the plaque. On a later load,
++ *  'pending' with the flag finishes (3); 'pending' without it repeats (2). The flag also stops a lost or cleared house
++ *  save from paying again. Everyone else gets Orangewood added to profile.homes (orangewoodGranted: true), so garage
++ *  slots stay what a buyer's were. Runs only once the key is given. */
++export function orangewood(profile: ProfileBook, house: HouseBook): 'waiting' | 'done' | 'granted' | 'refunded' {
++  if (house.readonly || !house.hasKey) return 'waiting';
++  const p = profile.p as HouseProfile, m = house.s.migrated;
++  if (m.homes === 'done') return 'done';
++  if (m.homes === 'no') {
++    const bought = p.homes.includes(ORANGEWOOD) && !p.orangewoodGranted && !p.orangewoodRefund;
++    if (!bought) {
++      if (!p.homes.includes(ORANGEWOOD)) { p.homes.push(ORANGEWOOD); if (!p.home) p.home = ORANGEWOOD; }
++      if (!p.orangewoodRefund) p.orangewoodGranted = true;
++      profile.save();
++      if (p.orangewoodRefund) house.addPlaque(PLAQUE);           // refunded under an earlier house save
++      m.homes = 'done'; house.save();
++      return 'granted';
++    }
++    m.homes = 'pending'; house.save();                                   // write 1
++  }
++  if (!p.orangewoodRefund) { p.credits += REFUND; p.orangewoodRefund = true; profile.save(); }   // write 2
++  m.homes = 'done'; house.addPlaque(PLAQUE); house.save();        // write 3
++  return 'refunded';
++}
++
++export function attachHouse(progress: Progress, profile: ProfileBook, house: HouseBook): () => void {
++  // the first attach: the baseline (past miles earn no crates; the key at 5 active miles; the welcome Legend Crate)
++  if (!house.started) {
++    const s = progress.s;
++    house.baseline({ miles: s.miles, points: s.points, rungs: { lot57: progress.rungOf('lot57'), stoppage: progress.rungOf('stoppage') }, heat4: s.hyper.chase > 0 });
++  }
++  const offHouse = house.on((e) => { if (e.type === 'key') orangewood(profile, house); });
++  orangewood(profile, house);                                            // the key given before, or a 'pending' left by a crash
++  const venue = (v: string): VenueId | null => (v === 'lot57' || v === 'stoppage' ? v : null);
++  const offProgress = progress.on((e) => {
++    switch (e.type) {
++      case 'chase': house.chase(e.heat); return;                         // every Pursuit step: nothing else to do
++      case 'goal': house.goal(e.goal.kind); break;
++      case 'allthree': house.allThree(); break;
++      case 'weekly': house.weekly(); break;
++      case 'stamp': { const v = venue(e.venue); if (v && e.stamp === 'visit') house.rung(v, 1); break; }
++      case 'ladder': { const v = venue(e.venue); if (v && e.rung >= 1 && e.rung <= 3) house.rung(v, e.rung as 1 | 2 | 3); break; }
++      default: break;
++    }
++    house.roadPoints(progress.s.points);
++  });
++  const tick = progress.tick, venueTick = progress.venueTick;
++  const tickW: Progress['tick'] = function (dt, o) {
++    tick.call(progress, dt, o);
++    try { house.syncMiles(progress.s.miles); house.roadPoints(progress.s.points); } catch { /* the house must not stop the game */ }
++  };
++  const venueTickW: Progress['venueTick'] = function (v, dt, o) {
++    venueTick.call(progress, v, dt, o);
++    try { house.roadPoints(progress.s.points); } catch { /* the house must not stop the game */ }
++  };
++  progress.tick = tickW; progress.venueTick = venueTickW;
++  house.syncMiles(progress.s.miles); house.roadPoints(progress.s.points);
++  return () => {
++    offProgress(); offHouse();
++    if (progress.tick === tickW) progress.tick = tick;
++    if (progress.venueTick === venueTickW) progress.venueTick = venueTick;
++  };
++}
++
+diff --git a/top-speed-ultra/src/game/house/house.ts b/top-speed-ultra/src/game/house/house.ts
+new file mode 100644
+index 000000000..5ecba5ea2
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/house.ts
+@@ -0,0 +1,139 @@
++// The house itself (PROJECT_OC_HOUSE.md sections 3.3, 3.4, 4.3 and 4.4): the level gates, rooms and their tiers, crews
++// and builds in real time, lived-in weeks, and the Season Road on the Road Points progress.ts already keeps. Pure
++// functions over the save; cash goes through the Wallet (the profile's credits) and only ever out of it here.
++import { daysBetween, dayKey, weekKey } from '../progress';
++import { D, roomDef, DECOR_COUNT } from './config';
++import { decorFound, style } from './cards';
++import type { BuildJob, HouseSave, LevelDef, RoomId, Wallet, WeekState } from './types';
++
++const MIN = 60000;
++export type GateKey = 'cash' | 'style' | 'miles' | 'venues' | 'heat4' | 'lived' | 'decor' | 'rooms';
++export type Gates = Record<GateKey, boolean>;
++export const GATE_KEYS: GateKey[] = ['cash', 'style', 'miles', 'venues', 'heat4', 'lived', 'decor', 'rooms'];
++
++export const levelDef = (n: number): LevelDef | undefined => D.levels.find((l) => l.hl === n);
++export const livedCount = (s: HouseSave) => Object.values(s.weeks).filter((w) => w.lived).length;
++export const roomsAtT3 = (s: HouseSave) => D.rooms.every((r) => s.rooms[r.id] === 3);
++
++/** every gate of house level n (2..10), each on its own: cash in hand, Style, active miles, venue rungs, a Heat 4 run,
++ *  lived-in weeks, all 40 decor cards found, all 8 rooms at tier 3. All earned: gems buy none of them. */
++export function gatesFor(s: HouseSave, n: number, cash: number): Gates {
++  const L = levelDef(n);
++  if (!L) return { cash: false, style: false, miles: false, venues: false, heat4: false, lived: false, decor: false, rooms: false };
++  const rung = s.rungs;
++  return {
++    cash: cash >= (L.cash ?? 0),
++    style: style(s) >= (L.style ?? 0),
++    miles: s.drive.milesSeen >= (L.miles ?? 0),
++    venues: (!L.rungs || Object.entries(L.rungs).every(([v, k]) => (rung[v as keyof typeof rung] ?? 0) >= (k ?? 0))) && (!L.anyRegular || rung.lot57 >= 2 || rung.stoppage >= 2),
++    heat4: !L.heat4 || s.heat4,
++    lived: !L.lived || livedCount(s) >= L.lived,
++    decor: !L.allDecor || decorFound(s) === DECOR_COUNT,
++    rooms: !L.allRoomsT3 || roomsAtT3(s),
++  };
++}
++
++// ------------------------------------------------------------------------------------------------ crews and builds
++/** build crews: 1, and a 2nd free at HL6 (or early, with gems, 18+, where on) */
++export const crewCount = (s: HouseSave) => 1 + (s.hl >= D.crew2At || s.earlyCrew ? 1 : 0);
++export function ensureCrews(s: HouseSave) { while (s.crews.length < crewCount(s)) s.crews.push({ job: null, startedAt: 0, until: 0 }); }
++export const buildingHL = (s: HouseSave) => s.crews.some((c) => c.job?.kind === 'hl');
++export const buildingRoom = (s: HouseSave, room: RoomId) => s.crews.some((c) => c.job?.kind === 'room' && c.job.room === room);
++
++/** a room's next tier, its cash and its minutes, or null (not open yet, at tier 3, or tier 3 waits for the house one level up) */
++export function nextRoomTier(s: HouseSave, room: RoomId): { tier: 2 | 3; cash: number; mins: number } | null {
++  const r = roomDef(room);
++  if (!r || s.hl < r.open) return null;
++  const t = s.rooms[room];
++  if (t >= 3) return null;
++  if (t === 2 && s.hl < r.open + 1) return null;
++  const spec = t === 1 ? r.t2 : r.t3;
++  return { tier: (t + 1) as 2 | 3, cash: spec.cash, mins: spec.mins };
++}
++
++/** why a build can't start now, or null. A level needs every gate (its cash included); a room its cash. */
++export function whyNotBuild(s: HouseSave, job: { kind: 'hl' } | { kind: 'room'; room: RoomId }, cash: number): string | null {
++  ensureCrews(s);
++  if (!s.crews.some((c) => !c.job)) return 'Every crew is busy';
++  if (job.kind === 'hl') {
++    const n = s.hl + 1, L = levelDef(n);
++    if (!L) return 'The house is at its top level';
++    if (buildingHL(s)) return `${L.name} is being built`;
++    const g = gatesFor(s, n, cash), miss = Object.entries(g).filter(([, v]) => !v).map(([k]) => k);
++    return miss.length ? `Not yet: ${miss.join(', ')}` : null;
++  }
++  const nx = nextRoomTier(s, job.room);
++  if (!nx) return 'Nothing to build in that room now';
++  if (buildingRoom(s, job.room)) return 'That room is being built';
++  return cash >= nx.cash ? null : `${Math.ceil(nx.cash - cash).toLocaleString()} more cash needed`;
++}
++
++/** start a build: the cash leaves the wallet now, the crew works in real time. Returns the job, or null (nothing taken). */
++export function startBuild(s: HouseSave, job: { kind: 'hl' } | { kind: 'room'; room: RoomId }, wallet: Wallet, now: number): { job: BuildJob; until: number } | null {
++  if (whyNotBuild(s, job, wallet.cash())) return null;
++  const crew = s.crews.find((c) => !c.job)!;
++  let full: BuildJob, cash: number, mins: number;
++  if (job.kind === 'hl') { const L = levelDef(s.hl + 1)!; full = { kind: 'hl' }; cash = L.cash ?? 0; mins = L.mins ?? 0; }
++  else { const nx = nextRoomTier(s, job.room)!; full = { kind: 'room', room: job.room, tier: nx.tier }; cash = nx.cash; mins = nx.mins; }
++  if (!(wallet.cash() >= cash)) return null;
++  wallet.add(-cash);
++  crew.job = full; crew.startedAt = now; crew.until = now + mins * MIN;
++  return { job: full, until: crew.until };
++}
++
++/** the builds whose time is up: the level or the room tier lands */
++export function finishBuilds(s: HouseSave, now: number): BuildJob[] {
++  const done: BuildJob[] = [];
++  for (const crew of s.crews) if (crew.job && crew.until <= now) {
++    const j = crew.job;
++    if (j.kind === 'hl') s.hl = Math.min(10, s.hl + 1);
++    else s.rooms[j.room] = j.tier;
++    done.push(j); crew.job = null;
++  }
++  ensureCrews(s);
++  return done;
++}
++
++// ------------------------------------------------------------------------------------------------ lived-in weeks
++export const weekOf = (s: HouseSave, now: number): WeekState => (s.weeks[weekKey(now)] ??= { goals: 0, weekly: false, lived: false, chrome: false });
++/** a daily goal done: true when it makes this week lived-in (the 6th goal) */
++export function noteGoal(s: HouseSave, now: number): boolean {
++  const w = weekOf(s, now);
++  w.goals++;
++  if (!w.lived && w.goals >= D.livedInGoals) { w.lived = true; return true; }
++  return false;
++}
++/** the weekly challenge done: true when it makes this week lived-in */
++export function noteWeekly(s: HouseSave, now: number): boolean {
++  const w = weekOf(s, now);
++  w.weekly = true;
++  if (!w.lived) { w.lived = true; return true; }
++  return false;
++}
++/** past weeks lived in by daily goals alone (not the weekly challenge) whose Chrome Crate is due: marked and returned */
++export function dueChromes(s: HouseSave, now: number): string[] {
++  const cur = weekKey(now), out: string[] = [];
++  for (const [k, w] of Object.entries(s.weeks)) if (k < cur && w.lived && !w.weekly && w.goals >= D.livedInGoals && !w.chrome) { w.chrome = true; out.push(k); }
++  return out.sort();
++}
++
++// ------------------------------------------------------------------------------------------------ the Season Road
++/** the season a moment falls in: 28-day seasons from the epoch (device-local days, starting on a Monday) */
++export const seasonOf = (now: number) => Math.floor(daysBetween(D.season.epoch, dayKey(now)) / D.season.days);
++/** the tier the Road Points earned this season reach */
++export const tierFor = (s: HouseSave, total: number) => Math.max(0, Math.min(D.season.tiers, Math.floor((total - s.season.rpAtStart) / D.season.rpPerTier)));
++/** Road Points move the Season Road: a new season starts from `startRp`; returns the tiers newly reached (rewards once) */
++export function seasonRoad(s: HouseSave, total: number, now: number, startRp: number): { rolled: boolean; tiers: number[] } {
++  const id = seasonOf(now);
++  let rolled = false;
++  if (id !== s.season.id) { s.season = { id, rpAtStart: startRp, tier: 0 }; rolled = true; }
++  const t = tierFor(s, total), tiers: number[] = [];
++  for (let k = s.season.tier + 1; k <= t; k++) tiers.push(k);
++  if (t > s.season.tier) s.season.tier = t;
++  return { rolled, tiers };
++}
++/** what a Season Road tier gives: gems every 3rd tier, a Chrome Crate at 5, 10, 15, 20 and 25, a Legend Crate at 30 */
++export function tierReward(k: number): { gems: number; crate: 'chrome' | 'legend' | null } {
++  return { gems: k % D.season.gemsEvery === 0 ? D.freeGems.seasonEvery3Tiers : 0, crate: D.season.chromeAt.includes(k) ? 'chrome' : D.season.legendAt.includes(k) ? 'legend' : null };
++}
++
+diff --git a/top-speed-ultra/src/game/house/index.ts b/top-speed-ultra/src/game/house/index.ts
+new file mode 100644
+index 000000000..0ef1478f8
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/index.ts
+@@ -0,0 +1,16 @@
++// The house's economy core (PROJECT_OC_HOUSE.md, slice 1): pure TypeScript, no DOM, no Three.js, no store products.
++// The game holds one HouseBook and calls attachHouse(progress, profile, house) once; nothing is wired into Game.ts in
++// slice 1, so players see no change. Everything numeric is in data.json (tests/house-sim.mjs reads the same file).
++export { HouseBook, type HouseOpts, type Baseline } from './HouseBook';
++export { attachHouse, orangewood } from './hooks';
++export { D as HOUSE_DATA, CARDS, cardDef, crateDef, liveFromData, ALL_LIVE, maxCopies, type Live } from './config';
++export { levelOf, copiesToNext, style, copyStyle, maxStyle, openPool, drawCard, addCopies, levelUp } from './cards';
++export { seal, earnCrate, advanceBench, refill, openCrate, driveCrate, maraTick, slotsCount } from './crates';
++export { gatesFor, nextRoomTier, livedCount, seasonOf, tierReward, type Gates, type GateKey } from './house';
++export { offers as counterOffers, type Offer } from './counter';
++export { money, priceText, copyPrice, timePrice, LICENCE } from './gems';
++export { allowed, ageBandOf, rowFor, capFor, setCap, spent30, pauseDue, whyNotPack, FEATURES, PAID, type Feature, type PolicyCtx } from './policy';
++export { pickRarity, oddsSheet, yourOdds, expectedValue, oddsVersion, pctText, type OddsRow, type YourOdds, type Worth, type CardOdds } from './odds';
++export { rng, hash32 } from './rng';
++export { HOUSE_KEY, GEMS_KEY, HOUSE_VERSION, GEMS_VERSION } from './save';
++export type * from './types';
+diff --git a/top-speed-ultra/src/game/house/odds.ts b/top-speed-ultra/src/game/house/odds.ts
+new file mode 100644
+index 000000000..eb1109dc3
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/odds.ts
+@@ -0,0 +1,133 @@
++// The odds (PROJECT_OC_HOUSE.md sections 6.3 to 6.5): the numbers every odds sheet shows, generated from data.json and
++// the live pool, never typed twice. The odds screen and tests/house.mjs read these same functions.
++//   oddsSheet(crate): the "Odds" tab: per draw group, each rarity's chance and each card's chance per draw
++//   expectedValue(crate): the "What it's worth" tab: expected copies by rarity, P(at least one Epic or better), P(at least
++//     one Legendary), the value at chosen-copy (direct-buy) prices and, for a gem crate, that value over its price
++//   yourOdds(crate, save): the "Your odds" tab: each card's exact chance per draw for this player now (maxed cards out,
++//     roll-down and Spare Parts applied), with a sentence for each rule that applies and the pity counters
++import { D, cardDef, crateDef, type Live } from './config';
++import { held, openPool, pend, poolCards, rollDown } from './cards';
++import { hash32 } from './rng';
++import { RARITIES, type CardId, type CrateId, type HouseSave, type Odds, type Rarity } from './types';
++
++/** a rarity from a uniform u in [0, 1): the same walk as the simulator's pickRarity */
++export function pickRarity(odds: Odds, u: number): Rarity {
++  let acc = 0;
++  const tot = RARITIES.reduce((s, r) => s + odds[r], 0);
++  for (const r of RARITIES) { acc += odds[r] / tot; if (u < acc) return r; }
++  return 'L';
++}
++
++/** the odds version of a crate: data.json's odds version, then a hash of its draw table and its live pool. It changes
++ *  whenever either does; a gem crate's first purchase under a new version needs "I've read the odds" again. */
++const VERSIONS = new WeakMap<Live, Map<CrateId, string>>();
++export function oddsVersion(crate: CrateId, live: Live): string {
++  let m = VERSIONS.get(live);
++  if (!m) { m = new Map(); VERSIONS.set(live, m); }
++  let v = m.get(crate);
++  if (!v) {
++    const ch = crateDef(crate), p = poolCards(ch.pool, live);
++    const ids = RARITIES.map((r) => p[r].map((c) => c.id).join(',')).join('|');
++    v = `${D.odds.version}.${hash32(JSON.stringify(ch.draws), ch.newLegend ? 'new' : '', ids).toString(36)}`;
++    m.set(crate, v);
++  }
++  return v;
++}
++
++export interface OddsRow {
++  draws: number;                          // how many draws use this row
++  pct: Odds;                              // each rarity's chance per draw, percent (the published table)
++  perCard: Record<Rarity, number | null>; // each card's chance per draw, percent (null where the rarity can't come or has no live card)
++  cards: Record<Rarity, number>;          // live cards of each rarity in this crate's pool
++  newLegend: boolean;                     // the Legend Crate's last draw: a Legendary you lack, first
++}
++/** the "Odds" tab: one row per draw group, from the live pool (all cards live and none maxed: the published numbers) */
++export function oddsSheet(crate: CrateId, live: Live): OddsRow[] {
++  const ch = crateDef(crate), p = poolCards(ch.pool, live);
++  return ch.draws.map(([n, odds]) => ({
++    draws: n,
++    pct: { ...odds },
++    perCard: Object.fromEntries(RARITIES.map((r) => [r, odds[r] && p[r].length ? odds[r] / p[r].length : null])) as Record<Rarity, number | null>,
++    cards: Object.fromEntries(RARITIES.map((r) => [r, p[r].length])) as Record<Rarity, number>,
++    newLegend: !!ch.newLegend && odds.L === 100,
++  }));
++}
++
++export interface Worth {
++  crate: CrateId; name: string; draws: number;
++  exp: Record<Rarity, number>;            // expected copies by rarity
++  pEpicPlus: number; pLegend: number;     // P(at least one Epic or better), P(at least one Legendary), before pity
++  value: number;                          // gems, at chosen-copy prices
++  price: number | null;                   // a gem crate's price in gems
++  ratio: number | null;                   // value / price (the fair-value rule: 0.95 to 1.05)
++}
++/** the "What it's worth" tab on a fresh book (no card maxed; the simulator's oddsSummary) */
++export function expectedValue(crate: CrateId): Worth {
++  const ch = crateDef(crate);
++  let pNoEpicPlus = 1, pNoLeg = 1, value = 0;
++  const exp = { C: 0, R: 0, E: 0, L: 0 } as Record<Rarity, number>;
++  for (const [n, odds] of ch.draws) {
++    const tot = RARITIES.reduce((s, r) => s + odds[r], 0);
++    for (const r of RARITIES) { const p = odds[r] / tot; exp[r] += n * p; value += n * p * D.directGems[r]; }
++    pNoEpicPlus *= Math.pow(1 - (odds.E + odds.L) / tot, n); pNoLeg *= Math.pow(1 - odds.L / tot, n);
++  }
++  return { crate, name: ch.name, draws: ch.draws.reduce((s, d) => s + d[0], 0), exp, pEpicPlus: 1 - pNoEpicPlus, pLegend: 1 - pNoLeg, value, price: ch.paid ?? null, ratio: ch.paid ? value / ch.paid : null };
++}
++
++export interface CardOdds { card: CardId; rarity: Rarity; perDraw: number[] }   // chance per draw in each draw group (0..1)
++export interface YourOdds {
++  crate: CrateId; version: string;
++  cards: CardOdds[];                      // every card with a chance, in data order
++  parts: Record<Rarity, number>[];        // per draw group: the chance a draw is Spare Parts of each rolled rarity
++  value: number;                          // this player's expected value at chosen-copy prices (Parts at 1 gem each)
++  notes: string[];                        // plain sentences for each rule that applies now
++  pity: { epicIn: number; legendIn: number; next: Rarity | null };   // crates of 3+ draws until the guarantee
++}
++const NAMES: Record<Rarity, string> = { C: 'Common', R: 'Rare', E: 'Epic', L: 'Legendary' };
++/** the "Your odds" tab: the exact chance of each card per draw for this player now. Roll-down only: a rarity with
++ *  nothing open becomes the next rarity down that has something; nothing at or below gives Spare Parts. (The first
++ *  draw of a crate of 3 or more draws is an Epic or a Legendary when a pity counter is due: see `pity`.) */
++export function yourOdds(crate: CrateId, s: HouseSave, live: Live): YourOdds {
++  const ch = crateDef(crate), base = poolCards(ch.pool, live);
++  const open = openPool(s, ch.pool, live);
++  const per = new Map<CardId, number[]>(), parts: Record<Rarity, number>[] = [];
++  let value = 0;
++  ch.draws.forEach(([n, odds], gi) => {
++    const tot = RARITIES.reduce((a, r) => a + odds[r], 0), pr = { C: 0, R: 0, E: 0, L: 0 } as Record<Rarity, number>;
++    for (const r of RARITIES) {
++      const p = odds[r] / tot; if (!p) continue;
++      const rr = rollDown(r).find((x) => open[x].length);
++      if (!rr) { pr[r] += p; value += n * p * D.partsPerDraw[r]; continue; }
++      let list = open[rr];
++      if (ch.newLegend && odds.L === 100 && rr === 'L') { const un = list.filter((c) => held(s, c.id) + pend(s, c.id) === 0); if (un.length) list = un; }
++      for (const c of list) {
++        const a = per.get(c.id) ?? new Array(ch.draws.length).fill(0);
++        a[gi] += p / list.length; per.set(c.id, a);
++        value += n * (p / list.length) * D.directGems[c.r];
++      }
++    }
++    parts.push(pr);
++  });
++  const notes: string[] = [];
++  for (const r of RARITIES) {
++    if (!base[r].length || ch.draws.every(([, o]) => !o[r])) continue;
++    if (!open[r].length) {
++      const to = rollDown(r).slice(1).find((x) => open[x].length);
++      notes.push(to ? `All your ${NAMES[r]}s are maxed: this crate's ${NAMES[r]} draws are ${NAMES[to]}s.` : `Nothing at or below ${NAMES[r]} is left for you: those draws are Spare Parts (${D.partsPerDraw[r]} each).`);
++    }
++  }
++  const pity = pityView(s, ch.draws.reduce((a, d) => a + d[0], 0));
++  if (pity.next) notes.push(`This crate's first draw is a ${NAMES[pity.next]} (the pity counter is due).`);
++  const cards = [...per.entries()].map(([card, perDraw]) => ({ card, rarity: cardDef(card)!.r, perDraw }));
++  return { crate, version: oddsVersion(crate, live), cards, parts, value, notes, pity };
++}
++
++/** crates of 3 or more draws until each guarantee (0: the next such crate's first draw is guaranteed) */
++export function pityView(s: HouseSave, draws: number): YourOdds['pity'] {
++  const epicIn = Math.max(0, D.pity.E - s.pity.E), legendIn = Math.max(0, D.pity.L - s.pity.L);
++  const counts = draws >= D.pity.minDraws;
++  return { epicIn, legendIn, next: counts && legendIn === 0 ? 'L' : counts && epicIn === 0 ? 'E' : null };
++}
++
++/** the printed per-card percentages of section 6.3: Common and Rare to 2 places, Epic and Legendary to 3 */
++export const pctText = (r: Rarity, v: number | null) => (v == null ? '-' : v.toFixed(r === 'C' || r === 'R' ? 2 : 3) + '%');
+diff --git a/top-speed-ultra/src/game/house/policy.ts b/top-speed-ultra/src/game/house/policy.ts
+new file mode 100644
+index 000000000..1798ca153
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/policy.ts
+@@ -0,0 +1,87 @@
++// Who may do what, where (PROJECT_OC_HOUSE.md sections 10.2 to 10.4): the age bands, the storefront table
++// (regions.json) and the spending guardrails. Fails closed: an unknown age counts as under 13 for buying and as under 18
++// for chance and paid time; an unknown storefront, or a feature this file does not know, allows nothing paid.
++// These are the table's answers; HouseBook.allowed() also asks what has shipped (nothing paid in slice 1).
++import regions from './regions.json';
++import { D } from './config';
++import type { AgeBand } from './types';
++
++export type Feature =
++  | 'house' | 'freeCrates'        // the house, free crates, cards, the Counter, the Workbench: everyone, everywhere
++  | 'spendEarned'                  // chosen copies with earned gems
++  | 'spendBought'                  // chosen copies with bought gems (13+)
++  | 'gemPacks'                     // buying gems (13+; 13 to 17 with a parent's yes)
++  | 'gemCrates'                    // the Gold Key and Showroom crates (18+, where on, not hidden)
++  | 'paidTime';                    // open now, finish now, the early slot and crew (18+, where on)
++export const FEATURES: Feature[] = ['house', 'freeCrates', 'spendEarned', 'spendBought', 'gemPacks', 'gemCrates', 'paidTime'];
++export const PAID: Feature[] = ['spendBought', 'gemPacks', 'gemCrates', 'paidTime'];
++
++export interface Row { packs: boolean; crates: boolean; time: boolean; chosen: 'all' | 'earned' | 'off'; minorGemsOff?: boolean; why: string }
++interface Regions { version: string; rows: Record<string, Row>; groups: Record<string, string[]> }
++export const REGIONS = regions as unknown as Regions;
++
++/** the storefront's row: its own, else its group's, else 'unknown'; no storefront (null, the web build) is 'web' */
++export function rowFor(storefront: string | null | undefined): { key: string; row: Row } {
++  if (storefront == null || storefront === '') return { key: 'web', row: REGIONS.rows.web };
++  const code = String(storefront).toUpperCase();
++  if (!/^[A-Z]{3}$/.test(code)) return { key: 'unknown', row: REGIONS.rows.unknown };
++  if (code !== 'EU' && code !== 'WEB' && code !== 'UNKNOWN' && REGIONS.rows[code]) return { key: code, row: REGIONS.rows[code] };
++  for (const [g, members] of Object.entries(REGIONS.groups)) if (members.includes(code)) return { key: g, row: REGIONS.rows[g] };
++  return { key: 'unknown', row: REGIONS.rows.unknown };
++}
++
++/** the stored age answer as a band: today's 'ok' (13 or over, asked before the bands) is 'teen' until asked again */
++export function ageBandOf(stored: unknown): AgeBand {
++  return stored === 'ok' ? 'teen' : stored === 'teen' || stored === 'adult' || stored === 'under13' ? stored : 'unknown';
++}
++
++export interface PolicyCtx { age: AgeBand; storefront: string | null | undefined; hideCrates?: boolean; parentYes?: boolean }
++/** the table's answer for a feature (section 10.2 x section 10.4) */
++export function allowed(feature: Feature, ctx: PolicyCtx): boolean {
++  const { row } = rowFor(ctx.storefront);
++  const adult = ctx.age === 'adult', teen = ctx.age === 'teen';
++  switch (feature) {
++    case 'house': case 'freeCrates': return true;
++    case 'spendEarned': return row.chosen !== 'off';
++    case 'spendBought': return row.chosen === 'all' && (adult || teen);
++    case 'gemPacks': return row.packs && (adult || (teen && !!ctx.parentYes && !row.minorGemsOff));
++    case 'gemCrates': return row.crates && adult && !ctx.hideCrates;
++    case 'paidTime': return row.time && adult;
++    default: return false;
++  }
++}
++
++// ------------------------------------------------------------------------------------------------ spending guardrails
++// (slice 6 sells packs; these are the rules it calls. Defaults: section 18 Q1.)
++export interface CapPrefs { capCents?: number; raise?: { cents: number; at: number } }
++export interface Purchase { at: number; cents: number }
++const H = 3600000, G = D.guardrails;
++
++/** the spending cap now, in cents per 30 days: adults $50 (raised up to $200 only after a 72 h wait; a cut is at
++ *  once); teens $10 by default, $20 at most (the parent's setting); under 13 and unknown 0 */
++export function capFor(age: AgeBand, prefs: CapPrefs, now: number): number {
++  if (age === 'teen') return Math.max(0, Math.min(G.teenMaxCents, prefs.capCents ?? G.teenCapCents));
++  if (age !== 'adult') return 0;
++  let cap = Math.max(0, Math.min(G.adultMaxCents, prefs.capCents ?? G.adultCapCents));
++  if (prefs.raise && now - prefs.raise.at >= G.raiseWaitHours * H) cap = Math.max(cap, Math.min(G.adultMaxCents, prefs.raise.cents));
++  return cap;
++}
++/** a new cap asked for: a cut lands at once (and drops a pending raise); a raise waits 72 h (adults) */
++export function setCap(age: AgeBand, prefs: CapPrefs, cents: number, now: number): CapPrefs {
++  const cur = capFor(age, prefs, now);
++  if (age === 'teen') return { capCents: Math.max(0, Math.min(G.teenMaxCents, cents)) };
++  if (age !== 'adult') return { capCents: 0 };
++  if (cents <= cur) return { capCents: Math.max(0, cents) };
++  return { capCents: cur, raise: { cents: Math.min(G.adultMaxCents, cents), at: now } };
++}
++/** cents spent in the last 30 days */
++export const spent30 = (purchases: Purchase[], now: number) => purchases.filter((p) => now - p.at < G.capWindowDays * 24 * H && p.at <= now).reduce((a, p) => a + p.cents, 0);
++/** after 3 purchases in 24 hours, the pause sheet shows the 30-day total before the next (one tap to continue) */
++export const pauseDue = (purchases: Purchase[], now: number) => purchases.filter((p) => now - p.at < G.pauseWindowHours * H && p.at <= now).length >= G.pauseAfter;
++/** why a pack can't be bought now, or null: the storefront and age table, then the cap */
++export function whyNotPack(ctx: PolicyCtx & { prefs: CapPrefs; purchases: Purchase[]; cents: number; now: number }): string | null {
++  if (!allowed('gemPacks', ctx)) return ctx.age === 'teen' && !ctx.parentYes ? "Gems need a parent's yes" : 'Gems are not sold here';
++  const cap = capFor(ctx.age, ctx.prefs, ctx.now), spent = spent30(ctx.purchases, ctx.now);
++  if (spent + ctx.cents > cap) return `Over your limit: $${(spent / 100).toFixed(2)} of $${(cap / 100).toFixed(2)} spent in 30 days`;
++  return null;
++}
+diff --git a/top-speed-ultra/src/game/house/regions.json b/top-speed-ultra/src/game/house/regions.json
+new file mode 100644
+index 000000000..10a81b562
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/regions.json
+@@ -0,0 +1,19 @@
++{
++ "version": "2026-12-16",
++ "source": "PROJECT_OC_HOUSE.md section 10.4 (sources and dates in section 11). StoreKit Storefront.current.countryCode (ISO 3166-1 alpha-3), re-read on Storefront.updates; App Store Connect's per-country IAP availability is the second lock. A storefront not listed here, or not a three-letter code, fails closed (the 'unknown' row); no storefront (the web build) is the 'web' row. A storefront's own row wins over its group's (Belgium is in the EU group and has its own row).",
++ "fields": "packs: gem packs on sale; crates: gem crates (18+); time: paid time (18+: open now, finish now, the early slot and crew); chosen: chosen copies with gems ('all' earned and bought, 'earned' earned gems only, 'off' none); minorGemsOff: no gem packs under 18 even where packs are on (the EU's switch)",
++ "rows": {
++  "USA": { "packs": true, "crates": true, "time": true, "chosen": "all", "why": "the launch market; FTC Genshin terms met (section 11)" },
++  "GBR": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "Ukie's updated principles due late Jan 2027; owner call (section 18)" },
++  "EU": { "packs": false, "crates": false, "time": false, "chosen": "earned", "minorGemsOff": true, "why": "the Digital Fairness Act proposal; the CPC action on virtual currencies" },
++  "BEL": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "paid loot boxes treated as gambling (Gaming Commission, 2018)" },
++  "BRA": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "ECA Digital (Law 15.211/2025) and Decree 12.880/2026; free, play-earned crates stay on (section 18 Q12, counsel to confirm)" },
++  "JPN": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "kompu gacha (Premiums Act, CAA 2012)" },
++  "KOR": { "packs": false, "crates": false, "time": false, "chosen": "off", "why": "not opened until reviewed (probability-item rules, a local agent)" },
++  "unknown": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "fail closed until reviewed (Australia, Canada, New Zealand and every other storefront)" },
++  "web": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "the web build sells no gems: gems only through Apple" }
++ },
++ "groups": {
++  "EU": ["AUT", "BEL", "BGR", "HRV", "CYP", "CZE", "DNK", "EST", "FIN", "FRA", "DEU", "GRC", "HUN", "IRL", "ITA", "LVA", "LTU", "LUX", "MLT", "NLD", "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE", "ISL", "LIE", "NOR"]
++ }
++}
+diff --git a/top-speed-ultra/src/game/house/rng.ts b/top-speed-ultra/src/game/house/rng.ts
+new file mode 100644
+index 000000000..eab815d97
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/rng.ts
+@@ -0,0 +1,38 @@
++// The house's seeded generator and string hash. `rng` is the simulator's generator (tests/house-sim.mjs `rng`, a
++// mulberry32), so a reviewer can replay any stream in either; tests/house.mjs rng.same checks the two agree.
++// A crate's contents are rolled from rng(hash32(save seed, crate uid)): the same save and serial give the same crate.
++
++/** mulberry32: a 32-bit seed to a function giving uniform numbers in [0, 1) */
++export function rng(seed: number): () => number {
++  let a = seed >>> 0;
++  return () => {
++    a = (a + 0x6d2b79f5) >>> 0;
++    let t = a;
++    t = Math.imul(t ^ (t >>> 15), t | 1);
++    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
++    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
++  };
++}
++
++/** FNV-1a over the parts (as text, with a separator), to an unsigned 32-bit number (the same FNV-1a progress.ts uses for
++ *  its daily goals) */
++export function hash32(...parts: (string | number)[]): number {
++  const s = parts.join('\u0001');
++  let h = 2166136261;
++  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
++  return h >>> 0;
++}
++
++/** the generator for one crate's contents */
++export const crateRng = (seed: number, uid: number) => rng(hash32('crate', seed, uid));
++
++/** a new save's seed: random where the platform has a generator, never 0 */
++export function randomSeed(): number {
++  try {
++    const a = new Uint32Array(1);
++    globalThis.crypto.getRandomValues(a);
++    return a[0] || 1;
++  } catch {
++    return (Math.floor(Math.random() * 4294967295) >>> 0) || 1;
++  }
++}
+diff --git a/top-speed-ultra/src/game/house/save.ts b/top-speed-ultra/src/game/house/save.ts
+new file mode 100644
+index 000000000..1580150a8
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/save.ts
+@@ -0,0 +1,131 @@
++// The house's saves (PROJECT_OC_HOUSE.md section 13.2): localStorage 'tsu.house' v1 and 'tsu.gems' v1. Loading checks
++// every field (a hand-edited or damaged save never throws and never grows a crate), rebuilds the sealed-copy counts from
++// the crates themselves, and migrates by version through a table, as progress.ts does. A save from a newer version
++// loads read-only: an older build never overwrites it. Style and every gate are derived, never stored.
++import { CRATE_IDS, D, cardDef } from './config';
++import { countPending } from './crates';
++import { freshGems } from './gems';
++import { RARITIES, type Rarity, type CrateId, type CrateSrc, type Draw, type GemLedgerEntry, type GemSave, type HeldCrate, type HouseSave, type RoomId, type StorageLike, type WeekState } from './types';
++
++export const HOUSE_KEY = 'tsu.house';
++export const GEMS_KEY = 'tsu.gems';
++export const HOUSE_VERSION = 1;
++export const GEMS_VERSION = 1;
++
++const num = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
++const nat = (v: unknown, d = 0) => Math.max(0, Math.floor(num(v, d)));
++const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
++const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
++const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
++const SRCS: CrateSrc[] = ['mara', 'drive', 'heat', 'venue', 'rung', 'weekly', 'livedin', 'season', 'welcome', 'gems'];
++
++export function freshHouse(seed: number, now: number, seasonId: number): HouseSave {
++  return {
++    v: 1, seed: seed >>> 0 || 1, keyAt: null, hl: 1,
++    rooms: Object.fromEntries(D.rooms.map((r) => [r.id, 1])) as Record<RoomId, 1 | 2 | 3>,
++    crews: [{ job: null, startedAt: 0, until: 0 }], earlySlot: false, earlyCrew: false,
++    slots: [], porch: [], mailbox: [], bought: [], serial: 0,
++    drive: { idx: 0, milesSeen: 0, pending: 0 }, maraBox: { held: 0, anchor: now }, pity: { E: 0, L: 0 },
++    cards: {}, pending: {}, parts: 0, placed: {}, weeks: {},
++    season: { id: seasonId, rpAtStart: 0, tier: 0 }, counter: { bought: [] }, heatDay: '', collections: [],
++    friends: Object.fromEntries(D.friends.map((f) => [f.id, { pts: 0, lvl: 1 as const, last: '' }])),
++    plaques: [], seenOdds: {}, migrated: { homes: 'no', welcome: false },
++    rungs: { lot57: 0, stoppage: 0 }, heat4: false,
++  };
++}
++
++function draw(v: unknown): Draw | null {
++  const o = obj(v);
++  if (typeof o.card === 'string') return cardDef(o.card) ? { card: o.card } : null;
++  if (typeof o.parts === 'string' && (RARITIES as readonly string[]).includes(o.parts)) return { parts: o.parts as Rarity };
++  return null;
++}
++function crate(v: unknown): HeldCrate | null {
++  const o = obj(v);
++  if (!CRATE_IDS.includes(o.crate as CrateId)) return null;
++  const contents = Array.isArray(o.contents) ? o.contents.map(draw) : [];
++  if (contents.some((d) => d === null)) return null;                     // a card that no longer exists: drop the crate rather than guess
++  const state = o.state === 'unlocking' || o.state === 'ready' ? o.state : 'sealed';
++  return { uid: nat(o.uid), crate: o.crate as CrateId, earnedAt: num(o.earnedAt), src: SRCS.includes(o.src as CrateSrc) ? (o.src as CrateSrc) : 'drive', oddsVersion: str(o.oddsVersion), contents: contents as Draw[], state, until: num(o.until) };
++}
++const crates = (v: unknown) => (Array.isArray(v) ? v.map(crate).filter((c): c is HeldCrate => !!c) : []);
++
++/** a saved house (v1) into this version's shape, every field checked */
++function sanitizeHouse(r: Record<string, unknown>, now: number, seasonId: number): HouseSave {
++  const s = freshHouse(nat(r.seed, 1), now, seasonId);
++  s.keyAt = typeof r.keyAt === 'number' && isFinite(r.keyAt) ? r.keyAt : null;
++  s.hl = Math.max(1, Math.min(10, nat(r.hl, 1)));
++  const rooms = obj(r.rooms);
++  for (const rm of D.rooms) { const t = nat(rooms[rm.id], 1); s.rooms[rm.id] = (t >= 1 && t <= 3 ? t : 1) as 1 | 2 | 3; }
++  if (Array.isArray(r.crews) && r.crews.length) s.crews = r.crews.slice(0, 2).map((c) => {
++    const o = obj(c), j = obj(o.job);
++    const job = j.kind === 'hl' ? { kind: 'hl' as const } : j.kind === 'room' && D.rooms.some((x) => x.id === j.room) && (j.tier === 2 || j.tier === 3) ? { kind: 'room' as const, room: j.room as RoomId, tier: j.tier as 2 | 3 } : null;
++    return { job, startedAt: num(o.startedAt), until: num(o.until) };
++  });
++  s.earlySlot = r.earlySlot === true; s.earlyCrew = r.earlyCrew === true;
++  s.slots = crates(r.slots); s.porch = crates(r.porch); s.mailbox = crates(r.mailbox); s.bought = crates(r.bought);
++  s.serial = Math.max(nat(r.serial), ...[...s.slots, ...s.porch, ...s.mailbox, ...s.bought].map((c) => c.uid));
++  const d = obj(r.drive); s.drive = { idx: nat(d.idx), milesSeen: Math.max(0, num(d.milesSeen)), pending: Math.max(0, num(d.pending)) };
++  const m = obj(r.maraBox); s.maraBox = { held: Math.min(D.maraBox.max, nat(m.held)), anchor: num(m.anchor, now) };
++  const p = obj(r.pity); s.pity = { E: nat(p.E), L: nat(p.L) };
++  for (const [id, v] of Object.entries(obj(r.cards))) {
++    const c = cardDef(id), o = obj(v);
++    if (!c) continue;
++    const copies = Math.min(1 + D.levelCopies[c.r].reduce((a, b) => a + b, 0), nat(o.copies));
++    if (!copies) continue;
++    const lvl = Math.max(1, Math.min(5, nat(o.lvl, 1))) as 1 | 2 | 3 | 4 | 5;
++    s.cards[id] = { copies, lvl, firstAt: num(o.firstAt) };
++  }
++  s.pending = countPending(s);
++  s.parts = nat(r.parts);
++  for (const [k, v] of Object.entries(obj(r.placed))) if (typeof v === 'string' && cardDef(v)) s.placed[k] = v;
++  for (const [k, v] of Object.entries(obj(r.weeks))) {
++    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
++    const o = obj(v), w: WeekState = { goals: nat(o.goals), weekly: o.weekly === true, lived: o.lived === true, chrome: o.chrome === true };
++    s.weeks[k] = w;
++  }
++  const se = obj(r.season); s.season = { id: Math.floor(num(se.id, seasonId)), rpAtStart: Math.max(0, num(se.rpAtStart)), tier: Math.min(D.season.tiers, nat(se.tier)) };
++  s.counter = { bought: strs(obj(r.counter).bought).slice(-D.counter.keep) };
++  s.heatDay = str(r.heatDay);
++  s.collections = strs(r.collections).filter((c) => D.collections.some((x) => x.id === c));
++  for (const [k, v] of Object.entries(obj(r.friends))) if (s.friends[k]) { const o = obj(v); s.friends[k] = { pts: nat(o.pts), lvl: Math.max(1, Math.min(5, nat(o.lvl, 1))) as 1 | 2 | 3 | 4 | 5, last: str(o.last) }; }
++  s.plaques = [...new Set(strs(r.plaques).filter((x) => D.plaques.includes(x)))];
++  for (const [k, v] of Object.entries(obj(r.seenOdds))) if (CRATE_IDS.includes(k as CrateId) && typeof v === 'string') s.seenOdds[k as CrateId] = v;
++  const mg = obj(r.migrated); s.migrated = { homes: mg.homes === 'pending' || mg.homes === 'done' ? mg.homes : 'no', welcome: mg.welcome === true };
++  const rg = obj(r.rungs); s.rungs = { lot57: Math.min(3, nat(rg.lot57)) as 0 | 1 | 2 | 3, stoppage: Math.min(3, nat(rg.stoppage)) as 0 | 1 | 2 | 3 };
++  s.heat4 = r.heat4 === true;
++  return s;
++}
++
++/** migrations from older versions, one version at a time (v1 is the first: none yet; a v2 adds `1: (r) => ...`) */
++const HOUSE_MIGRATIONS: Record<number, (r: Record<string, unknown>) => Record<string, unknown>> = {};
++
++export interface Loaded<T> { s: T; readonly: boolean; existed: boolean }
++/** the house save, or a fresh one; a newer version than this build's loads read-only */
++export function loadHouse(store: StorageLike | null, now: number, seasonId: number, seed: () => number): Loaded<HouseSave> {
++  let raw: unknown = null;
++  try { const t = store?.getItem(HOUSE_KEY); raw = t ? JSON.parse(t) : null; } catch { raw = null; }
++  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { s: freshHouse(seed(), now, seasonId), readonly: false, existed: false };
++  let r = raw as Record<string, unknown>, v = nat(r.v, 1);
++  const readonly = v > HOUSE_VERSION;
++  while (!readonly && v < HOUSE_VERSION && HOUSE_MIGRATIONS[v]) { r = HOUSE_MIGRATIONS[v](r); v++; }
++  return { s: sanitizeHouse(r, now, seasonId), readonly, existed: true };
++}
++export function saveHouse(store: StorageLike | null, s: HouseSave) { try { store?.setItem(HOUSE_KEY, JSON.stringify(s)); } catch { /* a convenience: the next save retries */ } }
++
++const GEM_MIGRATIONS: Record<number, (r: Record<string, unknown>) => Record<string, unknown>> = {};
++export function loadGems(store: StorageLike | null): Loaded<GemSave> {
++  let raw: unknown = null;
++  try { const t = store?.getItem(GEMS_KEY); raw = t ? JSON.parse(t) : null; } catch { raw = null; }
++  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { s: freshGems(), readonly: false, existed: false };
++  let r = raw as Record<string, unknown>, v = nat(r.v, 1);
++  const readonly = v > GEMS_VERSION;
++  while (!readonly && v < GEMS_VERSION && GEM_MIGRATIONS[v]) { r = GEM_MIGRATIONS[v](r); v++; }
++  const g = freshGems();
++  g.earned = nat(r.earned); g.boughtMirror = nat(r.boughtMirror); g.test = nat(r.test);
++  g.ledger = (Array.isArray(r.ledger) ? r.ledger : []).map(obj).filter((e) => typeof e.at === 'number' && typeof e.delta === 'number' && (e.bucket === 'earned' || e.bucket === 'bought' || e.bucket === 'test'))
++    .map((e) => ({ at: e.at as number, delta: e.delta as number, bucket: e.bucket as GemLedgerEntry['bucket'], src: str(e.src), ...(typeof e.ref === 'string' ? { ref: e.ref } : {}) }))
++    .slice(-D.guardrails.ledgerMax);
++  return { s: g, readonly, existed: true };
++}
++export function saveGems(store: StorageLike | null, g: GemSave) { try { store?.setItem(GEMS_KEY, JSON.stringify(g)); } catch { /* a convenience */ } }
+diff --git a/top-speed-ultra/src/game/house/types.ts b/top-speed-ultra/src/game/house/types.ts
+new file mode 100644
+index 000000000..a6255ecb2
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/types.ts
+@@ -0,0 +1,156 @@
++// The house's types (PROJECT_OC_HOUSE.md section 13.2): the two saves, the crate a player holds, a draw, the events.
++// Types only: nothing here runs.
++
++export type Rarity = 'C' | 'R' | 'E' | 'L';
++export const RARITIES: readonly Rarity[] = ['C', 'R', 'E', 'L'];
++export type CrateId = 'mara' | 'road' | 'chrome' | 'heat' | 'boulevard' | 'weekly' | 'legend' | 'goldkey' | 'showroom';
++export type RoomId = 'studio' | 'trophy' | 'workshop' | 'lounge' | 'kitchen' | 'roof' | 'garage' | 'showroom';
++export type CardId = string;
++export type Family = 'decor' | 'outfit' | 'poster' | 'emote' | 'frame';
++export type VenueId = 'lot57' | 'stoppage';
++export type AgeBand = 'unknown' | 'under13' | 'teen' | 'adult';
++
++/** one draw of a crate: a card copy, or Spare Parts when nothing is left at or below the rolled rarity. There is no cash,
++ *  XP, miles or Road Points field, by design (tests/house.mjs crate.noCash) */
++export type Draw = { card: CardId } | { parts: Rarity };
++
++export type CrateSrc = 'mara' | 'drive' | 'heat' | 'venue' | 'rung' | 'weekly' | 'livedin' | 'season' | 'welcome' | 'gems';
++export interface HeldCrate {
++  uid: number;                                         // the crate serial (seeds its contents)
++  crate: CrateId; earnedAt: number;
++  src: CrateSrc;
++  oddsVersion: string;
++  contents: Draw[];                                    // sealed when earned
++  state: 'sealed' | 'unlocking' | 'ready'; until: number;
++}
++
++export type BuildJob = { kind: 'hl' } | { kind: 'room'; room: RoomId; tier: 2 | 3 };
++export interface Crew { job: BuildJob | null; startedAt: number; until: number }
++export interface CardState { copies: number; lvl: 0 | 1 | 2 | 3 | 4 | 5; firstAt: number }
++export interface WeekState { goals: number; weekly: boolean; lived: boolean; chrome: boolean }
++
++export interface HouseSave {                           // localStorage 'tsu.house'
++  v: 1;
++  seed: number;                                        // random at creation; a crate's contents: rng(hash(seed, uid))
++  keyAt: number | null;
++  hl: number;                                          // 1..10
++  rooms: Record<RoomId, 1 | 2 | 3>;
++  crews: Crew[];
++  earlySlot: boolean; earlyCrew: boolean;              // gem buys (18+), kept as history; never set in slice 1
++  slots: HeldCrate[]; porch: HeldCrate[]; mailbox: HeldCrate[]; bought: HeldCrate[];   // bought: sealed until Open
++  serial: number;                                      // the last crate uid
++  drive: { idx: number; milesSeen: number; pending: number };   // the cycle; active miles already counted
++  maraBox: { held: number; anchor: number };
++  pity: { E: number; L: number };
++  cards: Record<CardId, CardState>;
++  pending: Record<CardId, number>;                     // copies sealed in held crates (for the pool rule)
++  parts: number;
++  placed: Record<string, CardId>;                      // decor spot id -> card id
++  weeks: Record<string, WeekState>;                    // by weekKey (the Monday's local day)
++  season: { id: number; rpAtStart: number; tier: number };
++  counter: { bought: string[] };                       // 'C:2027-01-04', 'E:w2027-01-04', ... (last 30)
++  heatDay: string;                                     // the local day a Heat Crate was last earned
++  collections: string[];                               // found (gems paid once)
++  friends: Record<string, { pts: number; lvl: 1 | 2 | 3 | 4 | 5; last: string }>;
++  plaques: string[];                                   // 'first-tenant' | 'landmark' | 'masterwork'
++  seenOdds: Partial<Record<CrateId, string>>;          // the odds version acknowledged
++  migrated: { homes: 'no' | 'pending' | 'done'; welcome: boolean };
++  // Gate inputs the house cannot derive on its own (progress.ts keeps them; hooks.ts copies them in): the venue
++  // passport rungs reached, and whether a Pursuit run has reached Heat 4. Added to section 13.2's list because gates(n)
++  // takes no arguments.
++  rungs: Record<VenueId, 0 | 1 | 2 | 3>;
++  heat4: boolean;
++}
++
++export interface GemLedgerEntry { at: number; delta: number; bucket: 'earned' | 'bought' | 'test'; src: string; ref?: string }
++export interface GemSave {                             // localStorage 'tsu.gems'
++  v: 1;
++  earned: number;                                      // the earned bucket (device)
++  boughtMirror: number;                                // the server's bought bucket, as last synced (slice 6); 0 before
++  test: number;                                        // StoreKit test-configuration gems; wiped at live
++  ledger: GemLedgerEntry[];                            // last 500
++}
++
++/** what the house tells the game (toasts, the HUD line, later the house's screens) */
++export type HouseEvent =
++  | { type: 'key'; at: number }
++  | { type: 'crate'; uid: number; crate: CrateId; src: CrateSrc; where: 'slot' | 'porch' | 'mailbox' | 'bought' }
++  | { type: 'benchFull'; text: string }                       // the drive cycle waits for room
++  | { type: 'ready'; uid: number; crate: CrateId }
++  | { type: 'opened'; uid: number; crate: CrateId; draws: Draw[] }
++  | { type: 'maraBox'; draws: Draw[] }
++  | { type: 'card'; card: CardId; lvl: number; found: boolean }
++  | { type: 'collection'; col: string }
++  | { type: 'gems'; delta: number; src: string; balance: number }
++  | { type: 'level'; hl: number }
++  | { type: 'room'; room: RoomId; tier: 2 | 3 }
++  | { type: 'build'; job: BuildJob; until: number }
++  | { type: 'lived'; week: string; by: 'weekly' | 'goals' }
++  | { type: 'season'; id: number; tier: number }
++  | { type: 'plaque'; id: string }
++  | { type: 'refund'; amount: number; why: string };
++
++/** a cash wallet, the same shape progress.ts's Wallet has (the profile's credits) */
++export interface Wallet { cash(): number; add(n: number): void }
++export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void }
++
++// ------------------------------------------------------------------------------------------------ data.json's shape
++export type Odds = Record<Rarity, number>;             // percent, summing to 100
++export interface CrateDef { name: string; mins: number; pool: 'all' | 'boulevard'; draws: [number, Odds][]; newLegend?: boolean; paid?: number }
++export interface CardDef { id: CardId; name: string; col: string; fam: Family; r: Rarity; art: 'ready' | 'build'; feature?: string }
++export interface LevelDef {
++  hl: number; name: string; opens: string;
++  cash?: number; mins?: number; style?: number; miles?: number;
++  rungs?: Partial<Record<VenueId, number>>; anyRegular?: boolean; heat4?: boolean; lived?: number; allDecor?: boolean; allRoomsT3?: boolean;
++}
++export interface RoomDef { id: RoomId; name: string; open: number; t2: { cash: number; mins: number }; t3: { cash: number; mins: number }; decor: number[] }
++export interface CounterDef { copies: number; cash: number; weekly?: boolean }
++export interface HouseData {
++  v: number;
++  odds: { version: number; date: string };
++  assumptions: { cashPerMile: Record<'low' | 'mid' | 'high', number> };
++  progress: {
++    goals: { drive: [number, number][]; fast: [number, number][]; venue: number[]; allThree: number; streakPerDay: number; streakMax: number };
++    weekly: { kind: string; target: number; cash: number; rp: number }[];
++    marketer: { perMinute: number; perDay: number }; vvMembership: number; roadPointsPerMile: number;
++    venuePoints: { perMinute: number; perDay: number }; goalPoints: number;
++  };
++  key: { miles: number };
++  livedInGoals: number;
++  freeGems: { allThree: number; weekly: number; seasonEvery3Tiers: number; houseLevel: number; rung: number[]; collectionFound: number; housewarming: number };
++  gems: { speedPerHour: number; slot5: number; crew2: number; legendDirectPerDay: number };
++  directGems: Record<Rarity, number>;
++  packs: { id: string; cents: number; gems: number }[];
++  families: Record<Family, { live: boolean; when: string }>;
++  collections: { id: string; name: string }[];
++  perCollection: [Family, Rarity][];
++  cards: CardDef[];
++  levelCopies: Record<Rarity, number[]>;
++  partsPerDraw: Record<Rarity, number>;
++  levelCash: Record<Rarity, number[]>;
++  styleBase: Record<Rarity, number>;
++  boulevardFamilies: Family[];
++  counter: Record<Rarity, CounterDef> & { keep: number };
++  crates: Record<CrateId, CrateDef>;
++  pity: { L: number; E: number; minDraws: number };
++  driveCycle: string;
++  driveCycleCrates: Record<string, CrateId>;
++  milesPerDriveCrate: number;
++  porch: number;
++  maraBox: { everyMin: number; max: number };
++  slotsAt: [number, number][];
++  heatCrate: { minHeat: number; perDay: number };
++  season: { days: number; rpPerTier: number; tiers: number; gemsEvery: number; chromeAt: number[]; legendAt: number[]; cardsAt: number[]; epoch: string; cards: CardId[] };
++  levels: LevelDef[];
++  crew2At: number;
++  rooms: RoomDef[];
++  venue: { regularMin: number; legendMin: number };
++  migration: { orangewood: string; refund: number; plaque: string; welcomeMiles: number; welcomeCrate: CrateId };
++  friends: { id: string; name: string }[];
++  plaques: string[];
++  guardrails: {
++    adultCapCents: number; adultMaxCents: number; raiseWaitHours: number; capWindowDays: number;
++    teenCapCents: number; teenMaxCents: number; pauseAfter: number; pauseWindowHours: number; returnHours: number; ledgerMax: number;
++  };
++  shipped: { gemPacks: boolean; gemCrates: boolean; paidTime: boolean; boughtGems: boolean };
++}
+diff --git a/top-speed-ultra/src/game/profile.ts b/top-speed-ultra/src/game/profile.ts
+index cdbd8bda3..c8503ee27 100644
+--- a/top-speed-ultra/src/game/profile.ts
++++ b/top-speed-ultra/src/game/profile.ts
+@@ -30,6 +30,10 @@ export interface Profile {
+   story: { done: string[]; read: string[] };   // story.ts: jobs done and messages read
+   achievements: string[];
+   created: number;
++  // the house (src/game/house/hooks.ts): Orangewood refunded to a past buyer (written with the credits, so it pays once),
++  // or given with the key to everyone else. Either way Orangewood is the house now and is not sold.
++  orangewoodRefund?: boolean;
++  orangewoodGranted?: boolean;
+ }
+ 
+ export const AVATARS = [
+@@ -198,6 +202,7 @@ export class ProfileBook {
+   sellHome(id: string): string | null {
+     const h = homeById(id), p = this.p;
+     if (!h || !p.homes.includes(id)) return 'Not yours';
++    if (id === 'orangewood' && (p.orangewoodRefund || p.orangewoodGranted)) return 'Orangewood is your house now: it is not sold';
+     const left = p.homes.filter((x) => x !== id);
+     p.homes = left; p.credits += Math.round(h.price * 0.6);
+     if (p.home === id) p.home = left[0] ?? '';
+diff --git a/top-speed-ultra/src/game/progress.ts b/top-speed-ultra/src/game/progress.ts
+index 5c5f0b86f..ac5a71580 100644
+--- a/top-speed-ultra/src/game/progress.ts
++++ b/top-speed-ultra/src/game/progress.ts
+@@ -157,7 +157,8 @@ export type ProgressEvent =
+   | { type: 'ladder'; venue: string; rung: number; label: string }
+   | { type: 'cash'; amount: number; why: string }
+   | { type: 'break' }
+-  | { type: 'member'; venue: string };
++  | { type: 'member'; venue: string }
++  | { type: 'chase'; secs: number; heat: number };          // every Pursuit step (the house's Heat Crate reads it)
+ 
+ export interface Wallet { cash(): number; add(n: number): void }
+ export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void }
+@@ -334,6 +335,7 @@ export class Progress {
+   /** Pursuit's clock, every step of a run you drive yourself (not Auto-drive, the attract drive or an ad-continued run):
+    *  the run's time and its heat. Keeps the longest run that reached Heat 5 toward Founders' Road. */
+   chase(secs: number, heat: number) {
++    this.emit({ type: 'chase', secs, heat });
+     if (!(secs > this.s.hyper.chase) || heat < FOUNDERS.chaseHeat) return;
+     const was = this.s.hyper.chase;
+     this.s.hyper.chase = secs;
+-- 
+2.43.0
+

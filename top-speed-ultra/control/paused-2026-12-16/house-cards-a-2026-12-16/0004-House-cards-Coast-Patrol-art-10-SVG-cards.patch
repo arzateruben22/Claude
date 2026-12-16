@@ -1,0 +1,307 @@
+From af8b36db7423b1ebe50b81d1922565adc7deac8b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 17:03:20 +0000
+Subject: [PATCH 4/6] House cards: Coast Patrol art (10 SVG cards)
+
+Draws the Coast Patrol collection to the shared card spec (navy gradient,
+#06101F outline, red #FF5A68 with #5AB0FF as the second accent): Scanner
+Radio, Cone Stack, Heat Plaque (the HUD's five skewed heat pips, four
+lit), Route Map Board (57 on our own rounded shield, a pursuit string
+between pins), Heat 5 Wall (L, one radial glow; a big 5, five pips and
+three blank bests plates), Driving Gloves clipped to a hanger, Night Run
+Jacket on a dummy bust, the "Heat 5" poster, the Headlight Flash emote
+and the Light Bar frame. No real police insignia or badges. 18.1 KB for
+the ten.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../gfx/house-2026-12-16/cards-a/cards.py     | 182 ++++++++++++++++++
+ .../house/art/coast-patrol/cone-stack.svg     |   1 +
+ .../house/art/coast-patrol/driving-gloves.svg |   1 +
+ .../art/coast-patrol/headlight-flash.svg      |   1 +
+ .../house/art/coast-patrol/heat-5-wall.svg    |   1 +
+ .../game/house/art/coast-patrol/heat-5.svg    |   1 +
+ .../house/art/coast-patrol/heat-plaque.svg    |   1 +
+ .../game/house/art/coast-patrol/light-bar.svg |   1 +
+ .../art/coast-patrol/night-run-jacket.svg     |   1 +
+ .../art/coast-patrol/route-map-board.svg      |   1 +
+ .../house/art/coast-patrol/scanner-radio.svg  |   1 +
+ 11 files changed, 192 insertions(+)
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/cone-stack.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/driving-gloves.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/headlight-flash.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/heat-5-wall.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/heat-5.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/heat-plaque.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/light-bar.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/night-run-jacket.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/route-map-board.svg
+ create mode 100644 top-speed-ultra/src/game/house/art/coast-patrol/scanner-radio.svg
+
+diff --git a/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py b/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py
+index 117adda60..7baf29277 100644
+--- a/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py
++++ b/top-speed-ultra/control/gfx/house-2026-12-16/cards-a/cards.py
+@@ -588,6 +588,188 @@ M60 162v12M66 162v12M72 162v12M78 162v12M56 171l26-8M94 162v12M100 162v12M56 96l
+ <linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#C8F3E6"/><stop offset=".55" stop-color="#5E9AA6"/><stop offset="1" stop-color="#2A5566"/></linearGradient>''')
+ 
+ 
++# ---------------------------------------------------------------- coast-patrol
++# red $A/#C93F4C/#FF8E98; blue #5AB0FF/#3A84CC/#9AD0FF; charcoal #253247/#1B2638/#3A4A66; steel #8C9AAE/#5E6B80/#C3CEDC
++# cone orange #F47A2A/#C85A1A/#FFA25E; leather #B8733E/#8E5428/#D9955C; walnut #7A4A2A/#5A341C/#9A6440; brass #E6B85C/#B88A34
++
++card('coast-patrol', 'scanner-radio', '''
++<path d="M174 94l22-62" stroke-width="7"/><path d="M174 94l22-62" stroke="#8C9AAE" stroke-width="3"/>
++<circle cx="196" cy="31" r="5" fill="#5E6B80"/>
++<path d="M56 174h20v8H56zM164 174h20v8h-20z" fill="#1B2638"/>
++<rect x="44" y="90" width="152" height="88" rx="10" fill="#3A4A66"/>
++<path d="M50 168V100q0-6 6-6h130" fill="none" stroke="#5A6C8C" stroke-width="3"/>
++<path d="M188 98v70q0 4-4 4H52" fill="none" stroke="#253247" stroke-width="4"/>
++<rect x="56" y="102" width="96" height="34" rx="4" fill="#1B2638"/>
++<rect x="61" y="107" width="86" height="24" rx="2" fill="#8FD0FF"/>
++<path d="M68 126v-6M75 126v-9M82 126v-13M89 126v-16" stroke="#1B3A5C" stroke-width="4" stroke-linecap="butt"/>
++<path d="M98 120q5-10 10 0t10 0t10 0t10 0" fill="none" stroke="#1B3A5C" stroke-width="2.5"/>
++<rect x="56" y="144" width="96" height="24" rx="3" fill="#253247"/>
++<path d="M62 156h84" stroke="#0E1626" stroke-width="16" stroke-dasharray="3 4" stroke-linecap="butt"/>
++<circle cx="174" cy="114" r="12" fill="#8C9AAE"/><circle cx="174" cy="114" r="5" fill="#C3CEDC"/>
++<path d="M174 114l6-7" stroke-width="3"/>
++<circle cx="164" cy="152" r="5" fill="$A"/><circle cx="182" cy="152" r="5" fill="#5AB0FF"/>
++<circle cx="162.5" cy="150.5" r="1.6" fill="#FFD3D7" stroke="none"/><circle cx="180.5" cy="150.5" r="1.6" fill="#DDEFFF" stroke="none"/>
++''', shadow=(120, 186, 84, 7))
++
++card('coast-patrol', 'cone-stack', '''
++<use href="#$P-c"/>
++<use href="#$P-c" y="-14"/>
++<use href="#$P-c" y="-28"/>
++<path d="M106 100h28l3.3 12H102.7zM98.5 128h43l3.8 14h-50.6z" transform="translate(0 -28)" fill="#EEF1F5"/>
++<path d="M130 72h4l3.3 12h-5zM139 100h2.5l3.8 14h-4z" fill="#B9C6D6" stroke="none"/>
++''', shadow=(120, 190, 72, 7), defs='''
++<g id="$P-c"><rect x="58" y="178" width="124" height="10" rx="3" fill="#C85A1A"/>
++<path d="M84 180L114 68q6-6 12 0l30 112z" fill="#F47A2A"/>
++<path d="M138 180L123 68q2-2 3 0l30 112z" fill="#C85A1A" stroke="none"/>
++<path d="M90 170L112 86" stroke="#FFA25E" stroke-width="4"/></g>''')
++
++card('coast-patrol', 'heat-plaque', '''
++<path d="M150 160l18 30" stroke-width="7"/><path d="M150 160l18 30" stroke="#5A341C" stroke-width="3"/>
++<rect x="56" y="38" width="128" height="140" rx="10" fill="#7A4A2A"/>
++<path d="M60 170V48q0-6 6-6h108" fill="none" stroke="#9A6440" stroke-width="3"/>
++<path d="M180 46v122q0 6-6 6H64" fill="none" stroke="#5A341C" stroke-width="4"/>
++<rect x="70" y="52" width="100" height="112" rx="4" fill="#E6B85C"/>
++<path d="M74 160V58h92" fill="none" stroke="#F8DC9A" stroke-width="2.5"/>
++<rect x="96" y="64" width="48" height="14" rx="6" fill="$D"/>
++<rect x="99" y="67" width="20" height="8" rx="3" fill="$A" stroke="none"/><rect x="121" y="67" width="20" height="8" rx="3" fill="#5AB0FF" stroke="none"/>
++<path d="M76 120l6-30h12l-6 30zM94 120l6-30h12l-6 30zM112 120l6-30h12l-6 30zM130 120l6-30h12l-6 30z" fill="$A"/>
++<path d="M83 96l-3 14M101 96l-3 14M119 96l-3 14M137 96l-3 14" stroke="#FF8E98" stroke-width="2.5"/>
++<path d="M148 120l6-30h12l-6 30z" fill="#C99A44"/>
++<path d="M92 136h56M100 146h40" stroke="#B88A34" stroke-width="4"/>
++<circle cx="78" cy="60" r="2.5" fill="#B88A34"/><circle cx="162" cy="60" r="2.5" fill="#B88A34"/><circle cx="78" cy="156" r="2.5" fill="#B88A34"/><circle cx="162" cy="156" r="2.5" fill="#B88A34"/>
++''', shadow=(124, 190, 70, 7))
++
++card('coast-patrol', 'route-map-board', '''
++<path d="M120 44v146" stroke-width="7"/><path d="M120 44v146" stroke="#5A341C" stroke-width="3"/>
++<path d="M84 40L64 192M156 40l20 152" stroke-width="8"/>
++<path d="M84 40L64 192M156 40l20 152" stroke="#9A6440" stroke-width="4"/>
++<rect x="44" y="36" width="152" height="112" rx="4" fill="#7A4A2A"/>
++<rect x="52" y="44" width="136" height="96" fill="#DCE6EF"/>
++<g clip-path="url(#$P-k)" stroke="none">
++<path d="M52 104q20 4 30 20q10 14 6 24H52z" fill="#7FB4E0"/>
++<path d="M52 66q60 6 136-6M88 44q10 50 50 96" fill="none" stroke="#F0B04A" stroke-width="7"/>
++<path d="M60 128q40-30 128-24M150 44q-6 30 10 96" fill="none" stroke="#A9B8C8" stroke-width="4"/>
++</g>
++<path d="M100 72l40 36l28-38" fill="none" stroke="$A" stroke-width="2.5" stroke-dasharray="5 4"/>
++<path d="M108 82h28v14q0 10-14 16q-14-6-14-16z" fill="#2F6FC0"/>
++<text x="122" y="99" font-family="system-ui, sans-serif" font-weight="800" font-size="14" text-anchor="middle" fill="#fff" stroke="none">57</text>
++<circle cx="100" cy="72" r="5" fill="$A"/><circle cx="140" cy="108" r="5" fill="#5AB0FF"/><circle cx="168" cy="70" r="5" fill="$A"/>
++<rect x="40" y="146" width="160" height="9" rx="2" fill="#9A6440"/>
++''', shadow=(120, 192, 70, 6), defs='<clipPath id="$P-k"><rect x="52" y="44" width="136" height="96"/></clipPath>')
++
++card('coast-patrol', 'heat-5-wall', '''
++<ellipse cx="120" cy="56" rx="116" ry="64" fill="url(#$P-g)" stroke="none"/>
++<path d="M56 170v20M184 170v20" stroke-width="8"/><path d="M56 170v20M184 170v20" stroke="#5E6B80" stroke-width="4"/>
++<rect x="40" y="160" width="160" height="14" rx="3" fill="#3A4A66"/>
++<rect x="34" y="50" width="172" height="112" rx="10" fill="#1B2638"/>
++<path d="M38 156V60q0-6 6-6h154" fill="none" stroke="#3A4A66" stroke-width="3"/>
++<rect x="70" y="34" width="100" height="18" rx="7" fill="#253247"/>
++<rect x="76" y="38" width="40" height="10" rx="4" fill="$A"/>
++<rect x="124" y="38" width="40" height="10" rx="4" fill="#5AB0FF"/>
++<path d="M80 41h12M128 41h12" stroke="#fff" stroke-width="2.5" stroke-opacity=".8"/>
++<text x="74" y="136" font-family="system-ui, sans-serif" font-weight="800" font-size="72" text-anchor="middle" fill="$A" stroke="$D" stroke-width="3" paint-order="stroke">5</text>
++<path d="M46 156l3-10h8l-3 10zM58 156l3-10h8l-3 10zM70 156l3-10h8l-3 10zM82 156l3-10h8l-3 10zM94 156l3-10h8l-3 10z" fill="$A" stroke-width="1.5"/>
++<rect x="112" y="66" width="82" height="20" rx="3" fill="#2E3D55"/>
++<rect x="112" y="96" width="82" height="20" rx="3" fill="#2E3D55"/>
++<rect x="112" y="126" width="82" height="20" rx="3" fill="#2E3D55"/>
++<circle cx="123" cy="76" r="5.5" fill="#F2C14E"/><circle cx="123" cy="106" r="5.5" fill="#C3CEDC"/><circle cx="123" cy="136" r="5.5" fill="#C98A4E"/>
++<path d="M134 76h50M134 106h40M134 136h30" stroke="#8FB6E8" stroke-width="4"/>
++''', shadow=(120, 192, 86, 6), defs='''
++<radialGradient id="$P-g"><stop offset="0" stop-color="#FF5A68" stop-opacity=".55"/><stop offset="1" stop-color="#FF5A68" stop-opacity="0"/></radialGradient>''')
++
++card('coast-patrol', 'driving-gloves', '''
++<path d="M120 62V48a10 10 0 1 1 10-10" fill="none" stroke-width="7"/>
++<path d="M120 62V48a10 10 0 1 1 10-10" fill="none" stroke="#8C9AAE" stroke-width="3"/>
++<rect x="44" y="60" width="152" height="9" rx="3" fill="#9A6440"/>
++<use href="#$P-g"/>
++<use href="#$P-g" transform="matrix(-1 0 0 1 240 0)"/>
++''', shadow=(120, 194, 70, 6), defs='''
++<g id="$P-g">
++<path d="M60 128h11v46q0 5-5.5 5T60 174zM72.5 128h11v54q0 5-5.5 5t-5.5-5zM85 128h11v54q0 5-5.5 5t-5.5-5zM97.5 128h10v44q0 5-5 5t-5-5z" fill="#B8733E"/>
++<path d="M65.5 146v24M78 146v30M90.5 146v30M102.5 146v20" stroke="#5A341C" stroke-width="2" stroke-dasharray="0 5"/>
++<path d="M102 104q16 4 18 22q0 14-6 18q-6 2-8-6l-2-14z" fill="#8E5428"/>
++<rect x="58" y="94" width="52" height="46" rx="10" fill="#B8733E"/>
++<circle cx="66" cy="132" r="3.5" fill="#3A2414"/><circle cx="78" cy="132" r="3.5" fill="#3A2414"/><circle cx="90" cy="132" r="3.5" fill="#3A2414"/><circle cx="102" cy="132" r="3.5" fill="#3A2414"/>
++<path d="M74 108h22" stroke="#8E5428" stroke-width="3"/>
++<path d="M64 132V102" stroke="#D9955C" stroke-width="4"/>
++<rect x="58" y="72" width="52" height="26" rx="4" fill="#8E5428"/>
++<path d="M58 86h52" stroke-width="7"/><path d="M58 86h52" stroke="#5AB0FF" stroke-width="4"/>
++<circle cx="100" cy="86" r="3.5" fill="#C3CEDC"/>
++<rect x="76" y="64" width="16" height="14" rx="2" fill="#C3CEDC"/>
++</g>''')
++
++card('coast-patrol', 'night-run-jacket', '''
++<ellipse cx="120" cy="190" rx="28" ry="6" fill="#1B2638"/>
++<rect x="116" y="150" width="8" height="38" fill="#5E6B80"/>
++<path d="M80 72q-16 4-18 24l-6 64l18 2l4-58z" fill="#4C5D7E"/>
++<path d="M160 72q16 4 18 24l6 64l-18 2l-4-58z" fill="#24304A"/>
++<path d="M59 124l17 1l-1 10l-17-1zM181 124l-17 1l1 10l17-1z" fill="#DDE6F0"/>
++<path d="M56 152l18 2v8l-18-2zM184 152l-18 2v8l18-2z" fill="#1B2638"/>
++<use href="#$P-b" fill="#34425E"/>
++<g clip-path="url(#$P-k)" stroke="none">
++<path d="M152 60h20v110h-20z" fill="#24304A"/>
++<path d="M60 108h120v10H60z" fill="#DDE6F0"/>
++<path d="M60 144h120v6H60z" fill="#DDE6F0"/>
++</g>
++<use href="#$P-b" fill="none"/>
++<path d="M60 108h120M60 118h120M60 144h120M60 150h120" fill="none" stroke-width="1.5" clip-path="url(#$P-k)"/>
++<path d="M80 72l26-8M160 72l-26-8" fill="none" stroke="$A" stroke-width="3"/>
++<path d="M86 80q8-6 18-8" stroke="#5E719A" stroke-width="4"/>
++<path d="M120 66v96" stroke-width="5"/><path d="M120 66v96" stroke="#C3CEDC" stroke-width="2"/>
++<path d="M104 58l2-12h28l2 12q-16 10-32 0z" fill="#34425E"/>
++<path d="M106 52q14 6 28 0" fill="none" stroke="$A" stroke-width="3"/>
++<rect x="115" y="70" width="10" height="14" rx="3" fill="$A"/>
++<circle cx="146" cy="94" r="5" fill="$A"/><circle cx="144.5" cy="92.5" r="1.6" fill="#FFD3D7" stroke="none"/>
++''', shadow=(120, 194, 40, 6), defs='''
++<path id="$P-b" d="M106 64q14 6 28 0l26 8q6 4 6 18l-2 68q-44 8-88 0l-2-68q0-14 6-18z"/>
++<clipPath id="$P-k"><use href="#$P-b"/></clipPath>''')
++
++card('coast-patrol', 'heat-5', '''
++<rect x="60" y="30" width="120" height="158" fill="#0E1626"/>
++<g clip-path="url(#$P-k)" stroke="none">
++<rect x="66" y="36" width="108" height="146" fill="#14244A"/>
++<path d="M66 36h27v10H66z M120 36h27v10h-27z" fill="$A"/>
++<path d="M93 36h27v10H93z M147 36h27v10h-27z" fill="#5AB0FF"/>
++<path d="M112 116h16l50 66H62z" fill="#2A3550"/>
++<path d="M120 122v8M120 140v12M120 162v16" stroke="#EEF1F5" stroke-width="3"/>
++</g>
++<rect x="66" y="36" width="108" height="146" fill="none"/>
++<path d="M66 46h108" stroke-width="1.5"/>
++<path d="M108 118L70 142M106 124L76 168" stroke="$A" stroke-width="5"/>
++<path d="M132 118l38 24M134 124l30 44" stroke="#5AB0FF" stroke-width="5"/>
++<path d="M66 116h108" stroke="#3A4A66" stroke-width="2"/>
++<text x="120" y="106" font-family="system-ui, sans-serif" font-weight="800" font-size="60" text-anchor="middle" fill="#EEF1F5" stroke="$D" stroke-width="3" paint-order="stroke">5</text>
++''', shadow=(120, 190, 66, 6), defs='<clipPath id="$P-k"><rect x="66" y="36" width="108" height="146"/></clipPath>')
++
++card('coast-patrol', 'headlight-flash', '''
++<path d="M58 66L44 54M120 34V18M182 66l14-12" fill="none" stroke="#5AB0FF" stroke-width="5"/>
++<path d="M68 48l-6-8M172 48l6-8" fill="none" stroke="#9AD0FF" stroke-width="3"/>
++<rect x="100" y="150" width="40" height="48" fill="$A"/>
++<rect x="-7" y="-50" width="14" height="54" rx="7" fill="$A" transform="translate(100 112) rotate(-24)"/>
++<rect x="-7" y="-56" width="14" height="60" rx="7" fill="$A" transform="translate(114 106) rotate(-8)"/>
++<rect x="-7" y="-54" width="14" height="58" rx="7" fill="$A" transform="translate(128 106) rotate(8)"/>
++<rect x="-7" y="-42" width="14" height="46" rx="7" fill="$A" transform="translate(141 114) rotate(24)"/>
++<rect x="-7" y="-40" width="14" height="44" rx="7" fill="$A" transform="translate(96 140) rotate(-62)"/>
++<rect x="90" y="102" width="58" height="58" rx="20" fill="$A"/>
++<path d="M98 112q-4 20 2 40" stroke="#FF8E98" stroke-width="4"/>
++<path d="M100 186h40" stroke="#C93F4C" stroke-width="3"/>
++''', shadow=(120, 198, 44, 5))
++
++card('coast-patrol', 'light-bar', '''
++<rect x="48" y="54" width="144" height="136" rx="8" fill="#253247"/>
++<path d="M52 184V62q0-4 4-4h132" fill="none" stroke="#5A6C8C" stroke-width="3"/>
++<rect x="60" y="68" width="120" height="110" rx="3" fill="#8C9AAE"/>
++<rect x="64" y="72" width="112" height="102" fill="url(#$P-l)"/>
++<rect x="34" y="30" width="172" height="30" rx="12" fill="#1B2638"/>
++<rect x="42" y="36" width="72" height="18" rx="7" fill="$A"/>
++<rect x="126" y="36" width="72" height="18" rx="7" fill="#5AB0FF"/>
++<rect x="114" y="38" width="12" height="14" fill="#EEF1F5"/>
++<path d="M66 36v18M90 36v18M150 36v18M174 36v18" stroke="#1B2638" stroke-width="2"/>
++<path d="M48 41h12M72 41h12M132 41h12M156 41h12" stroke="#fff" stroke-width="2.5" stroke-opacity=".75"/>
++''', shadow=(120, 192, 80, 6), defs='''
++<linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#FFD0D6"/><stop offset=".5" stop-color="#A9B6E6"/><stop offset="1" stop-color="#4A6EA8"/></linearGradient>''')
++
++
+ def main():
+     cols = sys.argv[1:] or list(CARDS)
+     total = 0
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/cone-stack.svg b/top-speed-ultra/src/game/house/art/coast-patrol/cone-stack.svg
+new file mode 100644
+index 000000000..92bdb2cef
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/cone-stack.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-cone-stack-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><g id="coast-patrol-cone-stack-c"><rect x="58" y="178" width="124" height="10" rx="3" fill="#C85A1A"/><path d="M84 180L114 68q6-6 12 0l30 112z" fill="#F47A2A"/><path d="M138 180L123 68q2-2 3 0l30 112z" fill="#C85A1A" stroke="none"/><path d="M90 170L112 86" stroke="#FFA25E" stroke-width="4"/></g></defs><rect width="240" height="240" fill="url(#coast-patrol-cone-stack-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="190" rx="72" ry="7" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#coast-patrol-cone-stack-c"/><use href="#coast-patrol-cone-stack-c" y="-14"/><use href="#coast-patrol-cone-stack-c" y="-28"/><path d="M106 100h28l3.3 12H102.7zM98.5 128h43l3.8 14h-50.6z" transform="translate(0 -28)" fill="#EEF1F5"/><path d="M130 72h4l3.3 12h-5zM139 100h2.5l3.8 14h-4z" fill="#B9C6D6" stroke="none"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/driving-gloves.svg b/top-speed-ultra/src/game/house/art/coast-patrol/driving-gloves.svg
+new file mode 100644
+index 000000000..eb405b6b0
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/driving-gloves.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-driving-gloves-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><g id="coast-patrol-driving-gloves-g"><path d="M60 128h11v46q0 5-5.5 5T60 174zM72.5 128h11v54q0 5-5.5 5t-5.5-5zM85 128h11v54q0 5-5.5 5t-5.5-5zM97.5 128h10v44q0 5-5 5t-5-5z" fill="#B8733E"/><path d="M65.5 146v24M78 146v30M90.5 146v30M102.5 146v20" stroke="#5A341C" stroke-width="2" stroke-dasharray="0 5"/><path d="M102 104q16 4 18 22q0 14-6 18q-6 2-8-6l-2-14z" fill="#8E5428"/><rect x="58" y="94" width="52" height="46" rx="10" fill="#B8733E"/><circle cx="66" cy="132" r="3.5" fill="#3A2414"/><circle cx="78" cy="132" r="3.5" fill="#3A2414"/><circle cx="90" cy="132" r="3.5" fill="#3A2414"/><circle cx="102" cy="132" r="3.5" fill="#3A2414"/><path d="M74 108h22" stroke="#8E5428" stroke-width="3"/><path d="M64 132V102" stroke="#D9955C" stroke-width="4"/><rect x="58" y="72" width="52" height="26" rx="4" fill="#8E5428"/><path d="M58 86h52" stroke-width="7"/><path d="M58 86h52" stroke="#5AB0FF" stroke-width="4"/><circle cx="100" cy="86" r="3.5" fill="#C3CEDC"/><rect x="76" y="64" width="16" height="14" rx="2" fill="#C3CEDC"/></g></defs><rect width="240" height="240" fill="url(#coast-patrol-driving-gloves-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="194" rx="70" ry="6" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M120 62V48a10 10 0 1 1 10-10" fill="none" stroke-width="7"/><path d="M120 62V48a10 10 0 1 1 10-10" fill="none" stroke="#8C9AAE" stroke-width="3"/><rect x="44" y="60" width="152" height="9" rx="3" fill="#9A6440"/><use href="#coast-patrol-driving-gloves-g"/><use href="#coast-patrol-driving-gloves-g" transform="matrix(-1 0 0 1 240 0)"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/headlight-flash.svg b/top-speed-ultra/src/game/house/art/coast-patrol/headlight-flash.svg
+new file mode 100644
+index 000000000..8ff77aeda
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/headlight-flash.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-headlight-flash-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient></defs><rect width="240" height="240" fill="url(#coast-patrol-headlight-flash-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="198" rx="44" ry="5" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M58 66L44 54M120 34V18M182 66l14-12" fill="none" stroke="#5AB0FF" stroke-width="5"/><path d="M68 48l-6-8M172 48l6-8" fill="none" stroke="#9AD0FF" stroke-width="3"/><rect x="100" y="150" width="40" height="48" fill="#FF5A68"/><rect x="-7" y="-50" width="14" height="54" rx="7" fill="#FF5A68" transform="translate(100 112) rotate(-24)"/><rect x="-7" y="-56" width="14" height="60" rx="7" fill="#FF5A68" transform="translate(114 106) rotate(-8)"/><rect x="-7" y="-54" width="14" height="58" rx="7" fill="#FF5A68" transform="translate(128 106) rotate(8)"/><rect x="-7" y="-42" width="14" height="46" rx="7" fill="#FF5A68" transform="translate(141 114) rotate(24)"/><rect x="-7" y="-40" width="14" height="44" rx="7" fill="#FF5A68" transform="translate(96 140) rotate(-62)"/><rect x="90" y="102" width="58" height="58" rx="20" fill="#FF5A68"/><path d="M98 112q-4 20 2 40" stroke="#FF8E98" stroke-width="4"/><path d="M100 186h40" stroke="#C93F4C" stroke-width="3"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/heat-5-wall.svg b/top-speed-ultra/src/game/house/art/coast-patrol/heat-5-wall.svg
+new file mode 100644
+index 000000000..8c913a6c3
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/heat-5-wall.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-heat-5-wall-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><radialGradient id="coast-patrol-heat-5-wall-g"><stop offset="0" stop-color="#FF5A68" stop-opacity=".55"/><stop offset="1" stop-color="#FF5A68" stop-opacity="0"/></radialGradient></defs><rect width="240" height="240" fill="url(#coast-patrol-heat-5-wall-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="192" rx="86" ry="6" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="120" cy="56" rx="116" ry="64" fill="url(#coast-patrol-heat-5-wall-g)" stroke="none"/><path d="M56 170v20M184 170v20" stroke-width="8"/><path d="M56 170v20M184 170v20" stroke="#5E6B80" stroke-width="4"/><rect x="40" y="160" width="160" height="14" rx="3" fill="#3A4A66"/><rect x="34" y="50" width="172" height="112" rx="10" fill="#1B2638"/><path d="M38 156V60q0-6 6-6h154" fill="none" stroke="#3A4A66" stroke-width="3"/><rect x="70" y="34" width="100" height="18" rx="7" fill="#253247"/><rect x="76" y="38" width="40" height="10" rx="4" fill="#FF5A68"/><rect x="124" y="38" width="40" height="10" rx="4" fill="#5AB0FF"/><path d="M80 41h12M128 41h12" stroke="#fff" stroke-width="2.5" stroke-opacity=".8"/><text x="74" y="136" font-family="system-ui, sans-serif" font-weight="800" font-size="72" text-anchor="middle" fill="#FF5A68" stroke="#06101F" stroke-width="3" paint-order="stroke">5</text><path d="M46 156l3-10h8l-3 10zM58 156l3-10h8l-3 10zM70 156l3-10h8l-3 10zM82 156l3-10h8l-3 10zM94 156l3-10h8l-3 10z" fill="#FF5A68" stroke-width="1.5"/><rect x="112" y="66" width="82" height="20" rx="3" fill="#2E3D55"/><rect x="112" y="96" width="82" height="20" rx="3" fill="#2E3D55"/><rect x="112" y="126" width="82" height="20" rx="3" fill="#2E3D55"/><circle cx="123" cy="76" r="5.5" fill="#F2C14E"/><circle cx="123" cy="106" r="5.5" fill="#C3CEDC"/><circle cx="123" cy="136" r="5.5" fill="#C98A4E"/><path d="M134 76h50M134 106h40M134 136h30" stroke="#8FB6E8" stroke-width="4"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/heat-5.svg b/top-speed-ultra/src/game/house/art/coast-patrol/heat-5.svg
+new file mode 100644
+index 000000000..0f02b7386
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/heat-5.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-heat-5-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><clipPath id="coast-patrol-heat-5-k"><rect x="66" y="36" width="108" height="146"/></clipPath></defs><rect width="240" height="240" fill="url(#coast-patrol-heat-5-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="190" rx="66" ry="6" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="60" y="30" width="120" height="158" fill="#0E1626"/><g clip-path="url(#coast-patrol-heat-5-k)" stroke="none"><rect x="66" y="36" width="108" height="146" fill="#14244A"/><path d="M66 36h27v10H66z M120 36h27v10h-27z" fill="#FF5A68"/><path d="M93 36h27v10H93z M147 36h27v10h-27z" fill="#5AB0FF"/><path d="M112 116h16l50 66H62z" fill="#2A3550"/><path d="M120 122v8M120 140v12M120 162v16" stroke="#EEF1F5" stroke-width="3"/></g><rect x="66" y="36" width="108" height="146" fill="none"/><path d="M66 46h108" stroke-width="1.5"/><path d="M108 118L70 142M106 124L76 168" stroke="#FF5A68" stroke-width="5"/><path d="M132 118l38 24M134 124l30 44" stroke="#5AB0FF" stroke-width="5"/><path d="M66 116h108" stroke="#3A4A66" stroke-width="2"/><text x="120" y="106" font-family="system-ui, sans-serif" font-weight="800" font-size="60" text-anchor="middle" fill="#EEF1F5" stroke="#06101F" stroke-width="3" paint-order="stroke">5</text></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/heat-plaque.svg b/top-speed-ultra/src/game/house/art/coast-patrol/heat-plaque.svg
+new file mode 100644
+index 000000000..d1e7e8e38
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/heat-plaque.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-heat-plaque-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient></defs><rect width="240" height="240" fill="url(#coast-patrol-heat-plaque-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="124" cy="190" rx="70" ry="7" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M150 160l18 30" stroke-width="7"/><path d="M150 160l18 30" stroke="#5A341C" stroke-width="3"/><rect x="56" y="38" width="128" height="140" rx="10" fill="#7A4A2A"/><path d="M60 170V48q0-6 6-6h108" fill="none" stroke="#9A6440" stroke-width="3"/><path d="M180 46v122q0 6-6 6H64" fill="none" stroke="#5A341C" stroke-width="4"/><rect x="70" y="52" width="100" height="112" rx="4" fill="#E6B85C"/><path d="M74 160V58h92" fill="none" stroke="#F8DC9A" stroke-width="2.5"/><rect x="96" y="64" width="48" height="14" rx="6" fill="#06101F"/><rect x="99" y="67" width="20" height="8" rx="3" fill="#FF5A68" stroke="none"/><rect x="121" y="67" width="20" height="8" rx="3" fill="#5AB0FF" stroke="none"/><path d="M76 120l6-30h12l-6 30zM94 120l6-30h12l-6 30zM112 120l6-30h12l-6 30zM130 120l6-30h12l-6 30z" fill="#FF5A68"/><path d="M83 96l-3 14M101 96l-3 14M119 96l-3 14M137 96l-3 14" stroke="#FF8E98" stroke-width="2.5"/><path d="M148 120l6-30h12l-6 30z" fill="#C99A44"/><path d="M92 136h56M100 146h40" stroke="#B88A34" stroke-width="4"/><circle cx="78" cy="60" r="2.5" fill="#B88A34"/><circle cx="162" cy="60" r="2.5" fill="#B88A34"/><circle cx="78" cy="156" r="2.5" fill="#B88A34"/><circle cx="162" cy="156" r="2.5" fill="#B88A34"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/light-bar.svg b/top-speed-ultra/src/game/house/art/coast-patrol/light-bar.svg
+new file mode 100644
+index 000000000..2f0223a6d
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/light-bar.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-light-bar-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><linearGradient id="coast-patrol-light-bar-l" x2="1" y2="1"><stop offset="0" stop-color="#FFD0D6"/><stop offset=".5" stop-color="#A9B6E6"/><stop offset="1" stop-color="#4A6EA8"/></linearGradient></defs><rect width="240" height="240" fill="url(#coast-patrol-light-bar-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="192" rx="80" ry="6" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="48" y="54" width="144" height="136" rx="8" fill="#253247"/><path d="M52 184V62q0-4 4-4h132" fill="none" stroke="#5A6C8C" stroke-width="3"/><rect x="60" y="68" width="120" height="110" rx="3" fill="#8C9AAE"/><rect x="64" y="72" width="112" height="102" fill="url(#coast-patrol-light-bar-l)"/><rect x="34" y="30" width="172" height="30" rx="12" fill="#1B2638"/><rect x="42" y="36" width="72" height="18" rx="7" fill="#FF5A68"/><rect x="126" y="36" width="72" height="18" rx="7" fill="#5AB0FF"/><rect x="114" y="38" width="12" height="14" fill="#EEF1F5"/><path d="M66 36v18M90 36v18M150 36v18M174 36v18" stroke="#1B2638" stroke-width="2"/><path d="M48 41h12M72 41h12M132 41h12M156 41h12" stroke="#fff" stroke-width="2.5" stroke-opacity=".75"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/night-run-jacket.svg b/top-speed-ultra/src/game/house/art/coast-patrol/night-run-jacket.svg
+new file mode 100644
+index 000000000..8cf3315c6
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/night-run-jacket.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-night-run-jacket-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><path id="coast-patrol-night-run-jacket-b" d="M106 64q14 6 28 0l26 8q6 4 6 18l-2 68q-44 8-88 0l-2-68q0-14 6-18z"/><clipPath id="coast-patrol-night-run-jacket-k"><use href="#coast-patrol-night-run-jacket-b"/></clipPath></defs><rect width="240" height="240" fill="url(#coast-patrol-night-run-jacket-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="194" rx="40" ry="6" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="120" cy="190" rx="28" ry="6" fill="#1B2638"/><rect x="116" y="150" width="8" height="38" fill="#5E6B80"/><path d="M80 72q-16 4-18 24l-6 64l18 2l4-58z" fill="#4C5D7E"/><path d="M160 72q16 4 18 24l6 64l-18 2l-4-58z" fill="#24304A"/><path d="M59 124l17 1l-1 10l-17-1zM181 124l-17 1l1 10l17-1z" fill="#DDE6F0"/><path d="M56 152l18 2v8l-18-2zM184 152l-18 2v8l18-2z" fill="#1B2638"/><use href="#coast-patrol-night-run-jacket-b" fill="#34425E"/><g clip-path="url(#coast-patrol-night-run-jacket-k)" stroke="none"><path d="M152 60h20v110h-20z" fill="#24304A"/><path d="M60 108h120v10H60z" fill="#DDE6F0"/><path d="M60 144h120v6H60z" fill="#DDE6F0"/></g><use href="#coast-patrol-night-run-jacket-b" fill="none"/><path d="M60 108h120M60 118h120M60 144h120M60 150h120" fill="none" stroke-width="1.5" clip-path="url(#coast-patrol-night-run-jacket-k)"/><path d="M80 72l26-8M160 72l-26-8" fill="none" stroke="#FF5A68" stroke-width="3"/><path d="M86 80q8-6 18-8" stroke="#5E719A" stroke-width="4"/><path d="M120 66v96" stroke-width="5"/><path d="M120 66v96" stroke="#C3CEDC" stroke-width="2"/><path d="M104 58l2-12h28l2 12q-16 10-32 0z" fill="#34425E"/><path d="M106 52q14 6 28 0" fill="none" stroke="#FF5A68" stroke-width="3"/><rect x="115" y="70" width="10" height="14" rx="3" fill="#FF5A68"/><circle cx="146" cy="94" r="5" fill="#FF5A68"/><circle cx="144.5" cy="92.5" r="1.6" fill="#FFD3D7" stroke="none"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/route-map-board.svg b/top-speed-ultra/src/game/house/art/coast-patrol/route-map-board.svg
+new file mode 100644
+index 000000000..0b8259815
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/route-map-board.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-route-map-board-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient><clipPath id="coast-patrol-route-map-board-k"><rect x="52" y="44" width="136" height="96"/></clipPath></defs><rect width="240" height="240" fill="url(#coast-patrol-route-map-board-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="192" rx="70" ry="6" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M120 44v146" stroke-width="7"/><path d="M120 44v146" stroke="#5A341C" stroke-width="3"/><path d="M84 40L64 192M156 40l20 152" stroke-width="8"/><path d="M84 40L64 192M156 40l20 152" stroke="#9A6440" stroke-width="4"/><rect x="44" y="36" width="152" height="112" rx="4" fill="#7A4A2A"/><rect x="52" y="44" width="136" height="96" fill="#DCE6EF"/><g clip-path="url(#coast-patrol-route-map-board-k)" stroke="none"><path d="M52 104q20 4 30 20q10 14 6 24H52z" fill="#7FB4E0"/><path d="M52 66q60 6 136-6M88 44q10 50 50 96" fill="none" stroke="#F0B04A" stroke-width="7"/><path d="M60 128q40-30 128-24M150 44q-6 30 10 96" fill="none" stroke="#A9B8C8" stroke-width="4"/></g><path d="M100 72l40 36l28-38" fill="none" stroke="#FF5A68" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M108 82h28v14q0 10-14 16q-14-6-14-16z" fill="#2F6FC0"/><text x="122" y="99" font-family="system-ui, sans-serif" font-weight="800" font-size="14" text-anchor="middle" fill="#fff" stroke="none">57</text><circle cx="100" cy="72" r="5" fill="#FF5A68"/><circle cx="140" cy="108" r="5" fill="#5AB0FF"/><circle cx="168" cy="70" r="5" fill="#FF5A68"/><rect x="40" y="146" width="160" height="9" rx="2" fill="#9A6440"/></g></svg>
+diff --git a/top-speed-ultra/src/game/house/art/coast-patrol/scanner-radio.svg b/top-speed-ultra/src/game/house/art/coast-patrol/scanner-radio.svg
+new file mode 100644
+index 000000000..1df525be1
+--- /dev/null
++++ b/top-speed-ultra/src/game/house/art/coast-patrol/scanner-radio.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="coast-patrol-scanner-radio-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A4478"/><stop offset="1" stop-color="#0A1A33"/></linearGradient></defs><rect width="240" height="240" fill="url(#coast-patrol-scanner-radio-bg)"/><path d="M0 172h240v68H0z" fill="#06101F" opacity=".28"/><path d="M0 172h240" stroke="#fff" stroke-opacity=".1" stroke-width="2"/><ellipse cx="120" cy="186" rx="84" ry="7" fill="#06101F" opacity=".35"/><g stroke="#06101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M174 94l22-62" stroke-width="7"/><path d="M174 94l22-62" stroke="#8C9AAE" stroke-width="3"/><circle cx="196" cy="31" r="5" fill="#5E6B80"/><path d="M56 174h20v8H56zM164 174h20v8h-20z" fill="#1B2638"/><rect x="44" y="90" width="152" height="88" rx="10" fill="#3A4A66"/><path d="M50 168V100q0-6 6-6h130" fill="none" stroke="#5A6C8C" stroke-width="3"/><path d="M188 98v70q0 4-4 4H52" fill="none" stroke="#253247" stroke-width="4"/><rect x="56" y="102" width="96" height="34" rx="4" fill="#1B2638"/><rect x="61" y="107" width="86" height="24" rx="2" fill="#8FD0FF"/><path d="M68 126v-6M75 126v-9M82 126v-13M89 126v-16" stroke="#1B3A5C" stroke-width="4" stroke-linecap="butt"/><path d="M98 120q5-10 10 0t10 0t10 0t10 0" fill="none" stroke="#1B3A5C" stroke-width="2.5"/><rect x="56" y="144" width="96" height="24" rx="3" fill="#253247"/><path d="M62 156h84" stroke="#0E1626" stroke-width="16" stroke-dasharray="3 4" stroke-linecap="butt"/><circle cx="174" cy="114" r="12" fill="#8C9AAE"/><circle cx="174" cy="114" r="5" fill="#C3CEDC"/><path d="M174 114l6-7" stroke-width="3"/><circle cx="164" cy="152" r="5" fill="#FF5A68"/><circle cx="182" cy="152" r="5" fill="#5AB0FF"/><circle cx="162.5" cy="150.5" r="1.6" fill="#FFD3D7" stroke="none"/><circle cx="180.5" cy="150.5" r="1.6" fill="#DDEFFF" stroke="none"/></g></svg>
+-- 
+2.43.0
+

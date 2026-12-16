@@ -1,0 +1,2462 @@
+From 6bd251db58cc36b68b735ceb3c7781eef2da9f68 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 17:17:43 +0000
+Subject: [PATCH] WIP house venue (paused at the owner's usage cap, unreviewed,
+ not built or tested): the game side so far
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/Game.ts              |  86 +-
+ top-speed-ultra/src/game/anaheim/Blocks.ts    |   8 +-
+ top-speed-ultra/src/game/anaheim/District.ts  |   9 +
+ top-speed-ultra/src/game/anaheim/House.ts     | 157 ++++
+ .../src/game/anaheim/LocalTraffic.ts          |   5 +-
+ top-speed-ultra/src/game/anaheim/Signals.ts   |  11 +-
+ .../src/game/anaheim/StreetChase.ts           |   5 +-
+ .../src/game/anaheim/StreetGraph.ts           |  12 +-
+ .../src/game/anaheim/StreetMesh.ts            |   3 +
+ top-speed-ultra/src/game/homes.ts             |   6 +-
+ top-speed-ultra/src/game/houseKey.ts          |  19 +
+ top-speed-ultra/src/game/onfoot.ts            |   4 +-
+ top-speed-ultra/src/game/profile.ts           |   2 +
+ top-speed-ultra/src/game/venue-names.ts       |   6 +
+ top-speed-ultra/src/game/venues.ts            |  34 +-
+ top-speed-ultra/src/onfoot/embed.ts           |   6 +-
+ .../src/onfoot/engine/venue-def.ts            |   4 +-
+ top-speed-ultra/src/onfoot/house.html         | 212 +++++
+ top-speed-ultra/src/onfoot/lot57/data.ts      |   8 +-
+ top-speed-ultra/src/onfoot/lot57/walkgrid.ts  |   3 +-
+ .../src/onfoot/venues/house/build.ts          | 353 ++++++++
+ .../src/onfoot/venues/house/def.ts            | 204 +++++
+ .../src/onfoot/venues/house/main.ts           | 766 ++++++++++++++++++
+ top-speed-ultra/src/ui/Homes.tsx              |   2 +-
+ 24 files changed, 1886 insertions(+), 39 deletions(-)
+ create mode 100644 top-speed-ultra/src/game/anaheim/House.ts
+ create mode 100644 top-speed-ultra/src/game/houseKey.ts
+ create mode 100644 top-speed-ultra/src/onfoot/house.html
+ create mode 100644 top-speed-ultra/src/onfoot/venues/house/build.ts
+ create mode 100644 top-speed-ultra/src/onfoot/venues/house/def.ts
+ create mode 100644 top-speed-ultra/src/onfoot/venues/house/main.ts
+
+diff --git a/top-speed-ultra/src/game/Game.ts b/top-speed-ultra/src/game/Game.ts
+index c564a60a4..d56819421 100644
+--- a/top-speed-ultra/src/game/Game.ts
++++ b/top-speed-ultra/src/game/Game.ts
+@@ -83,14 +83,16 @@ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Mat
+ import { equippedPaint } from '../store/locker';
+ import { onStoreChange } from '../store/bus';
+ import { serialOf } from '../store/entitlements';
+-import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock } from './venues';
++import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, toStreet, venueQuality, venueClock, CITY_SPOTS, citySpot, houseVenue, houseShopOpen } from './venues';
++import { hasHouseKey } from './houseKey';
++import { carStall, FORECOURT } from '../onfoot/venues/house/def';
+ import { mountVenue, fade, prepareVenue } from './onfoot';
+ import { CabinStep } from './CabinStep';
+ import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
+ import { mountVenueCard, VenueCard } from '../ui/progressVenue';
+ import { storeCars } from '../store/entitlements';
+ import type { Mounted } from '../onfoot/embed';
+-import { shownRoad } from './venue-names';
++import { shownRoad, HOUSE_ROAD } from './venue-names';
+ 
+ export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
+ const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
+@@ -136,6 +138,8 @@ const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this
+ export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
+ export const CORNER_PX = [112, 150, 196];
+ const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
++/** the house's synthetic exit: no ramps, no freeway; the street you park off (PROJECT_OC_HOUSE.md §16.2) */
++const HOUSE_EXIT: VenueExit = { ramps: [], from: '', sign: '', street: 'S Dupont Dr', x: FORECOURT.x, z: FORECOURT.z };
+ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+ const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
+ const ARRIVE_M = 80;               // a venue's ramp: how far before the street the fade parks you (the plans' 80 m)
+@@ -2923,7 +2927,9 @@ export class Game {
+     }
+     const alpha = this.paused || this.outing?.finished ? 1 : this.acc / DT;
+     this.stream(1);
+-    if (this.city && this.walkCode.size < 2 && !this.venueState && this.venueAllowed) this.preloadWalk();
++    if (this.city && this.walkCode.size < CITY_SPOTS.length && !this.venueState && this.venueAllowed) this.preloadWalk();
++    // (the house) Mara's first bay is rolled up while her shop is open by the game's clock (checked once a second)
++    if (this.city && this.steps % 60 === 0) this.city.setShop(houseShopOpen(this.settings.time));
+     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
+     this.car.updateCockpit(dt, {
+       delta: this.phys.delta, rpm: this.phys.rpm, gear: this.phys.gear, auto: this.phys.auto, limiter: this.phys.limiter,
+@@ -3238,7 +3244,7 @@ export class Game {
+     const p = this.phys;
+     if (this.outing?.finished) return;
+     this.steps++;
+-    if (this.venueState) { this.car.snapshot(p); return; }        // parked at a venue (or on foot): the car stays put
++    if (this.venueState) { this.glideStep(dt); this.car.snapshot(p); return; }   // parked at a venue (or on foot): the car stays put
+     const c = this.input.c;
+     p.grip = this.env.grip * this.gripBoost * this.carGrip;
+     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
+@@ -4233,7 +4239,7 @@ export class Game {
+       venuePrompt: !this.venueState && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
+       streetPrompt: this.streetPrompt(),
+       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
+-      parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
++      parkedNote: this.venueState?.phase === 'parked' ? this.city ? (this.venueState.vr.venue.id === 'house' ? 'Parked in the forecourt · back out to Dupont to drive on' : 'Parked in Anaheim · Drive on to return to the street') : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
+       errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
+       tune: hasRaceTune(this.driving) && !this.attract ? (this.mode === 'free' ? 'Unleashed' : 'Race tune') : '',
+       thrustLive: this.hyper.live && !this.over, tank: this.hyper.tank, groundLock: this.hyper.fan > 0.3,
+@@ -4372,9 +4378,11 @@ export class Game {
+   private footHost: HTMLDivElement | null = null;
+   private crossing: CabinStep | null = null;
+   private readonly walkCode = new Set<VenueId>();
++  // (PROJECT_OC_HOUSE.md §16.2) the walk's code for the nearest spot in CITY_SPOTS within its preload radius (the house's
++  // forecourt is 172 m from Diamond Boulevard's lot: the nearer of the two is fetched)
+   private preloadWalk() {
+     const {x,z} = this.phys;
+-    const id = Math.hypot(x+5140,z+8340) < 200 ? 'lot57' : Math.hypot(x+6621,z+9343) < 200 ? 'stoppage' : null;
++    const id = citySpot(x, z, 'preloadR')?.id;
+     if (!id || this.walkCode.has(id)) return;
+     this.walkCode.add(id);
+     void prepareVenue(id).catch(() => this.walkCode.delete(id));
+@@ -4383,11 +4391,49 @@ export class Game {
+   venue() { const v = this.venueState; return v ? { id: v.vr.venue.id, name: v.vr.venue.name, phase: v.phase, ramp: v.vr.path.id, street: v.vr.exit.street, from: v.vr.exit.from } : null; }
+   get venues() { return VENUES.map((v) => v.name); }
+   /** park at the venue whose ramp you're on (the trigger, or a tap on the prompt) */
+-  private localVenue() {
++  private localVenue(): VenueRamp | undefined {
+     if (!this.city) return this.vramps().get(this.path);
+-    const p = this.phys;
+-    const ramp = Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 : Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
+-    return ramp ? this.vramps().get(this.net.paths[ramp]) : undefined;
++    const p = this.phys, spot = citySpot(p.x, p.z);
++    if (!spot) return undefined;
++    if (spot.ramp !== undefined) return this.vramps().get(this.net.paths[spot.ramp]);
++    // The house has no exit ramp. Its VenueRamp is synthetic: the street path the car is on, and South Dupont Drive.
++    // (Its reads: venue() reports path.id and the exit's street and from; parkedNote names the venue; mountFor,
++    // stageVenue and getOut read venue.id and venue.name; only the freeway drive() reads exit.x/z and exit.from, and
++    // the house is never reached from a freeway. navigateTo's exit comparison and followStreet's venue comparison
++    // only ever match VENUES entries.)
++    return { venue: houseVenue(this.houseKey()), exit: HOUSE_EXIT, path: this.path, sTerm: Infinity };
++  }
++  /** Mara has given you the studio's key (5 active miles, Auto-drive's not counted; houseKey.ts) */
++  houseKey() { return hasHouseKey(this.progress.s.miles); }
++  // (the house) the automatic pull-in: from wherever Park was tapped, round into the forecourt's stall facing the shop,
++  // along a smooth curve (at once with reduced motion), then the walk is staged as at the other venues
++  private glide: { vs: NonNullable<Game['venueState']>; t: number; T: number; x0: number; z0: number; y0: number; h0: number; to: { x: number; y: number; z: number; h: number }; s: number; path: Path; done: () => void } | null = null;
++  private parkAtHouse(vs: NonNullable<Game['venueState']>, done: () => void) {
++    const link = this.city?.graph.links.find((l) => l.label === HOUSE_ROAD);
++    if (!link) return false;
++    const path = link.path(), st = carStall(), q = path.project(st.x, st.z, path.len / 2), to = path.at(q.s, 0);
++    const p = this.phys, dist = Math.hypot(to.x - p.x, to.z - p.z);
++    this.glide = { vs, t: 0, T: REDUCED_MOTION ? 0 : clamp(dist / 7, 1.2, 2.8), x0: p.x, z0: p.z, y0: p.y, h0: p.psi, to, s: q.s, path, done };
++    if (REDUCED_MOTION) this.glideStep(0);
++    return true;
++  }
++  private glideStep(dt: number) {
++    const g = this.glide; if (!g) return;
++    if (this.venueState !== g.vs) { this.glide = null; return; }
++    g.t = g.T > 0 ? Math.min(1, g.t + dt / g.T) : 1;
++    const k = g.t * g.t * (3 - 2 * g.t), p = this.phys, L = 0.4 * Math.hypot(g.to.x - g.x0, g.to.z - g.z0);
++    const ax = g.x0, az = g.z0, bx = ax + Math.sin(g.h0) * L, bz = az + Math.cos(g.h0) * L;
++    const dx = g.to.x, dz = g.to.z, cx = dx - Math.sin(g.to.h) * L, cz = dz - Math.cos(g.to.h) * L, u = 1 - k;
++    const x = u*u*u*ax + 3*u*u*k*bx + 3*u*k*k*cx + k*k*k*dx, z = u*u*u*az + 3*u*u*k*bz + 3*u*k*k*cz + k*k*k*dz;
++    const tx = 3*u*u*(bx-ax) + 6*u*k*(cx-bx) + 3*k*k*(dx-cx), tz = 3*u*u*(bz-az) + 6*u*k*(cz-bz) + 3*k*k*(dz-cz);
++    p.px = p.x; p.pz = p.z; p.ppsi = p.psi;
++    p.x = x; p.z = z; p.y = g.y0 + (g.to.y - g.y0) * k;
++    if (Math.hypot(tx, tz) > 1e-4) p.psi = Math.atan2(tx, tz);
++    if (g.t < 1) return;
++    this.glide = null;
++    p.x = g.to.x; p.z = g.to.z; p.y = g.to.y; p.psi = g.to.h; p.s = g.s; p.d = 0;
++    this.placeCar(g.path, g.s, 0, 0, true);
++    g.done();
+   }
+   arriveVenue(vr = this.localVenue()) {
+     if (!vr || this.venueState || !this.venueAllowed || this.paused) return false;
+@@ -4397,13 +4443,14 @@ export class Game {
+     this.input.clear();
+     this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0, !!this.city);
+     // (Auto-drive hands back on arrival as at any destination, in the same toast)
+-    const text = this.city ? 'Parked in Anaheim' : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
++    const text = this.city ? (vr.venue.id === 'house' ? `Parked at ${vr.venue.name}` : 'Parked in Anaheim') : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
+     this.lastVenueToast = text;
+     // (the parked panel states "Drove <road> to <venue> · automatic parking from the exit" itself and keeps it up, so a toast of the
+     // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
+     if (this.city) {
+       if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
+-      const vs = this.venueState; setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
++      const vs = this.venueState, stage = () => { setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400); };
++      if (vr.venue.id !== 'house' || !this.parkAtHouse(vs, stage)) stage();
+     } else if (!this.handoff) void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
+     return true;
+   }
+@@ -4512,7 +4559,10 @@ export class Game {
+       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
+       car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
+       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
+-      lotArrival: this.city?.lotArrival(vid, this.phys),
++      // (the house sees Diamond Boulevard's lot across Dupont: its parked cars as the drive left them; the arrival's
++      // x, z and face are your car's, staged in the forecourt)
++      lotArrival: this.city?.lotArrival(vid === 'house' ? 'lot57' : vid, this.phys),
++      house: vid === 'house' ? { key: this.houseKey(), miles: +this.progress.s.miles.toFixed(2) } : undefined,
+       weather: this.env.currentWeather(),
+       loadFrom: this.handoff?.from,
+     });
+@@ -4520,7 +4570,8 @@ export class Game {
+   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
+   private stageVenue(vs: NonNullable<Game['venueState']>) {
+     if (!this.city || this.staged || this.footHost || this.venueState !== vs || vs.phase !== 'parked') return;
+-    if (!this.settings.owner && !this.progress.canEnter(vs.vr.venue.id)) return;
++    if (vs.vr.venue.id !== 'house' && !this.settings.owner && !this.progress.canEnter(vs.vr.venue.id)) return;
++    if (this.glide?.vs === vs) return;
+     const cross = this.makeCross(vs); cross.held = true;
+     const host = this.footHostFor(); host.hidden = true;
+     const mounted = this.mountFor(vs, host, cross);
+@@ -4540,8 +4591,11 @@ export class Game {
+     if (!vs || vs.phase !== 'parked' || this.paused) return false;
+     // Vega & Vinnie's asks a one-time cash membership (owner mode skips it; the first visit is a free guest pass); the
+     // HUD's Join button buys it
+-    const vid = vs.vr.venue.id, guest = !this.settings.owner && this.progress.guestPass(vid);
+-    if (!this.settings.owner && !this.progress.canEnter(vid)) {
++    // (the house is yours: no membership, no guest pass)
++    const vid = vs.vr.venue.id, home = vid === 'house', guest = !home && !this.settings.owner && this.progress.guestPass(vid);
++    // (Get out while the car is still pulling in: it's in the stall at once, and the walk builds at the door)
++    if (this.glide?.vs === vs) { this.glide.T = 0; this.glideStep(0); }
++    if (!home && !this.settings.owner && !this.progress.canEnter(vid)) {
+       const m = MEMBERSHIPS[vs.vr.venue.id];
+       this.ev.toast(`${m.name} is members only: ${m.price.toLocaleString()} cash for a lifetime entry. Join from the Get out panel`, 'info');
+       return false;
+diff --git a/top-speed-ultra/src/game/anaheim/Blocks.ts b/top-speed-ultra/src/game/anaheim/Blocks.ts
+index 795ffce8b..47c2e3db4 100644
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -7,6 +7,9 @@ import { storefront, parapet } from './Shopfronts';
+ import { cantina, CLAUDINA } from './Claudina';
+ import type { Batch } from './StreetMesh';
+ import { lot57 } from './Lot57';
++import { house, HOUSE_TILE } from './House';
++import { privateRoad } from '../venue-names';
++import { HOUSE_BLD } from '../../onfoot/venues/house/def';
+ import { key, Link, StreetGraph } from './StreetGraph';
+ import { clamp } from '../util';
+ 
+@@ -344,7 +347,7 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
+ 
+ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
+   const p = road.path(), w = road.width;
+-  if (p.label === 'Lot 57') return;
++  if (privateRoad(road.label)) return;
+   for (const side of road.twoWay ? [-1,1] : [1]) {
+     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
+       const pt = p.at(s,side*(w+1.8));
+@@ -401,7 +404,10 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = [])
+   ballparkLots(b,id);
+   if (id === CLAUDINA) cantina(b);
+   if (id === key(-5141,-8388)) lot57(b);
++  if (id === HOUSE_TILE) house(b);
+   for (const data of graph.lots.get(id) ?? []) {
++    // The house (Mara's tyre shop with the studio on its roof) replaces its generic box.
++    if (data[0] === HOUSE_BLD[0] && data[1] === HOUSE_BLD[1]) continue;
+     // The Shed replaces the warehouse beside the Lot 57 driveway.
+     if (data[0] === -51147 && data[1] === -83511) continue;
+     // Actual outline of building 61 replaces its coarse bounding box.
+diff --git a/top-speed-ultra/src/game/anaheim/District.ts b/top-speed-ultra/src/game/anaheim/District.ts
+index 5c3aa30b5..2df2e5a85 100644
+--- a/top-speed-ultra/src/game/anaheim/District.ts
++++ b/top-speed-ultra/src/game/anaheim/District.ts
+@@ -10,6 +10,7 @@ import { LocalTraffic } from './LocalTraffic';
+ import type { Court } from './VenueLots';
+ import { Crosswalks } from './Crosswalks';
+ import { tile, streetMaterial } from './StreetMesh';
++import { HOUSE_TILE, houseOpenBay } from './House';
+ 
+ import exits from '../../data/anaheim/drive-exits.json';
+ export const ANAHEIM_EXITS: Record<number, number[]> = exits;
+@@ -84,6 +85,11 @@ export class District {
+   readonly night = { value:0 };
+   readonly detail = { value:false };
+   private readonly mat = streetMaterial(this.night,this.detail);
++  // (the house) the tyre shop's first bay, rolled up while the shop is open (the game's clock: Game.ts setShop)
++  private openBay: THREE.Mesh | null = null;
++  private shopOpen = true;
++  setShop(open: boolean) { this.shopOpen = open; if (this.openBay) this.openBay.visible = open; }
++  get shopShown() { return !!this.openBay?.parent && this.openBay.visible; }
+   private fast=false;
+   set high(value:boolean) {
+     if(value===this.fast) return;
+@@ -188,6 +194,7 @@ export class District {
+       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
+         if (id===this.bowlTile) this.bowlTile=undefined;
+         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
++        if (id===HOUSE_TILE && this.openBay) this.group.remove(this.openBay);
+       }
+     }
+     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
+@@ -203,6 +210,7 @@ export class District {
+       this.junctions.set(id,signals);
+       this.range(id,mesh,x,z);
+       this.group.add(mesh); this.active.set(id,mesh);
++      if (id===HOUSE_TILE) { this.openBay ??= houseOpenBay(this.mat); this.openBay.visible = this.shopOpen; this.group.add(this.openBay); }
+       if (--budget <= 0) break;
+     }
+     this.lights?.update(this.junctions,this.banners);
+@@ -225,6 +233,7 @@ export class District {
+   dispose() {
+     this.group.removeFromParent();
+     for (const mesh of this.active.values()) mesh.geometry.dispose();
++    this.openBay?.geometry.dispose(); this.openBay = null;
+     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
+   }
+ }
+diff --git a/top-speed-ultra/src/game/anaheim/House.ts b/top-speed-ultra/src/game/anaheim/House.ts
+new file mode 100644
+index 000000000..f370c12ee
+--- /dev/null
++++ b/top-speed-ultra/src/game/anaheim/House.ts
+@@ -0,0 +1,157 @@
++import * as THREE from 'three';
++import { Batch } from './StreetMesh';
++import { key } from './StreetGraph';
++import { ANGLE, DEPTH, HALF_W, HOUSE_DEF, L, SHOP_SIGN, V, apronLine, toGame, DUPONT_X } from '../../onfoot/venues/house/def';
++import { LANE_W } from '../world/Path';
++
++// The house from the street (PROJECT_OC_HOUSE.md §16.2, slice 2): Mara's tyre shop at street level with a raised false
++// front and our hand-painted MARA'S TYRES board, two roll-up bays, the side door with its lamp, tyre stacks and the
++// air pump on the forecourt; an outside steel stair up the west face to a small landing (the porch, empty for now), a
++// mailbox at its foot; the studio on the roof, about 6 x 8 m, its windows lit after dark. The neon spot over the side
++// door stays dark (the Restored TYRES Neon is a later card). Everything sits in the street batch (no new draw call)
++// from the same frame and layout the walking page builds from (onfoot/venues/house/def.ts), except the open bay: a
++// tiny mesh of its own that the game shows while the shop is open (venueClock, District.setShop).
++
++/** the street tile the house is drawn with (StreetMesh's tile key of the footprint's centre) */
++export const HOUSE_TILE = key(HOUSE_DEF.anchor[0], HOUSE_DEF.anchor[1]);
++
++const stucco = 0xd8c6a2, base = 0x8c7c62, trim = 0x2e4a3c, coping = 0xf0e6cc, shutter = 0x8c9298, slat = 0x6e747a;
++const steel = 0x3b4045, siding = 0xe9dfc9, roof = 0x4a4440, door = 0x3a5a76, glass = 0x34474f, warm = -0xffd39a;
++const concrete = 0xa39d92, apron = 0x8f8a80, joint = 0x7c776e, paint = 0xe8e4d8, rubber = 0x1e1e20, rubber2 = 0x2a2a2d;
++
++/** a point of the frame at height y */
++const at = (a: number, b: number, y: number): [number, number, number] => { const [x, z] = toGame(a, b); return [x, y, z]; };
++
++function kit(b: Batch) {
++  /** a box: u from a0 to a1, v from b0 to b1, y from y0 to y1 */
++  const box = (a0: number, a1: number, b0: number, b1: number, y0: number, y1: number, c: number) => {
++    const [x, z] = toGame((a0 + a1) / 2, (b0 + b1) / 2);
++    b.box(x, (y0 + y1) / 2, z, a1 - a0, y1 - y0, b1 - b0, ANGLE, c);
++  };
++  /** a wall face in the plane v = bb, facing the forecourt */
++  const face = (a0: number, a1: number, bb: number, y0: number, y1: number, c: number) =>
++    b.quad(c, ...at(a0, bb, y0), ...at(a1, bb, y0), ...at(a1, bb, y1), ...at(a0, bb, y1));
++  /** flat ground */
++  const flat = (a0: number, a1: number, b0: number, b1: number, y: number, c: number) =>
++    b.quad(c, ...at(a0, b0, y), ...at(a1, b0, y), ...at(a1, b1, y), ...at(a0, b1, y));
++  /** a tyre lying flat: an octagon from two turned boxes, the tread band darker */
++  const tyre = (a: number, bb: number, y: number, k: number) => {
++    const [x, z] = toGame(a, bb);
++    b.box(x, y + 0.11, z, 0.62, 0.22, 0.62, ANGLE + k, k % 2 ? rubber : rubber2);
++    b.box(x, y + 0.11, z, 0.62, 0.22, 0.62, ANGLE + k + Math.PI / 4, rubber);
++  };
++  return { box, face, flat, tyre };
++}
++
++/** the kerb of South Dupont Drive's east leg, as the frame's v at a given u */
++const kerbV = (a: number) => { const kerbX = DUPONT_X + LANE_W + 0.6; const [x0] = toGame(a, 0); return (kerbX - x0) / V[0]; };
++
++export function house(b: Batch) {
++  const { box, face, flat, tyre } = kit(b);
++  const H = L.floorY, front = 5.2, bayTop = L.bay.h;
++  // ---------------------------------------------------------------- the forecourt
++  const { a0: fa0, a1: fa1 } = L.forecourt;
++  b.quad(concrete, ...at(fa0, kerbV(fa0), 0.004), ...at(fa1, kerbV(fa1), 0.004), ...at(fa1, 0, 0.004), ...at(fa0, 0, 0.004));
++  // the drivable apron (StreetGraph's forecourt link), a little darker, with its joints and your stall's lines
++  const [x0] = apronLine(); const startV = Math.max(kerbV(L.car.a), (x0 - toGame(L.car.a, 0)[0]) / V[0]);
++  const ha = L.apron.half, ca = L.car.a;
++  flat(ca - ha, ca + ha, startV, L.apron.end + 3, 0.012, apron);
++  for (let v = startV + 6; v < L.apron.end; v += 6) flat(ca - ha, ca + ha, v - 0.04, v + 0.04, 0.016, joint);
++  for (const s of [-1.35, 1.35]) flat(ca + s - 0.06, ca + s + 0.06, L.car.b - 2.9, L.car.b + 2.7, 0.018, paint);
++  flat(ca - 1.41, ca + 1.41, L.car.b + 2.64, L.car.b + 2.76, 0.018, paint);
++  // yellow bollards mark where the apron ends by the shop (the car stops at the stall)
++  for (const s of [-ha + 0.3, ha - 0.3]) for (const v of [-11, -7, -3.4]) box(ca + s - 0.09, ca + s + 0.09, v - 0.09, v + 0.09, 0, 0.95, 0xd9b43a);
++  // ---------------------------------------------------------------- the shop: the whole footprint, one storey
++  box(-HALF_W, HALF_W, 0, DEPTH, 0, H, stucco);
++  face(-HALF_W, HALF_W, -0.02, 0, 0.6, base);
++  // the parapet round the roof and its coping, the raised false front over the bays
++  for (const [a0, a1, b0, b1] of [[-HALF_W, HALF_W, DEPTH - 0.25, DEPTH], [-HALF_W, -HALF_W + 0.25, 0, DEPTH], [HALF_W - 0.25, HALF_W, 0, DEPTH],
++    [-HALF_W, L.studio.a0, 0, 0.25], [L.studio.a1, HALF_W, 0, 0.25]] as const) box(a0, a1, b0, b1, H, H + 0.5, stucco);
++  box(-HALF_W - 0.05, HALF_W + 0.05, -0.08, 0.05, H + 0.45, H + 0.6, coping);
++  box(-15.5, 0.5, -0.1, 0.3, H, front, stucco);
++  box(-15.6, 0.6, -0.16, 0.36, front, front + 0.16, coping);
++  // the board (its lettering is on the street atlas: Signals.ts houseSigns) on its dark green frame
++  box(L.sign.a - L.sign.w / 2 - 0.12, L.sign.a + L.sign.w / 2 + 0.12, -0.2, -0.1, L.sign.y - L.sign.h / 2 - 0.1, L.sign.y + L.sign.h / 2 + 0.1, trim);
++  // a rooftop condenser and a vent stack, so the roofline isn't bare from the freeway
++  box(-12, -9.6, 18, 20, H, H + 1.2, 0x9aa1a3); box(4, 4.6, 26, 26.6, H, H + 1.6, steel);
++  // the two roll-up bays (the first opens by day: houseOpenBay), their drums and green housings
++  for (const bay of [L.bay, L.bay2]) {
++    face(bay.a0, bay.a1, -0.04, 0, bayTop, shutter);
++    for (let y = 0.3; y < bayTop; y += 0.38) face(bay.a0, bay.a1, -0.05, y, y + 0.05, slat);
++    box(bay.a0 - 0.2, bay.a1 + 0.2, -0.45, 0, bayTop, bayTop + 0.4, trim);
++    for (const a of [bay.a0 - 0.12, bay.a1 + 0.12]) box(a - 0.06, a + 0.06, -0.12, 0, 0, bayTop, trim);
++  }
++  // the shop window and the side door, its lamp (lit after dark: a pool on the forecourt) and the dark neon spot
++  face(0.2, 3.8, -0.04, 0.9, 2.6, glass); box(0.1, 3.9, -0.2, 0, 0.8, 0.9, trim);
++  face(L.door.a0, L.door.a1, -0.04, 0, L.door.h, door);
++  face(L.door.a0 + 0.25, L.door.a1 - 0.25, -0.05, 1.35, 1.95, warm);
++  box(L.door.a0 - 0.08, L.door.a1 + 0.08, -0.1, 0, L.door.h, L.door.h + 0.1, trim);
++  { const [x, z] = toGame((L.door.a0 + L.door.a1) / 2, -0.25); b.box(x, 2.55, z, 0.3, 0.14, 0.24, ANGLE, -0xfff0d0); b.lamps.push({ x, z }); }
++  box(L.neon.a0, L.neon.a1, -0.14, -0.04, L.neon.y - 0.25, L.neon.y + 0.25, 0x2b2826);
++  for (let i = 0; i < 5; i++) box(L.neon.a0 + 0.25 + i * 0.47, L.neon.a0 + 0.55 + i * 0.47, -0.17, -0.13, L.neon.y - 0.16, L.neon.y + 0.16, 0x5b3030);
++  // tyre stacks, the air pump, the mailbox at the stair's foot
++  for (const o of HOUSE_DEF.objects) {
++    const [a, v] = o.at;
++    if (o.type === 'tyres') for (let k = 0; k < Number(o.opts?.n ?? 4); k++) tyre(a, v, k * 0.22, k);
++    else if (o.type === 'air') { box(a - 0.2, a + 0.2, v - 0.15, v + 0.15, 0, 1.3, 0xa8352a); box(a - 0.14, a + 0.14, v - 0.18, v - 0.14, 0.85, 1.15, 0xf0e6cc); }
++    else if (o.type === 'mailbox') { box(a - 0.04, a + 0.04, v - 0.04, v + 0.04, 0, 1.0, steel); box(a - 0.24, a + 0.24, v - 0.16, v + 0.16, 1.0, 1.32, trim); }
++  }
++  // ---------------------------------------------------------------- the stair, the landing, the studio
++  const st = L.stair, ld = L.landing, n = 21, run = (st.a1 - st.a0) / n, rise = H / n;
++  for (let i = 0; i < n; i++) box(st.a0 + i * run, st.a0 + (i + 1) * run + 0.02, st.b0, st.b1, (i + 1) * rise - 0.05, (i + 1) * rise, steel);
++  for (const v of [st.b0, st.b1 - 0.06]) b.quad(steel, ...at(st.a0, v, 0), ...at(st.a1, v, H - 0.3), ...at(st.a1, v, H), ...at(st.a0, v, 0.3));
++  b.quad(steel, ...at(st.a0, st.b0 - 0.02, 0.95), ...at(st.a1, st.b0 - 0.02, H + 0.95), ...at(st.a1, st.b0 - 0.02, H + 1.0), ...at(st.a0, st.b0 - 0.02, 1.0));
++  box(ld.a0, ld.a1, ld.b0, ld.b1, H - 0.15, H, steel);
++  for (const [a, v] of [[ld.a0, ld.b0], [ld.a1, ld.b0], [st.a0 + 0.05, st.b0]] as const) box(a - 0.05, a + 0.05, v - 0.05, v + 0.05, 0, H, steel);
++  box(ld.a0, ld.a1, ld.b0 - 0.03, ld.b0 + 0.03, H + 0.95, H + 1.0, steel);
++  box(ld.a1 - 0.03, ld.a1 + 0.03, ld.b0, 0.4, H + 0.95, H + 1.0, steel);
++  for (let a = ld.a0 + 0.5; a < ld.a1; a += 0.5) box(a - 0.015, a + 0.015, ld.b0 - 0.015, ld.b0 + 0.015, H, H + 0.97, steel);
++  const sd = L.studio, top = L.top - 0.3;
++  box(sd.a0, sd.a1, sd.b0, sd.b1, H, top, siding);
++  box(sd.a0 - 0.3, sd.a1 + 0.3, sd.b0 - 0.35, sd.b1 + 0.3, top, L.top, roof);
++  for (let a = sd.a0 + 0.5; a < sd.a1; a += 0.5) face(a - 0.02, a + 0.02, sd.b0 - 0.01, H, top, 0xd2c6ae);
++  face(L.studioDoor.a0, L.studioDoor.a1, sd.b0 - 0.03, H, H + 2.1, door);
++  face(L.westWindow.a0, L.westWindow.a1, sd.b0 - 0.03, H + L.westWindow.y0, H + L.westWindow.y1, warm);
++  for (const w of [L.westWindow]) face(w.a0 - 0.08, w.a1 + 0.08, sd.b0 - 0.02, H + w.y0 - 0.1, H + w.y0, trim);
++  b.quad(warm, ...at(L.eastWindow.a0, sd.b1 + 0.03, H + L.eastWindow.y0), ...at(L.eastWindow.a1, sd.b1 + 0.03, H + L.eastWindow.y0),
++    ...at(L.eastWindow.a1, sd.b1 + 0.03, H + L.eastWindow.y1), ...at(L.eastWindow.a0, sd.b1 + 0.03, H + L.eastWindow.y1));
++  { const [x, z] = toGame(16.2, -0.4); b.box(x, H + 2.3, z, 0.22, 0.12, 0.2, ANGLE, -0xfff0d0); }
++  // the forecourt's one lamp pole, by the second bay
++  { const [x, z] = toGame(-11, -14); b.box(x, 3.1, z, 0.16, 6.2, 0.16, ANGLE, 0x777e80); b.box(x, 6.2, z, 0.5, 0.12, 0.3, ANGLE, -0xffe4b0); b.lamps.push({ x, z }); }
++}
++
++/** the open bay (by day, while Mara's in): the shutter rolled up into its drum, the shop's lit inside, the lift's posts */
++export function houseOpenBay(mat: THREE.Material) {
++  const b = new Batch(), { box, face } = kit(b), bay = L.bay;
++  face(bay.a0, bay.a1, -0.08, 0, bay.h, 0x3b352e);
++  face(bay.a0, bay.a1, -0.09, 2.9, bay.h, 0x6a645a);
++  face(bay.a0, bay.a1, -0.09, 0, 0.12, 0x56514a);
++  for (const a of [bay.a0 + 0.9, bay.a1 - 0.9]) face(a - 0.12, a + 0.12, -0.1, 0, 2.2, 0xc9a227);
++  face(bay.a0 + 0.6, bay.a1 - 0.6, -0.1, 1.05, 1.25, 0x8a7a40);
++  box(bay.a0 - 0.1, bay.a1 + 0.1, -0.5, -0.1, bay.h - 0.2, bay.h + 0.05, 0x707880);
++  const mesh = b.mesh(mat); mesh.name = 'house-open-bay';
++  return mesh;
++}
++
++/** the board's lettering, painted into the street atlas's last name slot (Signals.ts keeps that slot free) */
++export const SIGN_SLOT = { x: 768, y: 840, w: 256, h: 40 };
++export function paintHouse(c: CanvasRenderingContext2D) {
++  const { x, y, w, h } = SIGN_SLOT;
++  c.save();
++  c.fillStyle = '#f1e6cc'; c.fillRect(x, y, w, h);
++  c.strokeStyle = '#a8352a'; c.lineWidth = 2; c.strokeRect(x + 3, y + 3, w - 6, h - 6);
++  c.fillStyle = '#a8352a'; c.font = 'italic bold 27px Georgia, "Times New Roman", serif';
++  c.textAlign = 'center'; c.textBaseline = 'middle';
++  c.fillText(SHOP_SIGN, x + w / 2, y + h / 2 + 1, w - 22);
++  c.restore();
++}
++export function houseSigns(pos: number[], uv: number[]) {
++  const { x, y, w, h } = SIGN_SLOT, s = L.sign, v = -0.22;
++  const u0 = (x + 1) / 1024, u1 = (x + w - 1) / 1024, t = 1 - (y + 1) / 1024, bt = 1 - (y + h - 1) / 1024;
++  // (read from the forecourt: the board's left end is the north one, +u)
++  const left = at(s.a + s.w / 2, v, s.y + s.h / 2), right = at(s.a - s.w / 2, v, s.y + s.h / 2), down = -s.h;
++  const corner = (p: [number, number, number], dy: number) => [p[0], p[1] + dy, p[2]];
++  const tl = corner(left, 0), tr = corner(right, 0), br = corner(right, down), bl = corner(left, down);
++  pos.push(...tl, ...br, ...tr, ...tl, ...bl, ...br);
++  uv.push(u0, t, u1, bt, u1, t, u0, t, u0, bt, u1, bt);
++}
+diff --git a/top-speed-ultra/src/game/anaheim/LocalTraffic.ts b/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
+index 7725fbcf7..7e1c700b1 100644
+--- a/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
++++ b/top-speed-ultra/src/game/anaheim/LocalTraffic.ts
+@@ -4,6 +4,7 @@ import type { TrafficCar } from '../traffic/Traffic';
+ import { rng, clamp } from '../util';
+ import { StreetGraph, Link, key } from './StreetGraph';
+ import { STOP, approaches, canDrive } from './Signals';
++import { privateRoad } from '../venue-names';
+ import { SHUTTLE, Shuttles } from './Shuttles';
+ import { Driveways } from './Driveways';
+ import type { ActivityRoute } from './ActivityRoutes';
+@@ -50,7 +51,7 @@ export class LocalTraffic {
+     const h = path.heading(path.len);
+     const choices = [];
+     for (const edge of this.graph.nodes.get(node) ?? []) {
+-      if (edge === street || edge.label === 'Lot 57' || (edge.from !== node && !edge.twoWay)) continue;
++      if (edge === street || privateRoad(edge.label) || (edge.from !== node && !edge.twoWay)) continue;
+       const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
+       const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
+       if (Math.abs(angle) > 2.2) continue; // no U-turn through opposing traffic
+@@ -133,7 +134,7 @@ export class LocalTraffic {
+     for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) {
+       for (const e of this.graph.cells.get(k+i+1000*j) ?? []) ids.add(e);
+     }
+-    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && e.label !== 'Lot 57');
++    const roads = [...ids].filter(e=>!e.departure && e !== this.graph.entry && e.path().len>47 && !privateRoad(e.label));
+     const limit = Math.min(32,Math.round(density*6.5));
+     // Leave the challenge's seeded traffic and patrol unchanged.
+     const free=!this.target && !cars.some(c=>c.cop);
+diff --git a/top-speed-ultra/src/game/anaheim/Signals.ts b/top-speed-ultra/src/game/anaheim/Signals.ts
+index 6979cb74f..e9dc2a079 100644
+--- a/top-speed-ultra/src/game/anaheim/Signals.ts
++++ b/top-speed-ultra/src/game/anaheim/Signals.ts
+@@ -1,11 +1,12 @@
+ import { bannerPanels, paintBanners, type Banner } from './Banners';
+ import { paintTaproom, taproomSigns } from './Lot57';
+ import { cantinaSigns, CLAUDINA, paintCantina } from './Claudina';
++import { HOUSE_TILE, houseSigns, paintHouse } from './House';
+ import * as THREE from 'three';
+ import { Path } from '../world/Path';
+ import { key, Link, StreetGraph } from './StreetGraph';
+ import type { Batch } from './StreetMesh';
+-import { shownRoad } from '../venue-names';
++import { shownRoad, privateRoad } from '../venue-names';
+ 
+ export const STOP = 18;
+ export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
+@@ -16,7 +17,7 @@ export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))=
+ export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
+ export function approaches(graph:StreetGraph, road:Link) {
+   const approaches:Approach[] = [];
+-  if (road.path().len < STOP + 7 || road.label === 'Lot 57') return approaches;
++  if (road.path().len < STOP + 7 || privateRoad(road.label)) return approaches;
+   for (const back of road.twoWay ? [false,true] : [false]) {
+     const node = back ? road.from : road.to;
+     const joins = graph.nodes.get(node)!;
+@@ -24,7 +25,7 @@ export function approaches(graph:StreetGraph, road:Link) {
+     const p = road.path(back), h = p.heading(p.len);
+     // Collinear splits and lane transitions aren't crossings. A pair of divided roads
+     // can share four connectors. Only long approaches get a light, never the short links inside.
+-    const cross = joins.find(other => other !== road && other.label !== 'Lot 57' &&
++    const cross = joins.find(other => other !== road && !privateRoad(other.label) &&
+       Math.abs(Math.sin(other.path().heading(other.from === node ? 0 : other.path().len) - h)) > 0.57);
+     if (!cross) continue;
+     // Opposing approaches on the same through road share the same phase
+@@ -141,7 +142,7 @@ export class StreetLights {
+     canvas.width = 1024; canvas.height = 1024;
+     const c = canvas.getContext('2d')!;
+     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
+-    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 88) {
++    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 87) {   // (the 88th slot is the tyre shop's board: House.ts)
+       const i = this.signs.size;
+       this.signs.set(name,i);
+       label(c,shownRoad(name),(i%4)*256,Math.floor(i/4)*40);   // (the lot's aisle reads as the venue's name)
+@@ -149,6 +150,7 @@ export class StreetLights {
+     signalFace(c);
+     paintCantina(c);
+     paintTaproom(c);
++    paintHouse(c);
+     paintBanners(c);
+     this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
+     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
+@@ -203,6 +205,7 @@ export class StreetLights {
+     for(const row of banners.values()) bannerPanels(row,pos,uv);
+     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
+     if (apps.has(key(-5141,-8388))) taproomSigns(pos,uv);
++    if (apps.has(HOUSE_TILE)) houseSigns(pos,uv);
+     const geo = new THREE.BufferGeometry();
+     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+     geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+diff --git a/top-speed-ultra/src/game/anaheim/StreetChase.ts b/top-speed-ultra/src/game/anaheim/StreetChase.ts
+index eb9022cf8..16329a716 100644
+--- a/top-speed-ultra/src/game/anaheim/StreetChase.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetChase.ts
+@@ -2,6 +2,7 @@ import type { PlayerView, Traffic } from '../traffic/Traffic';
+ import type { Path } from '../world/Path';
+ import type { District } from './District';
+ import { STOP, approaches, canDrive } from './Signals';
++import { privateRoad } from '../venue-names';
+ 
+ export const STREET_CHASES = [
+   { label:'Anaheim: Platinum Triangle', name:'Platinum Triangle', metres:1000 },
+@@ -36,7 +37,7 @@ export class StreetChase {
+       const signal = approaches(graph,link).find(a=>a.path === path);
+       length += path.len;
+       if (signal) this.signals.push({heading:signal.phaseHeading, line:length-STOP-2.5});
+-      if (length >= limit || this.signals.length >= 2 || !link.label || link.label === 'Lot 57') return;
++      if (length >= limit || this.signals.length >= 2 || !link.label || privateRoad(link.label)) return;
+       const node = path.id%2 === 0 ? link.from : link.to;
+       let next: Path | undefined;
+       for (const road of graph.nodes.get(node) ?? []) {
+@@ -110,7 +111,7 @@ export class StreetChase {
+       const lane = road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
+       for (const back of [60,85,110]) {
+         const s = view.s - back;
+-        if (s < 30 || path.len-s < 35 || road.label === 'Lot 57') continue;
++        if (s < 30 || path.len-s < 35 || privateRoad(road.label)) continue;
+         const pt = path.at(s,path.laneCenter(lane));
+         if ((pt.x-view.x)*Math.sin(view.psi)+(pt.z-view.z)*Math.cos(view.psi) > -50) continue;
+         if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;
+diff --git a/top-speed-ultra/src/game/anaheim/StreetGraph.ts b/top-speed-ultra/src/game/anaheim/StreetGraph.ts
+index 8a540b5e8..a1628774f 100644
+--- a/top-speed-ultra/src/game/anaheim/StreetGraph.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetGraph.ts
+@@ -4,7 +4,8 @@ import raw from '../../data/anaheim/drive.json?raw';
+ import { Path, LANE_W } from '../world/Path';
+ import type { Network, Wall } from '../world/Network';
+ import { clamp } from '../util';
+-import { LOT57_ROAD } from '../venue-names';
++import { LOT57_ROAD, HOUSE_ROAD } from '../venue-names';
++import { apronLine, L as HOUSE } from '../../onfoot/venues/house/def';
+ import { LOT_START } from '../../onfoot/lot57/coords';
+ 
+ interface Data {
+@@ -60,7 +61,7 @@ export class Link {
+   // Room for a left or right turn through the flared driveway at Dupont.
+   // Outside the first 15 metres keep to the two marked lanes.
+   halfWidth(s:number) {
+-    return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
++    return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.label===HOUSE_ROAD ? HOUSE.apron.half : this.width;
+   }
+   // Signed distance to the same strip and round end caps used by wallsNear.
+   gap(x:number,z:number,apron=false) {
+@@ -143,6 +144,13 @@ export class StreetGraph {
+       link.checkMerge(net,ramp,station);
+       this.links.push(link); this.ramps.push(link);
+     }
++    // (PROJECT_OC_HOUSE.md §16.2) the tyre shop's forecourt: a 12 m apron from South Dupont Drive's east leg to the
++    // stall in front of the shop, where the house stages your car. Added after the ramps so no existing id moves. Its
++    // ends join nothing (only Dupont's strip overlaps its mouth), so local traffic and the signals never use it.
++    {
++      const [x0,z0,x1,z1] = apronLine();
++      this.links.push(new Link(this.links.length,[0,-1,Math.round(x0*10),Math.round(z0*10),Math.round(x1*10),Math.round(z1*10)],HOUSE_ROAD,this.base));
++    }
+     for (const link of this.links) {
+       const d = link.data;
+       // Leave the local AI on its street network. Ramp traffic belongs to Traffic.
+diff --git a/top-speed-ultra/src/game/anaheim/StreetMesh.ts b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+index 136e4ab98..5491ee865 100644
+--- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+@@ -7,6 +7,7 @@ import { Path, LANE_W } from '../world/Path';
+ import { approaches, junctionMesh, type Approach } from './Signals';
+ import { Link, StreetGraph, TILE, key } from './StreetGraph';
+ import { shoulderRow } from './RampShoulder';
++import { HOUSE_ROAD } from '../venue-names';
+ 
+ // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
+ // and the group is translated by the floating origin when it changes.
+@@ -227,6 +228,8 @@ export class Batch {
+     this.strip(p,a,b,line-half,line+half,0.014,color);
+   }
+   road(road:Link, id:number, graph:StreetGraph) {
++    // The forecourt's apron is the house's own concrete (House.ts), drawn with the shop.
++    if (road.label === HOUSE_ROAD) return;
+     const join = road.arrival ?? road.departure;
+     if (join) this.shoulder(road,id);
+     const p = road.path(), w = road.width;
+diff --git a/top-speed-ultra/src/game/homes.ts b/top-speed-ultra/src/game/homes.ts
+index e3299c255..41e3cdb1f 100644
+--- a/top-speed-ultra/src/game/homes.ts
++++ b/top-speed-ultra/src/game/homes.ts
+@@ -15,8 +15,10 @@ export interface Home {
+ }
+ 
+ export const HOMES: Home[] = [
+-  { id: 'orangewood', name: 'Orangewood Studio', area: 'Anaheim', style: 'studio', lat: 33.794, lon: -117.879, price: 8000, level: 1, slots: 1,
+-    blurb: 'A one-room studio over a tyre shop, two blocks from Diamond Boulevard. The 57 is at the end of the street.' },
++  // (PROJECT_OC_HOUSE.md §4.1, slice 2) over Mara's tyre shop, the drive.json building at game (-4968.6, -8355.2): the
++  // inverse of homeXZ there, to five places (the plan's rounded 33.7956, -117.8837 lands 5.5 m off; this is 1.2 m)
++  { id: 'orangewood', name: 'Orangewood Studio', area: 'Anaheim', style: 'studio', lat: 33.79556, lon: -117.88366, price: 8000, level: 1, slots: 1,
++    blurb: "A one-room studio over Mara's tyre shop on East Orangewood, a block from Diamond Boulevard. The 57 is at the end of the street." },
+   { id: 'old-towne', name: 'Old Towne Craftsman', area: 'Orange', style: 'craftsman', lat: 33.787, lon: -117.853, price: 22000, level: 3, slots: 1,
+     blurb: 'A 1920s craftsman with a deep porch and a detached garage, off the Plaza. The 55 and the 22 are minutes away.' },
+   { id: 'legacy', name: 'Legacy Loft', area: 'Tustin', style: 'loft', lat: 33.705, lon: -117.826, price: 32000, level: 4, slots: 1,
+diff --git a/top-speed-ultra/src/game/houseKey.ts b/top-speed-ultra/src/game/houseKey.ts
+new file mode 100644
+index 000000000..346261fd4
+--- /dev/null
++++ b/top-speed-ultra/src/game/houseKey.ts
+@@ -0,0 +1,19 @@
++// The house's key (PROJECT_OC_HOUSE.md §4.2): Mara gives it free after your first 5 active miles. Active miles are
++// progress.ts's (Auto-drive miles never count: Progress.tick returns before counting them). Slice 1 keeps the date in
++// its HouseBook (localStorage 'tsu.house', keyAt); until that's merged the key is read straight from the miles, so a
++// player who already has 5 has it on first load. The key scene at the shop counter plays once ('house.key').
++import { KEY_MILES } from '../onfoot/venues/house/def';
++
++export const HOUSE_SAVE = 'tsu.house', KEY_SCENE = 'house.key';
++
++type Store = Pick<Storage, 'getItem'> | null;
++const store = (): Store => { try { return localStorage; } catch { return null; } };
++
++/** slice 1's key date if its save has one (ms since 1970), else null */
++export function savedKeyAt(s: Store = store()): number | null {
++  try { const v = JSON.parse(s?.getItem(HOUSE_SAVE) ?? 'null'); return typeof v?.keyAt === 'number' && v.keyAt > 0 ? v.keyAt : null; } catch { return null; }
++}
++/** you have the key: slice 1's keyAt, or 5 active miles */
++export function hasHouseKey(activeMiles: number, s: Store = store()): boolean { return savedKeyAt(s) !== null || activeMiles >= KEY_MILES; }
++/** Mara's key scene has played on this device */
++export function keySceneSeen(s: Store = store()): boolean { try { return !!s?.getItem(KEY_SCENE); } catch { return false; } }
+diff --git a/top-speed-ultra/src/game/onfoot.ts b/top-speed-ultra/src/game/onfoot.ts
+index 607b8ee4a..3481b927d 100644
+--- a/top-speed-ultra/src/game/onfoot.ts
++++ b/top-speed-ultra/src/game/onfoot.ts
+@@ -10,7 +10,9 @@ export function prepareVenue(id: VenueId) {
+   (globalThis as { __onfootEmbed?: boolean }).__onfootEmbed = true;
+   return id === 'lot57'
+     ? Promise.all([import('../onfoot/main'), import('../onfoot/index.html?raw')])
+-    : Promise.all([import('../onfoot/venues/sportsbar/main'), import('../onfoot/sportsbar.html?raw')]);
++    : id === 'house'
++      ? Promise.all([import('../onfoot/venues/house/main'), import('../onfoot/house.html?raw')])
++      : Promise.all([import('../onfoot/venues/sportsbar/main'), import('../onfoot/sportsbar.html?raw')]);
+ }
+ 
+ export async function mountVenue(id: VenueId, host: HTMLElement, o: MountOptions): Promise<Mounted> {
+diff --git a/top-speed-ultra/src/game/profile.ts b/top-speed-ultra/src/game/profile.ts
+index cdbd8bda3..a5e79dd22 100644
+--- a/top-speed-ultra/src/game/profile.ts
++++ b/top-speed-ultra/src/game/profile.ts
+@@ -198,6 +198,8 @@ export class ProfileBook {
+   sellHome(id: string): string | null {
+     const h = homeById(id), p = this.p;
+     if (!h || !p.homes.includes(id)) return 'Not yours';
++    // (PROJECT_OC_HOUSE.md §4.2) the studio over Mara's shop is the house: it's never sold
++    if (id === 'orangewood') return "The studio's yours to keep";
+     const left = p.homes.filter((x) => x !== id);
+     p.homes = left; p.credits += Math.round(h.price * 0.6);
+     if (p.home === id) p.home = left[0] ?? '';
+diff --git a/top-speed-ultra/src/game/venue-names.ts b/top-speed-ultra/src/game/venue-names.ts
+index fa5e1d712..bf8d45f42 100644
+--- a/top-speed-ultra/src/game/venue-names.ts
++++ b/top-speed-ultra/src/game/venue-names.ts
+@@ -9,3 +9,9 @@ export const LOT57_ROAD = 'Lot 57';
+ export const LOT57_START = `Anaheim: ${LOT57_NAME}`, LOT57_START_OLD = 'Anaheim: Lot 57';
+ /** a street label as players see it */
+ export const shownRoad = (label: string) => (label === LOT57_ROAD ? LOT57_NAME : label);
++/** (PROJECT_OC_HOUSE.md §16.2) the tyre shop's forecourt off South Dupont Drive: a short private apron the street graph
++ *  adds (StreetGraph.ts), where your car is staged at the house. Like the lot's aisle it's no through street: no
++ *  signals, no local traffic, no chase routes, no palms or lamps along it */
++export const HOUSE_ROAD = "Mara's Tyres";
++/** a private drive (the lot's aisle, the forecourt) rather than a street */
++export const privateRoad = (label: string) => label === LOT57_ROAD || label === HOUSE_ROAD;
+diff --git a/top-speed-ultra/src/game/venues.ts b/top-speed-ultra/src/game/venues.ts
+index f71619053..62127f1a6 100644
+--- a/top-speed-ultra/src/game/venues.ts
++++ b/top-speed-ultra/src/game/venues.ts
+@@ -11,8 +11,9 @@ import { STEP } from './world/Path';
+ import type { Quality, TimeOfDay } from './settings';
+ import { BAR_NAME, barName } from '../onfoot/venues/sportsbar/brand';
+ import { LOT57_NAME } from './venue-names';
++import { FORECOURT, HOUSE_NAME, SHOP_NAME, shopOpen } from '../onfoot/venues/house/def';
+ 
+-export type VenueId = 'lot57' | 'stoppage';
++export type VenueId = 'lot57' | 'stoppage' | 'house';
+ export interface VenueExit {
+   /** the ramps (game path ids, in order from the freeway) and the freeway they leave (its game label) */
+   ramps: number[]; from: string;
+@@ -38,6 +39,27 @@ export const VENUES: Venue[] = [
+   // (the I-5 South exit's route runs a few metres of Manchester Avenue, then east on Katella: the street it's named for)
+   { id: 'stoppage', name: BAR_NAME, exits: [exitOf(pick(barLink, 124)), exitOf(pick(barLink, 791), 'Katella Ave')] },
+ ];
++/** (PROJECT_OC_HOUSE.md §16.2) the house: reached on the Anaheim streets only, so it has no freeway exits (ramp 1142
++ *  stays Diamond Boulevard's) and isn't in VENUES (the Go to list and the exit ramps). Before Mara gives you the key
++ *  the prompt names her shop; after, the studio. */
++export const houseVenue = (key: boolean): Venue => ({ id: 'house', name: key ? HOUSE_NAME : SHOP_NAME, exits: [] });
++
++/** the places you can park at on the Anaheim streets: within r of the point the Park prompt is offered; within
++ *  preloadR the walk's code is fetched ahead (ramp: the venue's own exit ramp, whose VenueRamp the prompt uses) */
++export interface CitySpot { id: VenueId; x: number; z: number; r: number; preloadR: number; ramp?: number }
++export const CITY_SPOTS: CitySpot[] = [
++  { id: 'lot57', x: -5140, z: -8340, r: 48, preloadR: 200, ramp: 1142 },
++  { id: 'stoppage', x: -6621, z: -9343, r: 65, preloadR: 200, ramp: 124 },
++  { id: 'house', x: FORECOURT.x, z: FORECOURT.z, r: FORECOURT.r, preloadR: 120 },
++];
++/** the nearest spot whose radius (r, or preloadR for 'preload') holds (x, z); null if none does. (The forecourt is
++ *  172 m from Diamond Boulevard's lot, inside the lot's old 200 m preload: the nearer of the two wins.) */
++export function citySpot(x: number, z: number, which: 'r' | 'preloadR' = 'r'): CitySpot | null {
++  let best: CitySpot | null = null, bd = Infinity;
++  for (const s of CITY_SPOTS) { const d = Math.hypot(x - s.x, z - s.z); if (d < s[which] && d < bd) { bd = d; best = s; } }
++  return best;
++}
++
+ /** a venue by its name; the bar's old name (Stoppage Time) or its name with a plain apostrophe, from an old save or
+  *  link, maps to the bar (the id stays 'stoppage') */
+ export const venueByName = (name: string | null) => (name === null ? null : VENUES.find((v) => v.name === barName(name)) ?? null);
+@@ -82,3 +104,13 @@ export function venueClock(t: TimeOfDay, now = new Date()): { live: true } | { d
+   const wd = now.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Los_Angeles' });
+   return { day: Math.max(0, DAYS.indexOf(wd)), hour: PRESET_HOUR[t] };
+ }
++
++/** Mara's shop is open (the roll-up up, Mara at the counter) at the game's time of day: Live is the device's clock in
++ *  Pacific time, a preset is its hour today (venueClock) */
++export function houseShopOpen(t: TimeOfDay, now = new Date()): boolean {
++  const c = venueClock(t, now);
++  if (!('live' in c)) return shopOpen(c.day, c.hour);
++  const parts = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/Los_Angeles' }).formatToParts(now);
++  const get = (k: string) => parts.find((p) => p.type === k)?.value ?? '0';
++  return shopOpen(Math.max(0, DAYS.indexOf(get('weekday'))), (Number(get('hour')) % 24) + Number(get('minute')) / 60);
++}
+diff --git a/top-speed-ultra/src/onfoot/embed.ts b/top-speed-ultra/src/onfoot/embed.ts
+index fa2c659c8..67c49926b 100644
+--- a/top-speed-ultra/src/onfoot/embed.ts
++++ b/top-speed-ultra/src/onfoot/embed.ts
+@@ -34,6 +34,8 @@ export interface MountOptions {
+   loadFrom?: number;
+   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
+   html?: string;
++  /** (the house, PROJECT_OC_HOUSE.md §16.2) whether you have Mara's key, and your active miles toward it */
++  house?: { key: boolean; miles: number };
+ }
+ export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
+ 
+@@ -47,6 +49,7 @@ export class Embed {
+   paint: number | undefined;
+   lotArrival?: MountOptions['lotArrival'];
+   weather?: MountOptions['weather'];
++  house?: MountOptions['house'];
+   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
+   cleanup: (() => void) | null = null;
+   private undo: (() => void)[] = [];
+@@ -137,7 +140,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
+   e.crossing = o.crossing;
+   let present = () => {};
+   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
+-  e.lotArrival = o.lotArrival; e.weather = o.weather;
++  e.lotArrival = o.lotArrival; e.weather = o.weather; e.house = o.house;
+   let restore: (() => void) | null = null;
+   if (o.html) {
+     const doc = new DOMParser().parseFromString(o.html, 'text/html');
+@@ -214,5 +217,6 @@ export function optionsToParams(o: MountOptions, base = ''): URLSearchParams {
+   else if (o.clock?.live) { q.delete('day'); q.delete('hour'); }
+   if (o.reducedMotion !== undefined) q.set('motion', o.reducedMotion ? 'reduced' : 'full');
+   if (o.hint !== undefined) q.set('hint', o.hint ? '1' : '0');
++  if (o.house) { q.set('key', o.house.key ? '1' : '0'); q.set('miles', String(o.house.miles)); }
+   return q;
+ }
+diff --git a/top-speed-ultra/src/onfoot/engine/venue-def.ts b/top-speed-ultra/src/onfoot/engine/venue-def.ts
+index 9e5ac465f..30ea6f689 100644
+--- a/top-speed-ultra/src/onfoot/engine/venue-def.ts
++++ b/top-speed-ultra/src/onfoot/engine/venue-def.ts
+@@ -40,9 +40,9 @@ export interface ScreenPlacement { id: string; at: P2; y: number; face: P2; w: n
+ export interface StaffPlan { posts: { id: string; at: P2 }[]; maxDrawn: Record<Quality, number> }
+ 
+ export interface VenueDef {
+-  id: 'lot57' | 'sportsbar';
++  id: 'lot57' | 'sportsbar' | 'house';
+   name: string;
+-  template: 'taproom-yard' | 'sports-bar';
++  template: 'taproom-yard' | 'sports-bar' | 'house-studio';
+   slice: () => Promise<unknown>;
+   frame: { origin: P2; u: P2; v: P2 };
+   anchor: P2;
+diff --git a/top-speed-ultra/src/onfoot/house.html b/top-speed-ultra/src/onfoot/house.html
+new file mode 100644
+index 000000000..d5cc10ddd
+--- /dev/null
++++ b/top-speed-ultra/src/onfoot/house.html
+@@ -0,0 +1,212 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++<title>The Orangewood Studio on Foot</title>
++<meta name="description" content="The Orangewood Studio, a one-room studio over Mara's tyre shop on East Orangewood Avenue in Anaheim, a block from Diamond Boulevard, to walk on foot. Mara, her shop and the studio are ours and fictional; the clock is simulated and nothing here is live.">
++<meta name="theme-color" content="#1C3A30">
++<style>
++  :root {
++    --teal: #1C3A30; --teal-2: #11251E; --cream: #F3E6C4; --red: #A8352A; --red-hi: #D2533F; --patina: #4F7F6A; --brick: #8E4A36;
++    --panel: rgba(17, 37, 30, 0.86); --line: rgba(243, 230, 196, 0.28);
++    --sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
++    --cond: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
++    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
++    --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
++  }
++  * { box-sizing: border-box; }
++  html, body { margin: 0; height: 100%; background: var(--teal-2); color: var(--cream); font-family: var(--sans); overflow: hidden; }
++  body { -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; }
++  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
++  button { font: inherit; color: inherit; cursor: pointer; }
++  :focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
++  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
++  .pill { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; font-size: 15px; letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 8px; }
++  .pill:hover { background: rgba(18, 51, 58, 0.95); }
++  .pill svg { width: 20px; height: 20px; }
++  #hud { position: fixed; inset: 0; pointer-events: none; }
++  #hud > * { pointer-events: auto; }
++  #tl { position: absolute; top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l)); display: flex; gap: 8px; }
++  #tr { position: absolute; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); display: flex; gap: 8px; }
++  #tc { position: absolute; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100% - 250px); }
++  #place { padding: 6px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; text-align: center; }
++  #place b { font-family: var(--cond); font-weight: 800; letter-spacing: 0.06em; font-size: 15px; }
++  #crowd { min-height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(243, 230, 196, 0.5); background: rgba(56, 98, 80, 0.95); color: #fff8e6; font-size: 13px; font-weight: 700; white-space: nowrap; }
++  #crowd .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cream); margin-right: 7px; vertical-align: 1px; }
++  #act, #act2 { position: absolute; border-radius: 50%; border: 2px solid rgba(243, 230, 196, 0.75); background: var(--red); color: #fff4dc; font-weight: 800; font-family: var(--cond); letter-spacing: 0.04em; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
++  #act { width: 76px; height: 76px; font-size: 19px; right: calc(18px + var(--safe-r)); bottom: calc(44px + var(--safe-b)); }
++  #act2 { width: 56px; height: 56px; font-size: 15px; right: calc(104px + var(--safe-r)); bottom: calc(52px + var(--safe-b)); background: var(--teal); }
++  #act.on, #act2.on { display: block; }
++  #stick { position: absolute; left: 0; top: 0; width: 128px; height: 128px; border-radius: 50%; border: 2px solid rgba(243, 230, 196, 0.55); background: rgba(12, 35, 40, 0.28); display: none; pointer-events: none; }
++  #knob { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; background: rgba(243, 230, 196, 0.85); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
++  #hint { position: absolute; left: 50%; bottom: calc(126px + var(--safe-b)); transform: translateX(-50%); padding: 10px 16px; font-size: 15px; font-weight: 600; text-align: center; max-width: calc(100% - 40px); transition: opacity 0.6s; pointer-events: none; }
++  #toast { position: absolute; left: 50%; top: calc(98px + var(--safe-t)); transform: translateX(-50%); padding: 10px 16px; font-size: 14px; font-weight: 600; max-width: calc(100% - 40px); text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
++  #toast.on { opacity: 1; }
++  #credit { position: absolute; left: calc(8px + var(--safe-l)); bottom: calc(6px + var(--safe-b)); max-width: min(760px, calc(100% - 120px)); padding: 4px 8px; border-radius: 8px; background: rgba(12, 35, 40, 0.8); color: #efe3c4; font-size: 11px; line-height: 1.35; pointer-events: none; }
++  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse at 50% 40%, #2b5244 0%, var(--teal) 45%, var(--teal-2) 100%); z-index: 5; text-align: center; padding: 24px; }
++  #loading h1 { margin: 0; font-family: var(--cond); font-weight: 800; font-size: clamp(44px, 9vw, 88px); letter-spacing: 0.04em; line-height: 0.95; }
++  #loading h1 small { display: block; font-size: 0.24em; letter-spacing: 0.32em; color: var(--red-hi); margin-top: 8px; }
++  #loading p { margin: 0; max-width: 440px; font-size: 14px; line-height: 1.5; opacity: 0.9; }
++  #bar { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: rgba(243, 230, 196, 0.2); overflow: hidden; }
++  #bar i { display: block; height: 100%; width: 0%; background: var(--cream); transition: width 0.2s; }
++  #status { font-size: 13px; opacity: 0.8; min-height: 18px; }
++  .sheet { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(6, 18, 21, 0.55); z-index: 4; padding: 16px; }
++  .sheet.on { display: flex; }
++  .sheet .panel { width: min(460px, 100%); max-height: calc(100% - 20px); overflow: auto; padding: 18px 18px 14px; }
++  .sheet h2 { margin: 0 0 8px; font-family: var(--cond); font-weight: 800; letter-spacing: 0.04em; font-size: 22px; }
++  .sheet p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
++  .sheet .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
++  .sheet .row > span { min-width: 92px; font-size: 14px; font-weight: 700; }
++  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
++  .seg button { min-height: 40px; padding: 0 12px; border: 0; background: transparent; font-size: 14px; font-weight: 600; }
++  .seg button[aria-pressed="true"] { background: var(--cream); color: var(--teal); }
++  .sheet select, .sheet input[type=range] { min-height: 40px; font: inherit; font-size: 14px; color: var(--teal); background: var(--cream); border-radius: 10px; border: 0; padding: 0 8px; }
++  .sheet input[type=range] { padding: 0; accent-color: var(--red-hi); background: transparent; width: 160px; }
++  .sheet .go { margin-top: 8px; min-height: 46px; width: 100%; border-radius: 12px; border: 0; background: var(--cream); color: var(--teal); font-weight: 800; font-size: 16px; }
++  .small { font-size: 12px !important; opacity: 0.85; }
++  /* P1b: captions and reply chips (Join), the order sheet (Order), the order and holding chip */
++  #caption { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); max-width: min(620px, calc(100% - 210px)); padding: 10px 16px; font-size: 17px; line-height: 1.4; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
++  #caption.on { opacity: 1; }
++  /* Show the question on the first frame that a reply can be tapped. */
++  #caption.on:has(+ #chips.on) { transition-duration: 0s; }
++  #caption b { display: block; font-family: var(--cond); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd9a6; margin-bottom: 2px; }
++  #chips { position: absolute; left: 50%; bottom: calc(62px + var(--safe-b)); transform: translateX(-50%); display: none; gap: 10px; max-width: calc(100% - 220px); }
++  #chips.on { display: flex; }
++  #chips button { min-height: 56px; min-width: 120px; max-width: 300px; padding: 8px 18px; border-radius: 16px; border: 2px solid rgba(243, 230, 196, 0.75); background: rgba(18, 51, 58, 0.94); font-size: 16px; font-weight: 700; line-height: 1.25; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
++  #chips button:hover { background: rgba(28, 72, 80, 0.98); }
++  #chips button small { display: block; font-size: 11px; opacity: 0.7; font-weight: 600; letter-spacing: 0.06em; }
++  #status2 { position: absolute; left: calc(10px + var(--safe-l)); top: calc(62px + var(--safe-t)); display: none; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 6px 10px; border-radius: 22px; font-size: 14px; font-weight: 700; max-width: calc(100% - 130px); }
++  #status2.on { display: flex; }
++  #status2 i { display: block; width: 26px; height: 26px; border-radius: 50%; flex: none; background: conic-gradient(var(--cream) calc(var(--p, 0) * 1turn), rgba(243, 230, 196, 0.2) 0); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); mask: radial-gradient(circle, transparent 7px, #000 8px); }
++  #status2.ready i { background: var(--cream); -webkit-mask: none; mask: none; box-shadow: inset 0 0 0 7px var(--patina); }
++  #status2.hold i { background: var(--red-hi); -webkit-mask: none; mask: none; border: 3px solid var(--cream); }
++  #order .panel { width: min(640px, 100%); }
++  #order .who { margin: 0 0 12px; font-size: 16px; }
++  #order .who b { color: #ffd9a6; }
++  #menuItems { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
++  #menuItems button { min-height: 64px; padding: 10px 14px; border-radius: 14px; border: 2px solid rgba(243, 230, 196, 0.55); background: rgba(243, 230, 196, 0.08); text-align: left; font-size: 17px; font-weight: 800; line-height: 1.2; }
++  #menuItems button:hover { background: rgba(243, 230, 196, 0.18); }
++  #menuItems button small { display: block; font-size: 13px; font-weight: 500; opacity: 0.85; margin-top: 3px; }
++  #menuItems button kbd { float: right; font: 700 12px var(--sans); opacity: 0.6; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-left: 8px; }
++  #order .note { font-size: 13px; opacity: 0.85; margin: 12px 0 0; }
++  #order .go { background: transparent; color: var(--cream); border: 2px solid var(--line); }
++  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
++  body.rm * { transition: none !important; animation: none !important; }
++  @media (max-width: 520px) {
++    /* portrait: captions under the crowd chip (clear of the view's middle), reply chips in a column above the order
++       chip, which sits above the map credit; the second action button stacks above the first */
++    #caption { top: calc(196px + var(--safe-t)); bottom: auto; max-width: calc(100% - 24px); font-size: 16px; }
++    #chips { left: calc(12px + var(--safe-l)); transform: none; flex-direction: column; bottom: calc(150px + var(--safe-b)); max-width: calc(100% - 130px); width: calc(100% - 130px); }
++    #chips button { max-width: none; width: 100%; }
++    #status2 { top: auto; bottom: calc(96px + var(--safe-b)); max-width: calc(100% - 120px); }
++    #act2 { right: calc(28px + var(--safe-r)); bottom: calc(132px + var(--safe-b)); }
++    #tc { top: calc(62px + var(--safe-t)); max-width: calc(100% - 20px); }
++    #toast { top: calc(140px + var(--safe-t)); }
++    #place { font-size: 12px; }
++  }
++  @media (max-height: 420px) {
++    #caption { bottom: calc(108px + var(--safe-b)); font-size: 15px; padding: 7px 12px; }
++    #chips { bottom: calc(40px + var(--safe-b)); }
++    #chips button { min-height: 52px; font-size: 15px; }
++    #status2 { bottom: calc(38px + var(--safe-b)); }
++    #order .panel { max-height: calc(100% - 12px); padding: 12px 14px 10px; }
++    #menuItems button { min-height: 56px; }
++    #act { bottom: calc(30px + var(--safe-b)); }
++    #act2 { bottom: calc(38px + var(--safe-b)); }
++    #hint { bottom: calc(96px + var(--safe-b)); }
++    #toast { top: calc(88px + var(--safe-t)); }
++  }
++  /* (owner, 2026-12-15, from an iPhone: "Take off the simulated crowd text, the text at the bottom") the crowd chip and the
++     map credit leave the screen; both stay in the pause sheet (the clock note says the crowd is simulated, and the map
++     credit, ODbL's attribution, is printed there in full) */
++  #crowd, #credit { display: none !important; }
++  /* the chat box for a typed reply (venues/sportsbar/chat.ts ChatBox): on the visual viewport's bottom, above a phone's keyboard */
++  #replyType { border-style: dashed !important; }
++  #hud.typing #chips, #hud.typing #stick, #hud.typing #act, #hud.typing #act2 { display: none !important; }
++  #chatBox { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 5; display: none; padding: 6px calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l)); }
++  #chatBox.on { display: block; }
++  #chatBox .cbw { max-width: 560px; margin: 0 auto; padding: 8px 8px 8px 10px; border-radius: 22px; border: 1px solid rgba(243, 230, 196, 0.35); background: rgba(18, 51, 58, 0.95); color: #fff; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
++  #chatBox .cbm { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px 6px; font-size: 12px; color: rgba(255, 255, 255, 0.78); }
++  #chatBox .cbm b { color: #ffd9a6; font-weight: 700; letter-spacing: 0.04em; }
++  #chatBox .cbr { display: flex; align-items: center; gap: 8px; }
++  #chatInput { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.07); color: #fff; font: 500 16px var(--sans); }
++  #chatInput::placeholder { color: rgba(255, 255, 255, 0.62); }
++  #chatInput:focus-visible { outline: 2px solid #ffd9a6; outline-offset: 1px; }
++  #chatSend { min-width: 64px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #F3E6C4; color: #12333A; font: 800 15px var(--sans); }
++  #chatBox .x { width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
++  #chatBox .x svg { width: 22px; height: 22px; }
++  #chatBox button:focus-visible { outline: 2px solid #ffd9a6; outline-offset: 2px; }
++</style>
++</head>
++<body>
++<noscript><div style="padding:24px;font:16px/1.5 system-ui;color:#F3E6C4;background:#1C3A30">The Orangewood Studio on foot is a 3D page: it needs JavaScript and WebGL. The studio, Mara and Mara's Tyres are ours and fictional. Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar.</div></noscript>
++<canvas id="view" tabindex="0" aria-label="The Orangewood Studio and Mara's Tyres, on foot. Drag left to walk, drag right to look, tap to go. Keyboard: W A S D to walk, Shift to jog, E for the action, V for the view, C for your car, Escape to pause."></canvas>
++<div id="hud" hidden>
++  <div id="tl"><button id="car" class="pill" aria-label="Walk back to your car (tap again or long press to skip)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>Car</button></div>
++  <div id="tc">
++    <div id="place" class="panel"><b id="placeName">MARA'S TYRES</b> · <span id="clock">—</span> · <span id="hours">—</span></div>
++    <button id="crowd" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span id="crowdText">Simulated crowd</span></button>
++  </div>
++  <div id="tr">
++    <button id="viewBtn" class="pill" aria-label="Switch to third person"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg><span id="viewLabel">3rd</span></button>
++    <button id="menu" class="pill" aria-label="Pause and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
++  </div>
++  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
++  <button id="act2" aria-label="Second action"></button>
++  <button id="act" aria-label="Action"></button>
++  <div id="hint" class="panel" role="note">Drag left to walk · drag right to look · tap to go</div>
++  <div id="caption" class="panel" role="status" aria-live="polite"></div>
++  <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button><button id="replyType" data-type aria-label="Type your own reply"><small>Chat</small>Type your own</button></div>
++  <div id="status2" class="panel" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="status2Text"></span></div>
++  <div id="toast" class="panel" role="status" aria-live="polite"></div>
++  <div id="credit">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar. The studio, Mara and her shop are fictional.</div>
++</div>
++<div id="chatBox" role="dialog" aria-label="Say something">
++  <div class="cbw">
++    <div class="cbm"><span><b>Say something</b> <span id="chatTo"></span></span><span id="chatCount" aria-hidden="true">0/80</span></div>
++    <div class="cbr"><button class="x" data-close aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="chatInput" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" placeholder="Type a line (80 max)" aria-label="Your line, 80 characters at most"><button id="chatSend">Send</button></div>
++  </div></div>
++<div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
++  <div class="panel">
++    <h2 id="aboutTitle">The Orangewood Studio</h2>
++    <p>Your studio over Mara's tyre shop is fictional, and so are Mara and her shop. The clock is simulated. Nothing here is live, and nobody here is a real person or another player.</p>
++    <p class="small">The shop, its hours and its sign are ours. The streets are the real ones, as OpenStreetMap maps them.</p>
++    <button class="go" data-close>Got it</button>
++  </div>
++</div>
++<div id="order" class="sheet" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
++  <div class="panel">
++    <h2 id="orderTitle">Order</h2>
++    <p class="who" id="orderWho"></p>
++    <div id="menuItems"></div>
++    <p class="note">Nothing here costs money or credits.</p>
++    <button class="go" data-close>Not now</button>
++  </div>
++</div>
++<div id="pause" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
++  <div class="panel">
++    <h2 id="pauseTitle">Paused</h2>
++    <div class="row"><span>View</span><div class="seg" id="segView"><button data-v="first">First person</button><button data-v="third">Third person</button></div></div>
++    <div class="row"><span>Graphics</span><div class="seg" id="segQ"><button data-q="low">Low · retro</button><button data-q="hd">HD</button><button data-q="ultra">Ultra</button></div></div>
++    <p class="small">Low is a crisp retro look made for phones; HD is realistic; Ultra adds ambient occlusion, more lights and sharper shadows.</p>
++    <div class="row"><span>Clock</span><div class="seg" id="segClock"><button data-c="live">This device</button><button data-c="set">Set</button></div></div>
++    <div class="row" id="clockSet"><span></span>
++      <select id="day" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
++      <input id="hour" type="range" min="0" max="23.75" step="0.25" aria-label="Hour"><output id="hourOut" for="hour"></output>
++    </div>
++    <div class="row"><span>Motion</span><div class="seg" id="segMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
++    <p class="small">The clock is simulated: it sets the sun and Mara's fictional shop hours. Reduced motion turns off the head bob and the transitions.</p>
++    <p class="small">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar.</p>
++    <button class="go" data-close>Resume</button>
++  </div>
++</div>
++<div id="loading" role="status" aria-live="polite">
++  <h1>THE ORANGEWOOD STUDIO<small>OVER MARA'S TYRES</small></h1>
++  <p>A one-room studio over Mara's tyre shop on East Orangewood, a block from Diamond Boulevard. Built in code at load: the shop, the stair, the room.</p>
++  <div id="bar"><i></i></div>
++  <div id="status">Loading…</div>
++</div>
++<script type="module" src="./venues/house/main.ts"></script>
++</body>
++</html>
+diff --git a/top-speed-ultra/src/onfoot/lot57/data.ts b/top-speed-ultra/src/onfoot/lot57/data.ts
+index b79ce775b..165799499 100644
+--- a/top-speed-ultra/src/onfoot/lot57/data.ts
++++ b/top-speed-ultra/src/onfoot/lot57/data.ts
+@@ -66,7 +66,9 @@ const ROAD_W = (cls: string, sub: string, ow: boolean): number => {
+   return 0;
+ };
+ 
+-export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
++/** (drop: more real footprints and parking areas to leave out, by their centroid in local metres: the house's page
++ *  builds its own shop and forecourt on its spot, a block east) */
++export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) => boolean = () => false): StreetWorld {
+   const D = S.dict;
+   const road = kit.get('roads', mats.asphalt, { uv: 6, ao: false }), walk = kit.get('sidewalks', mats.concrete, { uv: 4 });
+   const mark = kit.get('markings', mats.marking, { ao: false }), grassB = kit.get('landuse-grass', mats.grass, { uv: 8, ao: false }), dirtB = kit.get('landuse-dirt', mats.dirt, { uv: 8, ao: false });
+@@ -150,7 +152,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
+     const ring = decode(b.p);
+     if (!inBox(ring, VIEW)) return;
+     const [cx, cz] = centroid(ring);
+-    if (inSite(cx, cz)) { counts.buildingsDropped++; return; }
++    if (inSite(cx, cz) || drop(cx, cz)) { counts.buildingsDropped++; return; }
+     const cls = b.c !== undefined ? D.bcls[b.c] : '';
+     const holes = (b.hl ?? []).map(decode);
+     const h = b.h ?? (cls === 'stadium' ? 22 : cls === 'office' ? 14 : cls === 'apartments' ? 14 : cls === 'hotel' ? 24 : cls === 'roof' ? 4.5 : cls === 'parking' ? 4.5 : cls === 'house' ? 6 : 7.5);
+@@ -211,7 +213,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
+     const ring = decode(a.p);
+     if (!inBox(ring, VIEW)) continue;
+     const [cx, cz] = centroid(ring);
+-    if (inSite(cx, cz)) continue;
++    if (inSite(cx, cz) || drop(cx, cz)) continue;
+     road.cap(ring, 0.02, 0xffffff, (a.hl ?? []).map(decode)); counts.parking++;
+   }
+   for (const a of S.landuse) {
+diff --git a/top-speed-ultra/src/onfoot/lot57/walkgrid.ts b/top-speed-ultra/src/onfoot/lot57/walkgrid.ts
+index e8111a175..a46a244ca 100644
+--- a/top-speed-ultra/src/onfoot/lot57/walkgrid.ts
++++ b/top-speed-ultra/src/onfoot/lot57/walkgrid.ts
+@@ -36,7 +36,8 @@ export class WalkGrid {
+   idx(x: number, z: number) { const i = this.ix(x), j = this.iz(z); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
+   inRegion(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.region[k] === 1; }
+   isFree(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.free[k] === 1; }
+-  height(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.raised[k] ? 0.15 : 0; }
++  /** (a number: the house page's grid, venues/house/build.ts, adds its stair and its upstairs floor) */
++  height(x: number, z: number): number { const k = this.idx(x, z); return k >= 0 && this.raised[k] ? 0.15 : 0; }
+   isRoad(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.road[k] === 1; }
+ 
+   // ------------------------------------------------------------------ painting the layers
+diff --git a/top-speed-ultra/src/onfoot/venues/house/build.ts b/top-speed-ultra/src/onfoot/venues/house/build.ts
+new file mode 100644
+index 000000000..469e2dc16
+--- /dev/null
++++ b/top-speed-ultra/src/onfoot/venues/house/build.ts
+@@ -0,0 +1,353 @@
++// The house built for the walking page from def.ts (PROJECT_OC_HOUSE.md §16.2): the shop's shell with the front room
++// you can walk into by day (the bay with its lift, Mara's counter, the tyre racks), the roll-up and the side door in
++// both states, the forecourt, the outside stair and the landing, and the studio on the roof with its furniture and the
++// six starter pieces. Geometry goes into the venue kit's batches (lot57/geom.ts: baked light, one mesh per material);
++// collisions are 2D (lot57/collide.ts); the stair's and the studio's heights come from HouseGrid. Local metres are
++// lot57's (game minus coords.ts ORIGIN), so Diamond Boulevard's yard and lot across Dupont line up as they do there.
++import * as THREE from 'three';
++import type { Kit, Batch, P2, Emitter } from '../../lot57/geom';
++import type { Mats } from '../../lot57/mats';
++import { poly, seg, circ, type Collider } from '../../lot57/collide';
++import { WalkGrid } from '../../lot57/walkgrid';
++import { ORIGIN } from '../../lot57/coords';
++import { HOUSE_DEF, L, U, V, HALF_W, DEPTH, SHOP_SIGN, toGame, toFrame, DUPONT_X } from './def';
++
++/** frame (u, v) to the page's local metres */
++export const loc = (a: number, b: number): P2 => { const [x, z] = toGame(a, b); return [x - ORIGIN.x, z - ORIGIN.z]; };
++/** local metres to the frame */
++export const frame = (x: number, z: number): P2 => toFrame(x + ORIGIN.x, z + ORIGIN.z);
++/** lot57/geom.ts box rotation that lays local x along u and local z along v */
++const ROT = Math.atan2(-U[1], U[0]);
++const H = L.floorY;
++const inR = (r: { a0: number; a1: number; b0: number; b1: number }, a: number, b: number) => a > r.a0 && a < r.a1 && b > r.b0 && b < r.b1;
++
++/** the walk grid with the house's levels: the stair rises along the face, the landing and the studio are on the roof */
++export class HouseGrid extends WalkGrid {
++  height(x: number, z: number) {
++    const [a, b] = frame(x, z), st = L.stair;
++    if (a > st.a0 && a <= st.a1 && b > st.b0 - 0.05 && b < 0) return H * Math.min(1, (a - st.a0) / (st.a1 - st.a0));
++    if (a > st.a1 && a < L.landing.a1 && b > L.landing.b0 - 0.05 && b < L.landing.b1) return H;
++    if (inR(L.studio, a, b)) return H;
++    return super.height(x, z);
++  }
++}
++/** which level a local point is on: the studio, the landing or stair, the shop's front room, or outside */
++export function whereIs(x: number, z: number): 'studio' | 'stair' | 'shop' | 'forecourt' {
++  const [a, b] = frame(x, z);
++  if (inR(L.studio, a, b)) return 'studio';
++  if (a > L.stair.a0 && a < L.landing.a1 && b > L.landing.b0 - 0.05 && b < L.landing.b1) return 'stair';
++  if (inR(L.front, a, b)) return 'shop';
++  return 'forecourt';
++}
++
++/** the forecourt's kerb line on Dupont (frame v at a given u): this page draws Dupont 11 m wide (lot57/data.ts ROAD_W) */
++const WALK_KERB = 5.5;
++const kerbV = (a: number) => { const [x0] = toGame(a, 0); return (DUPONT_X + WALK_KERB - x0) / V[0]; };
++
++export interface HouseWorld {
++  colliders: Collider[];
++  /** on while the shop is shut (the roll-up, the side door) */
++  shut: Collider[];
++  /** the stair's gate, shut until Mara gives you the key */
++  gate: Collider;
++  lights: Emitter[];
++  /** real lights for High and Ultra (local), with when they're lit */
++  spots: { x: number; y: number; z: number; c: number; i: number; when: 'night' | 'open' | 'studio' }[];
++  /** the walkable region (local rings) */
++  region: P2[][];
++  /** the key on its hook (shown once you have it) */
++  key: THREE.Object3D | null;
++  /** the hand-painted board (its own small texture here; the street atlas carries it on the drive) */
++  sign: THREE.Mesh;
++}
++/** the house's own materials: the shop's inside lit while it's open (its own uniform, so the shop keeps its hours and
++ *  not Diamond Boulevard's, whose lights the shared glow channels follow), the windows lit after dark, clear glass */
++export interface HouseMats { shop: THREE.Material; lit: THREE.Material; glass: THREE.Material }
++
++export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
++  const shell = kit.get('house-shell', m.concrete, { uv: 3, cast: true });
++  const paint = kit.get('house-paint', m.paint, { cast: true });
++  const steel = kit.get('house-steel', m.steel, { cast: true });
++  const wood = kit.get('house-wood', m.wood, { uv: 2, cast: true });
++  const fabric = kit.get('house-fabric', m.rubber, { cast: true });
++  const ground = kit.get('house-forecourt', m.concrete, { uv: 4, ao: false });
++  const rubber = kit.get('house-tyres', m.tyre, { cast: true });
++  const glassB = kit.get('house-glass', hm.glass, { glow: false });
++  const litB = kit.get('house-lit', hm.lit, { glow: false });
++  const inside = kit.get('house-shop-inside', hm.shop, { glow: false, cast: true });
++  const openB = kit.get('shop-open-steel', m.steel, { cast: true });
++  const shutB = kit.get('shop-shut-steel', m.steel, { cast: true });
++  const colliders: Collider[] = [], shut: Collider[] = [];
++
++  const box = (b: Batch, a0: number, a1: number, b0: number, b1: number, y0: number, y1: number, hex: number) => {
++    const [x, z] = loc((a0 + a1) / 2, (b0 + b1) / 2);
++    b.box(x, (y0 + y1) / 2, z, a1 - a0, y1 - y0, b1 - b0, hex, ROT);
++  };
++  const P3 = (a: number, b: number, y: number) => { const [x, z] = loc(a, b); return [x, y, z]; };
++  const quad = (b: Batch, a0: number, b0: number, a1: number, b1: number, y0: number, y1: number, hex: number) =>
++    b.quad(P3(a0, b0, y0), P3(a1, b1, y0), P3(a1, b1, y1), P3(a0, b0, y1), hex);
++  const wallSeg = (a0: number, b0: number, a1: number, b1: number, tag = 'wall', dyn = false) => {
++    const [x0, z0] = loc(a0, b0), [x1, z1] = loc(a1, b1); return seg(x0, z0, x1, z1, 0.2, tag, true, dyn);
++  };
++  const solid = (a0: number, a1: number, b0: number, b1: number, tag: string, tall = false) =>
++    colliders.push(poly([loc(a0, b0), loc(a1, b0), loc(a1, b1), loc(a0, b1)], tag, tall));
++  const cylAt = (b: Batch, a: number, v: number, y0: number, r0: number, r1: number, h: number, seg: number, hex: number) => { const [x, z] = loc(a, v); b.cyl(x, y0, z, r0, r1, h, seg, hex); };
++
++  // ---------------------------------------------------------------- the shop's shell (the front room cut out of it)
++  const stucco = 0xd8c6a2, trim = 0x2e4a3c, F = L.front;
++  box(shell, -HALF_W, F.a0, 0, DEPTH, 0, H, stucco);
++  box(shell, F.a1, HALF_W, 0, DEPTH, 0, H, stucco);
++  box(shell, F.a0, F.a1, F.b1, DEPTH, 0, H, stucco);
++  box(shell, F.a0, F.a1, 0, F.b1, 3.6, H, stucco);                         // the front room's ceiling and the roof over it
++  // the front room's lining: floor, ceiling and three walls, lit by the shop's own light while it's open
++  box(inside, F.a0, F.a1, 0.2, F.b1, -0.02, 0.015, 0x8a8780);
++  box(inside, F.a0, F.a1, 0.2, F.b1, 3.56, 3.6, 0xe9e4d8);
++  box(inside, F.a0, F.a0 + 0.02, 0.2, F.b1, 0, 3.56, 0xd9d2c0); box(inside, F.a1 - 0.02, F.a1, 0.2, F.b1, 0, 3.56, 0xd9d2c0);
++  box(inside, F.a0, F.a1, F.b1 - 0.02, F.b1, 0, 3.56, 0xd9d2c0);
++  box(inside, F.a0, F.a1, F.b1 - 0.03, F.b1 - 0.02, 0, 1.1, 0x2e4a3c);
++  // the face over the front room: piers between the bay, the window and the door; the window's sill; the false front
++  for (const [a0, a1] of [[F.a0, L.bay.a0], [L.bay.a1, 0.2], [3.8, L.door.a0], [L.door.a1, F.a1]] as const) box(shell, a0, a1, 0, 0.2, 0, 3.6, stucco);
++  box(shell, L.bay.a0, L.bay.a1, 0, 0.2, L.bay.h, 3.6, stucco);
++  box(shell, 0.2, 3.8, 0, 0.2, 0, 0.9, stucco); box(shell, 0.2, 3.8, 0, 0.2, 2.6, 3.6, stucco);
++  box(shell, L.door.a0, L.door.a1, 0, 0.2, L.door.h, 3.6, stucco);
++  box(paint, 0.15, 3.85, -0.06, 0.02, 0.82, 0.9, trim);
++  quad(glassB, 0.2, 0.1, 3.8, 0.1, 0.9, 2.6, 0xffffff);
++  box(shell, -15.5, 0.5, -0.1, 0.3, H, 5.2, stucco);
++  box(paint, -15.6, 0.6, -0.16, 0.36, 5.2, 5.36, 0xf0e6cc);
++  box(paint, -HALF_W - 0.05, HALF_W + 0.05, -0.08, 0.05, H + 0.45, H + 0.6, 0xf0e6cc);
++  for (const [a0, a1, b0, b1] of [[-HALF_W, HALF_W, DEPTH - 0.25, DEPTH], [-HALF_W, -HALF_W + 0.25, 0, DEPTH], [HALF_W - 0.25, HALF_W, 0, DEPTH], [-HALF_W, L.studio.a0, 0, 0.25], [L.studio.a1, HALF_W, 0, 0.25]] as const)
++    box(shell, a0, a1, b0, b1, H, H + 0.5, stucco);
++  box(paint, -HALF_W, HALF_W, -0.03, 0.0, 0, 0.6, 0x8c7c62);
++  // the board, its frame, and the dark neon spot over the side door
++  box(paint, L.sign.a - L.sign.w / 2 - 0.12, L.sign.a + L.sign.w / 2 + 0.12, -0.2, -0.1, L.sign.y - L.sign.h / 2 - 0.1, L.sign.y + L.sign.h / 2 + 0.1, trim);
++  box(paint, L.neon.a0, L.neon.a1, -0.14, -0.04, L.neon.y - 0.25, L.neon.y + 0.25, 0x2b2826);
++  for (let i = 0; i < 5; i++) box(paint, L.neon.a0 + 0.25 + i * 0.47, L.neon.a0 + 0.55 + i * 0.47, -0.17, -0.13, L.neon.y - 0.16, L.neon.y + 0.16, 0x5b3030);
++  let sign: THREE.Mesh;
++  {
++    const s = L.sign, mat = new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.7 });
++    sign = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), mat); sign.name = 'house-sign';
++    // (the plane faces +z: turned to face out of the shop, -v, its +x runs along -u, left to right as you face it)
++    const [x, z] = loc(s.a, -0.215); sign.position.set(x, s.y, z); sign.rotation.y = Math.atan2(-V[0], -V[1]);
++    sign.castShadow = false; sign.receiveShadow = true;
++  }
++  // the second bay, always shut; the first bay and the side door: shut after hours, open while Mara's in
++  const bayDoor = (b: Batch, bay: { a0: number; a1: number; h: number }) => {
++    box(b, bay.a0, bay.a1, -0.06, 0.02, 0, bay.h, 0x8c9298);
++    for (let y = 0.3; y < bay.h; y += 0.38) box(b, bay.a0, bay.a1, -0.08, -0.05, y, y + 0.05, 0x6e747a);
++  };
++  bayDoor(paint, L.bay2);
++  for (const bay of [L.bay, L.bay2]) box(paint, bay.a0 - 0.2, bay.a1 + 0.2, -0.45, 0, bay.h, bay.h + 0.4, trim);
++  bayDoor(shutB, L.bay);
++  box(shutB, L.door.a0, L.door.a1, 0.06, 0.12, 0, L.door.h, 0x3a5a76);
++  box(openB, L.bay.a0, L.bay.a1, -0.4, -0.05, L.bay.h - 0.15, L.bay.h + 0.02, 0x707880);
++  box(openB, L.door.a0 + 0.02, L.door.a0 + 0.07, 0.12, 1.0, 0, L.door.h, 0x3a5a76);
++  shut.push(wallSeg(L.bay.a0, 0.05, L.bay.a1, 0.05, 'door', true), wallSeg(L.door.a0, 0.05, L.door.a1, 0.05, 'door', true));
++  // the face's walls (the openings are the shut colliders above) and the front room's three inner walls
++  for (const [a0, a1] of [[-HALF_W, L.bay.a0], [L.bay.a1, L.door.a0], [L.door.a1, L.stair.a1]] as const) colliders.push(wallSeg(a0, 0.05, a1, 0.05, a0 > 0 && a1 < L.door.a0 ? 'glass' : 'wall'));
++  colliders.push(wallSeg(L.landing.a1, 0.05, HALF_W, 0.05), wallSeg(F.a0, 0, F.a0, F.b1), wallSeg(F.a1, 0, F.a1, F.b1), wallSeg(F.a0, F.b1, F.a1, F.b1));
++  // inside: the counter, the lift, the racks of tyres, the compressor, a strip light
++  const C = L.counter;
++  box(inside, C.a0, C.a1, C.b - 0.3, C.b + 0.3, 1.0, 1.06, 0x9a6b43);
++  box(inside, C.a0 + 0.05, C.a1 - 0.05, C.b - 0.26, C.b + 0.26, 0, 1.0, 0x2e4a3c);
++  box(inside, C.a0 + 0.4, C.a0 + 0.75, C.b - 0.2, C.b + 0.1, 1.06, 1.36, 0x2a2b2d);   // the till
++  solid(C.a0, C.a1, C.b - 0.3, C.b + 0.3, 'counter');
++  for (const a of [-4.6, -1.4]) { box(inside, a - 0.15, a + 0.15, 4.4, 4.7, 0, 3.0, 0xc9a227); solid(a - 0.15, a + 0.15, 4.4, 4.7, 'post'); }
++  box(inside, -4.6, -1.4, 4.45, 4.65, 2.9, 3.05, 0xc9a227);
++  for (const v of [3.0, 6.2]) box(inside, -4.4, -1.6, v - 0.08, v + 0.08, 0.35, 0.45, 0x55595e);
++  const rack = (a0: number, a1: number, b0: number, b1: number, alongU: boolean) => {
++    for (const y of [0.05, 0.95, 1.85]) box(inside, a0, a1, b0, b1, y, y + 0.05, 0x55595e);
++    for (const [a, b] of [[a0, b0], [a1, b0], [a0, b1], [a1, b1]]) box(inside, a - 0.03, a + 0.03, b - 0.03, b + 0.03, 0, 2.6, 0x3b4045);
++    const n = Math.floor(((alongU ? a1 - a0 : b1 - b0) - 0.2) / 0.28);
++    for (const y of [0.42, 1.32, 2.22]) for (let i = 0; i < n; i++) {
++      const t = 0.24 + i * 0.28, a = alongU ? a0 + t : (a0 + a1) / 2, b = alongU ? (b0 + b1) / 2 : b0 + t;
++      const [x, z] = loc(a, b), [dx, dz] = alongU ? [U[0] * 0.1, U[1] * 0.1] : [(toGame(0, 1)[0] - toGame(0, 0)[0]) * 0.1, (toGame(0, 1)[1] - toGame(0, 0)[1]) * 0.1];
++      rubber.tube([x - dx, y, z - dz], [x + dx, y, z + dz], 0.34, 10, 0x1b1b1c);
++    }
++    solid(a0, a1, b0, b1, 'shelf');
++  };
++  rack(-1.9, 3.1, 8.35, 8.9, true);
++  rack(-5.95, -5.4, 4.0, 8.0, false);
++  box(inside, 6.9, 7.7, 7.4, 8.2, 0, 0.9, 0xa8352a); solid(6.9, 7.7, 7.4, 8.2, 'tank');
++  for (const a of [-2.5, 4.6]) box(inside, a - 1.0, a + 1.0, 4.42, 4.58, 3.5, 3.56, 0xfffdf6);
++  // a calendar and a framed photo on the back wall, a clock over the counter
++  box(inside, 0.4, 1.0, F.b1 - 0.05, F.b1 - 0.03, 1.5, 2.3, 0xf4efe4); box(inside, 0.45, 0.95, F.b1 - 0.055, F.b1 - 0.05, 1.9, 2.25, 0xa8352a);
++  box(inside, 5.6, 6.2, F.b1 - 0.05, F.b1 - 0.03, 1.6, 2.05, 0x6e4a2e);
++
++  // ---------------------------------------------------------------- the forecourt
++  const fa0 = L.forecourt.a0, fa1 = L.forecourt.a1;
++  ground.quad(P3(fa0, kerbV(fa0), 0.012), P3(fa1, kerbV(fa1), 0.012), P3(fa1, 0, 0.012), P3(fa0, 0, 0.012), 0xa39d92);
++  const ca = L.car.a, ha = L.apron.half;
++  ground.quad(P3(ca - ha, kerbV(ca), 0.016), P3(ca + ha, kerbV(ca), 0.016), P3(ca + ha, L.apron.end + 3, 0.016), P3(ca - ha, L.apron.end + 3, 0.016), 0x8f8a80);
++  for (const s of [-1.35, 1.35]) ground.quad(P3(ca + s - 0.06, L.car.b - 2.9, 0.02), P3(ca + s + 0.06, L.car.b - 2.9, 0.02), P3(ca + s + 0.06, L.car.b + 2.7, 0.02), P3(ca + s - 0.06, L.car.b + 2.7, 0.02), 0xe8e4d8);
++  ground.quad(P3(ca - 1.41, L.car.b + 2.64, 0.02), P3(ca + 1.41, L.car.b + 2.64, 0.02), P3(ca + 1.41, L.car.b + 2.76, 0.02), P3(ca - 1.41, L.car.b + 2.76, 0.02), 0xe8e4d8);
++  for (const s of [-ha + 0.3, ha - 0.3]) for (const v of [-11, -7, -3.4]) { cylAt(paint, ca + s, v, 0, 0.09, 0.09, 0.95, 8, 0xd9b43a); const [x, z] = loc(ca + s, v); colliders.push(circ(x, z, 0.1, 'bollard')); }
++  for (const o of HOUSE_DEF.objects) {
++    const [a, v] = o.at;
++    if (o.type === 'tyres') {
++      const n = Number(o.opts?.n ?? 4);
++      for (let k = 0; k < n; k++) { cylAt(rubber, a, v, k * 0.21, 0.33, 0.33, 0.2, 14, 0x1b1b1c); cylAt(rubber, a, v, k * 0.21 + 0.2, 0.2, 0.2, 0.012, 10, 0x0b0b0c); }
++      const [x, z] = loc(a, v); colliders.push(circ(x, z, 0.36, 'tyres', false));
++    } else if (o.type === 'air') { box(paint, a - 0.2, a + 0.2, v - 0.15, v + 0.15, 0, 1.3, 0xa8352a); box(paint, a - 0.14, a + 0.14, v - 0.18, v - 0.15, 0.85, 1.15, 0xf0e6cc); solid(a - 0.2, a + 0.2, v - 0.15, v + 0.15, 'post'); }
++    else if (o.type === 'mailbox') { box(steel, a - 0.04, a + 0.04, v - 0.04, v + 0.04, 0, 1.0, 0x3b4045); box(paint, a - 0.24, a + 0.24, v - 0.16, v + 0.16, 1.0, 1.32, trim); box(paint, a - 0.2, a - 0.17, v - 0.17, v - 0.1, 1.2, 1.45, 0xa8352a); const [x, z] = loc(a, v); colliders.push(circ(x, z, 0.2, 'post')); }
++  }
++  { cylAt(steel, -11, -14, 0, 0.09, 0.07, 6.2, 8, 0x777e80); box(steel, -11.3, -10.7, -14.15, -13.85, 6.1, 6.25, 0x5f6368); const [x, z] = loc(-11, -14); colliders.push(circ(x, z, 0.12, 'pole')); }
++
++  // ---------------------------------------------------------------- the stair, its gate, the landing
++  const st = L.stair, ld = L.landing, n = 21, run = (st.a1 - st.a0) / n, rise = H / n;
++  for (let i = 0; i < n; i++) box(steel, st.a0 + i * run, st.a0 + (i + 1) * run + 0.02, st.b0, st.b1, (i + 1) * rise - 0.05, (i + 1) * rise, 0x4a4f55);
++  for (const v of [st.b0 - 0.04, st.b1]) {
++    const [x0, z0] = loc(st.a0, v), [x1, z1] = loc(st.a1, v), a = [x0, 0, z0], b = [x1, H - 0.3, z1], c = [x1, H, z1], d = [x0, 0.3, z0];
++    steel.quad(a, b, c, d, 0x3b4045); steel.quad(d, c, b, a, 0x3b4045);
++  }
++  { const [x0, z0] = loc(st.a0, st.b0 - 0.02), [x1, z1] = loc(st.a1, st.b0 - 0.02); steel.tube([x0, 1.0, z0], [x1, H + 1.0, z1], 0.025, 6, 0x3b4045); }
++  box(steel, ld.a0, ld.a1, ld.b0, ld.b1, H - 0.15, H, 0x4a4f55);
++  for (const [a, v] of [[ld.a0, ld.b0], [ld.a1, ld.b0], [st.a0 + 0.05, st.b0]] as const) box(steel, a - 0.05, a + 0.05, v - 0.05, v + 0.05, 0, H, 0x3b4045);
++  box(steel, ld.a0, ld.a1, ld.b0 - 0.03, ld.b0 + 0.03, H + 0.95, H + 1.0, 0x3b4045);
++  box(steel, ld.a1 - 0.03, ld.a1 + 0.03, ld.b0, 0.4, H + 0.95, H + 1.0, 0x3b4045);
++  for (let a = ld.a0 + 0.5; a < ld.a1; a += 0.5) box(steel, a - 0.015, a + 0.015, ld.b0 - 0.015, ld.b0 + 0.015, H, H + 0.97, 0x3b4045);
++  for (let v = ld.b0 + 0.5; v < 0.4; v += 0.5) box(steel, ld.a1 - 0.015, ld.a1 + 0.015, v - 0.015, v + 0.015, H, H + 0.97, 0x3b4045);
++  colliders.push(wallSeg(st.a0, st.b0, st.a1, st.b0, 'rail'), wallSeg(st.a1, st.b0, ld.a0, ld.b0, 'rail'), wallSeg(ld.a0, ld.b0, ld.a1, ld.b0, 'rail'), wallSeg(ld.a1, ld.b0, ld.a1, 0.45, 'rail'));
++  const [gx, gz] = loc(st.a0 - 0.05, st.b0), [hx, hz] = loc(st.a0 - 0.05, 0);
++  const gate = seg(gx, gz, hx, hz, 0.12, 'gate', false, true);
++  colliders.push(gate);
++  const gateB = kit.get('house-gate', m.steel, { cast: true });
++  box(gateB, st.a0 - 0.1, st.a0 - 0.02, st.b0, -0.02, 0.05, 1.05, 0x2e4a3c);
++  for (let v = st.b0 + 0.15; v < -0.05; v += 0.15) box(gateB, st.a0 - 0.09, st.a0 - 0.03, v - 0.015, v + 0.015, 0.05, 1.0, 0x2e4a3c);
++
++  // ---------------------------------------------------------------- the studio
++  const sd = L.studio, top = L.top - 0.3, siding = 0xe9dfc9, CEIL = H + L.ceil;
++  const studioWall = (a0: number, b0: number, a1: number, b1: number, openings: { s0: number; s1: number; y0: number; y1: number }[]) => {
++    // (pieces round each opening, as boxes 0.15 m thick)
++    const len = Math.hypot(a1 - a0, b1 - b0), alongU = Math.abs(a1 - a0) > Math.abs(b1 - b0);
++    const piece = (s0: number, s1: number, y0: number, y1: number) => {
++      if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return;
++      if (alongU) box(paint, a0 + s0, a0 + s1, b0 - 0.075, b0 + 0.075, y0, y1, siding);
++      else box(paint, a0 - 0.075, a0 + 0.075, b0 + s0, b0 + s1, y0, y1, siding);
++    };
++    let s = 0;
++    for (const o of [...openings].sort((p, q) => p.s0 - q.s0)) { piece(s, o.s0, H, top); piece(o.s0, o.s1, H, H + o.y0); piece(o.s0, o.s1, H + o.y1, top); s = o.s1; }
++    piece(s, len, H, top);
++  };
++  const ww = L.westWindow, ew = L.eastWindow, dr = L.studioDoor;
++  studioWall(sd.a0, sd.b0, sd.a1, sd.b0, [{ s0: dr.a0 - sd.a0, s1: dr.a1 - sd.a0, y0: 0, y1: 2.1 }, { s0: ww.a0 - sd.a0, s1: ww.a1 - sd.a0, y0: ww.y0, y1: ww.y1 }]);
++  studioWall(sd.a0, sd.b1, sd.a1, sd.b1, [{ s0: ew.a0 - sd.a0, s1: ew.a1 - sd.a0, y0: ew.y0, y1: ew.y1 }]);
++  studioWall(sd.a0, sd.b0, sd.a0, sd.b1, []);
++  studioWall(sd.a1, sd.b0, sd.a1, sd.b1, []);
++  box(paint, sd.a0 - 0.3, sd.a1 + 0.3, sd.b0 - 0.35, sd.b1 + 0.3, top, L.top, 0x4a4440);
++  box(paint, sd.a0 + 0.07, sd.a1 - 0.07, sd.b0 + 0.07, sd.b1 - 0.07, CEIL, CEIL + 0.04, 0xf4efe4);
++  box(wood, sd.a0 + 0.07, sd.a1 - 0.07, sd.b0 + 0.07, sd.b1 - 0.07, H, H + 0.03, 0xb88d5e);
++  // the studio's windows: clear from inside; from outside dark glass by day and the room's light after dark
++  quad(glassB, ww.a0, sd.b0, ww.a1, sd.b0, H + ww.y0, H + ww.y1, 0xffffff);
++  quad(glassB, ew.a0, sd.b1, ew.a1, sd.b1, H + ew.y0, H + ew.y1, 0xffffff);
++  // (a quad from a0 to a1 faces +v: the west pane's lit face runs a1 to a0, out to the forecourt)
++  quad(litB, ww.a1, sd.b0 - 0.08, ww.a0, sd.b0 - 0.08, H + ww.y0, H + ww.y1, 0xffffff);
++  quad(litB, ew.a0, sd.b1 + 0.08, ew.a1, sd.b1 + 0.08, H + ew.y0, H + ew.y1, 0xffffff);
++  for (const [w, v] of [[ww, sd.b0], [ew, sd.b1]] as const) { box(paint, w.a0 - 0.05, w.a1 + 0.05, v - 0.1, v + 0.1, H + w.y0 - 0.05, H + w.y0, 0xf4efe4); box(paint, (w.a0 + w.a1) / 2 - 0.02, (w.a0 + w.a1) / 2 + 0.02, v - 0.03, v + 0.03, H + w.y0, H + w.y1, 0xf4efe4); }
++  // the door, standing open into the room, and its frame
++  box(paint, dr.a0 + 0.02, dr.a0 + 0.07, sd.b0 + 0.08, sd.b0 + 0.95, H, H + 2.08, 0x3a5a76);
++  box(paint, dr.a0 - 0.06, dr.a1 + 0.06, sd.b0 - 0.1, sd.b0 + 0.1, H + 2.1, H + 2.18, 0xf4efe4);
++  colliders.push(wallSeg(sd.a0, sd.b0, dr.a0, sd.b0), wallSeg(dr.a1, sd.b0, sd.a1, sd.b0), wallSeg(sd.a0, sd.b1, sd.a1, sd.b1), wallSeg(sd.a0, sd.b0, sd.a0, sd.b1), wallSeg(sd.a1, sd.b0, sd.a1, sd.b1));
++  // the furniture and the six starter pieces (def.ts objects)
++  const at = (o: { at: P2 }) => o.at;
++  let key: THREE.Object3D | null = null;
++  for (const o of HOUSE_DEF.objects) {
++    const [a, v] = at(o), y0 = H + Number(o.opts?.y ?? 0);
++    switch (o.type) {
++      case 'bed': {
++        box(wood, a - 1.0, a + 1.0, v - 0.8, v + 0.8, H, H + 0.35, 0x8a5f3c);
++        box(fabric, a - 0.95, a + 0.95, v - 0.75, v + 0.75, H + 0.35, H + 0.55, 0xeae6dc);
++        box(fabric, a - 0.6, a + 0.97, v - 0.78, v + 0.78, H + 0.55, H + 0.62, 0x4f7a8c);
++        for (const s of [-0.38, 0.38]) box(fabric, a + 0.6, a + 0.92, v + s - 0.3, v + s + 0.3, H + 0.55, H + 0.7, 0xf6f2ea);
++        box(wood, a + 0.97, a + 1.05, v - 0.82, v + 0.82, H, H + 1.05, 0x6e4a2e);
++        solid(a - 1.0, a + 1.05, v - 0.82, v + 0.82, 'bed'); break;
++      }
++      case 'couch': {
++        box(fabric, a - 0.45, a + 0.45, v - 1.0, v + 1.0, H + 0.1, H + 0.45, 0x9a5a3a);
++        box(fabric, a + 0.25, a + 0.45, v - 1.0, v + 1.0, H + 0.45, H + 0.85, 0x8a4f33);
++        for (const s of [-1, 1]) box(fabric, a - 0.45, a + 0.45, v + s * 1.0 - 0.1, v + s * 1.0 + 0.1, H + 0.1, H + 0.65, 0x8a4f33);
++        for (const s of [-0.5, 0.5]) box(fabric, a - 0.4, a + 0.25, v + s - 0.45, v + s + 0.45, H + 0.45, H + 0.55, 0xa86a48);
++        solid(a - 0.45, a + 0.45, v - 1.1, v + 1.1, 'bench'); break;
++      }
++      case 'rug': box(fabric, a - 1.0, a + 1.0, v - 1.3, v + 1.3, H + 0.03, H + 0.045, 0xc9a66b); break;
++      case 'coffee-table': {
++        box(wood, a - 0.35, a + 0.35, v - 0.55, v + 0.55, H + 0.38, H + 0.42, 0x6e4a2e);
++        for (const [p, q] of [[-0.3, -0.5], [0.3, -0.5], [-0.3, 0.5], [0.3, 0.5]]) box(wood, a + p - 0.025, a + p + 0.025, v + q - 0.025, v + q + 0.025, H, H + 0.38, 0x5a3c25);
++        solid(a - 0.35, a + 0.35, v - 0.55, v + 0.55, 'table'); break;
++      }
++      case 'kitchenette': {
++        box(paint, a - 0.33, a + 0.33, v - 1.6, v + 1.0, H, H + 0.88, 0x3d5a4a);
++        box(paint, a - 0.35, a + 0.36, v - 1.62, v + 1.02, H + 0.88, H + 0.92, 0xd8d2c4);
++        box(steel, a - 0.22, a + 0.2, v - 0.9, v - 0.4, H + 0.86, H + 0.925, 0x9aa0a5);         // the sink
++        box(paint, a - 0.25, a + 0.22, v + 0.2, v + 0.8, H + 0.92, H + 0.95, 0x1d1e20);          // two rings
++        box(paint, a - 0.33, a + 0.0, v - 1.6, v + 1.0, H + 1.5, H + 2.2, 0x3d5a4a);             // the cupboards above
++        box(paint, a - 0.33, a + 0.33, v + 1.05, v + 1.7, H, H + 1.45, 0xe8e8e4);                // a small fridge
++        solid(a - 0.36, a + 0.36, v - 1.62, v + 1.7, 'counter'); break;
++      }
++      case 'desk': {
++        box(wood, a - 0.75, a + 0.75, v - 0.32, v + 0.32, H + 0.72, H + 0.76, 0x9a6b43);
++        for (const [p, q] of [[-0.7, -0.27], [0.7, -0.27], [-0.7, 0.27], [0.7, 0.27]]) box(steel, a + p - 0.02, a + p + 0.02, v + q - 0.02, v + q + 0.02, H, H + 0.72, 0x3b4045);
++        solid(a - 0.75, a + 0.75, v - 0.32, v + 0.32, 'table'); break;
++      }
++      case 'chair': {
++        box(fabric, a - 0.24, a + 0.24, v - 0.24, v + 0.24, H + 0.44, H + 0.5, 0x2e4a3c);
++        box(fabric, a - 0.24, a + 0.24, v - 0.3, v - 0.24, H + 0.5, H + 0.95, 0x2e4a3c);
++        cylAt(steel, a, v, H, 0.03, 0.03, 0.44, 6, 0x3b4045);
++        { const [x, z] = loc(a, v); colliders.push(circ(x, z, 0.26, 'chair')); } break;
++      }
++      case 'starter': {
++        const piece = String(o.opts?.piece);
++        if (piece === 'doormat') box(fabric, a - 0.4, a + 0.4, v - 0.26, v + 0.26, H, H + 0.015, 0x6b4a2b);
++        else if (piece === 'desk-lamp') { cylAt(steel, a, v, y0, 0.08, 0.08, 0.02, 10, 0x2e4a3c); const [x, z] = loc(a, v), [x1, z1] = loc(a + 0.1, v - 0.12); steel.tube([x, y0, z], [x1, y0 + 0.38, z1], 0.012, 5, 0x2e4a3c); cylAt(paint, a + 0.1, v - 0.12, y0 + 0.28, 0.11, 0.05, 0.12, 10, 0x2e4a3c); }
++        else if (piece === 'key-hook') {
++          box(wood, a - 0.15, a + 0.15, v - 0.02, v + 0.03, y0, y0 + 0.06, 0x6e4a2e);
++          for (const s of [-0.08, 0.08]) box(steel, a + s - 0.008, a + s + 0.008, v + 0.02, v + 0.06, y0 - 0.02, y0 + 0.02, 0xc9a227);
++          // the studio's key, on its hook once Mara has given it to you
++          const kg = new THREE.Group(); kg.name = 'house-key';
++          const km = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.3, metalness: 0.9 });
++          const bow = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 12), km), blade = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.05, 0.004), km);
++          bow.position.y = 0; blade.position.y = -0.04; kg.add(bow, blade);
++          const [x, z] = loc(a - 0.08, v + 0.06); kg.position.set(x, y0 - 0.03, z); kg.rotation.y = ROT;
++          key = kg;
++        }
++        else if (piece === 'cork-board') { box(wood, a - 0.5, a + 0.5, v - 0.01, v + 0.03, y0, y0 + 0.7, 0x6e4a2e); box(fabric, a - 0.46, a + 0.46, v + 0.03, v + 0.04, y0 + 0.04, y0 + 0.66, 0xb98a55); for (const [p, q, c] of [[-0.25, 0.45, 0xf4efe4], [0.1, 0.3, 0xe8d36a], [0.28, 0.5, 0xf4efe4]] as const) box(paint, a + p - 0.1, a + p + 0.1, v + 0.04, v + 0.045, y0 + q - 0.12, y0 + q + 0.1, c); }
++        else if (piece === 'wall-clock') { const [x, z] = loc(a, v), [x1, z1] = loc(a + 0.04, v); paint.tube([x, y0, z], [x1, y0, z1], 0.16, 16, 0xf4efe4); const [x2, z2] = loc(a + 0.045, v); paint.tube([x1, y0, z1], [x2, y0, z2], 0.17, 16, 0x2e4a3c); box(paint, a + 0.045, a + 0.05, v - 0.006, v + 0.006, y0, y0 + 0.11, 0x1d1e20); box(paint, a + 0.045, a + 0.05, v - 0.08, v + 0.006, y0 - 0.006, y0 + 0.006, 0x1d1e20); }
++        else if (piece === 'potted-plant') { cylAt(paint, a, v, H, 0.16, 0.2, 0.38, 12, 0xb5653f); for (let i = 0; i < 7; i++) { const t = (i / 7) * Math.PI * 2, [x, z] = loc(a, v), [x1, z1] = loc(a + Math.cos(t) * 0.32, v + Math.sin(t) * 0.32); fabric.tube([x, H + 0.36, z], [x1, H + 0.9 + (i % 3) * 0.12, z1], 0.06, 4, 0x4f7a3a); } const [x, z] = loc(a, v); colliders.push(circ(x, z, 0.24, 'plant')); }
++        break;
++      }
++    }
++  }
++  // the pendant over the room
++  { const [x, z] = loc(16.0, 3.4); steel.tube([x, CEIL, z], [x, CEIL - 0.35, z], 0.006, 4, 0x1d1e20); paint.cyl(x, CEIL - 0.55, z, 0.22, 0.08, 0.2, 14, 0x2e4a3c); }
++
++  // ---------------------------------------------------------------- the lights (def.ts LIGHTS, frame to local)
++  // (the shop's tubes are the shop material's own light, open by Mara's hours; the rest come on after dark)
++  const lights: Emitter[] = HOUSE_DEF.lights.filter((e) => e.ch !== 2).map((e) => { const [x, z] = loc(e.x, e.z); return { ...e, x, z, ch: 1 as const }; });
++  for (const e of lights) kit.light(e);
++  const spots: HouseWorld['spots'] = [
++    { ...xyz(16.0, H + 2.2, 3.4), c: 0xffc98a, i: 7, when: 'studio' }, { ...xyz(14.3, H + 1.1, 5.8), c: 0xffd39a, i: 3, when: 'studio' },
++    { ...xyz(1.0, 3.3, 4.5), c: 0xf4f6ff, i: 8, when: 'open' }, { ...xyz(4.9, 2.5, -0.5), c: 0xffe6c4, i: 5, when: 'night' },
++    { ...xyz(-11, 6.0, -14), c: 0xffe4b0, i: 9, when: 'night' }, { ...xyz(16.2, H + 2.2, -0.5), c: 0xffe6c4, i: 4, when: 'night' },
++  ];
++
++  // ---------------------------------------------------------------- where you can walk
++  const ring = (r: { a0: number; a1: number; b0: number; b1: number }) => [loc(r.a0, r.b0), loc(r.a1, r.b0), loc(r.a1, r.b1), loc(r.a0, r.b1)];
++  const region: P2[][] = [
++    [loc(fa0, kerbV(fa0) + 0.4), loc(fa1, kerbV(fa1) + 0.4), loc(fa1, 0), loc(fa0, 0)],
++    ring({ a0: F.a0, a1: F.a1, b0: -0.3, b1: F.b1 }),
++    ring({ a0: L.landing.a0 - 0.2, a1: L.landing.a1, b0: L.landing.b0, b1: L.landing.b1 + 0.05 }),
++    ring(L.studio),
++  ];
++  return { colliders, shut, gate, lights, spots, region, key, sign };
++}
++const xyz = (a: number, y: number, b: number) => { const [x, z] = loc(a, b); return { x, y, z }; };
++
++function signTexture() {
++  const c = document.createElement('canvas'); c.width = 512; c.height = 80;
++  const g = c.getContext('2d')!;
++  g.fillStyle = '#f1e6cc'; g.fillRect(0, 0, 512, 80);
++  g.strokeStyle = '#a8352a'; g.lineWidth = 4; g.strokeRect(6, 6, 500, 68);
++  g.fillStyle = '#a8352a'; g.font = 'italic bold 54px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
++  g.fillText(SHOP_SIGN, 256, 42, 470);
++  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
++  return t;
++}
+diff --git a/top-speed-ultra/src/onfoot/venues/house/def.ts b/top-speed-ultra/src/onfoot/venues/house/def.ts
+new file mode 100644
+index 000000000..2ba43bbe7
+--- /dev/null
++++ b/top-speed-ultra/src/onfoot/venues/house/def.ts
+@@ -0,0 +1,204 @@
++// The Orangewood Studio at level 1 as a VenueDef (PROJECT_OC_HOUSE.md §16.2, slice 2: "a venue as data"): Mara's tyre
++// shop on the ground floor of the drive.json building at game (-4968.6, -8355.2), an outside stair to a landing, and
++// one rented room on the roof, about 6 x 8 m. Everything is ours: the shop, its name and sign, Mara, the room.
++//
++// One frame serves the driving exterior (src/game/anaheim/House.ts, in the street batch) and the walking page
++// (./main.ts): u runs along the building's west face (north positive), v runs into the building (east positive), the
++// origin is the middle of that face at ground level. Both draw from the numbers below, so the shop you step out at
++// is the one you drove up to. This file has no three.js and no page code: the game imports it.
++import type { VenueDef, Budget, Room, P2, Placement, Wall } from '../../engine/venue-def';
++import type { Emitter } from '../../engine/geom';
++
++export const HOUSE_NAME = 'The Orangewood Studio';
++export const SHOP_NAME = "Mara's Tyres";
++/** the hand-painted board over the bays (our own name; to be searched against real OC businesses before release, §18 Q10) */
++export const SHOP_SIGN = "MARA'S TYRES";
++/** the building in src/data/anaheim/drive.json that the house replaces: x, z (dm), width, depth (dm), height (dm), angle (mrad) */
++export const HOUSE_BLD = [-49686, -83552, 473, 380, 58, 1814] as const;
++
++const CX = HOUSE_BLD[0] / 10, CZ = HOUSE_BLD[1] / 10, W = HOUSE_BLD[2] / 10, D = HOUSE_BLD[3] / 10;
++/** the street batch's box angle for this footprint (Blocks.ts building(): width along the face) */
++export const ANGLE = -HOUSE_BLD[5] / 1000;
++const C = Math.cos(ANGLE), S = Math.sin(ANGLE);
++export const HALF_W = W / 2, DEPTH = D;
++/** the frame: U along the west face (north), V into the building (east), O the face's middle (game x, z) */
++export const U: P2 = [-C, S], V: P2 = [-S, -C];
++export const O: P2 = [CX + (D / 2) * S, CZ + (D / 2) * C];
++export const toGame = (a: number, b: number): P2 => [O[0] + a * U[0] + b * V[0], O[1] + a * U[1] + b * V[1]];
++export const toFrame = (x: number, z: number): P2 => { const dx = x - O[0], dz = z - O[1]; return [dx * U[0] + dz * U[1], dx * V[0] + dz * V[1]]; };
++/** the car's heading (Physics psi: forward is sin, cos) when it faces the shop */
++export const FACE_SHOP = Math.atan2(V[0], V[1]);
++
++/** the venue prompt's point and radius (§16.2: 30 m round the forecourt point; Diamond Boulevard's 48 m is 115 m away) */
++export const FORECOURT = { x: -5026, z: -8358, r: 30 };
++/** South Dupont Drive's east leg (drive.json link 632), which the forecourt opens off */
++export const DUPONT_X = -5031.6;
++
++/** the layout, in frame metres ([u, v]); heights in metres */
++export const L = {
++  /** the shop storey; its flat roof is the studio's floor and the landing's */
++  floorY: 4.0,
++  /** the studio's ceiling above its floor, and the top of the studio's roof (two storeys, about 7.6 m) */
++  ceil: 2.75, top: 7.6,
++  /** the front of the shop you can walk into by day: the bay with the lift and the counter */
++  front: { a0: -6, a1: 8, b0: 0, b1: 9 },
++  /** the roll-up door (open by day), a second bay that stays shut, the shop's side door (lit at night) */
++  bay: { a0: -5, a1: -1, h: 3.4 },
++  bay2: { a0: -14, a1: -10, h: 3.4 },
++  door: { a0: 4.4, a1: 5.4, h: 2.2 },
++  /** Mara's counter (along the face) and where she stands behind it */
++  counter: { a0: 2.2, a1: 7.0, b: 5.6 },
++  mara: [4.6, 6.5] as P2,
++  /** where you stand to talk to her, and the side door's step (where she waits after dark for the key) */
++  talk: [4.6, 4.3] as P2,
++  sideStep: [4.9, -0.8] as P2,
++  /** the outside stair (rising north along the face), the landing (the porch, empty in slice 2), the studio */
++  stair: { a0: 8.4, a1: 14.5, b0: -1.35, b1: -0.15 },
++  landing: { a0: 14.5, a1: 18.0, b0: -1.75, b1: 0.4 },
++  studio: { a0: 12, a1: 20, b0: 0.4, b1: 6.4 },
++  studioDoor: { a0: 15.6, a1: 16.6 },
++  /** the window east toward the 57, over the desk */
++  eastWindow: { a0: 13.4, a1: 16.4, y0: 0.95, y1: 2.25 },
++  /** the window west over the forecourt (Diamond Boulevard's lights a block west) */
++  westWindow: { a0: 17.2, a1: 19.4, y0: 1.0, y1: 2.2 },
++  /** the gate at the foot of the stair: locked until Mara gives you the key */
++  gate: [8.15, -0.75] as P2,
++  mailbox: [7.55, -2.0] as P2,
++  /** the dark neon spot over the side door (the Restored TYRES Neon is a later Legendary card) */
++  neon: { a0: 3.6, a1: 6.2, y: 3.0 },
++  /** the sign board over the bays */
++  sign: { a: -7.6, w: 8.4, y: 4.47, h: 1.3 },
++  /** your car's stall in the forecourt, facing the shop, and the drivable apron round it */
++  car: { a: 0.6, b: -8.5 },
++  apron: { half: 6.0, end: -9.0 },
++  /** the forecourt's concrete, from the Dupont kerb to the face */
++  forecourt: { a0: -16, a1: 21 },
++};
++
++/** the drivable apron from South Dupont Drive into the forecourt, ending short of the shop (game metres, x0 z0 x1 z1) */
++export function apronLine(): [number, number, number, number] {
++  const [bx] = toGame(L.car.a, 0);
++  const b0 = (DUPONT_X - bx) / V[0];
++  const [x0, z0] = toGame(L.car.a, b0), [x1, z1] = toGame(L.car.a, L.apron.end);
++  return [x0, z0, x1, z1];
++}
++/** the stall your car is staged at (game metres; psi faces the shop) */
++export function carStall() { const [x, z] = toGame(L.car.a, L.car.b); return { x, z, psi: FACE_SHOP }; }
++
++/** the shop's hours (ours, placeholders: TODO confirm with the owner): Mon-Fri 8-18, Sat 8-16, Sun shut */
++export const SHOP_HOURS: [number, number][] = [[0, 0], [8, 18], [8, 18], [8, 18], [8, 18], [8, 18], [8, 16]];
++/** the shop is open (Mara at the counter, the roll-up up) by this clock; the game's venueClock decides the clock */
++export function shopOpen(day: number, hour: number) { const [a, b] = SHOP_HOURS[((day % 7) + 7) % 7]; return hour >= a && hour < b; }
++export const shopHoursText = (day: number) => { const [a, b] = SHOP_HOURS[((day % 7) + 7) % 7]; return a === b ? 'Shut today' : `Open ${a} to ${b > 12 ? b - 12 : b}`; };
++
++/** Mara's lines (her idle at the counter, two lines), and the key scene (§4.2) */
++export const MARA = {
++  name: 'Mara',
++  lines: ['Pressures are free. Tyres are not.', 'Third step on your stair creaks. I keep meaning to fix it.'],
++  key: "You've been parking out front for a week. Here.",
++  night: 'Shop’s shut. Your stair’s round the side.',
++};
++/** the active miles before Mara has a word (§4.2); Auto-drive miles don't count (progress.ts tick) */
++export const KEY_MILES = 5;
++/** the two first-visit hints, each shown once (localStorage 'house.seen') */
++export const HINTS = { stairs: "Mara's shop is downstairs. Your door is up the stairs.", drive: 'Tap Drive to go back to your car.' } as const;
++
++const wall = (id: string, a: P2, b: P2, openings: Wall['openings'] = []): Wall => ({ id, a, b, t: 0.2, glazed: false, openings });
++const rect = (r: { a0: number; a1: number; b0: number; b1: number }): P2[] => [[r.a0, r.b0], [r.a1, r.b0], [r.a1, r.b1], [r.a0, r.b1]];
++const ROOMS: Room[] = [
++  { id: 'shop', outer: rect(L.front), inner: rect({ a0: L.front.a0 + 0.2, a1: L.front.a1 - 0.2, b0: 0.2, b1: L.front.b1 - 0.2 }), floorY: 0, ceilingM: 3.6, roofM: L.floorY,
++    walls: [wall('shop-face', [L.front.a0, 0], [L.front.a1, 0], [
++      { s0: L.bay.a0 - L.front.a0, s1: L.bay.a1 - L.front.a0, kind: 'door', y0: 0, y1: L.bay.h, id: 'rollup' },
++      { s0: L.door.a0 - L.front.a0, s1: L.door.a1 - L.front.a0, kind: 'door', y0: 0, y1: L.door.h, id: 'side-door' }]),
++    wall('shop-south', [L.front.a0, 0], [L.front.a0, L.front.b1]), wall('shop-north', [L.front.a1, 0], [L.front.a1, L.front.b1]), wall('shop-back', [L.front.a0, L.front.b1], [L.front.a1, L.front.b1])] },
++  { id: 'studio', outer: rect(L.studio), inner: rect({ a0: L.studio.a0 + 0.15, a1: L.studio.a1 - 0.15, b0: L.studio.b0 + 0.15, b1: L.studio.b1 - 0.15 }), floorY: L.floorY, ceilingM: L.ceil, roofM: L.top,
++    walls: [wall('studio-west', [L.studio.a0, L.studio.b0], [L.studio.a1, L.studio.b0], [
++      { s0: L.studioDoor.a0 - L.studio.a0, s1: L.studioDoor.a1 - L.studio.a0, kind: 'door', y0: 0, y1: 2.1, id: 'studio-door' },
++      { s0: L.westWindow.a0 - L.studio.a0, s1: L.westWindow.a1 - L.studio.a0, kind: 'window', y0: L.westWindow.y0, y1: L.westWindow.y1 }]),
++    wall('studio-east', [L.studio.a0, L.studio.b1], [L.studio.a1, L.studio.b1], [
++      { s0: L.eastWindow.a0 - L.studio.a0, s1: L.eastWindow.a1 - L.studio.a0, kind: 'window', y0: L.eastWindow.y0, y1: L.eastWindow.y1, id: 'east-window' }]),
++    wall('studio-south', [L.studio.a0, L.studio.b0], [L.studio.a0, L.studio.b1]), wall('studio-north', [L.studio.a1, L.studio.b0], [L.studio.a1, L.studio.b1])] },
++];
++
++const P = (type: string, id: string, at: P2, rot = 0, opts?: Placement['opts']): Placement => ({ type, id, at, rot, opts });
++/** what's in it: the studio's furniture and the six fixed starter pieces (plain props, not cards: no crate bench, no card
++ *  book, no decor spots in slice 2), the shop's counter, lift and tyres, the forecourt's stacks and the mailbox.
++ *  rot turns the piece about y (0: its front faces -v, toward the forecourt); opts.y raises it off its floor. */
++const OBJECTS: Placement[] = [
++  // the studio (floor at L.floorY)
++  P('bed', 'bed', [19.0, 5.2], Math.PI / 2),
++  P('couch', 'couch', [17.15, 2.7], -Math.PI / 2),
++  P('rug', 'rug', [15.9, 2.9]),
++  P('coffee-table', 'coffee-table', [15.6, 2.9]),
++  P('kitchenette', 'kitchenette', [12.45, 3.9], Math.PI / 2),
++  P('desk', 'desk', [14.9, 5.95], Math.PI),
++  P('chair', 'desk-chair', [14.9, 5.2]),
++  P('starter', 'doormat', [16.1, -0.25], 0, { piece: 'doormat' }),
++  P('starter', 'desk-lamp', [14.3, 6.0], 0, { piece: 'desk-lamp', y: 0.76 }),
++  P('starter', 'key-hook', [15.1, 0.55], 0, { piece: 'key-hook', y: 1.45 }),
++  P('starter', 'cork-board', [13.2, 0.55], 0, { piece: 'cork-board', y: 1.25 }),
++  P('starter', 'wall-clock', [12.15, 2.6], Math.PI / 2, { piece: 'wall-clock', y: 2.05 }),
++  P('starter', 'potted-plant', [12.55, 5.9], 0, { piece: 'potted-plant' }),
++  // the shop (ground floor)
++  P('counter', 'counter', [(L.counter.a0 + L.counter.a1) / 2, L.counter.b], 0, { len: L.counter.a1 - L.counter.a0 }),
++  P('lift', 'lift', [-3.0, 5.0], Math.PI / 2),
++  P('tyre-rack', 'rack-back', [0.6, 8.4], Math.PI, { len: 5 }),
++  P('tyre-rack', 'rack-side', [-5.5, 6.0], -Math.PI / 2, { len: 4 }),
++  P('compressor', 'compressor', [7.3, 7.8]),
++  // the forecourt
++  P('tyres', 'stack-1', [-8.0, -1.0], 0, { n: 5 }), P('tyres', 'stack-2', [-8.9, -1.1], 0, { n: 4 }), P('tyres', 'stack-3', [-8.4, -2.0], 0, { n: 6 }),
++  P('tyres', 'stack-4', [-15.2, -1.0], 0, { n: 5 }), P('tyres', 'stack-5', [-16.1, -1.3], 0, { n: 3 }),
++  P('tyres', 'stack-6', [2.6, -0.9], 0, { n: 4 }),
++  P('mailbox', 'mailbox', L.mailbox),
++  P('air', 'air-pump', [-6.8, -0.7]),
++];
++
++/** the lights (frame u, v as x, z): the studio's pendant and the desk lamp, the shop's tubes, the side door's lamp and
++ *  the forecourt's pole (ch 1: on after dark; ch 0: on while lit inside; ch 2: the shop's, on while it's open) */
++const LIGHTS: Emitter[] = [
++  { x: 16.0, y: L.floorY + 2.55, z: 3.4, i: 7, ch: 0, reach: 7 },
++  { x: 14.3, y: L.floorY + 1.15, z: 6.0, i: 3, ch: 0, reach: 3 },
++  { x: -2.5, y: 3.4, z: 4.5, i: 8, ch: 2, reach: 9 }, { x: 4.6, y: 3.4, z: 4.5, i: 8, ch: 2, reach: 9 },
++  { x: 4.9, y: 2.55, z: -0.35, i: 6, ch: 1, reach: 6, down: 2.5 },
++  { x: 16.2, y: L.floorY + 2.3, z: -0.4, i: 4, ch: 1, reach: 5, down: 2.3 },
++  { x: -11.0, y: 6.2, z: -14.0, i: 9, ch: 1, reach: 16, down: 6.2 },
++];
++
++const budget = (calls: number, tris: number, frameCalls: number, frameTris: number): Budget => ({
++  calls, tris, frameCalls, frameTris, live: 1, staff: 1,
++  drawn: { inside: { lod0: 0, lod1: 1, atLod: 1 }, outside: { lod0: 0, lod1: 1, atLod: 1 }, overhead: { lod0: 0, lod1: 1, atLod: 1 } },
++  cars: { inside: { near: 0, yours: 'standin' }, outside: { near: 6, yours: 'detailed' }, overhead: { near: 6, yours: 'detailed' } },
++  castPeople: 1, fillerMinM: 6,
++});
++
++const inRect = (r: { a0: number; a1: number; b0: number; b1: number }, u: number, v: number) => u > r.a0 && u < r.a1 && v > r.b0 && v < r.b1;
++
++export const HOUSE_DEF: VenueDef = {
++  id: 'house',
++  name: HOUSE_NAME,
++  template: 'house-studio',
++  // (the street slice is Diamond Boulevard's, a block west: the page builds the block with lot57/data.ts buildStreets)
++  slice: () => Promise.resolve(null),
++  frame: { origin: O, u: U, v: V },
++  anchor: [CX, CZ],
++  groundM: 0,
++  // (the real footprint at the spot is dropped from the street slice and the generic box from the driving batch)
++  site: { dropBld: [HOUSE_BLD[0], HOUSE_BLD[1]] },
++  // where you can walk outside: the forecourt from the Dupont kerb to the face, and along it
++  edge: [[L.forecourt.a0, -40], [L.forecourt.a1, -40], [L.forecourt.a1, 0], [L.forecourt.a0, 0]],
++  schedule: { capacity: 2, hours: SHOP_HOURS, bands: [], events: [], weather: { rain: 0, fog: 0 }, noiseSeed: 57 },
++  rooms: ROOMS,
++  indoor: (u, v) => inRect(L.front, u, v) || inRect(L.studio, u, v),
++  ceilingM: L.ceil,
++  zones: [],
++  slots: [],
++  objects: OBJECTS,
++  lights: LIGHTS,
++  staff: { posts: [{ id: 'mara', at: L.mara }], maxDrawn: { low: 1, hd: 1, ultra: 1 } },
++  trees: [],
++  parking: { stalls: [{ x: L.car.a, z: L.car.b, face: 0, row: 0, mine: true, ada: false }], yours: 0 },
++  lines: [...MARA.lines, MARA.key],
++  sim: 'light',
++  palette: { stucco: '#d8c6a2', trim: '#2e4a3c', sign: '#f1e6cc', letters: '#a8352a', rollup: '#8c9298', siding: '#e9dfc9', door: '#3a5a76', steel: '#3b4045', concrete: '#a39d92' },
++  budgets: { low: budget(150, 250e3, 150, 250e3), hd: budget(350, 700e3, 500, 1.1e6), ultra: budget(600, 1.5e6, 1400, 3.6e6) },
++};
+diff --git a/top-speed-ultra/src/onfoot/venues/house/main.ts b/top-speed-ultra/src/onfoot/venues/house/main.ts
+new file mode 100644
+index 000000000..e2f69dea6
+--- /dev/null
++++ b/top-speed-ultra/src/onfoot/venues/house/main.ts
+@@ -0,0 +1,766 @@
++// The Orangewood Studio on foot, level 1 (PROJECT_OC_HOUSE.md §16.2, slice 2): you get out in Mara's forecourt, the
++// shop is open by day (Mara at the counter, an idle and two lines) and shuttered at night with its side door lit, and
++// after your first 5 active miles Mara has the key: a short scene, once, then the stair to your room on the roof.
++// Drive takes you back to your car (the game's CabinStep), and you go on along Dupont.
++//
++// Built on the walking engine as Lot 57's page is (src/onfoot/main.ts): its street world, materials, player, input,
++// HUD and frame (lot57/*), its block with Diamond Boulevard across Dupont (the same yard and lot you drive past), and
++// the house from def.ts (./build.ts). No crowd here: a home is quiet. Nothing in it is sold; nothing is live.
++import * as THREE from 'three';
++import { Environment } from '../../../game/env/Environment';
++import { configureTextures } from '../../../game/textures';
++import * as Props from '../../../game/road/props';
++import { buildPerson, Person } from '../../people';
++import type { PersonOptions } from '../../people/params';
++import { makeMats, setNight, setUltraMaps } from '../../lot57/mats';
++import { packVenueBatch } from '../../engine/venue-batches';
++import { Kit, P2, rand } from '../../lot57/geom';
++import { buildStreets, DATA_ATTRIBUTION } from '../../lot57/data';
++import { buildVenue, Tree } from '../../lot57/venue';
++import { buildLot, ParkedCars, yourCar, yourCarId, Stall } from '../../lot57/lot';
++import { buildTrees } from '../../lot57/trees';
++import { truckWheel } from '../../lot57/wheels';
++import { ColliderSet, Collider, exportColliders, rayHit } from '../../lot57/collide';
++import { RADIUS } from '../../lot57/walkgrid';
++import { Player, STEP, View } from '../../lot57/player';
++import { Input, Action } from '../../lot57/input';
++import { Hud, loading, doneLoading } from '../../lot57/hud';
++import { readDriver, driverPerson, eyeHeight } from '../../lot57/driver';
++import { castPerson, CastId } from '../../cast';
++import * as C from '../../lot57/clock';
++import { ORIGIN, toLocal, toGame } from '../../lot57/coords';
++import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
++import { Look } from '../../lot57/look';
++import { driverDoor } from '../../engine/lot-arrival';
++import { lotVisitors } from '../../engine/lot-visitors';
++import type { LotArrival } from '../../../game/anaheim/VenueLots';
++import { buildHouse, HouseGrid, HouseMats, whereIs, loc, frame } from './build';
++import { HOUSE_NAME, SHOP_NAME, L, V, HALF_W, DEPTH, MARA, HINTS, KEY_MILES, FACE_SHOP, SHOP_HOURS, carStall, shopOpen, toGame as frameToGame } from './def';
++
++type Quality = 'low' | 'hd' | 'ultra';
++const PRESET: Record<Quality, { shadows: number; maxPR: number; scale: number; lights: number; people: 'phone' | 'high'; tex: number }> = {
++  low: { shadows: 1024, maxPR: 2, scale: 1, lights: 0, people: 'phone', tex: 512 },
++  hd: { shadows: 2048, maxPR: 2, scale: 1, lights: 4, people: 'high', tex: 1024 },
++  ultra: { shadows: 4096, maxPR: 2, scale: 1, lights: 6, people: 'high', tex: 1024 },
++};
++let q = new URLSearchParams(location.search);
++const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
++const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
++const asQuality = (v: string | null) => (v === 'high' ? 'hd' : v) as Quality | null;
++const readQuality = () => (['low', 'hd', 'ultra'].includes(asQuality(q.get('quality')) ?? '') ? asQuality(q.get('quality')) : coarse ? 'low' : 'hd') as Quality;
++let quality: Quality = readQuality();
++let reduced = q.get('motion') === 'reduced' || sysReduced;
++let embed: Embed | null = null;
++const track = <T>(f: () => T): T => (embed ? embed.track(f) : f());
++
++declare global { interface Window { __onfoot?: Record<string, unknown>; __onfootError?: string } }
++
++const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
++const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
++/** what held a tap-to-go walk, in words */
++const THING: Record<string, string> = {
++  car: 'A parked car', gate: 'The stair gate', door: 'The door', counter: 'The counter', wall: 'A wall', pole: 'A pole', post: 'A post',
++  bollard: 'A bollard', tyres: 'A stack of tyres', glass: 'The window', rail: 'The rail', shelf: 'A rack', tank: 'The compressor',
++  bed: 'The bed', bench: 'The couch', table: 'A table', chair: 'A chair', plant: 'A plant', building: 'A building', edge: 'The edge of the forecourt',
++};
++
++// ------------------------------------------------------------------------------------------------ saved on this device
++/** the first-visit hints, each once (§16.2): which have been shown */
++const SEEN = 'house.seen', KEY_SCENE = 'house.key';
++type Seen = { drive?: number; stairs?: number };
++const readSeen = (): Seen => { try { return JSON.parse(localStorage.getItem(SEEN) ?? '{}') ?? {}; } catch { return {}; } };
++const markSeen = (k: keyof Seen) => { try { const s = readSeen(); s[k] = Date.now(); localStorage.setItem(SEEN, JSON.stringify(s)); } catch { /* a convenience */ } };
++const sceneSeen = () => { try { return !!localStorage.getItem(KEY_SCENE); } catch { return false; } };
++const markScene = () => { try { localStorage.setItem(KEY_SCENE, String(Date.now())); } catch { /* a convenience */ } };
++
++/** the house's own three materials (build.ts HouseMats) */
++function houseMats(): HouseMats & { shopU: { value: number }; setNight(k: number, open: boolean): void } {
++  const shopU = { value: 0 };
++  const shop = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
++  shop.onBeforeCompile = (sh) => {
++    sh.uniforms.uShop = shopU;
++    sh.fragmentShader = sh.fragmentShader
++      .replace('#include <common>', '#include <common>\nuniform float uShop;')
++      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uShop * vec3(1.0, 0.97, 0.9);');
++  };
++  shop.customProgramCacheKey = () => 'house-shop';
++  const lit = new THREE.MeshStandardMaterial({ color: 0x2c3a44, roughness: 0.12, metalness: 0.55, emissive: 0xffc27a, emissiveIntensity: 0 });
++  const glass = new THREE.MeshStandardMaterial({ color: 0xa9bcc4, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
++  return {
++    shop, lit, glass, shopU,
++    setNight(k: number, open: boolean) { shopU.value = open ? 0.34 + 0.2 * k : 0; lit.emissiveIntensity = 0.05 + 1.25 * k; },
++  };
++}
++
++async function main(registerRestore?: MountOptions['onContextRestored']) {
++  const canvas = document.getElementById('view') as HTMLCanvasElement;
++  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
++  renderer.outputColorSpace = THREE.SRGBColorSpace;
++  renderer.toneMapping = THREE.ACESFilmicToneMapping;
++  renderer.shadowMap.enabled = true;
++  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
++  renderer.info.autoReset = false;
++  configureTextures(PRESET[quality].tex, renderer.capabilities.getMaxAnisotropy());
++  const scene = new THREE.Scene();
++  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2600);
++  const env = new Environment(scene, renderer);
++  const indoorAt = (x: number, z: number) => { const w = whereIs(x, z); return w === 'studio' || w === 'shop'; };
++  env.rainShelter = (x, z) => indoorAt(x, z);
++  env.set('live', embed?.weather ?? 'clear', true);
++  // (as Lot 57's page: the sky's ground disc dimmed with the daylight, so nothing keeps a daylight bounce at night)
++  const envInternals = env as unknown as { envScene?: THREE.Scene; envDirty?: boolean; envT?: number };
++  const envGround = envInternals.envScene?.children.find((o) => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry?.type === 'CircleGeometry') as THREE.Mesh | undefined;
++  const envGroundHex = envGround ? (envGround.material as THREE.MeshBasicMaterial).color.getHex() : 0;
++  const dimEnvGround = () => {
++    if (!envGround) return;
++    (envGround.material as THREE.MeshBasicMaterial).color.setHex(envGroundHex).multiplyScalar(0.03 + 0.97 * env.daylight ** 1.5);
++    envInternals.envDirty = true; envInternals.envT = 0;
++  };
++  env.sun.shadow.camera.layers.enable(1);
++
++  // ------------------------------------------------------------------------------------------ build the world
++  const steps: [string, number][] = [['Painting the textures', 0.08], ['Laying out Orangewood and Dupont', 0.24], ['Diamond Boulevard across the street', 0.42], ["Mara's shop and your stair", 0.56], ['Baking the night lights', 0.7], ['Mapping where you can walk', 0.8], ['Your driver', 0.88], ['Mara', 0.95]];
++  let si = 0; const stage = async () => { loading(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
++  const t0 = performance.now();
++  await stage();
++  const mats = makeMats({ title: 'Pursuit · best runs', rows: [], empty: 'No runs on this device yet. Go drive.' });
++  mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
++  const hm = houseMats();
++  await stage();
++  const kit = new Kit();
++  // the real footprint at the spot and the parking areas in the forecourt are left out: the house draws its own
++  const dropHouse = (x: number, z: number) => { const [a, b] = frame(x, z); return a > -HALF_W - 1 && a < HALF_W + 1 && b > -42 && b < DEPTH + 1; };
++  const streets = buildStreets(kit, mats, dropHouse);
++  await stage();
++  const venue = buildVenue(kit, mats);
++  const lot = buildLot(kit, mats);
++  await stage();
++  const house = buildHouse(kit, mats, hm);
++  const treeTris = buildTrees(kit, mats, [...venue.trees, ...lot.trees]);
++  await stage();
++  const world = new THREE.Group(); world.name = 'world'; scene.add(world);
++  const worldMeshes = kit.finish(world, kit.emitters, true);
++  for (const m of worldMeshes) packVenueBatch(m.geometry, true);
++  world.add(house.sign);
++  if (house.key) world.add(house.key);
++  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
++  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
++  // Diamond Boulevard's string lights and trucks across Dupont (as on its own page), the lamp glows and pools
++  const bulbGeoLow = new THREE.OctahedronGeometry(0.06, 0), bulbGeoHigh = new THREE.SphereGeometry(0.05, 6, 4);
++  const bulbs = new THREE.InstancedMesh(quality === 'low' ? bulbGeoLow : bulbGeoHigh, mats.bulb, venue.bulbs.length);
++  venue.bulbs.forEach((p, i) => bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)));
++  bulbs.name = 'bulbs'; bulbs.computeBoundingSphere(); world.add(bulbs);
++  const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute('position', new THREE.Float32BufferAttribute(venue.bulbs.flatMap((p) => [p.x, p.y, p.z]), 3));
++  const glow = new THREE.Points(glowGeo, mats.glow); glow.name = 'bulb-glow'; glow.renderOrder = 5; world.add(glow);
++  const wheel = truckWheel(0);
++  const tyres = new THREE.InstancedMesh(wheel.tyre, mats.tyre, venue.wheels.length), rims = new THREE.InstancedMesh(wheel.rim, mats.rim, venue.wheels.length);
++  venue.wheels.forEach((w, i) => { const m4 = new THREE.Matrix4().makeRotationY(w.side > 0 ? 0 : Math.PI).setPosition(w.x, w.y, w.z); tyres.setMatrixAt(i, m4); rims.setMatrixAt(i, m4); });
++  for (const [im, n] of [[tyres, 'truck-tyres'], [rims, 'truck-rims']] as [THREE.InstancedMesh, string][]) { im.name = n; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); world.add(im); }
++  const wireGeo = new THREE.BufferGeometry(); wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(venue.wires, 3));
++  const wires = new THREE.LineSegments(wireGeo, mats.wire); wires.name = 'wires'; world.add(wires);
++  const lampPts = kit.emitters.filter((e) => e.ch === 1 && (e.down ?? 0) > 1.5).map((e) => [e.x, e.y + 0.05, e.z]);
++  const lampGeo = new THREE.BufferGeometry(); lampGeo.setAttribute('position', new THREE.Float32BufferAttribute(lampPts.flat(), 3));
++  const lampGlow = new THREE.Points(lampGeo, mats.lampGlow); lampGlow.name = 'lamp-glow'; lampGlow.renderOrder = 5; world.add(lampGlow);
++  {
++    const P: number[] = [], UV: number[] = [];
++    for (const [x, y, z] of lampPts) {
++      const r = 0.95 * y, h = (indoorAt(x, z) || y > L.floorY + 1) ? 0.02 + (y > L.floorY + 1 ? L.floorY : 0) : 0.17;
++      P.push(x - r, h, z - r, x - r, h, z + r, x + r, h, z + r, x - r, h, z - r, x + r, h, z + r, x + r, h, z - r);
++      UV.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
++    }
++    const pg = new THREE.BufferGeometry();
++    pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
++    pg.computeBoundingSphere();
++    const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
++  }
++  const trees: Tree[] = [...venue.trees, ...lot.trees, ...streets.palms.map((p) => ({ x: p.x, z: p.z, y: 0.15, s: p.h, kind: 'palm' as const }))];
++  plantTrees(world, trees, quality);
++
++  // your car in the forecourt (the game's pose; on the page's own, the stall), the cars in Diamond Boulevard's lot
++  const st = carStall();
++  const arrival: LotArrival = embed?.lotArrival ?? { site: 'lot57', x: st.x, z: st.z, face: st.psi + Math.PI, time: 12 * 3600, count: 0, elapsed: 0 };
++  const pose = driverDoor(arrival, [ORIGIN.x, ORIGIN.z]);
++  const myStall: Stall = { ...lot.mine, ...pose.stall, mine: true };
++  const door = pose.door;
++  const carQuality = (qq: Quality) => (qq === 'ultra' ? 'high' : 'phone') as 'phone' | 'high';
++  const nearCars = (qq: Quality) => (qq === 'low' ? 8 : qq === 'hd' ? 16 : 30);
++  let parked = new ParkedCars(lot.stalls, carQuality(quality), nearCars(quality), quality === 'ultra', arrival);
++  world.add(parked.group);
++  const choice = readDriver(q);
++  const mine = yourCar(myStall, yourCarId(choice.car), embed?.paint, PRESET[quality].people);
++  world.add(mine.group);
++  const visitors = embed?.lotArrival ? lotVisitors(arrival, [ORIGIN.x, ORIGIN.z], scene) : null;
++  await stage();
++
++  // ------------------------------------------------------------------------------------------ colliders, walk grid
++  const set = new ColliderSet();
++  set.add(...house.colliders, ...house.shut, mine.collider);
++  // the grid round the house and its forecourt (the stair and the studio's floors come from HouseGrid.height)
++  let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
++  for (const [a, b] of [[-HALF_W - 4, -46], [HALF_W + 4, -46], [HALF_W + 4, DEPTH + 4], [-HALF_W - 4, DEPTH + 4]]) { const [x, z] = loc(a, b); gx0 = Math.min(gx0, x); gz0 = Math.min(gz0, z); gx1 = Math.max(gx1, x); gz1 = Math.max(gz1, z); }
++  const grid = new HouseGrid(Math.floor(gx0), Math.floor(gz0), Math.ceil(gx1), Math.ceil(gz1));
++  for (const r of house.region) grid.fillPoly(grid.region, r);
++  const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || house.shut.includes(o) || o === house.gate); for (const c of parked.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true, []); };
++  set.rebuild(); grid.computeFree(set);
++  await stage();
++
++  // ------------------------------------------------------------------------------------------ you
++  const personOpts = driverPerson(choice);
++  let person: Person | null = null, avatarKey = -1;
++  const buildAvatar = (qq: Quality) => {
++    if (person) { scene.remove(person.group); person.dispose(); }
++    person = buildPerson({ ...personOpts, quality: PRESET[qq].people, lod: 1 });
++    scene.add(person.group); avatarKey = -1;
++    return person;
++  };
++  buildAvatar(quality);
++  const player = new Player(set, grid, () => false);
++  player.eye = eyeHeight(personOpts);
++  player.reducedMotion = reduced;
++  player.person = person;
++  const startAt = q.get('at')?.split(',').map(Number);
++  if (startAt && startAt.length >= 2) { const [lx, lz] = toLocal(startAt[0], startAt[1]); player.place(lx, lz); }
++  else player.place(pose.spawn.x, pose.spawn.z);
++  player.yaw = q.has('yaw') ? (Number(q.get('yaw')) * Math.PI) / 180 : FACE_SHOP;
++  player.heading = player.yaw;
++  player.pitch = q.has('pitch') ? (Number(q.get('pitch')) * Math.PI) / 180 : 0.02;
++  player.view = q.get('view') === 'third' ? 'third' : 'first';
++  await stage();
++
++  // ------------------------------------------------------------------------------------------ Mara
++  // (one of the six existing characters in Mara's colours: friends are the existing cast only, §18; not you)
++  const maraId: CastId = choice.character === 'kate-morgan' ? 'leila-farahani' : 'kate-morgan';
++  const maraOpts: PersonOptions = castPerson(maraId, 7357);
++  maraOpts.name = 'mara';
++  maraOpts.outfit = maraOpts.outfit.map((g, i) => (i === 0 ? { ...g, color: 0xe8701a } : g));
++  const mara = buildPerson({ ...maraOpts, quality: 'phone', lod: 1 });
++  mara.group.name = 'mara';
++  scene.add(mara.group);
++  const maraAt = { x: 0, z: 0, face: 0, shown: false, where: 'counter' as 'counter' | 'door' | 'away' };
++  const placeMara = (where: 'counter' | 'door' | 'away') => {
++    maraAt.where = where; maraAt.shown = where !== 'away'; mara.group.visible = maraAt.shown;
++    const [a, b] = where === 'door' ? L.sideStep : L.mara;
++    const [x, z] = loc(a, b); maraAt.x = x; maraAt.z = z;
++    maraAt.face = Math.atan2(-V[0], -V[1]);
++    mara.group.position.set(x, 0, z); mara.group.rotation.y = maraAt.face;
++    mara.play('idle');
++  };
++  await stage();
++
++  // ------------------------------------------------------------------------------------------ the key, the clock
++  const keyParam = q.get('key'), milesParam = Number(q.get('miles') ?? NaN);
++  const house_ = {
++    key: embed?.house ? embed.house.key : keyParam === '1' || (Number.isFinite(milesParam) && milesParam >= KEY_MILES),
++    miles: embed?.house?.miles ?? (Number.isFinite(milesParam) ? milesParam : 0),
++    scene: sceneSeen(),
++    scenePlayedNow: false,
++  };
++  const gateOpen = () => house_.key && house_.scene;
++  house.gate.on = !gateOpen();
++  if (house.key) house.key.visible = gateOpen();
++  let live = !(q.has('day') || q.has('hour'));
++  let clock: C.ClockState = live ? C.liveClock() : { day: C.parseDay(q.get('day') ?? 'Sat'), hour: clamp(Number(q.get('hour') ?? 12), 0, 23.99) };
++  let simDate = C.anaheimDate(clock.day, clock.hour);
++  let open = false, dbOpen = false, night = 0, liveT = 0;
++  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds], env);
++  look.spotSources = house.spots.filter((s) => s.when !== 'open').map(({ x, y, z }) => ({ x, y, z }));
++  const hud = track(() => new Hud());
++  const placeName = document.getElementById('placeName');
++  const stateMeshes = (prefix: string) => world.children.filter((o) => o.name.startsWith(prefix));
++  const nextChange = (day: number, hour: number) => {
++    const [a, b] = SHOP_HOURS[((day % 7) + 7) % 7];
++    const fmt = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
++    if (shopOpen(day, hour)) return `Shop open till ${fmt(b)}`;
++    if (a !== b && hour < a) return `Shop shut · opens ${fmt(a)}`;
++    for (let k = 1; k <= 7; k++) { const [a2, b2] = SHOP_HOURS[(day + k) % 7]; if (a2 !== b2) return `Shop shut · opens ${k === 1 ? 'tomorrow' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(day + k) % 7]} ${fmt(a2)}`; }
++    return 'Shop shut';
++  };
++  const applyClock = (firstTime = false) => {
++    simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
++    if (live) clock = C.liveClock();
++    const wasOpen = open;
++    open = shopOpen(clock.day, Math.floor(clock.hour)); dbOpen = C.isOpen(clock.day, clock.hour);
++    env.update(1000, simDate); dimEnvGround(); env.update(1000, simDate);
++    night = Math.pow(1 - env.daylight, 0.75);
++    // (the shared glow channels follow Diamond Boulevard's hours across the street; the shop's light is its own)
++    setNight(mats, night, dbOpen);
++    hm.setNight(night, open);
++    look.setNight(night, true);
++    for (const o of stateMeshes('when-open')) o.visible = dbOpen;
++    for (const o of stateMeshes('when-closed')) o.visible = !dbOpen;
++    for (const o of stateMeshes('shop-open-')) o.visible = open;
++    for (const o of stateMeshes('shop-shut-')) o.visible = !open;
++    for (const c of house.shut) c.on = !open;
++    for (const c of venue.closedOnly) c.on = !dbOpen;
++    for (const c of venue.openOnly) c.on = dbOpen;
++    placeMara(open ? 'counter' : house_.key && !house_.scene ? 'door' : 'away');
++    parked.fill(dbOpen ? 0.5 : 0.08, clock.day * 100 + Math.floor(clock.hour));
++    parked.update(player.x, player.z, true);
++    refreshDynamic();
++    hud.setPlace(C.fmtClock(clock), nextChange(clock.day, clock.hour));
++    hud.setClockMode(live, clock.day, clock.hour);
++    // shut with you in the front room: you're shown out to the forecourt by the side door
++    if (!firstTime && wasOpen && !open && whereIs(player.x, player.z) === 'shop') { const [x, z] = loc(...L.sideStep); player.place(x, z); hud.toast("Mara's shut the shop for the night", 3.5); }
++    else if (player.clearance(player.x, player.z) < RADIUS - 0.02) { player.place(player.x, player.z); player.rescues++; }
++  };
++  applyClock(true);
++  const setPlaceName = () => {
++    const t = whereIs(player.x, player.z) === 'studio' || house_.key ? HOUSE_NAME.toUpperCase() : SHOP_NAME.toUpperCase();
++    if (placeName && placeName.textContent !== t) placeName.textContent = t;
++  };
++  setPlaceName();
++
++  // ------------------------------------------------------------------------------------------ rendering
++  const pointLights: THREE.PointLight[] = [];
++  const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
++    const P = PRESET[qq];
++    quality = qq;
++    env.setQuality(P.shadows, 2600);
++    renderer.shadowMap.enabled = P.shadows > 0;
++    world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
++    const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
++    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
++    while (pointLights.length > P.lights) { const l = pointLights.pop()!; scene.remove(l); l.dispose(); }
++    while (pointLights.length < P.lights) { const l = new THREE.PointLight(0xffc98a, 0, 12, 2); l.castShadow = false; scene.add(l); pointLights.push(l); }
++    if (rebuildPeople) {
++      buildAvatar(qq); player.person = person;
++      for (const o of [...world.children]) if (o.name === 'trees') world.remove(o);
++      plantTrees(world, trees, qq);
++    }
++    avatarKey = -1;
++    for (const m of worldMeshes) {
++      const n = m.name;
++      if (n.startsWith('ultra-')) m.visible = qq === 'ultra'; else if (n.startsWith('lo-')) m.visible = qq !== 'ultra';
++      else if (n.startsWith('phone-')) m.visible = qq === 'low'; else if (n.startsWith('high-')) m.visible = qq === 'hd';
++      else if (n.startsWith('hq-')) m.visible = qq !== 'low';
++    }
++    // (the open and shut states again: a preset switch mustn't show both)
++    for (const o of stateMeshes('shop-open-')) o.visible = open;
++    for (const o of stateMeshes('shop-shut-')) o.visible = !open;
++    setUltraMaps(mats, qq !== 'low', qq === 'ultra');
++    bulbs.geometry = qq === 'low' ? bulbGeoLow : bulbGeoHigh;
++    if (parked.quality !== carQuality(qq) || parked.farDetail !== (qq === 'ultra')) {
++      world.remove(parked.group); parked.dispose();
++      parked = new ParkedCars(lot.stalls, carQuality(qq), nearCars(qq), qq === 'ultra', arrival); world.add(parked.group);
++      parked.fill(dbOpen ? 0.5 : 0.08, clock.day * 100 + Math.floor(clock.hour)); refreshDynamic();
++    }
++    parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
++    hud.setQuality(qq);
++    look.apply(qq, pr);
++    renderer.compile(scene, camera);
++  };
++  applyQuality(quality, false);
++  const onResize = () => {
++    const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
++    renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
++    look.resize(pr);
++    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
++  };
++  addEventListener('resize', onResize);
++  // the sun's flare: hidden by walls and buildings (2D colliders, as on Lot 57's page)
++  const HEIGHT: Record<string, number> = { wall: 7.6, building: 9, door: 3.4, car: 1.4, glass: 3.6 };
++  const flareNear: Collider[] = [];
++  env.setFlareOccluders([], [], (o, d) => {
++    const flat = Math.hypot(d.x, d.z); if (flat < 1e-3) return false;
++    const R = 60, bx = o.x + (d.x / flat) * R, bz = o.z + (d.z / flat) * R;
++    const near = set.query(Math.min(o.x, bx) - 1, Math.min(o.z, bz) - 1, Math.max(o.x, bx) + 1, Math.max(o.z, bz) + 1, flareNear);
++    for (let i = 0; i < near.length; i++) {
++      const c = near[i], h = HEIGHT[c.tag]; if (!h || !c.on) continue;
++      const t = rayHit(c, o.x, o.z, bx, bz);
++      if (t < 1 && o.y + (d.y / flat) * t * R < h) return true;
++    }
++    return false;
++  });
++
++  // ------------------------------------------------------------------------------------------ input, HUD, actions
++  const input = track(() => new Input(canvas, { stick: hud.stick, knob: hud.knob, car: hud.car }));
++  const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.075, 12).rotateX(-Math.PI / 2), mats.dots, 200);
++  dots.count = 0; dots.renderOrder = 6; dots.name = 'path-dots'; dots.frustumCulled = false; scene.add(dots);
++  const showPath = (p: P2[] | null) => {
++    dots.count = 0;
++    if (!p) return;
++    const m = new THREE.Matrix4();
++    for (let i = 1; i < p.length && dots.count < 200; i++) {
++      const [ax, az] = p[i - 1], [bx, bz] = p[i], D = Math.hypot(bx - ax, bz - az);
++      for (let t = i === 1 ? 0.8 : 0; t < D && dots.count < 200; t += 0.8) { const x = ax + ((bx - ax) * t) / D, z = az + ((bz - az) * t) / D; m.makeTranslation(x, grid.height(x, z) + 0.06, z); dots.setMatrixAt(dots.count++, m); }
++    }
++    dots.instanceMatrix.needsUpdate = true;
++  };
++  // Mara talks: the key once (it plays by itself when you come up to her), then her two lines in turn on Talk
++  let lineI = 0, talkT = 0, stairsHintAt = -1;
++  const nearMara = () => maraAt.shown && Math.hypot(player.x - maraAt.x, player.z - maraAt.z) < 3.2 && Math.abs(player.y) < 0.5;
++  const nearDoor = () => Math.hypot(door.x - player.x, door.z - player.z) < 1.8 && Math.abs(player.y) < 0.5;
++  const say = (text: string, sec = 4) => { hud.caption(MARA.name, text, sec); talkT = sec; mara.play('talk'); };
++  const keyScene = () => {
++    house_.scene = true; house_.scenePlayedNow = true; markScene();
++    say(MARA.key, 5);
++    house.gate.on = false;
++    if (house.key) house.key.visible = true;
++    refreshDynamic();
++    hud.toast('You have the key to the studio', 4);
++    // the stairs hint, once, when her line is done
++    if (!readSeen().stairs && hintsOn) stairsHintAt = 5.2;
++  };
++  const available = (): [string | null, string | null] => {
++    const talk = nearMara() && !(house_.key && !house_.scene) ? 'Talk' : null;
++    return talk ? [talk, 'Drive'] : ['Drive', null];
++  };
++  let driveQueued = false;
++  const drive = () => {
++    if (!embed?.onDrive) { hud.toast('The studio is on its own page here. Driving off comes from the game.', 4); return 'drive'; }
++    if (nearDoor() || reduced) { if (!nearDoor()) { player.place(door.x, door.z); player.yaw = player.heading = Math.atan2(myStall.x - door.x, myStall.z - door.z); } embed.onDrive(); return 'drive'; }
++    const p = player.goTo(door.x, door.z, { spot: 'car' });
++    showPath(p);
++    if (!p) { hud.toast('No way through to your car from here.'); return null; }
++    driveQueued = true;
++    hud.toast('Walking to your car', 2.5);
++    return 'walk';
++  };
++  const doAction = (which: 1 | 2): string | null => {
++    const a = available()[which - 1];
++    if (a === 'Drive') return drive();
++    if (a === 'Talk') {
++      const line = open ? MARA.lines[lineI++ % MARA.lines.length] : MARA.night;
++      say(line, 4); return 'talk';
++    }
++    return null;
++  };
++  const walkToCar = (skip: boolean) => {
++    if (skip || (player.path && player.pathGoal?.spot === 'car')) { player.place(door.x, door.z); player.yaw = player.heading = Math.atan2(myStall.x - door.x, myStall.z - door.z); showPath(null); return true; }
++    const p = player.goTo(door.x, door.z, { spot: 'car' }); showPath(p);
++    if (!p) hud.toast('No way through to your car from here.');
++    else hud.toast('Walking to your car · tap Car again to skip', 3);
++    return !!p;
++  };
++  const setView = (v?: View) => { player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
++  hud.setView(player.view); hud.setMotion(reduced);
++  hud.onAct = (w) => { doAction(w); canvas.focus(); };
++  hud.onView = (v) => setView(v);
++  hud.onQuality = (qq) => { if (qq !== quality) applyQuality(qq, PRESET[qq].people !== PRESET[quality].people); };
++  hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
++  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; hud.setMotion(rm); };
++  hud.onPause = (on) => { input.enabled = !on; };
++  const ray = new THREE.Raycaster();
++  const tapMeshes = () => worldMeshes.filter((m) => m.visible && !(m.material as THREE.Material).transparent && !/-(leaves|bark)$/.test(m.name));
++  const tapGo = (x: number, z: number) => {
++    const p = player.goTo(x, z, null);
++    showPath(p);
++    if (!p) hud.toast("Can't get there from here.", 2);
++    fadeHint();
++    return p;
++  };
++  const tapScreen = (sx: number, sy: number) => {
++    const ndc = new THREE.Vector2((sx / canvas.clientWidth) * 2 - 1, -(sy / canvas.clientHeight) * 2 + 1);
++    ray.setFromCamera(ndc, camera);
++    const o = ray.ray.origin, d = ray.ray.direction;
++    const h = ray.intersectObjects(tapMeshes(), false)[0];
++    // Mara: walk up to the counter (or to her at the side door)
++    if (maraAt.shown) {
++      const m = new THREE.Vector3(maraAt.x - o.x, 1.2 - o.y, maraAt.z - o.z), t = m.dot(d);
++      if (t > 0.3 && (!h || t < h.distance + 0.3) && m.addScaledVector(d, -t).length() < 0.5) { const [x, z] = maraAt.where === 'door' ? loc(L.sideStep[0], L.sideStep[1] - 1.2) : loc(...L.talk); return tapGo(x, z); }
++    }
++    let gx: number, gz: number;
++    if (h && h.face && h.face.normal.y < 0.6) { const back = h.point.clone().addScaledVector(d, -0.5); gx = back.x; gz = back.z; }
++    else if (h) { gx = h.point.x; gz = h.point.z; }
++    else { if (d.y >= -1e-3) return null; const t = (0.0 - o.y) / d.y; gx = o.x + d.x * t; gz = o.z + d.z * t; }
++    return tapGo(gx, gz);
++  };
++
++  // ------------------------------------------------------------------------------------------ the hints (once each)
++  const hintEl = document.getElementById('hint');
++  const hintsOn = q.get('hint') !== '0';
++  let hintT = 0, hintNow: keyof Seen | null = null;
++  const showHint = (k: keyof Seen) => {
++    if (!hintEl || !hintsOn) return;
++    hintEl.textContent = HINTS[k]; hintEl.dataset.hint = k;
++    hud.hint(true); hintNow = k; hintT = 7; markSeen(k);
++  };
++  function fadeHint() { if (hintNow && hud.hintVisible) { hud.fadeHint(); hintNow = null; hintT = 0; } }
++  hud.hint(false);
++  {
++    const seen = readSeen();
++    if (!seen.drive) showHint('drive');
++    else if (gateOpen() && !seen.stairs) showHint('stairs');
++  }
++
++  // ------------------------------------------------------------------------------------------ the loop
++  let frames = 0, simMs = 0, frameMs = 0, lastT = performance.now(), acc = 0, edgeT = 0, gateT = 0;
++  const stats = { calls: 0, tris: 0 };
++  const _eye = new THREE.Vector3(), _follow = new THREE.Vector3(), _mlook = new THREE.Vector3(), liveDate = new Date();
++  const shownAct: [string | null, string | null] = [null, null];
++  hud.setActions(null, null);
++  let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
++  const camQ = q.get('cam')?.split(',').map(Number);
++  if (camQ && camQ.length === 6) { const [a, b] = [toLocal(camQ[0], camQ[2]), toLocal(camQ[3], camQ[5])]; fixedCam = { p: new THREE.Vector3(a[0], camQ[1], a[1]), t: new THREE.Vector3(b[0], camQ[4], b[1]) }; }
++  const [gateX, gateZ] = loc(L.stair.a0 - 0.05, (L.stair.b0) / 2);
++  /** your own steps, and what follows from where you are: the gate, the key scene, Drive at the end of a walk */
++  const simStep = (stick: { x: number; y: number; run: boolean }) => {
++    player.step(stick);
++    if (driveQueued && !player.path) { driveQueued = false; if (nearDoor()) embed?.onDrive?.(); }
++  };
++  const worldStep = (dt: number) => {
++    // the key: Mara has a word as you come up to her, once
++    if (house_.key && !house_.scene && nearMara()) keyScene();
++    if (talkT > 0) { talkT -= dt; if (talkT <= 0) mara.play('idle'); }
++    if (maraAt.shown) {
++      // she turns her head to you when you're near (her body stays at the counter)
++      const d = Math.hypot(player.x - maraAt.x, player.z - maraAt.z);
++      mara.lookAt(d < 6 ? player.eyePos(_mlook) : null);
++      mara.update(dt);
++    }
++    if (stairsHintAt > 0) { stairsHintAt -= dt; if (stairsHintAt <= 0) { stairsHintAt = -1; if (!readSeen().stairs) showHint('stairs'); } }
++  };
++  const updateAvatar = (dt: number) => {
++    const p = person; if (!p) return;
++    p.group.position.set(player.x, player.y, player.z);
++    p.group.rotation.y = player.heading;
++    p.play(player.speed > 0.15 ? 'walk' : 'idle');
++    p.group.userData.floor = grid.height(player.x, player.z);
++    p.group.userData.previousStep = player.previousStep;
++    p.update(dt);
++    const third = player.view === 'third', key = (third ? 1 : 0) + (quality === 'low' ? 0 : 4);
++    if (key !== avatarKey) {
++      avatarKey = key;
++      p.group.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.layers.set(third ? 0 : 1); m.castShadow = quality !== 'low' && !m.userData.noShadow; } });
++    }
++  };
++  const render = () => {
++    renderer.info.reset();
++    look.render();
++    stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
++    env.renderFlare();
++  };
++  let resources = renderer.properties, restores = 0;
++  const restore = () => {
++    if (resources === renderer.properties || renderer.getContext().isContextLost()) return;
++    resources = renderer.properties;
++    renderer.info.autoReset = false;
++    env.restore(); env.restoreShadows();
++    look.apply(quality, renderer.getPixelRatio());
++    restores++;
++  };
++  const unregister = registerRestore?.(restore);
++  if (!embed) canvas.addEventListener('webglcontextrestored', restore);
++  let frozen = false, precompiled = false;
++  const handleAction = (a: Action) => {
++    if (a === 'pause') { hud.pause(!hud.paused); return; }
++    if (hud.paused) return;
++    if (a === 'act') doAction(1); else if (a === 'act2') doAction(2);
++    else if (a === 'view') setView();
++    else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
++  };
++  const frameFn = (now: number) => {
++    if (embed?.dead) return;
++    requestAnimationFrame(frameFn);
++    if (embed?.crossing?.held && !precompiled) { precompiled = true; try { renderer.compile(scene, camera); } catch { /* the first draw compiles them */ } }
++    if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
++    if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
++    if (resources !== renderer.properties) { restore(); lastT = now; }
++    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
++    if (!hud.paused) visitors?.advance(dt);
++    const tf = performance.now();
++    const lk = input.poll(dt);
++    for (let i = 0; i < input.actions.length; i++) handleAction(input.actions[i]);
++    input.actions.length = 0;
++    for (let i = 0; i < input.taps.length; i++) if (!hud.paused) tapScreen(input.taps[i].x, input.taps[i].y);
++    input.taps.length = 0;
++    if (!hud.paused) {
++      player.look(lk.dyaw, lk.dpitch);
++      const ts = performance.now();
++      acc += dt;
++      let n = 0;
++      while (acc >= STEP && n < 6) { simStep(input.stick); acc -= STEP; n++; }
++      if (n === 6) acc = 0;
++      simMs = performance.now() - ts;
++      if ((Math.hypot(input.stick.x, input.stick.y) > 0.2 || Math.abs(lk.dyaw) > 0.02) && hintNow && hintT < 5) fadeHint();
++      if (!player.path) dots.count = 0;
++      edgeT -= dt; gateT -= dt;
++      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's the end of the forecourt"); edgeT = 4; }
++      if (house.gate.on && gateT <= 0 && Math.hypot(player.x - gateX, player.z - gateZ) < 1.0 && Math.hypot(input.stick.x, input.stick.y) > 0.2) { hud.toast(house_.key ? 'Mara has your key. She\'s in the shop.' : "The stair gate's locked.", 3); gateT = 5; }
++      if (player.gaveUp) { hud.toast(`${THING[player.gaveUp.by] ?? 'Something'} is in the way. Stopped here.`, 3.5); player.gaveUp = null; showPath(null); }
++      worldStep(dt);
++    }
++    if (hintT > 0) { hintT -= dt; if (hintT <= 0) fadeHint(); }
++    if (live) { liveT -= dt; if (liveT <= 0) { liveT = 60; applyClock(); } }
++    updateAvatar(dt);
++    parked.update(player.x, player.z);
++    setPlaceName();
++    const fov = innerHeight > innerWidth ? 78 : 62;
++    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
++    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
++    let hideAvatar = player.view === 'first';
++    if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
++    else { const c = player.camera(camera); hideAvatar = c.hide; }
++    embed?.crossing?.walk(camera, door, dt);
++    if (person) person.group.visible = !(hideAvatar && player.view === 'third');
++    env.compactRain = quality !== 'ultra';
++    env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
++    env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
++    if (pointLights.length) {
++      const eye = player.eyePos(_eye), cands = house.spots;
++      const order = cands.map((c, i) => ({ i, d: Math.hypot(c.x - eye.x, c.z - eye.z) + Math.abs(c.y - eye.y) * 2 })).sort((a, b) => a.d - b.d);
++      for (let i = 0; i < pointLights.length; i++) {
++        const l = pointLights[i], o = order[i];
++        if (!o) { l.intensity = 0; continue; }
++        const c = cands[o.i], lit = c.when === 'open' ? (open ? 1 : 0) : c.when === 'studio' ? clamp(night * 1.6, 0, 1) : night;
++        l.position.set(c.x, c.y, c.z); l.color.setHex(c.c); l.intensity = lit * clamp(c.i / 10, 0.3, 1.2) * 6 * clamp(1.4 - o.d / 20, 0, 1);
++      }
++    }
++    const av = available();
++    if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
++    hud.tick(dt);
++    render();
++    frameMs = performance.now() - tf;
++    frames++;
++    embed?.crossing?.drawn();
++  };
++
++  // ------------------------------------------------------------------------------------------ test hooks
++  const G = (lx: number, lz: number) => { const [x, z] = toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
++  const Lc = (gx: number, gz: number) => toLocal(gx, gz);
++  const simulate = (n: number, stick: { x: number; y: number; run: boolean }, untilStop = false, withWorld = true) => {
++    const path: number[] = [], blocks: Record<string, number> = {};
++    player.lastGaveUp = null;
++    for (let i = 0; i < n; i++) {
++      if (untilStop && !player.path) break;
++      simStep(stick);
++      if (withWorld && i % 2 === 1) worldStep(STEP * 2);
++      const g = toGame(player.x, player.z);
++      path.push(+g[0].toFixed(4), +g[1].toFixed(4));
++      if (player.lastBlock) blocks[player.lastBlock] = (blocks[player.lastBlock] ?? 0) + 1;
++    }
++    return { path, blocks, end: hooks.pos() };
++  };
++  const hooks = {
++    venue: 'house',
++    get contextRestores() { return restores; },
++    ready: false,
++    frames: 0,
++    buildMs: 0,
++    attribution: DATA_ATTRIBUTION,
++    setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
++    liveClock() { live = true; applyClock(); return hooks.clock(); },
++    clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, shop: open, diamondBoulevard: dbOpen, night: +night.toFixed(3) }; },
++    setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); applyQuality(qq, PRESET[qq].people !== PRESET[quality].people); return quality; },
++    /** the house's own state: the key, the scene, the gate, Mara, the shop, the hints */
++    house() {
++      return {
++        key: house_.key, miles: house_.miles, keyMiles: KEY_MILES, sceneSeen: house_.scene, scenePlayedNow: house_.scenePlayedNow, gateOpen: !house.gate.on,
++        shopOpen: open, mara: { shown: maraAt.shown, where: maraAt.where, ...G(maraAt.x, maraAt.z) }, where: whereIs(player.x, player.z),
++        hint: hud.hintVisible ? { which: hintNow, text: hintEl?.textContent ?? '' } : null, seen: readSeen(), place: placeName?.textContent ?? '',
++        rollupShown: stateMeshes('shop-shut-').some((o) => o.visible), openShown: stateMeshes('shop-open-').some((o) => o.visible),
++      };
++    },
++    /** where things are, in game coordinates: the talk spot, the gate, the stair's foot and top, the studio's middle */
++    spots() {
++      const P = (a: number, b: number) => { const [x, z] = frameToGame(a, b); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
++      return { talk: P(...L.talk), sideStep: P(...L.sideStep), gate: P(L.stair.a0 - 0.6, -0.75), stairFoot: P(L.stair.a0 + 0.3, -0.75), stairTop: P(L.stair.a1 - 0.2, -0.75), landing: P(16.1, -0.9), studioDoor: P(16.1, 0.2), studio: P(16.0, 3.4), desk: P(14.9, 4.6), door: G(door.x, door.z), stall: G(myStall.x, myStall.z) };
++    },
++    stats() {
++      return {
++        drawCalls: stats.calls, calls: stats.calls, triangles: stats.tris, simMs: +simMs.toFixed(3), frameMs: +frameMs.toFixed(1),
++        quality, view: player.view, frames, open, parkedCars: parked.count, colliders: set.all.filter((o) => o.on).length,
++        textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,
++        avatar: person ? (() => { const s = person!.stats(); return { tris: s.tris, calls: s.calls }; })() : null,
++        mara: (() => { const s = mara.stats(); return { tris: s.tris, calls: s.calls }; })(),
++        pixelRatio: renderer.getPixelRatio(), rescues: player.rescues,
++        trees: { tris: quality === 'low' ? treeTris.phone : quality === 'hd' ? treeTris.high : treeTris.ultra },
++        look: look.stats(), lights: { point: pointLights.length, lit: pointLights.filter((l) => l.intensity > 0).length },
++      };
++    },
++    timeFrames(n = 5) { return look.timeFrames(n); },
++    go(x: number, z: number) { const [lx, lz] = Lc(x, z); showPath(null); const ok = player.place(lx, lz); return ok ? G(player.x, player.z) : null; },
++    tap(x: number, z: number) { const [lx, lz] = Lc(x, z); const p = tapGo(lx, lz); return p ? { waypoints: p.map(([a, b]) => G(a, b)), length: +p.reduce((s, c, i) => (i ? s + Math.hypot(c[0] - p[i - 1][0], c[1] - p[i - 1][1]) : 0), 0).toFixed(2) } : null; },
++    tapScreen(x: number, y: number) { const p = tapScreen(x, y); return p ? { waypoints: p.length } : null; },
++    act(which: 1 | 2 = 1) { const did = doAction(which); return { did, now: [...available()] }; },
++    press(label: string) { const a = available(), w = a[0] === label ? 1 : a[1] === label ? 2 : 0; return w ? { did: doAction(w as 1 | 2), now: [...available()] } : { did: null, now: [...a] }; },
++    actions() { return available().filter(Boolean) as string[]; },
++    caption() { return hud.captionText; },
++    view(v?: View) { return setView(v); },
++    look(yawDeg: number, pitchDeg: number) { player.yaw = (yawDeg * Math.PI) / 180; player.pitch = (pitchDeg * Math.PI) / 180; player.heading = player.yaw; return true; },
++    walk(sx: number, sy: number, seconds: number, run = false) { return simulate(Math.round(seconds / STEP), { x: sx, y: sy, run }); },
++    sim(seconds: number, untilStop = false) { return simulate(Math.round(seconds / STEP), { x: 0, y: 0, run: false }, untilStop); },
++    pos() { const gu = player.lastGaveUp; return { ...G(player.x, player.z), lx: +player.x.toFixed(3), lz: +player.z.toFixed(3), y: +player.y.toFixed(3), heading: +player.heading.toFixed(3), yaw: +player.yaw.toFixed(3), view: player.view, moving: !!player.path, speed: +player.speed.toFixed(3), where: whereIs(player.x, player.z), gaveUp: gu ? { by: gu.by, ...G(gu.x, gu.z), left: +gu.left.toFixed(2) } : null }; },
++    colliders() { return exportColliders(set); },
++    region() { const r = grid.exportRegion(); return { ...r, x0: r.x0 + ORIGIN.x, z0: r.z0 + ORIGIN.z }; },
++    render() { render(); return { calls: stats.calls, triangles: stats.tris }; },
++    freeze(on: boolean) { frozen = on; return frozen; },
++    reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
++    camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = Lc(p[0], p[2]), b = Lc(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; } return { p: G(camera.position.x, camera.position.z), y: camera.position.y }; },
++    toast() { return hud.toastText; },
++    hint(on: boolean) { if (!on) fadeHint(); hud.hint(on); return hud.hintVisible; },
++    hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent, color: cs.color, background: cs.backgroundColor, transition: cs.transitionDuration }; }; return { hint: r('hint'), place: r('place'), act: r('act'), act2: r('act2'), car: r('car'), caption: r('caption'), toast: r('toast') }; },
++    lotWorld() {
++      return visitors && { cars: parked.placements(), ...visitors.report(), weather: env.weather, wet: env.wet, hour: clock.hour, streaks: !!env.rainLines?.visible,
++        driver: { ...G(mine.group.position.x, mine.group.position.z), face: mine.group.rotation.y } };
++    },
++    yourCar() { return { stall: G(myStall.x, myStall.z), door: G(door.x, door.z), face: myStall.face }; },
++    probe(x: number, z: number) {
++      const [lx, lz] = Lc(x, z), rc = new THREE.Raycaster(new THREE.Vector3(lx, 60, lz), new THREE.Vector3(0, -1, 0), 0, 70);
++      return rc.intersectObjects(world.children, true).slice(0, 6).map((h) => ({ name: h.object.name || h.object.parent?.name || h.object.type, y: +h.point.y.toFixed(3), visible: h.object.visible }));
++    },
++    breakdown(n = 30, visibleOnly = false) {
++      const out: { name: string; tris: number; n: number }[] = [];
++      const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
++      scene.traverse((o) => {
++        const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry) return;
++        if (visibleOnly && !shown(m)) return;
++        const g = m.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3, k = (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1;
++        out.push({ name: m.name || m.parent?.name || m.type, tris: Math.round(t * k), n: k });
++      });
++      return out.sort((a, b) => b.tris - a.tris).slice(0, n);
++    },
++  };
++  Object.defineProperty(hooks, 'frames', { get: () => frames });
++  window.__onfoot = hooks as unknown as Record<string, unknown>;
++
++  const em = embed;
++  if (em) em.cleanup = () => { unregister?.(); removeEventListener('resize', onResize); em.release(renderer, scene, [visitors, person, mara, parked, look, dots], [hud, input]); };
++  hud.show();
++  loading(1, 'Ready');
++  hooks.buildMs = Math.round(performance.now() - t0);
++  doneLoading(reduced);
++  canvas.focus();
++  requestAnimationFrame((t) => { lastT = t; frameFn(t); });
++  const waitReady = () => { if (frames >= 2) hooks.ready = true; else if (!embed?.dead) requestAnimationFrame(waitReady); };
++  waitReady();
++}
++
++/** instanced palms along Orangewood (the game's own trunk and crown), as on Lot 57's page */
++function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
++  const g = new THREE.Group(); g.name = 'trees';
++  const r = rand(91);
++  const palmT: THREE.Matrix4[] = [], palmC: THREE.Matrix4[] = [];
++  for (const t of trees) {
++    if (t.kind !== 'palm') continue;
++    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
++    palmT.push(base.clone().multiply(new THREE.Matrix4().makeScale(1, t.s, 1)));
++    const cs = 1 + r() * 0.2;
++    palmC.push(base.clone().multiply(new THREE.Matrix4().makeTranslation(0, t.s, 0)).multiply(new THREE.Matrix4().makeRotationY(r() * 6)).multiply(new THREE.Matrix4().makeScale(cs, cs, cs)));
++  }
++  const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, ms: THREE.Matrix4[], name: string) => {
++    if (!ms.length) return;
++    const im = new THREE.InstancedMesh(geo, mat, ms.length); im.name = name;
++    ms.forEach((mm, i) => im.setMatrixAt(i, mm));
++    im.castShadow = true; im.receiveShadow = true; im.userData.cast = true; im.computeBoundingSphere(); g.add(im);
++  };
++  inst(Props.palmTrunk(), Props.mats.bark(), palmT, 'palm-trunks');
++  inst(Props.palmCrown(quality === 'low' ? 0 : 1), Props.mats.frond(), palmC, 'palm-crowns');
++  world.add(g);
++}
++
++/** Mount the house in host: the game passes the page's markup, your car, the clock, the key and onDrive */
++export function mount(host: HTMLElement, o: MountOptions = {}) {
++  q = optionsToParams(o, o.html ? '' : location.search);
++  quality = readQuality();
++  reduced = q.get('motion') === 'reduced' || sysReduced;
++  // (a failure while building is the page's error, as Lot 57's global listeners report it: the game's poll and the
++  // tests read __onfootError, and a staged build's rejection is otherwise swallowed)
++  return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(o.onContextRestored).catch((err) => { window.__onfootError = String((err as Error)?.stack ?? err); throw err; }); });
++}
++
++// the page on its own (served by Vite as house.html): no options, the address is the options
++if (typeof document !== 'undefined' && !(globalThis as { __onfootEmbed?: boolean }).__onfootEmbed && document.querySelector('script[src*="venues/house/main"]')) {
++  addEventListener('error', (e) => { window.__onfootError = String(e.message || e); });
++  mount(document.body).ready.catch((e) => { window.__onfootError = String((e as Error)?.stack ?? e); });
++}
+diff --git a/top-speed-ultra/src/ui/Homes.tsx b/top-speed-ultra/src/ui/Homes.tsx
+index 84964b372..59d682c2a 100644
+--- a/top-speed-ultra/src/ui/Homes.tsx
++++ b/top-speed-ultra/src/ui/Homes.tsx
+@@ -40,7 +40,7 @@ export function Homes({ game, onClose, onStart, onMap }: Props) {
+                     {owned && !live && <button className="btn" onClick={() => act(() => { book.setHome(h.id); return null; }, `You live at ${h.name} now`)}>Live here</button>}
+                     {owned && ex && <button className="btn" onClick={() => onStart(ex.exit.key)}>Start here</button>}
+                     <button className="btn ghost" onClick={() => onMap(h)}>On the map</button>
+-                    {owned && <button className="btn ghost" onClick={() => act(() => book.sellHome(h.id), `${h.name} sold for ${Math.round(h.price * 0.6).toLocaleString()} cash`)}>Sell · {Math.round(h.price * 0.6).toLocaleString()}</button>}
++                    {owned && h.id !== 'orangewood' && <button className="btn ghost" onClick={() => act(() => book.sellHome(h.id), `${h.name} sold for ${Math.round(h.price * 0.6).toLocaleString()} cash`)}>Sell · {Math.round(h.price * 0.6).toLocaleString()}</button>}
+                   </div>
+                 </div>
+               </li>
+-- 
+2.43.0
+

@@ -1,0 +1,2204 @@
+From 1c57c992e46c1bee978cc2282d8789b30e76583f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 17:17:43 +0000
+Subject: [PATCH 2/2] WIP house slice 3 screens (paused at the owner's usage
+ cap, unreviewed): components, CSS, preview page so far
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../gfx/house-2026-12-16/ui/scripts/shots.mjs |  68 ++++
+ top-speed-ultra/src/ui/house/Card.tsx         |  93 +++++
+ top-speed-ultra/src/ui/house/CardBook.tsx     | 126 +++++++
+ top-speed-ultra/src/ui/house/Counter.tsx      |  53 +++
+ top-speed-ultra/src/ui/house/CrateArea.tsx    | 145 +++++++
+ top-speed-ultra/src/ui/house/Dialog.tsx       |  72 ++++
+ top-speed-ultra/src/ui/house/HouseScreens.tsx | 163 ++++++++
+ top-speed-ultra/src/ui/house/OddsSheet.tsx    | 180 +++++++++
+ top-speed-ultra/src/ui/house/Opening.tsx      | 123 ++++++
+ top-speed-ultra/src/ui/house/art.ts           |  25 ++
+ top-speed-ultra/src/ui/house/catalog.ts       | 109 ++++++
+ top-speed-ultra/src/ui/house/format.ts        |  28 ++
+ top-speed-ultra/src/ui/house/house.css        | 355 ++++++++++++++++++
+ top-speed-ultra/src/ui/house/index.ts         |   5 +
+ .../src/ui/house/preview/fixtures.ts          | 289 ++++++++++++++
+ .../src/ui/house/preview/index.html           |  16 +
+ top-speed-ultra/src/ui/house/preview/main.tsx | 100 +++++
+ .../src/ui/house/preview/preview.css          |  34 ++
+ .../src/ui/house/vite.house.config.ts         |  54 +++
+ 19 files changed, 2038 insertions(+)
+ create mode 100644 top-speed-ultra/control/gfx/house-2026-12-16/ui/scripts/shots.mjs
+ create mode 100644 top-speed-ultra/src/ui/house/Card.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/CardBook.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/Counter.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/CrateArea.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/Dialog.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/HouseScreens.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/OddsSheet.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/Opening.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/art.ts
+ create mode 100644 top-speed-ultra/src/ui/house/catalog.ts
+ create mode 100644 top-speed-ultra/src/ui/house/format.ts
+ create mode 100644 top-speed-ultra/src/ui/house/house.css
+ create mode 100644 top-speed-ultra/src/ui/house/index.ts
+ create mode 100644 top-speed-ultra/src/ui/house/preview/fixtures.ts
+ create mode 100644 top-speed-ultra/src/ui/house/preview/index.html
+ create mode 100644 top-speed-ultra/src/ui/house/preview/main.tsx
+ create mode 100644 top-speed-ultra/src/ui/house/preview/preview.css
+ create mode 100644 top-speed-ultra/src/ui/house/vite.house.config.ts
+
+diff --git a/top-speed-ultra/control/gfx/house-2026-12-16/ui/scripts/shots.mjs b/top-speed-ultra/control/gfx/house-2026-12-16/ui/scripts/shots.mjs
+new file mode 100644
+index 000000000..5242db015
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/house-2026-12-16/ui/scripts/shots.mjs
+@@ -0,0 +1,68 @@
++// The house's slice 3 screens, photographed from the preview page (src/ui/house/preview/): every screen at a phone
++// (390 x 844, DPR 2) and a desktop (1440 x 900), in Retro and in Ultra. From the game folder:
++//   npx vite build --config src/ui/house/vite.house.config.ts
++//   node control/gfx/house-2026-12-16/ui/scripts/shots.mjs [outDir] [--only=<substring>] [--prefix=<p>]
++// then python3 control/gfx/house-2026-12-16/ui/scripts/contact.py <outDir> for the labelled sheet.
++import { chromium } from 'playwright';
++import { mkdirSync } from 'node:fs';
++import { fileURLToPath } from 'node:url';
++import { resolve } from 'node:path';
++
++const game = resolve(fileURLToPath(new URL('../../../../../', import.meta.url)));
++const page = 'file://' + resolve(game, 'dist/house-ui/index.html');
++const out = resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : fileURLToPath(new URL('../', import.meta.url)));
++const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
++const prefix = process.argv.find((a) => a.startsWith('--prefix='))?.slice(9) ?? '';
++mkdirSync(out, { recursive: true });
++
++// [file name, query, what it shows]; rm=0 keeps the turning cards whatever the machine's setting
++export const SCREENS = [
++  ['01-crates-new', 'fx=new', 'Crates, a new player: two slots, a Road Crate on the bench, a Mara\'s Box waiting'],
++  ['02-crates-mid', 'fx=mid', 'Crates, a mid player: slots full, the bench full note, a crate ready'],
++  ['03-crates-mid-porch-mail', 'fx=mid&scroll=porch', 'Crates, a mid player: the porch (3 of 3) and the mailbox'],
++  ['04-crates-empty-mailbox', 'fx=empty&scroll=mailbox', 'Crates: one crate on the porch, an empty mailbox'],
++  ['05-opening-card3', 'fx=legendary&open=1&step=3&rm=0', 'Opening the Legend Crate: card 3 of 8, a duplicate'],
++  ['06-opening-legendary', 'fx=legendary&open=1&step=8&rm=0', 'Opening the Legend Crate: the Legendary, card 8 of 8'],
++  ['07-opening-list', 'fx=legendary&open=1&rm=1', 'Opening with reduced motion: every card at once, as a list'],
++  ['08-opening-mara', 'fx=new&open=mara&rm=0', 'Opening a Mara\'s Box: one card'],
++  ['09-odds-road', 'fx=new&odds=road&uid=1', 'The odds sheet: the Road Crate (slice 3 pool), the table'],
++  ['10-odds-legend-yours', 'fx=mid&odds=legend&uid=4&otab=yours', 'The odds sheet: the Legend Crate, your odds now'],
++  ['11-odds-weekly-version', 'fx=mid&odds=weekly&uid=8', 'The odds sheet: a Weekly Crate sealed under an older odds version'],
++  ['12-odds-heat-holds', 'fx=mid&odds=heat&uid=9&otab=holds', 'The odds sheet: the Heat Crate, what it holds'],
++  ['13-book-new', 'fx=new&tab=book', 'The card book, a new player'],
++  ['14-book-mid', 'fx=mid&tab=book', 'The card book: Tyre Shop, complete (its 40 gems received)'],
++  ['15-book-diamond', 'fx=mid&tab=book&col=diamond-nights', 'The card book: Diamond Nights, 9 of 10 (the reward still to come)'],
++  ['16-card-levelup', 'fx=mid&tab=book&card=tyre-shop.shop-rag-curtains', 'A card: copies allow level 3, the cash button'],
++  ['17-card-unfound', 'fx=mid&tab=book&col=diamond-nights&card=diamond-nights.yard-string-light-canopy', 'A card not found yet'],
++  ['18-counter-mid', 'fx=mid&tab=counter', 'Mara\'s Counter: cash only, one bought, one short of cash'],
++  ['19-counter-new', 'fx=new&tab=counter', 'Mara\'s Counter, a new player'],
++];
++const SIZES = [['phone', 390, 844, 2], ['desktop', 1440, 900, 1]];
++const LOOKS = ['retro', 'ultra'];
++
++if (process.argv[1] === fileURLToPath(import.meta.url)) {
++  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
++  const b = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
++  let n = 0, bad = 0;
++  for (const [name, qs] of SCREENS) {
++    if (only && !name.includes(only)) continue;
++    for (const look of LOOKS) for (const [size, w, h, dpr] of SIZES) {
++      const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'America/Los_Angeles', hasTouch: size === 'phone', isMobile: size === 'phone' });
++      const p = await ctx.newPage();
++      const errs = [];
++      p.on('pageerror', (e) => errs.push(String(e)));
++      p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
++      await p.goto(`${page}?${qs}&look=${look}`);
++      await p.evaluate(() => document.fonts.ready);
++      // let the opening's turn and any smooth scroll finish
++      await p.waitForTimeout(900);
++      const file = `${out}/${prefix}${name}-${look}-${size}.jpg`;
++      await p.screenshot({ path: file, type: 'jpeg', quality: 82 });
++      n++;
++      if (errs.length) { bad++; console.log('ERR', name, look, size, errs.join(' | ')); }
++      await ctx.close();
++    }
++  }
++  await b.close();
++  console.log(`${n} shots, ${bad} with errors -> ${out}`);
++}
+diff --git a/top-speed-ultra/src/ui/house/Card.tsx b/top-speed-ultra/src/ui/house/Card.tsx
+new file mode 100644
+index 000000000..ed7ab277b
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/Card.tsx
+@@ -0,0 +1,93 @@
++// A card as every house screen draws it: the art (or its placeholder) inside a frame that says its rarity. The frame
++// carries the rarity three ways, so colour is never the only cue: its colour (steel, azure, violet, gold), its build
++// (Common one hairline, Rare a double line, Epic cut corners, Legendary a double gold frame with corner studs) and a
++// lettered tag (C, R, E, L). Text sits on solid plates, never on the art (4.5:1, checked by tests/house-ui.mjs).
++import type { CrateKind, Family, Rarity } from './types';
++import { RARITY_NAME } from './oddsView';
++import { useArt, svgUrl } from './art';
++
++export function FamilyGlyph({ fam }: { fam: Family }) {
++  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
++  return (
++    <svg className="h-glyph" viewBox="0 0 48 48" aria-hidden="true">
++      {fam === 'decor' && <><path {...p} d="M17 10h14l5 13H12z" /><path {...p} d="M24 23v14M16 38h16" /></>}
++      {fam === 'outfit' && <path {...p} d="M18 9 9 14l4 9 4-2v18h14V21l4 2 4-9-9-5c-1 3-3.5 5-6 5s-5-2-6-5z" />}
++      {fam === 'poster' && <><rect {...p} x="10" y="8" width="28" height="32" rx="1.5" /><path {...p} d="m13 34 8-10 6 7 4-4 4 7" /><circle {...p} cx="30" cy="16" r="3" /></>}
++      {fam === 'emote' && <path {...p} d="M17 27V13a2.5 2.5 0 0 1 5 0v10m0-2V10a2.5 2.5 0 0 1 5 0v11m0-1v-7a2.5 2.5 0 0 1 5 0v14c0 7-4 12-11 12-5 0-8-3-10-7l-4-8a2.5 2.5 0 0 1 4.5-2l3.5 5" />}
++      {fam === 'frame' && <path {...p} d="M10 18v-8h8M30 10h8v8M38 30v8h-8M18 38h-8v-8M17 17h14v14H17z" />}
++    </svg>
++  );
++}
++
++export interface CardFaceProps {
++  id: string; name: string; r: Rarity; fam: Family;
++  size?: 's' | 'm' | 'l';
++  /** 0 = not found: the art is dimmed and the tag reads the rarity only */
++  lvl?: number;
++  dim?: boolean;
++  /** show the name plate under the frame */
++  named?: boolean;
++}
++
++/** the card's frame and art; the caller gives the accessible name (it is decoration plus visible text) */
++export function CardFace({ id, name, r, fam, size = 'm', lvl = 1, dim = false, named = true }: CardFaceProps) {
++  const art = useArt(id);
++  return (
++    <span className={`hcard r-${r} s-${size}${dim ? ' dim' : ''}`} data-rarity={r}>
++      <span className="hcard-frame">
++        <span className="hcard-art">
++          {art ? <img src={svgUrl(art)} alt="" draggable={false} /> : (
++            <span className="hcard-ph"><FamilyGlyph fam={fam} /><b>{name}</b></span>
++          )}
++        </span>
++        <span className="hcard-tag" aria-hidden="true">{r}</span>
++        {lvl > 0 && <span className="hcard-lvl" aria-hidden="true">Lv {lvl}</span>}
++      </span>
++      {named && <span className="hcard-name"><b>{name}</b><i>{RARITY_NAME[r]}</i></span>}
++    </span>
++  );
++}
++
++/** a back for a card not yet revealed: the same for every rarity, so nothing hints at what is coming */
++export function CardBack({ size = 'l' }: { size?: 's' | 'm' | 'l' }) {
++  return (
++    <span className={`hcard back s-${size}`} aria-hidden="true">
++      <span className="hcard-frame"><span className="hcard-art"><span className="hcard-backface"><svg viewBox="0 0 48 48"><path d="M24 6 40 15v18L24 42 8 33V15z" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M24 14v20M15 19l18 10M33 19 15 29" stroke="currentColor" strokeWidth="1.2" opacity=".6" /></svg></span></span></span>
++    </span>
++  );
++}
++
++const CRATE_COLOURS: Record<CrateKind, [string, string, string]> = {
++  //          body       shade      emblem
++  mara:      ['#c99a62', '#8e6638', '#f1dfb8'],
++  road:      ['#b97b46', '#7c4f2a', '#ffd34d'],
++  chrome:    ['#cfd8e3', '#7d8999', '#ffffff'],
++  heat:      ['#2c3954', '#18203a', '#ff5a4a'],
++  boulevard: ['#6c3f8f', '#41235a', '#ffd38a'],
++  weekly:    ['#2f8f86', '#1b5c56', '#d8fff7'],
++  legend:    ['#e1b043', '#93681a', '#fff3c4'],
++};
++/** our own crate glyphs: a box with a lid and an emblem per kind */
++export function CrateIcon({ kind, size = 56 }: { kind: CrateKind; size?: number }) {
++  const [body, shade, mark] = CRATE_COLOURS[kind];
++  return (
++    <svg className={`h-crate-ico k-${kind}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
++      <path d="M8 24h48v30a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill={body} />
++      <path d="M8 24h48v6H8z" fill={shade} opacity=".55" />
++      <path d="M5 15a3 3 0 0 1 3-3h48a3 3 0 0 1 3 3v9H5z" fill={body} />
++      <path d="M5 21h54v3H5z" fill={shade} />
++      {kind === 'mara' && <><path d="M28 12h8v45h-8z" fill={mark} opacity=".9" /><path d="M28 24h8" stroke={shade} strokeWidth="1.5" /></>}
++      {kind === 'road' && <><path d="M32 30v5M32 40v5M32 50v4" stroke={mark} strokeWidth="3" strokeLinecap="round" /><path d="M14 30l-2 24M50 30l2 24" stroke="#fff" strokeWidth="2" opacity=".75" /></>}
++      {kind === 'chrome' && <><path d="M16 54 40 26M26 54l20-24" stroke={mark} strokeWidth="3" opacity=".8" /><path d="M8 24h48" stroke="#fff" strokeWidth="1" /></>}
++      {kind === 'heat' && <><rect x="18" y="6" width="13" height="6" rx="2" fill="#ff5a4a" /><rect x="33" y="6" width="13" height="6" rx="2" fill="#4f8dff" /><path d="M18 40h28" stroke={mark} strokeWidth="3" strokeLinecap="round" /></>}
++      {kind === 'boulevard' && <><path d="M10 31q22 10 44 0" stroke="#2a1838" strokeWidth="1.5" fill="none" />{[16, 24, 32, 40, 48].map((x, i) => <circle key={x} cx={x} cy={33 + (i === 2 ? 2.4 : i % 2 ? 1.6 : 0)} r="2.6" fill={mark} />)}</>}
++      {kind === 'weekly' && <><rect x="21" y="32" width="22" height="18" rx="2" fill={mark} /><path d="M21 37h22" stroke={shade} strokeWidth="2" /><text x="32" y="48.5" textAnchor="middle" fontSize="10" fontWeight="700" fill={shade} fontFamily="system-ui, sans-serif">7</text></>}
++      {kind === 'legend' && <path d="m32 29 3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L32 47.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill={mark} stroke={shade} strokeWidth="1.2" />}
++    </svg>
++  );
++}
++
++/** the rarity's word with its letter, for tables and lists */
++export function RarityChip({ r }: { r: Rarity }) {
++  return <span className={`h-rchip r-${r}`}><i aria-hidden="true">{r}</i>{RARITY_NAME[r]}</span>;
++}
+diff --git a/top-speed-ultra/src/ui/house/CardBook.tsx b/top-speed-ultra/src/ui/house/CardBook.tsx
+new file mode 100644
+index 000000000..8757420c6
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/CardBook.tsx
+@@ -0,0 +1,126 @@
++// The card book (section 5): 8 collections of 10 cards. Each card: found or not, its level and the copies toward the
++// next, its Style (base x level). Finding a whole collection gives 40 gems once: shown as a reward, never as a price.
++// A card whose family isn't in the game yet says when it comes and that no crate holds it (R12).
++import { useState } from 'react';
++import type { HouseView, CardState } from './types';
++import { CARDS, CARD, COLLECTIONS, COLLECTION_GEMS, FAMILY_NAME, FAMILY_WHAT, FAMILY_LATER, MAX_STYLE, progressOf, styleBase, crateInfo, FREE_CRATES, oddsCrate, type Card } from './catalog';
++import { RARITY_NAME } from './oddsView';
++import { CardFace } from './Card';
++import { Dialog, Tabs, TabPanel, useIdBase } from './Dialog';
++import { Meter } from './Opening';
++import { cash as fmtCash, num } from './format';
++
++export function bookStats(view: HouseView) {
++  const found = CARDS.filter((c) => (view.cards[c.id]?.lvl ?? 0) > 0).length;
++  const style = CARDS.reduce((s, c) => s + progressOf(c, view.cards[c.id]).style, 0);
++  return { found, style, collections: view.collections.length };
++}
++
++export function CardBook({ view, collection, onCollection, onCard }: {
++  view: HouseView; collection: string; onCollection: (id: string) => void; onCard: (id: string) => void;
++}) {
++  const idBase = useIdBase();
++  const s = bookStats(view);
++  const col = COLLECTIONS.find((c) => c.id === collection) ?? COLLECTIONS[0];
++  const cards = CARDS.filter((c) => c.col === col.id);
++  const foundHere = cards.filter((c) => (view.cards[c.id]?.lvl ?? 0) > 0).length;
++  const styleHere = cards.reduce((t, c) => t + progressOf(c, view.cards[c.id]).style, 0);
++  const rewarded = view.collections.includes(col.id);
++  return (
++    <div className="h-book">
++      <dl className="h-stats">
++        <div><dt>Found</dt><dd>{s.found}<small> of {CARDS.length}</small></dd></div>
++        <div><dt>Style</dt><dd>{num(s.style)}<small> of {num(MAX_STYLE)}</small></dd></div>
++        <div><dt>Collections</dt><dd>{s.collections}<small> of {COLLECTIONS.length}</small></dd></div>
++      </dl>
++      <div className="h-book-grid">
++        <Tabs idBase={idBase} label="Collections" value={col.id} onChange={onCollection} className="h-coltabs"
++          tabs={COLLECTIONS.map((c) => {
++            const n = CARDS.filter((x) => x.col === c.id && (view.cards[x.id]?.lvl ?? 0) > 0).length;
++            return { id: c.id, name: `${c.name}, ${n} of 10 found${view.collections.includes(c.id) ? ', complete' : ''}`, label: <><span>{c.name}</span><small>{n}/10</small></> };
++          })} />
++        <TabPanel idBase={idBase} id={col.id} className="h-colpanel">
++          <div className="h-colhead">
++            <div>
++              <h3>{col.name}</h3>
++              <p className="h-sub">{foundHere} of 10 found · Style {styleHere}</p>
++            </div>
++            <p className={'h-reward' + (rewarded ? ' got' : '')}>
++              {rewarded ? <><b>Collection found</b><span>{COLLECTION_GEMS} gems received</span></> : <><b>Reward: {COLLECTION_GEMS} gems</b><span>once, for finding all 10</span></>}
++            </p>
++          </div>
++          <ul className="h-cards">
++            {cards.map((c) => <li key={c.id}><CardTile card={c} st={view.cards[c.id]} live={view.live.includes(c.id)} onCard={onCard} /></li>)}
++          </ul>
++        </TabPanel>
++      </div>
++    </div>
++  );
++}
++
++function CardTile({ card, st, live, onCard }: { card: Card; st?: CardState; live: boolean; onCard: (id: string) => void }) {
++  const p = progressOf(card, st);
++  const what = p.found
++    ? p.max ? 'level 5, maxed' : `level ${p.lvl}, ${p.next!.have} of ${p.next!.need} copies to level ${p.lvl + 1}${p.next!.ready ? ', ready to level up' : ''}`
++    : live ? 'not found yet' : 'not in the game yet';
++  return (
++    <button type="button" className={'h-tile' + (p.found ? '' : ' unfound') + (p.next?.ready ? ' ready' : '')} aria-label={`${card.name}, ${RARITY_NAME[card.r]} ${FAMILY_NAME[card.fam].toLowerCase()}, ${what}`} onClick={() => onCard(card.id)}>
++      <CardFace id={card.id} name={card.name} r={card.r} fam={card.fam} size="s" lvl={p.lvl} dim={!p.found} />
++      <span className="h-tile-foot" aria-hidden="true">
++        {p.found ? p.max ? <span className="h-tile-max">Max</span> : <>
++          <Meter have={p.next!.have} need={p.next!.need} label="" />
++          <span>{p.next!.ready ? 'Level up' : `${p.next!.have}/${p.next!.need}`}</span>
++        </> : <span className="h-tile-nf">{live ? 'Not found' : 'Coming later'}</span>}
++      </span>
++    </button>
++  );
++}
++
++export function CardDetail({ id, view, onClose, onLevelUp, msg }: { id: string; view: HouseView; onClose: () => void; onLevelUp: (id: string) => void; msg?: string }) {
++  const card = CARD[id];
++  const p = progressOf(card, view.cards[id]);
++  const live = view.live.includes(id);
++  const crates = FREE_CRATES.filter((k) => { const d = oddsCrate(k); return (!d.families || d.families.includes(card.fam)) && d.draws.some(([, o]) => o[card.r] > 0); });
++  const offer = view.counter.find((o) => o.card === id && !o.bought);
++  const short = p.next && !p.next.ready ? p.next.need - p.next.have : 0;
++  const canPay = p.next ? view.cash >= p.next.cash : false;
++  return (
++    <Dialog label={card.name} className="h-card-dlg" onClose={onClose}>
++      <header className="h-dlg-head">
++        <div>
++          <p className="eyebrow">{RARITY_NAME[card.r]} · {FAMILY_NAME[card.fam]} · {COLLECTIONS.find((c) => c.id === card.col)!.name}</p>
++          <h2 className="h-dlg-title">{card.name}</h2>
++        </div>
++        <button type="button" className="h-x" aria-label="Close" onClick={onClose} data-autofocus><span aria-hidden="true">×</span></button>
++      </header>
++      <div className="h-dlg-body h-detail">
++        <CardFace id={card.id} name={card.name} r={card.r} fam={card.fam} size="l" lvl={p.lvl} dim={!p.found} named={false} />
++        <div className="h-detail-text">
++          <p>{FAMILY_WHAT[card.fam]}{card.feature ? ` House feature: ${card.feature}.` : ''}</p>
++          {!live && <p className="h-note">{FAMILY_LATER[card.fam]} Until then no crate holds it and the Counter doesn't offer it.</p>}
++          <dl className="h-kv">
++            <div><dt>Level</dt><dd>{p.found ? `${p.lvl} of 5` : 'Not found'}<span className="h-lvpips" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= p.lvl ? 'on' : ''} />)}</span></dd></div>
++            <div><dt>Copies</dt><dd>{p.found ? `${p.copies} held` : 'None yet'}</dd></div>
++            <div><dt>Style</dt><dd>{p.style} <small>({styleBase(card.r)} a level)</small></dd></div>
++          </dl>
++          {p.found && p.next && (
++            <div className="h-levelup">
++              <div className="h-meter-row">
++                <Meter have={p.next.have} need={p.next.need} label={`${p.next.have} of ${p.next.need} copies for level ${p.lvl + 1}`} />
++                <span>{p.next.have} / {p.next.need} copies for level {p.lvl + 1}</span>
++              </div>
++              <button type="button" className="btn primary" disabled={!p.next.ready || !canPay} onClick={() => onLevelUp(id)}>Level up · {fmtCash(p.next.cash)}</button>
++              <p className="h-fine">{!p.next.ready ? `${short} more ${short === 1 ? 'copy' : 'copies'} for level ${p.lvl + 1}.` : !canPay ? `Needs ${fmtCash(p.next.cash)}; you have ${fmtCash(view.cash)}. Cash is earned by driving.` : `Level ${p.lvl + 1} adds ${styleBase(card.r)} Style${p.lvl + 1 === 2 ? ' and a second colourway' : p.lvl + 1 === 3 ? ' and a detail' : p.lvl + 1 === 4 ? ' and a third colourway' : ' and the gold-leaf finish'}.`}</p>
++            </div>
++          )}
++          {p.max && <p className="h-note">Level 5, gold leaf: at its maximum, so it has left every crate's pool. Its draws go to cards you can still use.</p>}
++          {msg && <p className="good" role="status">{msg}</p>}
++          {live && <p className="h-fine">Comes in: {crates.map((k) => crateInfo(k).name).join(', ')}.{offer ? ` On Mara's Counter ${offer.period === 'day' ? 'today' : 'this week'}: ${offer.copies} ${offer.copies === 1 ? 'copy' : 'copies'} for ${fmtCash(offer.cash)}.` : ''}</p>}
++        </div>
++      </div>
++      <div className="h-dlg-foot"><button type="button" className="btn" onClick={onClose}>Close</button></div>
++    </Dialog>
++  );
++}
++
++export function useCollection(initial?: string) { return useState(initial ?? COLLECTIONS[0].id); }
+diff --git a/top-speed-ultra/src/ui/house/Counter.tsx b/top-speed-ultra/src/ui/house/Counter.tsx
+new file mode 100644
+index 000000000..6bdf8d474
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/Counter.tsx
+@@ -0,0 +1,53 @@
++// Mara's Counter (section 6.6): cash only. Chosen copies, no chance: today's Common (2 copies) and Rare, this week's
++// Epic and Legendary, the same for everyone, each bought once. Cash is earned by driving; gems never buy anything here
++// and nothing here buys cash, power or anything in the store.
++import type { CounterOfferView, HouseView } from './types';
++import { CARD, progressOf, maxCopies } from './catalog';
++import { RARITY_NAME } from './oddsView';
++import { CardFace } from './Card';
++import { cash as fmtCash } from './format';
++
++export function Counter({ view, onBuy, onCard }: { view: HouseView; onBuy: (o: CounterOfferView) => void; onCard: (id: string) => void }) {
++  const day = view.counter.filter((o) => o.period === 'day');
++  const week = view.counter.filter((o) => o.period === 'week');
++  return (
++    <div className="h-counter">
++      <div className="h-counter-intro">
++        <p>Mara puts out the same cards for everyone: a Common and a Rare each day, an Epic and a Legendary each week. You choose the card; there's no chance. Each offer can be bought once, with cash you earn by driving.</p>
++        <p className="h-wallet"><span>You have</span> <b>{fmtCash(view.cash)}</b></p>
++      </div>
++      <section className="h-sec" aria-labelledby="h-today-h">
++        <h3 id="h-today-h">Today</h3>
++        <ul className="h-offers">{day.map((o) => <Offer key={o.id} o={o} view={view} onBuy={onBuy} onCard={onCard} />)}</ul>
++      </section>
++      <section className="h-sec" aria-labelledby="h-week-h">
++        <h3 id="h-week-h">This week</h3>
++        <ul className="h-offers">{week.map((o) => <Offer key={o.id} o={o} view={view} onBuy={onBuy} onCard={onCard} />)}</ul>
++      </section>
++      <p className="h-fine">New Common and Rare offers each day, new Epic and Legendary offers each Monday. Cash only: gems never buy anything at the Counter.</p>
++    </div>
++  );
++}
++
++function Offer({ o, view, onBuy, onCard }: { o: CounterOfferView; view: HouseView; onBuy: (o: CounterOfferView) => void; onCard: (id: string) => void }) {
++  const card = CARD[o.card];
++  const st = view.cards[o.card];
++  const p = progressOf(card, st);
++  const maxed = (st?.copies ?? 0) + (view.pending[o.card] ?? 0) >= maxCopies(card.r);
++  const short = view.cash < o.cash;
++  const label = o.bought ? 'Bought' : maxed ? 'At its maximum' : short ? `Needs ${fmtCash(o.cash)}` : `Buy · ${fmtCash(o.cash)}`;
++  return (
++    <li className={'h-offer' + (o.bought ? ' bought' : '')}>
++      <button type="button" className="h-offer-card" aria-label={`${card.name}: see the card`} onClick={() => onCard(card.id)}>
++        <CardFace id={card.id} name={card.name} r={card.r} fam={card.fam} size="m" lvl={p.lvl} dim={!p.found} />
++      </button>
++      <div className="h-offer-body">
++        <p className="h-offer-what"><b>{o.copies} {o.copies === 1 ? 'copy' : 'copies'}</b> of a {RARITY_NAME[card.r]}</p>
++        <p className="h-fine">{p.found ? (p.max ? 'Level 5 already.' : `You have it at level ${p.lvl}: ${p.next!.have} of ${p.next!.need} copies to level ${p.lvl + 1}.`) : 'You haven\'t found it yet: this finds it.'}</p>
++        <p className="h-price">{fmtCash(o.cash)}</p>
++        <button type="button" className={'btn' + (o.bought || maxed || short ? '' : ' primary')} disabled={o.bought || maxed || short}
++          aria-label={o.bought ? `${card.name}: bought` : `${label}: ${o.copies} ${o.copies === 1 ? 'copy' : 'copies'} of ${card.name}`} onClick={() => onBuy(o)}>{label}</button>
++      </div>
++    </li>
++  );
++}
+diff --git a/top-speed-ultra/src/ui/house/CrateArea.tsx b/top-speed-ultra/src/ui/house/CrateArea.tsx
+new file mode 100644
+index 000000000..1231673df
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/CrateArea.tsx
+@@ -0,0 +1,145 @@
++// The crate area (PROJECT_OC_HOUSE.md section 6.2): Mara's Box, the slots on the bench, the porch and the mailbox.
++//   - Slots: 2 at house level 1, 3 at 3, 4 at 5, 5 at 7. A crate unlocks only in a slot.
++//   - The bench works through the slots by itself, oldest first, one crate at a time, while you are away. A finished
++//     crate waits, ready, until you open it.
++//   - The porch holds 3 more. When slots and porch are full the drive cycle waits: "Bench full: your next crate waits
++//     for room" (never a countdown, never "you're losing").
++//   - The mailbox holds every other crate, without limit, for good; they move up as room frees.
++//   - Mara's Box: one card every 4 hours, opened at once; up to 3 wait.
++// Every crate, wherever it is, has its Odds button. No timer here is ever a reason to pay: slice 3 sells nothing.
++import type { CrateKind, CrateSource, HeldCrateView, HouseView } from './types';
++import { crateInfo, PORCH, SLOT_OPENS_AT, MAX_SLOTS } from './catalog';
++import { CrateIcon } from './Card';
++import { left, clock, unlockTime, day } from './format';
++
++const FROM: Record<CrateSource, string> = {
++  drive: 'from driving', heat: 'from a Heat 4 chase', venue: 'from the daily venue goal', rung: 'from a passport rung',
++  weekly: 'from the weekly challenge', livedin: 'from a lived-in week', season: 'from the Season Road', welcome: 'welcome back',
++};
++
++export interface CrateActions {
++  odds: (crate: CrateKind, held?: HeldCrateView) => void;
++  open: (c: HeldCrateView) => void;
++  openMara: () => void;
++}
++
++export function CrateArea({ view, act }: { view: HouseView; act: CrateActions }) {
++  const { slots, porch, mailbox } = view.crates;
++  const working = slots.find((c) => c.state === 'unlocking');
++  const queue = slots.filter((c) => c.state === 'sealed');
++  const ready = slots.filter((c) => c.state === 'ready');
++  const nextUp = queue[0];
++  let status: string;
++  if (working) status = `The bench is opening your ${crateInfo(working.crate).name}: ready in ${left(working.until - view.now)}, at ${clock(working.until, view.now)}.${nextUp ? ` Then your ${crateInfo(nextUp.crate).name}.` : ''}`;
++  else if (ready.length && ready.length === slots.length) status = `Everything on the bench is ready. Open a crate to make room for the next.`;
++  else if (!slots.length) status = 'The bench is empty. Driving earns a crate every 15 active miles.';
++  else status = 'The bench starts on your next crate by itself.';
++  const positions = Array.from({ length: MAX_SLOTS }, (_, i) => i);
++
++  return (
++    <div className="h-crates">
++      <div className="h-col">
++        <MaraBox view={view} act={act} />
++        <section className="h-sec h-bench" aria-labelledby="h-bench-h">
++          <div className="h-sec-head">
++            <h3 id="h-bench-h">The bench</h3>
++            <span className="h-count">{slots.length} of {view.slots} slots</span>
++          </div>
++          <p className="h-status" role="status">{status}</p>
++          <p className="h-fine">It works through your slots by itself, oldest first, one crate at a time, while you're away.</p>
++          {view.driveWaiting && (
++            <div className="h-wait" role="note">
++              <b>Bench full: your next crate waits for room</b>
++              <span>Your miles still pay cash and Road Points. The next drive crate comes when a slot or the porch has room. Nothing is taken away.</span>
++            </div>
++          )}
++          <ol className="h-slots">
++            {positions.map((i) => {
++              const c = slots[i];
++              if (c) return <CrateRow key={c.uid} c={c} view={view} act={act} where={c === nextUp ? 'next' : 'slot'} />;
++              if (i < view.slots) return <li key={`e${i}`} className="h-crate empty"><span className="h-slotno" aria-hidden="true">{i + 1}</span><p>Empty slot</p></li>;
++              return <li key={`l${i}`} className="h-crate locked"><span className="h-slotno" aria-hidden="true">{i + 1}</span><p>Slot {i + 1} opens at house level {SLOT_OPENS_AT[i]}</p></li>;
++            })}
++          </ol>
++        </section>
++      </div>
++      <div className="h-col">
++        <section className="h-sec h-porch" aria-labelledby="h-porch-h">
++          <div className="h-sec-head">
++            <h3 id="h-porch-h">The porch</h3>
++            <span className="h-count">{porch.length} of {PORCH}</span>
++          </div>
++          <p className="h-fine">Holds {PORCH} more crates. Each moves onto the bench when a slot frees up.</p>
++          <ol className="h-slots porch">
++            {Array.from({ length: PORCH }, (_, i) => porch[i]
++              ? <CrateRow key={porch[i].uid} c={porch[i]} view={view} act={act} where="porch" />
++              : <li key={`p${i}`} className="h-crate empty"><p>Empty</p></li>)}
++          </ol>
++        </section>
++        <section className="h-sec h-mailbox" id="h-mailbox" aria-labelledby="h-mail-h">
++          <div className="h-sec-head">
++            <h3 id="h-mail-h">The mailbox</h3>
++            <span className="h-count">{mailbox.length ? `${mailbox.length} waiting` : 'Empty'}</span>
++          </div>
++          {mailbox.length ? <>
++            <p className="h-fine">Heat, Boulevard, Weekly and Season crates wait here for good, and move up to the porch and the bench as room frees, oldest first.</p>
++            <ol className="h-slots mail">{mailbox.map((c) => <CrateRow key={c.uid} c={c} view={view} act={act} where="mail" />)}</ol>
++          </> : (
++            <div className="h-empty">
++              <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"><path d="M8 18a12 12 0 0 1 24 0v26H8z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M20 6h24a12 12 0 0 1 12 12v26H32" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M14 28h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M44 18V8h8v5h-8" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
++              <p><b>Nothing in the mailbox.</b></p>
++              <p className="h-fine">Crates from a Heat 4 chase, the daily venue goal, the weekly challenge and the Season Road land here when the bench and porch are full, and wait for good. Nothing in it is ever lost.</p>
++            </div>
++          )}
++        </section>
++      </div>
++    </div>
++  );
++}
++
++function MaraBox({ view, act }: { view: HouseView; act: CrateActions }) {
++  const m = view.maraBox;
++  return (
++    <section className="h-sec h-mara" aria-labelledby="h-mara-h">
++      <CrateIcon kind="mara" size={56} />
++      <div className="h-mara-body">
++        <h3 id="h-mara-h">Mara's Box</h3>
++        <p className="h-sub">One card, opened at once. Mara leaves one every 4 hours; up to {m.max} wait.</p>
++        <p className="h-mara-held"><b>{m.held}</b> waiting{m.held >= m.max ? ` (that's all ${m.max})` : ''}{m.nextAt != null && m.held < m.max ? ` · the next at ${clock(m.nextAt, view.now)}` : ''}</p>
++        {m.held >= m.max && <p className="h-fine">The next comes 4 hours after you open one. Twelve hours of boxes wait for you, so a night's sleep loses nothing.</p>}
++      </div>
++      <div className="h-acts">
++        <button type="button" className="btn slim" aria-label="Odds for Mara's Box" onClick={() => act.odds('mara')}>Odds</button>
++        {m.held > 0 && <button type="button" className="btn primary slim" onClick={act.openMara}>Open</button>}
++      </div>
++    </section>
++  );
++}
++
++function CrateRow({ c, view, act, where }: { c: HeldCrateView; view: HouseView; act: CrateActions; where: 'slot' | 'next' | 'porch' | 'mail' }) {
++  const info = crateInfo(c.crate);
++  const total = info.mins * 60000;
++  const done = c.state === 'unlocking' ? Math.max(0, Math.min(1, 1 - (c.until - view.now) / total)) : 0;
++  let state: string;
++  if (c.state === 'ready') state = 'Ready to open';
++  else if (c.state === 'unlocking') state = `On the bench: ${left(c.until - view.now)} left`;
++  else if (where === 'next') state = `Next on the bench · ${unlockTime(info.mins)} to unlock`;
++  else if (where === 'slot') state = `Waiting for the bench · ${unlockTime(info.mins)} to unlock`;
++  else if (where === 'porch') state = `On the porch · ${unlockTime(info.mins)} to unlock`;
++  else state = `In the mailbox · ${unlockTime(info.mins)} to unlock`;
++  return (
++    <li className={`h-crate s-${c.state} w-${where}`}>
++      <CrateIcon kind={c.crate} size={48} />
++      <div className="h-crate-body">
++        <p className="h-crate-name">{info.name}</p>
++        <p className="h-crate-meta">{info.draws === 1 ? '1 card' : `${info.draws} cards`} · {FROM[c.src]} · {day(c.earnedAt)}</p>
++        <p className="h-crate-state">{state}</p>
++        {c.state === 'unlocking' && <span className="h-bar" aria-hidden="true"><i style={{ width: `${(100 * done).toFixed(1)}%` }} /></span>}
++      </div>
++      <div className="h-acts">
++        <button type="button" className="btn slim" aria-label={`Odds for the ${info.name}`} onClick={() => act.odds(c.crate, c)}>Odds</button>
++        {c.state === 'ready' && <button type="button" className="btn primary slim" aria-label={`Open the ${info.name}`} onClick={() => act.open(c)}>Open</button>}
++      </div>
++    </li>
++  );
++}
+diff --git a/top-speed-ultra/src/ui/house/Dialog.tsx b/top-speed-ultra/src/ui/house/Dialog.tsx
+new file mode 100644
+index 000000000..ded26cd43
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/Dialog.tsx
+@@ -0,0 +1,72 @@
++// The house's two accessible building blocks: a modal dialog (focus moves in, Tab stays in, Escape and the backdrop
++// close it, focus goes back to what opened it) and a tab list (arrow keys, Home and End; the selected tab is the one
++// in the Tab order).
++import { useEffect, useId, useRef, type KeyboardEvent as RKey, type ReactNode } from 'react';
++
++const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
++
++export function Dialog({ label, className = '', onClose, children, fallbackFocus }: {
++  label: string; className?: string; onClose: () => void; children: ReactNode;
++  /** where focus goes on close when the opener is gone (a crate just opened, say) */
++  fallbackFocus?: () => HTMLElement | null;
++}) {
++  const ref = useRef<HTMLDivElement>(null);
++  const close = useRef(onClose); close.current = onClose;
++  const fb = useRef(fallbackFocus); fb.current = fallbackFocus;
++  useEffect(() => {
++    const opener = document.activeElement as HTMLElement | null;
++    const el = ref.current!;
++    (el.querySelector<HTMLElement>('[data-autofocus]') ?? el).focus({ preventScroll: true });
++    const key = (e: KeyboardEvent) => {
++      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close.current(); return; }
++      if (e.key !== 'Tab') return;
++      const f = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement);
++      if (!f.length) { e.preventDefault(); return; }
++      const first = f[0], last = f[f.length - 1];
++      if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); last.focus(); }
++      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
++    };
++    el.addEventListener('keydown', key);
++    return () => {
++      el.removeEventListener('keydown', key);
++      const back = opener && opener.isConnected ? opener : fb.current?.() ?? null;
++      back?.focus({ preventScroll: true });
++    };
++  }, []);
++  return (
++    <div className="h-dlg-back" onMouseDown={(e) => { if (e.target === e.currentTarget) close.current(); }}>
++      <div ref={ref} className={'h-dlg ' + className} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
++        {children}
++      </div>
++    </div>
++  );
++}
++
++export interface TabDef<T extends string> { id: T; label: ReactNode; name?: string }
++export function Tabs<T extends string>({ tabs, value, onChange, label, idBase, className = '' }: {
++  tabs: readonly TabDef<T>[]; value: T; onChange: (t: T) => void; label: string; idBase: string; className?: string;
++}) {
++  const key = (e: RKey<HTMLDivElement>) => {
++    const i = tabs.findIndex((t) => t.id === value);
++    const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + tabs.length) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
++    if (to < 0) return;
++    e.preventDefault();
++    onChange(tabs[to].id);
++    requestAnimationFrame(() => document.getElementById(`${idBase}-tab-${tabs[to].id}`)?.focus());
++  };
++  return (
++    <div className={'h-tabs ' + className} role="tablist" aria-label={label} onKeyDown={key}>
++      {tabs.map((t) => (
++        <button key={t.id} type="button" role="tab" id={`${idBase}-tab-${t.id}`} aria-controls={`${idBase}-panel-${t.id}`}
++          aria-selected={t.id === value} tabIndex={t.id === value ? 0 : -1} aria-label={t.name} onClick={() => onChange(t.id)}>
++          {t.label}
++        </button>
++      ))}
++    </div>
++  );
++}
++export function TabPanel({ idBase, id, children, className = '' }: { idBase: string; id: string; children: ReactNode; className?: string }) {
++  return <div role="tabpanel" id={`${idBase}-panel-${id}`} aria-labelledby={`${idBase}-tab-${id}`} className={className}>{children}</div>;
++}
++
++export const useIdBase = () => useId().replace(/:/g, '');
+diff --git a/top-speed-ultra/src/ui/house/HouseScreens.tsx b/top-speed-ultra/src/ui/house/HouseScreens.tsx
+new file mode 100644
+index 000000000..f44b089bb
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/HouseScreens.tsx
+@@ -0,0 +1,163 @@
++// The house's slice 3 screens in one panel: Crates (Mara's Box, the bench, the porch, the mailbox), the Card book and
++// Mara's Counter, with the dialogs they open (the odds sheet, a card, an opening). Presentational: everything comes
++// from one HouseAdapter (types.ts), and every change goes back through its four actions.
++// Not wired into the game yet (slice 3 integration comes after the core and the venue are reviewed); the preview page
++// (preview/, vite.house.config.ts) renders it with fixture data.
++import { useCallback, useEffect, useRef, useState } from 'react';
++import type { CrateKind, CounterOfferView, HeldCrateView, HouseAdapter, HouseTab, Look } from './types';
++import { CARD, COLLECTIONS, levelName, progressOf } from './catalog';
++import { CrateArea } from './CrateArea';
++import { CardBook, CardDetail, bookStats } from './CardBook';
++import { Counter } from './Counter';
++import { OddsSheet, type OddsTab } from './OddsSheet';
++import { Opening, type OpeningData } from './Opening';
++import { Tabs, TabPanel, useIdBase } from './Dialog';
++import { cash as fmtCash, num } from './format';
++import './house.css';
++
++export interface HouseInitial {
++  tab?: HouseTab;
++  collection?: string;
++  odds?: { crate: CrateKind; uid?: number; tab?: OddsTab };
++  card?: string;
++  /** open this crate (a ready uid) or a Mara's Box as the screens appear */
++  open?: number | 'mara';
++  /** with `open`: the card the opening starts on */
++  step?: number;
++  scrollTo?: 'mailbox' | 'porch';
++}
++export interface HouseScreensProps {
++  adapter: HouseAdapter;
++  /** the look the rest of the UI is in: App.tsx's retroOn(settings) ? 'retro' : 'ultra' */
++  look: Look;
++  onClose: () => void;
++  /** the game's reduced-motion setting; by default the device's prefers-reduced-motion */
++  reducedMotion?: boolean;
++  initial?: HouseInitial;
++}
++
++type Dlg = null
++  | { kind: 'odds'; crate: CrateKind; held?: HeldCrateView; tab?: OddsTab; back?: Dlg }
++  | { kind: 'card'; id: string; msg?: string }
++  | { kind: 'open'; data: OpeningData; step?: number };
++
++const TITLES: Record<HouseTab, string> = { crates: 'Crates', book: 'Card book', counter: 'Mara\'s Counter' };
++const deviceReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
++
++export function HouseScreens({ adapter, look, onClose, reducedMotion, initial = {} }: HouseScreensProps) {
++  const [view, setView] = useState(() => adapter.view());
++  const [tab, setTab] = useState<HouseTab>(initial.tab ?? 'crates');
++  const [collection, setCollection] = useState(initial.collection ?? COLLECTIONS[0].id);
++  const [dlg, setDlg] = useState<Dlg>(() => (initial.odds ? { kind: 'odds', ...initial.odds, held: findHeld(adapter, initial.odds.uid) } : initial.card ? { kind: 'card', id: initial.card } : null));
++  const [msg, setMsg] = useState('');
++  const [reduced, setReduced] = useState(() => reducedMotion ?? deviceReduced());
++  const idBase = useIdBase();
++  const title = useRef<HTMLHeadingElement>(null);
++  const refresh = useCallback(() => setView(adapter.view()), [adapter]);
++
++  useEffect(() => adapter.subscribe(refresh), [adapter, refresh]);
++  // timers are whole minutes: a refresh every 30 s keeps them true without ticking
++  useEffect(() => { const t = setInterval(refresh, 30000); return () => clearInterval(t); }, [refresh]);
++  useEffect(() => {
++    if (reducedMotion != null) { setReduced(reducedMotion); return; }
++    if (typeof matchMedia !== 'function') return;
++    const q = matchMedia('(prefers-reduced-motion: reduce)'), f = () => setReduced(q.matches);
++    q.addEventListener('change', f);
++    return () => q.removeEventListener('change', f);
++  }, [reducedMotion]);
++  // deep links for the preview and the tests: open a crate, or scroll to the mailbox
++  useEffect(() => {
++    if (initial.open === 'mara') openMara(initial.step);
++    else if (typeof initial.open === 'number') { const c = findHeld(adapter, initial.open); if (c) openCrate(c, initial.step); }
++    if (initial.scrollTo) requestAnimationFrame(() => document.getElementById(`h-${initial.scrollTo}`)?.scrollIntoView({ block: 'start' }));
++  }, []);
++
++  const say = (t: string) => { setMsg(''); requestAnimationFrame(() => setMsg(t)); };
++  function openCrate(c: HeldCrateView, step?: number) {
++    const before = adapter.view().cards;
++    const draws = adapter.open(c.uid);
++    if (!draws) { say('That crate isn\'t ready yet.'); return; }
++    setDlg({ kind: 'open', data: { crate: c.crate, draws, before, earnedAt: c.earnedAt }, step });
++    refresh();
++  }
++  function openMara(step?: number) {
++    const before = adapter.view().cards;
++    const draws = adapter.openMaraBox();
++    if (!draws) { say('No box is waiting.'); return; }
++    setDlg({ kind: 'open', data: { crate: 'mara', draws, before }, step });
++    refresh();
++  }
++  const levelUp = (id: string) => {
++    const ok = adapter.levelUp(id);
++    const v = adapter.view(), p = progressOf(CARD[id], v.cards[id]);
++    setView(v);
++    setDlg({ kind: 'card', id, msg: ok ? `${CARD[id].name} is level ${p.lvl} now.` : 'Not yet: it needs the copies and the cash.' });
++  };
++  const buy = (o: CounterOfferView) => {
++    const ok = adapter.buyOffer(o.id);
++    refresh();
++    say(ok ? `${o.copies} ${o.copies === 1 ? 'copy' : 'copies'} of ${CARD[o.card].name} from Mara's Counter, for ${fmtCash(o.cash)}.` : 'Mara couldn\'t sell that one.');
++  };
++
++  const stats = bookStats(view);
++  const toTitle = () => title.current;
++  return (
++    <div className="overlay center house-ov" data-house-look={look}>
++      <div className="panel house" data-tab={tab}>
++        <header className="house-head">
++          <p className="eyebrow">The Orangewood Studio · house level {view.hl}, {levelName(view.hl)}</p>
++          <h2 ref={title} tabIndex={-1}>{TITLES[tab]}</h2>
++          <p className="house-line"><span>Style <b>{num(stats.style)}</b></span><span><b>{fmtCash(view.cash)}</b></span><span>{stats.found} of 80 cards</span></p>
++        </header>
++        <p className="h-toast" role="status" aria-live="polite">{msg}</p>
++        <TabPanel idBase={idBase} id={tab} className="house-body">
++          {tab === 'crates' && <CrateArea view={view} act={{
++            odds: (crate, held) => setDlg({ kind: 'odds', crate, held }),
++            open: (c) => openCrate(c),
++            openMara: () => openMara(),
++          }} />}
++          {tab === 'book' && <CardBook view={view} collection={collection} onCollection={setCollection} onCard={(id) => setDlg({ kind: 'card', id })} />}
++          {tab === 'counter' && <Counter view={view} onBuy={buy} onCard={(id) => setDlg({ kind: 'card', id })} />}
++        </TabPanel>
++        <div className="row house-foot">
++          <Tabs idBase={idBase} label="The house" value={tab} onChange={(t) => { setTab(t); setMsg(''); }} className="house-tabs"
++            tabs={[
++              { id: 'crates', label: <><TabIco k="crates" /><span>Crates</span></> },
++              { id: 'book', label: <><TabIco k="book" /><span>Card book</span></> },
++              { id: 'counter', label: <><TabIco k="counter" /><span>Counter</span></> },
++            ]} />
++          <button type="button" className="btn house-done" onClick={onClose}>Done</button>
++        </div>
++      </div>
++
++      {dlg?.kind === 'odds' && <OddsSheet crate={dlg.crate} held={dlg.held} view={view} tab={dlg.tab} onClose={() => setDlg(dlg.back ?? null)} />}
++      {dlg?.kind === 'card' && <CardDetail id={dlg.id} view={view} msg={dlg.msg} onClose={() => setDlg(null)} onLevelUp={levelUp} />}
++      {dlg?.kind === 'open' && <Opening data={dlg.data} step={dlg.step} reducedMotion={reduced} onClose={() => setDlg(null)}
++        onOdds={() => setDlg({ kind: 'odds', crate: dlg.data.crate, back: dlg })} />}
++      {dlg === null && <FocusBack to={toTitle} />}
++    </div>
++  );
++}
++
++/** after a dialog whose opener is gone (an opened crate), focus lands on the panel's title */
++function FocusBack({ to }: { to: () => HTMLElement | null }) {
++  useEffect(() => { if (!document.activeElement || document.activeElement === document.body) to()?.focus({ preventScroll: true }); }, []);
++  return null;
++}
++
++function findHeld(adapter: HouseAdapter, uid?: number): HeldCrateView | undefined {
++  if (uid == null) return undefined;
++  const c = adapter.view().crates;
++  return [...c.slots, ...c.porch, ...c.mailbox].find((x) => x.uid === uid);
++}
++
++function TabIco({ k }: { k: HouseTab }) {
++  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
++  return (
++    <svg className="h-tabico" viewBox="0 0 24 24" aria-hidden="true">
++      {k === 'crates' && <><path {...p} d="M3 8h18v12H3z" /><path {...p} d="M2 4h20v4H2zM10 12h4" /></>}
++      {k === 'book' && <><path {...p} d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path {...p} d="M4 21V5M8 7h7" /></>}
++      {k === 'counter' && <><path {...p} d="M3 10h18v10H3zM2 6l2-3h16l2 3v4H2z" /><path {...p} d="M9 20v-5h6v5" /></>}
++    </svg>
++  );
++}
+diff --git a/top-speed-ultra/src/ui/house/OddsSheet.tsx b/top-speed-ultra/src/ui/house/OddsSheet.tsx
+new file mode 100644
+index 000000000..d4bb9dae8
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/OddsSheet.tsx
+@@ -0,0 +1,180 @@
++// The odds sheet (PROJECT_OC_HOUSE.md section 6.5; App Store guideline 3.1.1): reachable from every crate, free or
++// earned, wherever it appears. Three tabs:
++//   Odds         the crate's table: every chance per draw, by rarity and per card, with the odds version and date
++//   Your odds    every card's chance for you now (maxed cards gone, roll-down and Spare Parts said in a sentence) and
++//                your pity counters
++//   What it holds  the expected cards by rarity and the chance of at least one Epic or Legendary
++// The numbers come from oddsView.ts, the same lines `node tests/house-sim.mjs --odds` prints (tests/house-ui-odds.mjs).
++// Slice 3 prices nothing in gems, so the "worth at chosen-copy prices" column waits for slices 5 to 6.
++import { useMemo, useState } from 'react';
++import type { CrateKind, HeldCrateView, HouseView, Rarity } from './types';
++import { RARITIES } from './types';
++import { oddsView, fmtPct, RARITY_NAME } from './oddsView';
++import { oddsCrate, livePool, PITY, PARTS, CARD, FAMILY_NAME, maxCopies } from './catalog';
++import { CrateIcon, RarityChip } from './Card';
++import { Dialog, Tabs, TabPanel, useIdBase } from './Dialog';
++import { unlockTime, day, num } from './format';
++
++export type OddsTab = 'odds' | 'yours' | 'holds';
++const SOURCE: Record<CrateKind, string> = {
++  mara: 'Free from Mara\'s shop downstairs, one every 4 hours.',
++  road: 'Free: earned by driving (15 active miles).',
++  chrome: 'Free: earned by driving, the Season Road and lived-in weeks.',
++  heat: 'Free: a Pursuit run to Heat 4, once a day.',
++  boulevard: 'Free: the daily venue goal and each passport rung.',
++  weekly: 'Free: the weekly challenge.',
++  legend: 'Free: earned by driving (1 in 20 drive crates) and the Season Road.',
++};
++
++export function OddsSheet({ crate, held, view, tab: tab0 = 'odds', onClose }: {
++  crate: CrateKind; held?: HeldCrateView; view: HouseView; tab?: OddsTab; onClose: () => void;
++}) {
++  const [tab, setTab] = useState<OddsTab>(tab0);
++  const idBase = useIdBase();
++  const def = oddsCrate(crate);
++  const version = view.odds.version[crate];
++  const general = useMemo(() => oddsView(def, livePool(view.live), { version, date: view.odds.date }), [crate, view]);
++  const yours = useMemo(() => oddsView(def, livePool(view.live, view.cards, view.pending), { version, date: view.odds.date, pity: { ...view.pity, rule: PITY } }), [crate, view]);
++  const v = general;
++  const fams = def.families ? def.families.map((f) => FAMILY_NAME[f as keyof typeof FAMILY_NAME].toLowerCase() + 's').join(', ').replace(/, ([^,]*)$/, ' and $1') : null;
++  const sealedOther = held && held.oddsVersion !== version;
++
++  return (
++    <Dialog label={`${v.name} odds`} className="h-odds" onClose={onClose}>
++      <header className="h-dlg-head">
++        <CrateIcon kind={crate} size={48} />
++        <div>
++          <p className="eyebrow">Odds · version {version}</p>
++          <h2 className="h-dlg-title">{v.name}</h2>
++          <p className="h-sub">{v.draws === 1 ? '1 card' : `${v.draws} cards`} · {unlockTime(v.mins)} · {SOURCE[crate]}</p>
++        </div>
++        <button type="button" className="h-x" aria-label="Close the odds" onClick={onClose} data-autofocus><span aria-hidden="true">×</span></button>
++      </header>
++      <Tabs idBase={idBase} label="Odds sheet" value={tab} onChange={setTab} className="h-subtabs"
++        tabs={[{ id: 'odds', label: 'Odds' }, { id: 'yours', label: 'Your odds' }, { id: 'holds', label: 'What it holds' }]} />
++
++      <div className="h-dlg-body">
++        <p className="h-version">Odds version <b>{version}</b>, dated <b>{view.odds.date}</b>. Every chance is per draw. {held && !sealedOther && <>This crate was sealed under these odds on {day(held.earnedAt)}.</>}</p>
++        {sealedOther && <p className="h-note" role="note">This crate was sealed on {day(held!.earnedAt)} under odds version {held!.oddsVersion}: its cards were chosen then. The odds below are today's.</p>}
++        {held && !sealedOther && <p className="h-fine">Its cards were chosen when you earned it. Opening it sooner or later never changes them.</p>}
++
++        {tab === 'odds' && <TabPanel idBase={idBase} id="odds">
++          {v.empty ? <p className="h-note">No card in this crate's pool is in the game yet{fams ? ` (it holds ${fams} only)` : ''}. It can't be earned until there is one.</p> : <>
++            <div className="h-tablewrap">
++              <table className="h-table">
++                <caption>{v.name}: the chance of each rarity on a draw, and of each card of it</caption>
++                <thead><tr><th scope="col">Draw</th>{RARITIES.map((r) => <th key={r} scope="col"><RarityChip r={r} /></th>)}</tr></thead>
++                <tbody>
++                  {v.rows.map((row) => (
++                    <tr key={row.first}>
++                      <th scope="row">{row.n === 1 ? `Draw ${row.first}` : `Draws ${row.first} to ${row.last}`}</th>
++                      {RARITIES.map((r) => (
++                        <td key={r} className={row.odds[r] ? '' : 'zero'}>
++                          <b>{row.text.odds[r]}</b>
++                          <small>{row.perCard[r] == null ? (row.odds[r] ? 'no card yet' : '') : `${row.text.perCard[r]} each`}{row.newLegend && r === 'L' ? ', one you lack first' : ''}</small>
++                        </td>
++                      ))}
++                    </tr>
++                  ))}
++                </tbody>
++              </table>
++            </div>
++            <ul className="h-facts">
++              <li>At least one Epic or Legendary: <b>{(100 * v.pEpicPlus).toFixed(1)}%</b></li>
++              <li>At least one Legendary: <b>{(100 * v.pLegend).toFixed(1)}%</b></li>
++              <li>From {num(RARITIES.reduce((s, r) => s + v.pool[r], 0))} cards in the game now{fams ? ` (${fams} only)` : ''}: {RARITIES.map((r) => `${v.pool[r]} ${RARITY_NAME[r]}`).join(', ')}.</li>
++            </ul>
++          </>}
++          <PoolRules />
++        </TabPanel>}
++
++        {tab === 'yours' && <TabPanel idBase={idBase} id="yours">
++          {yours.pity && (yours.pity.applies
++            ? <p className="h-pity">{yours.pity.first === 'L' ? <>Your next crate of 3 or more draws starts with a <b>Legendary</b>.</> : yours.pity.first === 'E' ? <>Your next crate of 3 or more draws starts with an <b>Epic</b>.</> : <>Epic or better guaranteed in <b>{yours.pity.epicIn}</b> crates. Legendary guaranteed in <b>{yours.pity.legendIn}</b> crates.</>} <span>(Counting crates of 3 or more draws.)</span></p>
++            : <p className="h-pity">{v.name} has {v.draws === 1 ? 'one draw' : `${v.draws} draws`}: it doesn't count toward pity. Epic or better is guaranteed in <b>{yours.pity.epicIn}</b> crates of 3 or more draws, a Legendary in <b>{yours.pity.legendIn}</b>.</p>)}
++          {yours.notes.map((t) => <p key={t} className="h-note">{t}</p>)}
++          {yours.empty ? <p className="h-note">No card in this crate's pool is in the game yet.</p> : <YourTable v={yours} view={view} />}
++        </TabPanel>}
++
++        {tab === 'holds' && <TabPanel idBase={idBase} id="holds">
++          {v.empty ? <p className="h-note">No card in this crate's pool is in the game yet.</p> : <>
++            <div className="h-tablewrap">
++              <table className="h-table compact">
++                <caption>{v.name}: the cards you can expect, on average, per crate</caption>
++                <thead><tr><th scope="col">Rarity</th><th scope="col">Expected copies</th><th scope="col">For you now</th></tr></thead>
++                <tbody>
++                  {RARITIES.map((r) => (
++                    <tr key={r}><th scope="row"><RarityChip r={r} /></th><td>{v.expected[r].toFixed(v.expected[r] >= 1 ? 2 : 3)}</td><td>{expectedYours(yours, r)}</td></tr>
++                  ))}
++                </tbody>
++              </table>
++            </div>
++            <ul className="h-facts">
++              <li>Every crate holds {v.draws === 1 ? 'one card' : `${v.draws} cards`}: one copy per draw.</li>
++              <li>At least one Epic or Legendary: <b>{(100 * v.pEpicPlus).toFixed(1)}%</b>. At least one Legendary: <b>{(100 * v.pLegend).toFixed(1)}%</b>.</li>
++              <li>A draw with nothing left at or below its rarity gives Spare Parts instead (Common {PARTS.C}, Rare {PARTS.R}, Epic {PARTS.E}, Legendary {PARTS.L}): at the Workbench (house level 3) they buy a copy of a card you choose.</li>
++            </ul>
++          </>}
++        </TabPanel>}
++      </div>
++      <div className="h-dlg-foot"><button type="button" className="btn" onClick={onClose}>Close</button></div>
++    </Dialog>
++  );
++}
++
++/** the expected copies of a rarity for this player (after roll-down), and Spare Parts */
++function expectedYours(v: ReturnType<typeof oddsView>, r: Rarity): string {
++  let e = 0;
++  v.cards.filter((c) => c.r === r).forEach((c) => { v.rows.forEach((row, gi) => { e += row.n * c.perDraw[gi] / 100; }); });
++  return e.toFixed(e >= 1 ? 2 : 3);
++}
++
++function YourTable({ v, view }: { v: ReturnType<typeof oddsView>; view: HouseView }) {
++  const multi = v.rows.length > 1;
++  const rows = [...v.cards].sort((a, b) => 'LERC'.indexOf(a.r) - 'LERC'.indexOf(b.r) || a.name.localeCompare(b.name));
++  const parts = v.rows.some((_, gi) => v.partsRow[gi] > 0);
++  return (
++    <div className="h-tablewrap tall">
++      <table className="h-table cards">
++        <caption>{v.name}: each card's chance for you, per draw and in the whole crate</caption>
++        <thead><tr>
++          <th scope="col">Card</th>
++          {v.rows.map((row) => <th key={row.first} scope="col">{multi ? (row.n === 1 ? `Draw ${row.first}` : `Draws ${row.first}–${row.last}`) : 'Per draw'}</th>)}
++          <th scope="col">In this crate</th>
++        </tr></thead>
++        <tbody>
++          {rows.map((c) => {
++            const st = view.cards[c.id];
++            const maxed = (st?.copies ?? 0) >= maxCopies(c.r);
++            return (
++              <tr key={c.id} className={`r-${c.r}`}>
++                <th scope="row"><span className={`h-dot r-${c.r}`} aria-hidden="true">{c.r}</span>{c.name}<span className="sr">, {RARITY_NAME[c.r]}</span>{!st?.lvl && <small> new</small>}{maxed && <small> maxed</small>}<span className="h-cardfam">{FAMILY_NAME[CARD[c.id].fam]}</span></th>
++                {c.perDraw.map((p, gi) => <td key={gi}>{p ? fmtPct(p) : '–'}</td>)}
++                <td>{fmtPct(100 * c.perCrate)}</td>
++              </tr>
++            );
++          })}
++          {parts && <tr><th scope="row">Spare Parts<span className="h-cardfam">nothing left at or below</span></th>{v.partsRow.map((p, gi) => <td key={gi}>{p ? fmtPct(p) : '–'}</td>)}<td /></tr>}
++        </tbody>
++      </table>
++    </div>
++  );
++}
++
++function PoolRules() {
++  return (
++    <details className="h-rules">
++      <summary>How a draw works</summary>
++      <ol>
++        <li>One copy per draw.</li>
++        <li>A card at its maximum leaves the pool, counting copies already sealed in crates you hold. A duplicate is never wasted: it counts toward the card's next level.</li>
++        <li>A draw rolls its rarity, then its card. If that rarity has no card you can still use, the draw becomes the next rarity down that has one. It never rolls up.</li>
++        <li>A draw with nothing left at or below its rarity gives Spare Parts.</li>
++        <li>Pity: after 10 crates of 3 or more draws in a row without an Epic or better, the next one's first draw is an Epic; after 30 without a Legendary, a Legendary.</li>
++        <li>A crate's cards are chosen when you earn it. Opening it sooner or later never changes them.</li>
++        <li>The Legend Crate's last draw is a Legendary you don't have yet, while one exists.</li>
++        <li>Cards can't be traded or given.</li>
++      </ol>
++    </details>
++  );
++}
+diff --git a/top-speed-ultra/src/ui/house/Opening.tsx b/top-speed-ultra/src/ui/house/Opening.tsx
+new file mode 100644
+index 000000000..89850ee4b
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/Opening.tsx
+@@ -0,0 +1,123 @@
++// Opening a crate (section 6, section 10.1): its cards turn over one at a time, in the order they were drawn when the
++// crate was earned. Every card turns the same way, whatever its rarity: no glow or shake before a rare one, no slower
++// turn, no spinning reel, no "so close", no sound cue, nothing about what else could have come. The rarity shows on
++// the card's frame once it is face up. A duplicate says how far it takes the card toward its next level.
++// Reduced motion (the device's setting, or the game's): no turning at all; every card is listed at once.
++import { useEffect, useRef, useState } from 'react';
++import type { CardState, CrateKind, Draw, Rarity } from './types';
++import { CARD, PARTS, crateInfo, progressOf, type Card } from './catalog';
++import { RARITY_NAME } from './oddsView';
++import { CardFace, CardBack, CrateIcon } from './Card';
++import { Dialog } from './Dialog';
++import { day } from './format';
++
++export interface OpeningData { crate: CrateKind; draws: Draw[]; before: Readonly<Record<string, CardState>>; earnedAt?: number }
++interface Shown { i: number; card?: Card; parts?: Rarity; isNew: boolean; st: CardState }
++
++/** each draw with the card's state after it (copies counted through the crate, so two of a card read 1 then 2) */
++export function walk(data: OpeningData): Shown[] {
++  const st: Record<string, CardState> = {};
++  return data.draws.map((d, i) => {
++    if ('parts' in d) return { i, parts: d.parts, isNew: false, st: { copies: 0, lvl: 0 } };
++    const card = CARD[d.card];
++    const prev = st[d.card] ?? data.before[d.card] ?? { copies: 0, lvl: 0 };
++    const isNew = prev.lvl === 0;
++    const next: CardState = { copies: prev.copies + 1, lvl: (prev.lvl || 1) as CardState['lvl'] };
++    st[d.card] = next;
++    return { i, card, isNew, st: next };
++  });
++}
++
++export function Opening({ data, reducedMotion, step, onClose, onOdds }: {
++  data: OpeningData; reducedMotion: boolean; step?: number; onClose: () => void; onOdds: () => void;
++}) {
++  const list = walk(data);
++  const total = list.length;
++  const [shown, setShown] = useState(() => (reducedMotion ? total : Math.max(1, Math.min(total, step ?? 1))));
++  const all = reducedMotion || shown >= total;
++  const [listed, setListed] = useState(reducedMotion);
++  const next = useRef<HTMLButtonElement>(null);
++  const name = crateInfo(data.crate).name;
++  useEffect(() => { if (!listed) next.current?.focus({ preventScroll: true }); }, [shown, listed]);
++  const cur = list[shown - 1];
++
++  return (
++    <Dialog label={`Opening your ${name}`} className={'h-open' + (reducedMotion ? ' still' : '')} onClose={onClose}>
++      <header className="h-dlg-head">
++        <CrateIcon kind={data.crate} size={44} />
++        <div>
++          <p className="eyebrow">{data.earnedAt ? `Earned ${day(data.earnedAt)} · sealed then` : 'Opened at once'}</p>
++          <h2 className="h-dlg-title">{name}</h2>
++          <p className="h-sub">{total === 1 ? '1 card' : `${total} cards`}, in the order they were drawn</p>
++        </div>
++        <button type="button" className="btn slim" onClick={onOdds}>Odds</button>
++      </header>
++
++      {!listed ? (
++        <div className="h-open-stage">
++          <p className="h-open-count" aria-hidden="true">Card {shown} of {total}</p>
++          <ol className="h-pips" aria-hidden="true">{list.map((s) => <li key={s.i} className={s.i < shown ? `on r-${s.card?.r ?? s.parts}` : ''} />)}</ol>
++          <div className="h-open-card">
++            <div key={shown} className={'h-flip' + (reducedMotion ? '' : ' go')}><Reveal s={cur} size="l" /></div>
++            {shown < total && !reducedMotion && <div className="h-open-next" aria-hidden="true"><CardBack size="m" /></div>}
++          </div>
++          <div className="h-open-info" aria-live="polite" aria-atomic="true"><Info s={cur} total={total} /></div>
++          <div className="h-open-acts">
++            {!all && <button type="button" className="btn" onClick={() => { setShown(total); setListed(true); }}>Show all</button>}
++            {!all
++              ? <button ref={next} type="button" className="btn primary" onClick={() => setShown((n) => n + 1)}>Next card</button>
++              : <button ref={next} type="button" className="btn primary" onClick={() => setListed(true)}>See all {total}</button>}
++          </div>
++        </div>
++      ) : (
++        <div className="h-dlg-body">
++          <p className="h-fine" role="status">{total === 1 ? 'Your card' : `All ${total} cards`}, in the order they were drawn.</p>
++          <ol className="h-open-list">
++            {list.map((s) => <li key={s.i}><Reveal s={s} size="s" /><Info s={s} total={total} short /></li>)}
++          </ol>
++        </div>
++      )}
++      {listed && <div className="h-dlg-foot"><button type="button" className="btn primary" data-autofocus onClick={onClose}>Done</button></div>}
++    </Dialog>
++  );
++}
++
++function Reveal({ s, size }: { s: Shown; size: 's' | 'm' | 'l' }) {
++  if (s.parts) return (
++    <span className={`hcard parts s-${size}`}>
++      <span className="hcard-frame"><span className="hcard-art"><span className="hcard-ph"><svg className="h-glyph" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" strokeWidth="2.2" /><path d="M24 8v6M24 34v6M8 24h6M34 24h6M12.7 12.7l4.2 4.2M31.1 31.1l4.2 4.2M12.7 35.3l4.2-4.2M31.1 16.9l4.2-4.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg><b>Spare Parts</b></span></span></span>
++      <span className="hcard-name"><b>+{PARTS[s.parts]} Spare Parts</b><i>from a {RARITY_NAME[s.parts]} draw</i></span>
++    </span>
++  );
++  const c = s.card!;
++  return <CardFace id={c.id} name={c.name} r={c.r} fam={c.fam} size={size} lvl={s.st.lvl} />;
++}
++
++function Info({ s, total, short }: { s: Shown; total: number; short?: boolean }) {
++  if (s.parts) return (
++    <p className="h-open-line">
++      {!short && <span className="sr">Card {s.i + 1} of {total}: </span>}
++      <b>Spare Parts</b>{short ? '' : `: nothing was left at or below ${RARITY_NAME[s.parts]} for you, so this draw gave ${PARTS[s.parts]} Spare Parts. They buy a copy of a card you choose at the Workbench (house level 3).`}
++    </p>
++  );
++  const c = s.card!, p = progressOf(c, s.st);
++  return (
++    <div className="h-open-line">
++      <p>{!short && <span className="sr">Card {s.i + 1} of {total}: </span>}<b>{c.name}</b>, {RARITY_NAME[c.r]} {c.fam}{s.isNew ? <em className="h-new">New</em> : <em className="h-dup">+1 copy</em>}</p>
++      {p.max ? <p className="h-fine">Level 5: at its maximum.</p> : p.next && (
++        <div className="h-meter-row">
++          <Meter have={p.next.have} need={p.next.need} label={`${p.next.have} of ${p.next.need} copies for level ${p.lvl + 1}`} />
++          <span>{p.next.ready ? `Ready for level ${p.lvl + 1}` : `${p.next.have} / ${p.next.need} to level ${p.lvl + 1}`}</span>
++        </div>
++      )}
++    </div>
++  );
++}
++
++export function Meter({ have, need, label }: { have: number; need: number; label: string }) {
++  return (
++    <span className={'h-meter' + (have >= need ? ' full' : '')} role="meter" aria-valuemin={0} aria-valuemax={need} aria-valuenow={have} aria-label={label}>
++      <i style={{ width: `${Math.min(100, (100 * have) / Math.max(1, need))}%` }} />
++    </span>
++  );
++}
+diff --git a/top-speed-ultra/src/ui/house/art.ts b/top-speed-ultra/src/ui/house/art.ts
+new file mode 100644
+index 000000000..03110721f
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/art.ts
+@@ -0,0 +1,25 @@
++/// <reference types="vite/client" />
++// The card art: src/game/house/art/<collection>/<card>.svg (240 x 240 viewBox, full bleed; drawn by the art agents),
++// folded into the bundle as text. A card's id is "<collection>.<card>", so art/tyre-shop/hubcap-clock.svg is
++// tyre-shop.hubcap-clock. A card without a file shows the placeholder (its rarity tile with its name, Card.tsx).
++// The art is drawn as an <img> from a data: URL, not inlined into the page: each SVG keeps its own ids (two cards'
++// gradients can't collide) and nothing in a file can run.
++import { createContext, useContext } from 'react';
++
++const RAW = import.meta.glob('../../game/house/art/*/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
++
++/** card id -> SVG text, from the glob's paths */
++export function artMap(raw: Readonly<Record<string, string>>): Record<string, string> {
++  const out: Record<string, string> = {};
++  for (const [p, svg] of Object.entries(raw)) {
++    const m = /\/art\/([^/]+)\/([^/]+)\.svg$/.exec(p);
++    if (m && typeof svg === 'string' && /<svg[\s>]/.test(svg)) out[`${m[1]}.${m[2]}`] = svg;
++  }
++  return out;
++}
++export const ART: Readonly<Record<string, string>> = artMap(RAW);
++
++/** the art the screens draw from; the preview page adds its sample art through this */
++export const ArtContext = createContext<Readonly<Record<string, string>>>(ART);
++export const useArt = (id: string): string | undefined => useContext(ArtContext)[id];
++export const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+diff --git a/top-speed-ultra/src/ui/house/catalog.ts b/top-speed-ultra/src/ui/house/catalog.ts
+new file mode 100644
+index 000000000..c44cd4c4a
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/catalog.ts
+@@ -0,0 +1,109 @@
++// What the house's screens read from src/game/house/data.json (the core's file; read here, never written): the 80
++// cards, the eight collections, the free crates' draw tables, the level tables and Mara's Counter's prices. Plus the
++// small pure helpers the card book needs (a card's maximum, the copies and cash for its next level, its Style), with
++// exactly the rules of PROJECT_OC_HOUSE.md section 5.4 and tests/house-sim.mjs.
++import DATA from '../../game/house/data.json';
++import type { CrateKind, Family, Rarity, CardState } from './types';
++import type { OddsCrate, PoolCard } from './oddsView';
++
++interface CardRow { id: string; name: string; col: string; fam: Family; r: Rarity; art: 'ready' | 'build'; feature?: string }
++interface CrateRow { name: string; mins: number; pool: 'all' | 'boulevard'; draws: [number, Record<Rarity, number>][]; newLegend?: boolean; paid?: number }
++interface Data {
++  odds: { version: number; date: string };
++  cards: CardRow[];
++  collections: { id: string; name: string }[];
++  families: Record<Family, { live: boolean; when: string }>;
++  levelCopies: Record<Rarity, number[]>;
++  levelCash: Record<Rarity, number[]>;
++  styleBase: Record<Rarity, number>;
++  partsPerDraw: Record<Rarity, number>;
++  boulevardFamilies: Family[];
++  crates: Record<string, CrateRow>;
++  pity: { E: number; L: number; minDraws: number };
++  porch: number;
++  maraBox: { everyMin: number; max: number };
++  slotsAt: [number, number][];
++  freeGems: { collectionFound: number };
++  levels: { hl: number; name: string }[];
++}
++export const D = DATA as unknown as Data;
++
++export type Card = CardRow;
++export const CARDS: readonly Card[] = D.cards;
++export const CARD: Readonly<Record<string, Card>> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
++export const COLLECTIONS = D.collections;
++export const FREE_CRATES: readonly CrateKind[] = ['mara', 'road', 'chrome', 'heat', 'boulevard', 'weekly', 'legend'];
++export const PORCH = D.porch;
++export const MAX_SLOTS = Math.max(...D.slotsAt.map(([, n]) => n));
++/** the house level at which each slot opens: [1, 1, 3, 5, 7] */
++export const SLOT_OPENS_AT: readonly number[] = D.slotsAt.flatMap(([hl, n], i) => Array(n - (i ? D.slotsAt[i - 1][1] : 0)).fill(hl));
++export const COLLECTION_GEMS = D.freeGems.collectionFound;
++export const ODDS_DATE = D.odds.date;
++export const PITY = D.pity;
++export const PARTS = D.partsPerDraw;
++export const levelName = (hl: number) => D.levels.find((l) => l.hl === hl)?.name ?? '';
++
++export { RARITY_NAME } from './oddsView';
++export const FAMILY_NAME: Readonly<Record<Family, string>> = { decor: 'Decor', outfit: 'Outfit', poster: 'Poster', emote: 'Emote', frame: 'Frame' };
++export const FAMILY_WHAT: Readonly<Record<Family, string>> = {
++  decor: 'A piece you place in a room\'s decor spots.',
++  outfit: 'What your driver wears on foot.',
++  poster: 'A framed print for the house\'s walls and the Showroom\'s plinths.',
++  emote: 'A gesture on foot at the house and the venues.',
++  frame: 'A photo and profile frame.',
++};
++/** when a family that isn't in the pools yet arrives (data.json families[].when, in the screens' words) */
++export const FAMILY_LATER: Readonly<Record<Family, string>> = {
++  decor: 'Comes with the studio\'s decor spots.',
++  outfit: 'Comes when your driver\'s on-foot look can wear it.',
++  poster: 'Comes with the studio\'s walls.',
++  emote: 'Comes with the emote wheel (house level 4).',
++  frame: 'Comes with photo mode at home.',
++};
++
++/** a crate's display facts */
++export function crateInfo(k: CrateKind) {
++  const c = D.crates[k];
++  return { name: c.name, mins: c.mins, draws: c.draws.reduce((s, d) => s + d[0], 0) };
++}
++/** a crate as the odds view-model takes it */
++export function oddsCrate(k: string): OddsCrate {
++  const c = D.crates[k];
++  return { id: k, name: c.name, mins: c.mins, draws: c.draws, families: c.pool === 'boulevard' ? D.boulevardFamilies : null, newLegend: !!c.newLegend, paid: c.paid };
++}
++
++/** copies to the maximum, the first included (Common 37, Rare 29, Epic 25, Legendary 18) */
++export const maxCopies = (r: Rarity) => 1 + D.levelCopies[r].reduce((a, b) => a + b, 0);
++/** the level a number of copies allows (the sim's levelOf) */
++export function levelAllowed(r: Rarity, copies: number): number {
++  if (copies <= 0) return 0;
++  let lv = 1, used = 1;
++  for (const k of D.levelCopies[r]) { if (copies >= used + k) { lv++; used += k; } else break; }
++  return lv;
++}
++export interface Progress {
++  found: boolean; lvl: number; copies: number; max: boolean;
++  /** toward the next level: copies past this level's (have), the extra copies it needs (need), and its cash */
++  next: { have: number; need: number; cash: number; ready: boolean } | null;
++  style: number;
++}
++/** a card's progress from its state (copies held in all, level paid for) */
++export function progressOf(card: Card, st: CardState | undefined): Progress {
++  const copies = st?.copies ?? 0, lvl = st?.lvl ?? 0;
++  const style = D.styleBase[card.r] * lvl;
++  if (lvl <= 0) return { found: false, lvl: 0, copies: 0, max: false, next: null, style: 0 };
++  if (lvl >= 5) return { found: true, lvl, copies, max: true, next: null, style };
++  const used = 1 + D.levelCopies[card.r].slice(0, lvl - 1).reduce((a, b) => a + b, 0);
++  const need = D.levelCopies[card.r][lvl - 1];
++  const have = Math.max(0, Math.min(need, copies - used));
++  return { found: true, lvl, copies, max: false, next: { have, need, cash: D.levelCash[card.r][lvl - 1], ready: have >= need }, style };
++}
++export const styleBase = (r: Rarity) => D.styleBase[r];
++export const MAX_STYLE = CARDS.reduce((s, c) => s + D.styleBase[c.r] * 5, 0);
++
++/** the pool a crate's odds are figured from: the live cards; with the player's copies for "your odds" */
++export function livePool(live: readonly string[], cards?: Readonly<Record<string, CardState>>, pending?: Readonly<Record<string, number>>): PoolCard[] {
++  return live.map((id) => CARD[id]).filter(Boolean).map((c) => (cards
++    ? { id: c.id, name: c.name, r: c.r, fam: c.fam, held: cards[c.id]?.copies ?? 0, pending: pending?.[c.id] ?? 0, max: maxCopies(c.r) }
++    : { id: c.id, name: c.name, r: c.r, fam: c.fam }));
++}
+diff --git a/top-speed-ultra/src/ui/house/format.ts b/top-speed-ultra/src/ui/house/format.ts
+new file mode 100644
+index 000000000..3ca821a17
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/format.ts
+@@ -0,0 +1,28 @@
++// Numbers and times the way the house's screens print them. Every timer is the time shown (section 10.1): whole
++// minutes, no seconds ticking, no "almost done" wording.
++
++export const cash = (n: number) => `${Math.floor(n).toLocaleString('en-US')} cash`;
++export const num = (n: number) => Math.round(n).toLocaleString('en-US');
++
++/** "2 h 41 min", "45 min", "less than a minute"; whole minutes, rounded up so "0 min" never shows while waiting */
++export function left(ms: number): string {
++  if (ms <= 0) return 'ready';
++  const m = Math.ceil(ms / 60000);
++  if (m < 1) return 'less than a minute';
++  if (m < 60) return `${m} min`;
++  const h = Math.floor(m / 60), r = m % 60;
++  return r ? `${h} h ${r} min` : `${h} h`;
++}
++/** a crate's unlock time from data.json minutes: "3 h", "24 h", "opens at once" */
++export const unlockTime = (mins: number) => (mins <= 0 ? 'opens at once' : mins % 60 ? left(mins * 60000) : `${mins / 60} h`);
++
++/** "7:42 PM", or "Tue 7:42 PM" when it isn't today */
++export function clock(at: number, now: number): string {
++  const d = new Date(at), n = new Date(now);
++  const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
++  return d.toDateString() === n.toDateString() ? t : `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${t}`;
++}
++/** "Dec 14" */
++export const day = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
++
++export const plural = (n: number, one: string, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
+diff --git a/top-speed-ultra/src/ui/house/house.css b/top-speed-ultra/src/ui/house/house.css
+new file mode 100644
+index 000000000..3198de364
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/house.css
+@@ -0,0 +1,355 @@
++/* The house's slice 3 screens (src/ui/house/). They sit on the game's own panel (.panel, styles.css) and read its
++   tokens, so they follow the look and the car's atmosphere like the Lifestyle menu does: Retro is the game's default
++   futuristic menu (cut corners, skewed buttons, the hex lattice, Big Shoulders headings), Ultra the realistic one
++   (<html data-look="hd">: graphite glass, soft corners). The house's own parts switch on .house-ov[data-house-look].
++   Rarity is fixed whatever the look or car (steel, azure, violet, gold) and never carried by colour alone (Card.tsx).
++   Contrast (WCAG 2.x, checked on the rendered pixels by tests/house-ui.mjs): text on the card plates #0c1119: ink
++   18:1, steel 9.6:1, azure 7.7:1, violet 6.9:1, gold 12.6:1; ink #0a0d14 on the rarity fills: steel 9.5:1, azure 7.6:1,
++   violet 6.8:1, gold 12.5:1. Every selector starts with .house-ov so it outranks the panel's own `.panel p`. */
++
++.house-ov {
++  --rC: #aebbcc; --rC-lo: #4f5b6c;
++  --rR: #57aefc; --rR-lo: #1a5598;
++  --rE: #bd8cff; --rE-lo: #5d36ad;
++  --rL: #ffc94f; --rL-lo: #9a6a10;
++  --h-plate: #0c1119;          /* the solid plate under every word on a card */
++  --h-on: #0a0d14;             /* ink on a rarity fill */
++  --h-art: #0b1019;            /* behind the art */
++  --h-r: 12px;
++  --h-chamfer: none;
++}
++/* the overlay: the panel starts at the top and scrolls (a tall grid item centred in .overlay.center would lose its
++   top), with the sides at the safe areas and the sticky foot on the bottom edge. Three classes, so the rule outranks
++   styles.css's .overlay.center wherever the stylesheets land in the bundle. */
++.overlay.center.house-ov {
++  padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right));
++  padding-bottom: 0;
++  place-items: start center;
++}
++.house-ov[data-house-look="retro"] {
++  --h-r: 3px;
++  --h-chamfer: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
++}
++.house-ov .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
++.house-ov p { margin: 0; }
++
++/* ------------------------------------------------------------------ the panel */
++.house-ov .panel.house { --px: 28px; width: min(1160px, 100%); min-height: calc(100% - max(20px, env(safe-area-inset-top))); gap: 14px; align-content: start; grid-template-rows: auto auto 1fr auto; }
++.house-ov .house-head { display: grid; gap: 8px; }
++.house-ov .house-head h2 { font-size: clamp(34px, 5vw, 46px); outline: none; }
++.house-ov .house-head .eyebrow { margin: 0; }
++.house-ov .house-line { display: flex; flex-wrap: wrap; gap: 4px 18px; font: 500 13px/1.3 var(--f-mono); color: var(--dim); font-variant-numeric: tabular-nums; }
++.house-ov .house-line b { color: var(--ink); font-weight: 700; }
++.house-ov .h-toast { color: var(--good); font-weight: 600; font-size: 14px; }
++.house-ov .h-toast:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
++.house-ov .house-body { min-width: 0; }
++/* the foot: the house's tabs and Done, under the thumb (sticky, as every panel's last row) */
++.house-ov .house-foot { flex-wrap: nowrap; gap: 10px; padding-top: 14px; }
++.house-ov .house-tabs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
++.house-ov .house-tabs [role="tab"] { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 10px; border: 0; border-radius: var(--h-r); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); color: var(--dim); font: 600 13px/1.1 var(--f-ui); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
++.house-ov .house-tabs [role="tab"][aria-selected="true"] { color: var(--ink); background: linear-gradient(var(--ice-wash), var(--ice-wash)), var(--night-2); box-shadow: inset 0 0 0 1px var(--ice-line), inset 0 -2px 0 var(--ice); }
++.house-ov .house-tabs [role="tab"]:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
++.house-ov .h-tabico { width: 22px; height: 22px; flex: none; }
++.house-ov .house-done { flex: none; min-width: 96px; }
++@media (hover: hover) { .house-ov .house-tabs [role="tab"]:hover { color: var(--ink); } }
++
++/* ------------------------------------------------------------------ sections, rows, words */
++.house-ov .h-sec { display: grid; gap: 10px; padding: 16px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--h-r); clip-path: var(--h-chamfer); }
++.house-ov .h-sec h3, .house-ov .h-colhead h3 { margin: 0; font: 700 13px/1.2 var(--f-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); }
++.house-ov .h-sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
++.house-ov .h-count { font: 500 12px/1 var(--f-mono); color: var(--dim); white-space: nowrap; }
++.house-ov .h-status { color: var(--ink); font-size: 14px; line-height: 1.45; }
++.house-ov .h-sub { color: var(--dim); font-size: 13px; line-height: 1.4; }
++.house-ov .h-fine { color: var(--faint); font-size: 12.5px; line-height: 1.45; }
++.house-ov .h-note { padding: 10px 12px; border-left: 3px solid var(--ice); background: var(--ice-wash); color: var(--ink); font-size: 13px; line-height: 1.45; }
++.house-ov .h-wait { display: grid; gap: 4px; padding: 10px 12px; border-left: 3px solid var(--ice); background: var(--ice-wash); }
++.house-ov .h-wait b { color: var(--ink); font-size: 14px; }
++.house-ov .h-wait span { color: var(--dim); font-size: 12.5px; line-height: 1.45; }
++.house-ov .h-acts { display: flex; flex-direction: column; gap: 8px; }
++.house-ov .h-acts .btn, .house-ov .h-dlg-head .btn.slim { flex: none; min-width: 78px; min-height: 40px; padding: 0 14px; font-size: 12px; color: var(--ink); }
++.house-ov .h-acts .btn.primary { color: var(--night); }
++/* a primary button keeps its fill when it is also slim (styles.css's .btn.slim clears the plate) */
++.house-ov .btn.primary.slim::before { background: linear-gradient(180deg, var(--ice-hi) -40%, var(--ice) 45%, var(--ice-deep) 140%); box-shadow: 0 0 0 1px var(--ice); }
++@media (pointer: coarse) { .house-ov .h-acts .btn { min-height: 44px; } }
++
++/* ------------------------------------------------------------------ the crate area */
++.house-ov .h-crates { display: grid; gap: 14px; }
++.house-ov .h-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
++@media (min-width: 900px) { .house-ov .h-crates { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; } }
++.house-ov .h-mara { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
++.house-ov .h-mara-body { display: grid; gap: 4px; }
++.house-ov .h-mara-held { font: 500 13px/1.3 var(--f-mono); color: var(--dim); }
++.house-ov .h-mara-held b { color: var(--ink); font-size: 16px; }
++.house-ov .h-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
++.house-ov .h-crate { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 76px; padding: 10px 12px; background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line); border-radius: max(2px, calc(var(--h-r) - 4px)); }
++.house-ov .h-crate.s-ready { box-shadow: inset 0 0 0 1px var(--ice-line), inset 3px 0 0 var(--ice); }
++.house-ov .h-crate.s-unlocking { box-shadow: inset 0 0 0 1px var(--line-2); }
++.house-ov .h-crate.empty, .house-ov .h-crate.locked { grid-template-columns: 28px 1fr; min-height: 50px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--faint); font-size: 13px; }
++.house-ov .h-crate.empty { box-shadow: none; outline: 1px dashed var(--line-2); outline-offset: -1px; color: var(--dim); }
++.house-ov .h-slots.porch .h-crate.empty { grid-template-columns: 1fr; }
++.house-ov .h-slotno { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-2); font: 600 11px/1 var(--f-mono); color: var(--dim); }
++.house-ov .h-crate.locked .h-slotno { box-shadow: inset 0 0 0 1px var(--line); color: var(--faint); }
++.house-ov .h-crate-body { display: grid; gap: 3px; min-width: 0; }
++.house-ov .h-crate-name { color: var(--ink); font: 600 15px/1.2 var(--f-ui); }
++.house-ov .h-crate-meta { color: var(--faint); font-size: 12px; line-height: 1.3; }
++.house-ov .h-crate-state { color: var(--dim); font: 500 12.5px/1.3 var(--f-mono); }
++.house-ov .h-crate.s-ready .h-crate-state { color: var(--ice-text); font-weight: 700; }
++.house-ov .h-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
++.house-ov .h-bar i { display: block; height: 100%; background: var(--ice); }
++.house-ov .h-crate-ico { display: block; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35)); }
++.house-ov .h-empty { display: grid; justify-items: center; gap: 8px; padding: 18px 10px 8px; text-align: center; color: var(--faint); }
++.house-ov .h-empty b { color: var(--ink); }
++.house-ov .h-empty .h-fine { max-width: 40ch; }
++
++/* ------------------------------------------------------------------ a card */
++.house-ov .hcard { --rc: var(--rC); --rc-lo: var(--rC-lo); --bw: 3px; position: relative; display: inline-grid; align-content: start; gap: 6px; width: var(--cw, 100%); vertical-align: top; }
++.house-ov .hcard.r-R { --rc: var(--rR); --rc-lo: var(--rR-lo); }
++.house-ov .hcard.r-E { --rc: var(--rE); --rc-lo: var(--rE-lo); --bw: 4px; }
++.house-ov .hcard.r-L { --rc: var(--rL); --rc-lo: var(--rL-lo); --bw: 5px; }
++.house-ov .hcard.s-s { --cw: 100%; }
++.house-ov .hcard.s-m { --cw: 128px; }
++.house-ov .hcard.s-l { --cw: min(250px, 64vw); }
++.house-ov .hcard-frame { position: relative; display: block; aspect-ratio: 1; padding: var(--bw); border-radius: var(--h-r); background: linear-gradient(150deg, var(--rc) 0%, var(--rc-lo) 52%, var(--rc) 100%); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); clip-path: var(--h-chamfer); }
++/* Rare and up: an inner hairline (a double frame); Epic: cut corners; Legendary: a double gold frame with studs */
++.house-ov .hcard:is(.r-R, .r-E, .r-L) .hcard-frame::after { content: ""; position: absolute; inset: calc(var(--bw) + 4px); border: 1px solid var(--rc); border-radius: max(0px, calc(var(--h-r) - var(--bw) - 3px)); pointer-events: none; opacity: 0.85; }
++.house-ov .hcard.r-E .hcard-frame { clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px)); border-radius: 0; }
++.house-ov .hcard.r-L .hcard-frame { background: linear-gradient(150deg, #fff1bf 0%, var(--rc) 22%, var(--rc-lo) 55%, var(--rc) 82%, #fff1bf 100%); }
++.house-ov .hcard.r-L .hcard-frame::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
++  -webkit-mask: radial-gradient(circle at 9px 9px, #000 5px, transparent 5.5px), radial-gradient(circle at calc(100% - 9px) 9px, #000 5px, transparent 5.5px), radial-gradient(circle at 9px calc(100% - 9px), #000 5px, transparent 5.5px), radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #000 5px, transparent 5.5px);
++  mask: radial-gradient(circle at 9px 9px, #000 5px, transparent 5.5px), radial-gradient(circle at calc(100% - 9px) 9px, #000 5px, transparent 5.5px), radial-gradient(circle at 9px calc(100% - 9px), #000 5px, transparent 5.5px), radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #000 5px, transparent 5.5px);
++  background: #fff6d6; }
++.house-ov .hcard-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: max(0px, calc(var(--h-r) - var(--bw))); background: var(--h-art); }
++.house-ov .hcard.r-E .hcard-art { clip-path: polygon(0 9px, 9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px)); border-radius: 0; }
++.house-ov .hcard-art img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
++.house-ov .hcard-ph { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; padding: 12% 10%; text-align: center; color: var(--rc);
++  background: radial-gradient(85% 70% at 50% 30%, color-mix(in srgb, var(--rc) 20%, var(--h-art)), var(--h-art) 78%); }
++.house-ov .hcard-ph .h-glyph { width: 42%; height: auto; opacity: 0.9; }
++.house-ov .hcard-ph b { display: block; max-width: 100%; padding: 3px 6px; border-radius: 4px; background: var(--h-plate); color: var(--ink); font: 700 13px/1.15 var(--f-ui); overflow-wrap: anywhere; }
++.house-ov .hcard.s-s .hcard-ph { gap: 4px; padding: 10% 6%; }
++.house-ov .hcard.s-s .hcard-ph b { font-size: 10.5px; padding: 2px 4px; }
++.house-ov .hcard.s-l .hcard-ph b { font-size: 18px; }
++.house-ov .hcard-tag { position: absolute; z-index: 3; top: calc(var(--bw) + 5px); left: calc(var(--bw) + 5px); display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 5px; background: var(--rc); color: var(--h-on); font: 800 12px/1 var(--f-ui); box-shadow: 0 0 0 2px var(--h-plate); }
++.house-ov .hcard-lvl { position: absolute; z-index: 3; right: calc(var(--bw) + 5px); bottom: calc(var(--bw) + 5px); padding: 4px 6px; border-radius: 5px; background: var(--h-plate); color: var(--ink); font: 700 11px/1 var(--f-mono); box-shadow: inset 0 0 0 1px var(--rc); }
++.house-ov .hcard.s-s :is(.hcard-tag, .hcard-lvl) { top: auto; font-size: 10px; }
++.house-ov .hcard.s-s .hcard-tag { top: calc(var(--bw) + 3px); left: calc(var(--bw) + 3px); min-width: 18px; height: 18px; }
++.house-ov .hcard.s-s .hcard-lvl { right: calc(var(--bw) + 3px); bottom: calc(var(--bw) + 3px); padding: 3px 4px; }
++.house-ov .hcard-name { display: grid; gap: 2px; padding: 6px 8px 7px; border-radius: max(2px, calc(var(--h-r) - 6px)); background: var(--h-plate); box-shadow: inset 0 2px 0 var(--rc); min-width: 0; }
++.house-ov .hcard-name b { color: var(--ink); font: 600 13px/1.2 var(--f-ui); overflow-wrap: anywhere; }
++.house-ov .hcard-name i { color: var(--rc); font: 600 10.5px/1.1 var(--f-mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; }
++.house-ov .hcard.s-s .hcard-name { padding: 5px 6px 6px; }
++.house-ov .hcard.s-s .hcard-name b { font-size: 11.5px; }
++.house-ov .hcard.s-s .hcard-name i { font-size: 9.5px; letter-spacing: 0.08em; }
++.house-ov .hcard.s-l .hcard-name b { font-size: 17px; }
++/* not found yet: the art dims; the words don't */
++.house-ov .hcard.dim .hcard-frame { background: linear-gradient(150deg, #485262, #262d39 55%, #3d4654); }
++.house-ov .hcard.dim .hcard-frame::after { border-color: #5f6a7b; }
++.house-ov .hcard.dim .hcard-art > img, .house-ov .hcard.dim .hcard-ph .h-glyph { filter: grayscale(1) brightness(0.55); }
++.house-ov .hcard.dim .hcard-ph { background: var(--h-art); color: #6d7889; }
++.house-ov .hcard.dim .hcard-name { box-shadow: inset 0 2px 0 #485262; }
++/* the back: the same for every card, so nothing hints at what is next */
++.house-ov .hcard.back .hcard-frame { background: linear-gradient(150deg, #4a5670, #1b2232 55%, #3a4458); }
++.house-ov .hcard-backface { display: grid; place-items: center; width: 100%; height: 100%; color: #8a97ad; background: repeating-linear-gradient(45deg, #121927 0 6px, #0f1521 6px 12px); }
++.house-ov .hcard-backface svg { width: 46%; }
++.house-ov .hcard.parts .hcard-frame { background: linear-gradient(150deg, #9aa6b6, #4b5566 55%, #9aa6b6); }
++.house-ov .hcard.parts .hcard-ph { color: #c9d3df; background: radial-gradient(85% 70% at 50% 30%, #222b38, var(--h-art) 78%); }
++.house-ov .hcard.parts .hcard-name { box-shadow: inset 0 2px 0 #9aa6b6; }
++.house-ov .hcard.parts .hcard-name i { color: #c9d3df; }
++
++/* Retro: every frame and plate cut, names in the display face */
++.house-ov[data-house-look="retro"] .hcard-name b { font: 800 15px/1.05 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
++.house-ov[data-house-look="retro"] .hcard.s-s .hcard-name b { font-size: 13px; }
++.house-ov[data-house-look="retro"] .hcard.s-l .hcard-name b { font-size: 21px; }
++.house-ov[data-house-look="retro"] .hcard-ph b { font-family: var(--f-display); font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; font-size: 15px; }
++.house-ov[data-house-look="retro"] .hcard.s-s .hcard-ph b { font-size: 12px; }
++.house-ov[data-house-look="retro"] .hcard.s-l .hcard-ph b { font-size: 22px; }
++.house-ov[data-house-look="retro"] .hcard-name { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); }
++.house-ov[data-house-look="retro"] .hcard-tag { border-radius: 2px; transform: skewX(var(--skew)); }
++.house-ov[data-house-look="retro"] .hcard-lvl { border-radius: 2px; }
++.house-ov[data-house-look="retro"] :is(.h-sec h3, .h-colhead h3) { font: 800 20px/1 var(--f-display); letter-spacing: 0.04em; }
++.house-ov[data-house-look="retro"] .house-tabs [role="tab"] { clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); border-radius: 0; }
++/* Ultra: the realistic look's italic display for titles, soft frames */
++.house-ov[data-house-look="ultra"] .hcard-name b { font-weight: 600; }
++.house-ov[data-house-look="ultra"] :is(.h-sec h3, .h-colhead h3) { font: 700 italic 18px/1.1 var(--f-display); letter-spacing: 0.02em; text-transform: none; }
++
++/* ------------------------------------------------------------------ rarity bits */
++.house-ov .h-rchip { --rc: var(--rC); display: inline-flex; align-items: center; gap: 6px; color: var(--ink); white-space: nowrap; }
++.house-ov .h-rchip.r-R, .house-ov .h-dot.r-R { --rc: var(--rR); }
++.house-ov .h-rchip.r-E, .house-ov .h-dot.r-E { --rc: var(--rE); }
++.house-ov .h-rchip.r-L, .house-ov .h-dot.r-L { --rc: var(--rL); }
++.house-ov .h-rchip i, .house-ov .h-dot { --rc0: var(--rC); display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 4px; background: var(--rc, var(--rC)); color: var(--h-on); font: 800 11px/1 var(--f-ui); font-style: normal; }
++.house-ov .h-dot { margin-right: 8px; vertical-align: -3px; }
++
++/* ------------------------------------------------------------------ dialogs */
++.house-ov .h-dlg-back { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: var(--scrim-2); }
++.house-ov .h-dlg { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; width: min(780px, 100%); max-height: min(880px, 100%); overflow: hidden; outline: none;
++  background: linear-gradient(180deg, var(--glass-hi), var(--glass-2) 220px), var(--night-1); box-shadow: inset 0 0 0 1px var(--line-2), 0 30px 80px rgba(0, 0, 0, 0.55); border-radius: calc(var(--h-r) + 4px); clip-path: var(--h-chamfer); }
++.house-ov .h-dlg::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--ice-edge); }
++.house-ov .h-dlg-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 18px 20px 12px; }
++.house-ov .h-dlg-head > div { display: grid; gap: 4px; min-width: 0; }
++.house-ov .h-dlg-head .eyebrow { margin: 0; }
++.house-ov .h-card-dlg .h-dlg-head { grid-template-columns: minmax(0, 1fr) auto; }
++.house-ov .h-dlg-title { margin: 0; color: var(--ink); font: 800 30px/1 var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; }
++.house-ov[data-house-look="ultra"] .h-dlg-title { font-style: italic; text-transform: none; font-weight: 700; }
++.house-ov .h-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); font: 400 26px/1 var(--f-ui); cursor: pointer; }
++.house-ov .h-dlg-body { display: grid; gap: 12px; align-content: start; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 18px; }
++.house-ov .h-dlg-foot { display: flex; justify-content: flex-end; gap: 12px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--foot); }
++.house-ov .h-subtabs { display: flex; gap: 6px; padding: 0 20px 10px; overflow-x: auto; }
++.house-ov .h-subtabs [role="tab"], .house-ov .h-coltabs [role="tab"] { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--h-r); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); color: var(--dim); font: 600 13px/1.1 var(--f-ui); cursor: pointer; white-space: nowrap; }
++.house-ov :is(.h-subtabs, .h-coltabs) [role="tab"][aria-selected="true"] { color: var(--ink); background: linear-gradient(var(--ice-wash), var(--ice-wash)), var(--night-2); box-shadow: inset 0 0 0 1px var(--ice-line), inset 0 -2px 0 var(--ice); }
++.house-ov :is(.h-subtabs, .h-coltabs) [role="tab"]:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
++.house-ov .h-version { color: var(--dim); font-size: 13px; line-height: 1.45; }
++.house-ov .h-version b { color: var(--ink); font-family: var(--f-mono); font-weight: 600; }
++.house-ov .h-pity { color: var(--ink); font-size: 14px; line-height: 1.45; }
++.house-ov .h-pity span { color: var(--faint); font-size: 12.5px; }
++.house-ov .h-facts { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--dim); font-size: 13px; line-height: 1.45; }
++.house-ov .h-facts b { color: var(--ink); font-family: var(--f-mono); }
++.house-ov .h-rules { color: var(--dim); font-size: 13px; line-height: 1.45; }
++.house-ov .h-rules summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
++.house-ov .h-rules ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
++@media (max-width: 640px) {
++  .house-ov .h-dlg-back { place-items: end stretch; padding: max(28px, env(safe-area-inset-top)) 0 0; }
++  .house-ov .h-dlg { width: 100%; max-height: 100%; border-radius: calc(var(--h-r) + 6px) calc(var(--h-r) + 6px) 0 0; }
++  .house-ov .h-dlg-head { padding: 16px 14px 10px; gap: 10px; }
++  .house-ov .h-dlg-body { padding: 4px 14px 16px; }
++  .house-ov .h-subtabs { padding: 0 14px 10px; }
++  .house-ov .h-dlg-title { font-size: 26px; }
++}
++
++/* the odds tables: real tables, numbers right-aligned in the mono */
++.house-ov .h-tablewrap { overflow-x: auto; border-radius: var(--h-r); box-shadow: inset 0 0 0 1px var(--line); background: var(--cell); }
++.house-ov .h-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
++.house-ov .h-table caption { caption-side: top; padding: 10px 12px 8px; text-align: left; color: var(--dim); font-size: 12.5px; line-height: 1.4; }
++.house-ov .h-table :is(th, td) { padding: 9px 10px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; }
++.house-ov .h-table thead th { color: var(--dim); font: 600 11.5px/1.2 var(--f-ui); }
++.house-ov .h-table th[scope="row"] { text-align: left; color: var(--ink); font-weight: 600; }
++.house-ov .h-table thead th:first-child { text-align: left; }
++.house-ov .h-table td b { display: block; color: var(--ink); font: 700 16px/1.1 var(--f-mono); }
++.house-ov .h-table td small { display: block; margin-top: 3px; color: var(--dim); font: 500 11.5px/1.3 var(--f-mono); }
++.house-ov .h-table td.zero b { color: var(--faint); }
++.house-ov .h-table.compact td { color: var(--ink); font-family: var(--f-mono); }
++.house-ov .h-table.cards td { color: var(--ink); font-family: var(--f-mono); white-space: nowrap; }
++.house-ov .h-table.cards th[scope="row"] { font-weight: 500; min-width: 170px; }
++.house-ov .h-table.cards th small { color: var(--ice-text); font: 600 10.5px/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; }
++.house-ov .h-cardfam { display: block; margin: 2px 0 0 26px; color: var(--faint); font: 500 11px/1.2 var(--f-mono); }
++
++/* ------------------------------------------------------------------ the opening */
++.house-ov .h-open { width: min(760px, 100%); }
++.house-ov .h-open .h-dlg-head .btn.slim { min-width: 72px; }
++.house-ov .h-open-stage { display: grid; justify-items: center; align-content: start; gap: 14px; min-height: 0; overflow-y: auto; padding: 6px 18px 18px; }
++.house-ov .h-open-count { color: var(--dim); font: 600 12px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; }
++.house-ov .h-pips { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
++.house-ov .h-pips li { width: 18px; height: 5px; border-radius: 3px; background: var(--line-2); }
++.house-ov .h-pips li.on { background: var(--ink); }
++.house-ov .h-pips li.on.r-R { background: var(--rR); } .house-ov .h-pips li.on.r-E { background: var(--rE); } .house-ov .h-pips li.on.r-L { background: var(--rL); } .house-ov .h-pips li.on.r-C { background: var(--rC); }
++.house-ov .h-open-card { position: relative; display: grid; justify-items: center; }
++.house-ov .h-open-next { position: absolute; z-index: -1; top: 16px; left: calc(50% + 40px); opacity: 0.55; transform: rotate(6deg); }
++.house-ov .h-flip { perspective: 900px; }
++.house-ov .h-flip.go { animation: h-flip 380ms var(--ease-out, ease-out) both; transform-origin: 50% 50%; }
++@keyframes h-flip { from { transform: perspective(900px) rotateY(88deg); opacity: 0.25; } to { transform: none; opacity: 1; } }
++.house-ov .h-open-info { width: min(420px, 100%); text-align: center; min-height: 64px; }
++.house-ov .h-open-line { display: grid; gap: 6px; color: var(--dim); font-size: 14px; line-height: 1.4; }
++.house-ov .h-open-line b { color: var(--ink); }
++.house-ov .h-new, .house-ov .h-dup { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 4px; font: 700 11px/1.3 var(--f-mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 1px; }
++.house-ov .h-new { background: var(--good); color: #04130f; }
++.house-ov .h-dup { box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); }
++.house-ov .h-meter-row { display: flex; align-items: center; gap: 10px; color: var(--dim); font: 500 12px/1.2 var(--f-mono); }
++.house-ov .h-open-info .h-meter-row { justify-content: center; }
++.house-ov .h-meter { display: block; flex: 1 1 auto; min-width: 60px; max-width: 220px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
++.house-ov .h-meter i { display: block; height: 100%; background: var(--ice); }
++.house-ov .h-meter.full i { background: var(--good); }
++.house-ov .h-open-acts { display: flex; justify-content: center; gap: 12px; width: 100%; padding-top: 4px; }
++.house-ov .h-open-acts .btn { min-width: 140px; }
++.house-ov .h-open-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
++.house-ov .h-open-list li { display: grid; gap: 6px; align-content: start; }
++.house-ov .h-open-list .h-open-line { text-align: left; font-size: 12.5px; }
++.house-ov .h-open-list .h-meter-row { font-size: 11px; }
++@media (max-width: 640px) {
++  .house-ov .h-open-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
++  .house-ov .h-open .h-dlg-back, .house-ov .h-open { height: 100%; }
++  .house-ov .h-open-stage { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
++  .house-ov .h-open-acts { margin-top: auto; }
++  .house-ov .h-open-acts .btn { flex: 1; min-width: 0; }
++}
++@media (prefers-reduced-motion: reduce) { .house-ov .h-flip.go { animation: none; } }
++.house-ov .h-open.still *, .house-ov .h-open.still *::before, .house-ov .h-open.still *::after { animation: none !important; transition: none !important; }
++
++/* ------------------------------------------------------------------ the card book */
++.house-ov .h-book { display: grid; gap: 14px; }
++.house-ov .h-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
++.house-ov .h-stats > div { padding: 10px 12px; border-radius: var(--h-r); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); clip-path: var(--h-chamfer); }
++.house-ov .h-stats dt { color: var(--faint); font: 500 10.5px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; }
++.house-ov .h-stats dd { margin: 6px 0 0; color: var(--ink); font: 700 22px/1 var(--f-mono); font-variant-numeric: tabular-nums; }
++.house-ov .h-stats dd small { color: var(--dim); font-size: 12px; font-weight: 500; }
++.house-ov .h-book-grid { display: grid; gap: 14px; }
++.house-ov .h-coltabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 6px; }
++.house-ov .h-coltabs [role="tab"] small { color: inherit; font: 500 11px/1 var(--f-mono); }
++@media (min-width: 900px) {
++  .house-ov .h-book-grid { grid-template-columns: 230px minmax(0, 1fr); align-items: start; }
++  .house-ov .h-coltabs { flex-direction: column; overflow: visible; padding: 0; }
++}
++.house-ov .h-colpanel { display: grid; gap: 12px; min-width: 0; }
++.house-ov .h-colhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px; }
++.house-ov .h-colhead > div { display: grid; gap: 4px; }
++.house-ov .h-reward { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--h-r); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
++.house-ov .h-reward b { color: var(--ink); font-size: 13px; }
++.house-ov .h-reward span { color: var(--faint); font-size: 12px; }
++.house-ov .h-reward.got { box-shadow: inset 0 0 0 1px var(--good); }
++.house-ov .h-reward.got b { color: var(--good); }
++.house-ov .h-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
++@media (min-width: 560px) { .house-ov .h-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
++@media (min-width: 1100px) { .house-ov .h-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
++.house-ov .h-tile { display: grid; gap: 6px; width: 100%; padding: 0; border: 0; border-radius: var(--h-r); background: none; color: inherit; text-align: left; cursor: pointer; }
++.house-ov .h-tile:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
++.house-ov .h-tile-foot { display: flex; align-items: center; gap: 6px; min-height: 14px; color: var(--dim); font: 600 11px/1 var(--f-mono); }
++.house-ov .h-tile-foot .h-meter { min-width: 0; height: 5px; }
++.house-ov .h-tile.ready .h-tile-foot { color: var(--good); }
++.house-ov .h-tile-max { color: var(--rL); letter-spacing: 0.1em; text-transform: uppercase; }
++.house-ov .h-tile-nf { color: var(--faint); }
++@media (hover: hover) { .house-ov .h-tile:hover .hcard-frame { transform: translateY(-2px); } .house-ov .hcard-frame { transition: transform 160ms var(--ease-out, ease-out); } }
++@media (prefers-reduced-motion: reduce) { .house-ov .hcard-frame { transition: none !important; } .house-ov .h-tile:hover .hcard-frame { transform: none; } }
++/* a card's own sheet */
++.house-ov .h-detail { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; }
++.house-ov .h-detail-text { display: grid; gap: 12px; width: 100%; color: var(--dim); font-size: 14px; line-height: 1.45; }
++@media (min-width: 700px) { .house-ov .h-detail { grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; align-items: start; } }
++.house-ov .h-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
++.house-ov .h-kv > div { padding: 8px 10px; border-radius: var(--h-r); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
++.house-ov .h-kv dt { color: var(--faint); font: 500 10.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; }
++.house-ov .h-kv dd { margin: 6px 0 0; color: var(--ink); font: 600 15px/1.2 var(--f-ui); }
++.house-ov .h-kv dd small { color: var(--faint); font-size: 11px; }
++.house-ov .h-lvpips { display: flex; gap: 3px; margin-top: 6px; }
++.house-ov .h-lvpips i { flex: 1; height: 4px; border-radius: 2px; background: var(--line-2); }
++.house-ov .h-lvpips i.on { background: var(--ice); }
++.house-ov .h-levelup { display: grid; gap: 10px; padding: 12px; border-radius: var(--h-r); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
++.house-ov .h-levelup .btn { justify-self: start; }
++
++/* ------------------------------------------------------------------ Mara's Counter */
++.house-ov .h-counter { display: grid; gap: 14px; }
++.house-ov .h-counter-intro { display: grid; gap: 10px; color: var(--dim); font-size: 14px; line-height: 1.5; }
++.house-ov .h-counter-intro > p:first-child { max-width: 70ch; color: var(--dim); }
++.house-ov .h-wallet { display: flex; align-items: baseline; gap: 8px; color: var(--dim); }
++.house-ov .h-wallet b { color: var(--ink); font: 700 20px/1 var(--f-mono); }
++@media (min-width: 900px) { .house-ov .h-counter { grid-template-columns: 1fr 1fr; align-items: start; } .house-ov .h-counter-intro, .house-ov .h-counter > .h-fine { grid-column: 1 / -1; } }
++.house-ov .h-offers { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
++.house-ov .h-offer { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px; border-radius: var(--h-r); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line); }
++.house-ov .h-offer.bought { opacity: 0.8; }
++.house-ov .h-offer-card { padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: var(--h-r); }
++.house-ov .h-offer-card:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
++.house-ov .h-offer-body { display: grid; gap: 6px; align-content: start; min-width: 0; }
++.house-ov .h-offer-what { color: var(--dim); font-size: 14px; }
++.house-ov .h-offer-what b { color: var(--ink); }
++.house-ov .h-price { color: var(--ink); font: 700 18px/1.1 var(--f-mono); }
++.house-ov .h-offer-body .btn { justify-self: stretch; min-height: 44px; padding: 0 12px; font-size: 12.5px; }
++@media (max-width: 400px) { .house-ov .h-offer { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; } .house-ov .h-offer .hcard.s-m { --cw: 112px; } }
++
++/* ------------------------------------------------------------------ phones */
++@media (max-width: 640px) {
++  .house-ov .panel.house { --px: 14px; --pb: 10px; padding-top: 20px; }
++  .house-ov .house-foot { gap: 8px; }
++  .house-ov .house-tabs [role="tab"] { flex-direction: column; gap: 4px; min-height: 56px; padding: 6px 4px; font-size: 10.5px; letter-spacing: 0.04em; }
++  .house-ov .house-done { min-width: 76px; padding: 0 14px; }
++  .house-ov .h-sec { padding: 12px; }
++  .house-ov .h-crate { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; padding: 10px; }
++  .house-ov .h-crate .h-crate-ico { width: 44px; height: 44px; }
++  .house-ov .h-stats dd { font-size: 19px; }
++  .house-ov .h-kv { grid-template-columns: 1fr 1fr 1fr; }
++}
+diff --git a/top-speed-ultra/src/ui/house/index.ts b/top-speed-ultra/src/ui/house/index.ts
+new file mode 100644
+index 000000000..eff87793d
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/index.ts
+@@ -0,0 +1,5 @@
++// The house's slice 3 screens (PROJECT_OC_HOUSE.md section 16, slice 3). Not imported by the game yet: integration
++// comes after the economy core and the house venue are reviewed (control/gfx/house-2026-12-16/ui/README.md).
++export { HouseScreens, type HouseScreensProps, type HouseInitial } from './HouseScreens';
++export type { HouseAdapter, HouseView, HeldCrateView, CardState, CounterOfferView, Draw, CrateKind, Rarity, Look, HouseTab } from './types';
++export { oddsView, simLines, type OddsView, type OddsCrate, type PoolCard } from './oddsView';
+diff --git a/top-speed-ultra/src/ui/house/preview/fixtures.ts b/top-speed-ultra/src/ui/house/preview/fixtures.ts
+new file mode 100644
+index 000000000..282efe2b0
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/preview/fixtures.ts
+@@ -0,0 +1,289 @@
++// The preview page's house (not the game's): an in-memory HouseAdapter with four players, so every screen can be seen
++// and tested before the economy core is wired in. It follows the core's rules closely enough to look right (a crate
++// unlocks only in a slot, the bench works oldest first, the porch then the mailbox refill the slots, the mailbox only
++// fills once the slots and the porch are full, a card at its maximum leaves the pool, roll-down then Spare Parts),
++// but it is NOT the core: odds versions, pity and the Counter's choice of cards are stand-ins.
++//
++//   new        house level 1: two slots, a Road Crate unlocking, one Mara's Box waiting, no cards yet, the slice 3
++//              pool (decor and posters live)
++//   mid        house level 5: four slots full (one ready, one unlocking, two sealed), the porch full, three crates in
++//              the mailbox (so the drive cycle waits), 46 cards found, Tyre Shop complete, Diamond Nights at 9 of 10
++//   legendary  the mid player with a Legend Crate ready; the preview opens it at once (7 cards and a Legendary)
++//   empty      the mid player after a few opens: slots full, one crate on the porch, nothing in the mailbox
++import type { CardState, CounterOfferView, CrateKind, CrateSource, Draw, HeldCrateView, HouseAdapter, HouseView, Rarity } from '../types';
++import { RARITIES } from '../types';
++import { CARD, CARDS, COLLECTIONS, D, FREE_CRATES, PORCH, crateInfo, maxCopies, levelAllowed, progressOf, type Card } from '../catalog';
++
++export type FixtureId = 'new' | 'mid' | 'legendary' | 'empty';
++export const FIXTURES: readonly FixtureId[] = ['new', 'mid', 'legendary', 'empty'];
++export const FIXTURE_NAME: Record<FixtureId, string> = {
++  new: 'A new player', mid: 'A mid player (full slots and porch, mail waiting)', legendary: 'A Legendary opening', empty: 'An empty mailbox',
++};
++
++const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
++/** the preview's clock: Wednesday 16 December 2026, 7:05 PM local */
++export const NOW = new Date(2026, 11, 16, 19, 5).getTime();
++
++/** FNV-1a, for the stand-in odds versions and the seeded picks */
++function hash(...parts: string[]): number {
++  let h = 0x811c9dc5;
++  for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
++  return h >>> 0;
++}
++function rng(seed: number) {
++  let a = seed >>> 0;
++  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
++}
++
++const SLICE3_LIVE = CARDS.filter((c) => c.fam === 'decor' || c.fam === 'poster').map((c) => c.id);
++const ALL_LIVE = CARDS.map((c) => c.id);
++
++interface Held extends HeldCrateView { contents: Draw[] }
++interface State {
++  hl: number; cash: number;
++  slots: Held[]; porch: Held[]; mailbox: Held[];
++  mara: { held: number; nextAt: number | null };
++  cards: Record<string, CardState>;
++  collections: string[];
++  bought: string[];
++  pity: { E: number; L: number };
++  live: string[];
++  serial: number;
++}
++
++const slotsFor = (hl: number) => D.slotsAt.reduce((n, [at, k]) => (hl >= at ? k : n), 2);
++const inPool = (k: CrateKind, c: Card) => D.crates[k].pool === 'all' || D.boulevardFamilies.includes(c.fam);
++const weekKey = (t: number) => { const d = new Date(t); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d.getTime()); };
++const iso = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
++
++/** a crate's odds version: the data's version and a hash of its draw table and the live pool (like odds.ts) */
++export function versionOf(k: CrateKind, live: readonly string[]): string {
++  const c = D.crates[k];
++  const ids = RARITIES.map((r) => live.filter((id) => CARD[id] && CARD[id].r === r && inPool(k, CARD[id])).join(',')).join('|');
++  return `${D.odds.version}.${hash(JSON.stringify(c.draws), c.newLegend ? 'new' : '', ids).toString(36)}`;
++}
++
++export class FixtureAdapter implements HouseAdapter {
++  private s: State;
++  private subs = new Set<() => void>();
++  private rand: () => number;
++  constructor(readonly id: FixtureId) {
++    this.rand = rng(hash('fixture', id));
++    this.s = build(id, this);
++  }
++
++  // ------------------------------------------------------------------ the adapter
++  view(): HouseView {
++    const s = this.s, n = slotsFor(s.hl);
++    const pending: Record<string, number> = {};
++    for (const h of [...s.slots, ...s.porch, ...s.mailbox]) for (const d of h.contents) if ('card' in d) pending[d.card] = (pending[d.card] ?? 0) + 1;
++    const strip = ({ contents: _c, ...h }: Held): HeldCrateView => h;
++    const version = Object.fromEntries(FREE_CRATES.map((k) => [k, versionOf(k, s.live)])) as Record<CrateKind, string>;
++    return {
++      now: NOW, cash: s.cash, hl: s.hl, slots: n,
++      crates: { slots: s.slots.map(strip), porch: s.porch.map(strip), mailbox: s.mailbox.map(strip) },
++      driveWaiting: s.slots.length >= n && s.porch.length >= PORCH,
++      maraBox: { held: s.mara.held, max: D.maraBox.max, nextAt: s.mara.nextAt },
++      cards: Object.fromEntries(Object.entries(s.cards).map(([k, v]) => [k, { ...v }])),
++      pending, collections: [...s.collections], counter: this.offers(), pity: { ...s.pity }, live: [...s.live],
++      odds: { version, date: D.odds.date },
++    };
++  }
++  subscribe(fn: () => void) { this.subs.add(fn); return () => { this.subs.delete(fn); }; }
++  open(uid: number): Draw[] | null {
++    const s = this.s, h = s.slots.find((c) => c.uid === uid && c.state === 'ready');
++    if (!h) return null;
++    s.slots.splice(s.slots.indexOf(h), 1);
++    for (const d of h.contents) if ('card' in d) this.add(d.card, 1);
++    if (info(h.crate).draws >= D.pity.minDraws) {
++      const r = h.contents.map((d) => ('card' in d ? CARD[d.card].r : d.parts));
++      s.pity.E = r.some((x) => x === 'E' || x === 'L') ? 0 : s.pity.E + 1;
++      s.pity.L = r.includes('L') ? 0 : s.pity.L + 1;
++    }
++    this.refill();
++    this.emit();
++    return h.contents.map((d) => ({ ...d }));
++  }
++  openMaraBox(): Draw[] | null {
++    const s = this.s;
++    if (s.mara.held <= 0) return null;
++    if (s.mara.held >= D.maraBox.max) s.mara.nextAt = NOW + D.maraBox.everyMin * MIN;
++    s.mara.held--;
++    const draws = this.seal('mara');
++    for (const d of draws) if ('card' in d) this.add(d.card, 1);
++    this.emit();
++    return draws;
++  }
++  levelUp(card: string): boolean {
++    const c = CARD[card], st = this.s.cards[card];
++    const p = c && progressOf(c, st);
++    if (!p || !p.next || !p.next.ready || this.s.cash < p.next.cash) return false;
++    this.s.cash -= p.next.cash;
++    st.lvl = (st.lvl + 1) as CardState['lvl'];
++    this.emit();
++    return true;
++  }
++  buyOffer(id: string): boolean {
++    const o = this.offers().find((x) => x.id === id);
++    if (!o || o.bought || this.s.cash < o.cash) return false;
++    const room = maxCopies(CARD[o.card].r) - (this.s.cards[o.card]?.copies ?? 0) - this.pendingOf(o.card);
++    if (room <= 0) return false;
++    this.s.cash -= o.cash;
++    this.add(o.card, Math.min(room, o.copies));
++    this.s.bought.push(id);
++    this.emit();
++    return true;
++  }
++
++  // ------------------------------------------------------------------ the fixture's own rules
++  private emit() { for (const f of [...this.subs]) f(); }
++  private pendingOf(id: string) {
++    let n = 0;
++    for (const h of [...this.s.slots, ...this.s.porch, ...this.s.mailbox]) for (const d of h.contents) if ('card' in d && d.card === id) n++;
++    return n;
++  }
++  add(id: string, n: number) {
++    const c = CARD[id], st = this.s.cards[id] ?? (this.s.cards[id] = { copies: 0, lvl: 0 });
++    st.copies = Math.min(maxCopies(c.r), st.copies + n);
++    if (st.lvl === 0) st.lvl = 1;
++    const col = c.col;
++    if (!this.s.collections.includes(col) && CARDS.filter((x) => x.col === col).every((x) => (this.s.cards[x.id]?.lvl ?? 0) > 0)) this.s.collections.push(col);
++  }
++  /** the bench: when no slot crate is unlocking, the oldest sealed one starts */
++  bench() {
++    const s = this.s;
++    if (s.slots.some((c) => c.state === 'unlocking')) return;
++    const next = s.slots.filter((c) => c.state === 'sealed').sort((a, b) => a.earnedAt - b.earnedAt)[0];
++    if (next) { next.state = 'unlocking'; next.until = NOW + info(next.crate).mins * MIN; }
++  }
++  /** room in the slots: the porch first, then the mailbox; then the mailbox into the porch */
++  refill() {
++    const s = this.s, n = slotsFor(s.hl);
++    while (s.slots.length < n && (s.porch.length || s.mailbox.length)) s.slots.push((s.porch.length ? s.porch.shift() : s.mailbox.shift())!);
++    while (s.porch.length < PORCH && s.mailbox.length) s.porch.push(s.mailbox.shift()!);
++    this.bench();
++  }
++  /** a crate's draws, sealed now from the open pool (held and sealed copies under the maximum), with roll-down and
++   *  Spare Parts; the Legend Crate's last draw is a Legendary you lack first */
++  seal(k: CrateKind): Draw[] {
++    const s = this.s, c = D.crates[k], out: Draw[] = [];
++    const taken: Record<string, number> = {};
++    const open = (r: Rarity) => s.live.map((id) => CARD[id]).filter((x) => x && x.r === r && inPool(k, x)
++      && (s.cards[x.id]?.copies ?? 0) + this.pendingOf(x.id) + (taken[x.id] ?? 0) < maxCopies(r));
++    c.draws.forEach(([n, odds], row) => {
++      for (let i = 0; i < n; i++) {
++        let u = this.rand() * 100, r: Rarity = 'C';
++        for (const x of RARITIES) { if (u < odds[x]) { r = x; break; } u -= odds[x]; r = x; }
++        const lastLegend = c.newLegend && row === c.draws.length - 1;
++        let card: Card | undefined;
++        for (let j = RARITIES.indexOf(r); j >= 0 && !card; j--) {
++          let list = open(RARITIES[j]);
++          if (lastLegend && j === 3) { const lack = list.filter((x) => !(s.cards[x.id]?.lvl)); if (lack.length) list = lack; }
++          if (list.length) card = list[Math.floor(this.rand() * list.length)];
++        }
++        if (card) { out.push({ card: card.id }); taken[card.id] = (taken[card.id] ?? 0) + 1; }
++        else out.push({ parts: r });
++      }
++    });
++    return out;
++  }
++  held(k: CrateKind, src: CrateSource, earnedAt: number, state: HeldCrateView['state'] = 'sealed', until = 0, contents?: Draw[], oddsVersion?: string): Held {
++    const s = this.s;
++    const h: Held = { uid: ++s.serial, crate: k, src, earnedAt, state, until, oddsVersion: oddsVersion ?? versionOf(k, s.live), contents: [] };
++    h.contents = contents ?? this.seal(k);
++    return h;
++  }
++  /** Mara's Counter: one card per rarity from the live pool, the same for everyone that day (or week) */
++  offers(): CounterOfferView[] {
++    const s = this.s, out: CounterOfferView[] = [];
++    for (const r of RARITIES) {
++      const o = (D as unknown as { counter: Record<Rarity, { copies: number; cash: number; weekly?: boolean }> }).counter[r];
++      const list = s.live.map((id) => CARD[id]).filter((c) => c && c.r === r);
++      if (!list.length) continue;
++      const id = o.weekly ? `${r}:w${weekKey(NOW)}` : `${r}:${iso(NOW)}`;
++      const card = list[hash('counter', id, this.id === 'new' ? 'n' : 'm') % list.length];
++      out.push({ id, slot: r, card: card.id, copies: o.copies, cash: o.cash, period: o.weekly ? 'week' : 'day', bought: s.bought.includes(id) });
++    }
++    return out;
++  }
++  /** the fixtures' own set-up (the preview's "what if") */
++  state() { return this.s; }
++}
++
++const info = (k: CrateKind) => crateInfo(k);
++
++// ------------------------------------------------------------------ the four players
++function build(id: FixtureId, a: FixtureAdapter): State {
++  const blank: State = { hl: 1, cash: 0, slots: [], porch: [], mailbox: [], mara: { held: 0, nextAt: null }, cards: {}, collections: [], bought: [], pity: { E: 0, L: 0 }, live: ALL_LIVE, serial: 0 };
++  // the adapter's helpers need the state in place while it is built
++  (a as unknown as { s: State }).s = blank;
++  const s = blank;
++  if (id === 'new') {
++    s.hl = 1; s.cash = 1240; s.live = SLICE3_LIVE;
++    s.mara = { held: 1, nextAt: NOW + 3 * HOUR + 12 * MIN };
++    s.slots.push(a.held('road', 'drive', NOW - 19 * MIN, 'unlocking', NOW + 2 * HOUR + 41 * MIN));
++    return s;
++  }
++
++  // the mid player: house level 5, 46 cards found over a few months
++  s.hl = 5; s.cash = 4210; s.pity = { E: 4, L: 17 };
++  s.mara = { held: 2, nextAt: NOW + 1 * HOUR + 50 * MIN };
++  const found: Record<string, number> = { 'tyre-shop': 10, 'diamond-nights': 9, 'game-night': 7, 'coast-patrol': 6, 'freeway-signs': 5, 'orange-groves': 4, 'golden-hour': 3, 'night-drive': 2 };
++  const pick = rng(hash('mid-cards'));
++  for (const col of COLLECTIONS) {
++    // the commons and rares first, as a real book fills; Diamond Nights lacks its Legendary
++    const list = CARDS.filter((c) => c.col === col.id).sort((x, y) => RARITIES.indexOf(x.r) - RARITIES.indexOf(y.r));
++    for (const c of list.slice(0, found[col.id])) {
++      const span = { C: 14, R: 9, E: 4, L: 2 }[c.r], base = { C: 3, R: 2, E: 1, L: 1 }[c.r];
++      const copies = Math.min(maxCopies(c.r), base + Math.floor(pick() * span) + (col.id === 'tyre-shop' ? span : 0));
++      const allowed = levelAllowed(c.r, copies);
++      // most levels are paid; about one card in three waits for its cash
++      const lvl = Math.max(1, allowed - (pick() < 0.34 ? 1 : 0)) as CardState['lvl'];
++      s.cards[c.id] = { copies, lvl };
++    }
++  }
++  s.collections = ['tyre-shop'];
++  // two cards the screens should show: a Common at its maximum (level 5), and a Common whose copies allow level 3
++  // while its 60 cash waits
++  s.cards['tyre-shop.hubcap-clock'] = { copies: maxCopies('C'), lvl: 5 };
++  s.cards['tyre-shop.shop-rag-curtains'] = { copies: 7, lvl: 2 };
++  s.bought = [`R:${iso(NOW)}`];
++
++  if (id === 'legendary') {
++    // a Legend Crate ready in the first slot: four Commons (one new, two copies of the same card), two Rares, a new
++    // Epic, then the Legendary Diamond Nights lacks (which completes the collection)
++    const draws: Draw[] = [
++      { card: cardOf('game-night', 'C', 0) }, { card: cardOf('night-drive', 'C', 3) },
++      { card: 'tyre-shop.shop-rag-curtains' }, { card: cardOf('coast-patrol', 'R', 0) },
++      { card: 'tyre-shop.shop-rag-curtains' }, { card: cardOf('night-drive', 'E', 0) },
++      { card: cardOf('freeway-signs', 'R', 0) }, { card: 'diamond-nights.yard-string-light-canopy' },
++    ];
++    s.slots.push(a.held('legend', 'drive', NOW - 2 * DAY, 'ready', NOW - 3 * HOUR, draws));
++    s.slots.push(a.held('road', 'drive', NOW - 20 * HOUR, 'unlocking', NOW + 1 * HOUR + 18 * MIN));
++    s.slots.push(a.held('chrome', 'season', NOW - 9 * HOUR));
++    s.slots.push(a.held('road', 'drive', NOW - 4 * HOUR));
++    s.porch.push(a.held('road', 'drive', NOW - 2 * HOUR));
++    return s;
++  }
++
++  // four slots full: a Chrome Crate ready, a Road Crate unlocking, a Road and a Legend Crate sealed
++  s.slots.push(a.held('chrome', 'drive', NOW - 2 * DAY - 3 * HOUR, 'ready', NOW - 5 * HOUR));
++  s.slots.push(a.held('road', 'drive', NOW - 26 * HOUR, 'unlocking', NOW + 1 * HOUR + 18 * MIN));
++  s.slots.push(a.held('road', 'drive', NOW - 21 * HOUR));
++  s.slots.push(a.held('legend', 'drive', NOW - 14 * HOUR));
++  if (id === 'empty') {
++    s.porch.push(a.held('road', 'drive', NOW - 3 * HOUR));
++    return s;
++  }
++  // mid: the porch full and three crates in the mailbox; the Weekly Crate was sealed before the last pool change
++  s.porch.push(a.held('road', 'drive', NOW - 9 * HOUR));
++  s.porch.push(a.held('boulevard', 'venue', NOW - 7 * HOUR));
++  s.porch.push(a.held('road', 'drive', NOW - 3 * HOUR));
++  s.mailbox.push(a.held('weekly', 'weekly', NOW - 3 * DAY, 'sealed', 0, undefined, versionOf('weekly', SLICE3_LIVE)));
++  s.mailbox.push(a.held('heat', 'heat', NOW - 26 * HOUR));
++  s.mailbox.push(a.held('boulevard', 'rung', NOW - 50 * MIN));
++  return s;
++}
++
++/** the n-th card of a rarity in a collection */
++const cardOf = (col: string, r: Rarity, n: number): string => CARDS.filter((x) => x.col === col && x.r === r)[n].id;
+diff --git a/top-speed-ultra/src/ui/house/preview/index.html b/top-speed-ultra/src/ui/house/preview/index.html
+new file mode 100644
+index 000000000..f89957410
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/preview/index.html
+@@ -0,0 +1,16 @@
++<!doctype html>
++<html lang="en" data-look="ultra" data-car="rossini-gt" data-theme="dark">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++<meta name="color-scheme" content="dark">
++<title>The house, slice 3 screens: preview</title>
++</head>
++<body>
++<!-- The preview page for the house's slice 3 screens (src/ui/house/). Not part of the game's build: it renders the
++     screens with fixture data (fixtures.ts). Built by src/ui/house/vite.house.config.ts. -->
++<div id="root"></div>
++<noscript><p style="padding:24px;color:#fff">The preview needs JavaScript (the game does too).</p></noscript>
++<script type="module" src="./main.tsx"></script>
++</body>
++</html>
+diff --git a/top-speed-ultra/src/ui/house/preview/main.tsx b/top-speed-ultra/src/ui/house/preview/main.tsx
+new file mode 100644
+index 000000000..4bb6148c8
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/preview/main.tsx
+@@ -0,0 +1,100 @@
++// The preview page for the house's slice 3 screens (not the game): every screen, both looks, with fixture data.
++//   ?fx=new|mid|legendary|empty     the player (fixtures.ts); no fx: the page's contents
++//   &look=retro|ultra               the game's look (Retro is the default, as in the game)
++//   &tab=crates|book|counter        the house's tab;  &col=<collection id> the card book's collection
++//   &odds=<crate>[&uid=<n>][&otab=odds|yours|holds]   the odds sheet open (from a held crate when uid is given)
++//   &card=<card id>                 a card's page open
++//   &open=<uid>|mara[&step=<n>]     open a ready crate (or a Mara's Box) as the page loads, on card n
++//   &scroll=mailbox|porch           scroll the crate area there
++//   &rm=1 | rm=0                    the game's reduced-motion setting on or off (default: the device's)
++import { StrictMode, useMemo, useState } from 'react';
++import { createRoot } from 'react-dom/client';
++import { HouseScreens, type HouseInitial } from '../HouseScreens';
++import type { CrateKind, HouseTab, Look } from '../types';
++import type { OddsTab } from '../OddsSheet';
++import { FREE_CRATES, COLLECTIONS, crateInfo } from '../catalog';
++import { FixtureAdapter, FIXTURES, FIXTURE_NAME, type FixtureId } from './fixtures';
++import '../../styles.css';
++import './preview.css';
++
++const q = new URLSearchParams(location.search);
++const look: Look = q.get('look') === 'ultra' ? 'ultra' : 'retro';
++// the game's attributes: App.tsx sets <html data-look> from the graphics choice (Retro: the futuristic 'ultra' look,
++// Ultra: the realistic 'hd' look) and data-car from the car (the Rossini GT, the starter)
++document.documentElement.dataset.look = look === 'ultra' ? 'hd' : 'ultra';
++document.documentElement.dataset.car = q.get('car') ?? 'rossini-gt';
++const fx = q.get('fx') as FixtureId | null;
++
++function initial(): HouseInitial {
++  const i: HouseInitial = {};
++  const tab = q.get('tab');
++  if (tab === 'crates' || tab === 'book' || tab === 'counter') i.tab = tab as HouseTab;
++  if (q.get('col')) i.collection = q.get('col')!;
++  const odds = q.get('odds');
++  if (odds && (FREE_CRATES as readonly string[]).includes(odds)) {
++    i.odds = { crate: odds as CrateKind, uid: q.has('uid') ? Number(q.get('uid')) : undefined, tab: (q.get('otab') as OddsTab | null) ?? undefined };
++  }
++  if (q.get('card')) i.card = q.get('card')!;
++  const open = q.get('open');
++  if (open) i.open = open === 'mara' ? 'mara' : Number(open);
++  if (q.has('step')) i.step = Number(q.get('step'));
++  const sc = q.get('scroll');
++  if (sc === 'mailbox' || sc === 'porch') i.scrollTo = sc;
++  return i;
++}
++
++function Preview({ id }: { id: FixtureId }) {
++  const adapter = useMemo(() => new FixtureAdapter(id), [id]);
++  const [open, setOpen] = useState(true);
++  const rm = q.get('rm');
++  return (
++    <div className="app" data-skin={look}>
++      <div className="pv-scene" aria-hidden="true" />
++      {open
++        ? <HouseScreens adapter={adapter} look={look} onClose={() => setOpen(false)} initial={initial()} reducedMotion={rm === '1' ? true : rm === '0' ? false : undefined} />
++        : <div className="pv-closed"><div><p>Closed. In the game, Done returns to the Lifestyle menu.</p>
++            <button type="button" className="btn primary" autoFocus onClick={() => setOpen(true)}>Open the house again</button></div></div>}
++    </div>
++  );
++}
++
++function Contents() {
++  const link = (p: Record<string, string>) => '?' + new URLSearchParams({ look, ...p }).toString();
++  const other = look === 'retro' ? 'ultra' : 'retro';
++  return (
++    <div className="app" data-skin={look}>
++      <div className="pv-scene" aria-hidden="true" />
++      <div className="pv-index">
++        <main>
++          <h1>The house: slice 3 screens</h1>
++          <p>The preview page (not the game): the crate area, an opening, the odds sheet, the card book and Mara's Counter, with fixture players. Look: {look === 'retro' ? 'Retro' : 'Ultra'} (<a href={`?look=${other}`}>switch to {other === 'retro' ? 'Retro' : 'Ultra'}</a>).</p>
++          {FIXTURES.map((f) => (
++            <section key={f}>
++              <h2>{FIXTURE_NAME[f]}</h2>
++              <ul>
++                <li><a href={link({ fx: f })}>Crates</a></li>
++                <li><a href={link({ fx: f, tab: 'book' })}>Card book</a></li>
++                <li><a href={link({ fx: f, tab: 'counter' })}>Mara's Counter</a></li>
++                {f === 'legendary' && <li><a href={link({ fx: f, open: '1' })}>Open the Legend Crate</a> · <a href={link({ fx: f, open: '1', rm: '1' })}>with reduced motion</a></li>}
++                {f === 'mid' && <li><a href={link({ fx: f, scroll: 'mailbox' })}>The mailbox</a> · <a href={link({ fx: f, odds: 'heat', uid: '9' })}>the Heat Crate's odds</a> · <a href={link({ fx: f, odds: 'weekly', uid: '8', otab: 'yours' })}>the Weekly Crate's odds for you</a></li>}
++                {f === 'new' && <li><a href={link({ fx: f, open: 'mara' })}>Open Mara's Box</a> · <a href={link({ fx: f, odds: 'road', uid: '1' })}>the Road Crate's odds</a></li>}
++              </ul>
++            </section>
++          ))}
++          <section>
++            <h2>Every crate's odds sheet (mid player)</h2>
++            <ul>{FREE_CRATES.map((k) => <li key={k}><a href={link({ fx: 'mid', odds: k })}>{crateInfo(k).name}</a></li>)}</ul>
++          </section>
++          <section>
++            <h2>The card book by collection (mid player)</h2>
++            <ul>{COLLECTIONS.map((c) => <li key={c.id}><a href={link({ fx: 'mid', tab: 'book', col: c.id })}>{c.name}</a></li>)}</ul>
++          </section>
++        </main>
++      </div>
++    </div>
++  );
++}
++
++createRoot(document.getElementById('root')!).render(
++  <StrictMode>{fx && (FIXTURES as readonly string[]).includes(fx) ? <Preview id={fx} /> : <Contents />}</StrictMode>,
++);
+diff --git a/top-speed-ultra/src/ui/house/preview/preview.css b/top-speed-ultra/src/ui/house/preview/preview.css
+new file mode 100644
+index 000000000..2ff0b672e
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/preview/preview.css
+@@ -0,0 +1,34 @@
++/* The preview page only (not the game): the game's self-hosted fonts (the iPhone app's copies; index.html loads the
++   same families from Google Fonts) and a night backdrop standing in for the 3D scene behind the game's menus. */
++@font-face { font-family: "Big Shoulders Display"; font-weight: 800; font-display: block; src: url("../../../../ios-app/fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2"); }
++@font-face { font-family: "Big Shoulders Display"; font-weight: 900; font-display: block; src: url("../../../../ios-app/fonts/big-shoulders-display-latin-900-normal.woff2") format("woff2"); }
++@font-face { font-family: "Chakra Petch"; font-weight: 400; font-display: block; src: url("../../../../ios-app/fonts/chakra-petch-latin-400-normal.woff2") format("woff2"); }
++@font-face { font-family: "Chakra Petch"; font-weight: 500; font-display: block; src: url("../../../../ios-app/fonts/chakra-petch-latin-500-normal.woff2") format("woff2"); }
++@font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: block; src: url("../../../../ios-app/fonts/chakra-petch-latin-600-normal.woff2") format("woff2"); }
++@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: block; src: url("../../../../ios-app/fonts/chakra-petch-latin-700-normal.woff2") format("woff2"); }
++@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: block; src: url("../../../../ios-app/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
++@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: block; src: url("../../../../ios-app/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); }
++@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: block; src: url("../../../../ios-app/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
++
++/* the night outside: sodium haze low down, a few far lights, the sky going violet to black */
++.pv-scene { position: absolute; inset: 0; background:
++  radial-gradient(3px 3px at 12% 71%, #ffb347, transparent), radial-gradient(2px 2px at 23% 74%, #ffd08a, transparent),
++  radial-gradient(3px 3px at 41% 69%, #ff9e3d, transparent), radial-gradient(2px 2px at 58% 73%, #ffe1a8, transparent),
++  radial-gradient(3px 3px at 77% 70%, #ffb347, transparent), radial-gradient(2px 2px at 91% 72%, #ff8f3a, transparent),
++  radial-gradient(70% 40% at 50% 100%, rgba(253, 145, 35, 0.35), transparent 70%),
++  radial-gradient(50% 30% at 15% 80%, rgba(255, 92, 140, 0.18), transparent 70%),
++  linear-gradient(180deg, #07040f 0%, #120a24 45%, #2a1430 72%, #3a1b22 100%); }
++:root[data-look="hd"] .pv-scene { filter: saturate(0.75) brightness(0.9); }
++
++/* the preview's contents page and the "closed" note */
++.pv-index { position: absolute; inset: 0; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 20px 40px; color: var(--ink); user-select: text; }
++.pv-index main { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
++.pv-index h1 { margin: 0; font: 800 40px/1 var(--f-display); text-transform: uppercase; letter-spacing: 0.02em; }
++.pv-index p { margin: 0; color: var(--dim); line-height: 1.5; }
++.pv-index section { display: grid; gap: 8px; padding: 14px 16px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); border-radius: 6px; }
++.pv-index h2 { margin: 0; font: 700 13px/1.2 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ice-text); }
++.pv-index ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
++.pv-index a { color: var(--ink); text-underline-offset: 3px; }
++.pv-index a:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
++.pv-closed { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; }
++.pv-closed div { display: grid; gap: 14px; justify-items: center; color: var(--dim); }
+diff --git a/top-speed-ultra/src/ui/house/vite.house.config.ts b/top-speed-ultra/src/ui/house/vite.house.config.ts
+new file mode 100644
+index 000000000..98a21d3ca
+--- /dev/null
++++ b/top-speed-ultra/src/ui/house/vite.house.config.ts
+@@ -0,0 +1,54 @@
++// The house's slice 3 screens, previewed with fixture data (preview/): a standalone page, NOT part of the game's
++// build (the game's vite.config.ts and App.tsx don't know it). From the game folder:
++//   npx vite --config src/ui/house/vite.house.config.ts              dev server (port 5759; the sports bar's is 5758)
++//   npx vite build --config src/ui/house/vite.house.config.ts        dist/house-ui/index.html, one file
++// It writes its own folder, so the game's build and the venues' builds don't empty it (or it them).
++import { defineConfig, Plugin } from 'vite';
++import react from '@vitejs/plugin-react';
++
++const here = decodeURIComponent(new URL('./preview', import.meta.url).pathname);
++const out = decodeURIComponent(new URL('../../../dist/house-ui/', import.meta.url).pathname);
++const game = decodeURIComponent(new URL('../../../', import.meta.url).pathname);
++
++/** the bundled script folded into the page (like src/onfoot/vite.sportsbar.config.ts), so it opens from disk */
++function singleFile(): Plugin {
++  return {
++    name: 'house-ui-single-file',
++    enforce: 'post',
++    generateBundle(_o, bundle) {
++      const html = Object.values(bundle).find((b) => b.type === 'asset' && b.fileName.endsWith('.html'));
++      if (!html || html.type !== 'asset') return;
++      let src = String(html.source);
++      for (const [name, chunk] of Object.entries(bundle)) {
++        if (chunk.type === 'chunk') {
++          const tag = new RegExp(`<script[^>]*src="[^"]*${chunk.fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*></script>`);
++          const code = chunk.code.replace(/<\/script/gi, '<\\/script');
++          src = src.replace(tag, () => `<script type="module">${code}</script>`);
++          delete bundle[name];
++        } else if (chunk.fileName.endsWith('.css')) {
++          const tag = new RegExp(`<link[^>]*href="[^"]*${chunk.fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`);
++          src = src.replace(tag, () => `<style>${String(chunk.source)}</style>`);
++          delete bundle[name];
++        }
++      }
++      html.source = src;
++    },
++  };
++}
++
++export default defineConfig({
++  root: here,
++  base: './',
++  plugins: [react(), singleFile()],
++  build: {
++    outDir: out,
++    emptyOutDir: true,
++    target: 'es2020',
++    chunkSizeWarningLimit: 4000,
++    assetsInlineLimit: 100000000,
++    cssCodeSplit: false,
++    modulePreload: false,
++    rollupOptions: { output: { inlineDynamicImports: true, manualChunks: undefined } },
++  },
++  server: { host: '127.0.0.1', port: 5759, fs: { allow: [game] } },
++});
+-- 
+2.43.0
+
