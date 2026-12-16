@@ -271,7 +271,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // whose roof scoop drew its inside through its mouth as a pale blue box when that went two-sided)
   if (!hyper) {
     const two = (m: THREE.Material) => { m.side = THREE.DoubleSide; return m; };
-    if (P.interior === 'gt') mats.dashTop = two(M.leather(q, 0x6a3418, { tile: 0.12, sheen: 0.45 }));
+    // (the GT's cognac a step lighter since the free cars' round 2, 0x6a3418 before: on Ultra from the seat it drew a muted
+    // pinkish brown that ran into the red bonnet beyond it, dash box (74, 53, 51) to (93, 63, 54))
+    if (P.interior === 'gt') mats.dashTop = two(M.leather(q, 0x8c4a24, { tile: 0.12, sheen: 0.45 }));
     else if (P.interior === 'brio') { mats.nappa = two(M.leather(q, 0x1f2b49, { tile: 0.12, sheen: 0.4 })); mats.dashTop = mats.nappa; mats.doorLow = mats.nappa; }
     else if (P.interior === 'vela') { mats.dashTop = mats.nappa; mats.nappa = two(M.leather(q, 0xb3aa98, { tile: 0.12, sheen: 0.4 })); mats.doorLow = mats.nappa; }
   }
