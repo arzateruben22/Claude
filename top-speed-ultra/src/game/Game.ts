@@ -4403,6 +4403,7 @@ export class Game {
     // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
     if (this.city) {
       if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
+      const vs = this.venueState; setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
     } else void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
     return true;
   }
@@ -4476,6 +4477,58 @@ export class Game {
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
   /** Keep rendering the drive during the step down to the lot. */
+  // (owner, 2026-12-15, from an iPhone: getting out "took forever and was glitchy") the walking scene used to be built
+  // at Get out, several seconds of work behind the head turn (measured: 7.4 s at Diamond Boulevard, frames up to 1.6 s
+  // apart, on the suite's software renderer). It's now built as soon as you park, hidden and drawing nothing (the page
+  // waits at CabinStep.canDrawLot), so Get out plays the step itself. Driving off drops it.
+  private staged: { vs: NonNullable<Game['venueState']>; cross: CabinStep; host: HTMLDivElement; mounted: Promise<Mounted> } | null = null;
+  private makeCross(vs: NonNullable<Game['venueState']>): CabinStep {
+    const app = this.host.parentElement, current = () => this.venueState === vs;
+    const cross: CabinStep = new CabinStep(this.camera, this.car.root, REDUCED_MOTION, () => {
+      if (!current()) return;
+      if (app) app.style.display = 'none';
+      this.foot?.present();
+    }, () => {
+      if (!current() || this.crossing !== cross) return;
+      this.leaveFoot(true);
+      this.hold(false);
+      // Draw before the browser can present the newly exposed canvas.
+      this.frames++;
+      this.updateCamera(1/60);
+      this.draw(performance.now(), 1/60);
+    }, () => { if (current()) this.hold(true); });
+    return cross;
+  }
+  private footHostFor() { const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); return host; }
+  private mountFor(vs: NonNullable<Game['venueState']>, host: HTMLElement, cross: CabinStep | undefined) {
+    const vid = vs.vr.venue.id;
+    return mountVenue(vid, host, {
+      crossing: cross,
+      onContextRestored: (rebuild) => this.onContextRestored(rebuild),
+      car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
+      reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
+      lotArrival: this.city?.lotArrival(vid, this.phys),
+      weather: this.env.currentWeather(),
+    });
+  }
+  /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
+  private stageVenue(vs: NonNullable<Game['venueState']>) {
+    if (!this.city || this.staged || this.footHost || this.venueState !== vs || vs.phase !== 'parked') return;
+    if (!this.settings.owner && !this.progress.canEnter(vs.vr.venue.id)) return;
+    const cross = this.makeCross(vs); cross.held = true;
+    const host = this.footHostFor(); host.hidden = true;
+    const mounted = this.mountFor(vs, host, cross);
+    const st = { vs, cross, host, mounted };
+    this.staged = st;
+    mounted.then((m) => { void m.ready.catch(() => {}); }, () => { if (this.staged === st) this.dropStaged(); });
+  }
+  private dropStaged() {
+    const st = this.staged; if (!st) return;
+    this.staged = null;
+    st.cross.cancel();
+    void st.mounted.then((m) => { try { m.dispose(); } catch { /* already gone */ } }, () => {});
+    st.host.remove();
+  }
   async getOut(): Promise<boolean> {
     const vs = this.venueState;
     if (!vs || vs.phase !== 'parked' || this.paused) return false;
@@ -4492,19 +4545,10 @@ export class Game {
     this.audio.thump(3);                                          // the door
     const app = this.host.parentElement;
     const current = () => this.venueState === vs;
-    const cross: CabinStep | undefined = this.city ? new CabinStep(this.camera, this.car.root, REDUCED_MOTION, () => {
-      if (!current()) return;
-      if (app) app.style.display = 'none';
-      this.foot?.present();
-    }, () => {
-      if (!current() || this.crossing !== cross) return;
-      this.leaveFoot(true);
-      this.hold(false);
-      // Draw before the browser can present the newly exposed canvas.
-      this.frames++;
-      this.updateCamera(1/60);
-      this.draw(performance.now(), 1/60);
-    }, () => { if (current()) this.hold(true); }) : undefined;
+    // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
+    const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
+    const cross: CabinStep | undefined = st?.cross ?? (this.city ? this.makeCross(vs) : undefined);
+    if (cross) { cross.rebase(this.camera, this.car.root); cross.held = false; }
     this.crossing = cross ?? null;
     if (!cross) {
       await fade(true);
@@ -4514,17 +4558,11 @@ export class Game {
     } else {
       this.input.detach(); this.input.clear(); this.input.takeActions();
     }
-    const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); this.footHost = host;
+    const host = st?.host ?? this.footHostFor();
+    this.footHost = host;
     this.ev.foot?.(true);
     try {
-      const mounted = await mountVenue(vs.vr.venue.id, host, {
-        crossing: cross,
-        onContextRestored: (rebuild) => this.onContextRestored(rebuild),
-        car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
-        reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
-        lotArrival: this.city?.lotArrival(vid, this.phys),
-        weather: this.env.currentWeather(),
-      });
+      const mounted = await (st?.mounted ?? this.mountFor(vs, host, cross));
       if (!current()) {
         mounted.dispose(); void mounted.ready.catch(() => {}); return false;
       }
@@ -4561,7 +4599,7 @@ export class Game {
     this.resize(!this.city);
   }
   // a quit or a new drive while parked or on foot: no fade, nothing to drive back to
-  private leaveVenue() { if (!this.venueState) return; const foot = !!this.footHost || !!this.crossing || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } }
+  private leaveVenue() { this.dropStaged(); if (!this.venueState) return; const foot = !!this.footHost || !!this.crossing || this.venueState.phase === 'foot'; this.venueState = null; if (foot) { this.leaveFoot(); this.hold(false); } }
   // The venue passport while you walk (progress.ts): once a second the venue page's `passport()` hook says where you are, whether you
   // sit, order or talk and whether it is paused; the game turns that into stamps, active time, Road Points and (at Vega &
   // Vinnie's, for members) marketer cash. Standing still for 30 s counts as idle; sitting or talking counts for up to 10 min.
@@ -4622,6 +4660,7 @@ export class Game {
     const vs = this.venueState;
     if (!vs || (vs.phase !== 'foot' && vs.phase !== 'parked')) return false;
     const fromFoot = vs.phase === 'foot';
+    if (!fromFoot) this.dropStaged();
     vs.phase = 'returning'; this.navNow();
     if (this.city) {
       // Resume the exact view that was parked, including a free-look or exterior camera.

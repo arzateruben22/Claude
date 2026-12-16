@@ -6,6 +6,8 @@
 // Nothing can be done through a wall: every action needs a clear line from you to what it acts on, tested in 2D
 // against the walls, fences, gates, glass, doors, trucks, tanks and buildings (the colliders), as well as being in
 // range. The test hooks can stretch the ranges (`reach`) to show that the line test, not only the distance, holds.
+import { ChatBox, Replies, maskLine, CHAT_MAX } from '../venues/sportsbar/chat';
+import { TYPED } from './talk';
 import * as THREE from 'three';
 import type { Player } from './player';
 import type { Venue, Seat, CounterSpot } from './venue';
@@ -67,6 +69,7 @@ export class Doings {
     c.hud.onOrderPick = (id) => this.pick(id);
     c.hud.onOrderClose = () => this.closeSheet();
     c.hud.onReply = (i) => this.reply(i);
+    c.hud.onType = () => this.openType();
     c.player.onArrive = (g) => {
       if (g.join !== undefined) this.arriveJoin(g.join);
       else if (g.counter) { const cs = this.c.venue.counters.find((k) => k.id === g.counter); if (cs && this.inRange(cs)) this.startOrder(cs); }
@@ -252,6 +255,32 @@ export class Doings {
     const ok = this.c.crowd().reply(g, i);
     if (ok) this.log.push(`reply ${i}`);
     return ok;
+  }
+  /** the "Type your own" chip: the one-line box (venues/sportsbar/chat.ts ChatBox); movement is off while it's up */
+  private chat: ChatBox | null = null;
+  private typedReplies = new Replies(TYPED);
+  lastTyped: { text: string; masked: number; answer: string; shown: boolean } | null = null;
+  openType(): boolean {
+    const g = this.joined; if (!g?.talk || g.talk.stage !== 'reply') return false;
+    if (!this.chat) {
+      this.chat = new ChatBox();
+      this.chat.onSend = (raw) => this.sayTyped(raw);
+      this.chat.onClose = () => { this.c.inputEnabled(true); this.c.hud.typing(false); };
+    }
+    this.c.inputEnabled(false); this.c.hud.typing(true);
+    this.chat.show(g.talk.by.name);
+    this.log.push('type');
+    return true;
+  }
+  /** a typed line: masked, said as yours, and answered */
+  sayTyped(raw: string): boolean {
+    const g = this.joined, text = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+    if (!g || !text) return false;
+    const m = maskLine(text), a = this.typedReplies.pick(m.text).line;
+    const shown = this.c.crowd().replyTyped(g, m.text, a);
+    this.lastTyped = { text: m.text, masked: m.masked, answer: a, shown };
+    if (shown) this.log.push('typed');
+    return shown;
   }
   leave(): boolean {
     const g = this.joined ?? this.pending; if (!g) return false;

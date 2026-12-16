@@ -14,14 +14,17 @@ export class CabinStep {
   ready = false;
   presented = false;
   returning = false;
+  /** built ahead while parked (owner, 2026-12-15: getting out "took forever and was glitchy"): the walking page builds
+   *  its scene behind the parked car and waits at canDrawLot; the game's keys still work until Get out clears this */
+  held = false;
   private seconds = 0;
   private readonly seat = new Vector3();
   private readonly seatLook = new Quaternion();
   private readonly low = new Vector3();
   private readonly look = new Quaternion();
   private readonly roll = new Euler(0, 0, 0, 'YXZ');
-  private readonly seatFov: number;
-  private readonly yaw: number;
+  private seatFov = 0;
+  private yaw = 0;
   private readonly duration: number;
   private done!: () => void;
   readonly entered = new Promise<void>(resolve => { this.done = resolve; });
@@ -31,12 +34,16 @@ export class CabinStep {
   constructor(eye: PerspectiveCamera, car: Object3D, reduced: boolean,
     readonly show: () => void, readonly resume: () => void,
     private readonly retire: () => void) {
+    this.rebase(eye, car);
+    this.duration = reduced ? 0.25 : 1.42;
+  }
+  /** the seat as it is now (a step built ahead while parked takes the view at Get out, free look included) */
+  rebase(eye: PerspectiveCamera, car: Object3D) {
     this.seat.copy(eye.position);
     this.seatLook.copy(eye.quaternion);
     this.seatFov = eye.fov;
     this.yaw = car.rotation.y + 1.17;
     this.low.set(-1.55, 1.21, 0.75).applyQuaternion(car.quaternion).add(car.position);
-    this.duration = reduced ? 0.25 : 1.42;
   }
 
   get active() { return this.returning || this.progress < 1; }

@@ -69,14 +69,13 @@ const frames = async (page, n = 2) => { const f0 = await page.evaluate(() => win
 async function shot(page, name) { name = nm(name); await frames(page, 2); await page.screenshot({ path: path.join(OUT, name), timeout: 900000 }); return name; }
 const H = (page, js) => page.evaluate(js);
 
-/** the chip and the credit are on screen and readable */
+/** (owner, 2026-12-15) the crowd chip and the map credit are off the screen; the pause sheet keeps the credit in full and
+ *  says the crowd is simulated */
 async function hudVisible(page) {
-  const h = await H(page, 'window.__onfoot.hud()'), vp = page.viewportSize();
-  const inView = (r) => r && r.visible && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 1 && r.y + r.h <= vp.height + 1;
-  expect(inView(h.crowd) && /Simulated crowd/.test(h.crowd.text), `crowd chip not visible: ${JSON.stringify(h.crowd)}`);
-  expect(inView(h.credit) && /OpenStreetMap/.test(h.credit.text) && /Overture/.test(h.credit.text), `credit not visible: ${JSON.stringify(h.credit)}`);
-  // the chip and the credit don't overlap the action button
-  if (h.act?.visible) { const a = h.act, c = h.credit; expect(!(c.x < a.x + a.w && c.x + c.w > a.x && c.y < a.y + a.h && c.y + c.h > a.y), 'the credit overlaps the action button'); }
+  const h = await H(page, 'window.__onfoot.hud()');
+  expect(!h.crowd?.visible && !h.credit?.visible, `crowd chip or credit still on screen: ${JSON.stringify({ crowd: h.crowd, credit: h.credit })}`);
+  const about = await H(page, `document.getElementById('about').textContent`);
+  expect(/OpenStreetMap/.test(about) && /Overture/.test(about) && /simulated/i.test(about), 'the pause sheet lost the credit or the simulated note');
   return h;
 }
 
@@ -539,8 +538,19 @@ if (want('actions')) {
     await H(page, "window.__onfoot.view('third')");
     const n2 = await shot(page, S + 'joined-third.png'); summary.actJoinedThird = await H(page, 'window.__onfoot.stats()');
     await H(page, "window.__onfoot.view('first')");
-    await page.click('#reply1');
+    // (owner, 2026-12-15: "add the text box to chat") the second reply is typed: the chip opens the box, Enter sends
+    await page.click('#replyType');
+    await page.waitForSelector('#chatBox.on');
+    const typing = await page.evaluate(() => ({ focus: document.activeElement?.id, chips: getComputedStyle(document.getElementById('chips')).display }));
+    expect(typing.focus === 'chatInput' && typing.chips === 'none', `the box: ${JSON.stringify(typing)}`);
+    await page.keyboard.type('Love the string lights, nice place');
+    await page.keyboard.press('Enter');
+    const typed = await until(page, "o.talk()?.log?.some((l) => l.who === 'You' && /string lights/.test(l.text))", 10);
+    expect(!(await page.evaluate(() => document.getElementById('chatBox').classList.contains('on'))), 'the box closed after sending');
     const w3 = await until(page, "o.talk()?.stage === 'done'", 20), t3 = w3.talk, st3 = w3.st;
+    const ans = t3.log[t3.log.findIndex((l) => l.who === 'You' && /string lights/.test(l.text)) + 1];
+    expect(ans && ans.who !== 'You' && /thanks|kind|vibes|not so bad/i.test(ans.text), `the answer to the typed line: ${JSON.stringify(t3.log)}`);
+    void typed;
     expect(t3.stage === 'done' && t3.n === 2 && /Drive safe/.test(t3.log[t3.log.length - 1].text) && !st3.replies && st3.actions[0] === 'Leave', `wrap-up: ${JSON.stringify(t3)}`);
     const l = await H(page, "(() => { const o = window.__onfoot; const a = o.press('Leave'); o.sim(5, false, true); return { a, st: o.state(), g: o.groups()[0], pos: o.pos() }; })()");
     const home = l.g.members.map((m) => Math.hypot(m.x - j.g.x, m.z - j.g.z));

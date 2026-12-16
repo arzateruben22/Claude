@@ -117,6 +117,26 @@
     #hint { bottom: calc(96px + var(--safe-b)); }
     #toast { top: calc(88px + var(--safe-t)); }
   }
+  /* (owner, 2026-12-15, from an iPhone: "Take off the simulated crowd text, the text at the bottom") the crowd chip and the
+     map credit leave the screen; both stay in the pause sheet (the clock note says the crowd is simulated, and the map
+     credit, ODbL's attribution, is printed there in full) */
+  #crowd, #credit { display: none !important; }
+  /* the chat box for a typed reply (venues/sportsbar/chat.ts ChatBox): on the visual viewport's bottom, above a phone's keyboard */
+  #replyType { border-style: dashed !important; }
+  #hud.typing #chips, #hud.typing #stick, #hud.typing #act, #hud.typing #act2 { display: none !important; }
+  #chatBox { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 5; display: none; padding: 6px calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l)); }
+  #chatBox.on { display: block; }
+  #chatBox .cbw { max-width: 560px; margin: 0 auto; padding: 8px 8px 8px 10px; border-radius: 22px; border: 1px solid rgba(243, 230, 196, 0.35); background: rgba(18, 51, 58, 0.95); color: #fff; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  #chatBox .cbm { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px 6px; font-size: 12px; color: rgba(255, 255, 255, 0.78); }
+  #chatBox .cbm b { color: #ffd9a6; font-weight: 700; letter-spacing: 0.04em; }
+  #chatBox .cbr { display: flex; align-items: center; gap: 8px; }
+  #chatInput { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.07); color: #fff; font: 500 16px var(--sans); }
+  #chatInput::placeholder { color: rgba(255, 255, 255, 0.62); }
+  #chatInput:focus-visible { outline: 2px solid #ffd9a6; outline-offset: 1px; }
+  #chatSend { min-width: 64px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #F3E6C4; color: #12333A; font: 800 15px var(--sans); }
+  #chatBox .x { width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  #chatBox .x svg { width: 22px; height: 22px; }
+  #chatBox button:focus-visible { outline: 2px solid #ffd9a6; outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -137,11 +157,16 @@
   <button id="act" aria-label="Action"></button>
   <div id="hint" class="panel" role="note">Drag left to walk · drag right to look · tap to go</div>
   <div id="caption" class="panel" role="status" aria-live="polite"></div>
-  <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button></div>
+  <div id="chips" role="group" aria-label="Your reply"><button id="reply0" data-r="0"></button><button id="reply1" data-r="1"></button><button id="replyType" data-type aria-label="Type your own reply"><small>Chat</small>Type your own</button></div>
   <div id="status2" class="panel" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="status2Text"></span></div>
   <div id="toast" class="panel" role="status" aria-live="polite"></div>
   <div id="credit">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar. Diamond Boulevard and everyone in it are fictional.</div>
 </div>
+<div id="chatBox" role="dialog" aria-label="Say something">
+  <div class="cbw">
+    <div class="cbm"><span><b>Say something</b> <span id="chatTo"></span></span><span id="chatCount" aria-hidden="true">0/80</span></div>
+    <div class="cbr"><button class="x" data-close aria-label="Cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="chatInput" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" placeholder="Type a line (80 max)" aria-label="Your line, 80 characters at most"><button id="chatSend">Send</button></div>
+  </div></div>
 <div id="about" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <div class="panel">
     <h2 id="aboutTitle">Simulated crowd</h2>

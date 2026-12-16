@@ -968,9 +968,13 @@ async function main() {
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
+  let precompiled = false;
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
+    // built ahead while the car is parked (game/CabinStep.ts held): compile the scene's shaders now, once, so the first
+    // walking frame at the step doesn't stall on them (programs only: no textures or targets are allocated early)
+    if (embed?.crossing?.held && !precompiled) { precompiled = true; try { renderer.compile(scene, camera); } catch { /* the first draw compiles them */ } }
     if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
     if (frozen) { lastT = now; return; }
     if (firstReflection) { firstReflection = false; barLook.bake(cubeAt, night); }

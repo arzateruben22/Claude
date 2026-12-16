@@ -26,6 +26,8 @@ export class Hud {
   escapePause: () => boolean = () => false;
   /** P1b: a reply chip, an item on the order sheet, the sheet closed without ordering */
   onReply: (i: 0 | 1) => void = () => {};
+  /** the "Type your own" chip */
+  onType: () => void = () => {};
   onOrderPick: (id: ItemId) => void = () => {};
   onOrderClose: () => void = () => {};
   paused = false;
@@ -64,13 +66,14 @@ export class Hud {
     order.querySelector('[data-close]')!.addEventListener('click', () => this.onOrderClose());
     order.addEventListener('click', (e) => { if (e.target === order) this.onOrderClose(); });
     // reply chips (1 and 2 on a keyboard)
-    this.chipsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.r) this.onReply(Number(b.dataset.r) as 0 | 1); });
+    this.chipsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.r) this.onReply(Number(b.dataset.r) as 0 | 1); else if (b?.dataset.type !== undefined) this.onType(); });
     addEventListener('keydown', (e) => {
       if (this.orderOpen) {
         if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.onOrderClose(); return; }
         const k = Number(e.key); if (k >= 1 && k <= this.orderItems.length) { e.preventDefault(); this.onOrderPick(this.orderItems[k - 1]); }
         return;
       }
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;   // typing in the chat box
       if (this.chipsEl.classList.contains('on') && !this.paused && (e.key === '1' || e.key === '2')) { e.preventDefault(); this.onReply(e.key === '1' ? 0 : 1); }
     }, true);
   }
@@ -119,6 +122,8 @@ export class Hud {
     if (!r) return;
     r.forEach((t, i) => { const b = $<HTMLButtonElement>('reply' + i); b.innerHTML = ''; const k = document.createElement('small'); k.textContent = coarseHint() ? 'Reply' : `Reply · ${i + 1}`; b.append(k, document.createTextNode(t)); b.setAttribute('aria-label', 'Reply: ' + t); });
   }
+  /** the chat box is up: the chips step aside */
+  typing(on: boolean) { this.root.classList.toggle('typing', on); }
   get repliesShown() { return this.chipsEl.classList.contains('on'); }
   openOrder(c: Counter, staff: string) {
     this.orderOpen = true; this.orderItems = c.items.map((i) => i.id);

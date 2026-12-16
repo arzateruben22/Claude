@@ -776,9 +776,13 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const unregister = registerRestore?.(restore);
   if (!embed) canvas.addEventListener('webglcontextrestored', restore);
   let frozen = false;
+  let precompiled = false;
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
+    // built ahead while the car is parked (game/CabinStep.ts held): compile the scene's shaders now, once, so the first
+    // walking frame at the step doesn't stall on them (programs only: no textures or targets are allocated early)
+    if (embed?.crossing?.held && !precompiled) { precompiled = true; try { renderer.compile(scene, camera); } catch { /* the first draw compiles them */ } }
     if (embed?.crossing && !embed.crossing.canDrawLot()) { lastT = now; return; }
     if (frozen || renderer.getContext().isContextLost()) { lastT = now; return; }
     if (resources !== renderer.properties) { restore(); lastT = now; }

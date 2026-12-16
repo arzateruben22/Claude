@@ -152,7 +152,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
       host.hidden = host.inert = true;
       // The walking input also listens on window. A held accelerator or
       // camera key must not move the new player while the lot is staging.
-      const gate = (event: Event) => { if (e.crossing?.active) event.stopImmediatePropagation(); };
+      const gate = (event: Event) => { if (e.crossing?.active && !e.crossing.held) event.stopImmediatePropagation(); };
       for (const name of ['keydown','keyup','pointerdown','touchstart']) {
         window.addEventListener(name, gate, true);
         e.onDispose(() => window.removeEventListener(name, gate, true));
@@ -181,8 +181,9 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   w.__onfootError = undefined;
   // (the page's own boot keeps its old behaviour: ready is main() itself)
   const ready = !o.html ? run(e) : run(e).then(() => new Promise<void>((res, rej) => {
-    const t0 = performance.now();
+    let t0 = performance.now();
     const poll = () => {
+      if (e.crossing?.held) t0 = performance.now();     // built ahead while parked: the clock starts at Get out
       if (e.dead) { rej(new Error('disposed while loading')); return; }
       if (w.__onfoot?.ready) { res(); return; }
       if (w.__onfootError) { rej(new Error(w.__onfootError)); return; }

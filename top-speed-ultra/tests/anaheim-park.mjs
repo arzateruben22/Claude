@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 
 const out = process.env.PARK_OUT || 'tests/out/r6/park';
 const wide = process.argv.includes('--wide');
+const staged = process.argv.includes('--staged');
 mkdirSync(out, { recursive: true });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
@@ -83,6 +84,9 @@ async function visit(id, link, s, lane) {
   }, { link, s, lane });
   await page.tap('.venue-prompt');
   await page.waitForSelector('.venue-park .getout');
+  // (2026-12-15) the walk is built ahead while parked (Game.stageVenue): --staged waits on the parked screen as a
+  // player does, so Get out takes the built-ahead path; without it Get out comes at once and builds at the door
+  if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => page.waitForTimeout(3000));
   const parked = await page.evaluate(async () => {
     const g = window.__game, t = window.parkCheck, n = g.frames;
     while (g.frames === n) await new Promise(requestAnimationFrame);

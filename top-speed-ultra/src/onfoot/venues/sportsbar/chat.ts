@@ -59,11 +59,14 @@ const GUARD_LINES: Record<Bucket, string[]> = {
   goodbye: ['Get home safe.', 'Night. Take care.'],
   fallback: ['Mm-hm.', 'Keep it friendly in there.', 'All good.'],
 };
+export type ReplyLines = Record<Bucket, string[]>;
 export class Replies {
   private k: Record<string, number> = {};
+  /** the venue's own lines (the bar's by default; Diamond Boulevard passes its own, lot57/talk.ts TYPED) */
+  constructor(private lines: ReplyLines = LINES) {}
   /** a reply for a line, by its bucket, taking the bucket's lines in turn (no repeat until each has been used) */
   pick(text: string, guard = false) {
-    const b = bucketOf(text), list = (guard ? GUARD_LINES : LINES)[b], key = (guard ? 'g:' : '') + b;
+    const b = bucketOf(text), list = (guard ? GUARD_LINES : this.lines)[b], key = (guard ? 'g:' : '') + b;
     const i = (this.k[key] ?? 0) % list.length; this.k[key] = i + 1;
     return { bucket: b, line: list[i] };
   }

@@ -99,6 +99,8 @@ export interface Talk {
   caption: { who: string; text: string } | null;
   replies: [string, string] | null;
   log: { who: string; text: string }[];
+  /** the answer to a line you typed (replyTyped), said in place of the exchange's own */
+  typed?: string | null;
 }
 
 const DEG = Math.PI / 180;
@@ -677,6 +679,15 @@ export class Crowd {
     for (const m of g.members) this.lookYou(m);
     return true;
   }
+  /** your own typed line, in place of a reply chip: they answer it (the answer from the chat box's keyword buckets) */
+  replyTyped(g: Group, text: string, answer: string) {
+    const t = g.talk; if (!t || t.stage !== 'reply' || !t.ex) return false;
+    t.choice = 0; t.typed = answer; t.stage = 'you'; t.t = readS(text) * 0.8;
+    this.say(g, null, text, t.t);
+    t.replies = null; this.onReplies(null);
+    for (const m of g.members) this.lookYou(m);
+    return true;
+  }
   /** you step out: the circle closes up again; mid-conversation, someone says goodbye */
   leave(g: Group) {
     const t = g.talk, bye = !!t && t.stage !== 'done';
@@ -715,7 +726,7 @@ export class Crowd {
       }
       case 'reply': quietAll(); for (const m of g.members) this.lookYou(m); t.t = 1e9; break;   // waiting for you
       case 'you': {
-        const a = t.ex!.answers[t.choice], s = readS(a);
+        const a = t.typed ?? t.ex!.answers[t.choice], s = readS(a); t.typed = null;
         this.say(g, t.by, a, s); t.stage = 'answer'; t.t = s + 0.4; t.n++;
         // a laugh at the answer, now and then
         if ((t.seed + t.n) % 3 === 0) for (const m of g.members) m.laughT = 0.1 + this.r() * 0.3;
