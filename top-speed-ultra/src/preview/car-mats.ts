@@ -313,7 +313,7 @@ float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * 
 // (the guide is a Retro frame: at the full 0.7 its band's p90 fell to 185, under the start's 198), and its faces that
 // look straight up (the crests, the deck's top: what a silver mirrors the sky on) 1.22x as bright, one hard step, as a
 // cel shader draws a sheen. Without it the shader is exactly as before.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -341,7 +341,8 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
       ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyBand: { value: new THREE.Vector2(o.retroCandy![4], o.retroCandy![6]) },
         uRetroCandyTint: { value: candyTint(hex).multiply(new THREE.Vector3(1, o.retroCandy![5], o.retroCandy![5])) },
-        uRetroCandyTail: { value: new THREE.Vector2(o.retroCandy![7] ?? 0, o.retroCandy![8] ?? 0) } } : {}) };
+        uRetroCandyTail: { value: new THREE.Vector2(o.retroCandy![7] ?? 0, o.retroCandy![8] ?? 0) },
+        uRetroCandyForm: { value: new THREE.Vector4(...(o.retroForm ?? [o.retroCandy![0], o.retroCandy![1], 2, 1])) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
     patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : ''), (sh) => {
@@ -351,7 +352,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;' + (FL && !RC ? '\nvEyeO = ( cameraPosition - modelMatrix[3].xyz ) * mat3( modelMatrix );' : ''));
       if (FL && !RC) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEyeO;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? '#define RETRO_SPEC_SEP\nuniform vec4 uRetroCandy;\nuniform vec2 uRetroCandyBand;\nuniform vec3 uRetroCandyTint;\nuniform vec2 uRetroCandyTail;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (FL && !RC ? 'uniform vec4 uFlopRetro;\nuniform vec4 uFlopRetro2;\nvarying vec3 vEyeO;\nfloat flopOut() { return 1.0 - step( abs( vEyeO.x ), 0.8 ) * step( -1.0, vEyeO.z ) * step( vEyeO.z, 0.7 ) * step( vEyeO.y, 1.4 ); }\n' : '') + (FT ? 'uniform float uFlopTint;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? '#define RETRO_SPEC_SEP\nuniform vec4 uRetroCandy;\nuniform vec2 uRetroCandyBand;\nuniform vec3 uRetroCandyTint;\nuniform vec2 uRetroCandyTail;\nuniform vec4 uRetroCandyForm;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (FL && !RC ? 'uniform vec4 uFlopRetro;\nuniform vec4 uFlopRetro2;\nvarying vec3 vEyeO;\nfloat flopOut() { return 1.0 - step( abs( vEyeO.x ), 0.8 ) * step( -1.0, vEyeO.z ) * step( vEyeO.z, 0.7 ) * step( vEyeO.y, 1.4 ); }\n' : '') + (FT ? 'uniform float uFlopTint;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
           diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}${HD ? `
           float hoodW = hoodK();
@@ -419,6 +420,12 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       // from 0.45 to 0.75 of the normal) now take uRetroCandyTail.x of their light, not the band's, and at night
       // uRetroCandyTail.y in place of the body's night gain (the chevrons' own red on the panel round them): the owner's
       // red tail again, by day (152,3,21) and at night a step over the lit haunches. The rest of the car keeps its bands)
+      // (cars round 2, the audit's target for the bonnet from the hood camera, a luminance spread over 20 where round 1 left
+      // 6 (33/36/39): near the eye (3.5 m, easing out by 5.5 m: the hood camera's and the seat's bonnet, not the chase
+      // camera's car) the bands run from uRetroCandyForm.x (deep) to .y (light) in place of the body's, and the crest, the
+      // faces within acos(.z) of straight up, takes .w more: the bonnet reads as a crowned dome over its bands (27/38/48).
+      // The candy's own hue throughout, the glint laid on after it as before (no pink); without o.retroForm the near
+      // bands are the body's)
       if (RC) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#ifndef STANDARD
           {
             float rcA = uCandy * ( 1.0 - ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
@@ -427,7 +434,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             rcS = floor( rcS * uRetroCandyBand.x + 0.5 ) / uRetroCandyBand.x;
             float rcT = uRetroCandyTail.x > 0.0 ? smoothstep( 0.45, 0.75, normalize( vON ).z ) : 0.0;
             float rcN = 1.0 + mix( uRetroCandyBand.y, uRetroCandyTail.y, rcT ) * saturate( uRetroFloor.b * 4.0 );
-            vec3 rcC = outgoingLight.r * uRetroCandyTint * mix( mix( uRetroCandy.y, uRetroCandy.x, rcS ), uRetroCandyTail.x, rcT ) * rcN;
+            float rcNear = 1.0 - smoothstep( 3.5, 5.5, length( vViewPosition ) );
+            float rcK = mix( mix( uRetroCandy.y, uRetroCandy.x, rcS ), mix( uRetroCandyForm.y, uRetroCandyForm.x, rcS ) * mix( 1.0, uRetroCandyForm.w, step( uRetroCandyForm.z, normalize( vON ).y ) ), rcNear );
+            vec3 rcC = outgoingLight.r * uRetroCandyTint * mix( rcK, uRetroCandyTail.x, rcT ) * rcN;
             outgoingLight = mix( outgoingLight, rcC, rcA ) + reflectedLight.directSpecular;
           }
           #endif

@@ -75,7 +75,7 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // (the cars pass, 2026-12-16: the candy on Retro Low, car-mats paint o.retroCandy: the factory paint's only, the Rovente's
   // Scarlatta Crimson in its factory finish; a red the player picks, or a store finish, keeps the candy it had, so the store's
   // paints look as sold)
-  const candy = cd > 0 ? { candy: cd, ...(paint === P.paint && !finish && PF?.retroCandy ? { retroCandy: PF.retroCandy } : {}) } : {};
+  const candy = cd > 0 ? { candy: cd, ...(paint === P.paint && !finish && PF?.retroCandy ? { retroCandy: PF.retroCandy, ...(PF.retroForm ? { retroForm: PF.retroForm } : {}) } : {}) } : {};
   // (the car graphics pass: the factory paint's flop, the OC Hypercar's Glacier Silver only; the store's paints are as sold)
   // (the cars pass, 2026-12-16: and the Rovente's Scarlatta Crimson, with its clear coat's sky tinted by the candy's hue at a
   // grazing angle, PF.flopTint; still the factory paint only)
