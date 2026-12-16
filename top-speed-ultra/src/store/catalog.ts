@@ -13,7 +13,7 @@ import { APP_ITEMS } from './catalog-app';
 import { IOS_APP } from '../platform';
 
 // The one founder window (src/store/founder.json): the Founder Pack and the OC Hypercar Founder Edition are sold until
-// the last second of December 31, 2026, Pacific time. catalog.json's founder items name it ("FOUNDER_UNTIL"); the
+// the last second of March 31, 2027, Pacific time (moved from December 31, 2026, owner 2026-12-15). catalog.json's founder items name it ("FOUNDER_UNTIL"); the
 // server's copy and the checker read the same file.
 export const FOUNDER_UNTIL: string = founderJson.FOUNDER_UNTIL;
 
@@ -33,6 +33,9 @@ export interface Sku {
   serial?: boolean;                // the server numbers each sale (migration 0002); the device never does
   custom_amount?: { minimum_cents: number; preset_cents: number; maximum_cents: number };
   grants: string[];
+  // granted too when the purchase is made by FOUNDER_UNTIL, never after (owner, 2026-12-15, option A: the Founders
+  // Package stays on sale; its badge, frame and roll are the founder extras)
+  founder_grants?: string[];
   description: string;
   available: boolean;
   // shown in the store? Absent means yes. false: kept in the catalog (what it granted still works for anyone who owns
@@ -96,6 +99,13 @@ const ENTS = new Map(COSMETICS.entitlements.map((e) => [e.id, e]));
 const SKUS = new Map(CATALOG.map((s) => [s.sku, s]));
 
 export const skuById = (id: string) => SKUS.get(id) ?? null;
+/** what a purchase of `s` made at `at` (ISO time or ms) grants: its grants, and its founder extras inside the window */
+export const grantsAt = (s: Pick<Sku, 'grants' | 'founder_grants'>, at: string | number) => {
+  const t = typeof at === 'number' ? at : Date.parse(at);
+  return s.founder_grants && !(t > Date.parse(FOUNDER_UNTIL)) ? [...s.grants, ...s.founder_grants] : s.grants.slice();
+};
+/** inside the founder window right now? (the store's words for the extras) */
+export const founderOpen = (now = Date.now()) => now <= Date.parse(FOUNDER_UNTIL);
 export const entById = (id: string) => ENTS.get(id) ?? null;
 export const FOUNDER_SKU = 'founder-pack-2026';
 export const HYPERCAR_SKU = 'hypercar-founder';

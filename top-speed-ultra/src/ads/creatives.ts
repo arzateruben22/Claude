@@ -5,8 +5,7 @@
 // Points (progress.ts), the Founders Package is in the store, Remove ads is the app's product.
 import type { Creative } from './provider';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
-import lumevinaBoard from './boards/lumevina.jpg';
-import steveBoard from './boards/steveeeyyy.jpg';
+import { LUMEVINA as lumevinaBoard, STEVEEEYYY as steveBoard } from './boards/images';
 
 const DISPLAY = "'Big Shoulders Display', 'Saira Semi Condensed', system-ui, sans-serif";
 const BODY = "'Chakra Petch', 'Saira Semi Condensed', system-ui, sans-serif";

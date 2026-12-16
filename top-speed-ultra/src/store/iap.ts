@@ -17,7 +17,7 @@
 // what Apple says this Apple ID owns, so a refund (revocation) takes the items back. No account or email is needed:
 // the Apple ID is the account. Verify the server side (App Store Server API or notifications) before live.
 import type { CheckoutRequest, CheckoutResult, PaymentProvider, RestoreResult } from './payments';
-import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku } from './catalog';
+import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt } from './catalog';
 import { ageState } from './account';
 import { grantIap, Owned } from './entitlements';
 
@@ -57,7 +57,7 @@ function toLedger(ts: IapTransaction[]): Owned[] {
   const out: Owned[] = [];
   for (const t of ts) {
     const sku = t.revoked ? undefined : skuOf(t.productId), it = sku ? skuById(sku) : null;
-    if (it) for (const g of it.grants) out.push({ entitlement: g, sku: it.sku, granted_at: t.purchaseDate });
+    if (it) for (const g of grantsAt(it, t.purchaseDate)) out.push({ entitlement: g, sku: it.sku, granted_at: t.purchaseDate });
   }
   return out;
 }

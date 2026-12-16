@@ -24,6 +24,11 @@ Business Program (apply for it; under $1M a year) or 30 %.
 
 ### The founder window: the decision this table depends on
 
+**Decided 2026-12-15 (owner, option A):** the Founders Package ($4.99, and in the app no ads) is on sale with no end
+date; its founder extras (badge, frame, roll) come only with a purchase made by March 31, 2027, 11:59:59 PM Pacific,
+and the OC Hypercar Founder Edition is sold until that moment. So **version 1 sells both products**. The text below is
+the earlier reasoning, kept for the record.
+
 `src/store/founder.json`: both founder items are sold **until December 31, 2026, 11:59:59 PM Pacific**, and the
 Founder Pack's promise is "then never again" (the Founders Package carries the same promise for its badge, frame and
 roll). Today is December 7, 2026. Apple's account (B1), the forms (B2), a Mac (B3), TestFlight and review together

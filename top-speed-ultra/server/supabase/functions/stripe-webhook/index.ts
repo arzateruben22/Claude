@@ -27,7 +27,7 @@
 // 500, so Stripe retries (for up to three days in live mode). Deploy with --no-verify-jwt: Stripe sends no
 // Supabase token, the signature is the check.
 import { verifyStripeSignature } from '../_shared/stripe-signature.ts';
-import { SKUS, skuById, inWindow, rest, stripe, env } from '../_shared/store.ts';
+import { SKUS, skuById, inWindow, grantsAt, allGrants, rest, stripe, env } from '../_shared/store.ts';
 
 const ok = (body: unknown = { received: true }) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const fail = (status: number, msg: string) => new Response(JSON.stringify({ error: msg }), { status, headers: { 'Content-Type': 'application/json' } });
@@ -92,13 +92,13 @@ async function completed(s: Record<string, unknown>, eventCreated?: number) {
     // refunded since: a delivery that raced the refund may have granted after the refund took things back (its
     // assign_serial then refused, and Stripe retried), so take back again; idempotent, and it keeps whatever another
     // paid purchase grants
-    if (p?.status === 'refunded') await takeBack(p.user_id, item.grants);
+    if (p?.status === 'refunded') await takeBack(p.user_id, allGrants(item));
     return ok({ received: true, skipped: p?.status ?? 'missing' });
   }
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString(), grants = grantsAt(item, createdSec * 1000);   // founder extras: by the session's creation
   const up = await rest('POST', 'entitlements?on_conflict=user_id,entitlement',
-    item.grants.map((g) => ({ user_id: user, entitlement: g, sku: item.sku, granted_at: now, revoked_at: null })),
+    grants.map((g) => ({ user_id: user, entitlement: g, sku: item.sku, granted_at: now, revoked_at: null })),
     'resolution=merge-duplicates,return=minimal');
   if (!up.ok) throw new Error(`entitlements upsert ${up.status} ${JSON.stringify(up.data)}`);
 
@@ -108,9 +108,9 @@ async function completed(s: Record<string, unknown>, eventCreated?: number) {
     const n = await rest<number | null>('POST', 'rpc/assign_serial', { p_purchase: p.id });
     if (n.ok && n.data === null) return await refundRefused(s, item.sku, 'already holds a live Founder Edition number', `founder-duplicate-${String(s.id)}`);
     if (!n.ok || typeof n.data !== 'number') throw new Error(`assign_serial ${n.status} ${JSON.stringify(n.data)}`);
-    return ok({ received: true, granted: item.grants.length, serial: n.data });
+    return ok({ received: true, granted: grants.length, serial: n.data });
   }
-  return ok({ received: true, granted: item.grants.length });
+  return ok({ received: true, granted: grants.length });
 }
 
 // Paid for a founder item through a session created after the window closed: grant nothing, number nothing, record
@@ -154,7 +154,7 @@ async function refunded(c: Record<string, unknown>) {
     if (!r.ok) throw new Error(`purchase update ${r.status}`);
   }
   // a 'refused' purchase (outside the founder window) was never granted anything, so there is nothing to take back
-  if (p.status !== 'refused') await takeBack(p.user_id, skuById(p.sku)?.grants ?? []);
+  if (p.status !== 'refused') { const it = skuById(p.sku); await takeBack(p.user_id, it ? allGrants(it) : []); }
   if (skuById(p.sku)?.serial) {
     const sr = await rest<{ serial: number; retired_at: string | null }[]>('GET', `serials?purchase_id=eq.${p.id}&select=serial,retired_at`);
     if (!sr.ok) throw new Error(`serial read ${sr.status}`);
@@ -208,7 +208,7 @@ async function takeBack(user: string, grants: string[]) {
   if (!grants.length) return;
   const paid = await rest<{ sku: string }[]>('GET', `purchases?user_id=eq.${user}&status=eq.paid&select=sku`);
   if (!paid.ok) throw new Error(`purchases read ${paid.status}`);
-  const covered = new Set(paid.data.flatMap((p) => SKUS.find((s) => s.sku === p.sku)?.grants ?? []));
+  const covered = new Set(paid.data.flatMap((p) => { const it = SKUS.find((s) => s.sku === p.sku); return it ? allGrants(it) : []; }));
   const revoke = grants.filter((g) => !covered.has(g));
   if (!revoke.length) return;
   const list = revoke.map((g) => `"${g.replace(/"/g, '')}"`).join(',');

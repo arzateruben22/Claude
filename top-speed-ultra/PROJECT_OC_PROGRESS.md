@@ -15115,3 +15115,17 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
   point to the Founders Package. The web game is unchanged. `ios-app/store/products.md`: don't create `remove_ads`.
 - `tests/app-build.mjs` (its Remove ads check now buys the Founders Package and expects no Remove ads card): 44/44.
 - Open: the founder deadline (Dec 31, 2026) would end the only way to turn ads off; owner asked.
+
+## 2026-12-15 ~9:00 PM PT · Option A: the colours package is permanent; founder deadline March 31, 2027 (owner)
+- Founders Package ($4.99; in the app also no ads): no end date. Its founder extras (Founder '26 badge, Founders
+  run-card frame, Founders roll) are `founder_grants`, granted only for a purchase made by FOUNDER_UNTIL, now
+  2027-03-31T23:59:59-07:00 (`src/store/founder.json`; moved before any sale: the store had only run in test mode).
+  Granted by the purchase's time in the test checkout (`payments.ts`), the App Store ledger (`iap.ts`, purchaseDate)
+  and the webhook (session creation; refunds take back everything). The OC Hypercar Founder Edition and Founders'
+  Road (the free OC Hypercar) end at the same moment. Store card: "Founder extras until March 31, 2027"; the extras'
+  tiles show only while they come with it (or to owners). `tools/store-check-catalog.mjs` knows founder_grants.
+- Fixed: the sponsor board images made the web build fail (an image file no page refers to); they are now data URLs
+  in `src/ads/boards/images.ts`. Nothing broken had been published.
+- Checks: `tests/founder-extras.mjs` (new): all passed (extras at 11:59 PM March 31, 2027 yes, at midnight April 1
+  no; on sale in 2028; no ads in the app any time; server copy matches). Suite store, store-founders, economy,
+  economy-hyper: 35/35. `tests/app-build.mjs`: 44/44.

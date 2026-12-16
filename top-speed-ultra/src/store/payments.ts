@@ -25,7 +25,7 @@ import { APPLE_IAP } from './iap';
 import { sessionLoad, sessionSave, shortId } from './bus';
 import { current, accessToken, ensureProfile, ageState } from './account';
 import { grantTest, restore, Receipt } from './entitlements';
-import { skuById, saleState, carFor, CAR_NAMES, Sku } from './catalog';
+import { skuById, saleState, carFor, CAR_NAMES, Sku, grantsAt } from './catalog';
 
 // ------------------------------------------------------------------------------------------- card checks (test mode)
 export function luhnValid(digits: string) {
@@ -135,7 +135,7 @@ async function processTest(item: Sku, req: CheckoutRequest, card?: TestCard): Pr
   const receipt: Receipt = {
     id: 'OCU-TEST-' + shortId(8), sku: item.sku, name: item.name,
     amount_cents: item.kind === 'tip' ? req.tipCents ?? item.custom_amount!.preset_cents : item.price_cents,
-    currency: item.currency, card: `${brand} •••• ${d.slice(-4)}`, at: new Date().toISOString(), test: true, grants: item.grants.slice(),
+    currency: item.currency, card: `${brand} •••• ${d.slice(-4)}`, at: new Date().toISOString(), test: true, grants: grantsAt(item, Date.now()),
     roll_name: item.sku === 'founder-pack-2026' ? cleanRollName(req.rollName) : null,
   };
   grantTest(receipt);

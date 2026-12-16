@@ -42,7 +42,13 @@ const errs = [];
 const PRICE_EXCEPTIONS = { 'hypercar-founder': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
 // the founder offers, sold in the one founder window: the Founder Pack (unlisted since 2026-11-16), the OC Hypercar
 // Founder Edition, and the Founders package (the owner, 2026-11-17: the Founder Pack's successor, coming soon)
-const FOUNDER_SKUS = new Set(['founder-pack-2026', 'hypercar-founder', 'founders-package']);
+const FOUNDER_SKUS = new Set(['founder-pack-2026', 'hypercar-founder']);
+// (owner, 2026-12-15, option A) the Founders package has no window; its founder extras (founder_grants) come only with
+// a purchase made inside the founder window. Only it may carry founder_grants, and they are exactly the Founder Pack's
+// never-resold extras (so "never again" still holds for them: the device, the App Store ledger and the webhook all
+// grant them by the purchase's time against FOUNDER_UNTIL)
+const FOUNDER_EXTRAS_SKU = 'founders-package';
+const FOUNDER_SKUS_ALL = new Set([...FOUNDER_SKUS, FOUNDER_EXTRAS_SKU]);
 // the Founders package carries the Founder Pack's own badge, frame and roll (the owner merged them, 2026-11-17): a grant
 // exclusive to the Founder Pack may also come from its successor, and from no other sku
 const SUCCEEDS = { 'founders-package': 'founder-pack-2026' };
@@ -95,6 +101,17 @@ for (const c of catalog) {
     const a = c.custom_amount;
     if (!a || a.minimum_cents < 50 || a.minimum_cents > a.preset_cents || a.preset_cents > a.maximum_cents) errs.push(`${s}: custom_amount`);
   }
+  if ('founder_grants' in c) {
+    if (s !== FOUNDER_EXTRAS_SKU) errs.push(`${s}: only ${FOUNDER_EXTRAS_SKU} has founder_grants`);
+    if (c.window) errs.push(`${s}: founder_grants are given by the purchase's time; the sku itself has no window`);
+    for (const g of c.founder_grants ?? []) {
+      used.add(g);
+      const e = ents.get(g);
+      if (!e) { errs.push(`${s}: founder grant ${g} is not in cosmetics.json`); continue; }
+      if (e.exclusive !== 'founder-pack-2026') errs.push(`${s}: founder grant ${g} is not one of the Founder Pack's extras`);
+      if (c.grants.includes(g)) errs.push(`${s}: ${g} is in both grants and founder_grants`);
+    }
+  }
   for (const g of c.grants) {
     used.add(g);
     const e = ents.get(g);
@@ -115,9 +132,9 @@ for (const id of ents.keys()) if (!used.has(id)) errs.push(`entitlement ${id} is
 // does not include the OC Hypercar Founder Edition. No other pair is let through.
 const NAMES_APART = [['Glacier Silver', 'Glacier']];
 const hyperSku = catalog.find((c) => c.sku === HYPER);
-for (const other of catalog.filter((c) => FOUNDER_SKUS.has(c.sku) && c.sku !== HYPER)) {
+for (const other of catalog.filter((c) => FOUNDER_SKUS_ALL.has(c.sku) && c.sku !== HYPER)) {
   if (!hyperSku) break;
-  const [a, b] = [hyperSku, other].map((o) => o.grants.map((g) => ents.get(g)).filter(Boolean));
+  const [a, b] = [hyperSku, other].map((o) => [...o.grants, ...(o.founder_grants ?? [])].map((g) => ents.get(g)).filter(Boolean));
   for (const x of a) for (const y of b) {
     if (x.id === y.id) errs.push(`${HYPER} and ${other.sku} share ${x.id}`);
     const nx = x.name.toLowerCase(), ny = y.name.toLowerCase();

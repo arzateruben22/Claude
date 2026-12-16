@@ -40,8 +40,9 @@ export function tierOf(density: string, mode: string = 'survival'): Tier {
   return density === 'light' ? 'easy' : density === 'heavy' || density === 'expert' || density === 'extreme' ? 'extreme' : 'medium';
 }
 
-/** Founders' Road: 500 Road Points by Dec 31, 2026 (Pacific) unlocks the OC Hypercar for free, forever */
-export const FOUNDERS = { goal: 500, until: '2026-12-31T23:59:59-08:00', car: 'oc-hyper' };
+/** Founders' Road: 500 Road Points by Mar 31, 2027 (Pacific; moved from Dec 31, 2026 with the founder window, owner
+ *  2026-12-15) unlocks the OC Hypercar for free, forever */
+export const FOUNDERS = { goal: 500, until: '2027-03-31T23:59:59-07:00', car: 'oc-hyper' };
 export const foundersEnd = () => new Date(FOUNDERS.until).getTime();
 
 /** cash per active mile at speed, on top of a run's own pay (modest, tunable): above 150 mph, and again above 200 mph */
@@ -335,7 +336,7 @@ export class Progress {
     const left = Math.max(0, end - now), days = Math.floor(left / 86400000), hours = Math.floor((left % 86400000) / 3600000);
     const pts = Math.floor(this.s.points * 10) / 10;
     return { points: pts, goal: FOUNDERS.goal, shown: Math.min(FOUNDERS.goal, Math.floor(this.s.points)), frac: Math.min(1, this.s.points / FOUNDERS.goal), earned, missed: over && !earned, open: !over && !earned, days, hours,
-      text: earned ? 'OC Hypercar unlocked: yours for good' : over ? "Founders' Road closed on Dec 31, 2026" : `${Math.min(FOUNDERS.goal, Math.floor(this.s.points))} / ${FOUNDERS.goal} to the OC Hypercar` };
+      text: earned ? 'OC Hypercar unlocked: yours for good' : over ? "Founders' Road closed on Mar 31, 2027" : `${Math.min(FOUNDERS.goal, Math.floor(this.s.points))} / ${FOUNDERS.goal} to the OC Hypercar` };
   }
   hypercarEarned() { return !!this.s.hyper.earnedAt; }
   /** the cars this profile holds because of its progress: the miles' cars (not the Rossini GT, the starter that takes a slot) and the earned Hypercar */

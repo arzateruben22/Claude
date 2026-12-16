@@ -17,12 +17,12 @@ const cosmetics = JSON.parse(readFileSync(join(root, 'src/store/cosmetics.json')
 const { FOUNDER_UNTIL } = JSON.parse(readFileSync(join(root, 'src/store/founder.json'), 'utf8'));
 const ents = new Map(cosmetics.entitlements.map((e) => [e.id, e]));
 
-const KEEP = ['sku', 'name', 'kind', 'price_cents', 'currency', 'mode', 'interval', 'window', 'serial', 'custom_amount', 'grants', 'available', 'listed'];
+const KEEP = ['sku', 'name', 'kind', 'price_cents', 'currency', 'mode', 'interval', 'window', 'serial', 'custom_amount', 'grants', 'founder_grants', 'available', 'listed'];
 const skus = catalog.map((c) => {
   const o = {};
   for (const k of KEEP) if (k in c) o[k] = c[k];
   if (o.window?.until === 'FOUNDER_UNTIL') o.window = { until: FOUNDER_UNTIL };
-  o.grants_ready = c.grants.every((g) => ents.get(g)?.status === 'ready');
+  o.grants_ready = [...c.grants, ...(c.founder_grants ?? [])].every((g) => ents.get(g)?.status === 'ready');
   o.while_subscribed = c.grants.filter((g) => ents.get(g)?.while === 'subscribed');
   return o;
 });

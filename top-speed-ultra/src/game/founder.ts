@@ -9,7 +9,7 @@ export const FOUNDER_CAR = 'oc-hyper';
 
 // The founder window, as one constant (Pacific time). The store's server enforces it at checkout and in its payment
 // webhook, never this device's clock; the game only shows the date. Nothing in the game says more than the date.
-export const FOUNDER_UNTIL = '2026-12-31T23:59:59-08:00';
+export const FOUNDER_UNTIL = '2027-03-31T23:59:59-07:00';   // (owner, 2026-12-15: moved from Dec 31, 2026; PDT in March)
 export function founderWindowText() {
   const d = new Date(FOUNDER_UNTIL);
   return `Founder window to ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' })}`;

@@ -16,7 +16,7 @@ function useTick(ms = 1000) {
 }
 const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
 
-/** Founders' Road: "312 / 500 to the OC Hypercar", the bar and the days to Dec 31. The countdown is for this free goal only:
+/** Founders' Road: "312 / 500 to the OC Hypercar", the bar and the days to Mar 31, 2027. The countdown is for this free goal only:
  *  nothing here sells anything (the Founder Edition is in the Store, not on this widget). `onOpen` (the menu) adds a button that
  *  opens the Goals and passport panel. */
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
@@ -28,13 +28,13 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
       <div className="pg-row"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : f.open ? <span className="pg-chip" data-pg="days-left">{left}</span> : <span className="pg-chip">Closed</span>}</div>
       <div className="pg-row"><span className="pg-big" data-pg="hypercar-text">{f.text}</span></div>
       <span className={'pg-bar' + (f.earned ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={FOUNDERS.goal} aria-valuenow={f.shown} aria-label="Road Points to the OC Hypercar"><i style={{ width: `${(f.frac * 100).toFixed(1)}%` }} /></span>
-      {compact && !f.earned && !f.missed && <small>Earn it free by driving. It's free until Dec 31.</small>}
+      {compact && !f.earned && !f.missed && <small>Earn it free by driving. It's free until Mar 31, 2027.</small>}
       {compact && <MilesLine game={game} />}
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
       {!compact && <>
         <small>{f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : f.missed ? "Founders' Road closed on Dec 31, 2026, so no more points go toward the free OC Hypercar. Everything you earned stays yours."
-            : `Earn it free by driving, until Dec 31, 2026. 1 active mile is ${TIER_MULT[tier]} Road Point${TIER_MULT[tier] === 1 ? '' : 's'} in ${TIER_LABEL[tier]}. Free Drive pays 1 whatever its traffic; Speed Survival pays Easy 1, Medium 1.25, Extreme 1.5.`}</small>
+          : f.missed ? "Founders' Road closed on Mar 31, 2027, so no more points go toward the free OC Hypercar. Everything you earned stays yours."
+            : `Earn it free by driving, until Mar 31, 2027. 1 active mile is ${TIER_MULT[tier]} Road Point${TIER_MULT[tier] === 1 ? '' : 's'} in ${TIER_LABEL[tier]}. Free Drive pays 1 whatever its traffic; Speed Survival pays Easy 1, Medium 1.25, Extreme 1.5.`}</small>
         <small className="pg-note">Only active driving counts: unpaused, above 40 mph, your hands on the car. Venue time counts too, up to {VENUE_POINTS.perDay} points a day. {GOAL_COPY.saved}</small>
       </>}
     </section>

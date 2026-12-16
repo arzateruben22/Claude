@@ -16,6 +16,7 @@ export interface ServerSku {
   serial?: boolean;                 // the webhook numbers each sale (migration 0002's assign_serial)
   custom_amount?: { minimum_cents: number; preset_cents: number; maximum_cents: number };
   grants: string[];
+  founder_grants?: string[];         // granted too for a session created by FOUNDER_UNTIL (owner, 2026-12-15)
   available: boolean;
   listed?: boolean;                 // false: not in the store (the owner's trim, 2026-11-16): never sold, still restored
   grants_ready: boolean;
@@ -45,6 +46,10 @@ export function sellable(s: ServerSku | null, now = Date.now()): { ok: true } | 
 // Inside the item's sales window at this moment? create-checkout asks with the time now; the webhook asks with the
 // time Stripe created the Checkout Session, so a checkout started before the deadline and paid after it is honoured.
 export const inWindow = (s: ServerSku, atMs: number) => !s.window || atMs <= Date.parse(s.window.until);
+// what a purchase made at atMs grants: the sku's grants, plus its founder extras inside the founder window
+export const grantsAt = (s: ServerSku, atMs: number) => (s.founder_grants && atMs <= Date.parse(FOUNDER_UNTIL) ? [...s.grants, ...s.founder_grants] : s.grants);
+// everything a sku can ever grant (to take back on a refund)
+export const allGrants = (s: ServerSku) => [...s.grants, ...(s.founder_grants ?? [])];
 
 // ------------------------------------------------------------------------------------------- HTTP
 const allowed = () => {

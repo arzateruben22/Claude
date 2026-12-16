@@ -17,7 +17,7 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Game } from '../game/Game';
 import { CONFIG } from '../store/config';
-import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate } from '../store/catalog';
+import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
 import * as account from '../store/account';
 import { has, ownsSku, receipts, restore, list, serialOf, serialLabel, Receipt } from '../store/entitlements';
 import { checkout, formatCard, formatExpiry, confirmReturn, onSaleFromServer, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
@@ -127,7 +127,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
             ? <div className="store-mode live" role="note"><b>Secure checkout</b><span>Stripe's own page takes your card, Apple Pay or Google Pay. We never see your card.</span></div>
             : <div className="store-mode" role="note"><b>Test mode</b><span>Nothing is charged. Use 4242 4242 4242 4242.</span></div>}
           {hyperShown
-            ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 500 Road Points by Dec 31, 2026). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
+            ? <p className="store-lede">One founder car, and looks for every car once they're in the game. The looks change nothing about how any car drives or scores. The OC Hypercar drives the same however you get it: Unleashed in Free Drive only ({FREE_DRIVE_ONLY}), and at or under the {RACE_REF} everywhere else. You can earn the standard OC Hypercar free by driving (Founders' Road: 500 Road Points by Mar 31, 2027). The Founder Edition is that same car without the miles: it saves the time, and adds the numbered plaque, Glacier Silver paint and Founder Ice lights, which stay its alone. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>
             : <p className="store-lede">Optional looks for every car. Nothing here changes how any car drives or scores. Every freeway, every mode and every car you can earn stays free, and cash is earned by driving only.</p>}
 
           {IOS_APP ? <AppAccount busy={busy} onRestore={() => void doRestore()} /> : !CONFIG.preview && <Account signin={signin} setSignin={setSignin} busy={busy} onRestore={() => void doRestore()} />}
@@ -219,24 +219,27 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
 function FoundersItem({ it, locked, onBuy, game }: { it: Sku; locked: string | null; onBuy: (sku: string) => void; game: Game }) {
   const sale = saleState(it), owned = ownsSku(it.sku);
   if (it.window && Date.now() > Date.parse(it.window.until) && !owned) return null;
-  const soon = !sale.ok && !owned, until = it.window ? windowDate(it) : '';
+  // (owner, 2026-12-15, option A) the package has no end date; its founder extras come with a purchase made inside the
+  // founder window only, and are never given after it
+  const soon = !sale.ok && !owned, until = it.window ? windowDate(it) : '', extras = !!it.founder_grants?.length && founderOpen(), extrasUntil = new Date(FOUNDER_UNTIL).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
   const first = FOUNDERS_COLLECTION[0], look = first ? paintOf(first) : null, car = game.profile.p.car;
   return (
     <article className={'store-item store-fpack' + (owned ? ' owned' : '') + (soon ? ' is-soon' : '')} data-sku={it.sku} data-soon={soon ? 'true' : undefined}>
       {until && <p className="fp-when">{until}, then never again</p>}
+      {extras && <p className="fp-when">Founder extras until {extrasUntil}</p>}
       <div className="store-item-head"><h4>{it.name}</h4><Price item={it} soon={soon} /></div>
-      <p className="fp-ribbon"><span>Limited release</span></p>
-      <p className="store-desc">For the people who were here first: five signature finishes with matching brake calipers for every car you own, the Founder '26 badge, the Founders run-card frame, and your name on the Founders roll if you want it.</p>
+      {extras && <p className="fp-ribbon"><span>Founder extras included</span></p>}
+      <p className="store-desc">Five signature finishes with matching brake calipers for every car you own.{extras ? ` Buy it by ${extrasUntil} and it also comes with the founder extras: the Founder '26 badge, the Founders run-card frame, and your name on the Founders roll if you want it.` : ''}</p>
       {look && <FounderHero label={`Your ${CAR_NAMES[car] ?? 'car'} in Obsidian with burnt copper calipers, on the garage's showroom stage. A model built in code.`}
         still={() => game.showroomStill(car, look.hex, true, look)} seed={(cv) => { game.seedStage(cv, { car, paint: look.hex, look }); }} onStill={(fn) => game.onShowroomStill(fn)} />}
       {IOS_APP && <p className="store-desc fp-noads"><b>No ads, too.</b> In the app it also turns the ads off for good: the freeway billboards show the game's own art, and Pursuit's watch-an-ad continue goes away (owner, 2026-12-15).</p>}
       <FoundersCollection />
-      <FounderPerks got={has} />
+      {(extras || it.founder_grants?.some(has)) && <FounderPerks got={has} />}
       {soon
         ? <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{!sale.ok ? sale.why + ' ' : ''}No pre-orders.</p></>
         : <Action item={it} locked={locked} onBuy={onBuy} />}
       {owned && <p className="fp-owned">Yours. Pick a finish in the Garage, on the Paint tab.</p>}
-      <p className="fp-fine">{until ? `Available until ${until}, then never again. ` : ''}Cosmetic only: it changes looks, never performance, handling or scores. Does not include the OC Hypercar Founder Edition, which is a separate item.</p>
+      <p className="fp-fine">{until ? `Available until ${until}, then never again. ` : ''}{extras ? `The finishes stay on sale; the founder extras come only with a purchase made by ${extrasUntil}, then never again. ` : ''}Cosmetic only: it changes looks, never performance, handling or scores. Does not include the OC Hypercar Founder Edition, which is a separate item.</p>
     </article>
   );
 }

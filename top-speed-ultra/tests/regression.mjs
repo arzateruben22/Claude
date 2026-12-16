@@ -4171,7 +4171,7 @@ await group('progression', async (use) => {
       return { ...f, buy: g.profile.buy('oc-hyper'), sell: g.profile.sell('oc-hyper'), owned: g.profile.p.vehicles.includes('oc-hyper') };
     });
     expect(r.serial === null && r.number === 'No. 0000 · TEST' && r.plaque === 'FOUNDER EDITION · No. 0000 · TEST', `serial ${r.serial}, plaque "${r.plaque}"`);
-    expect(r.paint.name === 'Glacier Silver' && r.led.name === 'Founder Ice' && r.until === '2026-12-31T23:59:59-08:00', `${r.paint.name}, ${r.led.name}, until ${r.until}`);
+    expect(r.paint.name === 'Glacier Silver' && r.led.name === 'Founder Ice' && r.until === '2027-03-31T23:59:59-07:00', `${r.paint.name}, ${r.led.name}, until ${r.until}`);
     const wrong = Object.entries(r.finishes).filter(([id, names]) => names.includes('Glacier Silver') !== (id === 'oc-hyper'));
     expect(!wrong.length, `Glacier Silver offered on: ${JSON.stringify(r.finishes)}`);
     expect(r.ledCars.join() === 'oc-hyper', `cars with the Founder Ice LED strips: ${r.ledCars.join(', ')}`);
@@ -7954,7 +7954,7 @@ await group('store', async (use) => {
     expect(founders.available && c.soon === null && c.price === storePrice(founders) && c.tag && c.buttons === 1 && !/Coming soon/.test(c.text), `the Founders package: ${JSON.stringify(c).slice(0, 300)}`);
     expect(fp.cards.join(' | ') === 'Obsidian / Satin black / Burnt Copper calipers | Glacier / Pearl white / Ice Blue calipers | Afterglow / Midnight violet / Champagne calipers | Evergreen / Emerald metallic / Brushed Silver calipers | Solar Flare / Molten copper / Gloss Black calipers' && fp.art === 5, `the five finishes: ${fp.cards.join(' | ')}; ${fp.art} pictures`);
     expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame | Founders roll" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
-    expect(/then never again/i.test(fp.when) && /Cosmetic only/.test(fp.fine) && /Does not include the OC Hypercar Founder Edition/.test(fp.fine), `when "${fp.when}", small print "${fp.fine}"`);
+    expect(/Founder extras until March 31, 2027/.test(fp.when) && /finishes stay on sale/.test(fp.fine) && /Cosmetic only/.test(fp.fine) && /Does not include the OC Hypercar Founder Edition/.test(fp.fine), `when "${fp.when}", small print "${fp.fine}"`);
     expect(!/colour studio|9 body colours/i.test(shown.map((x) => x.text).join(' ')), 'the Colour Studio is still shown');
     // nothing else is shown or offered: no group headings, no Founder Pack card, no Buy but the Founders package's and the hypercar's
     const extra = await page.evaluate(() => ({ groups: document.querySelectorAll('.store-panel .store-group').length, buys: [...document.querySelectorAll('.store-panel button')].map((b) => b.getAttribute('aria-label') || b.textContent).filter((t) => /^(Buy|Support|Join)/.test(t)) }));
@@ -7983,7 +7983,7 @@ await group('store', async (use) => {
     expect(r.tracks === 1, `the card's grid has ${r.tracks} columns`);
     // on sale since the owner's 2026-11-11 decision ($9.99; the car has been in the game since v15): a buy button, no "Coming soon"
     expect(hyper.available && hyper.price_cents === 999 && r.soon === null && r.buttons >= 1 && !r.text.includes('Coming soon'), `available ${hyper.available}, ${hyper.price_cents} cents, data-soon ${r.soon}, ${r.buttons} buttons`);
-    for (const k of ['OC Hypercar Founder Edition', '$9.99', 'Founder Edition · sold until Dec 31, 2026'])
+    for (const k of ['OC Hypercar Founder Edition', '$9.99', 'Founder Edition · sold until Mar 31, 2027'])
       expect(r.text.includes(k), `the card lacks "${k}": ${r.text.slice(0, 300)}`);
     // (the Founder Pack isn't in the store: the card names it only to someone who has it)
     expect(!r.text.includes('Founder Pack does not include'), `the card names the Founder Pack to a player without it: ${r.text.slice(0, 300)}`);
