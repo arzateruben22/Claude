@@ -3230,7 +3230,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(800);
       assert.equal(await count(p, "#cards [data-sec=at], #cards .s-card"), 1, "my session is under its gym");
       await pickGym(p, "#gymPick", "ks fitness full");
-      assert.match(await text(p, "#cards .bd-empty"), /^Nobody's posted at KS Fitness · Fullerton yet\. You have a session up at EoS Fitness · Anaheim\. Edit it · Try it at Sample Barbell Club$/);
+      assert.match(await text(p, "#cards .bd-empty"), /^Nobody's posted at KS Fitness · Fullerton yet\. You have a session up at EoS Fitness · Anaheim\. Edit it · Try it at Sample Barbell Club ?Tell me when someone does$/);
       assert.equal(await count(p, "[data-post-here]"), 0, "no second post offered");
       await shot(p, "phone-partners-own-session-line");
       await p.click("[data-edit-mine]"); await p.waitForSelector("#postSheet[open]");
@@ -3269,6 +3269,89 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         return out;
       });
       assert.deepEqual(r, [["cleared", false], ["g0030", false], "You just changed gyms. Try again in a few minutes."]);
+    });
+    await p.context().close();
+  }
+  /* Slice LK9: an empty search turns into a post (the day named too), "Tell me when someone does" asks before changing my
+     home gym, and Repost on Sessions (SPEC 5.2, 5.3; GC 4) */
+  {
+    const p = await open(browser, "phone");
+    const store = () => p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me);
+    await signIn(p); await dropLeo(p);
+    await check("LS e2e#18 an empty gym with Tomorrow picked: the sentence and the button name the gym and the day; the post sheet opens with both", async () => {
+      await go(p, "partners"); await pickGym(p, "#gymPick", "ks fitness full");
+      await p.selectOption("#whenPick", "tomorrow"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "#cards .bd-empty p"), "Nobody's posted at KS Fitness · Fullerton tomorrow yet.");
+      assert.equal(await text(p, "[data-post-here]"), "Post tomorrow at KS Fitness · Fullerton");
+      await shot(p, "phone-lk9-empty-gym-tomorrow");
+      await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#pGymName"), "KS Fitness · Fullerton");
+      const days = await p.$$eval("#pDays [data-day]", (a) => a.map((b) => b.getAttribute("aria-checked")));
+      assert.deepEqual(days.slice(0, 2), ["false", "true"], "tomorrow is picked");
+      await p.click("#postSheet [data-close]"); await p.waitForTimeout(300);
+      await p.selectOption("#whenPick", "any"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "[data-post-here]"), "Post a session at KS Fitness · Fullerton");
+    });
+    await check("GC-E1 (Tell me half) Tell me when someone does: asks 'Make … your home gym? Yes No' in place; No puts the link back; Yes saves the gym with alerts on and says so; another gym inside 10 minutes shows the wait on the line", async () => {
+      await p.click('[data-tell="start"]'); await p.waitForTimeout(200);
+      assert.match(await text(p, "#cards .bd-tell"), /^Make KS Fitness · Fullerton your home gym\? Yes ?No$/);
+      const h = await p.$$eval('#cards [data-tell="yes"], #cards [data-tell="no"]', (a) => a.map((b) => b.getBoundingClientRect().height));
+      assert.ok(h.every((x) => x >= 44), "Yes and No are 44 px");
+      await shot(p, "phone-lk9-tell-ask");
+      assert.equal((await store()).alerts_on === true, false, "nothing saved by asking");
+      await p.click('[data-tell="no"]'); await p.waitForTimeout(200);
+      assert.equal(await text(p, "#cards .bd-tell"), "Tell me when someone does");
+      assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.dataset.tell), "start", "focus back on the link");
+      await p.click('[data-tell="start"]'); await p.click('[data-tell="yes"]'); await p.waitForTimeout(700);
+      assert.equal(await text(p, "#cards .bd-tell"), "You'll hear when someone posts here.");
+      const me = await store();
+      assert.deepEqual([me.home_gym_id, me.alerts_on], ["g00eh", true]);
+      assert.equal(await text(p, "#gymWhere"), "Your gym");
+      await shot(p, "phone-lk9-tell-done");
+      await pickGym(p, "#gymPick", "eos ana");
+      await p.click('[data-tell="start"]'); await p.click('[data-tell="yes"]'); await p.waitForTimeout(700);
+      assert.match(await text(p, "#cards .bd-tell"), /You just changed gyms\. Try again in a few minutes\.$/);
+      assert.equal((await store()).home_gym_id, "g00eh", "nothing changed");
+      await p.setViewportSize({ width: 320, height: 640 }); await p.waitForTimeout(200);
+      await noHScroll(p);
+      await p.setViewportSize({ width: 390, height: 844 });
+      noErrors(p);
+    });
+    await check("LS e2e#19 with no post ahead, Repost names a focus, a time and a gym; Post something else opens an empty post sheet; tap → my own card in its place", async () => {
+      await go(p, "partners"); await pickGym(p, "#gymPick", "ks fitness full");
+      await p.click("[data-post-here]"); await p.waitForSelector("#postSheet[open]");
+      await p.click('#pFocus [data-focus="Push"]'); await p.click("#postSubmit"); await p.waitForTimeout(800);
+      await go(p, "sessions");
+      await p.click('#mineCards [data-act="delete"]'); await p.waitForSelector("#confirmSheet[open]"); await p.click("#confirmYes"); await p.waitForTimeout(800);
+      await go(p, "sessions"); await p.waitForTimeout(400);
+      const label = await text(p, "#mineCards [data-repost]");
+      assert.match(label, /^Repost: Push · (Today|Tomorrow) \d{1,2}:\d\d [AP]M · KS Fitness · Fullerton$/);
+      assert.ok(await p.$$eval("#view-mine .btn-brand", (a) => a.filter((b) => b.getClientRects().length).length) <= 1, "one coral at most");
+      await p.$eval("#mineCards [data-repost]", (e) => e.scrollIntoView({ block: "center" }));
+      await shot(p, "phone-lk9-repost");
+      await p.click("#mineCards [data-post-other]"); await p.waitForSelector("#postSheet[open]");
+      assert.equal(await text(p, "#postTitle"), "Post a session");
+      await p.click("#postSheet [data-close]"); await p.waitForTimeout(300);
+      await p.click("#mineCards [data-repost]"); await p.waitForTimeout(1000);
+      assert.equal(await count(p, "#mineCards [data-repost]"), 0);
+      assert.match(await text(p, "#mineCards .s-card"), /Push/);
+      assert.match(await text(p, "#mineCards .s-card"), /KS Fitness · Fullerton/);
+      await p.setViewportSize({ width: 320, height: 640 }); await noHScroll(p); await p.setViewportSize({ width: 390, height: 844 });
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  {   /* LS e2e#22: reduced motion, the spotter ask's pulse is still */
+    const p = await open(browser, "phone", "", { reducedMotion: "reduce" });
+    await signIn(p);
+    await check("LS e2e#22 reduced motion: the Need a spotter pulse (.st-pulse) has no running animation", async () => {
+      await go(p, "feed");
+      await pickGym(p, "#myStatus [data-st=gym]", "", "Sample Fitness");
+      await p.click("#myStatus [data-st=spot]"); await p.waitForTimeout(400);
+      assert.equal(await count(p, "#statusPanel .st-pulse"), 1);
+      assert.equal(await p.$eval("#statusPanel .st-pulse", (e) => getComputedStyle(e, "::after").animationName), "none");
+      assert.equal(await p.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".st-pulse")).length), 0);
+      noErrors(p);
     });
     await p.context().close();
   }

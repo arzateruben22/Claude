@@ -408,6 +408,47 @@ import { initFirstRun, initAskSheet } from "./ask.js";
      listed position (nearest gym first), then FARTHER AWAY folded behind "Show 12 more"; a gym with no position (typed, a
      sample gym) has OTHER SESSIONS instead; the demo's sample sessions only ever sit under SAMPLE SESSIONS (never under a
      real gym). An empty gym turns into a post, under its own heading. With no gym, the flat list, soonest first. */
+  /* the When picker's day, for an empty gym's sentence and its post button ("Post tomorrow at …"); Next 7 days names no day */
+  const WHEN_WORD = { today: { say: "today", post: "today" }, tonight: { say: "tonight", post: "tonight" }, tomorrow: { say: "tomorrow", post: "tomorrow" }, week: { say: "in the next 7 days", post: "" } };
+  const postDay = () => {
+    const today = ymdIn(new Date(), viewerTz);
+    return state.when === "today" || state.when === "tonight" ? today : state.when === "tomorrow" ? addDays(today, 1) : "";
+  };
+  /* "Tell me when someone does" (SPEC 5.2, GC 4; LK9): alerts are for my home gym, so on another gym the line first asks
+     "Make {gym} your home gym? Yes No" in place (never changed silently). Yes saves the home gym with alerts on in one
+     profile_save (the server's place limit decides; its sentence shows on the line). Signed in only: alerts need an account. */
+  let tell = { key: "", step: "", msg: "", busy: false };   // step: "" (the link) or "ask"; busy while the save is out
+  const tellKey = (g) => (g ? g.key || placeKey(g) : "");
+  function tellHtml(g) {
+    if (!signedIn() || !state.me || !g) return "";
+    const k = tellKey(g);
+    if (tell.key !== k) tell = { key: k, step: "", msg: "", busy: false };
+    if (isHome(g) && state.me.alerts_on === true) return `<p class="small muted bd-tell" role="status">You'll hear when someone posts here.</p>`;
+    const err = tell.msg ? `<span class="form-error bd-tell-err" role="alert">${esc(tell.msg)}</span>` : "";
+    const off = tell.busy ? " disabled" : "";
+    if (tell.step === "ask") {
+      return `<p class="small bd-tell">Make ${esc(g.gym)} your home gym? <span class="bd-tell-acts"><button type="button" class="link-btn" data-tell="yes"${off}>Yes</button><button type="button" class="link-btn" data-tell="no"${off}>No</button></span>${err}</p>`;
+    }
+    return `<p class="small bd-tell"><button type="button" class="link-btn" data-tell="start"${off}>Tell me when someone does</button>${err}</p>`;
+  }
+  async function tellTap(what) {
+    const g = viewGym(); if (!g || !state.me || tell.busy) return;
+    const focusTell = (sel) => { const b = $(`#cards [data-tell="${sel}"]`); if (b) b.focus(); else $("#cards .bd-tell")?.focus?.(); };
+    if (what === "no") { tell = { key: tellKey(g), step: "", msg: "", busy: false }; drawCards(); return focusTell("start"); }
+    if (what === "start" && !isHome(g)) { tell = { key: tellKey(g), step: "ask", msg: "", busy: false }; drawCards(); return focusTell("yes"); }
+    tell = { key: tellKey(g), step: tell.step, msg: "", busy: true }; drawCards();
+    try {
+      const r = await api.saveProfile(isHome(g) ? { alerts_on: true } : { home_gym: g.gym, home_gym_id: g.gym_id || null, alerts_on: true });
+      state.me = r.me; tell = { key: tellKey(g), step: "", msg: "", busy: false };
+      if (r.note) toast(r.note);
+      drawAll();
+      const line = $("#cards .bd-tell"); if (line) { line.tabIndex = -1; line.focus({ preventScroll: true }); }
+    } catch (err) {
+      tell = { key: tellKey(g), step: "", msg: "", busy: false };
+      if (askName(err)) return drawCards();
+      tell = { key: tellKey(g), step: isHome(g) ? "" : "ask", msg: err.reason || err.message, busy: false }; drawCards();
+    }
+  }
   const NEAR_MI = 5;
   const shortMi = (n) => (n < 10 ? n.toFixed(1) : String(Math.round(n))) + " mi";
   function gymSections(shown, g) {
@@ -493,10 +534,14 @@ import { initFirstRun, initAskSheet } from "./ask.js";
       const anyRow = rows.includes('class="card p-card') || rows.includes('class="card s-card');
       const none = !list.length, unfiltered = list.some((s) => atGym(s, g));
       const mine = list.find((s) => s.mine);
-      const say = none ? "No sessions posted yet. Be the first." : unfiltered && filtered ? `Nothing at ${g.gym} matches these filters.` : `Nobody's posted at ${g.gym} yet.`;
+      // a day picked (and no other filter): the sentence and the button name it, and the post sheet opens on that day (LK9)
+      const onlyWhen = state.when !== "any" && !state.filter.levels.length && !state.filter.sex && !state.query.trim();
+      const day = onlyWhen ? WHEN_WORD[state.when] : null;
+      const say = none && !day ? "No sessions posted yet. Be the first." : unfiltered && filtered && !onlyWhen ? `Nothing at ${g.gym} matches these filters.`
+        : `Nobody's posted at ${g.gym}${day ? ` ${day.say}` : ""} yet.`;
       top += `<li class="bd-empty"><p>${esc(say)}</p> ${mine
         ? `<p class="small muted">You have a session up at ${esc(mine.gym)}. <button type="button" class="link-btn" data-edit-mine>Edit it</button>${!LIVE && !(mine.sample || isSample(mine)) ? ` · ${trySample}` : ""}</p>`   /* GC-E25: sample members only ask to join at sample gyms */
-        : `<button type="button" class="btn ${anyRow ? "btn-primary" : "btn-brand"}" data-post-here>Post a session here</button>`}</li>`;
+        : `<button type="button" class="btn ${anyRow ? "btn-primary" : "btn-brand"}" data-post-here>${esc(`Post ${day && day.post ? day.post : "a session"} at ${g.gym}`)}</button>`}${tellHtml(g)}</li>`;
     }
     el.innerHTML = top + rows; onePost();
   }
@@ -505,7 +550,8 @@ import { initFirstRun, initAskSheet } from "./ask.js";
   const onePost = () => { $("#postBtn").hidden = !!$("#cards").querySelector("[data-post-here], [data-act=post]"); };
   $("#cards").addEventListener("click", (e) => {
     if (e.target.closest("[data-pick-gym]")) return choosePartnersGym();
-    if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym() });
+    if (e.target.closest("[data-post-here]")) return openPost(undefined, { place: viewGym(), day: postDay() });
+    const t = e.target.closest("[data-tell]"); if (t) return tellTap(t.dataset.tell);
     if (e.target.closest("[data-edit-mine]")) { const m = upcoming(state.sessions).find((s) => s.mine); if (m) openPost(m); }
   });
   /* Sessions is the inbox (js/inbox.js initSessions): it reads api.sessions() whenever the view is open, after any action
@@ -782,7 +828,7 @@ import { initFirstRun, initAskSheet } from "./ask.js";
     setPostGym(s ? sessionPlace(s) : opts.place || viewGym() || (usablePick(last) ? last : null));   // never a demo-era sample gym once live
     gymsReady().then(drawPostGym, () => {});   // the second line ("Anaheim · 2280 E Lincoln Ave") once the list is here
     post.touched = false; post.busy = [];
-    drawDays(s ? s.date : ymdIn(new Date(), post.tz));
+    drawDays(s ? s.date : opts.day || ymdIn(new Date(), post.tz));   // an empty gym's "Post tomorrow at …" opens on that day
     drawTimes(s ? s.start_min : -1);
     // a new post: the sessions I'm locked into (private ones too, which the board doesn't list) keep the first time off a clash
     if (!s && !opts.spotNow && state.me) api.sessions().then((b) => {
@@ -1327,7 +1373,7 @@ import { initFirstRun, initAskSheet } from "./ask.js";
   const curView = () => (location.hash.slice(1).split("?")[0] || "feed");
   const sessions = initSessions({
     $, esc, initials, toast, skel, confirmBox, nav, live: LIVE, view: curView, openMember: (id) => openMember(id), openCal: (s) => openCal(s),
-    openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(), myName: () => (state.me && state.me.name) || "",
+    openPost: (s) => openPost(s ? byId(s.id) || s : undefined), askName, card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(), myName: () => (state.me && state.me.name) || "",
     changed: () => load(),
     openAsk: (k) => askSheet.open({ member: { id: k.with.id, name: k.with.name, session: null, place: null }, gym: { gym: k.gym, gym_id: k.gym_id || null }, focus: k.focus, instead_of: k.id }),
     onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
