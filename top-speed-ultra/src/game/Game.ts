@@ -4524,6 +4524,12 @@ export class Game {
     this.handoff = handoff ?? null;
     try {
       if (this.localVenue()?.venue.id !== id || !this.arriveVenue()) return false;
+      // A direct link can park before the first city frame. The menu's
+      // camera is still on the freeway. Resolve the actual seat now so
+      // CabinStep returns to this car, even when warm-up drew no frames.
+      this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
+      this.car.update(0, 1, this.phys, false, this.time, this.path);
+      this.updateCamera(1);
       this.stageVenue(this.venueState!);
       return await this.getOut();
     } finally { this.handoff = null; }

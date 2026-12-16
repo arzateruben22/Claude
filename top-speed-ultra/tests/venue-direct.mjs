@@ -2,7 +2,7 @@
 // Both ?venue= links, the real Car and Drive controls, live renderers and the
 // parked pose. Only the walk across the venue uses the accelerated walk clock.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { venueBrowser } from './venue-browser.mjs';
@@ -42,6 +42,20 @@ const monitor = id => {
   const film=document.createElement('canvas');
   film.width=64; film.height=48;
   const ctx=film.getContext('2d',{willReadFrequently:true});
+  // Retain the exact monitored samples, including empty cells for any
+  // tick without a presentation. Only export one compressed strip.
+  const images=[];
+  window.__returnStrip=()=>{
+    const sheet=document.createElement('canvas'), width=innerWidth<500?64:100;
+    const height=Math.round(width*innerHeight/innerWidth), cols=8;
+    sheet.width=width*cols;sheet.height=height*Math.max(1,Math.ceil(log.back.length/cols));
+    const dst=sheet.getContext('2d');
+    for(let i=0;i<images.length;i++)if(images[i]){
+      ctx.putImageData(images[i],0,0);
+      dst.drawImage(film,(i%cols)*width,Math.floor(i/cols)*height,width,height);
+    }
+    return sheet.toDataURL('image/jpeg',.8).split(',')[1];
+  };
   // A browser tick may have multiple callbacks. Only credit a visible renderer
   // when it really drew on this tick, reading the pixels before buffer discard.
   window.requestAnimationFrame = fn => raf(t => {
@@ -57,7 +71,8 @@ const monitor = id => {
     if(!visible(cv) || (walk?b===window.__onfoot?.frames:a===g.frames))return;
     for(let n=cv;n;n=n.parentElement)if(+getComputedStyle(n).opacity<1)log.fades++;
     ctx.drawImage(cv,0,0,film.width,film.height);
-    const px=ctx.getImageData(0,0,film.width,film.height).data;
+    const img=ctx.getImageData(0,0,film.width,film.height), px=img.data;
+    images[log.back.length-1]=img;
     let low=1020,high=0,hash=0;
     for(let i=0;i<px.length;i+=4){
       const y=px[i]+2*px[i+1]+px[i+2];
@@ -65,6 +80,7 @@ const monitor = id => {
       hash=(Math.imul(hash,31)+y)|0;
     }
     Object.assign(f,{kind:walk?'walk':'drive',range:high-low,hash,city:g.inAnaheim,
+      progress:g.crossing?.progress, eyeDistance:walk?null:g.camera.position.distanceTo(g.car.root.position),
       pose:[g.phys.x,g.phys.z,g.phys.psi]});
   });
 };
@@ -86,7 +102,8 @@ try {
       if(window.__onfootError)throw Error(window.__onfootError);
       const g=window.__game;
       return {city:g.inAnaheim,id:g.venue().id,pose:[g.phys.x,g.phys.z,g.phys.psi],frames:g.frames,
-        start:window.__direct.start};
+        start:window.__direct.start,
+        seatOffset:g.crossing.seat.distanceTo(g.car.eye.getWorldPosition(g.camera.position.clone()))};
     });
     assert.equal(initial.id,id);
     assert(initial.city,'direct landing must park in Anaheim');
@@ -114,20 +131,35 @@ try {
       const g=window.__game;
       return !g.venue() && !window.__onfoot && !document.querySelector('#onfoot-host') && g.frames>=n+2;
     },initial.frames);
-    const result=await page.evaluate(()=>{
+    const {strip,...result}=await page.evaluate(()=>{
       const g=window.__game;
-      return {...window.__direct,city:g.inAnaheim,pose:[g.phys.x,g.phys.z,g.phys.psi],
+      return {...window.__direct,strip:window.__returnStrip(),city:g.inAnaheim,pose:[g.phys.x,g.phys.z,g.phys.psi],
         driving:g.mode==='free' && !g.paused && !!g.raf && !g.renderer.getContext().isContextLost()};
     });
     const back=result.back, drift=pose=>Math.hypot(...pose.map((n,i)=>n-initial.pose[i]));
+    writeFileSync(resolve(out,id+'-'+viewport.width+'-return.jpg'),Buffer.from(strip,'base64'));
     const counts=Object.fromEntries(['walk','drive','held'].map(k=>[k,back.filter(f=>f.kind===k).length]));
     console.log(id,viewport.width,'landing ticks',start.length,'last percent',start.at(-1).pct,'return',counts,
-      'covers',result.covered,'fades',result.fades,'drift',drift(result.pose));
+      'covers',result.covered,'fades',result.fades,'drift',drift(result.pose),
+      'seat offset',initial.seatOffset,'max eye distance',Math.max(...back.map(f=>f.eyeDistance??0)));
+    const failures=[];
+    back.forEach((f,i)=>{
+      const why=[];
+      if(!f.city)why.push('outside district');
+      if(!f.pose || drift(f.pose)>=.02)why.push('parked position changed');
+      if(!(f.range>16))why.push('low contrast or no image');
+      if(i && f.hash===back[i-1].hash)why.push('repeated image');
+      if(f.kind==='drive' && !(f.eyeDistance<3))why.push('eye left parked car');
+      if(why.length)failures.push({i,why,...f});
+    });
+    if(failures.length)console.error(JSON.stringify({id,failures}));
     assert.equal(result.menu+result.covered+result.fades,0,'menu, veil or second loading screen');
     assert(result.city && result.driving && drift(result.pose)<.02,'Drive must resume at the original Anaheim bay');
     assert(counts.walk>=3 && counts.drive>=3 && !counts.held,'both cameras must draw through the return');
     assert(back.every((f,i)=>f.city && drift(f.pose)<.02 && f.range>16 && (!i || f.hash!==back[i-1].hash)),
       'interrupted street return, blank canvas or repeated frame');
+    assert(initial.seatOffset<.05,'direct link saved an eye outside the cockpit: '+initial.seatOffset+' m');
+    assert(back.every(f=>f.kind!=='drive'||f.eyeDistance<3),'driving eye left the parked car');
     assert.deepEqual(errors,[]);
     await shot('drive');
     await page.close();
