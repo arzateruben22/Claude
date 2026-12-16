@@ -89,3 +89,14 @@
   .activity-actions { margin-top:4px; }
   .activity-time { margin-top:3px; }
 }
+
+/* The narrow cockpit has road and drift chips directly behind the recap.
+   The speed, pedals and live navigation guide stay in place. */
+@media(max-width:689px) {
+  .app:has(.activity-result) :is(.hud-road,.hud-drift) { visibility:hidden; }
+}
+.activity-result {
+  background:linear-gradient(116deg,#10263bfa,#060d19f7 75%); box-shadow:inset 0 0 0 1px #526882,0 6px 16px #02061255;
+}
+.activity-outcome span {display:flex;align-items:center;gap:8px;color:#9be6ff}
+.activity-outcome span::before {content:"";width:4px;height:11px;margin:0 5px 0 2px;transform:skew(-21deg);background:currentColor;box-shadow:6px 0 #76aefa}

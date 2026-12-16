@@ -26,7 +26,7 @@ const {outputFiles}=await build({
       const route=ACTIVITY_ROUTES.find(r=>r.id===id);
       const activity={route,phase:'complete',board:mode===2?'Unranked':'Unleashed',elapsed:682.234,
         best:573.591,record:mode===1,reward:mode===2?0:activityReward(route),waited:mode===1?0:24.9};
-      flushSync(()=>root.render(<div className="app"><ActivityHUD key={id+mode} game={{activity}} /></div>));
+      flushSync(()=>root.render(<div className="app"><div className="hud-road" /><div className="hud-drift" /><ActivityHUD key={id+mode} game={{activity}} /></div>));
     };
   `},
   jsx:'automatic',bundle:true,write:false,loader:{'.css':'empty'},define:{'process.env.NODE_ENV':'"production"'}
@@ -55,6 +55,8 @@ try {
         const buttons=[...d.querySelectorAll('button')];
         const fits=r.top>=top && r.bottom<=innerHeight-bottom && r.left>=side && r.right<=innerWidth-side &&
           d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1;
+        if(innerWidth<690 && [...document.querySelectorAll('.hud-road,.hud-drift')].some(n=>getComputedStyle(n).visibility!=='hidden'))
+          throw Error('HUD behind the phone result');
         const actions=buttons.length===2 && buttons.every(b=>{
           const t=b.getBoundingClientRect();
           return getComputedStyle(b).pointerEvents==='auto' && t.height>=44 && t.width>=44 && t.top>=r.top && t.bottom<=r.bottom && t.left>=r.left && t.right<=r.right;
