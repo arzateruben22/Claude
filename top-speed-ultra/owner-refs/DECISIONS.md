@@ -1403,6 +1403,15 @@ drive started ~2:07 PM PT.
 Answered in chat: streets fix (#46) live ~2:50 PM PT if its last checks pass; the one-drive audit ~2:30 PM PT; round 8
 review ~2:30 PM PT, then build and QC, live ~5:30 PM PT at the earliest if nothing needs ChatGPT.
 
+### 2026-12-16 ~2:11 PM PT · talking couples notice you
+Owner (iPhone screenshot, `images/on-foot-2026-12-16/talking-couple-diamond-lot-2026-12-16.png`: two guests chatting
+in Diamond Boulevard's lot, first person): "Have more human like interactions where if you stay within a taking
+couples vicinity and looking at their direction they say something like "hey what's up dude!" And they go back to
+talking with one another if I don't say anything back"
+Building now (Opus, both venues): stand near a pair or group that is talking and look at them for a moment; one of
+them turns, greets you ("Hey, what's up dude!"), the other glances; you can answer with the reply chips or the chat;
+if you say nothing they turn back to each other and carry on. Cooldowns so it never repeats on the same group.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
