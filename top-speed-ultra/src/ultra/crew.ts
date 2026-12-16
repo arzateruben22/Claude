@@ -26,7 +26,10 @@ function open(visit?: Visit) {
   let cleanup: (() => void) | undefined;
   const finish = () => {
     if (!panel.open) return;
-    try { cleanup?.(); } finally { panel.close(); panel.remove(); }
+    try { cleanup?.(); } finally {
+      panel.close(); panel.remove();
+      if(!visit)window.dispatchEvent(new Event('ocu:crew-closed'));
+    }
   };
   close.onclick = finish;
   panel.oncancel = finish;

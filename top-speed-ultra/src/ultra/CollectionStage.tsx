@@ -6,9 +6,10 @@ import { onUltra, ownsUltra, ultraSlot } from './bridge';
 import { AURORA, PRIVATE_BUILD, canStudy, isAppearance, type Design, type View } from './atelier';
 import { DONOR, VESPERA } from './vespera';
 import { reduced } from './pearl';
+import { Rarity } from './Rarity';
 import './atelier.css';
 
-export function Atelier({game,initial,back}:{game:Game;initial:Design;back:()=>void}){
+export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Design;back:()=>void;fromPreview:boolean}){
   const [design,pick]=useState(initial), [view,change]=useState<View>('front');
   const [message,note]=useState(''),[play,setPlay]=useState(0);
   const [,refresh]=useState(0),cv=useRef<HTMLCanvasElement>(null);
@@ -37,7 +38,7 @@ export function Atelier({game,initial,back}:{game:Game;initial:Design;back:()=>v
   };
   const actor=(v:View,label:string)=><button type="button" aria-pressed={view===v} onClick={()=>{change(v);setPlay(n=>n+1);}}>{label}</button>;
   return <section className="oc-studio" aria-label="Ultra collection">
-    <div className="oc-studio-bar"><button type="button" onClick={back}>‹ Paint &amp; Wheels</button>
+    <div className="oc-studio-bar"><button type="button" onClick={back}>‹ {fromPreview?'Back':'Paint & Wheels'}</button>
       <span>{customer?'Ultra collection':'Owner preview'}</span></div>
     <div className="oc-studio-grid">
       <div>
@@ -53,9 +54,10 @@ export function Atelier({game,initial,back}:{game:Game;initial:Design;back:()=>v
         <div className="oc-studio-row">{studies.map(([id,name])=>
           <button key={id} data-design={id} aria-pressed={design===id} type="button" onClick={()=>{pick(id);change('front');note('');}}>{name}</button>)}</div>
         <h3>{title}</h3>
+        {design===AURORA&&<Rarity id={design}/>}
         {vespera?<><p>Black cherry, champagne turbines and an ivory cabin. Collect both Ultra looks to unlock this style for the {carById(DONOR).name}.</p>
           <ul>{([[AURORA,'Aurora'],['aurora_shift_set','Black Crown']] as const).map(([id,name])=>
-            <li key={id}>{name} · {ownsUltra(id)?'Collected':'To collect'}</li>)}</ul>
+            <li key={id}><Rarity id={id}/> {name} · {ownsUltra(id)?'Collected':'To collect'}</li>)}</ul>
           {!game.profile.p.vehicles.includes(DONOR)&&<p>Earn the {carById(DONOR).name} by driving. You can keep this look until then.</p>}
           </>:customer?<><p>Mint, ice and lilac pearl across the painted panels. Shown on your {carById(car).name}. Remove the wrap to reveal the original finish.</p>
             {ultraSlot('body')===VESPERA&&car===DONOR&&<p>The OC Vespera body covers this wrap until removed.</p>}</>:

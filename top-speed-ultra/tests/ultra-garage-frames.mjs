@@ -20,12 +20,13 @@ try{
         time:'day',weather:'clear',start:'I-405 North',density:'moderate',handling:.35}));
       localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality,scale:1,target:60,skipped:true,at:'2026-12-15',rounds:[]}));
     },{quality,style});
-    await pg.goto(file);
+    await pg.goto(file);console.log(quality,'loaded');
     await pg.waitForFunction(()=>window.__game?.net&&document.querySelector('.overlay.menu'));
+    console.log(quality,'menu');
     await pg.evaluate(()=>{window.__game.setCovered(true);document.querySelector('.mp-carline').click();});
     await pg.locator('.seg[aria-label=Garage]').getByRole('button',{name:'Paint & Wheels',exact:true}).evaluate(b=>b.click());
     const checkStyles=await pg.evaluate(()=>[window.__game.settings.quality,window.__game.settings.style]);
-    assert.deepEqual(checkStyles,[quality,style]);
+    assert.deepEqual(checkStyles,[quality,style]);console.log(quality,'garage');
     if(!before){
       await pg.locator('.oc-studio-go').evaluate(b=>b.click());
       assert.equal(await pg.locator('[data-design]').count(),2);
@@ -40,6 +41,7 @@ try{
         window.__game.setCovered(true);
       });
       if(!before)await pg.locator('[data-design='+(width===375?'aurora_wrap':'oc_vespera')+']').evaluate(b=>b.click());
+      console.log(quality,width,'waiting for stage');
       await pg.waitForFunction(before=>{
         const g=window.__game;
         return before?g.revealShow?.shown>0:g.revealState.compiled&&!g.revealState.playing&&g.revealState.frames>0;

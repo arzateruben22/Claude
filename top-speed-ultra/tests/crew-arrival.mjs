@@ -74,7 +74,9 @@ test('every face and both shoes stay in the shot at 375 and 1440 from the reveal
 test('menu preview only, no timed invitation, no unowned scene, skip and revoke leave no UI',()=>{
   const nodes=new Set();
   const add = n=>{nodes.add(n);n.isConnected=true;};
-  let inMenu=false;
+  let inMenu=false,returns=0;
+  globalThis.window=new EventTarget();
+  window.addEventListener('ocu:crew-closed',()=>returns++);
   globalThis.document={
     querySelector(q) {return q==='.overlay.menu'?inMenu:this.getElementById(q.slice(1));},
     getElementById(id){return [...nodes].find(n=>n.id===id);}, body:{append:add},
@@ -88,6 +90,7 @@ test('menu preview only, no timed invitation, no unowned scene, skip and revoke 
   inMenu=true; previewUltra('crew_arrival'); assert.equal(nodes.size,1);
   document.getElementById('crew-shot').children[1].onclick();
   assert.equal(nodes.size,0);
+  assert.equal(returns,1,'one-shot return for the Rewards preview');
   assert.equal(offerCrew({}),undefined);
   state.owned.push('crew_arrival');
   const show=offerCrew({});
@@ -97,5 +100,7 @@ test('menu preview only, no timed invitation, no unowned scene, skip and revoke 
   button.onclick(); assert.equal(show.active(true),true);
   state.owned=[]; refreshUltra(); assert.equal(show.active(true),false);
   show.dispose(); assert.equal(nodes.size,0);
+  assert.equal(returns,1,'no Store return from a live visit');
+  delete globalThis.window;
   delete globalThis.document;
 });
