@@ -50,6 +50,10 @@ The new Round 8 suites are in `npm test`. One selected check from each passed (l
 * #50 and #51 bring the same typography, selected states and labeled ranks to Wardrobe and Collection. The 20 isolated layout checks passed at 320, 375, 812 landscape and 1440. Touch targets measured at least 44 px with no horizontal overflow. All six wardrobe cards and seven garage checks passed. The 3D stages in the isolated layout tests were placeholders. The earlier renderer proof covers the car and outfit fixes.
 * #48 Account and #52 Showcase share the profile sheet style. Eight rendered views fitted at 375 and 1440 and all 42 measured controls met 44 px. The account client, deletion, showcase inventory and core fixtures passed. See `control/gfx/r8-cloud/` and `control/gfx/r8-showcase/`. Future menu guidance is in `PROJECT_OC_STYLE_GUIDE.md`.
 
+### Combined build · 3:23 PM PT
+
+The integrated source from #48–56 passed TypeScript and the single-file production build at 3:13 PM. With the revised menus, guest-pass return and last-call changes it measured 14,711,538 bytes, up 499,820 from the frozen baseline. This includes the #46 corrections in `92888733`. The next base revision added reverse audio separately. The wallet navigation, weekly shortcut, history shortcut and closed checkout checks passed for both iPhone and web preview flags. The portrait test now waits for the entrance animation to finish before measuring. Its targeted boot rerun passed 2/2 with the same 44 px requirement.
+
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.

@@ -5,14 +5,6 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Round 8 · December 16, 2026 PT
-
-The review base is `claude/pursuit-one` at `92888733`, including the clearance fix on #46. The five independent reviews are 8A #49, 8B #50, 8C #51, 8D #48 and 8E #52. Avoid splitting or independently replacing the shared files in `src/ultra/`. The ledger rules, ownership bridge, cloud authority contract and showcase channel are intentionally identical wherever present. Read the [owner brief](owner-refs/briefs/oc-ultra-rewards-2026-12-16.md). The archive itself is reference-only.
-
-* The local ledger is a sandbox. Guest progress is retained when signing in and is never imported as an authenticated balance. The first pack bonus is 10%. Case prices, starter contents, Club, pass and one-cent comparison values are test proposals. Direct unlocks stay available independently of case eligibility. A player without both the wardrobe and garage modules keeps sealed cases. The first campaign uses December 14, 2026 through January 10, 2027 Pacific. Future themes have no offers. Review the adapted pass variants and tune duplicate credit frequency before a second season.
-* Verify on a signed iPhone before release. Try renewal, lapse, Ask to Buy, interrupted verification, restore, refund, revocation and two devices switching accounts. Keep checkout sandboxed. There are no credentials, deployment or real purchases. Complete the owner setup and the privacy, deletion and age policy review in `server/supabase/ULTRA_ACCOUNTS.md` and `ios-app/store/privacy-label.md`. Trusted server gameplay events have a queue but no live verifier. Device earnings remain available after sign-in. Never accept untrusted save data as an authenticated award.
-* Sharing needs a configured project and verified HTTPS game URL. Check public read, republish, revoke, refunds and account deletion on staging. The local card and board remain private. Crew Arrival uses fictional cast members, no multiplayer.
-
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Review #45 (smoothness), #46 (streets) and #47 (people) together. The proof directories start with `control/gfx/r7-`. See the corresponding progress entry for the run counts and limitations.
@@ -49,7 +41,15 @@ to their conversation if you don't answer; the "Mood · Fine" chip removed; one 
 venue who talks to every stranger and NPC (PG). Workflow `wf_33789932-adc`: builder in its own worktree on local
 branch `claude/onfoot-social-2026-12-16`, one review, one repair round; then QC and live under the standing go.
 
-## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
+## Round 8 · December 16, 2026 PT
+
+The review base is `claude/pursuit-one` at `92888733`, including the clearance fix on #46. The five independent reviews are 8A #49, 8B #50, 8C #51, 8D #48 and 8E #52. Avoid splitting or independently replacing the shared files in `src/ultra/`. The ledger rules, ownership bridge, cloud authority contract and showcase channel are intentionally identical wherever present. Read the [owner brief](owner-refs/briefs/oc-ultra-rewards-2026-12-16.md). The archive itself is reference-only.
+
+* The local ledger is a sandbox. Guest progress is retained when signing in and is never imported as an authenticated balance. The first pack bonus is 10%. Case prices, starter contents, Club, pass and one-cent comparison values are test proposals. Direct unlocks stay available independently of case eligibility. A player without both the wardrobe and garage modules keeps sealed cases. The first campaign uses December 14, 2026 through January 10, 2027 Pacific. Future themes have no offers. Review the adapted pass variants and tune duplicate credit frequency before a second season.
+* Verify on a signed iPhone before release. Try renewal, lapse, Ask to Buy, interrupted verification, restore, refund, revocation and two devices switching accounts. Keep checkout sandboxed. There are no credentials, deployment or real purchases. Complete the owner setup and the privacy, deletion and age policy review in `server/supabase/ULTRA_ACCOUNTS.md` and `ios-app/store/privacy-label.md`. Trusted server gameplay events have a queue but no live verifier. Device earnings remain available after sign-in. Never accept untrusted save data as an authenticated award.
+* Sharing needs a configured project and verified HTTPS game URL. Check public read, republish, revoke, refunds and account deletion on staging. The local card and board remain private. Crew Arrival uses fictional cast members, no multiplayer.
+
+## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · original brief
 
 "Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Owner ~1:12 PM PT, "the
 whole point of a game is to be profitable": cases are also sold for gems, with guardrails (brief, "The business
