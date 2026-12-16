@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCar } from './car';
+import { smoothNormals } from './car-kit';
 import type { CarOptions } from './car';
 import { wakeAt } from './car-wake';
 import { FOUNDER_ICE, FOUNDER_CAR } from '../game/founder';
@@ -142,6 +143,16 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   // light in the cabin, on the stage only: a warm point under the roof between the seats, reaching 1.9 m, so the seats,
   // the dash and the wheel show through the glass; the paint and the glass face away from it. Not on the OC Hypercar,
   // whose stage is the Founder Edition's reveal, kept as it is
+  // (cars round 2, 2026-12-16, the audit's item 9: on the stage the room's strip lights mirror in the Rovente's nose, and
+  // the skin's facets (its stations and points across, car-body buildBody) bent them into kinked, wobbling lines, the
+  // smooth rounded nose of the owner's 2026-12-01 sheet reading dented. Here only, its paint's normals ahead of z -1.2
+  // (the nose dome to the windscreen's foot, and the pods' fronts) are low-passed, a deliberate crease (over 25 degrees)
+  // kept (car-kit smoothNormals): the strips lie as smooth arcs. Its shape, its triangles and the car on the road are as
+  // they were (the stage's own build of the car))
+  if (car === 'rossini-scarlatta') {
+    const paint = model.getObjectByName('paint') as THREE.Mesh | undefined;
+    if (paint) smoothNormals(paint.geometry, (p) => 1 - THREE.MathUtils.smoothstep(p.z, -1.5, -1.2), 8, 0.9);
+  }
   // (cars round 2, 2026-12-16, the audit's item 8: the paid cars' cabins still drew black through the glass here, the
   // glass box on the Ultra stage luminance 0/0/3 (the OC Hypercar) and 0/0/20 (the Rovente): their canopy keeps 86 % of
   // the light out (car-shape HYPER glassTint) over a silhouette cabin in near-black (car.ts SIL 'hyper', 0x141416), so

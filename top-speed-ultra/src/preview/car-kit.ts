@@ -279,6 +279,38 @@ export class Kit {
     return out;
   }
 }
+/** an indexed geometry's normals, low-passed where weight(position) > 0: each pass averages a vertex's normal with its
+ *  edge neighbours' (those within acos(crease) of it, so a deliberate crease keeps its edge) and moves it toward that
+ *  average by the weight. The positions, the triangles and the silhouette are untouched (cars round 2: the Rovente's
+ *  nose on the garage stage, where the skin's facets kinked the room's strip lights in the mirror finish) */
+export function smoothNormals(g: THREE.BufferGeometry, weight: (p: THREE.Vector3) => number, passes = 8, crease = 0.9) {
+  const idx = g.index, pa = g.attributes.position as THREE.BufferAttribute, na = g.attributes.normal as THREE.BufferAttribute;
+  if (!idx || !na) return 0;
+  const p = new THREE.Vector3(), w = new Float32Array(pa.count);
+  for (let i = 0; i < pa.count; i++) w[i] = clamp(weight(p.fromBufferAttribute(pa, i)), 0, 1);
+  const nb = new Map<number, Set<number>>();
+  const link = (a: number, b: number) => { if (w[a] > 0) { let s = nb.get(a); if (!s) nb.set(a, s = new Set()); s.add(b); } };
+  for (let t = 0; t < idx.count; t += 3) {
+    const a = idx.getX(t), b = idx.getX(t + 1), c = idx.getX(t + 2);
+    link(a, b); link(a, c); link(b, a); link(b, c); link(c, a); link(c, b);
+  }
+  const n = new Float32Array(na.array as ArrayLike<number>), m = new Float32Array(n.length);
+  for (let k = 0; k < passes; k++) {
+    m.set(n);
+    for (const [i, s] of nb) {
+      const ix = n[i * 3], iy = n[i * 3 + 1], iz = n[i * 3 + 2];
+      let sx = ix, sy = iy, sz = iz;
+      for (const j of s) { const jx = n[j * 3], jy = n[j * 3 + 1], jz = n[j * 3 + 2]; if (ix * jx + iy * jy + iz * jz > crease) { sx += jx; sy += jy; sz += jz; } }
+      const l = Math.hypot(sx, sy, sz) || 1, f = w[i];
+      let x = ix + (sx / l - ix) * f, y = iy + (sy / l - iy) * f, z = iz + (sz / l - iz) * f;
+      const l2 = Math.hypot(x, y, z) || 1; x /= l2; y /= l2; z /= l2;
+      m[i * 3] = x; m[i * 3 + 1] = y; m[i * 3 + 2] = z;
+    }
+    n.set(m);
+  }
+  (na.array as Float32Array).set(n); na.needsUpdate = true;
+  return nb.size;
+}
 // per-vertex ambient occlusion from a heuristic of position and normal (1 = open)
 export function bakeAO(g: THREE.BufferGeometry, fn: AOFn | null) {
   const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count);
