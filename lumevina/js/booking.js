@@ -269,11 +269,9 @@
   /* the day's one starred time for a session of this length, or null */
   var flashFor = function (dayKey, dur) {
     if (!autoFlash) return null;
-    var todayKey = dateKey(new Date());
-    var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(dayKey);
     var opts = candidateStarts(dur, dayKey).filter(function (t) {
-      if (dayKey === todayKey && t <= nowMins) return false;
+      if (tooSoon(dayKey, t)) return false;
       return blockFree(dayKey, t, dur, userSet);
     });
     if (!opts.length) return null;
@@ -440,6 +438,20 @@
     return d.getFullYear() + "-" +
       String(d.getMonth() + 1).padStart(2, "0") + "-" +
       String(d.getDate()).padStart(2, "0");
+  };
+
+  /* Online booking needs 12 hours' notice (Evelyn, Dec 2026); the server holds the same line (book/index.ts).
+     Worked out in studio time (Los Angeles), so a phone in another time zone sees the same times. */
+  var LEAD_HOURS = 12;
+  var laParts = function (ms) {
+    var p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    return { key: p.year + "-" + p.month + "-" + p.day, mins: Number(p.hour) * 60 + Number(p.minute) };
+  };
+  var tooSoon = function (key, mins) {
+    var edge = laParts(Date.now() + LEAD_HOURS * 3600000);
+    return key < edge.key || (key === edge.key && mins < edge.mins);
   };
 
   /* deterministic pseudo-availability, per 30-minute cell */
@@ -610,13 +622,11 @@
   var projectedStart = function () {
     if (!state.dayKey || !state.services.length) return (hoursOf(state.dayKey || dateKey(new Date())) || usualHours()).open;
     var dur = totalDur();
-    var todayKey = dateKey(new Date());
-    var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(state.dayKey);
     var starts = candidateStarts(dur, state.dayKey);
     for (var i = 0; i < starts.length; i++) {
       var t = starts[i];
-      if (state.dayKey === todayKey && t <= nowMins) continue;
+      if (tooSoon(state.dayKey, t)) continue;
       if (blockFree(state.dayKey, t, dur, userSet)) return t;
     }
     return (hoursOf(state.dayKey) || usualHours()).open;
@@ -739,11 +749,9 @@
   var openCount = function (d) {
     if (!state.services.length) return null;
     var key = dateKey(d), dur = totalDur();
-    var todayKey = dateKey(new Date());
-    var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(key);
     return candidateStarts(dur, key, stateIds(), isNewClient()).filter(function (t) {
-      return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet);
+      return !tooSoon(key, t) && blockFree(key, t, dur, userSet);
     }).length;
   };
 
@@ -977,8 +985,6 @@
       return;
     }
     var dur = totalDur();
-    var todayKey = dateKey(new Date());
-    var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(state.dayKey);
     var fs = flashStart();
     var open = 0;
@@ -989,7 +995,7 @@
       btn.className = "slot-btn";
       var lm = LF && LF.match(state.dayKey, mins, stateIds(), isNewClient());   /* one of the Last-Minute Openings */
       btn.textContent = (mins === fs ? "⚡ " : lm ? "✦ " : "") + fmtTime(mins);
-      var past = state.dayKey === todayKey && mins <= nowMins;
+      var past = tooSoon(state.dayKey, mins);
       var free = blockFree(state.dayKey, mins, dur, userSet);
       /* a chosen time holds its whole block: any start that would
          cross it greys out until the session ends */
@@ -1587,8 +1593,6 @@
        give a choice of time of day, not three 8:00 AMs */
     var PREFER = [0, 15 * 60, 12 * 60];
     var now = new Date();
-    var todayKey = dateKey(now);
-    var soon = now.getHours() * 60 + now.getMinutes() + 60;
     for (var i = 0; i < 21 && out.length < (n || 3); i++) {
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       var key = dateKey(d);
@@ -1596,7 +1600,7 @@
       if (extraKind(d) === "monday" && lockedForVisitor(d)) continue;
       var userSet = userBusyCells(key);
       var free = candidateStarts(s.dur, key).filter(function (t) {
-        return !(key === todayKey && t <= soon) && blockFree(key, t, s.dur, userSet, [serviceId]);
+        return !tooSoon(key, t) && blockFree(key, t, s.dur, userSet, [serviceId]);
       });
       if (!free.length) continue;
       var want = PREFER[out.length % PREFER.length];
@@ -2723,11 +2727,9 @@
   /* ── for the calendar on the page (js/book-section.js) ──
      the same rules as the booking sheet, for one service's length */
   var startsOpen = function (key, dur, ids, isNew) {
-    var todayKey = dateKey(new Date());
-    var nowMins = new Date().getHours() * 60 + new Date().getMinutes();
     var userSet = userBusyCells(key);
     return candidateStarts(dur, key, ids, isNew).filter(function (t) {
-      return !(key === todayKey && t <= nowMins) && blockFree(key, t, dur, userSet, ids);
+      return !tooSoon(key, t) && blockFree(key, t, dur, userSet, ids);
     });
   };
   /* a session's length with any add-ons picked before the times show (the Book section) */

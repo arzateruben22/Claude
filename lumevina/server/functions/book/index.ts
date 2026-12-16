@@ -54,7 +54,7 @@ import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
 import { TOKEN as REQ_TOKEN, checkResponse, declineRequest, lastAnswers, openRequest, submitRequest } from "../_shared/form-requests.ts";
 import {
-  CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
+  BOOK_LEAD_HOURS, CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
 
 /** What Stripe's page says beside the button: the policy the client agrees to (the cancellation / rescheduling fee is charged automatically). */
@@ -172,7 +172,7 @@ async function handle(req: Request): Promise<Response> {
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
       if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 5) return json({ reason: "time" }, 400);
       const lead = hoursUntil(date, start);
-      if (lead < 2 || lead > AHEAD_DAYS * 24) return json({ reason: "time" }, 400);
+      if (lead < BOOK_LEAD_HOURS || lead > AHEAD_DAYS * 24) return json({ reason: "time" }, 400);
 
       const price = await priceVisit(db, {
         services: Array.isArray(body.services) ? body.services.map(String) : [], date, start, email,
@@ -335,7 +335,7 @@ async function handle(req: Request): Promise<Response> {
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
       if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 30) return json({ reason: "time" }, 400);
       const lead = hoursUntil(date, start);
-      if (lead < 2 || lead > AHEAD_DAYS * 24) return json({ reason: "time" }, 400);
+      if (lead < BOOK_LEAD_HOURS || lead > AHEAD_DAYS * 24) return json({ reason: "time" }, 400);
       const hours = await loadHours(db);
       if (!fitsHours(hours, date, start, b.dur_min)) return json({ reason: "hours" }, 409);
       if (await membersOnly(db, hours, date, norm(b.guest_email))) return json({ reason: "members_first" }, 409);

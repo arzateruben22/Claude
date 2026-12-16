@@ -20,7 +20,7 @@
  * Tapping it opens the booking with that treatment, that time and the flash price already
  * chosen. It is for a NEW booking: an eligible returning client can claim it and keeps every
  * appointment they already have, exactly as scheduled; an existing appointment can't be moved
- * into one. Once the time is booked, or it's less than two hours away (the server's own
+ * into one. Once the time is booked, or it's less than 12 hours away (the server's own
  * lead time for booking online), or it has passed, the card goes by itself. The section sits
  * above the booking calendar, shows only while she has it switched on and has openings still
  * free, and hides itself otherwise; a small banner can point to it.
@@ -44,7 +44,7 @@
   var SHOP = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {};
   var LIVE = /^https:\/\//.test(SHOP.supabase || "") && !!SHOP.key;
   var base = LIVE ? SHOP.supabase.replace(/\/$/, "") : "";
-  var LEAD = 120;   /* minutes: the server books nothing closer than two hours online */
+  var LEAD = 720;   /* minutes: the server books nothing closer than 12 hours online (Dec 2026) */
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
   var keyOf = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
   var dateOf = function (k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
@@ -365,7 +365,7 @@
       if (!time.value || isNaN(slot)) { msg.textContent = "Pick the time."; time.focus(); return; }
       if (slot % 5) { msg.textContent = "Use a time on the five minutes (1:15, 1:20, 1:25…)."; time.focus(); return; }
       var at = dateOf(day.value); at.setMinutes(slot);
-      if (at.getTime() < Date.now() + LEAD * 60000) { msg.textContent = "That's less than two hours from now, and clients can't book online that close. Pick a later time."; time.focus(); return; }
+      if (at.getTime() < Date.now() + LEAD * 60000) { msg.textContent = "That's less than 12 hours from now, and clients can't book online that close. Pick a later time."; time.focus(); return; }
       var dur = Math.max(5, Math.round(Number(s.min) || 60));
       var bad = hoursProblem(day.value, slot, dur);
       if (bad) { msg.textContent = bad; return; }
