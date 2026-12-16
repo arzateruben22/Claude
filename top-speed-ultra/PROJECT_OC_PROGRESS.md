@@ -15305,3 +15305,32 @@ Owner: "Just make the oc hypercar have both a high timed 5 star police chase and
   - Item 6's stage part.
   - The Tempesta's vent specks from the seat.
   - The owner's sign-off on item 1's new bonnet silhouette (`pair-1-6-7-stage-wide.jpg`).
+
+## 2026-12-16 ~4:46 AM PT · cars pass, Retro and Ultra, paid first: merged and published (v73)
+
+- Owner (11:35 PM PT): "keep making the graphics better for the cars on both retro and ultra specifically the paid
+  models but also the other ones as well too." Brief `owner-refs/briefs/cars-graphics-2026-12-16.md`.
+- Workflow `wf_7ebd3e92-9ce` (8 agents, ~4.6 h): two audits from the frozen start `a4f195300`, fixes on
+  `claude/cars-paid-2026-12-16` and `claude/cars-garage-2026-12-16`, one adversarial review each (both "don't ship yet"),
+  one repair round each. Notes, pairs and the audits: `control/gfx/cars-2026-12-16/{paid,garage,audit}/`; owner sheet
+  `control/gfx/cars-2026-12-16/owner-sheet.jpg`.
+- **Paid (kept):** the Rovente on Retro Low a deep candy crimson with shading bands (factory paint only; the review's
+  sunset glint and haunch-dash defects repaired: glint warm white again, rim removed); the Rovente on Ultra crimson, not
+  dusty pink, from the seat; the OC Hypercar's Retro wheel spokes brushed metal, not white slabs; its black wheels on the
+  garage stage show their spokes. No draw call or triangle change on either look.
+- **Paid (held back):** the Founder Edition reveal's 4x multisampled pass (`9660f0b54`, `e86e7631d`): GPU memory model
+  342.9 of 350 MB with the garage open on an Ultra iPhone, a new render pass, and a three-specific XR flag. Queued for
+  Fable (HANDOFF Fable queue); `Game.ts` and `tests/regression.mjs` restored to the start's in the merge.
+- **Free cars (all kept):** the bonnet stands over the dash from the seat; Retro bonnets mirror the sky in two toon steps
+  (the GT's red repaired to stay red, not pink); cabins carry each car's theme colour where the seat looks; the Vela E's
+  tail a bold lit bar with matrix cells; the Tempesta's tail its own carbon panel, bolt lamps and exhausts; Track Yellow
+  true on Ultra; Glacier White a solid gloss white.
+- **QC on the merged build** (`GAME_HTML=/home/user/cars-merged/top-speed-ultra.html`, ~4:05-4:40 AM PT):
+  `--only=boot,render,scarlatta,store-founders` **79/80** (failed: "blocky arms: the watch band and bangle ... no metal
+  mesh", identical on the start build per both fix agents; no arms or people touched); `--only=phone
+  '--check=garage|Founder Edition card|steering wheel|forearms|hood from the seat|GPU memory budget'` **9/9** (switch
+  peaks 273.4 / 273.9 MB of 350). V&V build: `tests/vv-title.mjs` all passed.
+- Left (READMEs): the Rovente's tail near maroon-black on Retro from the chase camera; the Rovente's Retro hood spread
+  6 (target >20); the Vela E's Ultra hood a featureless white; the Tempesta's fender vent specks on Retro; paid audit items
+  2, 6, 8-11 and garage items 8-13 not done.
+- **Published ~4:46 AM PT:** main `1797425171-246a` (seq 72), V&V `1797425174-ae55` (seq 24).
