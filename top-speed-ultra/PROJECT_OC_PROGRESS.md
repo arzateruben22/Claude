@@ -15518,3 +15518,21 @@ rounds' paint options kept).
 - Not covered by #46 (its own notes): 79 ramp ends, all of I-405 North's among them, still use the old rejoin; queued
   (Fable, "one drive, the hard four").
 - **Updated:** main `1797461438-9338`, V&V `1797461442-d58b`.
+
+## v78: a softer reverse sound (2026-12-16, ~3:14 PM PT)
+
+Owner (~2:58 PM PT): "fix the reverse sound to not sound so sharp when reversing". There was no separate reverse
+sound: backing up (the brake held at a standstill) drives the reverse gear at full throttle, and the in-game check
+measured the engine at 7,986 rpm while backing up at 5.7 m/s, at the 8,000 redline, with the engine filter wide open
+and the limiter chopping the sound 22 times a second. `src/game/audio/AudioEngine.ts` now has `engineVoice(state, rev)`:
+reversing, the voice runs at half the revs above idle, the filter is far darker (about 1.2 kHz at the redline against
+6.5 kHz forward), it is about 40% quieter, with no limiter chop, turbo whine or exhaust pops, and the blend eases in
+and out over about a third of a second. `Game.ts` passes `reverse` (reverse gear, or rolling backwards). Forward
+driving sounds exactly as before (checked value by value). Reverse physics unchanged.
+
+Checked: `node --test tests/reverse-sound.mjs` 4/4 (forward identical at 18 rev/throttle points; reversing at the
+limiter lower, darker, quieter, no chop/turbo/pops; the blend never brightens). Regression `--only=abilities
+--check=reverse sound` passed (backing up at -5.7 m/s, gear -1, 7,986 rpm: reverse sound on; forward at 9.5 m/s,
+gear 1: off). `--only=boot` 27/27. `tsc` clean. V&V build: `tests/vv-title.mjs` all passed. Not checked by ear in a
+real browser with sound (headless has no audio output). Both links updated: main 1797462819-1195 (seq 77), V&V
+direct 1797462822-8cbb (seq 29).
