@@ -15487,3 +15487,19 @@ rounds' paint options kept).
   vv-title all passed.
 - Published: main `1797451961-be14` (seq 74), V&V `1797451964-9832` (seq 26).
 - Left: Tempesta roof scoop, stage fill, Tempesta fender vent from the seat, the GT's and Folata's cam covers.
+
+## 2026-12-16 ~2:00 PM PT · v76: Codex round 7, smoothness (#45) and venue guests (#47); streets (#46) held back
+
+- Owner ~11:50 AM PT: "Check and push everything from ChatGPT". Merged `codex/r7-smoothness` (#45, eb2e9113d) and
+  `codex/r7-people` (#47, 08e3e4dba) into `claude/pursuit-one` (merge `42938cf88`; branch `r7-partial`).
+- **#46 `codex/r7-streets` held back:** regression boot "no neighbouring surface, wall or structure intrudes on the
+  thirteen loop ramps" fails with it (passes on v75 and on #45 + #47). Its new freeway-return loops (the `loop`
+  material, which the scan reports as "sign bridge or column") at the dead ends of ramps 176, 319 and 533 sit 1.1–4.5 m
+  above the lanes of loop ramps 703 and 751 (CA-55 North) and 860 (CA-91 East); confirmed by re-running the check with
+  the return mesh named. The fix leads the round 8 prompt (HANDOFF).
+- **QC on #45 + #47** (`/home/user/r7-partial/`): build, V&V build, on-foot and bar builds ok; drive-retirement,
+  venue-targets, guest-visits, guest-sight, venue-warmup, venue-guests (vv, lot57), venue-loading, chat-replies (all
+  passed), vv-title (all passed), anaheim-park and park-staged all exit 0; regression boot 27/27, venues 15/15, phone
+  40/40, render 33/34 (the known "blocky arms … no metal mesh"). Earlier on all three: progress 105/106 (known), the
+  bar's budget check 6/16 on both the pre-round-7 and round-7 bar (pre-existing; needs its own fix).
+- **Updated:** main `1797458388-869e`, V&V `1797458392-189e`.

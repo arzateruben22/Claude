@@ -1380,6 +1380,9 @@ inside the bar; hide as a car or as a person in the crowd; the seeker, "the Bust
 with a flashlight, in a patrol car, one helicopter sweep). Brief: `owner-refs/briefs/pvp-2026-12-16.md`, "Act
 Natural, the owner's version". After round 8D's server; Fable designs (back Sun Dec 20, 2 PM PT).
 
+### 2026-12-16 ~1:55 PM PT · "Eta ? And give me a live link when it's done and unbiasedly how much has the game improved with incorporating ChatGPT"
+v76 updated ~2:00 PM PT (round 7's #45 and #47); the assessment is in the chat and in PROGRESS.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
