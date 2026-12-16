@@ -13,9 +13,12 @@ The standalone loader shows the blocky crowd on every preset. Review the [60% ph
 
 Brief `owner-refs/briefs/house-2026-12-16.md`; rule change in CLAUDE.md and DECISIONS. Fable-class core (business-rule
 design: the economy, chests, gems, compliance) dispatched to `fable` agents from this session; the routine build on Opus.
-Workflow run started ~5:40 AM PT (see PROGRESS when done): three independent designs → judge and synthesis →
-`PROJECT_OC_HOUSE.md` → economy core on `claude/house-core-2026-12-16` (Fable review) → the house venue on
-`claude/house-venue-2026-12-16` (review) → one repair round each. Fable prompt (also in the Fable queue) below.
+First run (`wf_97382850-664`, Fable designers) failed at once: **Fable hit its weekly limit (resets Dec 20, 2 PM PT)**.
+Relaunched on Opus ~6:50 AM PT as run `wf_e131273d-eac`: two independent designs (engagement and house life first;
+fairness and compliance first) → judge and synthesis → `PROJECT_OC_HOUSE.md` → economy core on
+`claude/house-core-2026-12-16` → the house venue on `claude/house-venue-2026-12-16` → review and one repair round each.
+Working files under `/home/user/house/`. **Before anything is sold:** the Fable adversarial review of the economy
+(Fable queue entry "the house's economy, chests and gems") once Fable is back.
 
 ## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
 
@@ -31,7 +34,9 @@ Everything left from the v73 cars pass: the Founder Edition reveal made to fit i
 (Fable-class: a `fable` agent and a `fable` reviewer; branch `claude/cars-reveal-2026-12-16`, from the held-back
 `9660f0b54`/`e86e7631d`), the paid cars' leftovers starting with the Rovente's maroon-black Retro tail
 (`claude/cars-paid2-2026-12-16`), the free cars' leftovers starting with the Vela E's plain white Ultra hood
-(`claude/cars-free2-2026-12-16`). Start build v73 (code `5200f8fe3`). Workflow run `wf_3be0a219-6dc` started ~5:05 AM PT:
+(`claude/cars-free2-2026-12-16`). Start build v73 (code `5200f8fe3`). **The reveal track did not run: its Fable agent hit
+Fable's weekly limit at its first turn (resets Dec 20, 2 PM PT); it stays in the Fable queue** (what is live is the v73
+reveal, unchanged). Workflow run `wf_3be0a219-6dc` started ~5:05 AM PT:
 fix → adversarial review → one repair round per track. Branches are local until merged. Notes and pairs:
 `control/gfx/cars-2026-12-16/{reveal,paid2,free2}/`. If this session is gone, rerun from this entry and the round-1
 READMEs' leftover lists.
