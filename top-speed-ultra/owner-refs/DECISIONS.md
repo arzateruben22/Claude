@@ -1239,6 +1239,14 @@ The owner asked for ETAs on the work in flight (cars round 2, the V&V lot, the h
 workflows' progress; no decision. Fable is at its weekly limit until Dec 20, ~2 PM PT (the Founder reveal waits for it;
 the house runs on Opus, with a Fable review of the economy before anything is sold).
 
+### 2026-12-16 ~8:45 AM PT · "Spawn more opus agents to finish these plans faster!!!"
+
+The owner wants more Opus agents on the work in flight. Running agents can't take new instructions (a workflow agent
+takes no messages), so splitting them would duplicate work; the new agents take the house's next slice instead, which
+nothing else touches: slice 3's screens (crate slots, bench, porch, mailbox, opening, odds sheet, card book, Mara's Box
+and Counter; `claude/house-ui-2026-12-16`) and the art for all 80 cards (two agents, four collections each;
+`claude/house-cards-{a,b}-2026-12-16`). The machine (4 CPUs) is the limit for rendering work.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

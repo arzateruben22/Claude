@@ -17,7 +17,11 @@ First run (`wf_97382850-664`, Fable designers) failed at once: **Fable hit its w
 Relaunched on Opus ~6:50 AM PT as run `wf_e131273d-eac`: two independent designs (engagement and house life first;
 fairness and compliance first) → judge and synthesis → `PROJECT_OC_HOUSE.md` → economy core on
 `claude/house-core-2026-12-16` → the house venue on `claude/house-venue-2026-12-16` → review and one repair round each.
-Working files under `/home/user/house/`. **Before anything is sold:** the Fable adversarial review of the economy
+Working files under `/home/user/house/`. Owner ~8:45 AM PT, "spawn more opus agents": slice 3 started in parallel from
+the core's commit `d890fa77c`: the screens (run `wf_02f59ff2-78e`, `claude/house-ui-2026-12-16`, presentational with a
+preview page, not wired into the game until the core and venue pass review) and the 80 cards' art (run
+`wf_e709041b-1de`, `claude/house-cards-a-2026-12-16` and `-b-`, SVGs under `src/game/house/art/`, one shared style spec,
+one joint review). **Before anything is sold:** the Fable adversarial review of the economy
 (Fable queue entry "the house's economy, chests and gems") once Fable is back.
 
 ## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
