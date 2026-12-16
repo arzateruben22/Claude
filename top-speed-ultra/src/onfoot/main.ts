@@ -8,8 +8,8 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
-import { outfitName } from './engine/guest-visits';
 import { lotVisitors } from './engine/lot-visitors';
+import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

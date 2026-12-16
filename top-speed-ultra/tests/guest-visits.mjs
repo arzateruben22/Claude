@@ -112,3 +112,25 @@ test('score and game reactions share the encounter budget and never take input',
   tick(23);assert(!v.reaction('Tied!', 'tv'));
   tick(2);assert(v.reaction('Tied!', 'tv'));assert.equal(messages.length,2);assert.equal(menu.length,0);
 });
+test('twelve simulated ten-minute standing visits: every walk-up reaches speaking distance and returns before the next',()=>{
+  let total=0, conversations=0, minimum=Infinity;
+  for(let seed=1;seed<=12;seed++){
+    const {visits:v,guests:[n],tick}=room(seed);
+    let at=-Infinity, previous='quiet', arrivals=0;
+    for(let i=0;i<6000;i++){
+      tick(.1); const s=v.report(); if(s.phase===previous)continue;
+      if(s.phase==='approach'){
+        assert.equal(previous,'quiet');minimum=Math.min(minimum,(i-at)/10);at=i;total++;
+      }
+      if(s.phase==='talk'){
+        assert.equal(previous,'approach');assert(Math.abs(n.z-1.65)<.001);
+        assert(s.choices);arrivals++;
+      }
+      if(s.phase==='quiet')assert.deepEqual(n,person());
+      previous=s.phase;
+    }
+    assert(arrivals>=3);conversations+=arrivals;
+  }
+  console.log('12 seeded ten-minute standing visits, attempts',total,'arrivals',conversations,'shortest walk-up interval (s)',minimum);
+  assert(minimum>=24);assert(conversations>=total-12);
+});
