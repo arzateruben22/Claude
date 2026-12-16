@@ -1607,3 +1607,7 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 }
 @media (max-width: 360px) { #view-feed .tn-status .seg > * { padding-inline: 6px; font-size: 12.5px; } }
 .mood-row { max-width: 36rem; }
+
+/* QC: the Moderate page is reading, not a poster: its dot field is calmed (to a fifth) and the empty box has a solid card behind it */
+.page-top:has(> #view-mod:not([hidden])) > .halftone-field { opacity: .2; }
+#view-mod .empty { background: hsl(var(--card)); }
