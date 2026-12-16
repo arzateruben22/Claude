@@ -258,7 +258,7 @@ if (want('ads')) {
     }, { quality, consent, c: CONSENTED, SV: 6 });
     if (storeKit) await ctx.addInitScript(() => {
       window.Capacitor = { Plugins: { OcStore: {
-        products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: '$2.99' })) }),
+        products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '$4.99' : '$9.99' })) }),
         purchase: async ({ id }) => { const o = JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]'), t = { productId: id, transactionId: '3000' + o.length, purchaseDate: new Date().toISOString() }; o.push(t); sessionStorage.setItem('fake.owned', JSON.stringify(o)); return { status: 'purchased', transaction: t }; },
         currentEntitlements: async () => ({ transactions: JSON.parse(sessionStorage.getItem('fake.owned') ?? '[]') }),
         sync: async () => {},
@@ -522,10 +522,12 @@ if (want('ads')) {
   // -- Remove ads (a test purchase through a StoreKit fake to iap.ts's contract)
   {
     const { ctx, page, errors } = await openAds({ storeKit: true });
-    await check('Remove ads is in the app\'s store (In-App Purchase, $2.99 from the App Store), and buying it turns the ads off: the boards show the game\'s own art with no label, no continue card', async () => {
+    // (owner, 2026-12-15: Remove ads is combined with the colours, the Founders Package, $4.99; no Remove ads card)
+    await check('the Founders Package in the app\'s store also removes the ads (In-App Purchase, $4.99 from the App Store), no Remove ads card, and buying it turns the ads off: the boards show the game\'s own art with no label, no continue card', async () => {
       await openStore(page);
-      const card = await page.locator('.store-panel [data-sku="remove-ads"]').innerText();
-      await page.locator('.store-panel [data-sku="remove-ads"] .store-act button').click();
+      const solo = await page.locator('.store-panel [data-sku="remove-ads"]').count();
+      const card = await page.locator('.store-panel [data-sku="founders-package"]').innerText();
+      await page.locator('.store-panel [data-sku="founders-package"] .store-act button').click();
       await page.waitForSelector('.store-sheet');
       if (await page.locator('.store-sheet select').count()) {
         await page.locator('.store-sheet select').selectOption('6');
@@ -551,7 +553,7 @@ if (want('ads')) {
       await bust(page);
       await page.waitForSelector('.result h2', { timeout: 30000 });
       const card2 = await page.evaluate(() => !!document.querySelector('.ad-card'));
-      expect(/Remove ads/i.test(card) && /\$2\.99/.test(card) && a.visible && counted === 0 && !card2 && slots.every((k) => k === 'art'), JSON.stringify({ card: card.slice(0, 160), a, counted, card2, slots }));
+      expect(solo === 0 && /Founders Package/i.test(card) && /No ads, too/.test(card) && /\$4\.99/.test(card) && a.visible && counted === 0 && !card2 && slots.every((k) => k === 'art'), JSON.stringify({ card: card.slice(0, 160), a, counted, card2, slots }));
       return `${card.replace(/\s+/g, ' ').slice(0, 90)}…; boards: the game's own art; impressions 0; bust: no card`;
     });
     await check('no page errors (Remove ads)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });

@@ -84,7 +84,13 @@ interface Cosmetics {
 }
 
 export const CATALOG = (catalogJson as unknown as Sku[]).map((s) => (s.window?.until === 'FOUNDER_UNTIL' ? { ...s, window: { until: FOUNDER_UNTIL } } : s));
-if (IOS_APP) CATALOG.push(...APP_ITEMS);
+if (IOS_APP) {
+  CATALOG.push(...APP_ITEMS);
+  // (owner, 2026-12-15: "We'll make remove ads combined with the color change of cars for $4.99") in the app the
+  // Founders Package also turns the ads off, and Remove ads is no longer sold on its own (catalog-app.ts)
+  const fp = CATALOG.findIndex((s) => s.sku === 'founders-package');
+  if (fp >= 0) CATALOG[fp] = { ...CATALOG[fp], grants: [...CATALOG[fp].grants, 'no-ads'], description: CATALOG[fp].description.replace('Looks only:', 'In the app it also turns the ads off for good: the freeway billboards show the game\u2019s own art and Pursuit\u2019s watch-an-ad continue goes away. Looks only:') };
+}
 export const COSMETICS = cosmeticsJson as unknown as Cosmetics;
 const ENTS = new Map(COSMETICS.entitlements.map((e) => [e.id, e]));
 const SKUS = new Map(CATALOG.map((s) => [s.sku, s]));

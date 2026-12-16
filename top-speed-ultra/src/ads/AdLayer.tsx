@@ -140,7 +140,7 @@ export default function AdLayer() {
             <h2 id="ad-ask-h">Ads in OC Ultra</h2>
             <p>The game is free. In the app, some freeway billboards in Free Drive show ads, and after a bust in Pursuit you can choose to watch one to keep the chase going. No pop-up ads, ever.</p>
             <p>Next, your iPhone asks whether OC Ultra may track you across other companies' apps and websites. <b>Allow</b>: the ads may be picked for you. <b>Ask App Not to Track</b>: you still see ads, just not personalized ones.</p>
-            <p className="muted">Either answer changes nothing in the game. You can change it any time in Settings &gt; Privacy &amp; Security &gt; Tracking. Remove ads in the store turns the ads off.</p>
+            <p className="muted">Either answer changes nothing in the game. You can change it any time in Settings &gt; Privacy &amp; Security &gt; Tracking. The Founders Package in the store (the colours for every car) also turns the ads off.</p>
             <div className="row"><button className="btn primary" autoFocus onClick={() => void answer()}>Continue</button></div>
           </div>
         </div>

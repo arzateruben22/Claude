@@ -1111,6 +1111,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   Remove ads price. The store has never been live (test mode), so no founder sale has happened yet and moving the
   window breaks no promise.
 
+## 2026-12-15 ~6:30 PM PT · Remove ads joins the colours: one $4.99 item
+- Owner, verbatim: "We'll make remove ads combined with the color change of cars for $4.99"
+- In the app the Founders Package ($4.99: the five finishes for every car and the founder extras) also turns the ads
+  off; the separate Remove ads item ($2.99 proposed) is no longer sold. Open: the founder deadline (Dec 31, 2026),
+  since after it no one could buy the colours or turn ads off.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -229,6 +229,7 @@ function FoundersItem({ it, locked, onBuy, game }: { it: Sku; locked: string | n
       <p className="store-desc">For the people who were here first: five signature finishes with matching brake calipers for every car you own, the Founder '26 badge, the Founders run-card frame, and your name on the Founders roll if you want it.</p>
       {look && <FounderHero label={`Your ${CAR_NAMES[car] ?? 'car'} in Obsidian with burnt copper calipers, on the garage's showroom stage. A model built in code.`}
         still={() => game.showroomStill(car, look.hex, true, look)} seed={(cv) => { game.seedStage(cv, { car, paint: look.hex, look }); }} onStill={(fn) => game.onShowroomStill(fn)} />}
+      {IOS_APP && <p className="store-desc fp-noads"><b>No ads, too.</b> In the app it also turns the ads off for good: the freeway billboards show the game's own art, and Pursuit's watch-an-ad continue goes away (owner, 2026-12-15).</p>}
       <FoundersCollection />
       <FounderPerks got={has} />
       {soon

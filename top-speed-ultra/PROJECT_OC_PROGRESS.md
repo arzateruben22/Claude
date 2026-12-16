@@ -15107,3 +15107,11 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
   web game has no ads, so the live links don't change.
 - Bite Club's board now shows joinbiteclubusa.com (owner); its text moved clear of the "Ad" label. App build checks
   (`tests/app-build.mjs`): 44/44.
+
+## 2026-12-15 ~7:10 PM PT · Remove ads folded into the Founders Package (owner; app build only)
+- Owner: "We'll make remove ads combined with the color change of cars for $4.99". In the app build the Founders
+  Package ($4.99) also grants `no-ads` (`src/store/catalog.ts`), its store card says "No ads, too." (`Store.tsx`), and
+  the separate Remove ads item is unlisted and not for sale (`catalog-app.ts`). The ads notice and the house board now
+  point to the Founders Package. The web game is unchanged. `ios-app/store/products.md`: don't create `remove_ads`.
+- `tests/app-build.mjs` (its Remove ads check now buys the Founders Package and expects no Remove ads card): 44/44.
+- Open: the founder deadline (Dec 31, 2026) would end the only way to turn ads off; owner asked.

@@ -40,6 +40,11 @@ So: **version 1's products are the two founder items only if the app can be appr
 
 ## Remove ads (added 2026-12-09; PROJECT_OC_ADS.md)
 
+**Superseded 2026-12-15 (owner: "We'll make remove ads combined with the color change of cars for $4.99"):** do not
+create `com.topspeedoc.ultra.remove_ads`. In the app the Founders Package (`com.topspeedoc.ultra.founders_package`,
+$4.99) also turns the ads off. Its App Store description and review note must say so: "Five finishes for every car,
+founder extras, and no ads." The table below is kept for the record.
+
 | Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |
 | `remove-ads` (`src/store/catalog-app.ts`, the app's own items; not in `catalog.json`, not on the web) | `com.topspeedoc.ultra.remove_ads` | Non-Consumable | Remove Ads | not sold on the web (the web has no ads) | **$2.99 proposed, TODO (owner decides)** | **Yes, if version 1 has ads**: it does not depend on the founder window |

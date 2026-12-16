@@ -60,7 +60,7 @@ export const HOUSE: Creative[] = [
   } },
   { id: 'house-remove-ads', kind: 'house', advertiser: 'OC Ultra store', draw: (c, w, h) => {
     grad(c, w, h, [[0, '#101418'], [1, '#22303a']]);
-    words(c, w, h, w * 0.05, 'REMOVE ADS', 'One purchase and these boards show the game’s own art', '#ffffff', '#b9c6d0');
+    words(c, w, h, w * 0.05, 'NO ADS + COLOURS', 'Founders Package: five finishes for every car, and no more ads', '#ffffff', '#b9c6d0');
   } },
   { id: 'house-pursuit', kind: 'house', advertiser: 'OC Ultra', draw: (c, w, h) => {
     grad(c, w, h, [[0, '#08101e'], [0.5, '#0d1830'], [1, '#08101e']]);

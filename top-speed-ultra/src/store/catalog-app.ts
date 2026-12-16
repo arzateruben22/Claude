@@ -16,7 +16,9 @@ export const APP_ITEMS: Sku[] = [
       "no-ads"
     ],
     "description": "Turns off the ads in the app for good: the freeway billboards in Free Drive show the game's own art instead, and Pursuit's watch-an-ad continue card goes away (so there is no continue after a bust). It changes nothing about how any car drives or scores and gives no credits. Restore Purchases brings it back on another iPhone.",
-    "available": true,
-    "caveat": "The iPhone app only (the web game has no ads). Price TODO (owner): $2.99 proposed. App Store product com.topspeedoc.ultra.remove_ads (ios-app/store/products.md)."
+    "available": false,
+    "listed": false,
+    "unavailable_reason": "Part of the Founders Package in the app (owner, 2026-12-15).",
+    "caveat": "Not sold on its own (owner, 2026-12-15: Remove ads is combined with the colours, the Founders Package, $4.99; catalog.ts adds the no-ads grant to it in the app). The iPhone app only (the web game has no ads). App Store product com.topspeedoc.ultra.remove_ads (ios-app/store/products.md)."
   }
 ];
