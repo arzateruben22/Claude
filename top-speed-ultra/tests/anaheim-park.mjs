@@ -46,6 +46,13 @@ await page.addInitScript(() => {
     const px = ctx.getImageData(0,0,w,h);
     frame.kind=live?'walk':'drive';
     frame.pixels=px;
+    // A translucent canvas or an ancestor crossfade can leave the raw
+    // WebGL pixels unchanged. Inspect the actual presentation too.
+    const veil=document.querySelector('[data-veil]');
+    let faded=!!veil && Number(getComputedStyle(veil).opacity)>0;
+    for (let node=canvas;node && !faded;node=node.parentElement)
+      faded=Number(getComputedStyle(node).opacity)<1;
+    if(faded) window.parkCheck.audit.fades++;
     frame.covered=!!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
       !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
     frame.cam=g.crossing?.progress;

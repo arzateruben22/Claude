@@ -8640,6 +8640,28 @@ async function backState(page, f0) {
 }
 await group('venues', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
+  await check('venues: both lot markers open Places and offer a Free Drive start', async () => {
+    await openMore(page);
+    await page.getByRole('button', { name: 'World Map', exact: true }).click();
+    const map=page.locator('.worldmap');
+    try {
+      await map.getByRole('button', {name:'Places',exact:true}).click();
+      const places=await game(page,()=>window.__game.venues);
+      expect(places.length===2,places.join());
+      for (const name of places) {
+        await map.locator('.wm-item.place').filter({hasText:name}).click();
+        const box=await map.locator('.wm-canvas').boundingBox();
+        const x=box.x+(box.width>760 ? (box.width-290)/2 : box.width/2);
+        const y=box.y+(84+box.height*(box.width>760 ? 1 : .54))/2;
+        // Switch tabs without moving the view. A tap 20 px off the
+        // marker must select it again within a 44 px touch target.
+        await map.getByRole('button',{name:'Freeways',exact:true}).click();
+        await page.mouse.click(x+20,y);
+        await map.getByRole('button',{name:'Start at '+name,exact:true}).waitFor({state:'visible'});
+      }
+      return places.join(', ');
+    } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
+  });
   await drive(page, 'Free Drive');
   await check('venues: Diamond Boulevard and Vega & Vinnie\'s are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();

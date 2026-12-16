@@ -235,8 +235,19 @@ export class Batch {
     const p = road.path(), w = road.width;
     const crossing=(graph.cells.get(id) ?? []).filter(other=>other!==road &&
       (join || other.arrival || other.departure));
-    const start = road.departure ? 13 : (graph.nodes.get(road.from)?.length ?? 0) > 2 ? 10 : 0;
-    const end = p.len - ((graph.nodes.get(road.to)?.length ?? 0) > 2 ? 10 : 0);
+    // A parking throat branches off an otherwise continuous street.
+    // Stop at its flared lip rather than erasing 20 m of approach paint.
+    const setback = (node:number) => {
+      const arms=graph.nodes.get(node);
+      if (!arms || arms.length<=2) return 0;
+      if (arms.length===3 && arms.some(a=>a!==road && a.label===road.label)) {
+        const aisle=arms.find(a=>isVenueRoad(a.label));
+        if (aisle && aisle!==road) return aisle.halfWidth(0)+0.2;
+      }
+      return 10;
+    };
+    const start = road.departure ? 13 : setback(road.from);
+    const end = p.len - setback(road.to);
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
