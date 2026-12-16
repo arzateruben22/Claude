@@ -76,6 +76,17 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK9, empty states that post, and repost (Dec 16, 2026).** Shared rule `repostOf(last, now, tz)` (the first day
+  from today to today + 7 at least 135 minutes away, so never instant; null for a Test Day or no last post). Server and
+  demo: `sessions().last` skips a post moderators hid. Partners: an empty gym with a day picked says "Nobody's posted at
+  {gym} tomorrow yet." and the button names the gym and day ("Post tomorrow at {gym}", "Post a session at {gym}") and opens
+  the post sheet on both; "Tell me when someone does" (signed in) asks "Make {gym} your home gym? Yes No" in place, Yes saves
+  home gym + alerts in one `profile_save` (the server's 10-minute place limit shows its sentence on the line), then "You'll
+  hear when someone posts here."; on my home gym it just turns alerts on. Sessions: with no post of mine ahead, "Repost:
+  {focus} · {when} · {gym}" posts at once through `post` (a refusal shows on the row) and "Post something else" opens the
+  sheet; fixed the Sessions "+ Post a session" button, which had no click handler. Tests: LS7.1#30, LS7.2 LK9 repost,
+  GC-E1 (Tell me half, server), LS e2e#19 (demo half); e2e LS e2e#18, GC-E1 (Tell me half), LS e2e#19, LS e2e#22. `CACHE`
+  spotme-v34. npm test 427, e2e 333 (full run green). Not deployed.
 - **Slice LK8, alerts, quiet hours, email from notices, the 10-minute cron (Dec 16, 2026).** Shared rules:
   `inQuietHours`, `whenFull` (emails always name the date and the gym's zone, KNOWN #16), `mailPlan`, `ALERT`,
   `wantsAlert`, `noticesFor("alert")` and `("soon")`. Server: `tell()` holds an email kind in quiet hours (`deliver`);

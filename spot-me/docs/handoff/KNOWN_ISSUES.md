@@ -47,6 +47,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     I've asked for or am locked into stays up there too (by its score), so after Spot me the row doesn't jump to the
     end of the list, and out of the page, under the finger. Only full rows and rows closed to me sink.
 
+35. **Repost and empty states: what LK9 leaves.** (1) Repost offers only my newest board post; when that was a Test Day
+    the row is "+ Post a session" (SPEC: `repostOf` is null for a Test Day), not an older ordinary post. (2) The When
+    picker has Today / Tonight / Tomorrow / Next 7 days, not single weekdays, so the empty-gym button reads "Post tomorrow
+    at …" rather than SPEC 5.2's "Post Tuesday at …"; "Tonight" opens the post sheet on today, with the usual first free
+    time (not forced after 5 PM). (3) Skeletons for lists (C17) were already built and are not part of this slice. (4)
+    Repost posts on this phone's clock, like every post (`api.post` sends the viewer's zone); a last post made in another
+    zone keeps its wall-clock time here.
+
 33. **Ask to train: what LK7 leaves.** (1) **Another time** opens my own ask sheet on When; their ask is declined
     only when mine is sent (one `ask` with `instead_of`), so closing the sheet is the undo, not the 5-second Undo GC 3.6
     describes. (2) The review's Done step has no "Train with Dev again?" button yet (SPEC 5.5; GC L15 puts Keep as partner
@@ -74,7 +82,8 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     second lifter about 6 px under the bottom bar at 390 × 664 and the first one partly under it at 320 × 568; returning
     visitors (a gym kept on the phone, or Any gym) still see two lifters (390) / one (320). e2e checks both.
 27. Partners' sections sort soonest first within each section: Best matches order (SPEC 4.5) arrives with LK6. "Tell me
-    when someone does" under an empty gym waits for alerts (LK8/LK9). (G3 review: the address now keeps the gym's link,
+    when someone does" under an empty gym shipped in LK9 (signed in only: a visitor has the post button, which asks to sign
+    in). (G3 review: the address now keeps the gym's link,
     `#partners?gym=<id or tx:key>`, so it can be copied; there is no Share button yet, so copying it is up to the browser.)
 22. The installed app is locked to portrait (`"orientation": "portrait"` in `manifest.webmanifest`), which WCAG 1.3.4
     (Orientation) doesn't allow unless it's essential. iOS ignores it; Android honours it. Check the phone layouts at
