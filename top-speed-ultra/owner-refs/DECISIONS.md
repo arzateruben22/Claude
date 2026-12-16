@@ -1310,6 +1310,15 @@ asking. The owner's latest word wins. Decision:
   catalog and bundles, style projects finished with gems, the paid cars, colours + Remove ads, ads and sponsors.
   Still never: power, credits for money, paid odds boosts on a case, or anything sold before it exists.
 
+### 2026-12-16 ~1:45 PM PT · "Rate this as a business model for a game 1-100 and what can be improved"
+Session's answer: 58/100. Strong menu of things to sell; weak on why players pay (few people see cosmetics in a
+single-player first-person game), readiness to take real money (no live server ledger or cloud save for gems, no
+analytics), and content capacity for 4-week seasons. Proposed, for the owner to choose (not yet in round 8): a
+$2.99 starter pack; the OC Ultra Club subscription (planned at $3/month, `PROJECT_OC_MONETIZATION.md`) at $4.99 with
+daily gems; the server ledger, Sign in with Apple and cloud save before gems go live; first-party analytics; 6–8 week
+seasons; a US web-checkout link (court-dependent); capped rewarded ads for gems (changes the ads rule); local billboard
+sales and creator codes; cosmetics made visible (Photo Mode share card, showroom, recorded ghost runs later).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
