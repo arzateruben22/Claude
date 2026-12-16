@@ -498,3 +498,4 @@ Newest first. One entry per cycle: date, what changed, tests, deploy.
 - GC-E13 (e2e) also drops the seeded Dev lock-in: early in the morning it clashed with the first sample row.
 - npm test 462 green. Full e2e 410/411 at http://localhost:8830; the one failure was GC-E13's time-of-day clash (fails on v38 too),
   fixed in the test and passing when rerun alone. 13 new QC checks in `tests/e2e/smoke.cjs`.
+- v39 deployed to Cloudflare Workers (version c28c854d); 28 shell files sha1-match live.
