@@ -1,3 +1,4 @@
+import { FreewayReturn, transferReturn } from '../world/FreewayReturn';
 // Traffic on every freeway carriageway near you, both directions, and on the freeways crossing overhead. Each car
 // keeps its lane and a safe gap (the Intelligent Driver Model), signals before it changes lanes and only moves
 // when the gap is there (you included, judged by how fast you're closing), gets out of your way now and then,
@@ -295,7 +296,7 @@ export class Traffic {
     const R = this.viewAhead * 1.25;
     // off the end of a freeway: on into the next one if it carries on, otherwise gone
     for (const c of this.cars) {
-      if (c.s <= c.path.len) continue;
+      if (transferReturn(this.net,c) || c.s <= c.path.len) continue;
       const nx = c.path.next;
       const j = c.path.out.find((o) => o.to === nx && o.s >= c.path.len - 1);
       if (nx && (nx.main || c.cop) && j) {
@@ -307,7 +308,7 @@ export class Traffic {
     }
     // a cop on another road than yours (you took a ramp or a fork) moves onto yours where it already stands on it
     for (const c of this.cars) {
-      if (!c.cop || c.path === player.path || c.v < 0) continue;
+      if (!c.cop || c.path === player.path || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
       const dist = Math.hypot(c.x - player.x, c.z - player.z);
       if (dist > 700) continue;
       const pp = player.path, pr = pp.project(c.x, c.z, clamp(player.s - dist, 0, pp.len), PR);
@@ -376,6 +377,7 @@ export class Traffic {
           const T = this.cop, back = playerHere ? player.s - c.s : -1;
           v0 = c.stopT > 0 ? 0 : clamp(back > 160 ? player.v + T.close * 1.5 : back > 40 ? player.v + T.close : back > 12 ? player.v + Math.max(4, T.close * 0.45) : back > 0 ? player.v + ((c.ram ?? 0) > 0 ? 4 : 1.2) : playerHere ? player.v - 1.5 : T.top, 0, back > 0 ? Math.max(T.top, player.v + T.close) : T.top);   // (owner, 2026-12-01: "where do the cops show up?": at 200 mph they could never reach you; behind you a unit now always has the pace to close)
         }
+        if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
         const aMax = A * (c.cop ? 5 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
         // at the last moment, while it pulls aside or goes round)
@@ -390,7 +392,9 @@ export class Traffic {
         c.s += c.v * dt;
         c.spin += (c.v / cl.wheelR) * dt;
         // lane changes: signal first, then a 3 s move (bold drivers: shorter signal, quicker move)
-        if (c.t >= 0) {
+        if (path instanceof FreewayReturn) {
+          c.d*=clamp(1-c.v*dt/Math.max(2,38-c.s),0,1);
+        } else if (c.t >= 0) {
           if (c.sigT > 0) c.sigT -= dt;
           else {
             c.t += dt / (c.cop ? 1.1 : c.bold ? 2.0 : 3.0);
@@ -452,7 +456,10 @@ export class Traffic {
             c.side = side;
           }
         } else c.side = Math.sign(player.s - c.s) || c.side;
-        const at = path.at(Math.min(c.s, path.len), c.d, AT);
+        // Consume the residual before placing the car. The last sample of
+        // the lane can be shorter than one tick at patrol speed.
+        if(path instanceof FreewayReturn && c.s>=path.len) transferReturn(this.net,c);
+        const at = c.path.at(Math.min(c.s, c.path.len), c.d, AT);
         c.x = at.x; c.z = at.z; c.y = at.y;
         const vd = (c.d - c.pd) / dt;
         c.h = at.h - Math.atan2(vd, Math.max(c.v, 3));

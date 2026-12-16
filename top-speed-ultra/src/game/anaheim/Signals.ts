@@ -1,11 +1,11 @@
 import { bannerPanels, paintBanners, type Banner } from './Banners';
 import { paintTaproom, taproomSigns } from './Lot57';
-import { cantinaSigns, CLAUDINA, paintCantina } from './Claudina';
+import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
 import * as THREE from 'three';
 import { Path } from '../world/Path';
 import { key, Link, StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
-import { shownRoad } from '../venue-names';
+import { isVenueRoad, shownRoad } from '../venue-names';
 
 export const STOP = 18;
 export const signalPhase = (h:number, time:number) => (time + (Math.abs(Math.sin(h)) > 0.71 ? 18 : 0)) % 36;
@@ -16,26 +16,33 @@ export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))=
 export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; }
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
-  if (road.path().len < STOP + 7 || road.label === 'Lot 57') return approaches;
+  if (road.departure || road.path().len < STOP + 7 || isVenueRoad(road.label)) return approaches;
   for (const back of road.twoWay ? [false,true] : [false]) {
     const node = back ? road.from : road.to;
     const joins = graph.nodes.get(node)!;
     if (joins.length < 3) continue;
+    // Keep neighbourhood streets (including the Via Aloha traffic circle)
+    // unsignalised. A crossing with an arterial still gets the normal lights.
+    const [local,end]=graph.data.residential;
+    if (joins.every(link=>link.id>=local && link.id<end)) continue;
     const p = road.path(back), h = p.heading(p.len);
     // Collinear splits and lane transitions aren't crossings. A pair of divided roads
     // can share four connectors. Only long approaches get a light, never the short links inside.
-    const cross = joins.find(other => other !== road && other.label !== 'Lot 57' &&
+    const cross = joins.find(other => other !== road && !isVenueRoad(other.label) &&
       Math.abs(Math.sin(other.path().heading(other.from === node ? 0 : other.path().len) - h)) > 0.57);
     if (!cross) continue;
-    // Opposing approaches on the same through road share the same phase
-    // even when a bend straddles the diagonal (Manchester Avenue).
+    // Align opposing movements to one axis, even on a diagonal. At a
+    // skew T-junction two crossing roads can both look east-west in
+    // isolation (e.g. Manchester and its residential spur).
     let phaseHeading = p.heading(p.len-11);
-    if (road.label) for (const other of joins) {
+    for (const other of joins) {
       if (other === road) break;
-      if (other.label !== road.label || (!other.twoWay && other.from === node) || other.path().len < STOP+7) continue;
+      if (isVenueRoad(other.label) || (!other.twoWay && other.from === node) || other.path().len < STOP+7) continue;
       const axis = other.path(other.from === node);
       const angle = axis.heading(axis.len-11);
-      if (Math.abs(Math.cos(angle-phaseHeading))>0.9) { phaseHeading = angle; break; }
+      const alignment = Math.abs(Math.cos(angle-phaseHeading));
+      if (alignment>0.9) { phaseHeading = angle; break; }
+      if (alignment<0.57) { phaseHeading = angle+Math.PI/2; break; }
     }
     approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL});
   }
@@ -104,20 +111,44 @@ function signalFace(c:CanvasRenderingContext2D) {
   c.restore();
 }
 
+// Pack only actual junctions and ramp destinations. Use the final rows
+// for short captions, keeping long labels at full width and leaving the
+// venue artwork at y >= 880 untouched. No added texture or draw call.
+export function streetSlots(graph:StreetGraph) {
+  const names=new Set(graph.ramps.map(r=>r.label+'  ↑'));
+  const [local,end]=graph.data.residential;
+  for (const joins of graph.nodes.values()) {
+    if (joins.length<3 || joins.every(r=>r.id>=local && r.id<end)) continue;
+    for (const road of joins) if (road.label && !isVenueRoad(road.label)) names.add(road.label);
+  }
+  const sorted=[...names].sort((a,b)=>b.length-a.length);
+  const fullRows=Math.max(0,22-Math.ceil(Math.max(0,sorted.length-88)/2));
+  const slots=new Map<string,{u:number;v:number;width:number}>();
+  for (const [i,name] of sorted.entries()) {
+    const small=i>=fullRows*4, col=small ? 6 : 4, j=small ? i-fullRows*4 : i;
+    const width=Math.floor(1024/col)/1024;
+    slots.set(name,{u:j%col*width,v:1-((small ? fullRows : 0)+Math.floor(j/col))*40/1024,width});
+  }
+  return slots;
+}
+
 // All names share one canvas texture. Only the active street lamps and boards survive
 // a tile boundary. No textures are created in the streaming loop.
 export class StreetLights {
   readonly group = new THREE.Group();
   private readonly plates: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly bulbs:THREE.InstancedMesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
-  private readonly signs = new Map<string,number>();
+  private readonly signs: ReturnType<typeof streetSlots>;
+  private readonly ramps:Link[];
   private readonly atlas: THREE.CanvasTexture;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
   private readonly active:number[] = [];
   private lastPhase = -1;
 
-  constructor(names:string[], private ramps:Link[] = [],night={value:0}) {
+  constructor(graph:StreetGraph,night={value:0}) {
+    this.ramps=graph.ramps;
+    this.signs=streetSlots(graph);
     // A single instanced face for the active lens and its soft night fringe.
     // Keep its physical diameter, stop position and phase through all presets.
     const lens=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,depthWrite:false});
@@ -141,10 +172,10 @@ export class StreetLights {
     canvas.width = 1024; canvas.height = 1024;
     const c = canvas.getContext('2d')!;
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
-    for (const name of new Set([...names,...ramps.map(r=>r.label+'  ↑')])) if (name && this.signs.size < 88) {
-      const i = this.signs.size;
-      this.signs.set(name,i);
-      label(c,shownRoad(name),(i%4)*256,Math.floor(i/4)*40);   // (the lot's aisle reads as the venue's name)
+    for (const [name,{u,v,width}] of this.signs) {
+      c.save(); c.translate(1024*u,1024*(1-v)); c.scale(4*width,1);
+      label(c,shownRoad(name),0,0);
+      c.restore();
     }
     signalFace(c);
     paintCantina(c);
@@ -178,12 +209,12 @@ export class StreetLights {
       }
       const slot = this.signs.get(a.cross);
       if (slot === undefined) continue;
-      const u = (slot%4)/4, v = 1-Math.floor(slot/4)*40/1024;
+      const {u,v,width}=slot;
       for (const i of FRONT) {
         const right = i === 1 || i === 2, bottom = i > 1;
         const pt = p.at(s,p.edgeR+(right ? RIGHT : LEFT));
         pos.push(pt.x-0.03*sn, bottom ? 5.01 : 5.73, pt.z-0.03*cs);
-        uv.push(u + (right ? 0.249 : 0.001),v - (bottom ? 39 : 1)/1024);
+        uv.push(u + (right ? width-0.001 : 0.001),v - (bottom ? 39 : 1)/1024);
       }
     }
     // Freeway destinations occupy spare slots on the street-name texture.
@@ -192,15 +223,16 @@ export class StreetLights {
       const p=ramp.path(), centre=p.sample(ramp.sign.s);
       const slot=this.signs.get(ramp.label+'  ↑');
       if (slot===undefined || !apps.has(key(centre.x,centre.z))) continue;
-      const u=(slot%4)/4, v=1-Math.floor(slot/4)*40/1024;
+      const {u,v,width}=slot;
       for (const i of FRONT) {
         const right=i===1 || i===2, bottom=i>1;
         const pt=p.at(ramp.sign.s,(right ? 1 : -1)*(Math.abs(ramp.sign.offset)-0.05));
         pos.push(pt.x-0.14*Math.sin(centre.h),bottom ? 5.07 : 6.53,pt.z-0.14*Math.cos(centre.h));
-        uv.push(u+(right ? 0.249 : 0.001),v-(bottom ? 39 : 1)/1024);
+        uv.push(u+(right ? width-0.001 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
+    courtGuideNames(apps,pos,uv);
     if (apps.has(CLAUDINA)) cantinaSigns(pos,uv);
     if (apps.has(key(-5141,-8388))) taproomSigns(pos,uv);
     const geo = new THREE.BufferGeometry();

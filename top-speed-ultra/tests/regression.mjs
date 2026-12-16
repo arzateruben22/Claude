@@ -550,7 +550,7 @@ const LANES_SCAN = (only) => {
   const g = window.__game, net = g.net, roads = g.roads, M = roads.m, LO = 0.05, SURF = 0.1, HI = 4.5, EVERY = 1, STEP = 1.2;
   const V3 = g.camera.position.constructor, M4 = g.camera.matrixWorld.constructor;
   const surface = new Set([M.asphalt, M.pcc, M.shoulder, M.paint]);
-  const kindOf = (o, self) => surface.has(o.material) ? (self ? 'road surface' : 'street') : !self ? 'street bridge' : o.userData.cutSide ? 'cut side' : o.userData.endWall ? 'end wall' : o.userData.closure ? 'closing wall' : o.material === M.concrete || o.material === M.jersey ? 'barrier' : o.material === M.wall ? 'sound wall'
+  const kindOf = (o, self) => o.material === M.loop ? 'freeway return' : surface.has(o.material) ? (self ? 'road surface' : 'street') : !self ? 'street bridge' : o.userData.cutSide ? 'cut side' : o.userData.endWall ? 'end wall' : o.userData.closure ? 'closing wall' : o.material === M.concrete || o.material === M.jersey ? 'barrier' : o.material === M.wall ? 'sound wall'
     : o.material === M.under ? 'deck' : o.material === M.cushion ? 'crash cushion' : o.isInstancedMesh ? 'light standard' : 'sign bridge or column';
   const PR = { s: 0, d: 0 }, AT = { x: 0, y: 0, z: 0, h: 0 };
   // (s, d) of (x, z) on p from a guess, or null unless the projection lands back on the point
@@ -1138,7 +1138,7 @@ await group('boot', async (use) => {
   });
   await check('no neighbouring surface, wall or structure intrudes on the thirteen loop ramps', async () => {
     const scan = await game(page, LANES_SCAN, [151, 207, 221, 233, 282, 298, 608, 703, 705, 751, 794, 801, 860]);
-    expect(scan.built > 0 && !scan.found.length, JSON.stringify(scan.found.slice(0, 6)));
+    expect(scan.built > 0 && !scan.found.length, JSON.stringify(scan.found));
     return `${scan.built} chunks and bridges, ${scan.tris.toLocaleString()} triangles clear`;
   });
   await check('cloverleaf returns clear the lower lane on their own path', async () => {
@@ -1488,7 +1488,12 @@ await group('interchanges', async (use) => {
       const noWay = g.net.route(s5, s5.len - 150, target) === null;
       g.route = [];                                       // as the planner leaves it down here
       let t = 0;
-      while (g.path === s5 && t < 30) { g.fastForward(0.5, {}, 25); t += 0.5; }
+      let loop=false;
+      while ((g.path === s5 || g.path.source === s5) && t < 30) {
+        g.fastForward(0.5, {}, 25); t += 0.5;
+        if(g.path.source===s5) loop=true;
+      }
+      if(!loop) return {why:'the mapped end did not drive through the return lane'};
       return { noWay, t, at: g.path.label, route: g.route.length, target: g.routeTarget?.label, next: g.route[0]?.to.label ?? '' };
     });
     expect(!r.why, r.why);
@@ -8570,9 +8575,9 @@ await group('store-live', async () => {
 
 // The venues (PROJECT_OC_ON_FOOT.md Phase 3a, PROJECT_OC_SPORTS_BAR.md J1): Lot 57 and Stoppage Time from the driving
 // game. For each: Free Drive on the carriageway its default exit leaves, navigateTo the venue, Auto-drive (fastForward)
-// down to the exit; arriving parks you (the parked panel says automatic parking from the exit); Get out mounts the venue's own
+// down to the exit; follow the street route and Park in the aisle. Get out mounts the venue's own
 // page (window.__onfoot) over the paused game, with the venue's own Drive on offer where you stand; a short walk and
-// one action; then Car walks you back and the venue's own Drive (tapped, not __game.drive()) puts you on an on-ramp at
+// one action; then Car walks you back and the venue's own Drive (tapped, not __game.drive()) returns you to that exact parking pose at
 // 0 mph with the venue gone. Then three Lot 57 round trips with the memory read after each, and the phone layout of Get out.
 // The game's time is Sunset (7:30 PM on the game's clock), when both venues are open every day.
 const VENUE_MS = 600000;   // a venue's build under SwiftShader on a shared machine (about 30-60 s idle)
@@ -8588,12 +8593,35 @@ async function heap(page) {
 async function autoDriveTo(page, venue, before = 2500) {
   return game(page, ({ venue, before }) => {
     const g = window.__game, ramp = g.net.paths[venue === 'Diamond Boulevard' ? 1142 : 124], j = ramp.inc[0];
+    g.leaveCity();
     g.placeCar(j.to, Math.max(5, j.toS - before), 1, 28);
     const nav = g.navigateTo(venue), auto = g.setAutoDrive(true);
     const route = g.route.map((r) => r.to.id), dest = g.routeName;
-    let t = 0, minV = 99;
-    while (t < 400 && !g.venue()) { g.fastForward(1); t++; }
-    return { nav, auto, route, dest, t, venue: g.venue(), autoOn: g.autoDriving, v: g.phys.vx, path: g.path.id, s: +g.phys.s.toFixed(1), toast: g.lastVenueToast };
+    let t = 0;
+    while (t < 400 && !g.venue() && !g.inAnaheim) { g.fastForward(1); t++; }
+    const street=g.streetRoute, speed=g.phys.vx;
+    if (g.venue() || g.autoDriving || !street || street.label!==venue || g.city.graph.entry?.arrival?.ramp!==ramp)
+      throw Error('Go to must hand the same destination to the street navigator on the selected exit: '+JSON.stringify({t,route,dest,street:street?.label,auto:g.autoDriving,path:g.path.id}));
+    const legs=street.legs.slice();
+    // Freeway Auto-drive hands back to the player here. Exercise every
+    // directed street leg, then park at the indicated bay. The complete
+    // physics routes and seam frames have separate Anaheim tests.
+    for (const {path,end} of legs) {
+      g.placeCar(path,Math.min(1,end),Math.floor(path.lanes/2),5);
+      g.followStreet();
+    }
+    const last=legs.at(-1);
+    g.placeCar(last.path,last.end,1,0);
+    g.stream(300); g.stream(300);
+    if (g.streetRoute) g.followStreet();
+    const labels=[],cv=document.createElement('canvas'),ctx=cv.getContext('2d'),paint=ctx.fillText.bind(ctx);
+    ctx.fillText=(text,...a)=>{labels.push(text);paint(text,...a);};
+    g.drawMap(cv);
+    if (!labels.includes(ramp.id===124 ? 'V&V' : 'DB')) throw Error('No venue pin on the driving map');
+    const pose=[g.phys.x,g.phys.z,g.phys.psi];
+    if (g.routeName || g.localVenue()?.venue.name!==venue || !g.arriveVenue()) throw Error('Missing Park in '+last.path.label);
+    return { nav, auto, route, dest, t, speed, pose, legs:legs.length, venue: g.venue(), autoOn: g.autoDriving, v: g.phys.vx, path: g.path.id,
+      s: +g.phys.s.toFixed(1), toast: g.lastVenueToast, black: !!document.querySelector('[data-veil][style*="opacity: 1"],[data-arrival]') };
   }, { venue, before });
 }
 async function getOut(page) {
@@ -8635,12 +8663,34 @@ async function driveByButton(page, touch = false) {
 }
 async function backState(page, f0) {
   return game(page, (f0) => { const g = window.__game, st = g.stats;
-    return { venue: g.venue(), onfoot: !!window.__onfoot, host: !!document.getElementById('onfoot-host'), path: st.id, main: st.main, leads: g.net.leadsTo(g.path), s: +st.s.toFixed(1), mph: Math.round(Math.abs(st.v) * 2.236936), framesAfter: g.frames - f0,
+    return { venue: g.venue(), onfoot: !!window.__onfoot, host: !!document.getElementById('onfoot-host'), path: st.id, city:g.inAnaheim, pose:[g.phys.x,g.phys.z,g.phys.psi], main: st.main, leads: g.net.leadsTo(g.path), s: +st.s.toFixed(1), mph: Math.round(Math.abs(st.v) * 2.236936), framesAfter: g.frames - f0,
       venueStyles: document.querySelectorAll('style[data-onfoot]').length, offSheets: [...document.querySelectorAll('style, link[rel=stylesheet]')].filter((x) => x.disabled).length,
       toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '), screen: !!document.querySelector('.tbar') }; }, f0);
 }
 await group('venues', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
+  await check('venues: both lot markers open Places and offer a Free Drive start', async () => {
+    await openMore(page);
+    await page.getByRole('button', { name: 'World Map', exact: true }).click();
+    const map=page.locator('.worldmap');
+    try {
+      await map.getByRole('button', {name:'Places',exact:true}).click();
+      const places=await game(page,()=>window.__game.venues);
+      expect(places.length===2,places.join());
+      for (const name of places) {
+        await map.locator('.wm-item.place').filter({hasText:name}).click();
+        const box=await map.locator('.wm-canvas').boundingBox();
+        const x=box.x+(box.width>760 ? (box.width-290)/2 : box.width/2);
+        const y=box.y+(84+box.height*(box.width>760 ? 1 : .54))/2;
+        // Switch tabs without moving the view. A tap 20 px off the
+        // marker must select it again within a 44 px touch target.
+        await map.getByRole('button',{name:'Freeways',exact:true}).click();
+        await page.mouse.click(x+20,y);
+        await map.getByRole('button',{name:'Start at '+name,exact:true}).waitFor({state:'visible'});
+      }
+      return places.join(', ');
+    } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
+  });
   await drive(page, 'Free Drive');
   await check('venues: Diamond Boulevard and Vega & Vinnie\'s are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();
@@ -8663,17 +8713,17 @@ await group('venues', async (use) => {
   for (const [venue, rampId] of [['Diamond Boulevard', 1142], ["Vega & Vinnie's", 124]]) {
     const tag = venue === 'Diamond Boulevard' ? 'Diamond Boulevard' : "Vega & Vinnie's";
     let arrived = null;
-    await check(`venues: ${tag}: navigateTo routes to its exit ramp, Auto-drive takes it there and the fade parks you`, async () => {
+    await check(`venues: ${tag}: Auto-drive hands Go to from freeway to street, no fade or automatic parking`, async () => {
       const r = await autoDriveTo(page, venue);
       arrived = r;
       expect(r.nav && r.auto && r.dest === venue && r.route.at(-1) === rampId, `route ${JSON.stringify(r)}`);
       expect(r.venue && r.venue.phase === 'parked' && r.venue.name === venue && r.venue.ramp === rampId, `not parked: ${JSON.stringify(r)}`);
       expect(Math.abs(r.v) < 0.01 && !r.autoOn, `still moving or Auto-drive on: ${JSON.stringify(r)}`);
-      expect(/^Drove .+ to .+ · automatic parking from the exit\. Auto-drive off: you have control$/.test(r.toast), r.toast);
-      await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /automatic parking from the exit/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
+      expect(!r.black && r.toast==='Parked in Anaheim' && r.path<0 && r.legs>=2 && r.speed>0 && r.speed<16, JSON.stringify(r));
+      await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /^Parked in Anaheim/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
       const ui = await game(page, () => ({ pedals: !!document.querySelector('.touch-pedals'), focus: document.activeElement?.textContent }));
       expect(ui.focus === 'Get out', `focus on ${ui.focus}`);
-      return `${r.t} s of Auto-drive on ${r.route.length} hand-offs; parked on ramp ${r.venue.ramp} at ${r.s} m; "${r.toast}"`;
+      return `${r.t} s of Auto-drive on ${r.route.length} hand-offs; exit ${r.venue.ramp}, handback at ${r.speed.toFixed(1)} m/s, ${r.legs} street legs; "${r.toast}"`;
     });
     let out = null;
     await check(`venues: ${tag}: Get out pauses the game and mounts the venue (window.__onfoot ready, your car in the stall)`, async () => {
@@ -8707,14 +8757,14 @@ await group('venues', async (use) => {
       expect(r.walked > 5 && r.end.indoors, JSON.stringify(r).slice(0, 400));
       return `walked ${r.walked.toFixed(1)} m to the front door and in (indoors: ${r.end.indoors})`;
     });
-    await check(`venues: ${tag}: tap Car, then the venue's own Drive: back in the cockpit on an on-ramp at 0 mph, the venue gone`, async () => {
+    await check(`venues: ${tag}: tap Car, then the venue's own Drive: back at the exact parked pose on the street at 0 mph, the venue gone`, async () => {
       expect(out?.ready, 'not on foot');
       const r = await driveByButton(page);
       expect(r.walk && r.walk.actions[0] === 'Drive', `Car's walk ended without Drive: ${JSON.stringify(r.walk)}`);
-      expect(r.ok && !r.venue && !r.onfoot && !r.host && !r.main && /^(I|CA)-/.test(r.leads) && r.s < 10 && r.mph === 0, JSON.stringify(r));
+      expect(r.ok && !r.venue && !r.onfoot && !r.host && r.city && r.path===arrived.path && Math.hypot(...r.pose.map((n,i)=>n-arrived.pose[i]))<.02 && r.mph === 0, JSON.stringify(r));
       expect(r.venueStyles === 0 && r.offSheets === 0 && r.framesAfter >= 3 && r.screen, `styles or loop: ${JSON.stringify(r)}`);
       await page.screenshot({ path: path.join(OUT, `venues-${venue === 'Diamond Boulevard' ? 'lot57' : 'stoppage'}-back.png`) });
-      return `Car walked you to ${r.walk.m} m from the door, Drive (${r.btn.w}x${r.btn.h}) tapped: on the ramp to ${r.leads} (path ${r.path}) at ${r.s} m, ${r.mph} mph; "${r.toast}"`;
+      return `Car walked you to ${r.walk.m} m from the door, Drive (${r.btn.w}x${r.btn.h}) tapped: parked in ${r.leads} (path ${r.path}) at ${r.s} m, ${r.mph} mph; "${r.toast}"`;
     });
   }
   writeFileSync(path.join(OUT, 'venues-trips.json'), JSON.stringify(trips, null, 1));

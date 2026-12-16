@@ -3,7 +3,7 @@ import type { Network } from '../world/Network';
 import type { Path } from '../world/Path';
 import type { Venue } from '../venues';
 import type { Link, StreetGraph } from './StreetGraph';
-import { shownRoad } from '../venue-names';
+import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad } from '../venue-names';
 
 // A destination is a chain of actual directed street paths followed by
 // either a driveway or a measured cut onto a freeway path. Don't put local
@@ -27,14 +27,16 @@ export class StreetDirections {
     if ('exits' in target) {
       this.label=target.name;
       const lot=target.id==='lot57';
-      const {x,z}=lot ? LOT_START : {x:-6621, z:-9343};
+      const {x,z}=lot ? LOT_START : BAR_AISLE;
       // End on the venue street inside the existing Park prompt. A
       // parallel road within the same radius isn't an arrival.
       for(const road of graph.near(x,z)) {
-        if(road.label!==(lot ? 'Lot 57' : 'South Claudina Way')) continue;
+        if(road.label!==(lot ? LOT57_ROAD : BAR_ROAD)) continue;
         for(const reverse of road.twoWay ? [false,true] : [false]) {
           const p=road.path(reverse),s=p.project(x,z,p.len/2).s;
-          if(s>=0 && s<=p.len) this.add(p,{s,beyond:0,cost:0});
+          // The court has several parallel aisles. End beside the reserved bay.
+          const at=p.sample(s);
+          if(s>=0 && s<=p.len && Math.hypot(x-at.x,z-at.z)<2) this.add(p,{s,beyond:0,cost:0});
         }
       }
       return;

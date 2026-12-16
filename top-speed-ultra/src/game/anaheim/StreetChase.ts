@@ -1,3 +1,4 @@
+import { isVenueRoad } from '../venue-names';
 import type { PlayerView, Traffic } from '../traffic/Traffic';
 import type { Path } from '../world/Path';
 import type { District } from './District';
@@ -36,7 +37,7 @@ export class StreetChase {
       const signal = approaches(graph,link).find(a=>a.path === path);
       length += path.len;
       if (signal) this.signals.push({heading:signal.phaseHeading, line:length-STOP-2.5});
-      if (length >= limit || this.signals.length >= 2 || !link.label || link.label === 'Lot 57') return;
+      if (length >= limit || this.signals.length >= 2 || !link.label || isVenueRoad(link.label)) return;
       const node = path.id%2 === 0 ? link.from : link.to;
       let next: Path | undefined;
       for (const road of graph.nodes.get(node) ?? []) {
@@ -110,7 +111,7 @@ export class StreetChase {
       const lane = road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
       for (const back of [60,85,110]) {
         const s = view.s - back;
-        if (s < 30 || path.len-s < 35 || road.label === 'Lot 57') continue;
+        if (s < 30 || path.len-s < 35 || isVenueRoad(road.label)) continue;
         const pt = path.at(s,path.laneCenter(lane));
         if ((pt.x-view.x)*Math.sin(view.psi)+(pt.z-view.z)*Math.cos(view.psi) > -50) continue;
         if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;

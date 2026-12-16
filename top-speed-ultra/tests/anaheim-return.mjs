@@ -51,12 +51,24 @@ try {
       const preview=g.departure, drivers=preview.cars.slice();
       // Travel the last nine metres with the normal one-tile frame budget.
       for(let t=s-8;t<s-0.04;t+=1) { place(t); g.stream(1); }
-      place(s-0.04);g.stream(2); transfer=undefined;
+      // Coast across the cut continuously. Every tick must stay on
+      // the same moving car, including the frames on either side.
+      place(s-0.44);g.stream(2); transfer=undefined;
+      function tick(joined) {
+        const x=p.x,y=p.y,z=p.z,v=p.vx;
+        g.simulate(1/120);g.stream(1);
+        const d=Math.hypot(p.x-x,p.z-z);
+        if (!!g.city===joined || (joined && g.path!==r) || g.venueState || p.impacts.length ||
+            !(d>0.096 && d<0.103 && Math.abs(p.y-y)<0.01 && Math.abs(p.vx-v)<0.03))
+          throw Error('Discontinuous return '+id+' at '+p.s+' m, step '+d);
+      }
+      for(let frame=0;frame<4;frame++) tick(false);
       const a={x:p.x,y:p.y,z:p.z,v:p.vx,h:p.psi};
-      g.simulate(1/120);g.stream(1);
+      tick(true);
       rows.push({id,transfer,joined:!g.city && g.path===r,tiles:city.active.size,drivers:drivers.length,
         kept:drivers.filter(c=>g.traffic.cars.includes(c)).length,preview:preview.visible,
         travel:Math.hypot(p.x-a.x,p.z-a.z),dy:Math.abs(p.y-a.y),dv:Math.abs(p.vx-a.v),yaw:Math.abs(p.psi-a.h),worst});
+      for(let frame=0;frame<12;frame++) tick(true);
       g.leaveCity();clean(id);
       if(city.group.parent) throw Error('Retained city '+id);
     }
@@ -66,10 +78,10 @@ try {
   },ids);
   console.table(result);
   assert.deepEqual(errors,[]);
-  assert.equal(result.length,22);
+  assert.equal(result.length,31);
   for(const row of result) {
     assert(row.transfer===0 && row.joined && row.preview && row.tiles===25 && row.drivers && row.kept===row.drivers,JSON.stringify(row));
     assert(row.travel>0.098 && row.travel<0.102 && row.dy<0.01 && row.dv<0.03 && row.yaw<0.002 && row.worst<0.08,JSON.stringify(row));
   }
-  console.log('PASS',result.length,'entrances,',result.reduce((s,r)=>s+r.kept,0),'retained drivers, abort and Pursuit isolation');
+  console.log('PASS',result.length,'entrances,',17*result.length,'consecutive simulation frames,',result.reduce((s,r)=>s+r.kept,0),'retained drivers, abort and Pursuit isolation');
 } finally {await close();}

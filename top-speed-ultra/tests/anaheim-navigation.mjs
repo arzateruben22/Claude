@@ -9,13 +9,15 @@ const result=await build({
     export { StreetDirections } from './src/game/anaheim/StreetDirections';
     export { Network } from './src/game/world/Network';
     export { CITY_STARTS } from './src/game/settings';
-    export { VENUES } from './src/game/venues';`,resolveDir:process.cwd()},
+    export { VENUES, venueRoute } from './src/game/venues';
+    export { BAR_ROAD, LOT57_ROAD } from './src/game/venue-names';
+    export { COURT_GUIDES } from './src/game/anaheim/Claudina';`,resolveDir:process.cwd()},
   define:{'import.meta.env':'{}'},format:'esm',platform:'node',bundle:true,write:false,
   plugins:[{name:'raw',setup(b) {
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],
 });
-const {Network,District,CITY_STARTS,StreetDirections,VENUES}=
+const {Network,District,CITY_STARTS,StreetDirections,VENUES,venueRoute,BAR_ROAD,LOT57_ROAD,COURT_GUIDES}=
   await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const net=await Network.load(),city=new District(undefined,undefined,net),graph=city.graph;
 const edge=p=>graph.links[(-p.id-1)>>1];
@@ -64,13 +66,39 @@ for(const target of [...net.mains,...VENUES]) {
       assert(net.route(ramp,station,target)?.length);
     } else {
       const {x,z}=last.path.sample(last.end);
+      assert.equal(last.path.label,target.id==='lot57' ? LOT57_ROAD : BAR_ROAD);
       assert(target.id==='lot57' ? Math.hypot(x+5140,z+8340)<48 : Math.hypot(x+6621,z+9343)<65);
     }
     routes++;
   }
 }
-assert.equal(routes,60);
-assert.equal(fallbacks,6);
+assert.equal(routes,80); // four street starts, including the cantina aisle
+assert.equal(fallbacks,8);
+
+// Both directions must take the direct exit, including I-5 South's second ramp.
+const freeway=[];
+for (const [venue,main,ramp] of [[0,9,1142],[0,8,562],[0,0,1264],[1,0,124],[1,1,791]]) {
+  const p=net.paths[main], j=p.out.find(j=>j.to===net.paths[ramp]);
+  assert(j,`missing ${ramp} on ${p.label}`);
+  const plan=venueRoute(net,p,j.s-500,VENUES[venue]);
+  assert.equal(plan.junctions[0].to.id,ramp,p.label);
+  assert.equal(plan.target.id,ramp===791 ? 573 : ramp);
+  const street=new District(plan.target,plan.target.sample(plan.target.end-30),net);
+  const entry=street.graph.entry.path(), nav=new StreetDirections(street.graph,net,VENUES[venue]);
+  assert(nav.plan(entry,1));
+  assert.equal(nav.legs.at(-1).path.label,venue ? BAR_ROAD : LOT57_ROAD);
+  freeway.push(plan.target.id);
+  street.dispose();
+}
+assert.equal(COURT_GUIDES.length,4);
+for(const [i,id] of [696,747,746,745].entries()) {
+  const p=graph.links[id].path(), at=COURT_GUIDES[i],post=p.at(p.len-17,p.edgeR+1.2);
+  assert(Math.hypot(at.x-post.x,at.z-post.z)<.1,'sign off the kerb '+id);
+  assert(Math.cos(at.approach-post.h)>.999,'wrong face '+id);
+  const nav=new StreetDirections(graph,net,VENUES[1]);
+  assert(nav.plan(p,3));
+  assert.equal(nav.next(3)[2],at.turn===1 ? 'right' : 'left','wrong arrow '+id);
+}
 
 const north=net.mains.find(p=>p.label==='I-5 North');
 const nav=new StreetDirections(graph,net,north);
@@ -87,4 +115,4 @@ assert(nav.follow(harbor,mouth+18),'missed a mid-block ramp');
 assert(nav.legs[0].end>mouth+18,'must turn ahead, not behind');
 assert.equal(nav.label,north.label);
 assert(nav.plan(path,s),'a later selection can start afresh');
-console.log({routes,turns,fallbacks,missed:'Harbor Blvd',parking:'Lot 57'});
+console.log({routes,turns,fallbacks,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});
