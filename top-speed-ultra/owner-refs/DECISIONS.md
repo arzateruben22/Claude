@@ -1353,6 +1353,13 @@ challenges; live races later. Not a card battler or tower defence (a second game
 pay-to-win here). Gems buy what opponents see, never power or trophies. After round 8D's server; design queued for
 Fable (back Sun Dec 20, 2 PM PT). Waiting on the owner's yes.
 
+### 2026-12-16 ~2:25 PM PT · player vs player, revised (open)
+Owner: "Almost, we just need something more interesting than that"
+Session's revised proposal (`owner-refs/briefs/pvp-2026-12-16.md`, "Revised"): **Turf Wars** (build a police
+defence on your turf in the game's Anaheim, raid rivals' turfs for the stash, replays, revenge, weekly crew wars) and
+**Car Show Battles** (themed styling of car and character, other players vote, style leagues). Units and trophies
+earned only; gems style what others see. Waiting on the owner's yes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
