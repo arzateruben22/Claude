@@ -485,7 +485,8 @@ async function handle(req: Request): Promise<Response> {
       actor: actor(x.actor_id), line: noticeLine(x, near, now) })).filter((x: any) => x.line);
     const news = listed.filter((x: any) => !x.read_at && noticeLine(x, 0, now)).length;
 
-    const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").order("created_at", { ascending: false }).limit(1);
+    // Repost (LK9): my most recent board post, never one moderators took down; repostOf() picks its new day, and post decides
+    const { data: lastRows } = await db.from("lift_sessions").select("gym, gym_id, start_min, tz, focus, level, partners_wanted, note, open_to").eq("host_id", me.id).eq("visibility", "board").is("hidden_at", null).order("created_at", { ascending: false }).limit(1);
     const last = lastRows?.[0] ? { gym: lastRows[0].gym, gym_id: lastRows[0].gym_id ?? null, start_min: lastRows[0].start_min, tz: lastRows[0].tz, focus: lastRows[0].focus, level: lastRows[0].level,
       partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
     // answers waiting, plus check-ins open that I haven't done (demoInbox, identical)

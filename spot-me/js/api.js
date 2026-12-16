@@ -1184,7 +1184,7 @@ function demoInbox(db) {
   const near = me.level ? db.sessions.filter((x) => x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > n && x.host_id !== me.id && isNear(me.level, x.level)).length : 0;
   const recent = notes.slice(0, 20).map((x) => ({ id: x.id, kind: x.kind, at: x.created_at, read: !!x.read_at, session_id: x.session_id, actor: x.actor_id ? person(x.actor_id) : null, line: noticeLine(x, near, now) })).filter((x) => x.line);
   const news = notes.filter((x) => !x.read_at && noticeLine(x, 0, now)).length;
-  const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !x.hidden && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
   const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
   return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last, partners };

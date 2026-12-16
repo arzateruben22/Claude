@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeDb, makeNet } from "./test-policy/mock.mjs";
-import { ymdIn, REVIEW_LIMITS, PRESENCE, noticeLine } from "../functions/_shared/levels.js";
+import { ymdIn, REVIEW_LIMITS, PRESENCE, noticeLine, repostOf, isInstant } from "../functions/_shared/levels.js";
 
 const env = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon", RESEND_API_KEY: "re_test", SITE_URL: "https://spotme.test", MODERATOR_EMAIL: "mods@example.com", CRON_KEY: "k".repeat(32) };
 const handlers = [];
@@ -2259,6 +2259,44 @@ await test("LK8 profile_save: alerts on and quiet hours are saved and come back 
     assert.equal((await call("profile_save", bad, "tok-b")).status, 400, JSON.stringify(bad));
   }
   assert.equal(lifterOf(B).alerts_on, true, "nothing saved by a refused one");
+});
+
+/* ── LK9: repost and "Tell me when someone does" (SPEC 5.2, 5.3) ── */
+await test("LS7.2 LK9 repost: sessions.last is my newest board post (a moderator-hidden one never); repostOf(last) posts through post as a request session, not instant; a second one is refused (one open post)", async () => {
+  await lk8Start();
+  const old = mk(A, -600, { focus: "Pull", start_min: 18 * 60, created_at: new Date(db.now() - 3 * 864e5).toISOString() });
+  mk(A, -300, { focus: "Push", note: "bad", hidden_at: new Date(db.now() - 864e5).toISOString(), status: "cancelled", created_at: new Date(db.now() - 2 * 864e5).toISOString() });
+  const box = await call("sessions", {}, "tok-a");
+  assert.equal(box.status, 200, box.message);
+  assert.equal(box.last.focus, "Pull", "the hidden one is skipped");
+  assert.deepEqual(Object.keys(box.last).sort(), ["focus", "gym", "gym_id", "level", "note", "open_to", "partners_wanted", "start_min", "tz"]);
+  const input = repostOf(box.last, new Date(db.now()), "UTC");
+  const r = await call("post", { session: input }, "tok-a");
+  assert.equal(r.status, 200, r.message);
+  assert.equal(r.session.focus, "Pull"); assert.equal(r.session.gym, "Iron Works"); assert.equal(r.session.start_min, 18 * 60);
+  const row = db.tables.lift_sessions.find((x) => x.id === r.session.id);
+  assert.equal(row.instant, false, "never instant");
+  assert.equal(isInstant(row.focus, row.starts_at, db.now()), false);
+  assert.ok(Date.parse(row.starts_at) - db.now() >= 135 * 60000);
+  assert.equal((await call("sessions", {}, "tok-a")).hosting.id, r.session.id, "the new card is Your post");
+  assert.equal((await call("post", { session: repostOf(box.last, new Date(db.now()), "UTC") }, "tok-a")).status, 409, "one open post at a time");
+  assert.ok(old);
+});
+
+await test("GC-E1 (Tell me half, server) Yes on \"Make {gym} your home gym?\" is one profile_save: home gym and alerts together; inside the 10-minute place limit the 429 saves neither", async () => {
+  await lk8Start();
+  let r = await call("profile_save", { home_gym: "Iron Works", alerts_on: true }, "tok-b");
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([r.me.home_gym, r.me.alerts_on], ["Iron Works", true], "the first home gym ever is outside the limit");
+  await call("profile_save", { alerts_on: false }, "tok-b");
+  db.tick(3);
+  r = await call("profile_save", { home_gym: "Steel Barn", alerts_on: true }, "tok-b");
+  assert.equal(r.status, 429);
+  assert.deepEqual([lifterOf(B).home_gym, lifterOf(B).alerts_on], ["Iron Works", false], "nothing saved");
+  db.tick(10);
+  r = await call("profile_save", { home_gym: "Steel Barn", alerts_on: true }, "tok-b");
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([r.me.home_gym, r.me.alerts_on], ["Steel Barn", true]);
 });
 
 console.log(`lock-in: ${passed} tests passed`);

@@ -18,6 +18,7 @@ import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "
 import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
 import { ASK, ASK_FOCUS, checkAsk, askExpires, askExpired } from "../js/levels.js";
 import { sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../js/levels.js";
+import { repostOf, REPOST_LEAD_MIN } from "../js/levels.js";
 import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
@@ -1162,6 +1163,31 @@ test("LS7.2#81 GC-S7 (rule) wantsAlert: alerts on, the same gym key (never anoth
   }
   assert.equal(wantsAlert({ ...m, home_gym_key: "" }, { ...s, gym_key: "" }), false, "two empty keys never match");
   assert.deepEqual(ALERT, { fromMin: 10, toMin: 70, hostHours: 24, max: 200 });
+});
+
+/* ── repost (SPEC 5.3, D41; slice LK9) ── */
+test("LS7.1#30 repostOf: a 6:00 PM post asked at 5:00 PM → tomorrow; 3:45 PM (exactly 135 min) → today; 3:46 PM → tomorrow; 9:00 AM → today; a Test Day and none → null; never instant", () => {
+  const tz = "America/Los_Angeles";
+  const last = { gym: "Sample Barbell Club · Demo City", gym_id: null, start_min: 18 * 60, tz, focus: "Legs", level: "intermediate", partners_wanted: 2, note: "Squats", open_to: "everyone" };
+  const at = (h, m) => instantIn("2027-05-03", h * 60 + m, tz);
+  assert.equal(REPOST_LEAD_MIN, 135);
+  const a = repostOf(last, at(17, 0), tz);
+  assert.equal(a.date, "2027-05-04", "5:00 PM: one hour is too close, so tomorrow");
+  assert.deepEqual({ ...a, date: undefined }, { ...last, date: undefined, tz }, "everything else is the last post's");
+  assert.equal(repostOf(last, at(15, 45), tz).date, "2027-05-03", "exactly 135 minutes: today");
+  assert.equal(repostOf(last, at(15, 46), tz).date, "2027-05-04", "134 minutes: tomorrow");
+  assert.equal(repostOf(last, at(9, 0), tz).date, "2027-05-03");
+  assert.equal(repostOf({ ...last, focus: TEST_DAY }, at(9, 0), tz), null, "a Test Day is never reposted");
+  assert.equal(repostOf(null, at(9, 0), tz), null);
+  assert.equal(repostOf(undefined, at(9, 0), tz), null);
+  // the gym's own clock when no zone is given, and a late-night post whose today is already tomorrow in UTC
+  assert.equal(repostOf(last, at(17, 0)).date, "2027-05-04");
+  assert.equal(repostOf({ ...last, start_min: 23 * 60 + 30 }, at(20, 0), tz).date, "2027-05-03", "11:30 PM tonight, 3.5 h away");
+  for (const [h, m] of [[17, 0], [15, 45], [15, 46], [9, 0], [23, 59]]) {
+    const r = repostOf(last, at(h, m), tz), now = at(h, m);
+    assert.equal(isInstant(r.focus, instantIn(r.date, r.start_min, r.tz), now), false, `never instant at ${h}:${m}`);
+    assert.equal(checkSession(r, now).ok, true, "the server's post check takes it");
+  }
 });
 
 console.log(`levels: ${passed} tests passed`);

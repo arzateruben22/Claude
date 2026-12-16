@@ -668,4 +668,25 @@ await test("LS e2e (LK8) GC Δ L18 alerts on with a sample home gym: Kai posts t
   ls.delete("spotme.demo.mail");
 });
 
+await test("LS e2e#19 (demo half) repost: sessions().last is my newest board post (a hidden one never); repostOf posts it as a request session; then Your post is it and a second repost is refused", async () => {
+  await fresh();
+  const { repostOf } = await import("../js/levels.js");
+  assert.equal((await api.sessions()).last, null, "no post yet: no Repost");
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const day = ymdIn(new Date(Date.now() + 3 * 864e5), tz);
+  const first = await api.post({ level: "intermediate", gym: "Sample Barbell Club · Demo City", gym_id: "s0001", date: day, start_min: 18 * 60, focus: "Legs", partners_wanted: 1, note: "Squats", open_to: "everyone" });
+  await api.remove(first.session.id);
+  const d = db(); const s = d.sessions.find((x) => x.id === first.session.id); assert.ok(s);
+  const last = (await api.sessions()).last;
+  assert.deepEqual([last.focus, last.gym, last.start_min, last.note], ["Legs", "Sample Barbell Club · Demo City", 18 * 60, "Squats"]);
+  const input = repostOf(last, new Date(), tz);
+  const r = await api.post(input);
+  assert.equal(r.session.instant, false, "never instant");
+  assert.equal((await api.sessions()).hosting.id, r.session.id);
+  await assert.rejects(api.post(repostOf(last, new Date(), tz)), /already have an open session/);
+  // a post moderators hid is never offered again
+  const d2 = db(); const h = d2.sessions.find((x) => x.id === r.session.id); h.hidden = true; h.focus = "Push"; put(d2);
+  assert.notEqual((await api.sessions()).last.focus, "Push");
+});
+
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

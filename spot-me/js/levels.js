@@ -1004,6 +1004,25 @@ export function primaryOf(inbox, reviews, now = new Date()) {
   return { type: "post", id: null };
 }
 
+/** Repost (SPEC 5.3, D41): my last board post again, on the first day from today (the gym's clock) to today + 7 on which its
+ *  time is at least LOCK.instantLeadMin + 15 = 135 minutes away, so it posts as a normal request session and never by
+ *  accident an instant one. Null when there is no last post, or it was a Test Day. The server's post rules decide the rest. */
+export const REPOST_LEAD_MIN = LOCK.instantLeadMin + 15;
+export function repostOf(last, now = new Date(), tz) {
+  if (!last || typeof last !== "object" || last.focus === TEST_DAY || !Number.isInteger(last.start_min)) return null;
+  const zone = validTz(tz) ? tz : validTz(last.tz) ? last.tz : "UTC";
+  const n = msOf(now), today = ymdIn(new Date(n), zone);
+  for (let i = 0; i <= 7; i++) {
+    const date = ymdAdd(today, i);
+    if (instantIn(date, last.start_min, zone).getTime() - n >= REPOST_LEAD_MIN * MIN) {
+      return { gym: last.gym, gym_id: last.gym_id || null, date, start_min: last.start_min, tz: zone, focus: last.focus, level: last.level,
+        partners_wanted: last.partners_wanted, note: last.note || "", open_to: last.open_to || "everyone" };
+    }
+  }
+  return null;
+}
+const ymdAdd = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+
 /* ── session chat and blocks (GYMS_CONNECT_SPEC 1 and 6, slice G6) ──
    A chat between a host and one person locked into that host's session opens with the lock and closes 3 hours after the
    start, or at once when the lock ends or either blocks the other. Quick replies first: typing opens once the other person
