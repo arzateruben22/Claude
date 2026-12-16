@@ -1704,7 +1704,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await shot(p, "phone-spotme-offer");
       if (AXE) await axeClean(p, "#view-board");
       await noHScroll(p);
-      await dropLeo(p);   // the seeded Leo lock-in (115 min after sign-in) clashes with a sample row at some hours of the day
+      await dropSeeded(p, { dev: true, leo: true });   // the seeded Dev (+25 min) and Leo (+115 min) lock-ins clash with a sample row at some hours of the day
       await p.click(`#cards [data-id="${id}"] [data-act=offer-send]`); await p.waitForTimeout(600);
       if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(500); }
       assert.match(await text(p, "#toast"), /You're in|Request sent/);
@@ -4291,6 +4291,89 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
         assert.deepEqual(p.errors.filter((e) => !/status of 422/.test(e)), [], "console errors (the 422 is the server's answer)");
       } finally { await p.context().close(); }
     });
+  }
+
+  /* QC polish (Dec 16): one coral on You, a one-line now-bar, 44px hit areas, the empty gym's count, Pick until a gym is set,
+     one-row sheet footers, no sideways scroll at 320 */
+  for (const size of ["small", "phone"]) {
+    const px = size === "small" ? 320 : 390;
+    const p = await open(browser, size, "#feed");
+    try {
+      await signIn(p, { dev: true });
+      await check(`QC ${px}: You shows one coral (the header's Log workout); the in-page Log a workout is quiet; no sideways scroll`, async () => {
+        await go(p, "you");
+        const corals = await p.$$eval(".site-header .btn-brand, #view-you .btn-brand", (a) => a.filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()));
+        assert.deepEqual(corals, ["Log workout"]);
+        assert.ok(await p.$eval("#view-you .hero [data-log]", (b) => b.classList.contains("btn-secondary")), "the hero's Log a workout is bone-outlined");
+        await noHScroll(p);
+      });
+      await check(`QC ${px}: the now-bar reads on one line and still says the whole sentence`, async () => {
+        await go(p, "feed");
+        assert.equal(await count(p, ".now-bar:not([hidden])"), 1, "the seeded Dev check-in shows the bar");
+        assert.match(await text(p, "#nbLine"), /^Bench with Dev P\. · starts in \d+ min$/);
+        const h = await p.$eval("#nbLine", (e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) || 20 }));
+        assert.ok(h.h <= h.lh * 1.3, `one line: ${JSON.stringify(h)}`);
+        await noHScroll(p);
+        noErrors(p);
+      });
+      await check(`QC ${px}: 44px hit areas: names, workout titles, the tagged-workout link and the Feed tabs, with the layout unchanged`, async () => {
+        await go(p, "feed");
+        const sels = [".wm-who .who", ".wm-title .w-open", ".confirm-list .link-btn[data-wact=open]"];
+        for (const sel of sels) {
+          const r = await p.$$eval(sel, (a) => a.filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { h: b.height, net: b.height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom) }; }));
+          assert.ok(r.length > 0, `${sel} on the Feed`);
+          for (const x of r) { assert.ok(x.h >= 43.5, `${sel} ${x.h}px tall`); assert.ok(x.net < 30, `${sel} takes no more room in its line (${x.net}px)`); }
+        }
+        const tabs = await p.$$eval("#feedTabs > *", (a) => a.map((e) => { e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(), x = b.left + b.width / 2;
+          const hit = (y) => document.elementFromPoint(x, y)?.closest("#feedTabs > *") === e; return { top: b.top, h: b.height, ok: hit(b.top - 1.5) && hit(b.bottom + 1.5) }; }));
+        for (const t of tabs) assert.ok(t.ok && t.h + 4 >= 44, `a Feed tab's hit area is ${t.h + 4}px`);
+        await go(p, "partners");
+        const who = await p.$$eval("#cards .p-name .who", (a) => a.filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().height));
+        assert.ok(who.length && who.every((h) => h >= 43.5), `partner names: ${who}`);
+      });
+      await check(`QC ${px}: the chat's Report link has a 44px hit area`, async () => {
+        await go(p, "sessions"); await p.waitForTimeout(800);
+        const m = p.locator("[data-act=msg-session]").first();
+        if (!(await m.count())) return;   // nothing to message in this run: the other checks cover the rule
+        await m.click(); await p.waitForTimeout(800);
+        const r = await p.$$eval(".bubble .link-btn[data-report-msg]", (a) => a.map((e) => { const b = e.getBoundingClientRect(); return [b.width, b.height]; }));
+        for (const [w, h] of r) assert.ok(w >= 43.5 && h >= 43.5, `Report ${w}x${h}`);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+      });
+      await check(`QC ${px}: an empty gym has no lifter count over "Nobody's posted"; one row of links (sort + Add your usual times)`, async () => {
+        await go(p, "partners");
+        assert.match(await text(p, "#boardCount"), /^\d+ lifters?$/, "Any gym: the count");
+        await pickGym(p, "#gymPick", "Chuze Fullerton", "Chuze"); await p.waitForTimeout(500);
+        assert.equal(await count(p, "#cards .p-card[data-sec=at]"), 0, "nobody at this gym");
+        assert.equal(await p.isVisible("#cards .bd-empty"), true);
+        assert.equal(await text(p, "#boardCount"), "", "no count that contradicts the empty state");
+        assert.equal(await text(p, "#pSetup"), "Add your usual times", "the gym is on screen with Make this my gym; the line asks only for times");
+        const tops = await p.$$eval("#pSort, #pSetup", (a) => a.map((e) => Math.round(e.getBoundingClientRect().top)));
+        assert.equal(tops[0], tops[1], "the sort and the setup link share one row");
+        await noHScroll(p);
+        await pickGym(p, "#gymPick", "", "Any gym");
+      });
+      await check(`QC ${px}: the profile sheet's footer is one row (Sign out beside Save)`, async () => {
+        await p.evaluate(() => document.querySelector("#acctBtn").click()); await p.waitForTimeout(500);
+        const [a, b] = await p.$$eval("#signoutBtn, #profileForm .sheet-foot button[type=submit]", (x) => x.map((e) => e.getBoundingClientRect().top));
+        assert.equal(Math.round(a), Math.round(b));
+        assert.equal(await p.$eval("#prGym .gp-change", (e) => e.textContent), "Pick", "no home gym yet: Pick");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+        noErrors(p);
+      });
+    } finally { await p.context().close(); }
+  }
+  {
+    const p = await open(browser, "phone", "#feed");
+    await check("QC 390: the first run's gym field says Pick until a gym is picked, then Change", async () => {
+      await signIn(p, { firstRun: true });
+      assert.equal(await p.evaluate(() => document.querySelector("#startSheet").open), true);
+      assert.equal(await p.$eval("#frGym .gp-change", (e) => e.textContent), "Pick");
+      await pickGym(p, "#frGym", "Chuze Fullerton", "Chuze"); await p.waitForTimeout(300);
+      assert.equal(await p.$eval("#frGym .gp-change", (e) => e.textContent), "Change");
+      noErrors(p);
+    });
+    await p.context().close();
   }
 
   /* CS3: the review wall (BL review-wall) and the bottom bar (BL bottom-bar) */
