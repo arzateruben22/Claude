@@ -5,6 +5,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { freewayReturn } from './FreewayReturn';
+import { returnGeometry } from './ReturnMesh';
 import { Path, STEP, LANE_W, ORIGIN } from './Path';
 import { Network, Overpass, Sign, Hit, DIR_WORD, ROUTE_LABEL, GANTRY_AHEAD, GANTRY_MIN_S, rank, onTop, GIVE_WAY, LEVEL, CLEAR, CLEAR_TOP, DECK_MIN, SIDE_CLEAR } from './Network';
 import * as P from '../road/props';
@@ -63,6 +65,7 @@ export class Roads {
       jersey: new THREE.MeshStandardMaterial({ map: jz.map, normalMap: jz.normalMap, roughness: 0.9, color: 0xe0dcd3, side: THREE.DoubleSide }),
       under: new THREE.MeshStandardMaterial({ map: c.map, roughness: 0.95, color: 0x9d988f, side: THREE.DoubleSide }),
       paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
+      loop: new THREE.MeshStandardMaterial({ vertexColors:true,roughness:.87,side:THREE.DoubleSide }),
       cushion: new THREE.MeshStandardMaterial({ color: 0xf2c21b, roughness: 0.6 }),
       // the shade under a street bridge, on the lanes it crosses: a dark, see-through decal
       shade: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
@@ -1122,11 +1125,19 @@ export class Roads {
     };
     // -------------------------------------------------------------- a crash cushion where a road just stops
     const span = s1 >= p.end - 0.1 ? net.endSpan(p) : null;
+    const loop = s1 >= p.end - 0.1 ? freewayReturn(net,p) : null;
+    if(loop) {
+      const mesh=own(new THREE.Mesh(returnGeometry(net,loop,ox,oz),this.m.loop));
+      mesh.userData.returnLane=p.id;
+      mesh.castShadow=true;
+    }
     if (span) {
       // across the part of the end that isn't on another road
       const e = p.at(p.end - 1.5, (span.a + span.b) / 2);
-      const g = new THREE.BoxGeometry(span.b - span.a + 0.8, 1.1, 3); g.rotateY(e.h); g.translate(e.x - ox, e.y + 0.55, e.z - oz);
-      own(new THREE.Mesh(g, this.m.cushion)).castShadow = true;
+      if(!loop){
+        const g = new THREE.BoxGeometry(span.b - span.a + 0.8, 1.1, 3); g.rotateY(e.h); g.translate(e.x - ox, e.y + 0.55, e.z - oz);
+        own(new THREE.Mesh(g, this.m.cushion)).castShadow = true;
+      }
       // (clean edges) and a concrete wall across behind it, a little taller, its foot in the ground: the road is closed
       // off, where the pavement just stopped in a straight chop behind a yellow block
       const ft = closeFoot(p.end, span.a - 0.4, span.b + 0.4);

@@ -26,9 +26,10 @@ const gap = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 // a two-way road in reverse. Following the arrows matters on divided roads.
 const courses = {
   harbor:[33,34,32,69,70,71],
-  katella:[668,669,670],
+  // The new residential junction splits the original 668 centreline.
+  katella:[668,957,669,670],
   valet:[-880,-630,-627,624,-639,-640,-638,635,636,790,791,773,777,772,698,751,747,746],
-  'photo-resort':[35], 'photo-stadium':[643], 'photo-claudina':[745],
+  'photo-resort':[35], 'photo-stadium':[643,953], 'photo-claudina':[745],
 };
 const crossings = {
   harbor:['South Harbor Boulevard','West Katella Avenue','West Manchester Avenue'],
@@ -111,6 +112,7 @@ function drive(route,density,delay=0) {
   let {path}=initial;
   // The turn onto Dupont is the last point of the first, metre-spaced leg.
   const exitIndex=Math.ceil(path.len-initial.s);
+  const leftTurn=route.kind==='delivery' ? exitIndex+Math.ceil(graph.links[630].path().len)+2 : 0;
   car.placeAt(path,initial.s,path.laneCenter(path.laneOf(initial.d)),0);
   let along=0,tick=0,peak=0;
   const finish=guide.at(-1), timed=route.kind==='sprint';
@@ -143,6 +145,16 @@ function drive(route,density,delay=0) {
           const toExit=(exit.x-c.x)*Math.sin(c.h)+(exit.z-c.z)*Math.cos(c.h);
           if (c.v<1 || toExit < -6 || gap(c,exit)>50 || Math.abs(Math.sin(c.h-car.psi))<.4) continue;
           if(toExit/c.v < (exitIndex-along)/4.5 + 3) speed=Math.min(speed,Math.sqrt(7*Math.max(0,exitIndex-10-along)));
+        }
+      }
+      // A left from Dupont must also yield to a driver approaching on
+      // the opposite carriageway. The new street seeds exercise this gap.
+      if(leftTurn && along>=leftTurn-32 && along<leftTurn-9) {
+        const turn=guide[leftTurn];
+        for(const c of cars) {
+          const ahead=(turn.x-c.x)*Math.sin(c.h)+(turn.z-c.z)*Math.cos(c.h);
+          if(c.v<1 || ahead< -3 || ahead>58 || Math.cos(c.h-car.psi)>-.7 || Math.abs(c.x-turn.x)>8) continue;
+          if(ahead/c.v < (leftTurn-along)/4.5+2) speed=Math.min(speed,Math.sqrt(7*Math.max(0,leftTurn-along-11)));
         }
       }
       if(tick<=delay*120) speed=0;

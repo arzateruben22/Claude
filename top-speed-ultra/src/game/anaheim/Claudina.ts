@@ -208,3 +208,40 @@ export function cantinaSigns(pos:number[],uv:number[]) {
     board(u,v,a,5.26,2.64,0.6,832,192);
   }
 }
+
+// Fixed kerb positions, facing the driver on Katella, Anaheim Way, then
+// either approach on Claudina. Use the cantina's existing sign lettering.
+// The post and reflective arrow stay in the road draw, the face in the
+// street-name draw. No per-marker texture, mesh or update loop.
+export const COURT_GUIDES = [
+  { x:-6548.64, z:-9232.94, approach:-1.580, turn: 1 },
+  { x:-6579.81, z:-9251.26, approach:-2.399, turn: 1 },
+  { x:-6590.49, z:-9335.07, approach:-3.058, turn:-1 },
+  { x:-6600.82, z:-9392.04, approach: 0.013, turn: 1 },
+];
+
+export function courtGuidePosts(b:Batch,id:number) {
+  for (const {x,z,approach,turn} of COURT_GUIDES) {
+    if (id!==key(x,z)) continue;
+    const a=approach+Math.PI, c=Math.cos(a), s=Math.sin(a);
+    b.box(x,1.82,z,.115,3.86,.115,a,0x7d7e79);
+    b.box(x,3.36,z,5.4,1,.14,a,0x242732);
+    const pt=(u:number,v:number)=>[x+c*u+s*.085,3.36+v,z-s*u+c*.085];
+    b.quad(-0xffdea6,...pt(-2.67,-.46),...pt(2.67,-.46),...pt(2.67,-.40),...pt(-2.67,-.40));
+    const tip=2.12+turn*.41, base=2.12-turn*.015;
+    b.quad(-0xffdea6,...pt(1.78,-.085),...pt(2.46,-.085),...pt(2.46,.085),...pt(1.78,.085));
+    b.triangle(-0xffdea6,...pt(base,-turn*.33),...pt(tip,0),...pt(base,turn*.33));
+  }
+}
+
+export function courtGuideNames(active:Map<number,unknown>,pos:number[],uv:number[]) {
+  for (const {x,z,approach} of COURT_GUIDES) {
+    if (!active.has(key(x,z))) continue;
+    const a=approach+Math.PI,c=Math.cos(a),s=Math.sin(a);
+    for (const i of [0,3,2,0,2,1]) {
+      const right=i===1 || i===2,u=right ? 1.6 : -2.6;
+      pos.push(x+c*u+s*.085,i<2 ? 3.75 : 3.01,z-s*u+c*.085);
+      uv.push((right ? 767 : 513)/1024,1-(i<2 ? 921 : 945)/1024);
+    }
+  }
+}

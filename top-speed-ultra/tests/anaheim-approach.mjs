@@ -52,13 +52,51 @@ try {
     g.mode='survival'; g.placeCar(r,r.end-45,0,12); g.stream(30);
     const pursuit=!g.approach;
     g.mode='free'; g.routeTarget=r; g.stream(30); g.routeTarget=null;
-    return {rows,open,restored,pursuit,routed:!g.approach};
+    const routed=!g.approach;
+    // A selected venue is the exception to freeway-route isolation.
+    // Start on the selected exit and roll from the former automatic
+    // parking point through the seam, then verify the whole street plan.
+    const visits=[];
+    for (const [id,venue] of [[1142,0],[562,0],[1264,0],[124,1],[573,1]]) {
+      const ramp=g.net.paths[id],destination=g.venues[venue],station=Math.min(ramp.end,exits[id][2])-30;
+      g.leaveCity(); g.traffic.clear(); g.input.clear();
+      g.placeCar(ramp,station-60,0,12);
+      if (!g.navigateTo(destination) || g.routeTarget!==ramp || !g.setAutoDrive(true)) throw Error('Missing route on '+id);
+      g.stream(30);
+      const city=g.approach?.city, p=g.phys;
+      if (!city) throw Error('No street preview on '+id);
+      // A direct tap on an *unrouted* ramp still offers automatic parking.
+      // A Go to trip must never create that curtain or the walking host.
+      const check=()=>{
+        if (g.venueState || g.routeName!==destination ||
+          document.querySelector('[data-veil][style*="opacity: 1"],[data-arrival],#onfoot-host'))
+          throw Error('Unexpected automatic arrival on '+id);
+      };
+      g.simulate(1/120); check();
+      g.placeCar(ramp,station-.44,0,12);
+      let travelled=0;
+      for (let tick=0;tick<17;tick++) {
+        const x=p.x,z=p.z,y=p.y,v=p.vx;
+        g.simulate(1/120); g.stream(1); check();
+        const step=Math.hypot(p.x-x,p.z-z);
+        if (!(step>.096 && step<.103 && Math.abs(p.y-y)<.01 && Math.abs(v-p.vx)<.03) ||
+            (tick<4 ? g.city || !g.autoDriving : g.city!==city || g.autoDriving))
+          throw Error('Discontinuous Go to '+id+' tick '+tick+' at '+step);
+        travelled+=step;
+      }
+      const legs=g.streetRoute.legs;
+      if (legs[0].path!==g.path || legs.at(-1).path.label!==(venue ? 'Claudina Court' : 'Lot 57'))
+        throw Error('No linked parking aisle on '+id);
+      visits.push({id,travelled,legs:legs.length});
+      g.navigateTo(null); g.leaveCity();
+    }
+    return {rows,open,restored,pursuit,routed,visits};
   },exits);
   console.log(JSON.stringify(result,null,2));
   assert.deepEqual(errors,[]);
   if(!process.argv.includes('--measure')) {
     const {rows,open,restored,pursuit,routed}=result;
-    assert.equal(rows.length,15);
+    assert.equal(rows.length,22);
     for(const row of rows) {
       assert(row.loaded && row.joined && row.same && row.tiles===25, JSON.stringify(row));
       assert(row.local>0 && row.retained===row.local && row.visible===row.seen, JSON.stringify(row));
@@ -66,6 +104,8 @@ try {
       assert(Math.abs(row.clock-1/120)<1e-6, JSON.stringify(row));
     }
     assert(open && restored && pursuit && routed, JSON.stringify({open,restored,pursuit,routed}));
-    console.log('PASS 15 handoffs, both transfers excluded, backing out, Pursuit and route isolation');
+    assert.equal(result.visits.length,5);
+    console.log('PASS 85 consecutive routed simulation frames, 5 exit plans to both parking aisles');
+    console.log('PASS 22 handoffs, both transfers excluded, backing out, Pursuit and route isolation');
   }
 } finally { await close(); }

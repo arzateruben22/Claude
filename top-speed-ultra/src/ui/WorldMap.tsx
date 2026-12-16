@@ -12,7 +12,8 @@ import type { Path } from '../game/world/Path';
 import { STARTS } from '../game/settings';
 import { Ico } from './Icons';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
-import { LOT57_NAME } from '../game/venue-names';
+import { LOT_START } from '../onfoot/lot57/coords';
+import { BAR_AISLE, LOT57_NAME } from '../game/venue-names';
 
 // the network's projection (tools/oc-network/common.py): metres east (x) and south (z) of 33.72 N, 117.83 W
 const LAT0 = 33.72, LON0 = -117.83, KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KZ = 110574;
@@ -28,8 +29,8 @@ const CITIES: [string, number, number][] = [
 ];
 // our own places (fictional), at their real spots
 const PLACES = [
-  { id: 'lot57', name: LOT57_NAME, blurb: 'Our own taproom and yard on Orangewood Avenue, Anaheim. Drive there and get out.', x: -5121, z: -8345 },
-  { id: 'stoppage', name: BAR_NAME, blurb: 'Our own sports bar and cantina on South Claudina Way, Anaheim. Drive there and get out.', x: -6622, z: -9343 },
+  { id: 'lot57', name: LOT57_NAME, blurb: 'Our own taproom and yard on Orangewood Avenue, Anaheim. Park in the lot and get out.', ...LOT_START },
+  { id: 'stoppage', name: BAR_NAME, blurb: 'Our own sports bar and cantina on South Claudina Way, Anaheim. Park in the court and get out.', ...BAR_AISLE },
 ];
 
 type Tab = 'freeways' | 'places';
@@ -92,9 +93,21 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
       return { cx: wx - (sx - w / 2) * mpp, cz: wz - (sy - h / 2) * mpp, mpp };
     });
   }, []);
-  const onDown = (e: React.PointerEvent) => { (e.target as Element).setPointerCapture(e.pointerId); pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch.current = 0; };
+  const pickPlace = (p:typeof PLACES[number]) => {
+    const el=wrap.current;
+    if (!el) return;
+    // Frame the pin in the exposed part of the map, above the phone sheet.
+    const w=el.clientWidth,h=el.clientHeight,r=region(w,h),mpp=6;
+    setView({cx:p.x-(r.x+r.w/2-w/2)*mpp,cz:p.z-(r.y+r.h/2-h/2)*mpp,mpp});
+    setPlace(p.name); setTab('places');
+  };
+  const tap=useRef<{x:number;y:number}|null>(null);
+  const onDown = (e: React.PointerEvent) => {
+    tap.current=pts.current.size===0 ? {x:e.clientX,y:e.clientY} : null;
+    (e.target as Element).setPointerCapture(e.pointerId); pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch.current = 0; };
   const onMove = (e: React.PointerEvent) => {
     const prev = pts.current.get(e.pointerId); if (!prev) return;
+    if (tap.current && Math.hypot(e.clientX-tap.current.x,e.clientY-tap.current.y)>6) tap.current=null;
     const all2 = [...pts.current.entries()];
     if (all2.length >= 2) {
       const [a, b] = all2.map(([id, p]) => (id === e.pointerId ? { x: e.clientX, y: e.clientY } : p));
@@ -107,7 +120,21 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
     }
     pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
-  const onUp = (e: React.PointerEvent) => { pts.current.delete(e.pointerId); pinch.current = 0; };
+  const onUp = (e: React.PointerEvent) => {
+    pts.current.delete(e.pointerId); pinch.current = 0;
+    const el=wrap.current;
+    if (e.type==='pointerup' && tap.current && view && el) {
+      const r=el.getBoundingClientRect();
+      const x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+      let radius=22, selected:typeof PLACES[number]|undefined;
+      for (const p of PLACES) {
+        const d=Math.hypot(x-(p.x-view.cx)/view.mpp,y-(p.z-view.cz)/view.mpp);
+        if(d<=radius) { radius=d; selected=p; }
+      }
+      if (selected) pickPlace(selected);
+    }
+    tap.current=null;
+  };
   const onWheel = (e: React.WheelEvent) => { const r = wrap.current!.getBoundingClientRect(); zoomAt(Math.exp(e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); };
 
   // pick a freeway: select it and frame it
@@ -243,7 +270,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
             ))}
           </>}
           {tab === 'places' && <>
-            {PLACES.map((p) => <button key={p.id} type="button" className="wm-item place" onClick={() => { const el = wrap.current; if (el) setView({ cx: p.x, cz: p.z, mpp: 6 }); setPlace(p.name); }}><b>{p.name}</b><small>{p.blurb}</small></button>)}
+            {PLACES.map((p) => <button key={p.id} type="button" className="wm-item place" aria-pressed={place===p.name} onClick={() => pickPlace(p)}><b>{p.name}</b><small>{p.blurb}</small></button>)}
             {[...HOMES].sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id))).map((hm) => {
               const q = homeXZ(hm), mine = owned.includes(hm.id);
               return <button key={hm.id} type="button" className={'wm-item place' + (focusHome === hm.id ? ' on' : '')} onClick={() => setView({ cx: q.x, cz: q.z, mpp: 8 })}>
@@ -263,6 +290,7 @@ export function WorldMap({ game, driving, navTarget, onClose, onNavigate, onStar
               {exits.map((e) => <button key={e.key} type="button" className="wm-exit" onClick={() => onStartExit(e.key)}>{e.text}<small>{e.mi.toFixed(1)} mi</small></button>)}
             </details>
           )}
+          {tab === 'places' && place && !driving && <button type="button" className="btn primary" onClick={() => onStartFreeway('Anaheim: '+place)}>Start at {place}</button>}
           {tab === 'places' && place && driving && (navTarget === place
             ? <button type="button" className="btn" onClick={() => onNavigate(null)}>Clear route</button>
             : <button type="button" className="btn primary" onClick={() => onNavigate(place)}>Navigate to {place}</button>)}

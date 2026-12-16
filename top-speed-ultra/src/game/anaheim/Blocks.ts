@@ -1,3 +1,4 @@
+import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
 import { drivewayAt } from './Forecourts';
@@ -14,6 +15,7 @@ import { clamp } from '../util';
 // canopies, the arena shell and the roadside planting are original and deterministic.
 const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
 function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
+  if (graph.onReturn(x,z,pad)) return false;
   for (const road of graph.near(x,z)) {
     if (road === omit) continue;
     const p = road.path(), q = p.project(x,z,p.len/2);
@@ -344,7 +346,7 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
 
 export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
   const p = road.path(), w = road.width;
-  if (p.label === 'Lot 57') return;
+  if (isVenueRoad(p.label)) return;
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
       const pt = p.at(s,side*(w+1.8));
@@ -406,7 +408,7 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
     if (data[0] === -66456 && data[1] === -93770) continue;
-    building(b,graph,data,signs);
+    if (!graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) building(b,graph,data,signs);
   }
   resort(b,id,graph);
 }

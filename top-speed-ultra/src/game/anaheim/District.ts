@@ -77,7 +77,7 @@ export class District {
       if (net) this.graph.entry.checkMerge(net,ramp,rampStation);
     }
     this.traffic = new LocalTraffic(this.graph);
-    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph.data.names,this.graph.ramps,this.night) : null;
+    this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night) : null;
     this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
   }
