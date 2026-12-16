@@ -25,3 +25,9 @@ The lot57 page peaked at 111.6 MiB in both runs. Dani came over, asked
 where the player was from and responded to their choice. The test then
 sent “you look dumb” through the text field, verified the “hater” response
 and waited for the guest to return.
+
+The original 390 × 844 action test missed the bartender after the player moved
+from a truck and turned to the storefront. `node --test tests/guest-sight.mjs`
+checks both directions across the real wall and window on all three presets.
+Stale first frames fell from 24/30 to 0/30. A person who stays in view still
+gets two wall checks per ten frames.

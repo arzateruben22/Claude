@@ -457,13 +457,17 @@ export class PeopleView {
     const C = this.cands; C.length = 0;
     for (const n of npcs) {
       n.heldOn = false; n.shadow = false;
-      if (!n.shown) { this.setRep(n, 'off'); continue; }
+      if (!n.shown) { n.occlK = -1; this.setRep(n, 'off'); continue; }
       const x = n.x + n.ox, z = n.z + n.oz;
       n.dist = Math.hypot(x - cp.x, z - cp.z);
       this.sphere.center.set(x, n.y + 0.95, z); this.sphere.radius = 1.15;
-      if (!this.frustum.intersectsSphere(this.sphere)) { this.setRep(n, 'off'); continue; }
-      // the wall test: every person a few times a second, all of them after a jump
-      if (this.occluded && (jump || (n.occlK++ % 5) === 0)) n.occl = this.occluded(cp.x, cp.z, n.seeX ?? x, z);
+      if (!this.frustum.intersectsSphere(this.sphere)) { n.occlK = -1; this.setRep(n, 'off'); continue; }
+      // A player can pass a wall or window while looking away. Never reuse a ray
+      // from the previous viewpoint on re-entry. Stagger subsequent rays as before.
+      if (this.occluded && (jump || n.occlK < 0 || (n.occlK++ % 5) === 0)) {
+        n.occl = this.occluded(cp.x, cp.z, n.seeX ?? x, z);
+        if (n.occlK < 0) n.occlK = n.id;
+      }
       if (n.occl) { this.setRep(n, 'off'); continue; }
       C.push(n);
     }
