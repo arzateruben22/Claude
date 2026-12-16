@@ -111,12 +111,43 @@ try {
       if(strip) writeFileSync('tests/out/one-drive-routes/'+width+'-'+row.id+'.jpg',Buffer.from(strip.split(',')[1],'base64'));
     }
   }
-  const returns=await page.evaluate(()=>{
+  for(const width of only?[only]:[375,1440]){
+    await page.setViewportSize({width,height:width===375?812:810});
+    await checkReturns(page,width,proof);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS road ownership, preset continuity, frame pacing, CA-22 returns');
+}finally{await close();}
+
+async function checkReturns(page,width,proof){
+  const returns=await page.evaluate(({proof,width})=>{
     const g=window.__game,p=g.phys,rows=[];
     for(const id of [339,1016]) {
       const r=g.net.paths[id], target=id===339?128:557;
       g.leaveCity();g.setRoute(null);g.traffic.clear();g.traffic.reseed(7);
       g.placeCar(r,r.end-(id===339?79:34),0,12);g.stream(100);
+      const sheet=document.createElement('canvas'),w=width===375?128:224;
+      const h=Math.round(w*innerHeight/innerWidth),ctx=sheet.getContext('2d',{willReadFrequently:true});
+      sheet.width=w*3;sheet.height=h;
+      let count=0,prior,firstTraffic;
+      const sample=()=>{
+        const cam=g.camera,dt=1/30;
+        g.car.update(dt,1,p,false,g.time,g.path);g.updateCamera(dt);cam.updateMatrixWorld(true);
+        g.traffic.render(1,g.time,g.car.root.position,g.aoTrafficNear,g.trafficCamera);
+        g.weatherTick(dt);g.env.follow(g.car.root.position,cam,g.time,dt,g.carVel.set(p.vx*Math.sin(p.psi),0,p.vx*Math.cos(p.psi)));
+        g.draw(performance.now(),dt);
+        if(!g.perfCalls || !g.perfTris || !g.traffic.cars.length)throw Error('Empty CA-22 view '+id);
+        ctx.drawImage(g.renderer.domElement,w*count,0,w,h);
+        const px=ctx.getImageData(w*count++,0,w,h).data;
+        let bright=0,difference=0;
+        for(let i=0;i<px.length;i+=4){
+          bright+=+(px[i]+px[i+1]+px[i+2]>90);
+          if(prior)difference+=Math.abs(px[i]-prior[i]);
+        }
+        if(bright<=px.length/80 || (prior && difference<=100))throw Error('Frozen or dark return '+id);
+        prior=px;
+      };
+      g.setCam('cockpit');g.camBlend=1;
       let peak=0,steps=0,minV=Infinity;
       for(;steps<4200 && g.path.id!==target;steps++) {
         const x=p.x,z=p.z;
@@ -132,16 +163,22 @@ try {
         Object.assign(g.input.c,{steer:Math.max(-1,Math.min(1,steer)),throttle:.25,brake:0});
         g.time+=1/120;g.simulate(1/120);
         if(steps%4===0) g.stream(1);
+        if(steps===12){firstTraffic=g.traffic.cars.length;sample();}
+        if(steps===90)sample();
         peak=Math.max(peak,Math.hypot(p.x-x,p.z-z));minV=Math.min(minV,p.vx);
         if(g.city || g.approach || g.venueState || p.impacts.length || peak>.29 || minV<6)
           throw Error('CA-22 return discontinuity '+JSON.stringify({id,steps,path:g.path.id,peak,minV}));
       }
       if(g.path.id!==target) throw Error('missing CA-22 continuation '+id);
-      rows.push({id,target,peak,minV,steps});
+      sample();
+      if(count!==3)throw Error('Shortened CA-22 return '+id);
+      rows.push({id,target,peak,minV,steps,firstTraffic,frames:count,
+        strip:proof?sheet.toDataURL('image/jpeg',.8).split(',')[1]:null});
     }
     return rows;
-  });
-  console.log(returns);
-  assert.deepEqual(errors,[]);
-  console.log('PASS road ownership, preset continuity, frame pacing, CA-22 returns');
-}finally{await close();}
+  },{proof,width});
+  for(const {strip,...stats} of returns){
+    if(strip)writeFileSync('tests/out/one-drive-routes/'+width+'-'+stats.id+'.jpg',Buffer.from(strip,'base64'));
+    console.log(stats);
+  }
+}
