@@ -1128,6 +1128,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - 6:34 PM (owner's phone time): the form's last question answered No and the under-$1M box checked
   (`owner-refs/images/app-store-2026-12-15/small-business-confirm.png`); Claude: correct, submit.
 
+- 6:35 PM (owner's phone time): Small Business Program enrollment submitted ("Thank you for your submission";
+  `owner-refs/images/app-store-2026-12-15/small-business-submitted.png`). Apple emails the result.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
