@@ -298,17 +298,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // (a long one, the venues' arrival and drive-off, stays long enough to read)
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
-  useEffect(()=>{
-    const off=watchStudio(id=>{
-      if(game.current && isAppearance(id)){
-        studioRequest.set(game.current,id);
-        setPanel('garage');
-      }
-    });
-    const crewClosed=()=>{if(leaveStudio())setPanel('store');};
-    window.addEventListener('ocu:crew-closed',crewClosed);
-    return ()=>{off();window.removeEventListener('ocu:crew-closed',crewClosed);};
-  },[setPanel]);
   // straight to the venue's door (Game.jumpToVenue): at load, or from the Vega & Vinnie's title screen's Go inside
   const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => { void g.jumpToVenue(START_VENUE, handoff).then((ok) => { if (!ok) { handoff?.shown(); toast('Could not open that venue from here: use Go to on the map', 'info'); } }, (e) => { handoff?.shown(); toast(`Could not open that venue: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad'); }); };
   // the title screen goes the moment the bar's own loading screen is in the page (before it is painted: no frame between)
@@ -450,6 +439,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => removeEventListener('pointerdown', f, true);
   }, [moreOpen]);
 
+  useEffect(()=>{
+    const off=watchStudio(id=>{
+      if(game.current && isAppearance(id)){
+        studioRequest.set(game.current,id);
+        setPanel('garage');
+      }
+    });
+    const crewClosed=()=>{if(leaveStudio())setPanel('store');};
+    window.addEventListener('ocu:crew-closed',crewClosed);
+    return ()=>{off();window.removeEventListener('ocu:crew-closed',crewClosed);};
+  },[setPanel]);
   // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
   const clubTrip = useRef<ClubDrive>();
   const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string) => {

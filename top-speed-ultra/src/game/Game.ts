@@ -1,7 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
-import { fitted, parkedBody, study, watchBodywork, type Design, type View } from '../ultra/atelier';
+import { fitted, study, watchBodywork, type Design, type View } from '../ultra/atelier';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
@@ -1509,7 +1509,8 @@ export class Game {
     this.earnCap = earnCapFor(c, mode);
     // a car whose tune has no ability of its own never keeps the hypercar's (it is latched again at the next start)
     if (this.hyper.live && tuneFor(c, mode).ability !== 'hyper') this.setHyper(false);
-    this.configureCar();
+    // start() banks the prior run before publishing the new mode. Match the tune already selected above.
+    this.configureCar(mode);
     if (this.attract) this.syncAtmosphere();   // the menu's attract drive takes the car's atmosphere
     // chosen in the garage: the Founder Edition's lights wake
     if (c.id === FOUNDER_CAR && was !== c.id) this.wakeFounder();
@@ -1636,7 +1637,6 @@ export class Game {
     if (sh) this.dressStage(r.stage, sh);
     r.buildMs = r.stage.buildMs;
     // its shaders compile off the main thread where the browser can; until then it waits (the card shows its dark stage)
-    if (sh) parkedBody(r.stage.car,sh.car as CarId,q,this.profile.p.vehicles.includes(sh.car));
     this.compileStage(r.stage);
   }
   private compileStage(st: RevealStage) {
@@ -1780,7 +1780,6 @@ export class Game {
       const q = this.revealQuality();
       const stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: next.rim ?? wheelFor(carById(next.car), this.settings.wheels) });
       this.dressStage(stage, next);
-      parkedBody(stage.car,next.car as CarId,q,this.profile.p.vehicles.includes(next.car));
       const job = { stage, show: next, compiled: false, blank: 0 };
       this.stillJob = job;
       this.renderer.compileAsync(stage.scene, stage.camera).catch(() => undefined).then(() => {
@@ -1857,11 +1856,10 @@ export class Game {
   // mirrors (the road and the traffic behind, one extra low-resolution render a frame) come with High and Ultra on
   // a device with a fine pointer; phones keep the environment map whatever the preset.
   private readonly offBodywork=watchBodywork(()=>{
-    this.showStills.clear();
     this.configureCar();
   });
 
-  private configureCar() {
+  private configureCar(mode: string = this.mode) {
     const s = this.settings, c = carById(this.driving), d = DRIVERS.find((x) => x.id === s.driver) ?? DRIVERS[0];
     const store = equippedPaint(c.id);                          // a paint from the store (src/store), if you put one on
     const desktop = !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
@@ -1871,7 +1869,7 @@ export class Game {
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),this.mode==='free'));
+    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)

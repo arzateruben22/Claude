@@ -943,7 +943,7 @@ async function main() {
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
-  let crew: ReturnType<typeof offerCrew>, offered = false;
+  let crew: ReturnType<typeof offerCrew> | undefined;
   embed?.onDispose(() => crew?.dispose());
   let warmup: ReturnType<typeof warmLot> | null = null;
   const frame = (now: number) => {
@@ -971,8 +971,7 @@ async function main() {
       barLook.bake(cubeAt, night);
     }
     // Optional only after the actual walk-in handoff. No UI on a parked preview.
-    if (embed && !offered && frames >= 4 && !embed.crossing?.active) {
-      offered = true;
+    if (embed && !crew && frames >= 4 && !embed.crossing?.active) {
       crew = offerCrew({ renderer, get car() { return mine.group; }, driver: choice, get reduced() { return reduced; } });
     }
     if (crew?.active(nearCar() && !hud.paused && !embed?.crossing?.active)) { lastT = now; return; }

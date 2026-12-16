@@ -50,20 +50,38 @@ export function installCrew() {
   });
 }
 
+// The venue owns one controller throughout the visit, including wallet
+// changes. Refreshes and proximity may offer the button but never play a shot.
 export function offerCrew(visit: Visit) {
-  if (!equipped()) return;
   const offer = document.createElement('button');
   offer.textContent = 'Crew Arrival · Watch';
   offer.style.cssText = buttonStyle + ';position:fixed;left:50%;transform:translateX(-50%);bottom:max(18%,env(safe-area-inset-bottom));z-index:99;white-space:nowrap';
-  document.body.append(offer);
   let stop: (() => void) | undefined;
-  const off = onUltra(() => { if (!equipped()) { offer.remove(); stop?.(); stop = undefined; } });
-  offer.onclick = () => { offer.remove(); stop = open(visit); };
+  let near = false, enabled = false, watched = false;
+  const sync = () => {
+    const next = equipped();
+    if (next === enabled) return;
+    enabled = next;
+    if (!enabled) {
+      offer.remove(); stop?.(); stop = undefined; watched = false;
+    } else {
+      offer.hidden = !near;
+      document.body.append(offer);
+    }
+  };
+  const off = onUltra(sync);
+  sync();
+  offer.onclick = () => {
+    if (!enabled || watched || !near || !offer.isConnected || !equipped()) return;
+    stop = open(visit);
+    if (stop) { watched = true; offer.remove(); }
+  };
   return {
-    active(near: boolean) {
+    active(byCar: boolean) {
+      near = byCar;
       if (offer.isConnected && offer.hidden === near) offer.hidden = !near;
       return !!stop && !!document.getElementById('crew-shot');
     },
-    dispose() { off(); offer.remove(); stop?.(); stop = undefined; },
+    dispose() { off(); enabled = false; offer.remove(); stop?.(); stop = undefined; },
   };
 }

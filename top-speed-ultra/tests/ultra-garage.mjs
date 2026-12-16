@@ -1,6 +1,7 @@
 // CPU geometry + real CarPhysics. No browser or on-foot build needed.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { runInThisContext } from 'node:vm';
 import { build } from 'esbuild';
 import { ctl, makeStraight, net, setup } from './dynamics-lib.mjs';
 
@@ -123,5 +124,93 @@ test('public and iOS entry points disable private prototype selection',async()=>
     const lib=await import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
     globalThis.document={getElementById:()=>({dataset:{build:'owner-test'}})};
     assert.equal(lib.canStudy(true),false);delete globalThis.document;
+  }
+});
+
+// Exercise Game's actual start path, reconfiguration, store stills and live
+// picker without booting a WebGL context. Only the GPU stage is substituted.
+test('incoming run mode survives reconfigure, purchased and ordinary paint previews stay independent',async()=>{
+  const result=await build({
+    stdin:{contents:`
+      export {Game} from './src/game/Game';
+      export {defaults} from './src/game/settings';
+      export {carPaint} from './src/preview/car';
+      export {installUltra} from './src/ultra/bridge';`,resolveDir:process.cwd()},
+    format:'iife',globalName:'testGarageGame',bundle:true,write:false,platform:'node',define:{'import.meta.env':'{}'},
+    loader:{'.webp':'empty','.m4a':'empty','.html':'empty','.css':'empty','.glb':'empty'},
+    plugins:[{name:'test-stage',setup(b){
+      b.onLoad({filter:/preview\/reveal\.ts$/},()=>({loader:'ts',contents:`
+        import {Group, Mesh} from 'three';
+        import {carPaint} from './car';
+        export const REVEAL_SECONDS=5,WAKE_ONLY_SECONDS=1.7;
+        export function buildReveal(_,q,id,{paint}){
+          const car=new Group(),mats={};car.userData.materials=mats;
+          for(const k of ['paint','mirrorPaint']){
+            const m=new Mesh(undefined,carPaint(paint,q,id,null,k==='mirrorPaint'));
+            m.name=k;mats[k]=m.material;car.add(m);
+          }
+          return {car,buildMs:1,dispose(){}};
+        }`}));
+    }}],
+  });
+  const G=runInThisContext('(()=>{'+result.outputFiles[0].text+';return testGarageGame;})()',{filename:'garage-game.js'});
+  const calls=[],stop=new Error('start reached road setup'),noop=()=>{};
+  const game=Object.assign(Object.create(G.Game.prototype),{
+    settings:{...G.defaults(),quality:'low',owner:false},mode:'free',profile:{p:{car:DONOR,vehicles:[DONOR]}},
+    progress:{hypercarEarned:()=>false},starts:0,hyper:{live:false},exitActivity:noop,endIntro:noop,stopBench:()=>false,bankRun:noop,
+    applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
+    audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
+    govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
+    showStills:new Map(),stillQueue:[],revealDead:new Set(),renderer:{compileAsync:async()=>{}},
+  });
+  for(const style of [VESPERA,AURORA]){
+    G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
+    for(const mode of ['survival','free']){
+      calls.length=0;
+      await assert.rejects(game.start(mode),e=>e===stop);
+      assert.equal(game.mode,mode);
+      game.configureCar();
+      const expected=mode==='free'?style:'';
+      assert.deepEqual(calls,[expected,expected],mode+' start and mid-run');
+    }
+    for(const look of [undefined,{id:'paint-test',hex:0x975533,finish:{metalness:.85,roughness:.2}}]){
+      const hex=look?.hex??0xabc034;
+      const sh=game.stageShow(DONOR,hex,look);
+      const check=stage=>{
+        assert.equal(stage.car.getObjectByName(VESPERA),undefined);
+        for(const k of ['paint','mirrorPaint']){
+          const m=stage.car.getObjectByName(k);
+          assert.equal(m.visible,true);
+          assert.ok(m.material===G.carPaint(hex,'phone',DONOR,look?.finish??null,k==='mirrorPaint'),k+' material');
+        }
+      };
+      game.rv={stage:null,show:sh};game.buildRevealStage();check(game.rv.stage);
+      game.rv=null;game.stillQueue.push(sh);game.renderStills();check(game.stillJob.stage);
+      game.stillJob=null;
+    }
+  }
+});
+
+test('Vite public and iOS flags eliminate the private collection code, owner build retains it',async()=>{
+  const {resolveConfig}=await import('vite');
+  const envKeys=['VITE_OWNER_TEST_BUILD','VITE_PUBLIC_BUILD','VITE_IOS_APP','VITE_PAYMENTS_LIVE'];
+  const original=envKeys.map(k=>process.env[k]);
+  try {
+    for(const [owner,ios] of [[true,false],[false,false],[false,true]]){
+      Object.assign(process.env,{VITE_OWNER_TEST_BUILD:String(owner),VITE_PUBLIC_BUILD:String(!owner),
+        VITE_IOS_APP:String(ios),VITE_PAYMENTS_LIVE:'false'});
+      const {define}=await resolveConfig({mode:'production'},'build');
+      assert.equal(define.__PRIVATE_GARAGE__,String(owner));
+      const output=await build({stdin:{resolveDir:process.cwd(),contents:`
+        export {Atelier} from './src/ultra/CollectionStage';
+        export {study} from './src/ultra/atelier';`},
+        bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,jsx:'automatic',
+        define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});
+      const code=output.outputFiles[0].text;
+      for(const key of ['oc_monarch','oc_halo','buildHover'])assert.equal(code.includes(key),owner,key);
+      assert.ok(code.includes('oc_vespera'));
+    }
+  }finally{
+    envKeys.forEach((k,i)=>{if(original[i]===undefined)delete process.env[k];else process.env[k]=original[i];});
   }
 });

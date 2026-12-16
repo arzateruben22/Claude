@@ -15,7 +15,7 @@ export type Design = CustomerStyle | Study;
 export type View='front'|'rear'|'doors'|'roller';
 // A compile-time gate lets Rollup omit the models from public and iOS builds.
 // ownerTestBuild then restricts the remaining local build to the marked artifact.
-declare const __PRIVATE_GARAGE__: boolean;
+declare global { const __PRIVATE_GARAGE__: boolean; }
 export const PRIVATE_BUILD=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && !IOS_APP;
 export const canStudy=(owner:boolean)=> PRIVATE_BUILD && owner && ownerTestBuild();
 export const isAppearance=(id:string):id is CustomerStyle => id===AURORA||id===VESPERA;
@@ -51,7 +51,8 @@ export function study(stage:RevealStage,id:CarId,q:Quality,design:Design,view:Vi
   const rolling=view==='roller'&&!staticView;
   const paint=design===AURORA?applyPearl(model,id,q,!staticView):null;
   const car=design===VESPERA && id===DONOR?buildVespera(q==='high'):null;
-  const prototype=PRIVATE_BUILD&&canStudy(owner)&&!isAppearance(design)?buildHover(design):null;
+  // A direct flag here also drops the import before minification.
+  const prototype=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ &&canStudy(owner)&&!isAppearance(design)?buildHover(design):null;
   if (car)replaceExterior(model,car.group);
   if (prototype){replaceExterior(model,prototype.group);model.add(prototype.ground);}
   const marks:T.Mesh[]=[];

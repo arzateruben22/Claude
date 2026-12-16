@@ -4,7 +4,7 @@ import {venueBrowser} from './venue-browser.mjs';
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const before=process.argv.includes('--before'),out='control/gfx/r8-garage';
+const before=process.argv.includes('--before'),out=process.env.R8_PROOF_DIR || 'control/gfx/r8-garage';
 mkdirSync(out,{recursive:true});
 const file=pathToFileURL(resolve(process.env.GAME_HTML||'dist/top-speed-ultra.html')).href;
 const browser=await venueBrowser();

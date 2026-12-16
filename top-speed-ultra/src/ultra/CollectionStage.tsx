@@ -3,7 +3,7 @@ import type { Game } from '../game/Game';
 import { carById } from '../game/cars';
 import type { CarId } from '../preview/car';
 import { onUltra, ownsUltra, ultraSlot } from './bridge';
-import { AURORA, PRIVATE_BUILD, canStudy, isAppearance, type Design, type View } from './atelier';
+import { AURORA, canStudy, isAppearance, type Design, type View } from './atelier';
 import { DONOR, VESPERA } from './vespera';
 import { reduced } from './pearl';
 import { Rarity } from './Rarity';
@@ -19,7 +19,7 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
   const eligible=customer && ownsUltra(design) && (!vespera || game.profile.p.vehicles.includes(DONOR));
   const owner=canStudy(game.ownerMode);
   const studies:[Design,string][]=[[AURORA,'Aurora'],[VESPERA,'OC Vespera']];
-  if(PRIVATE_BUILD && owner)studies.push(['oc_monarch','OC Monarch'],['oc_halo','OC Halo']);
+  if(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && owner)studies.push(['oc_monarch','OC Monarch'],['oc_halo','OC Halo']);
   const title=studies.find(([id])=>design===id)?.[1]||'Preview unavailable';
   useEffect(()=>onUltra(()=>refresh(n=>n+1)),[]);
   useLayoutEffect(()=>{
@@ -61,7 +61,7 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
           {!game.profile.p.vehicles.includes(DONOR)&&<p>Earn the {carById(DONOR).name} by driving. You can keep this look until then.</p>}
           </>:customer?<><p>Mint, ice and lilac pearl across the painted panels. Shown on your {carById(car).name}. Remove the wrap to reveal the original finish.</p>
             {ultraSlot('body')===VESPERA&&car===DONOR&&<p>The OC Vespera body covers this wrap until removed.</p>}</>:
-          PRIVATE_BUILD && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads.':'Silver coupe · glass canopy and four ice-blue lift rings.'} A private styling study. The body alone lifts 16 cm on the stand. No inventory or vehicle changes.</p>}
+          typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads.':'Silver coupe · glass canopy and four ice-blue lift rings.'} A private styling study. The body alone lifts 16 cm on the stand. No inventory or vehicle changes.</p>}
         {customer&&(eligible||active)&&<button type="button" className="oc-studio-apply" onClick={apply}>{active?'Remove':'Equip'}</button>}
         {customer&&<p className="oc-studio-state">{active?'Equipped':ownsUltra(design)?'In your collection':'Preview'} · Cosmetics only</p>}
         <p role="status">{message}</p>
