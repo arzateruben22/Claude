@@ -194,8 +194,10 @@ export function initTrain(ctx) {
     const box = $("#prHelix");
     const weekAgo = addDays(today(), -7);
     const items = feed.items.filter((w) => w.prs.length && w.done_on >= weekAgo).slice(0, 8)
-      .map((w) => ({ wid: w.id, who: w.mine ? "You" : w.author.name, title: w.title, pr: prLabel(w.prs[0], unit()), when: dayLabel(w.done_on) }));
-    const key = items.map((x) => x.wid + x.pr).join("|");
+      .map((w) => ({ wid: w.id, who: w.mine ? "You" : w.author.name, title: w.title, pr: prLabel(w.prs[0], unit()), when: dayLabel(w.done_on),
+        more: w.prs.length - 1, sample: !!w.sample }));
+    // everything a sheet prints is in the key, so "You" after sign-in or "Yesterday" after midnight redraws it
+    const key = items.map((x) => [x.wid, x.pr, x.who, x.when, x.title, x.more, x.sample].join("\u0001")).join("|");
     if (key === helixKey) return;
     helixKey = key; helix?.destroy(); helix = null;
     box.hidden = items.length < 3;
