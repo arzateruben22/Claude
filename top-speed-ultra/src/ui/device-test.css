@@ -1,0 +1,21 @@
+.soak-start button,.soak-report button,.soak-meter button {
+  color: #052326; background: #89f6df; border-radius: 10px; padding: 6px 12px;
+  min-height: 44px; min-width: 52px; font: 700 14px/1.25 system-ui;
+}
+.soak-start p { font-size: 14px; margin-bottom: 6px }
+.soak-meter,.soak-report {
+  position: fixed; z-index: 2000; color: white; background: #081620;
+  pointer-events: auto; font: 600 12px/1.35 system-ui; font-variant-numeric: tabular-nums;
+  display: flex; gap: 8px; padding: 8px; border-radius: 13px;
+}
+.soak-meter {
+  left: calc(env(safe-area-inset-left,0px) + 6px); bottom: calc(env(safe-area-inset-bottom,0px) + 6px);
+  max-width: calc(100vw - 20px); align-items: center; white-space: pre-line;
+}
+.soak-report {
+  inset: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  flex-direction: column; padding: 16px; overflow: auto; font-size: 16px;
+}
+.soak-report textarea { flex: 1; min-height: 80px; padding: 10px; font: 16px/1.35 monospace; background: #152e40; color: white; user-select: text; -webkit-user-select: text; }
+.soak-report button { flex-shrink: 0; }
+.field > label.soak-activator { min-height: 44px; margin-block: -6px; align-items: center; touch-action: manipulation; }

@@ -662,7 +662,14 @@ export class Game {
   private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0 };
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
   rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
-  private get density(): Density { return this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
+  deviceRun?: import('./DriveSoak').DriveSoak;
+  private measuring = false;
+  beginMeasurement() {
+    (window as Window & { __gpuMem?: import('./render/gpu-memory.mjs').GpuEstimate }).__gpuMem?.resetPeak();
+    this.lastDrawn = 0;
+    this.measuring = true;
+  }
+  private get density(): Density { return this.deviceRun ? 'moderate' : this.runDiff ? DIFFICULTY[this.runDiff].density : this.settings.density; }
   private streak = 0; private bestStreak = 0; private nearMisses = 0; private collisions = 0; private wrongWay = false;
   private scrape = 0;
   private ctxLost = false;
@@ -1143,7 +1150,7 @@ export class Game {
       this.ghostRun = new MileRun(m, s0, this.phys.d, opts.ghost, (o, on) => this.adopt(o, on));
     }
     if (mode === 'free' && !street && !opts.explicitStart) this.startErrand(m, s0); else { this.errand = null; this.pendingErrand = null; }
-    if (!street) this.earned(this.profile.add({ freeway: m.label }));
+    if (!street && !this.deviceRun) this.earned(this.profile.add({ freeway: m.label }));
     this.setRoute(null);
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     if (!street) this.traffic.fill(this.view());
@@ -1365,6 +1372,7 @@ export class Game {
   setPaused(on: boolean) {
     if (this.attract && on) return;
     if (this.paused === on) return;
+    if (on && this.measuring) this.deviceRun?.stop('Paused');
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
     if (!on) this.photoMode(false);
     this.paused = on;
@@ -2543,6 +2551,7 @@ export class Game {
   private onContextLost = (e: Event) => {
     e.preventDefault();                                         // or the browser never offers it back
     if (this.ctxLost) return;
+    this.deviceRun?.stop('Graphics context lost');
     this.ctxLost = true;
     this.setPaused(true);
     const q = this.preset();
@@ -2702,7 +2711,7 @@ export class Game {
       if (path !== this.lastMain && !this.attract) {
         this.ev.toast(path.label + (path.name ? ' · ' + path.name : ''), 'info');
         const crossed = this.lastMain && this.lastMain.route !== path.route ? 1 : 0;
-        if (!(IOS_APP ? adHooks.run.continued : false)) this.earned(this.profile.add({ freeway: path.label, interchange: crossed }));
+        if (!this.deviceRun && !(IOS_APP ? adHooks.run.continued : false)) this.earned(this.profile.add({ freeway: path.label, interchange: crossed }));
       }
       this.lastMain = path;
     }
@@ -2887,8 +2896,12 @@ export class Game {
     dt = Math.min(dt, 0.1);
     this.fpsN++; this.fpsT += dt;
     if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsN / this.fpsT); this.fpsN = 0; this.fpsT = 0; }
+    if (this.measuring && this.deviceRun) {
+      this.deviceRun.frame(interval, this.perfCalls, this.traffic.cars.length, this.renderer.getPixelRatio(), this.distance);
+      if (this.deviceRun.done) { this.hold(true); this.audio.suspend(); return; }
+    }
     this.adapt(interval);
-    if (this.outing?.finished) {
+    if (this.deviceRun || this.outing?.finished) {
       this.input.takeActions();
       this.input.clear();
     } else this.actions();
@@ -2900,7 +2913,11 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       // Auto-drive steers every step, as fastForward's autopilot does, so a slow frame doesn't leave it unsteered
-      while (this.acc >= DT && steps < 12) { if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked); this.simulate(DT); this.acc -= DT; steps++; }
+      while (this.acc >= DT && steps < 12) {
+        if (this.deviceRun) this.autopilot(this.input.c, this.deviceRun.cruise);
+        else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked);
+        this.simulate(DT); this.acc -= DT; steps++;
+      }
       if (steps === 12) this.acc = 0;
       this.time += dt;
     }
@@ -3269,7 +3286,7 @@ export class Game {
     // a missed hand-off on this road: plan again from here (four times a second)
     if (!this.attract && !this.over && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
     this.car.snapshot(p, dt, this.path);                          // (the road: the turn signals look for the lane line ahead)
-    const playing = !this.attract && !this.over;
+    const playing = !this.deviceRun && !this.attract && !this.over;
     // walls
     for (const im of p.impacts) {
       if (im.kind === 'land') {
@@ -3373,7 +3390,7 @@ export class Game {
     }
     this.top = Math.max(this.top, Math.abs(p.vx));
     // the miles, Road Points, the speed bonus and the goals (progress.ts): active driving only
-    if (!this.attract) {
+    if (!this.attract && !this.deviceRun) {
       const v = Math.max(0, view.v);
       const pin = this.pin;                                       // one object reused every step: nothing allocated on the drive path
       pin.mps = v; pin.paid = this.earnCap > 0 ? Math.min(v, this.earnCap) : undefined; pin.driving = playing; pin.auto = this.autoDrive; pin.wrongWay = this.wrongWay; pin.controls = c; pin.tier = this.trafficTier;
@@ -3612,7 +3629,7 @@ export class Game {
   // Adaptive quality eased the traffic, the same rule the end card applies. A run that ended already banked itself (finishScores).
   private bankRun() {
     const b = this.bests;
-    if (b.banked || this.streetChase || this.attract || (IOS_APP ? adHooks.run.continued : false)) return;
+    if (this.deviceRun || b.banked || this.streetChase || this.attract || (IOS_APP ? adHooks.run.continued : false)) return;
     b.banked = true;
     if (b.diff) {
       const v = round1(b.minute.best);

@@ -57,6 +57,7 @@ import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
+import { DeviceTest, beginDeviceTest, prepareDeviceTest } from './DeviceTest';
 import { PerfOverlay } from './PerfOverlay';
 import type { ReactElement } from 'react';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
@@ -137,6 +138,7 @@ export interface AppSlots { roadPoints?: ReactElement | null; carUnlock?: (carId
 // check run in an automated browser too (it never runs on its own under automation: SwiftShader's frames say nothing
 // about a real device)
 const QUERY = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
+const DEVICE_TEST = prepareDeviceTest();
 const PERF_URL = QUERY.has('perf');
 const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
@@ -250,11 +252,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // (owner, 2026-12-02, with a picture of the check's card over the menu: "is there a way to just fully load graphics in
   // the loading screen instead of the home menu?") a first visit's graphics check runs behind the loading screen as its
   // last step: the loading screen stays up until the check ends or is skipped, and says what it is doing
-  const [benchBoot, setBenchBoot] = useState(() => isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
+  const [benchBoot, setBenchBoot] = useState(() => !DEVICE_TEST && isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
   // and the menu's car pictures (each car's showroom still, the owner's menu mockup of 2026-12-06) are built behind it too,
   // after the check, at most STILLS_MAX_MS; {ready, total} while they build. (Not under automation: the suite's pages don't
   // wait on pictures; `?stills=1` asks for it there.)
-  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!navigator.webdriver || QUERY.get('stills') === '1' ? { ready: 0, total: 0 } : null));
+  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
   // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on
@@ -319,7 +321,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     (window as unknown as { __updateSettings: (p: Partial<Settings>) => void }).__updateSettings = (p) => update(p);
     (window as unknown as { __castBudget: () => Promise<unknown> }).__castBudget = (pack?: boolean) => import('./castStage').then((m) => m.castBudget([2, 1, 0], pack === true));
     (window as unknown as { __castInfo: () => Promise<unknown> }).__castInfo = () => import('./castStage').then((m) => { let s = {}; try { s = JSON.parse(localStorage.getItem('tsu.settings') ?? '{}') ?? {}; } catch { /* no save */ } return m.castInfo(s); });
-    g.init().then(() => { setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE) void g.jumpToVenue(START_VENUE).then((ok) => { if (!ok) toast('Could not open that venue from here: use Go to on the map', 'info'); }); }, (e) => setError(String(e)));
+    g.init().then(() => {
+      if (DEVICE_TEST) {
+        void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
+        return;
+      }
+      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE) void g.jumpToVenue(START_VENUE).then((ok) => { if (!ok) toast('Could not open that venue from here: use Go to on the map', 'info'); }); }, (e) => setError(String(e)));
     return () => { g.dispose(); game.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -800,7 +807,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <Suspense fallback={null}><ProximityChat game={game.current} settings={settings} visible={playing} coarse={coarse} /></Suspense>
       )}
       {playing && radioOpen && game.current && <RadioCard game={game.current} settings={settings} update={update} onClose={() => setRadioOpen(false)} />}
-      {(settings.showPerf || PERF_URL) && screen !== 'foot' && game.current && <PerfOverlay game={game.current} />}
+      {DEVICE_TEST && game.current?.deviceRun && <DeviceTest game={game.current} />}
+      {!DEVICE_TEST && (settings.showPerf || PERF_URL) && screen !== 'foot' && game.current && <PerfOverlay game={game.current} />}
       {bench && bench.manual && (
         <div className="bench-card" role="status" aria-live="polite">
           <b>Checking graphics on this device</b>

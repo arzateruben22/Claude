@@ -5,6 +5,16 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Codex round 6 · 2026-12-15 PT · review #38 through #43
+
+The priority order is walk, world, sports bar, wide and iPhone. Each PR targets `claude/pursuit-one`. For the adjacent scorecard conflict keep 1a from #38 and 1b and 1c from #39. Review the proposed 71 only after all five land. Proof is in `control/gfx/r6-*/` and the phone checklist is in `owner-refs/briefs/iphone-test.md`.
+
+1. **Continuity.** Check the step down in the merged builds. The driver and walking cameras match the step pose, but pavement texture and shadow can still change, and scene creation can still take time between frames. Automatic freeway trips retain their fade. Check the playing car from the walking view at oblique parking angles. The roster shares positions, colours, types and pedestrian phases, with different rendering detail between engines.
+2. **Venues.** The worst measured 375 × 812 DPR 1 handoff reached 296.1 MiB. Verify actual device memory, high-DPR transitions, entering directly from Ultra, quality switch transients and repeated returns. Check for a hitch when re-uploading the sky and scene. The active weather transfers but its changing cycle pauses on foot. Recheck crowded patio cost. A standalone venue total cannot establish the combined peak. Preserve the strict return-to-baseline checks and nonzero failure exit in the bar suite. On integration, repeat the complete sports bar suite with the final stationary Talk check. The last full run passed 209/210, then the revised phone group passed 10/10 on identical game bytes. Verify far-away Talk still approaches the guest naturally on foot.
+3. **Wide Ultra.** Verify sustained play on hardware. The 1920 night sample took more CPU time even though elapsed time and work submitted fell. Treat the published proof as short software runs.
+4. **Device.** Run both presets from cool following the checklist. Record the report with battery, actual warning and screen-dimming observations. The display’s slowdown hint is indirect. Preserve the phone score caps until owner results arrive.
+5. **Loading artwork.** Review #43 separately on the standalone bar. The new portrait art uses the player as its foreground subject. Keep #38’s walk-in clear of the loading card. Check the crop with device safe areas and larger type when testing the phone.
+
 ## Codex round 5 · 2026-12-15 04:19 PT · pending review
 
 Four independent branches from `075dfd95`. Review #34 (2a), #35 (1b), #36 (1a) and `codex/r5-packed` (3a, shared log and total). The combined source built and typechecked. The individual reports under `control/gfx/r5-*` have the measurements and four pairs each. Score proposed at 66/100, up from 63. Recheck as a set. Use the approach and hood options of #34's driving harness for #35. The packed branch adds `--phone-seed` for repeating the GPU budget check with the same random sequence.
