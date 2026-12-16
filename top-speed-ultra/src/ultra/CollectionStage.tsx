@@ -43,27 +43,26 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
     <div className="oc-studio-grid">
       <div>
         <canvas ref={cv} role="img" aria-label={title+' · '+view} />
-        <div className="oc-studio-row">
+        <div className="oc-studio-row oc-views" role="group" aria-label="View">
           {actor('front','Front')}{actor('rear','Rear')}
           {vespera&&actor('doors','Butterfly doors')}
           {!customer&&!reduced()&&actor('roller','Rolling road')}
           {!reduced()&&<button type="button" onClick={()=>game.skipStudy()}>Skip</button>}
         </div>
       </div>
-      <div>
-        <div className="oc-studio-row">{studies.map(([id,name])=>
+      <div className="oc-studio-info">
+        <div className="oc-studio-row oc-designs" role="group" aria-label="Look">{studies.map(([id,name])=>
           <button key={id} data-design={id} aria-pressed={design===id} type="button" onClick={()=>{pick(id);change('front');note('');}}>{name}</button>)}</div>
-        <h3>{title}</h3>
-        {design===AURORA&&<Rarity id={design}/>}
+        <div className="oc-studio-title"><h3>{title}</h3>{design===AURORA&&<Rarity id={design}/>}</div>
         {vespera?<><p>Black cherry, champagne turbines and an ivory cabin. Collect both Ultra looks to unlock this style for the {carById(DONOR).name}.</p>
           <ul>{([[AURORA,'Aurora'],['aurora_shift_set','Black Crown']] as const).map(([id,name])=>
-            <li key={id}><Rarity id={id}/> {name} · {ownsUltra(id)?'Collected':'To collect'}</li>)}</ul>
+            <li key={id}><Rarity id={id}/> <b>{name}</b> <span data-owned={ownsUltra(id)}>{ownsUltra(id)?'Collected':'To collect'}</span></li>)}</ul>
           {!game.profile.p.vehicles.includes(DONOR)&&<p>Earn the {carById(DONOR).name} by driving. You can keep this look until then.</p>}
           </>:customer?<><p>Mint, ice and lilac pearl across the painted panels. Shown on your {carById(car).name}. Remove the wrap to reveal the original finish.</p>
             {ultraSlot('body')===VESPERA&&car===DONOR&&<p>The OC Vespera body covers this wrap until removed.</p>}</>:
           typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads.':'Silver coupe · glass canopy and four ice-blue lift rings.'} A private styling study. The body alone lifts 16 cm on the stand. No inventory or vehicle changes.</p>}
         {customer&&(eligible||active)&&<button type="button" className="oc-studio-apply" onClick={apply}>{active?'Remove':'Equip'}</button>}
-        {customer&&<p className="oc-studio-state">{active?'Equipped':ownsUltra(design)?'In your collection':'Preview'} · Cosmetics only</p>}
+        {customer&&<p className="oc-studio-state" data-owned={active||ownsUltra(design)}>{active?'Equipped':ownsUltra(design)?'In your collection':'Preview'} · Cosmetics only</p>}
         <p role="status">{message}</p>
       </div>
     </div>
