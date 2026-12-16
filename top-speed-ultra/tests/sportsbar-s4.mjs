@@ -245,19 +245,22 @@ if (want('settings')) {
     expect(r.quality === 'hd' && r.sheet.includes('Switching to HD…'), JSON.stringify(r));
     return JSON.stringify(r);
   });
-  await check('settings: the transitions: a dip covers the cut into and out of the overhead view, none under reduced motion; the switch sheet fades out', async () => {
-    const dip = async () => H(page, "document.getElementById('fade').classList.contains('dip')");
-    const clear = () => H(page, "document.getElementById('fade').classList.remove('dip')");
-    await clear(); await H(page, "window.__onfoot.view('overhead')"); const into = await dip();
-    await clear(); await H(page, "window.__onfoot.view('first')"); const outOf = await dip();
-    await H(page, 'window.__onfoot.reducedMotion(true)');
-    await clear(); await H(page, "window.__onfoot.view('overhead')"); const intoR = await dip();
-    await clear(); await H(page, "window.__onfoot.view('first')");
-    const anim = await H(page, "getComputedStyle(document.getElementById('busy')).transitionDuration");
-    await H(page, 'window.__onfoot.reducedMotion(false)');
-    const animF = await H(page, "getComputedStyle(document.getElementById('busy')).transitionDuration");
-    expect(into && outOf && !intoR, `dip into ${into}, out of ${outOf}, reduced ${intoR}`);
-    return `dip into the overhead ${into}, out of it ${outOf}, under reduced motion ${intoR}; the switch sheet's fade ${animF} (reduced ${anim})`;
+  await check('settings: overhead blends both ways with no cover, skips motion when requested and preserves the switch sheet transition', async () => {
+    const r = await H(page, `(() => {
+      const o=window.__onfoot;
+      o.reducedMotion(false);
+      o.view('first');
+      const change=view=>{ o.view(view);return o.viewTransition(); };
+      const into=change('overhead'), outOf=change('first');
+      o.reducedMotion(true);
+      const intoR=change('overhead'), outR=change('first');
+      const duration=()=>getComputedStyle(document.getElementById('busy')).transitionDuration;
+      const anim=duration(); o.reducedMotion(false);
+      return {into,outOf,intoR,outR,anim,animF:duration(),cover:!!document.getElementById('fade')};
+    })()`);
+    expect(r.into && r.outOf && !r.intoR && !r.outR && !r.cover, JSON.stringify(r));
+    expect(parseFloat(r.anim)===0 && parseFloat(r.animF)>0, JSON.stringify(r));
+    return JSON.stringify(r);
   });
   await check('settings: no console errors', async () => { expect(!errors.length, errors.join(' | ')); });
   await ctx.close().catch(() => {});
