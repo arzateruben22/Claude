@@ -5,6 +5,23 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Smoothness everywhere · owner 2026-12-15 ~10:40 PM PT · Codex round 7 + Fable queue
+
+Owner: "Keep rendering and making graphics all around smooth with no lags or glitches." Standing priority: frame pacing
+first, on iPhone. Done tonight (v69 candidate): the walk is built while parked (`Game.stageVenue`, `CabinStep.held`),
+Get out measured 7.4 s → 3.9 s (Diamond Boulevard) and 6.1 s → 3.7 s (bar) on the software renderer; shaders precompiled
+while parked. Left: the ~1.2 s stall on the first walking frame at the swap (texture uploads + first shadow pass +
+retiring the driving GPU buffers), and every other hitch the suite can find.
+
+**Codex round 7 prompt (one line):** Project OC round 7, smoothness: work only in top-speed-ultra/ on branches codex/r7-* with PRs into claude/pursuit-one; goal is no lags or glitches anywhere on iPhone (Low, High, Ultra at 393x852 DPR 3, plus 375 and 1440); first add a frame-pacing harness (tests/frame-pacing.mjs) that records every frame's time and reports p50/p95/p99/max and the count of frames over 33 ms and 50 ms for 60 s each of freeway cruise at 150+ mph, Pursuit at Heat 5 with all units, Anaheim streets with traffic, the park → Get out → walk → Drive back loop at both venues (with tests/anaheim-park.mjs --staged), the bar's patio and the taproom at night, quality switches and the menu → drive start; then remove the worst hitches without lowering any visual: spread texture uploads and shadow-map work over frames (initTexture during idle, staged first shadow pass), precompile shaders before first use (renderer.compile at load and while parked), kill per-frame allocations and GC spikes on the drive path, smooth road/terrain streaming and LOD pops at interchanges, and cut the remaining ~1.2 s stall on the first walking frame at the step down without raising the measured 296 MiB step peak; keep every existing test passing (run the groups you touch plus boot, phone, economy), don't touch the store, ads, prices or main, log before/after numbers per scene in PROJECT_OC_PROGRESS.md and a round 7 section in PROJECT_OC_HANDOFF.md with Pacific times, and put proof (frame-time charts and strips) in control/gfx/r7-*/.
+
+**Fable prompt (queued):** rendering architecture for smoothness: design a frame-budget scheduler shared by the driving
+and walking renderers (one place that spreads GPU uploads, shader compiles, shadow updates and scene builds across
+frames with a per-frame ms budget), and a plan to make the step down a single continuous renderer or a guaranteed
+no-stall swap; files `src/game/Game.ts`, `src/game/CabinStep.ts`, `src/onfoot/embed.ts`, `src/onfoot/main.ts`,
+`src/onfoot/venues/sportsbar/main.ts`, `src/game/render/`; proof: `tests/frame-pacing.mjs` p99 and max before/after,
+`tests/anaheim-park.mjs` and `--staged`, budgets/memory groups; log in PROGRESS and HANDOFF.
+
 ## Codex round 6 · 2026-12-15 PT · review #38 through #43
 
 **Merged and published as v68 (2026-12-15 ~8:34 PM PT).** QC 78/81; the three failures pre-date the merge (PROGRESS).
@@ -913,6 +930,8 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+- **Smoothness architecture (2026-12-15):** see "Smoothness everywhere" near the top for the full Fable prompt.
 
 ### Fable prompt: easier turning at very high speed (queued 2026-12-15, owner ask; DEFERRED by the owner the same day until after release)
 
