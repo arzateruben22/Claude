@@ -5,6 +5,7 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
+import { VenueTitle } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import garageMap from './assets/loading-oc.webp';
 import { LoadingScreen } from './LoadingScreen';
@@ -180,6 +181,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const lastHud = useRef<HudData | null>(null);                        // the latest readouts, for the pause screen
   const mapRef = useRef<HTMLCanvasElement>(null);
   const [screen, setScreen] = useState<Screen>('loading');
+  // the Vega & Vinnie's link's title screen (VenueTitle.tsx): up from the first frame, its button live once the game is ready
+  const [vvTitle, setVvTitle] = useState(START_VENUE === 'stoppage');
+  const [vvReady, setVvReady] = useState(false);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
@@ -282,6 +286,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // (a long one, the venues' arrival and drive-off, stays long enough to read)
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
+  // straight to the venue's door (Game.jumpToVenue): at load, or from the Vega & Vinnie's title screen's Go inside
+  const goVenue = (g: Game) => { void g.jumpToVenue(START_VENUE).then((ok) => { if (!ok) toast('Could not open that venue from here: use Go to on the map', 'info'); }); };
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...settingsRef.current, ...patch };
@@ -326,7 +332,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
         return;
       }
-      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE) void g.jumpToVenue(START_VENUE).then((ok) => { if (!ok) toast('Could not open that venue from here: use Go to on the map', 'info'); }); }, (e) => setError(String(e)));
+      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE === 'stoppage') setVvReady(true); else if (START_VENUE) goVenue(g); }, (e) => setError(String(e)));
     return () => { g.dispose(); game.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -851,6 +857,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {error && <div className="overlay center"><div className="panel narrow"><Brand /><p>{error}</p></div></div>}
+      {vvTitle && !error && <VenueTitle ready={vvReady} onGo={() => { setVvTitle(false); if (game.current) goVenue(game.current); }} />}
 
       {inMenu && (
         <div className="overlay menu themed" data-panel={panel ?? 'home'}>
