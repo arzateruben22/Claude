@@ -74,7 +74,7 @@ const H = (page, js) => page.evaluate(js);
 async function hudVisible(page) {
   const h = await H(page, 'window.__onfoot.hud()');
   expect(!h.crowd?.visible && !h.credit?.visible, `crowd chip or credit still on screen: ${JSON.stringify({ crowd: h.crowd, credit: h.credit })}`);
-  const about = await H(page, `document.getElementById('about').textContent`);
+  const about = await H(page, `document.getElementById('pause').textContent`);
   expect(/OpenStreetMap/.test(about) && /Overture/.test(about) && /simulated/i.test(about), 'the pause sheet lost the credit or the simulated note');
   return h;
 }
