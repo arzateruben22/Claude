@@ -1420,6 +1420,10 @@ venues; one guest at Diamond Boulevard and one at Vega & Vinnie's is the life of
 group to group talking to every stranger (the player too, with a cooldown), interrupts conversations, and the others
 react (eye-rolls, "not again"). Kept PG for 13+: loud and over-friendly, never drunk, rude or touching anyone.
 
+### 2026-12-16 ~2:42 PM PT · "ETA ?"
+Answered: streets fix live ~3:00 PM PT; on-foot social pass ~4:00 PM PT; round 8 and the one-drive fixes about 1.5 hours
+after ChatGPT pushes each.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
