@@ -76,6 +76,18 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G7, Keep as partner (Dec 15, 2026).** The cold Connect with a note is gone: after a session both people
+  committed to has started (and nobody marked the other a no-show), either can Keep the other as a partner; the other
+  answers Keep / Not now on a NEEDS YOUR ANSWER card. Server: `keep` (`connect` is an alias that ignores any note),
+  `respond`, `member` (`can_keep`, `keep`, `thread`), `sessions` (keep and old-request answers, `partners`, counts),
+  `review` and `thread` return `can_keep`; rules `sharedSession`, `keepNext` (GC-L6/L7). Page: the member sheet's one
+  coral (no Connect, no text field for strangers), PARTNERS rows on Sessions (`#people` lands there, scan #122), the
+  #reqCount badge removed, Keep in a closed session chat, the review Done step's one coral (Keep {name}, else "Review
+  {next} · {n} left"; "Train with {name} again?" is a link; focus stays on the heading), "Connections" labels read
+  "Partners". Demo: Maya keeps back after 2.5 s, Dev never does, Sam has a seeded offer; a post at a real gym offers
+  "Try it at Sample Barbell Club" under it (GC-E25). Keep is never emailed. Tests: GC-L6, L7, L11 (keep); GC-S18…S22,
+  S24, S25, C22; demo G7 and C22; e2e GC-E15, E16, E17, E20, E21, E25, scan#122. Not deployed.
+
 - **Slice LK7, Ask to train (Dec 15, 2026).** A profile's one coral now follows SPEC 5.5: their board session I can
   join (Spot me on a compact row, "Ask to train another time" under it), else **Ask to train**, else "Asked · Pull · Sat
   3:00 PM · answer by …" with Withdraw, else "Answer Sam's ask". The ask sheet (`#askSheet`, `js/ask.js`

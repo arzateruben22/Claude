@@ -96,9 +96,7 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (by key; an old row with no key by its text): LK2b's `edit` closes waiting requests as `moved` and tells them in-app.
 28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
-29. Session chat, what Slice G6 leaves for later slices: there is no Keep button yet, so `thread` always answers
-    `can_keep: false` and nobody becomes a partner from a session chat (G7, which also brings the PARTNERS list; E19
-    checks the board and Sessions instead). Session chats older than 30 days after their closing aren't purged by a
+29. Session chat, what Slices G6/G7 leave for later slices: Session chats older than 30 days after their closing aren't purged by a
     cron yet (LK8); a blocked member's past Test Day results and Review your partners rows stay (they happened). A new
     message still emails the existing "message waiting" nudge, not a per-run email policy. The blocker's `Open chat`
     (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
@@ -110,8 +108,26 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     when a card is drawn again with different people or states (a card drawn again for a panel keeps its gate). Only
     checked in Chromium (e2e); Safari on the owner's iPhone should show the same (Web Animations, ResizeObserver).
 
+34. Keep as partner (G7), what it leaves: the You view shows two coral "+ Log a workout" buttons while a member has no
+    workouts yet (the view's own and the empty Progress box); E21 checks Feed, Partners and Sessions. The review Done
+    step's "Review {next} · {n} left" picks from the list in memory, so a person reviewed on another device meanwhile
+    can still be offered (the send then answers that it's done). A keep offer is never emailed (in-app only, GC 5); the
+    Partners tab has no badge, so a waiting offer shows only as a number on Sessions. The demo keeps "Maya keeps back"
+    and "Sam's offer" as fixed samples; other samples never keep back. Separately, e2e `LS D33` fails in the late
+    afternoon Pacific time (it failed the same way on the code before G7): its "first time today is under 2 hours away"
+    assumption doesn't hold at every hour.
+
 ## Fixed
 
+- Dec 2026 (Slice G7): **Keep as partner replaces the cold Connect (scan #14, #122, #84's connect-email half; BL M14,
+  B36, B20).** Nobody can send a stranger a note any more: `keep` (and `connect`, now its alias that ignores any note)
+  works only after a session both committed to has started, with no no-show between them (`sharedSession`,
+  `keepNext` in `levels.js`, one rule for the server, the demo and the page). Offers are NEEDS YOUR ANSWER cards (Keep /
+  Not now), partners are rows under PARTNERS on Sessions, `#people` lands there after a reload too, the #reqCount
+  badge is gone, and the closed session chat, a profile and the review Done step offer Keep as their one coral. In the
+  demo a Connect after a decline did nothing (scan #14); it now answers "That's been answered. Train together again to
+  offer again." Keep is never emailed. Tests: GC-L6, GC-L7, GC-L11 (keep), GC-S18…S22, S24, S25, C22, demo "G7",
+  e2e GC-E15, E16, E17, E20, E21, E25, scan#122.
 - Dec 2026 (Slice LK7): **Asks to train had no screens (KNOWN #29).** Profiles offer Ask to train as their coral when
   `can_ask` (GC L22: my setup done, a day old, and she has fewer than 2 strangers' asks waiting); the three-step ask sheet
   sends no typed words (picker `ask` mode, `placeFrom` with `allow`); Sessions has ask cards (Lock in / Another time /
