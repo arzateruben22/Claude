@@ -1121,6 +1121,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner, verbatim: "How do we enroll for Apple smal developer". Steps given in chat (developer.apple.com, Small
   Business Program, Enroll).
 
+## 2026-12-15 ~6:33 PM PT (owner's phone time) · Small Business Program form
+- Owner sent the form's ownership questions (`owner-refs/images/app-store-2026-12-15/small-business-questions.png`).
+  Claude's answer: No to each, since this is the owner's only developer account and no one else owns or controls it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
