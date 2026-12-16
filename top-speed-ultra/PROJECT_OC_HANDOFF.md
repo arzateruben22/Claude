@@ -9,6 +9,14 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
 
+## Cars' graphics, Retro and Ultra, paid first · owner 2026-12-16 ~11:35 PM PT · in progress
+
+Owner: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the
+other ones as well too." Brief `owner-refs/briefs/cars-graphics-2026-12-16.md`. A workflow: audit (all six cars,
+Retro Low and Ultra, chase/hood/seat/garage, day and night) → two fix branches (`claude/cars-paid-2026-12-16`: OC
+Hypercar, Rovente; `claude/cars-garage-2026-12-16`: Rossini GT, Folata, Tempesta, Vela E) → one adversarial review
+each, one repair round → merge, QC, publish. Proof in `control/gfx/cars-2026-12-16/`.
+
 ## Smoothness everywhere · owner 2026-12-15 ~10:40 PM PT · Codex round 7 + Fable queue
 
 Owner: "Keep rendering and making graphics all around smooth with no lags or glitches." Standing priority: frame pacing
