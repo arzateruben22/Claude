@@ -74,7 +74,7 @@ the item in the game's store (take it from the app build on the phone) and a sho
 - Description (43): `The hypercar now, with its own silver paint`
 - Review note: "Grants the OC Hypercar (fastest in Free Drive only; in the scored mode it runs a tune at or under
   the best car you can earn), Glacier Silver paint and Founder Ice lights. The same car is free to earn by driving
-  (500 active miles and a 5:00 Heat 5 Pursuit run); this is the skip-the-drive version. Sold until March 31, 2027."
+  (400 active miles and a 4:00 Heat 5 Pursuit run); this is the skip-the-drive version. Sold until March 31, 2027."
 - **Not yet backed in the app: the number.** On the web the server numbers each Founder Edition sale (the plaque's
   "No. 0001"). The app has no server step, so an App Store purchase would get no number. Until the server records App
   Store transactions (README.md "Accounts"), the app's copy of this item must not promise a number. The catalog's

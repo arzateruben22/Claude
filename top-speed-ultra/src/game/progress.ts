@@ -42,10 +42,10 @@ export function tierOf(density: string, mode: string = 'survival'): Tier {
 
 /** Founders' Road: two goals by Mar 31, 2027 (Pacific; moved from Dec 31, 2026 with the founder window, owner
  *  2026-12-15) unlock the OC Hypercar for free, forever. Owner, 2026-12-15: "make the oc hypercar have both a high timed
- *  5 star police chase and x amount of miles driven" (in place of 500 Road Points): 500 active miles, and one Pursuit run
- *  that lasts 5:00 with the heat at its top, Heat 5 (it reaches 5 at 2:00, so that's 3 minutes at the top). A run
+ *  5 star police chase and x amount of miles driven" (in place of 500 Road Points); the owner set the numbers the same evening: 400 active miles, and one Pursuit run
+ *  that lasts 4:00 with the heat at its top, Heat 5 (it reaches 5 at 2:00, so that's 2 minutes at the top). A run
  *  continued with a rewarded ad never counts. Road Points still add up; they no longer open the car. */
-export const FOUNDERS = { miles: 500, chaseSecs: 300, chaseHeat: 5, until: '2027-03-31T23:59:59-07:00', car: 'oc-hyper' };
+export const FOUNDERS = { miles: 400, chaseSecs: 240, chaseHeat: 5, until: '2027-03-31T23:59:59-07:00', car: 'oc-hyper' };
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 export const foundersEnd = () => new Date(FOUNDERS.until).getTime();
 

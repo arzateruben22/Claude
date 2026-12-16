@@ -56,8 +56,8 @@ car you can earn and every mode stay free. The sections below are the full plan 
 
 The store's rule "never sell a faster-than-earnable car" now holds for the OC Hypercar too, because the car can be earned:
 
-- **Earn it free by driving; the Founder Edition is in the Store.** Since 2026-12-15 (owner): 500 active miles and one
-  Pursuit run lasting 5:00 at Heat 5, both by March 31, 2027 (Pacific), unlock the standard OC Hypercar; Road Points no
+- **Earn it free by driving; the Founder Edition is in the Store.** Since 2026-12-15 (owner): 400 active miles and one
+  Pursuit run lasting 4:00 at Heat 5, both by March 31, 2027 (Pacific), unlock the standard OC Hypercar; Road Points no
   longer open it. Before that, the rule was: 500 Road Points by December 31, 2026 (Pacific) unlock the
   standard OC Hypercar for free, forever. 1 active mile is 1 point in Free Drive whatever its traffic, and in Speed Survival
   1 on Easy, 1.25 on Medium and 1.5 on Extreme (owner update, 2026-11-22: Free Drive plus three difficulties; there is no

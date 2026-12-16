@@ -8904,16 +8904,16 @@ const ECON_VIEW = async (page, name) => {
   await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, name.replace(/\.png$/, '-r2.png')) });      // -r2: the second repair round's frames
 };
 async function econMenu(page, tag) {
-  // the menu's Founders' Road widget at 87 / 500 mi and a 3:10 chase, the goals and passport panel, and the garage's miles gates
-  await check(`economy ${tag}: the menu shows "87 / 500 mi · Heat 5 chase 3:10 / 5:00 to the OC Hypercar", a bar per goal and the days to Mar 31, 2027`, async () => {
+  // the menu's Founders' Road widget at 87 / 400 mi and a 3:10 chase, the goals and passport panel, and the garage's miles gates
+  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal and the days to Mar 31, 2027`, async () => {
     await game(page, () => { const g = window.__game; g.progress.s.points = 312.4; g.progress.s.miles = 87; g.progress.s.hyper.chase = 190; g.progress.s.announced = ['rossini-gt', 'rossini-brio']; g.profile.setEarnedCars(g.progress.earnedCars()); g.profile.p.credits = 640; });
     await page.waitForSelector('[data-pg="hypercar"]');
-    await page.waitForFunction(() => /87 \/ 500 mi · Heat 5 chase 3:10 \/ 5:00 to the OC Hypercar/.test(document.querySelector('[data-pg="hypercar-text"]')?.textContent ?? ''), null, { timeout: 10000 });
+    await page.waitForFunction(() => /87 \/ 400 mi · Heat 5 chase 3:10 \/ 4:00 to the OC Hypercar/.test(document.querySelector('[data-pg="hypercar-text"]')?.textContent ?? ''), null, { timeout: 10000 });
     const r = await game(page, () => { const e = document.querySelector('[data-pg="hypercar"]'), b = e.querySelector('.pg-bar i'), bb = e.getBoundingClientRect(), m = document.querySelector('[data-pg="miles"]');
       return { text: e.querySelector('[data-pg="hypercar-text"]').textContent, chip: e.querySelector('.pg-chip').textContent, w: b.style.width, box: { x: bb.x, y: bb.y, w: bb.width, h: bb.height }, vw: innerWidth, vh: innerHeight, miles: m?.textContent ?? '', note: e.textContent };
     });
-    expect(r.text === '87 / 500 mi · Heat 5 chase 3:10 / 5:00 to the OC Hypercar' && /\d+ days? left/.test(r.chip), `widget: ${JSON.stringify(r)}`);
-    expect(Math.abs(parseFloat(r.w) - 17.4) < 0.5, `miles bar ${r.w}`);
+    expect(r.text === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && /\d+ days? left/.test(r.chip), `widget: ${JSON.stringify(r)}`);
+    expect(Math.abs(parseFloat(r.w) - 21.75) < 0.5, `miles bar ${r.w}`);
     // the widget is the free goal: a countdown, and no purchase line beside it (the Founder Edition is in the Store only)
     expect(/Earn it free by driving/.test(r.note) && !/Founder Edition|get the|buy|\$|price|in the Store|while it lasts/i.test(r.note), `widget copy has a purchase pitch or lacks the free line: ${r.note.slice(0, 240)}`);
     expect(r.box.x >= 0 && r.box.x + r.box.w <= r.vw + 1 && r.box.w > 150, `box ${JSON.stringify(r.box)}`);
@@ -8965,7 +8965,7 @@ async function econMenu(page, tag) {
     expect(c['rossini-corsa'].gate === 'Unlocks at 150 mi · 87 / 150' && Math.abs(parseFloat(c['rossini-corsa'].bar) - 58) < 0.5, `Corsa ${JSON.stringify(c['rossini-corsa'])}`);
     expect(c['vela-e']?.gate === 'Unlocks at 300 mi · 87 / 300', `Vela ${JSON.stringify(c['vela-e'])}`);
     expect(/Drive|Driving it/.test(c['rossini-brio'].btn) && c['rossini-brio'].gate === null && /Locked/.test(c['rossini-corsa'].btn), `Brio "${c['rossini-brio'].btn}", Corsa "${c['rossini-corsa'].btn}"`);
-    expect(r.hyper === '87 / 500 mi · Heat 5 chase 3:10 / 5:00 to the OC Hypercar' && !r.hasBuy, `hypercar card "${r.hyper}", buy/sell text ${r.hasBuy}`);
+    expect(r.hyper === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && !r.hasBuy, `hypercar card "${r.hyper}", buy/sell text ${r.hasBuy}`);
     expect(/640 cash/.test(r.head) && /87\.0 active miles/.test(r.head), r.head);
     await page.evaluate(() => document.querySelector('.gcell[data-car="rossini-corsa"]').scrollIntoView({ block: 'center' }));
     await ECON_VIEW(page, `econ-garage-${tag}.png`);
@@ -9061,19 +9061,19 @@ await group('economy', async (use) => {
     expect(r.had && r.still && r.unseen.join() === 'rossini-brio' && r.saved.includes('rossini-brio'), JSON.stringify(r));
     return `at ${r.miles.toFixed(2)} mi: toast "${r.toasts.find((t) => /Unlocked/.test(t))}", the Brio is in the garage and stays through a store sync, saved`;
   });
-  await check('economy: Founders\' Road (500 active miles and a 5:00 Heat 5 Pursuit run, by Mar 31, 2027) unlocks the standard OC Hypercar for good, and a store sync does not take it', async () => {
+  await check('economy: Founders\' Road (400 active miles and a 4:00 Heat 5 Pursuit run, by Mar 31, 2027) unlocks the standard OC Hypercar for good, and a store sync does not take it', async () => {
     const r = await game(page, () => {
       const g = window.__game, pr = g.progress;
-      pr.s.points = 0; pr.s.miles = 499.9; pr.s.hyper.earnedAt = null; pr.s.hyper.chase = 0; window.__econToasts.length = 0;
+      pr.s.points = 0; pr.s.miles = 399.9; pr.s.hyper.earnedAt = null; pr.s.hyper.chase = 0; window.__econToasts.length = 0;
       g.placeCar(g.path, g.phys.s, 1, 50); g.fastForward(15, {}, 50);
       const milesOnly = !!pr.s.hyper.earnedAt;
-      pr.chase(300, 5);
+      pr.chase(240, 5);
       const ed = g.hypercarEdition, owner = g.settings.owner, inGarage = g.profile.p.vehicles.includes('oc-hyper');
       g.profile.setStoreCars([], ['oc-hyper']);
       return { milesOnly, toasts: [...window.__econToasts], ed, owner, inGarage, still: g.profile.p.vehicles.includes('oc-hyper'), slots: g.profile.slotsUsed, f: pr.founders() };
     });
     expect(!r.milesOnly && !r.owner && r.ed === 'standard' && r.inGarage && r.still && r.f.earned, JSON.stringify(r));
-    expect(r.toasts.some((t) => /OC Hypercar unlocked: 500 miles and a 5:00 Heat 5 chase/.test(t)), `toasts: ${r.toasts.join(' | ')}`);
+    expect(r.toasts.some((t) => /OC Hypercar unlocked: 400 miles and a 4:00 Heat 5 chase/.test(t)), `toasts: ${r.toasts.join(' | ')}`);
     return `edition "${r.ed}", in the garage (and through a store sync), "${r.f.text}", toast "${r.toasts.find((t) => /Hypercar/.test(t))}"`;
   });
   await check('economy: the run result carries the after-run line with miles, Road Points, cash and Founders\' Road', async () => {

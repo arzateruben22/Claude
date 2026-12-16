@@ -36,7 +36,7 @@ chunk (`src/ads/mount.tsx`, from `src/ui/App.tsx`), and the web builds' JavaScri
 - Honest labels: every ad face carries "Test ad" (test provider) or "Ad", drawn by the compositor over the creative,
   never left to the creative; the continue card and the test ad carry the same tag.
 - Our own brands: the house creatives are OC Ultra's own things (Founders Package, Remove ads, Pursuit, the OC Hypercar
-  "earn it free: 500 miles + a 5:00 Heat 5 chase", the Rossini GT, Vega & Vinnie's). With Remove ads the boards show the game's own art
+  "earn it free: 400 miles + a 4:00 Heat 5 chase", the Rossini GT, Vega & Vinnie's). With Remove ads the boards show the game's own art
   (Orange County sunset, Crystal Cove, Saddleback, OC Ultra at night) with no label, because nothing is advertised.
 - Remove ads does not buy a free continue: that would be selling power. With it the card is simply gone.
 - Purchases stay 13+ and test mode: Remove ads goes through the same In-App Purchase seam (a stub until the Mac step).
