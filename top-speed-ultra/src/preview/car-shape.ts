@@ -127,7 +127,7 @@ export interface ShapeParams {
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
   masks?: PaintMask[];                   // gloss-black regions of the paint (the two-tone), drawn by the paint shader
-  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number]; flop?: [number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
+  paintFinish?: { metal: number; rough: number; env?: number; lift?: number; tone?: [number, number, number]; flakeMap?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; flop?: [number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] };   // env: the paint's reflection strength (1); lift: its base coat drawn this much lighter (linear); tone: the factory paint's base coat times this per channel too; flakeMap: a flake normal map this many px across on 'high'; candy: the factory paint's candy coat (car.ts candyFor; default by its hue)
   tyreTint?: number; discTint?: number;  // darker rubber, a dark grey carbon-ceramic disc
   ventsQ?: [number, number][][];         // louvred vents as quads on the top surface (x, z: inner-front, outer-front, outer-rear, inner-rear; mirrored)
   hoodY?: number;                        // the game's hood camera's height (1.0 m; the hypercar's bonnet sits lower)
@@ -845,8 +845,9 @@ const SCARLATTA: ShapeParams = {
   // (cars pass 1, 2026-12-01: it read pink from the chase camera by day on the standard Low look, the pale sky over the
   // whole deck and haunches at env 1.3: now a full candy coat (car-mats paint o.candy) and the sky at 0.8)
   // (the cars pass 2026-12-16, retroCandy, the candy on Retro Low: deep, light, N.V from, N.V to, steps, blue boost, night
-  // gain; its sky rim at the crests was taken off in the review's repair)
-  paintFinish: { metal: 0.45, rough: 0.22, env: 0.8, lift: 1, tone: [1, 1, 1], flakeMap: 512, candy: 1, retroCandy: [0.5, 0.85, 0.2, 0.7, 3, 2.5, 1.2], flop: [0.6, 0.08, 0.55, 0.5], flopTint: 0.5 },
+  // gain; its sky rim at the crests was taken off in the review's repair; cars round 2: and the tail's own level by day and
+  // its night gain, the faces that look back, so the tail reads red, not maroon-black, from the chase camera)
+  paintFinish: { metal: 0.45, rough: 0.22, env: 0.8, lift: 1, tone: [1, 1, 1], flakeMap: 512, candy: 1, retroCandy: [0.5, 0.85, 0.2, 0.7, 3, 2.5, 1.2, 1, 2], flop: [0.6, 0.08, 0.55, 0.5], flopTint: 0.5 },
   masks: [
     // the hypercar's A-pillars and header (its nose's black side wedges and corners are left off: on this car's swept
     // fenders they lay across the paint beside the lamps as black patches)
