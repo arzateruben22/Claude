@@ -61,7 +61,8 @@ export function candyFor(hex: number): number {
 const VELA_WHITE = (key: string) => ({ key, flake: 0, metal: 0.04, rough: 0.26, coat: 1, coatRough: 0.02, sky: [0.4, 1.1, 0.6, 0.66] as [number, number, number, number] });
 // (the free cars' factory paints on Ultra at night, near the eye, car-mats.ts's o.night: their bonnets drew black from the
 // hood camera. Not the Vela E's factory white, which already reads at night, (59, 61, 76), and at this share drew as a
-// pale grey sheet, (123, 123, 129); not a store finish, which is as sold)
+// pale grey sheet, (123, 123, 129); not a store finish, which is as sold; not the garage's other colours, whose light
+// ones would wash the same way and were not shot)
 const NIGHT_LIFT = 0.1;
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
 export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {
@@ -85,7 +86,7 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // grazing angle, PF.flopTint; still the factory paint only)
   const flop = (id === 'oc-hyper' || id === 'rossini-scarlatta') && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.flopTint ? { flopTint: PF.flopTint } : {}), ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
   const m = !finish
-    ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : vela && paint === P.paint ? VELA_WHITE(key) : { key, flake, rough: vela ? 0.3 : undefined, night: NIGHT_LIFT, ...candy })
+    ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : vela && paint === P.paint ? VELA_WHITE(key) : { key, flake, rough: vela ? 0.3 : undefined, ...(paint === P.paint ? { night: NIGHT_LIFT } : {}), ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
   // (cars pass 1, repair, the owner from the OC Hypercar's seat on Retro Low: the bonnet in shade drew as a near-black
   // blob with a wavy edge. On Retro, near the eye, its paint never falls below the sky's light on it (render/style.ts
