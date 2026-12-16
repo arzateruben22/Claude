@@ -157,7 +157,8 @@ export type ProgressEvent =
   | { type: 'ladder'; venue: string; rung: number; label: string }
   | { type: 'cash'; amount: number; why: string }
   | { type: 'break' }
-  | { type: 'member'; venue: string };
+  | { type: 'member'; venue: string }
+  | { type: 'chase'; secs: number; heat: number };          // every Pursuit step (the house's Heat Crate reads it)
 
 export interface Wallet { cash(): number; add(n: number): void }
 export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void }
@@ -334,6 +335,7 @@ export class Progress {
   /** Pursuit's clock, every step of a run you drive yourself (not Auto-drive, the attract drive or an ad-continued run):
    *  the run's time and its heat. Keeps the longest run that reached Heat 5 toward Founders' Road. */
   chase(secs: number, heat: number) {
+    this.emit({ type: 'chase', secs, heat });
     if (!(secs > this.s.hyper.chase) || heat < FOUNDERS.chaseHeat) return;
     const was = this.s.hyper.chase;
     this.s.hyper.chase = secs;

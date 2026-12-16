@@ -1,0 +1,19 @@
+{
+ "version": "2026-12-16",
+ "source": "PROJECT_OC_HOUSE.md section 10.4 (sources and dates in section 11). StoreKit Storefront.current.countryCode (ISO 3166-1 alpha-3), re-read on Storefront.updates; App Store Connect's per-country IAP availability is the second lock. A storefront not listed here, or not a three-letter code, fails closed (the 'unknown' row); no storefront (the web build) is the 'web' row. A storefront's own row wins over its group's (Belgium is in the EU group and has its own row).",
+ "fields": "packs: gem packs on sale; crates: gem crates (18+); time: paid time (18+: open now, finish now, the early slot and crew); chosen: chosen copies with gems ('all' earned and bought, 'earned' earned gems only, 'off' none); minorGemsOff: no gem packs under 18 even where packs are on (the EU's switch)",
+ "rows": {
+  "USA": { "packs": true, "crates": true, "time": true, "chosen": "all", "why": "the launch market; FTC Genshin terms met (section 11)" },
+  "GBR": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "Ukie's updated principles due late Jan 2027; owner call (section 18)" },
+  "EU": { "packs": false, "crates": false, "time": false, "chosen": "earned", "minorGemsOff": true, "why": "the Digital Fairness Act proposal; the CPC action on virtual currencies" },
+  "BEL": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "paid loot boxes treated as gambling (Gaming Commission, 2018)" },
+  "BRA": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "ECA Digital (Law 15.211/2025) and Decree 12.880/2026; free, play-earned crates stay on (section 18 Q12, counsel to confirm)" },
+  "JPN": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "kompu gacha (Premiums Act, CAA 2012)" },
+  "KOR": { "packs": false, "crates": false, "time": false, "chosen": "off", "why": "not opened until reviewed (probability-item rules, a local agent)" },
+  "unknown": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "fail closed until reviewed (Australia, Canada, New Zealand and every other storefront)" },
+  "web": { "packs": false, "crates": false, "time": false, "chosen": "earned", "why": "the web build sells no gems: gems only through Apple" }
+ },
+ "groups": {
+  "EU": ["AUT", "BEL", "BGR", "HRV", "CYP", "CZE", "DNK", "EST", "FIN", "FRA", "DEU", "GRC", "HUN", "IRL", "ITA", "LVA", "LTU", "LUX", "MLT", "NLD", "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE", "ISL", "LIE", "NOR"]
+ }
+}

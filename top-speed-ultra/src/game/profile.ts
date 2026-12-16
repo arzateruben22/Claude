@@ -30,6 +30,10 @@ export interface Profile {
   story: { done: string[]; read: string[] };   // story.ts: jobs done and messages read
   achievements: string[];
   created: number;
+  // the house (src/game/house/hooks.ts): Orangewood refunded to a past buyer (written with the credits, so it pays once),
+  // or given with the key to everyone else. Either way Orangewood is the house now and is not sold.
+  orangewoodRefund?: boolean;
+  orangewoodGranted?: boolean;
 }
 
 export const AVATARS = [
@@ -198,6 +202,7 @@ export class ProfileBook {
   sellHome(id: string): string | null {
     const h = homeById(id), p = this.p;
     if (!h || !p.homes.includes(id)) return 'Not yours';
+    if (id === 'orangewood' && (p.orangewoodRefund || p.orangewoodGranted)) return 'Orangewood is your house now: it is not sold';
     const left = p.homes.filter((x) => x !== id);
     p.homes = left; p.credits += Math.round(h.price * 0.6);
     if (p.home === id) p.home = left[0] ?? '';
