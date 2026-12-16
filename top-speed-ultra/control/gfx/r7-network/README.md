@@ -23,7 +23,7 @@
 
 [View the 1440 px plot](steps-1440.jpg)
 
-The plot is regenerated in `tests/out/r7-network.svg`. For the broader network, run `node tests/anaheim-graph.mjs` and `node tests/anaheim-side-streets.mjs`. Across the expanded sample of starts and exits, peak tile geometry grew from 3,287,346 bytes and 60,586 triangles to 3,961,400 bytes and 73,617 triangles. Those figures cover geometry at different sets of locations. Whole-phone memory still needs a device check. Two CA-22 transfers remain outside the available street data.
+The plot is regenerated in `tests/out/r7-network.svg`. For the broader network, run `node tests/anaheim-graph.mjs` and `node tests/anaheim-side-streets.mjs`. Across the expanded sample of starts and exits, peak tile geometry grew from 3,287,346 bytes and 60,586 triangles to 3,961,632 bytes and 73,621 triangles. Those figures cover geometry at different sets of locations. Whole-phone memory still needs a device check. Two CA-22 transfers remain outside the available street data.
 
 ## Frozen game checks
 
