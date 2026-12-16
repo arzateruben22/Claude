@@ -1206,6 +1206,12 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   also the other ones as well too." Paid models first: OC Hypercar (Founder Edition) and Rovente (Chad Pack); then
   Rossini GT, Folata, Tempesta, Vela E. Looks only: no change to how any car drives (CLAUDE.md never sell power).
 
+### 2026-12-16 (~4:55 AM PT) · cars round 2: everything left from the cars pass
+- Quoting my v73 report (the held-back Founder Edition reveal at 343 of 350 MB; the Rovente's tail near maroon-black
+  on Retro; the Vela E's hood a plain white sheet on Ultra; the smaller items in the pass notes): "Work on all these".
+  Scope: make the reveal's sharp version fit memory with a real margin (Fable-class core: a fable agent), fix the two
+  named looks, and the leftover audit items in `control/gfx/cars-2026-12-16/{paid,garage}/README.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
