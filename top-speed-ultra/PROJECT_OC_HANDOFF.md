@@ -9,6 +9,17 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
 
+## Cars round 2 · owner 2026-12-16 ~4:55 AM PT ("Work on all these") · in progress
+
+Everything left from the v73 cars pass: the Founder Edition reveal made to fit iPhone memory with a real margin
+(Fable-class: a `fable` agent and a `fable` reviewer; branch `claude/cars-reveal-2026-12-16`, from the held-back
+`9660f0b54`/`e86e7631d`), the paid cars' leftovers starting with the Rovente's maroon-black Retro tail
+(`claude/cars-paid2-2026-12-16`), the free cars' leftovers starting with the Vela E's plain white Ultra hood
+(`claude/cars-free2-2026-12-16`). Start build v73 (code `5200f8fe3`). Workflow run `wf_3be0a219-6dc` started ~5:05 AM PT:
+fix → adversarial review → one repair round per track. Branches are local until merged. Notes and pairs:
+`control/gfx/cars-2026-12-16/{reveal,paid2,free2}/`. If this session is gone, rerun from this entry and the round-1
+READMEs' leftover lists.
+
 ## Cars' graphics, Retro and Ultra, paid first · owner 2026-12-16 ~11:35 PM PT · merged (QC below)
 
 Owner: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the
