@@ -12,8 +12,8 @@ Frozen HTML builds, headless Chromium with SwiftShader, Retro Low, moderate traf
 | 375 immediate | Vega & Vinnie's | 38 / 23 | 38 / 23 |
 | 1440 immediate | Diamond Boulevard | No result | No result |
 | 1440 immediate | Vega & Vinnie's | No result | No result |
-| 375 staged | Diamond Boulevard | No result | 24 / 23 |
-| 375 staged | Vega & Vinnie's | No result | 24 / 23 |
+| 375 staged | Diamond Boulevard | 24 / 23 | 24 / 23 |
+| 375 staged | Vega & Vinnie's | 24 / 23 | 24 / 23 |
 | 1440 staged | Diamond Boulevard | 24 / 23 | 24 / 23 |
 | 1440 staged | Vega & Vinnie's | 24 / 23 | 24 / 23 |
 
@@ -25,8 +25,8 @@ The four lead shots show the rolling approach, the parked view, the first view o
 
 | Venue | Width | Moving approach before | Moving approach after |
 |---|---:|---:|---:|
-| Diamond Boulevard | 375 | No result | [124 / 197,112 / 86 / 11](lot57-375-after.jpg) |
-| Vega & Vinnie's | 375 | No result | [92 / 137,773 / 67 / 0](stoppage-375-after.jpg) |
+| Diamond Boulevard | 375 | [124 / 196,521 / 71 / 11](lot57-375-before.jpg) | [124 / 197,112 / 86 / 11](lot57-375-after.jpg) |
+| Vega & Vinnie's | 375 | [92 / 134,962 / 52 / 0](stoppage-375-before.jpg) | [92 / 137,773 / 67 / 0](stoppage-375-after.jpg) |
 | Diamond Boulevard | 1440 | [138 / 205,891 / 86 / 11](lot57-1440-before.jpg) | [138 / 206,842 / 86 / 11](lot57-1440-after.jpg) |
 | Vega & Vinnie's | 1440 | [141 / 225,765 / 67 / 13](stoppage-1440-before.jpg) | [108 / 152,292 / 67 / 0](stoppage-1440-after.jpg) |
 
