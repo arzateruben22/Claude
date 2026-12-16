@@ -24,7 +24,13 @@ const KEY = "spotme_demo_v1";
 const db = () => JSON.parse(ls.get(KEY));
 const put = (d) => ls.set(KEY, JSON.stringify(d));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const fresh = async (name = "Chris Hall") => { ls.clear(); ls.set("spotme.demo.fast", "1"); await mod.signIn("chris@example.com", name); };
+// Sam's seeded ask (LK7) is left out unless a check asks for it, so the older counts stay what they were
+const fresh = async (name = "Chris Hall", o = {}) => {
+  ls.clear(); ls.set("spotme.demo.fast", "1"); await mod.signIn("chris@example.com", name);
+  if (!o.sam) { const d = db(); d.autos = (d.autos || []).filter((a) => a.do !== "ask_in"); put(d); }
+  // and Sam's seeded keep offer (G7) likewise
+  if (!o.samKeep) { const d = db(); d.links = (d.links || []).filter((l) => !(l.from === "h3" && l.to === "me")); put(d); }
+};
 const row = async (id) => (await api.board()).sessions.find((s) => s.id === id);
 const lines = async () => (await api.sessions()).recent.map((r) => r.line);
 
@@ -92,8 +98,8 @@ await test("LS e2e#7 the Test Day still joins at once", async () => {
 
 await test("LK2c two sample people ask to join my post at a sample gym; locking one in closes the other", async () => {
   await fresh();
-  const T = new Date(Date.now() + 26 * 3600e3), tz = "UTC";
-  const date = ymdIn(T, tz), start = Math.floor(minutesIn(T, tz) / 60) * 60;   // floor: a ceil past 11 PM wrapped to midnight of the same date, a day early (it then clashed with the seeded Leo session)
+  const T = new Date(Math.ceil((Date.now() + 26 * 3600e3) / 3600e3) * 3600e3), tz = "UTC";   // the next whole hour, its own date (late at night it is tomorrow's)
+  const date = ymdIn(T, tz), start = minutesIn(T, tz);
   const r = await api.post({ level: "intermediate", gym_id: "s0001", gym: "", date, start_min: start, focus: "Legs", partners_wanted: 1, note: "", open_to: "everyone" });
   assert.equal(r.samples, true); assert.equal(r.session.instant, false);
   await wait(150);
@@ -232,8 +238,8 @@ await test("scan#22 KNOWN#17 the seeded samples keep the app's rules", async () 
     if (w.author === "me" || t === "me") continue;
     assert.ok(d.links.some((l) => l.status === "accepted" && ((l.from === w.author && l.to === t) || (l.from === t && l.to === w.author))), `${w.author} tags ${t} unconnected`);
   }
-  // the sample-to-sample links don't hide the seeded request and conversation with me
-  assert.equal((await api.connections()).incoming.length, 1);
+  // the sample-to-sample links don't hide the seeded partner and conversation with me; no cold request is seeded (G7)
+  assert.equal((await api.connections()).incoming.length, 0);
 });
 
 await test("scan#12 the confirm count reads the Test Day list's 14-day window (LK2c review)", async () => {
@@ -406,7 +412,7 @@ await test("LK4 the review gate in the demo: at T+5 with only me here the review
   assert.ok(!(await api.toReview()).items.some((i) => i.session.id === "lk-dev"));
   await wait(120);   // Dev checks in
   assert.equal((await api.toReview()).items.find((i) => i.session.id === "lk-dev").session.me_here, true, "checked in: no Check-in closed");
-  assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "great" }), { ok: true });
+  assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "great" }), { ok: true, can_keep: false }, "Dev is already my partner");
 });
 
 await test("LK5 SPEC 6.2 #4 after sign-in You reads 2 of 5 (the past Test Days' check-ins); 3 once the Dev session is over with both here", async () => {
@@ -433,7 +439,7 @@ await test("LK5 Maya and Dev show the badge on the board, on a request card's pe
 await test("scan#65 scan#92 a no-show review in the demo lands in the Moderate tab with the member's Shows up record; once per member", async () => {
   await fresh();
   mod.demoJump("lk-leo", "end");
-  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show", note: "Never came" }), { ok: true });
+  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show", note: "Never came" }), { ok: true, can_keep: false });
   await api.demoModerator(true);
   const q = (await api.modReports()).reports;
   const r = q.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
@@ -452,7 +458,7 @@ await test("LK5 review scan#92 in the demo: a repeat no-show after the moderator
   assert.deepEqual(await api.modResolve(first.id, { outcome: "dismissed" }), { ok: true });
   assert.ok(!(await api.modReports()).reports.some((x) => x.kind === "lifter" && x.subject.member.id === "h7"), "closed");
   const d = db(); d.reviews = d.reviews.filter((r) => !(r.session_id === "lk-leo" && r.about === "h7")); put(d);   // as a second session with Leo
-  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show", note: "second" }), { ok: true });
+  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show", note: "second" }), { ok: true, can_keep: false });
   const again = (await api.modReports()).reports.filter((x) => x.kind === "lifter" && x.subject.member.id === "h7");
   assert.deepEqual(again.map((x) => [x.reason, x.text, x.reporter.id]), [["No-show", "second", "me"]]);
   assert.equal(db().reports.filter((x) => x.kind === "lifter" && x.subject === "h7" && x.reporter === "me").length, 1, "still one per reviewer and member");
@@ -462,7 +468,7 @@ await test("LK5 review: a sample badge holder's Moderate record agrees with the 
   await fresh();
   await api.demoModerator(true);
   // Maya checked in at td-host: my no-show there contradicts her check-in, so it counts as nothing
-  assert.deepEqual(await api.review("td-host", "h1", { outcome: "no_show" }), { ok: true });
+  assert.deepEqual(await api.review("td-host", "h1", { outcome: "no_show" }), { ok: true, can_keep: false });
   const maya = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h1");
   assert.ok(maya.subject.rely.kept >= 5 && maya.subject.rely.kept / maya.subject.rely.counted >= 0.9, JSON.stringify(maya.subject.rely));
   assert.equal(maya.subject.rely.no_show, 0);
@@ -472,7 +478,7 @@ await test("LK5 review: a sample badge holder's Moderate record agrees with the 
   await api.checkin("lk-dev"); await wait(200);
   mod.demoJump("lk-dev", "end");
   const nb = db(); nb.checkins = nb.checkins.filter((c) => !(c.session_id === "lk-dev" && c.lifter_id === "h2")); nb.autos = (nb.autos || []).filter((a) => a.session_id !== "lk-dev"); put(nb);   // Dev never came
-  assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "no_show" }), { ok: true });
+  assert.deepEqual(await api.review("lk-dev", "h2", { outcome: "no_show" }), { ok: true, can_keep: false });
   const dev = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h2");
   assert.deepEqual(dev.subject.rely, { kept: 5, late: 0, no_show: 1, counted: 6 });
   assert.equal((await api.member("h2")).member.shows_up, false, "5 of 6 is under 90%");
@@ -484,10 +490,151 @@ await test("LK5 review: I checked in and Leo never did; my no-show gives him exa
   await api.checkin("lk-leo"); await wait(200);
   mod.demoJump("lk-leo", "end");
   const nb = db(); nb.checkins = nb.checkins.filter((c) => !(c.session_id === "lk-leo" && c.lifter_id === "h7")); nb.autos = (nb.autos || []).filter((a) => a.session_id !== "lk-leo"); put(nb);   // Leo never came
-  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show" }), { ok: true });
+  assert.deepEqual(await api.review("lk-leo", "h7", { outcome: "no_show" }), { ok: true, can_keep: false });
   await api.demoModerator(true);
   const r = (await api.modReports()).reports.find((x) => x.kind === "lifter" && x.subject.member.id === "h7");
   assert.deepEqual(r.subject.rely, { kept: 0, late: 0, no_show: 1, counted: 1 });
+});
+
+await test("LK6 demo parity: the first run's one save, the server's prefs rule, the server's match on board rows (my partner Dev included)", async () => {
+  await fresh();
+  const { matchScore, matchReason } = await import("../js/levels.js");
+  assert.equal((await api.board()).me.onboarded, false, "a new member hasn't done the first run");
+  assert.ok((await api.board()).sessions.every((s) => s.mine || (s.match && typeof s.match.score === "number")), "every other row has a match");
+  await assert.rejects(api.saveProfile({ usual_times: ["dawn"], level: "elite" }), /Pick times from the list\./);
+  assert.equal(db().me.level, null, "nothing else in that save went through");
+  const r = await api.saveProfile({ home_gym_id: "s0001", home_gym: "", usual_times: ["weekends", "evenings"], asks_from: "nobody", level: "intermediate", onboarded: true });
+  assert.deepEqual([r.me.home_gym_key, r.me.usual_times, r.me.asks_from, r.me.level, r.me.onboarded], ["id:s0001", ["evenings", "weekends"], "nobody", "intermediate", true]);
+  assert.ok(!("onboarded_at" in r.me) && !("tz" in r.me));
+  const b = await api.board();
+  for (const s of b.sessions.filter((x) => !x.mine)) {
+    const ctx = { connected: s.host.id === "h2" };   // Dev: the demo's accepted connection
+    assert.deepEqual(s.match, { score: matchScore(b.me, s, ctx), reason: matchReason(b.me, s, ctx) }, s.id);
+  }
+  assert.ok(b.sessions.some((s) => /^Your gym/.test(s.match && s.match.reason || "")), "a row at my sample gym says so");
+  assert.ok(b.sessions.filter((s) => s.host.id === "h2").every((s) => /you're partners/i.test(s.match.reason) || s.match.reason.split(" · ").length === 3), "Dev is my partner");
+});
+
+/* ── ask to train (LK7) ── */
+const askFor = (to, days, extra = {}) => {
+  const T = new Date(Date.now() + days * 864e5), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const date = ymdIn(T, tz);
+  return { gym_id: "s0003", gym: "", date, start_min: 10 * 60, tz, focus: "Pull", ...extra };
+};
+const settled = async () => api.saveProfile({ level: "intermediate", onboarded: true });
+
+await test("LS e2e#15 (demo) Sam's seeded ask arrives under Needs your answer at a sample gym; Lock in makes a private session with him", async () => {
+  await fresh("Chris Hall", { sam: true }); await settled();
+  await wait(150);
+  const box = await api.sessions();
+  const a = box.answer.find((x) => x.type === "ask");
+  assert.ok(a, "Sam's ask is waiting"); assert.equal(a.ask.with.id, "h3"); assert.equal(a.ask.with.sample, true);
+  assert.ok(a.ask.gym_id.startsWith("s0"), "at a sample gym, never a real place");
+  assert.equal(box.todo, 2, "his ask and the seeded Dev check-in");
+  const r = await api.askRespond(a.ask.id, true);
+  assert.equal(r.session.private, true); assert.equal(r.ask.status, "accepted");
+  assert.ok((await api.sessions()).locked.some((l) => l.session.id === r.session.id && l.session.host.id === "h3"), "a Locked in card with Sam");
+  assert.ok(!(await api.board()).sessions.some((x) => x.id === r.session.id), "never on the board");
+});
+
+await test("LS e2e#15b (demo) Can't on Sam's ask: it leaves; he isn't told anything I can see; asking him then cools off only him", async () => {
+  await fresh("Chris Hall", { sam: true }); await settled();
+  await wait(150);
+  const a = (await api.sessions()).answer.find((x) => x.type === "ask");
+  await api.askRespond(a.ask.id, false);
+  assert.ok(!(await api.sessions()).answer.some((x) => x.type === "ask"));
+  assert.equal((await api.member("h3")).member.can_ask, true, "I may still ask him (only he cools off)");
+});
+
+await test("LS e2e#14 (demo) Ana: can_ask and her open session; the ask goes out at her session's sample gym; she says yes after the delay and we're locked in", async () => {
+  await fresh(); await settled();
+  const m = (await api.member("h6")).member;
+  assert.equal(m.can_ask, true); assert.equal(m.session.id, "s6"); assert.equal(m.ask, null);
+  const r = await api.ask("h6", askFor("h6", 3, { gym_id: m.session.gym_id }));
+  assert.equal(r.ask.mine, true); assert.equal(r.ask.status, "pending");
+  const again = (await api.member("h6")).member;
+  assert.equal(again.can_ask, false); assert.equal(again.ask.id, r.ask.id, "the profile shows the ask waiting");
+  assert.ok((await api.sessions()).waiting.some((w) => w.type === "ask" && w.ask.id === r.ask.id), "under Waiting");
+  await wait(150);
+  const box = await api.sessions();
+  assert.ok(box.locked.some((l) => l.session.private && l.session.host.id === "me" && l.people.some((p) => p.id === "h6")), "locked in with Ana");
+  assert.ok(box.recent.some((x) => /^Ana T\. said yes\. You're locked in · /.test(x.line)), "Recently: Ana said yes");
+});
+
+await test("GC-E18 (demo) Rhea answers Another time: her ask back arrives with my gym and focus; I answer hers with Another time and mine goes back; Jonah never answers", async () => {
+  await fresh(); await settled();
+  const mine = await api.ask("h4", askFor("h4", 3, { focus: "Legs" }));
+  await wait(120); await api.sessions(); await wait(120);
+  const box = await api.sessions();
+  assert.ok(box.recent.some((x) => x.line === "Rhea K. can't do that time and asked you back."), "Recently says so");
+  const back = box.answer.find((x) => x.type === "ask" && x.ask.with.id === "h4");
+  assert.ok(back, "her ask is waiting"); assert.equal(back.ask.gym_id, "s0003"); assert.equal(back.ask.focus, "Legs");
+  assert.ok(Date.parse(back.ask.starts_at) > Date.parse(mine.ask.starts_at), "another time");
+  const r2 = await api.ask("h4", askFor("h4", 5, { focus: "Legs", instead_of: back.ask.id }));
+  assert.equal(r2.ask.status, "pending", "no cool-off after Another time");
+  await api.ask("h5", askFor("h5", 4));
+  await wait(150);
+  assert.ok((await api.sessions()).waiting.some((w) => w.type === "ask" && w.ask.with.id === "h5"), "Jonah never answers");
+  await api.askWithdraw((await api.sessions()).waiting.find((w) => w.type === "ask" && w.ask.with.id === "h5").ask.id);
+  assert.ok(!(await api.sessions()).waiting.some((w) => w.type === "ask" && w.ask.with.id === "h5"), "withdrawn");
+});
+
+await test("GC-S33 / L22 (demo) the same rules as the server: a typed gym she doesn't use, a new account, a Test Day, 1 hour ahead", async () => {
+  await fresh();
+  await api.saveProfile({ level: "intermediate" });
+  assert.equal((await api.member("h6")).member.can_ask, false, "setup not done yet");
+  await assert.rejects(api.ask("h6", askFor("h6", 3)), /New accounts can ask a day after joining\./);
+  await settled();
+  await assert.rejects(api.ask("h6", askFor("h6", 3, { gym_id: null, gym: "you looked great today, say yes" })), /Pick a gym from the list\./);
+  await assert.rejects(api.ask("h6", askFor("h6", 3, { focus: "Test day" })), /Pick what you're training\./);
+  await assert.rejects(api.ask("h6", { ...askFor("h6", 0), date: ymdIn(new Date(Date.now() + 3600e3), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"), start_min: minutesIn(new Date(Date.now() + 3600e3), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC") - (minutesIn(new Date(Date.now() + 3600e3), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC") % 5) }), /at least 2 hours/);
+});
+
+
+await test("G7 (demo) keep as partner, the server's rules: no cold requests; Sam's seeded offer is a Keep card; Maya keeps back, Jonah never does", async () => {
+  await fresh("Chris Hall", { samKeep: true });
+  // no seeded cold request any more; Sam's offer from the session we trained two days ago waits instead
+  let box = await api.sessions();
+  assert.ok(!box.answer.some((a) => a.type === "request_old"), "no cold request seeded");
+  const sam = box.answer.find((a) => a.type === "keep");
+  assert.equal(sam.from.id, "h3"); assert.equal(sam.from.sample, true); assert.equal(sam.session.focus, "Full body");
+  assert.equal((await api.member("h3")).member.keep, "theirs");
+  assert.ok(box.todo >= 1, "the badge counts it");
+  // a stranger (no shared session: Ana's only one with me, my Test Day, called off): connect, note and all, is refused
+  { const d = db(); d.sessions.find((x) => x.id === "td-host").status = "cancelled"; put(d); }
+  assert.equal((await api.member("h6")).member.can_keep, false);
+  await assert.rejects(api.connect("h6", "text me 714 555 0134"), /after you've trained together/);
+  { const d = db(); d.sessions.find((x) => x.id === "td-host").status = "open"; put(d); }
+  assert.ok(!db().links.some((l) => l.from === "me" && l.to === "h6"), "scan#14: no request, no toast-only dead end");
+  // Sam: Keep → partners, Recently says so, he joins PARTNERS
+  await api.respond("h3", true);
+  box = await api.sessions();
+  assert.ok(!box.answer.some((a) => a.type === "keep"));
+  assert.ok(box.partners.some((x) => x.person.id === "h3" && !x.offered));
+  assert.ok(box.recent.some((r) => r.line === "You and Sam O. are partners now."));
+  assert.equal((await api.member("h3")).member.thread, "partner");
+  // Maya (my Test Day two days ago): can_keep; my offer; she keeps back after the delay
+  assert.equal((await api.member("h1")).member.can_keep, true);
+  assert.equal((await api.keep("h1")).now, "pending");
+  assert.ok((await api.sessions()).partners.some((x) => x.person.id === "h1" && x.offered), "Offered · waiting");
+  await wait(150); await api.board();
+  assert.equal((await api.member("h1")).member.connection, "connected");
+  assert.ok((await lines()).includes("You and Maya L. are partners now."));
+  // Dev is already my partner; Jonah (my Test Day two days ago) never keeps back, so the one-sided case can be seen
+  assert.equal((await api.keep("h5")).now, "pending");
+  await wait(150); await api.board();
+  assert.equal((await api.member("h5")).member.keep, "mine", "Jonah never keeps back");
+  await api.disconnect("h5");
+  await assert.rejects(api.keep("h5"), /That's been answered/);
+});
+
+await test("C22 (demo) review answers can_keep: true after training, false once partners", async () => {
+  await fresh();
+  const s = db().sessions.find((x) => x.id === "td-host");
+  const r = await api.review(s.id, "h6", { outcome: "great", tags: [], note: "" });
+  assert.equal(r.can_keep, true);
+  const dev = db().sessions.find((x) => x.id === "td-went");
+  assert.equal((await api.review(dev.id, "h2", { outcome: "good", tags: [], note: "" })).can_keep, false, "Dev is already my partner");
 });
 
 console.log(`\n${passed} demo checks passed${process.exitCode ? ", some failed" : ""}`);

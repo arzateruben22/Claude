@@ -1,5 +1,5 @@
 /* Spot Me: the training side. The feed, logging a workout, spots and comments, progress charts,
-   leaderboards, challenges, messages between connections, and the moderator queue.
+   leaderboards, challenges, messages between partners, and the moderator queue.
 
    board.js owns the shared pieces (sheets, sign-in, profile, member sheet) and hands them in as `ctx`.
    Everything members typed reaches the page as text (esc), never as markup. */
@@ -75,7 +75,7 @@ export function initTrain(ctx) {
     return `<ul class="w-ex">${shown.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join("")}${max && rows.length > max ? `<li class="more"><span>+${rows.length - max} more</span></li>` : ""}</ul>`;
   }
   function card(w, { full = false } = {}) {
-    const vis = w.visibility === "only_me" ? `<span class="pill" title="Only you can see this">${ICON.lock}Only me</span>` : w.visibility === "connections" ? `<span class="pill" title="Your connections can see this">${ICON.people}Connections</span>` : "";
+    const vis = w.visibility === "only_me" ? `<span class="pill" title="Only you can see this">${ICON.lock}Only me</span>` : w.visibility === "connections" ? `<span class="pill" title="Your partners can see this">${ICON.people}Partners</span>` : "";
     const where = [dayLabel(w.done_on), w.gym].filter(Boolean).map(esc).join(" · ");
     return `<li class="card w-card${w.prs.length ? " has-pr" : ""}" data-wid="${esc(w.id)}">
       <div class="w-head">
@@ -225,7 +225,7 @@ export function initTrain(ctx) {
   function feedEmpty() {
     return feed.next ? emptyBox("Nothing to show here yet", "Older workouts may be further back.", `<button type="button" class="btn btn-secondary btn-sm" data-feed-more>Look further back</button>`)
       : feed.scope === "mine" ? emptyBox("Nothing logged yet", "Log your first workout. New bests update your stats and level.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`)
-      : feed.scope === "connections" ? emptyBox("Quiet in here", "Connect with people you lift with and their workouts show up here.", `<a class="btn btn-secondary" href="#partners">Find people on the board</a>`)
+      : feed.scope === "connections" ? emptyBox("Quiet in here", "Train with someone, keep them as a partner, and their workouts show up here.", `<a class="btn btn-secondary" href="#partners">Find a partner</a>`)
       : emptyBox("No workouts yet", "Be the first to log one.", `<button type="button" class="btn btn-brand" data-log>+ Log a workout</button>`);
   }
 
@@ -256,7 +256,7 @@ export function initTrain(ctx) {
     $("#lbMetric").hidden = !metrics.length;
     chipRow($("#lbFilter"), [["", "Everyone"], ["female", "Women"], ["male", "Men"]], lb.sex, "data-sex");
     const el = $("#lbList");
-    if (lb.kind === "connections" && !signedIn()) { el.innerHTML = `<li class="empty"><h3>Sign in to compare with your connections</h3><button type="button" class="btn btn-primary" data-open-signin>Sign in</button></li>`; $("#lbGym").hidden = true; return; }
+    if (lb.kind === "connections" && !signedIn()) { el.innerHTML = `<li class="empty"><h3>Sign in to compare with your partners</h3><button type="button" class="btn btn-primary" data-open-signin>Sign in</button></li>`; $("#lbGym").hidden = true; return; }
     const done = skel(el, "board", 5, { replace: true });
     let r;
     try { r = await api.leaderboard(lb.kind, { event: lb.event, metric: lb.metric, sex: lb.sex, gym: lb.gym }); } catch (err) { done(); el.innerHTML = `<li class="form-error">${esc(err.reason || err.message)}</li>`; return; }
@@ -473,7 +473,7 @@ export function initTrain(ctx) {
     try {
       const c = await api.connections(); done();
       $("#lgWith").innerHTML = c.connected.length ? c.connected.map((m) => `<button type="button" class="chip" data-with="${esc(m.id)}" aria-pressed="false">${esc(m.name)}</button>`).join("")
-        : `<span class="small muted">Connect with people you train with to tag them. It shows on both your profiles.</span>`;
+        : `<span class="small muted">Keep the people you train with as partners to tag them. It shows on both your profiles.</span>`;
     } catch (_e) { done(); $("#lgWith").innerHTML = ""; }
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-log]")) openLog(); });
@@ -654,19 +654,7 @@ export function initTrain(ctx) {
 
   /* ════════════ messages ════════════ */
   const msg = { with: null, timer: 0, last: "" };
-  async function drawInbox() {
-    const wrap = $("#inboxWrap");
-    if (!signedIn()) { wrap.hidden = true; return 0; }
-    const done = skel($("#inboxList"), "inbox", 2, { show: wrap });
-    let r; try { r = await api.inbox(); } catch (_e) { return 0; } finally { done(); }
-    wrap.hidden = false;
-    $("#inboxList").innerHTML = r.threads.length ? r.threads.map((t) => `<li class="card inbox-row${t.unread ? " is-unread" : ""}"><button type="button" class="inbox-btn" data-msg="${esc(t.member.id)}">
-        <span class="avatar">${esc(initials(t.member.name))}${lvDot(t.member.level)}</span>
-        <span class="inbox-mid"><b>${esc(t.member.name)}</b><span class="small muted clamp1">${t.last.mine ? "You: " : ""}${esc(t.last.body)}</span></span>
-        <span class="inbox-end"><span class="small muted">${esc(ago(t.last.at))}</span>${t.unread ? `<span class="tab-count">${t.unread}</span>` : ""}</span></button></li>`).join("")
-      : `<li class="empty"><p class="muted small">No messages yet. Open a connection and tap Message.</p></li>`;
-    return r.unread;
-  }
+  /* partner threads are the PARTNERS rows on Sessions (G7, GC D10): a row's Message opens the thread here */
   /* The chat sheet (G6). The server's thread says what the chat allows (mode, can_type, wait, full), so the field and the
      chips are replaced before anyone taps Send; the server's sentences are the backstop. A session chat starts with quick
      replies only; typing opens once the other person has sent one. "Block or report" is always in the header. */
@@ -724,7 +712,21 @@ export function initTrain(ctx) {
     const closed = r.blocked ? `You blocked ${who().replace(/\.$/, "")}. Unblock in Profile, stats & settings, under Privacy.`
       : s && after ? "This chat closed after your session." : "This chat is closed.";
     $("#msgClosed").hidden = open; $("#msgClosed").textContent = open ? "" : closed;
+    /* Keep (G7, GC 5): once a session chat has closed, it offers Keep as its one coral (Send is gone by then) */
+    const k = $("#msgKeepBtn"), canKeep = !!r.can_keep && !r.blocked && !open;
+    $("#msgKeep").hidden = !canKeep;
+    if (canKeep) { k.textContent = `Keep ${who()} as a partner`; k.className = "btn btn-sm btn-brand"; }
   }
+  $("#msgKeepBtn").addEventListener("click", async () => {
+    const b = $("#msgKeepBtn"), name = who(); b.disabled = true; $("#msgError").textContent = "";
+    try {
+      const r = await api.keep(msg.with);
+      toast(r && r.now === "accepted" ? `You and ${name} are partners now.` : `Offered. ${name} will see it in Sessions.`);
+      document.dispatchEvent(new CustomEvent("spotme:connections"));
+      await drawThread();
+    } catch (err) { $("#msgError").textContent = err.reason || err.message; }
+    finally { b.disabled = false; }
+  });
   async function sendIt(body) {
     $("#msgError").textContent = "";
     try { await api.send(msg.with, body); if (typeof body === "string") $("#msgText").value = ""; await drawThread(); return true; }
@@ -775,7 +777,7 @@ export function initTrain(ctx) {
   $("#msgBlockYes").addEventListener("click", () => doBlock(false));
   $("#msgBlockReport").addEventListener("click", () => doBlock(true));
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-msg]"); if (b) openThread(b.dataset.msg); });
-  document.addEventListener("spotme:messages", () => { if ($("#msgSheet").open) drawThread(); else ctx.refreshCounts(); if (location.hash === "#partners") drawInbox(); });
+  document.addEventListener("spotme:messages", () => { if ($("#msgSheet").open) drawThread(); else ctx.refreshCounts(); });
 
   /* You > Profile > Privacy: the people I blocked, each with Unblock (G6) */
   async function drawBlocks() {
@@ -954,5 +956,5 @@ export function initTrain(ctx) {
   $("#wcSignin").addEventListener("click", () => openSignin("Sign in to comment.", () => { if ($("#workoutSheet").open) $("#wcText").focus(); else if (open.w) openWorkout(open.w).then(() => $("#wcText").focus()); }));
   async function onSignChange() { prog.items = null; feed.items = []; if (!signedIn() && feed.scope !== "all") feed.scope = "all"; await loadProgress(); }
 
-  return { show, openLog, openCreate, memberExtra, drawInbox, onSignChange, afterSignin, refreshAll, drawTestDays };
+  return { show, openLog, openCreate, memberExtra, onSignChange, afterSignin, refreshAll, drawTestDays };
 }

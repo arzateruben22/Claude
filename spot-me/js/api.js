@@ -7,14 +7,14 @@
    Demo (config blank): sample sessions and a pretend sign-in, kept in localStorage. Same calls, same answers,
    so the board can't tell the difference. */
 
-import { RELY, commitsOf, reliability, showsUp, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST } from "./levels.js";
+import { RELY, commitsOf, reliability, showsUp, checkPrefs, matchScore, matchReason, LEVELS, OPEN_TO, checkSession, checkName, shortName, contactIn, canJoinOpenTo, checkReview, reviewOpen, needsName, DEFAULT_NAME, NAME_FIRST, checkAsk, ASK } from "./levels.js";
 import { checkStats } from "./standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, exerciseById, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "./workouts.js";
-import { TEST_DAY, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
+import { TEST_DAY, instantIn, checkPresence, lockRules, placeVisible, PRESENCE, PRESENCE_GYM, LOCK, whenLabel, isNear,
   partnerState, partnerWhy, canAskAgain, requestCloses, noticesFor, noticeLine, NOTICE_UNLISTED, ymdIn, minutesIn, reviewReady, todoOf, nowItem, fmtTime,
-  CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE } from "./levels.js";
-import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock } from "./lockin.js";
+  CHAT, QUICK, quickText, chatSession, chatState, chatsAfterCard, CHAT_CLOSED, CHAT_GONE, sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "./levels.js";
+import { presencePulse, liftPost, liftJoin, liftLock, liftDrop, liftCallOff, liftEdit, liftSweep, liftRelease, liftBusy, liftCheckin, liftLate, liftBlock, liftAsk, liftAskAnswer } from "./lockin.js";
 import { demoSessions, demoPastTestDays, retimeOddSamples, SAMPLE_GYMS, OLD_SAMPLE_GYMS, sampleGym } from "./demo-seed.js";
 export { SAMPLE_GYMS };
 const [SB, SF, SR] = SAMPLE_GYMS.map((g) => g.label);
@@ -198,10 +198,8 @@ export async function signIn(email, name) {
   const db = demo();
   db.me = { id: "me", name: n.value || DEFAULT_NAME, level: null, sex: null, stats: {}, contact: "", ...(db.me || {}) };   // never the email (scan #0)
   if (n.value) db.me.name = n.value;
-  // so the demo shows what an incoming request looks like
+  // no cold requests any more (G7): an existing partner with an unread message, so the feed and PARTNERS aren't empty
   const linked = (id) => db.links.some((l) => (l.from === id && l.to === "me") || (l.from === "me" && l.to === id));
-  if (!linked("h1")) db.links.push({ from: "h1", to: "me", status: "pending", note: "Sample: saw you're near my level, want to train legs sometime?" });
-  // and an existing connection with an unread message, so the feed and inbox aren't empty
   if (!linked("h2")) {
     db.links.push({ from: "me", to: "h2", status: "accepted", note: "" });
     db.messages.push({ id: "msg" + Date.now(), from: "h2", to: "me", body: "Sample: good lifting with you last week. Bench again Thursday?", at: new Date(Date.now() - 36e5).toISOString(), read: false });
@@ -212,6 +210,8 @@ export async function signIn(email, name) {
   seedDev(db);        // once per sign-in: locked in with Dev, 25 minutes out, check-in open, a late note from him (SPEC 6.2 #1)
   seedLeo(db);        // once per sign-in: locked in with Leo, 115 minutes out (SPEC 6.2 #2)
   seedPresence(db);   // once per sign-in: three sample members on, stamped now (SPEC 6.2 #6)
+  seedSamAsk(db);     // once: Sam asks me to train, a moment after my first sign-in (SPEC 6.2 #3)
+  seedSamKeep(db);    // once: Sam offered to keep me as a partner after a session we trained 15 days ago (GC 7)
   saveDemo(db);
   return { sent: false };
 }
@@ -285,6 +285,34 @@ function seedLeo(db, now = Date.now()) {
     date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Lower", partners_wanted: 1, note: "",
     open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
   db.partners.push(lockedRow(id, "me", made));
+}
+
+/* SPEC 6.2 #3: Sam asks me to train, the day after tomorrow at 6:00 PM at a sample gym (my home gym when it is one), as an
+   auto so it arrives while I'm looking. Once per store. */
+function seedSamAsk(db) {
+  if (db.seededSamAsk) return;
+  db.seededSamAsk = true;
+  const at = Date.now() + demoDelay(1.2);
+  (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_in", who: "h3" });
+  nextDue = Math.min(nextDue, at);
+}
+
+/* GC 7 "An offer to me": a private session Sam hosted 15 days ago at a sample gym, with me locked in (past the 14-day review
+   window, and no check-ins, so it adds no review and counts toward nothing on Shows up), and Sam's offer to keep me as a
+   partner from it. Once per store. */
+function seedSamKeep(db, now = Date.now()) {
+  if (db.seededSamKeep) return;
+  db.seededSamKeep = true;
+  if (linkOf(db, "me", "h3")) return;
+  const T = new Date(instantIn(addDays(todayIn(TZ), -15), 18 * 60, TZ)), made = new Date(Date.parse(T.toISOString()) - 2 * 864e5).toISOString(), g = SAMPLE_GYMS[0];
+  const id = "lk-sam-past";
+  if (!db.sessions.some((x) => x.id === id)) {
+    db.sessions.push(sessionRow({ id, sample: true, host: db.members.h3, level: "beginner", gym: g.label, gym_id: g.id, gym_key: "id:" + g.id,
+      date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: "Full body", partners_wanted: 1, note: "",
+      open_to: "everyone", created_at: made, visibility: "private", origin: "ask", instant: false }));
+    db.partners.push(lockedRow(id, "me", made));
+  }
+  db.links.push({ from: "h3", to: "me", status: "pending", note: "", session_id: id, at: new Date(now - 36e5).toISOString() });
 }
 
 export async function signOut() {
@@ -621,9 +649,20 @@ const relyOf = (db, id) => {
   return b ? { kept: b.kept + r.kept, late: b.late + r.late, no_show: b.no_show + r.no_show, counted: b.counted + r.counted, partners: Math.max(b.partners, r.partners) } : r;
 };
 const showsUpOf = (db, id) => showsUp(relyOf(db, id));
-const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, ...m } = me; const r = db ? relyOf(db, me.id) : null;
+const meOut = (me, db) => { const { home_gym_since: _s, place_at: _p, shows_up: _u, kept: _k, onboarded_at: _o, tz: _t, ...m } = me; const r = db ? relyOf(db, me.id) : null;
   return { ...m, feed: !!me.feed, sex_boards: me.sex_boards === true, home_gym: me.home_gym || "", home_gym_id: me.home_gym_id || null, home_gym_key: me.home_gym_key || "",
-    shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0 }; };
+    shows_up: !!r && showsUp(r), kept: r ? Math.min(RELY.minKept, r.kept) : 0,
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from || "everyone", onboarded: !!me.onboarded_at }; };
+/* Best matches (SPEC 4.5): the server's matchScore / matchReason on the same view, from my settings and my partners only */
+function withMatch(db, views) {
+  const me = db.me; if (!me) return views;
+  const self = meOut(me, db);
+  return views.map((v) => {
+    if (v.mine) return v;
+    const link = v.host && v.host.id ? linkOf(db, me.id, v.host.id) : null, ctx = { connected: !!link && link.status === "accepted" };
+    return { ...v, match: { score: matchScore(self, v, ctx), reason: matchReason(self, v, ctx) } };
+  });
+}
 const PLACE_WAIT = "You just changed gyms. Try again in a few minutes.";
 const pub = (p) => ({ id: p.id, name: shortName(p.name), level: p.level || null });
 /** Who is in a session: the host and the people locked in (never a waiting or declined requester), as the server's peopleIn. */
@@ -675,9 +714,42 @@ function memberOf(db, id) {
     : link.status === "accepted" ? "connected" : link.status === "pending" ? (link.from === me.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.from === me.id && !link.ended ? "outgoing" : "none";
   const open = connection === "self" || connection === "connected";
+  // SPEC 3.2 `member` (LK7), as the server: may I ask them to train, the ask waiting between us, their open board session
+  let ask = null, session = null, canAsk = false;
+  if (me && id !== me.id) {
+    const now = Date.now();
+    const a = (db.asks || []).find((x) => x.status === "pending" && ((x.from_id === me.id && x.to_id === id) || (x.from_id === id && x.to_id === me.id)));
+    if (a) ask = askOut(db, a);
+    const from = m.asks_from || "everyone";
+    canAsk = !me.banned && !m.banned && !a && (from === "everyone" || (from === "connections" && connection === "connected")) && !!me.onboarded_at
+      && (connection === "connected" || (db.asks || []).filter((x) => x.to_id === id && x.status === "pending" && Date.parse(x.expires_at) > now && x.from_id !== me.id && !isConnected(db, x.from_id, id)).length < ASK.strangerMax);
+    const theirs = m.banned ? null : db.sessions.filter((x) => x.host_id === id && x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > now)
+      .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
+    if (theirs) session = view(db, theirs, me);
+  }
+  // keep as partner (G7), as the server's member: may I offer, whose offer waits, the chat between us
+  let keep = null, canKeepNow = false, thread = "none";
+  if (me && id !== me.id) {
+    const k = keepOf(db, id);
+    canKeepNow = canKeep(k.next) && !me.banned && !m.banned;
+    keep = link && link.status === "pending" ? (link.from === me.id ? "mine" : "theirs") : null;
+    thread = link && link.status === "accepted" ? "partner" : k.live ? "session" : "none";
+  }
   return { id: m.id, name: shortName(m.name), level: m.level || null, connection, shows_up: showsUpOf(db, id), note: connection === "incoming" ? link.note : "", sample: id !== "me",
+    can_ask: canAsk, ask, session, place: null, can_keep: canKeepNow, keep, thread,
     ...(open ? { stats: m.stats || {}, contact: m.contact || "" } : {}), ...(connection === "self" ? { sex: m.sex || null } : {}), reviews: reviewsAbout(db, m.id, connection === "self") };
 }
+
+/** keepFacts (the server's, _shared/lockin.ts) on the demo store: the pair's link, the newest session we both committed to
+ *  that has started (sharedSession), what keep would do (keepNext), and whether a session chat between us is live. */
+function keepOf(db, other) {
+  const st = lockStore(db), row = linkOf(db, "me", other) || null;
+  const shared = sharedSession(st.sessions, st.partners, db.reviews || [], "me", other, new Date());
+  const chat = chatSession(st.sessions, st.partners.filter((p) => p.locked_at && (p.lifter_id === other || p.lifter_id === "me")), "me", other, new Date());
+  return { row, shared, next: keepNext(row, "me", shared), live: !!(chat && chat.live) };
+}
+/** Samples who keep back (GC 7): Maya does, 2.5 s later; Dev and the rest never do, so the one-sided case can be seen. */
+const KEEPS_BACK = new Set(["h1"]);
 
 /* ── training (demo) ── */
 const personOf = (db, id) => (id === "me" ? db.me : db.members[id]);
@@ -836,6 +908,9 @@ const EDIT_SAYS = {
 };
 /** What each sample does with my request to join their session: Maya and the others lock me in, Rhea passes, Jonah never answers. */
 const REPLY = { h1: "lock", h2: "lock", h3: "lock", h4: "decline", h5: null, h6: "lock", h7: "lock" };
+/** What each sample does with my ask to train (SPEC 6.1, GC 7): yes, except Rhea, who answers Another time once (her own ask
+ *  back arrives after the delay), and Jonah, who never answers. Only for an ask at a sample gym (GC Δ L18). */
+const ASK_REPLY = { h1: "ask_yes", h2: "ask_yes", h3: "ask_yes", h4: "ask_other", h5: null, h6: "ask_yes", h7: "ask_yes" };
 /** Sample people ask to join my post at a sample gym: Sam after 4 s, Rhea after 7 s (two people, one spot). */
 const ASKERS = [["h3", 1.6], ["h4", 2.8]];
 /** How long a sample person takes: 2.5 s, or 50 ms with localStorage["spotme.demo.fast"] = "1" (the browser test sets it). */
@@ -851,7 +926,9 @@ function lockStore(db) {
   return {
     sessions: db.sessions, partners: (db.partners ||= []), asks: (db.asks ||= []), blocks: (db.blocks ||= []), presence: (db.presence ||= []),
     checkins: (db.checkins ||= []), late: (db.late ||= []),
-    lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: "everyone", created_at: null, onboarded_at: null } : null; },
+    // the demo's connections (db.links) as lift_connections rows, read-only here: an accepted one makes two people partners
+    connections: (db.links || []).map((l) => ({ requester_id: l.from, addressee_id: l.to, status: l.status })),
+    lifter: (id) => { const p = personOf(db, id); return p ? { display_name: p.name, level: p.level || null, sex: p.sex || null, banned_at: p.banned ? "banned" : null, asks_from: p.asks_from || "everyone", created_at: null, onboarded_at: p.onboarded_at || (id === "me" ? null : "2025-01-01T00:00:00Z") } : null; },
     newId: () => "m" + Date.now().toString(36) + (db.seq = (db.seq | 0) + 1),
   };
 }
@@ -896,6 +973,16 @@ function runAutos(db, now = Date.now()) {
   const due = (db.autos || []).filter((a) => a.at <= now).sort((a, b) => a.at - b.at);
   if (due.length) { db.autos = db.autos.filter((a) => a.at > now); changed = true; }
   for (const a of due) {
+    if (a.ask_id || a.do === "ask_in") { if (db.me) askAuto(db, a); continue; }
+    if (a.do === "keep_back") {
+      // a sample keeps me back (GC 7): my offer, still waiting, becomes a partnership, and I'm told as the server would
+      const l = db.me && linkOf(db, "me", a.who);
+      if (l && l.status === "pending" && l.from === "me" && !blockedSet(db).has(a.who)) {
+        Object.assign(l, { status: "accepted", responded: new Date(a.at).toISOString() });
+        tellDemo(db, "keep", { code: "ok", now: "accepted" }, null, { me: a.who, other: "me" }, a.at);
+      }
+      continue;
+    }
     const s = db.sessions.find((x) => x.id === a.session_id);
     if (!s) continue;
     const st = lockStore(db), rules = lockRules();
@@ -919,6 +1006,55 @@ function runAutos(db, now = Date.now()) {
   nextDue = Math.min(...(db.autos || []).map((a) => a.at), ...closes);
   if (changed) autoRan = true;
   return changed;
+}
+/** A sample person's part in an ask (runAutos): Sam's ask to me (ask_in), a yes, or Another time with their ask back
+ *  (ask_other, then ask_back after the delay). Each goes through the twin a real tap runs, and tells me as the server would. */
+function askAuto(db, a) {
+  const st = lockStore(db), rules = lockRules();
+  const row = (db.asks || []).find((x) => x.id === a.ask_id);
+  if (a.do === "ask_in" || a.do === "ask_back") {
+    const base = a.do === "ask_back" ? row : null;
+    if (a.do === "ask_back" && !base) return;
+    const g = base ? { gym: base.gym, gym_id: base.gym_id, gym_key: base.gym_key } : samplePlaceFor(db);
+    // Sam: the day after tomorrow at 6:00 PM; an ask back: the same hour the next day (or two hours later on the 14th day)
+    const at = base ? new Date(Date.parse(base.starts_at) + 864e5) : new Date(instantIn(addDays(todayIn(TZ), 2), 18 * 60, TZ));
+    const T = at.getTime() > a.at + ASK.daysAhead * 864e5 ? new Date(Date.parse(base.starts_at) + 2 * 3600000) : at;
+    const body = { ...g, date: ymdIn(T, TZ), start_min: minutesIn(T, TZ), tz: TZ, starts_at: T.toISOString(), focus: base ? base.focus : "Full body" };
+    if (a.do === "ask_in") st.newId = () => "ak-sam-" + (db.seq = (db.seq | 0) + 1);
+    const r = liftAsk(st, a.who, "me", body, rules, a.at);
+    if (r.code === "ok") tellDemo(db, "ask", r, null, { me: a.who, ask: db.asks.find((x) => x.id === r.id) }, a.at);
+    return;
+  }
+  if (!row || row.status !== "pending") return;
+  if (a.do === "ask_yes") {
+    const r = liftAskAnswer(st, row.id, a.who, "accept", rules, a.at);
+    tellDemo(db, "ask_answer", r, r.session_id ? db.sessions.find((x) => x.id === r.session_id) : null, { me: a.who, ask: { ...row }, with: nameOf(db, a.who) }, a.at);
+  } else if (a.do === "ask_other") {
+    const before = { ...row };
+    const r = liftAskAnswer(st, row.id, a.who, "decline", rules, a.at, "another_time");
+    tellDemo(db, "ask_answer", r, null, { me: a.who, ask: before, code: "another_time", back: true }, a.at);
+    if (r.code === "ok") { const at = a.at + demoDelay(); (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: "ask_back", who: a.who, ask_id: row.id }); nextDue = Math.min(nextDue, at); }
+  }
+}
+/** Where a sample person asks me: my home gym when it's a sample gym, else the first sample gym (never a real place, C18). */
+function samplePlaceFor(db) {
+  const home = db.me && SAMPLE_GYMS.find((g) => g.id === db.me.home_gym_id);
+  const g = home || SAMPLE_GYMS[0];
+  return { gym: g.label, gym_id: g.id, gym_key: "id:" + g.id };
+}
+/** An ask the way the server's askViewOf sends it (AskView, SPEC 3.1). */
+function askOut(db, a) {
+  const other = a.from_id === db.me.id ? a.to_id : a.from_id, p = personOf(db, other);
+  return { id: a.id, mine: a.from_id === db.me.id, with: { id: other, name: p ? shortName(p.name) : "Member", level: (p && p.level) || null, shows_up: showsUpOf(db, other), sample: other !== "me" },
+    gym: a.gym, gym_id: a.gym_id ?? null, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus,
+    status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
+}
+/** The server's ask_respond / ask_withdraw refusals, in its words. */
+function askAnswerFail(db, r, other) {
+  if (r.code === "busy") busyFail(db, r.with);
+  const name = nameOf(db, other);
+  if (r.code === "gone") fail(r.status === "accepted" ? `${name} already said yes. You're locked in.` : r.status === "withdrawn" ? `${name} took the ask back.` : "That ask is closed.");
+  fail({ not_yours: "That ask isn't yours to answer.", expired: "That ask ran out." }[r.code] || "That ask is closed.");
 }
 /** Demo only: every second, if something is due, do it and call onChange (the page redraws). The live site never runs it. */
 export function demoTicker(onChange) {
@@ -979,7 +1115,26 @@ function demoInbox(db) {
     const waiting = onMine.filter((r) => r.session_id === x.id && partnerState(r, x, now) === "requested" && !hidden.has(r.lifter_id)).sort((a, b) => Date.parse(a.requested_at) - Date.parse(b.requested_at));
     for (const r of waiting) answer.push({ type: "request", session: views.get(x.id), from: person(r.lifter_id), requested_at: r.requested_at, closes_at: views.get(x.id).closes_at, rivals: waiting.length - 1 });
   }
-  answer.sort((a, b) => Date.parse(a.closes_at || a.session.starts_at) - Date.parse(b.closes_at || b.session.starts_at));
+  const liveAsk = (a) => a.status === "pending" && Date.parse(a.expires_at) > n;
+  for (const a of (db.asks || []).filter((x) => x.to_id === me.id && liveAsk(x) && !hidden.has(x.from_id))) answer.push({ type: "ask", ask: askOut(db, a) });
+  const deadline = (i) => Date.parse(i.type === "ask" ? i.ask.expires_at : i.closes_at || i.session.starts_at);
+  answer.sort((a, b) => deadline(a) - deadline(b));
+  // keep as partner (G7, the server's inbox()): offers to me and old requests wait under the ones with a clock; PARTNERS
+  // lists my partners and my own offers still waiting, a blocked pair never
+  const otherOf = (l) => (l.from === me.id ? l.to : l.from);
+  const links = (db.links || []).filter((l) => (l.from === me.id || l.to === me.id) && (l.status === "pending" || l.status === "accepted") && !hidden.has(otherOf(l)) && personOf(db, otherOf(l)));
+  for (const l of links.filter((x) => x.status === "pending" && x.to === me.id && !(personOf(db, x.from) || {}).banned).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")))) {
+    const x = l.session_id ? db.sessions.find((y) => y.id === l.session_id) : null;
+    if (l.session_id) answer.push({ type: "keep", from: person(l.from), session: x ? { date: String(x.date).slice(0, 10), focus: x.focus } : null });
+    else answer.push({ type: "request_old", from: person(l.from), note: l.note || "" });
+  }
+  const partners = links.filter((l) => l.status === "accepted" || l.from === me.id).map((l) => {
+    const id = otherOf(l), msgs = l.status === "accepted" ? db.messages.filter((m) => (m.from === id && m.to === me.id) || (m.from === me.id && m.to === id)).sort((a, b) => b.at.localeCompare(a.at)) : [];
+    const x = l.session_id ? db.sessions.find((y) => y.id === l.session_id) : null, last = msgs[0];
+    return { person: person(id), offered: l.status === "pending", unread: l.status === "accepted" ? unreadFrom(id) : 0,
+      last: last ? { body: last.body, at: last.at, mine: last.from === me.id } : null, since: x ? String(x.date).slice(0, 10) : null,
+      at: last ? last.at : l.responded || l.at || "" };
+  }).sort((a, b) => Number(a.offered) - Number(b.offered) || String(b.at).localeCompare(String(a.at)));
   const here = db.checkins || [], late = db.late || [];
   const locked = committed.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x) => {
     const T = Date.parse(x.starts_at), lateOf = (id) => late.find((l) => l.session_id === x.id && l.lifter_id === id) || null;
@@ -1001,6 +1156,7 @@ function demoInbox(db) {
   });
   const waiting = joinedS.filter((x) => Date.parse(x.starts_at) > n && partnerState(myRows.find((r) => r.session_id === x.id), x, now) === "requested")
     .map((x) => ({ type: "request", session: views.get(x.id), closes_at: views.get(x.id).closes_at }));
+  for (const a of (db.asks || []).filter((x) => x.from_id === me.id && liveAsk(x) && !hidden.has(x.to_id))) waiting.push({ type: "ask", ask: askOut(db, a) });
   const post = hosted.find((x) => x.visibility === "board" && !x.hidden && Date.parse(x.starts_at) > n && !lockedIds(db, x.id).length);
   const notes = (db.notices || []).filter((x) => x.lifter_id === me.id && !NOTICE_UNLISTED.includes(x.kind) && !(x.actor_id && hidden.has(x.actor_id))).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
   const near = me.level ? db.sessions.filter((x) => x.status === "open" && x.visibility === "board" && !offBoard(db, x) && Date.parse(x.starts_at) > n && x.host_id !== me.id && isNear(me.level, x.level)).length : 0;
@@ -1009,7 +1165,7 @@ function demoInbox(db) {
   const lastS = db.sessions.filter((x) => x.host_id === me.id && x.visibility === "board" && !/^td-/.test(x.id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
   const last = lastS ? { gym: lastS.gym, gym_id: lastS.gym_id ?? null, start_min: lastS.start_min, tz: lastS.tz, focus: lastS.focus, level: lastS.level, partners_wanted: lastS.partners_wanted, note: lastS.note || "", open_to: lastS.open_to || "everyone" } : null;
   const todo = todoOf({ answer, locked }, now);   // answers waiting, plus check-ins open that I haven't done (the server's inbox(), identical)
-  return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last };
+  return { now: now.toISOString(), todo, news, answer, locked, waiting, chats, hosting: post ? views.get(post.id) : null, recent, last, partners };
 }
 
 const demoApi = {
@@ -1019,9 +1175,11 @@ const demoApi = {
     const hidden = blockedSet(db);   // a host I blocked: their sessions are left out (G6)
     const listed = (s) => s.status === "open" && s.visibility === "board" && !offBoard(db, s) && !hidden.has(s.host_id);
     const typed = [...new Set(db.sessions.filter((s) => !s.gym_id && String(s.gym_key || "").startsWith("tx:") && listed(s) && Date.parse(s.starts_at) > month).map((s) => s.gym))].slice(0, 300);
-    return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me)), typed };
+    return { now: new Date().toISOString(), me: db.me ? meOut(db.me, db) : null, sessions: withMatch(db, db.sessions.filter((s) => Date.parse(s.starts_at) > Date.now() && listed(s)).map((s) => view(db, s, db.me))), typed };
   },
-  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id }) {
+  async saveProfile({ name, level, stats, contact, sex_boards, home_gym, home_gym_id, usual_times, asks_from, tz, onboarded }) {
+    // my training settings: the server's checkPrefs, before anything else is saved (a bad value refuses the whole save)
+    const pref = checkPrefs({ usual_times, asks_from, tz, onboarded }); if (!pref.ok) fail(pref.reason);
     // the home gym: the server's rule (demoPlace), and its 1-per-10-minutes limit on a new key (the first ever is free)
     const homeSent = home_gym !== undefined || home_gym_id !== undefined;
     const clearHome = homeSent && !String(home_gym ?? "").trim() && !home_gym_id;
@@ -1053,6 +1211,11 @@ const demoApi = {
       me.stats = rest; if ("sex" in stats) me.sex = sex || null;
     }
     if (contact !== undefined) me.contact = String(contact || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const pv = pref.value;
+    if (pv.usual_times) me.usual_times = pv.usual_times;
+    if (pv.asks_from) me.asks_from = pv.asks_from;
+    if (pv.tz) me.tz = pv.tz;
+    if (pv.onboarded && !me.onboarded_at) me.onboarded_at = new Date().toISOString();   // once: the first run never opens again
     db.sessions.forEach((s) => { if (s.host_id === me.id) s.host = { ...me }; });
     saveDemo(db); return { me: meOut(me, db) };
   },
@@ -1176,6 +1339,80 @@ const demoApi = {
     tellDemo(db, "join", r, s, { locked: lockedIds(db, id).length });
     if (!r.again && r.status === "requested" && REPLY[s.host_id]) addAuto(db, REPLY[s.host_id], s.host_id, id);
     saveDemo(db); return { session: view(db, s, me), status: r.status };
+  },
+  /** Ask to train (SPEC 2.3, slice LK7): a listed or sample gym, or a typed one they use (their open session's), as the server's
+   *  placeFrom with allow. instead_of: their ask I answer with Another time (declined with no cool-off, then mine goes back). */
+  async ask(to, body = {}) {
+    const db = demo(); const me = needGood(db);
+    if (needsName(me.name)) fail(NAME_FIRST);
+    if (!me.level) fail("Set your level first.");
+    const them = personOf(db, to);
+    if (!them || to === me.id) fail(to === me.id ? "That's you." : "That member isn't here.");
+    if (blockedSet(db).has(to)) fail(`${nameOf(db, to)} isn't taking asks right now.`);
+    const allow = db.sessions.filter((x) => x.host_id === to && x.status === "open" && x.visibility === "board" && Date.parse(x.starts_at) > Date.now()).map((x) => x.gym_key).filter(Boolean);
+    const prevAsk = body.instead_of ? (db.asks || []).find((x) => x.id === body.instead_of && x.to_id === me.id && x.from_id === to) : null;
+    if (prevAsk && prevAsk.gym_key) allow.push(prevAsk.gym_key);   // Another time keeps their ask's gym
+    const sample = SAMPLE_GYMS.find((g) => g.id === body.gym_id);
+    let place;
+    if (sample) place = { gym: sample.label, gym_id: sample.id, gym_key: "id:" + sample.id };
+    else {
+      let d; try { d = await gymsReady(); } catch (_e) { fail("The gym list needs a connection the first time. Try again."); }
+      const r = d.g.placeFrom({ gym_id: body.gym_id, gym: body.gym }, d.ix, null, allow);
+      if (!r.ok) fail(r.reason);
+      place = r.value;
+    }
+    const c = checkAsk(body, new Date(), place); if (!c.ok) fail(c.reason);
+    const st = lockStore(db), rules = lockRules(), now = Date.now();
+    let before = null, answered = null;
+    if (body.instead_of) {
+      before = (db.asks || []).find((x) => x.id === body.instead_of);
+      if (!before || before.to_id !== me.id || before.from_id !== to) fail("That ask isn't yours to answer.");
+      before = { ...before };
+      answered = liftAskAnswer(st, before.id, me.id, "decline", rules, now, "another_time");
+      if (answered.code !== "ok") askAnswerFail(db, answered, to);
+    }
+    const r = liftAsk(st, me.id, to, c.value, rules, now);
+    if (answered) tellDemo(db, "ask_answer", answered, null, { ask: before, code: "another_time", back: r.code === "ok" });
+    if (r.code === "busy") { saveDemo(db); busyFail(db, r.with); }
+    const nm = nameOf(db, to);
+    const SAYS = { self: "That's you.", closed: `${nm} isn't taking asks right now.`, too_new: "New accounts can ask a day after joining.",
+      too_soon: "Pick a time at least 2 hours from now.", too_far: "Pick a time in the next 14 days.",
+      pending: r.theirs ? `${nm} already asked you. Answer that one.` : `You've already asked ${nm.replace(/\.$/, "")}. Wait for the answer or withdraw it.`,
+      cooling: `You asked ${nm} recently. Give it a few days.`, too_many: `You have ${ASK.maxPending} asks waiting. Withdraw one first.` };
+    if (r.code !== "ok") { saveDemo(db); fail(SAYS[r.code] || FAILED); }
+    const row = db.asks.find((x) => x.id === r.id);
+    tellDemo(db, "ask", r, null, { ask: row });
+    // sample people answer only an ask at a sample gym (GC Δ L18): yes, Another time (Rhea), or never (Jonah)
+    if (ASK_REPLY[to] && SAMPLE_GYMS.some((g) => g.id === row.gym_id)) {
+      const at = now + demoDelay();
+      (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at, do: ASK_REPLY[to], who: to, ask_id: row.id });
+      nextDue = Math.min(nextDue, at);
+    }
+    saveDemo(db); return { ask: askOut(db, row) };
+  },
+  /** Yes (I'm locked in with them: a private session) or no ("Can't"; code "another_time": no cool-off) to an ask to me. */
+  async askRespond(id, accept, code = null) {
+    const db = demo(); const me = accept ? needGood(db) : needMe(db);
+    const a = (db.asks || []).find((x) => x.id === id);
+    if (!a) fail("That ask is closed.");
+    const before = { ...a }, cd = !accept && code === "another_time" ? "another_time" : null;
+    const r = liftAskAnswer(lockStore(db), id, me.id, accept ? "accept" : "decline", lockRules(), Date.now(), cd);
+    if (r.code !== "ok") { saveDemo(db); askAnswerFail(db, r, a.from_id); }
+    const s = r.session_id ? db.sessions.find((x) => x.id === r.session_id) : null;
+    tellDemo(db, "ask_answer", r, accept ? s : null, { ask: before, code: cd, with: shortName(me.name) });
+    saveDemo(db); return { ask: askOut(db, a), session: s ? view(db, s, me) : null };
+  },
+  /** The asker takes it back. */
+  async askWithdraw(id) {
+    const db = demo(); const me = needMe(db);
+    const a = (db.asks || []).find((x) => x.id === id);
+    if (!a) fail("That ask is closed.");
+    const before = { ...a };
+    const r = liftAskAnswer(lockStore(db), id, me.id, "withdraw", lockRules(), Date.now());
+    if (r.code !== "ok") askAnswerFail(db, r, a.to_id);
+    tellDemo(db, "ask_answer", r, null, { ask: before });
+    db.autos = (db.autos || []).filter((x) => x.ask_id !== id);
+    saveDemo(db); return { ok: true };
   },
   /** The host locks a request in (my post, a sample asked). */
   async lock(id, lifter) {
@@ -1318,7 +1555,10 @@ const demoApi = {
       if (!had) db.reports.push({ id: "r" + Date.now(), kind: "lifter", subject: subjectId, reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), reporter: me.id, count: 1, status: "open" });
       else if (had.status !== "open") Object.assign(had, { status: "open", reason: "No-show", text: c.value.note || "", at: new Date().toISOString(), resolution: "" });
     }
-    saveDemo(db); return { ok: true };
+    saveDemo(db);
+    // the Done step's one coral (C22), as the server: Keep when an offer would go out now, or theirs waits
+    const k = c.value.outcome === "no_show" || me.banned ? null : keepOf(db, subjectId);
+    return { ok: true, can_keep: !!k && (canKeep(k.next) || k.next === "accept") && !blockedSet(db).has(subjectId) };
   },
   async reviewHide(id) {
     const db = demo(), me = needMe(db);
@@ -1334,27 +1574,41 @@ const demoApi = {
     }) };
   },
   async member(id) { const db = demo(); if (db.me && blockedSet(db).has(id)) fail(CHAT_GONE); const m = memberOf(db, id); if (!m) fail("That member isn't here."); return { member: m }; },
-  async connect(id, note) {
+  /** Keep as partner (G7), as the server's keep: after training together only; an offer, or a yes to theirs. No note. */
+  async keep(id) {
     const db = demo(); const me = needGood(db);
     if (needsName(me.name)) fail(NAME_FIRST);
-    if (!db.members[id]) fail("That member isn't here.");
-    const hit = contactIn(note); if (hit) fail(`Take out "${hit}". Share contact details once you're connected.`);
-    const link = linkOf(db, me.id, id), clean = String(note || "").slice(0, 80);
-    // as on the server: a row is never deleted; asking again reuses it quietly and a decline stays a decline (scan #52)
-    if (link && link.from === id && link.status === "pending") link.status = "accepted";
-    else if (link && link.from === me.id && link.status === "declined") link.ended = false;
-    else if (link && link.status !== "accepted" && link.status !== "pending") Object.assign(link, { from: me.id, to: id, status: "pending", note: clean, ended: false });
-    else if (!link) db.links.push({ from: me.id, to: id, status: "pending", note: clean });
+    if (id === me.id) fail("That's you.");
+    if (!db.members[id] || db.members[id].banned || blockedSet(db).has(id)) fail(CHAT_GONE);
+    const k = keepOf(db, id);
+    if (k.next === "not_trained") fail(KEEP_NOT_TRAINED);
+    if (k.next === "answered") fail(KEEP_ANSWERED);
+    let now = null;
+    const at = new Date().toISOString();
+    if (k.next === "insert") { db.links.push({ from: me.id, to: id, status: "pending", note: "", session_id: k.shared.id, at }); now = "pending"; }
+    else if (k.next === "reuse") { Object.assign(k.row, { from: me.id, to: id, status: "pending", note: "", session_id: k.shared.id, ended: false, at }); now = "pending"; }
+    else if (k.next === "accept") { Object.assign(k.row, { status: "accepted", ended: false, responded: at }); now = "accepted"; }
+    if (now) tellDemo(db, "keep", { code: "ok", now }, null, { me: "me", other: id, shared: k.shared });
+    if (now === "pending" && KEEPS_BACK.has(id)) {
+      const due = Date.now() + demoDelay(1);
+      (db.autos ||= []).push({ id: "a" + (db.seq = (db.seq | 0) + 1), at: due, do: "keep_back", who: id });
+      nextDue = Math.min(nextDue, due);
+    }
     saveDemo(db);
-    // sample members say yes after a moment, so the demo can show a connection
-    setTimeout(() => { const d = demo(); const l = linkOf(d, "me", id); if (l && l.status === "pending" && l.from === "me") { l.status = "accepted"; tidy(d); document.dispatchEvent(new CustomEvent("spotme:connections")); } }, 2500);
-    return { member: memberOf(db, id) };
+    const l = linkOf(db, me.id, id);
+    return { member: memberOf(db, id), now: l && l.status === "accepted" ? "accepted" : "pending" };
   },
+  /** The old Connect, for one release: an alias of keep that ignores the note (no cold requests, scan #14). */
+  async connect(id) { return demoApi.keep(id); },
   async respond(id, accept) {
     const db = demo(); const me = needMe(db);
+    if (blockedSet(db).has(id)) fail(CHAT_GONE);
     const link = db.links.find((l) => l.from === id && l.to === me.id && l.status === "pending");
     if (!link) fail("That request is gone.");
-    link.status = accept ? "accepted" : "declined"; saveDemo(db); return { member: memberOf(db, id) };
+    if (accept && me.banned) fail(BANNED);   // a banned member may decline, never accept (GC-S17)
+    link.status = accept ? "accepted" : "declined"; link.responded = new Date().toISOString();
+    if (accept) tellDemo(db, "keep", { code: "ok", now: "accepted" }, null, { me: "me", other: id });
+    saveDemo(db); return { member: memberOf(db, id) };
   },
   /** Cancel my request (withdrawn) or end a connection (ended). Nothing is deleted and nobody is told. */
   async disconnect(id) {
@@ -1566,8 +1820,9 @@ const demoApi = {
     shown.forEach((m) => { if (m.to === me.id) m.read = true; });
     saveDemo(db);
     const s0 = f.chat ? f.chat.session : null;
+    const kn = !f.partner && !f.mine && !me.banned && s0 ? keepOf(db, id).next : "";   // the server's thread: Keep in a chat after training
     return { member: { ...pub(them), sample: id !== "me" }, connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned, wait: st.wait, full: st.full, closes_at: st.closes_at,
-      session: s0 ? { id: s0.id, focus: s0.focus, date: s0.date, start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null, can_keep: false, blocked: !!f.mine, quick: QUICK,
+      session: s0 ? { id: s0.id, focus: s0.focus, date: s0.date, start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null, can_keep: canKeep(kn) || kn === "accept", blocked: !!f.mine, quick: QUICK,
       messages: shown.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === me.id, quick: m.quick || null })) };
   },
   /** body: typed words, or { quick: id } for a quick reply (the server writes its text). */
@@ -1727,7 +1982,11 @@ const liveApi = {
   calendarLink: () => call("calendar_link"),
   calendarReset: () => call("calendar_reset"),
   member: (id) => call("member", { id }),
-  connect: (id, note) => call("connect", { id, note }),
+  ask: (to, body = {}) => call("ask", { ...body, to }),
+  askRespond: (id, accept, code = null) => call("ask_respond", { id, accept: !!accept, ...(code ? { code } : {}) }),
+  askWithdraw: (id) => call("ask_withdraw", { id }),
+  keep: (id) => call("keep", { id }),
+  connect: (id) => call("keep", { id }),
   respond: (id, accept) => call("respond", { id, accept }),
   disconnect: (id) => call("disconnect", { id }),
   connections: () => call("connections"),

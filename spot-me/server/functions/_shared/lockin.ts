@@ -12,6 +12,8 @@
 //   release(db, id)      lift_release for a member being banned or deleting their account, and its notices (LK3): the
 //                        people in their sessions are told while the member's name can still be read
 //   takeDown(db, id)     a moderator takes a session down: lift_call_off('removed'), and everyone in it is told
+//   keepFacts(db, a, b)  keep as partner (G7): the pair's connection row, the newest session both committed to that has
+//                        started (sharedSession), what keep would do (keepNext) and whether a session chat is live
 //   refreshRely(db, id)  recounts one member's commitments (commitsOf, reliability, showsUp in levels.js) and writes
 //                        lifters.shows_up (the only fact that ever leaves the server) and lifters.rely (moderators only)
 //
@@ -19,7 +21,7 @@
 // SQL functions do. test-lockin.mjs greps for it.
 
 // deno-lint-ignore-file no-explicit-any
-import { commitsOf, lockRules, noticeEmail, noticesFor, RELY, reliability, shortName, showsUp } from "./levels.js";
+import { chatSession, commitsOf, keepNext, lockRules, noticeEmail, noticesFor, RELY, reliability, sharedSession, shortName, showsUp } from "./levels.js";
 import { nowDate, nowIso, nowMs } from "./clock.ts";
 import { page, para, sendEmail, site } from "./mail.ts";
 
@@ -112,7 +114,8 @@ export async function takeDown(db: any, sessionId: string): Promise<any | null> 
  *  RELY.minKept (SPEC 3.1); the other counts in lifters.rely are moderators' only and never leave here. */
 export function meView(me: any) {
   return { id: me.id, name: me.display_name, level: me.level ?? null, sex: me.sex ?? null, stats: me.stats ?? {}, contact: me.contact ?? "", role: me.role ?? "member", email_ok: me.email_ok !== false, feed: !!me.feed_token_hash, sex_boards: me.show_on_sex_boards === true, home_gym: me.home_gym ?? "", home_gym_id: me.home_gym_id ?? null, home_gym_key: me.home_gym_key ?? "",
-    shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)) };
+    shows_up: me.shows_up === true, kept: Math.min(RELY.minKept, Math.max(0, Number(me.rely?.kept) || 0)),
+    usual_times: Array.isArray(me.usual_times) ? me.usual_times : [], asks_from: me.asks_from ?? "everyone", onboarded: !!me.onboarded_at };
 }
 
 /** SPEC 3.6 refreshRely: that member's commitments in the last RELY.days (partner rows of theirs that were ever locked, and
@@ -143,4 +146,28 @@ export async function refreshRely(db: any, lifterId: string | null | undefined):
   const { error } = await db.from("lifters").update({ shows_up: showsUp(r), rely }).eq("id", lifterId);
   if (error) { console.error("refreshRely", error); return null; }
   return { ...rely, shows_up: showsUp(r) };
+}
+
+/** Keep as partner (GC 5, 6; slice G7), for `keep`, `member`, `review` and `thread`: the pair's one connection row, the newest
+ *  session the two both committed to that has started, with no no-show between them (sharedSession), what `keep` would do
+ *  with that (keepNext), and whether a session chat between them is live now (chatSession). Reads only the two members'
+ *  locked rows and those sessions, 100 ids at a time. */
+export async function keepFacts(db: any, a: string, b: string) {
+  const { data: r1 } = await db.from("lift_connections").select("*").eq("requester_id", a).eq("addressee_id", b).maybeSingle();
+  const { data: r2 } = r1 ? { data: null } : await db.from("lift_connections").select("*").eq("requester_id", b).eq("addressee_id", a).maybeSingle();
+  const row = r1 ?? r2 ?? null;
+  const { data: locks } = await db.from("lift_partners").select("session_id, lifter_id, status, locked_at").in("lifter_id", [a, b]).eq("status", "locked");
+  const sids = [...new Set((locks ?? []).map((l: any) => l.session_id))] as string[];
+  const sessions: any[] = [], reviews: any[] = [];
+  for (let i = 0; i < sids.length; i += 100) {
+    const part = sids.slice(i, i + 100);
+    const { data: ss } = await db.from("lift_sessions").select("id, host_id, status, hidden_at, cancel_code, starts_at, date, start_min, tz, focus, gym").in("id", part);
+    sessions.push(...(ss ?? []));
+    const { data: rv } = await db.from("lift_reviews").select("session_id, reviewer_id, subject_id, outcome").in("session_id", part).eq("outcome", "no_show");
+    reviews.push(...(rv ?? []));
+  }
+  const now = nowDate();
+  const shared = sharedSession(sessions, locks ?? [], reviews, a, b, now);
+  const chat = chatSession(sessions, locks ?? [], a, b, now);
+  return { row, shared, next: keepNext(row, a, shared), live: !!(chat && chat.live) };
 }

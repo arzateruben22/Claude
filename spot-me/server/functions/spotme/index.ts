@@ -4,10 +4,12 @@
 // (Authorization: Bearer <access token>, never an email in the body), a rate limit per action, then the work.
 // Other members only ever see a short name ("Maya L.") and a level: never an email.
 //
-// POST { action: "board" }                              → { now, me, sessions, typed } anyone (signed in adds me/mine/joined/my);
+// POST { action: "board" }                              → { now, me, sessions, typed } anyone (signed in adds me/mine/joined/my, and
+//                                                                                     match { score, reason } from MY settings only: Best matches);
 //                                                                                     typed: gyms members typed in (open or last 30 days).
 //                                                                                     Private sessions never; partners = locked in only
-// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id? } → { me }    member: the home gym goes through placeFrom
+// POST { action: "profile_save", name?, level?, home_gym?, home_gym_id?, usual_times?, asks_from?, tz?, onboarded? } → { me }
+//                                                                                     member: the home gym goes through placeFrom
 //                                                                                     (a closed id only when unchanged); a new key
 //                                                                                     is one `place` call (1 per 10 min, the first
 //                                                                                     ever exempt); "" clears it. Never shown to others
@@ -29,20 +31,36 @@
 // POST { action: "checkin", id, near? }                → { ok, again, here, need, everyone }  locked in (or hosting someone who is):
 //                                                                                     "I'm here" from 30 min before to 30 after; the others told `here`
 // POST { action: "late", id, minutes }                  → { ok, minutes, sent }      locked in: 5, 10 or 15, from 2 h before, three times
-// POST { action: "sessions" }                           → the inbox (SPEC 3.3)       member
+// POST { action: "sessions" }                           → the inbox (SPEC 3.3)       member; answer adds keep offers ({ type: "keep", from,
+//                                                                                     session }) and old requests ({ type: "request_old", from,
+//                                                                                     note }); partners: [{ person, unread, last, since, offered }]
+// POST { action: "ask", to, gym_id?, gym, date, start_min, tz, focus, instead_of? } → { ask }   good standing, a name and a level:
+//                                                                                     ask someone to train (lift_ask); the gym is listed, or
+//                                                                                     a typed one they use (placeFrom's allow). instead_of:
+//                                                                                     their ask I answer with Another time (declined, no cool-off)
+// POST { action: "ask_respond", id, accept, code? }     → { ask, session }           the person asked: yes makes the private session;
+//                                                                                     no with code "another_time" starts no cool-off
+// POST { action: "ask_withdraw", id }                   → { ok }                     the asker takes it back
 // POST { action: "seen" }                               → { ok }                     member: my notices are read
 // POST { action: "report", kind, id, reason, text? }    → { ok }                     member: moderators are emailed; 3 reports hide a session
 // POST { action: "calendar_link" }                      → { url }                    member: makes the private feed link once (409 if there is one)
 // POST { action: "calendar_reset" }                     → { url }                    member: a new feed link; the old one stops working
-// POST { action: "member", id }                         → { member }                 anyone: name + level; stats and contact only for accepted connections
-// POST { action: "connect", id, note? }                 → { member }                 member: a request (or accepts theirs); they're emailed
-// POST { action: "respond", id, accept }                → { member }                 member: answer a request sent to you
+// POST { action: "member", id }                         → { member }                 anyone: name + level; stats and contact only for partners
+//                                                                                     (accepted connections); signed in adds can_keep,
+//                                                                                     keep (null | "mine" | "theirs"), thread (none | session | partner)
+// POST { action: "keep", id }                           → { member, now }            good standing, a name: keep someone you trained with as a
+//                                                                                     partner (sharedSession, keepNext): an offer (keep_new to
+//                                                                                     them), or a yes to theirs (keep_yes to both). 20 a day.
+//                                                                                     No note, no email. "connect" is its alias for one release
+// POST { action: "respond", id, accept }                → { member }                 answer a keep offer or an old request: yes needs good
+//                                                                                     standing (keep_yes to both); no tells nobody
 // POST { action: "disconnect", id }                     → { ok }                     member: cancel my request (withdrawn) or end a connection (ended);
 //                                                                                     rows are kept, a decline stays, nobody is told
 // POST { action: "connections" }                        → { incoming, outgoing, connected }
 // POST { action: "to_review" }                          → { items: [{ session, people }] }   member: partners from sessions in the last 14 days not yet reviewed,
 //                                                                                     each once reviewReady (both checked in: from the start; else after T + 30)
-// POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok }        member: only people who shared that session, once each, once reviewReady
+// POST { action: "review", session_id, subject_id, outcome, tags?, note? } → { ok, can_keep }   member: only people who shared that session, once each,
+//                                                                                     once reviewReady; can_keep: the Done step may offer Keep
 // POST { action: "review_hide", id }                    → { ok }                     member: hide a review written about you
 // POST { action: "reviews_wall" }                       → { reviews }                anyone: recent public reviews (never no-shows)
 // POST { action: "block", id }                          → { ok, again }              member (a banned one too): lift_block; silent; what it released
@@ -70,13 +88,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { canJoinOpenTo, OPEN_TO, checkName, checkReview, checkSession, contactIn, levelById, reviewOpen, shortName, whenLabel, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, REVIEW_LIMITS,
   checkPresence, placeVisible, validTz, lockRules, PRESENCE, PRESENCE_GYM, LOCK, partnerState, partnerWhy, canAskAgain, requestCloses,
-  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard } from "../_shared/levels.js";
+  noticesFor, noticeLine, NOTICE_UNLISTED, isNear, checkPrefs, checkAsk, ASK, matchScore, matchReason, reviewReady, todoOf, nowItem, fmtTime, minutesIn, CHAT_GONE, CHAT, chatsAfterCard, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../_shared/levels.js";
 import { checkStats } from "../_shared/standards.js";
 import { atLimit, noteCall, tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
-import { page, para, sendEmail, site } from "../_shared/mail.ts";
+import { page, para, sendEmail } from "../_shared/mail.ts";
 import { createFeedToken } from "../_shared/calendar.ts";
-import { lift, lockedIds, meView as sharedMeView, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
+import { keepFacts, lift, lockedIds, meView as sharedMeView, peopleFacts, refreshRely, tell } from "../_shared/lockin.ts";
 import gymsData from "../_shared/gyms-data.js";
 import { makeIndex, placeFrom } from "../_shared/gyms.js";
 
@@ -187,6 +205,36 @@ async function handle(req: Request): Promise<Response> {
   const stateOf = (link: any) => !link ? "none" : link.status === "accepted" ? "connected"
     : link.status === "pending" ? (link.requester_id === me?.id ? "outgoing" : "incoming")
     : link.status === "declined" && link.requester_id === me?.id && !link.ended_at ? "outgoing" : "none";
+  /** Pending asks to this member, still live, from members who aren't her partners (GC Δ L22's count), mine left out. */
+  async function strangerAsks(id: string) {
+    const { data: rows } = await db.from("lift_asks").select("from_id, expires_at").eq("to_id", id).eq("status", "pending");
+    const froms = (rows ?? []).filter((r: any) => Date.parse(r.expires_at) > nowMs() && r.from_id !== me.id).map((r: any) => r.from_id);
+    if (!froms.length) return 0;
+    const { data: c1 } = await db.from("lift_connections").select("requester_id").eq("addressee_id", id).eq("status", "accepted").in("requester_id", froms);
+    const { data: c2 } = await db.from("lift_connections").select("addressee_id").eq("requester_id", id).eq("status", "accepted").in("addressee_id", froms);
+    const theirs = new Set([...(c1 ?? []).map((r: any) => r.requester_id), ...(c2 ?? []).map((r: any) => r.addressee_id)]);
+    return froms.filter((f: string) => !theirs.has(f)).length;
+  }
+  /** The gyms an ask to this member may name beside a listed one (GC 2 `ask` row, D27): the typed key of their open board
+   *  session, and their live gym's key when placeVisible lets me see it. live: that live gym, for the ask sheet's prefill.
+   *  Never their home gym, which is private. */
+  async function askPlaces(id: string, connected: boolean) {
+    const allow: string[] = [];
+    const { data: theirs } = await db.from("lift_sessions").select("gym_key").eq("host_id", id).eq("status", "open").is("hidden_at", null).eq("visibility", "board").gt("starts_at", nowIso()).limit(5);
+    for (const x of theirs ?? []) if (x.gym_key) allow.push(x.gym_key);
+    let live: any = null;
+    const { data: pr } = await db.from("lifter_presence").select("lifter_id, hidden, gym, gym_id, gym_key, gym_until").in("lifter_id", [id, me.id]);
+    const p: any = (pr ?? []).find((x: any) => x.lifter_id === id), mine: any = (pr ?? []).find((x: any) => x.lifter_id === me.id);
+    const at = (x: any) => !!x && !x.hidden && !!x.gym_until && Date.parse(x.gym_until) > nowMs() && !!x.gym_key;
+    if (at(p)) {
+      const viewer = { home_gym_key: me.home_gym_key ?? "", home_gym_since: me.home_gym_since ?? null, gym_key: at(mine) ? mine.gym_key : "" };
+      if (placeVisible(viewer, { gym: p.gym, gym_key: p.gym_key }, { connected }, nowDate())) {
+        live = { gym: p.gym, gym_id: p.gym_id ?? null, gym_key: p.gym_key };
+        allow.push(p.gym_key);
+      }
+    }
+    return { allow, live };
+  }
   async function memberView(id: string) {
     const { data: m } = await db.from("lifters").select("id, display_name, level, sex, stats, contact, banned_at, asks_from, shows_up").eq("id", id).maybeSingle();
     if (!m) return null;
@@ -205,13 +253,28 @@ async function handle(req: Request): Promise<Response> {
         gym: a.gym, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus, status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
       const from = m.asks_from ?? "everyone";
       canAsk = !me.banned_at && !m.banned_at && !a && (from === "everyone" || (from === "connections" && connection === "connected"));
+      // GC Δ L22, mirrored: my account is a day old and past setup; and, unless we're partners, she doesn't already have
+      // ASK.strangerMax asks waiting from members who aren't hers (lift_ask decides again)
+      if (canAsk && (!me.onboarded_at || (me.created_at && Date.parse(me.created_at) > nowMs() - LOCK.newAccountHours * 36e5))) canAsk = false;
+      if (canAsk && connection !== "connected" && await strangerAsks(id) >= ASK.strangerMax) canAsk = false;
     }
     if (me && !self) {
       const { data: theirs } = await db.from("lift_sessions").select("*").eq("host_id", id).eq("status", "open").is("hidden_at", null).eq("visibility", "board").gt("starts_at", nowIso()).order("starts_at").limit(1);
       if (theirs?.length && !m.banned_at) [session] = await decorate(theirs);
     }
+    // where an ask to them would be (GC 3.6): their open session's gym (in `session`), else their live gym when I may see it
+    const place = me && !self && !m.banned_at ? (await askPlaces(id, connection === "connected")).live : null;
+    // keep as partner (G7): may I offer, whose offer waits (a decline is never shown: mine just stops waiting), the chat between us
+    let canKeepNow = false, keep: string | null = null, thread = "none";
+    if (me && !self) {
+      const k = await keepFacts(db, me.id, id);
+      canKeepNow = canKeep(k.next) && !me.banned_at && !m.banned_at;
+      keep = k.row?.status === "pending" ? (k.row.requester_id === me.id ? "mine" : "theirs") : null;
+      thread = k.row?.status === "accepted" ? "partner" : k.live ? "session" : "none";
+    }
     return {
-      id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session,
+      id: m.id, name: shortName(m.display_name), level: m.level ?? null, connection, shows_up: m.shows_up === true, can_ask: canAsk, ask, session, place,
+      can_keep: canKeepNow, keep, thread,
       note: connection === "incoming" ? link?.note ?? "" : "",
       ...(open ? { stats: m.stats ?? {}, contact: m.contact ?? "" } : {}),
       ...(self ? { sex: m.sex ?? null } : {}),   // sex is never sent to anyone else, connections included (scan #80)
@@ -265,9 +328,25 @@ async function handle(req: Request): Promise<Response> {
         spots_left: Math.max(0, r.partners_wanted - partners.length), closes_at: r.instant ? null : new Date(requestCloses(r.starts_at)).toISOString(),
         my, my_why: my === "declined" || my === "out" ? partnerWhy(row, r, now) : null, can_again: canAskAgain(row),
         requests: hosting ? all.filter((l: any) => l.session_id === r.id && partnerState(l, r, now) === "requested").length : 0,
-        match: null,   // Best matches (LK6)
+        match: null as any,
       };
     });
+  }
+  /* Best matches (SPEC 4.5, GC Δ L10): scored from my own settings and what the row already shows, plus whether the host
+     is my partner (an accepted connection). Nothing about the host's habits is read. */
+  async function withMatch(views: any[]) {
+    if (!me || !views.length) return views;
+    const hosts = [...new Set(views.map((v) => v.host?.id).filter(Boolean))] as string[];
+    const { data: c1 } = hosts.length ? await db.from("lift_connections").select("addressee_id").eq("requester_id", me.id).eq("status", "accepted").in("addressee_id", hosts) : { data: [] };
+    const { data: c2 } = hosts.length ? await db.from("lift_connections").select("requester_id").eq("addressee_id", me.id).eq("status", "accepted").in("requester_id", hosts) : { data: [] };
+    const mine = new Set([...(c1 ?? []).map((r: any) => r.addressee_id), ...(c2 ?? []).map((r: any) => r.requester_id)]);
+    const self = sharedMeView(me);
+    for (const v of views) {
+      if (v.mine) continue;
+      const ctx = { connected: mine.has(v.host?.id) };
+      v.match = { score: matchScore(self, v, ctx), reason: matchReason(self, v, ctx) };
+    }
+    return views;
   }
   const one = async (id: string) => {
     const { data } = await db.from("lift_sessions").select("*").eq("id", id).maybeSingle();
@@ -320,6 +399,37 @@ async function handle(req: Request): Promise<Response> {
     for (const a of (asksIn ?? []).filter(liveAsk).filter((a: any) => !blocked.has(a.from_id))) answer.push({ type: "ask", ask: askView(a) });
     const deadline = (i: any) => Date.parse(i.type === "ask" ? i.ask.expires_at : i.closes_at ?? i.session.starts_at);
     answer.sort((a, b) => deadline(a) - deadline(b));
+
+    // keep as partner (G7, GC Δ L8): offers to me (and old requests from before Keep) wait under the requests and asks,
+    // which have a clock; PARTNERS lists my partners and my own offers still waiting, a blocked pair never
+    const { data: cIn } = await db.from("lift_connections").select("*").eq("addressee_id", me.id).in("status", ["pending", "accepted"]);
+    const { data: cOut } = await db.from("lift_connections").select("*").eq("requester_id", me.id).in("status", ["pending", "accepted"]);
+    const links = [...(cIn ?? []), ...(cOut ?? [])].filter((l: any) => !blocked.has(l.requester_id === me.id ? l.addressee_id : l.requester_id));
+    const otherOf = (l: any) => (l.requester_id === me.id ? l.addressee_id : l.requester_id);
+    const linkIds = [...new Set(links.map(otherOf))] as string[];
+    const { data: linkPpl } = linkIds.length ? await db.from("lifters").select("id, display_name, level, shows_up, banned_at").in("id", linkIds) : { data: [] };
+    const linkSids = [...new Set(links.map((l: any) => l.session_id).filter(Boolean))] as string[];
+    const { data: linkS } = linkSids.length ? await db.from("lift_sessions").select("id, date, focus").in("id", linkSids) : { data: [] };
+    const sOf = (id: string | null) => (id ? (linkS ?? []).find((x: any) => x.id === id) ?? null : null);
+    const lp = (id: string) => (linkPpl ?? []).find((x: any) => x.id === id);
+    const pv = (id: string) => { const l: any = lp(id); return { id, name: shortName(l.display_name), level: l.level ?? null, shows_up: l.shows_up === true }; };
+    for (const l of links.filter((x: any) => x.status === "pending" && x.addressee_id === me.id && lp(x.requester_id) && !lp(x.requester_id).banned_at)
+      .sort((a: any, b: any) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+      const x: any = sOf(l.session_id);
+      if (l.session_id) answer.push({ type: "keep", from: pv(l.requester_id), session: x ? { date: String(x.date).slice(0, 10), focus: x.focus } : null });
+      else answer.push({ type: "request_old", from: pv(l.requester_id), note: l.note ?? "" });
+    }
+    const mates = links.filter((l: any) => lp(otherOf(l)) && (l.status === "accepted" || l.requester_id === me.id));
+    const { data: m1 } = mates.length ? await db.from("lift_messages").select("sender_id, recipient_id, body, created_at").eq("sender_id", me.id).in("recipient_id", mates.map(otherOf)).order("created_at", { ascending: false }).limit(200) : { data: [] };
+    const { data: m2 } = mates.length ? await db.from("lift_messages").select("sender_id, recipient_id, body, created_at").eq("recipient_id", me.id).in("sender_id", mates.map(otherOf)).order("created_at", { ascending: false }).limit(200) : { data: [] };
+    const lastWith = (id: string) => [...(m1 ?? []), ...(m2 ?? [])].filter((m: any) => m.sender_id === id || m.recipient_id === id)
+      .sort((a: any, b: any) => Date.parse(b.created_at) - Date.parse(a.created_at))[0] ?? null;
+    const partners = mates.map((l: any) => {
+      const id = otherOf(l), last: any = l.status === "accepted" ? lastWith(id) : null, x: any = sOf(l.session_id);
+      return { person: pv(id), offered: l.status === "pending", unread: l.status === "accepted" ? unreadFrom(id) : 0,
+        last: last ? { body: last.body, at: last.created_at, mine: last.sender_id === me.id } : null, since: x ? String(x.date).slice(0, 10) : null,
+        at: last ? last.created_at : l.responded_at ?? l.created_at };
+    }).sort((a: any, b: any) => Number(a.offered) - Number(b.offered) || Date.parse(b.at) - Date.parse(a.at));
 
     const locked = committed.sort((a: any, b: any) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).map((x: any) => {
       const T = Date.parse(x.starts_at);
@@ -379,7 +489,7 @@ async function handle(req: Request): Promise<Response> {
       partners_wanted: lastRows[0].partners_wanted, note: lastRows[0].note ?? "", open_to: lastRows[0].open_to ?? "everyone" } : null;
     // answers waiting, plus check-ins open that I haven't done (demoInbox, identical)
     const todo = todoOf({ answer, locked }, now);
-    return { now: iso, todo, news, answer, locked, waiting, chats, hosting, recent, last };
+    return { now: iso, todo, news, answer, locked, waiting, chats, hosting, recent, last, partners };
   }
 
   const whenOf = (x: any) => whenLabel(String(x.date).slice(0, 10), x.start_min, nowDate(), x.tz);
@@ -414,6 +524,24 @@ async function handle(req: Request): Promise<Response> {
     return say(`To host a ${o.name.replace(" only", "-only").replace(/^./, (ch: string) => ch.toLowerCase())} session, your profile has to say ${o.sex === "female" ? "Women" : "Men"}.`, 403);
   };
   const facts = (s: any) => `${s.focus} · ${whenLabel(String(s.date).slice(0, 10), s.start_min, nowDate(), s.tz)} · ${s.gym}`;
+  // an answer (yes, no, withdraw) the database refused, in SPEC 3.2's words; name: the other person's short name
+  const answerSay = async (r: any, name: string) => {
+    if (r.code === "busy") return busySay(r.with);
+    if (r.code === "gone") return say(r.status === "accepted" ? `${name} already said yes. You're locked in.` : r.status === "withdrawn" ? `${name} took the ask back.` : "That ask is closed.", 409);
+    if (r.code === "not_yours") return say("That ask isn't yours to answer.", 403);
+    if (r.code === "expired") return say("That ask ran out.", 409);
+    if (r.code === "they_busy") return say("That ask is closed.", 409);   // never why: it would tell me when the asker is booked
+    return say("That ask is closed.", 400);
+  };
+  /** AskView (SPEC 3.1) of one row, from where I stand. */
+  async function askViewOf(a: any) {
+    if (!a) return null;
+    const other = a.from_id === me.id ? a.to_id : a.from_id;
+    const { data: l } = await db.from("lifters").select("id, display_name, level, shows_up").eq("id", other).maybeSingle();
+    return { id: a.id, mine: a.from_id === me.id, with: { id: other, name: l ? shortName(l.display_name) : "Member", level: l?.level ?? null, shows_up: l?.shows_up === true },
+      gym: a.gym, gym_id: a.gym_id ?? null, date: String(a.date).slice(0, 10), start_min: a.start_min, tz: a.tz, starts_at: a.starts_at, focus: a.focus,
+      status: a.status, expires_at: a.expires_at, session_id: a.session_id ?? null };
+  }
 
   switch (body.action) {
     case "board": {
@@ -434,12 +562,20 @@ async function handle(req: Request): Promise<Response> {
       const typed = [...new Set((tx ?? []).filter((s: any) => !out.has(s.host_id)).map((s: any) => s.gym))].slice(0, 300);
       // a host I blocked or who blocked me: their sessions are left out for me (G6, GC-S28)
       for (const id of await blockedIds()) out.add(id);
-      return json({ now: nowIso(), me: me ? meView() : null, sessions: await decorate((data ?? []).filter((s: any) => s.host_id && !out.has(s.host_id))), typed });
+      return json({ now: nowIso(), me: me ? meView() : null, sessions: await withMatch(await decorate((data ?? []).filter((s: any) => s.host_id && !out.has(s.host_id)))), typed });
     }
 
     case "profile_save": {
       const no = needMe() ?? await slow("profile", 30, 60); if (no) return no;
       const patch: any = {};
+      // my training settings (SPEC 4.6): only what was sent is checked and saved; a bad value refuses the whole save
+      const pref = checkPrefs({ usual_times: body.usual_times, asks_from: body.asks_from, tz: body.tz, onboarded: body.onboarded });
+      if (!pref.ok) return say(pref.reason);
+      const pv: any = pref.value;
+      if (pv.usual_times) patch.usual_times = pv.usual_times;
+      if (pv.asks_from) patch.asks_from = pv.asks_from;
+      if (pv.tz) patch.tz = pv.tz;
+      if (pv.onboarded && !me.onboarded_at) patch.onboarded_at = nowIso();   // stamped once: the first run never opens again
       if (body.name != null) {
         const n = checkName(body.name); if (!n.ok) return say(n.reason);
         // a banned member keeps the name moderators and others know them by (scan #63)
@@ -669,6 +805,92 @@ async function handle(req: Request): Promise<Response> {
       return json(await inbox());
     }
 
+    // ask to train (SPEC 2.3, 3.2; slice LK7): a private proposal; the session exists only once they say yes.
+    // instead_of: the ask from them I'm answering with "Another time" (GC 5): it is declined with that code (no cooling-off
+    // for either of us) in the same call, and this ask goes back to them.
+    case "ask": {
+      const no = needGood() ?? needName(); if (no) return no;
+      if (!me.level) return say("Set your level first.");
+      const to = String(body.to ?? "");
+      if (!UUID.test(to)) return say("That member isn't here.", 404);
+      if (to === me.id) return say("That's you.");
+      const { data: them } = await db.from("lifters").select("id, display_name, banned_at").eq("id", to).maybeSingle();
+      if (!them) return say("That member isn't here.", 404);
+      const theirName = shortName(them.display_name);
+      const link = await linkWith(to);
+      const { allow } = await askPlaces(to, link?.status === "accepted");
+      // Another time answers their ask: its gym (theirs to start with) may be kept
+      let prev: any = null;
+      if (body.instead_of != null) {
+        if (!UUID.test(String(body.instead_of))) return say("That ask is closed.", 409);
+        ({ data: prev } = await db.from("lift_asks").select("*").eq("id", body.instead_of).maybeSingle());
+        if (!prev || prev.to_id !== me.id || prev.from_id !== to) return say("That ask isn't yours to answer.", 403);
+        if (prev.gym_key) allow.push(prev.gym_key);
+      }
+      // a listed gym, or a typed one they already use (their open session, their live gym I can see): nothing typed by me
+      // reaches a stranger's card (GC D27)
+      const place = placeFrom({ gym_id: body.gym_id, gym: body.gym }, gyms(), null, allow);
+      if (!place.ok) return say(place.reason);
+      const c = checkAsk(body, nowDate(), place.value);
+      if (!c.ok) return say(c.reason);
+      const busy = await full("ask", 10, 1440); if (busy) return busy;
+      let answered: any = null, before: any = null;
+      if (prev) {
+        before = prev;
+        answered = await lift(db, "lift_ask_answer", { p_ask: prev.id, p_actor: me.id, p_do: "decline", p_code: "another_time" });
+        if (!answered) return say(FAILED, 500);
+        if (answered.code !== "ok") return answerSay(answered, theirName);
+      }
+      const r = await lift(db, "lift_ask", { p_from: me.id, p_to: to, p_row: c.value });
+      if (answered) await notify("ask_answer", answered, null, { ask: before, target: to, code: "another_time", back: r?.code === "ok" });
+      if (!r) return say(FAILED, 500);
+      if (r.code === "busy") return busySay(r.with);
+      const ASK_SAYS: Record<string, [number, string]> = {
+        self: [400, "That's you."], closed: [403, `${theirName} isn't taking asks right now.`],
+        too_new: [403, "New accounts can ask a day after joining."],
+        too_soon: [400, "Pick a time at least 2 hours from now."], too_far: [400, "Pick a time in the next 14 days."],
+        pending: [409, r.theirs ? `${theirName} already asked you. Answer that one.` : `You've already asked ${theirName.replace(/\.$/, "")}. Wait for the answer or withdraw it.`],
+        cooling: [409, `You asked ${theirName} recently. Give it a few days.`],
+        too_many: [409, `You have ${ASK.maxPending} asks waiting. Withdraw one first.`],
+      };
+      if (r.code !== "ok") { const [st, m] = ASK_SAYS[r.code] ?? [400, FAILED]; return say(m, st); }
+      await counted("ask");
+      const { data: row } = await db.from("lift_asks").select("*").eq("id", r.id).maybeSingle();
+      await notify("ask", r, null, { ask: row, target: to });
+      return json({ ask: await askViewOf(row) });
+    }
+
+    // yes (good standing) or no ("Can't"; code "another_time" is a no with no cooling-off) to an ask sent to me
+    case "ask_respond": {
+      const accept = body.accept === true;
+      const no = (accept ? needGood() : needMe()) ?? await slow("answer", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say("That ask is closed.", 409);
+      const { data: a } = await db.from("lift_asks").select("*").eq("id", body.id).maybeSingle();
+      if (!a) return say("That ask is closed.", 409);
+      const code = !accept && body.code === "another_time" ? "another_time" : null;
+      const r = await lift(db, "lift_ask_answer", { p_ask: a.id, p_actor: me.id, p_do: accept ? "accept" : "decline", p_code: code });
+      if (!r) return say(FAILED, 500);
+      if (r.code !== "ok") return answerSay(r, await nameOf(a.from_id));
+      const s = r.session_id ? await one(r.session_id) : null;
+      await notify("ask_answer", r, accept ? s : null, { ask: a, target: a.from_id, code, with: shortName(me.display_name) });
+      const { data: after } = await db.from("lift_asks").select("*").eq("id", a.id).maybeSingle();
+      const [view] = s ? await decorate([s]) : [null];
+      return json({ ask: await askViewOf(after), session: view });
+    }
+
+    // the asker takes it back (a banned member may)
+    case "ask_withdraw": {
+      const no = needMe() ?? await slow("answer", 60, 60); if (no) return no;
+      if (!UUID.test(String(body.id))) return say("That ask is closed.", 409);
+      const { data: a } = await db.from("lift_asks").select("*").eq("id", body.id).maybeSingle();
+      if (!a) return say("That ask is closed.", 409);
+      const r = await lift(db, "lift_ask_answer", { p_ask: a.id, p_actor: me.id, p_do: "withdraw" });
+      if (!r) return say(FAILED, 500);
+      if (r.code !== "ok") return answerSay(r, await nameOf(a.to_id));
+      await notify("ask_answer", r, null, { ask: a, target: a.to_id });
+      return json({ ok: true });
+    }
+
     // check-in and running late (SPEC 2.4 C1, C3; slice LK4): lift_checkin / lift_late decide; everyone else committed is told
     case "checkin": {
       const no = needGood() ?? await slow("checkin", 20, 60); if (no) return no;
@@ -772,61 +994,63 @@ async function handle(req: Request): Promise<Response> {
       return m ? json({ member: m }) : say("That member isn't here.", 404);
     }
 
+    // keep as partner (GC 5, 6; slice G7). No cold requests: an offer needs a session we both committed to that has started,
+    // and carries no note. "connect" is keep's alias for one release and ignores any note. In-app only, never emailed, so a
+    // decline / withdraw / offer-again loop can't mail anyone (scan #84). Then by the pair's row (keepNext).
+    case "keep":
     case "connect": {
-      const no = needGood() ?? needName() ?? await slow("connect", 20, 24 * 60); if (no) return no;
-      if (!UUID.test(String(body.id)) || body.id === me.id) return say("Pick someone to connect with.");
-      const note = cleanLine(body.note, 80);
-      const hit = contactIn(note);
-      if (hit) return say(`Take out "${hit}". Share contact details once you're connected.`);
-      const { data: them } = await db.from("lifters").select("id, email, display_name, email_ok").eq("id", body.id).maybeSingle();
-      if (!them) return say("That member isn't here.", 404);
-      const link = await linkWith(body.id);
-      if (link?.status === "accepted") return json({ member: await memberView(body.id) });
-      const pair = (q: any) => q.eq("requester_id", link.requester_id).eq("addressee_id", link.addressee_id);
-      if (link && link.requester_id === me.id && link.status !== "pending") {
-        // asking again after they said no, or after you cancelled or ended it: the row is reused quietly, never a new email.
-        // A decline stays a decline: it only looks pending to you again (scan #52, GC-S23)
-        if (link.status === "declined") await pair(db.from("lift_connections").update({ ended_at: null }));
-        else await pair(db.from("lift_connections").update({ status: "pending", note, ended_at: null, responded_at: null, created_at: nowIso() }));
-        return json({ member: await memberView(body.id) });
-      }
-      if (link && link.requester_id === body.id) {
-        if (link.status === "pending") {
-          // they asked first: asking back is a yes
-          await db.from("lift_connections").update({ status: "accepted", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id);
-          if (them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} accepted your request`, page("You're connected",
-            para(`You and ${shortName(me.display_name)} are connected on Spot Me. You can now see each other's stats and contact line.`),
-            site() ? { href: `${site()}/#people`, label: "See connections" } : undefined));
-          return json({ member: await memberView(body.id) });
+      const no = needGood() ?? needName() ?? await slow("keep", 20, 24 * 60); if (no) return no;
+      if (body.id === me.id) return say("That's you.");
+      if (!UUID.test(String(body.id))) return say(CHAT_GONE, 404);
+      const { data: them } = await db.from("lifters").select("id, banned_at").eq("id", body.id).maybeSingle();
+      if (!them || them.banned_at || (await blockedIds()).has(body.id)) return say(CHAT_GONE, 404);
+      let k = await keepFacts(db, me.id, body.id);
+      if (k.next === "not_trained") return say(KEEP_NOT_TRAINED, 403);
+      if (k.next === "answered") return say(KEEP_ANSWERED, 409);
+      let now: string | null = null;
+      const accept = async (row: any) => {
+        const { error } = await db.from("lift_connections").update({ status: "accepted", responded_at: nowIso(), ended_at: null })
+          .eq("requester_id", row.requester_id).eq("addressee_id", row.addressee_id).eq("status", "pending");
+        return !error;
+      };
+      if (k.next === "insert") {
+        const { error } = await db.from("lift_connections").insert({ requester_id: me.id, addressee_id: body.id, status: "pending", note: "", session_id: k.shared.id });
+        if (!error) now = "pending";
+        else {
+          // both kept in the same instant: the pair index kept theirs, so this keep is a yes to it (GC-S22)
+          k = await keepFacts(db, me.id, body.id);
+          if (k.next === "accept" && await accept(k.row)) now = "accepted";
         }
-        // their old request (you declined it, or it was withdrawn or ended): the same row becomes your request, in your name
-        await pair(db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note, ended_at: null, responded_at: null, created_at: nowIso() }));
-      } else if (link) {
-        return json({ member: await memberView(body.id) });   // already asked: no second email
-      } else {
-        const { error } = await db.from("lift_connections").insert({ requester_id: me.id, addressee_id: body.id, status: "pending", note });
-        if (error) return json({ member: await memberView(body.id) });   // two taps at once: the pair index kept one
+      } else if (k.next === "reuse") {
+        // a closed row (declined, withdrawn, ended, or an old request) and we trained since: the same row becomes my offer
+        await db.from("lift_connections").update({ requester_id: me.id, addressee_id: body.id, status: "pending", note: "", session_id: k.shared.id,
+          created_at: nowIso(), responded_at: null, ended_at: null }).eq("requester_id", k.row.requester_id).eq("addressee_id", k.row.addressee_id);
+        now = "pending";
+      } else if (k.next === "accept") {
+        if (await accept(k.row)) now = "accepted";
       }
-      if (them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} wants to connect on Spot Me`, page("New connection request",
-        para(`${shortName(me.display_name)}${me.level ? ` (${levelById(me.level)?.name})` : ""} would like to connect.`) + (note ? para(`“${note}”`) : "") +
-        para("Connected members see each other's stats and contact line. Say yes or no on the board."),
-        site() ? { href: `${site()}/#people`, label: "Answer the request" } : undefined));
-      return json({ member: await memberView(body.id) });
+      if (now) {
+        const { names } = await peopleFacts(db, [me.id, body.id]);
+        await tell(db, noticesFor("keep", { code: "ok", now }, { me: me.id, other: body.id, names, shared: k.shared, at: nowDate() }));
+      }
+      const after = await linkWith(body.id);
+      return json({ member: await memberView(body.id), now: after?.status === "accepted" ? "accepted" : "pending" });
     }
 
+    // a keep offer, or an old request made before Keep (GC 5 "What happens to what exists today"): yes makes partners and
+    // tells both; no tells nobody, and the offerer's "Offered · waiting" just goes
     case "respond": {
       const no = needMe() ?? await slow("connect", 40, 24 * 60); if (no) return no;
       if (!UUID.test(String(body.id))) return say("That request is gone.", 404);
+      if ((await blockedIds()).has(body.id)) return say(CHAT_GONE, 404);
       const { data: link } = await db.from("lift_connections").select("*").eq("requester_id", body.id).eq("addressee_id", me.id).maybeSingle();
       if (!link || link.status !== "pending") return say("That request is gone.", 404);
       const accept = body.accept === true;
       if (accept && me.banned_at) return needGood()!;   // a banned member may decline, never accept (GC 6, S17)
-      await db.from("lift_connections").update({ status: accept ? "accepted" : "declined", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id);
+      await db.from("lift_connections").update({ status: accept ? "accepted" : "declined", responded_at: nowIso() }).eq("requester_id", body.id).eq("addressee_id", me.id).eq("status", "pending");
       if (accept) {
-        const { data: them } = await db.from("lifters").select("email, email_ok").eq("id", body.id).maybeSingle();
-        if (them && them.email_ok !== false) await sendEmail(them.email, `${shortName(me.display_name)} accepted your request`, page("You're connected",
-          para(`You and ${shortName(me.display_name)} are connected on Spot Me. You can now see each other's stats and contact line.`),
-          site() ? { href: `${site()}/#people`, label: "See connections" } : undefined));
+        const { names } = await peopleFacts(db, [me.id, body.id]);
+        await tell(db, noticesFor("keep", { code: "ok", now: "accepted" }, { me: me.id, other: body.id, names, at: nowDate() }));
       }
       return json({ member: await memberView(body.id) });
     }
@@ -903,7 +1127,10 @@ async function handle(req: Request): Promise<Response> {
         if (mod) await sendEmail(mod, "No-show reported", page("A partner didn't show", para(`Member ${body.subject_id} was marked as a no-show by ${me.id}.`) + para(facts(s)) + (c.value.note ? para(`Note: ${c.value.note}`) : "")));
       }
       await refreshRely(db, body.subject_id);
-      return json({ ok: true });
+      // the Done step's one coral (C22): Keep {name} as a partner when an offer would go out now
+      const k = c.value.outcome === "no_show" || me.banned_at ? null : await keepFacts(db, me.id, body.subject_id);
+      // (their offer waiting counts: Keep then says yes to it)
+      return json({ ok: true, can_keep: !!k && (canKeep(k.next) || k.next === "accept") && !(await blockedIds()).has(body.subject_id) });
     }
 
     case "review_hide": {

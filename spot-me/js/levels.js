@@ -289,6 +289,106 @@ export function openCounts(sessions) {
   return c;
 }
 
+/* ── Best matches and my training settings (SPEC 4.5, 4.6; GYMS_CONNECT_SPEC Δ L10, L16) ── */
+
+/** The usual-time chips (first run step 2, You). Ids are what lifters.usual_times stores. */
+export const USUAL_TIMES = [
+  { id: "mornings", name: "Mornings", hint: "before 11" },
+  { id: "midday", name: "Midday", hint: "11 to 4" },
+  { id: "evenings", name: "Evenings", hint: "after 4" },
+  { id: "weekends", name: "Weekends", hint: "Sat and Sun" },
+];
+/** Who can ask me to train (You). "connections" is stored; the label says Partners (C26). */
+export const ASKS_FROM = [{ id: "everyone", name: "Everyone" }, { id: "connections", name: "Partners" }, { id: "nobody", name: "Nobody" }];
+
+/** Which usual-time chip a session falls under. The date is the gym's wall-clock date, so no time zone is needed. */
+export function timeBucket(date, startMin) {
+  const day = new Date(`${String(date).slice(0, 10)}T12:00:00Z`).getUTCDay();
+  if (day === 0 || day === 6) return "weekends";
+  return startMin < 660 ? "mornings" : startMin < 960 ? "midday" : "evenings";
+}
+/* "Same gym" is an equal key (GC Δ L10): two branches of one chain never match, and a listed gym never equals typed text */
+const sameGymKey = (me, s) => !!me.home_gym_key && me.home_gym_key === (s && s.gym_key);
+const usualOf = (me, s) => Array.isArray(me.usual_times) && me.usual_times.includes(timeBucket(s.date, s.start_min));
+
+/** 0 to 100. Uses only MY settings and what the board already shows about the session. ctx = { connected: boolean }. */
+export function matchScore(me, s, ctx = {}) {
+  if (!me || !s) return 0;
+  let n = 0;
+  if (sameGymKey(me, s)) n += 40;
+  if (usualOf(me, s)) n += 25;
+  const d = me.level && levelIndex(s.level) >= 0 ? Math.abs(levelIndex(me.level) - levelIndex(s.level)) : 9;
+  n += d === 0 ? 20 : d === 1 ? 10 : 0;
+  if (ctx.connected) n += 10;
+  if (s.host && s.host.shows_up) n += 5;
+  return n;
+}
+
+/** The one line under a row: up to three parts, strongest first. "" when nothing matches. It never mentions the host's
+ *  habits: everything in it comes from my own settings. */
+export function matchReason(me, s, ctx = {}) {
+  if (!me || !s) return "";
+  const parts = [];
+  if (sameGymKey(me, s)) parts.push("your gym");
+  if (usualOf(me, s)) parts.push("your usual time");
+  const d = me.level && levelIndex(s.level) >= 0 ? levelIndex(s.level) - levelIndex(me.level) : 9;
+  if (d === 0) parts.push("your level"); else if (d === 1) parts.push("one level up"); else if (d === -1) parts.push("one level down");
+  if (ctx.connected) parts.push("you're partners");
+  const line = parts.slice(0, 3).join(" · ");
+  return line ? line[0].toUpperCase() + line.slice(1) : "";
+}
+
+/** A row I can still act on: not mine, a seat left, not closed to me, and no live request or lock of mine on it. */
+export const joinable = (s) => !s.mine && s.spots_left > 0 && s.can_again !== false && (s.my == null || s.my === "out");
+/* a row I asked for or am locked into stays where its score puts it, so Spot me never sends it to the bottom of the list
+   (and out of the page) under the finger: only full rows and rows closed to me sink (LK6) */
+const upFront = (s) => joinable(s) || (!s.mine && (s.my === "requested" || s.my === "locked"));
+/** Best matches: things I can still act on first, then score, then soonest, then id (stable). */
+export const byMatch = (a, b) => (Number(upFront(b)) - Number(upFront(a))) || (((b.match && b.match.score) || 0) - ((a.match && a.match.score) || 0))
+  || (Date.parse(a.starts_at) - Date.parse(b.starts_at)) || String(a.id).localeCompare(String(b.id));
+/** Soonest first, then id. */
+export const bySoonest = (a, b) => (Date.parse(a.starts_at) - Date.parse(b.starts_at)) || String(a.id).localeCompare(String(b.id));
+
+/**
+ * My training settings (profile_save). Only the keys present are checked and returned, so a save changes only what it
+ * sends. home_gym (typed text; a listed gym goes through placeFrom), usual_times, tz (an unknown zone is dropped, never an
+ * error), alerts_on, quiet_start / quiet_end, asks_from, onboarded (true only: the first run is never undone).
+ */
+export function checkPrefs(input) {
+  const p = input && typeof input === "object" ? input : {}, has = (k) => p[k] !== undefined, value = {};
+  if (has("home_gym")) {
+    const gym = clean(p.home_gym, LIMITS.gym);
+    if (gym && gym.length < 2) return { ok: false, reason: "That gym name is too short." };
+    if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.` };
+    const hit = contactIn(gym);
+    if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.` };
+    value.home_gym = gym;
+  }
+  if (has("usual_times")) {
+    const t = p.usual_times;
+    if (!Array.isArray(t) || t.length > 8 || t.some((x) => !USUAL_TIMES.some((u) => u.id === x))) return { ok: false, reason: "Pick times from the list." };
+    value.usual_times = USUAL_TIMES.map((u) => u.id).filter((id) => t.includes(id));
+  }
+  if (has("tz") && validTz(p.tz)) value.tz = p.tz;
+  if (has("alerts_on")) {
+    if (typeof p.alerts_on !== "boolean") return { ok: false, reason: "Turn alerts on or off." };
+    value.alerts_on = p.alerts_on;
+  }
+  for (const k of ["quiet_start", "quiet_end"]) if (has(k)) {
+    if (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 1439) return { ok: false, reason: "Pick a time for quiet hours." };
+    value[k] = p[k];
+  }
+  if (has("asks_from")) {
+    if (!ASKS_FROM.some((a) => a.id === p.asks_from)) return { ok: false, reason: "Pick who can ask you to train." };
+    value.asks_from = p.asks_from;
+  }
+  if (has("onboarded")) {
+    if (p.onboarded !== true) return { ok: false, reason: "That setting didn't come through. Try again." };
+    value.onboarded = true;
+  }
+  return { ok: true, value };
+}
+
 /* ── partner reviews: only people who were in the same session, after it starts ── */
 export const REVIEW_OUTCOMES = [
   { id: "great", name: "Great", line: "Would train together again" },
@@ -338,6 +438,41 @@ export const LOCK = { sessionMin: 90, requestCloseMin: 60, instantLeadMin: 120, 
 /** ASK: at least 2 h ahead, at most 14 days; it lapses 48 h after asking or 1 h before the start; 5 of mine wait at once;
  *  7 days' cooling-off after a no (not after "Another time"); 2 asks from non-partners at most wait for one person. */
 export const ASK = { leadMin: 120, daysAhead: 14, ttlHours: 48, closeMin: 60, maxPending: 5, coolDays: 7, strangerMax: 2 };
+/** What an ask can be for: every focus but a Test Day (a Test Day is a group thing, posted on the board). */
+export const ASK_FOCUS = FOCUS.filter((f) => f !== TEST_DAY);
+/** When an ask lapses (ms): an hour before the start, or 48 hours after it was sent, whichever is first (SPEC 2.0). */
+export const askExpires = (startsAt, createdAt) => Math.min(msOfAsk(startsAt) - ASK.closeMin * 60000, msOfAsk(createdAt) + ASK.ttlHours * 3600000);
+/** A pending ask whose moment has come (the server writes it expired on the next touch or sweep). */
+export const askExpired = (ask, now = new Date()) => !!ask && ask.status === "pending" && msOfAsk(now) >= msOfAsk(ask.expires_at);
+const msOfAsk = (x) => (x instanceof Date ? x.getTime() : typeof x === "number" ? x : Date.parse(x));
+/**
+ * An ask to train (SPEC 4.6): { gym, date, start_min, tz, focus } → { ok: true, value: { gym, gym_id, gym_key, date,
+ * start_min, tz, starts_at, focus } } or { ok: false, reason, field }. place: what placeFrom decided for the gym (the server
+ * always sends one; then the contact rule is placeFrom's). The lead time and the 14 days are friendly early answers: the
+ * database decides again on its own clock.
+ */
+export function checkAsk(input, now = new Date(), place = null) {
+  const s = input || {};
+  const gym = place ? String(place.gym) : clean(s.gym, LIMITS.gym);
+  if (gym.length < 2) return { ok: false, reason: "Pick a gym.", field: "gym" };
+  if (gym.length > LIMITS.gym) return { ok: false, reason: `Keep the gym under ${LIMITS.gym} characters.`, field: "gym" };
+  if (!place) {
+    const hit = contactIn(gym);
+    if (hit) return { ok: false, reason: `Take out "${hit}". Contact details stay off the board: meet at the gym.`, field: "gym" };
+  }
+  const focus = String(s.focus ?? "");
+  if (!ASK_FOCUS.includes(focus)) return { ok: false, reason: "Pick what you're training.", field: "focus" };
+  const date = String(s.date ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return { ok: false, reason: "Pick a day.", field: "date" };
+  const start = Number(s.start_min);
+  if (!Number.isInteger(start) || start < 0 || start > 1439 || start % 5) return { ok: false, reason: "Pick a time.", field: "time" };
+  const tz = validTz(s.tz) ? String(s.tz) : "UTC";
+  const at = instantIn(date, start, tz).getTime(), n = msOfAsk(now);
+  if (at < n + ASK.leadMin * 60000) return { ok: false, reason: "Pick a time at least 2 hours from now.", field: "time" };
+  if (at > n + ASK.daysAhead * 864e5) return { ok: false, reason: "Pick a time in the next 14 days.", field: "date" };
+  const value = { gym, gym_id: place ? place.gym_id || null : null, gym_key: place ? place.gym_key || "" : "", date, start_min: start, tz, starts_at: new Date(at).toISOString(), focus };
+  return { ok: true, value };
+}
 /** Why a locked partner can't make it (optional chips; never free text between strangers). */
 export const CANCEL_REASONS = [
   { id: "sick", name: "Not feeling well" }, { id: "work", name: "Work came up" }, { id: "travel", name: "Can't get there" },
@@ -523,7 +658,8 @@ export const LATE_BADGE = { cancel: "late cancellations count against your Shows
 /**
  * The now-bar (SPEC 5.1) from an inbox read: an open check-in I haven't done, else the first thing waiting for my answer,
  * else null. Sent with every pulse (the server's inbox and the demo's, identical), so Feed, Partners and You can show it
- * without reading the whole inbox. { type: "checkin", id, focus, with, starts_at } | { type: "answer", id, focus, with }.
+ * without reading the whole inbox. { type: "checkin", id, focus, with, starts_at } | { type: "answer", id, focus, with, ask? }
+ * (ask: an ask to train, id = the ask's id).
  */
 export function nowItem(box, now = new Date()) {
   const b = box || {};
@@ -532,7 +668,8 @@ export function nowItem(box, now = new Date()) {
     const ppl = open.people || [];
     return { type: "checkin", id: open.session.id, focus: open.session.focus, with: ppl.length ? `${(ppl[0] || {}).name || "Member"}${ppl.length > 1 ? ` +${ppl.length - 1}` : ""}` : "", starts_at: open.session.starts_at };
   }
-  const a = (b.answer || []).find((x) => x.type === "request");
+  const a = (b.answer || []).find((x) => x.type === "request" || x.type === "ask");
+  if (a && a.type === "ask") return { type: "answer", id: a.ask.id, focus: a.ask.focus, with: (a.ask.with || {}).name || "Member", ask: true };
   if (a) return { type: "answer", id: a.session.id, focus: a.session.focus, with: (a.from || {}).name || "Member" };
   return null;
 }
@@ -593,7 +730,7 @@ export const NOTICE_KINDS = { request_new: "quiet", joined: "quiet", locked: "qu
   partner_out: "now", session_off: "now", late: "now", here: "never", ask_new: "quiet", ask_yes: "quiet", ask_no: "never",
   ask_closed: "never", starts_soon: "now", gym_new: "quiet", cleared: "never", msg: "never", keep_new: "never", keep_yes: "never" };
 /** Kinds that are never listed in Recently: their own card is the notice. */
-export const NOTICE_UNLISTED = ["request_new", "ask_new", "starts_soon"];
+export const NOTICE_UNLISTED = ["request_new", "ask_new", "starts_soon", "keep_new"];
 
 const secs = (x) => Math.floor(msOf(x) / 1000);
 /** A snapshot of a session for a notice: only what that member could already see. */
@@ -601,7 +738,7 @@ const sessionFacts = (s) => (s ? { focus: s.focus ?? "", gym: s.gym ?? "", date:
 
 /**
  * The rows a function's answer turns into (table 3.4), so the server and the demo can't disagree about who is told what.
- * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed). result: the function's JSON answer (only
+ * event: join | lock | decline | cancel | remove | call_off | edit | sweep | release | checkin | late (ctx.others: everyone else committed) | keep (ctx.other; result.now pending | accepted; ctx.shared) | send (ctx.target, first_id, text) | block (ctx.other, asks: the ask rows it closed) | ask (ctx.ask: the new row) | ask_answer (ctx.ask: the row before; ctx.session: the private session on a yes; ctx.code, ctx.back for Another time). result: the function's JSON answer (only
  * an `ok` that isn't `again` tells anyone; release's answer is its list). call_off takes ctx.why: "host" (the default),
  * "account" or "taken_down" (a moderator). ctx = { me (who acted), session (the row), target (lock / decline / remove),
  * requested_at (the target's row, for lock and decline), names: { id: short name }, levels: { id: level }, sessions:
@@ -689,6 +826,31 @@ export function noticesFor(event, result, ctx = {}) {
       else if (c.host_id === other) add(other, "partner_out", `${x.id}:${ctx.me}:${at}`, x, null, { name, reason: null, private: priv, emptied: priv });
     });
     (ctx.asks || []).forEach((a) => add(other, "ask_closed", `${a.id}`, null, null, { name, why: a.from_id === ctx.me ? "withdrawn" : "closed" }));
+  } else if (event === "ask" && ctx.ask) {
+    // an ask to train (LK7): the person asked hears it once (its card is the notice; the email is "quiet")
+    const a = ctx.ask;
+    out.push({ to: a.to_id, kind: "ask_new", ref: `${result.id ?? a.id}`, session_id: null, actor_id: ctx.me || null,
+      facts: { name: nameOf(ctx.me), ...sessionFacts(a), level: (ctx.levels || {})[ctx.me] ?? null } });
+  } else if (event === "ask_answer" && ctx.ask) {
+    // yes: the asker hears it, with the new private session (ctx.session); no: "can't do that one" (in-app only), or for
+    // Another time "can't do that time" (and, when the ask back went out, "and asked you back"); withdrawn: the person asked
+    const a = ctx.ask;
+    if (result.status === "accepted") {
+      add(a.from_id, "ask_yes", `${a.id}`, s || null, a.to_id);
+      if (!s) out[out.length - 1].facts = { ...out[out.length - 1].facts, ...sessionFacts(a) };
+      cleared(result.cleared);
+    } else if (result.status === "declined") {
+      out.push({ to: a.from_id, kind: "ask_no", ref: `${a.id}`, session_id: null, actor_id: a.to_id,
+        facts: { name: nameOf(a.to_id), ...sessionFacts(a), ...(ctx.code === "another_time" ? { why: "another_time", back: !!ctx.back } : {}) } });
+    } else if (result.status === "withdrawn") {
+      add(a.to_id, "ask_closed", `${a.id}`, null, a.from_id, { why: "withdrawn" });
+    }
+  } else if (event === "keep") {
+    // keep as partner (G7): an offer is a card for the other (keep_new, ctx.shared: the session we trained); a yes tells
+    // both "You and {name} are partners now." (keep_yes). In-app only, never emailed (scan #84: no email to replay)
+    const other = ctx.other, pair = [ctx.me, other].sort().join(":");
+    if (result.now === "pending") add(other, "keep_new", `${pair}:${at}`, null, ctx.me, sessionFacts(ctx.shared));
+    else if (result.now === "accepted") { add(other, "keep_yes", `${pair}:${at}`, null, ctx.me); add(ctx.me, "keep_yes", `${pair}:${at}`, null, other); }
   } else if (event === "edit" && s) {
     closedAll(s, result.closed, result.why || "moved");
   } else if (event === "sweep") {
@@ -725,14 +887,13 @@ export function noticeLine(n, near = 0, now = new Date()) {
     case "late": return `${name} is running ${f.minutes} min late.`;
     case "here": return `${name} is here.`;
     case "ask_yes": return `${name} said yes. You're locked in · ${when}.`;
-    case "ask_no": return `${name} can't do that one.`;
+    case "ask_no": return f.why === "another_time" ? (f.back ? `${name} can't do that time and asked you back.` : `${name} can't do that time.`) : `${name} can't do that one.`;
     case "ask_closed": return f.why === "withdrawn" ? `${name} took back the ask.` : f.why === "busy" ? "Closed: you're locked in at that time." : `Your ask to ${name} closed.`;
     case "gym_new": return `New at ${f.gym}: ${name} · ${f.focus} · ${when}.`;
     case "cleared": return `Your ${when} post came down because you're locked in${f.with ? ` with ${f.with}` : ""} then.`;
     case "msg": return f.text ? `${name}: ${f.text}` : `${name} sent you a message.`;
-    case "keep_new": return `${name} wants to keep you as a partner.`;
-    case "keep_yes": return `${name} kept you as a partner.`;
-    default: return "";   // request_new, ask_new, starts_soon: their card is the notice
+    case "keep_yes": return `You and ${name} are partners now.`;
+    default: return "";   // request_new, ask_new, starts_soon, keep_new: their card is the notice
   }
 }
 
@@ -775,7 +936,7 @@ export function primaryOf(inbox, reviews, now = new Date()) {
   });
   if (open) return { type: "checkin", id: open.session.id };
   const first = (box.answer || [])[0];
-  if (first) return { type: "answer", id: first.type === "ask" ? first.ask.id : first.session.id };
+  if (first) return { type: "answer", id: first.type === "ask" ? first.ask.id : first.type === "request" ? first.session.id : (first.from || {}).id };
   const r = (reviews || [])[0];
   if (r) return { type: "review", id: r.session ? r.session.id : null };
   return { type: "post", id: null };
@@ -857,3 +1018,47 @@ export function chatState({ partner = false, session = null, blocked = false, ms
   }
   return { mode: "session", can_type: theirs > 0, wait: run >= CHAT.runMax, full: mine >= CHAT.perChat, closes_at: new Date(closes).toISOString() };
 }
+
+/* ── keep as partner (GYMS_CONNECT_SPEC 5 and 6, slice G7) ──
+   After training together, either can offer to keep the other as a partner; the other answers Keep or Not now. One offer
+   per shared session: an answered one (or a partnership that ended) opens again only after they train together again. */
+export const KEEP_NOT_TRAINED = "You can keep someone as a partner after you've trained together.";
+export const KEEP_ANSWERED = "That's been answered. Train together again to offer again.";
+/**
+ * The newest session two people both committed to (the host or a locked partner) that has started, is not called off or
+ * hidden, with no no_show review between them for it; null when there is none (pure; the server and the demo feed it rows).
+ * sessions: { id, host_id, status, hidden_at | hidden, starts_at }; partners: { session_id, lifter_id, status };
+ * reviews: { session_id, reviewer_id | from, subject_id | about, outcome }.
+ */
+export function sharedSession(sessions, partners, reviews, a, b, now = new Date()) {
+  if (!a || !b || a === b) return null;
+  const n = msOf(now);
+  const locked = (sid, id) => (partners || []).some((p) => p.session_id === sid && p.lifter_id === id && p.status === "locked");
+  const inIt = (s, id) => (s.host_id != null && s.host_id === id) || locked(s.id, id);
+  const noShow = (sid) => (reviews || []).some((r) => r.session_id === sid && r.outcome === "no_show"
+    && [r.reviewer_id ?? r.from, r.subject_id ?? r.about].sort().join() === [a, b].sort().join());
+  let best = null;
+  for (const s of sessions || []) {
+    if (!s || s.status === "cancelled" || s.hidden_at != null || s.hidden) continue;
+    const T = msOf(s.starts_at);
+    if (!(T <= n) || !inIt(s, a) || !inIt(s, b) || noShow(s.id)) continue;
+    if (!best || T > msOf(best.starts_at)) best = s;
+  }
+  return best;
+}
+/**
+ * What `keep` does with the pair's connection row ({ requester_id | from, addressee_id | to, status, session_id }) for me,
+ * given sharedSession()'s answer: "again" (already partners, or my offer waits) · "not_trained" · "insert" (no row) ·
+ * "accept" (their offer, or their old request, waits) · "reuse" (a closed row, and we trained again since) · "answered".
+ */
+export function keepNext(row, me, shared) {
+  const from = row ? row.requester_id ?? row.from : null;
+  if (row && row.status === "accepted") return "again";
+  if (row && row.status === "pending" && from === me) return "again";
+  if (!shared) return "not_trained";
+  if (!row) return "insert";
+  if (row.status === "pending") return "accept";
+  return row.session_id && row.session_id === shared.id ? "answered" : "reuse";
+}
+/** may I offer to keep them (the profile's and the review's coral): an offer would go out now */
+export const canKeep = (next) => next === "insert" || next === "reuse";

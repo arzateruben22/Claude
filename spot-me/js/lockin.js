@@ -11,7 +11,7 @@
              newId() → a fresh id (a post) }
    Times in rows are ISO strings; `now` is a Date, a number (ms) or an ISO string. Plain ES module, no DOM, no network.
    The locks of the SQL (lift_guard, row locks) have no equivalent here: these run one at a time. Everything else is the
-   same checks in the same order. liftAsk / liftAskAnswer arrive with LK7; their SQL is already checked by test-sql. */
+   same checks in the same order. */
 
 import { CANCEL_REASONS } from "./levels.js";
 
@@ -350,6 +350,86 @@ export function liftEdit(store, session, host, row, rules, now) {
     updated_at: iso(n),
   });
   return { code: "ok", moved, why, closed };
+}
+
+/* ── ask to train (SPEC 2.3, slice LK7): the twins of lift_ask and lift_ask_answer. store.connections holds the
+   lift_connections rows (an accepted one makes two people partners: their asks pass "connections" and the strangers' cap) ── */
+const partnersOf = (store, a, b) => (store.connections || []).some((c) => c.status === "accepted"
+  && ((c.requester_id === a && c.addressee_id === b) || (c.requester_id === b && c.addressee_id === a)));
+const pairOf = (x, a, b) => (x.from_id === a && x.to_id === b) || (x.from_id === b && x.to_id === a);
+
+/** lift_ask: { code: "ok", id, expires_at } or { code: "self" | "closed" | "too_new" | "too_soon" | "too_far" | "pending" (id, theirs)
+ *  | "cooling" | "too_many" | "busy" (with) }. row: the checked ask, with gym, gym_id, gym_key from placeFrom. */
+export function liftAsk(store, from, to, row, rules, now) {
+  const n = ms(now), at = ms(row.starts_at);
+  if (from === to) return { code: "self" };
+  if (liftBlocked(store, from, to)) return { code: "closed" };
+  const t = store.lifter(to);
+  if (!t || t.banned_at != null || t.asks_from === "nobody") return { code: "closed" };
+  const partners = partnersOf(store, from, to);
+  if (t.asks_from === "connections" && !partners) return { code: "closed" };
+  const me = store.lifter(from);
+  if (!me || me.onboarded_at == null || (me.created_at != null && ms(me.created_at) > n - rule(rules, "new_h", 24) * 3600000)) return { code: "too_new" };
+  if (at < n + rule(rules, "ask_lead", 120) * MIN) return { code: "too_soon" };
+  if (at > n + rule(rules, "ask_days", 14) * 864e5) return { code: "too_far" };
+  const asks = (store.asks ||= []);
+  for (const a of asks) if (a.status === "pending" && n >= ms(a.expires_at) && pairOf(a, from, to)) Object.assign(a, { status: "expired", responded_at: iso(n) });
+  const open = asks.find((a) => a.status === "pending" && pairOf(a, from, to));
+  if (open) return { code: "pending", id: open.id, theirs: open.from_id === to };
+  const cool = n - rule(rules, "ask_cool_d", 7) * 864e5;
+  if (asks.some((a) => a.from_id === from && a.to_id === to && a.status === "declined" && a.decline_code !== "another_time" && ms(a.responded_at) > cool)) return { code: "cooling" };
+  if (!partners && asks.filter((a) => a.to_id === to && a.status === "pending" && n < ms(a.expires_at) && !partnersOf(store, a.from_id, to)).length
+      >= rule(rules, "ask_strangers", 2)) return { code: "closed" };
+  if (asks.filter((a) => a.from_id === from && a.status === "pending" && n < ms(a.expires_at)).length >= rule(rules, "ask_max", 5)) return { code: "too_many" };
+  const clash = liftBusy(store, from, at, null, rules, n);
+  if (clash != null) return { code: "busy", with: clash };
+  const ends = Math.min(at - rule(rules, "ask_close", 60) * MIN, n + rule(rules, "ask_ttl_h", 48) * 3600000);
+  const id = store.newId();
+  asks.push({ id, from_id: from, to_id: to, gym: row.gym, gym_id: row.gym_id || null, gym_key: row.gym_key ?? "", date: row.date ?? null,
+    start_min: row.start_min == null ? null : Math.trunc(Number(row.start_min)), tz: row.tz ?? "UTC", starts_at: iso(at), focus: row.focus,
+    status: "pending", decline_code: null, session_id: null, created_at: iso(n), expires_at: iso(ends), responded_at: null });
+  return { code: "ok", id, expires_at: iso(ends) };
+}
+
+/** lift_ask_answer: do "accept" | "decline" (the person asked) | "withdraw" (the asker); code "another_time" with a decline
+ *  (no cooling-off for either side, GC Δ L21). A yes makes the private session (host: the asker, 1 spot) and the locked row.
+ *  { code: "ok", status, again, session_id, cleared } or { code: "gone" (status, session_id) | "not_yours" | "bad" | "expired"
+ *  | "they_busy" | "busy" (with) }. */
+export function liftAskAnswer(store, ask, actor, act, rules, now, code = null) {
+  const n = ms(now), span = rules;
+  if (act == null || !["accept", "decline", "withdraw"].includes(act)) return { code: "bad" };
+  const a = (store.asks || []).find((x) => x.id === ask);
+  if (!a) return { code: "gone" };
+  if (actor == null || (act === "withdraw" && a.from_id !== actor) || (act !== "withdraw" && a.to_id !== actor)) return { code: "not_yours" };
+  if ((act === "withdraw" && a.status === "withdrawn") || (act === "decline" && a.status === "declined") || (act === "accept" && a.status === "accepted")) {
+    return { code: "ok", status: a.status, again: true, session_id: a.session_id ?? null, cleared: [] };
+  }
+  if (a.status !== "pending") return { code: "gone", status: a.status, session_id: a.session_id ?? null };
+  if (act === "withdraw" || act === "decline") {
+    const status = act === "withdraw" ? "withdrawn" : "declined";
+    Object.assign(a, { status, responded_at: iso(n), decline_code: act === "decline" && code === "another_time" ? "another_time" : null });
+    return { code: "ok", status, again: false, session_id: null, cleared: [] };
+  }
+  if (n >= ms(a.expires_at)) { Object.assign(a, { status: "expired", responded_at: iso(n) }); return { code: "expired" }; }
+  const f = store.lifter(a.from_id) || {};
+  if (f.banned_at != null || liftBusy(store, a.from_id, a.starts_at, null, span, n) != null) {
+    Object.assign(a, { status: "expired", responded_at: iso(n) });
+    return { code: "they_busy" };
+  }
+  const clash = liftBusy(store, a.to_id, a.starts_at, null, span, n);
+  if (clash != null) return { code: "busy", with: clash };
+  const sid = store.newId();
+  store.sessions.push({
+    id: sid, host_id: a.from_id, level: f.level ?? (store.lifter(a.to_id) || {}).level ?? "beginner", gym: a.gym, gym_id: a.gym_id || null, gym_key: a.gym_key ?? "",
+    date: a.date ?? null, start_min: a.start_min ?? null, tz: a.tz ?? "UTC", starts_at: iso(ms(a.starts_at)), focus: a.focus, partners_wanted: 1, note: "",
+    open_to: "everyone", lat: null, lng: null, status: "open", cancelled_at: null, hidden_at: null, created_at: iso(n), updated_at: iso(n),
+    visibility: "private", instant: false, cancel_code: null, origin: "ask", origin_id: a.id,
+  });
+  store.partners.push({ session_id: sid, lifter_id: a.to_id, joined_at: iso(n), status: "locked", requested_at: a.created_at ?? iso(n), locked_at: iso(n),
+    ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false });
+  Object.assign(a, { status: "accepted", responded_at: iso(n), session_id: sid });
+  const cleared = [...liftClearOffers(store, a.from_id, a.starts_at, sid, rules, n), ...liftClearOffers(store, a.to_id, a.starts_at, sid, rules, n)];
+  return { code: "ok", status: "accepted", again: false, session_id: sid, cleared };
 }
 
 /** lift_sweep: requests whose hour has come and asks that ran out (everyone's with lifter null, else that member's). */

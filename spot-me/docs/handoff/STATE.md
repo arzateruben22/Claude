@@ -35,7 +35,8 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
   90 min) · Need a spotter (45-minute ask, one-tap prefilled post, Got my spot). The server keeps it (`pulse`) and shows
   your gym only to people who share it; signed out you see counts only.
 - **Partners:** gym and time pickers, collapsible filters (several levels at once, Near my level, Women only / Men only,
-  search, Clear), compact rows (6 at a time + Show more), Spot me to join, Post a session (one open at a time), report.
+  search, Clear), compact rows (6 at a time + Show more), Spot me to join, Post a session (one open at a time), report;
+  signed in, Best matches (a reason under each row) or Soonest. A three-step first run after sign-in (gym, times, level).
 - **Sessions:** Review your partners (people you trained with in the last 14 days), hosting and joined sessions, edit/delete,
   add to calendar (.ics + private calendar feed), Test Days with witnessed results.
 - **You:** profile, stats and level (bumper-plate colours, standards by sex and bodyweight), progress charts, streaks,
@@ -75,6 +76,45 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice G7, Keep as partner (Dec 15, 2026).** The cold Connect with a note is gone: after a session both people
+  committed to has started (and nobody marked the other a no-show), either can Keep the other as a partner; the other
+  answers Keep / Not now on a NEEDS YOUR ANSWER card. Server: `keep` (`connect` is an alias that ignores any note),
+  `respond`, `member` (`can_keep`, `keep`, `thread`), `sessions` (keep and old-request answers, `partners`, counts),
+  `review` and `thread` return `can_keep`; rules `sharedSession`, `keepNext` (GC-L6/L7). Page: the member sheet's one
+  coral (no Connect, no text field for strangers), PARTNERS rows on Sessions (`#people` lands there, scan #122), the
+  #reqCount badge removed, Keep in a closed session chat, the review Done step's one coral (Keep {name}, else "Review
+  {next} · {n} left"; "Train with {name} again?" is a link; focus stays on the heading), "Connections" labels read
+  "Partners". Demo: Maya keeps back after 2.5 s, Dev never does, Sam has a seeded offer; a post at a real gym offers
+  "Try it at Sample Barbell Club" under it (GC-E25). Keep is never emailed. Tests: GC-L6, L7, L11 (keep); GC-S18…S22,
+  S24, S25, C22; demo G7 and C22; e2e GC-E15, E16, E17, E20, E21, E25, scan#122. Not deployed.
+
+- **Slice LK7, Ask to train (Dec 15, 2026).** A profile's one coral now follows SPEC 5.5: their board session I can
+  join (Spot me on a compact row, "Ask to train another time" under it), else **Ask to train**, else "Asked · Pull · Sat
+  3:00 PM · answer by …" with Withdraw, else "Answer Sam's ask". The ask sheet (`#askSheet`, `js/ask.js`
+  `initAskSheet`) is three steps with no typing: Where (the picker's new `ask` mode: no Use row, typed text that matches
+  no listed gym says "Pick a gym from the list.", their own typed gyms offered under "Where they train"; filled in from
+  their open board session, else their visible live gym, else my listed home gym, never theirs), When (14-day strip,
+  quarter hours at least 2 h ahead, ASK_FOCUS chips), Send (summary, who sees it, the answer-by time, "No message needed.
+  You can chat once you're both locked in.", coral Send ask). Sessions shows ask cards (Lock in · Another time · Can't;
+  Can't has the 5 s Undo and the link "Only partners can ask me", which sets `asks_from` and says "Done.") and waiting
+  asks with Withdraw; the now-bar says "Sam O. asked you to train". Server: `ask`, `ask_respond`, `ask_withdraw`;
+  `member.can_ask` mirrors GC L22 (set up, a day old, at most 2 strangers' asks waiting) and `member.place`; Another time
+  is one `ask` with `instead_of` (declined `another_time`, no cool-off; their ask's gym may be kept). Twins `liftAsk`,
+  `liftAskAnswer` with PGlite parity. Demo: Sam asks shortly after sign-in; samples answer only asks at sample gyms
+  (Rhea: Another time and an ask back; Jonah never). Tests: LS7.1#20, #21, #26; LS7.2#58-#70, #106; LS7.3#5 parity;
+  GC-S33, S35, S36, G29; demo 5 new; e2e LS#14, #15, GC-E18. Not deployed.
+
+- **Slice LK6, First run and Best matches (Dec 15, 2026).** After sign-in a new member gets three skippable steps
+  (`#startSheet`, new `js/ask.js`): where you train (the gym picker; a pick moves on by itself; prefilled with a gym picked
+  on Partners before sign-in, never saved by itself), usual times, level (with a lifts estimate). Skip moves on, closing
+  skips the rest, one save marks it done. Partners then sorts by Best matches with a one-line reason under each row ("Your
+  gym · your usual time · your level", from my own settings only; same gym = same gym id), and a Best matches / Soonest
+  link flips it in place. Signed in, one line beside it says what's missing ("Set your gym and times for better matches",
+  or "Pick your gym"), in place of the Pick your gym card, so the first lifter stays above the fold at 320. The profile
+  sheet gains Matching: home gym (picker, Remove), usual times, who can ask me to train, each saved on change. Server:
+  `profile_save` takes `usual_times`, `asks_from`, `tz`, `onboarded` (`checkPrefs`), `board` adds `match` per row; the demo
+  uses the same rules. Deviations in KNOWN #32 (no sort row signed out; my requested or locked rows keep their place).
+  Also fixed a test-demo check that failed between 22:00 and 23:00 UTC, and the now-bar e2e check that failed when the minute turned. Cache v30. 367 unit tests, 315 e2e checks (68 accessibility). Not deployed.
 - **2026-12-15 release (cache spotme-v29):** LK4 (check-in, running late, review gate, now-bar), G6 (session chat and Block), GF (Locked in gate card), LK5 (shows up, no-shows to moderators) merged and deployed (version c0f99f9a). Fixes on merge: test-demo LK2c no longer wraps past 11 PM; the post-time e2e check keeps the seeded Leo session. npm test green; e2e 300/301 then the remaining check fixed and passing alone. Live files sha1-identical. Building switched to fast mode (one agent per slice, full checks once per slice) at the owner's request.
 
 - **LK5 review (Dec 15, 2026).** Six findings checked, all real, all fixed: no browser policy on `lifters` any more (a

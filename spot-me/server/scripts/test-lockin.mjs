@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeDb, makeNet } from "./test-policy/mock.mjs";
-import { ymdIn, REVIEW_LIMITS, PRESENCE } from "../functions/_shared/levels.js";
+import { ymdIn, REVIEW_LIMITS, PRESENCE, noticeLine } from "../functions/_shared/levels.js";
 
 const env = { SUPABASE_URL: "https://proj.supabase.co", SUPABASE_ANON_KEY: "anon", RESEND_API_KEY: "re_test", SITE_URL: "https://spotme.test", MODERATOR_EMAIL: "mods@example.com", CRON_KEY: "k".repeat(32) };
 const handlers = [];
@@ -379,7 +379,7 @@ const lockStart = async () => {
   db.at(NOW0);
   for (const t of ["tok-a", "tok-b", "tok-c", "tok-d", "tok-e", "tok-w"]) await call("board", {}, t);
   // accounts older than a day (the new-account rule of GC Δ L23 has its own test)
-  for (const l of db.tables.lifters) { l.created_at = "2027-01-01T00:00:00.000Z"; l.banned_at = null; l.sex = l.sex ?? null; }
+  for (const l of db.tables.lifters) { l.created_at = "2027-01-01T00:00:00.000Z"; l.banned_at = null; l.sex = l.sex ?? null; l.onboarded_at = "2027-01-01T00:00:00.000Z"; l.asks_from = "everyone"; }
   net.emails.length = 0;
 };
 /** A board session hosted by `host`, starting `mins` from now (a request session unless instant). */
@@ -795,6 +795,236 @@ await test("LS7.2#45 member: can_ask is false for a visitor, for someone taking 
   assert.equal(m.can_ask, false); assert.equal(m.ask.id, "a5a5a5a5-0000-4000-8000-000000000001"); assert.equal(m.ask.mine, true);
   const sid = mk(B, 600);
   assert.equal((await call("member", { id: B }, "tok-a")).member.session.id, sid, "their open board session");
+});
+
+/* ── ask to train (SPEC 2.3, slice LK7) ── */
+const levelsBefore = new Map(db.tables.lifters.map((l) => [l.id, l.level ?? null]));   // the later tests expect the levels as they were
+const askStart = async () => { await lockStart(); for (const l of db.tables.lifters) l.level = l.level ?? "intermediate"; db.tables.lift_connections = []; db.tables.lift_blocks = []; db.tables.lifter_presence = []; };
+const askBody = (to, mins = 600, o = {}) => { const at = new Date(db.now() + mins * 60000); return { to, gym_id: "g00ip", gym: "", date: at.toISOString().slice(0, 10), start_min: at.getUTCHours() * 60 + at.getUTCMinutes(), tz: "UTC", focus: "Pull", ...o }; };
+const asks = () => db.tables.lift_asks;
+
+await test("LS7.2#58 A asks B: an ask row and no session row; B's sessions has its card; B has ask_new (quiet email)", async () => {
+  await askStart();
+  const r = await call("ask", askBody(B), "tok-a");
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual([r.ask.mine, r.ask.with.id, r.ask.status, r.ask.gym_id, r.ask.focus], [true, B, "pending", "g00ip", "Pull"]);
+  assert.match(r.ask.gym, /^Hardcore Training Gym/, "the directory's label, never the page's text");
+  assert.equal(asks().length, 1); assert.equal(db.tables.lift_sessions.length, 0, "no session until a yes");
+  const box = await call("sessions", {}, "tok-b");
+  assert.deepEqual(box.answer.map((x) => [x.type, x.ask.id, x.ask.mine, x.ask.with.id]), [["ask", r.ask.id, false, A]]);
+  assert.equal(box.todo, 1);
+  assert.deepEqual((await call("sessions", {}, "tok-a")).waiting.map((x) => [x.type, x.ask.id]), [["ask", r.ask.id]]);
+  assert.equal(noticesTo(B, "ask_new").length, 1);
+  assert.equal(noticesTo(B, "ask_new")[0].facts.name, "Ana R.");
+});
+
+await test("LS7.2#59 asking yourself 400; asked by a banned member 403; asking a banned member, one taking no asks, one taking partners' only 403; a partner of hers ok", async () => {
+  await askStart();
+  assert.equal((await call("ask", askBody(A), "tok-a")).status, 400);
+  db.tables.lifters.find((l) => l.id === A).banned_at = new Date(db.now()).toISOString();
+  assert.equal((await call("ask", askBody(B), "tok-a")).status, 403, "a banned asker");
+  db.tables.lifters.find((l) => l.id === A).banned_at = null;
+  db.tables.lifters.find((l) => l.id === B).banned_at = new Date(db.now()).toISOString();
+  const banned = await call("ask", askBody(B), "tok-a");
+  assert.equal(banned.status, 403); assert.equal(banned.message, "Ben P. isn't taking asks right now.");
+  db.tables.lifters.find((l) => l.id === B).banned_at = null;
+  db.tables.lifters.find((l) => l.id === B).asks_from = "nobody";
+  assert.equal((await call("ask", askBody(B), "tok-a")).status, 403);
+  db.tables.lifters.find((l) => l.id === B).asks_from = "connections";
+  assert.equal((await call("ask", askBody(B), "tok-a")).status, 403, "not her partner");
+  db.tables.lift_connections.push({ requester_id: A, addressee_id: B, status: "accepted", note: "", session_id: null, ended_at: null });
+  assert.equal((await call("ask", askBody(B), "tok-a")).status, 200, "her partner");
+  assert.equal(asks().length, 1, "nothing written by the refusals");
+});
+
+await test("LS7.2#60 1 hour ahead, 15 days ahead, a Test Day, a handle typed as the gym: four refusals, nothing written", async () => {
+  await askStart();
+  assert.equal((await call("ask", askBody(B, 60), "tok-a")).message, "Pick a time at least 2 hours from now.");
+  assert.equal((await call("ask", askBody(B, 15 * 24 * 60), "tok-a")).message, "Pick a time in the next 14 days.");
+  assert.equal((await call("ask", askBody(B, 600, { focus: "Test day" }), "tok-a")).message, "Pick what you're training.");
+  assert.equal((await call("ask", askBody(B, 600, { gym_id: null, gym: "Iron Works @benlifts" }), "tok-a")).message, "Pick a gym from the list.");
+  assert.equal(asks().length, 0);
+});
+
+await test("LS7.2#61 a pending ask A→B: A asks again 409 already asked; B asks A 409 already asked you", async () => {
+  await askStart();
+  await call("ask", askBody(B), "tok-a");
+  const again = await call("ask", askBody(B, 700), "tok-a");
+  assert.equal(again.status, 409); assert.equal(again.message, "You've already asked Ben P. Wait for the answer or withdraw it.");
+  const back = await call("ask", askBody(A, 700), "tok-b");
+  assert.equal(back.status, 409); assert.equal(back.message, "Ana R. already asked you. Answer that one.");
+});
+
+await test("LS7.2#62 B said no yesterday: A asks again 409 cooling, B asks A ok; GC-S35 two rounds of Another time (each with the ask back), then Can't, then cooling", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B), "tok-a")).ask;
+  assert.equal((await call("ask_respond", { id: a.id, accept: false }, "tok-b")).status, 200);
+  assert.equal(noticesTo(A, "ask_no").length, 1);
+  db.tick(24 * 60);
+  const cool = await call("ask", askBody(B), "tok-a");
+  assert.equal(cool.status, 409); assert.equal(cool.message, "You asked Ben P. recently. Give it a few days.");
+  const theirs = await call("ask", askBody(A), "tok-b");
+  assert.equal(theirs.status, 200, "B may still ask A");
+  // GC-S35: on a fresh pair (C and D) Another time goes back and forth without anyone cooling off
+  await askStart();
+  const m1 = (await call("ask", askBody(D, 600), "tok-c")).ask;
+  const s1 = await call("ask", askBody(C, 660, { instead_of: m1.id }), "tok-d");
+  assert.equal(s1.status, 200, s1.message);
+  assert.equal(asks().find((x) => x.id === m1.id).decline_code, "another_time");
+  assert.equal(noticeLine(noticesTo(C, "ask_no")[0]), "Dee F. can't do that time and asked you back.");
+  const m2 = await call("ask", askBody(D, 720, { instead_of: s1.ask.id }), "tok-c");
+  assert.equal(m2.status, 200, m2.message);
+  assert.equal((await call("ask_respond", { id: m2.ask.id, accept: false }, "tok-d")).status, 200, "Can't on the third");
+  assert.equal((await call("ask", askBody(D, 780), "tok-c")).status, 409, "now C cools off");
+  assert.equal((await call("ask", askBody(C, 780), "tok-d")).status, 200, "D never did");
+  // Another time on someone else's ask is refused and changes nothing
+  assert.equal((await call("ask", askBody(C, 800, { instead_of: m1.id }), "tok-e")).status, 403);
+});
+
+await test("LS7.2#63 five asks waiting: a sixth is 409 too_many", async () => {
+  await askStart();
+  for (let i = 0; i < 5; i++) {
+    const id = `0f0f0f0f-0000-4000-8000-00000000000${i}`;
+    db.tables.lifters.push({ id, email: `x${i}@example.com`, display_name: `X${i} Y`, level: "intermediate", banned_at: null, asks_from: "everyone", created_at: "2027-01-01T00:00:00.000Z", onboarded_at: "2027-01-01T00:00:00.000Z" });
+    assert.equal((await call("ask", askBody(id, 600 + i * 200), "tok-a")).status, 200);
+  }
+  const six = await call("ask", askBody(B, 3000), "tok-a");
+  assert.equal(six.status, 409); assert.equal(six.message, "You have 5 asks waiting. Withdraw one first.");
+  db.tables.lifters = db.tables.lifters.filter((l) => !l.id.startsWith("0f0f0f0f"));
+});
+
+await test("LS7.2#64 #65 B says yes: one private session (host A, 1 spot), B locked, ask accepted; both see it under locked; not on the board; A has ask_yes; yes twice is the same session", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B), "tok-a")).ask;
+  const yes = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  assert.equal(yes.status, 200, yes.message);
+  assert.equal(yes.ask.status, "accepted"); assert.equal(yes.session.private, true);
+  const s = db.tables.lift_sessions.find((x) => x.id === yes.session.id);
+  assert.deepEqual([s.host_id, s.partners_wanted, s.visibility, s.origin, s.origin_id, s.gym_id], [A, 1, "private", "ask", a.id, "g00ip"]);
+  assert.equal(rowOf(s.id, B).status, "locked");
+  for (const t of ["tok-a", "tok-b"]) assert.deepEqual((await call("sessions", {}, t)).locked.map((l) => l.session.id), [s.id], t);
+  assert.ok(!(await call("board", {}, "tok-c")).sessions.some((x) => x.id === s.id), "never on the board");
+  assert.equal(noticesTo(A, "ask_yes").length, 1); assert.equal(noticesTo(A, "ask_yes")[0].session_id, s.id);
+  const twice = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  assert.equal(twice.status, 200); assert.equal(twice.session.id, s.id);
+  assert.equal(db.tables.lift_sessions.length, 1); assert.equal(noticesTo(A, "ask_yes").length, 1, "told once");
+});
+
+await test("LS7.2#66 B is locked in then: yes is 409 busy and the ask stays; A is: 409 \"That ask is closed.\", the ask expires, and nothing says A is booked", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B, 600), "tok-a")).ask;
+  const sid = mk(C, 620); lockedRow(sid, B);
+  const busy = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  assert.equal(busy.status, 409); assert.match(busy.message, /^You're locked in at /);
+  assert.equal(asks()[0].status, "pending");
+  db.tables.lift_partners = [];
+  const sid2 = mk(D, 610); lockedRow(sid2, A);
+  const closed = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  assert.equal(closed.status, 409); assert.equal(closed.message, "That ask is closed.");
+  assert.equal(asks()[0].status, "expired");
+  assert.ok(!JSON.stringify(noticesTo(B)).includes("booked") && !JSON.stringify(noticesTo(B)).includes("locked in"), "B's side never hears why");
+});
+
+await test("LS7.2#67 B has her own unlocked post at that time: yes takes it down and its requester is told", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B, 600), "tok-a")).ask;
+  const own = mk(B, 620);
+  assert.equal((await call("join", { id: own }, "tok-c")).status, 200);
+  assert.equal((await call("ask_respond", { id: a.id, accept: true }, "tok-b")).status, 200);
+  const o = db.tables.lift_sessions.find((x) => x.id === own);
+  assert.deepEqual([o.status, o.cancel_code], ["cancelled", "busy"]);
+  assert.equal(noticesTo(C, "request_closed").at(-1).facts.why, "session_off");
+  assert.equal(noticesTo(B, "cleared").length, 1);
+});
+
+await test("LS7.2#68 A withdraws: ok and ask_closed to B; a stranger answers 403; withdrawing after the yes 409 already said yes", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B), "tok-a")).ask;
+  assert.equal((await call("ask_respond", { id: a.id, accept: true }, "tok-c")).status, 403, "not hers");
+  assert.equal((await call("ask_withdraw", { id: a.id }, "tok-b")).status, 403, "only the asker withdraws");
+  assert.equal((await call("ask_withdraw", { id: a.id }, "tok-a")).status, 200);
+  assert.equal(noticeLine(noticesTo(B, "ask_closed")[0]), "Ana R. took back the ask.");
+  assert.equal((await call("sessions", {}, "tok-b")).answer.length, 0);
+  const late = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  assert.equal(late.status, 409); assert.equal(late.message, "Ana R. took the ask back.");
+  const a2 = (await call("ask", askBody(B, 900), "tok-a")).ask;
+  await call("ask_respond", { id: a2.id, accept: true }, "tok-b");
+  const after = await call("ask_withdraw", { id: a2.id }, "tok-a");
+  assert.equal(after.status, 409); assert.equal(after.message, "Ben P. already said yes. You're locked in.");
+});
+
+await test("LS7.2#69 an ask past expires_at and not swept: sessions doesn't list it; yes is 409 ran out and the row is expired", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B, 600), "tok-a")).ask;
+  db.tick(600 - 59);   // inside the last hour: it lapsed (T - 60)
+  assert.equal((await call("sessions", {}, "tok-b")).answer.length, 0);
+  assert.equal(asks()[0].status, "pending", "nothing swept it yet");
+  const r = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  assert.equal(r.status, 409); assert.equal(r.message, "That ask ran out.");
+  assert.equal(asks()[0].status, "expired");
+});
+
+await test("LS7.2#70 an accepted ask: B taps Can't make it, her row is cancelled, the private session ends empty, A gets partner_out", async () => {
+  await askStart();
+  const a = (await call("ask", askBody(B, 3000), "tok-a")).ask;
+  const yes = await call("ask_respond", { id: a.id, accept: true }, "tok-b");
+  const out = await call("cancel", { id: yes.session.id, only: "locked" }, "tok-b");
+  assert.equal(out.status, 200, out.message);
+  assert.equal(rowOf(yes.session.id, B).status, "cancelled");
+  const s = db.tables.lift_sessions.find((x) => x.id === yes.session.id);
+  assert.deepEqual([s.status, s.cancel_code], ["cancelled", "empty"]);
+  assert.equal(noticeLine(noticesTo(A, "partner_out")[0]), "Ben P. can't make it. That session is off.");
+});
+
+await test("LS7.2#106 member: a visitor gets can_ask false (profiles stay open); can_ask mirrors GC Δ L22 (a new or unfinished account; two strangers' asks waiting) and place shows her live gym only when I may see it", async () => {
+  await askStart();
+  const vis = await call("member", { id: B });
+  assert.equal(vis.status, 200); assert.deepEqual([vis.member.can_ask, vis.member.ask, vis.member.place], [false, null, null]);
+  assert.equal((await call("member", { id: B }, "tok-a")).member.can_ask, true);
+  const meA = db.tables.lifters.find((l) => l.id === A);
+  meA.onboarded_at = null;
+  assert.equal((await call("member", { id: B }, "tok-a")).member.can_ask, false, "setup not finished");
+  meA.onboarded_at = "2027-01-01T00:00:00.000Z"; meA.created_at = new Date(db.now() - 2 * 3600000).toISOString();
+  assert.equal((await call("member", { id: B }, "tok-a")).member.can_ask, false, "two hours old");
+  meA.created_at = "2027-01-01T00:00:00.000Z";
+  await call("ask", askBody(B, 600), "tok-c"); await call("ask", askBody(B, 900), "tok-d");
+  assert.equal((await call("member", { id: B }, "tok-a")).member.can_ask, false, "two strangers already wait");
+  db.tables.lift_connections.push({ requester_id: B, addressee_id: A, status: "accepted", note: "", session_id: null, ended_at: null });
+  assert.equal((await call("member", { id: B }, "tok-a")).member.can_ask, true, "her partner still can");
+  // her live gym: hidden from a stranger with no shared place; shown to the partner
+  db.tables.lifter_presence.push({ lifter_id: B, seen_at: new Date(db.now()).toISOString(), hidden: false, picked: true, gym: "Barbell Annex", gym_id: null, gym_key: "tx:barbell annex",
+    gym_until: new Date(db.now() + 3600000).toISOString(), spot_until: null, beats: 1, beats_from: new Date(db.now()).toISOString() });
+  assert.deepEqual((await call("member", { id: B }, "tok-a")).member.place, { gym: "Barbell Annex", gym_id: null, gym_key: "tx:barbell annex" });
+  assert.equal((await call("member", { id: B }, "tok-e")).member.place, null, "a stranger with no shared place");
+});
+
+await test("GC-S33 ask with a typed gym she neither has listed nor uses → 400 \"Pick a gym from the list.\", nothing written; the text of her open session's typed gym → ok", async () => {
+  await askStart();
+  const r = await call("ask", askBody(B, 600, { gym_id: null, gym: "you looked great today, say yes" }), "tok-a");
+  assert.equal(r.status, 400); assert.equal(r.message, "Pick a gym from the list."); assert.equal(asks().length, 0);
+  mk(B, 2000, { gym: "Barbell Annex", gym_key: "tx:barbell annex" });
+  const ok = await call("ask", askBody(B, 600, { gym_id: null, gym: "barbell annex" }), "tok-a");
+  assert.equal(ok.status, 200, ok.message); assert.equal(asks()[0].gym_key, "tx:barbell annex");
+  // Another time keeps their ask's gym, even one typed that only they use; any other typed gym is still refused
+  const bad = await call("ask", askBody(A, 700, { gym_id: null, gym: "my garage", instead_of: ok.ask.id }), "tok-b");
+  assert.equal(bad.message, "Pick a gym from the list."); assert.equal(asks()[0].status, "pending", "nothing declined");
+  const back = await call("ask", askBody(A, 700, { gym_id: null, gym: "Barbell Annex", instead_of: ok.ask.id }), "tok-b");
+  assert.equal(back.status, 200, back.message); assert.equal(back.ask.gym, "Barbell Annex");
+});
+
+await test("GC-S36 five settled strangers ask S: the first two ok, the next three closed, and S's sessions lists two; a 2-hour-old account and one that never finished setup are too_new", async () => {
+  await askStart();
+  const res = [];
+  for (const t of ["tok-b", "tok-c", "tok-d", "tok-e", "tok-w"]) res.push((await call("ask", askBody(A, 600 + res.length * 100), t)).status);
+  assert.deepEqual(res, [200, 200, 403, 403, 403]);
+  assert.equal((await call("sessions", {}, "tok-a")).answer.length, 2);
+  await askStart();
+  db.tables.lifters.find((l) => l.id === B).created_at = new Date(db.now() - 2 * 3600000).toISOString();
+  const fresh = await call("ask", askBody(A), "tok-b");
+  assert.equal(fresh.status, 403); assert.equal(fresh.message, "New accounts can ask a day after joining.");
+  db.tables.lifters.find((l) => l.id === C).onboarded_at = null;
+  assert.equal((await call("ask", askBody(A), "tok-c")).message, "New accounts can ask a day after joining.");
+  for (const l of db.tables.lifters) l.level = levelsBefore.get(l.id) ?? null;
 });
 
 await test("LS7.2#79 B's request timed out with no cron: B's next pulse writes it expired, timeout and tells B once", async () => {
@@ -1595,6 +1825,7 @@ await test("GC-S14 T+181, after Can't make it, after A blocks B: send is 403 clo
   atT(sid, 181);
   assert.equal((await say("tok-b", A, { quick: "thanks" })).status, 403, "T+181");
   for (const tok of ["tok-a", "tok-b"]) { const t = await threadOf(tok, tok === "tok-a" ? B : A); assert.deepEqual([t.status, t.mode, t.messages.length], [200, "closed", 2]); }
+  assert.equal((await threadOf("tok-b", A)).can_keep, true, "G7: the closed chat after training together offers Keep");
   await chatStart();
   const s2 = mk(A, 300); lockedRow(s2, B);
   await say("tok-b", A, { quick: "on_way" }); await say("tok-a", B, { quick: "see_you" });

@@ -72,7 +72,7 @@ export function makeDb(seed = {}, users = {}) {
       if (r.locked_at === undefined) r.locked_at = null;
     }
   };
-  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "", shows_up: false, rely: {} }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null, session_id: null, quick: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
+  const DEFAULTS = { lift_reports: { status: "open", details: "" }, lifters: { email_ok: true, banned_at: null, sex: null, stats: {}, contact: "", role: "member", show_on_sex_boards: false, home_gym: "", home_gym_id: null, home_gym_key: "", home_gym_since: null, tz: "", shows_up: false, rely: {}, usual_times: [], onboarded_at: null, asks_from: "everyone", alerts_on: false }, lift_connections: { note: "", session_id: null, ended_at: null }, workouts: { hidden_at: null, with_ids: [], prs: [], flags: [], cleared_at: null, rejected_at: null, gym: "", notes: "" }, test_results: { status: "pending", confirmed_by: null }, workout_comments: { hidden_at: null }, lift_messages: { read_at: null, session_id: null, quick: null }, lift_reviews: { tags: [], note: "", hidden_at: null },
     lift_sessions: { status: "open", hidden_at: null, cancelled_at: null, visibility: "board", instant: false, cancel_code: null, origin: "post", origin_id: null, gym_id: null, gym_key: "", open_to: "everyone", note: "" },
     // SPEC 7.4: a row a test builds without a status was an old instant join, so it means "locked"
     lift_partners: { status: "locked", ended_at: null, ended_by: null, end_code: null, cancel_reason: null, late_cancel: false },
@@ -113,6 +113,9 @@ export function makeDb(seed = {}, users = {}) {
       if (q.op === "insert") {
         const keys = UNIQUE[name];
         for (const r of q.rows) if (keys && t.some((x) => keys.every((k) => x[k] === r[k]))) return { data: null, error: { code: "23505", message: "duplicate" } };
+        // lift_connections_pair: one row per pair, whoever asked first (least/greatest of the two ids)
+        const pair = (x) => [x.requester_id, x.addressee_id].sort().join();
+        if (name === "lift_connections") for (const r of q.rows) if (t.some((x) => pair(x) === pair(r))) return { data: null, error: { code: "23505", message: "duplicate" } };
         const [pk, when] = UNIQUE_WHERE[name] ?? [];
         for (const r of q.rows) {
           const row = { ...DEFAULTS[name], ...r };
@@ -157,6 +160,8 @@ export function makeDb(seed = {}, users = {}) {
     lift_blocked: (a) => twins.liftBlocked(store(), a.p_a, a.p_b),
     lift_release: (a) => twins.liftRelease(store(), a.p_lifter, a.p_rules, now()),
     lift_block: (a) => twins.liftBlock(store(), a.p_blocker, a.p_blocked, now()),
+    lift_ask: (a) => twins.liftAsk(store(), a.p_from, a.p_to, a.p_row, a.p_rules, now()),
+    lift_ask_answer: (a) => twins.liftAskAnswer(store(), a.p_ask, a.p_actor ?? null, a.p_do, a.p_rules, now(), a.p_code ?? null),
     lift_checkin: (a) => twins.liftCheckin(store(), a.p_session, a.p_lifter, a.p_near ?? null, a.p_rules, now()),
     lift_late: (a) => twins.liftLate(store(), a.p_session, a.p_lifter, a.p_minutes ?? null, a.p_rules, now()),
     presence_pulse: (a) => {

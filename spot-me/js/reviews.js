@@ -92,11 +92,11 @@ export function initReviews(ctx) {
     b.disabled = on; b.setAttribute("aria-busy", String(on)); $("#rvBack").disabled = on; $("#rvSkip").disabled = on;
     if (on) b.textContent = "Sending…"; else paintFoot();
   }
-  /* the footer never collapses (M18): on Review sent it holds See their profile and Done instead of Back and Send */
+  /* the footer never collapses (M18): on Review sent it holds Done instead of Back and Send */
   function paintFoot() {
     const noShow = r.outcome === "no_show", done = r.step === LAST;
     $("#rvBack").hidden = done; $("#rvNext").hidden = done;
-    $("#rvProfile").hidden = !done; $("#rvClose").hidden = !done;
+    $("#rvClose").hidden = !done;   // on Done "Train with {name} again?" opens their profile (C22)
     $("#rvBack").style.visibility = r.step === 0 ? "hidden" : "visible";
     $("#rvNext").textContent = r.step === 2 || (r.step === 0 && noShow) ? "Send review" : "Continue";
     $("#rvSkip").hidden = !(r.step === 1 || r.step === 2);
@@ -129,9 +129,28 @@ export function initReviews(ctx) {
     $("#rvDoneText").textContent = r.outcome === "no_show"
       ? "Thanks for telling us. Only the moderators see no-shows, and it helps keep the board reliable."
       : `${r.person ? r.person.name : ""} will see it on their profile. Good reviews help people at your level find each other.`;
+    paintThen();
     paintFoot();
     /* on touch the optional note isn't focused (the keyboard stays down until they tap it) */
     if (dir) (r.step === 2 && finePointer() ? $("#rvNote") : $(`#rvH${r.step}`)).focus({ preventScroll: true });
+  }
+  /* C22: the Done step's one coral. Keep {name} as a partner when the server says we can (can_keep, from the send); else
+     the next person waiting, picked from memory (BL M14: no wait for the list to refresh, it refreshes behind). "Train
+     with {name} again?" is a quiet link to their profile. */
+  const then = { keep: false, kept: "", next: null, left: 0 };
+  function nextUp() {
+    const rest = [];
+    for (const it of items) for (const p of it.people) if (!(it.session.id === r.session.id && p.id === r.person.id)) rest.push({ session: it.session, person: p });
+    return { next: rest[0] || null, left: rest.length };
+  }
+  function paintThen() {
+    const done = r.step === LAST, nm = r.person ? String(r.person.name) : "";
+    const keep = done && then.keep && !then.kept, nx = done && !keep && !then.kept && then.next;
+    $("#rvKeep").hidden = !keep; $("#rvKeep").textContent = `Keep ${nm} as a partner`;
+    $("#rvNextUp").hidden = !nx; $("#rvNextUp").textContent = nx ? `Review ${then.next.person.name} · ${then.left} left` : "";
+    $("#rvKept").hidden = !(done && then.kept); $("#rvKept").textContent = then.kept;
+    $("#rvAgain").hidden = !done || r.outcome === "no_show"; $("#rvAgain").textContent = `Train with ${nm} again?`;
+    $("#rvClose").className = `btn ${keep || nx ? "btn-secondary" : "btn-primary"}`;
   }
   /* skipNote: Skip on the Note step sends without it, but the typed note stays in the box until the send succeeds */
   async function send(skipNote = false) {
@@ -141,10 +160,11 @@ export function initReviews(ctx) {
     if (!c.ok) return fail(c.reason, true);
     clearErr(); setBusy(true);
     try {
-      await api.review(r.session.id, r.person.id, { outcome: r.outcome, tags: r.tags, note });
+      const res = await api.review(r.session.id, r.person.id, { outcome: r.outcome, tags: r.tags, note });
       /* the sheet was opened for someone else meanwhile (start() already let go of busy; a send of theirs may be running) */
       if (mine !== seq) { refreshing = drawToReview(); return; }
       if (skipNote) $("#rvNote").value = "";
+      Object.assign(then, { keep: !!(res && res.can_keep) && r.outcome !== "no_show", kept: "" }, nextUp());
       r.step = LAST; setBusy(false); paint(1);
       refreshing = drawToReview();                                         // in the background: Done shows at once
       if (ctx.reviewed) refreshing.then(() => ctx.reviewed(), () => {});   // a Locked in card's Review button goes (LK4)
@@ -167,7 +187,18 @@ export function initReviews(ctx) {
   $("#rvBack")?.addEventListener("click", () => { if (r.step > 0 && !busy) { r.step--; clearErr(); paint(-1); } });
   $("#rvSkip")?.addEventListener("click", () => { if (busy) return; if (r.step === 1) { r.tags = []; r.step = 2; clearErr(); paint(1); } else if (r.step === 2) send(true); });
   $("#rvClose")?.addEventListener("click", () => closeSheet("reviewSheet"));
-  $("#rvProfile")?.addEventListener("click", () => { closeSheet("reviewSheet"); openMember(r.person.id); });
+  $("#rvAgain")?.addEventListener("click", () => { closeSheet("reviewSheet"); openMember(r.person.id); });
+  $("#rvNextUp")?.addEventListener("click", async () => { const n = then.next; if (!n) return; await refreshing; start(n.session, n.person); $("#rvH0").focus({ preventScroll: true }); });
+  $("#rvKeep")?.addEventListener("click", async () => {
+    const b = $("#rvKeep"), nm = String(r.person.name); b.disabled = true;
+    try {
+      const k = await api.keep(r.person.id);
+      then.kept = k && k.now === "accepted" ? `You and ${nm} are partners now.` : `Offered. ${nm} will see it in Sessions.`;
+      paintThen();
+      document.dispatchEvent(new CustomEvent("spotme:connections"));
+    } catch (err) { then.kept = err.reason || err.message; paintThen(); }
+    finally { b.disabled = false; $("#rvH3").focus({ preventScroll: true }); }
+  });
   /* B36: the row that opened the sheet is gone after a review; hand focus to the next person waiting, else the page heading */
   $("#reviewSheet")?.addEventListener("close", async () => {
     if (r.step !== LAST) return;

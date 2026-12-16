@@ -54,11 +54,11 @@ import { checkName, shortName, needsName, DEFAULT_NAME, NAME_FIRST, LIMITS, CHAT
 import { checkStats } from "../_shared/standards.js";
 import { checkWorkout, checkComment, summarize, findPRs, statsFrom, boardScore, weekStart, todayIn, addDays, WLIMITS,
   flagsFor, countsOnBoards, trainingDays, checkResult, resultLooksWrong, maxesBoard, PAIR_CAP, feedLimit, feedCursor } from "../_shared/workouts.js";
-import { TEST_DAY } from "../_shared/levels.js";
+import { TEST_DAY, canKeep } from "../_shared/levels.js";
 import { tooMany, waitSentence } from "../_shared/guard.ts";
 import { nowDate, nowIso, nowMs } from "../_shared/clock.ts";
 import { page, para, sendEmail, site } from "../_shared/mail.ts";
-import { lockedIds, lockedSessionIds, meView as sharedMeView, release, takeDown, tell } from "../_shared/lockin.ts";
+import { keepFacts, lockedIds, lockedSessionIds, meView as sharedMeView, release, takeDown, tell } from "../_shared/lockin.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -574,9 +574,12 @@ async function handle(req: Request): Promise<Response> {
       const shown = readable ? all.slice(-200) : [];
       if (shown.some((m: any) => m.recipient_id === me.id && !m.read_at)) await db.from("lift_messages").update({ read_at: nowIso() }).eq("sender_id", body.id).eq("recipient_id", me.id).is("read_at", null);
       const s0 = f.chat ? f.chat.session : null;
+      // a session chat between two people who trained and aren't partners offers Keep (G7, GC-E15); never to the blocker
+      const kn = !f.partner && !f.mine && !me.banned_at && s0 ? (await keepFacts(db, me.id, body.id)).next : "";
+      const canK = canKeep(kn) || kn === "accept";
       return json({ member: pub(them), connected: f.partner, mode: st.mode, can_type: st.can_type && !me.banned_at, wait: st.wait, full: st.full, closes_at: st.closes_at,
         session: s0 ? { id: s0.id, focus: s0.focus, date: String(s0.date).slice(0, 10), start_min: s0.start_min, tz: s0.tz, starts_at: s0.starts_at } : null,
-        can_keep: false, blocked: !!f.mine, quick: QUICK,
+        can_keep: canK, blocked: !!f.mine, quick: QUICK,
         messages: shown.map((m: any) => ({ id: m.id, body: m.body, at: m.created_at, mine: m.sender_id === me.id, quick: m.quick ?? null })) });
     }
 

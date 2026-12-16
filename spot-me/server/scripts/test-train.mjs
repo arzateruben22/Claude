@@ -331,7 +331,7 @@ await test("LK5 review: log_workout and settings_save answer the same me as the 
     const r = await call("log_workout", { workout: lift(40, 5, { visibility: "only_me" }) }, "tok-c");
     assert.equal(r.status, 200, r.message);
     assert.deepEqual([r.me.shows_up, r.me.kept], [true, 5]);
-    assert.deepEqual(Object.keys(r.me).sort(), ["contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "name", "role", "sex", "sex_boards", "shows_up", "stats"]);
+    assert.deepEqual(Object.keys(r.me).sort(), ["asks_from", "contact", "email_ok", "feed", "home_gym", "home_gym_id", "home_gym_key", "id", "kept", "level", "name", "onboarded", "role", "sex", "sex_boards", "shows_up", "stats", "usual_times"]);
     const s = await call("settings_save", { email_ok: true }, "tok-c");
     assert.deepEqual([s.me.shows_up, s.me.kept], [true, 5]);
     assert.ok(!/rely|no_show|counted/.test(JSON.stringify([r.me, s.me])), "the counts stay on the server");

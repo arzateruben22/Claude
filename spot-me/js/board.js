@@ -3,7 +3,7 @@
    reaches the page as text (esc / textContent), never as markup. */
 
 import { LEVELS, FOCUS, LIMITS, OPEN_TO, TEST_DAY, levelById, isNear, fmtTime, whenLabel, zoneTag, minutesIn, upcoming, matches, nearLevels, openCounts, ymdIn, canJoinOpenTo, needsName, NAME_FIRST, LOCK,
-  countdown, isInstant, instantIn, canMove, SHOWS_UP_WHY, LATE_BADGE } from "./levels.js";
+  countdown, isInstant, instantIn, canMove, SHOWS_UP_WHY, LATE_BADGE, byMatch, bySoonest } from "./levels.js";
 import { addDays } from "./workouts.js";
 import { SEXES, STANDARDS, assess, parseMile, fmtMile, toKg, fromKg, round1, bodyFatLabel } from "./standards.js";
 import { api, LIVE, arrive, signIn, verifyCode, signOut, signedIn, viewerTz, nameRequired, onSignedOut, pendingCode, gymsReady, gymsNow, SAMPLE_GYMS, demoTicker } from "./api.js";
@@ -12,6 +12,7 @@ import { initTrain } from "./train.js";
 import { initOnline } from "./online.js";
 import { initInbox, initSessions, initNowBar, serverNow, offWords, andList } from "./inbox.js";
 import { initReviews } from "./reviews.js";
+import { initFirstRun, initAskSheet } from "./ask.js";
 
 {
   const $ = (s, el = document) => el.querySelector(s);
@@ -186,6 +187,20 @@ import { initReviews } from "./reviews.js";
   const PAGE = 6; state.showN = PAGE;
   const FAR_STEP = 12; state.farN = 0;   // FARTHER AWAY starts folded: "Show 12 more" opens it twelve at a time
   const relist = () => { state.showN = PAGE; state.farN = 0; drawCards(); };   // anything that changes what's listed starts again at the first page
+  /* Best matches or Soonest (SPEC 5.2): kept on this phone; signed out it is always Soonest */
+  const SORT_KEY = "spotme.sort";
+  state.sort = (() => { try { return localStorage.getItem(SORT_KEY) === "soon" ? "soon" : "best"; } catch (_e) { return "best"; } })();
+  const sortNow = () => (signedIn() && state.me ? state.sort : "soon");
+  function setSort(v) {
+    state.sort = v;
+    try { localStorage.setItem(SORT_KEY, v); } catch (_e) { /* this page only */ }
+    relist();
+  }
+  $("#pSort").addEventListener("click", () => {
+    if (!signedIn()) return openSignin("Sign in to see your best matches.");   // hidden signed out; kept for a sign-out under the finger
+    setSort(sortNow() === "best" ? "soon" : "best");
+  });
+  $("#pSetup").addEventListener("click", (e) => (e.currentTarget.dataset.mode === "pick" ? choosePartnersGym() : firstRun.open(0)));
   $("#search").addEventListener("input", (e) => { state.query = e.target.value; relist(); });
   $("#cards").addEventListener("click", (e) => {
     if (e.target.closest("[data-more-cards]")) { state.showN += PAGE; drawCards(); }
@@ -336,7 +351,7 @@ import { initReviews } from "./reviews.js";
         <p class="p-name"><button type="button" class="who" data-member="${esc(s.host.id)}">${esc(s.host.name)}</button><span class="p-lv lv-${l.id}"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${l.name}</span>${s.host.shows_up ? `<span class="pill pill-ok pill-xs p-up">Shows up</span>` : ""}</p>
         <p class="p-what">${esc(s.focus)} · ${esc(s.gym)}</p>${dist ? `<p class="p-dist">${esc(dist)}</p>` : ""}
         <p class="p-when"><time datetime="${esc(s.starts_at)}"><span class="p-nb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${esc(day)}</span> <span class="p-nb">${esc(clock)}</span></time>&nbsp;<span aria-hidden="true">·</span> <span class="p-nb p-left">${full ? "full" : `${left} left`}</span>${tags}</p>
-        ${st.line}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
+        ${st.line}${!st.line && s.match && s.match.reason ? `<p class="p-why clamp1"><span class="p-why-dot" aria-hidden="true"></span>${esc(s.match.reason)}</p>` : ""}${s.note && !st.line ? `<p class="p-note clamp1">${esc(s.note)}</p>` : ""}
       </div>
       <div class="p-side">
         ${st.side}
@@ -411,20 +426,37 @@ import { initReviews } from "./reviews.js";
     const say = (x) => (x.d < Infinity ? `${shortMi(x.d)} ${from}` : "");
     return { at, within: within.map((x) => [x.s, say(x)]), far: far.map((x) => [x.s, say(x)]), sample };
   }
+  /** The sort link's label, and "Set your gym and times for better matches" while I have neither (signed in only). */
+  function drawSort() {
+    const best = sortNow() === "best";
+    $("#pSortLabel").textContent = best ? "Best matches" : "Soonest";
+    const me = state.me, inn = signedIn() && !!me;
+    // a visitor has nothing to be matched on: the row stays out, so the first lifter keeps its place above the bar at 320 (KNOWN #5)
+    $("#pTools").hidden = !inn;
+    // signed in, one line beside the sort says what's missing (the "Pick your gym" card is for visitors, so the first lifter
+    // stays above the fold at 320): neither gym nor times → the first run; times but no gym shown → the picker
+    const bare = inn && !me.home_gym && !(me.usual_times || []).length, noGym = inn && !state.view && !homeOf(me);
+    const b = $("#pSetup");
+    b.hidden = !(bare || noGym);
+    b.dataset.mode = bare ? "setup" : "pick";
+    b.textContent = bare ? "Set your gym and times for better matches" : "Pick your gym";
+  }
   function drawCards() {
     const list = upcoming(state.sessions);
     drawGyms(); filterSummary(); drawTonight();
     const g = state.offer ? null : viewGym();
-    const shown = list.filter((s) => doable(s) && matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s));
+    const best = sortNow() === "best";
+    const shown = list.filter((s) => doable(s) && matches(s, state.filter, state.query, state.me && state.me.level) && whenOk(s)).sort(best ? byMatch : bySoonest);
     const el = $("#cards");
+    drawSort();
     if (state.loading) return;   // load() puts skeleton rows here if the board takes a moment
     const hosts = new Set(shown.map((s) => s.host.id)).size;
     $("#boardCount").textContent = `${hosts} lifter${hosts === 1 ? "" : "s"}`;
     const filtered = state.filter.levels.length || state.filter.sex || state.query.trim() || state.when !== "any";
     if (!g) {
-      // nobody has picked a gym on this phone and there's no home gym: one card asks for it (bone, so a row's Spot me
+      // a visitor who hasn't picked a gym on this phone: one card asks for it (signed in, the line beside the sort does; bone, so a row's Spot me
       // stays the screen's coral), then every open session
-      const ask = !state.view && !homeOf(state.me) ? `<li class="card bd-pick"><p>Pick your gym to see who's training there.</p> <button type="button" class="btn btn-primary btn-sm" data-pick-gym>Pick your gym</button></li>` : "";
+      const ask = !state.view && !homeOf(state.me) && $("#pTools").hidden ? `<li class="card bd-pick"><p>Pick your gym to see who's training there.</p> <button type="button" class="btn btn-primary btn-sm" data-pick-gym>Pick your gym</button></li>` : "";
       if (!shown.length) {
         el.innerHTML = ask + `<li class="empty"><h3>${filtered ? "Nothing matches yet" : "No sessions posted yet"}</h3>
           <p class="muted small">${filtered ? "Try another gym, time or level. Or post the session you're looking for and people will find you." : "Post when and where you're lifting and people at your level can join."}</p>
@@ -450,7 +482,12 @@ import { initReviews } from "./reviews.js";
         + (left ? `<li class="feed-more bd-more"><button type="button" class="btn btn-secondary btn-sm" data-more-far>Show ${Math.min(FAR_STEP, left)} more</button></li>` : "");
     }
     let top = head(`At ${g.gym}`, "secAt");
-    if (sec.at.length) top += sec.at.map((s) => personCard(s, "", "at")).join("");
+    const trySample = `<a class="link-btn" href="#partners?gym=${esc(SAMPLE_GYMS[0].id)}" data-try-sample>Try it at ${esc(SAMPLE_GYMS[0].name)}</a>`;
+    if (sec.at.length) {
+      top += sec.at.map((s) => personCard(s, "", "at")).join("");
+      // GC-E25: only my own post here, at a real gym, in the demo: sample members only ask to join at sample gyms
+      if (!LIVE && !isSample(g) && sec.at.every((s) => s.mine)) top += `<li class="bd-empty bd-try"><p class="small muted">Sample members only ask to join at sample gyms. ${trySample}</p></li>`;
+    }
     else {
       // an empty gym turns into a post. Coral only when no session row shows under it (one coral on screen, KNOWN #20)
       const anyRow = rows.includes('class="card p-card') || rows.includes('class="card s-card');
@@ -458,7 +495,7 @@ import { initReviews } from "./reviews.js";
       const mine = list.find((s) => s.mine);
       const say = none ? "No sessions posted yet. Be the first." : unfiltered && filtered ? `Nothing at ${g.gym} matches these filters.` : `Nobody's posted at ${g.gym} yet.`;
       top += `<li class="bd-empty"><p>${esc(say)}</p> ${mine
-        ? `<p class="small muted">You have a session up at ${esc(mine.gym)}. <button type="button" class="link-btn" data-edit-mine>Edit it</button></p>`
+        ? `<p class="small muted">You have a session up at ${esc(mine.gym)}. <button type="button" class="link-btn" data-edit-mine>Edit it</button>${!LIVE && !(mine.sample || isSample(mine)) ? ` · ${trySample}` : ""}</p>`   /* GC-E25: sample members only ask to join at sample gyms */
         : `<button type="button" class="btn ${anyRow ? "btn-primary" : "btn-brand"}" data-post-here>Post a session here</button>`}</li>`;
     }
     el.innerHTML = top + rows; onePost();
@@ -866,11 +903,12 @@ import { initReviews } from "./reviews.js";
     closeSheet("signinSheet");
     await train.onSignChange(); await load(); route();
     train.afterSignin();
-    if (offerJoin()) return toast("Signed in.");
+    if (offerJoin()) { toast("Signed in."); return startOnce(); }   // the offered row waits under the first run (GC-E13)
     if (next) { toast("Signed in."); return next(); }
-    toast("Signed in. Add your stats to get your level.");
-    if (!state.me?.level) openProfile();
+    if (!startOnce()) toast("Signed in.");   // the first run says enough by itself
   }
+  /** The first run, once: after sign-in when the account hasn't done or skipped it (SPEC 5.6). */
+  function startOnce() { if (!(signedIn() && state.me && state.me.onboarded === false)) return false; firstRun.open(0); return true; }
   /** A Spot me tapped while signed out: the row asks "Join … ?" now that you're in. True when it did. */
   function offerJoin() {
     let t = state.thenJoin;
@@ -975,6 +1013,7 @@ import { initReviews } from "./reviews.js";
     $("#setEmail").checked = me.email_ok !== false;
     $("#setModRow").hidden = LIVE; $("#setMod").checked = me.role === "moderator";
     $("#profileError").textContent = "";
+    firstRun.drawSettings();
     openSheet("profileSheet");
     document.dispatchEvent(new CustomEvent("spotme:profile"));   // Privacy > Blocked (js/train.js)
     if (nameFirst) { $("#prName").scrollIntoView({ block: "center" }); $("#prName").focus(); }
@@ -1011,7 +1050,7 @@ import { initReviews } from "./reviews.js";
     catch (err) { toast(err.reason || err.message); }
   });
   $("#deleteAcct").addEventListener("click", async () => {
-    if (!(await confirmBox("Delete your account?", "This removes your profile, stats, workouts, comments, messages and connections for good. Sessions you're hosting are called off and partners are told. This can't be undone.", "Delete my account"))) return;
+    if (!(await confirmBox("Delete your account?", "This removes your profile, stats, workouts, comments, messages and partners for good. Sessions you're hosting are called off and partners are told. This can't be undone.", "Delete my account"))) return;
     try { await api.deleteAccount(); if (LIVE) await signOut(); closeSheet("profileSheet"); forgetMe(); toast("Your account has been deleted."); await train.onSignChange(); await load(); nav("#feed"); route(); }
     catch (err) { toast(err.reason || err.message); }
   });
@@ -1032,13 +1071,35 @@ import { initReviews } from "./reviews.js";
     if (!out.length) return `<p class="muted small">No stats added yet.</p>`;
     return `<div class="stat-list">${out.map(([k, v, t]) => `<div><span class="k">${esc(k)}</span><span class="v">${t ? `<span class="dot ${t}" aria-hidden="true"></span>` : ""}${esc(v)}</span></div>`).join("")}</div>`;
   }
-  const connectButtons = (m) => ({
-    none: `<div class="field-group"><label class="label small-label" for="cNote">Add a note <span class="muted">(optional)</span></label><input class="field" id="cNote" maxlength="80" placeholder="e.g. Good session today, train again?"></div><button type="button" class="btn btn-primary" data-conn="connect">Connect</button>`,
-    outgoing: `<p class="small muted">Request sent. You'll see their stats once they say yes.</p><button type="button" class="btn btn-secondary" data-conn="cancel">Cancel request</button>`,
-    incoming: `${m.note ? `<p class="quote">“${esc(m.note)}”</p>` : ""}<div class="row"><button type="button" class="btn btn-primary" data-conn="accept">Accept</button><button type="button" class="btn btn-secondary" data-conn="decline">Decline</button></div>`,
-    connected: `<div class="row"><button type="button" class="btn btn-primary" data-msg="${esc(m.id)}">Message</button><button type="button" class="btn btn-ghost" data-conn="remove">Remove connection</button></div>`,
-    self: `<button type="button" class="btn btn-secondary" data-conn="edit">Edit my stats</button>`,
-  }[m.connection] || "");
+  /* the one coral on a profile (GC 5 "One primary action per person", SPEC 5.5), the first row that applies: they asked me
+     (Answer their ask · Keep their offer) · locked in together (Message) · I asked (the line, Withdraw) · their board
+     session I can join (Spot me, Ask to train another time under it) · we trained together (Keep {name} as a partner) ·
+     partners (Ask to train) · they take asks from me (Ask to train) · else nothing, and nothing explained. Partners keep a
+     quiet Message and Remove partner. No Connect, no note to a stranger (G7). */
+  function askBlock(m) {
+    if (!signedIn() || m.connection === "self") return { html: "", coral: false };
+    const s = m.session && byId(m.session.id), nm = String(m.name || "Member").replace(/\.$/, "");
+    const by = (iso, tz) => { const t = new Date(Date.parse(iso)); return whenLabel(ymdIn(t, tz), minutesIn(t, tz), new Date(), tz, viewerTz); };
+    const partner = m.connection === "connected";
+    const quiet = partner ? `<div class="pf-quiet">${m.thread === "session" ? "" : `<button type="button" class="link-btn" data-msg="${esc(m.id)}">Message</button>`}<button type="button" class="link-btn pf-remove" data-conn="remove">Remove partner</button></div>` : "";
+    const main = (() => {
+      if (m.ask && !m.ask.mine) return { coral: true, html: `<button type="button" class="btn btn-brand" data-ask-act="answer" data-ask="${esc(m.ask.id)}">Answer ${esc(nm)}'s ask</button>` };
+      if (m.keep === "theirs") return { coral: true, html: `${m.note ? `<p class="quote">“${esc(m.note)}”</p>` : `<p class="small muted">${esc(m.name)} wants to keep you as a partner.</p>`}
+        <div class="row pf-acts"><button type="button" class="btn btn-brand" data-conn="accept">Keep</button><button type="button" class="btn btn-secondary" data-conn="decline">Not now</button></div>` };
+      if (m.thread === "session") return { coral: true, html: `<button type="button" class="btn btn-brand" data-msg="${esc(m.id)}">Message ${esc(m.name)}</button>` };
+      if (m.ask && m.ask.mine) return { coral: false, html: `<div class="ak-wait"><p class="ak-line" data-ask-line>Asked · ${esc(m.ask.focus)} · ${esc(whenLabel(m.ask.date, m.ask.start_min, new Date(), m.ask.tz, viewerTz))} · answer by ${esc(by(m.ask.expires_at, m.ask.tz))}</p><button type="button" class="link-btn" data-ask-act="withdraw" data-ask="${esc(m.ask.id)}">Withdraw</button></div>` };
+      if (m.keep === "mine") return { coral: false, html: `<div class="ak-wait"><p class="ak-line" data-keep-line>Offered to keep ${esc(m.name)} as a partner · waiting</p><button type="button" class="link-btn" data-conn="cancel">Withdraw</button></div>` };
+      const joinable = s && !s.mine && !s.my && (s.partners || []).length < s.partners_wanted && canJoinOpenTo(s.open_to, state.me && state.me.sex);
+      if (joinable) return { coral: true, html: `<div class="card ak-srow" data-id="${esc(s.id)}"><p class="ak-srow-what"><b>${esc(s.focus)}</b> · ${esc(when(s))}<span class="small muted">${esc(s.gym)}</span></p><button type="button" class="btn btn-brand btn-sm" data-act="join">Spot me</button></div>
+        ${m.can_ask ? `<button type="button" class="link-btn ak-other" data-ask-act="new">Ask to train another time</button>` : ""}` };
+      if (m.can_keep) return { coral: true, html: `<button type="button" class="btn btn-brand" data-conn="keep">Keep ${esc(m.name)} as a partner</button>
+        ${m.can_ask ? `<button type="button" class="link-btn ak-other" data-ask-act="new">Ask to train</button>` : ""}` };
+      if (m.can_ask) return { coral: true, html: `<button type="button" class="btn btn-brand" data-ask-act="new">Ask to train</button>` };
+      return { coral: false, html: "" };
+    })();
+    return { coral: main.coral, html: main.html + quiet };
+  }
+  let memberNow = null;   // the profile on screen (its member), for the ask sheet
   let memberId = null;
   async function openMember(id) {
     const again = memberId === id && $("#memberSheet").open;   // after Connect/Accept: the profile stays until the new one is here
@@ -1048,17 +1109,20 @@ import { initReviews } from "./reviews.js";
     openSheet("memberSheet");
     try {
       const { member: m } = await api.member(id); done();
+      memberNow = m;
+      const ak = askBlock(m);
       const l = m.level && levelById(m.level);
       $("#memberName").textContent = m.connection === "self" ? "You" : m.name;
       const open = m.connection === "connected" || m.connection === "self";
       $("#memberBody").innerHTML = `
         <div class="row">${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : `<span class="pill">Level not set</span>`}
           ${m.shows_up ? `<button type="button" class="up-btn" aria-expanded="false" aria-controls="memberUpWhy"><span class="pill pill-ok">Shows up</span></button>` : ""}
-          ${m.connection === "connected" ? `<span class="pill pill-ok">Connected</span>` : ""}${m.sample ? `<span class="pill">Sample</span>` : ""}</div>
+          ${m.connection === "connected" ? `<span class="pill pill-ok">Partner</span>` : ""}${m.sample ? `<span class="pill">Sample</span>` : ""}</div>
         ${m.shows_up ? `<p class="small muted" id="memberUpWhy" hidden>${esc(SHOWS_UP_WHY)}</p>` : ""}
         ${open ? statList(m) + (m.contact ? `<div class="field-group"><span class="label small-label">Contact</span><p>${esc(m.contact)}</p></div>` : (m.connection === "connected" ? `<p class="small muted">They haven't shared a contact line.</p>` : ""))
-          : `<p class="small muted">Stats and contact details are shared only between connections.</p>`}
-        ${signedIn() ? connectButtons(m) : `<button type="button" class="btn btn-primary" data-open-signin>Sign in to connect</button>`}
+          : `<p class="small muted">Stats and contact details are shared only between partners.</p>`}
+        ${ak.html}
+        ${!signedIn() ? `<button type="button" class="btn btn-primary" data-open-signin>Sign in to train together</button>` : m.connection === "self" ? `<button type="button" class="btn btn-secondary" data-conn="edit">Edit my stats</button>` : ""}
         ${reviews.memberReviews(m)}`;
       train.memberExtra(id, m);
     } catch (err) { done(); $("#memberBody").innerHTML = `<p class="form-error">${esc(err.reason || err.message)}</p>`; }
@@ -1067,41 +1131,35 @@ import { initReviews } from "./reviews.js";
     // the Shows up pill explains itself on tap (SPEC 5.5)
     const up = e.target.closest(".up-btn");
     if (up) { const why = $("#memberUpWhy"), open = why.hidden; why.hidden = !open; up.setAttribute("aria-expanded", String(open)); return; }
+    if (e.target.closest(".ak-srow [data-act=join]")) { await onCardClick(e); if ($("#memberSheet").open && memberId) openMember(memberId); return; }
+    const k = e.target.closest("[data-ask-act]");
+    if (k) {
+      const act = k.dataset.askAct;
+      if (act === "new" && memberNow) return askSheet.open({ member: memberNow });
+      if (act === "answer") { closeSheet("memberSheet"); nav("#sessions"); for (const ms of [300, 900, 1800]) setTimeout(() => sessions.scrollTo(k.dataset.ask), ms); return; }
+      if (act === "withdraw") {
+        k.disabled = true;
+        try { await api.askWithdraw(k.dataset.ask); toast("Ask withdrawn."); await openMember(memberId); sessions.refresh(); }
+        catch (err) { toast(err.reason || err.message); k.disabled = false; }
+      }
+      return;
+    }
     const b = e.target.closest("[data-conn]"); if (!b) return;
     const act = b.dataset.conn;
     if (act === "edit") { closeSheet("memberSheet"); return openProfile(); }
     b.disabled = true;
+    const nm = String((memberNow && memberNow.name) || "them");
     try {
-      if (act === "connect") { await api.connect(memberId, ($("#cNote") || {}).value || ""); toast(LIVE ? "Request sent." : "Request sent. Sample members say yes after a moment."); }
-      if (act === "accept") { await api.respond(memberId, true); toast("Connected."); }
-      if (act === "decline") { await api.respond(memberId, false); toast("Declined. They won't be told."); }
-      if (act === "cancel" || act === "remove") { await api.disconnect(memberId); toast(act === "cancel" ? "Request cancelled." : "Connection removed."); }
-      await openMember(memberId); drawPeople();
+      if (act === "keep") { const r = await api.keep(memberId); toast(r && r.now === "accepted" ? `You and ${nm} are partners now.` : `Offered. ${nm} will see it in Sessions.`); }
+      if (act === "accept") { await api.respond(memberId, true); toast(`You and ${nm} are partners now.`); }
+      if (act === "decline") { await api.respond(memberId, false); toast(`Not now. ${nm} isn't told.`); }
+      if (act === "cancel" || act === "remove") { await api.disconnect(memberId); toast(act === "cancel" ? "Offer withdrawn." : "Partner removed."); }
+      await openMember(memberId); if (curView() === "sessions") sessions.refresh(); else inbox.kick();
     } catch (err) { if (!askName(err)) toast(err.reason || err.message); b.disabled = false; }
   });
 
-  async function drawPeople() {
-    const ins = signedIn();
-    $("#peopleSignedOut").hidden = ins; $("#peopleSignedIn").hidden = !ins;
-    if (!ins) { document.querySelectorAll("#reqCount, [data-req-count]").forEach((el) => { el.hidden = true; }); return; }
-    let c; const done = skel($("#peopleConnected"), "partner", 2);
-    try { c = await api.connections(); } catch (_e) { return; } finally { done(); }
-    const unread = await train.drawInbox();
-    const n = c.incoming.length + (unread || 0);
-    document.querySelectorAll("#reqCount, [data-req-count]").forEach((el) => { el.textContent = n; el.hidden = !n; });
-    const person = (m, extra = "") => {
-      const l = m.level && levelById(m.level);
-      return `<li class="card person" data-member-card="${esc(m.id)}"><div class="person-top"><span class="avatar">${esc(initials(m.name))}</span><div><p class="s-focus">${esc(m.name)}</p>${l ? `<span class="badge ${l.id}"><span class="dot ${l.id}" aria-hidden="true"></span>${l.name}</span>` : ""}</div></div>${extra}<div class="row">${m.connection === "connected" ? `<button type="button" class="btn btn-primary btn-sm" data-msg="${esc(m.id)}">Message</button>` : ""}<button type="button" class="btn btn-secondary btn-sm" data-member="${esc(m.id)}">${m.connection === "incoming" ? "Answer" : "View"}</button></div></li>`;
-    };
-    $("#peopleIncomingWrap").hidden = !c.incoming.length;
-    $("#peopleIncoming").innerHTML = c.incoming.map((m) => person(m, m.note ? `<p class="quote">“${esc(m.note)}”</p>` : "")).join("");
-    $("#peopleConnected").innerHTML = c.connected.length ? c.connected.map((m) => person(m, statList(m))).join("")
-      : `<li class="empty"><h3>No connections yet</h3><p class="muted small">Tap a host's name or a partner on any card to see their profile and connect.</p></li>`;
-    $("#peopleOutgoingWrap").hidden = !c.outgoing.length;
-    $("#peopleOutgoing").innerHTML = c.outgoing.map((m) => person(m, `<p class="small muted">Waiting for a yes.</p>`)).join("");
-  }
-  $("#yourPeople").addEventListener("click", (e) => { const w = e.target.closest("[data-member]"); if (w) openMember(w.dataset.member); });
-  document.addEventListener("spotme:connections", () => { drawPeople(); if ($("#memberSheet").open && memberId) openMember(memberId); });
+  /* the partners you keep live on Sessions (G7, GC D10); a change elsewhere (a sample keeping back) redraws what shows them */
+  document.addEventListener("spotme:connections", () => { if (curView() === "sessions") sessions.refresh(); else inbox.kick(); if ($("#memberSheet").open && memberId) openMember(memberId); });
 
   /* ════════════ report ════════════ */
   const REASONS = ["Spam or fake", "Unsafe or harassing", "Wrong level or misleading", "No-show", "Something else"];
@@ -1183,7 +1241,7 @@ import { initReviews } from "./reviews.js";
 
   /* ════════════ views (#board / #mine) ════════════ */
   const VIEWS = ["feed", "partners", "sessions", "you", "mod"];
-  const ALIAS = { board: "partners", people: "partners", mine: "sessions", progress: "you", home: "feed" };   // older links keep working
+  const ALIAS = { board: "partners", people: "sessions", mine: "sessions", progress: "you", home: "feed" };   // older links keep working
   /* #partners?gym=g00ip (or ?gym=tx:garage%20on%205th%20anaheim): a link to a gym's view. The hash is split at "?" before
      VIEWS is matched; the gym becomes the viewed gym (kept on this phone, never sent), so a reload keeps it. An id the list
      doesn't know is ignored. */
@@ -1229,7 +1287,12 @@ import { initReviews } from "./reviews.js";
       const q = h.slice(qi + 1); h = h.slice(0, qi);
       if (h === "partners") gymFromLink(q);
     }
-    if (ALIAS[h]) { const to = ALIAS[h]; history.replaceState(null, "", "#" + to); if (h === "people") setTimeout(() => $("#yourPeople")?.scrollIntoView({ block: "start" }), 60); h = to; }
+    if (ALIAS[h]) {
+      const to = ALIAS[h]; history.replaceState(null, "", "#" + to);
+      // your people are PARTNERS on Sessions now (G7): scrolled to once Sessions has drawn, a reload included (scan #122)
+      if (h === "people") setTimeout(() => sessions.goPartners(), 0);
+      h = to;
+    }
     const v = VIEWS.includes(h) ? h : "feed";
     document.querySelectorAll("[data-view-panel]").forEach((p) => { p.hidden = p.dataset.viewPanel !== v; });
     document.querySelectorAll(".tabs [data-view], .bottom-nav [data-view]").forEach((a) => { if (a.dataset.view === v || a.dataset.also === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -1237,7 +1300,7 @@ import { initReviews } from "./reviews.js";
     if (v === "sessions") drawMine();
     else if (prevView === "sessions") sessions.flush();   // a pass inside its 5 seconds is sent as the screen is left
     if (v === "feed") reviews.drawWall();
-    if (v === "partners") { gymHash(); drawPeople(); train.drawInbox(); }
+    if (v === "partners") gymHash();
     train.show(v);
     if (prevView !== v) inbox.viewChanged();   // the poll: 30 s on the Feed, 60 s elsewhere
     nowBar.draw();   // the now-bar: Feed, Partners and You, never Sessions
@@ -1250,7 +1313,7 @@ import { initReviews } from "./reviews.js";
   /* ════════════ the training side (js/train.js) ════════════ */
   const train = initTrain({
     $, esc, initials, toast, skel, openSheet, closeSheet, confirmBox, openSignin, openProfile, askName, openMember, openReportFor, openPost: (s, o) => openPost(s || undefined, o),
-    getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => drawPeople(), nav,
+    getMe: () => state.me, setMe: (m) => { state.me = m; }, refreshCounts: () => { if (curView() === "sessions") sessions.refresh(); else inbox.kick(); }, nav,
   });
   /* ════════════ partner reviews (js/reviews.js) ════════════ */
   const reviews = initReviews({ $, esc, initials, toast, skel, openSheet, closeSheet, openMember: (id) => openMember(id),
@@ -1265,13 +1328,36 @@ import { initReviews } from "./reviews.js";
   const sessions = initSessions({
     $, esc, initials, toast, skel, confirmBox, nav, live: LIVE, view: curView, openMember: (id) => openMember(id), openCal: (s) => openCal(s),
     openPost: (s) => openPost(byId(s.id) || s), card: (s) => card(byId(s.id) || s), whenOf: (s) => when(s), reviews, extras: () => drawExtras(), myName: () => (state.me && state.me.name) || "",
-    changed: () => load(), onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
+    changed: () => load(),
+    openAsk: (k) => askSheet.open({ member: { id: k.with.id, name: k.with.name, session: null, place: null }, gym: { gym: k.gym, gym_id: k.gym_id || null }, focus: k.focus, instead_of: k.id }),
+    onBoard: (id) => { const s = byId(id); return !!s && upcoming([s]).length > 0; },
     showOnBoard: (id) => { nav("#partners"); setTimeout(() => { const c = document.querySelector(`#cards [data-id="${CSS.escape(id)}"]`); c?.scrollIntoView({ block: "center" }); }, 400); },
   });
   const nowBar = initNowBar({ $, toast, view: curView, nav, scrollTo: (id) => sessions.scrollTo(id), kick: () => inbox.kick() });
   const online = initOnline({
     $, esc, initials, toast, openMember, openSignin, pickGym, inbox, serverNow, getMe: () => state.me, homeOf: () => homeOf(state.me),
     spotPost: (g) => openPost(undefined, { spotNow: g }),
+  });
+
+  /* ════════════ first run and my training settings (js/ask.js) ════════════ */
+  const firstRun = initFirstRun({
+    $, esc, toast, openSheet, closeSheet, pickGym, gymSub, placeKey, api, getMe: () => state.me, setMe: (m) => { state.me = m; }, homeOf,
+    cardPick: () => (state.view && !state.view.any && state.view.gym ? { gym: state.view.gym, gym_id: state.view.gym_id || null, key: state.view.key || placeKey(state.view) } : null),
+    changed: () => load(),
+    finished: async ({ done, said, gym }) => {
+      if (done) { state.sort = "best"; try { localStorage.setItem(SORT_KEY, "best"); } catch (_e) { /* this page only */ } }
+      if (gym) { state.view = null; try { localStorage.removeItem(VIEW_KEY); } catch (_e) { /* this page only */ } }   // Partners opens on the gym I just set
+      await load();
+      if (!done) return;
+      if (curView() !== "partners") nav("#partners");
+      toast(said || "Set your gym and times any time from Partners.");
+    },
+  });
+
+  /* ════════════ Ask to train (js/ask.js): from a profile, or Another time on an ask card ════════════ */
+  const askSheet = initAskSheet({
+    $, esc, toast, openSheet, closeSheet, pickGym, gymSub, api, getMe: () => state.me, homeOf, tz: viewerTz, askName,
+    sent: async () => { if ($("#memberSheet").open && memberId) await openMember(memberId); if (curView() === "sessions") sessions.refresh(); },
   });
 
   /* ════════════ load + boot ════════════ */
@@ -1283,7 +1369,7 @@ import { initReviews } from "./reviews.js";
     $("#levelBtn").textContent = state.me && state.me.level ? `My stats · ${levelById(state.me.level).name}` : "Add my stats";
     const home = homeOf(state.me), yg = $("#youGym");
     yg.hidden = !home; yg.textContent = home ? `Your gym: ${home.gym}` : "";
-    drawBarbell(); drawChips(); drawCards(); drawMine(); drawPeople(); online.refresh(); reviews.drawWall();
+    drawBarbell(); drawChips(); drawCards(); drawMine(); online.refresh(); reviews.drawWall();
   }
   const STALE_MS = 30000;
   state.loadedAt = 0;
@@ -1312,7 +1398,7 @@ import { initReviews } from "./reviews.js";
   if (linkError) { openSignin(); $("#signinError").textContent = linkError; }
   await load();
   route();
-  if (!wasIn && signedIn()) { await train.onSignChange(); route(); offerJoin(); }   // the link landed: offer back the Spot me tapped before
+  if (!wasIn && signedIn()) { await train.onSignChange(); route(); offerJoin(); startOnce(); }   // the link landed: offer back the Spot me tapped before, then the first run
   /* the gym list: warm in idle time after the first paint, so the picker opens with it there (it's precached by sw.js) */
   setTimeout(() => (window.requestIdleCallback || setTimeout)(() => gymsReady().catch(() => {})), 1500);
   /* the picker's Try again reloaded the page (a failed import() stays failed for the page): open it again as it was */

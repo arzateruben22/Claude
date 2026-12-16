@@ -15,6 +15,9 @@ import { LOCK, CANCEL_REASONS, minsToStart, isInstant, requestCloses, requestOpe
 import { noticesFor, noticeLine, noticeEmail, inboxBadge, primaryOf, NOTICE_KINDS, NOTICE_UNLISTED } from "../js/levels.js";
 import { CHAT, QUICK, quickText, chatState, chatSession, chatsAfterCard } from "../js/levels.js";
 import { RELY, commitOutcome, reliability, showsUp, commitsOf, relyLine, SHOWS_UP_WHY } from "../js/levels.js";
+import { ASK, ASK_FOCUS, checkAsk, askExpires, askExpired } from "../js/levels.js";
+import { sharedSession, keepNext, canKeep, KEEP_NOT_TRAINED, KEEP_ANSWERED } from "../js/levels.js";
+import { USUAL_TIMES, ASKS_FROM, timeBucket, matchScore, matchReason, byMatch, bySoonest, joinable, checkPrefs } from "../js/levels.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("  ok  " + name); };
@@ -905,6 +908,187 @@ test("LK5 relyLine: the badge, 0 kept, 3 of 5, 5 or more kept without the badge 
   assert.equal(relyLine({ kept: 5 }), "Keep locking in and checking in, with more than one partner, to earn the badge.");
   assert.ok(!/\d/.test(relyLine({ kept: 9 })), "no number once 5 are kept");
   assert.equal(SHOWS_UP_WHY, "Shows up: kept 5 or more locked-in sessions.");
+});
+
+/* ── LK6: Best matches and my training settings (SPEC 4.5, 4.6, 7.1 #15-#19; GYMS_CONNECT_SPEC Δ L10, test L9) ── */
+test("LS7.1#15 timeBucket: Saturday any time; a weekday at 10:59, 11:00, 15:59, 16:00", () => {
+  assert.equal(timeBucket("2026-12-19", 7 * 60), "weekends");   // a Saturday
+  assert.equal(timeBucket("2026-12-20", 20 * 60), "weekends");  // a Sunday
+  assert.deepEqual([659, 660, 959, 960].map((m) => timeBucket("2026-12-16", m)), ["mornings", "midday", "midday", "evenings"]);
+  assert.deepEqual(USUAL_TIMES.map((t) => t.id), ["mornings", "midday", "evenings", "weekends"]);
+});
+const HOME = "id:g00py";
+const meAll = { home_gym_key: HOME, usual_times: ["evenings"], level: "intermediate" };
+const mrow = (o = {}) => ({ id: "s1", gym: "EoS Fitness · Santa Ana", gym_key: HOME, date: "2026-12-16", start_min: 18 * 60, level: "intermediate", host: { id: "h", shows_up: true },
+  starts_at: "2026-12-17T02:00:00Z", spots_left: 1, can_again: true, my: null, mine: false, ...o });
+test("LS7.1#16 matchScore: everything matches = 100; me with nothing = 0; no me = 0", () => {
+  assert.equal(matchScore(meAll, mrow(), { connected: true }), 100);
+  assert.equal(matchScore({}, mrow({ host: { shows_up: false } })), 0);
+  assert.equal(matchScore(null, mrow()), 0);
+  assert.equal(matchScore({ level: "beginner" }, mrow({ host: {} })), 10, "one level apart");
+});
+test("GC-L9 matchScore by keys: a listed home gym and a session at the same id +40; another branch of the chain +0; equal typed keys +40", () => {
+  const base = { usual_times: [], level: null };
+  assert.equal(matchScore({ ...base, home_gym_key: "id:g00py" }, mrow({ gym_key: "id:g00py", host: {} })), 40);
+  assert.equal(matchScore({ ...base, home_gym_key: "id:g00py" }, mrow({ gym: "EoS Fitness · Anaheim", gym_key: "id:g00pb", host: {} })), 0, "two branches never match");
+  assert.equal(matchScore({ ...base, home_gym_key: "tx:forge barbell" }, mrow({ gym: "Forge Barbell", gym_key: "tx:forge barbell", host: {} })), 40);
+  assert.equal(matchScore({ ...base, home_gym_key: "" }, mrow({ gym_key: "", host: {} })), 0, "no key, no match");
+});
+test("LS7.1#17 matchReason: at most three parts, strongest first; one level up; nothing = \"\"", () => {
+  assert.equal(matchReason(meAll, mrow(), { connected: true }), "Your gym · your usual time · your level");
+  assert.equal(matchReason({ level: "beginner" }, mrow()), "One level up");
+  assert.equal(matchReason({ level: "advanced" }, mrow()), "One level down");
+  assert.equal(matchReason({ level: "beginner", usual_times: ["evenings"] }, mrow({ level: "advanced" })), "Your usual time");
+  assert.equal(matchReason({}, mrow({ level: "elite" }), { connected: true }), "You're partners");
+  assert.equal(matchReason({}, mrow()), "");
+  assert.equal(matchReason(null, mrow()), "");
+  assert.doesNotMatch(matchReason(meAll, mrow()), /shows up|reliab|habit/i, "never about the host");
+});
+test("LS7.1#18 byMatch: an open row before a full one whatever the score; ties go to the sooner, then the id", () => {
+  const full = mrow({ id: "a", spots_left: 0, match: { score: 85 } }), open = mrow({ id: "b", match: { score: 20 } });
+  assert.deepEqual([full, open].sort(byMatch).map((x) => x.id), ["b", "a"]);
+  const late = mrow({ id: "c", starts_at: "2026-12-18T02:00:00Z", match: { score: 50 } }), early = mrow({ id: "d", match: { score: 50 } }), twin = mrow({ id: "e", match: { score: 50 } });
+  assert.deepEqual([late, twin, early].sort(byMatch).map((x) => x.id), ["d", "e", "c"]);
+  assert.deepEqual([mrow({ id: "x", match: { score: 10 } }), mrow({ id: "y", match: { score: 60 } })].sort(byMatch).map((x) => x.id), ["y", "x"]);
+  assert.equal(joinable(mrow({ my: "requested" })), false); assert.equal(joinable(mrow({ my: "out" })), true);
+  assert.equal(joinable(mrow({ mine: true })), false); assert.equal(joinable(mrow({ can_again: false })), false);
+  assert.deepEqual([late, early].sort(bySoonest).map((x) => x.id), ["d", "c"]);
+  // my own request or lock keeps its place by score (it never jumps away under the finger); a row closed to me sinks
+  const asked = mrow({ id: "r", my: "requested", match: { score: 90 } }), shut = mrow({ id: "n", my: "declined", can_again: false, match: { score: 95 } });
+  assert.deepEqual([shut, open, asked].sort(byMatch).map((x) => x.id), ["r", "b", "n"]);
+});
+test("LS7.1#19 checkPrefs: each field good and bad; only supplied keys come back", () => {
+  assert.deepEqual(checkPrefs({}), { ok: true, value: {} });
+  assert.deepEqual(checkPrefs({ usual_times: ["weekends", "mornings", "weekends"] }).value, { usual_times: ["mornings", "weekends"] }, "de-duplicated, in list order");
+  assert.equal(checkPrefs({ usual_times: ["dawn"] }).reason, "Pick times from the list.");
+  assert.equal(checkPrefs({ usual_times: "mornings" }).ok, false);
+  assert.deepEqual(checkPrefs({ usual_times: [] }).value, { usual_times: [] }, "clearing is fine");
+  assert.deepEqual(checkPrefs({ home_gym: "  Iron\u0007 Works " }).value, { home_gym: "Iron Works" });
+  assert.equal(checkPrefs({ home_gym: "X" }).reason, "That gym name is too short.");
+  assert.deepEqual(checkPrefs({ home_gym: "" }).value, { home_gym: "" });
+  assert.match(checkPrefs({ home_gym: "Garage, call 714 555 0134" }).reason, /^Take out "714 555 0134"/);
+  assert.deepEqual(checkPrefs({ tz: "America/Los_Angeles" }).value, { tz: "America/Los_Angeles" });
+  assert.deepEqual(checkPrefs({ tz: "Mars/Base" }), { ok: true, value: {} }, "an unknown zone is dropped");
+  assert.deepEqual(checkPrefs({ alerts_on: true }).value, { alerts_on: true }); assert.equal(checkPrefs({ alerts_on: "yes" }).ok, false);
+  assert.deepEqual(checkPrefs({ quiet_start: 1320, quiet_end: 420 }).value, { quiet_start: 1320, quiet_end: 420 });
+  assert.equal(checkPrefs({ quiet_end: 1440 }).reason, "Pick a time for quiet hours.");
+  assert.deepEqual(ASKS_FROM.map((a) => a.id), ["everyone", "connections", "nobody"]);
+  assert.deepEqual(ASKS_FROM.map((a) => a.name), ["Everyone", "Partners", "Nobody"], "C26: the label says Partners");
+  assert.deepEqual(checkPrefs({ asks_from: "nobody" }).value, { asks_from: "nobody" }); assert.equal(checkPrefs({ asks_from: "friends" }).ok, false);
+  assert.deepEqual(checkPrefs({ onboarded: true }).value, { onboarded: true }); assert.equal(checkPrefs({ onboarded: false }).ok, false, "the first run is never undone");
+  assert.deepEqual(checkPrefs({ usual_times: undefined, asks_from: undefined }).value, {}, "undefined keys are not supplied");
+});
+
+test("LS7.1#20 checkAsk: a Test Day, a handle in the gym, 1 hour ahead and 15 days ahead are refused with their sentences; another time zone gives the right instant", () => {
+  const now = new Date("2027-03-01T12:00:00Z");
+  const base = { gym: "Iron Works", date: "2027-03-02", start_min: 600, tz: "UTC", focus: "Pull" };
+  assert.ok(!ASK_FOCUS.includes(TEST_DAY) && ASK_FOCUS.includes("Pull"));
+  assert.deepEqual(checkAsk({ ...base, focus: TEST_DAY }, now), { ok: false, reason: "Pick what you're training.", field: "focus" });
+  assert.match(checkAsk({ ...base, gym: "Iron Works @benlifts" }, now).reason, /^Take out "@benlifts"/);
+  assert.equal(checkAsk({ ...base, date: "2027-03-01", start_min: 13 * 60 }, now).reason, "Pick a time at least 2 hours from now.");
+  assert.equal(checkAsk({ ...base, date: "2027-03-16" }, now).reason, "Pick a time in the next 14 days.");
+  const la = checkAsk({ ...base, tz: "America/Los_Angeles", start_min: 7 * 60 }, now);
+  assert.equal(la.value.starts_at, "2027-03-02T15:00:00.000Z", "7:00 AM in Los Angeles");
+  assert.deepEqual(Object.keys(la.value).sort(), ["date", "focus", "gym", "gym_id", "gym_key", "start_min", "starts_at", "tz"]);
+  const placed = checkAsk({ ...base, gym: "ignored" }, now, { gym: "EoS Fitness · Anaheim", gym_id: "g00ip", gym_key: "id:g00ip" });
+  assert.deepEqual([placed.value.gym, placed.value.gym_id, placed.value.gym_key], ["EoS Fitness · Anaheim", "g00ip", "id:g00ip"], "placeFrom's gym wins");
+  assert.equal(checkAsk({ ...base, start_min: 601 }, now).reason, "Pick a time.");
+  assert.equal(checkAsk({ ...base, gym: "x" }, now).reason, "Pick a gym.");
+});
+
+test("LS7.1#21 askExpires: 10 days out → created + 48 h; 5 hours out → T - 60 min; askExpired flips at that instant", () => {
+  const made = Date.parse("2027-03-01T12:00:00Z");
+  assert.equal(askExpires(new Date(made + 10 * 864e5), made), made + ASK.ttlHours * 3600000);
+  const T = made + 5 * 3600000;
+  assert.equal(askExpires(new Date(T).toISOString(), new Date(made).toISOString()), T - ASK.closeMin * 60000);
+  const a = { status: "pending", expires_at: new Date(T - 3600000).toISOString() };
+  assert.equal(askExpired(a, T - 3600001), false); assert.equal(askExpired(a, T - 3600000), true);
+  assert.equal(askExpired({ ...a, status: "accepted" }, T), false, "only a pending ask expires");
+});
+
+test("LS7.1#26 (LK7) noticesFor ask: ask_new to the person asked; a yes is ask_yes with the private session and its cleared lines; a no is ask_no; Another time says so; a withdraw is ask_closed", () => {
+  const a = { id: "k1", from_id: "A", to_id: "B", gym: "Iron Works", date: "2027-03-02", start_min: 600, tz: "UTC", focus: "Pull", starts_at: "2027-03-02T10:00:00Z" };
+  const names = { A: "Ana R.", B: "Ben P." };
+  const n1 = noticesFor("ask", { code: "ok", id: "k1" }, { me: "A", ask: a, names, levels: { A: "intermediate" } });
+  assert.deepEqual(n1.map((x) => [x.to, x.kind, x.ref]), [["B", "ask_new", "k1"]]);
+  assert.equal(n1[0].facts.name, "Ana R."); assert.equal(n1[0].facts.focus, "Pull");
+  assert.equal(noticeLine(n1[0]), "", "its card is the notice");
+  const s = { id: "s9", host_id: "A", focus: "Pull", gym: "Iron Works", date: "2027-03-02", start_min: 600, tz: "UTC" };
+  const yes = noticesFor("ask_answer", { code: "ok", status: "accepted", session_id: "s9", cleared: [{ kind: "ask", ask_id: "k2", from_id: "C", to_id: "B", busy_id: "B" }] }, { me: "B", ask: a, session: s, names });
+  assert.deepEqual(yes.map((x) => [x.to, x.kind, x.session_id]), [["A", "ask_yes", "s9"], ["C", "ask_closed", null]]);
+  assert.match(noticeLine(yes[0], 0, new Date("2027-03-01T12:00:00Z")), /^Ben P\. said yes\. You're locked in · /);
+  const no = noticesFor("ask_answer", { code: "ok", status: "declined" }, { me: "B", ask: a, names });
+  assert.equal(noticeLine(no[0]), "Ben P. can't do that one.");
+  const other = noticesFor("ask_answer", { code: "ok", status: "declined" }, { me: "B", ask: a, names, code: "another_time", back: true });
+  assert.equal(noticeLine(other[0]), "Ben P. can't do that time and asked you back.");
+  assert.equal(noticeLine(noticesFor("ask_answer", { code: "ok", status: "declined" }, { me: "B", ask: a, names, code: "another_time" })[0]), "Ben P. can't do that time.");
+  const back = noticesFor("ask_answer", { code: "ok", status: "withdrawn" }, { me: "A", ask: a, names });
+  assert.deepEqual(back.map((x) => [x.to, x.kind]), [["B", "ask_closed"]]); assert.equal(noticeLine(back[0]), "Ana R. took back the ask.");
+  assert.deepEqual(noticesFor("ask_answer", { code: "ok", status: "declined", again: true }, { me: "B", ask: a, names }), [], "again tells nobody");
+  assert.equal(NOTICE_KINDS.ask_no, "never");
+  const bar = nowItem({ answer: [{ type: "ask", ask: { id: "k1", focus: "Pull", with: { name: "Ana R." } } }] }, new Date());
+  assert.deepEqual(bar, { type: "answer", id: "k1", focus: "Pull", with: "Ana R.", ask: true }, "the now-bar names an ask");
+});
+
+
+test("GC-L6 sharedSession: the newest session both committed to that has started; never a request, a called-off one or one with a no-show between us", () => {
+  const NOW = new Date("2026-12-15T20:00:00Z"), ago = (h) => new Date(NOW.getTime() - h * 36e5).toISOString();
+  const S = (id, host, h, extra = {}) => ({ id, host_id: host, status: "open", hidden_at: null, starts_at: ago(h), ...extra });
+  const L = (sid, who, status = "locked") => ({ session_id: sid, lifter_id: who, status });
+  // shared and started (A hosts, B locked) → that session
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [], "A", "B", NOW).id, "s1");
+  // two partners of one host trained together too; the newer of two shared sessions wins
+  assert.equal(sharedSession([S("s1", "H", 50), S("s2", "A", 5)], [L("s1", "A"), L("s1", "B"), L("s2", "B")], [], "A", "B", NOW).id, "s2");
+  assert.equal(sharedSession([S("s1", "H", 50)], [L("s1", "A"), L("s1", "B")], [], "B", "A", NOW).id, "s1");
+  // shared and not started
+  assert.equal(sharedSession([S("s1", "A", -2)], [L("s1", "B")], [], "A", "B", NOW), null);
+  // one of us only requested (or was declined, or backed out)
+  for (const st of ["requested", "declined", "cancelled", "expired"]) assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B", st)], [], "A", "B", NOW), null, st);
+  // called off; hidden (the demo's flag too)
+  assert.equal(sharedSession([S("s1", "A", 5, { status: "cancelled" })], [L("s1", "B")], [], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5, { hidden_at: ago(1) })], [L("s1", "B")], [], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5, { hidden: true })], [L("s1", "B")], [], "A", "B", NOW), null);
+  // a no-show review between us, either way and in either shape; one about someone else doesn't count
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [{ session_id: "s1", reviewer_id: "B", subject_id: "A", outcome: "no_show" }], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [{ session_id: "s1", from: "A", about: "B", outcome: "no_show" }], "A", "B", NOW), null);
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "B")], [{ session_id: "s1", reviewer_id: "A", subject_id: "C", outcome: "no_show" }, { session_id: "s1", reviewer_id: "A", subject_id: "B", outcome: "great" }], "A", "B", NOW).id, "s1");
+  // a session with no host (a deleted account, C27) still counts for two partners; myself never
+  assert.equal(sharedSession([S("s1", null, 5)], [L("s1", "A"), L("s1", "B")], [], "A", "B", NOW).id, "s1");
+  assert.equal(sharedSession([S("s1", "A", 5)], [L("s1", "A")], [], "A", "A", NOW), null);
+});
+
+test("GC-L7 keepNext: insert, accept, again, again, answered, reuse, not_trained; canKeep only when an offer would go out", () => {
+  const shared = { id: "s2" };
+  const R = (from, status, session_id = "s1") => ({ requester_id: from, addressee_id: from === "me" ? "B" : "me", status, session_id });
+  assert.equal(keepNext(null, "me", shared), "insert");
+  assert.equal(keepNext(R("B", "pending"), "me", shared), "accept");
+  assert.equal(keepNext(R("me", "pending"), "me", shared), "again");
+  assert.equal(keepNext(R("B", "accepted"), "me", shared), "again");
+  assert.equal(keepNext(R("me", "declined", "s2"), "me", shared), "answered");
+  assert.equal(keepNext(R("B", "declined", "s2"), "me", shared), "answered", "I said Not now for this session myself");
+  assert.equal(keepNext(R("me", "declined", "s1"), "me", shared), "reuse", "a newer shared session");
+  assert.equal(keepNext(R("me", "ended", "s2"), "me", shared), "answered");
+  assert.equal(keepNext(R("me", "withdrawn", null), "me", shared), "reuse", "an old cold request (no session) and we trained since");
+  assert.equal(keepNext(null, "me", null), "not_trained");
+  assert.equal(keepNext(R("B", "pending"), "me", null), "not_trained", "their old cold request still needs a shared session to keep (respond answers it)");
+  assert.equal(keepNext({ from: "me", to: "B", status: "pending", session_id: "s2" }, "me", shared), "again", "the demo's link shape");
+  assert.deepEqual(["insert", "reuse", "accept", "again", "answered", "not_trained"].map(canKeep), [true, true, false, false, false, false]);
+  assert.equal(KEEP_NOT_TRAINED, "You can keep someone as a partner after you've trained together.");
+  assert.equal(KEEP_ANSWERED, "That's been answered. Train together again to offer again.");
+});
+
+test("GC-L11 (keep) noticesFor keep: an offer is a card (keep_new, unlisted); a yes tells both, in-app only", () => {
+  const AT = new Date("2026-12-15T20:00:00Z"), names = { A: "Mia R.", B: "Sam O." };
+  const shared = { id: "s1", focus: "Legs", date: "2026-12-15", start_min: 1080, tz: "UTC", gym: "X" };
+  const offer = noticesFor("keep", { code: "ok", now: "pending" }, { me: "A", other: "B", names, shared, at: AT });
+  assert.equal(offer.length, 1); assert.equal(offer[0].to, "B"); assert.equal(offer[0].kind, "keep_new"); assert.equal(offer[0].facts.focus, "Legs");
+  assert.ok(NOTICE_UNLISTED.includes("keep_new")); assert.equal(noticeLine(offer[0]), "");
+  const yes = noticesFor("keep", { code: "ok", now: "accepted" }, { me: "B", other: "A", names, at: AT });
+  assert.deepEqual(yes.map((n) => [n.to, n.kind, noticeLine(n)]), [["A", "keep_yes", "You and Sam O. are partners now."], ["B", "keep_yes", "You and Mia R. are partners now."]]);
+  assert.equal(noticesFor("keep", { code: "ok", now: "accepted", again: true }, { me: "B", other: "A", names, at: AT }).length, 0, "an again tells nobody");
+  for (const n of [...offer, ...yes]) assert.equal(noticeEmail(n, AT).policy, "never");
+  assert.deepEqual(primaryOf({ answer: [{ type: "keep", from: { id: "B" }, session: { date: "2026-12-15", focus: "Legs" } }] }, [], AT), { type: "answer", id: "B" });
+  assert.deepEqual(primaryOf({ answer: [{ type: "request_old", from: { id: "C" }, note: "" }] }, [], AT), { type: "answer", id: "C" });
 });
 
 console.log(`levels: ${passed} tests passed`);

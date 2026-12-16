@@ -8,6 +8,9 @@
      mode "partners": "Any gym" first; only listed gyms and gyms with open sessions (no "Use what I typed").
      mode "post":     the last row while typing is Use “…” (checked with the server's own rule, checkGymText).
      mode "here":     the same as "post", for "At the gym" and "Need a spotter" (js/online.js): "Where are you training?"
+     mode "home":     the same as "post", for my home gym (first run step 1 and the profile sheet, js/ask.js): "Your gym"
+     mode "ask":      Ask to train's Where step (GC 3.6, D27): no Use row; the only typed gyms are the ones they train at
+                      (opts.theirs: [{ gym, gym_id, key }], their open sessions and visible live gym), shown first.
    Location: asked for only when Near me is tapped, rounded, kept in this module for this page load. Never stored,
    never sent. Everything shown is text (esc). Every message is a line inside the sheet, never the toast. */
 
@@ -139,6 +142,7 @@ export function initGymPick(host) {
       if (p.gym_id) return null;
       return fromTyped(p.gym, placeKey(p), { sub: "Not in our list · saved as typed", tag: "" });
     };
+    if (run.mode === "ask" && run.theirs.length) add("Where they train", run.theirs.map((p) => asRow(p)).filter(Boolean).map(withDist), 3);
     const home = host.home ? host.home() : null;   // my home gym first (GYMS_CONNECT_SPEC 3: YOUR GYM)
     if (home && home.gym) add("Your gym", [asRow(home)].filter(Boolean).map(withDist), 1);
     add("Recent", recentGyms().map(asRow).filter(Boolean).map(withDist), 3);
@@ -174,7 +178,10 @@ export function initGymPick(host) {
       res = G.g.searchGyms(G.ix, q, { origin, recent: recentGyms().map((x) => x.gym_id).filter(Boolean) }, SHORT);
       if (res.rows.length) secs.push({ head: res.zip ? `Near ${res.zip}` : res.fuzzy ? "Closest matches" : "", rows: res.rows.map((g) => withDist(fromGym(g))) });
     }
-    if (run.mode !== "partners") {
+    if (run.mode === "ask") {
+      const mine = run.theirs.filter((p) => !p.gym_id && hasAll(p.gym));
+      if (mine.length) secs.push({ head: "Where they train", rows: mine.map((p) => fromTyped(p.gym, p.key || "", { sub: "Not in our list" })) });
+    } else if (run.mode !== "partners") {
       const { typed = [] } = host.board() || {};
       const long = words.filter((w) => w.length >= 3 && !FILLER.has(w));
       const mine = long.length ? typed.filter((t) => { const ws = low(t).split(" "); return long.every((w) => ws.some((x) => x.startsWith(w))); }).slice(0, 5) : [];
@@ -201,7 +208,8 @@ export function initGymPick(host) {
       const s = searched(G, q); secs.push(...s.secs);
       const n = s.secs.reduce((a, x) => a + x.rows.length, 0);
       if (s.res.unknownZip) line = "We don't know that zip. Try a city.";
-      if (run.mode !== "partners" && s.res.use && !s.res.zip) {
+      if (run.mode === "ask" && s.res.use && !s.res.zip && !n) line = G ? G.g.GYM_TEXT.ask : "Pick a gym from the list.";
+      else if (run.mode !== "partners" && run.mode !== "ask" && s.res.use && !s.res.zip) {
         const ok = G ? G.g.checkGymText(q, G.ix) : { ok: true, value: { gym: q.replace(/\s+/g, " "), gym_id: null } };
         if (ok.ok && !ok.value.gym_id) use = { use: true, gym: ok.value.gym, gym_id: null, key: ok.value.gym_key || "", name: `Use “${ok.value.gym}”`, sub: "Not in our list. Saved the way you typed it.", typed: true };
         else if (!ok.ok && (LIVE || ok.reason !== G.g.GYM_TEXT.sample)) alert = ok.reason;   // demo: the sample row above is the answer
@@ -301,12 +309,13 @@ export function initGymPick(host) {
     { enableHighAccuracy: false, maximumAge: 600000, timeout: 8000 });
   });
 
-  /** Open the picker. opts: { mode: "partners" | "post" | "here", current: the gym shown now, q: text to start with }. */
+  /** Open the picker. opts: { mode: "partners" | "post" | "here" | "home" | "ask", current: the gym shown now, q: text to start with,
+   *  theirs (ask): the gyms they train at }. */
   return function pickGym(opts = {}) {
     if (run) done(null);
     return new Promise((resolve) => {
-      run = { mode: ["post", "here"].includes(opts.mode) ? opts.mode : "partners", current: opts.current || null, resolve, opener: document.activeElement, rows: [], active: -1, failed: false };
-      $("#gpTitle").textContent = { post: "Gym for this session", here: "Where are you training?", partners: "Show sessions at" }[run.mode];
+      run = { mode: ["post", "here", "home", "ask"].includes(opts.mode) ? opts.mode : "partners", current: opts.current || null, theirs: (opts.theirs || []).filter((p) => p && p.gym), resolve, opener: document.activeElement, rows: [], active: -1, failed: false };
+      $("#gpTitle").textContent = { post: "Gym for this session", here: "Where are you training?", home: "Your gym", ask: "Where?", partners: "Show sessions at" }[run.mode];
       input.value = opts.q || "";
       if (located === "denied" || located === "failed") located = "";
       draw();

@@ -17,17 +17,17 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); asks, reminders and emails held for quiet
+29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); reminders and emails held for quiet
     hours are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
     coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
-    review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). What's still
-    missing: asks to train have no cards (LK7). Notice emails
+    review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). Asks to train
+    are done (LK7, see Fixed). Notice emails
     go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
     (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
-    the cron is still hourly until LK8. The lifters columns `usual_times`, `onboarded_at`, `alerts_on`, `quiet_*`,
-    `asks_from` exist but nothing writes them yet (LK6-LK8); until `onboarded_at` is set by the first
-    run (LK6), `lift_ask` answers `too_new` for everyone (asks arrive in LK7). The demo seeds Dev's private session
-    (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2); Sam's ask arrives with LK7. Because Dev's session
+    the cron is still hourly until LK8. `usual_times`, `onboarded_at` and `asks_from` are written by the first run
+    and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` exist but nothing writes them yet (LK8). A member
+    who skipped or never saw the first run has no `onboarded_at`, so `lift_ask` answers `too_new` for them and no profile offers them Ask to train. The demo seeds Dev's private session
+    (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2), and Sam asks shortly after sign-in. Because Dev's session
     is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
     fresh demo until Dev's session is over (tap "Demo: jump to the end"). Deleting a started session with nobody locked
     is still refused (scan #7 decision), where SPEC 7.2 #33 says ok.
@@ -36,6 +36,26 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     so it is now instant: the first Spot me locks that person in at once. It still leaves the board at its start time
     (11 to 25 minutes after posting), because nothing about a session changes after it starts (I7); a short listing grace
     for spotter posts, or prefilling the next 5-minute mark, is a page decision for LK9 / an improve-loop cycle.
+
+32. **Best matches: what LK6 leaves.** (1) Signed out, Partners shows no sort row at all (SPEC 5.2 wants "Soonest" with a
+    tap that asks to sign in): with it, the first lifter at 320 ends under the bottom bar (the KNOWN #5 check), and a
+    visitor has nothing to be matched on. (2) "You're partners" in a reason means an accepted connection today; once
+    Keep as partner replaces Connect (G7) it should mean a kept partner. (3) The first run opens only when the server says
+    `onboarded: false`; an older function that doesn't send the field never opens it (deliberate, so a half-deployed
+    backend can't pop it on every sign-in). (4) "Within 5 mi" stays nearest first in both sorts (its rows carry their
+    distance); the other sections follow the sort. (5) On a phone a row's reason line is one line, cut with an ellipsis
+    when three parts don't fit beside the Spot me button. (6) SPEC 4.5's `byMatch` puts rows I can still join first; a row
+    I've asked for or am locked into stays up there too (by its score), so after Spot me the row doesn't jump to the
+    end of the list, and out of the page, under the finger. Only full rows and rows closed to me sink.
+
+33. **Ask to train: what LK7 leaves.** (1) **Another time** opens my own ask sheet on When; their ask is declined
+    only when mine is sent (one `ask` with `instead_of`), so closing the sheet is the undo, not the 5-second Undo GC 3.6
+    describes. (2) The review's Done step has no "Train with Dev again?" button yet (SPEC 5.5; GC L15 puts Keep as partner
+    above it, so it lands with G7). (3) Connect still shows (bone) under Ask to train for strangers until G7 removes it
+    (GC D9). (4) The demo's `member.place` is always null (there is no live gym for a sample), so a demo ask is prefilled
+    from their board session or my listed home gym only. (5) A private session made by an ask is in the calendar feed
+    like any other locked session; SPEC 7.2 #64's calendar half has no unit test. (6) "Only partners can ask me" shows on
+    every Can't, also for someone already set to partners only (it then saves the same value again).
 
 ### P2
 
@@ -76,9 +96,7 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (by key; an old row with no key by its text): LK2b's `edit` closes waiting requests as `moved` and tells them in-app.
 28. scan #118, the log-sheet half: picking a log day, adding or removing a set and removing an exercise re-render their
     rows, so keyboard focus drops to `<body>` (the review-outcome half is fixed in Slice CS1). BUILD_PLAN section 2.
-29. Session chat, what Slice G6 leaves for later slices: there is no Keep button yet, so `thread` always answers
-    `can_keep: false` and nobody becomes a partner from a session chat (G7, which also brings the PARTNERS list; E19
-    checks the board and Sessions instead). Session chats older than 30 days after their closing aren't purged by a
+29. Session chat, what Slices G6/G7 leave for later slices: Session chats older than 30 days after their closing aren't purged by a
     cron yet (LK8); a blocked member's past Test Day results and Review your partners rows stay (they happened). A new
     message still emails the existing "message waiting" nudge, not a per-run email policy. The blocker's `Open chat`
     (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
@@ -90,7 +108,46 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     when a card is drawn again with different people or states (a card drawn again for a panel keeps its gate). Only
     checked in Chromium (e2e); Safari on the owner's iPhone should show the same (Web Animations, ResizeObserver).
 
+34. Keep as partner (G7), what it leaves: the You view shows two coral "+ Log a workout" buttons while a member has no
+    workouts yet (the view's own and the empty Progress box); E21 checks Feed, Partners and Sessions. The review Done
+    step's "Review {next} · {n} left" picks from the list in memory, so a person reviewed on another device meanwhile
+    can still be offered (the send then answers that it's done). A keep offer is never emailed (in-app only, GC 5); the
+    Partners tab has no badge, so a waiting offer shows only as a number on Sessions. The demo keeps "Maya keeps back"
+    and "Sam's offer" as fixed samples; other samples never keep back. Separately, e2e `LS D33` fails in the late
+    afternoon Pacific time (it failed the same way on the code before G7): its "first time today is under 2 hours away"
+    assumption doesn't hold at every hour.
+
 ## Fixed
+
+- Dec 2026 (Slice G7): **Keep as partner replaces the cold Connect (scan #14, #122, #84's connect-email half; BL M14,
+  B36, B20).** Nobody can send a stranger a note any more: `keep` (and `connect`, now its alias that ignores any note)
+  works only after a session both committed to has started, with no no-show between them (`sharedSession`,
+  `keepNext` in `levels.js`, one rule for the server, the demo and the page). Offers are NEEDS YOUR ANSWER cards (Keep /
+  Not now), partners are rows under PARTNERS on Sessions, `#people` lands there after a reload too, the #reqCount
+  badge is gone, and the closed session chat, a profile and the review Done step offer Keep as their one coral. In the
+  demo a Connect after a decline did nothing (scan #14); it now answers "That's been answered. Train together again to
+  offer again." Keep is never emailed. Tests: GC-L6, GC-L7, GC-L11 (keep), GC-S18…S22, S24, S25, C22, demo "G7",
+  e2e GC-E15, E16, E17, E20, E21, E25, scan#122.
+- Dec 2026 (Slice LK7): **Asks to train had no screens (KNOWN #29).** Profiles offer Ask to train as their coral when
+  `can_ask` (GC L22: my setup done, a day old, and she has fewer than 2 strangers' asks waiting); the three-step ask sheet
+  sends no typed words (picker `ask` mode, `placeFrom` with `allow`); Sessions has ask cards (Lock in / Another time /
+  Can't with Undo and "Only partners can ask me") and waiting asks; Sam's seeded ask arrives in the demo. Tests:
+  LS7.2#58-#70, #106, GC-S33/S35/S36, GC-G29, demo LS e2e#14/#15/GC-E18 halves, e2e LS#14, #15, GC-E18.
+- Dec 2026 (Slice LK6): **No first run and no Best matches (ROADMAP "Finding a partner").** After sign-in a new member
+  gets three skippable steps (`#startSheet`, `js/ask.js`): where you train (the gym picker, mode `home`; a pick moves on
+  by itself; prefilled with the gym picked on Partners before sign-in when the account has no home gym, never saved by
+  itself), your usual times (four chips), your level (with "Not sure? Work it out from your lifts"). Skip moves on;
+  closing skips the rest; one `profile_save` carries what was kept plus `onboarded: true`, so it opens once. Partners then
+  sorts by Best matches (`matchScore` / `matchReason` / `byMatch` in `levels.js`, from my own settings only, same gym =
+  equal `gym_key`), with a one-line reason under each row; the sort link flips to Soonest in place (kept on the phone);
+  "Set your gym and times for better matches" brings the first run back. The profile sheet gains Matching: home gym
+  through the picker with Remove, usual times, who can ask me to train (Everyone · Partners · Nobody), each saved on
+  change. Server: `profile_save` takes `usual_times`, `asks_from`, `tz`, `onboarded` through `checkPrefs` (a bad value
+  refuses the whole save), `board` adds `match` per row (accepted connections read once), `me` gains `usual_times`,
+  `asks_from`, `onboarded`. The demo uses the same rules. Also fixed: a test-demo check failed between 22:00 and 23:00 UTC
+  (the post it made rounded past midnight onto the wrong day). Tests: test-levels LS7.1#15-#19, GC-L9; test-spotme
+  LS7.2#102 (settings half), GC-S5; test-demo LK6; e2e LK6 x3, GC-E23 (with GC-E10), LS e2e#1 (with #21 at 320), #2, #3 at
+  320/390/1280, the first run's a11y.
 
 - Dec 2026 (LK5 review): **Shows up leaked and drifted in five places.** (1) The `"own profile"` select policy on `lifters`
   let a member read their own `lifters.rely` (late and no-show counts, moderators only) straight from PostgREST with the
