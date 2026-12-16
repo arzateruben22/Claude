@@ -1,0 +1,158 @@
+{
+ "rossini-gt-retro": {
+  "q": "phone",
+  "exterior": {
+   "meshes": 20,
+   "tris": 32530,
+   "mats": 10
+  },
+  "cabin": {
+   "meshes": 47,
+   "tris": 30016,
+   "mats": 17
+  }
+ },
+ "rossini-brio-retro": {
+  "q": "phone",
+  "exterior": {
+   "meshes": 21,
+   "tris": 33266,
+   "mats": 10
+  },
+  "cabin": {
+   "meshes": 48,
+   "tris": 31416,
+   "mats": 17
+  }
+ },
+ "rossini-corsa-retro": {
+  "q": "phone",
+  "exterior": {
+   "meshes": 19,
+   "tris": 35747,
+   "mats": 10
+  },
+  "cabin": {
+   "meshes": 49,
+   "tris": 31048,
+   "mats": 17
+  }
+ },
+ "vela-e-retro": {
+  "q": "phone",
+  "exterior": {
+   "meshes": 20,
+   "tris": 30336,
+   "mats": 10
+  },
+  "cabin": {
+   "meshes": 39,
+   "tris": 26028,
+   "mats": 17
+  }
+ },
+ "oc-hyper-retro": {
+  "q": "phone",
+  "exterior": {
+   "meshes": 28,
+   "tris": 49163,
+   "mats": 17
+  },
+  "cabin": {
+   "meshes": 57,
+   "tris": 54191,
+   "mats": 22
+  }
+ },
+ "rossini-scarlatta-retro": {
+  "q": "phone",
+  "exterior": {
+   "meshes": 25,
+   "tris": 45760,
+   "mats": 15
+  },
+  "cabin": {
+   "meshes": 48,
+   "tris": 52000,
+   "mats": 23
+  }
+ },
+ "rossini-gt-ultra": {
+  "q": "high",
+  "exterior": {
+   "meshes": 20,
+   "tris": 58756,
+   "mats": 11
+  },
+  "cabin": {
+   "meshes": 47,
+   "tris": 45035,
+   "mats": 18
+  }
+ },
+ "rossini-brio-ultra": {
+  "q": "high",
+  "exterior": {
+   "meshes": 21,
+   "tris": 59054,
+   "mats": 11
+  },
+  "cabin": {
+   "meshes": 48,
+   "tris": 46058,
+   "mats": 18
+  }
+ },
+ "rossini-corsa-ultra": {
+  "q": "high",
+  "exterior": {
+   "meshes": 19,
+   "tris": 63563,
+   "mats": 11
+  },
+  "cabin": {
+   "meshes": 49,
+   "tris": 45826,
+   "mats": 18
+  }
+ },
+ "vela-e-ultra": {
+  "q": "high",
+  "exterior": {
+   "meshes": 20,
+   "tris": 57078,
+   "mats": 11
+  },
+  "cabin": {
+   "meshes": 39,
+   "tris": 39595,
+   "mats": 18
+  }
+ },
+ "oc-hyper-ultra": {
+  "q": "high",
+  "exterior": {
+   "meshes": 28,
+   "tris": 86146,
+   "mats": 18
+  },
+  "cabin": {
+   "meshes": 57,
+   "tris": 73128,
+   "mats": 23
+  }
+ },
+ "rossini-scarlatta-ultra": {
+  "q": "high",
+  "exterior": {
+   "meshes": 25,
+   "tris": 98892,
+   "mats": 16
+  },
+  "cabin": {
+   "meshes": 48,
+   "tris": 83106,
+   "mats": 24
+  }
+ }
+}
