@@ -1371,6 +1371,15 @@ From the owner's "we need 1 more goated idea": three designers and a judge picke
 helicopter gets three tags to find you; the unmask shows your real car and outfit; the hider later watches the hunt.
 Runner-up: Game of GOAT (stunt letters). Brief: `owner-refs/briefs/pvp-2026-12-16.md`. Waiting on the owner.
 
+### 2026-12-16 ~3:05 PM PT · Act Natural yes, the owner's version
+Owner: "Oooof I love this idea!!! What about using the areas around diamond boulevard and Vega and vinnies as well
+too so you can either be a car or an npc as well too and the the buster (the person finding them) is a police
+officer etc"
+Decided: round 9 = **Turf Wars + Act Natural**. Act Natural plays around Diamond Boulevard, Vega & Vinnie's lot and
+inside the bar; hide as a car or as a person in the crowd; the seeker, "the Buster", is a police officer (on foot
+with a flashlight, in a patrol car, one helicopter sweep). Brief: `owner-refs/briefs/pvp-2026-12-16.md`, "Act
+Natural, the owner's version". After round 8D's server; Fable designs (back Sun Dec 20, 2 PM PT).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

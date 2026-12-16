@@ -1018,14 +1018,16 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
-### Fable prompt: player vs player, Turf Wars and Act Natural (queued 2026-12-16 ~2:55 PM PT; Turf Wars approved, Act Natural pending)
+### Fable prompt: player vs player, Turf Wars and Act Natural (queued 2026-12-16; both approved by the owner, ~3:05 PM PT)
 
 > Design OC Ultra's player vs player for the owner (brief `owner-refs/briefs/pvp-2026-12-16.md`, its "Revised"
 > section; rules in `top-speed-ultra/CLAUDE.md`, never sell power; the two-tune rule in `PROJECT_OC_MONETIZATION.md`;
 > the server and accounts from round 8D, `server/`): Turf Wars (defences placed on a turf of the game's Anaheim, async
 > raids for the stash with the Pursuit police, stars, trophies, replays, revenge, weekly crew wars) and Car Show
-> Battles (on hold), and the second mode, Act Natural (hide as one car in real Anaheim traffic; a rival in the police
-> helicopter gets three tags; the unmask; Watch the Hunt; the brief's "The second mode"). Decide matchmaking (trophies, turf level, car
+> Battles (on hold), and the second mode, Act Natural, in the owner's version (around Diamond Boulevard, Vega &
+> Vinnie's lot and inside the bar; hide as a car in traffic or as a person in the crowd; the Buster is a police
+> officer on foot, in a patrol car, with one helicopter sweep; the unmask; Watch the Hunt; the brief's "The second
+> mode" and "Act Natural, the owner's version"). Decide matchmaking (trophies, turf level, car
 > class), raid validation and anti-cheat (server-side replay checks), defence balance and unlock pace (earned only),
 > voting integrity, what gems buy (cosmetics others see; never units, trophies or power), moderation (preset messages,
 > crew names), 13+, and the build slices for Codex with each one's proof. Output
