@@ -322,6 +322,22 @@ await test("the website's booking deposit stays card-only: it always saves the c
   assert.doesNotMatch(src, /import[^\n]*paylater/, "and does not offer pay-over-time");
 });
 
+console.log("\n12 hours' notice to book online (Dec 2026)");
+await test("the rule is 12 hours", async () => { assert.equal(B.BOOK_LEAD_HOURS, 12); });
+await test("a move to a time 6 hours away is refused as too soon; 13 hours away passes that check", async () => {
+  const b = booking(slots.inTime()); fresh(b);
+  const soon = await call(bookHandler, { action: "reschedule", token: b.manage_token, ...at(Date.now() + 6 * H) });
+  assert.equal(soon.j.reason, "time", JSON.stringify(soon.j));
+  const later = await call(bookHandler, { action: "reschedule", token: b.manage_token, ...at(Date.now() + 13 * H) });
+  assert.notEqual(later.j.reason, "time", JSON.stringify(later.j));
+});
+await test("a new booking 6 hours away is refused as too soon", async () => {
+  fresh(booking(slots.inTime()));
+  const r = await call(bookHandler, { action: "create", services: ["lumevina-custom-facial"], name: "Sofia Ramirez",
+    email: "new@example.com", consent: { signature: "Sofia Ramirez", policies: true }, ...at(Date.now() + 6 * H) });
+  assert.equal(r.j.reason, "time", JSON.stringify(r.j));
+});
+
 console.error = quiet;
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

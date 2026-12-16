@@ -68,6 +68,8 @@ export function laInstant(date: string, min: number): Date {
   const off2 = zoneMinutes(t) - t.getTime() / 6e4;                   // across a daylight-saving change
   return off2 === off ? t : new Date(guess - off2 * 6e4);
 }
+/** Online booking needs this much notice (Evelyn, Dec 2026). js/booking.js and js/flash.js hold the same line. */
+export const BOOK_LEAD_HOURS = 12;
 export const hoursUntil = (date: string, min: number) => (laInstant(date, min).getTime() - Date.now()) / 36e5;
 export const isSaturday = (date: string) => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 6; };
 export const fmtTime = (min: number) => `${(Math.floor(min / 60) % 12) || 12}:${String(min % 60).padStart(2, "0")} ${min >= 720 ? "PM" : "AM"}`;
@@ -360,7 +362,7 @@ export async function cancelBooking(db: any, b: any, by: "client" | "evelyn", o:
 
 /** A time opened up: everyone waiting on that day hears about it (first to book gets it). */
 export async function offerWaitlist(db: any, date: string, freed?: { start_min: number }) {
-  if (hoursUntil(date, freed?.start_min ?? 720) < 2) return 0;
+  if (hoursUntil(date, freed?.start_min ?? 720) < BOOK_LEAD_HOURS) return 0;
   const { data: list } = await db.from("waitlist").select("*").eq("date", date).eq("status", "waiting").limit(25);
   let sent = 0;
   for (const w of list ?? []) {
