@@ -1076,6 +1076,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   YouTube/Instagram/Twitch logos, a car maker's car, a store sign). The game shows no third-party brands, so the board
   uses only the banner's photos of Steve with no visible marks, in his style, with the board's own words.
 
+## 2026-12-15 ~6:20 PM PT · A sharper banner for Steve; a burger icon for Bite Club
+- Owner, verbatim: "this one might be more hd" (the same banner, 1707 x 282:
+  `owner-refs/images/steveeeyyy-2026-12-15/banner-hd.jpg`) / "but a burger icon next to bite club".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
