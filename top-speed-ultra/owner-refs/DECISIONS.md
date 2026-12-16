@@ -1179,6 +1179,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   Codex round 7 master prompt. (2) Typed chat at both venues answers insults and swearing with playful comebacks (never
   swearing back), plus more everyday topics.
 
+## 2026-12-15 ~11:20 PM PT · Vega & Vinnie's menu art
+- Owner, verbatim (with a screenshot of the Vega & Vinnie's loading screen, `images/vv-menu-2026-12-15/`): "Make that
+  the new menu for Vega and vinnies"
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
