@@ -1,0 +1,64 @@
+{
+ "held": {
+  "edition": "founder",
+  "wakeTime": -0.25,
+  "waking": true,
+  "lampsOn": 1,
+  "names": {
+   "led": {
+    "visible": true,
+    "ei": 0,
+    "mat": "MeshPhysicalMaterial"
+   },
+   "tail": {
+    "visible": true,
+    "ei": 0.5,
+    "mat": "MeshPhysicalMaterial"
+   },
+   "ledTail": {
+    "visible": true,
+    "ei": 2.8,
+    "mat": "MeshStandardMaterial"
+   },
+   "brakeGlow": {
+    "visible": false,
+    "mat": "MeshBasicMaterial"
+   }
+  },
+  "keys": [
+   "root",
+   "body"
+  ]
+ },
+ "steady": {
+  "edition": "founder",
+  "wakeTime": 0.44999999999999996,
+  "waking": true,
+  "lampsOn": 1,
+  "names": {
+   "led": {
+    "visible": true,
+    "ei": 0,
+    "mat": "MeshPhysicalMaterial"
+   },
+   "tail": {
+    "visible": true,
+    "ei": 0.5,
+    "mat": "MeshPhysicalMaterial"
+   },
+   "ledTail": {
+    "visible": true,
+    "ei": 2.8,
+    "mat": "MeshStandardMaterial"
+   },
+   "brakeGlow": {
+    "visible": false,
+    "mat": "MeshBasicMaterial"
+   }
+  },
+  "keys": [
+   "root",
+   "body"
+  ]
+ }
+}

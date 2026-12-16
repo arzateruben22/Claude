@@ -104,7 +104,14 @@ void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryP
   reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
   #ifdef RETRO_SPEC
     float nh = dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) );
-    reflectedLight.directDiffuse += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K );
+    // (the cars pass's review, 2026-12-16: a material's own patch that recolours its light, the Rovente's Retro candy, car-mats
+    // paint o.retroCandy, defines RETRO_SPEC_SEP and gets the spot apart, in directSpecular, which the toon shader leaves
+    // out of its light: the patch lays it back over its own colour, so the sun's glint stays a glint and is not tinted)
+    #ifdef RETRO_SPEC_SEP
+      reflectedLight.directSpecular += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K );
+    #else
+      reflectedLight.directDiffuse += directLight.color * ( step( RETRO_SPEC, nh ) * step( 0.0, dot( geometryNormal, directLight.direction ) ) * RETRO_SPEC_K );
+    #endif
   #endif
 }
 void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {

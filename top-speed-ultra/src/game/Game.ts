@@ -1506,7 +1506,8 @@ export class Game {
   // (built once, rendered once, then kept as a frame per car and paint for the session); setRevealPaint repaints it live
   // (a material swap, as PlayerCar.setPaint). The Founder Edition's own reveal is unchanged (no `show`).
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
-    calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number } | null = null;
+    calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number;
+    msaa?: boolean; warming?: boolean; msaaFrames?: number } | null = null;
   private revealStill: HTMLCanvasElement | null = null;
   private showStills = new Map<string, HTMLCanvasElement>();
   private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}`; }
@@ -1541,8 +1542,9 @@ export class Game {
   // and a carousel swiped past a car closes its stage within moments)
   closeReveal() {
     const r = this.rv;
-    if (r?.stage) { if (r.compiled) r.stage.dispose(); else this.revealDead.add(r.stage); }
+    if (r?.stage) { if (r.compiled && !r.warming) r.stage.dispose(); else this.revealDead.add(r.stage); }
     this.rv = null;
+    this.revealRT?.dispose(); this.revealRT = null;
   }
   private revealDead = new Set<RevealStage>();
   // the showroom's car in another garage paint, live (from the session's frame when it was shown in it before)
@@ -1564,8 +1566,8 @@ export class Game {
   revealHold(t: number | null) { if (this.rv) { this.rv.hold = t; this.rv.dirty = true; } }
   get revealState() {
     const r = this.rv;
-    return r ? { open: true, built: !!r.stage, t: r.hold ?? r.t, kind: r.kind, playing: r.playing, calls: r.calls, tris: r.tris, tiles: r.tiles ?? 0, frames: r.frames, buildMs: r.buildMs, compiled: r.compiled, still: !!this.revealStill }
-      : { open: false, built: false, t: 0, kind: 'reveal', playing: false, calls: 0, tris: 0, tiles: 0, frames: 0, buildMs: 0, compiled: false, still: !!this.revealStill };
+    return r ? { open: true, built: !!r.stage, t: r.hold ?? r.t, kind: r.kind, playing: r.playing, calls: r.calls, tris: r.tris, tiles: r.tiles ?? 0, frames: r.frames, buildMs: r.buildMs, compiled: r.compiled, still: !!this.revealStill, msaa: !!r.msaa, msaaFrames: r.msaaFrames ?? 0 }
+      : { open: false, built: false, t: 0, kind: 'reveal', playing: false, calls: 0, tris: 0, tiles: 0, frames: 0, buildMs: 0, compiled: false, still: !!this.revealStill, msaa: false, msaaFrames: 0 };
   }
   private buildRevealStage() {
     const r = this.rv; if (!r || r.stage) return;
@@ -1577,7 +1579,68 @@ export class Game {
     const st = r.stage;
     this.renderer.compileAsync(st.scene, st.camera).catch(() => undefined).then(() => {
       if (this.revealDead.delete(st)) { st.dispose(); return; }
-      if (this.rv?.stage === st) { this.rv.compiled = true; this.rv.dirty = true; }
+      if (this.rv?.stage === st) { this.rv.compiled = true; this.rv.dirty = true; if (!sh) this.warmRevealTarget(st); }
+    });
+  }
+  // (the cars pass, 2026-12-16, audit item 4: the Founder Edition's reveal AS IT PLAYS was one render at the game's own
+  // buffer size, with no anti-aliasing on a phone, stretched into the card: 393 x 221 for the 642 x 362 card on Retro Low,
+  // 294 x 166 on Ultra with the governor at half; the turntable's rim, the LED strips and the car's outline stepped, then
+  // the card jumped to the sharp still at the end. Now a playing frame is drawn into its own target at the card's own
+  // size with 4x multisampling, whatever the buffer and the governor, and copied into the card through the buffer in
+  // tiles (a full-screen quad each). Its programs are checked compiled after the still's, off the main thread; until they
+  // have, a playing frame is drawn as before.
+  // Only while the garage's Founder stage is open: the target (4 samples of colour and of depth, and the resolved texture)
+  // is freed with the stage.)
+  // (the review's repair, 2026-12-16: the target held linear light, tone-mapped only by the copy, so the stage's additive
+  // glow round the turntable (reveal.ts glowMat) and the LEDs were blended before tone mapping and drew brighter than in
+  // the still, which blends them in the screen's display space: the glow dimmed with a pop as the reveal ended (rim box
+  // luminance p90, playing 67 against the still's 53). Now the target is drawn as the screen is: every material tone-maps
+  // and encodes to sRGB into it (three does that for a target marked isXRRenderTarget, by its texture's colour space; that
+  // flag changes nothing else in this three, r160), so it blends the same way, and the copy is a plain one, no tone
+  // mapping and no encoding. Its programs are the screen's own, so the warm-up compiles nothing new. And it holds 8 bits a
+  // channel (RGBA8, named, so three makes the samples and the resolved texture the same linear-transfer format), as the
+  // screen does: the same rounding as the still, and about 8.4 MB at 642 x 362 instead of 13 in half floats. The GPU
+  // memory model's peak with the reveal open on an Ultra phone (393 x 852 @3, the phone group's check): 334.0 MB with no
+  // target, 347.3 with the half-float one, 342.9 with this; the budget is 350.)
+  private revealRT: THREE.WebGLRenderTarget | null = null;
+  private revealBlit: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.ShaderMaterial } | null = null;
+  private revealTarget(w: number, h: number) {
+    if (!this.revealRT) {
+      const rt = this.revealRT = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: THREE.UnsignedByteType, samples: 4, depthBuffer: true, stencilBuffer: false });
+      rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.internalFormat = 'RGBA8';
+      (rt as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+    } else if (this.revealRT.width !== w || this.revealRT.height !== h) this.revealRT.setSize(Math.max(1, w), Math.max(1, h));
+    return this.revealRT;
+  }
+  private blitQuad() {
+    if (this.revealBlit) return this.revealBlit;
+    // (a plain copy of a part of the target, uUV: its offset and size in the target's uv)
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { tMap: { value: null }, uUV: { value: new THREE.Vector4(0, 0, 1, 1) } },
+      vertexShader: 'uniform vec4 uUV;\nvarying vec2 vUv;\nvoid main() { vUv = uUV.xy + uv * uUV.zw; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      fragmentShader: 'uniform sampler2D tMap;\nvarying vec2 vUv;\nvoid main() { gl_FragColor = texture2D( tMap, vUv ); }',
+      depthTest: false, depthWrite: false, toneMapped: false,
+    });
+    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; scene.add(quad);
+    return (this.revealBlit = { scene, cam, mat });
+  }
+  private warmRevealTarget(st: RevealStage) {
+    // (and only for a card within the stills' supersampling budget, as a phone's: a wide garage's large card on a desktop
+    // keeps the single render)
+    const r = this.rv; if (!r || !this.renderer.capabilities.isWebGL2 || r.canvas.width * r.canvas.height > STAGE_PX / (STAGE_SS * STAGE_SS)) return;
+    r.warming = true;
+    const prev = this.renderer.getRenderTarget();
+    let p: Promise<unknown>;
+    try {
+      this.renderer.setRenderTarget(this.revealTarget(r.canvas.width, r.canvas.height));
+      p = this.renderer.compileAsync(st.scene, st.camera);
+    } finally { this.renderer.setRenderTarget(prev); }
+    // (the copy's own program, its texture a uniform)
+    const B = this.blitQuad(); B.mat.uniforms.tMap.value = this.revealRT!.texture; this.renderer.compile(B.scene, B.cam);
+    p.catch(() => undefined).then(() => {
+      if (this.revealDead.delete(st)) { st.dispose(); return; }
+      if (this.rv?.stage === st) { this.rv.warming = false; this.rv.msaa = true; }
     });
   }
   private drawStill() {
@@ -1597,9 +1660,10 @@ export class Game {
   // iPhone: "Keep rendering the cars on the display menu"; on a phone the game draws at Low's pixel ratio of 1 with no
   // anti-aliasing, so the card's car was drawn at about half the card's pixels and stretched: stair-stepped edges).
   // A playing frame (the Founder Edition's reveal) stays one render, as much of the card's size as the buffer holds.
-  private drawStage(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement, fine = false) {
+  private drawStage(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement, fine = false, msaa = false) {
     const g = cv.getContext('2d')!;
     const buf = this.renderer.getDrawingBufferSize(this.tmpSize), bw = buf.x, bh = buf.y;
+    if (!fine && msaa) return this.drawStageMSAA(stage, t, kind, cv, g, bw, bh);
     // (a still over the pixel budget, a wide garage's large stage on a desktop: at the card's own resolution, in tiles)
     const k = fine ? (cv.width * cv.height * STAGE_SS * STAGE_SS <= STAGE_PX ? STAGE_SS : 1) : Math.min(1, bw / cv.width, bh / cv.height);
     const W = Math.max(1, Math.floor(cv.width * k)), H = Math.max(1, Math.floor(cv.height * k));
@@ -1638,6 +1702,44 @@ export class Game {
       g.drawImage(this.renderer.domElement, 0, bh - h, w, h, x * sx, y * sy, w * sx, h * sy);
     }
     if (tiled) { cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+    this.renderer.setScissorTest(false);
+    const size = this.renderer.getSize(this.tmpSize);
+    this.renderer.setViewport(0, 0, size.x, size.y);
+    WAKE.value = wake; this.renderer.toneMappingExposure = exposure;
+    this.stageCost = { calls, tris, tiles }; this.stageDrew = true;
+    return pose;
+  }
+  // a playing frame through the reveal's own target (see revealTarget): one render at the card's size, multisampled, then
+  // copied into the card a buffer-sized tile at a time
+  private drawStageMSAA(stage: RevealStage, t: number, kind: RevealKind, cv: HTMLCanvasElement, g: CanvasRenderingContext2D, bw: number, bh: number) {
+    const W = cv.width, H = cv.height, rt = this.revealTarget(W, H), B = this.blitQuad();
+    const pose = stage.pose(t, kind);
+    const wake = WAKE.value, exposure = this.renderer.toneMappingExposure, pr = this.renderer.getPixelRatio();
+    WAKE.value = pose.wake; this.renderer.toneMappingExposure = pose.exposure;
+    const cam = stage.camera;
+    cam.aspect = W / H; cam.clearViewOffset(); cam.updateProjectionMatrix();
+    const prev = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(rt);
+    this.renderer.render(stage.scene, cam);
+    const ri = this.renderer.info.render, calls = ri.calls, tris = ri.triangles;
+    this.renderer.setRenderTarget(prev);
+    const gl = this.renderer.getContext(), uv = B.mat.uniforms.uUV.value as THREE.Vector4;
+    B.mat.uniforms.tMap.value = rt.texture;
+    const tw = Math.min(W, Math.max(2, bw - (bw % 2))), th = Math.min(H, Math.max(2, bh - (bh % 2)));
+    let tiles = 0;
+    this.renderer.setScissorTest(true);
+    for (let y = 0; y < H; y += th) for (let x = 0; x < W; x += tw) {
+      const w = Math.min(tw, W - x), h = Math.min(th, H - y);
+      uv.set(x / W, 1 - (y + h) / H, w / W, h / H);
+      this.renderer.setScissor(0, 0, (w + 0.25) / pr, (h + 0.25) / pr); this.renderer.setViewport(0, 0, (w + 0.25) / pr, (h + 0.25) / pr);
+      this.renderer.render(B.scene, B.cam);
+      // (opaque before the copy, as drawStage: the hypercar's paint writes its bloom share into the alpha)
+      gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.colorMask(true, true, true, true);
+      this.renderer.state.buffers.color.reset();
+      g.drawImage(this.renderer.domElement, 0, bh - h, w, h, x, y, w, h);
+      tiles++;
+    }
     this.renderer.setScissorTest(false);
     const size = this.renderer.getSize(this.tmpSize);
     this.renderer.setViewport(0, 0, size.x, size.y);
@@ -1746,7 +1848,10 @@ export class Game {
     // so its playing frames go straight through)
     const off = this.stageScratch ??= document.createElement('canvas');
     if (off.width !== cv.width || off.height !== cv.height) { off.width = cv.width; off.height = cv.height; } else off.getContext('2d')?.clearRect(0, 0, off.width, off.height);
-    const pose = this.drawStage(r.stage, r.hold ?? r.t, r.kind, off, !r.playing);
+    // (msaaFrames: the playing frames drawn through the reveal's target, for the phone group's check)
+    const viaMSAA = r.playing && !!r.msaa && cv.width * cv.height <= STAGE_PX / (STAGE_SS * STAGE_SS);
+    const pose = this.drawStage(r.stage, r.hold ?? r.t, r.kind, off, !r.playing, viaMSAA);
+    if (viaMSAA) r.msaaFrames = (r.msaaFrames ?? 0) + 1;
     r.calls = this.stageCost.calls; r.tris = this.stageCost.tris; r.tiles = this.stageCost.tiles; r.frames++;
     if (!r.playing && !frameLit(off) && ++r.blank < 20) return;   // (stays dirty: the next frame tries again; 20 blank frames: a truly dark picture, shown)
     r.blank = 0;

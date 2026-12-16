@@ -71,9 +71,15 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // (the hypercar's paint counts 0.3 of its light toward the bloom: its sunlit body no longer blooms into a halo on
   // Ultra by day, a glint in its clear coat still does; car-mats paint o.bloom)
   const bloom = oc ? 0.3 : undefined;
-  const cd = paint === P.paint && PF?.candy !== undefined ? PF.candy : candyFor(paint), candy = cd > 0 ? { candy: cd } : {};
+  const cd = paint === P.paint && PF?.candy !== undefined ? PF.candy : candyFor(paint);
+  // (the cars pass, 2026-12-16: the candy on Retro Low, car-mats paint o.retroCandy: the factory paint's only, the Rovente's
+  // Scarlatta Crimson in its factory finish; a red the player picks, or a store finish, keeps the candy it had, so the store's
+  // paints look as sold)
+  const candy = cd > 0 ? { candy: cd, ...(paint === P.paint && !finish && PF?.retroCandy ? { retroCandy: PF.retroCandy } : {}) } : {};
   // (the car graphics pass: the factory paint's flop, the OC Hypercar's Glacier Silver only; the store's paints are as sold)
-  const flop = id === 'oc-hyper' && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
+  // (the cars pass, 2026-12-16: and the Rovente's Scarlatta Crimson, with its clear coat's sky tinted by the candy's hue at a
+  // grazing angle, PF.flopTint; still the factory paint only)
+  const flop = (id === 'oc-hyper' || id === 'rossini-scarlatta') && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.flopTint ? { flopTint: PF.flopTint } : {}), ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
   const m = !finish
     ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : vela && paint === P.paint ? VELA_WHITE(key) : { key, flake, rough: vela ? 0.3 : undefined, ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
@@ -228,7 +234,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     interior: once('m.cabin' + silI, () => M.patchedStd(silI, 0.6)),
     seatSil: once('m.seatsil' + silS, () => M.patchedStd(silS, 0.55)),
     exhaust: once('m.exhaust', () => new THREE.MeshPhysicalMaterial({ color: 0x8e9097, metalness: 1, roughness: 0.3, iridescence: 0.55, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 420], side: THREE.DoubleSide })),
-    tyre: M.tyre(q, TREAD_V, P.tyreTint), machined: M.machined(q), rimPaint: P.wheel === 'multi' ? M.rimPaint(P.rimColor, 0.34, { gun: true }) : M.rimPaint(P.rimColor, P.rimRough, P.rimFinish === 'paint' ? { paint: true } : {}), disc: M.disc(q, P.discTint),
+    tyre: M.tyre(q, TREAD_V, P.tyreTint), machined: M.machined(q), rimPaint: P.wheel === 'multi' ? M.rimPaint(P.rimColor, 0.34, { gun: true, gloss: true }) : M.rimPaint(P.rimColor, P.rimRough, P.rimFinish === 'paint' ? { paint: true } : {}), disc: M.disc(q, P.discTint),
     aero: once('m.aero', () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x2a2d33, metalness: 0.65, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }), { name: 'aero' }))),
     ...caliperMaterials(caliper),
     calText: once('m.caltext' + mark, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),

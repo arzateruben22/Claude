@@ -7428,6 +7428,57 @@ await group('phone', async (use) => {
       return line;
     } finally { await ctx.close(); }
   });
+  // (the cars pass's review, 2026-12-16) The Founder Edition's reveal plays through its own render target, 4x multisampled
+  // at the card's size, on WebGL2 (Game.drawStageMSAA): about 13 MB more while its stage is open, which the drive-switch
+  // check above never sees (it drives and never opens the garage). On the same iPhone-sized page (393 x 852 at DPR 3, the
+  // GPU memory model, on Ultra, whose buffers are the larger): the Founder card reaches revealState.msaa, a replay draws
+  // its frames through the target (msaaFrames), and the model's total and its peak from the menu to the replay's end stay
+  // under PHONE_GPU_MB. The frame governor is held at full resolution (the largest buffer, so the most memory, and the
+  // same figure however loaded the machine is).
+  await check('the Founder Edition card on an iPhone 393 × 852 @3 (Ultra): the reveal plays through its multisampled target on WebGL2, and the GPU memory with it open stays under the budget', async () => {
+    const PHONE_GPU_MB = 350;
+    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+    await ctx.addInitScript(gpuMemInit);
+    const ultra = { quality: 'ultra', style: 'standard', adaptive: true, qualityChosen: true, look: 'hd', v: 6, density: 'light', time: 'day', weather: 'clear', handling: HANDLING };
+    await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html')) { localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'ultra', scale: 1, target: 60, skipped: true, at: '2026-12-16', rounds: [] })); } }, ultra);
+    const pg = await ctx.newPage();
+    pg.setDefaultTimeout(600000);
+    const errs = [];
+    pg.on('pageerror', (e) => errs.push(String(e)));
+    try {
+      await firstGoto(pg, pathToFileURL(GAME).href);
+      await pg.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
+      await game(pg, () => { const g = window.__game; g.govFeed = false; g.govScale = 1; g.resize(true); });
+      await frames(pg, 2, 600000);
+      const snap = () => game(pg, () => ({ ...window.__gpuMem.snap(), q: window.__game.settings.quality, gl2: window.__game.renderer.capabilities.isWebGL2, pr: window.__game.renderer.getPixelRatio() }));
+      const menu = await snap();
+      await game(pg, () => window.__gpuMem.resetPeak());
+      await pg.locator('.mp-carline').click();
+      await pg.waitForSelector('.gcell.car.founder');
+      await centreCar(pg, 'oc-hyper');
+      await pg.waitForSelector('.gcell.car.founder .fe-stage canvas');
+      // the first reveal (it plays on its own the first time) to its end, then the target's programs
+      await pg.waitForFunction(() => { const s = window.__game.revealState; return s.frames > 0 && !s.playing; }, null, { timeout: 1500000, polling: 500 });
+      const t0 = Date.now();
+      await pg.waitForFunction(() => window.__game.revealState.msaa, null, { timeout: 600000, polling: 500 }).catch(() => {});
+      const ready = await game(pg, () => window.__game.revealState), readyS = (Date.now() - t0) / 1000;
+      // a replay, held part way (as Replay plays it), then let run to its end and the still
+      await game(pg, () => { window.__game.playReveal('reveal'); window.__game.revealHold(2.5); });
+      const f0 = await game(pg, () => window.__game.revealState.frames);
+      await pg.waitForFunction((f) => window.__game.revealState.frames >= f + 2, f0, { timeout: 600000, polling: 250 });
+      const mid = await game(pg, () => ({ ...window.__game.revealState, canvas: [document.querySelector('.gcell.car.founder .fe-stage canvas')?.width, document.querySelector('.gcell.car.founder .fe-stage canvas')?.height] }));
+      const open = await snap();
+      await game(pg, () => window.__game.revealHold(null));
+      await pg.waitForFunction(() => { const s = window.__game.revealState; return !s.playing && s.still; }, null, { timeout: 900000, polling: 250 });
+      const end = await game(pg, () => window.__game.revealState), after = await snap();
+      const replay = end.msaaFrames - ready.msaaFrames;
+      const line = `WebGL2 ${open.gl2}, on ${open.q} at pixel ratio ${open.pr}; the target ready ${ready.msaa ? `${readyS.toFixed(1)} s after the first reveal` : 'NOT ready'}; a replay drew ${replay} frames through it (${mid.tiles} copy tiles a frame, card ${mid.canvas.join(' × ')}, ${mid.calls} calls); GPU memory: menu ${menu.total} MB, reveal open ${open.total} MB, after it ${after.total} MB, peak since the menu ${after.peak} MB (${after.peakAt}); budget ${PHONE_GPU_MB} MB`;
+      expect(errs.length === 0, `page errors: ${errs.slice(0, 2).join(' | ')}`);
+      expect(open.gl2 && ready.msaa && mid.msaa && mid.playing && replay >= 2 && mid.tiles >= 1, `the multisampled reveal: ${line}; ${JSON.stringify(mid)}`);
+      expect(open.total <= PHONE_GPU_MB && after.peak <= PHONE_GPU_MB, `over the budget: ${line}`);
+      return line;
+    } finally { await ctx.close(); }
+  });
   // The iPhone's safe areas (PROJECT_OC_APP_STORE.md A3): the notch or Dynamic Island and the home bar emulated with the
   // DevTools protocol (tests/safe-areas.mjs: the game's own env(safe-area-inset-*) CSS, no hook in the game), 59 / 34 px
   // upright and 59 px a side (21 at the bottom) sideways, on a 393 x 852 iPhone both ways; then the menu, the garage, the
