@@ -14,7 +14,7 @@ const scenes = {
   switches:'Quality switches',patio:'V&V · night patio',taproom:'Taproom · night',
 };
 const qualities = ['low','high','ultra'];
-const csv = ['width,quality,scene,version,seconds,frames,p50_ms,p95_ms,p99_ms,max_ms,over33,over50,idle,peak_MiB,through_walk_MiB,step_ms,first_walk_frame_ms,worst_step_frame_ms,back_ms,start_ms,calls,triangles'];
+const csv = ['width,quality,scene,version,seconds,frames,p50_ms,p95_ms,p99_ms,max_ms,over33,over50,idle,peak_MiB,through_walk_MiB,step_ms,first_walk_frame_ms,worst_step_frame_ms,back_ms,start_ms,calls,triangles,build_sha256,min_mph,max_mph,travel_m,min_traffic,max_traffic,min_units,max_units,crowd_target'];
 let pairs=0;
 function summary(width,quality,scene,folder) {
   const path=join(folder,[scene,width,quality].join('-')+'.json');
@@ -28,9 +28,16 @@ function summary(width,quality,scene,folder) {
   for(const p of [50,95,99])assert.equal(a[Math.ceil(r.n*p/100)-1],r['p'+p]);
   assert.equal(a.at(-1),r.max);
   for(const t of [33,50])assert.equal(a.filter(x=>x>t).length,r['over'+t]);
+  assert.match(r.sha,/^[0-9a-f]{64}$/);
+  const drive=['freeway','pursuit','anaheim','switches'].includes(scene);
+  if(drive)assert(r.moved>0 && r.maxTraffic>0,scene+' needs motion in traffic');
+  if(scene==='freeway')assert(r.minSpeed>=150,'freeway cruise dropped under 150 mph');
+  if(scene==='pursuit')assert(r.minUnits===5,'Heat 5 lost a unit');
   const gaps=r.ticks.filter(x=>x[1]==='get-out').map(x=>x[0]);
   const row = [width,quality,scene,folder===before?'base':'r7',duration/1000,r.n,r.p50,r.p95,r.p99,r.max,
-    r.over33,r.over50,r.idle,r.peak,r.stepPeak||null,r.step,r.step ? r.ticks.find(x=>x[2]==='walk')?.[0] : null,gaps.length?Math.max(...gaps):null,r.back,r.start,r.calls,r.triangles];
+    r.over33,r.over50,r.idle,r.peak,r.stepPeak||null,r.step,r.step ? r.ticks.find(x=>x[2]==='walk')?.[0] : null,gaps.length?Math.max(...gaps):null,r.back,r.start,r.calls,r.triangles,r.sha,
+    ...(drive?[r.minSpeed,r.maxSpeed,r.moved,r.minTraffic,r.maxTraffic,r.minUnits,r.maxUnits]:Array(7).fill(null)),
+    r.people||null];
   csv.push(row.map(x=>typeof x==='number'?Math.round(x*10)/10:x).join(','));
   return [r.p50,r.p95,r.p99,r.max];
 }

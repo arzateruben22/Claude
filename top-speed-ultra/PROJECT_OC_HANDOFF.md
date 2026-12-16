@@ -5,11 +5,11 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Codex round 7 · 2026-12-16 · 07:05 PT
+## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Review #45 (smoothness), #46 (streets) and #47 (people) together. The proof directories start with `control/gfx/r7-`. See the corresponding progress entry for the run counts and limitations.
 
-- Measure on the physical iPhone before approving a new score. Compare cold and staged exits at 393×852 DPR 3 against the 296 MiB reference at 375. High at 393 is below 296 MiB in both back-to-back runs. Ultra still goes over. Check the first real walking draw, reflections, shadow pass, return to driving and ten-minute heat drift. A covered first frame fixes the dark gap but does not guarantee a quick transition.
+- Measure on the physical iPhone before approving a new score. Compare cold and staged exits at 393×852 DPR 3 against the 296 MiB reference at 375. High at 393 is below 296 MiB in both back-to-back runs. The 393 Ultra peaks (372.1 MiB V&V, 343.3 Diamond) occur during the visible walk. Profile the full-size scene MSAA, shadows, reflections and post effects together. Keep the same visuals and the existing memory check. Recheck the seven higher High draw counts on a deterministic fixed-distance replay. Check the first real walking draw, reflections, shadow pass, return to driving and ten-minute heat drift. A covered first frame fixes the dark gap but does not guarantee a quick transition.
 - 79 freeway cuts still need a designed return. All 130 proposed I-405 North joins hit a rail. Of the other 78, 26 lack an eligible entrance within 780 m, 38 conflict with another return and 14 failed a grade, clearance or barrier check. A parallel return would need 51 ramp-to-ramp connections, 24 road crossings and three grade changes. Keep the two CA-22 transfers (339 and 1016) open until licensed source coverage reaches them. Inspect the ten merges over 900 m, roadside clearance, opposing traffic and multi-unit pursuits in person.
 - Check both venues on-device with speech enabled and muted. Installed local English voices are optional. Captions stay available. Review the first few frames of the V&V crowd, where some faces can still be blank while the atlas fills. Check that calls and replies feel natural during games and that walking away ends the exchange.
 

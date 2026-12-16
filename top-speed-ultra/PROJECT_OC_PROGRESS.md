@@ -4,7 +4,7 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
-## Codex round 7 · 2026-12-16 · 07:05 PT
+## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.
 
@@ -14,19 +14,21 @@ Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `clau
 
 ### Browser timing
 
-58 of 81 matched profile pairs. Each row pools the same completed profiles in each build. Values are p50 / p95 / p99 / maximum ms and counts over 33 / 50 ms of all recorded display ticks. A transition extends the sample beyond 60 seconds if necessary. The [per-profile CSV](control/gfx/r7-smoothness/timings.csv) separates widths and quality. SwiftShader and other tests share four CPU cores. Long waits, shifting contention and small samples make these unsuitable as iPhone times or evidence of a consistent frame-rate improvement.
+All 81 profile pairs finished by 10:18 PT. The original recorded 2,745 display ticks and the revision 2,690. P95 improved in 42 of 81 comparisons and worsened in 39. Through-walk peaks at 375 stayed at or below 271.1 MiB. At 393 DPR 3, Ultra still exceeded 296 MiB at both venues (V&V 372.1, Diamond 343.3). The first walking interval fell in all six 375 comparisons and all three 393 Diamond runs. It rose in all three 393 V&V runs. No score increase for smoothness.
+
+Each row pools the same completed profiles in each build. Values are p50 / p95 / p99 / maximum ms and counts over 33 / 50 ms of all recorded display ticks. A transition extends the sample beyond 60 seconds if necessary. The [per-profile CSV](control/gfx/r7-smoothness/timings.csv) separates widths and quality. SwiftShader and other tests share four CPU cores. Long waits, shifting contention and small samples make these unsuitable as iPhone times or evidence of a consistent frame-rate improvement.
 
 | Scene | Pairs | Frozen original | Round 7A |
 | --- | ---: | --- | --- |
-| Menu to road | 7 | 1780 / 29578 / 58189 / 67076 · 178 / 178 of 179 | 3000 / 55249 / 109561 / 109561 · 95 / 91 of 99 |
-| Freeway | 7 | 3149 / 51857 / 59918 / 59918 · 54 / 54 of 54 | 2829 / 52192 / 73300 / 73300 · 54 / 54 of 55 |
-| Heat 5 | 7 | 6787 / 42504 / 89509 / 89509 · 49 / 49 of 49 | 3402 / 30001 / 37348 / 37348 · 60 / 59 of 60 |
-| Anaheim | 7 | 2189 / 22848 / 57098 / 57098 · 85 / 85 of 87 | 1648 / 26498 / 63335 / 65809 · 98 / 96 of 102 |
-| V&V park to return | 6 | 5541 / 30635 / 91664 / 138145 · 471 / 457 of 513 | 6386 / 39197 / 91325 / 128181 · 471 / 462 of 508 |
-| Taproom park to return | 6 | 5104 / 34779 / 78374 / 134368 · 496 / 476 of 549 | 4885 / 40492 / 72948 / 89808 · 505 / 491 of 543 |
-| Quality switches | 6 | 2374 / 31519 / 58551 / 78978 · 428 / 423 of 445 | 2312 / 28247 / 45785 / 75629 · 411 / 399 of 422 |
-| Night patio | 6 | 2911 / 21430 / 36511 / 36511 · 67 / 67 of 67 | 5298 / 31181 / 43852 / 43852 · 51 / 51 of 52 |
-| Night taproom | 6 | 2937 / 17695 / 30870 / 30870 · 85 / 84 of 87 | 3102 / 25437 / 47865 / 47865 · 70 / 70 of 73 |
+| Menu to road | 9 | 1843 / 45746 / 67076 / 89489 · 200 / 199 of 201 | 3559 / 72725 / 102760 / 109561 · 123 / 118 of 128 |
+| Freeway | 9 | 4199 / 43696 / 59918 / 59918 · 60 / 60 of 60 | 3698 / 52192 / 73300 / 73300 · 60 / 60 of 61 |
+| Heat 5 | 9 | 6787 / 60916 / 97260 / 97260 · 57 / 57 of 57 | 4937 / 37348 / 126368 / 126368 · 71 / 70 of 71 |
+| Anaheim | 9 | 2315 / 29089 / 57098 / 67294 · 101 / 101 of 103 | 1746 / 36396 / 63335 / 65809 · 114 / 112 of 118 |
+| V&V park to return | 9 | 6597 / 30118 / 98006 / 148036 · 709 / 688 of 766 | 6543 / 29880 / 107657 / 193200 · 717 / 697 of 769 |
+| Taproom park to return | 9 | 6154 / 34779 / 77769 / 141014 · 745 / 720 of 816 | 5748 / 37995 / 72948 / 146134 · 740 / 726 of 814 |
+| Quality switches | 9 | 2415 / 42070 / 67877 / 130614 · 505 / 498 of 532 | 2242 / 34063 / 73610 / 93909 · 503 / 485 of 540 |
+| Night patio | 9 | 4401 / 22825 / 45960 / 45960 · 85 / 85 of 85 | 7820 / 29831 / 43852 / 43852 · 73 / 73 of 74 |
+| Night taproom | 9 | 3478 / 16209 / 29882 / 30870 · 120 / 118 of 125 | 3172 / 23822 / 38784 / 47865 · 109 / 107 of 115 |
 
 ### Checks
 
@@ -46,10 +48,12 @@ Browser logs count printed PASS and FAIL lines. The regression groups are boot, 
 | title-base | 12 | 2 | exit 1 at 00:38:33 |
 | title-final | 14 | 0 | exit 0 at 00:49:48 |
 | a-embedded | 2 | 0 | exit 0 at 03:48:40 |
-| mobile-embed | 0 | 0 | running |
+| mobile-embed | 2 | 0 | exit 0 at 07:30:16 |
 | a-park-375 | 2 | 0 | exit 0 at 01:48:56 |
 | a-park-1440 | 2 | 0 | exit 0 at 02:12:30 |
 | mob-staged | 2 | 0 | exit 0 at 05:30:09 |
+| release-staged-375 | 2 | 0 | exit 0 at 08:36:03 |
+| release-staged-1440 | 2 | 0 | exit 0 at 09:00:10 |
 | b-venues-after | 28 | 0 | exit 0 at 03:20:35 |
 | b-park-base-375 | 2 | 0 | exit 0 at 23:47:49 |
 | b-park-after-375 | 2 | 0 | exit 0 at 01:12:23 |
@@ -63,7 +67,8 @@ Browser logs count printed PASS and FAIL lines. The regression groups are boot, 
 | chat-r7-after | 15 | 0 | exit 0 at 23:46:33 |
 | actions-r7-base | 20 | 1 | exit 1 at 00:25:53 |
 | actions-r7-after | 21 | 0 | exit 0 at 01:25:33 |
-| latest-venues | 0 | 0 | running |
+| latest-venues | 18 | 1 | exit 1 at 07:49:45 |
+| latest-venues-retry | 16 | 0 | exit 0 at 08:57:10 |
 
 The original title sampler sometimes missed the element before the DOM read. Reading on the presenting tick captured the original 100% or early dismissal one tick before the walking draw at each size (7,091 ms and 2,839 ms). The revised game passed all 14 checks, with zero early ticks. The first phone handbrake check on the baseline reported an active pulled brake with its red arc still at zero opacity. The test had swallowed its polling timeout. It now waits for a display callback using the existing frame allowance, surfaces the timeout, and separately enforces the 80 ms CSS response and the original opacity requirement. Both skins plus page errors passed (3/3) on the same frozen original at 01:10 PT.
 
@@ -79,6 +84,8 @@ High-DPR staging now leaves the walking canvas at one pixel until its first draw
 
 The first 7A group run passed boot 27/27, venues 15/15, economy 9/9, phone 35/40. The five phone failures passed their targeted reruns (nine assertions including the accompanying checks). Original counts were boot 27/27, phone 39/40, venues five passes before the timeout, economy 9/9.
 
+The mobile target comparison repeated all 24 moving 375 px views. The combined walking peaks fell from 289.4 to 279.7 MiB at Diamond and 294.5 to 274.8 MiB at V&V. The final teardown build passed all 188 frames again at 08:36 and 09:00 PT. The combined build on the newer car base passed all 12 interchanges. The first venues launch hit the same Start click timeout as the original (18/19 printed across the two groups). The full venue rerun finished 16/16 at 08:57 PT.
+
 
 ### Reading the measurements
 
@@ -86,27 +93,33 @@ Counts below are profiles that decreased / stayed level / increased. Peak draw c
 
 | Width | Pairs | p95 ms | Peak MiB | High calls | High triangles |
 | --- | ---: | --- | --- | --- | --- |
-| 375 | 27 | 14 / 0 / 13 | 23 / 2 / 2 | — | — |
-| 393 | 27 | 12 / 0 / 15 | 17 / 4 / 6 | 1 / 4 / 4 | 3 / 1 / 5 |
-| 1440 | 4 | 1 / 0 / 3 | 3 / 0 / 1 | 0 / 0 / 0 | 0 / 0 / 0 |
-| All | 58 | 27 / 0 / 31 | 43 / 6 / 9 | 1 / 4 / 4 | 3 / 1 / 5 |
+| 375 | 27 | 16 / 0 / 11 | 23 / 2 / 2 | — | — |
+| 393 | 27 | 13 / 0 / 14 | 17 / 4 / 6 | 1 / 4 / 4 | 3 / 1 / 5 |
+| 1440 | 27 | 13 / 0 / 14 | 14 / 7 / 6 | 0 / 6 / 3 | 0 / 5 / 4 |
+| All | 81 | 42 / 0 / 39 | 54 / 13 / 14 | 1 / 10 / 7 | 3 / 6 / 9 |
 
 No physical phone was used. The sampled High calls and some p95s increased. The data do not establish a universal improvement or a fixed 1.2-second stall on hardware. The walking peaks include the staged drive, the step and walking up to Drive. Whole-loop peaks also include return. Values are original → revised. The first walking frame and worst interval between Get out and control returning are in milliseconds.
 
 | Width | Venue | Preset | Through walk MiB | First walking interval | Worst step interval | Loop MiB |
 | ---: | --- | --- | ---: | ---: | ---: | ---: |
-| 375 | V&V | Low | 122.1 → 110.7 | 8352 → 3856 | 8352 → 7441 | 123.5 → 111.7 |
-| 375 | V&V | High | 295.3 → 224.9 | 82903 → 65095 | 82903 → 65095 | 295.3 → 224.9 |
-| 375 | V&V | Ultra | 305.9 → 283.2 | 108932 → 92250 | 108932 → 92250 | 305.9 → 283.2 |
-| 375 | Diamond Boulevard | Low | 136 → 121.9 | 6306 → 3810 | 6828 → 7334 | 136 → 121.9 |
-| 375 | Diamond Boulevard | High | 238.6 → 228.8 | 26572 → 8779 | 26572 → 18612 | 238.6 → 228.8 |
-| 375 | Diamond Boulevard | Ultra | 294 → 283.4 | 43002 → 14195 | 43002 → 34356 | 294 → 283.4 |
-| 393 | V&V | Low | 156.8 → 142.3 | 13677 → 12032 | 13677 → 13533 | 157.8 → 143.3 |
+| 375 | V&V | Low | 122.1 → 107.2 | 8352 → 3201 | 8352 → 8145 | 123.5 → 107.8 |
+| 375 | V&V | High | 295.3 → 224.9 | 82903 → 75688 | 82903 → 75688 | 295.3 → 224.9 |
+| 375 | V&V | Ultra | 305.9 → 271.1 | 108932 → 49874 | 108932 → 49874 | 305.9 → 271.9 |
+| 375 | Diamond Boulevard | Low | 136 → 103.5 | 6306 → 5374 | 6828 → 7972 | 136 → 103.5 |
+| 375 | Diamond Boulevard | High | 238.6 → 195.8 | 26572 → 14593 | 26572 → 31355 | 238.6 → 195.8 |
+| 375 | Diamond Boulevard | Ultra | 294 → 242.2 | 43002 → 10966 | 43002 → 26433 | 294 → 242.2 |
+| 393 | V&V | Low | 156.8 → 156.5 | 13677 → 20816 | 13677 → 20816 | 157.8 → 157.6 |
 | 393 | V&V | High | 404.8 → 289.3 | 82992 → 91566 | 82992 → 91566 | 404.8 → 289.3 |
-| 393 | V&V | Ultra | 422.1 → 372.1 | 105523 → 91325 | 105523 → 91325 | 422.1 → 373 |
-| 393 | Diamond Boulevard | Low | 174 → 153.4 | 10848 → 12766 | 10848 → 12766 | 174 → 153.5 |
+| 393 | V&V | Ultra | 422.1 → 372.1 | 105523 → 107657 | 105523 → 107657 | 422.1 → 373 |
+| 393 | Diamond Boulevard | Low | 174 → 149.6 | 10848 → 10734 | 10848 → 10734 | 174 → 149.6 |
 | 393 | Diamond Boulevard | High | 321.3 → 272.4 | 42153 → 18003 | 46122 → 27356 | 321.3 → 272.4 |
-| 393 | Diamond Boulevard | Ultra | 443.2 → 401.4 | 72097 → 54552 | 78807 → 76517 | 443.2 → 401.4 |
+| 393 | Diamond Boulevard | Ultra | 443.2 → 343.3 | 72097 → 26792 | 78807 → 40797 | 443.2 → 343.3 |
+| 1440 | V&V | Low | 193 → 195.1 | 13432 → 10761 | 18874 → 20496 | 194.4 → 196.1 |
+| 1440 | V&V | High | 487.4 → 414.4 | 107839 → 110399 | 107839 → 110399 | 487.4 → 414.4 |
+| 1440 | V&V | Ultra | 610.1 → 538.4 | 104277 → 107734 | 104277 → 107734 | 610.1 → 538.4 |
+| 1440 | Diamond Boulevard | Low | 207.6 → 189.2 | 12498 → 10708 | 12784 → 13481 | 207.6 → 189.2 |
+| 1440 | Diamond Boulevard | High | 344.7 → 305 | 40785 → 21424 | 40785 → 28922 | 344.7 → 305 |
+| 1440 | Diamond Boulevard | Ultra | 512.4 → 436.2 | 34382 → 31278 | 34382 → 42479 | 512.4 → 436.2 |
 
 ## Codex round 6 follow-up · 2026-12-15 PT · Vega & Vinnie’s loading artwork
 
