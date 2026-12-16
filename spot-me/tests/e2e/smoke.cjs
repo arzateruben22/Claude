@@ -1704,6 +1704,7 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await shot(p, "phone-spotme-offer");
       if (AXE) await axeClean(p, "#view-board");
       await noHScroll(p);
+      await dropLeo(p);   // the seeded Leo lock-in (115 min after sign-in) clashes with a sample row at some hours of the day
       await p.click(`#cards [data-id="${id}"] [data-act=offer-send]`); await p.waitForTimeout(600);
       if (await p.evaluate(() => document.querySelector("#confirmSheet").open)) { await p.click("#confirmYes"); await p.waitForTimeout(500); }
       assert.match(await text(p, "#toast"), /You're in|Request sent/);
