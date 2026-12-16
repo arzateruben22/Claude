@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-anaheim-valencias-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient>
+<clipPath id="og-anaheim-valencias-art"><rect x="68" y="36" width="104" height="128"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#og-anaheim-valencias-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<rect x="67" y="35" width="116" height="141" rx="2" fill="#5A2E14" opacity=".35"/>
+<path d="M120 16L70 30M120 16l50 14" fill="none" stroke="#5A2E14" stroke-width="1.5"/>
+<circle cx="120" cy="16" r="3" fill="#C9C4BC" stroke="#5A2E14" stroke-width="1.5"/>
+<rect x="62" y="30" width="116" height="140" rx="2" fill="#6B3A1C" stroke="#5A2E14" stroke-width="2"/>
+<g clip-path="url(#og-anaheim-valencias-art)" stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="68" y="36" width="104" height="128" fill="#2B4F8A" stroke="none"/>
+<path d="M120 104L60 40h24zM120 104l-8-72h22zM120 104l40-72h22zM120 104l64-26v24zM120 104L56 76v26z" fill="#3B64A6" stroke="none"/>
+<circle cx="120" cy="104" r="22" fill="#FFC64D"/>
+<path d="M64 108l26-22 18 14 16-16 22 16 20-10 20 18v20H64z" fill="#6B5FA0"/>
+<path d="M60 112h120v60H60z" fill="#E0A048" stroke="none"/>
+<path d="M60 112h120" />
+<g fill="#2F7A3E"><circle cx="76" cy="118" r="7"/><circle cx="94" cy="118" r="7"/><circle cx="112" cy="118" r="7"/><circle cx="130" cy="118" r="7"/><circle cx="148" cy="118" r="7"/><circle cx="166" cy="118" r="7"/><circle cx="70" cy="134" r="10"/><circle cx="96" cy="134" r="10"/><circle cx="122" cy="134" r="10"/><circle cx="148" cy="134" r="10"/><circle cx="174" cy="134" r="10"/></g>
+<path d="M60 150h120v20H60z" fill="#8A4E24"/>
+<path d="M96 146c-12-16-30-14-38 0c12 8 28 8 38 0zM138 150c4-18 22-24 34-14c-8 12-22 16-34 14z" fill="#4E9A50"/>
+<circle cx="118" cy="148" r="22" fill="#F26A12"/>
+<path d="M139 154a22 22 0 0 1-38 8a22 22 0 0 0 38-8z" fill="#CC4F0B" stroke="none"/>
+<path d="M104 140a15 15 0 0 1 10-8" fill="none" stroke="#FFB36B" stroke-width="4"/>
+</g>
+<rect x="68" y="36" width="104" height="128" fill="none" stroke="#F3E6C8" stroke-width="3"/>
+<rect x="66" y="34" width="108" height="132" fill="none" stroke="#5A2E14" stroke-width="1.5"/>
+</svg>
