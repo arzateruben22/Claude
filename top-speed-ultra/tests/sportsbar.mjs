@@ -1127,21 +1127,39 @@ if (want('seamless')) {
     while (c0.blend > 0 && w++ < 160) { await frames(page, 2); c0 = await H(page, 'window.__onfoot.talkCam()'); }
     expect(c0.blend < 0.001 && c0.avatarLod === 0, 'before the Talk: ' + JSON.stringify(c0));
     expect(c0.filled.lod0 === true && c0.filled.lod1 === true, 'your LOD 0 and LOD 1 fill and rim: ' + JSON.stringify(c0.filled));
-    // (2026-12-08, the main door moved: wait for a guest in range as the check before does, then the tv-east pose)
-    let t = await H(page, 'window.__onfoot.talkHeads()');
-    for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); }
-    if (!t.shown.length) { await H(page, `window.__onfoot.pose('tv-east')`); await H(page, 'window.__onfoot.view("third")'); for (let k = 0; k < 10 && !t.shown.length; k++) { await frames(page, 4); t = await H(page, 'window.__onfoot.talkHeads()'); } }
-    expect(t.shown.length >= 1, 'nobody to talk to');
-    const id = t.shown[0].id;
-    const r = await H(page, `window.__onfoot.interact(${id}, 'talk', { outcome: 'accept' })`);
-    expect(r.ok && r.accepted, 'the Talk: ' + JSON.stringify(r).slice(0, 300));
+    // Icons extend to 10 m. Outside 2.2 m the default interaction hook moves
+    // the player immediately, bypassing the approach a real tap would take.
+    // Start in speaking range and include the first frame in the step check.
+    const startTalk = () => page.evaluate(() => {
+      const o = window.__onfoot, p = o.pos(), guests = o.npcs();
+      for (const { id } of o.talkHeads().shown) {
+        const guest = guests.find(g => g.id === id);
+        if (!guest || Math.hypot(guest.u - p.u, guest.v - p.v) > 2.19) continue;
+        const before = o.talkCam();
+        const r = o.interact(id, 'talk', { outcome: 'accept', place: false });
+        const q = o.pos();
+        return { id, before, r, moved: Math.hypot(q.lx - p.lx, q.lz - p.lz) };
+      }
+      return null;
+    });
+    let start = await startTalk();
+    for (const pose of ['door', 'tv-east']) {
+      if (start) break;
+      if (pose === 'tv-east') await H(page, 'window.__onfoot.pose("tv-east")');
+      for (let k = 0; k < 10 && !start; k++) { await frames(page, 4); start = await startTalk(); }
+    }
+    expect(start, 'nobody within speaking distance');
+    const { id, before, r, moved } = start;
+    expect(r.ok && r.accepted && !r.walking && moved === 0, 'stationary Talk: ' + JSON.stringify(start).slice(0, 800));
     // the ease in: sampled frame by frame (a sample can span a few frames on this slow browser: the step is per frame)
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-    let prev = await H(page, 'window.__onfoot.talkCam()'), first = null, stepMax = 0, n = 0;
+    let prev = before, first = null, stepMax = 0, n = 0;
     while (prev.blend < 0.98 && n++ < 60) {
       await frames(page, 1); const c = await H(page, 'window.__onfoot.talkCam()');
       if (first === null) first = c.blend;
-      stepMax = Math.max(stepMax, dist(c.cam, prev.cam) / Math.max(1, c.frames - prev.frames)); prev = c;
+      const step = dist(c.cam, prev.cam) / Math.max(1, c.frames - prev.frames);
+      expect(step <= 0.35, 'camera jumped during Talk: ' + JSON.stringify({ step, prev, c }));
+      stepMax = Math.max(stepMax, step); prev = c;
     }
     expect(first !== null && first < 0.9, `the framing cut in (blend ${first} on the first frames)`);
     expect(prev.blend >= 0.98, `not settled after ${n} samples: ${prev.blend} (them: ${JSON.stringify(prev.them)})`);
