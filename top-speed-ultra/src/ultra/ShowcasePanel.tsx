@@ -7,7 +7,7 @@ import { equippedPaint } from '../store/locker';
 import { onUltra, ultraSnapshot } from './bridge';
 import { Rarity } from './Rarity';
 import { showcaseChannel } from './channel';
-import { carFor, cardHost, collection, groups, loadCard, category, publish, revoke, reward, runLabel, styles, wrapLabel, type Card, type StyleEntry } from './showcase';
+import { carFor, shareableCar, cardHost, collection, groups, loadCard, category, publish, revoke, reward, runLabel, styles, wrapLabel, type Card, type StyleEntry } from './showcase';
 import './showcase.css';
 
 function Inventory({ card }: { card: Card }) {
@@ -54,18 +54,20 @@ function Links({ car, wrap, connected }: { car: string; wrap: string; connected:
   const [busy, wait] = useState(false);
   const [note, say] = useState('');
   const [ask, confirm] = useState(false);
+  const [listed, list] = useState(false);
+  const featured = shareableCar(car) ? car : 'rossini-gt';
   async function act(remove: boolean) {
     if (busy) return;
     wait(true); say('');
     try {
-      if (remove) { await revoke(); show(''); say('The previous link no longer works.'); }
+      if (remove) { await revoke(); show(''); say('Link revoked and any listing removed.'); }
       else {
-        const {url,card} = await publish(car, wrap);
+        const {url,card} = await publish(featured, wrap, listed);
         show(url);
-        say('Shared from your cloud save · ' + groups.map(k => card[k].length + ' ' + category(k,card[k].length).toLowerCase()).join(' · '));
+        say((listed ? 'Link and recent listing · ' : 'Link only · ') + groups.map(k => card[k].length + ' ' + category(k,card[k].length).toLowerCase()).join(' · '));
       }
-      confirm(false);
-    } catch { say(remove ? 'Could not confirm revocation. Try again.' : 'Could not confirm publication. Sync your save or choose the starter car.'); }
+      confirm(false); list(false);
+    } catch { say(remove ? 'Could not confirm revocation. Try again.' : 'Could not confirm publication. Check the car and wrap on your account or try the Rossini GT.'); }
     finally { wait(false); }
   }
   if (!connected) return <p className="sc-local">Private preview · Sign in on a connected build to share or revoke a link.</p>;
@@ -76,9 +78,12 @@ function Links({ car, wrap, connected }: { car: string; wrap: string; connected:
         catch { say('Select the link to copy it.'); }
       }}>Copy link</button></>}
     {!cardHost ? <p>Public links need a configured game address.</p> : ask ? <>
-      <p>Anyone with the link can see a snapshot of the cars, wraps, outfits and badges saved in your account. Your name and balances stay private. A new link replaces the old one.</p>
+      <p>Anyone with the link can see your starter car, verified store cars, wraps, outfits and badges. Your name and balances stay private. A new link replaces the old link and listing.</p>
+      <p>{car !== featured && 'Your selected car stays off this card. '}Featured car · {carFor(featured)?.name} · {wrapLabel(wrap)}</p>
+      <label><input type="checkbox" checked={listed} disabled={busy} onChange={e=>list(e.currentTarget.checked)} />
+        Also show my featured car and wrap in Recent shares for signed-in players aged 13 and over.</label>
       <button disabled={busy} onClick={()=>void act(false)}>Create public link</button>
-      <button disabled={busy} onClick={()=>confirm(false)}>Cancel</button>
+      <button disabled={busy} onClick={()=>{confirm(false); list(false);}}>Cancel</button>
     </> : <button disabled={busy || !car} onClick={()=>confirm(true)}>{link ? 'Replace link' : 'Share by link'}</button>}
     <button disabled={busy} onClick={()=>void act(true)}>Revoke link</button>
     {note && <p role="status">{note}</p>}
@@ -95,14 +100,14 @@ function Rankings({ connected }: { connected: boolean }) {
     {runs.length ? <ol>{runs.map((r,i)=><li key={r.when + ':' + i}><span>{runLabel(r)}</span><b>{r.score.toLocaleString()} pts</b></li>)}</ol>
       : <p>Finish a ranked Pursuit run to see the car and wrap you used.</p>}
     {connected && <>
-      <h3>Shared collections</h3>
-      <p>Ranked by the number of cosmetics in each shared collection. Driving scores stay on this device.</p>
+      <h3>Recent shares</h3>
+      <p>Players’ featured cars and wraps, newest first. Driving scores stay on this device.</p>
       <button disabled={busy} onClick={async () => {
         wait(true); fail(false);
         try { set(await styles()); } catch { fail(true); } finally { wait(false); }
-      }}>{busy ? 'Loading…' : 'Load style board'}</button>
-      {error && <p role="status">Could not load the style board.</p>}
-      {rows && (rows.length ? <ol>{rows.map((r,i)=><li key={i}><span>{carFor(r.car)?.name} · {wrapLabel(r.wrap)}</span><b>{r.score} items</b></li>)}</ol> : <p>No shared collections yet.</p>)}
+      }}>{busy ? 'Loading…' : 'Show recent shares'}</button>
+      {error && <p role="status">Could not load recent shares.</p>}
+      {rows && (rows.length ? <ul>{rows.map((r,i)=><li key={i}>{carFor(r.car)?.name} · {wrapLabel(r.wrap)}</li>)}</ul> : <p>No recent shares yet.</p>)}
     </>}
   </section>;
 }
@@ -141,7 +146,7 @@ function Private({ game, settings, connected }: { game: Game; settings: Settings
     {tab === 'Showroom' && <>
       <div className="sc-cars">{card.cars.map(id => <button key={id} aria-pressed={car?.id===id} onClick={()=>select(id)}>{carFor(id)?.name}</button>)}</div>
       {car && <button onClick={()=>game.playReveal('reveal')}>Replay reveal</button>}
-      <p>Choose a car to feature on your card. Your driving selection stays the same.</p>
+      <p>Preview any car here. Shared cards can feature the starter or a verified store car. Your driving selection stays the same.</p>
     </>}
     {tab === 'Card' && <section>
       <Inventory card={card}/>

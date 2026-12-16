@@ -387,20 +387,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, [loadingOn]);
 
   const inMenu = screen === 'menu' && !busy && !error;
-  const [visitor, setVisitor] = useState('');
-  useEffect(() => {
-    if (!inMenu) return;
-    const open = () => {
-      const token = cardToken(location.hash);
-      if (!token) return;
-      setVisitor(token); setPanel('showcase');
-      // A card token must stay out of feedback, account callbacks and photos.
-      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* embedded viewer */ }
-    };
-    open();
-    addEventListener('hashchange', open);
-    return () => removeEventListener('hashchange', open);
-  }, [inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and
   // the pick is saved for the governor and Settings' hint. Asked for from Settings, the player asked for its pick
@@ -430,6 +416,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     benchAsked.current = true;
     if (benchBoot) void runBench(false).finally(() => setBenchBoot(false));
   }, [inMenu, runBench]);
+  const [visitor, setVisitor] = useState('');
+  useEffect(() => {
+    if (!inMenu) return;
+    const open = () => {
+      const token = cardToken(location.hash);
+      if (!token) return;
+      setVisitor(token); setPanel('showcase');
+      // A card token must stay out of feedback, account callbacks and photos.
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* embedded viewer */ }
+    };
+    open();
+    addEventListener('hashchange', open);
+    return () => removeEventListener('hashchange', open);
+  }, [inMenu]);
   useEffect(() => { if (!inMenu) setEntering(false); }, [inMenu]);
   // a switch starts at the top of the sheet; if the control that made it went with the old content, focus moves to
   // the new content so the keyboard carries on from there

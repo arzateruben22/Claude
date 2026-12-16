@@ -14,7 +14,7 @@ const dir='server/supabase/', sql=f=>readFileSync(f,'utf8');
 const a='11111111-1111-1111-1111-111111111111', b='22222222-2222-2222-2222-222222222222';
 const env={SUPABASE_URL:'https://test.invalid'};
 const q=async(s,p=[])=>(await db.query(s,p)).rows;
-const publisher={op:'publish',car:'rossini-brio',wrap:'aurora_wrap'};
+const publisher={op:'publish',car:'oc-hyper',wrap:'aurora_wrap',listed:true};
 const stock={op:'publish',car:'rossini-gt',wrap:''};
 const publicOp=token=>({op:'public',token});
 const one=async(s,p)=>(await q(s,p))[0];
@@ -41,9 +41,11 @@ before(async()=>{
   const wallet={...fresh(Date.now()),revision:1,gems:123456,history:[{label:'spent'}],owned:[
     'coastline_tee','midnight_chrome','archive_steel','aurora_wrap','coastline_tee','coastal_plate_frame','hidden']};
   const save={'tsu.profile':{v:1,username:'private_name',credits:50000,vehicles:[
-    'vela-e','rossini-brio','rossini-brio','private_name',null,{},42],owned:['starter_wrap']}};
+    'oc-hyper','rossini-scarlatta','vela-e','rossini-brio','rossini-brio','private_name',null,{},42],owned:['starter_wrap']}};
   await q('insert into public.ultra_wallets(user_id,revision,state) values ($1,1,$2)',[a,JSON.stringify(wallet)]);
   await q('insert into public.ultra_saves(user_id,revision,data) values ($1,1,$2)',[a,JSON.stringify(save)]);
+  await q('insert into public.ultra_saves(user_id,revision,data) values ($1,1,$2)',[b,JSON.stringify(save)]);
+  await q("insert into public.entitlements(user_id,entitlement,sku) values ($1,'car-oc-hyper','founder')",[a]);
   await q('insert into public.ultra_policy(user_id,age_band) values ($1,13),($2,1)',[a,b]);
   globalThis.Deno={env:{get:k=>env[k]}};
   globalThis.fetch=async(url,init)=>{
@@ -57,8 +59,8 @@ before(async()=>{
       assert.equal(init.method,'POST');
       const r=JSON.parse(init.body);
       assert.ok(!('token' in r));
-      const x=await one('select public.ultra_showcase($1,$2,$3,$4,$5,$6) as payload',
-        [r.p_op,r.p_user,r.p_hash,r.p_car,r.p_wrap,JSON.stringify(r.p_catalog)]);
+      const x=await one('select public.ultra_showcase($1,$2,$3,$4,$5,$6,$7) as payload',
+        [r.p_op,r.p_user,r.p_hash,r.p_car,r.p_wrap,JSON.stringify(r.p_catalog),r.p_listed]);
       return Response.json(x.payload);
     } catch(e){rpcError=e; throw e;}
   };
@@ -71,6 +73,7 @@ test('RLS denies both public roles direct inventory, card, and publish access',a
   for(const role of ['anon','authenticated'])await admin(async()=>{
     await db.exec('set role '+role);
     for(const s of ['select * from public.ultra_showcases','delete from public.ultra_showcases',
+      'select * from public.ultra_showcase_limits','select public.ultra_showcase_cars(null)',
       "select public.ultra_showcase('board',null,null,null,null,'{}')"])
       await assert.rejects(q(s),/permission denied/);
   });
@@ -80,6 +83,7 @@ test('only token reads are anonymous, age band and switch gate sharing',async()=
   await body(stock,'invalid',401);await body(stock,b,403);await body({op:'board'},b,403);
   await body(publicOp('no token'),null,404);
   await body({...publisher,user:a},a,400);await body({...publisher,score:500},a,400);
+  await body({...publisher,listed:'true'},a,400);
   await body({...publisher,car:'private_name'},a,400);
   await body({...publisher,car:'rossini-corsa'},a,409);
   await body({...publisher,wrap:'starter_wrap'},a,409);
@@ -90,7 +94,7 @@ test('only token reads are anonymous, age band and switch gate sharing',async()=
 test('owner-approved snapshot is allowlisted and featured first, token rotates and only its digest persists',async()=>{
   const first=await body(publisher,a);
   assert.match(first.token,/^[0-9a-f]{48}$/);
-  assert.deepEqual(first.card,{cars:['rossini-brio','rossini-gt','vela-e'],wraps:['aurora_wrap','midnight_chrome'],
+  assert.deepEqual(first.card,{cars:['oc-hyper','rossini-gt'],wraps:['aurora_wrap','midnight_chrome'],
     outfits:['coastline_tee'],badges:['archive_steel']});
   const stored=await one('select * from public.ultra_showcases where user_id=$1',[a]);
   assert.equal(stored.token_hash,createHash('sha256').update(first.token).digest('hex'));
@@ -102,14 +106,62 @@ test('owner-approved snapshot is allowlisted and featured first, token rotates a
   await body({op:'revoke'},b);
   assert.deepEqual(await body(publicOp(next.token)),{card:next.card});
 });
-test('board compares verified style counts only, with no model credit or local grades',async()=>{
+test('a forged upload grants no cars, server grants work without a save and revocation withdraws the whole snapshot',async()=>{
   await admin(()=>q('update public.ultra_policy set age_band=18 where user_id=$1',[b]));
-  const other=await body(stock,b);
-  assert.deepEqual(other.card,{cars:['rossini-gt'],wraps:[],outfits:[],badges:[]});
-  assert.deepEqual(await body({op:'board'},b),{entries:[
-    {car:'rossini-brio',wrap:'aurora_wrap',score:4},{car:'rossini-gt',wrap:'',score:0}]});
+  for(const car of ['oc-hyper','rossini-scarlatta','rossini-brio','vela-e'])await body({...stock,car,listed:true},b,409);
+  const forged=await body(stock,b);
+  assert.deepEqual(forged.card,{cars:['rossini-gt'],wraps:[],outfits:[],badges:[]});
+  await admin(()=>q('delete from public.ultra_saves where user_id=$1',[b]));
+  await admin(()=>q("insert into public.entitlements(user_id,entitlement,sku) values ($1,'cast-pack-duo-scarlatta','duo')",[b]));
+  const feature={...stock,car:'rossini-scarlatta',listed:true};
+  const verified=await body(feature,b);
+  assert.deepEqual(verified.card.cars,['rossini-scarlatta','rossini-gt']);
+  assert.deepEqual(await body(publicOp(verified.token)),{card:verified.card});
+  assert.deepEqual((await body({op:'board'},a)).entries[0],{car:feature.car,wrap:''});
+  await admin(()=>q('update public.entitlements set revoked_at=now() where user_id=$1',[b]));
+  await body(publicOp(verified.token),null,404);
+  assert.deepEqual((await body({op:'board'},a)).entries,[{car:publisher.car,wrap:publisher.wrap}]);
+  await body(feature,b,409);
   await body({op:'revoke'},b);
+});
+
+test('only separately listed snapshots appear, newest first regardless of spending, with no score or identity',async()=>{
+  const other=await body(stock,b);
+  const first={car:publisher.car,wrap:publisher.wrap};
+  const second={car:stock.car,wrap:stock.wrap};
+  assert.deepEqual(await body({op:'board'},b),{entries:[first]});
+  const listed=await body({...stock,listed:true},b);
   await body(publicOp(other.token),null,404);
+  assert.deepEqual(await body({op:'board'},b),{entries:[second,first]});
+  await body(publisher,a);
+  assert.deepEqual(await body({op:'board'},b),{entries:[first,second]});
+  const unlisted=await body({...stock,listed:false},b);
+  await body(publicOp(listed.token),null,404);
+  assert.deepEqual(await body({op:'board'},b),{entries:[first]});
+  await body({op:'revoke'},b);
+  await body(publicOp(unlisted.token),null,404);
+});
+
+test('budgets persist by operation, reset after one minute, and never prevent link revocation',async()=>{
+  await admin(()=>q('delete from public.ultra_showcase_limits where user_id=$1',[b]));
+  let link;
+  for(let i=0;i<12;i++)link=await body(stock,b);
+  await body(stock,b,429);
+  for(let i=0;i<20;i++)await body({op:'board'},b);
+  await body({op:'board'},b,429);
+  await body({op:'board'},a);
+  await body(publicOp(link.token));
+  await admin(()=>q("update public.ultra_showcase_limits set requests=119 where user_id=$1 and op='public'",[b]));
+  await body(publicOp(link.token));
+  await body(publicOp(link.token),null,429);
+  await body({op:'revoke'},b);
+  await body(publicOp(link.token),null,404);
+  await admin(()=>q("update public.ultra_showcase_limits set opened_at=now()-interval '61 seconds' where user_id=$1",[b]));
+  const renewed=await body(stock,b);
+  await body({op:'board'},b);
+  await body(publicOp(renewed.token));
+  assert.deepEqual((await q('select requests from public.ultra_showcase_limits where user_id=$1',[b])).map(r=>r.requests),[1,1,1]);
+  await body({op:'revoke'},b);
 });
 
 test('per-account and global shutdowns block reads and new shares, never withdrawal',async()=>{
@@ -141,4 +193,5 @@ test('new items stay private, lost ownership, refunds and account deletion remov
   await admin(()=>q('delete from auth.users where id=$1',[a]));
   await body(publicOp(final.token),null,404);
   assert.deepEqual(await q('select * from public.ultra_showcases'),[]);
+  assert.deepEqual(await q('select * from public.ultra_showcase_limits where user_id=$1',[a]),[]);
 });

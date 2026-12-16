@@ -1,15 +1,18 @@
 // Only the catalogue ids cross the card boundary. No profile text, alias, local run history or spend.
+import { IOS_APP } from '../platform';
 import { CARS } from '../game/cars';
 import { ITEMS } from './rules';
 import { showcaseChannel } from './channel';
 
 export type Card = { cars: string[]; wraps: string[]; outfits: string[]; badges: string[] };
-export type StyleEntry = { car: string; wrap: string; score: number };
+export type StyleEntry = { car: string; wrap: string };
 const cosmetics = { wraps: 'paint', outfits: 'outfit', badges: 'award' } as const;
 export const names = { cars: 'Cars', wraps: 'Wraps', outfits: 'Outfits', badges: 'Badges' };
 export const category = (group: keyof Card, count: number) => count === 1 ? names[group].slice(0,-1) : names[group];
 export const groups = Object.keys(names) as (keyof Card)[];
 const defs = new Map(ITEMS.map(i => [i.id, i]));
+// Private garages show every local unlock. Only these have server-side ownership checks.
+export const shareableCar = (id:string) => ['rossini-gt','oc-hyper','rossini-scarlatta'].includes(id);
 export const carFor = (id: string) => CARS.find(c => c.id === id);
 export const reward = (id: string) => defs.get(id);
 export const wrapFor = (id: string) => reward(id)?.slot === 'paint' ? reward(id) : undefined;
@@ -27,7 +30,7 @@ export function collection(cars: string[], owned: string[]): Card {
   return { cars: validIds(cars,'cars'), wraps: validIds(owned,'wraps'), outfits: validIds(owned,'outfits'), badges: validIds(owned,'badges') };
 }
 function sanitize(card: Card): Card {
-  return { cars: validIds(card.cars,'cars'), wraps: validIds(card.wraps,'wraps'),
+  return { cars: validIds(card.cars,'cars').filter(shareableCar), wraps: validIds(card.wraps,'wraps'),
     outfits: validIds(card.outfits,'outfits'), badges: validIds(card.badges,'badges') };
 }
 
@@ -41,8 +44,9 @@ export function gameHost(raw?: string) {
   } catch { return ''; }
 }
 export const cardHost = gameHost(import.meta.env.VITE_OC_GAME_URL);
-// The owner's published game address in PROJECT_OC_MASTER_PROMPT.md.
-export const gameLink = cardHost || 'https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV';
+// Photo exports can use the iPhone listing. Profile tokens always go to the
+// game itself. Preview builds fall back to the owner's published game address.
+export const gameLink = (IOS_APP && gameHost(import.meta.env.VITE_OC_IOS_GAME_URL)) || cardHost || 'https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV';
 const valid = (t: string) => typeof t === 'string' && /^[0-9a-f]{48}$/.test(t);
 export function cardToken(hash: string) {
   const token = hash.startsWith('#showcase=') ? hash.slice(10) : '';
@@ -53,9 +57,9 @@ function connected() {
   if (!c?.connected()) throw new Error('Account required');
   return c;
 }
-export async function publish(car: string, wrap: string) {
-  if (!cardHost || !carFor(car) || (wrap !== '' && !wrapFor(wrap))) throw new Error('Unavailable');
-  const data = await connected().invoke<{token:string;card:Card}>({op:'publish',car,wrap});
+export async function publish(car: string, wrap: string, listed = false) {
+  if (!cardHost || !shareableCar(car) || (wrap !== '' && !wrapFor(wrap))) throw new Error('Unavailable');
+  const data = await connected().invoke<{token:string;card:Card}>({op:'publish',car,wrap,listed});
   if (!valid(data.token)) throw new Error('Invalid link');
   return { url: cardHost + '#showcase=' + data.token, card: sanitize(data.card) };
 }
@@ -69,6 +73,6 @@ export async function revoke() {
 }
 export async function styles() {
   const {entries} = await connected().invoke<{entries: StyleEntry[]}>({op:'board'});
-  return entries.filter(e => e && carFor(e.car) && (e.wrap === '' || wrapFor(e.wrap)) &&
-    Number.isSafeInteger(e.score) && e.score >= 0).slice(0,50).map(({car,wrap,score})=>({car,wrap,score}));
+  return entries.filter(e => e && shareableCar(e.car) && (e.wrap === '' || wrapFor(e.wrap)))
+    .slice(0,50).map(({car,wrap})=>({car,wrap}));
 }

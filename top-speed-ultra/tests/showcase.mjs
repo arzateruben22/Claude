@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {mkdirSync,statSync} from 'node:fs';
 import {venueBrowser} from './venue-browser.mjs';
 
-const before=process.argv.includes('--before'), dir='control/gfx/r8-showcase';
+const before=process.argv.includes('--before'), dir=process.env.R8_PROOF_DIR || 'control/gfx/r8-showcase';
 const url=pathToFileURL(resolve(process.env.GAME_HTML||'dist/top-speed-ultra.html')).href;
 mkdirSync(dir,{recursive:true});
 const browser=await venueBrowser();
@@ -65,7 +65,7 @@ try {
       await view.getByRole('button',{name:'Boards'}).click();
       assert.match(await view.textContent(),/Rossini GT · First Light wrap/);
       assert.match(await view.textContent(),/Vela E · No wrap/);
-      assert.equal(await view.getByRole('button',{name:'Load style board'}).count(),0);
+      assert.equal(await view.getByRole('button',{name:'Show recent shares'}).count(),0);
       await p.evaluate(()=>{ location.hash='showcase='+'3'.repeat(48); });
       await view.getByText(/This link is unavailable/).waitFor();
       assert.equal(await view.locator('canvas').count(),0);
