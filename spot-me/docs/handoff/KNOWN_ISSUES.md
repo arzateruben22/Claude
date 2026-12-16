@@ -106,6 +106,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     (Privacy > Blocked) shows for 30 days after the block; `thread` can stay readable a little longer when a session
     the block released started later (30 days after that session), reachable then only from a Recently line.
 
+36. **PR helix: what CS2 leaves.** Not built, as BL rejected them: the dot-screen dissolve for far sheets (M28, the
+    `filter` dimming stays; it only runs while turning now), a sideways trackpad wheel that turns a sheet (M30), and the
+    focus ring moved onto the front sheet (B54: the scene's ring still shows only around the sheets). The hover lift was
+    left out on purpose (the press scale stays). The e2e checks Play / Pause / Replay and that Pause holds, but not the
+    full lap ending in Replay (8 sheets take about 21 s); the new `helixKey` (who, when, title, +N and Sample in the key)
+    has no direct test, since the demo can't change a sheet's name or day mid-run. Not built from the audit's
+    "reuse elsewhere" list: scrolling to the helix after a new PR, a helix on You's Recent PRs or after a Test Day.
+
 31. **The gate (GF) is on Locked in cards only.** BL's second placement, the open-seat gate on an empty Sessions tab
     (the soonest open session with my seat dashed), is deferred: LS 5.3's empty state already has one coral. The plate's
     countdown is read every 30 s like the rest of the card, so it can be up to 30 s behind; the travelling dots restart
@@ -123,6 +131,16 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ## Fixed
 
+- Dec 2026 (Slice CS2): **The PR helix (BL pr-helix: M23, M24, M25, M26, M27, M29, M31, B43-B52, B55-B58).** The frame
+  loop runs only while the helix moves (0 frames at rest, was 60 a second); the lift-off waits until 60% of the card is
+  above the bottom bar; one lap of the tour, then it rests, with a Play / Pause / Replay button, and it waits while the
+  mouse is on it, it has focus or a drag is under way; Enter (and Space) opens the front workout and the sheet stays
+  open (the same key press used to close it); reduced motion is read live and every move (side tap, drag release,
+  Next, Play) jumps in one write; only moves the user made are read out ("PR 3 of 8: Maya L., ..."), one sheet is exposed
+  to screen readers; 44 px controls; at 320 the PR keeps its unit; sheets say Sample in the demo and "+N more";
+  a hint per pointer ("Swipe · tap to open" / "Drag or arrow keys · click to open") and an open sign on the front sheet;
+  a drag turns a sheet per 220 px at most. e2e: BL-B43, B44, B45/M24, B46/M23, B47, B48 (+ live M27), B49/M29, B50,
+  B52/M31.
 - Dec 2026 (Slice LK8): **Gym alerts, quiet hours, email from notices, the 10-minute cron (KNOWN #16, scan #40, scan
   #74's reschedule half; GC-S7, S8, S38).** Emails always print the date and the gym's zone (`whenFull`, "Tue, Dec 15 ·
   6:00 PM PST"), in the notice emails and the moderator facts. An email kind is sent at once unless the member is in

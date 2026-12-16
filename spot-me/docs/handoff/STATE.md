@@ -76,6 +76,13 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice CS2, PR helix fixes (Dec 16, 2026).** `js/helix.js` rewritten around the audit's prototype: frames only while
+  something moves (0 at rest), the lift-off once 60% of the card is above the bottom bar, a one-lap tour with Play /
+  Pause / Replay that waits on hover, focus and drags, Enter / Space open the front workout and it stays open, reduced
+  motion read live through one `goTo()`, only user moves read out, one sheet exposed to screen readers, 44 px controls, the
+  320 sheet keeps its unit, Sample and "+N more" on sheets, hints per pointer and an open sign, drag capped at 220 px a
+  sheet; `helixKey` covers everything a sheet prints. Rejected by BL and not built: M28, M30, B53, B54 (KNOWN #36).
+  `CACHE` spotme-v35. npm test 427 (no rule change), e2e 348 (15 new, full run green). Not deployed.
 - **Slice LK9, empty states that post, and repost (Dec 16, 2026).** Shared rule `repostOf(last, now, tz)` (the first day
   from today to today + 7 at least 135 minutes away, so never instant; null for a Test Day or no last post). Server and
   demo: `sessions().last` skips a post moderators hid. Partners: an empty gym with a day picked says "Nobody's posted at
