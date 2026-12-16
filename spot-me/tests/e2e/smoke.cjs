@@ -1996,7 +1996,8 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       if (!(await p.$("#pDays [data-day]"))) throw new Error("no day strip");
       await p.click("#pDays [data-day]:nth-child(1)");
       const soon = await p.$$eval("#pTime option", (a) => a.map((o) => o.value).filter(Boolean));
-      if (soon.length) {
+      const nowMin = await p.evaluate(() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); });
+      if (soon.length && Number(soon[0]) - nowMin < 120) {   // after midnight the first time is 4 AM, more than 2 hours out
         await p.selectOption("#pTime", soon[0]); await p.dispatchEvent("#pTime", "change");
         await p.click('#pFocus [data-focus="Legs"]');
         assert.equal(await p.isVisible("#pInstantHint"), true, "the first time today is under 2 hours away");
