@@ -19,8 +19,16 @@ const MASK_RE = new RegExp(`\\b(${MASK.join('|')})(s|es|ing|in|ed|er|ers|ty|z)?\
 /** the line with every masked word as *** (and whether anything was masked) */
 export function maskLine(text: string) { let n = 0; const out = text.replace(MASK_RE, () => { n++; return '***'; }); return { text: out, masked: n }; }
 
-export type Bucket = 'greeting' | 'drinks' | 'game' | 'joke' | 'compliment' | 'question' | 'goodbye' | 'fallback';
+export type Bucket = 'greeting' | 'drinks' | 'game' | 'joke' | 'compliment' | 'question' | 'goodbye' | 'fallback' | 'insult' | 'rude' | 'car' | 'thanks';
+// (owner, 2026-12-15: "They should be able to converse and rebuttal like an actual person ... if I say 'you look dumb'
+// the npc should say something like 'that just sounds like a hater talking am I right guys?' And if I say something like
+// 'f*** you' it'll say something like 'get a load of this guy'") a line with a masked word (***) is 'rude', a put-down
+// aimed at them is 'insult': both get a playful comeback, never a swear back. Checked before every other topic.
+const RUDE = /\*\*\*/;
+const INSULT = /\b(you|you'?re|youre|ur|u r|you look|you are|your (face|outfit|shirt|hair|car)|this place|y'?all)\b.*\b(dumb|stupid|ugly|idiot|idiotic|loser|lame|trash|garbage|weird|annoying|clown|boring|corny|mid|broke|cringe|wack|whack|smell|stink|suck|sucks|dork|nerd|goofy|bum|fake)\b|\b(shut up|go away|nobody likes you|hate you|i hate (this|it|y'?all)|get lost|beat it|you suck|loser|idiot|clown)\b/i;
 const WORDS: [Bucket, RegExp][] = [
+  ['thanks', /\b(thanks|thank you|thx|ty|appreciate (it|you)|cheers mate)\b/i],
+  ['car', /\b(car|cars|ride|whip|drive|drove|driving|fast|speed|mph|hypercar|freeway|race|racing|rossini|tempesta|folata|vela)\b/i],
   ['goodbye', /\b(bye|goodbye|good night|goodnight|see (ya|you)|later|gotta go|heading out|take care|night night)\b/i],
   ['game', /\b(game|games|score|scores|scored|match|tv|tvs|screen|screens|team|teams|goal|goals|win|winning|won|losing|lost|playing|sports?|ref|kick|half|halftime|quarter|league|fans?|watch|watching)\b/i],
   ['drinks', /\b(drinks?|beers?|order|orders|bar|thirsty|cocktails?|soda|water|round|rounds|cheers|menu|food|wings|nachos|hungry|eat)\b/i],
@@ -32,8 +40,11 @@ const WORDS: [Bucket, RegExp][] = [
  *  question (ends with "?"), else the friendly fallback */
 export function bucketOf(text: string): Bucket {
   const t = text.trim();
-  for (const [b, re] of WORDS) if (b !== 'goodbye' && b !== 'greeting' && re.test(t)) return b;
-  if (WORDS[0][1].test(t)) return 'goodbye';
+  if (RUDE.test(t)) return 'rude';
+  if (INSULT.test(t)) return 'insult';
+  for (const [b, re] of WORDS) if (b !== 'goodbye' && b !== 'greeting' && b !== 'thanks' && re.test(t)) return b;
+  if (WORDS[0][1].test(t)) return 'thanks';
+  if (WORDS.find(([b]) => b === 'goodbye')![1].test(t)) return 'goodbye';
   if (WORDS[WORDS.length - 1][1].test(t)) return 'greeting';
   if (/\?\s*$/.test(t)) return 'question';
   return 'fallback';
@@ -47,6 +58,10 @@ const LINES: Record<Bucket, string[]> = {
   question: ['Hmm, good question. Ask the bartender?', 'Honestly? No idea. But I\'m curious too.', 'I think so? Don\'t quote me.', 'Ask me again after this match.', 'Ha, depends who you ask.'],
   goodbye: ['See you around!', 'Take care, drive safe.', 'Later! Good seeing you.', 'Night! Come back soon.'],
   fallback: ['Ha, fair enough.', 'Right? This place is great.', 'For real.', 'I hear you.', 'Totally.', 'Ha, you might be onto something.'],
+  insult: ['That just sounds like a hater talking. Am I right, guys?', 'Wow. Did you practise that one in the car?', 'Okay, critic. Noted, and ignored.', 'Somebody\'s grumpy. Get this person some wings.', 'Ha. Rough day, huh?', 'Bold words from someone who just walked in.'],
+  rude: ['Get a load of this guy.', 'Whoa. Somebody get them a water.', 'Yikes. We keep it friendly in here.', 'Ha! Did everyone hear that?', 'Alright, tough guy. Easy.', 'Okay, someone\'s had a long day.'],
+  car: ['Saw you pull in. That thing\'s quick.', 'You drove? Parking out back is the move.', 'I\'d trade my ride for yours in a heartbeat.', 'The 57 at night is the best drive in the county.'],
+  thanks: ['Anytime.', 'Of course! Enjoy your night.', 'No problem at all.', 'You got it.'],
 };
 /** the guard's own lines (he's working: short and polite) */
 const GUARD_LINES: Record<Bucket, string[]> = {
@@ -58,6 +73,10 @@ const GUARD_LINES: Record<Bucket, string[]> = {
   question: ['Ask the staff inside, they\'ll sort you out.', 'Not sure. Ask at the bar.'],
   goodbye: ['Get home safe.', 'Night. Take care.'],
   fallback: ['Mm-hm.', 'Keep it friendly in there.', 'All good.'],
+  insult: ['Heard worse on a Tuesday. Keep it moving.', 'Uh-huh. Have a good night, friend.'],
+  rude: ['Language. Keep it friendly or keep walking.', 'Easy. Last friendly warning.'],
+  car: ['Parking\'s out back. Don\'t block the gate.', 'Nice ride. Don\'t leave it in the red zone.'],
+  thanks: ['Anytime.', 'You\'re welcome. Enjoy.'],
 };
 export type ReplyLines = Record<Bucket, string[]>;
 export class Replies {

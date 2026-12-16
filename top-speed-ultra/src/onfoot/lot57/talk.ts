@@ -58,7 +58,7 @@ export const fill = (s: string, car: string) => s.replace('{car}', CAR_NAMES[car
 /** answers to a line you type yourself (owner, 2026-12-15: "add the text box to chat"), by the same keyword buckets as
  *  the sports bar's box (venues/sportsbar/chat.ts): written here, no AI, no network. Diamond Boulevard has food trucks,
  *  a lawn, bag toss and string lights, not a big screen, so 'game' answers about the games on the lawn. */
-export const TYPED: Record<'greeting' | 'drinks' | 'game' | 'joke' | 'compliment' | 'question' | 'goodbye' | 'fallback', string[]> = {
+export const TYPED: Record<'greeting' | 'drinks' | 'game' | 'joke' | 'compliment' | 'question' | 'goodbye' | 'fallback' | 'insult' | 'rude' | 'car' | 'thanks', string[]> = {
   greeting: ['Hey! Glad you made it.', 'Oh hey, pull up a spot.', 'Hi! Good timing, the lawn just cleared.', 'Hey hey. You just get off the freeway?'],
   drinks: ['The horchata cold brew. Trust me.', 'Grab something cold from the bar by the gate.', 'Two Lane does the birria, if you\'re hungry.', 'Get the garlic noodles while the line is short.'],
   game: ['Bag toss is open. Loser buys the next round of churros.', 'We\'ve been playing bag toss for an hour. Want in?', 'I\'m two up. Don\'t tell them I said that.', 'Winner stays on. That\'s the rule.'],
@@ -67,4 +67,9 @@ export const TYPED: Record<'greeting' | 'drinks' | 'game' | 'joke' | 'compliment
   question: ['Hmm, good question. Ask at the trucks?', 'Honestly? No idea. But now I\'m curious.', 'I think so? Don\'t quote me.', 'Ha, depends who you ask.'],
   goodbye: ['See you around! Drive safe.', 'Take care out there.', 'Later! Good seeing you.', 'Night! Come back soon.'],
   fallback: ['Ha, fair enough.', 'Right? This place is great.', 'For real.', 'I hear you.', 'Totally.'],
+  // (owner, 2026-12-15) comebacks: playful, never a swear back
+  insult: ['That just sounds like a hater talking. Am I right, guys?', 'Wow. Did you practise that one in the car?', 'Okay, critic. Noted, and ignored.', 'Somebody\'s hungry. Get this person some birria.', 'Ha. Rough day on the freeway?', 'Bold words from someone standing on our lawn.'],
+  rude: ['Get a load of this guy.', 'Whoa. Somebody get them a horchata.', 'Yikes. We keep it friendly out here.', 'Ha! Did everyone hear that?', 'Alright, tough guy. Easy.', 'Okay, someone\'s had a long week.'],
+  car: ['Saw you pull in. That thing\'s quick.', 'You drove in off the 57? Best road in the county.', 'I park at the back so nobody dings it.', 'I\'d trade rides with you in a heartbeat.'],
+  thanks: ['Anytime.', 'Of course! Enjoy the lawn.', 'No problem at all.', 'You got it.'],
 };
