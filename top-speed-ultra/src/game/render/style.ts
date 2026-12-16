@@ -203,6 +203,21 @@ const RIM = /* glsl */ `#include <lights_fragment_end>
     vec3 band = rw.y > 0.3 ? uRetroSky : rw.y > 0.0 ? mix( uRetroSky, vec3( 1.0 ), 0.35 ) : uRetroGround;
     reflectedLight.indirectDiffuse += band * clamp( 0.25 + 2.5 * dot( diffuse, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
   }
+#endif
+#ifdef RETRO_PAINT_SKY
+  {
+    // (the cars 2026-12-16 garage pass, a material's userData.retroPaintSky, the free cars' paint from the hood and the
+    // seat: on Retro Low their bonnets drew as one flat block of colour over a third of the phone, no shape, crease or
+    // light. Within 3.5 m of the eye, easing out by 5.5 m (so the chase camera's car is as it was), the clear coat
+    // mirrors the sky in two hard steps by where the reflected ray points: where it rises over the horizon a band of the
+    // paint's own colour a step lighter (the sky's light on the base, so a red stays red, not pink), and where it climbs
+    // higher a thin, faint sky-coloured sheen; the paint's curvature (the hood's crown, the fenders' crests) sets where
+    // the steps fall, as the realistic looks' horizon line does). At night a quarter of it (uRetroFloor is the night's own,
+    // its blue 0.25 at full night): the night sky's blue in it turned the reds purple and lit the Vela E's white lilac
+    float rNearP = ( 1.0 - smoothstep( 3.5, 5.5, length( vViewPosition ) ) ) * ( 1.0 - 0.75 * clamp( uRetroFloor.b * 4.0, 0.0, 1.0 ) );
+    vec3 rwP = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix );
+    reflectedLight.indirectDiffuse += uRetroSky * ( rNearP * RETRO_PAINT_SKY * ( step( 0.12, rwP.y ) * diffuseColor.rgb + step( 0.34, rwP.y ) * 0.18 ) );
+  }
 #endif`;
 // hard shadows without the stair steps of a one-tap lookup: the four texels round the point compared and blended
 // bilinearly, then cut at one half, so the edge is a clean line between texels (sub-texel, like a vector shape)
@@ -467,6 +482,7 @@ export class Stylizer {
     const mark = m.userData.retroMark === true || (!!s.isMeshStandardMaterial && m.vertexColors && m.polygonOffset && !s.map);
     if (mark) defines.RETRO_MARK = '';
     if (typeof m.userData.retroSkyShade === 'number') defines.RETRO_SKY_SHADE = m.userData.retroSkyShade.toFixed(3);   // (cars pass 1: LIGHTS_PARS)
+    if (typeof m.userData.retroPaintSky === 'number') defines.RETRO_PAINT_SKY = m.userData.retroPaintSky.toFixed(3);   // (the cars garage pass: RIM)
     // (freeway pass 4: a material's own albedo here, userData.retroAlbedo times its colour: the oleander, props' shrub)
     // (as a tint, so sync() keeps it)
     if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }

@@ -73,6 +73,10 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // blob with a wavy edge. On Retro, near the eye, its paint never falls below the sky's light on it (render/style.ts
   // RETRO_SKY_SHADE, read from this userData by the Retro style; the realistic looks never read it))
   if (id === 'oc-hyper') m.userData.retroSkyShade = 1;
+  // (the cars 2026-12-16 garage pass, the audit's item 2: the free cars' bonnets from the hood camera on Retro Low were
+  // one flat block of colour. Near the eye their clear coat mirrors the sky in two weak hard steps (render/style.ts
+  // RETRO_PAINT_SKY, read by the Retro style only; the realistic looks never read it). The paid cars keep their own)
+  else if (id !== 'rossini-scarlatta') m.userData.retroPaintSky = 0.42;
   return m;
 }
 
