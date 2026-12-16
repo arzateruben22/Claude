@@ -68,6 +68,11 @@ here, then read:
   logos, Hot Wheels or Rolex. Every car its own name (owner, 2026-12-01, `owner-refs/briefs/car-names-2026-12-01.md`):
   Rossini GT, Folata, Tempesta, Vela E, OC Hypercar, Rovente. The ids stay (`rossini-brio`, `rossini-corsa`,
   `rossini-scarlatta`); display names live in `src/game/cars.ts`.
+- **One drive, no loading screens** (owner, 2026-12-16). Everything is reachable in one continuous drive or walk:
+  freeways, streets, venues, the house, every mode. No loading screen, fade, blackout or pause screen on the way. A
+  loading screen only when the player chooses to land somewhere directly (the Vega & Vinnie's direct link, a "start
+  at" menu choice). Every new feature proves it with the transition tests (`tests/transitions.mjs`,
+  `tests/anaheim-park.mjs`).
 - **Honest claims.**
   - No live weather is fed in; it's simulated.
   - No live occupancy for the future Golden Road area.

@@ -1390,6 +1390,15 @@ supposed to be a roundabout for closer streets and no awkward invisible wall ?"
 The turnarounds at Anaheim road ends are Codex round 7B (#46), held back at v76 for its loop-ramp bug; Codex pushed
 the fix (`408e2f762`); QC it and put it live if it passes.
 
+### 2026-12-16 ~2:15 PM PT · one drive, no loading screens
+Owner: "Yes let's make sure we skip and loading screens and everything can be accessible in one drive with no pause
+screen unless we choose to land there directly"
+Decided (a standing rule, in CLAUDE.md): everything in the game is reachable in one continuous drive or walk, with no
+loading screen, fade, blackout or pause screen on the way. A loading screen is allowed only when the player chooses to
+land somewhere directly (the Vega & Vinnie's direct link, a "start at" choice from the menu). Applies to round 7B's
+streets, round 8 (garage, showroom, Crew Arrival), the house and both round 9 modes. Audit of what still stops the
+drive started ~2:15 PM PT.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
