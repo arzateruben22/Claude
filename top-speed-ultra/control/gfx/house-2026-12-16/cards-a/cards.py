@@ -406,6 +406,188 @@ card('diamond-nights', 'bulb-marquee', '''
 <linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#F6DDB0"/><stop offset=".55" stop-color="#9A7AB8"/><stop offset="1" stop-color="#55408C"/></linearGradient>''')
 
 
+# ---------------------------------------------------------------- game-night
+# mint $A/#3BB89A/#A6F5E0; coral #E8574A/#B8402F/#FF8070; cream #F2EBDD/#D2C8B4; navy #1E3550; wood #A66B3C/#7E4E28/#C98C58
+
+card('game-night', 'team-pennant', '''
+<ellipse cx="62" cy="186" rx="22" ry="6" fill="#7E4E28"/>
+<path d="M58 40h8v144h-8z" fill="#A66B3C"/>
+<path d="M60 44v136" stroke="#C98C58" stroke-width="2"/>
+<circle cx="62" cy="36" r="7" fill="$A"/>
+<path d="M66 44q70 14 134 36q-64 16-134 38z" fill="#E8574A"/>
+<path d="M80 104l120-24q-64 16-134 38v-10z" fill="#B8402F" stroke="none"/>
+<path d="M82 52q60 12 104 26" fill="none" stroke="#FF8070" stroke-width="3"/>
+<path d="M66 44l16 4v65l-16 5z" fill="#F2EBDD"/>
+<path d="M124 63l4.1 11.3l12.1.4l-9.5 7.5l3.3 11.6l-10-6.8l-10 6.8l3.3-11.6l-9.5-7.5l12.1-.4z" fill="$A"/>
+<path d="M150 70l26 8M150 92l26-10" fill="none" stroke="$A" stroke-width="4"/>
+<circle cx="74" cy="58" r="2.5" fill="$D"/><circle cx="74" cy="81" r="2.5" fill="$D"/><circle cx="74" cy="104" r="2.5" fill="$D"/>
+''', shadow=(80, 189, 44, 6))
+
+card('game-night', 'booth-cushion', '''
+<rect x="40" y="172" width="160" height="16" rx="2" fill="#7E4E28"/>
+<path d="M46 176h148" stroke="#A66B3C" stroke-width="3"/>
+<rect x="44" y="46" width="152" height="88" rx="16" fill="#E8574A"/>
+<path d="M74 54v72M105 52v76M135 52v76M166 54v72" stroke="#B8402F" stroke-width="3"/>
+<path d="M54 62v52M83 58v60M114 58v60M144 58v60M174 62v52" stroke="#FF8070" stroke-width="4"/>
+<circle cx="74" cy="90" r="3.5" fill="$D"/><circle cx="105" cy="90" r="3.5" fill="$D"/><circle cx="135" cy="90" r="3.5" fill="$D"/><circle cx="166" cy="90" r="3.5" fill="$D"/>
+<path d="M60 47h120" stroke-width="7"/><path d="M60 47h120" stroke="$A" stroke-width="4"/>
+<path d="M46 128h148l12 18H34z" fill="#FF8070"/>
+<path d="M60 134h120" stroke="#FFB0A4" stroke-width="3"/>
+<rect x="34" y="144" width="172" height="32" rx="8" fill="#E8574A"/>
+<path d="M42 168h156" stroke="#B8402F" stroke-width="5"/>
+<path d="M34 146h172" stroke-width="7"/><path d="M34 146h172" stroke="$A" stroke-width="4"/>
+''', shadow=(120, 190, 88, 7))
+
+card('game-night', 'dartboard-cabinet', '''
+<path d="M80 40H42l-6 6v116l6 6h38z" fill="#7E4E28"/>
+<path d="M160 40h38l6 6v116l-6 6h-38z" fill="#7E4E28"/>
+<rect x="46" y="50" width="28" height="108" rx="2" fill="#243833"/>
+<rect x="166" y="50" width="28" height="108" rx="2" fill="#243833"/>
+<path d="M52 60v14M57 60v14M62 60v14M67 60v14M49 70l21-6M52 86v14M57 86v14M172 60v14M177 60v14M182 60v14M187 60v14M169 70l21-6M172 86v14" stroke="#EAF2EE" stroke-width="2.5"/>
+<rect x="80" y="36" width="80" height="140" rx="4" fill="#A66B3C"/>
+<path d="M84 172V42h72" fill="none" stroke="#C98C58" stroke-width="3"/>
+<rect x="86" y="44" width="68" height="104" fill="#1E3550"/>
+<circle cx="120" cy="96" r="32" fill="#14202A"/>
+<circle cx="120" cy="96" r="13" fill="none" stroke="#F2EBDD" stroke-width="26" stroke-dasharray="4.08 4.08" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+<circle cx="120" cy="96" r="26" fill="none" stroke="$A" stroke-width="4"/>
+<circle cx="120" cy="96" r="26" fill="none" stroke="#E8574A" stroke-width="4" stroke-dasharray="8.17 8.17" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+<circle cx="120" cy="96" r="16" fill="none" stroke="$A" stroke-width="3"/>
+<circle cx="120" cy="96" r="16" fill="none" stroke="#E8574A" stroke-width="3" stroke-dasharray="5.03 5.03" stroke-linecap="butt" transform="rotate(-9 120 96)"/>
+<circle cx="120" cy="96" r="26" fill="none"/>
+<circle cx="120" cy="96" r="5" fill="$A"/><circle cx="120" cy="96" r="2.5" fill="#E8574A" stroke="none"/>
+<path d="M126 88l20-18" stroke-width="3"/>
+<path d="M146 70l4-10l2 8l8 2l-10 4z" fill="$A"/>
+<rect x="86" y="152" width="68" height="20" rx="2" fill="#7E4E28"/>
+<path d="M98 162h20" stroke="#EAF2EE" stroke-width="5"/>
+''', shadow=(120, 192, 74, 6))
+
+card('game-night', 'scoreboard-clock', '''
+<path d="M66 148l-8 42M174 148l8 42" stroke-width="8"/>
+<path d="M66 148l-8 42M174 148l8 42" stroke="#3E5C70" stroke-width="4"/>
+<rect x="38" y="70" width="164" height="84" rx="8" fill="#16324A"/>
+<path d="M42 148V78q0-4 4-4h40" fill="none" stroke="#2E5674" stroke-width="3"/>
+<rect x="38" y="70" width="164" height="84" rx="8" fill="none"/>
+<rect x="50" y="102" width="52" height="42" rx="3" fill="#0B1C28"/>
+<rect x="138" y="102" width="52" height="42" rx="3" fill="#0B1C28"/>
+<path d="M66 110h20v12H66v12h20M164 110v24M158 115l6-5" fill="none" stroke-width="8"/>
+<path d="M66 110h20v12H66v12h20M164 110v24M158 115l6-5" fill="none" stroke="$A" stroke-width="5"/>
+<circle cx="120" cy="114" r="3.5" fill="#E8574A"/><circle cx="120" cy="130" r="3.5" fill="#E8574A"/>
+<circle cx="64" cy="88" r="4" fill="#E8574A"/><circle cx="176" cy="88" r="4" fill="#E8574A"/>
+<circle cx="120" cy="66" r="32" fill="$A"/>
+<circle cx="120" cy="66" r="25" fill="#F2EBDD"/>
+<path d="M102 56a22 22 0 0 1 14-12" fill="none" stroke="#fff" stroke-width="3"/>
+<path d="M120 45v5M141 66h-5M120 87v-5M99 66h5" stroke-width="3"/>
+<path d="M120 66V50M120 66l11 7" stroke-width="4"/>
+<circle cx="120" cy="66" r="3" fill="$D"/>
+''', shadow=(120, 192, 76, 6))
+
+card('game-night', 'corner-jukebox', '''
+<ellipse cx="120" cy="84" rx="96" ry="76" fill="url(#$P-g)" stroke="none"/>
+<path d="M56 190V96q0-66 64-66t64 66v94z" fill="#7E4E28"/>
+<path d="M62 186V98q0-60 58-62" fill="none" stroke="#A66B3C" stroke-width="4"/>
+<path d="M70 190V98q0-50 50-50t50 50v92" fill="none" stroke-width="11"/>
+<path d="M70 190V98q0-50 50-50t50 50v92" fill="none" stroke="$A" stroke-width="7"/>
+<path d="M70 190V98q0-50 50-50t50 50v92" fill="none" stroke="#E6FFF8" stroke-width="2"/>
+<path d="M84 124V100q0-36 36-36t36 36v24z" fill="#E8574A"/>
+<path d="M90 124V102q0-30 30-30t30 30v22z" fill="#0F2C3A"/>
+<ellipse cx="120" cy="112" rx="24" ry="8" fill="#14202A"/>
+<ellipse cx="120" cy="110" rx="24" ry="8" fill="#2A3A44"/>
+<ellipse cx="120" cy="110" rx="7" ry="2.5" fill="#E8574A"/>
+<path d="M98 88q8-12 22-14" fill="none" stroke="#5E8496" stroke-width="3"/>
+<rect x="84" y="128" width="72" height="12" rx="2" fill="#F2EBDD"/>
+<path d="M90 134h60" stroke="#D2C8B4" stroke-width="6" stroke-dasharray="4 4" stroke-linecap="butt"/>
+<rect x="84" y="146" width="72" height="34" rx="4" fill="#14202A"/>
+<path d="M92 163h56" stroke="#3BB89A" stroke-width="24" stroke-dasharray="3 5" stroke-linecap="butt"/>
+<rect x="50" y="182" width="140" height="10" rx="3" fill="#5A3820"/>
+''', shadow=(120, 193, 76, 7), defs='''
+<radialGradient id="$P-g"><stop offset="0" stop-color="#5EE3C1" stop-opacity=".5"/><stop offset="1" stop-color="#5EE3C1" stop-opacity="0"/></radialGradient>''')
+
+card('game-night', 'house-jersey', '''
+<path d="M62 84Q120 58 178 84" fill="none" stroke-width="12"/>
+<path d="M62 84Q120 58 178 84" fill="none" stroke="#A66B3C" stroke-width="8"/>
+<use href="#$P-s" fill="$A"/>
+<g clip-path="url(#$P-k)" stroke="none">
+<path d="M40 100h160v16H40zM40 132h160v16H40zM40 164h160v16H40z" fill="#1E3550"/>
+<path d="M152 70h50v130h-50z" fill="$D" opacity=".22"/>
+<path d="M40 96l20-24l8 8l-20 24z" fill="#1E3550"/><path d="M200 96l-20-24l-8 8l20 24z" fill="#1E3550"/>
+</g>
+<use href="#$P-s" fill="none"/>
+<path d="M78 86l16-6" stroke="#A6F5E0" stroke-width="4"/>
+<path d="M100 74l20 22l20-22" fill="none" stroke-width="8"/>
+<path d="M100 74l20 22l20-22" fill="none" stroke="#F2EBDD" stroke-width="4"/>
+<path d="M136 104h20v10q0 10-10 14q-10-4-10-14z" fill="#F2EBDD"/>
+<path d="M146 108v14" stroke="#E8574A" stroke-width="4"/>
+<path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke-width="7"/>
+<path d="M120 76V52a10 10 0 1 1 10-10" fill="none" stroke="#B5C3CC" stroke-width="3"/>
+''', shadow=(120, 196, 50, 7), defs='''
+<path id="$P-s" d="M100 74l20 22l20-22l28 6l30 26l-16 20l-14-10v70q-48 6-96 0v-70l-14 10l-16-20l30-26z"/>
+<clipPath id="$P-k"><use href="#$P-s"/></clipPath>''')
+
+card('game-night', 'match-night-track-top', '''
+<ellipse cx="120" cy="190" rx="28" ry="6" fill="#14202A"/>
+<rect x="116" y="150" width="8" height="38" fill="#3E5C70"/>
+<path d="M108 66V50h24v16z" fill="#8A97A0"/>
+<ellipse cx="120" cy="50" rx="12" ry="4" fill="#A9B4BC"/>
+<path d="M80 72q-16 4-18 24l-6 62l18 2l4-56z" fill="#FF8070"/>
+<path d="M160 72q16 4 18 24l6 62l-18 2l-4-56z" fill="#B8402F"/>
+<path d="M68 82q-4 6-5 16l-5 58M74 82q-4 6-5 16l-5 58M172 82q4 6 5 16l5 58M166 82q4 6 5 16l5 58" fill="none" stroke="#F2EBDD" stroke-width="3"/>
+<path d="M56 152l18 2v10l-18-2zM184 152l-18 2v10l18-2z" fill="#1E3550"/>
+<path d="M106 64q14 6 28 0l26 8q6 4 6 18l-2 66q-44 8-88 0l-2-66q0-14 6-18z" fill="#E8574A"/>
+<path d="M152 74l8-2q6 4 6 18l-2 66q-6 2-12 2z" fill="#B8402F" stroke="none"/>
+<path d="M80 72l26-8q14 6 28 0l26 8l-2 18q-38 8-76 0z" fill="#1E3550"/>
+<path d="M86 80q8-6 18-8" stroke="#3A5A80" stroke-width="4"/>
+<path d="M78 150q42 8 84 0l1 12q-43 8-86 0z" fill="#1E3550"/>
+<path d="M120 70v94" stroke-width="5"/>
+<path d="M120 70v94" stroke="#F2EBDD" stroke-width="2"/>
+<path d="M104 62q16 8 32 0l2 10q-18 8-36 0z" fill="#1E3550"/>
+<path d="M103 71q17 8 34 0" fill="none" stroke="$A" stroke-width="2.5"/>
+<rect x="115" y="78" width="10" height="16" rx="3" fill="$A"/>
+''', shadow=(120, 194, 40, 6))
+
+card('game-night', 'full-time', '''
+<rect x="60" y="30" width="120" height="158" fill="#0E2230"/>
+<g clip-path="url(#$P-k)" stroke="none">
+<rect x="66" y="36" width="108" height="146" fill="#16324A"/>
+<path d="M60 36l60 76l-10 10zM180 36l-60 76l10 10z" fill="#A6F5E0" opacity=".22"/>
+<path d="M66 142q54-14 108 0v40H66z" fill="#2F8A5A"/>
+<path d="M66 162q54-12 108 0" fill="none" stroke="#F2EBDD" stroke-width="2"/>
+<path d="M98 182q22-16 44 0" fill="none" stroke="#F2EBDD" stroke-width="2"/>
+<circle cx="74" cy="44" r="5" fill="#F2EBDD"/><circle cx="166" cy="44" r="5" fill="#F2EBDD"/>
+</g>
+<rect x="66" y="36" width="108" height="146" fill="none"/>
+<text x="120" y="84" font-family="system-ui, sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#F2EBDD" stroke="none">FT</text>
+<circle cx="120" cy="120" r="20" fill="#F2EBDD"/>
+<path d="M120 112l7.6 5.5l-2.9 9h-9.4l-2.9-9z" fill="$A"/>
+<path d="M120 100v12M127.6 117.5l11-4M124.7 126.5l6 9M115.3 126.5l-6 9M112.4 117.5l-11-4" stroke-width="2"/>
+<path d="M106 106a18 18 0 0 1 10-5" fill="none" stroke="#fff" stroke-width="3"/>
+''', shadow=(120, 190, 66, 6), defs='<clipPath id="$P-k"><rect x="66" y="36" width="108" height="146"/></clipPath>')
+
+card('game-night', 'clap', '''
+<path d="M120 36v16M102 42l6 12M138 42l-6 12" fill="none" stroke="#A6F5E0" stroke-width="4"/>
+<use href="#$P-h"/>
+<use href="#$P-h" transform="matrix(-1 0 0 1 240 0)"/>
+''', shadow=(120, 194, 60, 6), defs='''
+<g id="$P-h" transform="rotate(9 80 190)">
+<path d="M62 190V104q0-46 17-48q16 0 16 16v46l9-10q7-6 10 1l-13 38q-5 12-6 42z" fill="#5EE3C1"/>
+<path d="M70 64v34M78 60v38M86 62v36" stroke="#3BB89A" stroke-width="2.5"/>
+<path d="M66 108q0-30 4-40" stroke="#A6F5E0" stroke-width="4"/>
+<path d="M62 176h34v14H62z" fill="#3BB89A"/>
+</g>''')
+
+card('game-night', 'chalk-score', '''
+<rect x="40" y="32" width="160" height="156" rx="8" fill="#A66B3C"/>
+<path d="M44 182V42q0-6 6-6h144" fill="none" stroke="#C98C58" stroke-width="3"/>
+<rect x="50" y="42" width="140" height="136" rx="3" fill="#243833"/>
+<path d="M60 46v14M66 46v14M72 46v14M78 46v14M56 56l26-8M94 46v14M100 46v14M106 46v14M112 46v14M90 56l26-8M128 46v14M134 46v14M140 46v14
+M60 162v12M66 162v12M72 162v12M78 162v12M56 171l26-8M94 162v12M100 162v12M56 96l8 8M64 96l-8 8M176 96l8 8M184 96l-8 8M180 134l4 6l-8-2l8-2l-4 6" fill="none" stroke="#EAF2EE" stroke-width="2.5" stroke-opacity=".9"/>
+<rect x="70" y="64" width="100" height="94" rx="2" fill="#C98C58"/>
+<rect x="76" y="70" width="88" height="82" fill="url(#$P-l)"/>
+<path d="M50 188h140v6H50z" fill="#7E4E28"/>
+<path d="M136 186h18" stroke-width="5"/><path d="M136 186h18" stroke="#EAF2EE" stroke-width="3"/>
+''', shadow=(120, 196, 80, 6), defs='''
+<linearGradient id="$P-l" x2="1" y2="1"><stop offset="0" stop-color="#C8F3E6"/><stop offset=".55" stop-color="#5E9AA6"/><stop offset="1" stop-color="#2A5566"/></linearGradient>''')
+
+
 def main():
     cols = sys.argv[1:] or list(CARDS)
     total = 0
