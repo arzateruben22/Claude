@@ -1093,6 +1093,14 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
   Owner"). Not saved: it shows personal details. Claude's answer: Individual/Sole proprietor, Non-Exempt Payee,
   business name blank unless they use a registered business name.
 
+## 2026-12-15 ~6:04 PM PT · EU Digital Services Act: trader or not (B2)
+- Owner: "?" with App Store Connect's "Digital Services Act Compliance" dialog.
+- Claude's answer: an app that sells in-app items and shows ads is a trader in the EU, and a trader's address, phone
+  and email are shown publicly on the EU App Store page. Recommended for version 1: "I'm not a trader ... or I don't
+  plan to distribute in the EU" (the game is about Orange County; Apple then leaves the app off the 27 EU
+  storefronts), so no home address is published. Later: get a business address (a PO box or virtual mailbox), a
+  business phone and email, switch to trader and add the EU.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
