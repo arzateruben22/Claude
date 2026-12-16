@@ -47,7 +47,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, boxUV, bakeAO } from './car-kit';
+import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, mat, clamp, sstep, lerp, between, boxUV, bakeAO, patch } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor } from './car-body';
 import { carMaterials, aoFor } from './car';
@@ -1578,6 +1578,24 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   // the hard glint. Ultra reads none of it. No new mesh: the wheel's 'alu' parts were already their own draw.)
   const wheelAlu = hyper ? M.brushed(q, 0xc6cace, { key: 'hyperWheel' }) : null;
   if (wheelAlu) { wheelAlu.userData.retroAlbedo = 0.35; mats.wheelAlu = wheelAlu; }   // (filed for PlayerCar.trimMaterials: Ultra's probe lights it as the cabin's 'alu')
+  // (cars round 2, 2026-12-16: at night on Retro Low the spokes went a flat dark periwinkle, (28,34,49) with the wheel turned:
+  // the night's cool floor light on a mid-grey metal is all a toon twin has, where Ultra's cabin fill lays a warm brushed
+  // streak along them (62,42,23). At night (uRetroFloor, the night's own: zero by day) the toon twin takes its own light's
+  // luminance in the displays' warm white (cabin-light CABIN_FILL_NIGHT) times uAluNight, so the spokes read as brushed
+  // silver lit by the cabin, with the toon's own lit and shaded bands. By day and on Ultra the material is as it was)
+  if (wheelAlu && !wheelAlu.userData.aluNight) {
+    const u = { value: 2.2 }, c = CABIN_FILL_NIGHT.color;
+    wheelAlu.userData.aluNight = u;
+    patch(wheelAlu, 'aluNight', (sh) => {
+      sh.uniforms.uAluNight = u;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uAluNight;')
+        .replace('#include <opaque_fragment>', `#ifndef STANDARD
+          outgoingLight = mix( outgoingLight, vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) * uAluNight ) * vec3( ${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)} ), clamp( uRetroFloor.b * 4.0, 0.0, 1.0 ) );
+          #endif
+          #include <opaque_fragment>`);
+    });
+  }
   const wMats = scar ? { ...mats, ...scarlattaWheelMats(q) }
     : T.wheelTier === 'luxury' ? { ...mats, carbon: M.carbon(q, 0.04, { env: 0.55, cc: 0.09 }), stitch: wStitch, hubStitch: wStitch, ...rimCarbon, ...(wheelAlu ? { alu: wheelAlu } : {}) } : T.wheelTier === 'sport' ? { ...mats, stitch: wStitch } : mats;
   wk.build(wMats, wheelMount, { shadow: (k) => ['nappaPerf', 'wheelNappa', 'carbon', 'carbonLow'].includes(k) });
