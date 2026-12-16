@@ -25,6 +25,14 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 ~9:20 AM PT, "It's near 90%": everything but cars round 2 stopped; where each piece stopped and how to resume it:
 `control/paused-2026-12-16/README.md` (patches of every local branch there too).
 
+## One drive, no loading screens · owner 2026-12-16 ~2:06 PM PT · audit done, Codex prompt sent to the owner
+
+Rule in CLAUDE.md. Audit `control/reviews/one-drive-audit-2026-12-16.md` (workflow `wf_18fa4642-119`): 17 places still
+stop the drive. 12 go to Codex in one prompt (below); 4 need design (Fable queue "one drive: the hard four"); round 8
+adds none (Crew Arrival is player-opened). Codex prompt:
+
+> One drive, no loading screens: in arzateruben22/claude, read top-speed-ultra/control/reviews/one-drive-audit-2026-12-16.md (Claude's audit of every place that still stops a continuous drive, against top-speed-ultra/CLAUDE.md's "One drive, no loading screens"), branch from claude/pursuit-one with #46 (codex/r7-streets) merged (base on it if it isn't yet) and open PRs into claude/pursuit-one that remove every automatic stop on a drive or walk path, keeping only direct landings (first boot, ?venue= links, menu starts) and the player-opened pause: (1) a routed venue Go to drives into Anaheim with no fade and no ARRIVE_M auto-park; (2) Game.localVenue returns undefined off the streets, so Park shows only at the lot; (3) jumpToVenue lands at the lot in Anaheim (a city start, arriveVenue with city set, then a staged getOut with the title handoff), so Drive uses CabinStep; then limit getOut's unstaged fade branch to handoffs and delete drive()'s fade and onRampNear branch; (4) drop !routeTarget from the district checks and re-issue the freeway target through navigateTo after enterCity; (5) never cross either Anaheim seam without its preview (build earlier, keep the previews across a preset switch); (6) keep city time and local traffic stepping while parked; (7) an activity finish keeps the world, audio and car running under a non-modal result card; (8) an errand delivery pays and toasts without endRun; (9) Go to an unreachable freeway from Anaheim never moves the car: route by streets to the nearest entrance that reaches it, or refuse with a toast; (10) closing time at both venues announces last call and walks you out to your car, no teleport; (11) Vega & Vinnie's overhead-view toggle blends the camera instead of dipping the screen; (12) CA-22 exits 339 and 1016 stop jumping the map gap and become ordinary ramps with a designed return; rewrite the regression.mjs venue checks and the anaheim-approach and vv-title assertions that lock in the old fade or teleport; tighten anaheim-park.mjs (count any veil above 0 and any visible loading element on every tick, assert the largest tick gap and live traffic, take quality and style from argv); add a spy that fails if placeCar, car.teleport or fade() runs during play outside start(); and prove each fix with tests/transitions.mjs and tests/anaheim-park.mjs frames at 375 and 1440 on Low, High and Ultra with traffic on, plus a new rendered test for every journey that has none; do not touch ads, the store or payments.
+
 ## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · building
 
 Three asks at both venues (DECISIONS, the two entries of ~2:11 and ~2:14 PM PT; screenshot
@@ -1041,6 +1049,16 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt: one drive, the hard four (queued 2026-12-16 ~2:40 PM PT)
+
+> Design the four one-drive breaks the audit marked as architecture (`control/reviews/one-drive-audit-2026-12-16.md`
+> items 6, 8, 14, 15; rule "One drive, no loading screens" in `top-speed-ultra/CLAUDE.md`): designed returns for the 79
+> road ends #46 couldn't fit (all of I-405 North's joins hit a rail) so `rejoin()`'s teleport never fires and Pursuit
+> can enter Anaheim; the CA-22 map gap once licensed street data exists; stepping from the car to the lot and back
+> without a renderer swap stall (one renderer, or a swap with no stall); and in-drive starts for Pursuit, the street
+> chases and the standing mile at the current pose, dropping back into Free Drive when a run ends. Output a design with
+> build slices for Codex and their proof (transitions, anaheim-park, phone budgets); log in `PROJECT_OC_PROGRESS.md`.
 
 ### Fable prompt: player vs player, Turf Wars and Act Natural (queued 2026-12-16; both approved by the owner, ~1:52 PM PT)
 
