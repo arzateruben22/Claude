@@ -69,7 +69,9 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // paints look as sold)
   const candy = cd > 0 ? { candy: cd, ...(paint === P.paint && !finish && PF?.retroCandy ? { retroCandy: PF.retroCandy } : {}) } : {};
   // (the car graphics pass: the factory paint's flop, the OC Hypercar's Glacier Silver only; the store's paints are as sold)
-  const flop = id === 'oc-hyper' && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
+  // (the cars pass, 2026-12-16: and the Rovente's Scarlatta Crimson, with its clear coat's sky tinted by the candy's hue at a
+  // grazing angle, PF.flopTint; still the factory paint only)
+  const flop = (id === 'oc-hyper' || id === 'rossini-scarlatta') && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.flopTint ? { flopTint: PF.flopTint } : {}), ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
   const m = !finish
     ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : { key, flake, rough: vela ? 0.3 : undefined, ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
