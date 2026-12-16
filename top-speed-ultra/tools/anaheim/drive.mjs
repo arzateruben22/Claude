@@ -22,11 +22,15 @@ function add(points, name, lanes, ow) {
   if (!names.includes(label)) names.push(label);
   edges.push([names.indexOf(label), ow ? lanes : -lanes, ...points.flat()]);
 }
-function collect(src) {
+function collect(src, local = false) {
   for (const s of src.seg) {
     const cls = (src.dict.cls ?? src.dict.seg)[s.c], name = src.dict.name[s.n] ?? '';
-    if (!['primary', 'secondary', 'tertiary'].includes(cls) && !/Claudina|Wright Circle|Dupont|Anaheim Way/.test(name)) continue;
+    if (local) {
+      if (!name || s.uc || s.tn || !['residential','living_street','unclassified'].includes(cls)) continue;
+    } else if (!['primary', 'secondary', 'tertiary'].includes(cls) && !/Claudina|Wright Circle|Dupont|Anaheim Way/.test(name)) continue;
     const points = unpack(s.p);
+    if (local && (!points.every(inside) || !points.some(([x,z]) =>
+      Math.min(Math.hypot(x+66215,z+93426), Math.hypot(x+51380,z+83180)) < 9000))) continue;
     if (src === city && /Orangewood/.test(name) && points[0][0] === -48125) continue;
     if (src === city && /State College/.test(name) && points.every(p => p[1] >= -84201)) continue;
     if (src === stadium && !((/Orangewood/.test(name) && points[0][0] >= -48125) || /City Drive|Chapman Avenue/.test(name) ||
@@ -50,10 +54,13 @@ add(unpack(aisle.p), 'Lot 57', 2, 0);
 
 // Only the component reachable from the venue. Don't strand a driver on a clipped island.
 const at = new Map();
-for (const e of edges) for (const key of [e.slice(2, 4).join(), e.slice(-2).join()]) {
-  if (!at.has(key)) at.set(key, []);
-  at.get(key).push(e);
+function index(e) {
+  for (const key of [e.slice(2, 4).join(), e.slice(-2).join()]) {
+    if (!at.has(key)) at.set(key, []);
+    at.get(key).push(e);
+  }
 }
+edges.forEach(index);
 const kept = new Set(), stack = [edges.at(-1)];
 while (stack.length) {
   const edge = stack.pop();
@@ -87,6 +94,42 @@ function chain(start) {
 }
 const roads = [];
 for (const e of edges) if (kept.has(e)) roads.push(chain(e));
+// Preserve the original link numbers (activities and saved routes). Append
+// locals, then split only at real junctions that have become driveable.
+const base = roads.length, offset = edges.length;
+const bar = read('sportsbar-slice');
+// The west part of aisle 415 is separated from the court by an in-game fence.
+// Enter from Claudina connector 653, stop at 680 before the patio island.
+const court = bar.seg[415];
+assert.deepEqual(court.k.slice(-4),[4,680,5,653]);
+add(unpack(court.p).slice(4).reverse(),'Claudina Court',1,0);
+collect(city,true);
+const locals = edges.slice(offset), localSet = new Set(locals);
+locals.forEach(index);
+for (const road of roads) for (let i=2; i<road.length; i+=2) {
+  const hits = at.get(road.slice(i,i+2).join());
+  if (hits) for (const edge of hits) if (localSet.has(edge)) stack.push(edge);
+}
+while (stack.length) {
+  const edge = stack.pop();
+  if (kept.has(edge) || !localSet.has(edge)) continue;
+  kept.add(edge);
+  stack.push(...at.get(edge.slice(2,4).join()),...at.get(edge.slice(-2).join()));
+}
+for (const edge of locals) if (kept.has(edge)) roads.push(chain(edge));
+const residential = [base+1,roads.length]; // half-open, excludes the private aisle
+const junctions = new Set(roads.slice(base).flatMap(e => [e.slice(2,4).join(),e.slice(-2).join()]));
+for (let n=0;n<base;n++) {
+  const road=roads[n];
+  let first=2;
+  for (let i=4;i<road.length;i+=2) {
+    if (i!==road.length-2 && !junctions.has(road.slice(i,i+2).join())) continue;
+    const part = [road[0],road[1],...road.slice(first,i+2)];
+    if (first===2) roads[n]=part;
+    else roads.push(part);
+    first=i;
+  }
+}
 for (const road of ['Harbor','Anaheim Blvd','Lincoln','Katella','Orangewood','State College','Gene Autry','Ball Road','City Drive']) {
   assert(roads.some(e => names[e[0]].replace('Boulevard','Blvd').includes(road)), 'Disconnected ' + road);
 }
@@ -112,6 +155,37 @@ for (const name of ['freeway-link','sportsbar-freeway-link']) for (const { ramp_
   const x = Math.round(terminal.x * 10), z = Math.round(terminal.z * 10);
   const [id, s] = nearest(ramp_paths,x,z);
   exits[id] = [x,z,s];
+}
+// Citywide Overture extract: require a directed freeway terminal, an
+// identical connector on the outgoing street and the exact baked endpoint.
+// Never snap to an adjacent carriageway or a road underneath an overpass.
+const terminals = new Map(), nodes = unpack(city.conn);
+for (const seg of city.seg) {
+  const cls = city.dict.cls[seg.c];
+  if (!seg.k || seg.uc || !['primary','secondary','tertiary','motorway'].includes(cls)) continue;
+  const pts = unpack(seg.p);
+  for (let i=0;i<seg.k.length;i+=2) {
+    const v=seg.k[i], id=seg.k[i+1];
+    if (pts[v].join()!==nodes[id].join()) continue;
+    if (!terminals.has(id)) terminals.set(id,{exit:false,streets:[]});
+    const node=terminals.get(id);
+    if (cls==='motorway') {
+      if (seg.ow && v===(seg.ow===1 ? pts.length-1 : 0)) node.exit=true;
+    } else for (const step of seg.ow ? [seg.ow] : [-1,1]) {
+      if (pts[v+step]) node.streets.push(pts[v+step]);
+    }
+  }
+}
+// I-5 to Anaheim Boulevard and Manchester, CA-57 to Ball and Lincoln.
+for (const id of [929,1188,203,383,525,577,1020]) {
+  let x=0,z=0;
+  const p=freeway.paths[id].p;
+  for (let i=0;i<p.length;i+=3) { x+=p[i]; z+=p[i+1]; }
+  const valid = [...terminals].some(([n,node])=>nodes[n][0]===x && nodes[n][1]===z && node.exit &&
+    node.streets.some(([u,w])=>roads.some(road=>road.some((v,i)=>i>=2 && !(i%2) && v===x && road[i+1]===z &&
+      ((road[i+2]===u && road[i+3]===w) || (road[1]<0 && i>=4 && road[i-2]===u && road[i-1]===w))))));
+  assert(valid,'Unmapped freeway terminal '+id);
+  exits[id]=[x,z,nearest([id],x,z)[1]];
 }
 // SR-22 reaches The City Drive south of the clipped map. Transfer at its two signed exits
 // to the actual, northern continuation, leaving the unmapped section out of the game.
@@ -142,7 +216,7 @@ for (const src of [stadium, resort, read('sportsbar-slice'), read('downtown-slic
   buildings.push([x,z,Math.round(w*0.86),Math.round(d*0.86),Math.round(10*(b.h || 6)),Math.round(1000*heading)]);
 }
 const walls = resort.landuse.filter(s => resort.dict.lu[s.c] === 'theme_park').map(s => unpack(s.p).flat());
-const output = JSON.stringify({ attribution: city.attribution, names, roads, buildings, walls });
+const output = JSON.stringify({ attribution: city.attribution, names, roads, residential, buildings, walls });
 writeFileSync(file('drive-exits'), JSON.stringify(exits) + '\n');
 writeFileSync(file('drive'), output + '\n');
 console.log(roads.length, 'links,', Object.keys(exits).length, 'exit ramps,', buildings.length, 'footprints,', walls.length, 'walled sites,', output.length, 'bytes');

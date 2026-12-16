@@ -1,13 +1,14 @@
 // node tests/anaheim-park.mjs [frozen/top-speed-ultra.html]
 // Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
-// Run again with --wide for the desktop strip.
+// Run again with --wide for the desktop strip. --staged also records
+// the approach, lets the scene warm while parked, and walks inside.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const out = process.env.PARK_OUT || 'tests/out/r6/park';
+const out = process.env.PARK_OUT || 'tests/out/r7/park';
 const wide = process.argv.includes('--wide');
 const staged = process.argv.includes('--staged');
 mkdirSync(out, { recursive: true });
@@ -45,6 +46,13 @@ await page.addInitScript(() => {
     const px = ctx.getImageData(0,0,w,h);
     frame.kind=live?'walk':'drive';
     frame.pixels=px;
+    // A translucent canvas or an ancestor crossfade can leave the raw
+    // WebGL pixels unchanged. Inspect the actual presentation too.
+    const veil=document.querySelector('[data-veil]');
+    let faded=!!veil && Number(getComputedStyle(veil).opacity)>0;
+    for (let node=canvas;node && !faded;node=node.parentElement)
+      faded=Number(getComputedStyle(node).opacity)<1;
+    if(faded) window.parkCheck.audit.fades++;
     frame.covered=!!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
       !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
     frame.cam=g.crossing?.progress;
@@ -57,6 +65,27 @@ await page.addInitScript(() => {
 
 async function visit(id, link, s, lane) {
   console.log('Visiting', id);
+  const file = name => resolve(out, id + '-' + name + '.jpg');
+  if (staged) {
+    const approach=await page.evaluate(async ({id,link})=>{
+      const g=window.__game;
+      await g.warmIdle();
+      g.setCam('cockpit'); g.camBlend=1;
+      g.traffic.reseed(7);
+      const road=g.city.graph.links[link].path();
+      g.placeCar(road,id==='lot57' ? 12 : 119,1,5);
+      g.stream(300);
+      const destination=g.venues[id==='lot57'?0:1];
+      if(!g.navigateTo(destination)) throw Error('Missing street route to '+destination);
+      g.fastForward(.4); g.stream(300);
+      const initial=g.frames;
+      while (g.frames<initial+2) await new Promise(requestAnimationFrame);
+      return {street:road.label,metres:g.streetRoute?.distance(g.phys.s),route:g.routeName,traffic:g.traffic.cars.length,
+        speed:g.phys.vx,calls:g.stats.calls,triangles:g.stats.tris,textures:g.renderer.info.memory.textures};
+    },{id,link});
+    console.log('Street',id,approach);
+    await page.screenshot({type:'jpeg',quality:80,path:file('street')});
+  }
   await page.evaluate(async ({ link, s, lane }) => {
     const g = window.__game;
     await g.warmIdle();
@@ -124,7 +153,6 @@ async function visit(id, link, s, lane) {
     g.applied.w=width;
     return state;
   });
-  const file = name => resolve(out, id + '-' + name + '.jpg');
   writeFileSync(file('parked'), Buffer.from(parked.image.split(',')[1], 'base64'));
   assert.equal(parked.id, id);
   assert.equal(parked.phase, 'parked');
@@ -141,7 +169,22 @@ async function visit(id, link, s, lane) {
   assert.deepEqual(ready.pose, parked.before);
   await page.waitForSelector('#onfoot-host #loading', { state: 'hidden' });
   await page.screenshot({ type: 'jpeg', quality: 80, path: file('foot') });
-  if (!ready.nearCar) {
+  if (staged) {
+    const walk=await page.evaluate(id=>{
+      const o=window.__onfoot, p=o.pos(), desk=id==='lot57';
+      const goal=desk ? o.counters().find(c=>c.id==='bar').stand : o.startAt().door;
+      if (!o.tap(goal.x,goal.z)) throw Error('No walk from the street to '+id);
+      o.sim(120,true,true);
+      const q=o.pos();
+      if (desk) o.look(90,-8);
+      return {metres:Math.hypot(p.x-q.x,p.z-q.z),left:Math.hypot(goal.x-q.x,goal.z-q.z),indoors:q.indoors,frames:o.frames};
+    },id);
+    console.log('Door',id,walk);
+    assert(walk.metres>5 && (id==='stoppage' ? walk.indoors : walk.left<2),JSON.stringify(walk));
+    await page.waitForFunction(n=>window.__onfoot.frames>n,walk.frames);
+    await page.screenshot({type:'jpeg',quality:80,path:file('door')});
+  }
+  if (!ready.nearCar || staged) {
     await page.tap('#onfoot-host #car');
     await page.waitForFunction(() => window.__onfoot.pos().moving || window.__onfoot.actions().includes('Drive'));
     await page.evaluate(() => window.__onfoot.sim(90, true, true));

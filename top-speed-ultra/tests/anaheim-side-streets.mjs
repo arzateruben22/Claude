@@ -77,8 +77,8 @@ for(const road of graph.ramps) {
   }
   assert(approaches>count,'No approach to '+road.departure.ramp.id);
 }
-assert.equal(graph.ramps.length,22);
-assert.equal(approaches,25);
+assert.equal(graph.ramps.length,31);
+assert.equal(approaches,35);
 assert(firstSeen<7);
 console.log('PASS', {approaches,ticks,peakOffset,firstSeen});
 
@@ -120,5 +120,5 @@ for(const [id,[,,end]] of Object.entries(ANAHEIM_EXITS)) {
   view.city.dispose();
 }
 city.dispose();
-assert.equal(seams,37);
+assert.equal(seams,53);
 console.log('PASS rear cameras',{seams,samples});

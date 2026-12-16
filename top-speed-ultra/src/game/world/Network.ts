@@ -1,3 +1,4 @@
+import { returnOpening } from './FreewayReturn';
 // The real Orange County freeway network: 20 carriageways (ten freeways, both directions) and every ramp that
 // hangs off them, decoded from src/data/oc-network.json (built by tools/oc-network from Overture Maps data,
 // which is derived from OpenStreetMap). Answers the questions the game asks: which roads are near a point,
@@ -841,6 +842,7 @@ export class Network {
     return w;
   }
   hasWall(p: Path, i: number, side: 'L' | 'R') {
+    if(side==='R' && i*STEP<600 && returnOpening(this,p,i*STEP)) return false;
     const w = this.wallState(p)[side];
     if (w[i] < 0) {
       const lo = Math.max(0, i - 32), hi = Math.min(p.n - 1, i + 32);

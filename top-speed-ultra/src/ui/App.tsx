@@ -148,7 +148,7 @@ const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
-const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · Claudina Way, Anaheim' }];
+const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' }];
 const ROUTES = ['I-5', 'I-405', 'CA-55', 'CA-57', 'CA-22', 'CA-91', 'CA-73', 'CA-133', 'CA-241', 'CA-261'];
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
 const GHOST_MS = 260;      // how long the outgoing content of the sheet lingers while it fades (styles.css: sheet-out)
@@ -591,9 +591,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <h2>Go to</h2>
           {game.current?.inAnaheim
             ? <p className="fine">Follow the map and turn arrows to a green entrance or a venue. Tap Park when you arrive. Auto-drive is available on the freeway. If no street route connects, Go to starts you on a freeway entrance instead.</p>
-            : <p className="fine">Pick a place, or a freeway and direction. The yellow line on the map, the card at the top and the blue chevrons on the road show the way through each interchange.</p>}
+            : <p className="fine">Follow the blue chevrons to your exit. Take the wheel on Anaheim streets, follow the map into the lot and tap Park.</p>}
           <h3>Places</h3>
-          {/* our own venues: the route ends on the venue's exit ramp, where you park and can get out */}
+          {/* The same destination stays selected from the freeway to its parking aisle. */}
           <div className="grid places">
             {VENUE_LIST.map((v) => (
               <button key={v.name} className={'gcell place' + (navTarget === v.name ? ' on' : '')} onClick={() => navigate(v.name)}><b>{v.name}</b><span>{v.blurb}</span></button>
@@ -1022,7 +1022,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <WorldMap game={game.current} driving={screen !== 'menu'} navTarget={navTarget} focusHome={mapHome} onClose={() => { setMapHome(undefined); setPanel(null); }}
           onNavigate={(l) => navigate(l)}
           onGoTo={() => { setMapHome(undefined); setNavFrom('map'); setPanel('nav'); }}
-          onStartFreeway={(l) => { update({ start: l, exit: '' }); setPanel(null); }}
+          onStartFreeway={(l) => { update({ start: l, exit: '', ...(l.startsWith('Anaheim: ') ? { tile: 'free' as const } : {}) }); setPanel(null); }}
           onStartExit={(k) => { update({ exit: k }); setMapHome(undefined); setPanel(null); }} />
       )}
 
