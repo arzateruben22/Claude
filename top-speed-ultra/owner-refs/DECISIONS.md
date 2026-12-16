@@ -1125,6 +1125,9 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - Owner sent the form's ownership questions (`owner-refs/images/app-store-2026-12-15/small-business-questions.png`).
   Claude's answer: No to each, since this is the owner's only developer account and no one else owns or controls it.
 
+- 6:34 PM (owner's phone time): the form's last question answered No and the under-$1M box checked
+  (`owner-refs/images/app-store-2026-12-15/small-business-confirm.png`); Claude: correct, submit.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
