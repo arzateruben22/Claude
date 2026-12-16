@@ -15352,3 +15352,21 @@ repair (that half dropped; the Founder stage and reveal are byte-identical to ST
 - Published: main `1797446944-06c7` (seq 73), V&V `1797446948-6d67` (seq 25).
 - Not done: the Founder reveal (Fable queue); the OC Hypercar's cabin on its stage (still black through the glass, as
   before); the hypercar's Retro silver a little dark at sunset and night (review nit).
+
+## v75 · cars round 2, the free cars · 2026-12-16 ~12:12 PM PT
+
+Branch `claude/cars-free2-2026-12-16` (run `wf_3be0a219-6dc`): fix → review (ship=false: the Vela E's sky term lit any
+camera 3.5-5.5 m away, so Photo Mode close-ups turned its fender into grey chrome) → one repair (an EYE camera gate:
+only the seat and hood cameras of the main view) → merged `2fe1c43be` (car-mats.ts conflict with the paid cars: both
+rounds' paint options kept).
+- Vela E: the white hood mirrors the sky on Ultra by day (hood p5-p95 237-240 → 211-224); its white neutral, not
+  lilac, at night on Retro; the headliner light trim on Retro; machined wheel slots with a caliper-coloured ring.
+- Rossini GT, Folata, Tempesta: slatted engine lids with the engine between them; at night on Ultra the bonnet reads
+  as paint from the hood camera (GT hood mean (11,2,1) → (50,2,2)); the Tempesta's bonnet vent in carbon slats, its
+  grille strakes clean and flank lighter on the stage, its wheels' spoke chamfers; the Rossini GT's cognac dash top.
+- Proof `control/gfx/cars-2026-12-16/free2/` (compare.jpg, pairs, README).
+- QC on the merged build: regression boot, render, scarlatta, store-founders 78/80 (blocky arms, pre-existing; turn
+  signals failed once under load and passed alone, 8/8); phone 9/9 (GPU memory switch peak 273.9 MB of 350);
+  vv-title all passed.
+- Published: main `1797451961-be14` (seq 74), V&V `1797451964-9832` (seq 26).
+- Left: Tempesta roof scoop, stage fill, Tempesta fender vent from the seat, the GT's and Folata's cam covers.
