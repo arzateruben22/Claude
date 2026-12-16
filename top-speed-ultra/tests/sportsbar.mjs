@@ -977,22 +977,23 @@ if (want('seamless')) {
   const box = (sel) => H(page, `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, shown: b.width > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 }; })()`);
   const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const seen = () => H(page, `(() => { const out = []; const walk = (n) => { if (n.nodeType === 3) { const p = n.parentElement, b = p && p.getBoundingClientRect(), cs = p && getComputedStyle(p); if (p && b.width > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && n.textContent.trim()) out.push(n.textContent.trim()); } else if (n.nodeType === 1 && getComputedStyle(n).display !== 'none') for (const c of n.childNodes) walk(c); }; walk(document.body); return out.join(' • '); })()`);
-  await check('seamless: one row at the top (Tonight with the clock, Mood with the face and a worded dot, pause), My car under Tonight (2026-12-09) and the view at the foot; no chip strip; the credit, the pills and the action button clear of each other; no token text in the HUD, the needs, Tonight or the pause sheet', async () => {
+  await check('seamless: one row at the top (Tonight with the clock, pause; the Mood pill came off 2026-12-16), My car under Tonight (2026-12-09) and the view at the foot; no chip strip; the credit, the pills and the action button clear of each other; no token text in the HUD, the needs, Tonight or the pause sheet', async () => {
     await H(page, `window.__onfoot.pose('door')`); await frames(page, 3);
     const b = {}; for (const id of ['tonight', 'needs', 'menu', 'car', 'viewBtn', 'credit', 'crowd', 'tvchip', 'place', 'act']) b[id] = await box('#' + id);
+    // (owner, 2026-12-16: "Get rid of the mood icon too") no Mood pill on the screen at any width
+    expect(b.needs === null && !(await H(page, `!!document.getElementById('moodText') || !!document.getElementById('moodDot') || /Mood ·/.test(document.body.innerText)`)), 'the mood pill is still on the screen: ' + JSON.stringify(b.needs));
     const vp = page.viewportSize(), inV = (r) => r.shown && r.x >= 0 && r.y >= 0 && r.x + r.w <= vp.width + 0.5 && r.y + r.h <= vp.height + 0.5;
-    expect(['tonight', 'needs', 'menu', 'car', 'viewBtn', 'credit'].every((k) => inV(b[k])), JSON.stringify(b));
+    expect(['tonight', 'menu', 'car', 'viewBtn', 'credit'].every((k) => inV(b[k])), JSON.stringify(b));
     expect(!b.crowd.shown && !b.tvchip.shown && !b.place.shown, 'a chip is still on the HUD: ' + JSON.stringify({ crowd: b.crowd, tv: b.tvchip, place: b.place }));
-    const top = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h);
+    const top = Math.max(b.tonight.y + b.tonight.h, b.menu.y + b.menu.h);
     // (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk") My car under
     // Tonight at the top left, 44 px to tap, not at the foot
     expect(top < 80 && b.car.y >= b.tonight.y + b.tonight.h && b.car.y + b.car.h < 150 && b.car.x < vp.width / 2 && b.car.h >= 44 && b.viewBtn.y > vp.height - 100, `top row ends at ${top}; car at ${JSON.stringify(b.car)}, view at ${b.viewBtn.y}`);
-    const pairs = [['tonight', 'needs'], ['needs', 'menu'], ['car', 'viewBtn'], ['car', 'tonight'], ['car', 'needs'], ['credit', 'car'], ['credit', 'viewBtn']];
+    const pairs = [['tonight', 'menu'], ['car', 'viewBtn'], ['car', 'tonight'], ['credit', 'car'], ['credit', 'viewBtn']];
     if (b.act.shown) pairs.push(['act', 'viewBtn'], ['act', 'car']);
     for (const [p, q] of pairs) expect(!over(b[p], b[q]), `${p} overlaps ${q}: ${JSON.stringify([b[p], b[q]])}`);
-    const tonight = await H(page, `document.getElementById('tonight').textContent`), mood = await H(page, `[document.getElementById('needs').textContent, document.getElementById('needs').getAttribute('aria-label'), document.getElementById('moodDot').className]`);
+    const tonight = await H(page, `document.getElementById('tonight').textContent`);
     expect(/^Tonight›?\s*\w{3} \d\d:\d\d$/.test(tonight.replace(/\s+/g, ' ').trim()) || /Tonight/.test(tonight) && /Sat 21:/.test(tonight), tonight);
-    expect(/^Mood · \w+$/.test(mood[0]) && /all your needs are good|is (fair|low)/.test(mood[1]) && /^(good|fair|low)$/.test(mood[2]), JSON.stringify(mood));
     // (owner, 2026-12-08 ~8 PM PT) the view is a 1st | 3rd switch, the lit half pressed
     const view = await H(page, `[document.getElementById('viewBtn').textContent, [...document.querySelectorAll('#viewBtn [data-pv][data-on="true"]')].map((b) => b.textContent).join()]`);
     expect(view[0] === '1st3rd' && /^(1st|3rd|)$/.test(view[1]), JSON.stringify(view));
@@ -1010,7 +1011,7 @@ if (want('seamless')) {
     await page.click('#menu'); await frames(page, 1); texts.pause = await seen(); await H(page, `document.querySelector('#pause [data-close]').click()`);
     const tok = Object.entries(texts).filter(([, t]) => /token/i.test(t)).map(([k, t]) => `${k}: ${(t.match(/.{0,40}token.{0,40}/i) ?? [''])[0]}`);
     expect(!tok.length, 'token text shows: ' + tok.join(' | '));
-    return `top row ends at ${top.toFixed(0)} px ("${tonight.replace(/\s+/g, ' ').trim()}", "${mood[0]}", dot ${mood[2]}); My car at y ${b.car.y.toFixed(0)} under Tonight, "${view[0]}" at y ${b.viewBtn.y.toFixed(0)}; credit ${b.credit.w.toFixed(0)} x ${b.credit.h.toFixed(0)} at y ${b.credit.y.toFixed(0)}; no "token" in the HUD, the needs, Tonight or the pause sheet`;
+    return `top row ends at ${top.toFixed(0)} px ("${tonight.replace(/\s+/g, ' ').trim()}", no Mood pill); My car at y ${b.car.y.toFixed(0)} under Tonight, "${view[0]}" at y ${b.viewBtn.y.toFixed(0)}; credit ${b.credit.w.toFixed(0)} x ${b.credit.h.toFixed(0)} at y ${b.credit.y.toFixed(0)}; no "token" in the HUD, the needs, Tonight or the pause sheet`;
   });
   // (owner, 2026-12-09: "make the car button somewhere else so it's easier to use that side to walk";
   // owner-refs/images/vv-legs-passport-2026-12-09/lot-mycar-button.png) the walk stick starts wherever a thumb lands on
@@ -1097,9 +1098,9 @@ if (want('seamless')) {
     const mine = sp.shown.find((b) => b.who === 'you'), theirs = sp.shown.find((b) => b.who === `n${id}`);
     expect(mine && theirs, 'bubbles: ' + JSON.stringify(sp));
     expect(r.caption.endsWith(theirs.text) && r.caption.startsWith(theirs.name), `their bubble "${theirs.name}: ${theirs.text}" vs the caption "${r.caption}"`);
-    const b = {}; for (const k of ['tonight', 'needs', 'menu', 'car', 'viewBtn']) b[k] = await box('#' + k);
+    const b = {}; for (const k of ['tonight', 'menu', 'car', 'viewBtn']) b[k] = await box('#' + k);
     // (My car is at the top left since 2026-12-09: the foot is the view switch; the bubbles stay under My car too)
-    const topRow = Math.max(b.tonight.y + b.tonight.h, b.needs.y + b.needs.h, b.menu.y + b.menu.h, b.car.y + b.car.h), foot = b.viewBtn.y;
+    const topRow = Math.max(b.tonight.y + b.tonight.h, b.menu.y + b.menu.h, b.car.y + b.car.h), foot = b.viewBtn.y;
     for (const q of sp.shown) {
       expect(q.x >= 0 && q.y >= 0 && q.x + q.w <= vp.width && q.y + q.h <= vp.height, 'a bubble off the screen: ' + JSON.stringify(q));
       expect(q.y >= topRow && q.y + q.h <= foot, `a bubble over the top row (${topRow}) or the pills (${foot}): ` + JSON.stringify(q));

@@ -289,7 +289,6 @@ export class BarLife {
     ctx.player.onArrive = (g) => this.arrived(g.spot ?? '');
     // the HUD
     const bh = ctx.barHud;
-    bh.onNeeds = () => this.openNeeds();
     bh.onGuide = () => this.openGuide();
     bh.onCancel = (id) => this.cancel(id);
     bh.onRadial = (key) => this.pick(key);
@@ -1289,8 +1288,6 @@ export class BarLife {
   refreshHud(force = false) {
     const c = this.ctx, now = performance.now() / 1000;
     if (!force && now - this.hudT < 0.25) return; this.hudT = now;
-    const m = this.moodNow();
-    c.barHud.setNeeds(this.needs, { value: m.value, label: m.label, emotion: m.emotion });
     c.barHud.setQueue(this.queue.items.map((a, i) => ({ id: a.id, icon: a.icon, label: a.label, now: i === 0 && a.stage !== 'queued' })));
     c.barHud.setTv(this.tvChip());
     // the order and holding chip
@@ -1686,8 +1683,9 @@ export class BarLife {
       holdDart(id: string, k: number | null) { const s = self.games.spot(id) as unknown as { kind: string; holdAt: number | null } | null; if (!s || s.kind !== 'darts') return false; s.holdAt = k === null ? null : Math.max(0, Math.min(0.98, k)); return true; },
       /** the game bar's rebuild count and the game's version (the bar's text is rebuilt only when the game changes) */
       gamebar() { const m = self.games.mine; return { builds: self.games.barBuilds, ver: m ? m.ver : null, gaming: document.getElementById('hud')?.classList.contains('gaming') ?? false }; },
-      /** the toast and the crowd chip on screen: their boxes and whether they overlap */
-      hudBoxes() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), shown: getComputedStyle(e).display !== 'none' && (id !== 'toast' || e.classList.contains('on')) }; }; const t = r('toast'), c = r('crowd'), gb = r('gamebar'), tp = r('needs'); const hit = (q: typeof t) => !!t && !!q && q.w > 0 && t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h; return { toast: t, crowd: c, top: tp, gamebar: gb, toastText: self.ctx.hud.toastText, overlap: hit(c) || hit(tp) }; },
+      /** the toast and the crowd chip on screen: their boxes and whether they overlap (the top row's box is Tonight's
+       *  since the Mood pill came off, owner 2026-12-16) */
+      hudBoxes() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), shown: getComputedStyle(e).display !== 'none' && (id !== 'toast' || e.classList.contains('on')) }; }; const t = r('toast'), c = r('crowd'), gb = r('gamebar'), tp = r('tonight'); const hit = (q: typeof t) => !!t && !!q && q.w > 0 && t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h; return { toast: t, crowd: c, top: tp, gamebar: gb, toastText: self.ctx.hud.toastText, overlap: hit(c) || hit(tp) }; },
       /** the pieces check: draw no game pieces (true), or all of them again (false) */
       piecesOff(on: boolean) { self.games.piecesOff = on; self.drawItems(); return self.items.counts(); },
       /** a game of each kind under way at once on spots nobody is using (guests' matches aren't moved; a kind with no
