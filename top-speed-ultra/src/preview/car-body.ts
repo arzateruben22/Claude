@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
-import type { ShutLine } from './car-mats';
+import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
@@ -2060,7 +2060,9 @@ function makeBody(P: ShapeParams) {
       for (let k = NZ - 1; k >= 1; k--) { const z = z0 + (z1 - z0) * (k / NZ); ring.push({ p: at(0, z, 0.004), o: v3(-sd, 0, 0) }); }
       const fr = gridGeo([[...ring, ring[0]].map((r) => r.p), [...ring, ring[0]].map((r) => { const q = r.p.clone().addScaledVector(r.o, w); q.y = body.top(q.z, Math.abs(q.x)) + 0.004; return q; })], { flip: sd > 0 });
       let fg = fr; if ((fg.attributes.normal as THREE.BufferAttribute).getY(0) < 0) fg = gridGeo([[...ring, ring[0]].map((r) => r.p), [...ring, ring[0]].map((r) => { const q = r.p.clone().addScaledVector(r.o, w); q.y = body.top(q.z, Math.abs(q.x)) + 0.004; return q; })], { flip: sd < 0 });
-      { const fu = fg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < fu.count; k++) fu.setXY(k, 0, 0); }
+      // (cars round 2: its uv a whole number of tiles out along u, DECK_FRAME_U, the same wire crossing as (0, 0): the toon
+      // twin reads it as the vents' frame and draws it dark, car-mats metalMesh)
+      { const fu = fg.attributes.uv as THREE.BufferAttribute, fx = DECK_FRAME_U * (P.tailGrille?.tile ?? 0.15); for (let k = 0; k < fu.count; k++) fu.setXY(k, fx, 0); }
       kit.add('grilleMesh', fg);
     }
     // (before M1b: arched ribs across each opening beside the spine)

@@ -608,10 +608,30 @@ export function hexMeshOC(tile = 0.16, color = 0x3a3e44) {
 // (Sunday's cars pass B, the Rovente's rear grille) a woven metal mesh (car-tex wireMeshMaps), drawn as colour: bright
 // satin titanium wires over black holes, `tile` metres per six diamonds across. Its uv (0, 0) is a wire crossing, so a
 // part mapped there (the grille's frame) is the same plain metal in the same draw call
+// (cars round 2, 2026-12-16, the audit's item 10: the deck vents' 8 mm frames are this metal too, and on Retro Low, where
+// a metal has no reflection, only its albedo, they drew as a white dotted wireframe on the car's back from the chase
+// camera. A darker metal for the whole material turned the rear grille into a black hole at night (round 1). The vents'
+// frames are now mapped DECK_FRAME_U tiles out along u (car-body deckMesh): a whole number of tiles, so they sample the
+// same wire crossing and Ultra draws them as before; the toon twin alone reads that as a flag and takes their light
+// down to a fifth (uDeckFrame), a dark satin, so the vents read as dark vents (the vents' box from the chase camera by
+// day, p98 179 -> 69; at night 63 -> 25). The grille is as it was, on both
+// looks. No new mesh or draw call: the flag rides on the uv the parts already have)
+export const DECK_FRAME_U = -200;
 export function metalMesh(q: Quality, tile = 0.15, color = 0xaab0b8) {
   return once('metalMesh' + q + tile + color, () => {
     const t = tiled(X.wireMeshMaps(S(q, 256, 128)), tile);
-    return withAO(Object.assign(new THREE.MeshStandardMaterial({ color, map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: t.roughnessMap, roughness: 1, metalness: 0.9, envMapIntensity: 1 }), { name: 'metalMesh' }));
+    const m = withAO(Object.assign(new THREE.MeshStandardMaterial({ color, map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: t.roughnessMap, roughness: 1, metalness: 0.9, envMapIntensity: 1 }), { name: 'metalMesh' }));
+    const u = { value: 0.2 };
+    m.userData.deckFrame = u;
+    return patch(m, 'deckFrame', (sh) => {
+      sh.uniforms.uDeckFrame = u;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uDeckFrame;')
+        .replace('#include <opaque_fragment>', `#if !defined( STANDARD ) && defined( USE_MAP )
+          outgoingLight *= vMapUv.x < ${(DECK_FRAME_U / 2).toFixed(1)} ? uDeckFrame : 1.0;
+          #endif
+          #include <opaque_fragment>`);
+    });
   });
 }
 export function honeycomb(q: Quality, tile = 0.09) {
