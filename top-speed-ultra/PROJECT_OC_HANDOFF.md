@@ -9,6 +9,14 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 The standalone loader shows the blocky crowd on every preset. Review the [60% phone export](owner-refs/images/vv-loading-2026-12-15/vega-and-vinnies-uhd.webp) against the device during the next iPhone pass. The Ultra backdrop decodes to about 6 MiB at four bytes per pixel. Confirm peak memory and keep the staged walk-in free of loading overlays. No change to the smoothness queue.
 
+## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
+
+"Keep rendering the outside parking lot for Vega and vinnies too." Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`
+(on foot and from the car; day, sunset, busy night; Low/HD/Ultra and Retro Low/Ultra; car models out of bounds while
+cars round 2 runs). Workflow run `wf_8bbae627-11b` started ~5:20 AM PT: audit → fix on `claude/vv-lot-2026-12-16`
+(local) → adversarial review → one repair round. Start builds `/home/user/vvlot-start/`. Notes and pairs:
+`control/gfx/vv-lot-2026-12-16/`.
+
 ## Cars round 2 · owner 2026-12-16 ~4:55 AM PT ("Work on all these") · in progress
 
 Everything left from the v73 cars pass: the Founder Edition reveal made to fit iPhone memory with a real margin
